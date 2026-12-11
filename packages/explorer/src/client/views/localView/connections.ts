@@ -28,7 +28,6 @@ import {
 } from "./directory-conduits";
 import { isPairLine, linksOf } from "./directory-flow";
 import { measureElementBounds, measureElementsBounds, withTransformReset } from "./layout-measure";
-import { OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_LINES_ATTRIBUTE } from "./overview-files";
 import { effectiveReads, isMirrored, shownSpan, spanInLayout, type LayoutSpan } from "./reading-direction";
 import { foldedCycleConnections, returningConnections, returnRoute, type LaidBox, type ReturningConnections } from "./returning-connections";
 import type { LocalViewRuntime, WireLayer } from "./runtime";
@@ -36,7 +35,7 @@ import type { PathResult } from "./state";
 import { attendConnections, registerWireRoute, releaseConnections, syncWireFlowPulses } from "./symbol-highlight";
 import type { ColumnRole, LayoutExtents, LocalEdge } from "./types";
 import { setAnswer, type WireAnswer } from "./wire-answers";
-import { gatheredCount, gatheredDescription, gatheredWidth, gatherWires, NODE_HUB, ownWires, wireDescription } from "./wire-gathering";
+import { gatheredWidth, NODE_HUB, wireDescription } from "./wire-gathering";
 import { markStrokes } from "./wire-marks";
 import { runWords, wireWords } from "./wire-words";
 
@@ -145,7 +144,6 @@ export function drawConnections(context: ConnectionsContext): number {
   const pathPairs = activePathPairs(context.activePath);
   const conduitPlan = prepareDirectoryConduits(context);
   const structureHoverPlan = prepareStructureHoverWires(context);
-  const isOverview = runtime.container.dataset.lod === "overview" || runtime.container.hasAttribute(OVERVIEW_LINES_ATTRIBUTE);
 
   // SINGLE DOM-READ PASS: all geometry reads execute inside one transform reset before any DOM/SVG writes.
   const measured = withTransformReset(runtime.container, containerRect => {
@@ -206,16 +204,10 @@ export function drawConnections(context: ConnectionsContext): number {
         const m = measure(element);
         if (m) lanes!.set(element.dataset.lane!, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number), presence: m.presence });
       });
-      // Pre-measure every link endpoint (and every node hub in overview) inside the single reset pass.
+      // Pre-measure every link endpoint inside the single reset pass.
       for (const edge of branches.subgraph.links) {
         measure(context.getAnchor(edge.targetId, "center", "outbound", edge.targetSymbol));
         measure(context.getAnchor(edge.sourceId, "center", "inbound", edge.sourceSymbol));
-      }
-      if (isOverview) {
-        for (const node of branches.subgraph.nodes) {
-          measure(context.getAnchor(node.id, "center", "outbound", NODE_HUB));
-          measure(context.getAnchor(node.id, "center", "inbound", NODE_HUB));
-        }
       }
     }
 
@@ -276,7 +268,7 @@ export function drawConnections(context: ConnectionsContext): number {
       placeOverlay(layer, bounds);
     }
     if (branches && columnBounds && lanes) {
-      const result = drawBranchWires(context, layer, seen, pathPairs, branches, bounds, columnBounds, allColumnBounds ?? columnBounds, lanes, lookup, isOverview);
+      const result = drawBranchWires(context, layer, seen, pathPairs, branches, bounds, columnBounds, allColumnBounds ?? columnBounds, lanes, lookup);
       drawn = result.drawn;
       doubling = result.doubling;
     }
@@ -846,8 +838,7 @@ function drawBranchWires(
   columnBounds: readonly ColumnBoundsEntry[],
   passageColumnBounds: readonly ColumnBoundsEntry[],
   lanes: ReadonlyMap<string, { top: number; slots: number[]; presence: number }>,
-  measure: (anchor: HTMLElement | null) => AnchorMeasurement | null,
-  isOverview: boolean
+  measure: (anchor: HTMLElement | null) => AnchorMeasurement | null
 ): { drawn: number; doubling: number } {
   const { runtime, state } = context;
   const columnOf = new Map(branches.columns.flatMap((nodes, column) => nodes.map(node => [node.id, column] as const)));
@@ -933,12 +924,6 @@ function drawBranchWires(
   const names = new Map(branches.subgraph.nodes.map(node => [node.id, node.name] as const));
   const nameOf = (nodeId: string): string => names.get(nodeId) ?? nodeId;
   const marks = state.tuning.localMap.directionMarks ?? "none";
-  // The pairs' lines stand for the length of the move back in from files only (2026-11-13), as at the overview.
-  if (isOverview) {
-    const overview = drawOverviewWires(context, layer, seen, measure, bounds, columnOf, wireEnds, threadFor, routeFor, laceRanks, shape, nameOf, boxes, marks, pathPairs, moving);
-    markHubs(runtime.container, hubsEnding);
-    return overview;
-  }
   // One shared run per lane slot: the curve into the lane and the run along it, from the first wire drawn through it.
   const runs = new Map<string, { curve: RoutePiece; lane: RoutePiece; gradient: string; members: number; presence: number; edges: readonly string[] }>();
   // A pair line's dress: its laces or its path marked gathered, as wide as its count, described by its two files;
@@ -1005,120 +990,6 @@ function drawBranchWires(
     }
   }
   markHubs(runtime.container, hubsEnding);
-  return { drawn, doubling };
-}
-
-/**
- * The overview band's wires (2026-11-06, the far bands' second milestone): one gathered wire for each pair of files, each
- * way, from the offering card's node-level hub at its right edge to the using card's at its left, as wide as its count
- * says, carrying its two files and its count; and above them a pinned symbol's own wires, from its row's dots to the hubs
- * of the files at their far ends, or to a dot there when that symbol is pinned too. A pair whose references read against
- * the columns is drawn as the laces of a return at its hubs, its route shown on hover, as each of its references is at
- * the closer bands. The bundles' shared runs are not drawn: a gathered wire already says how many it carries. A forward
- * gathered wire whose route reads backward counts the references it carries as `doubling`, so that the 3D button's word
- * about backward wires in 2D stays at this band; a pinned symbol's own wire is counted among its gathered wire's. The
- * returning pairs are not counted here: {@link drawConnections} counts their references, the same at every look.
- */
-function drawOverviewWires(
-  context: ConnectionsContext,
-  layer: WireLayer,
-  seen: Set<string>,
-  measure: (anchor: HTMLElement | null) => AnchorMeasurement | null,
-  bounds: { left: number; top: number },
-  columnOf: ReadonlyMap<string, number>,
-  wireEnds: WireEnds,
-  threadFor: (key: string, a: number, b: number, from: Point, to: Point) => { d: string; pieces: RoutePiece[] } | null,
-  routeFor: (key: string, a: number, b: number, from: Point, to: Point) => { d: string; pieces: RoutePiece[] },
-  laceRanks: Map<string, number>,
-  shape: SelfLoopParams,
-  nameOf: (nodeId: string) => string,
-  boxes: readonly LaidBox[],
-  marks: DirectionMarks,
-  pathPairs: ReadonlySet<string> | null,
-  moving: boolean
-): { drawn: number; doubling: number } {
-  const { branches, state, svgNamespace, runtime } = context;
-  if (!branches) return { drawn: 0, doubling: 0 };
-  // The references the closer bands draw, whose ends are laid out (a row the branch picture hides has none): a pair is
-  // joined here exactly when a wire of the closer bands joins it, and its count is theirs.
-  // With files only (2026-11-13) no row is laid out but one pinned by name: a reference counts where its rows are
-  // disclosed, as the closer looks would draw it, and is gathered into its pair's line.
-  const filesOnly = context.runtime.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE) || context.runtime.container.hasAttribute(OVERVIEW_LINES_ATTRIBUTE);
-  const disclosed = (anchor: HTMLElement | null): boolean => !!anchor && !anchor.closest(".symbol-row.branch-symbol-hidden, .symbol-row.symbol-collapsed");
-  const links = branches.subgraph.links.filter(edge => filesOnly
-    ? disclosed(context.getAnchor(edge.targetId, "center", "outbound", edge.targetSymbol)) && disclosed(context.getAnchor(edge.sourceId, "center", "inbound", edge.sourceSymbol))
-    : measure(context.getAnchor(edge.targetId, "center", "outbound", edge.targetSymbol))
-      && measure(context.getAnchor(edge.sourceId, "center", "inbound", edge.sourceSymbol)));
-  const isBack = (edge: LocalEdge): boolean => branches.back.has(edgeKey(edge));
-  // A row stays drawn at the overview band only when its symbol is pinned by name (a whole-file pin is the file's):
-  // a wire's end is its dot only there.
-  const pinnedDot = (nodeId: string, direction: "inbound" | "outbound", symbol: string | undefined): boolean =>
-    !!context.getAnchor(nodeId, "center", direction, symbol)?.closest(".symbol-row.symbol-pinned-named");
-  const ends = (from: AnchorMeasurement, to: AnchorMeasurement): { from: Point; to: Point } => {
-    const p = offsetToEdge(from, "outbound"), q = offsetToEdge(to, "inbound");
-    return { from: { x: p.x - bounds.left, y: p.y - bounds.top }, to: { x: q.x - bounds.left, y: q.y - bounds.top } };
-  };
-  let drawn = 0, doubling = 0;
-  // Every card's hubs and link endpoints were pre-measured inside drawConnections's single transform-reset pass.
-  for (const wire of gatherWires(links, isBack)) {
-    const measured = wireEnds(wire.providerId, NODE_HUB, wire.consumerId, NODE_HUB);
-    if (!measured) continue;
-    const { provider, consumer } = measured;
-    drawn++;
-    const presence = Math.min(provider.presence, consumer.presence);
-    const { from, to } = ends(provider, consumer);
-    // The gathered wire's identity: its pair, with the hubs for symbols, so that no reference's key can be the same.
-    const gathered: LocalEdge = { sourceId: wire.consumerId, targetId: wire.providerId, sourceSymbol: NODE_HUB, targetSymbol: NODE_HUB, kind: wire.members[0].kind, direction: "outbound" };
-    let path: SVGPathElement | undefined;
-    const description = gatheredDescription(wire, nameOf);
-    const onActivePath = pathPairs !== null && pathPairs.has(`${wire.consumerId}\0${wire.providerId}`);
-    if (wire.back) {
-      drawLaces(layer, seen, from, to, cardEdgesOf(provider, consumer, bounds), gathered, svgNamespace, shape, laceRanks, presence, { name: description, carries: wire.members, runtime });
-      for (const role of ["provider", "consumer"]) layer.elements.get(JSON.stringify([edgeKey(gathered), role]))?.classList.add("gathered");
-      drawWire(layer, seen, from, to, "outbound", gathered, svgNamespace, state.tuning.bezier, returnRoute(from, to, boxes), "back-route", presence, false, onActivePath);
-      path = layer.elements.get(JSON.stringify([edgeKey(gathered), "back-route"])) as SVGPathElement | undefined;
-    } else {
-      const a = columnOf.get(wire.providerId)!, b = columnOf.get(wire.consumerId)!;
-      // Through the lanes one of its references was given, where all of that reference's passages stand; else the one curve.
-      const routed = wire.members.map(member => threadFor(edgeKey(member), a, b, from, to)).find(Boolean) ?? routeFor(edgeKey(wire.members[0]), a, b, from, to);
-      const doubles = !moving && presence >= 1 && routeBacktracks(routed.pieces, state.tuning.bezier);
-      if (doubles) doubling += gatheredCount(wire);
-      drawWire(layer, seen, from, to, "outbound", gathered, svgNamespace, state.tuning.bezier, routed.d, "gathered", presence, doubles, onActivePath);
-      path = layer.elements.get(JSON.stringify([edgeKey(gathered), "gathered"])) as SVGPathElement | undefined;
-    }
-    dressGathered(path, gatheredCount(wire), description, wire.back);
-    if (!wire.back) {
-      attendWire(layer, seen, JSON.stringify([edgeKey(gathered), "gathered"]), { providerId: wire.providerId, consumerId: wire.consumerId, from, to },
-        { words: wireWords(wire.members, nameOf), carries: wire.members }, marks, svgNamespace, undefined, moving);
-    }
-  }
-  // A pinned symbol's own wires, drawn after the gathered ones and so above them: with files only too (2026-11-15),
-  // where a row pinned by name is the one row a card draws, since a pin is the person's own question. None while the
-  // picture moves back in from files only, when the pairs' lines are still drawn and the growing cards' rows have none.
-  const movingIn = context.runtime.container.hasAttribute(OVERVIEW_LINES_ATTRIBUTE);
-  for (const edge of movingIn ? [] : ownWires(links, (nodeId, symbol, direction) => pinnedDot(nodeId, direction, symbol))) {
-    const offers = pinnedDot(edge.targetId, "outbound", edge.targetSymbol), uses = pinnedDot(edge.sourceId, "inbound", edge.sourceSymbol);
-    const measured = wireEnds(edge.targetId, offers ? edge.targetSymbol : NODE_HUB, edge.sourceId, uses ? edge.sourceSymbol : NODE_HUB);
-    if (!measured) continue;
-    const { provider, consumer } = measured;
-    drawn++;
-    const presence = Math.min(provider.presence, consumer.presence);
-    const { from, to } = ends(provider, consumer);
-    if (edge.sourceId === edge.targetId) {
-      drawLaces(layer, seen, from, to, cardEdgesOf(provider, consumer, bounds), edge, svgNamespace, shape, laceRanks, presence);
-      continue;
-    }
-    if (isBack(edge)) {
-      drawLaces(layer, seen, from, to, cardEdgesOf(provider, consumer, bounds), edge, svgNamespace, shape, laceRanks, presence, { name: wireDescription(edge, nameOf), carries: [edge], runtime });
-      drawWire(layer, seen, from, to, "outbound", edge, svgNamespace, state.tuning.bezier, returnRoute(from, to, boxes), "back-route", presence);
-      continue;
-    }
-    const a = columnOf.get(edge.targetId)!, b = columnOf.get(edge.sourceId)!;
-    const onActivePath = pathPairs !== null && pathPairs.has(`${edge.sourceId}\0${edge.targetId}`);
-    drawWire(layer, seen, from, to, "outbound", edge, svgNamespace, state.tuning.bezier, routeFor(edgeKey(edge), a, b, from, to).d, "own", presence, false, onActivePath);
-    attendWire(layer, seen, JSON.stringify([edgeKey(edge), "own"]), { providerId: edge.targetId, consumerId: edge.sourceId, from, to },
-      { words: wireWords([edge], nameOf), carries: [edge] }, marks, svgNamespace, undefined, moving);
-  }
   return { drawn, doubling };
 }
 
@@ -1797,6 +1668,7 @@ function writeDirectoryConduits(
 function dressGathered(path: SVGElement | undefined, count: number, description: string, named = true): void {
   if (!path) return;
   path.classList.add("gathered");
+  path.dataset.gathered = "true";
   path.style.strokeWidth = `${gatheredWidth(count).toFixed(2)}px`;
   path.dataset.references = String(count);
   if (named) {

@@ -249,7 +249,15 @@ test("2D Flow keeps ancestor loose blocks in place on opening client with zero d
     const files = loose.filter(id => directoryOf(id) === directory);
     if (!files.length) return [];
     const first = (items: typeof before): number => Math.min(...files.map(id => items.get(id)!.col));
-    return [[directory, { files, firstBefore: first(before), firstAfter: first(after) }] as const];
+    const firstBefore = first(before);
+    // Files of `directory` that stood before its loose block before opening `client` are its own internal ranked
+    // anchors; if opening `client` makes `searchFlowShape` wrap earlier ranks (`rows: 4`), the loose block shifts only
+    // by the rank-wrapping shift of those own anchors (`maxAnchorAfter + 1`), never past `client`.
+    const anchors = [...before]
+      .filter(([id, item]) => item.file && after.has(id) && directoryOf(id) === directory && item.col < firstBefore)
+      .map(([id]) => id);
+    const maxAnchorAfter = anchors.length ? Math.max(...anchors.map(id => after.get(id)!.col)) : firstBefore - 1;
+    return [[directory, { files, firstBefore, firstAfter: first(after), maxAnchorAfter }] as const];
   }));
   const boxes = await textBoxes(page, LOCAL_MAP.text);
   expect(boxes.length).toBeGreaterThan(20);
@@ -262,7 +270,7 @@ test("2D Flow keeps ancestor loose blocks in place on opening client with zero d
   const clientLast = Math.max(...clientCols);
   expect(Object.keys(blocks), "client's ancestors hold loose files, the root's among them").toContain("");
   for (const [directory, block] of Object.entries(blocks)) {
-    expect(block.firstAfter, `local keeps ${directory || "the root"}'s loose files anchored locally rather than flinging them past client`).toBeLessThanOrEqual(block.firstBefore);
+    expect(block.firstAfter, `local keeps ${directory || "the root"}'s loose files anchored right after its own ranked block rather than flinging them past client`).toBeLessThanOrEqual(block.maxAnchorAfter + 1);
     expect(block.firstAfter, `${directory || "the root"}'s loose block stays before client's last column`).toBeLessThanOrEqual(clientLast);
   }
 });

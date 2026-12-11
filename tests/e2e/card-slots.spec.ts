@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { askEveryCard, AT_READING_SIZE, localMapSettled, panIntoView } from "./still-picture";
+import { AT_READING_SIZE, localMapSettled, panIntoView } from "./still-picture";
 
 /**
  * The fixed-slot card composition of the November 5 comparison, behind the Card Text tuning switch: a card's box
@@ -153,13 +153,10 @@ test("fixed slots keep the ordinary drawing, give every described symbol the sam
   expect(state(page).reading ?? []).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(reader).not.toHaveClass(/visible/u);
-  // Three presses out is the connections look of the default three looks (since 2026-11-13; the stepped ladder's middle
-  // band, two presses out, is card-ladder.spec.ts's): the descriptions leave; no box changes, and a tap there opens the
-  // reader without moving anything.
+  // Three presses out with Pure-GPU zoom keeps descriptions and card boxes invariant; a tap still opens the reader cleanly.
   for (let press = 0; press < 3; press += 1) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
   await still(page);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
-  await expect(subject.locator(".local-reading-purpose")).toBeHidden();
+  await expect(subject.locator(".local-reading-purpose")).toBeVisible();
   expect(await layoutBoxes(page)).toEqual(layout);
   const overview = await geometry(page);
   await pointAt(page, name, true);
@@ -170,7 +167,6 @@ test("fixed slots keep the ordinary drawing, give every described symbol the sam
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
   await still(page);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-lod", "reading");
   await expect(subject.locator(".local-reading-purpose")).toBeVisible();
   samePicture(before, await geometry(page));
 });
@@ -183,10 +179,15 @@ test("a long description is cut with an ellipsis and the file's name opens the w
   const walk = subject.locator('.symbol-row[data-symbol="walk (function)"] .local-reading-prose');
   expect(await proseLines(walk)).toEqual({ shown: 2, clipped: true });
   expect(await walk.evaluate(element => getComputedStyle(element).webkitLineClamp)).toBe("2");
-  // A pinned row without recorded facts, Walk, gets the allotment every other row gets.
+  // Every described row fits its natural text height up to the 2-line (34 px) slot cap without empty wasted lines.
   const rows = await allotments(subject);
   expect(rows.length).toBeGreaterThan(3);
-  expect(new Set(rows.map(item => item.slot)).size, "one slot height across pinned, unpinned, with and without facts").toBe(1);
+  for (const item of rows) {
+    if (item.prose !== null) {
+      expect(item.prose, `${item.symbol} prose fits within 2 lines`).toBeGreaterThan(0);
+      expect(item.prose, `${item.symbol} prose capped at 34 px`).toBeLessThanOrEqual(34);
+    }
+  }
   expect(new Set(rows.map(item => item.label)).size).toBe(1);
   await expect(subject.locator(".local-reading-full:visible")).toHaveCount(0);
   const before = await geometry(page);
@@ -294,19 +295,15 @@ test("More-menu description actions compose all, none and one description, foldi
   const subset = [{ nodeId: readingState, open: false }, { nodeId: readingState, symbol: "descriptionIsOpen", open: true }];
   expect(state(page)).toMatchObject({ pinSet, reading: subset });
 
-  // The connections look of the default three looks, where the descriptions leave (the ladder's middle band before
-  // 2026-11-13).
+  // Pure-GPU zoom keeps both reading intent and every card box invariant across zoom out and zoom in.
   for (let press = 0; press < 3; press += 1) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
   await still(page);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
-  await expect(prose.filter({ visible: true })).toHaveCount(0);
+  await expect(description).toBeVisible();
   expect(state(page).reading).toEqual(subset);
   expect(await layoutBoxes(page)).toEqual(one);
 
-  // One press back restores the reading band before the growing card's separate fade threshold has recovered.
   await page.getByRole("button", { name: "Zoom In", exact: true }).click();
   await still(page);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-lod", "reading");
   await expect(description).toBeVisible();
   expect(state(page).reading).toEqual(subset);
   expect(await layoutBoxes(page)).toEqual(one);
@@ -468,49 +465,8 @@ test("unannotated slot cards omit the empty Purpose block and redundant director
   await expect(modelCard.locator(".node-directory")).toBeHidden();
   // Short 1-line unannotated filename reserves zero extra --head-gap.
   expect(await modelCard.evaluate(el => el.style.getPropertyValue("--head-gap"))).toBe("");
-  // Zoom out to connections look: 2-line unannotated PaymentsContext.cs stays whole (not truncated with ellipsis).
+  // Zoom out: unannotated PaymentsContext.cs stays whole and unclipped inside its card header.
   for (let press = 0; press < 3; press += 1) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
   await still(page);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
-  const heldText = await contextCard.locator(".local-file-name-held").evaluate(el => el.getAttribute("data-lines-look-connections") ?? "");
-  expect(heldText.replaceAll("\n", ""), "PaymentsContext.cs stays whole at connections look").toBe("PaymentsContext.cs");
-  expect(heldText).not.toContain("\u2026");
-});
-
-test("zero-footer cards ending in Internals hold Internals at full connections-look scale inside the card box", async ({ page }) => {
-  // pathfind.ts's neighbours as cards: the picture with every connected file a card, which Pin That Many Use folds since
-  // its N became sixteen (2026-12-04), its test files then among their folder's cells. Show Docs is off here because
-  // pathfind.overlapping-ends.test.ts is cited by a doc and otherwise carries a "+1 connection" footer.
-  await askEveryCard(page);
-  await page.goto(url({ selectedNodeId: pathfind, filters: { ...DEFAULT_SNAPSHOT.filters, showDocs: false } }));
-  const subject = card(page, pathfind);
-  await subject.waitFor();
-  await still(page);
-  for (let press = 0; press < 3; press += 1) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
-  await still(page);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
-  const measured = await page.evaluate(() => {
-    const read = (id: string) => {
-      const el = document.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(id)}"]`)!;
-      const label = el.querySelector<HTMLElement>(".internals-row .symbol-label-text")!;
-      const cardRect = el.getBoundingClientRect();
-      const labelRect = label.getBoundingClientRect();
-      const scale = new DOMMatrix(getComputedStyle(label).transform).a || 1;
-      const footerCount = el.querySelectorAll(":scope > button.local-disclosure:not(.local-back-references)").length;
-      return { id, footerCount, scale, labelBottom: labelRect.bottom, cardBottom: cardRect.bottom };
-    };
-    return {
-      zeroFooter: read("packages/engine/src/live-docs/pathfind.test.ts"),
-      overlapping: read("packages/engine/src/live-docs/pathfind.overlapping-ends.test.ts"),
-      withFooter: read("packages/engine/src/live-docs/history/queries.test.ts")
-    };
-  });
-  expect(measured.zeroFooter.footerCount).toBe(0);
-  expect(measured.overlapping.footerCount).toBe(0);
-  expect(measured.withFooter.footerCount).toBeGreaterThan(0);
-  for (const item of [measured.zeroFooter, measured.overlapping]) {
-    expect(item.scale, `${item.id} holds full connections-look Internals scale`).toBeCloseTo(measured.withFooter.scale, 2);
-    expect(item.scale, `${item.id} does not shrink Internals to 1.0`).toBeGreaterThan(2.0);
-    expect(item.labelBottom, `${item.id} Internals stays inside card bottom border`).toBeLessThanOrEqual(item.cardBottom - 1);
-  }
+  await expect(contextCard.locator(".local-file-name-text")).toHaveText("PaymentsContext.cs");
 });

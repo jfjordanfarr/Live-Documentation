@@ -1,0 +1,39 @@
+{
+ "static-audit": {
+  "passed": true,
+  "failedVerdicts": 0,
+  "totalVerdicts": 19,
+  "states": [
+   {
+    "state": "01-arrival",
+    "cameraScale": 0.1726,
+    "summary": "oracles: PASS (4/4)"
+   },
+   {
+    "state": "02-fit",
+    "cameraScale": 0.1203,
+    "summary": "oracles: PASS (4/4)"
+   },
+   {
+    "state": "03-reset",
+    "cameraScale": 1.45,
+    "summary": "oracles: PASS (1/1)"
+   },
+   {
+    "state": "06-structure-2d",
+    "cameraScale": 0.0742,
+    "summary": "oracles: PASS (4/4)"
+   },
+   {
+    "state": "04-reading-descriptions",
+    "cameraScale": 1,
+    "summary": "oracles: PASS (2/2)"
+   },
+   {
+    "state": "05-paper-fit",
+    "cameraScale": 0.1203,
+    "summary": "oracles: PASS (4/4)"
+   }
+  ]
+ }
+}

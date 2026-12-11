@@ -1,0 +1,58 @@
+{
+ "zoom-wheel-sweep.real": {
+  "build": {
+   "actTaskMs": null,
+   "layoutMs": 538,
+   "firstPictureMs": 30.6,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 332.1999999999998,
+   "longestGapFrom": 2631,
+   "lastPictureMs": 6176.1,
+   "pictures": 149,
+   "longestTaskMs": 105,
+   "oracles": "oracles: PASS (2/2)",
+   "load": {
+    "before": 1.12,
+    "after": 2.29
+   },
+   "ended": "cap",
+   "errors": 0
+  }
+ },
+ "fit-and-reset.stepped": {
+  "comparison": null,
+  "oracles": "oracles: PASS (4/4)",
+  "loads": [
+   {
+    "before": 1.61,
+    "after": 1.56
+   }
+  ]
+ },
+ "fit-and-reset.real": {
+  "build": {
+   "actTaskMs": 19,
+   "layoutMs": null,
+   "firstPictureMs": 64.9,
+   "moveFrom": null,
+   "moveTo": null,
+   "moveFrames": 0,
+   "moveLongestGapMs": null,
+   "longestGapMs": 144.7,
+   "longestGapFrom": 165.3,
+   "lastPictureMs": 488.6,
+   "pictures": 8,
+   "longestTaskMs": 71,
+   "oracles": "oracles: PASS (3/3)",
+   "load": {
+    "before": 1.56,
+    "after": 1.62
+   },
+   "ended": "still",
+   "errors": 0
+  }
+ }
+}

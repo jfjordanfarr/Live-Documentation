@@ -217,7 +217,7 @@ test("a finger drags the 2D map", async ({ page }) => {
   await page.waitForTimeout(300);
   const after = await transform();
   expect(after).not.toBe(before);
-  const shift = (value: string): number[] => (value.match(/translate\(([-\d.]+)px, ([-\d.]+)px\)/) ?? []).slice(1, 3).map(Number);
+  const shift = (value: string): number[] => (value.match(/translate(?:3d)?\(([-\d.]+)px,\s*([-\d.]+)px/u) ?? []).slice(1, 3).map(Number);
   const [dx, dy] = [shift(after)[0] - shift(before)[0], shift(after)[1] - shift(before)[1]];
   expect(dx, "the map followed the finger right").toBeGreaterThan(100);
   expect(dy, "and down").toBeGreaterThan(60);

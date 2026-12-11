@@ -24,10 +24,27 @@ export const getInputById = (id: string): HTMLInputElement | null => {
 };
 
 /**
+ * File extensions for non-code configuration and project manifests (e.g. `tests/tsconfig.json`, `.csproj`,
+ * `.props`). A config file inside `tests/` may keep the `"test"` archetype, yet extending a shared base config
+ * like `tsconfig.base.json` does not constitute automated test coverage of that base config.
+ */
+const NON_CODE_CONFIG_EXTENSIONS = new Set([
+  ".json", ".jsonc", ".csproj", ".vbproj", ".fsproj", ".sln", ".slnx",
+  ".props", ".targets", ".config", ".toml", ".yaml", ".yml"
+]);
+
+function isNonCodeConfigFile(node: ExplorerNodePayload): boolean {
+  const path = (node.codeRelativePath || node.id || "").toLowerCase();
+  const dot = path.lastIndexOf(".");
+  return dot >= 0 && NON_CODE_CONFIG_EXTENSIONS.has(path.slice(dot));
+}
+
+/**
  * Build a map of implementation node IDs to their covering test nodes.
  * 
- * A test "covers" an implementation if there's a link from test → implementation.
- * This allows showing test coverage badges on non-test nodes.
+ * A test "covers" an implementation if there's a link from a code test file → non-test target.
+ * Non-code configuration manifests inside test directories (such as `tests/tsconfig.json` extending
+ * `tsconfig.base.json`) do not grant `Test-backed` coverage.
  */
 export function buildTestCoverageMap(
   graphData: ExplorerGraphPayload,
@@ -39,20 +56,24 @@ export function buildTestCoverageMap(
     !!node && (node.archetype || "").toLowerCase() === "test";
 
   const testIds = new Set<string>();
+  const coveringTestIds = new Set<string>();
   graphData.nodes.forEach(node => {
     if (isTestNode(node)) {
       testIds.add(node.id);
+      if (!isNonCodeConfigFile(node)) {
+        coveringTestIds.add(node.id);
+      }
     }
   });
 
-  if (testIds.size === 0) {
+  if (coveringTestIds.size === 0) {
     return coverage;
   }
 
   graphData.links.forEach(link => {
     const sourceId = resolveLinkEndpoint(link.source);
     const targetId = resolveLinkEndpoint(link.target);
-    if (!testIds.has(sourceId) || sourceId === "" || targetId === "") {
+    if (!coveringTestIds.has(sourceId) || sourceId === "" || targetId === "") {
       return;
     }
     if (testIds.has(targetId)) {

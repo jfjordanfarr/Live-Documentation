@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { LAST_STEP, STEP_RATIO } from "./ladder-steps";
-import { atScale, CLOSEST_SCALE, farthestScale, WHOLE_MAP_MARGIN } from "./zoom-limits";
+import { atScale, CLOSEST_SCALE, farthestScale, LAST_STEP, STEP_RATIO, WHOLE_MAP_MARGIN } from "./zoom-limits";
 
 const frame = { width: 1180, height: 840 };
 const lastStep = (reading: number): number => reading * STEP_RATIO ** -LAST_STEP;

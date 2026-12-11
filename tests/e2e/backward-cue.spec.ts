@@ -120,25 +120,22 @@ test("the estate's ring of three files lights the cue, and a picture with no ret
   await expect(button(page)).toHaveAttribute("title", "Local Map in 3D");
 });
 
-test("the number is the same at the reading, connections and overview looks", async ({ page }) => {
+test("the backward connection count stays unchanged across zoom levels without pulsing again", async ({ page }) => {
   test.setTimeout(90_000);
   await tuning(page, {});
   await countPulses(page);
   await page.goto(local(renderer));
   await still(page);
   const reading = await drawnAgainst(page);
-  expect(reading.look).toBe("reading");
   expect(reading.overlay).toBeGreaterThan(0);
   const title = await button(page).getAttribute("title");
   await zoomOut(page, 3);
-  expect(await drawnAgainst(page)).toMatchObject({ look: "connections", overlay: reading.overlay });
+  expect((await drawnAgainst(page)).overlay).toBe(reading.overlay);
   await expect(button(page)).toHaveAttribute("title", title!);
   await zoomOut(page, 4);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-overview-files", /.*/u);
-  const overview = await drawnAgainst(page);
-  expect(overview).toMatchObject({ look: "overview", overlay: reading.overlay });
+  expect((await drawnAgainst(page)).overlay).toBe(reading.overlay);
   await expect(button(page)).toHaveAttribute("title", title!);
-  expect(await pulses(page), "a change of look that keeps the number does not pulse again").toEqual({ started: 1, repeated: 0 });
+  expect(await pulses(page), "zooming out without changing the count does not pulse again").toEqual({ started: 1, repeated: 0 });
 });
 
 test("the cue does not pulse under reduced motion", async ({ page }) => {
@@ -294,11 +291,13 @@ test("the amber 3D cue stays dark in 2D Structure on a cyclic folder, lights cle
 
 test("with default hub folding, a cyclic folded pin lights the 3D cue honestly while a leaf hub stays dark (2026-12-05)", async ({ page }) => {
   await tuning(page, { hubPins: "folders" });
-  // With HUB_LIMIT = 48 (2026-12-06), pinning branches.ts + controller.ts exceeds the 48-card budget and folds their
-  // cyclic localView neighbors into cells/closed folders while leaving 0 drawn backward wires.
+  // With HUB_LIMIT = 48 (2026-12-06), pinning branches.ts + controller.ts + connections.ts exceeds the 48-card
+  // own-folder budget (with an acyclic pin DAG) and folds their cyclic localView neighbors into cells/closed folders
+  // while leaving 0 drawn backward wires.
   const cyclicHubs = [
     "packages/explorer/src/client/views/localView/branches.ts",
-    "packages/explorer/src/client/views/localView/controller.ts"
+    "packages/explorer/src/client/views/localView/controller.ts",
+    "packages/explorer/src/client/views/localView/connections.ts"
   ];
   await page.goto(localRetainUrl("/", cyclicHubs));
   await still(page);

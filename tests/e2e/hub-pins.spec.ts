@@ -7,7 +7,6 @@ import path from "node:path";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { HUB_LIMIT } from "../../packages/explorer/src/client/views/localView/branches";
-import { seamsOf } from "../../packages/explorer/src/client/views/localView/word-seams";
 import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/pin-state";
 import { localMapSettled } from "./still-picture";
 
@@ -169,11 +168,8 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   // 3. Giant flat folder above the direct-unfold cap (`src/core`, 120 direct users > 96):
   //    clicking `src/core`'s Show button opens the spacious connected-files picker offering individual pins AND
   //    "Show all 120 connected cards".
-  const map = page.locator("#map-container");
-  for (let presses = 0; presses < 8 && await map.getAttribute("data-lod") === "overview"; presses += 1) {
-    await page.getByRole("button", { name: "Zoom In", exact: true }).click();
-    await localMapSettled(page);
-  }
+  await page.getByRole("button", { name: "Return to reading size", exact: true }).click();
+  await localMapSettled(page);
   const coreShow = page.locator('#map-container .local-directory-label[data-directory="src/core"] button.local-directory-joined__toggle');
   await expect(coreShow).toHaveAttribute("aria-haspopup", "dialog");
   await coreShow.click();
@@ -184,31 +180,29 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
   await expect(picker).toHaveCount(0);
 });
 
-test("a closed folder's count is held at its name's size from afar, and pressed over 24 px at the connections look", async ({ page }) => {
+test("a closed folder's count pill stays inside its box with an accessible >= 24 px press area", async ({ page }) => {
   const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
     pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*") };
   await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
   await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
   await localMapSettled(page);
-  // Out to the connections look's last press, where the count had stood at a few px.
-  const map = page.locator("#map-container");
-  for (let presses = 0; presses < 8 && await map.getAttribute("data-look") !== "connections"; presses += 1) {
-    await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
-    await localMapSettled(page);
-  }
-  expect(await map.getAttribute("data-look")).toBe("connections");
   const read = await page.locator('#map-container .local-directory-closed[data-directory="src/app"]').evaluate(box => {
-    const px = (element: HTMLElement): number => parseFloat(getComputedStyle(element).fontSize) * element.getBoundingClientRect().height / Math.max(1, element.offsetHeight);
-    const name = box.querySelector<HTMLElement>(".local-directory-closed__held")!, button = box.querySelector<HTMLElement>(".local-directory-joined__toggle")!;
-    const scale = button.getBoundingClientRect().height / Math.max(1, button.offsetHeight);
+    const button = box.querySelector<HTMLElement>(".local-directory-joined__toggle")!;
+    const boxRect = box.getBoundingClientRect();
+    const r = button.getBoundingClientRect();
+    const scale = r.height / Math.max(1, button.offsetHeight);
     const area = parseFloat(getComputedStyle(button, "::after").height) * scale;
-    const r = button.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const onScreen = x > 0 && y > 0 && x < innerWidth && y < innerHeight, at = onScreen ? document.elementFromPoint(x, y) : null;
-    return { name: px(name), count: px(button), area, reached: !onScreen || at === button || button.contains(at) };
+    return {
+      inside: r.left >= boxRect.left - 1 && r.right <= boxRect.right + 1 && r.top >= boxRect.top - 1 && r.bottom <= boxRect.bottom + 1,
+      area,
+      reached: !onScreen || at === button || button.contains(at)
+    };
   });
-  expect(read.count, "the count is drawn at its folder's name's size").toBeCloseTo(read.name, 1);
+  expect(read.inside, "the count pill stands inside its closed folder box").toBe(true);
   expect(read.area, "its press area").toBeGreaterThanOrEqual(24 - 0.5);
-  expect(read.reached, "a press at its middle, where it is on screen, reaches it").toBe(true);
+  expect(read.reached, "a press at its middle reaches it").toBe(true);
 });
 
 /**
@@ -222,7 +216,7 @@ const countFaults = (page: Page) => page.evaluate(() => {
     && element.getBoundingClientRect().width > 0;
   const meets = (a: DOMRect, b: DOMRect): boolean => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
   const counts = [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-joined .local-disclosure")].filter(shown);
-  const names = [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-closed__held, #map-container .local-directory-closed__text, #map-container .local-directory-leaf")].filter(shown);
+  const names = [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-closed__text, #map-container .local-directory-leaf")].filter(shown);
   for (const count of counts) {
     const r = count.getBoundingClientRect(), box = count.closest<HTMLElement>(".local-directory-closed");
     const owner = count.closest<HTMLElement>("[data-directory]"), what = `${count.textContent} of ${owner?.dataset.directory}`;
@@ -249,29 +243,13 @@ test("no count stands outside its folder's box or over a name, where folders of 
   await page.locator('#map-container .local-directory-closed[data-directory="src/app"] button.local-directory-joined__toggle').click();
   await localMapSettled(page);
   await expect(page.locator('#map-container .local-directory-closed[data-directory^="src/app/"]')).toHaveCount(10);
-  const map = page.locator("#map-container");
   for (const at of ["the arrival", "Fit", "one press out from Fit"]) {
     if (at === "Fit") await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
     if (at === "one press out from Fit") await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
     await localMapSettled(page);
-    expect(await countFaults(page), `the counts at ${at} (${await map.getAttribute("data-look")})`).toEqual([]);
-    // And none of the ten has had to let its count go: each name, broken onto two lines or not, keeps its count's line.
+    expect(await countFaults(page), `the counts at ${at}`).toEqual([]);
+    // And none of the ten has had to let its count go: each name keeps its count's line.
     expect(await page.locator('#map-container .local-directory-closed[data-directory^="src/app/"] .local-directory-joined .local-disclosure').evaluateAll(counts =>
       counts.filter(count => count instanceof HTMLElement && count.checkVisibility()).length), `the counts drawn at ${at}`).toBe(10);
-    // And every closed folder's name breaks only between its pieces (word-seams.ts), never inside one: "Entitie / s" was
-    // how the narrow boxes held these names from afar until 2026-12-04.
-    const look = await map.getAttribute("data-look");
-    if (look === "reading") continue;
-    const held = await page.locator("#map-container .local-directory-closed__held").evaluateAll((elements, look) => elements.map(element => ({
-      name: (element as HTMLElement).dataset.name ?? "", lines: (element.getAttribute(`data-lines-look-${look}`) ?? "").split("\n") })), look);
-    expect(held.length, "closed folders read").toBeGreaterThan(9);
-    for (const { name, lines } of held) {
-      if (lines.at(-1)?.endsWith("…")) continue;
-      const seams = new Set<number>(), cuts: number[] = [];
-      let end = 0, at = 0;
-      for (const piece of seamsOf(name)) seams.add(end += piece.length);
-      for (const line of lines.slice(0, -1)) cuts.push(at += line.length);
-      expect(cuts.filter(cut => !seams.has(cut)), `${name} at the ${look} look: broken only between its pieces, drawn ${JSON.stringify(lines)}`).toEqual([]);
-    }
   }
 });

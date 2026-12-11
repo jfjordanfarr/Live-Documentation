@@ -38,7 +38,16 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * Measures the combined bounds of multiple elements.
+ * External padding (in unscaled map px) worn outside a `.test-backed` card's border box by its
+ * `.test-backed::before` ring (`inset: -10px` plus stroke) so safe-area framing keeps the full ring visible.
+ */
+export const TEST_BACKED_RING_PAD = 14;
+
+/** External padding (in unscaled map px) worn outside a `.file-pinned` card's border box by its selection ring. */
+export const PINNED_RING_PAD = 4;
+
+/**
+ * Measures the combined bounds of multiple elements, including external backing/pin rings when present.
  */
 export function measureElementsBounds(
   elements: Iterable<HTMLElement>,
@@ -55,11 +64,16 @@ export function measureElementsBounds(
     if (!Number.isFinite(rect.left) || !Number.isFinite(rect.top)) {
       continue;
     }
+    const pad = element.classList.contains("test-backed")
+      ? TEST_BACKED_RING_PAD
+      : element.classList.contains("file-pinned")
+        ? PINNED_RING_PAD
+        : 0;
     hasElement = true;
-    minLeft = Math.min(minLeft, rect.left);
-    minTop = Math.min(minTop, rect.top);
-    maxRight = Math.max(maxRight, rect.right);
-    maxBottom = Math.max(maxBottom, rect.bottom);
+    minLeft = Math.min(minLeft, rect.left - pad);
+    minTop = Math.min(minTop, rect.top - pad);
+    maxRight = Math.max(maxRight, rect.right + pad);
+    maxBottom = Math.max(maxBottom, rect.bottom + pad);
   }
 
   if (!hasElement) {

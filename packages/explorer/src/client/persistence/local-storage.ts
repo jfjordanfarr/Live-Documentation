@@ -83,9 +83,6 @@ export const getDefaultTuning = (): TuningConfig => ({
     wayDown: WAY_DOWNS[0],
     hubPins: HUB_PINS[0],
     slotLines: 2,
-    textResistance: 1,
-    controlResistance: 1,
-    nameGrowth: 1,
     searchStarts: 32,
     searchPatience: 8,
     // Least Gain 0.1 and Starts Before The Picture 8 since the owner's decision of 2026-11-30, trials until then at none
@@ -237,9 +234,6 @@ export const readPersistedUi = (): PersistedUi | null => {
         const symbolOrder = readSymbolOrder(localMapRaw.symbolOrder);
         const moveMs = readFiniteNumber(localMapRaw.moveMs);
         const slotLines = readFiniteNumber(localMapRaw.slotLines);
-        const textResistance = readFiniteNumber(localMapRaw.textResistance);
-        const controlResistance = readFiniteNumber(localMapRaw.controlResistance);
-        const nameGrowth = readFiniteNumber(localMapRaw.nameGrowth);
         const searchStarts = readFiniteNumber(localMapRaw.searchStarts);
         const searchPatience = readFiniteNumber(localMapRaw.searchPatience);
         const searchLeastGain = readFiniteNumber(localMapRaw.searchLeastGain);
@@ -274,9 +268,6 @@ export const readPersistedUi = (): PersistedUi | null => {
           ...(symbolOrder !== undefined ? { symbolOrder } : null),
           ...(moveMs !== undefined ? { moveMs } : null),
           ...(slotLines !== undefined ? { slotLines } : null),
-          ...(textResistance !== undefined ? { textResistance } : null),
-          ...(controlResistance !== undefined ? { controlResistance } : null),
-          ...(nameGrowth !== undefined ? { nameGrowth } : null),
           ...(searchStarts !== undefined ? { searchStarts } : null),
           ...(searchPatience !== undefined ? { searchPatience } : null),
           ...(searchLeastGain !== undefined ? { searchLeastGain } : null),

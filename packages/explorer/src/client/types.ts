@@ -161,12 +161,9 @@ export interface LocalMapTuning {
    */
   directoryLayout: DirectoryLayout;
   /**
-   * How the camera meets a fresh subject (a link, a search choice, the first open; 2026-11-19): "reading", the subject's
-   * card at reading size with its neighbours cut; "then-neighbours", the same and then, once the picture has settled and
-   * the rest has passed, an ease back to the neighbours, in three forms by where the cards' look changes, of which
-   * "then-neighbours-after", the look changed at rest after the ease, is the default since 2026-11-22; "neighbours", on
-   * the neighbours at once. The neighbours' frame is Fit's, held between reading scale and the connections look's
-   * farthest press (camera-intent.ts).
+   * How the camera meets a fresh subject (a link, a search choice, the first open): "then-neighbours" (the default),
+   * arriving at reading size and easing back to the neighbours once settled and rested; "reading", staying at reading
+   * size; or "neighbours", framing the neighbours at once.
    */
   arrival: ArrivalFraming;
   /**
@@ -211,18 +208,8 @@ export interface LocalMapTuning {
   wayDown: WayDown;
   /** What a pin on a file that many use draws: every joined file a card, or folders past a measured number (a trial). */
   hubPins: HubPins;
-  /** With fixed slots, how many lines of text each symbol's slot holds, filled or not; the default is to be found by eye (2026-11-05). */
+  /** How many lines of inline prose each symbol's slot holds when Descriptions is on (default 2). */
   slotLines: number;
-  /** With fixed slots, how much names resist the zoom below reading scale: 0 follows the map, 1 holds screen size (2026-11-05). */
-  textResistance: number;
-  /** With fixed slots, how much a card's buttons and anchor dots resist the zoom: 0 follows the map, 1 holds screen size (2026-11-05). */
-  controlResistance: number;
-  /**
-   * With fixed slots, how much larger than its held size a name may grow on screen into the room its description leaves
-   * below reading scale, each name bounded by its own row and the file's by its header (2026-11-05, Turn 11): 1 holds,
-   * 1.5 grows by half.
-   */
-  nameGrowth: number;
   /**
    * How strongly the ranking pulls every file toward the last column: zero ranks by the fewest column spans, a weight
    * above every pair's by longest-chain depth, as before 2026-10-06. A lever of the layout lab.
@@ -469,12 +456,11 @@ export type ChamberStyleChoice = "terrarium" | "off";
 export const CHAMBER_STYLE_CHOICES: readonly ChamberStyleChoice[] = ["terrarium", "off"];
 
 /**
- * How the 2D camera meets a fresh subject: at reading size, at reading size and then on the neighbours, or on the
- * neighbours. The pull-back to the neighbours has two more forms beside it, trials of 2026-11-21 for the owner's eye on
- * its motion: "then-neighbours-after" holds the cards' look through the ease and changes it once at rest at the end;
- * "then-neighbours-before" changes it at rest before the ease begins (camera-intent.ts, `arrivalLookChange`).
+ * How the 2D camera meets a fresh subject: at reading size and then eased back to its neighbours ("then-neighbours",
+ * the default), at reading size alone ("reading"), or on the neighbours immediately ("neighbours"). Legacy saved
+ * values `"then-neighbours-after"` and `"then-neighbours-before"` normalize to `"then-neighbours"`.
  */
-export type ArrivalFraming = "reading" | "then-neighbours" | "then-neighbours-after" | "then-neighbours-before" | "neighbours";
+export type ArrivalFraming = "then-neighbours" | "reading" | "neighbours";
 
 /**
  * Whether an arrival's pull-back waits for the person: "attended", after the rest at reading size (Tuning's Arrival
@@ -491,12 +477,8 @@ export type ArrivalWait = "attended" | "never" | "pointed";
  */
 export const ARRIVAL_WAITS: readonly ArrivalWait[] = ["attended", "never", "pointed"];
 
-/**
- * Every Arrival choice, in the order the control offers them; the first is the default: the pull-back with its look
- * changed at rest after it since 2026-11-22, the owner's choice by eye among the three forms ("\"Reading, Then
- * Neighbours, Look After\""). Reading size was the default before.
- */
-export const ARRIVALS: readonly ArrivalFraming[] = ["then-neighbours-after", "reading", "then-neighbours", "then-neighbours-before", "neighbours"];
+/** Every Arrival choice, in the order the control offers them; the first (`then-neighbours`) is the default. */
+export const ARRIVALS: readonly ArrivalFraming[] = ["then-neighbours", "reading", "neighbours"];
 
 /**
  * Who frames the 2D camera: the person by hand, or the camera following the pins until the person takes it; "follows-files",

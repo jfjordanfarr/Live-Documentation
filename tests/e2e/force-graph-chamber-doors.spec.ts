@@ -261,7 +261,10 @@ test("Terrarium wall doors hover with an Outside tooltip and click straight back
   expect(await page.evaluate(() => getComputedStyle(document.querySelector("#graph-svg canvas")!).cursor)).toBe("pointer");
   const tooltip = page.locator(".spatial-door-tooltip");
   await expect(tooltip).toBeVisible();
-  await expect(tooltip).toHaveText(/^Outside → .+/);
+  const primaryLine = tooltip.locator(".spatial-door-tooltip__primary");
+  await expect(primaryLine).toBeVisible();
+  await expect(primaryLine).toHaveText(/^Outside → .+/);
+  expect(await primaryLine.textContent(), "primary line omits raw protocol URI scheme").not.toMatch(/^[a-z]+:\/\//iu);
   const hoveredIdx = await page.evaluate(() => (window as unknown as ChamberSceneWindow).renderedGraph!.scene.userData.spatialChamber!.getState().hoveredAperture);
   expect(hoveredIdx).toBe(hit!.index);
 

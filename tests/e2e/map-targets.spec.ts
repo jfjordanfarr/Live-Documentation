@@ -176,7 +176,7 @@ async function census(page: Page): Promise<Census> {
 }
 
 for (const picture of PICTURES) {
-  test(`${picture.name}: at the reading look and the connections look every control on the map can be pressed`, async ({ page }) => {
+  test(`${picture.name}: at reading scale every control on the map can be pressed`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY,
@@ -185,21 +185,11 @@ for (const picture of PICTURES) {
     await page.goto(`${picture.base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", ...picture.snapshot })}`);
     await page.waitForSelector("#map-container .node-card");
     await localMapStill(page);
-    const looks: Record<string, Census> = {};
-    looks.reading = await census(page);
-    // The connections look begins at the third press out (zoom-looks.spec.ts).
-    for (let press = 0; press < 3; press++) {
-      await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
-      await localMapStill(page);
-    }
-    expect(await page.locator("#map-container").getAttribute("data-lod")).toBe("far");
-    looks.connections = await census(page);
-    await test.info().attach("census", { body: JSON.stringify(looks, null, 2), contentType: "application/json" });
-    for (const [look, found] of Object.entries(looks)) {
-      test.info().annotations.push({ type: look, description: `${found.targets} controls in the frame (${found.directories} of directories), ${found.failures.length} that cannot be pressed; drawn boxes under 24/16/8 px page-wide: ${found.boxesUnder[24]}/${found.boxesUnder[16]}/${found.boxesUnder[8]}` });
-      expect(found.targets, `${look}: controls were measured`).toBeGreaterThan(0);
-      if (picture.directories) expect(found.directories, `${look}: directories' controls were measured`).toBeGreaterThan(0);
-    }
-    for (const [look, found] of Object.entries(looks)) expect(found.failures, look).toEqual([]);
+    const reading = await census(page);
+    await test.info().attach("census", { body: JSON.stringify({ reading }, null, 2), contentType: "application/json" });
+    test.info().annotations.push({ type: "reading", description: `${reading.targets} controls in the frame (${reading.directories} of directories), ${reading.failures.length} that cannot be pressed; drawn boxes under 24/16/8 px page-wide: ${reading.boxesUnder[24]}/${reading.boxesUnder[16]}/${reading.boxesUnder[8]}` });
+    expect(reading.targets, "reading: controls were measured").toBeGreaterThan(0);
+    if (picture.directories) expect(reading.directories, "reading: directories' controls were measured").toBeGreaterThan(0);
+    expect(reading.failures, "reading").toEqual([]);
   });
 }

@@ -1,24 +1,23 @@
 /**
- * The 2D camera follows the intent a gesture declares (2026-11-19). A fresh subject (a link, a search choice, the first
- * open) is an arrival, framed by Tuning's Arrival: at reading size and then, once the picture has settled and its rest
- * has passed, eased back to the neighbours, the default since 2026-11-22 in the form that changes the cards' look at rest
- * after the ease, and waiting on the person's pointer and focus ({@link arrivalReleased}); at reading size, as before
- * that day; or on the neighbours at once. A step from inside the
- * map (a cell pressed to pin its file, a directory's skin opened, a neighbour pinned from a card) is a climb: the camera
- * keeps its scale and moves only as far as brings the newcomer into view. This module holds the arithmetic and the
- * timing; the controller measures the page and moves the camera.
+ * The 2D camera follows the intent a gesture declares. A fresh subject (a link, a search choice, the first open) is an
+ * arrival, framed by Tuning's Arrival: at reading size and then, once the picture has settled and its rest has passed,
+ * eased back to the neighbours while waiting on the person's pointer and focus ({@link arrivalReleased}); at reading
+ * size alone; or on the neighbours at once. A step from inside the map (a cell pressed to pin its file, a directory's
+ * skin opened, a neighbour pinned from a card) is a climb: the camera keeps its scale and moves only as far as brings
+ * the newcomer into view. This module holds the arithmetic and timing; the controller measures the page and moves the
+ * camera.
  *
- * Beside that, a trial for the owner's eye (Tuning → 2D Layout → Framing, Follows Pins; the owner's Turn 37 of the
- * November 18 record): the camera follows the pinned set, newest first, until the person takes it by hand, and Fit
- * gives the following back. Its frame ({@link pinsFrame}) and its ease ({@link framingEaseMs}) are here.
+ * Beside that, Tuning → 2D Layout → Framing, Follows Pins: the camera follows the pinned set, newest first, until the
+ * person takes it by hand, and Fit gives the following back. Its frame ({@link pinsFrame}) and its ease
+ * ({@link framingEaseMs}) are here.
  *
  * @module camera-intent
  */
-import type { ArrivalFraming, ArrivalWait } from "../../types";
+import type { ArrivalWait } from "../../types";
 import { easeInOutCubic } from "./branch-motion";
-import { farthestRatioOf, STEP_RATIO } from "./ladder-steps";
 import { clamp, framePadding, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
+import { LAST_STEP, STEP_RATIO } from "./zoom-limits";
 
 /**
  * The default of Tuning's Arrival Rest: how long, in seconds, an arrival that pulls back stays on the subject at reading
@@ -51,44 +50,20 @@ export function arrivalReleased(waits: ArrivalWait, rested: number, rest: number
 export function arrivalRestStartsAgain(waits: ArrivalWait, pointed: boolean): boolean {
   return waits === "pointed" && pointed;
 }
-/**
- * Where an arrival's pull-back changes the cards' look (trials of 2026-11-21, after the owner's "the stutter of
- * performance as the stylesheet breakpoints were hit was jarring", the November 18 record's Turn 37): "crossing", where
- * the zoom crosses the look's edge, as since 2026-11-19, which restyles the whole map in the middle of the motion; "after",
- * the look held through the ease and changed once at rest at its end; "before", changed at rest at reading size, after the
- * hold and before the ease, which then runs in the look it ends in. Null for an arrival that does not pull back.
- */
-export type ArrivalLookChange = "crossing" | "after" | "before";
-
-/** Where the pull-back of an Arrival choice changes the look; null where the choice does not pull back. */
-export function arrivalLookChange(arrival: ArrivalFraming): ArrivalLookChange | null {
-  return arrival === "then-neighbours" ? "crossing" : arrival === "then-neighbours-after" ? "after" : arrival === "then-neighbours-before" ? "before" : null;
-}
-
-/**
- * How long a look changed before the ease stands still before the camera moves: past the end of the look's cross-fade,
- * which the controller takes off 200 ms after the change and which restyles the cards again (`morphLook`), and a few
- * frames more, so that the change's restyle and its fade's end both fall while nothing moves. At 200 ms the fade's end
- * fell on the ease's first frames (measured 2026-11-21: a frame of 1,017 ms restyling 2,366 elements on two slowed cores).
- */
-export const ARRIVAL_LOOK_LEAD_MS = 350;
-
 /** How long a newcomer's outline is drawn emphasised, fading to its usual look. */
 export const STEP_MARK_MS = 1000;
 
 /**
- * The farthest an arrival frames the neighbours, as a ratio of reading scale: the connections look's last press, the
- * farthest zoom at which every card's names still read (ladder-steps.ts). Farther, the overview look strips a card to its
- * file's name alone.
+ * The farthest an arrival frames the neighbours, as a ratio of reading scale: six 20% steps out (`1.2 ** -6 ≈ 0.335`),
+ * so cards and their neighbours remain recognizable without zooming out to an overview speck.
  */
-export const ARRIVAL_FLOOR_RATIO = farthestRatioOf("connections");
+export const ARRIVAL_FLOOR_RATIO = STEP_RATIO ** -6;
 
 /**
- * The floor of Framing's "Follows Pins, Out To Files" (a matched alternative for the owner's eye, 2026-11-19): the
- * overview look's last press (presses 7 to 10, ladder-steps.ts), where a file's name is a card's only text. Used only when
- * every target is a whole-file pin, since past the connections look a pinned symbol's row is silenced.
+ * The floor of Framing's "Follows Pins, Out To Files": ten 20% steps out (`1.2 ** -10 ≈ 0.162`). Used when every target
+ * is a whole-file pin so distant pins can stay framed together.
  */
-export const FILES_FLOOR_RATIO = STEP_RATIO ** -10;
+export const FILES_FLOOR_RATIO = STEP_RATIO ** -LAST_STEP;
 
 /**
  * Where an arrival comes to rest when it frames the neighbours: what Fit frames (the whole picture, centred inside the
@@ -135,9 +110,8 @@ export function boundsInsideFrame(bounds: Bounds, camera: MapTransform, frame: F
 
 /**
  * The arrival frame when the map opens with multiple distinct pinned files: fits the union bounding box of
- * all pinned cards cleanly inside the frame's padding (never magnifying above `ceiling`, typically reading scale
- * or `readingScale * OVERVIEW_NEAREST` once compact overview-files cards are active), centred on the pinned
- * union so every pinned card lands visible instead of zooming onto a single pin and clipping the rest.
+ * all pinned cards cleanly inside the safe viewport padding (never magnifying above `ceiling`, typically reading
+ * scale), centred on the pinned union so every pinned card lands visible instead of zooming onto a single pin.
  */
 export function multiPinArrivalFrame(pinned: Bounds, frame: Frame, ceiling: number): MapTransform {
   const { horizontal, vertical } = framePadding(frame);

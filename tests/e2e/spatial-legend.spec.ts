@@ -183,7 +183,7 @@ const kindsDrawn = async (page: Page): Promise<string[]> => {
   return Object.values(spatialNodeStyles()).filter(style => fills.includes(rgb(style.color))).map(style => style.label);
 };
 
-test("each row of the 2D key is a sample and two words at most at every look, its sentence kept for its tooltip", async ({ page }) => {
+test("each row of the 2D key is a sample and two words at most across zoom levels, its sentence kept for its tooltip", async ({ page }) => {
   test.setTimeout(150_000);
   await choosing(page, { directoryLayout: "flow" });
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -191,23 +191,21 @@ test("each row of the 2D key is a sample and two words at most at every look, it
   await still(page);
   const shown: Record<string, string[]> = {};
   let pressed = 0;
-  for (const [look, presses] of [["reading", 0], ["connections", 3], ["overview", 7]] as const) {
+  for (const [phase, presses] of [["reading", 0], ["mid-zoom", 3], ["far-zoom", 7]] as const) {
     for (; pressed < presses; pressed += 1) {
       await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
       await still(page);
     }
-    await expect(page.locator("#map-container")).toHaveAttribute("data-look", look);
     const rows = await rowsOf(page, "#local-legend");
-    expectFewWords(rows, `the ${look} look`);
-    shown[look] = rows.filter(row => !row.kinds).flatMap(row => row.words);
-    // The kinds' row says the colours the cells are drawn in at this look, and is not drawn where no cell is.
+    expectFewWords(rows, phase);
+    shown[phase] = rows.filter(row => !row.kinds).flatMap(row => row.words);
     const kinds = await kindsDrawn(page);
-    expect(rows.filter(row => row.kinds).flatMap(row => row.words), `the ${look} look's kinds`).toEqual(kinds);
+    expect(rows.filter(row => row.kinds).flatMap(row => row.words), `${phase} kinds`).toEqual(kinds);
     await expect(page.locator("#local-legend-kinds")).toBeVisible({ visible: kinds.length > 0 });
-    if (look === "reading") expect(kinds.length, "this directory's closed directories hold files of more than one kind").toBeGreaterThan(1);
+    if (phase === "reading") expect(kinds.length, "this directory's closed directories hold files of more than one kind").toBeGreaterThan(1);
   }
-  expect(shown.reading, "the two roles are one row, and the wires' width is the overview's").toEqual(["Offers", "Uses", "Test-backed", "Documented"]);
-  expect(shown.overview).toEqual(["Offers", "Uses", "Test-backed", "Documented", "References"]);
+  expect(shown.reading, "the two roles are one row alongside References for Flow's gathered pair-lines").toEqual(["Offers", "Uses", "Test-backed", "Documented", "References"]);
+  expect(shown["far-zoom"]).toEqual(["Offers", "Uses", "Test-backed", "Documented", "References"]);
   // The roles' row is a drawing between its two words: what offers, a wire, what uses.
   const roles = page.locator("#local-legend .legend-row--roles");
   // The two roles are named by the samples in this row and never by a hue: a palette chooses its own two colours (the owner, 2026-12-02).

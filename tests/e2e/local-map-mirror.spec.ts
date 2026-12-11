@@ -354,13 +354,14 @@ test("the sidebar legend kinds stay steady through a Mirror 3D turn and never fl
       if (words.length === 0) drops.push(`empty while turning=${layerEl.getAttribute("data-turning") ?? "none"}`);
     };
     new MutationObserver(record).observe(legend, { childList: true, subtree: true });
-    // Trigger a data-lod attribute mutation mid-turn so watchLocalKinds's observer fires during rotation.
+    // Trigger a child mutation mid-turn so watchLocalKinds's observer fires during rotation.
     const watch = () => {
       record();
       if (!nudged && layerEl.hasAttribute("data-turning")) {
         nudged = true;
-        const lod = mapEl.getAttribute("data-lod");
-        if (lod) mapEl.setAttribute("data-lod", lod);
+        const probe = document.createElement("span");
+        mapEl.appendChild(probe);
+        probe.remove();
       }
       if (document.body.contains(legend)) requestAnimationFrame(watch);
     };

@@ -270,10 +270,8 @@
           <label class="tuning-slider">
             <span>Arrival</span>
             <select id="tuning-arrival">
-              <option value="then-neighbours-after" selected>Reading, Then Neighbours, Look After</option>
+              <option value="then-neighbours" selected>Reading, Then Neighbours</option>
               <option value="reading">Reading Size</option>
-              <option value="then-neighbours">Reading, Then Neighbours</option>
-              <option value="then-neighbours-before">Reading, Then Neighbours, Look Before</option>
               <option value="neighbours">Neighbours</option>
             </select>
           </label>
@@ -317,21 +315,6 @@
             <span>Slot Lines</span>
             <input type="range" id="tuning-slot-lines" min="1" max="4" step="1" value="2" />
             <output id="tuning-slot-lines-value">2</output>
-          </label>
-          <label class="tuning-slider">
-            <span>Text Resistance</span>
-            <input type="range" id="tuning-text-resistance" min="0" max="1" step="0.05" value="1" />
-            <output id="tuning-text-resistance-value">1</output>
-          </label>
-          <label class="tuning-slider">
-            <span>Name Growth</span>
-            <input type="range" id="tuning-name-growth" min="1" max="3" step="0.1" value="1" />
-            <output id="tuning-name-growth-value">1</output>
-          </label>
-          <label class="tuning-slider">
-            <span>Control Resistance</span>
-            <input type="range" id="tuning-control-resistance" min="0" max="1" step="0.05" value="1" />
-            <output id="tuning-control-resistance-value">1</output>
           </label>
           <label class="tuning-slider">
             <span>Starts Before The Picture</span>
@@ -626,6 +609,7 @@
         <div id="map-container" class="dom-layer"></div>
         <div id="map-connections" class="connections-layer"></div>
       </div>
+      <div id="map-hud" class="local-hud"></div>
     </div>
 
     <div id="view-graph" class="view-container">

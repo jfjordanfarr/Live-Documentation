@@ -218,4 +218,11 @@ describe("inline code, links and emphasis in the reader", () => {
     expect(renderMarkdown("**Read [the guide](guide.md)** beside ../packages/generator/src/generator.ts"))
       .toBe('<p><strong>Read <a href="guide.md" target="_blank" rel="noopener noreferrer">the guide</a></strong> beside <a href="../packages/generator/src/generator.ts" target="_blank" rel="noopener noreferrer">../packages/generator/src/generator.ts</a></p>');
   });
+
+  it("renders JSDoc inline tags cleanly while preserving literal tags inside code spans and fences", () => {
+    expect(renderMarkdown("See {@link StoreHeader}, {@link readSection | the reader}, {@linkcode encodeVarint}, {@linkplain Foo plain label}, {@see https://example.com Example}, and `{@link literal}`."))
+      .toBe('<p>See <code>StoreHeader</code>, the reader, <code>encodeVarint</code>, plain label, <a href="https://example.com" target="_blank" rel="noopener noreferrer">Example</a>, and <code>{@link literal}</code>.</p>');
+    expect(renderMarkdown("```ts\n// {@link keptLiteral}\n```"))
+      .toBe('<pre><code class="language-ts">// {@link keptLiteral}</code></pre>');
+  });
 });

@@ -45,7 +45,8 @@ describe("tuning help", () => {
     // Flow Polarity (3D Layout -> Forces) joined on 2026-12-07 to compare Hyphae, Gentle, Outward, and Off polarity regimes (73).
     // Chamber (3D Layout -> Appearance) joined on 2026-12-07 to toggle the settled World-Primitive Terrarium enclosure (74).
     // Door Pull (3D Layout -> Forces) joined on 2026-12-07 to tune exterior doorway outward tug live (75).
-    expect(ids.length).toBe(75);
+    // Text Resistance, Control Resistance, and Name Growth left on 2026-12-11 with Pure-GPU Monotonic 2D Zoom (72).
+    expect(ids.length).toBe(72);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -102,7 +103,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(75);
+    expect(ids.length).toBe(72);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

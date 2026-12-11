@@ -118,7 +118,7 @@ export function animateMapTransform(
 ): void {
   cancelAnimationFrame(runtime.mapAnimationFrame);
   // The target lives on the runtime so that whoever shifts the camera while the
-  // animation runs (the layer moving under a grown toolbar, or an overview-files hold) can shift it too.
+  // animation runs (for example, the layer shifting under a grown toolbar) can shift it too.
   runtime.mapAnimationTarget = {
     x: target.x,
     y: target.y,

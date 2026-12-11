@@ -71,12 +71,11 @@ async function handles(page: Page): Promise<Record<string, HandleInfo>> {
   })));
 }
 
-const zoomTo = async (page: Page, lod: string): Promise<void> => {
-  for (let press = 0; press < 12 && (await page.locator("#map-container").getAttribute("data-lod")) !== lod; press += 1) {
+const zoomStepsOut = async (page: Page, steps: number): Promise<void> => {
+  for (let press = 0; press < steps; press += 1) {
     await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
     await still(page);
   }
-  await expect(page.locator("#map-container")).toHaveAttribute("data-lod", lod);
 };
 
 test("hidden-file cells bundle under one trigger with zero micro-buttons, draw under the line at reading size and beside it farther out", async ({ browser }) => {
@@ -92,33 +91,34 @@ test("hidden-file cells bundle under one trigger with zero micro-buttons, draw u
       held: fieldTrigger ? Number(fieldTrigger.dataset.hiddenCount ?? 0) : 0,
       field: drawnIn(field), line: drawnIn(line),
       fieldTrigger: Boolean(triggerIn(field)), lineTrigger: Boolean(triggerIn(line)),
+      farChrome: label.getAttribute("data-far-handles") === "true",
       fieldInside: field?.getClientRects().length ? (() => { const box = field.getBoundingClientRect(), strip = label.getBoundingClientRect(); return box.top >= strip.top - 0.5 && box.bottom <= strip.bottom + 0.5; })() : true
     }];
   })));
-  for (const lod of ["", "far", "overview"]) {
-    if (lod) await zoomTo(page, lod);
-    const where = lod || "reading";
+  for (const phase of ["reading", "far"] as const) {
+    if (phase === "far") await zoomStepsOut(page, 5);
     const marks = await handles(page);
     const split = await read();
     const encasing = Object.entries(marks).filter(([, handle]) => handle.held > 0);
-    expect(encasing.length, where).toBeGreaterThan(5);
+    expect(encasing.length, phase).toBeGreaterThan(5);
     for (const [directory, drawn] of encasing) {
-      expect(drawn.count, `${where} ${directory}: no count words`).toBeNull();
-      expect(drawn.microCells, `${where} ${directory}: no tiny per-cell buttons`).toBe(0);
-      expect(drawn.hasTrigger, `${where} ${directory}: trigger shown iff marks fit`).toBe(drawn.drawn > 0);
-      if (drawn.drawn) expect(drawn.nameWhole, `${where} ${directory}: the name whole beside the marks`).toBe(true);
-      for (const size of drawn.cellSizes) expect(size, `${where} ${directory}`).toBe(4);
+      expect(drawn.count, `${phase} ${directory}: no count words`).toBeNull();
+      expect(drawn.microCells, `${phase} ${directory}: no tiny per-cell buttons`).toBe(0);
+      expect(drawn.hasTrigger, `${phase} ${directory}: trigger shown iff marks fit`).toBe(drawn.drawn > 0);
+      if (drawn.drawn) expect(drawn.nameWhole, `${phase} ${directory}: the name whole beside the marks`).toBe(true);
+      for (const size of drawn.cellSizes) expect(size, `${phase} ${directory}`).toBe(4);
       const entry = split[directory];
-      expect(entry.fieldInside, `${where} ${directory}: the field inside the strip`).toBe(true);
-      if (!lod) {
-        expect(entry.line, `${where} ${directory}: no mark in the line at reading`).toBeNull();
-        expect(entry.field, `${where} ${directory}: marks under the line at reading`).toBeGreaterThan(0);
-        expect(entry.fieldTrigger, `${where} ${directory}: field trigger shown`).toBe(true);
+      expect(entry.fieldInside, `${phase} ${directory}: the field inside the strip`).toBe(true);
+      if (phase === "reading") {
+        expect(entry.line, `${phase} ${directory}: no mark in the line at reading`).toBeNull();
+        expect(entry.field, `${phase} ${directory}: marks under the line at reading`).toBeGreaterThan(0);
+        expect(entry.fieldTrigger, `${phase} ${directory}: field trigger shown`).toBe(true);
       } else {
-        expect(entry.field, `${where} ${directory}: no field farther out`).toBeNull();
+        expect(entry.farChrome, `${phase} ${directory}: far handle chrome active`).toBe(true);
+        expect(entry.field, `${phase} ${directory}: no field farther out`).toBeNull();
       }
     }
-    if (!lod) {
+    if (phase === "reading") {
       expect(Object.values(marks).filter(handle => handle.hasTrigger).length).toBeGreaterThan(5);
       expect(marks[HISTORY].hasTrigger).toBe(true);
     }
@@ -151,9 +151,8 @@ test("on the folded picture, a folder's joined files stand among its cells and a
       told: marks ? { field: marks.hasAttribute("data-joined"), joined: marks.querySelectorAll(".local-cell[data-joined]").length, cells: marks.querySelectorAll(".local-cell").length } : null
     };
   }, commands);
-  for (const lod of ["", "far", "overview"]) {
-    if (lod) await zoomTo(page, lod);
-    const where = lod || "reading";
+  for (const [where, steps] of [["reading", 0], ["far", 4], ["overview", 4]] as const) {
+    if (steps) await zoomStepsOut(page, steps);
     await expect(page.locator("#tuning-hub-pins"), "the product's default picture, folded").toHaveValue("folders");
     expect(await page.locator("#map-container .local-directory-closed").count(), `${where}: the closed boxes beside the pin's path`).toBe(6);
     const drawn = await line();
@@ -161,7 +160,7 @@ test("on the folded picture, a folder's joined files stand among its cells and a
     expect(drawn!.verb, `${where}: working Show verb`).toBe("Show");
     expect(drawn!.users, `${where}: its forty-nine joined commands counted on its line`).toBe("49");
     expect(drawn!.ariaLabel, `${where}: accessible label names the folder and count`).toContain("Show 49 connected");
-    if (!lod) {
+    if (where === "reading") {
       expect(drawn!.shown, "the count drawn").toBe(true);
       expect(drawn!.told?.field, "the field marks its joined cells").toBe(true);
       expect(drawn!.told?.joined, "joined cells drawn").toBeGreaterThan(0);
@@ -174,7 +173,7 @@ test("on the folded picture, a folder's joined files stand among its cells and a
 test("clicking the bundled cell cluster fans out a spacious picker; picking a file pins it, unpinning restores it, and picking a directory opens it", async ({ browser }) => {
   test.setTimeout(240_000);
   const { context, page } = await visit(browser);
-  await zoomTo(page, "far");
+  await zoomStepsOut(page, 4);
   await panIntoView(page, page.locator(`.local-directory-label[data-directory="${HISTORY}"]`));
   const trigger = page.locator(`.local-directory-label[data-directory="${HISTORY}"] .local-directory-cells .local-directory-cells-trigger:not([hidden])`).first();
   await expect(trigger).toBeVisible();

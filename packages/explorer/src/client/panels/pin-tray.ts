@@ -8,6 +8,7 @@
  */
 
 import type { ExplorerNodePayload } from "../../shared/types";
+import { setSeamedText } from "../dom";
 import { describeRetained, retainedItems, retainedKey, type RetainedItem, type RetainedState } from "../views/retained-state";
 import { CLOSE_ICON, DIRECTORY_ICON, FILE_ICON, iconButton, MORE_ICON } from "./icon-button";
 import type { ItemCommand } from "./item-menu";
@@ -123,10 +124,10 @@ export function createPinTray(options: PinTrayOptions): {
     words.className = "pin-tray-words";
     const title = document.createElement("span");
     title.className = "pin-tray-name";
-    title.textContent = name;
+    setSeamedText(title, name);
     const where = document.createElement("span");
     where.className = "pin-tray-context";
-    where.textContent = context;
+    setSeamedText(where, context);
     const absence = document.createElement("span");
     absence.className = "pin-tray-absent";
     absence.hidden = true;

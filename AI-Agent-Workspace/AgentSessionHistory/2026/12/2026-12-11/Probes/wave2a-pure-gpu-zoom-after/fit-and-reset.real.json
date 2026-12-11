@@ -1,0 +1,6905 @@
+{
+ "scenario": "fit-and-reset",
+ "did": "Opened the 3-pin closing link (subject headCheck.ts), pressed Fit, then pressed ⟲ (Return to reading size).",
+ "clock": "real",
+ "viewport": {
+  "width": 1440,
+  "height": 900
+ },
+ "grid": {
+  "from": -100,
+  "to": 600,
+  "step": 50,
+  "foldAfter": 4
+ },
+ "builds": [
+  {
+   "scenario": "fit-and-reset",
+   "label": "build",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "actEpochMs": 1796985693853.5,
+   "actTaskMs": 19,
+   "layoutMs": null,
+   "pictures": [
+    -420.6,
+    {
+     "at": 43.8,
+     "same": true
+    },
+    64.9,
+    {
+     "at": 93.3,
+     "little": 0
+    },
+    {
+     "at": 109.3,
+     "little": 0
+    },
+    126.7,
+    {
+     "at": 144.1,
+     "little": 0
+    },
+    165.3,
+    {
+     "at": 198.4,
+     "little": 0
+    },
+    {
+     "at": 235.4,
+     "little": 0.0002
+    },
+    {
+     "at": 263.2,
+     "little": 0.0008
+    },
+    {
+     "at": 282.6,
+     "little": 0.0015
+    },
+    310,
+    {
+     "at": 335.2,
+     "little": 0
+    },
+    {
+     "at": 362.4,
+     "little": 0
+    },
+    384.9,
+    405.4,
+    {
+     "at": 425.8,
+     "little": 0
+    },
+    450.4,
+    {
+     "at": 469.4,
+     "little": 0
+    },
+    488.6,
+    {
+     "at": 506.2,
+     "little": 0
+    },
+    {
+     "at": 516.4,
+     "little": 0
+    },
+    {
+     "at": 529.9,
+     "little": 0
+    },
+    {
+     "at": 547.7,
+     "same": true
+    },
+    {
+     "at": 558.9,
+     "little": 0
+    }
+   ],
+   "frames": [
+    {
+     "at": -2.2,
+     "ran": -2.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": -1.9,
+     "cameraScale": 0.1203,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       879.8,
+       208,
+       58.2,
+       232.9
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       799.2,
+       626.3,
+       59.3,
+       94.6
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       879.8,
+       639.1,
+       58.2,
+       57.8
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": 1.56,
+       "symbolPx": 1.32,
+       "dotPx": 1.68,
+       "onScreen": true
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 1.56,
+       "symbolPx": 1.32,
+       "dotPx": 1.68,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 1.56,
+       "symbolPx": 1.32,
+       "dotPx": 1.68,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": -2.5,
+     "ran": 19,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 25.4,
+     "cameraScale": 0.1203,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       879.8,
+       208,
+       58.2,
+       232.9
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       799.2,
+       626.3,
+       59.3,
+       94.6
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       879.8,
+       639.1,
+       58.2,
+       57.8
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": 1.56,
+       "symbolPx": 1.32,
+       "dotPx": 1.68,
+       "onScreen": true
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 1.56,
+       "symbolPx": 1.32,
+       "dotPx": 1.68,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 1.56,
+       "symbolPx": 1.32,
+       "dotPx": 1.68,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 14.2,
+     "ran": 27.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 31.7,
+     "cameraScale": 0.1477,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       872,
+       98.5,
+       71.5,
+       286
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       772.9,
+       612,
+       72.8,
+       116.2
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       872,
+       627.8,
+       71.5,
+       71
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": 1.92,
+       "symbolPx": 1.62,
+       "dotPx": 2.07,
+       "onScreen": true
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 1.92,
+       "symbolPx": 1.62,
+       "dotPx": 2.07,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 1.92,
+       "symbolPx": 1.62,
+       "dotPx": 2.07,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 130,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 30.8,
+     "ran": 46.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 76.2,
+     "cameraScale": 0.203,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       856.2,
+       -122.9,
+       98.3,
+       393.2
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       719.9,
+       583.3,
+       100.1,
+       159.8
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       856.2,
+       605,
+       98.3,
+       97.7
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": 2.64,
+       "symbolPx": 2.23,
+       "dotPx": 2.84,
+       "onScreen": true
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 2.64,
+       "symbolPx": 2.23,
+       "dotPx": 2.84,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 2.64,
+       "symbolPx": 2.23,
+       "dotPx": 2.84,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 221.3,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 64.2,
+     "ran": 78.5,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 116.9,
+     "cameraScale": 0.3513,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       813.8,
+       -715.4,
+       170,
+       680.3
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       578.1,
+       506.4,
+       173.2,
+       276.5
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       813.8,
+       544,
+       170,
+       169
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 4.57,
+       "symbolPx": 3.86,
+       "dotPx": 4.92,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 4.57,
+       "symbolPx": 3.86,
+       "dotPx": 4.92,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 339,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 114.2,
+     "ran": 129.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 184.7,
+     "cameraScale": 0.6491,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       728.6,
+       -1905.7,
+       314.2,
+       1257
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       293.1,
+       351.8,
+       320,
+       510.8
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       728.6,
+       421.3,
+       314.2,
+       312.2
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 8.44,
+       "symbolPx": 7.14,
+       "dotPx": 9.09,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 8.44,
+       "symbolPx": 7.14,
+       "dotPx": 9.09,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 488.4,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 197.6,
+     "ran": 199.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 235.7,
+     "cameraScale": 1.1597,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       582.6,
+       -3946.5,
+       561.3,
+       2245.8
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -195.5,
+       86.8,
+       571.7,
+       912.7
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       582.6,
+       210.9,
+       561.3,
+       557.8
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 15.08,
+       "symbolPx": 12.76,
+       "dotPx": 16.24,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 15.08,
+       "symbolPx": 12.76,
+       "dotPx": 16.23,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 488.6,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 214.2,
+     "ran": 244.8,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 258.9,
+     "cameraScale": 1.236,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       560.8,
+       -4251.6,
+       598.2,
+       2393.7
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -268.6,
+       47.2,
+       609.3,
+       972.7
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       560.8,
+       179.4,
+       598.2,
+       594.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 16.07,
+       "symbolPx": 13.6,
+       "dotPx": 17.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 16.07,
+       "symbolPx": 13.6,
+       "dotPx": 17.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 73.1,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 264.2,
+     "ran": 272.8,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 344,
+     "cameraScale": 1.3897,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       516.8,
+       -4866,
+       672.6,
+       2691.4
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -415.6,
+       -32.6,
+       685.1,
+       1093.7
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       516.8,
+       116.1,
+       672.6,
+       668.4
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.07,
+       "symbolPx": 15.29,
+       "dotPx": 19.46,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.07,
+       "symbolPx": 15.29,
+       "dotPx": 19.46,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 147.1,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 364.2,
+     "ran": 376.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": "moving",
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 383.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 57.7,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 380.8,
+     "ran": 397.5,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 412.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 397.5,
+     "ran": 414.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 436.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 447.6,
+     "ran": 453.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 453.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 464.2,
+     "ran": 470.9,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 471.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 480.9,
+     "ran": 491.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 491.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 497.6,
+     "ran": 505.8,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 506.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 514.2,
+     "ran": 519,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 519.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 530.9,
+     "ran": 532.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 537.6,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 547.6,
+     "ran": 548.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 548.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 564.2,
+     "ran": 564.9,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 568.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 580.8,
+     "ran": 581.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 581.6,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 597.5,
+     "ran": 598,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 598.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 614.1,
+     "ran": 614.9,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 615.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 630.9,
+     "ran": 631.5,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 631.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 647.5,
+     "ran": 648.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 648.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 664.2,
+     "ran": 664.8,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 665.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 680.8,
+     "ran": 681.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 681.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 697.5,
+     "ran": 698,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 698.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 714.2,
+     "ran": 714.5,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 714.6,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 730.9,
+     "ran": 731.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 731.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 747.5,
+     "ran": 748,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 748.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 764.2,
+     "ran": 764.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 764.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 780.9,
+     "ran": 781.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 781.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 797.5,
+     "ran": 798.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 798.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 814.2,
+     "ran": 815.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 816,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 830.8,
+     "ran": 832.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 833.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 847.5,
+     "ran": 849,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 849.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 864.2,
+     "ran": 865.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 866.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 880.8,
+     "ran": 882.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 882.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 897.5,
+     "ran": 898.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 898.9,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 914.2,
+     "ran": 915.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 915.6,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 930.9,
+     "ran": 932,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 932.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 947.5,
+     "ran": 948,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 948.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 964.2,
+     "ran": 964.7,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 964.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 980.9,
+     "ran": 981.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 981.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 997.6,
+     "ran": 999.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 999.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1014.1,
+     "ran": 1014.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1014.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1030.8,
+     "ran": 1031.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1031.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1047.5,
+     "ran": 1048,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1048.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1064.2,
+     "ran": 1064.7,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1064.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1080.9,
+     "ran": 1081.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1081.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1097.5,
+     "ran": 1099,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1099.6,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1114.2,
+     "ran": 1115.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1116.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1130.8,
+     "ran": 1132.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1132.9,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1147.5,
+     "ran": 1149.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1149.6,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1164.2,
+     "ran": 1165.7,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1166.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1180.9,
+     "ran": 1182.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1182.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1197.5,
+     "ran": 1198.9,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1199.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1214.2,
+     "ran": 1214.8,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1215,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1230.8,
+     "ran": 1231.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1231.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1247.5,
+     "ran": 1249.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1249.6,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1264.2,
+     "ran": 1265.8,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1266.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1280.9,
+     "ran": 1281.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1281.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1297.5,
+     "ran": 1297.9,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1298.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1314.2,
+     "ran": 1314.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1314.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1330.8,
+     "ran": 1332.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1332.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1347.5,
+     "ran": 1349.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1349.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1364.1,
+     "ran": 1365.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1366.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1380.8,
+     "ran": 1382.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1383,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1397.5,
+     "ran": 1399.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1399.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1414.1,
+     "ran": 1415.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1416.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1430.9,
+     "ran": 1431.7,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1432.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1447.5,
+     "ran": 1448.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1448.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1464.2,
+     "ran": 1464.7,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1464.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1480.9,
+     "ran": 1481.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1481.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1497.5,
+     "ran": 1497.9,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1498,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1514.1,
+     "ran": 1514.7,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1514.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1530.8,
+     "ran": 1531.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1531.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1547.5,
+     "ran": 1548,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1548.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1564.1,
+     "ran": 1564.9,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1565,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1580.8,
+     "ran": 1581.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1581.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1597.5,
+     "ran": 1597.9,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1597.9,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1614.2,
+     "ran": 1614.7,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1614.9,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1630.8,
+     "ran": 1631.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1631.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1647.5,
+     "ran": 1647.9,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1648,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1664.1,
+     "ran": 1664.7,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1664.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1680.8,
+     "ran": 1681.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1681.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1697.4,
+     "ran": 1698.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1698.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1714.2,
+     "ran": 1714.5,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1714.6,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1730.8,
+     "ran": 1731.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1731.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1747.4,
+     "ran": 1749.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1749.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1764.2,
+     "ran": 1764.5,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1764.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1780.8,
+     "ran": 1781.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1781.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1797.5,
+     "ran": 1798,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1798.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1814.1,
+     "ran": 1814.7,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1814.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1830.8,
+     "ran": 1831.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1831.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1847.5,
+     "ran": 1849.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1849.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1864.1,
+     "ran": 1865.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1866.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1880.8,
+     "ran": 1882.3,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1882.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1897.5,
+     "ran": 1898.8,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1899.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1914.2,
+     "ran": 1915.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1915.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1930.8,
+     "ran": 1931.5,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1931.9,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1947.5,
+     "ran": 1948.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1948.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1964.1,
+     "ran": 1965.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1965.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1980.8,
+     "ran": 1981.6,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1981.9,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 1997.4,
+     "ran": 1998,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 1998.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2014.2,
+     "ran": 2014.5,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2014.7,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2030.8,
+     "ran": 2031.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2031.5,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2047.5,
+     "ran": 2048,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2048.2,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2064.1,
+     "ran": 2065.8,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2066.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2080.8,
+     "ran": 2082.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2082.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2097.5,
+     "ran": 2098.9,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2099.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2114.1,
+     "ran": 2115.7,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2116.4,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2130.8,
+     "ran": 2132.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2133.1,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2147.5,
+     "ran": 2149.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2149.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2164.1,
+     "ran": 2165.8,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2166.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2180.8,
+     "ran": 2182.2,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2182.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2197.5,
+     "ran": 2198.8,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2199.3,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2214.1,
+     "ran": 2215.4,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2216,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    },
+    {
+     "at": 2230.8,
+     "ran": 2232.1,
+     "moving": false,
+     "layoutMs": 537,
+     "camera": null,
+     "arrival": null,
+     "fading": false,
+     "search": "capped",
+     "look": null,
+     "drawn": 2232.8,
+     "cameraScale": 1.45,
+     "places": {
+      "packages/stored-form/src/storedForm.ts": [
+       499.6,
+       -5107,
+       701.8,
+       2808.1
+      ],
+      "packages/engine/src/live-docs/export.ts": [
+       -473.3,
+       -63.9,
+       714.8,
+       1141.1
+      ],
+      "packages/generator/src/history/headCheck.ts": [
+       499.6,
+       91.3,
+       701.8,
+       697.5
+      ]
+     },
+     "scales": {
+      "packages/stored-form/src/storedForm.ts": {
+       "titlePx": null,
+       "symbolPx": null,
+       "dotPx": null,
+       "onScreen": false
+      },
+      "packages/engine/src/live-docs/export.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      },
+      "packages/generator/src/history/headCheck.ts": {
+       "titlePx": 18.85,
+       "symbolPx": 15.95,
+       "dotPx": 20.3,
+       "onScreen": true
+      }
+     },
+     "cardsMoved": 0,
+     "cardsEntered": 0,
+     "cards": 39
+    }
+   ],
+   "tasks": [
+    [
+     129.1,
+     55
+    ],
+    [
+     272.3,
+     71
+    ]
+   ],
+   "oracles": {
+    "passed": true,
+    "failedCount": 0,
+    "verdicts": [
+     {
+      "name": "real-clock-budget",
+      "passed": true,
+      "summary": "longest task 71 ms (<= 200 ms)",
+      "violations": [],
+      "metrics": {
+       "longestTaskMs": 71,
+       "overBudgetTasks": 0,
+       "activeLongestGapMs": null,
+       "maxTaskMs": 200,
+       "maxGapMs": 200
+      }
+     },
+     {
+      "name": "scale-monotonicity",
+      "passed": true,
+      "summary": "monotonic across 60 metric checks",
+      "violations": [],
+      "metrics": {
+       "comparisons": 60,
+       "invertedPairs": 0,
+       "worstDeltaPct": 0
+      }
+     },
+     {
+      "name": "subject-continuity",
+      "passed": true,
+      "summary": "packages/generator/src/history/headCheck.ts visible in safe viewport (100%)",
+      "violations": [],
+      "metrics": {
+       "subjectId": "packages/generator/src/history/headCheck.ts",
+       "visibleFraction": 1,
+       "inSafeViewport": true
+      }
+     }
+    ],
+    "summaryLine": "oracles: PASS (3/3)"
+   },
+   "plant": null,
+   "load": {
+    "before": 1.56,
+    "after": 1.62
+   },
+   "cpuThrottle": 1,
+   "search": false,
+   "errors": [],
+   "ended": "still",
+   "numbers": {
+    "actTaskMs": 19,
+    "layoutMs": null,
+    "firstPictureMs": 64.9,
+    "moveFrom": null,
+    "moveTo": null,
+    "moveFrames": 0,
+    "moveLongestGapMs": null,
+    "longestGapMs": 144.7,
+    "longestGapFrom": 165.3,
+    "lastPictureMs": 488.6,
+    "pictures": 8,
+    "longestTaskMs": 71
+   },
+   "proof": null
+  }
+ ]
+}

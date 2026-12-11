@@ -92,6 +92,83 @@ describe("the lab's card model, the parts that need no page", () => {
     expect(withDoorway.pins.get("inbound:__internals__")! - metrics.pins.get("inbound:__internals__")!).toBe(23);
   });
 
+  it("sizes natural-slot card Purpose and public rows from clamped prose above the 28 px floor and doorway tracks (2026-12-11)", () => {
+    const label: PreparedText = { text: "X", font: "text", prepared: {
+      widths: [10], lineEndFitAdvances: [10], lineEndPaintAdvances: [10], kinds: ["text"],
+      simpleLineWalkFastPath: true, segLevels: null, breakableFitAdvances: [null], breakablePreferredBreaks: [null],
+      letterSpacing: 0, spacingGraphemeCounts: [1], discretionaryHyphenWidth: 0, tabStopAdvance: 0,
+      chunks: [{ startSegmentIndex: 0, endSegmentIndex: 1, consumedEndSegmentIndex: 1 }], segments: ["X"]
+    } as PreparedText["prepared"] };
+    const constants = Object.fromEntries([
+      "titleMarginBottom", "titlePaddingRight", "symbolsMarginTop", "gridRowGap", "gridColumnGap", "gridSideColumn",
+      "badgeHeight", "badgeGap", "testsMarginTop", "testsMarginBottom", "testsGap", "directoryMarginTop",
+      "disclosureMarginTop", "internalsDotMarginTop", "placeholderHeight"
+    ].map(key => [key, 0])) as unknown as Capture["constants"];
+    constants.dotHeight = 14;
+    const capture = { fonts: { text: { lineHeight: 17 } }, constants } as unknown as Capture;
+    const proseBox = (lines: number) => ({
+      children: [{
+        children: [{
+          children: [],
+          lineHeight: 17,
+          inset: { horizontal: 0, vertical: lines * 17 },
+          margin: { top: 0, bottom: 0 },
+          maxHeight: null
+        }],
+        lineHeight: 17,
+        inset: { horizontal: 0, vertical: 0 },
+        margin: { top: 0, bottom: 0 },
+        maxHeight: 34
+      }],
+      lineHeight: 17,
+      inset: { horizontal: 0, vertical: 5 },
+      margin: { top: 0, bottom: 0 },
+      maxHeight: null
+    });
+    const purposeBox = {
+      children: [{
+        children: [{
+          children: [],
+          lineHeight: 17,
+          inset: { horizontal: 0, vertical: 17 },
+          margin: { top: 0, bottom: 0 },
+          maxHeight: null
+        }],
+        lineHeight: 17,
+        inset: { horizontal: 0, vertical: 0 },
+        margin: { top: 0, bottom: 0 },
+        maxHeight: 34
+      }],
+      lineHeight: 17,
+      inset: { horizontal: 0, vertical: 15 },
+      margin: { top: 0, bottom: 0 },
+      maxHeight: null
+    };
+    const rows = [
+      { symbol: "oneLine", label, badgesWidth: 0, reading: proseBox(1) },
+      { symbol: "clamped", label, badgesWidth: 0, reading: proseBox(3) },
+      { symbol: "shortPlain", label, badgesWidth: 0, short: true },
+      { symbol: "shortDoorway", label, badgesWidth: 0, short: true, doorway: true, doorwayBadgeHeight: 18 },
+      { symbol: "describedDoorway", label, badgesWidth: 0, doorway: true, doorwayBadgeHeight: 17, reading: proseBox(1) }
+    ];
+    const view = { rows, registration: rows, notes: [] };
+    const card = {
+      borderWidth: 0, padding: 0, title: label, path: label, directory: label, directoryHidden: true,
+      rows, tests: null, purpose: purposeBox,
+      slot: { natural: true, minRowHeight: 28, rowGap: 3, rowHeight: 59, purposeHeight: 49 }
+    } as unknown as CardCapture;
+    const metrics = cardMetrics(capture, card, 240, view);
+    // Title 17 + path 17 + 1-line Purpose (15+17=32)
+    // + oneLine (17 + 3 + 22 = 42)
+    // + clamped (17 + 3 + 39 = 59)  [3 lines clamped to 34 + 5 = 39]
+    // + shortPlain (max(28, 17 + 3) = 28)
+    // + shortDoorway (17 + 3 + 18 + 3 = 41)
+    // + describedDoorway (17 + 3 + 17 + 3 + 22 = 62)
+    expect(metrics.height).toBe(17 + 17 + 32 + 42 + 59 + 28 + 41 + 62);
+    expect(metrics.pins.get("inbound:oneLine")).toBe(17 + 17 + 32 + 8.5);
+    expect(metrics.pins.get("inbound:shortDoorway")).toBe(17 + 17 + 32 + 42 + 59 + 28 + 8.5);
+  });
+
   it("sizes a title as the header lays it out: the room for the controls after the name, on its last line or a line of its own (2026-11-08)", () => {
     // The room by local.css's rule: three controls of 20 px with 2 px gaps, held 1.2 on a slot card, and 4 px of air.
     expect(titleRoomBox({ count: 3, size: 20, hold: 1.2 })).toEqual({ width: (3 * 22 - 2) * 1.2 + 4, height: 24 });
@@ -203,7 +280,7 @@ describe("the lab's card model, the parts that need no page", () => {
     expect(resolvePin(metrics, "outbound", " Item ").offset).toBe(60);
   });
 
-  it("recomputes a slot card's foot gap dynamically when TESTS chips wrap onto a second line", () => {
+  it("grows card height cleanly when TESTS chips wrap onto a second line", () => {
     const label: PreparedText = { text: "X", font: "text", prepared: {
       widths: [10], lineEndFitAdvances: [10], lineEndPaintAdvances: [10], kinds: ["text"],
       simpleLineWalkFastPath: true, segLevels: null, breakableFitAdvances: [null], breakablePreferredBreaks: [null],
@@ -221,27 +298,17 @@ describe("the lab's card model, the parts that need no page", () => {
     const capture = { fonts: { text: { lineHeight: 15, glyphs: { X: 8 } } }, constants } as unknown as Capture;
     const internals = { symbol: "__internals__", label, badgesWidth: 0 };
     const view = { rows: [internals], registration: [internals], notes: [], footNotes: [] };
-    // Internals' held height at 2.2x is ceil(max(0 + 17*2.2, (2 + 13)*2.2) + 2) = 40 px.
-    // At 300 px wide: TESTS fits on one 18 px line (8 + 18 = 26 px below Internals' 15 px row => avail = 41? Wait:
-    // use 14 px chip height so 15 + 8 + 14 = 37 < 40 => footGap = 3 px; at 160 px wide TESTS wraps to 2 lines (+20 px)
-    // so avail = 57 >= 40 => footGap = 0!).
     const card = {
       id: "a", borderWidth: 0, padding: 0, title: label, path: label, directory: label, directoryHidden: true,
-      rows: [internals], footGap: 3,
+      rows: [internals], footGap: 0,
       tests: { label: { width: 40, height: 14 }, chips: [{ width: 90, height: 14 }, { width: 90, height: 14 }] },
-      slot: { rowHeight: 66, purposeHeight: 0 },
-      slotRooms: {
-        titleTopOffset: 0, titleLeftOffset: 0, name: "a.ts", actionsW: 20, moreW: 20, moreH: 20,
-        controlCeiling: 3.3, line: 15, nameFont: "text", nameWidths: { "a.ts": 24, "…": 8 },
-        hasPurposeEl: true, keptAsked: false,
-        internalsHead: { nameTop: 2, line: 13, moreTop: 0, moreHeight: 17 }
-      }
+      slot: { rowHeight: 66, purposeHeight: 0 }
     } as unknown as CardCapture;
     const wide = cardMetrics(capture, card, 300, view);
     const narrow = cardMetrics(capture, card, 160, view);
-    // Wide: title 15 + path 15 + internals 15 + tests (8 + 14) + dynamic footGap (40 - 37 = 3) = 70.
-    expect(wide.height).toBe(70);
-    // Narrow: TESTS wraps (+6 + 14 = +20), pushing avail to 57 >= 40, so footGap drops from 3 to 0 (+17 net, not +20).
+    // Wide: title 15 + path 15 + internals 15 + tests (8 + 14) = 67.
+    expect(wide.height).toBe(67);
+    // Narrow: TESTS wraps (+6 + 14 = +20) => 87.
     expect(narrow.height).toBe(87);
   });
 

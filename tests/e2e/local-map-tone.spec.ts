@@ -76,11 +76,10 @@ test("a card's text stands in three tones, names leading the prose, each legible
   // The sizes are fixed by the fits, so the hierarchy is one of value: a name has half again the prose's contrast.
   expect(ratios.symbol / ratios.purpose, "a symbol's name leads the prose that describes it").toBeGreaterThanOrEqual(1.5);
 
-  // Out at the connections look, where the names are held: the same two tones.
+  // Zoomed out, file and symbol names keep the exact same two tones.
   await zoomOut(page, 3);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
-  expect((await toneOf(page, `${card} .local-file-name-held`)).colour, "the held file name").toBe(tones.file.colour);
-  expect((await toneOf(page, `${card} .symbol-row:not(.internals-row) .symbol-label-text`)).colour, "a held symbol name").toBe(tones.symbol.colour);
+  expect((await toneOf(page, `${card} .local-file-name-text`)).colour, "the file name").toBe(tones.file.colour);
+  expect((await toneOf(page, `${card} .symbol-row:not(.internals-row) .symbol-label-text`)).colour, "a symbol name").toBe(tones.symbol.colour);
 });
 
 /** The opacity of a wire at rest: the stylesheet's 0.7, which the hovers leave to the wires they keep. */
@@ -109,20 +108,17 @@ test("no wire glows, and a hovered row's wires are drawn as a wire at rest while
   expect.soft(dimmed.filter(wire => wire.filter !== "none").length, "no dimmed wire glows").toBe(0);
 });
 
-test("at the overview look a pinned symbol's own wires are drawn as the gathered lines are, without a glow", async ({ page }) => {
+test("zoomed far out, wires keep their resting opacity without any glow", async ({ page }) => {
   test.setTimeout(60_000);
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
   await open(page, estate({ pinSet: { entries: [{ nodeId: payment, symbol: "PaymentService" }] } }), payment);
   await zoomOut(page, 7);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-look", "overview");
-  const drawn = await wires(page);
-  const own = drawn.filter(wire => wire.classes.includes("own")), gathered = drawn.filter(wire => wire.classes.includes("gathered"));
-  expect(own.length, "the pinned symbol keeps wires of its own").toBeGreaterThan(0);
-  expect(gathered.length).toBeGreaterThan(0);
-  expect.soft([...new Set(drawn.map(wire => wire.opacity))], "its own wires and the gathered lines are drawn at one opacity").toEqual([WIRE]);
-  expect.soft(drawn.filter(wire => wire.filter !== "none").length, "no wire glows at the overview").toBe(0);
+  const drawn = (await wires(page)).filter(wire => !wire.classes.includes("bundle-run"));
+  expect(drawn.length, "wires remain drawn at far zoom").toBeGreaterThan(0);
+  expect.soft([...new Set(drawn.map(wire => wire.opacity))], "every wire is drawn at one opacity").toEqual([WIRE]);
+  expect.soft(drawn.filter(wire => wire.filter !== "none").length, "no wire glows at far zoom").toBe(0);
 });
 
 test("an opened directory's outline can be seen against the map, is no stronger than a card's border, and is no filled box", async ({ page }) => {

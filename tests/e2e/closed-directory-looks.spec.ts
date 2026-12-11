@@ -25,15 +25,6 @@ const SEGOE_LINES = ["400", "700"].map(weight => `@font-face { font-family: "Seg
 
 const SCRIPTS = "scripts";
 const REAL_REPOSITORIES = "scripts/real-repositories";
-const CLIENT = "packages/explorer/src/client";
-/**
- * The two families read at the far looks, each by one of its boxes. In `scripts` one name on two lines ("contact-" /
- * "sheet", a directory added on 2026-11-16) leaves the whole family without the cells' row, under both lines; before
- * it every name held one line under this machine's lines and the row was drawn. The client's directories each hold a
- * line under both, and draw it. Both are this repository's, and a directory added to either can change which is which:
- * the case says so by name when it does, and closed-directory-families.spec.ts holds the rule itself on every family.
- */
-const FAR_FAMILIES = [{ directory: SCRIPTS, read: "scripts/layout-lab", row: false }, { directory: CLIENT, read: `${CLIENT}/panels`, row: true }] as const;
 
 async function still(page: Page): Promise<void> {
   await page.waitForSelector("#map-container .branch-mode", { timeout: 20_000 });
@@ -220,74 +211,26 @@ test("a cell says its file's name on hover, a veiled cell says nothing, and a pr
   expect(files).toEqual(expect.arrayContaining(named));
   expect(files, "the first cell's own file among them").toContain(seen.first);
   await context.close();
-  // The scan root's boxes hold more than their rooms show: a cell under a veil is drawn and says nothing of its own,
-  // and every cell that says a name is one the pointer can find. A veiled cell outside any skin leaves the pointer to
-  // the box, which says the directory; inside a skin the pointer is the skin's, which says the directory inside.
-  const root = await visit(browser, {}, "fallback", "");
-  const cells = await root.page.evaluate(() => [...document.querySelectorAll<SVGCircleElement>("#map-container .local-closed-cells circle.local-cell")]
-    .map(circle => ({ named: circle.classList.contains("local-cell--named"), title: circle.querySelector(":scope > title")?.textContent ?? null, events: getComputedStyle(circle).pointerEvents,
-      skin: circle.closest(".local-cell-nest")?.querySelector(":scope > title")?.textContent ?? null })));
-  expect(cells.filter(cell => !cell.named).length, "cells under a veil on the scan root").toBeGreaterThan(0);
-  expect(cells.filter(cell => !cell.named && cell.skin === null).length, "veiled cells outside any skin on the scan root").toBeGreaterThan(0);
-  for (const cell of cells) {
+  // The scan root's boxes hold nested skins under veils, and `tests`'s `e2e` box holds dozens of direct loose files
+  // overflowing under a veil outside any skin: a cell under a veil is drawn and says nothing of its own, and every
+  // cell that says a name is one the pointer can find. A veiled cell outside any skin leaves the pointer to the box,
+  // which says the directory; inside a skin the pointer is the skin's, which says the directory inside.
+  const readCells = async (dir: string) => {
+    const view = await visit(browser, {}, "fallback", dir);
+    const cells = await view.page.evaluate(() => [...document.querySelectorAll<SVGCircleElement>("#map-container .local-closed-cells circle.local-cell")]
+      .map(circle => ({ named: circle.classList.contains("local-cell--named"), title: circle.querySelector(":scope > title")?.textContent ?? null, events: getComputedStyle(circle).pointerEvents,
+        skin: circle.closest(".local-cell-nest")?.querySelector(":scope > title")?.textContent ?? null })));
+    await view.context.close();
+    return cells;
+  };
+  const rootCells = await readCells("");
+  const testsCells = await readCells("tests");
+  expect(rootCells.filter(cell => !cell.named).length, "cells under a veil on the scan root").toBeGreaterThan(0);
+  expect(testsCells.filter(cell => !cell.named && cell.skin === null).length, "veiled cells outside any skin on tests").toBeGreaterThan(0);
+  for (const cell of [...rootCells, ...testsCells]) {
     expect(cell.title !== null, "a title exactly where the cell names a file").toBe(cell.named);
     if (cell.named) expect(cell.events, "a named cell takes the pointer").toBe("auto");
     else if (cell.skin === null) expect(cell.events, "a veiled cell outside any skin leaves the pointer to the box").toBe("none");
     else expect(cell.skin, "a veiled cell in a skin is under the skin's own words").toMatch(/^[^/]+: /u);
   }
-  await root.context.close();
 });
-
-for (const lines of ["fallback", "segoe"] as const) {
-  test(`in the far looks the skin keeps the box's name held and holds its cells at the look's scale (${lines})`, async ({ browser }) => {
-    test.setTimeout(180_000);
-    for (const family of FAR_FAMILIES) {
-      // Flow places closed boxes in 160 px standalone columns so `scripts/contact-sheet` wraps onto two lines under both
-      // font metrics (in Structure boxes widen to share file-card columns); `closed-directory-families.spec.ts` checks the rule on every family.
-      const { context, page } = await visit(browser, { directoryLayout: "flow" }, lines, family.directory);
-      for (let press = 0; press < 3; press += 1) {
-        await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
-        await still(page);
-      }
-      await expect(page.locator("#map-container")).toHaveAttribute("data-lod", "far");
-      const where = `cells, ${family.read}`;
-      const seen = await box(page, family.read).evaluate(element => {
-        const scale = new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a || 1;
-        const held = element.querySelector<HTMLElement>(".local-directory-closed__held")!;
-        const style = getComputedStyle(held);
-        const line = parseFloat(style.lineHeight) * (new DOMMatrix(style.transform).a || 1) * scale;
-        const cells = [...element.querySelectorAll<SVGCircleElement>(".local-cells-look[data-look='connections'] circle.local-cell")]
-          .filter(circle => circle.getClientRects().length).map(circle => circle.getBoundingClientRect().width);
-        const reading = element.querySelector<SVGElement>(".local-closed-cells");
-        const frame = element.getBoundingClientRect(), outlines = [...element.querySelectorAll<SVGPathElement>(".local-closed-outline__look")].filter(path => getComputedStyle(path).display !== "none");
-        const drawn = outlines[0]?.getBoundingClientRect();
-        const tab = { shown: outlines.map(path => path.dataset.look), path: outlines[0]?.getAttribute("d") ?? "", top: drawn ? Math.abs(drawn.top - frame.top) : -1, wide: drawn ? frame.width - drawn.width : -1,
-          outside: drawn ? Math.max(frame.left - drawn.left, drawn.right - frame.right, frame.top - drawn.top, drawn.bottom - frame.bottom) : 0 };
-        const own = element.querySelector<SVGElement>(".local-directory-closed__name > .local-directory-chevron")!;
-        const lifted = new DOMMatrix(getComputedStyle(element.querySelector(".local-directory-closed__name")!).transform).f;
-        const rows = [...document.querySelectorAll<HTMLElement>("#map-container .local-directory-closed")].map(sibling => (sibling.getAttribute("data-cells-connections") ?? "") !== "");
-        return { display: style.display, content: getComputedStyle(held, "::after").content, line, cells, rows, readingShown: reading ? getComputedStyle(reading).visibility === "visible" : false, tab,
-          ownChevron: getComputedStyle(own).visibility, heldChevron: getComputedStyle(held.querySelector(".local-directory-chevron")!).visibility, lifted };
-      });
-      expect(seen.display, where).toBe("block");
-      expect(seen.content.replace(/\\a /gu, ""), where).toContain(family.read.split("/").pop());
-      expect(seen.line, where).toBeGreaterThanOrEqual(14);
-      expect([seen.ownChevron, seen.heldChevron], where).toEqual(["hidden", "visible"]);
-      expect(seen.lifted, `${where}: the name's button where every shape has it`).toBe(0);
-      expect(new Set(seen.rows).size, `${where}: the cells' row in every sibling or in none`).toBe(1);
-      expect(seen.rows[0], `${where}: this family ${family.row ? "draws" : "is without"} the cells' row; if a directory added to it changed that, read another family here`).toBe(family.row);
-      if (seen.rows[0]) {
-        expect(seen.cells.length).toBeGreaterThan(2);
-        expect(Math.min(...seen.cells)).toBeGreaterThanOrEqual(7);
-      } else expect(seen.cells).toEqual([]);
-      expect(seen.readingShown).toBe(false);
-      expect(seen.tab.shown, "the plain outline drawn alone").toEqual(["plain"]);
-      expect(seen.tab.path).not.toMatch(/A[\d.]+ [\d.]+ 0 0 0 /u);
-      expect(seen.tab.path).toMatch(/A[\d.]+ [\d.]+ 0 0 1 /u);
-      expect(seen.tab.wide, "the outline as wide as the box").toBeLessThanOrEqual(1.5);
-      expect(seen.tab.top, "the outline's top at the box's").toBeLessThanOrEqual(1);
-      expect(seen.tab.outside).toBeLessThanOrEqual(0.5);
-      await context.close();
-    }
-  });
-}

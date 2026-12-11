@@ -71,6 +71,8 @@ export interface RowCapture {
   short?: boolean;
   /** An external doorway symbol row carrying a route/opening badge below its name (`symbol-doorway`). */
   doorway?: boolean;
+  /** Vertical height (including vertical margins) of `.symbol-doorway-badge` on this row, when present. */
+  doorwayBadgeHeight?: number;
 }
 
 /** A test chip's, or the test label's, box as the page drew it. */
@@ -124,11 +126,19 @@ export interface CardCapture {
   readingWidth?: number;
   readingFrameHeight?: number;
   /**
-   * The fixed-slot composition's allotments (2026-11-06): every public row's explicit height, and the Purpose's slot
-   * height, which depend on Slot Lines alone; absent for an ordinary or a reading card, whose rows take their content.
-   * Since 2026-11-13 a row whose description is not shown is short, `shortHeight` (absent in older captures).
+   * Compact natural-slot card metrics (updated 2026-12-11 for Pure-GPU Monotonic 2D Zoom): public rows and Purpose
+   * size naturally from their clamped prose (`readingHeight`) above a `minRowHeight` floor with `rowGap` between grid
+   * tracks. Legacy fixed `rowHeight` / `purposeHeight` fields remain optional for older captures.
    */
-  slot?: { rowHeight: number; purposeHeight: number; shortHeight?: number; doorwayRowHeight?: number };
+  slot?: {
+    natural?: boolean;
+    minRowHeight?: number;
+    rowGap?: number;
+    rowHeight: number;
+    purposeHeight: number;
+    shortHeight?: number;
+    doorwayRowHeight?: number;
+  };
   constants?: CardConstants;
   purpose?: ReadingFlow;
   /** Vertical space occupied by `:scope > .card-doorway-badge` (height + vertical margins), when shown. */
@@ -322,7 +332,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       const style = getComputedStyle(element);
       const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       const letterSpacing = style.letterSpacing === "normal" ? 0 : px(style.letterSpacing);
-      const label = element.matches(".symbol-label");
+      const label = element.matches(".symbol-label, .local-disclosure");
       const code = element.matches("pre") ? element.querySelector("code") : null;
       const key = `${font}|${letterSpacing}|${style.lineHeight}|${label ? "label" : code ? "pre-code" : "text"}`;
       if (!fonts[key]) {
@@ -391,10 +401,17 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       const length = (value: string): number => Math.trunc(px(value) * 64) / 64;
       const more = element.classList.contains("local-reading-block") ? element.querySelector<HTMLButtonElement>(":scope > .local-reading-full") : null;
       const children = [...element.children].filter(child => child !== more && getComputedStyle(child).display !== "none");
-      const blocks = children.filter(child => /^(block|flow-root|list-item)$/u.test(getComputedStyle(child).display));
+      // `.local-reading-prose` inside `.local-reading-slot` uses `display: -webkit-box` for `-webkit-line-clamp`.
+      const blocks = children.filter(child => /^(block|flow-root|list-item|-webkit-box)$/u.test(getComputedStyle(child).display));
+      // For `hasMore === "false"` slots, `padding-right: 24px` (`.local-reading-truncated`) only activates once prose
+      // already overflows `maxHeight`, where height is already clamped; ignoring that transient right padding keeps
+      // height prediction exact at both narrower and wider widths.
+      const omitTransientRightPad = element.classList.contains("local-reading-prose")
+        && element.parentElement?.classList.contains("local-reading-slot")
+        && element.parentElement.dataset.hasMore !== "true";
       const result: ReadingFlow = {
         children: blocks.map(child => flow(child as HTMLElement)), lineHeight: fonts[fontOf(element)].lineHeight,
-        inset: { horizontal: length(style.paddingLeft) + length(style.paddingRight) + length(style.borderLeftWidth) + length(style.borderRightWidth),
+        inset: { horizontal: length(style.paddingLeft) + (omitTransientRightPad ? 0 : length(style.paddingRight)) + length(style.borderLeftWidth) + length(style.borderRightWidth),
           vertical: length(style.paddingTop) + length(style.paddingBottom) + length(style.borderTopWidth) + length(style.borderBottomWidth) },
         margin: { top: length(style.marginTop), bottom: length(style.marginBottom) },
         maxHeight: style.maxHeight === "none" ? null : length(style.maxHeight)
@@ -433,7 +450,20 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       return result;
     };
     const isVisible = (element: HTMLElement | null): element is HTMLElement => !!element && !element.hidden && getComputedStyle(element).display !== "none";
-    const visibleFlow = (element: HTMLElement | null): ReadingFlow | undefined => isVisible(element) ? flow(element) : undefined;
+    const visibleFlow = (element: HTMLElement | null): ReadingFlow | undefined => {
+      if (!isVisible(element)) return undefined;
+      // Restore sentence-trimmed prose (`data-trimmed="true"`) to its full HTML while measuring so Pretext models the
+      // same untrimmed text that `markTruncatedSlots` restores on every layout pass.
+      const trimmed = [...element.querySelectorAll<HTMLElement>('.local-reading-prose[data-trimmed="true"]')]
+        .filter(prose => prose.dataset.fullHtml !== undefined);
+      const savedHtml = trimmed.map(prose => prose.innerHTML);
+      for (const prose of trimmed) prose.innerHTML = prose.dataset.fullHtml!;
+      try {
+        return flow(element);
+      } finally {
+        trimmed.forEach((prose, idx) => { prose.innerHTML = savedHtml[idx]; });
+      }
+    };
     // A control that is read while shown: a reading block's "more" and a reading card's "read the whole file", each
     // hidden where the text fits. Until 2026-11-22 each was shown, read and hidden again where the walk met it, and
     // every such write made the next read recompute the whole map: on the repository's pictures of 114 and 132 cards
@@ -447,7 +477,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
       const controls: HTMLButtonElement[] = [];
       const meet = (element: HTMLElement): void => {
         const more = element.classList.contains("local-reading-block") ? element.querySelector<HTMLButtonElement>(":scope > .local-reading-full") : null;
-        for (const child of element.children) if (child !== more && /^(block|flow-root|list-item)$/u.test(getComputedStyle(child).display)) meet(child as HTMLElement);
+        for (const child of element.children) if (child !== more && /^(block|flow-root|list-item|-webkit-box)$/u.test(getComputedStyle(child).display)) meet(child as HTMLElement);
         if (more) controls.push(more);
       };
       for (const card of cardsOf()) {
@@ -507,7 +537,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         const symbols = card.querySelector<HTMLElement>(":scope > .node-symbols")!;
         const grid = symbols.querySelector<HTMLElement>(":scope > .symbol-grid")!;
         return [{ card, dot: probeOf("symbol-anchor dot inbound", grid), tests: probeOf("node-tests", card),
-          badge: probeOf("type-badge", card), disclosure: probeOf("local-disclosure", card, "button"),
+          badge: probeOf("type-badge", card), disclosure: (() => { const el = probeOf("local-disclosure", card, "button"); el.textContent = "Xg"; return el; })(),
           disclosureGroup: probeOf("local-symbol-disclosures", card),
           meta: probeOf("node-meta", symbols),
           internals: probeOf("symbol-anchor dot inbound internals-anchor", grid),
@@ -627,7 +657,16 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         const captured: RowCapture = { symbol: row.dataset.symbol ?? "", label: prepared(label), badgesWidth: badges ? badges.getBoundingClientRect().width / scale : 0, frame };
         captured.reading = visibleFlow(row.querySelector<HTMLElement>(".local-reading-block"));
         if (row.classList.contains("local-row-short")) captured.short = true;
-        if (row.classList.contains("symbol-doorway")) captured.doorway = true;
+        if (row.classList.contains("symbol-doorway")) {
+          captured.doorway = true;
+          const badge = row.querySelector<HTMLElement>(":scope > .symbol-doorway-badge");
+          if (badge) {
+            const bStyle = getComputedStyle(badge);
+            const bRect = badge.getBoundingClientRect();
+            const bHeight = bRect.height > 0 ? unit(bRect.height / scale) : px(bStyle.height);
+            captured.doorwayBadgeHeight = bHeight + px(bStyle.marginTop) + px(bStyle.marginBottom);
+          }
+        }
         if (controls) captured.controls = controls;
         else if (controlCount > 0) unmeasuredControls.push({ row: captured, count: controlCount });
         return captured;
@@ -702,15 +741,22 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
         readingFrameHeight: card.classList.contains("local-reading-card") ? px(cardStyle.getPropertyValue("--reading-frame-height")) : undefined,
         constants: constants!,
         slot: card.classList.contains("local-slot-card") ? (() => {
+          const anyPublicRow = grid.querySelector<HTMLElement>(":scope > .symbol-row:not(.internals-row)");
           const row = grid.querySelector<HTMLElement>(":scope > .symbol-row:not(.internals-row):not(.local-row-short):not(.symbol-doorway)");
           const doorwayRow = grid.querySelector<HTMLElement>(":scope > .symbol-row.symbol-doorway:not(.internals-row):not(.local-row-short)");
           const short = grid.querySelector<HTMLElement>(":scope > .symbol-row.local-row-short:not(.internals-row)");
           const lines = Math.max(1, Math.round(parseFloat(getComputedStyle(root).getPropertyValue("--slot-lines")) || 2));
           const purposeElement = card.querySelector<HTMLElement>(":scope > .local-reading-purpose");
-          return { rowHeight: row ? unit(row.getBoundingClientRect().height / scale) : 32 + 17 * lines,
+          const rowStyle = anyPublicRow ? getComputedStyle(anyPublicRow) : null;
+          return {
+            natural: true,
+            minRowHeight: rowStyle ? px(rowStyle.minHeight) : 28,
+            rowGap: rowStyle ? px(rowStyle.rowGap) : 3,
+            rowHeight: row ? unit(row.getBoundingClientRect().height / scale) : 32 + 17 * lines,
             ...(doorwayRow ? { doorwayRowHeight: unit(doorwayRow.getBoundingClientRect().height / scale) } : null),
             ...(short ? { shortHeight: unit(short.getBoundingClientRect().height / scale) } : null),
-            purposeHeight: purposeElement && getComputedStyle(purposeElement).display !== "none" ? unit(purposeElement.getBoundingClientRect().height / scale) : 0 };
+            purposeHeight: purposeElement && getComputedStyle(purposeElement).display !== "none" ? unit(purposeElement.getBoundingClientRect().height / scale) : 0
+          };
         })() : undefined,
         purpose: visibleFlow(card.querySelector<HTMLElement>(":scope > .local-reading-purpose")),
         doorwayBadgeHeight: (() => {

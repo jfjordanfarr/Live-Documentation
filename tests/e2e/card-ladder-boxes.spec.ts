@@ -51,26 +51,21 @@ async function drawnAfter(page: Page, presses: number, pin: (page: Page) => Prom
     await zoomOut.click();
     await localMapStill(page);
   }
-  const state = await page.locator("#map-container").evaluate(map => `${(map as HTMLElement).dataset.lod} ${(map as HTMLElement).dataset.look}`);
   await pin(page);
   await localMapStill(page);
-  return { state, layout: await laidOut(page) };
+  return { layout: await laidOut(page) };
 }
 
-test("a picture drawn at reading or connections zoom lays out every card, row and pin as the picture drawn at reading scale", async ({ page }) => {
+test("a picture drawn at any zoom scale lays out every card, row and pin identically to reading scale", async ({ page }) => {
   test.setTimeout(360_000);
-  // The three looks draw a symbol's name wrapped below its line and hold the counts at a card's foot: neither may reach
-  // the layout. The connections look draws no row's Pin, so its pins are made from a row's More.
   const states = [
-    { name: "the reading look's last press", presses: 2, pin: pinBy.rowPin, expect: "reading reading" },
-    { name: "the connections look's first press", presses: 3, pin: pinBy.rowMore, expect: "far connections" },
-    { name: "the connections look's last press", presses: 6, pin: pinBy.rowMore, expect: "far connections" }
+    { name: "two presses out", presses: 2, pin: pinBy.rowPin },
+    { name: "three presses out", presses: 3, pin: pinBy.rowMore },
+    { name: "six presses out", presses: 6, pin: pinBy.rowMore }
   ];
   for (const state of states) {
     const reference = await drawnAfter(page, 0, state.pin);
-    expect(reference.state).toBe("reading reading");
     const drawn = await drawnAfter(page, state.presses, state.pin);
-    expect(drawn.state, state.name).toBe(state.expect);
     expect(Object.keys(drawn.layout).sort(), state.name).toEqual(Object.keys(reference.layout).sort());
     for (const [id, card] of Object.entries(reference.layout)) expect(drawn.layout[id], `${state.name}: ${id}`).toEqual(card);
   }

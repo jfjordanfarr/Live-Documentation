@@ -96,23 +96,13 @@
     box-shadow: 0 0 0 2px rgba(var(--second-values-selected-ring-rgb), 0.4), 0 12px 30px rgba(var(--state-selected-rgb), 0.22);
 }
 
-/* A card's backing (2026-11-27, Tuning → 2D Layout → Backing Marks, "Edge and ring", the default): one mark for each
-   fact, each of its own kind, so that either is read without the other (one visual variable, one job; Bertin). The ring
-   outside the card is the tests' alone, with its wash and glow, on ::before. The card's own edge is the documentation's
-   alone, a line in hasDocs.mark on ::after laid over the card's border, so that no box changes; no halo, wash or glow. A
-   card with both wears both, and there is no third look. The two are equals at every look (the root's review,
-   2026-11-27): each is a line held as a card's dots are, at the look's control scale, 2 px at reading size and never
-   under about a pixel on screen at the farthest zoom, and the ring's line is drawn in --has-tests-line, which stands
-   against the wash inside it as the edge stands against the card. The ring ends 7 px outside the card while its line
-   leaves 2 px between itself and the card, and farther out only by what its line needs (9.2 px at the overview), so
-   that it stays clear of the next card and of the directory's outline, 12 px out. The subject keeps the selection's
-   edge, the card's 2 px border, and the documentation's edge stands just inside it. Both marks fade by their opacity
-   alone where a hover dims their card (local.css). Until 2026-11-27 a documented card wore a purple halo and border of
-   its own, and a card with both split one halo, purple over its top half and green over its bottom half. */
+/* A card's backing marks: one mark for each fact, each of its own kind, so either reads cleanly without the other.
+   The ring outside the card is tests (`::before`), and the card's own edge is documentation (`::after`). A card with
+   both wears both in concentric bands; with Pure-GPU zoom the stroke stays a constant 2 px in card space. */
 .node-card:is(.test-backed, .doc-backed) {
-    --backing-line: calc(2px * var(--control-scale, 1));
+    --backing-line: 2px;
     /* A ring's box from the card's padding edge, one border inside its outer edge. */
-    --backing-ring: calc(-1px - max(7px, var(--backing-line) + 2px));
+    --backing-ring: -8px;
 }
 
 .node-card.test-backed::before {
@@ -125,7 +115,6 @@
     pointer-events: none;
     box-shadow: 0 12px 24px var(--has-tests-glow);
     z-index: -1;
-    transition: opacity 0.15s ease-out;
 }
 
 .node-card.doc-backed::after {
@@ -135,7 +124,6 @@
     border-radius: 6px;
     border: var(--backing-line) solid rgb(var(--has-docs-mark-rgb));
     pointer-events: none;
-    transition: opacity 0.15s ease-out;
 }
 
 .node-card.local-focus.doc-backed::after {
@@ -213,7 +201,6 @@
     height: 10px;
     opacity: 0.55;
     border: 1px solid rgba(var(--second-values-offers-pin-rgb), 0.35);
-    transform: scale(var(--hub-scale, 1));
     z-index: 28;
 }
 

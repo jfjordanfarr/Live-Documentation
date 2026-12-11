@@ -21,10 +21,10 @@ import { spatialKindOf } from "../forceGraphAppearance";
 import { compareSymbolNames, EXPLICIT_UNFOLD_DIRECT_LIMIT, UNSUPPORTED_KIND, type ClosedDirectory, type HiddenContents, type JoinedCounts } from "./branches";
 import { cellField, clusterBounds, fieldBands, lineMarks, TAB_CORNER, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
-import { chevronMarkup, COUNTED_ROOM, HANDLE_FLOOR, HANDLE_INDENT, HANDLE_LINE } from "./directory-handle";
+import { chevronMarkup, HANDLE_LINE } from "./directory-handle";
 import type { ColumnRole } from "./types";
 import { NODE_HUB } from "./wire-gathering";
-import { countOf, seamsOf } from "./word-seams";
+import { countOf } from "./word-seams";
 
 /** The values a fresh card reads while it is built. The wrapper may survive a render, but its card is rebuilt. */
 export interface CardPresentation {
@@ -348,22 +348,12 @@ export function createNodeCard(
   const nameText = document.createElement("span");
   nameText.className = "local-file-name-text";
   setSeamedText(nameText, node.name);
-  // From the middle band out the card ladder draws the name held at its reading size and wrapped at its seams into the
-  // room the header's departed lines leave (the far-zoom review, 2026-11-06). That drawing is generated content, the
-  // lines the card reading chooses from this name for each band and step, so that the text in the layout, which keeps
-  // the header's height in every band, stays the name's one copy for the page's text and its readers; the button's
-  // label names the file for assistive technology. From the middle band out the page's find does not meet the name:
-  // the layout's copy is hidden there, and find does not search generated content.
-  const held = document.createElement("span");
-  held.className = "local-file-name-held";
-  held.setAttribute("aria-hidden", "true");
-  held.dataset.name = node.name;
   // The room the node's controls take on the header's last line, the button's last inline box: on the name's last line
-  // where it fits there, on a line of its own where it does not (the header round, 2026-11-08; local.css).
+  // where it fits there, on a line of its own where it does not.
   const controlsRoom = document.createElement("span");
   controlsRoom.className = "local-file-name-room";
   controlsRoom.setAttribute("aria-hidden", "true");
-  name.append(nameText, controlsRoom, held);
+  name.append(nameText, controlsRoom);
   name.setAttribute("aria-label", node.codeRelativePath);
   name.title = `Open ${node.name} in Reader`;
   name.addEventListener("click", event => { event.stopPropagation(); void context.readNode(node); });
@@ -553,31 +543,10 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   more.title = `More actions for ${closed.path}`;
   more.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
   more.addEventListener("click", event => { event.stopPropagation(); void context.showDirectoryActions(closed.path, actionAnchor(more)); });
-  // In the far zoom looks the box's name is drawn held at the look's size, on the lines the card reading chooses for it
-  // (2026-11-13), as a file card's name is: generated content of an element of its own, hidden from assistive
-  // technology, the name's button keeping its label and its place in the focus order. The chevron is held with it, a
-  // drawing of its own before the lines, which are indented by it.
-  const held = document.createElement("span");
-  held.className = "local-directory-closed__held";
-  held.setAttribute("aria-hidden", "true");
-  held.dataset.name = closed.name;
-  held.innerHTML = chevronMarkup(false);
-  // The row More had under the count before it joined the name's line (2026-11-15), kept at More's own size so that the
-  // box keeps its height: nothing is drawn in it but the Cells look's field.
   const room = document.createElement("span");
   room.className = "local-directory-closed__room";
   room.setAttribute("aria-hidden", "true");
-  // The box is as wide as its name's widest unbreakable piece needs at the floor's size, after the held chevron
-  // (2026-12-04): a name breaks only where it has a break (a separator, a hump of case, a dot; word-seams.ts), never
-  // inside a piece, so that "Entities" no longer stood as "Entitie / s" from the connections look out. Laid out unseen,
-  // no taller than nothing, at the min-content width of its pieces, so it widens the box and draws nothing.
-  const floor = document.createElement("span");
-  floor.className = "local-directory-closed__floor";
-  floor.setAttribute("aria-hidden", "true");
-  floor.style.setProperty("--closed-floor", String(HANDLE_FLOOR));
-  floor.style.setProperty("--closed-indent", String(HANDLE_INDENT));
-  for (const piece of seamsOf(closed.name)) floor.append(Object.assign(document.createElement("span"), { textContent: piece }), " ");
-  box.append(name, count, room, more, held, floor);
+  box.append(name, count, room, more);
   // Real Uses (left) and Offers (right) hip pins on visible closed folders, docking macro conduits cleanly.
   const inboundHip = document.createElement("div");
   inboundHip.className = "symbol-anchor hub inbound folder-hip-pin";
@@ -588,12 +557,9 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
   box.append(inboundHip, outboundHip);
   context.registerAnchor(closed.path, "center", `inbound:${NODE_HUB}`, inboundHip);
   context.registerAnchor(closed.path, "center", `outbound:${NODE_HUB}`, outboundHip);
-  // A box that counts its connected files keeps room down for its name and the counts' own line at every look, so that
-  // counts its name leaves no room beside stand inside it (directory-handle.ts's COUNTED_ROOM, 2026-12-04).
   if (closed.joined) {
     box.append(joinedCounts(context, closed));
     box.classList.add("local-directory-closed--counted");
-    box.style.setProperty("--closed-counted-room", String(COUNTED_ROOM));
   }
   // One listener for the box and its handle: the handle's own click, a pointer's or the keyboard's, arrives here too.
   box.addEventListener("click", event => { event.stopPropagation(); context.openDirectory(closed.path); });
@@ -977,24 +943,19 @@ export const TAB_LIFT = 4;
 function drawClosedLook(box: HTMLElement, closed: ClosedDirectory): void {
   box.classList.add("local-closed--cells", "local-closed-shape--tab", "local-closed-cells--kind");
   box.title = `Open ${closed.path}: ${countsOf(closed.files, closed.directories)}`;
-  const reading = document.createElementNS(SVG, "svg"), held = document.createElementNS(SVG, "svg");
+  const reading = document.createElementNS(SVG, "svg");
   reading.classList.add("local-closed-cells");
-  held.classList.add("local-closed-cells-held");
-  for (const svg of [reading, held]) svg.setAttribute("aria-hidden", "true");
-  box.append(reading, held);
-  // The folder's outline: with its tab for the reading look, and plain for the far looks.
+  reading.setAttribute("aria-hidden", "true");
+  box.append(reading);
   const outline = document.createElementNS(SVG, "svg");
   outline.classList.add("local-closed-outline");
   outline.setAttribute("aria-hidden", "true");
-  outline.innerHTML = TAB_LOOKS.map(look => `<path class="local-closed-outline__look" data-look="${look}"/>`).join("");
+  outline.innerHTML = '<path class="local-closed-outline__look" data-look="reading"/>';
   box.prepend(outline);
   const contents: ClosedContents = closed.contents ?? { files: [], subdirectories: [] };
   SKINS.set(box, { contents, reading, width: 0, height: 0 });
   observeLayout(box, () => drawClosedSkin(box));
 }
-
-/** A folder's two outlines: with its tab, as laid out at the reading look, and plain, for the far looks. */
-const TAB_LOOKS = ["reading", "plain"] as const;
 
 /** Call draw once the box is laid out and again whenever its size changes. */
 function observeLayout(box: HTMLElement, draw: () => void): void {
@@ -1002,12 +963,7 @@ function observeLayout(box: HTMLElement, draw: () => void): void {
   new ResizeObserver(() => { if (box.isConnected && box.offsetWidth) draw(); }).observe(box);
 }
 
-/**
- * The folder's outlines (2026-11-15). The tab is the reading look's: it rises around the handle as laid out. From the
- * connections look out the held name fills a box by its own measure, so that one box had room for a step beside it
- * and its neighbour had none, a difference of form that meant nothing; there every folder is drawn plain, the same
- * rounded outline without a step (the root's decision). The same outlines clip the skin's light (--tab-clip-<look>).
- */
+/** Draw a closed directory's folder-tab outline from its measured layout. */
 export function drawTabs(box: HTMLElement): void {
   if (!box.offsetWidth) return;
   drawTabsWithSize(box, box.offsetWidth, box.offsetHeight);
@@ -1021,31 +977,9 @@ function drawTabsWithSize(box: HTMLElement, width: number, height: number): void
   outline.setAttribute("width", String(width));
   outline.setAttribute("height", String(height));
   outline.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  for (const look of TAB_LOOKS) {
-    const path = tabOutline(width, height, look === "reading" ? { width: tab, rise } : { width, rise: 0 }, TAB_CORNER, 0.5);
-    outline.querySelector(`[data-look="${look}"]`)?.setAttribute("d", path);
-    box.style.setProperty(`--tab-clip-${look}`, `path("${path}")`);
-  }
-}
-
-/**
- * The far looks' drawing of a skin with cells (2026-11-13): the cells are the look's other content beside the name, so
- * they are held at the look's scale as the name is, in the room the held name leaves below it, a row of them, veiled
- * where they end; where not a row fits, the skin alone carries the look. The card reading writes each look's room as
- * data-cells-<look>, "left top width height scale", the width and height in held units.
- */
-export function drawHeldLooks(box: HTMLElement): void {
-  const skin = SKINS.get(box), svg = box.querySelector<SVGSVGElement>(".local-closed-cells-held");
-  if (!skin || !svg) return;
-  const groups: string[] = [];
-  for (const look of ["connections", "overview"]) {
-    const [x, y, width, height, scale] = (box.getAttribute(`data-cells-${look}`) ?? "").split(" ").map(Number);
-    if (![x, y, width, height, scale].every(value => Number.isFinite(value))) continue;
-    const field = cellField(skin.contents, fieldBands({ width: width, height: height }));
-    if (!field.cells.length && !field.skins.length) continue;
-    groups.push(`<g class="local-cells-look" data-look="${look}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(3)})">${fieldMarkup(field, width, height)}</g>`);
-  }
-  svg.innerHTML = groups.join("");
+  const path = tabOutline(width, height, { width: tab, rise }, TAB_CORNER, 0.5);
+  outline.querySelector('[data-look="reading"]')?.setAttribute("d", path);
+  box.style.setProperty("--tab-clip-reading", `path("${path}")`);
 }
 
 let veils = 0;

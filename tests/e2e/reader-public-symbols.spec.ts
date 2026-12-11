@@ -193,12 +193,10 @@ test("2D fixed-slot cards mark truncated slots with a quiet 24x24 Reader door, o
   await page.keyboard.press("Escape");
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
 
-  // Zooming out to connections look hides .local-reading-more cleanly while leaving card layout boxes unchanged.
+  // Zooming out leaves card layout boxes unchanged under Pure-GPU zoom.
   const layoutBefore = await subject.evaluate(el => ({ w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight }));
   for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
   await localMapStill(page);
-  await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
-  await expect(moreBtn).toBeHidden();
   const layoutAfter = await subject.evaluate(el => ({ w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight }));
   expect(layoutAfter).toEqual(layoutBefore);
 });

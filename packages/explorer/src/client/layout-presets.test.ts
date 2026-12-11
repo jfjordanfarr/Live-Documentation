@@ -169,14 +169,15 @@ describe("shared packing preferences", () => {
     }
   });
 
-  it("carries Arrival only when it is not the pull-back with its look changed after, the default since 2026-11-22, and reads its absence as that", () => {
+  it("carries Arrival only when away from then-neighbours (the default), and normalizes legacy then-neighbours-after/before to default", () => {
     const plain = getDefaultTuning();
-    expect(plain.localMap.arrival).toBe("then-neighbours-after");
+    expect(plain.localMap.arrival).toBe("then-neighbours");
     expect(layoutSettingsOf(plain).localMap).not.toHaveProperty("arrival");
+    expect(readLayoutSettings({ localMap: { arrival: "then-neighbours" } })).toBeUndefined();
     expect(readLayoutSettings({ localMap: { arrival: "then-neighbours-after" } })).toBeUndefined();
+    expect(readLayoutSettings({ localMap: { arrival: "then-neighbours-before" } })).toBeUndefined();
     expect(readLayoutSettings({ localMap: { arrival: "everywhere" } })).toBeUndefined();
-    // Reading size, the default until 2026-11-22, and every other choice are each carried.
-    for (const value of ["reading", "then-neighbours", "then-neighbours-before", "neighbours"] as const) {
+    for (const value of ["reading", "neighbours"] as const) {
       const chosen = getDefaultTuning();
       chosen.localMap.arrival = value;
       const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
@@ -184,7 +185,7 @@ describe("shared packing preferences", () => {
       expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap.arrival).toBe(value);
       // A link made with the default shows the default in a browser whose own tuning holds another choice.
       const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-      expect(applyLayoutSettings(chosen, unsaid.layout).localMap.arrival).toBe("then-neighbours-after");
+      expect(applyLayoutSettings(chosen, unsaid.layout).localMap.arrival).toBe("then-neighbours");
     }
   });
 

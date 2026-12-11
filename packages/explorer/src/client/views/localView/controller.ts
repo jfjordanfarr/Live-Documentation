@@ -16,7 +16,6 @@ import type {
 import { requireElement } from "../../dom";
 import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
-import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
 import { readingFiles } from "../../reading-state";
 import { fileAllowedByFilters, type DirectoryLayout, type InspectionTarget } from "../../types";
 import { EMPTY_PIN_SET, isSymbolPinned as isExplorationPin, type PinSet } from "../pin-state";
@@ -25,9 +24,9 @@ import {
   tryBuildNormalizedKeyFromAnchorKey
 } from "../symbolAnchors";
 import { easeInOutCubic } from "./branch-motion";
-import { createStage, dropStage, filesPictureOf, refreshReadingGeometry, refreshReadingPresentation, renderBranches, syncHandleParents, type BranchStage } from "./branch-renderer";
+import { createStage, dropStage, refreshReadingGeometry, refreshReadingPresentation, renderBranches, type BranchStage } from "./branch-renderer";
 import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
-import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_LOOK_LEAD_MS, arrivalLookChange, boundsInsideFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
+import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
 import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires } from "./connections";
@@ -43,8 +42,7 @@ import {
   type FocusedWireEndpoint,
   type PortalRect
 } from "./exit-portals";
-import { createFrameClock } from "./frame-clock";
-import { LOOK_BANDS, LOOK_SCALES, zoomLook, type ZoomLook } from "./ladder-steps";
+import { FarZoomOverlay } from "./far-zoom-overlay";
 import {
   computeLayoutExtents,
   computeFitTransform,
@@ -59,13 +57,13 @@ import {
   wholeTransform,
   withTransformReset,
   afterLayout,
+  TEST_BACKED_RING_PAD,
   type Bounds,
   type Frame,
   type LayoutExtents
 } from "./layout-measure";
 import { runMirrorMotion, type MirrorMotion } from "./mirror-motion";
 import { clampMirrorX, mirrorAxis, reflectedSpan } from "./mirror-turn";
-import { fitChoice, heldIndex, OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_NEAREST, overviewFilesShown, rowsFrame, type PictureSize } from "./overview-files";
 import {
   zoomByFactor as zoomByFactorFn,
   zoomAtPoint as zoomAtPointFn,
@@ -174,10 +172,10 @@ export class LocalViewController implements LocalViewApi {
   private portalWires: readonly FocusedWireEndpoint[] = [];
   /** Source currently feeding off-screen exit portals ("none" at rest for O(1) camera-frame cost). */
   private portalSource: "none" | "path" | "hover" = "none";
-  /** Whether the camera moves to Fit's frame, which already holds the picture with its rows: files only then holds nothing. */
-  private fitFraming = false;
-  /** Whether a multi-pin link arrival crossed into compact overview-files and owes one reframe onto the compact pinned union. */
-  private multiPinReframePending = false;
+  /** Whether a Fit requested during an in-flight layout move (e.g. Flow <-> Structure) owes a final exact-bounds verification on settle. */
+  private fitWholePending = false;
+  /** Screen-space far-zoom HUD (pin pills, hover filename pill, monotonic collision-culled directory handles). */
+  private readonly farZoomOverlay: FarZoomOverlay;
   /** Cached count of nodes sharing each case-insensitive bare filename across the graph, for test badge disambiguation. */
   private bareNameCountsCache: Map<string, number> | null = null;
   /** Where the pointer last stood over the map, in the page's pixels; null once it has left. */
@@ -187,33 +185,23 @@ export class LocalViewController implements LocalViewApi {
   readonly reading: CardReading | null;
   /** A reading change holds the card's name through its move. */
   readingHold = false;
-  /** The zoom look (reading, connections, overview), read from the container's `data-look`. */
-  private look: ZoomLook = "reading";
-  /** The frame that moves a change of look's fade on, or ends it; 0 when none runs. */
-  private lookFadeFrame = 0;
-  /** Cancels the hold of a change of look's fade at its start, owed after the frame that first draws the new look. */
-  private lookFadeHold: () => void = () => undefined;
-  /** The animations and transitions a change of look's fade holds and moves on by the frames, finished at its end. */
-  private lookFadeHeld: Animation[] = [];
-  /** The zoom ratio at which the look shown was last drawn, from which a change of look starts its held things' sizes. */
-  private lookRatio = 1;
-  /** What the stylesheet was last given by the ladder, so that a frame with the same band and held scales writes nothing. */
-  private ladderWritten = "";
   /** Whether a gesture, inertia or an animation moves the camera, as the container's `data-camera` last said. */
   private cameraMoving = false;
   /** The frame at which the camera's motion is looked at again while it moves; 0 at rest. */
   private cameraFrame = 0;
+  /** Coalesced rAF handle for hover/focus exit-portal refresh so simultaneous pointer/symbol events never force double layout. */
+  private portalRefreshFrame = 0;
+  private portalRefreshAllowSticky = false;
+  /** Cached viewport origin alongside `moveFramePlace` so camera-motion portal updates incur zero DOM reads. */
+  private cachedViewOrigin: { left: number; top: number } | null = null;
   /** What a change owes the frame that first draws it, once that frame's layout is made (afterChange); null when nothing. */
-  private owed: { handles: boolean; wires: boolean; cancel: () => void } | null = null;
-  private readingVisible = true;
+  private owed: { wires: boolean; cancel: () => void } | null = null;
   private readingReferenceScale = 1;
   /** The frame's size as last read, against which the farthest zoom is reckoned; null before the first reading. */
   private zoomFrame: Frame | null = null;
   /** Which of the Zoom limits the camera stood at when last said, so that they are said only when they change. */
   private zoomLimitsSaid = "";
-  private readingFrame = 0;
   private readingViewportSize: { width: number; windowHeight: number } | null = null;
-  private readingCalibrationPending = false;
   private readingFrameTarget: ReadingTarget | null = null;
   private keyboardFocusTarget: HTMLElement | null = null;
   /** The card builder reads only presentation facts and named actions, never this controller's state bag. */
@@ -266,12 +254,7 @@ export class LocalViewController implements LocalViewApi {
    * whether it has rested its time and now only waits for the person's pointer or focus to leave the card, the end it
    * eases to, measured when the ease begins, and its animation frame.
    */
-  private arrival: { subject: string; start: MapTransform | null; restAt: number; releasedAt: number; waiting: boolean; end: MapTransform | null; frame: number; lead: number; faded: number; cleared: number } | null = null;
-  /**
-   * The cards' look held whatever the zoom, while an arrival's pull-back changes it at rest rather than where the zoom
-   * crosses its edge (Tuning's Arrival, Look After and Look Before, trials of 2026-11-21); null otherwise.
-   */
-  private heldLook: ZoomLook | null = null;
+  private arrival: { subject: string; start: MapTransform | null; restAt: number; releasedAt: number; waiting: boolean; end: MapTransform | null; frame: number } | null = null;
   /** The subject whose arrival has come to rest on its neighbours, so that a later framing of it rests there too. */
   private arrivedSubject: string | null = null;
   /** Return to Reading Size was pressed: the next framing of the subject is at reading size, whatever Tuning's Arrival. */
@@ -579,10 +562,7 @@ export class LocalViewController implements LocalViewApi {
   };
 
   private readonly handleWheel = (event: WheelEvent): void => {
-    this.fitFraming = false;
-    this.multiPinReframePending = false;
     this.setFollowing(false);
-    this.readingCalibrationPending = false;
     this.readingFrameTarget = null;
     this.directoryArrivalPending = false;
     this.focusRequest = null;
@@ -634,7 +614,20 @@ export class LocalViewController implements LocalViewApi {
       this.easeFollowing(cutPan(cards, edge, this.mapTransform, frame), frame);
     });
     this.exitPortals = createExitPortals(this.viewport, portal => this.navigateToExitPortal(portal));
-    onHighlightChange(this.overlay, () => this.refreshExitPortals(this.lastPointerType !== "touch"));
+    const hud = document.getElementById("map-hud") ?? (() => {
+      const el = document.createElement("div");
+      el.id = "map-hud";
+      el.className = "local-hud";
+      this.viewport.appendChild(el);
+      return el;
+    })();
+    this.farZoomOverlay = new FarZoomOverlay({
+      hud,
+      viewport: this.viewport,
+      container: this.container,
+      onActivatePin: nodeId => this.focusNode(nodeId)
+    });
+    onHighlightChange(this.overlay, () => this.scheduleExitPortalsRefresh(this.lastPointerType !== "touch"));
     this.wireAnswers = new WireAnswers({
       view: this.viewport,
       layer: () => this.container.parentElement,
@@ -732,7 +725,7 @@ export class LocalViewController implements LocalViewApi {
         // neither the responsive rectangle nor the old transform can reliably reconstruct that intent afterwards.
         const centered = !!target;
         this.configureReadingFrame(frame);
-        refreshReadingGeometry(this, this.stage, () => this.reading!.updatePresentation(this.readingVisible));
+        refreshReadingGeometry(this, this.stage, () => this.reading!.updatePresentation());
         if (centered && selector) { this.focusRequest = selector; this.settleArrival(); }
       }
     }
@@ -760,15 +753,14 @@ export class LocalViewController implements LocalViewApi {
    * Should be called when the controller is disposed.
    */
   dispose(): void {
-    cancelAnimationFrame(this.readingFrame);
     cancelAnimationFrame(this.cameraFrame);
     this.cameraFrame = 0;
+    cancelAnimationFrame(this.portalRefreshFrame);
+    this.portalRefreshFrame = 0;
+    this.cachedViewOrigin = null;
     this.owed?.cancel();
     this.owed = null;
-    this.lookFadeHold();
-    cancelAnimationFrame(this.lookFadeFrame);
-    finishHeld(this.lookFadeHeld);
-    this.lookFadeHeld = [];
+    this.farZoomOverlay.clear();
     this.reading?.dispose();
     cancelAnimationFrame(this.pendingRender);
     cancelAnimationFrame(this.connectionRedrawFrame);
@@ -813,9 +805,6 @@ export class LocalViewController implements LocalViewApi {
       return;
     }
     this.renderOwed = false;
-    // A render measures the page: a change of look's fade still running is ended first, so that its held animations
-    // are not read as the cards' rows (afterChange).
-    this.endLookFade();
     // Apply pending toolbar displacement before capturing the visible subject.
     this.keepContentPutWhenLayerMoves();
     // The subject as the picture draws it: at a moment of the history, by its name then.
@@ -858,8 +847,6 @@ export class LocalViewController implements LocalViewApi {
   private drawScene(): void {
     const { state } = this.options, graphData = this.graph;
     const tuning = state.tuning.localMap;
-    cancelAnimationFrame(this.readingFrame);
-    this.readingFrame = 0;
     this.reading?.reset();
     const frame = this.frameRect();
     this.configureReadingFrame(frame);
@@ -901,7 +888,6 @@ export class LocalViewController implements LocalViewApi {
       this.cutStep = null;
       this.arrivalFocus = false;
       this.arrivedSubject = null;
-      this.readingVisible = true;
       this.mapHasInitialFit = false;
       this.mapUserAdjusted = false;
       this.lastCenteredNodeId = centeredId;
@@ -923,10 +909,7 @@ export class LocalViewController implements LocalViewApi {
     }
     this.contentRoot = root;
     this.container.style.setProperty("--slot-lines", String(Math.max(1, Math.round(this.options.state.tuning.localMap.slotLines))));
-    this.applyLevelOfDetail(this.mapTransform.k / this.readingReferenceScale);
-    // A render lays the picture out for what the look draws: files only at the overview needs no move of its own.
-    this.container.toggleAttribute(OVERVIEW_FILES_ATTRIBUTE, overviewFilesShown(this.look));
-    this.reading?.updatePresentation(this.readingVisible);
+    this.reading?.updatePresentation();
     const stage = this.stage ?? (this.stage = createStage(root));
     // Every full render applies the effective reading direction synchronously before branches and fit measure the page;
     // Mirror Turn animations run only on in-place applyReads() calls when the scene itself stays put.
@@ -1002,7 +985,8 @@ export class LocalViewController implements LocalViewApi {
     const leaving = event.type === "pointerleave" || event.type === "focusout";
     const target = leaving ? (event as FocusEvent).relatedTarget : event.target;
     const card = target instanceof Element && this.container.contains(target) ? target.closest<HTMLElement>(".node-card") : null;
-    const id = this.branches?.flow || this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE) || this.structureGridHoverActive()
+    this.farZoomOverlay.setHoveredCard(card?.dataset.id ?? null);
+    const id = this.branches?.flow || this.structureGridHoverActive()
       ? card?.dataset.id ?? null : null;
     if (id !== this.flowHover) {
       this.flowHover = id;
@@ -1026,7 +1010,7 @@ export class LocalViewController implements LocalViewApi {
    */
   private applyFlowHover(refreshWires = true): void {
     const branches = this.branches, id = this.flowHover;
-    const flowing = !!branches?.flow || this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE) || this.structureGridHoverActive();
+    const flowing = !!branches?.flow || this.structureGridHoverActive();
     const hoverLinks = branches ? (branches.unshownPairs.length ? [...branches.subgraph.links, ...branches.unshownPairs] : branches.subgraph.links) : [];
     const lit = id && branches && flowing ? flowNeighbours(hoverLinks, new Set(branches.subgraph.nodes.map(node => node.id)), id) : null;
     const on = lit !== null;
@@ -1041,7 +1025,7 @@ export class LocalViewController implements LocalViewApi {
     }
     for (const card of this.container.querySelectorAll<HTMLElement>(".node-card")) card.classList.toggle("flow-lit", lit !== null && lit.has(card.dataset.id ?? ""));
     syncWireFlowPulses(this.overlay);
-    this.refreshExitPortals(this.lastPointerType !== "touch");
+    this.scheduleExitPortalsRefresh(this.lastPointerType !== "touch");
   }
 
   /** Shared context passed to `drawConnections` and targeted conduit refreshes. */
@@ -1229,8 +1213,25 @@ export class LocalViewController implements LocalViewApi {
     return { source: "none", wires: [] };
   }
 
+  /** Coalesces hover/focus portal updates onto the next animation frame to avoid synchronous forced layout during pointer entry. */
+  private scheduleExitPortalsRefresh(allowSticky: boolean): void {
+    this.portalRefreshAllowSticky = this.portalRefreshAllowSticky || allowSticky;
+    if (this.portalRefreshFrame) return;
+    this.portalRefreshFrame = requestAnimationFrame(() => {
+      this.portalRefreshFrame = 0;
+      const sticky = this.portalRefreshAllowSticky;
+      this.portalRefreshAllowSticky = false;
+      this.refreshExitPortals(sticky);
+    });
+  }
+
   /** Rebuilds focused wire candidates and projects off-screen border portals. */
   private refreshExitPortals(allowSticky: boolean): void {
+    if (this.portalRefreshFrame) {
+      cancelAnimationFrame(this.portalRefreshFrame);
+      this.portalRefreshFrame = 0;
+      this.portalRefreshAllowSticky = false;
+    }
     const previousSource = this.portalSource;
     if (!this.isShown() || !this.branches || this.isDragging) {
       this.portalSource = "none";
@@ -1270,19 +1271,27 @@ export class LocalViewController implements LocalViewApi {
   /** Projects `this.portalWires` onto the current frame borders while clearing visible `.map-cut-sign` pills. */
   private projectExitPortals(knownPlace?: FramePlace): void {
     const place = knownPlace ?? this.framePlaceForFrame();
-    const viewRect = this.viewport.getBoundingClientRect();
-    const originX = viewRect.left + place.left;
-    const originY = viewRect.top + place.top;
+    const viewOrigin = (this.stage?.move || this.cameraMoving) && this.cachedViewOrigin
+      ? this.cachedViewOrigin
+      : (() => {
+        const rect = this.viewport.getBoundingClientRect();
+        this.cachedViewOrigin = { left: rect.left, top: rect.top };
+        return this.cachedViewOrigin;
+      })();
+    const originX = viewOrigin.left + place.left;
+    const originY = viewOrigin.top + place.top;
     const obstacles: PortalRect[] = [];
-    for (const sign of this.cutSigns.element.querySelectorAll<HTMLElement>(".map-cut-sign:not([hidden])")) {
-      const rect = sign.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        obstacles.push({
-          left: rect.left - originX,
-          top: rect.top - originY,
-          right: rect.right - originX,
-          bottom: rect.bottom - originY
-        });
+    if (!this.cameraMoving && !this.stage?.move) {
+      for (const sign of this.cutSigns.element.querySelectorAll<HTMLElement>(".map-cut-sign:not([hidden])")) {
+        const rect = sign.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          obstacles.push({
+            left: rect.left - originX,
+            top: rect.top - originY,
+            right: rect.right - originX,
+            bottom: rect.bottom - originY
+          });
+        }
       }
     }
     const pointer = this.pointerAt
@@ -1539,7 +1548,6 @@ export class LocalViewController implements LocalViewApi {
         const k = this.mapTransform.k;
         const target = computeFitTransform({ content: toBounds, focus: null }, this.frameRect(), { maxScale: k });
         this.focusRequest = null;
-        this.readingCalibrationPending = false;
         this.readingFrameTarget = null;
         this.mapHasInitialFit = true;
         this.mapUserAdjusted = true;
@@ -1621,32 +1629,18 @@ export class LocalViewController implements LocalViewApi {
   settleArrival(): void {
     this.moveFramePlace = null;
     if (this.stage?.move || !this.isShown()) return;
-    if (this.multiPinReframePending) {
-      this.multiPinReframePending = false;
-      const distinctPinned = new Set(this.pins.entries.map(entry => entry.nodeId));
-      const pinnedBounds = distinctPinned.size > 1 ? this.measurePinnedCardsBounds(distinctPinned) : null;
-      if (pinnedBounds) {
-        const frame = this.frameRect();
-        const ceiling = this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE)
-          ? this.readingReferenceScale * OVERVIEW_NEAREST
-          : this.readingReferenceScale;
-        const next = multiPinArrivalFrame(pinnedBounds, frame, ceiling);
-        this.animateCamera(next);
-        this.mapInitialTransform = { ...next };
-      }
+    if (this.fitWholePending) {
+      this.fitWholePending = false;
+      this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
       this.sayCut();
       return;
     }
     if (this.focusRequest) {
       const element = this.container.querySelector<HTMLElement>(this.focusRequest);
       this.focusRequest = null;
-      // A focus asked for frames the thing itself; a newcomer the same change made is framed by it, not kept for the next
-      // step, which it would otherwise stand in for (found 2026-11-21: the folder a search opened was framed again when
-      // a directory was next opened inside it).
       this.stepNewcomer = null;
       this.directoryArrivalPending = false;
       if (element) this.focusElement(element);
-      this.readingCalibrationPending = false;
       return;
     }
     const step = this.stepNewcomer, settle = this.directoryArrivalPending;
@@ -1889,7 +1883,6 @@ export class LocalViewController implements LocalViewApi {
         if (before && after) {
           // An anchored action owns this arrival, including when leaving a path requested an incidental pending fit.
           this.focusRequest = null;
-          this.readingCalibrationPending = false;
           this.readingFrameTarget = null;
           cancelAnimationFrame(this.runtime.mapAnimationFrame);
           this.runtime.mapAnimationTarget = null;
@@ -1967,15 +1960,6 @@ export class LocalViewController implements LocalViewApi {
     this.lastInteractedSymbol = symbol ?? null;
     const card = `.node-card[data-id="${CSS.escape(nodeId)}"]`;
     this.focusRequest = symbol ? `${card} .symbol-row[data-symbol="${CSS.escape(symbol)}"]` : card;
-    if (this.reading) {
-      this.readingCalibrationPending = true;
-      cancelAnimationFrame(this.readingFrame);
-      this.readingFrame = 0;
-      if (!this.readingVisible && this.stage) {
-        this.readingVisible = true;
-        this.reading?.updatePresentation(true);
-      }
-    }
     this.settleArrival();
   }
 
@@ -2056,9 +2040,7 @@ export class LocalViewController implements LocalViewApi {
   zoomIn(): void {
     this.endArrivalByHand();
     this.setFollowing(false);
-    this.fitFraming = false;
-    this.multiPinReframePending = false;
-    this.readingCalibrationPending = false;
+    this.fitWholePending = false;
     this.readingFrameTarget = null;
     this.focusRequest = null;
     zoomByFactorFn(this.runtime, 1.2, () => this.updateMapTransform());
@@ -2068,9 +2050,7 @@ export class LocalViewController implements LocalViewApi {
   zoomOut(): void {
     this.endArrivalByHand();
     this.setFollowing(false);
-    this.fitFraming = false;
-    this.multiPinReframePending = false;
-    this.readingCalibrationPending = false;
+    this.fitWholePending = false;
     this.readingFrameTarget = null;
     this.focusRequest = null;
     zoomByFactorFn(this.runtime, 1 / 1.2, () => this.updateMapTransform());
@@ -2200,38 +2180,45 @@ export class LocalViewController implements LocalViewApi {
         }
         this.updateMapTransform();
         this.drawConnections();
+        this.syncFarZoomOverlay();
       },
       done: () => { this.mirrorMotion = null; }
     });
   }
 
   /**
-   * Fit, the 3D map's first control in 2D (2026-11-12): frames everything the map shows, with the camera's eased move,
-   * at reading scale or smaller, and only when a person presses it. It is the person's camera from then on, as a Zoom
-   * press is: a later render keeps it, and nothing re-frames toward an arrival it has taken over.
+   * Fit, the 3D map's first control in 2D: frames everything the map shows, with the camera's eased move, at reading
+   * scale or smaller. When called while a layout transition (`stage.move`, e.g. Flow <-> Structure) is running, glides
+   * toward the destination pose in parallel and verifies exact DOM bounds on settle.
    */
   fitWhole(): void {
     if (!this.runtime.contentRoot) return;
     this.beginCameraGesture();
-    // Under Follows Pins, Fit frames the pins by the following camera's rule and gives the following back.
     if (this.followsPinsLever() && !this.getActivePath()) {
       this.setFollowing(true);
       if (this.reframePins(true)) return;
     }
-    this.fitFraming = true;
-    // Fit frames the picture that the zoom it chooses draws (overview-files.ts's fitChoice, 2026-12-04): the picture
-    // with its rows where that zoom draws rows, else files only, so that it frames the same thing from either layout and
-    // a second press changes nothing (2026-11-13).
-    const stage = this.stage, pose = stage?.pose, reading = this.readingReferenceScale;
-    const filesShown = this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
-    this.fitMap((extents, frame) => {
-      if (!stage || !pose) return wholeTransform(extents.content, frame, reading);
-      const shown = { width: pose.pictureWidth, height: pose.pictureHeight };
-      const files = (): PictureSize | null => filesShown ? shown : filesPictureOf(this, stage);
-      const choice = fitChoice(extents.content, shown, filesShown ? stage.rowsPicture ?? shown : shown, files,
-        (box, ceiling) => wholeTransform(box, frame, reading * ceiling).k / reading, this.look);
-      return wholeTransform(choice.box, frame, reading * choice.ceiling);
-    });
+    const move = this.stage?.move;
+    if (move) {
+      this.fitWholePending = true;
+      const frame = this.frameRect();
+      const pad = TEST_BACKED_RING_PAD;
+      const dest: Bounds = {
+        left: -pad,
+        top: -pad,
+        right: move.to.pictureWidth + pad,
+        bottom: move.to.pictureHeight + pad,
+        width: move.to.pictureWidth + 2 * pad,
+        height: move.to.pictureHeight + 2 * pad
+      };
+      const next = wholeTransform(dest, frame, this.readingReferenceScale);
+      this.animateCamera(next);
+      this.mapHasInitialFit = true;
+      this.mapInitialTransform = { ...next };
+      this.mapUserAdjusted = true;
+      return;
+    }
+    this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
     this.mapUserAdjusted = true;
   }
 
@@ -2399,6 +2386,7 @@ export class LocalViewController implements LocalViewApi {
   /** Clear the map surface cleanly and show a status message when no files can be drawn. */
   private renderEmpty(message: string): void {
     clearConnections(this.runtime);
+    this.farZoomOverlay.clear();
     this.portalWires = [];
     this.portalSource = "none";
     this.exitPortals.clear();
@@ -2534,10 +2522,7 @@ export class LocalViewController implements LocalViewApi {
    * gesture or a move holds the camera.
    */
   private updateZoomFloor(): void {
-    const bounds = this.contentBounds && this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE) && this.stage?.pose && this.stage.rowsPicture
-      ? rowsFrame(this.contentBounds, { width: this.stage.pose.pictureWidth, height: this.stage.pose.pictureHeight }, this.stage.rowsPicture)
-      : this.contentBounds;
-    const floor = farthestScale(bounds, this.zoomFrame, this.readingReferenceScale);
+    const floor = farthestScale(this.contentBounds, this.zoomFrame, this.readingReferenceScale);
     this.runtime.zoomFloor = floor;
     const runtime = this.runtime, moving = runtime.isDragging || this.pinch !== null || runtime.mapInertiaFrame !== 0 || runtime.mapAnimationTarget !== null || !!this.stage?.move;
     if (floor !== null && !moving && this.mapTransform.k < floor && !atScale(this.mapTransform.k, floor) && this.zoomFrame) {
@@ -2576,14 +2561,28 @@ export class LocalViewController implements LocalViewApi {
     this.wireAnswers.follow();
   }
 
-  /** Applies the current {@link mapTransform} to the viewport's CSS `transform`, keeping container and overlay in sync. */
+  /**
+   * Snapshot unscaled card and directory-handle coordinates for the pure-GPU far-zoom HUD and immediately project
+   * them for the current camera transform. Called after layout, moves, and mirror flips — never during wheel/drag frames.
+   */
+  syncFarZoomOverlay(): void {
+    const pinnedIds = new Set(this.pins.entries.filter(entry => entry.symbol === "*").map(entry => entry.nodeId));
+    this.farZoomOverlay.syncFromDom(this.subject?.id ?? null, pinnedIds);
+    const place = this.framePlaceForFrame();
+    this.farZoomOverlay.update(
+      { x: this.mapTransform.x + place.left, y: this.mapTransform.y + place.top, k: this.mapTransform.k },
+      { width: place.left + place.width, height: place.top + place.height },
+      { left: place.left, top: place.top, right: place.left + place.width, bottom: place.top + place.height }
+    );
+  }
+
+  /** Applies the current {@link mapTransform} to the viewport's GPU CSS `transform`, keeping HUD and overlays in sync with zero layout reflow. */
   updateMapTransform(): void {
-    // Apply transform to the viewport wrapper so container and overlay share the same stacking context
     const viewport = this.runtime.container.parentElement;
     if (viewport) {
-      viewport.style.transform = `translate(${this.mapTransform.x}px, ${this.mapTransform.y}px) scale(${this.mapTransform.k})`;
+      viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
       if (this.revealKeyboardFocus()) {
-        viewport.style.transform = `translate(${this.mapTransform.x}px, ${this.mapTransform.y}px) scale(${this.mapTransform.k})`;
+        viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
       }
     }
     const place = this.framePlaceForFrame();
@@ -2592,25 +2591,13 @@ export class LocalViewController implements LocalViewApi {
     this.updateExitPortalsForCamera(place);
     this.answerWires();
     if (!this.runtime.mapAnimationTarget && !this.stage?.move && !this.isArrivalEasing()) this.stage?.search?.resume();
-    // From this frame's own scale, not the animation's destination: the owner saw the fonts "jump up in size before
-    // the viewport has actually reached its terminal zoom destination" (2026-11-06, Turn 12).
-    const ratio = this.mapTransform.k / this.readingReferenceScale;
-    this.applyLevelOfDetail(ratio);
-    this.applyOverviewFiles();
+    this.farZoomOverlay.update(
+      { x: this.mapTransform.x + place.left, y: this.mapTransform.y + place.top, k: this.mapTransform.k },
+      { width: place.left + place.width, height: place.top + place.height },
+      { left: place.left, top: place.top, right: place.left + place.width, bottom: place.top + place.height }
+    );
     this.reportZoomLimits();
     this.watchCamera();
-    if (this.reading && this.stage?.search && !this.readingFrame && !this.readingCalibrationPending) {
-      // Below reading scale the prose fades and above it returns, with the same two ratios so that the edge does not
-      // chatter; a card's box never changes with zoom (the owner, 2026-11-05).
-      // A look held through an arrival's pull-back holds its prose with it.
-      const visible = this.heldLook ? this.heldLook === "reading" : this.readingVisible ? ratio >= 0.74 : ratio >= 0.92;
-      if (visible !== this.readingVisible) this.readingFrame = requestAnimationFrame(() => {
-        this.readingFrame = 0;
-        if (!this.stage || !this.isShown()) return;
-        this.readingVisible = visible;
-        this.reading!.updatePresentation(visible);
-      });
-    }
   }
 
   /** Eases the camera to a pose, saying from its first moment that the camera moves. */
@@ -2621,33 +2608,24 @@ export class LocalViewController implements LocalViewApi {
 
   /**
    * Says on the container whether the camera moves (`data-camera="moving"`, absent at rest) and promotes the map's
-   * viewport to a compositor layer only meanwhile (2026-11-06, Turns 17 to 19): a layer is rastered once at the scale it
-   * had and stretched by the GPU after, which blurred the cards close up and aliased them far out, so a pan or a zoom in
-   * motion is one cheap transform of a layer and the picture at rest is drawn afresh at its own scale. The motion is a
-   * drag or a pinch, inertia, or an animation (a wheel's zoom, a fit, a focus); an instant jump such as a Zoom button's
-   * is no motion and draws at its scale at once. While the camera moves it is looked at once a frame, since a drag's
-   * release and inertia's last frame end the motion without another camera change.
+   * viewport to a GPU compositor layer while moving, then re-rasterizes crisp vectors once the camera rests.
    */
   private watchCamera(): void {
     const runtime = this.runtime;
-    // An arrival's rest and ease say the camera moves, so that whoever waits for the map's rest sees where it ends; an
-    // arrival that has rested its time and waits only on the person's attention does not (sayArrival).
     const moving = runtime.isDragging || this.pinch !== null || runtime.mapInertiaFrame !== 0 || runtime.mapAnimationTarget !== null || (this.arrival !== null && !this.arrival.waiting);
     if (moving !== this.cameraMoving) {
       this.cameraMoving = moving;
-      if (moving) this.container.dataset.camera = "moving";
-      else delete this.container.dataset.camera;
-      this.container.parentElement?.classList.toggle("camera-moving", moving);
-      if (moving) this.wireAnswers.follow();
-      // At rest again: the wires' bands take the width the new scale asks (answerWires).
-      if (!moving) {
-        // Two frames on, not now: the frame the camera stops in is the frame an arrival changes its look in, and the
-        // wires' restyle beside the look's lengthened that frame (measured 2026-11-22 on `liveDocumentationConfig.ts`:
-        // 1,322 wires in a pass of 9,800 elements; apart, the look's frame was a tenth to a seventh shorter at full
-        // speed and three tenths shorter on two slowed cores).
+      if (moving) {
+        this.container.dataset.camera = "moving";
+        this.wireAnswers.follow();
+      } else {
+        delete this.container.dataset.camera;
+        this.moveFramePlace = null;
+        this.cachedViewOrigin = null;
         this.bandWaits = true;
         requestAnimationFrame(() => requestAnimationFrame(() => { this.bandWaits = false; if (!this.cameraMoving) this.answerWires(); }));
       }
+      this.container.parentElement?.classList.toggle("camera-moving", moving);
     }
     if (moving && !this.cameraFrame) this.cameraFrame = requestAnimationFrame(() => {
       this.cameraFrame = 0;
@@ -2655,219 +2633,19 @@ export class LocalViewController implements LocalViewApi {
     });
   }
 
-  /**
-   * The card ladder's band and step (2026-11-05, Turn 9; breakpoints since 2026-11-06, Turns 17 to 19). The band says
-   * which tier of a slot card has left, the step how large what stays is drawn: a step every 20 % of zoom, each with
-   * its held scales for names and controls from the resistances, and nothing computed between steps. Both keep their
-   * value a margin past their edges, so a camera resting on one does not chatter, and the stylesheet is written only
-   * when the band, the step or a lever changes: a moving camera costs one style pass and one drawing of the wires a
-   * step instead of a style pass a frame.
-   * Every held part is bounded by the room of the box it belongs to, measured at render by the card reading (the far-zoom
-   * review, 2026-11-06), and below reading scale a symbol's name may also grow into the room its description leaves, up
-   * to Name Growth times its held size (Turn 11).
-   */
-  private applyLevelOfDetail(ratio: number): void {
-    if (!Number.isFinite(ratio) || ratio <= 0) return;
-    this.look = this.heldLook ?? zoomLook(ratio, this.look);
-    const { nameGrowth } = this.options.state.tuning.localMap;
-    // The three looks (reading, connections, overview): each is a band drawn at one held scale for every zoom inside
-    // it, so that nothing changes between the looks' edges.
-    const band = LOOK_BANDS[this.look];
-    const step = this.look === "reading" ? "0" : null;
-    const growth = Math.max(1, Number.isFinite(nameGrowth) ? nameGrowth : 1).toFixed(2);
-    const scale = LOOK_SCALES[this.look].toFixed(3);
-    const container = this.container, dataset = container.dataset;
-    if (step === null) delete dataset.step;
-    else if (dataset.step !== step) dataset.step = step;
-    dataset.looks = "three";
-    if (dataset.look !== this.look) {
-      // At a change of look the held things travel from their old size to their new one, where motion is welcome.
-      const left = dataset.look as ZoomLook | undefined;
-      if (left && this.ladderWritten) this.morphLook(left, this.lookRatio / ratio);
-      dataset.look = this.look;
-    }
-    this.lookRatio = ratio;
-    const written = `${band} ${scale} ${growth}`;
-    if (written === this.ladderWritten) return;
-    // A new band or held size draws the anchor dots anew: at a new size from their edge beside the name, on their
-    // name's line as it is held, or following the map where the overview silences their rows; so the wires that end at
-    // them are drawn again once, in the frame that first draws them (a render draws them itself; the first writing is a
-    // render's).
-    if (this.ladderWritten && this.stage) this.afterChange("wires");
-    this.ladderWritten = written;
-    const style = container.style;
-    const bandChanged = dataset.lod !== band;
-    dataset.lod = band;
-    if (bandChanged) syncLocalGatheredLegend();
-    style.setProperty("--text-scale", scale);
-    style.setProperty("--name-growth", growth);
-    style.setProperty("--control-scale", scale);
-    // Slot prose follows the band; keep its reading controls and segment-aware directory handles in sync with the new scale.
-    if (bandChanged) this.reading?.updatePresentation(this.readingVisible);
-    if (this.stage) this.afterChange("handles");
-  }
-
-  /**
-   * What a change of the ladder or the look owes the frame that first draws it, done in that frame once the browser has
-   * made its style and layout (afterLayout), each part once however many changes asked for it (2026-11-30): the handles'
-   * parent paths cut afresh (syncHandleParents), then the wires drawn again. Each reads the page, and read in the
-   * change's own task, at the end of an arrival's ease, the first forced the browser to restyle and lay out the whole
-   * map in the new look there and then (370 to 560 ms on this repository's landing), and the wires drawn at the end of
-   * the look's fade forced its restyle again (120 to 180 ms): the browser then restyled once more in its own frame. Done
-   * after the frame's layout they read what the browser has made, and what they write is laid out again and painted in
-   * the same frame. The picture at rest is the same; the measurements are in the day's `Probes/look-change-and-wires/`.
-   * The rule: what a change owes is paid before anyone measures the page. The handles' paths and the wires move no card
-   * (a label's height is the stylesheet's), so a measurement in the window reads the same rows; the look's fade does move
-   * them, its held animations scaling the dots and names, so a render ends it first and the continuing search waits for
-   * its end (endLookFade).
-   */
-  private afterChange(part: "handles" | "wires"): void {
+  /** Defer wire redraws until the browser completes its layout for the current frame. */
+  private afterChange(part: "wires"): void {
     if (!this.owed) {
-      const owed = { handles: false, wires: false, cancel: () => undefined as void };
+      const owed = { wires: false, cancel: () => undefined as void };
       owed.cancel = afterLayout(this.container, () => {
         if (this.owed !== owed) return;
         this.owed = null;
         if (!this.stage) return;
-        if (owed.handles) syncHandleParents(this.stage);
         if (owed.wires && this.isShown()) this.drawConnections();
       });
       this.owed = owed;
     }
     this.owed[part] = true;
-  }
-
-  /**
-   * The trial's change of look, for the stylesheet to animate over 160 ms (reading.css, the zoom looks; nothing where
-   * the person prefers reduced motion), written before the new look: the look left as `data-look-from` and its scale as
-   * `--look-from-scale`, from which the stylesheet reckons each held thing's scale in that look; the zoom ratio at which
-   * that look was last drawn over the ratio now as `--look-zoom` (a Zoom button moves the camera at once, by 1.2 a
-   * press), so that a thing starts at the size it had on screen; the lesser of that and 1 as `--look-keep`, at which the
-   * file name's leaving lines stay; and the class `local-look-fading`, set afresh so that its animations start again at
-   * every change and taken away once they have ended. The attribute stays until the next change: the held scales of the
-   * look left hang on it, on every card and row, and taking them away restyled the whole map a second time in each change
-   * (2026-11-19, the record's Turn 37; the numbers are in that day's `Probes/look-change-freeze/`). The wires are drawn
-   * again at the end: drawn the frame after the change, they had ended where a travelling dot stood at its first frame,
-   * and stayed there at rest (a pinned symbol's wire 1.5 px off its dot at the overview, found 2026-11-13).
-   *
-   * The fade's clock is the frames the browser draws (2026-11-30). The frame that first draws a new look restyles and
-   * repaints the whole map, 0.6 to 1.3 s on this repository's picture in the suite's browser, and a CSS animation's clock
-   * starts at that frame's own time: the fade, and the 200 ms timer that ended it, started at the change, had both run
-   * out before the browser presented one picture of the new look, which then stood there at once, 1.1 to 1.4 s after the
-   * camera came to rest (the day's `Probes/landing-jump/`). Played from a later frame on their own clock, they fared no
-   * better: the painting of the change's frame held the frames after it at the browser's commit, one or two frames on and
-   * 0.4 s long, and the fade was again presented in one picture, at its start (`Probes/look-change-and-wires/`). So the
-   * animations the change starts are held, once the frame that first draws it has made its layout (afterLayout), and
-   * moved on by the frames (frame-clock.ts): each animation frame after that one moves them by the time since the frame
-   * before, at most a third of the fade's time, so that the fade is drawn in at least three steps and none is skipped by a
-   * long frame, and a weak machine pays for it in no more than three slow frames (33 ms a step, tried first, took seven
-   * frames of 150 to 370 ms on this repository's landing: about a second); the class
-   * goes when that clock has passed the fade's time (200 ms, 360 from the overview to the connections look, whose rows
-   * fade out and then in). Where the person prefers reduced motion no fade is begun: no class, nothing held.
-   */
-  private morphLook(from: ZoomLook, zoom: number): void {
-    const container = this.container, style = container.style;
-    const fading = container.classList.contains("local-look-fading");
-    this.lookFadeHold();
-    this.lookFadeHold = () => undefined;
-    cancelAnimationFrame(this.lookFadeFrame);
-    this.lookFadeFrame = 0;
-    finishHeld(this.lookFadeHeld);
-    this.lookFadeHeld = [];
-    container.classList.remove("local-look-fading");
-    container.dataset.lookFrom = from;
-    const moved = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
-    style.setProperty("--look-from-scale", LOOK_SCALES[from].toFixed(3));
-    style.setProperty("--look-zoom", moved.toFixed(4));
-    style.setProperty("--look-keep", Math.min(1, moved).toFixed(4));
-    // A new animation starts only from a style without the class. Where the class was on (a change of look within the
-    // last one's fade), reading a box flushes the style without it; elsewhere the page's last style is already without
-    // it, and the read would only restyle the whole map once more at the old look, a quarter of the look change's cost
-    // on this repository's picture (measured 2026-11-19).
-    if (fading) void container.offsetWidth;
-    // Where the person prefers reduced motion the stylesheet draws nothing under the class (reading.css, inside its
-    // `no-preference` block), so no fade is begun: the class stood for the fade's frames with nothing to draw and held
-    // the search and the wires meanwhile (measured 2026-12-01, `zoom-looks.spec.ts`).
-    if (prefersReducedMotion()) return;
-    container.classList.add("local-look-fading");
-    const fadeMs = from === "overview" && this.look === "connections" ? 360 : 200;
-    // Hard real-wall-clock ceiling so local-look-fading never stalls for seconds or hangs rapid zoom presses on weak hardware.
-    const wallCeilingMs = Math.max(fadeMs * 2.5, 450);
-    const beganAt = performance.now();
-    this.lookFadeHold = afterLayout(container, () => {
-      this.lookFadeHold = () => undefined;
-      const layoutAt = performance.now();
-      if (layoutAt - beganAt >= wallCeilingMs) { this.endLookFade(); return; }
-      const held = heldLookFade(container, this.viewport);
-      for (const animation of held) animation.pause();
-      this.lookFadeHeld = held;
-      // Seed the frame clock with `layoutAt` so the very first animation frame advances cleanly instead of wasting a frame at elapsed = 0.
-      const fadeClock = createFrameClock(fadeMs, layoutAt);
-      const step = (now: number): void => {
-        const clock = fadeClock(now);
-        this.lookFadeFrame = 0;
-        if (clock >= fadeMs || now - beganAt >= wallCeilingMs) { this.endLookFade(); return; }
-        for (const animation of held) animation.currentTime = clock;
-        this.lookFadeFrame = requestAnimationFrame(step);
-      };
-      this.lookFadeFrame = requestAnimationFrame(step);
-    });
-  }
-
-  /**
-   * Ends a change of look's fade, at its clock's end or early where the page is about to be measured (a render): the
-   * class goes, its animations with it, the wires are owed again, and the continuing search, which waits through the
-   * fade (branch-renderer.ts, searchAllowed), goes on. Nothing where no fade runs.
-   */
-  private endLookFade(): void {
-    if (!this.container.classList.contains("local-look-fading")) return;
-    this.lookFadeHold();
-    this.lookFadeHold = () => undefined;
-    cancelAnimationFrame(this.lookFadeFrame);
-    this.lookFadeFrame = 0;
-    finishHeld(this.lookFadeHeld);
-    this.lookFadeHeld = [];
-    this.container.classList.remove("local-look-fading");
-    if (!this.stage) return;
-    this.afterChange("wires");
-    if (!this.runtime.mapAnimationTarget && !this.stage.move && !this.isArrivalEasing()) this.stage.search?.resume();
-  }
-
-
-  /**
-   * Files only at the overview look (Tuning → 2D Layout → Zoomed Out Fully, a trial for the owner's eye, 2026-11-13;
-   * the record's Turn 8): when the look shown enters or leaves the overview with the choice made, every file card takes or
-   * leaves the compact form an opened directory's member has, and the same branches are laid out again for those sizes
-   * and moved to as a fold moves them (`refreshReadingGeometry`, the search kept where it stood), over the tuning's Move
-   * Length beside the look's own 160 ms text morph, nothing travelling where the person prefers reduced motion. The
-   * element under the pointer is held still on screen, else the one nearest the frame's centre. The move changes no
-   * zoom, so the look it was made for stays.
-   */
-  private applyOverviewFiles(): void {
-    const container = this.container;
-    const on = overviewFilesShown(this.look);
-    if (on === container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE)) return;
-    const change = (): void => { container.toggleAttribute(OVERVIEW_FILES_ATTRIBUTE, on); };
-    const stage = this.stage;
-    if (!stage?.pose || !stage.search) { change(); return; }
-    // Fit's camera already moves to the frame of the picture with its rows (fitWhole): nothing is held against it.
-    if (this.fitFraming && this.runtime.mapAnimationTarget) {
-      delete container.dataset.overviewHeld;
-      refreshReadingGeometry(this, stage, change, false, { held: null, moveMs: this.overviewMoveMs(), keepWidths: true });
-      if (this.multiPinReframePending && !stage.move) this.settleArrival();
-      return;
-    }
-    const wrappers = [...stage.wrappers];
-    const view = this.viewport.getBoundingClientRect();
-    const held = heldIndex(wrappers.map(([, wrapper]) => wrapper.getBoundingClientRect()), this.pointerAt,
-      { x: view.left + view.width / 2, y: view.top + view.height / 2 });
-    // Which element was held, by its file or directory, for whoever reads the page.
-    container.dataset.overviewHeld = wrappers[held]?.[0] ?? "";
-    refreshReadingGeometry(this, stage, change, false, { held: wrappers[held]?.[1], moveMs: this.overviewMoveMs(), keepWidths: true });
-  }
-
-  /** The move between the two layouts: the tuning's Move Length, none where the person prefers reduced motion. */
-  private overviewMoveMs(): number {
-    return prefersReducedMotion() ? 0 : Math.max(0, this.options.state.tuning.localMap.moveMs);
   }
 
   /** Pan only as far as the focused command needs, including while its native row is moving. */
@@ -2888,11 +2666,11 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /**
-   * Reuses the measured frame place across intermediate `stage.move` animation frames so pan/move ticks do not
-   * re-query static viewport and sidebar rects repeatedly; clears the cache immediately when no move is running.
+   * Reuses the measured frame place across intermediate `stage.move` and active camera-motion frames so wheel zoom
+   * and pan ticks incur zero forced DOM layout reads; clears immediately when at rest or on resize/render.
    */
   private framePlaceForFrame(): FramePlace {
-    if (this.stage?.move) return (this.moveFramePlace ??= this.framePlace());
+    if (this.stage?.move || this.cameraMoving) return (this.moveFramePlace ??= this.framePlace());
     this.moveFramePlace = null;
     return this.framePlace();
   }
@@ -2904,6 +2682,7 @@ export class LocalViewController implements LocalViewApi {
   private framePlace(): FramePlace {
     const layer = this.container.parentElement ?? this.viewport;
     const view = this.viewport.getBoundingClientRect();
+    this.cachedViewOrigin = { left: view.left, top: view.top };
     const left = layer.offsetLeft, top = layer.offsetTop, width = layer.offsetWidth, height = layer.offsetHeight;
     const frame = { left: view.left + left, top: view.top + top, right: view.left + left + width, bottom: view.top + top + height, width };
     return { left, top, width: width - this.coveredWidth(frame), height: this.uncoveredHeight(frame) };
@@ -3203,13 +2982,7 @@ export class LocalViewController implements LocalViewApi {
         this.cancelArrival();
         this.arrivedSubject = subject;
         this.readingFrameTarget = null;
-        const alreadyOverviewFiles = this.container.hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
-        const ceiling = alreadyOverviewFiles ? reading.k * OVERVIEW_NEAREST : reading.k;
-        const framed = multiPinArrivalFrame(pinnedBounds, frame, ceiling);
-        const entersOverview = zoomLook(framed.k / reading.k, this.look) === "overview";
-        this.fitFraming = entersOverview;
-        this.multiPinReframePending = entersOverview && !alreadyOverviewFiles && !!this.stage;
-        return framed;
+        return multiPinArrivalFrame(pinnedBounds, frame, reading.k);
       }
     }
     if (lever === "neighbours" || prefersReducedMotion() || this.arrivedSubject === subject) {
@@ -3245,18 +3018,14 @@ export class LocalViewController implements LocalViewApi {
   /** Rest on the subject at reading size until the picture has settled and the hold has passed, then ease to the neighbours. */
   private beginArrival(subject: string): void {
     this.cancelArrival();
-    const arrival = { subject, start: null as MapTransform | null, restAt: 0, releasedAt: 0, waiting: false, end: null as MapTransform | null, frame: 0, lead: 0, faded: 0, cleared: 0 };
-    // Where the pointer stood when the arrival began: only a pointer moved since attends to the card (Arrival Waits). A
-    // pointer left where a press put it says nothing of reading what then arrived under it.
+    const arrival = { subject, start: null as MapTransform | null, restAt: 0, releasedAt: 0, waiting: false, end: null as MapTransform | null, frame: 0 };
     const pointerAtStart = this.pointerAt;
-    const change = arrivalLookChange(this.options.state.tuning.localMap.arrival);
     this.arrival = arrival;
     const tick = (now: number): void => {
       if (this.arrival !== arrival) return;
       if (!this.isShown()) { this.cancelArrival(); return; }
       const runtime = this.runtime;
       if (!arrival.restAt) {
-        // Settled: the camera's own move to reading size has ended and nothing in the picture moves.
         if (runtime.mapAnimationTarget || this.stage?.move || runtime.isDragging || runtime.mapInertiaFrame) {
           arrival.frame = requestAnimationFrame(tick);
           return;
@@ -3266,8 +3035,6 @@ export class LocalViewController implements LocalViewApi {
         this.sayArrival();
       }
       if (!arrival.releasedAt) {
-        // The rest at reading size (camera-intent.ts, arrivalReleased): at least Tuning's Arrival Rest, and under Arrival
-        // Waits for as long as the pointer, brought to the subject's card, or the keyboard's focus stays on that card.
         const { arrivalWaits, arrivalRest } = this.options.state.tuning.localMap;
         const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(subject)}"]`);
         const pointed = this.pointerAt !== pointerAtStart && !!card?.matches(":hover");
@@ -3277,56 +3044,23 @@ export class LocalViewController implements LocalViewApi {
         const restMs = arrivalRest * 1000;
         const rested = now - arrival.restAt >= restMs;
         if (!arrivalReleased(arrivalWaits, now - arrival.restAt, restMs, pointed || focused)) {
-          // Past its rest and held only by the person's attention, the picture is at rest and says so: nothing will move
-          // until they do, and whoever waits for the map's rest must not wait on a reader.
           if (arrival.waiting !== rested) { arrival.waiting = rested; this.sayArrival(); }
           arrival.frame = requestAnimationFrame(tick);
           return;
         }
-        // Wait for any in-flight layout move (e.g. a continuing search step adopted during the rest) to settle before
-        // measuring the picture's bounds and starting the ease, so arrival.end is never computed from mid-tween positions.
         if (runtime.mapAnimationTarget || this.stage?.move || runtime.isDragging || runtime.mapInertiaFrame) {
           arrival.frame = requestAnimationFrame(tick);
           return;
         }
         arrival.waiting = false;
-        // The end is measured when the ease begins, on the picture as it has settled.
         const content = this.measureLayoutExtents()?.content;
         if (!card || !content) { this.cancelArrival(); return; }
-        const bounds = withTransformReset(this.container, origin => {
-          const rect = card.getBoundingClientRect();
-          return { left: rect.left - origin.left, top: rect.top - origin.top, right: rect.right - origin.left, bottom: rect.bottom - origin.top, width: rect.width, height: rect.height };
-        });
+        const bounds = withTransformReset(this.container, origin => measureElementBounds(card, origin));
+        if (!bounds) { this.cancelArrival(); return; }
         arrival.end = arrivalEndFrame(content, bounds, this.frameRect(), this.readingReferenceScale, this.askedOf(subject));
-        // The ease begins where the camera stands now: while it waited, the focus moving inside the card or a status
-        // line above the map may have shifted the picture, and an ease from where it first rested would jump.
         arrival.start = { ...this.mapTransform };
         arrival.releasedAt = now;
         this.sayArrival();
-        if (change === "after") this.heldLook = this.look;
-        if (change === "before") {
-          // The look the ease ends in, taken now at rest; the camera waits for its cross-fade before it moves.
-          this.heldLook = zoomLook(arrival.end.k / this.readingReferenceScale, this.look);
-          arrival.lead = now;
-          this.updateMapTransform();
-        }
-      }
-      if (arrival.lead > 0) {
-        // The camera waits out the lead and the look's cross-fade, whose end restyles the cards again, and then a frame
-        // more, so that neither restyle falls in the ease: the lead's clock alone ran out under the change's own long
-        // frame on a large picture (measured 2026-11-21, a frame of 2,366 elements restyled in the ease's first frames).
-        // The fade's end is seen at the first frame without its class; the ease waits one frame more, so that the
-        // restyle its end owes is the browser's own in that frame and not forced by the ease's first move (measured
-        // 2026-11-21: on two slowed cores the class went inside the change's own long frame, and the ease's first frame
-        // restyled the 784 cells, buttons and names its end had invalidated, forced by reading the frame's place).
-        if (this.container.classList.contains("local-look-fading")) { arrival.faded = now; arrival.cleared = 0; }
-        else if (arrival.faded && !arrival.cleared) arrival.cleared = now;
-        const quiet = arrival.faded ? arrival.cleared > 0 && now > arrival.cleared : true;
-        if (now - arrival.lead < ARRIVAL_LOOK_LEAD_MS || !quiet) { arrival.frame = requestAnimationFrame(tick); return; }
-        // The ease begins now, the lead over.
-        arrival.start = { ...this.mapTransform };
-        arrival.releasedAt = now;
-        arrival.lead = -1;
       }
       const pose = arrivalPose(arrival.start!, arrival.end ?? arrival.start!, now - arrival.releasedAt, this.frameRect());
       if (pose.phase !== "hold") {
@@ -3336,11 +3070,9 @@ export class LocalViewController implements LocalViewApi {
       if (pose.phase === "done") {
         this.arrival = null;
         this.sayArrival();
-        this.releaseLook();
         this.arrivedSubject = subject;
         this.readingFrameTarget = null;
         this.mapInitialTransform = { ...pose.transform };
-        // In the frame's own layout: the look the ease's end releases would be restyled for a reading here (afterChange).
         if (this.stage) this.afterChange("wires");
         this.watchCamera();
         if (!this.runtime.mapAnimationTarget && !this.stage?.move) this.stage?.search?.resume();
@@ -3352,22 +3084,11 @@ export class LocalViewController implements LocalViewApi {
     this.sayArrival();
   }
 
-  /** Whether a change of look's fade runs: its held animations scale the dots and names, so nothing measures the rows meanwhile. */
-  isLookFading(): boolean {
-    return this.container.classList.contains("local-look-fading");
-  }
-
   /** Whether an arrival's pull-back ease is actively moving the camera (pauses background search adoption until it lands). */
   isArrivalEasing(): boolean {
     return !!this.arrival?.releasedAt;
   }
 
-  /**
-   * The map says where an arrival that pulls back stands (`data-arrival`): "settling" while the picture still comes to
-   * reading size, "resting" there for its rest, whose clock starts when the picture has settled, "waiting" past it while
-   * the person's pointer or focus is on the card, "easing" back to the neighbours; nothing when none runs. Settling,
-   * resting and easing, its camera moves; waiting, it does not.
-   */
   private sayArrival(): void {
     const arrival = this.arrival;
     const says = !arrival ? null : arrival.releasedAt ? "easing" : arrival.waiting ? "waiting" : arrival.restAt ? "resting" : "settling";
@@ -3382,15 +3103,7 @@ export class LocalViewController implements LocalViewApi {
     if (!arrival) return;
     cancelAnimationFrame(arrival.frame);
     this.arrival = null;
-    this.releaseLook();
     this.sayArrival();
-  }
-
-  /** Let a look held through an arrival's pull-back follow the zoom again: at rest, or where any input ended the arrival. */
-  private releaseLook(): void {
-    if (this.heldLook === null) return;
-    this.heldLook = null;
-    this.updateMapTransform();
   }
 
   // Placeholder utilities to be implemented below
@@ -3691,11 +3404,9 @@ export class LocalViewController implements LocalViewApi {
     this.endArrivalByHand();
     if (this.portalSource === "none") this.exitPortals.clear();
     this.stepNewcomer = null;
-    this.fitFraming = false;
-    this.multiPinReframePending = false;
+    this.fitWholePending = false;
     this.directoryArrivalPending = false;
     this.focusRequest = null;
-    this.readingCalibrationPending = false;
     this.readingFrameTarget = null;
   }
 
@@ -3716,29 +3427,18 @@ export class LocalViewController implements LocalViewApi {
       cancelAnimationFrame(this.runtime.mapAnimationFrame);
       this.runtime.mapAnimationTarget = null;
       this.cancelInertia();
-      cancelAnimationFrame(this.readingFrame);
-      this.readingFrame = 0;
-      this.readingCalibrationPending = true;
-      if (!this.readingVisible && this.stage) {
-        this.readingVisible = true;
-        this.reading?.updatePresentation(true);
-      }
       if (this.stage?.move) {
         this.focusRequest = `.node-card[data-id="${CSS.escape(subject!)}"]`;
         this.arrivalFocus = true;
         return;
       }
       this.fitMap((extents, frame) => {
-        const bounds = extents.focus && this.subject?.id === subject ? extents.focus : withTransformReset(this.container, origin => {
-          const rect = card.getBoundingClientRect();
-          return { left: rect.left - origin.left, top: rect.top - origin.top, right: rect.right - origin.left,
-            bottom: rect.bottom - origin.top, width: rect.width, height: rect.height };
-        });
+        const bounds = extents.focus && this.subject?.id === subject ? extents.focus : withTransformReset(this.container, origin => measureElementBounds(card, origin));
+        if (!bounds) return computeFitTransform(extents, frame, this.branches ? { minScale: 1 } : undefined);
         const next = cardReadingTransform(bounds, frame);
         this.readingReferenceScale = next.k;
         return this.arrivalFrame(subject!, next, extents.content, bounds, frame);
       });
-      this.readingCalibrationPending = false;
       return;
     }
     // Directory and path-free root arrivals still frame their disclosed contents.
@@ -3819,50 +3519,4 @@ export class LocalViewController implements LocalViewApi {
     this.scheduleConnectionRedraw();
   }
 
-}
-
-/**
- * Ends what a change of look's fade held, at its end or where it ends early (2026-12-01). The fade's clock stops at the
- * frame it passes the fade's time without moving its animations there, and a transition the change set going is not
- * ended by the class's going: the reading look's descriptions leave by a 160 ms opacity transition and a visibility
- * switched after 160 ms, and one held at the fade's 133 ms step, on frames slower than a third of the fade, stayed
- * paused with the description still drawn for good (`card-slots.spec.ts` at two workers; the day's
- * `Probes/standing-fade/`). Each is finished, its end state drawn; one already finished, or gone, is left as it is.
- */
-function finishHeld(held: readonly Animation[]): void {
-  for (const animation of held) {
-    if (animation.playState === "idle" || animation.playState === "finished") continue;
-    try { animation.finish(); } catch { animation.cancel(); }
-  }
-}
-
-/**
- * What a change of look set animating inside (or within 200 px of) the current viewport, as the frame that first draws
- * it has just styled it: the stylesheet's `local-look-*` animations under `local-look-fading`, and the transitions the
- * change starts (the rows' fade between the connections and overview looks, the reading look's descriptions leaving),
- * which are pending, not yet begun, in that frame (morphLook). Scoping to visible cards/labels/closed boxes avoids
- * collecting and JS-scrubbing thousands of off-screen animations on dense directories (2026-12-01).
- */
-function heldLookFade(container: HTMLElement, viewport: HTMLElement): Animation[] {
-  const view = viewport.getBoundingClientRect();
-  const hasView = view.width > 0 && view.height > 0;
-  const margin = 200;
-  const left = view.left - margin, right = view.right + margin;
-  const top = view.top - margin, bottom = view.bottom + margin;
-  const held: Animation[] = [];
-  for (const item of container.querySelectorAll<HTMLElement>(".node-card, .local-directory-label, .local-directory-closed")) {
-    if (typeof item.getAnimations !== "function") continue;
-    if (hasView) {
-      const rect = item.getBoundingClientRect();
-      if (!rect.width && !rect.height) continue;
-      if (rect.right < left || rect.left > right || rect.bottom < top || rect.top > bottom) continue;
-    }
-    for (const animation of item.getAnimations({ subtree: true })) {
-      if ((animation instanceof CSSAnimation && animation.animationName.startsWith("local-look-"))
-        || (animation instanceof CSSTransition && animation.pending)) {
-        held.push(animation);
-      }
-    }
-  }
-  return held;
 }

@@ -261,9 +261,15 @@ export function applySymbolHighlight(
   drawConnections: () => void,
   reapplyCentering?: () => void
 ): void {
-  // Apply CSS custom properties for dimming
-  container.style.setProperty("--hover-dim-symbols", String(dimSymbols));
-  container.style.setProperty("--hover-dim-connections", String(dimConnections));
+  // Apply CSS custom properties for dimming only when changed so hover never invalidates the entire subtree redundantly.
+  const dimSymStr = String(dimSymbols);
+  const dimConnStr = String(dimConnections);
+  if (container.style.getPropertyValue("--hover-dim-symbols") !== dimSymStr) {
+    container.style.setProperty("--hover-dim-symbols", dimSymStr);
+  }
+  if (container.style.getPropertyValue("--hover-dim-connections") !== dimConnStr) {
+    container.style.setProperty("--hover-dim-connections", dimConnStr);
+  }
 
   // If we collapsed any symbols, reapply centering first, then redraw connections
   // (centering changes element positions, so connectors must be drawn after)

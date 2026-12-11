@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { LAYOUT_RANGES } from "../../layout-presets";
 import { getDefaultTuning } from "../../persistence/local-storage";
 import { ARRIVAL_WAITS } from "../../types";
-import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalLookChange, arrivalPose, arrivalReleased, arrivalRestStartsAgain, boundsInsideFrame, cutByEdge, cutPan, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
-import { STEP_RATIO, zoomLook } from "./ladder-steps";
+import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, boundsInsideFrame, cutByEdge, cutPan, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
 import { framePadding, type Bounds } from "./layout-measure";
+import { STEP_RATIO } from "./zoom-limits";
 
 const box = (left: number, top: number, width: number, height: number): Bounds => ({ left, top, width, height, right: left + width, bottom: top + height });
 const frame = { width: 1200, height: 800 };
@@ -31,12 +31,11 @@ describe("an arrival's end frame", () => {
     expect((drawn.left + drawn.right) / 2).toBeCloseTo(600, 6);
   });
 
-  it("stops at the connections look's farthest press, where names read, and centres the subject there, cutting the far neighbours", () => {
+  it("stops at six 20% steps below reading scale and centres the subject there, cutting far neighbours", () => {
     const content = box(0, 0, 20_000, 9_000), subject = box(15_000, 2_000, 400, 600);
     const end = arrivalEndFrame(content, subject, frame, 1.1);
     expect(end.k).toBeCloseTo(1.1 * ARRIVAL_FLOOR_RATIO, 9);
     expect(ARRIVAL_FLOOR_RATIO).toBeCloseTo(STEP_RATIO ** -6, 12);
-    expect(zoomLook(end.k / 1.1, "reading"), "the floor still draws the connections look").toBe("connections");
     const drawn = onScreen(subject, end);
     expect((drawn.left + drawn.right) / 2).toBeCloseTo(600, 6);
     expect((drawn.top + drawn.bottom) / 2).toBeCloseTo(400, 6);
@@ -259,25 +258,6 @@ describe("an arrival's ease", () => {
       const cross = (last.x - first.x) * (point.y - first.y) - (last.y - first.y) * (point.x - first.x);
       expect(Math.abs(cross)).toBeLessThan(1e-6);
     }
-  });
-});
-
-describe("where an arrival's pull-back changes the look", () => {
-  it("changes it where the zoom crosses its edge, after the ease, or before it, by the Arrival choice", () => {
-    expect(arrivalLookChange("then-neighbours")).toBe("crossing");
-    expect(arrivalLookChange("then-neighbours-after")).toBe("after");
-    expect(arrivalLookChange("then-neighbours-before")).toBe("before");
-  });
-
-  it("has nothing to change where the arrival does not pull back", () => {
-    expect(arrivalLookChange("reading")).toBeNull();
-    expect(arrivalLookChange("neighbours")).toBeNull();
-  });
-
-  it("ends every pull-back that leaves reading size in the connections look, so that a look taken before the ease is the one it ends in", () => {
-    // The end's zoom lies between the connections look's last press (ARRIVAL_FLOOR_RATIO) and the reading look's edge.
-    expect(zoomLook(ARRIVAL_FLOOR_RATIO, "reading")).toBe("connections");
-    expect(zoomLook(ARRIVAL_FLOOR_RATIO * STEP_RATIO ** 2, "reading")).toBe("connections");
   });
 });
 

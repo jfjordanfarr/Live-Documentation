@@ -301,8 +301,49 @@ function inlineHtml(
         }
     };
 
+    // Format JSDoc inline tags (`{@link Foo}`, `{@link Foo | label}`, `{@see Bar}`, `{@linkplain ...}`, etc.)
+    // outside code spans and fences so raw `{@link ...}` syntax never leaks into rendered cards or the reader.
+    const withJsdoc = render(0, text.length, false).replace(
+        /\{@(linkcode|linkplain|link|see|inherit[Dd]oc|tutorial)\b([^}]*)\}/gu,
+        (_match: string, tag: string, rawBody: string) => {
+            const body = rawBody.trim();
+            if (!body) return "";
+            if (body.includes(HELD)) return body;
+            const kind = tag.toLowerCase();
+            let target = body;
+            let label = "";
+            const pipe = body.indexOf("|");
+            if (pipe >= 0) {
+                target = body.slice(0, pipe).trim();
+                label = body.slice(pipe + 1).trim();
+            } else {
+                const space = body.search(/\s/u);
+                if (space >= 0) {
+                    target = body.slice(0, space).trim();
+                    label = body.slice(space + 1).trim();
+                }
+            }
+            const shown = label || target;
+            if (!shown) return "";
+            if (/^https?:\/\//iu.test(target)) {
+                return link(target, escapeHtml(shown));
+            }
+            if (kind === "linkplain") {
+                return hold(escapeHtml(shown));
+            }
+            if (kind === "linkcode") {
+                return hold(`<code>${escapeHtml(shown)}</code>`);
+            }
+            // Custom multi-word label reads naturally as prose; bare symbol names render cleanly as inline code.
+            if (label && /\s/u.test(label)) {
+                return hold(escapeHtml(label));
+            }
+            return hold(`<code>${escapeHtml(shown)}</code>`);
+        }
+    );
+
     // e.g. ../packages/generator/src/generator.ts becomes a link
-    const rest = render(0, text.length, false).replace(
+    const rest = withJsdoc.replace(
         /(?<!["\w])(\.\.?\/?[\w\-./]+\.(?:ts|js|md|json|css|html))(?!["\w])/g,
         (_match: string, filePath: string) => link(filePath, escapeHtml(filePath))
     );

@@ -101,6 +101,30 @@ describe("buildTestCoverageMap", () => {
     expect(coverage.get(impl.id)).toEqual([testA]);
     expect(coverage.has(testB.id)).toBe(false);
   });
+
+  it("does not grant Test-backed coverage from non-code config manifests like tests/tsconfig.json while letting code tests back JSON targets", () => {
+    const baseConfig = makeNode("tsconfig.base.json", "tsconfig.base.json", "asset");
+    const testConfig = makeNode("tests/tsconfig.json", "tsconfig.json", "test");
+    const schema = makeNode("src/schema.json", "schema.json", "asset");
+    const schemaTest = makeNode("tests/schema.test.ts", "schema.test.ts", "test");
+    const nodesById = new Map([baseConfig, testConfig, schema, schemaTest].map(n => [n.id, n]));
+
+    const coverage = buildTestCoverageMap(
+      {
+        nodes: [baseConfig, testConfig, schema, schemaTest],
+        links: [
+          { source: testConfig.id, target: baseConfig.id, kind: "dependency" },
+          { source: schemaTest.id, target: schema.id, kind: "dependency" }
+        ],
+        stats: { nodes: 4, links: 2, references: 2 }
+      },
+      resolveLinkEndpoint,
+      nodesById
+    );
+
+    expect(coverage.has(baseConfig.id)).toBe(false);
+    expect(coverage.get(schema.id)).toEqual([schemaTest]);
+  });
 });
 
 describe("shared related-document projection for 2D and 3D (Show Docs)", () => {

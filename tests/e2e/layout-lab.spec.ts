@@ -226,7 +226,9 @@ test("indented code in a reading block preserves whitespace in the capture and n
   await page.route("**/samples/estate/explorer-data.json", async route => {
     const response = await route.fetch();
     const bundle = await response.json() as StaticExplorerData;
-    bundle.graph.files[run.subject].authored = ["### Purpose", "A **formatted** paragraph with `inline code`.", "", "```ts", ...code, "```"].join("\n");
+    // Lead Purpose directly with the fenced code block so `firstParagraphOf` keeps it intact (preserving internal blank
+    // lines inside fences) and exercises `capture.ts` + `reading-model.ts` `pre-wrap` whitespace fidelity end to end.
+    bundle.graph.files[run.subject].authored = ["### Purpose", "```ts", ...code, "```"].join("\n");
     await route.fulfill({ response, json: bundle });
   });
   await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {

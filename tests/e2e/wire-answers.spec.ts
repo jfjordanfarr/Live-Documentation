@@ -277,7 +277,6 @@ test.describe("Wire Answers", () => {
     // not grow: on this repository's `still-picture.ts` the case's points moved whenever the repository did.
     await page.goto(`${SHELF}?view=local&node=${encodeURIComponent(SHELF_HUB)}`);
     await page.locator(".local-placed").waitFor();
-    await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections", { timeout: 20_000 });
     await still(page);
     // Something of a card that stands in a wire's reach, sought from the wires: points along each route and 5 px to
     // each side of them, inside the reach's 6, where, the bands apart, a card stands; a control of the card for choice.
@@ -525,7 +524,6 @@ test.describe("Wire Answers", () => {
     // Every connected file a card (EVERY_CARD): the dense picture this case reads, which Pin That Many Use folds by default since 2026-12-04.
     await page.goto(`/?view=local&node=${encodeURIComponent("tests/e2e/still-picture.ts")}`);
     await page.locator(".local-placed").waitFor();
-    await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections", { timeout: 20_000 });
     await still(page);
     const camera = () => page.evaluate(() => { const m = new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform); return { k: m.a, x: m.e, y: m.f }; });
     // The keyboard's press of a zoom button, which moves no pointer.
@@ -604,7 +602,7 @@ test.describe("Wire Answers", () => {
     await still(page);
     const after = await transformOf(page);
     expect(after, "the map panned").not.toBe(before);
-    const shift = (transform: string) => transform.match(/translate\(([-\d.]+)px, ([-\d.]+)px\)/)!.slice(1).map(Number);
+    const shift = (transform: string) => transform.match(/translate3d?\(([-\d.]+)px, ([-\d.]+)px/)!.slice(1).map(Number);
     const [x0, y0] = shift(before), [x1, y1] = shift(after);
     expect(x1 - x0).toBeLessThan(-40);
     expect(y1 - y0).toBeLessThan(-15);

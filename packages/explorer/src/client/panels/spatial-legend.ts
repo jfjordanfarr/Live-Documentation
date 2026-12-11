@@ -147,14 +147,14 @@ export function renderSpatialLegend(graph: SpatialGraphData, symbolScale: number
 }
 
 /**
- * Keep the 2D legend's gathered-wire width row synced with `#map-container[data-lod="overview"]` and
- * `#map-connections[data-active="true"]`, replacing a page-wide `body:has(...)` selector (2026-11-24).
+ * Keep the 2D legend's gathered-wire width row synced with whether `#map-connections` currently draws any gathered
+ * pair-lines (`[data-gathered="true"]`, e.g. unpinned Flow directory pair wires).
  */
 export function syncLocalGatheredLegend(): void {
   const legend = document.getElementById("local-legend");
   if (!legend) return;
-  const gathered = document.getElementById("map-container")?.dataset.lod === "overview"
-    && document.getElementById("map-connections")?.dataset.active === "true";
+  const connections = document.getElementById("map-connections");
+  const gathered = connections?.dataset.active === "true" && Boolean(connections.querySelector('[data-gathered="true"]'));
   if (gathered) legend.dataset.gathered = "true";
   else delete legend.dataset.gathered;
 }
@@ -213,10 +213,10 @@ export function watchLocalKinds(): void {
     && (node.matches(".local-directory-closed, .local-directory-closed *, .local-handle-cells, .local-handle-cells *, .node-card.local-file-document")
       || !!node.querySelector(".local-directory-closed, .local-handle-cells, .node-card.local-file-document"));
   new MutationObserver(changes => {
-    if (isActive() && !pending && changes.some(change => change.type === "attributes" || concerns(change.target) || [...change.addedNodes, ...change.removedNodes].some(concerns))) {
+    if (isActive() && !pending && changes.some(change => concerns(change.target) || [...change.addedNodes, ...change.removedNodes].some(concerns))) {
       pending = requestAnimationFrame(draw);
     }
-  }).observe(map, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-lod", "data-looks"] });
+  }).observe(map, { childList: true, subtree: true });
   // Catch up once a Mirror 3D turn removes data-turning on the map's layer.
   if (layer) new MutationObserver(() => { if (!layer.hasAttribute(TURNING_ATTRIBUTE)) schedule(); }).observe(layer, { attributes: true, attributeFilter: [TURNING_ATTRIBUTE] });
   // Refresh when the 2D view becomes active again; ignore class changes (such as removing .perspective-held) while inactive.

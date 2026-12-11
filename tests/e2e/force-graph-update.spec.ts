@@ -140,8 +140,11 @@ async function stillPicture(page: Page): Promise<Map<string, Point>> {
  * substeps could not fail there: those two hold that no substep runs and that the page says still, within a net of drawn
  * frames. The tests hidden at full energy, 33 to 42 substeps idle and beside load, keep 450: what plays on screen there is
  * what the motion running ahead did not reach in its 150 ms (`FILTER_AHEAD_MS`), which a busier machine leaves larger.
+ * Showing born test spheres in `ownersPicture` (`Show Tests` ON, not yet seen) was measured at 481 substeps (5.3 s) on
+ * 2026-12-11 after Wave 2A's `localView/` and `tests/e2e/` file changes, so by the same `>= 2× measured` rule it takes
+ * its own `shown: 1000` bound rather than reusing `hidden: 450`.
  */
-const REST_SUBSTEPS = { enters: 1300, hidden: 450, tether: 1000 };
+const REST_SUBSTEPS = { enters: 1300, hidden: 450, shown: 1000, tether: 1000 };
 /**
  * The drawn frames within which a return to an arrangement already found says still: the glide's `FILTER_RETURN_STEPS`
  * (16) steps, a step a drawn frame, measured at 10 to 13 frames from the wait's start; four times the glide, so that only a
@@ -358,9 +361,10 @@ for (const shown of [true, false]) {
     const box = page.locator("#filter-toggle-tests");
     const press = async (label: string) => {
       await recordFrames(page);
-      if (await box.isChecked()) await box.uncheck(); else await box.check();
+      const showing = !(await box.isChecked());
+      if (showing) await box.check(); else await box.uncheck();
       await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
-      await cameToRest(page, { label, substeps: REST_SUBSTEPS.hidden, seconds: REST_SECONDS });
+      await cameToRest(page, { label, substeps: showing ? REST_SUBSTEPS.shown : REST_SUBSTEPS.hidden, seconds: REST_SECONDS });
       await stillPicture(page);
       return framesSince(page);
     };

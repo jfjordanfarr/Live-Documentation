@@ -180,6 +180,33 @@ export interface WorldDoorExitTarget {
   pieceName: string;
   doorKey?: string;
   label: string;
+  /** Optional verbatim endpoint URI or namespace-qualified door identifier shown on a muted second line. */
+  detail?: string;
+}
+
+/**
+ * Format a Terrarium wall-door hover target into a crisp primary line (`piece · shortDoor (+N)`) and an optional
+ * muted monospace detail line carrying the verbatim endpoint URI (e.g. `net.tcp://...`) when the raw door name is a
+ * full URI or namespace-qualified identifier.
+ */
+export function formatDoorTooltipParts(pieceName: string, doorName: string, extra: number): { label: string; detail?: string } {
+  const trimmed = doorName.trim();
+  let shortDoor = trimmed.replace(/^\{[^}]+\}/u, "");
+  let detail: string | undefined;
+  if (/^[a-z][a-z0-9+.-]*:\/\//iu.test(shortDoor)) {
+    detail = trimmed;
+    const withoutQuery = shortDoor.split(/[?#]/u, 1)[0].replace(/\/+$/u, "");
+    const afterScheme = withoutQuery.replace(/^[a-z][a-z0-9+.-]*:\/\//iu, "");
+    const segments = afterScheme.split("/").filter(Boolean);
+    shortDoor = segments.length > 1 ? segments[segments.length - 1] : (segments[0] ?? trimmed);
+  } else if (shortDoor !== trimmed) {
+    detail = trimmed;
+  }
+  const suffix = extra > 0 ? ` (+${extra})` : "";
+  return {
+    label: `${pieceName} \u00b7 ${shortDoor}${suffix}`,
+    ...(detail ? { detail } : null)
+  };
 }
 
 /** Options passed to the Force Graph view factory. */
@@ -845,10 +872,26 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
   }
 
-  function showDoorTooltip(label: string, clientX: number, clientY: number): void {
+  let doorTooltipKey = "";
+  function showDoorTooltip(target: WorldDoorExitTarget, clientX: number, clientY: number): void {
     if (!doorTooltip) return;
-    const text = `Outside \u2192 ${label}`;
-    if (doorTooltip.textContent !== text) doorTooltip.textContent = text;
+    const primaryText = `Outside \u2192 ${target.label}`;
+    const detailText = target.detail ?? "";
+    const key = `${primaryText}\0${detailText}`;
+    if (doorTooltipKey !== key) {
+      doorTooltipKey = key;
+      doorTooltip.textContent = "";
+      const primary = document.createElement("div");
+      primary.className = "spatial-door-tooltip__primary";
+      primary.textContent = primaryText;
+      doorTooltip.appendChild(primary);
+      if (detailText) {
+        const uri = document.createElement("div");
+        uri.className = "spatial-door-tooltip__uri";
+        uri.textContent = detailText;
+        doorTooltip.appendChild(uri);
+      }
+    }
     doorTooltip.hidden = false;
     const container = requireElement("graph-svg");
     const rect = container.getBoundingClientRect();
@@ -901,7 +944,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       hoveredApertureIndex = nextApertureIndex;
       if (instance.setHoveredAperture(nextApertureIndex)) pictureChanged();
     }
-    if (exitTarget) showDoorTooltip(exitTarget.label, at.x, at.y);
+    if (exitTarget) showDoorTooltip(exitTarget, at.x, at.y);
     else if (doorTooltip) doorTooltip.hidden = true;
     const container = requireElement("graph-svg");
     const hovered = String(!!id);

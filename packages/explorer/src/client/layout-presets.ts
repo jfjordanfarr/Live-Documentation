@@ -97,7 +97,10 @@ export function readLayoutSettings(value: unknown): LayoutSettings | undefined {
       if (numbers.orderStarts === SEARCH_DEFAULTS.orderStarts) delete numbers.orderStarts;
       if (numbers.searchLeastGain === SEARCH_DEFAULTS.searchLeastGain) delete numbers.searchLeastGain;
       const directoryLayout = DIRECTORY_LAYOUTS.slice(1).find(choice => choice === (input as Record<string, unknown>).directoryLayout);
-      const arrival = ARRIVALS.slice(1).find(choice => choice === (input as Record<string, unknown>).arrival);
+      // Legacy `"then-neighbours-after"` / `"then-neighbours-before"` normalize to the default `"then-neighbours"` (omitted).
+      const rawArrival = (input as Record<string, unknown>).arrival;
+      const normalizedArrival = rawArrival === "then-neighbours-after" || rawArrival === "then-neighbours-before" ? "then-neighbours" : rawArrival;
+      const arrival = ARRIVALS.slice(1).find(choice => choice === normalizedArrival);
       const arrivalWaits = ARRIVAL_WAITS.slice(1).find(choice => choice === (input as Record<string, unknown>).arrivalWaits);
       const framing = FRAMINGS.slice(1).find(choice => choice === (input as Record<string, unknown>).framing);
       const step = STEPS.slice(1).find(choice => choice === (input as Record<string, unknown>).step);

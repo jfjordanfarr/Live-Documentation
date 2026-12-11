@@ -30,6 +30,28 @@
   pointer-events: none;
 }
 
+.spatial-door-tooltip {
+  max-width: min(380px, calc(100% - 16px));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spatial-door-tooltip__primary {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--scene-label-text);
+}
+
+.spatial-door-tooltip__uri {
+  font-size: 11px;
+  line-height: 1.3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text-panel-muted);
+  overflow-wrap: anywhere;
+}
+
 .spatial-door-tooltip[hidden] { display: none; }
 
 .force-graph-focus,

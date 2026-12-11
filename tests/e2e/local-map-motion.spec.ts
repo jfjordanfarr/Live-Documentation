@@ -1,8 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { AT_READING_SIZE, localMapSettled, localMapStill, localRetainUrl, panIntoView } from "./still-picture";
+import { AT_READING_SIZE, localMapSettled, localRetainUrl, panIntoView } from "./still-picture";
 
 /**
  * The animated re-layout: a change of pins moves the branch picture from one
@@ -286,41 +285,4 @@ test("Move Clock keeps its time on slow 200 ms frames and retired Move Clock con
   // On time: the move ends within its length and a slow frame or two.
   expect(ran, JSON.stringify(seen)).toBeLessThanOrEqual(450 + 2 * 220);
   expect(moving.length, "fewer pictures than every frame would give").toBeLessThan(5);
-});
-
-/**
- * A change of look on slow frames leaves nothing standing (2026-12-01): the fade's clock moves a third of its 200 ms a
- * frame, so on frames of 200 ms it held the transitions it drives at 133 ms and stopped, and the reading look's
- * descriptions, whose visibility goes after 160 ms, stayed drawn in the connections look for good, paused
- * (`card-slots.spec.ts` red at two workers; the day's `Probes/standing-fade/`). The picture is card-slots's, slot cards
- * with their descriptions; the frames are made slow by a loop of the case's own while the look changes.
- */
-test("a change of look on frames of 200 ms ends with nothing paused and no description drawn in the connections look", async ({ page }) => {
-  const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
-  await page.addInitScript(({ key, value }) => { window.localStorage.setItem(key, value); }, { key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION,
-    tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } }) });
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: payment })}`);
-  await page.locator("#view-map.active .local-placed").waitFor({ state: "visible", timeout: 60_000 });
-  await localMapStill(page);
-  const purposes = page.locator("#map-container .local-reading-purpose");
-  expect(await purposes.filter({ visible: true }).count(), "the descriptions are drawn at reading size").toBeGreaterThan(0);
-  // Three presses of Zoom Out in one task, as a person's quick presses reach a busy page, and from then on frames of 200 ms
-  // (a frame loop that busy-waits; with it running first, the presses waited for its end).
-  await page.getByRole("button", { name: "Zoom Out", exact: true }).evaluate((out: HTMLElement) => {
-    for (let press = 0; press < 3; press += 1) out.click();
-    const until = performance.now() + 4000;
-    const tick = (): void => {
-      const from = performance.now();
-      while (performance.now() - from < 200) { /* a slow frame */ }
-      if (performance.now() < until) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-  await expect(page.locator("#map-container")).toHaveAttribute("data-look", "connections");
-  // Past the slow frames and any fade.
-  await page.waitForTimeout(5000);
-  await expect(page.locator("#map-container")).not.toHaveClass(/local-look-fading/u);
-  const paused = await page.evaluate(() => document.getAnimations().filter(animation => animation.playState === "paused").length);
-  expect(paused, "no animation of the change is left paused").toBe(0);
-  await expect(purposes.filter({ visible: true })).toHaveCount(0);
 });

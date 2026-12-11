@@ -19,20 +19,16 @@ import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type 
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
 import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration } from "./branches";
 import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnsupported, describeJoinedCounts, hasCloseAction, PIN_GLYPH } from "./card-factory";
-import { markFirstPin, textMeasure } from "./card-reading";
+import { textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
 import type { LocalViewController } from "./controller";
 import { cycleOrdersOf, horizontalWire, nextCycleTrial, returningLinks, standingOrders, type CycleTrial } from "./cycle-trials";
 import { ancestryButton } from "./directory-ancestry";
 import { conduitKey } from "./directory-conduits";
 import { isPairLine, NARROW_SHAPE, nominalMeasurer, searchFlowShape, shapeRecord, type FlowShape, type ShapeSearch } from "./directory-flow";
-import { chevronMarkup, fitParentPath, handleParts, handleReach, HANDLE_AIR, HANDLE_FLOOR, HANDLE_HOLD, HANDLE_INDENT, HANDLE_LINE, HANDLE_STRIP, type Standing } from "./directory-handle";
-import { CONTROLS_GAP } from "./held-lines";
-import { FILE_KEPT_AIR, footStackHold, headHeight, layoutTopOf, NAME_LINE, type FootCount } from "./ladder-rooms";
-import { LOOK_SCALES } from "./ladder-steps";
+import { chevronMarkup, fitParentPath, handleParts, handleReach, HANDLE_AIR, HANDLE_INDENT, HANDLE_LINE, HANDLE_STRIP, type Standing } from "./directory-handle";
 import { onLayoutGrid } from "./layout-grid";
 import { membranePath } from "./membrane-outline";
-import { OVERVIEW_FILES_ATTRIBUTE, OVERVIEW_LINES_ATTRIBUTE, type PictureSize } from "./overview-files";
 import { connectionCount, returningConnections } from "./returning-connections";
 import { attendConnections, releaseConnections } from "./symbol-highlight";
 import type { LocalEdge } from "./types";
@@ -69,11 +65,6 @@ export interface BranchStage {
   search: Search | null;
   /** The flow shape chosen for each set of opened directories under its filters and tuning, kept while the page lives. */
   flowShapes: Map<string, ShapeSearch>;
-  /**
-   * The size of the picture with its rows while files only is shown at the overview (2026-11-13), for Fit; null when the
-   * rows are drawn, or when the picture was drawn files only from the start and the rows' size was never laid out.
-   */
-  rowsPicture: PictureSize | null;
 }
 
 /** One move of the picture from one pose to the next, running. */
@@ -89,15 +80,10 @@ interface Move {
   enteringLanes?: HTMLElement[];
   /** Boxed rows (or children of legacy display:contents rows), with their displacement from the new place. */
   rows: RowMotion[];
-  /** Boxes whose height travels, clipped below; `across` keeps what stands out at their sides, as a card's rows' dots do. */
+  /** Boxes whose height travels; `across` keeps horizontal overflow visible (symbol grids never clip card rings). */
   heights?: Array<{ element: HTMLElement; from: number; to: number; across?: boolean }>;
   anchor?: DOMRect;
-  /** The container that draws the pairs' lines in place of the symbols' wires until the move ends (the way back in from files only). */
-  lines?: HTMLElement;
-  /**
-   * The element held still, when the caller chose it (the overview's files only, 2026-11-13), or null to hold nothing,
-   * where the camera already moves to a frame of its own; else, when absent, the card acted on.
-   */
+  /** The element held still, or null to hold nothing; else the card acted on. */
   held?: HTMLElement | null;
 }
 
@@ -173,7 +159,7 @@ interface Search {
 
 /** A stage for a root that holds nothing yet. */
 export function createStage(root: HTMLElement): BranchStage {
-  return { root, wrappers: new Map(), boxes: new Map(), shapes: new Map(), corners: new Map(), labels: new Map(), disclosures: new Map(), closed: new Map(), pose: null, move: null, search: null, flowShapes: new Map(), rowsPicture: null };
+  return { root, wrappers: new Map(), boxes: new Map(), shapes: new Map(), corners: new Map(), labels: new Map(), disclosures: new Map(), closed: new Map(), pose: null, move: null, search: null, flowShapes: new Map() };
 }
 
 /** Ends whatever move the stage runs, where it stands, and its search; the stage's elements are the caller's to remove. */
@@ -553,8 +539,6 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const { branches, scene } = chosen;
   // The chosen start's rows stand on the cards; its pins are where its price put them.
   if (chosen !== outcomes[0]) orderRows(cardsOf(stage), branches.rows);
-  // Drawn files only, the picture with its rows is laid out once more for its size, which Fit frames (2026-11-13).
-  const rowsPicture = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE) ? rowsPictureOf(controller, stage, branches, sceneTuning, scale, answers.natural) : null;
   controller.branches = branches;
   controller.currentSubgraph = branches.subgraph;
   controller.previousTops = scene.tops;
@@ -579,7 +563,6 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
       ?? wrapper?.querySelector<HTMLElement>("[data-symbol-disclosure]");
     button?.focus({ preventScroll: true });
   }
-  stage.rowsPicture = rowsPicture;
 
   // The search over the seeds the first paint did not try, priced from the page's answers and each card's rows as they
   // now stand; a forced seed, the lab's lever, searches nothing.
@@ -689,23 +672,22 @@ export function refreshReadingGeometry(controller: LocalViewController, stage: B
   const previous = stage.pose;
   if (!search || !previous) { change(); return; }
   pauseSearch(search);
-  const filesBefore = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE), shownBefore = stage.move?.to ?? previous;
   const scale = controller.mapTransform.k || 1;
   const rows = rowOffsets(stage, scale);
   const fileCards = cardsOf(stage).filter(card => card.classList.contains("node-card"));
-  const beforeHeights = new Map(fileCards.map(card => [card.dataset.id!, card.getBoundingClientRect().height / scale]));
-  const gridOf = (card: HTMLElement): HTMLElement | null => card.querySelector<HTMLElement>(".symbol-grid");
+  const beforeGridHeights = new Map<HTMLElement, number>();
+  for (const card of fileCards) {
+    const grid = card.querySelector<HTMLElement>(".symbol-grid");
+    if (grid) beforeGridHeights.set(grid, grid.getBoundingClientRect().height / scale);
+  }
   const held = options.held === null ? null : options.held?.isConnected ? options.held : undefined;
   const anchor = held === null ? undefined : (held ?? elementHeld(controller, stage, previous, previous))?.getBoundingClientRect();
   endMove(stage, false);
   change();
   controller.reading?.measure();
-  measureDisclosureGroups(controller, stage);
   const branches = search.incumbent.branches;
   const plan = planBranches(branches, search.sceneTuning.bandPadding);
   const answers: PageAnswers = { natural: new Map(), heights: new Map(), labelHeights: new Map() };
-  // A change between the overview's two layouts keeps every card's width (2026-11-13): the widths measured before stand,
-  // without laying the page out twice more to measure them again.
   const measurer = pageMeasurer(controller, stage, plan, scale, answers);
   if (options.keepWidths) { const natural = search.answers.natural; measurer.widths = () => (answers.natural = natural); }
   const scene = layoutScene(plan, branches, measurer, search.sceneTuning);
@@ -714,74 +696,26 @@ export function refreshReadingGeometry(controller: LocalViewController, stage: B
   search.incumbent = { branches, scene };
   search.answers = answers;
   search.rows = rowsOf(controller, stage, scale, branches, search.everyEndpoint);
-  // A fold or a restore of a slot row (2026-11-13) keeps the search where it stood, so that nothing but the acted-on card
-  // and what it pushes moves after the person's own act; a resize or an arrival begins a fresh competition. Either way
-  // the shown picture is priced again, its cards' heights having changed: a search still running would otherwise judge
-  // its next starts against the price of a picture no longer shown, and a shortened card could let a worse one in.
   const shown = pictureScore(signalsOf(branches, scene, scene.tops), { ...search.costs, churn: 0 }, search.returnCost, scene, branches);
   if (restart) {
-    const options = controller.options.state.tuning.localMap;
-    search.state = beginSearch({ from: 1, to: Math.max(0, Math.floor(options.searchStarts)), patience: Math.floor(options.searchPatience), leastGain: leastGainOf(options) }, shown);
+    const tuning = controller.options.state.tuning.localMap;
+    search.state = beginSearch({ from: 1, to: Math.max(0, Math.floor(tuning.searchStarts)), patience: Math.floor(tuning.searchPatience), leastGain: leastGainOf(tuning) }, shown);
     search.alignments = search.alignmentEnabled ? alignmentCandidates(scene) : [];
     search.alignmentIndex = 0;
     search.cycleNext = 0;
   } else search.state = { ...search.state, shown, best: shown };
   controller.previousTops = scene.tops;
-  const filesAfter = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE), back = filesBefore && !filesAfter;
-  // Back in from files only (2026-11-13) a card grows by its rows: its rows' grid grows from what keeps the card's height
-  // where it stood, clipped below, and its foot follows the grid in the card's own flow, as in a fold its foot follows
-  // its rows; elsewhere the card's box travels between its two heights.
-  const heights: NonNullable<Move["heights"]> = fileCards.flatMap(card => {
-    const from = beforeHeights.get(card.dataset.id!), to = card.offsetHeight, grid = back ? gridOf(card) : null;
-    if (from === undefined || Math.abs(from - to) <= 0.5) return [];
-    if (!grid) return [{ element: card, from, to }];
-    const rowsTo = grid.offsetHeight;
-    return [{ element: grid, from: Math.max(0, Math.min(rowsTo, from - (to - rowsTo))), to: rowsTo, across: true }];
-  });
-  const growing = new Set(heights.filter(entry => entry.across).map(entry => entry.element.closest<HTMLElement>(".node-card")));
-  // The picture with its rows keeps its size for Fit while files only stands in for it.
-  if (!filesAfter) stage.rowsPicture = null;
-  else if (!filesBefore) stage.rowsPicture = { width: shownBefore.pictureWidth, height: shownBefore.pictureHeight };
-  else stage.rowsPicture = rowsPictureOf(controller, stage, branches, search.sceneTuning, scale, search.answers.natural);
+  // Animate inner `.symbol-grid` heights (never `.node-card` itself with `overflow: clip`) so `.test-backed::before`
+  // external rings on `.node-card` remain completely unclipped throughout Descriptions fold/restore transitions.
+  const heights: NonNullable<Move["heights"]> = [];
+  for (const [grid, from] of beforeGridHeights) {
+    const to = grid.offsetHeight;
+    if (Math.abs(from - to) > 0.5) heights.push({ element: grid, from, to, across: true });
+  }
+  const growing = new Set(heights.map(entry => entry.element.closest<HTMLElement>(".node-card")));
   const moveMs = options.moveMs ?? Math.min(180, search.moveMs);
-  showScene(controller, stage, scene, search.sceneTuning, moveMs, [], [], rows, { heights, anchor, held,
-    ...(back && moveMs > 0 ? { lines: controller.getContainer() } : null) }, growing);
+  showScene(controller, stage, scene, search.sceneTuning, moveMs, [], [], rows, { heights, anchor, held }, growing);
   if (!stage.move) scheduleSearch(controller, stage);
-}
-
-/**
- * The size of the picture with its rows, for Fit while files only is shown (2026-11-13): the same branches laid out once
- * with the rows, at the widths measured before, and files only drawn again after.
- */
-function rowsPictureOf(controller: LocalViewController, stage: BranchStage, branches: BranchGraph, sceneTuning: SceneTuning, scale: number, natural: ReadonlyMap<string, number>): PictureSize {
-  return pictureOf(controller, stage, branches, sceneTuning, scale, natural, false);
-}
-
-/**
- * The size of the picture with files only while its rows are shown, for Fit where the zoom that frames the rows would
- * draw files only (overview-files.ts's `fitChoice`, 2026-12-04): asked only then, at a press of Fit, never by a render.
- * Null before the first picture stands.
- */
-export function filesPictureOf(controller: LocalViewController, stage: BranchStage): PictureSize | null {
-  const search = stage.search;
-  if (!search) return null;
-  return pictureOf(controller, stage, search.incumbent.branches, search.sceneTuning, controller.mapTransform.k || 1, search.answers.natural, true);
-}
-
-/** The picture laid out once in the other of the overview's two drawings, at the widths measured before, and the one shown drawn again after. */
-function pictureOf(controller: LocalViewController, stage: BranchStage, branches: BranchGraph, sceneTuning: SceneTuning, scale: number, natural: ReadonlyMap<string, number>, filesOnly: boolean): PictureSize {
-  const container = controller.getContainer();
-  container.toggleAttribute(OVERVIEW_FILES_ATTRIBUTE, filesOnly);
-  controller.reading?.measure();
-  measureDisclosureGroups(controller, stage);
-  const plan = planBranches(branches, sceneTuning.bandPadding);
-  const measurer = pageMeasurer(controller, stage, plan, scale, { natural: new Map(), heights: new Map(), labelHeights: new Map() });
-  measurer.widths = () => natural;
-  const scene = layoutScene(plan, branches, measurer, sceneTuning);
-  container.toggleAttribute(OVERVIEW_FILES_ATTRIBUTE, !filesOnly);
-  controller.reading?.measure();
-  measureDisclosureGroups(controller, stage);
-  return { width: scene.pictureWidth, height: scene.pictureHeight };
 }
 
 /** The outline's stroke, which the scene counts in a membrane's inset. */
@@ -797,11 +731,8 @@ function labelFor(controller: LocalViewController, stage: BranchStage, directory
     label = document.createElement("div");
     label.className = "local-directory-label";
     label.dataset.directory = directory;
-    // The strip's height is the layout's constant, and what it holds the handle's line and largest held scale.
     label.style.height = `${HANDLE_STRIP}px`;
     label.style.setProperty("--dir-line", String(HANDLE_LINE));
-    label.style.setProperty("--dir-hold", String(HANDLE_HOLD));
-    label.style.setProperty("--dir-floor", "1");
     label.style.setProperty("--dir-strip", String(HANDLE_STRIP));
     label.style.setProperty("--dir-air", String(HANDLE_AIR));
     fillLabel(controller, label, directory, stage.disclosures.get(directory));
@@ -968,11 +899,16 @@ function parentFit(label: HTMLElement): { path: HTMLElement; text: string } | nu
   if (!path || !full || !row || !controls) return null;
   const rowWidth = parseFloat(getComputedStyle(row).width);
   if (!(rowWidth > 0)) return null;
-  let room = rowWidth - controls.offsetWidth - 4 - (parseFloat(label.style.getPropertyValue("--dir-name")) || 0);
+  let room = rowWidth - controls.offsetWidth - 8 - (parseFloat(label.style.getPropertyValue("--dir-name")) || 0);
   const count = label.querySelector<HTMLElement>(".local-directory-more"), leaf = label.querySelector<HTMLElement>(".local-directory-leaf");
   const cells = label.querySelector<HTMLElement>(".local-directory-cells"), cellsStyle = cells && getComputedStyle(cells);
   if (count?.offsetWidth && count.offsetTop === leaf?.offsetTop) room -= count.offsetWidth + (parseFloat(getComputedStyle(count).marginLeft) || 0);
-  else if (cellsStyle && cellsStyle.display !== "none") room -= Math.min(parseFloat(cellsStyle.flexBasis) || 0, parseFloat(cellsStyle.maxWidth) || Infinity);
+  else if (cellsStyle && cellsStyle.display !== "none") {
+    // CSS sets `flex: 1 1000000 min(var(--cells-words, 0) * 1px, 56px)`. Parsing `min(...)` with parseFloat
+    // returned NaN -> 0 and caused parent prefixes like `packages/` to clip mid-word (`pacsrc`). Read the numeric token directly.
+    const cellsBasis = Math.min(parseFloat(label.style.getPropertyValue("--cells-words")) || 0, 56);
+    room -= Math.min(cellsBasis, parseFloat(cellsStyle.maxWidth) || Infinity) + 4;
+  }
   if (label.classList.contains("local-directory-label--joined-inline")) {
     const joined = label.querySelector<HTMLElement>(".local-directory-joined--handle");
     if (joined?.offsetWidth && joined.offsetTop === leaf?.offsetTop) room -= joined.offsetWidth + 4;
@@ -1030,40 +966,23 @@ function writeHandleNeeds(labels: readonly HTMLElement[]): void {
     if (!dirJoined) { label.classList.remove("local-directory-label--joined-inline"); continue; }
     const room = parseFloat(label.style.getPropertyValue("--dir-room")) || 0;
     const dirName = parseFloat(label.style.getPropertyValue("--dir-name")) || 0;
-    // Inline beside the folder name at middle/far zoom when the membrane has comfortable room for the name,
+    // Inline beside the folder name at far zoom when the membrane has comfortable room for the name,
     // full-size 13 px Show/Fold pill, and More button without crowding or truncating the folder name.
-    const inlineFits = room / HANDLE_FLOOR >= dirName + dirJoined + 36;
+    const inlineFits = room / 2.2 >= dirName + dirJoined + 36;
     label.classList.toggle("local-directory-label--joined-inline", inlineFits);
   }
 }
 
-/**
- * Where an anchor's centre stands below its card's wrapper's top, in the map's own units, as the placement reads it for
- * a pin, which it rounds: from its box as the layout put it, a held dot's shift and scale taken back, the same arithmetic
- * as the layout search's rows (`laidOutBox`), so that a render at any zoom reads the pins a render at reading scale reads
- * (the root's reviews of the far bands, 2026-11-06: a pin made one press out placed eight cards two or three pixels from
- * where the same pin made at reading scale put them). A first repair read the layout's offsets up to the wrapper, which is
- * not among an anchor's offset parents, so every pin had still been read from the dot as drawn: 112.5 at reading scale,
- * 114.2 one press out. A node-level hub is taken back as a dot is (2026-11-19: it is drawn down to the held name and grown with the look).
- */
+/** Where an anchor's centre stands below its card's wrapper's top, in the map's own units. */
 function anchorCentre(anchor: HTMLElement, wrapper: HTMLElement, scale: number): number {
-  const box = laidOutBox(anchor, scale);
-  return onLayoutGrid(((box.top + box.bottom) / 2 - wrapper.getBoundingClientRect().top) / scale);
+  const rect = anchor.getBoundingClientRect();
+  return onLayoutGrid(((rect.top + rect.bottom) / 2 - wrapper.getBoundingClientRect().top) / scale);
 }
 
-/**
- * Where an element stands as the layout placed it, in screen pixels, for the placement's pins and the layout search's
- * rows, which keep the fractions: its drawn box, with the shift and the scale about its centre that the card ladder draws
- * a held dot with taken back (2026-11-06), so that both read the same rows and pins in every band.
- */
-function laidOutBox(element: Element, scale: number): { top: number; bottom: number } {
+/** Where an element stands vertically as laid out, in screen pixels. */
+function laidOutBox(element: Element): { top: number; bottom: number } {
   const rect = element.getBoundingClientRect();
-  // A node-level hub is held to its look as a dot is, at its name's first line (2026-11-19).
-  if (!element.classList.contains("dot") && !element.classList.contains("hub")) return { top: rect.top, bottom: rect.bottom };
-  // The card reading's arithmetic (`layoutTopOf`), in the map's own units, and back to the screen's.
-  const drawn = new DOMMatrix(getComputedStyle(element).transform), height = (element as HTMLElement).offsetHeight;
-  const top = layoutTopOf(rect.top / scale, height, drawn.f, drawn.d || 1) * scale;
-  return { top, bottom: top + height * scale };
+  return { top: rect.top, bottom: rect.bottom };
 }
 
 /**
@@ -1087,14 +1006,9 @@ function naturalWidthOf(wrapper: HTMLElement, scale: number): number {
 function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan: ScenePlan, scale: number, answers: PageAnswers): SceneMeasurer {
   return {
     widths(cardMaxWidth) {
-      // A card's width is its rows' at every look: files only at the overview (2026-11-13) keeps each card's width and its
-      // column, so its rows are laid out for the measure and silenced again after it.
-      const container = controller.getContainer(), files = container.getAttribute(OVERVIEW_FILES_ATTRIBUTE);
-      if (files !== null) container.removeAttribute(OVERVIEW_FILES_ATTRIBUTE);
       for (const wrapper of stage.wrappers.values()) Object.assign(wrapper.style, { width: "max-content", maxWidth: cardMaxWidth === null ? "" : `${cardMaxWidth}px` });
       const widths = new Map<string, number>();
       for (const [id, wrapper] of stage.wrappers) widths.set(id, naturalWidthOf(wrapper, scale));
-      if (files !== null) container.setAttribute(OVERVIEW_FILES_ATTRIBUTE, files);
       answers.natural = widths;
       return widths;
     },
@@ -1102,7 +1016,6 @@ function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan:
       const boxes = new Map(plan.boxes.map(box => [box.key, box]));
       for (const [id, width] of cardWidths) { const wrapper = stage.wrappers.get(id); if (wrapper) wrapper.style.width = `${width}px`; }
       controller.reading?.measure();
-      measureDisclosureGroups(controller, stage);
       for (const [key, width] of labelWidths) { const box = boxes.get(key)!; Object.assign(labelFor(controller, stage, box.directory).style, { left: `${box.inset}px`, width: `${width}px` }); }
       const heights = new Map<string, number>();
       for (const [id, wrapper] of stage.wrappers) heights.set(id, wrapper.offsetHeight);
@@ -1115,16 +1028,12 @@ function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan:
       }
       answers.heights = heights;
       standHubs(stage, scale);
-      // With files only at the overview every wire is laid out between the two cards' node-level hubs, as Flow's lines are.
-      const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
       const pin = (id: string, direction: "inbound" | "outbound", symbol: string | undefined): number | null => {
-        const anchor = controller.getAnchor(id, "center", direction, filesOnly ? NODE_HUB : symbol);
+        const anchor = controller.getAnchor(id, "center", direction, symbol);
         const card = stage.wrappers.get(id);
         if (!anchor || !card) return null;
         const rect = anchor.getBoundingClientRect();
         if (!rect.width && !rect.height) return null;
-        // A pin centred on a half pixel, as a dot in a row of odd height is, rounds up whatever the floating noise of
-        // the page's transform, so the placement's input is the same wherever the card stood when it was measured.
         return Math.round(anchorCentre(anchor, card, scale) + 1e-3);
       };
       return { heights, pin, labelHeights };
@@ -1142,10 +1051,10 @@ function pageMeasurer(controller: LocalViewController, stage: BranchStage, plan:
  * written there is inherited by everything on the card, and the page then worked every card's style out afresh, about
  * 100 ms of a pin of 19 cards' first task (the pin-on-a-hub record's fifth section). Only the hubs read it.
  */
-function standHubs(stage: BranchStage, scale: number): void {
+function standHubs(stage: BranchStage, scale: number, wrappers: Iterable<HTMLElement> = stage.wrappers.values()): void {
   const lines: Array<[NodeListOf<HTMLElement>, number]> = [];
   const range = document.createRange();
-  for (const wrapper of stage.wrappers.values()) {
+  for (const wrapper of wrappers) {
     const card = wrapper.querySelector<HTMLElement>(".node-card");
     const header = card?.querySelector<HTMLElement>(":scope > .node-title"), name = header?.querySelector<HTMLElement>(".local-file-name");
     const room = name?.querySelector<HTMLElement>(".local-file-name-room");
@@ -1196,7 +1105,7 @@ function answersMeasurer(kept: KeptAnswers, plan: ScenePlan, branches: BranchGra
  * and a lane's slots, and shows the scene: at once when `moveMs` is zero or
  * no picture was shown, else moved to from the pose the page shows.
  */
-function showScene(controller: LocalViewController, stage: BranchStage, scene: Scene, sceneTuning: SceneTuning, moveMs: number, leavingCards: HTMLElement[], enteringCards: HTMLElement[], oldRows: Map<string, Map<string, number>> | null, reading: Pick<Move, "heights" | "anchor" | "held" | "lines"> = {}, footFlows: ReadonlySet<HTMLElement | null> = new Set()): void {
+function showScene(controller: LocalViewController, stage: BranchStage, scene: Scene, sceneTuning: SceneTuning, moveMs: number, leavingCards: HTMLElement[], enteringCards: HTMLElement[], oldRows: Map<string, Map<string, number>> | null, reading: Pick<Move, "heights" | "anchor" | "held"> = {}, footFlows: ReadonlySet<HTMLElement | null> = new Set()): void {
   const { root } = stage;
   const previous = stage.pose;
   const pose = scenePose(scene);
@@ -1299,6 +1208,7 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
       controller.updateMapTransform();
     }
     controller.drawConnections();
+    controller.syncFarZoomOverlay();
     return;
   }
   // A foot that follows its growing rows in the card's own flow needs no motion of its own.
@@ -1408,9 +1318,8 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
   let layerTopAtStart = layerTop();
   for (const { element, from, across } of move.heights ?? []) {
     element.style.height = `${from}px`;
-    element.style.overflow = across ? "visible clip" : "clip";
+    if (across) element.style.overflow = "visible clip";
   }
-  move.lines?.setAttribute(OVERVIEW_LINES_ATTRIBUTE, "");
   /** Measures the screen-pixel shift needed to keep `heldElement` anchored without mutating styles yet. */
   const measureHoldDelta = (): { dx: number; dy: number } | null => {
     if (!heldElement || !heldRect) return null;
@@ -1441,7 +1350,7 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
   const hold = (): void => applyHoldDelta(measureHoldDelta());
   stage.pose = initialPose;
   stage.move = move;
-  // Redraw wires immediately on frame 0 so transitions like overview-files never leave stale symbol wires hanging in empty air.
+  // Redraw wires immediately on frame 0 so deliberate layout changes (like folding descriptions) never leave stale symbol wires hanging.
   const initialDelta = measureHoldDelta();
   controller.drawConnections();
   applyHoldDelta(initialDelta);
@@ -1483,6 +1392,7 @@ function startMove(controller: LocalViewController, stage: BranchStage, from: Po
       // (a residual of two pixels over a long move, measured 2026-10-15).
       hold();
       controller.drawConnections();
+      controller.syncFarZoomOverlay();
       controller.settleArrival();
       controller.readingHold = false;
       const hovered = controller.localMapState.getState().hoveredSymbol;
@@ -1516,7 +1426,6 @@ function endMove(stage: BranchStage, finished: boolean): void {
     motion.element.classList.remove("local-row-moving");
   }
   for (const { element } of move.heights ?? []) { element.style.height = ""; element.style.overflow = ""; }
-  move.lines?.removeAttribute(OVERVIEW_LINES_ATTRIBUTE);
   if (finished) {
     applyPose(stage, move.to, move.bandPadding, false);
     stage.pose = move.to;
@@ -1583,16 +1492,11 @@ function scheduleSearch(controller: LocalViewController, stage: BranchStage): vo
 }
 
 /**
- * Whether a search may step now: the map is the view shown, not easing an arrival nor fading between looks, and the
- * page is visible. A step may read the page (a cycle's trial measures it; the adoption oracle reads every card's rows),
- * and while the look's fade runs its held animations scale the dots and names, which the reading does not take back:
- * read then, every file-level hub and dot stood a pixel off (2026-11-30, `search-adoption-pricing.spec.ts`, after the
- * fade came to be drawn over several frames). The fade's end resumes the search (controller.ts, morphLook).
+ * Whether a search may step now: the map is the view shown, not animating or easing an arrival, the reading dialog is
+ * closed, and the page is visible.
  */
 const searchAllowed = (controller: LocalViewController): boolean => controller.isShown()
-  // Files only at the overview is the same branches drawn compact: the search waits for the rows' picture to return.
-  && !controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE)
-  && !controller.runtime.mapAnimationTarget && !controller.isArrivalEasing() && !controller.isLookFading()
+  && !controller.runtime.mapAnimationTarget && !controller.isArrivalEasing()
   && controller.options.state.inspection?.presentation !== "reading"
   && document.visibilityState !== "hidden";
 
@@ -1750,7 +1654,7 @@ function cycleStep(controller: LocalViewController, stage: BranchStage, search: 
   const starts = candidateStarts(0, null, controller.previousTops, ranked);
   const branches = orderExploration(exploration, { sweeps: search.sweeps, ...startOrder(starts[starts.length - 1]) });
   const plan = planBranches(branches, search.sceneTuning.bandPadding);
-  const scene = layoutScene(plan, branches, answersMeasurer(search, plan, branches, footedHeights(controller, stage, search, exploration)), search.sceneTuning);
+  const scene = layoutScene(plan, branches, cycleTrialMeasurer(controller, stage, search, plan, branches, exploration), search.sceneTuning);
   const predicted = pricedRecord(search, branches, scene, controller.previousTops);
   const record: CycleRecord = { shown: search.state.shown, predicted, measured: null, adopted: false };
   search.cycleRecords.push(record);
@@ -1761,61 +1665,123 @@ function cycleStep(controller: LocalViewController, stage: BranchStage, search: 
 }
 
 /**
- * The cached card heights as a cycle's trial would stand them: a card whose foot on returning connections the trial
- * adds, takes away or words anew is as much taller or shorter as that card itself measures (`footChange`), in idle
- * time, so that the prediction prices the trial's own cards.
+ * Measurer for an idle-time cycle trial: reuses cached heights and row endpoints for every card whose column width
+ * and returning-connections foot are unchanged, and temporarily measures only cards whose column width or foot
+ * changes under the trial order (natural clamped prose wraps/unwraps by ±17 px when a card changes columns).
+ * Restores all temporary widths, feet, hubs, and truncation marks cleanly in `finally`.
  */
-function footedHeights(controller: LocalViewController, stage: BranchStage, search: Search, trial: Exploration): ReadonlyMap<string, number> {
+function cycleTrialMeasurer(
+  controller: LocalViewController,
+  stage: BranchStage,
+  search: Search,
+  plan: ScenePlan,
+  branches: BranchGraph,
+  trial: Exploration
+): SceneMeasurer {
+  const boxes = new Map(plan.boxes.map(box => [box.key, box]));
   const drawn = (edge: LocalEdge): boolean => drawsReference((nodeId, role, direction, symbol) => controller.getAnchor(nodeId, role, direction, symbol), edge);
   const feet = (exploration: Exploration): Map<string, string> =>
     new Map([...returningConnections(exploration.subgraph.links, edge => exploration.ranking.back.has(edgeKey(edge)), drawn).byFile]
       .filter(([, back]) => back.length).map(([id, back]) => [id, returnsWording(back)]));
-  const before = feet(search.exploration), after = feet(trial);
-  const changed = [...new Set([...before.keys(), ...after.keys()])].filter(id => before.get(id) !== after.get(id));
-  if (!changed.length) return search.answers.heights;
-  const cards = new Map(cardsOf(stage).map(card => [card.dataset.id, card]));
-  const heights = new Map(search.answers.heights);
-  for (const id of changed) {
-    const height = heights.get(id), card = cards.get(id);
-    if (height !== undefined && card) heights.set(id, height + footChange(controller, card, after.get(id) ?? null));
+  const beforeFeet = feet(search.exploration), afterFeet = feet(trial);
+  const changedFeet = new Map<string, string | null>();
+  for (const id of new Set([...beforeFeet.keys(), ...afterFeet.keys()])) {
+    if (beforeFeet.get(id) !== afterFeet.get(id)) changedFeet.set(id, afterFeet.get(id) ?? null);
   }
-  return heights;
-}
-
-/**
- * How much taller, or shorter, a card would stand with the foot a trial gives it, its words or none, than it stands
- * now: the element the page dresses, set on that card and taken away again. A foot's room is the card's own. On
- * `branches.ts` opened whole it is 20 px on twenty-seven cards and 21 on eleven; until 2026-11-17 it was measured once
- * per search, on the first card without a foot, and used for every card, and when a new reference changed which card
- * came first the search's prediction of a trial stood 7 px from the layout lab's walk in its unevenness.
- */
-function footChange(controller: LocalViewController, card: HTMLElement, wording: string | null): number {
-  const standing = card.offsetHeight;
-  const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
-  const remeasure = (): void => {
-    controller.reading?.measureCard(card);
-    measureCardDisclosureGroups(card, filesOnly);
+  const incumbentWidths = new Map<string, number>();
+  for (const item of search.incumbent.scene.items.values()) {
+    incumbentWidths.set(item.id, search.incumbent.scene.widths[item.column] - 2 * item.inset);
+  }
+  const scale = controller.runtime.mapTransform.k || 1;
+  return {
+    widths: () => search.answers.natural,
+    measure: (cardWidths, labelWidths) => {
+      const labelHeights = new Map([...labelWidths.keys()].map(key => [key, search.answers.labelHeights.get(boxes.get(key)!.directory) ?? 0]));
+      const resized: Array<{ id: string; wrapper: HTMLElement; card: HTMLElement; width: number; savedWidth: string }> = [];
+      const dirtyCards = new Map<string, { wrapper: HTMLElement; card: HTMLElement }>();
+      for (const [id, width] of cardWidths) {
+        if (width === incumbentWidths.get(id)) continue;
+        const wrapper = stage.wrappers.get(id);
+        const card = wrapper?.querySelector<HTMLElement>(".node-card");
+        if (!wrapper || !card) continue;
+        resized.push({ id, wrapper, card, width, savedWidth: wrapper.style.width });
+        dirtyCards.set(id, { wrapper, card });
+      }
+      for (const id of changedFeet.keys()) {
+        if (dirtyCards.has(id)) continue;
+        const wrapper = stage.wrappers.get(id);
+        const card = wrapper?.querySelector<HTMLElement>(".node-card");
+        if (wrapper && card) dirtyCards.set(id, { wrapper, card });
+      }
+      if (!dirtyCards.size) {
+        return {
+          heights: search.answers.heights,
+          labelHeights,
+          pin: (id, direction, symbol) => {
+            const card = search.rows.get(id);
+            if (!card) throw new Error(`The search has no measured endpoints for card ${JSON.stringify(id)}.`);
+            return pinFor(card, branches.rows.get(id), direction, symbol);
+          }
+        };
+      }
+      const heights = new Map(search.answers.heights);
+      const trialRows = new Map<string, CardRows>();
+      const footRestores: Array<() => void> = [];
+      const clearTransientTruncated = (card: HTMLElement): void => {
+        for (const slot of card.querySelectorAll<HTMLElement>(".local-reading-slot.local-reading-truncated")) {
+          if (slot.dataset.hasMore !== "true") slot.classList.remove("local-reading-truncated");
+        }
+      };
+      try {
+        for (const entry of resized) {
+          entry.wrapper.style.width = `${entry.width}px`;
+          clearTransientTruncated(entry.card);
+        }
+        for (const [id, wording] of changedFeet) {
+          const card = dirtyCards.get(id)?.card;
+          if (!card) continue;
+          const note = card.querySelector<HTMLElement>(":scope > .local-back-references");
+          if (note) {
+            const worded = note.textContent, next = note.nextSibling;
+            if (wording === null) note.remove(); else note.textContent = wording;
+            footRestores.push(() => { if (wording === null) card.insertBefore(note, next); else note.textContent = worded; });
+          } else if (wording !== null) {
+            const probe = document.createElement(controller.reading ? "button" : "span");
+            probe.className = "local-disclosure local-back-references";
+            probe.textContent = wording;
+            card.insertBefore(probe, card.querySelector(":scope > [data-outside]"));
+            footRestores.push(() => probe.remove());
+          }
+        }
+        for (const { card } of dirtyCards.values()) controller.reading?.measureCard(card);
+        if (resized.length) standHubs(stage, scale, resized.map(entry => entry.wrapper));
+        for (const [id, { wrapper }] of dirtyCards) heights.set(id, wrapper.offsetHeight);
+        if (resized.length) {
+          const requests = endpointRequests(branches, true);
+          for (const entry of resized) {
+            trialRows.set(entry.id, measureCardRows(controller, entry.id, entry.wrapper, entry.card, scale, requests.get(entry.id)));
+          }
+        }
+      } finally {
+        for (const entry of resized) {
+          entry.wrapper.style.width = entry.savedWidth;
+          clearTransientTruncated(entry.card);
+        }
+        for (const restore of footRestores) restore();
+        for (const { card } of dirtyCards.values()) controller.reading?.measureCard(card);
+        if (resized.length) standHubs(stage, scale, resized.map(entry => entry.wrapper));
+      }
+      return {
+        heights,
+        labelHeights,
+        pin: (id, direction, symbol) => {
+          const card = trialRows.get(id) ?? search.rows.get(id);
+          if (!card) throw new Error(`The search has no measured endpoints for card ${JSON.stringify(id)}.`);
+          return pinFor(card, branches.rows.get(id), direction, symbol);
+        }
+      };
+    }
   };
-  const note = card.querySelector<HTMLElement>(":scope > .local-back-references");
-  if (note) {
-    const worded = note.textContent, next = note.nextSibling;
-    if (wording === null) note.remove(); else note.textContent = wording;
-    remeasure();
-    const change = card.offsetHeight - standing;
-    if (wording === null) card.insertBefore(note, next); else note.textContent = worded;
-    remeasure();
-    return change;
-  }
-  if (wording === null) return 0;
-  const probe = document.createElement(controller.reading ? "button" : "span");
-  probe.className = "local-disclosure local-back-references";
-  probe.textContent = wording;
-  card.insertBefore(probe, card.querySelector(":scope > [data-outside]"));
-  remeasure();
-  const change = card.offsetHeight - standing;
-  probe.remove();
-  remeasure();
-  return change;
 }
 
 /** A picture's price as the search compares it, term by term. */
@@ -1923,15 +1889,11 @@ function rowKeys(card: HTMLElement): Array<[HTMLElement, string]> {
   });
 }
 
-/**
- * Each card's rows as they stand, measured once in the picture's pixels:
- * the header above the first visible grid track, the grid's gap and each
- * track's height. Endpoints use the runtime's exact anchor resolution, so
- * duplicate names, file hubs and hidden rows agree with the page measurer.
- */
-function rowsOf(controller: LocalViewController, stage: BranchStage, scale: number, branches: BranchGraph, everyEndpoint = false): Map<string, CardRows> {
-  const measured = new Map<string, CardRows>();
-  const requests = new Map<string, Map<string, { direction: "inbound" | "outbound"; symbol: string | undefined }>>();
+type EndpointRequestMap = Map<string, { direction: "inbound" | "outbound"; symbol: string | undefined }>;
+
+/** Collect every wire and conduit endpoint needed per entity so `rowsOf` and `cycleTrialMeasurer` share one rule. */
+function endpointRequests(branches: BranchGraph, everyEndpoint: boolean): Map<string, EndpointRequestMap> {
+  const requests = new Map<string, EndpointRequestMap>();
   const request = (id: string, direction: "inbound" | "outbound", symbol: string | undefined): void => {
     const endpoints = requests.get(id) ?? new Map<string, { direction: "inbound" | "outbound"; symbol: string | undefined }>();
     endpoints.set(endpointKey(direction, symbol), { direction, symbol });
@@ -1949,7 +1911,74 @@ function rowsOf(controller: LocalViewController, stage: BranchStage, scale: numb
     request(conduit.fromId, "outbound", NODE_HUB);
     request(conduit.toId, "inbound", NODE_HUB);
   }
-  const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
+  return requests;
+}
+
+/** Measure one file card's row bands and resolved endpoint offsets at its current laid-out width. */
+function measureCardRows(
+  controller: LocalViewController,
+  id: string,
+  wrapper: HTMLElement,
+  card: HTMLElement,
+  scale: number,
+  cardRequests: EndpointRequestMap | undefined
+): CardRows {
+  const cardTop = wrapper.getBoundingClientRect().top;
+  const grid = card.querySelector<HTMLElement>(":scope > .node-symbols:not(.node-symbols-unconnected) > .symbol-grid") ?? card.querySelector<HTMLElement>(".symbol-grid");
+  const gap = grid ? Number.parseFloat(getComputedStyle(grid).rowGap) || 0 : 0;
+  const rows: RowMeasure[] = [];
+  const unconnectedRows: RowMeasure[] = [];
+  const rowPositions = new Map<HTMLElement, { key: string; top: number }>();
+  let internals: string | null = null;
+  let header = 0;
+  let unconnectedHeader = 0;
+  for (const [row, key] of rowKeys(card)) {
+    const inUnconnected = Boolean(row.closest(".node-symbols-unconnected"));
+    const bounds = getComputedStyle(row).display === "contents" ? rowBounds([...row.children].flatMap(child => {
+      const rect = child.getBoundingClientRect();
+      if (!rect.width && !rect.height) return [];
+      const style = getComputedStyle(child), box = laidOutBox(child);
+      return [{ top: onLayoutGrid((box.top - cardTop) / scale), bottom: onLayoutGrid((box.bottom - cardTop) / scale),
+        marginTop: Number.parseFloat(style.marginTop) || 0, marginBottom: Number.parseFloat(style.marginBottom) || 0 }];
+    })) : ownBounds(row, cardTop, scale);
+    if (!bounds) continue;
+    rowPositions.set(row, { key, top: bounds.top });
+    if (inUnconnected) {
+      if (!unconnectedRows.length) unconnectedHeader = bounds.top;
+      unconnectedRows.push({ key, height: bounds.bottom - bounds.top });
+    } else {
+      if (!rows.length) header = bounds.top;
+      rows.push({ key, height: bounds.bottom - bounds.top });
+      if (row.classList.contains("internals-row")) internals = key;
+    }
+  }
+  const unconnectedGrid = unconnectedRows.length ? card.querySelector<HTMLElement>(".node-symbols-unconnected > .symbol-grid") : null;
+  const unconnected = unconnectedRows.length
+    ? { header: unconnectedHeader, gap: unconnectedGrid ? Number.parseFloat(getComputedStyle(unconnectedGrid).rowGap) || 0 : gap, rows: unconnectedRows }
+    : undefined;
+  const endpoints = new Map<string, ResolvedPin | null>();
+  for (const [key, { direction, symbol }] of cardRequests ?? []) {
+    const anchor = controller.getAnchor(id, "center", direction, symbol);
+    const rect = anchor?.getBoundingClientRect();
+    if (!anchor || !rect || (!rect.width && !rect.height)) { endpoints.set(key, null); continue; }
+    const row = anchor.closest<HTMLElement>(".symbol-row");
+    const at = row ? rowPositions.get(row) : undefined;
+    if (row && !at) throw new Error(`The visible endpoint ${JSON.stringify(symbol ?? "*")} of ${JSON.stringify(id)} has no measured row.`);
+    const box = laidOutBox(anchor);
+    endpoints.set(key, { row: at?.key ?? null, offset: onLayoutGrid(((box.top + box.bottom) / 2 - cardTop) / scale) - (at?.top ?? 0) });
+  }
+  return { header, gap, rows, internals, ...(unconnected ? { unconnected } : {}), endpoints };
+}
+
+/**
+ * Each card's rows as they stand, measured once in the picture's pixels:
+ * the header above the first visible grid track, the grid's gap and each
+ * track's height. Endpoints use the runtime's exact anchor resolution, so
+ * duplicate names, file hubs and hidden rows agree with the page measurer.
+ */
+function rowsOf(controller: LocalViewController, stage: BranchStage, scale: number, branches: BranchGraph, everyEndpoint = false): Map<string, CardRows> {
+  const measured = new Map<string, CardRows>();
+  const requests = endpointRequests(branches, everyEndpoint);
   for (const [id, wrapper] of stage.wrappers) {
     const card = wrapper.querySelector<HTMLElement>(".node-card");
     if (!card) {
@@ -1964,65 +1993,14 @@ function rowsOf(controller: LocalViewController, stage: BranchStage, scale: numb
           endpoints.set(key, null);
           continue;
         }
-        const box = laidOutBox(anchor, scale);
+        const box = laidOutBox(anchor);
         endpoints.set(key, { row: null, offset: onLayoutGrid(((box.top + box.bottom) / 2 - boxTop) / scale) });
         void symbol;
       }
       measured.set(id, { header: 0, gap: 0, rows: [], internals: null, endpoints });
       continue;
     }
-    const cardTop = wrapper.getBoundingClientRect().top;
-    const grid = card.querySelector<HTMLElement>(":scope > .node-symbols:not(.node-symbols-unconnected) > .symbol-grid") ?? card.querySelector<HTMLElement>(".symbol-grid");
-    const gap = grid ? Number.parseFloat(getComputedStyle(grid).rowGap) || 0 : 0;
-    const rows: RowMeasure[] = [];
-    const unconnectedRows: RowMeasure[] = [];
-    const rowPositions = new Map<HTMLElement, { key: string; top: number }>();
-    let internals: string | null = null;
-    let header = 0;
-    let unconnectedHeader = 0;
-    for (const [row, key] of rowKeys(card)) {
-      const inUnconnected = Boolean(row.closest(".node-symbols-unconnected"));
-      // A row with a box of its own is read by that box, which is its allotment whatever stands in it: a slot row is as
-      // tall as its slot lines and a short row as its head (2026-11-13), while their children may be hidden, taken out
-      // or drawn smaller. Read through its children, a short row, whose slot is taken out, was found shorter than it
-      // stands, every row below it was predicted too high, and the search priced its trials against pins the page does
-      // not have (found 2026-11-14). A legacy `display: contents` row has no box and is read through its children as
-      // laid out, a held dot's shift and scale taken back.
-      const bounds = getComputedStyle(row).display === "contents" ? rowBounds([...row.children].flatMap(child => {
-        const rect = child.getBoundingClientRect();
-        if (!rect.width && !rect.height) return [];
-        const style = getComputedStyle(child), box = laidOutBox(child, scale);
-        return [{ top: onLayoutGrid((box.top - cardTop) / scale), bottom: onLayoutGrid((box.bottom - cardTop) / scale),
-          marginTop: Number.parseFloat(style.marginTop) || 0, marginBottom: Number.parseFloat(style.marginBottom) || 0 }];
-      })) : ownBounds(row, cardTop, scale);
-      if (!bounds) continue;
-      rowPositions.set(row, { key, top: bounds.top });
-      if (inUnconnected) {
-        if (!unconnectedRows.length) unconnectedHeader = bounds.top;
-        unconnectedRows.push({ key, height: bounds.bottom - bounds.top });
-      } else {
-        if (!rows.length) header = bounds.top;
-        rows.push({ key, height: bounds.bottom - bounds.top });
-        if (row.classList.contains("internals-row")) internals = key;
-      }
-    }
-    const unconnectedGrid = unconnectedRows.length ? card.querySelector<HTMLElement>(".node-symbols-unconnected > .symbol-grid") : null;
-    const unconnected = unconnectedRows.length
-      ? { header: unconnectedHeader, gap: unconnectedGrid ? Number.parseFloat(getComputedStyle(unconnectedGrid).rowGap) || 0 : gap, rows: unconnectedRows }
-      : undefined;
-    const endpoints = new Map<string, ResolvedPin | null>();
-    for (const [key, { direction, symbol }] of requests.get(id) ?? []) {
-      // With files only at the overview every wire ends at its card's node-level hub, as the page's measurer reads it.
-      const anchor = controller.getAnchor(id, "center", direction, filesOnly ? NODE_HUB : symbol);
-      const rect = anchor?.getBoundingClientRect();
-      if (!anchor || !rect || (!rect.width && !rect.height)) { endpoints.set(key, null); continue; }
-      const row = anchor.closest<HTMLElement>(".symbol-row");
-      const at = row ? rowPositions.get(row) : undefined;
-      if (row && !at) throw new Error(`The visible endpoint ${JSON.stringify(symbol ?? "*")} of ${JSON.stringify(id)} has no measured row.`);
-      const box = laidOutBox(anchor, scale);
-      endpoints.set(key, { row: at?.key ?? null, offset: onLayoutGrid(((box.top + box.bottom) / 2 - cardTop) / scale) - (at?.top ?? 0) });
-    }
-    measured.set(id, { header, gap, rows, internals, ...(unconnected ? { unconnected } : {}), endpoints });
+    measured.set(id, measureCardRows(controller, id, wrapper, card, scale, requests.get(id)));
   }
   return measured;
 }
@@ -2123,7 +2101,7 @@ function rowMotions(stage: BranchStage, before: Map<string, Map<string, number>>
 function orderRows(cards: readonly HTMLElement[], rows: ReadonlyMap<string, readonly string[]>): void {
   for (const card of cards) {
     const rowOrder = rows.get(card.dataset.id!);
-    if (!rowOrder) { markFirstPin(card); continue; }
+    if (!rowOrder) continue;
     const byName = new Map<string, HTMLElement[]>();
     card.querySelectorAll<HTMLElement>(".symbol-row").forEach(row => {
       const name = normalizeSymbolIdentifier(row.dataset.symbol) ?? "__internals__";
@@ -2136,7 +2114,6 @@ function orderRows(cards: readonly HTMLElement[], rows: ReadonlyMap<string, read
     for (const list of byName.values()) for (const row of list) row.parentElement?.append(row);
     const internals = card.querySelector<HTMLElement>(".symbol-row.internals-row");
     if (internals) internals.parentElement?.append(internals);
-    markFirstPin(card);
   }
 }
 
@@ -2236,178 +2213,6 @@ function dressCards(controller: LocalViewController, cards: readonly HTMLElement
     }
   }
   dressReturns(controller, cards, exploration);
-}
-
-/** Untransformed CSS layout offset of `element` relative to `card`'s border box. */
-function offsetInCard(element: HTMLElement, card: HTMLElement): { top: number; left: number } {
-  const trace = (node: HTMLElement): { top: number; left: number } => {
-    let top = 0, left = 0;
-    for (let cur: HTMLElement | null = node; cur; cur = cur.offsetParent as HTMLElement | null) {
-      top += cur.offsetTop;
-      left += cur.offsetLeft;
-      if (cur.offsetParent) {
-        top += (cur.offsetParent as HTMLElement).clientTop;
-        left += (cur.offsetParent as HTMLElement).clientLeft;
-      }
-    }
-    return { top, left };
-  };
-  const a = trace(element), b = trace(card);
-  return { top: a.top - b.top, left: a.left - b.left };
-}
-
-/**
- * Measures multi-pill `.local-symbol-disclosures` groups at the connections look (2.2× held scale) right after
- * `CardReading.measure()`, using `footStackHold` so two pills sit side-by-side at reading scale (`k = 1`) and wrap
- * cleanly onto two stacked lines at 2.2× without overflowing a 232 px card or colliding with Internals / `+E connections`.
- * Batches clear, read, and write passes across all cards so large directory opens trigger one layout pass instead of N.
- */
-function measureDisclosureGroups(controller: LocalViewController, stage: BranchStage): void {
-  const filesOnly = controller.getContainer().hasAttribute(OVERVIEW_FILES_ATTRIBUTE);
-  const targets: Array<{ card: HTMLElement; groups: HTMLElement[] }> = [];
-  for (const wrapper of stage.wrappers.values()) {
-    const card = wrapper.querySelector<HTMLElement>(".node-card.local-slot-card");
-    if (!card) continue;
-    const groups = [...card.querySelectorAll<HTMLElement>(":scope > .local-symbol-disclosures")];
-    if (!groups.length) continue;
-    targets.push({ card, groups });
-  }
-  if (!targets.length) return;
-  for (const { groups } of targets) {
-    for (const group of groups) {
-      for (const btn of group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")) {
-        btn.classList.remove("local-foot-held");
-        btn.style.removeProperty("--foot-dx");
-        btn.style.removeProperty("--foot-dy");
-      }
-    }
-  }
-  if (filesOnly) return;
-  const pendingWrites = targets.flatMap(({ card, groups }) => computeCardDisclosureGroupWrites(card, groups));
-  for (const write of pendingWrites) write();
-}
-
-/** Measures multi-pill `.local-symbol-disclosures` groups on a single fixed-slot card at the connections look. */
-function measureCardDisclosureGroups(card: HTMLElement, filesOnly: boolean): void {
-  if (!card.classList.contains("local-slot-card")) return;
-  const groups = [...card.querySelectorAll<HTMLElement>(":scope > .local-symbol-disclosures")];
-  if (!groups.length) return;
-  for (const group of groups) {
-    for (const btn of group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")) {
-      btn.classList.remove("local-foot-held");
-      btn.style.removeProperty("--foot-dx");
-      btn.style.removeProperty("--foot-dy");
-    }
-  }
-  if (filesOnly) return;
-  for (const write of computeCardDisclosureGroupWrites(card, groups)) write();
-}
-
-/** Pure DOM-read phase for one card's disclosure groups, returning deferred DOM writes to apply after all reads finish. */
-function computeCardDisclosureGroupWrites(card: HTMLElement, groups: readonly HTMLElement[]): Array<() => void> {
-  const writes: Array<() => void> = [];
-  const scale = LOOK_SCALES.connections;
-  const cardStyle = getComputedStyle(card);
-  const contentLeft = card.clientLeft + (parseFloat(cardStyle.paddingLeft) || 0);
-  const contentRight = card.offsetWidth - (parseFloat(cardStyle.borderRightWidth) || 0) - (parseFloat(cardStyle.paddingRight) || 0);
-  const title = card.querySelector<HTMLElement>(".local-file-name");
-  const heldTitleEl = title?.querySelector<HTMLElement>(".local-file-name-held");
-  const actions = card.querySelector<HTMLElement>(".local-card-actions");
-
-  const freeBelowGrid = (grid: HTMLElement | null): number => {
-    if (grid && [...grid.querySelectorAll<HTMLElement>(".symbol-row")].some(row => row.offsetHeight > 0)) {
-      let bottom = offsetInCard(grid, card).top + grid.offsetHeight;
-      const internals = grid.querySelector<HTMLElement>(":scope > .symbol-row.internals-row");
-      if (internals && !internals.nextElementSibling && internals.offsetHeight > 0) {
-        const label = internals.querySelector<HTMLElement>(".symbol-label");
-        const moreBtn = internals.querySelector<HTMLElement>(".local-symbol-more");
-        if (label) {
-          const needed = Math.ceil(headHeight({
-            nameTop: offsetInCard(label, internals).top,
-            line: label.offsetHeight,
-            moreTop: moreBtn ? offsetInCard(moreBtn, internals).top : 0,
-            moreHeight: moreBtn?.offsetHeight || 17
-          }, 1, scale));
-          bottom = Math.max(bottom, offsetInCard(internals, card).top + Math.max(internals.clientHeight, needed));
-        }
-      }
-      return bottom;
-    }
-    if (!title) return 0;
-    const titleTop = offsetInCard(title, card).top;
-    const titleHeadH = parseFloat(card.style.getPropertyValue("--title-head-h")) || 0;
-    const line = parseFloat(cardStyle.getPropertyValue("--title-line")) || 15;
-    const titleScale = Math.max(1, Math.min(scale, titleHeadH > 0 ? titleHeadH / line : scale));
-    const lines = Math.max(1, (heldTitleEl?.getAttribute("data-lines-look-connections") ?? "").split("\n").length);
-    const moreH = parseFloat(card.style.getPropertyValue("--title-more-h")) || 20;
-    const controlScale = Math.min(scale, (line * titleScale) / moreH);
-    const controlsY = parseFloat(actions?.style.getPropertyValue("--controls-y-look-connections") ?? "") || 0;
-    const headerHeight = Math.max(lines * line * titleScale, controlsY + moreH * controlScale);
-    return titleTop + headerHeight + (card.classList.contains("local-file-kept-on") ? FILE_KEPT_AIR + NAME_LINE * scale : 0);
-  };
-
-  const grids = [...card.querySelectorAll<HTMLElement>(".symbol-grid")];
-  let addedCardH = 0;
-  let footGapNow = parseFloat(card.style.getPropertyValue("--foot-gap")) || 0;
-  let nextRefoldGap: number | null = null;
-  let nextFootGapFinal: number | null = null;
-  let setFootScale = false;
-
-  for (const group of groups) {
-    const pills = [...group.querySelectorAll<HTMLElement>(":scope > button.local-disclosure")].filter(btn => btn.offsetHeight > 0);
-    if (!pills.length) continue;
-    const isSeam = group.classList.contains("local-refold-symbols");
-    const prevGap = isSeam ? 0 : footGapNow;
-    const grid = isSeam ? (grids[0] ?? null) : (grids.at(-1) ?? null);
-    const free = freeBelowGrid(grid);
-    const pillBoxes: FootCount[] = pills.map(btn => {
-      const at = offsetInCard(btn, card);
-      return { top: at.top - prevGap, bottom: at.top - prevGap + btn.offsetHeight, left: at.left, width: btn.offsetWidth, frame: 2 };
-    });
-    const revealBtn = isSeam ? null : card.querySelector<HTMLElement>(":scope > button.local-disclosure.local-reveal-connections");
-    const belowBoxes: FootCount[] = revealBtn && revealBtn.offsetHeight > 0
-      ? [{ top: offsetInCard(revealBtn, card).top - prevGap, bottom: offsetInCard(revealBtn, card).top - prevGap + revealBtn.offsetHeight,
-        left: offsetInCard(revealBtn, card).left, width: revealBtn.offsetWidth, frame: 3 }]
-      : [];
-    const stacked = footStackHold(pillBoxes, belowBoxes, free, contentLeft, contentRight, scale, CONTROLS_GAP, 6);
-    const anyHeld = stacked.pills.some(item => item.held);
-    writes.push(() => {
-      for (const [index, btn] of pills.entries()) {
-        const placed = stacked.pills[index];
-        btn.classList.toggle("local-foot-held", placed.held);
-        if (placed.held) {
-          btn.style.setProperty("--foot-dx", `${placed.dx.toFixed(2)}px`);
-          btn.style.setProperty("--foot-dy", `${placed.dy.toFixed(2)}px`);
-        }
-      }
-    });
-    if (!anyHeld) continue;
-    setFootScale = true;
-    if (isSeam) {
-      if (stacked.extraGap > 0) {
-        nextRefoldGap = stacked.extraGap;
-        addedCardH += stacked.extraGap;
-      }
-    } else {
-      const nextFootGap = Math.max(prevGap, stacked.extraGap);
-      if (nextFootGap !== prevGap) {
-        footGapNow = nextFootGap;
-        nextFootGapFinal = nextFootGap;
-        addedCardH += nextFootGap - prevGap;
-      }
-    }
-  }
-
-  const prevCardH = addedCardH > 0 ? parseFloat(card.style.getPropertyValue("--title-card-h")) : NaN;
-  if (setFootScale || nextRefoldGap !== null || nextFootGapFinal !== null || Number.isFinite(prevCardH)) {
-    writes.push(() => {
-      if (setFootScale) card.style.setProperty("--foot-scale", String(scale));
-      if (nextRefoldGap !== null) card.style.setProperty("--refold-gap", String(nextRefoldGap));
-      if (nextFootGapFinal !== null) card.style.setProperty("--foot-gap", String(nextFootGapFinal));
-      if (Number.isFinite(prevCardH)) card.style.setProperty("--title-card-h", Number((prevCardH + addedCardH).toFixed(1)).toString());
-    });
-  }
-  return writes;
 }
 
 /** A foot's words on the references a card returns in a cycle. */

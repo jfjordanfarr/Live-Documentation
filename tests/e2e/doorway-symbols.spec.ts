@@ -253,13 +253,12 @@ test("doorway route badges stay visible and collision-free across Reading to Con
   const card = page.locator(`.node-card[data-id="${gateway}"]`);
   const readingHeight = await card.evaluate(el => (el as HTMLElement).offsetHeight);
 
-  // Zoom out 3 steps into Connections look (`data-lod="far"`).
+  // Zoom out 3 steps under Pure-GPU zoom: doorway badges remain visible and collision-free with unchanged card height.
   const zoomOut = page.getByRole("button", { name: "Zoom Out", exact: true });
   for (let i = 0; i < 3; i += 1) {
     await zoomOut.click();
     await localMapSettled(page);
   }
-  await expect(page.locator("#map-container")).toHaveAttribute("data-lod", "far");
 
   const connections = await card.evaluate(el => {
     const cardEl = el as HTMLElement;

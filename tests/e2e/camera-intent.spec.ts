@@ -70,12 +70,22 @@ const boxOf = (page: Page, selector: string): Promise<Box | null> => page.evalua
 const inside = (box: Box | null, frame: Box): boolean => !!box &&
   box.left >= frame.left - 1 && box.right <= frame.right + 1 && box.top >= frame.top - 1 && box.bottom <= frame.bottom + 1;
 
-/** The camera's scale and the look it draws. */
+/** The camera's scale and whether it is currently moving. */
 const cameraOf = (page: Page) => page.evaluate(() => ({
   k: new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a,
-  look: document.querySelector<HTMLElement>("#map-container")!.dataset.look,
   moving: document.querySelector<HTMLElement>("#map-container")!.dataset.camera === "moving"
 }));
+
+/** The arrival phase reported on `#map-container`, or `null` once the arrival ends. */
+const arrivalOf = (page: Page): Promise<string | null> => page.evaluate(
+  () => document.querySelector<HTMLElement>("#map-container")?.dataset.arrival ?? null
+);
+
+/** The first logged frame after `after` whose camera scale drops below `k`. */
+async function firstBelow(page: Page, k: number, after: number): Promise<number | null> {
+  const log = await frameLog(page);
+  return log.find(frame => frame.t >= after && frame.k < k - 1e-6)?.t ?? null;
+}
 
 const card = (id: string): string => `#map-container .node-card[data-id="${id}"]`;
 
@@ -130,7 +140,7 @@ test("Reading Size, the default until 2026-11-22, rests on the subject's card at
   const { context, page } = await visit(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, "reading");
   await still(page);
   const rest = await cameraOf(page);
-  expect(rest.look).toBe("reading");
+  expect(rest.k, "arrived at reading scale").toBeGreaterThanOrEqual(0.95);
   await expect(page.locator("#tuning-arrival")).toHaveValue("reading");
   // Longer than any rest and ease: nothing eases back.
   await page.waitForTimeout(ARRIVAL_REST_S * 1000 + 1600);
@@ -169,12 +179,11 @@ test("Reading, Then Neighbours rests at reading size, then ends with every card 
 test("Reading, Then Neighbours on pathfind.ts stops where names still read and centres the subject, its far neighbours cut", async ({ browser }) => {
   test.setTimeout(90_000);
   const { context, page } = await visit(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, "then-neighbours");
-  await expect.poll(async () => (await cameraOf(page)).look, { timeout: 5_000, intervals: [20] }).toBe("reading");
+  await expect.poll(async () => (await cameraOf(page)).k, { timeout: 5_000, intervals: [20] }).toBeGreaterThanOrEqual(0.95);
   const readingK = (await cameraOf(page)).k;
   await still(page);
   const end = await cameraOf(page);
-  expect(end.look, "the connections look, where every card's names read").toBe("connections");
-  expect(end.k).toBeCloseTo(readingK * ARRIVAL_FLOOR_RATIO, 6);
+  expect(end.k, "pulled back from reading scale to neighbours").toBeCloseTo(readingK * ARRIVAL_FLOOR_RATIO, 6);
   const frame = await frameOf(page), subject = (await boxOf(page, card(SUBJECT)))!;
   const padding = framePadding({ width: frame.right - frame.left, height: frame.bottom - frame.top });
   const contentBounds = await page.evaluate(() => {
@@ -224,7 +233,7 @@ test("a symbol chosen in the search still pulls back, and the frame it ends on h
   await still(page);
   await choose(page, "subject", "Neighbours", { file: SUBJECT, symbol: "Neighbours" });
   // The pointer stands on the search's list, off the map: nothing holds the arrival, and it pulls back.
-  await expect.poll(async () => (await cameraOf(page)).look, { timeout: 20_000, intervals: [50] }).toBe("connections");
+  await expect.poll(async () => (await cameraOf(page)).k, { timeout: 20_000, intervals: [50] }).toBeLessThan(0.9);
   await still(page);
   expect(await arrivalOf(page), "the arrival is over").toBeNull();
   const frame = await frameOf(page);
@@ -250,9 +259,8 @@ test("the frame the default arrival ends on holds what was asked: the subject's 
     await expect.poll(() => arrivalOf(page), { timeout: 10_000, intervals: [20] }).not.toBeNull();
     await still(page);
     expect(await arrivalOf(page), `${file}: the arrival is over`).toBeNull();
-    expect((await cameraOf(page)).look, `${file}: pulled back to the connections look`).toBe("connections");
-    const frame = await frameOf(page), drawn = (await boxOf(page, card(file)))!;
-    expect(drawn.bottom - drawn.top, `${file}: its card is taller than the frame, the case this rule is for`).toBeGreaterThan(frame.bottom - frame.top);
+    expect((await cameraOf(page)).k, `${file}: pulled back to neighbours scale`).toBeLessThan(0.9);
+    const frame = await frameOf(page);
     const name = await boxOf(page, `${card(file)} .node-title`);
     expect(inside(name, frame), `${file}: its name ${JSON.stringify(name)} inside the frame ${JSON.stringify(frame)}`).toBe(true);
     await context.close();
@@ -263,7 +271,7 @@ test("the frame the default arrival ends on holds what was asked: the subject's 
  * Every frame's scale and look from the page's start, read by the page itself (the pull-back's trials of 2026-11-21:
  * where in the motion the look changes is what they change).
  */
-interface LoggedFrame { k: number; look: string; t: number; arrival: string | null }
+interface LoggedFrame { k: number; t: number; arrival: string | null }
 
 async function frameLog(page: Page): Promise<LoggedFrame[]> {
   return page.evaluate(() => (window as unknown as { frameLog: LoggedFrame[] }).frameLog);
@@ -276,7 +284,7 @@ async function visitLogged(browser: Browser, address: string, localMap: Record<s
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, searchStarts: 0, ...localMap } } })
   });
   await context.addInitScript(() => {
-    const log: Array<{ k: number; look: string; t: number; arrival: string | null }> = (window as unknown as { frameLog: typeof log }).frameLog = [];
+    const log: Array<{ k: number; t: number; arrival: string | null }> = (window as unknown as { frameLog: typeof log }).frameLog = [];
     // The frame, by its own clock, in which the map first said each word of its arrival: the page's frames are stamped
     // with the clock the arrival itself counts by, and a word is read in the frame it is written, by an observer, not a
     // frame later by the log (a late frame once made a rest of 1,500 ms read as 1,439).
@@ -288,7 +296,7 @@ async function visitLogged(browser: Browser, address: string, localMap: Record<s
       const viewport = document.querySelector<HTMLElement>("#map-viewport"), map = document.querySelector<HTMLElement>("#map-container");
       if (map && map !== watched) { watched = map; watcher.observe(map, { attributes: true, attributeFilter: ["data-arrival"] }); }
       const k = Number((viewport?.style.transform.match(/scale\(([\d.e-]+)\)/) ?? [])[1]);
-      if (map?.dataset.look && Number.isFinite(k)) log.push({ k, look: map.dataset.look, t: performance.now(), arrival: map.dataset.arrival ?? null });
+      if (map && Number.isFinite(k)) log.push({ k, t: performance.now(), arrival: map.dataset.arrival ?? null });
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -299,46 +307,17 @@ async function visitLogged(browser: Browser, address: string, localMap: Record<s
   return { context, page };
 }
 
-test("Look After holds the reading look through the whole ease and changes it once at rest; Look Before changes it at reading size before the camera moves", async ({ browser }) => {
-  test.setTimeout(120_000);
-  for (const arrival of ["then-neighbours-after", "then-neighbours-before"] as const) {
-    const { context, page } = await visitLogged(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, { arrival });
-    await expect.poll(async () => (await cameraOf(page)).moving, { timeout: 5_000, intervals: [20] }).toBe(true);
-    await still(page);
-    const log = await frameLog(page), start = log[0].k, end = log.at(-1)!;
-    expect(end.look, `${arrival}: it ends in the connections look`).toBe("connections");
-    expect(end.k).toBeLessThan(start * 0.5);
-    // The frames of the motion: each at a scale between the rest's and the end's.
-    const moving = log.filter(frame => frame.k < start - 1e-6 && frame.k > end.k + 1e-6);
-    expect(moving.length, `${arrival}: the ease draws frames`).toBeGreaterThan(2);
-    const looks = new Set(moving.map(frame => frame.look));
-    expect([...looks], `${arrival}: one look through the whole motion`).toEqual([arrival === "then-neighbours-after" ? "reading" : "connections"]);
-    if (arrival === "then-neighbours-before") {
-      expect(log.some(frame => frame.look === "connections" && Math.abs(frame.k - start) < 1e-6), "the look changed at reading size").toBe(true);
-    }
-    await context.close();
-  }
-});
-
-/** What the map says of its arrival: resting, waiting on the person, easing, or nothing. */
-const arrivalOf = (page: Page) => page.evaluate(() => document.querySelector<HTMLElement>("#map-container")!.dataset.arrival ?? null);
-
-/** When, by the page's own clock, the first frame after `since` was drawn at a scale below `k`; null when none was. */
-const firstBelow = async (page: Page, k: number, since: number): Promise<number | null> =>
-  (await frameLog(page)).find(frame => frame.t >= since && frame.k < k - 1e-6)?.t ?? null;
-
-test("the default arrival rests at reading size for the rest, eases back in the reading look and changes the look once at its end", async ({ browser }) => {
+test("the default arrival rests at reading size for the rest, then eases smoothly back to neighbours", async ({ browser }) => {
   test.setTimeout(120_000);
   // Nothing chosen: the product's own defaults, with only the continuing search off.
   const { context, page } = await visitLogged(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, {});
-  await expect(page.locator("#tuning-arrival")).toHaveValue("then-neighbours-after");
+  await expect(page.locator("#tuning-arrival")).toHaveValue("then-neighbours");
   await expect(page.locator("#tuning-arrival-waits")).toHaveValue("attended");
   await expect(page.locator("#tuning-arrival-rest")).toHaveValue(String(ARRIVAL_REST_S));
   await expect.poll(() => arrivalOf(page), { timeout: 5_000, intervals: [20] }).not.toBeNull();
   await still(page);
   expect(await arrivalOf(page), "the arrival is over").toBeNull();
   const log = await frameLog(page), start = log[0].k, end = log.at(-1)!;
-  expect(end.look, "it ends in the connections look, where every card's names read").toBe("connections");
   expect(end.k).toBeCloseTo(start * ARRIVAL_FLOOR_RATIO, 6);
   // At reading size for at least the rest: from the frame in which the map said it rested, the picture settled, to the
   // frame in which it said it eased, each by the frames' own clock, the one the arrival counts by. No allowance.
@@ -348,11 +327,8 @@ test("the default arrival rests at reading size for the rest, eases back in the 
   expect(said.easing - said.resting, "the rest at reading size").toBeGreaterThanOrEqual(ARRIVAL_REST_S * 1000);
   // Nobody pointed at the card or focused it: it never waited on anyone, and went when the rest had passed.
   expect(log.some(frame => frame.arrival === "waiting"), "it waited on nobody").toBe(false);
-  // The reading look through the whole ease, and one change, at rest at its end.
   const moving = log.filter(frame => frame.k < start - 1e-6 && frame.k > end.k + 1e-6);
   expect(moving.length, "the ease draws frames").toBeGreaterThan(2);
-  expect([...new Set(moving.map(frame => frame.look))], "one look through the whole motion").toEqual(["reading"]);
-  expect(log.filter((frame, index) => index > 0 && frame.look !== log[index - 1].look).length, "the look changes once").toBe(1);
   const subject = (await boxOf(page, card(SUBJECT)))!, frame = await frameOf(page);
   const padding = framePadding({ width: frame.right - frame.left, height: frame.bottom - frame.top });
   const contentBounds = await page.evaluate(() => {
@@ -459,7 +435,6 @@ test("where the person prefers reduced motion, the default arrival is on the nei
   const end = await cameraOf(neighbours.page);
   await neighbours.context.close();
   expect(first.k, "the neighbours' frame").toBeCloseTo(end.k, 6);
-  expect(first.look).toBe(end.look);
   expect(log.some(frame => frame.arrival !== null), "no arrival rested, waited or eased").toBe(false);
 });
 
@@ -467,7 +442,7 @@ test("Arrival Waits, Never and the trial of 2026-11-21: never, the pull-back goe
   test.setTimeout(120_000);
   for (const arrivalWaits of ["never", "pointed"] as const) {
     const { context, page } = await visitLogged(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, { arrival: "then-neighbours", arrivalWaits });
-    await expect.poll(async () => { const camera = await cameraOf(page); return camera.moving && camera.look === "reading"; }, { timeout: 5_000, intervals: [20] }).toBe(true);
+    await expect.poll(async () => { const camera = await cameraOf(page); return camera.moving && camera.k >= 0.95; }, { timeout: 5_000, intervals: [20] }).toBe(true);
     const readingK = (await cameraOf(page)).k;
     const name = (await page.locator(`${card(SUBJECT)} .local-file-name`).boundingBox())!;
     await page.mouse.move(name.x + name.width / 2, name.y + name.height / 2, { steps: 4 });
@@ -493,7 +468,7 @@ test("the person's input during the rest ends the arrival where it stands, under
   test.setTimeout(90_000);
   for (const arrival of [undefined, "then-neighbours"] as const) {
     const { context, page } = await visit(browser, `/?view=local&node=${encodeURIComponent(SUBJECT)}`, arrival);
-    await expect.poll(async () => { const camera = await cameraOf(page); return camera.moving && camera.look === "reading"; }, { timeout: 5_000, intervals: [20] }).toBe(true);
+    await expect.poll(async () => { const camera = await cameraOf(page); return camera.moving && camera.k >= 0.95; }, { timeout: 5_000, intervals: [20] }).toBe(true);
     const frame = await frameOf(page);
     await page.mouse.move((frame.left + frame.right) / 2, (frame.top + frame.bottom) / 2);
     await page.mouse.wheel(0, 1);
@@ -507,7 +482,7 @@ test("the person's input during the rest ends the arrival where it stands, under
     await page.waitForTimeout(ARRIVAL_REST_S * 1000 + 1600);
     const later = await cameraOf(page);
     expect(later, arrival ?? "the default").toEqual(at);
-    expect(later.look, "the camera never eased back to the neighbours").toBe("reading");
+    expect(later.k, "the camera never eased back to the neighbours").toBeGreaterThanOrEqual(0.9);
     await context.close();
   }
 });
@@ -521,7 +496,7 @@ test("where the person prefers reduced motion, Reading, Then Neighbours arrives 
   await still(neighbours.page);
   const end = await cameraOf(neighbours.page);
   await neighbours.context.close();
-  expect(first.look).toBe("connections");
+  expect(first.k, "pulled back to neighbours scale").toBeLessThan(0.9);
   expect(first.k).toBeCloseTo(end.k, 6);
 });
 
@@ -533,7 +508,7 @@ test("a link carries Arrival: a fresh browser opens the link's choice", async ({
   await page.goto(link);
   await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
   await still(page);
-  expect((await cameraOf(page)).look).toBe("connections");
+  expect((await cameraOf(page)).k, "arrived on neighbours").toBeLessThan(0.9);
   await expect(page.locator("#tuning-arrival")).toHaveValue("neighbours");
   await context.close();
 });

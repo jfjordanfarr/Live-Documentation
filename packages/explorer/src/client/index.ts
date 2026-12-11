@@ -63,7 +63,7 @@ import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
 import { fileAllowedByFilters, type DirectoryLayout, type DiscoveryTarget, type ExplorerState, type InspectionTarget, type LocalMapPerspective, type PathDestination, type SpatialLayout, type ViewName } from "./types";
 import type { ChamberShape } from "./views/forceGraphLighting";
-import { createForceGraphView, type WorldDoorExitTarget } from "./views/forceGraphView";
+import { createForceGraphView, formatDoorTooltipParts, type WorldDoorExitTarget } from "./views/forceGraphView";
 import { createLocalView } from "./views/localView";
 import { closeDirectory as closeOpenedDirectory, openDirectory as addOpenedDirectory, under, type OpenDirectories } from "./views/localView/directory-state";
 import { effectiveReads, isMirrored } from "./views/localView/reading-direction";
@@ -499,7 +499,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       const host = (panel.offsetParent ?? document.body).getBoundingClientRect();
       return new DOMRect(host.left + panel.offsetLeft, host.top + panel.offsetTop, panel.offsetWidth, panel.offsetHeight);
     },
-    bottomObstructions: () => [...document.querySelectorAll<HTMLElement>(".perspective-controls:not([hidden]), #controls")]
+    bottomObstructions: () => [...document.querySelectorAll<HTMLElement>(".perspective-controls:not([hidden]), #controls, .history-scrubber:not([hidden])")]
       .map(element => element.getBoundingClientRect()).filter(rect => rect.width > 0 && rect.height > 0),
     // At a moment of the history the cards are the moment's files, by their names then; each action goes to the file or
     // directory as it stands today, or to the file's own reference where today has none (2026-11-19).
@@ -866,12 +866,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       })[0];
       const doorsOnPiece = dominant[1].slice().sort((a, b) => Number(b.drawn) - Number(a.drawn) || a.doorName.localeCompare(b.doorName));
       const first = doorsOnPiece[0];
-      const shortDoor = first.doorName.replace(/^\{[^}]+\}/u, "");
-      const extra = matchedDoors.length - 1;
+      const parts = formatDoorTooltipParts(first.pieceName, first.doorName, matchedDoors.length - 1);
       return {
         pieceName: first.pieceName,
         doorKey: first.doorKey,
-        label: extra > 0 ? `${first.pieceName} \u00b7 ${shortDoor} (+${extra})` : `${first.pieceName} \u00b7 ${shortDoor}`
+        ...parts
       };
     }
     // 2. Longest folder prefix match from doorway files against World Map pieces.
@@ -1853,6 +1852,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     schedulePersistUi();
     syncTuningControls();
     renderCurrentView();
+    const subject = state.selectedNode;
+    const singleFile = subject && !state.openDirectories?.size && !localView.getActivePath()
+      && (state.pins?.entries ?? []).every(pin => pin.nodeId === subject.id)
+      && (!state.discovery || state.discovery.kind === "file" && state.discovery.nodeId === subject.id);
+    if (singleFile) localView.resetZoom();
+    else localView.fitWhole();
     persistExploration();
   }
 

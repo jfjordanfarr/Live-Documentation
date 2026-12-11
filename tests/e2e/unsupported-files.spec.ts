@@ -346,13 +346,10 @@ test("symbol-less unsupported cards render compactly without empty Internals box
   expect(geom.height, "compact unsupported card remains comfortably clickable").toBeGreaterThanOrEqual(48);
   expect(geom.moreHeight, "card actions preserve accessible hit target height").toBeGreaterThanOrEqual(20);
 
-  // Root tsconfig.base.json backed by tests/tsconfig.json disambiguates the badge with its parent folder.
+  // Root tsconfig.base.json must NOT wear a false Test-backed ring merely because tests/tsconfig.json extends it.
   const tsconfigCard = page.locator('#map-container .node-card[data-id="tsconfig.base.json"]');
   if (await tsconfigCard.count() > 0) {
-    const badges = await tsconfigCard.locator(".node-tests__item").allTextContents();
-    if (badges.length > 0) {
-      expect(badges, "tsconfig.base.json never renders ambiguous bare tsconfig.json test badge").not.toContain("tsconfig.json");
-      expect(badges).toContain("tests/tsconfig.json");
-    }
+    await expect(tsconfigCard, "non-code config tests/tsconfig.json does not grant Test-backed coverage").not.toHaveClass(/test-backed/u);
+    await expect(tsconfigCard.locator(".node-tests__item")).toHaveCount(0);
   }
 });

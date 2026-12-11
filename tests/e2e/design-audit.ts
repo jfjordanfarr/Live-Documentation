@@ -1290,7 +1290,7 @@ export async function cardLayoutHygiene(
       }
     }
     // Also check visible pin-tray file labels if pin tray is open.
-    for (const label of document.querySelectorAll<HTMLElement>(".pin-tray .pin-tray-path, .pin-tray .pin-item-path, .pin-tray .pin-item-name")) {
+    for (const label of document.querySelectorAll<HTMLElement>(".pin-tray .pin-tray-name, .pin-tray .pin-tray-context, .pin-tray .pin-tray-path, .pin-tray .pin-item-path, .pin-tray .pin-item-name")) {
       if (!isShown(label)) continue;
       const lines = textLines(label);
       if (lines.length > 1) nameEntries.push({ owner: `pin-tray:${(label.textContent ?? "").trim().slice(0, 40)}`, lines });

@@ -1,14 +1,18 @@
 /**
- * The 2D Local Map's farthest zoom (2026-11-06, the far bands' second milestone, after the owner's "Limits limits limits.
- * Clamps clamps clamps"): zooming out stops at the card ladder's last step, where the drawing stops changing, or, where
- * the whole map with a margin is not yet in view at that scale, at the scale that shows it. The fixed floor of 0.05 it
- * replaces let every map shrink to a postage stamp long after the whole of it was in view.
+ * The 2D Local Map's zoom step constants and farthest zoom limit: zooming out stops at ten steps past reading scale
+ * (`STEP_RATIO ** -LAST_STEP`), or at four fifths of the scale that fits the whole map with margin when the map is
+ * larger than the frame at that scale.
  *
  * @module zoom-limits
  */
 
-import { LAST_STEP, STEP_RATIO } from "./ladder-steps";
 import { computeFitTransform } from "./layout-measure";
+
+/** Each zoom button press or standard wheel notch scales by 20%. */
+export const STEP_RATIO = 1.2;
+
+/** Number of 20% steps out from reading scale to the standard overview floor. */
+export const LAST_STEP = 10;
 
 /** The share of the whole map's fit the farthest zoom keeps, so that the map stands in the frame with a margin. */
 export const WHOLE_MAP_MARGIN = 0.8;

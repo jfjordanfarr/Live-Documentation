@@ -29,7 +29,7 @@ Pin retention, subject/evidence separation, directory opening, and URL persisten
 
 ### Native portrait reading
 
-Portrait slot cards, tap-to-read descriptions, fixed map-space boxes, and the three held zoom looks live in [2D Local Map](explorer-2d-local-map.md#3-cards-tap-reading-doorways-and-three-zoom-looks).
+Portrait slot cards, tap-to-read descriptions, fixed map-space boxes, and pure-GPU monotonic zoom live in [2D Local Map](explorer-2d-local-map.md#3-cards-tap-reading-doorways-and-pure-gpu-monotonic-zoom).
 
 ### Competing layout preferences
 

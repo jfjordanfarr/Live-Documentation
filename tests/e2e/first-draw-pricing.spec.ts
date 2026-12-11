@@ -45,14 +45,18 @@ async function press(page: Page, selector: string): Promise<void> {
   await localMapStill(page);
 }
 
-/** Zooms out until the map draws the look named. */
-async function toLook(page: Page, look: "connections" | "overview"): Promise<void> {
-  for (let presses = 0; presses < 8; presses++) {
-    if (await page.evaluate(() => document.querySelector<HTMLElement>("#map-container")?.dataset.look) === look) return;
+/** Zooms out `steps` presses under pure-GPU monotonic zoom and confirms camera scale decreases. */
+async function zoomOutSteps(page: Page, steps: number): Promise<void> {
+  const scaleOf = (): Promise<number> => page.evaluate(() => {
+    const vp = document.getElementById("map-viewport");
+    return vp ? new DOMMatrix(getComputedStyle(vp).transform).a : 1;
+  });
+  const before = await scaleOf();
+  for (let i = 0; i < steps; i++) {
     await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
     await localMapStill(page);
   }
-  throw new Error(`The map never drew the ${look} look.`);
+  expect(await scaleOf(), `Zoom Out (${steps} presses) reduced camera scale`).toBeLessThan(before);
 }
 
 /** The presses that draw the picture anew at a look: a directory opened, a file pinned and the directory closed, or a card's pin pressed twice. */
@@ -111,8 +115,8 @@ for (const picture of PICTURES) {
     await page.goto(picture.address);
     await localMapStill(page);
     await picture.presses(page);
-    for (const look of ["connections", "overview"] as const) {
-      await toLook(page, look);
+    for (const steps of [3, 3]) {
+      await zoomOutSteps(page, steps);
       await picture.presses(page);
     }
     const record = await recordOf(page);

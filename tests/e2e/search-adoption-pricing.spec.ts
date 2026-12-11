@@ -58,14 +58,18 @@ async function press(page: Page, selector: string): Promise<void> {
   await searched(page);
 }
 
-/** Zooms out until the map draws the look named, the search ended at each step. */
-async function toLook(page: Page, look: "connections"): Promise<void> {
-  for (let presses = 0; presses < 8; presses++) {
-    if (await page.evaluate(() => document.querySelector<HTMLElement>("#map-container")?.dataset.look) === look) return;
+/** Zooms out `steps` presses under pure-GPU monotonic zoom, waiting for search settlement, and confirms scale decreases. */
+async function zoomOutSteps(page: Page, steps: number): Promise<void> {
+  const scaleOf = (): Promise<number> => page.evaluate(() => {
+    const vp = document.getElementById("map-viewport");
+    return vp ? new DOMMatrix(getComputedStyle(vp).transform).a : 1;
+  });
+  const before = await scaleOf();
+  for (let i = 0; i < steps; i++) {
     await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
     await searched(page);
   }
-  throw new Error(`The map never drew the ${look} look.`);
+  expect(await scaleOf(), `Zoom Out (${steps} presses) reduced camera scale`).toBeLessThan(before);
 }
 
 type Presses = (page: Page) => Promise<void>;
@@ -125,7 +129,7 @@ for (const picture of PICTURES) {
     await page.locator("#view-map.active .local-placed").waitFor({ state: "visible", timeout: 60_000 });
     await searched(page);
     await picture.presses(page);
-    await toLook(page, "connections");
+    await zoomOutSteps(page, 3);
     await picture.presses(page);
     const record = await recordOf(page);
     expect(record, "the search adopted a picture with the oracle on").not.toBeNull();

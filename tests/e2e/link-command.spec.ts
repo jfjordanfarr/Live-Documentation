@@ -172,7 +172,7 @@ test("a link the command prints opens as it says for a visitor whose own Tuning 
     await page.goto(link(["--pin", MAIN, "--3d", "--layout", "flow"]).address);
     await atRest(page);
     await expect(page.locator("#tuning-force-group-wrappers"), "the link's Skin wrappers, not the visitor's Off").toHaveValue("skin");
-    await expect(page.locator("#tuning-arrival"), "the link's default arrival, not the visitor's Reading").toHaveValue("then-neighbours-after");
+    await expect(page.locator("#tuning-arrival"), "the link's default arrival, not the visitor's Reading").toHaveValue("then-neighbours");
 
     await page.goto(`/?view=local&mode=3d&node=${encodeURIComponent(MAIN)}`);
     await atRest(page);
