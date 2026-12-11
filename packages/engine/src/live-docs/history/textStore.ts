@@ -26,6 +26,26 @@ import { textHash } from "./summary";
 /** The folder under a lens's cache folder that holds its texts. */
 export const TEXT_STORE_DIRECTORY = "texts";
 
+const RENAME_RETRY_DELAYS_MS = [10, 25, 50, 100, 150] as const;
+const TRANSIENT_RENAME_CODES = new Set(["EPERM", "EACCES", "EBUSY", "EEXIST"]);
+let temporarySequence = 0;
+
+/**
+ * True when `file` already holds the exact expected `text` on disk (another worker in the pool published the same
+ * content-addressed text concurrently).
+ */
+async function alreadyStored(file: string, text: string): Promise<boolean> {
+  try {
+    return (await fs.readFile(file, "utf8")) === text;
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || (code !== undefined && TRANSIENT_RENAME_CODES.has(code))) {
+      return false;
+    }
+    throw error;
+  }
+}
+
 /** Where the text of a hash lies in the store. */
 export function textPath(store: string, hash: string): string {
   if (!/^[0-9a-f]{64}$/u.test(hash)) {
@@ -58,10 +78,39 @@ export async function putTexts(store: string, texts: ReadonlyMap<string, string>
       await fs.mkdir(folder, { recursive: true });
       folders.add(folder);
     }
-    const temporary = `${file}.${process.pid}.partial`;
+    temporarySequence += 1;
+    const temporary = `${file}.${process.pid}.${temporarySequence}.partial`;
     await fs.writeFile(temporary, text, "utf8");
-    await fs.rename(temporary, file);
-    written += 1;
+    let published = false;
+    try {
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          await fs.rename(temporary, file);
+          published = true;
+          written += 1;
+          break;
+        } catch (error) {
+          const code = (error as NodeJS.ErrnoException).code;
+          if (!code || !TRANSIENT_RENAME_CODES.has(code)) {
+            throw error;
+          }
+          // On Windows (NTFS), two workers concurrently renaming identical content-addressed texts onto the same
+          // destination can fail with EPERM/EACCES/EBUSY/EEXIST instead of atomic POSIX replace. If the destination
+          // already holds the exact text, the winner's publish stands.
+          if (await alreadyStored(file, text)) {
+            break;
+          }
+          if (attempt >= RENAME_RETRY_DELAYS_MS.length) {
+            throw error;
+          }
+          await new Promise<void>((resolve) => setTimeout(resolve, RENAME_RETRY_DELAYS_MS[attempt]));
+        }
+      }
+    } finally {
+      if (!published) {
+        await fs.rm(temporary, { force: true }).catch(() => undefined);
+      }
+    }
   }
   return written;
 }

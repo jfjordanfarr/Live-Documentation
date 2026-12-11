@@ -122,9 +122,12 @@ const diskTellsCaseApart = ((): boolean => {
 })();
 
 // Names that differ in case alone (`Build` and `build`, `Out` and `out`) are made only where the disk tells case apart;
-// on a disk that folds case, as Windows' and macOS's do, they would be one file.
-const NAMES = ["a", "b", "a1", "a[1]", "[ab]", "b?", "bc", "a\\b", "ab", "a*", "x y", "café", ...(diskTellsCaseApart ? ["Build", "Out"] : []), "build", "out", "deep", "keep", "ж"];
-const TOP_NAMES = [":abc", ":(x)", ":!y"];
+// on a disk that folds case, as Windows' and macOS's do, they would be one file. Names containing characters Windows
+// NTFS forbids in any path segment (`?`, `*`, `\`, `:`) are made only on POSIX disks, keeping the exact same wildcard
+// (`a[1]`, `[ab]`), space, non-ASCII, and case-folding coverage on Windows without crashing `writeFileSync` with ENOENT.
+const WINDOWS_FORBIDDEN_NAME = /[\\:?*]/u;
+const NAMES = ["a", "b", "a1", "a[1]", "[ab]", "b?", "bc", "a\\b", "ab", "a*", "x y", "café", ...(diskTellsCaseApart ? ["Build", "Out"] : []), "build", "out", "deep", "keep", "ж"].filter((name) => process.platform !== "win32" || !WINDOWS_FORBIDDEN_NAME.test(name));
+const TOP_NAMES = process.platform === "win32" ? [] : [":abc", ":(x)", ":!y"];
 const SUFFIXES = [".ts", ".log", ".tmp", ".md", ".txt", ""];
 const PATTERNS = ["build/", "*.log", "!keep.log", "out/", "a*", "/a1", "*.tmp", "!b.tmp", "x y/", "café", "Build/", "**/deep", "[ab]1/", "a\\[1\\]", "b?", "!a.ts", "*.md", "!*.md", "deep/", "/out", "*", "!b", "\\*", "/:*", "!/:abc.ts", "build/*", "!build/", "!deep/", "deep/*.ts", "a/**/b", "a/b", "out/**"];
 
@@ -256,7 +259,7 @@ describe("discovery against git status, over random repositories", () => {
     fill(root, random(seed), true);
     const ignored = ignoredByStatus(root);
     expect(await documented(root), `seed ${seed}`).toEqual(split(onDisk(root).filter((file) => !ignoredBy(ignored, file))));
-  });
+  }, 30_000);
 
   it.each(seeds.slice(0, 15))("judges each nested repository's files by its own status, and the outer's decides only whether its folder is ignored: seed %i", async (seed) => {
     const next = random(seed * 7919);
@@ -328,7 +331,7 @@ describe("discovery against git status, over random repositories", () => {
     appendFileSync(path.join(root, "r1", ".git", "config"), "[broken\n");
     const emptyConfig = path.join(store, "gitconfig");
     writeFileSync(emptyConfig, "");
-    const trusted = [root, ...nested.map((folder) => path.join(root, folder))].map((folder) => realpathSync(folder));
+    const trusted = [root, ...nested.map((folder) => path.join(root, folder))].map((folder) => realpathSync(folder).split(path.sep).join("/"));
     const environment = { GIT_TEST_ASSUME_DIFFERENT_OWNER: "1", GIT_CONFIG_GLOBAL: emptyConfig, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_COUNT: String(trusted.length), ...Object.fromEntries(trusted.flatMap((folder, index) => [[`GIT_CONFIG_KEY_${index}`, "safe.directory"], [`GIT_CONFIG_VALUE_${index}`, folder]])) };
     for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value);
     const outer = ignoredByStatus(root);

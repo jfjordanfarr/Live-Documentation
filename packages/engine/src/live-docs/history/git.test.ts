@@ -3,7 +3,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../config/liveDocumentationConfig";
 import { bringTreeForward, emptyGitConfigFile, followLink, openGitRepository, parseMainline, parseNameStatus, parseTags, placeEntry, realDisk, sameStamp, writeStoredTree, writeTreeAnew, type DiskEntry, type FileStamp, type TreeDisk } from "./git";
@@ -678,6 +678,46 @@ describe("a tree the writer must not follow out of its folder", () => {
       };
       expect(await bringTreeForward(store, after, directory, first.written, { platform: "linux", docsRoot: ".mdmd", disk: refusing }), code).toEqual({ writtenAnew: `the disk refused to put it right in place (${code})` });
       expect(await fs.readFile(path.join(directory, "a.txt"), "utf8"), code).toBe("a\n");
+    }
+  });
+
+  it("retries transient Windows NTFS locks in realDisk.remove, while still failing on permanent refusals or non-empty folders", async () => {
+    const directory = await folder();
+    await fs.mkdir(path.join(directory, "empty"));
+    await fs.mkdir(path.join(directory, "occupied"));
+    await fs.writeFile(path.join(directory, "transient.txt"), "x\n");
+    await fs.writeFile(path.join(directory, "occupied", "stay.txt"), "y\n");
+    const disk = realDisk(directory, "win32");
+
+    const realUnlink = fs.unlink.bind(fs);
+    let unlinkAttempts = 0;
+    const unlinkSpy = vi.spyOn(fs, "unlink").mockImplementation(async (target) => {
+      unlinkAttempts += 1;
+      if (unlinkAttempts <= 2) throw Object.assign(new Error("EBUSY: resource busy"), { code: "EBUSY" });
+      return realUnlink(target);
+    });
+    const realRmdir = fs.rmdir.bind(fs);
+    let rmdirAttempts = 0;
+    const rmdirSpy = vi.spyOn(fs, "rmdir").mockImplementation(async (target) => {
+      rmdirAttempts += 1;
+      if (rmdirAttempts === 1) throw Object.assign(new Error("ENOTEMPTY: delete-pending child"), { code: "ENOTEMPTY" });
+      return realRmdir(target);
+    });
+    try {
+      await disk.remove("transient.txt", "file");
+      expect(unlinkAttempts).toBe(3);
+      expect(await disk.entry("transient.txt")).toBe("absent");
+
+      await disk.remove("empty", "folder");
+      expect(rmdirAttempts).toBe(2);
+      expect(await disk.entry("empty")).toBe("absent");
+
+      // A genuinely non-empty folder still rejects honestly with ENOTEMPTY.
+      await expect(disk.remove("occupied", "folder")).rejects.toMatchObject({ code: "ENOTEMPTY" });
+      expect(await disk.entry("occupied/stay.txt")).toBe("other");
+    } finally {
+      unlinkSpy.mockRestore();
+      rmdirSpy.mockRestore();
     }
   });
 

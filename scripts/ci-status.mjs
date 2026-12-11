@@ -61,6 +61,39 @@ export function streakOf(workflowId, mainRuns) {
 const short = (sha) => sha.slice(0, 9);
 const day = (iso) => iso.slice(0, 10);
 
+const RUNNER_NOISE = /\bdeprecated\b|\bnode\.?js \d+\b.*\bactions?\b/iu;
+
+/**
+ * True for an annotation that explains why a red job failed: every `failure` annotation, plus titled diagnostic
+ * `warning` or `Core proof fault` `notice` annotations (filtering out untitled runner/Node.js deprecation noise).
+ */
+function isDiagnosticAnnotation(note) {
+  if (note.annotation_level === "failure") {
+    return true;
+  }
+  const title = (note.title ?? "").trim();
+  const message = (note.message ?? "").trim();
+  if (!title || RUNNER_NOISE.test(`${title}\n${message}`)) {
+    return false;
+  }
+  return note.annotation_level === "warning" || /^Core proof fault\b/u.test(title);
+}
+
+/** Up to three non-empty lines of a failure or diagnostic annotation, preserving multi-line error detail. */
+function formatAnnotation(note) {
+  const rawLines = (note.message ?? "")
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const kept = rawLines.slice(0, 3);
+  const title = (note.title ?? "").trim();
+  const prefix = title ? `${title}: ` : "";
+  if (kept.length === 0) {
+    return prefix ? [prefix.trimEnd()] : [];
+  }
+  return [`${prefix}${kept[0]}`, ...kept.slice(1).map((line) => `  ${line}`)];
+}
+
 /**
  * The report of one commit's workflows: its lines and its verdict. `jobs` maps a run's id to its jobs, `annotations`
  * a job's id to its check run's annotations; both are given only for runs and jobs that are not green.
@@ -91,11 +124,16 @@ export function reportOf({ repository, sha, label, runs, jobs, annotations, main
           lines.push(`                step ${step.number} "${step.name}": ${step.conclusion}`);
         }
       }
-      const failures = (annotations.get(job.id) ?? [])
-        .filter((note) => note.annotation_level === "failure")
-        .map((note) => `${note.title ? `${note.title}: ` : ""}${note.message.split("\n")[0]}`);
-      for (const failure of new Set(failures)) {
-        lines.push(`                ${failure}`);
+      const seenAnnotations = new Set();
+      for (const note of (annotations.get(job.id) ?? []).filter(isDiagnosticAnnotation)) {
+        const formatted = formatAnnotation(note);
+        if (formatted.length === 0) continue;
+        const key = formatted.join("\n");
+        if (seenAnnotations.has(key)) continue;
+        seenAnnotations.add(key);
+        for (const line of formatted) {
+          lines.push(`                ${line}`);
+        }
       }
     }
     if (state === "red") {

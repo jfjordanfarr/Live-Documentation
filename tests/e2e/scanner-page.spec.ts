@@ -338,13 +338,13 @@ test.describe("self-contained scanning page on file://", () => {
     }
   });
 
-  test("falls back to webkitGetAsEntry when getAsFileSystemHandle resolves null or rejects asynchronously after drop", async ({ context }) => {
+  test("falls back to webkitGetAsEntry when getAsFileSystemHandle resolves null, rejects, or hangs asynchronously after drop", async ({ context }) => {
     test.setTimeout(120_000);
     const copy = copyFixture(ESTATE_FIXTURE, "scanner-drop-fallback-");
     const htmlBytes = fs.readFileSync(SCANNER_HTML);
     // Serve the exact single-file HTML over loopback HTTP so Blink's legacy File and Directory Entries API
     // (`webkitGetAsEntry().createReader().readEntries()`) has a non-opaque origin and can complete the full scan
-    // end-to-end when `getAsFileSystemHandle()` resolves null or rejects asynchronously.
+    // end-to-end when `getAsFileSystemHandle()` resolves null, rejects, or hangs without settling (Edge 158).
     const server = http.createServer((_req, res) => {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       res.end(htmlBytes);
@@ -354,13 +354,14 @@ test.describe("self-contained scanning page on file://", () => {
     if (!address || typeof address === "string") throw new Error("Expected TCP server address");
     const httpUrl = `http://127.0.0.1:${address.port}/live-documentation-scanner.html`;
 
-    const patchAsyncHandleFailure = async (page: Page, behavior: "null" | "reject"): Promise<void> => {
-      // Yields asynchronously across a macrotask so `DataTransfer` enters protected mode before `handleDrop`'s
-      // `await` resumes, proving `webkitGetAsEntry()` was captured synchronously during the drop turn.
-      await page.addInitScript((mode: "null" | "reject") => {
+    const patchAsyncHandleFailure = async (page: Page, behavior: "null" | "reject" | "hang"): Promise<void> => {
+      // Yields asynchronously across a macrotask (or never settles for `"hang"`, reproducing Edge 158) so `DataTransfer`
+      // enters protected mode before `handleDrop`'s `await` resumes, proving `webkitGetAsEntry()` was captured synchronously.
+      await page.addInitScript((mode: "null" | "reject" | "hang") => {
         const proto = window.DataTransferItem?.prototype as (DataTransferItem & { getAsFileSystemHandle?: () => Promise<unknown> }) | undefined;
         if (!proto) return;
         proto.getAsFileSystemHandle = function () {
+          if (mode === "hang") return new Promise(() => undefined);
           return new Promise((resolve, reject) => {
             setTimeout(() => {
               if (mode === "reject") reject(new DOMException("Blocked on origin", "SecurityError"));
@@ -372,7 +373,7 @@ test.describe("self-contained scanning page on file://", () => {
     };
 
     try {
-      const scanWithHandleMode = async (mode: "normal" | "null" | "reject"): Promise<Buffer> => {
+      const scanWithHandleMode = async (mode: "normal" | "null" | "reject" | "hang"): Promise<Buffer> => {
         const page = await context.newPage();
         const errors: string[] = [];
         page.on("console", (msg) => { if (msg.type() === "error") errors.push(`console:${msg.text()}`); });
@@ -386,6 +387,9 @@ test.describe("self-contained scanning page on file://", () => {
           await expect(page.locator("#scanner-leave-out")).toBeVisible({ timeout: 20_000 });
           await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 30_000 });
           await expect(page.locator("#scanner-error")).toHaveCount(0);
+          if (mode === "hang") {
+            await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-source-detail", /drop fallback: handle=timeout\(/u);
+          }
 
           await page.locator("#scanner-start-scan").click();
           await page.waitForFunction(() => window.__liveDocsScanner?.state === "explorer", undefined, { timeout: 60_000 });
@@ -407,15 +411,17 @@ test.describe("self-contained scanning page on file://", () => {
       const baseline = await scanWithHandleMode("normal");
       const onNull = await scanWithHandleMode("null");
       const onReject = await scanWithHandleMode("reject");
+      const onHang = await scanWithHandleMode("hang");
       expect(baseline.byteLength).toBeGreaterThan(100);
       expect(Buffer.compare(onNull, baseline), "null handle fallback bytes vs normal drop").toBe(0);
       expect(Buffer.compare(onReject, baseline), "rejected handle fallback bytes vs normal drop").toBe(0);
+      expect(Buffer.compare(onHang, baseline), "hung handle fallback bytes vs normal drop").toBe(0);
 
-      // On file://, if getAsFileSystemHandle() fails and Blink's opaque-origin restriction rejects
+      // On file://, if getAsFileSystemHandle() fails or hangs and Blink's opaque-origin restriction rejects
       // webkitGetAsEntry().createReader().readEntries() with EncodingError, the page must never hang at
-      // "Listing Files... (0)" or throw an unhandled pageerror: it must either complete the walk or return cleanly
-      // to the welcome screen with an honest message pointing to Pick Folder / Choose Folder.
-      for (const mode of ["null", "reject"] as const) {
+      // welcome or "Listing Files... (0)" or throw an unhandled pageerror: it must either complete the walk or return
+      // cleanly to the welcome screen with an honest message pointing to Pick Folder / Choose Folder.
+      for (const mode of ["null", "reject", "hang"] as const) {
         const page = await context.newPage();
         const pageErrors: string[] = [];
         page.on("pageerror", (err) => pageErrors.push(err.message));
@@ -438,6 +444,7 @@ test.describe("self-contained scanning page on file://", () => {
           if (outcome && outcome.kind === "error") {
             expect(outcome.text).toContain("Pick Folder or Choose Folder");
             expect(outcome.detail).toContain("drop fallback:");
+            if (mode === "hang") expect(outcome.detail).toContain("handle=timeout(");
           }
           expect(pageErrors, `file:// fallback mode ${mode} page errors`).toEqual([]);
         } finally {

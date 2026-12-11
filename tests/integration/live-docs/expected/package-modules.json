@@ -1,10 +1,10 @@
 {
-  "about": "The register of package-modules.oracle.test.ts: how many of the packages installed under this repository's node_modules (nested ones among them, links to the workspace's own packages aside) the reader of package.json and Node's own resolver agree on, and how many disagree by each cause. A count that moves fails the test. Measured 2026-11-22, Node 26.13.1, 281 packages; before the reader followed Node's resolution of main, 229 agreed. Six nested copies were first registered as answered with the top-level copy's file; that was the oracle's question, not Node: without --experimental-import-meta-resolve, Node ignores import.meta.resolve's parent and resolves from the asking script. Asked with it, the six agree.",
+  "about": "The register of package-modules.oracle.test.ts: how many of the packages installed under this repository's node_modules (nested ones among them, links to the workspace's own packages aside) the reader of package.json and Node's own resolver disagree on by each cause, and the floor of agreements expected across platforms. Because npm installs OS-specific optional native bindings (for example 281 packages on Linux x64 vs 280 on Windows x64 — Linux installs both gnu and musl unrs-resolver bindings, Windows installs msvc), every disagreement count is held to exact equality while the agreement count is checked against `packages.length - totalDisagreements` and `minAgree`. Measured 2026-11-22 (Node 26.13.1, 281 packages on Linux x64, 279 agree) and verified 2026-12-11 (280 packages on Windows x64, 278 agree).",
   "causes": {
     "a name of one of Node's own modules: Node loads its own": "punycode and string_decoder share their names with modules Node carries, and Node loads its own for the bare name; the reader names the package's own file, which is what the package's manifest says. Not a mend: within a workspace, the file is the package's entry."
   },
-  "counts": {
-    "agree": 279,
+  "minAgree": 270,
+  "disagreements": {
     "a name of one of Node's own modules: Node loads its own": 2
   }
 }

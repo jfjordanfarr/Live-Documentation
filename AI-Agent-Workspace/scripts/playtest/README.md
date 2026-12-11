@@ -10,14 +10,27 @@ It is for the root agent and its builders, who run testers and judge their recor
 
 ## What a tester has
 
-A tester is a headless Claude Code session (`claude -p`) that has exactly seven tools, all from one MCP server, `browser-window.mjs`, which drives one Chromium page at 1,280 by 800:
+A tester is a headless agent session (`agy` or `claude`) whose window is driven by one MCP server, `browser-window.mjs`, driving one Chromium page (`1280×800` by default, or `--viewport 1440x900` for laptop closing-link audits, launching on the host GPU via `d3d12` when available). Classic blind visitor runs expose strictly seven tools:
 
 | Tool | What it does |
 | --- | --- |
-| `look` | The picture of the page, with the address and the tab's title, as a browser window shows them, and where the pointer is: a headless picture has no pointer drawn in it, and a person always sees theirs. |
-| `point` | Move the pointer and leave it there: hovering, which is how the Explorer explains itself. The one addition to the plan's six. |
+| `look` | The picture of the page, with the address and the tab's title, as a browser window shows them, and where the pointer is. |
+| `point` | Move the pointer and leave it there: hovering, which is how the Explorer explains itself. |
 | `click`, `drag`, `scroll` | The mouse, at x, y in the picture's pixels, with a button and held keys where wanted. |
 | `type`, `press` | The keyboard: text into whatever has focus, or a key or combination. |
+
+With `--motion-tools` (enabled automatically for `--persona rough-edge-hunter`), an eighth eyes-only tool is exposed:
+
+| Tool | What it does |
+| --- | --- |
+| `zoom_strip` | Dispatches a wheel zoom (`action: "wheel"`, `x, y, dy, notches`) or control click (`action: "click"`, `x, y`) while recording a live CDP screencast, and returns a single labelled **2×2 before / mid-1 / mid-2 / settled** contact-sheet PNG (plus a plain-English freeze note if a main-thread stall exceeded 200 ms). Still zero DOM/HTML/CSS access. |
+
+Additional visual-audit flags on `browser-window.mjs` and `playtest.mjs`:
+
+- `--viewport WxH` (e.g. `1440x900`) — sets the browser viewport.
+- `--disable-search` — hides `#search-bar` via harness CSS and blocks `Ctrl+P` / `/` shortcuts so visual-discoverability runs cannot bypass visual inspection via search.
+- `--cursor` — draws a visible pointer arrow and click pulse onto screenshots so both the tester and human reviewers see exact click/hover targets.
+- `--persona visitor|rough-edge-hunter` — selects the blind visitor prompt (default) or the eyes-only rough-edge-hunter QA persona armed with `zoom_strip` and the real rough-edge checklist.
 
 The harness, not an instruction, keeps the tester blind. The tester is started from an empty folder outside the repository with no built-in tools (`--tools ""`), this server as its only MCP server (`--strict-mcp-config`), no setting sources, no skills or slash commands, no saved session, its own system prompt in place of Claude Code's, and an environment that carries none of the calling session's variables. Its permission mode (`dontAsk`) refuses every tool not named in `--allowedTools`, which names the seven. The page's requests that leave the site's origin are blocked, a new tab is followed, dialogs are dismissed and reported, downloads are refused. The server never reads the DOM or the accessibility tree for the tester and offers no way to open an address. The 2026-11-18 probes are the evidence: `AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/`.
 
@@ -29,14 +42,24 @@ The tester's prompt is the visitor's message and the link; the page is already o
 
 ## Running one tester
 
-The site is the main checkout's built Explorer (`dist/explorer/`; build nothing for a playtest), served read-only on `http://127.0.0.1:8792/`. The launcher serves it for the run if nothing does already, and runs the tester under the shared browser lock (`flock -s /tmp/live-docs-browser.lock`), so a gate or a timing run waits for it and it waits for them.
+The site is the main checkout's built Explorer (`dist/explorer/`; build nothing for a playtest), served read-only on a dynamically allocated free port on `127.0.0.1` (placeholder `http://127.0.0.1:8792/` URLs in `tasks.json` are rewritten automatically to that port). Run `playtest.mjs` inside `scripts/browser-lane.mjs` (when `LIVE_DOCS_BROWSER_LANE` is set, `playtest.mjs` skips raw `flock` to avoid conflicting with the lane).
 
 ```bash
-node AI-Agent-Workspace/scripts/playtest/playtest.mjs --task estate-uses --model claude-sonnet-5-5 --effort medium \
-  --variant look-only --out AI-Agent-Workspace/AgentSessionHistory/<year>/<month>/<day>/Probes/blind-playtests/<run>
+# Default runner (`agy` when `/home/node/.gemini/bin/agy` is installed, else `claude`):
+node scripts/browser-lane.mjs --label playtest -- node AI-Agent-Workspace/scripts/playtest/playtest.mjs \
+  --task closing-link-zoom-rough-edges --runner agy --model gemini-4-neon --effort low \
+  --out AI-Agent-Workspace/AgentSessionHistory/<year>/<month>/<day>/Probes/blind-playtests/<run>
+
+# Visual pin-discoverability test with search disabled:
+node scripts/browser-lane.mjs --label playtest-pins -- node AI-Agent-Workspace/scripts/playtest/playtest.mjs \
+  --task closing-link-pin-discoverability --runner agy --model gemini-4-neon --effort low
+
+# Legacy Claude Code runner:
+node scripts/browser-lane.mjs --label playtest -- node AI-Agent-Workspace/scripts/playtest/playtest.mjs \
+  --task estate-uses --runner claude --model claude-sonnet-5-5 --effort medium --variant look-only
 ```
 
-`--task` names an entry of [tasks.json](tasks.json); `--start <url> --words <message>` gives one instead. `--max-actions` (default 60) ends the tester's time with the window: past it, every action answers that time is over. Model IDs: `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`; efforts: `low`, `medium`, `high`, or `default` for the model's own. `run.json` notes when the built site was last written, at the run's start and end, and `siteChanged` says whether a rebuild came under the run. The Claude Code program is found by [claude-program.mjs](claude-program.mjs): the newest `~/.vscode-server/extensions/anthropic.claude-code-*` folder that holds `resources/native-binary/claude`. `--claude <program>` names another, for `playtest.mjs`, `grade-narrative.mjs` and `ladder.mjs`, which passes it on to each tester. (Until 2026-11-21 the launcher named version 2.1.327 by its path, and once the extension updated every run ended at once with `flock: failed to execute`; `ladder.mjs` could not pass `--claude` on.) Without `--out` the run goes to `AI-Agent-Workspace/tmp/playtests/`.
+`--task` names an entry of [tasks.json](tasks.json); `--start <url> --words <message>` gives one instead. `--max-actions` (default 60) ends the tester's time with the window: past it, every action answers that time is over. `--runner agy` defaults to `--model gemini-4-neon --effort low --print-timeout 260` (`gemini-4-neon` rejects `--effort none`); `--runner claude` locates Claude Code via [claude-program.mjs](claude-program.mjs) or `--claude <program>`. `run.json` notes when the built site was last written, at the run's start and end, and `siteChanged` says whether a rebuild came under the run. Without `--out` the run goes to `AI-Agent-Workspace/tmp/playtests/`.
 
 ## Starting with a viewer's setting chosen
 

@@ -81,8 +81,15 @@ const temporary: string[] = [];
  * makes its socket in it.
  */
 const privateTemporary = fs.mkdtempSync(path.join(os.tmpdir(), "lh-"));
+const originalTempEnv = { TMPDIR: process.env.TMPDIR, TMP: process.env.TMP, TEMP: process.env.TEMP };
 process.env.TMPDIR = privateTemporary;
+process.env.TMP = privateTemporary;
+process.env.TEMP = privateTemporary;
 afterAll(() => {
+  for (const [key, value] of Object.entries(originalTempEnv)) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
   fs.rmSync(privateTemporary, { recursive: true, force: true });
 });
 
@@ -792,17 +799,28 @@ describe("the history over a repository with a generated workspace scan", () => 
     let stderr = "";
     child.stderr.setEncoding("utf8");
     const exited = new Promise<number | null>((resolve) => child.on("exit", (code) => resolve(code)));
-    // Stopped once its summarizing processes are at work, its trees written and its claim held.
-    await new Promise<void>((resolve) => {
-      child.stderr.on("data", (text: string) => {
-        stderr += text;
-        if (stderr.includes("to regenerate")) resolve();
+    try {
+      // Stopped once its summarizing processes are at work, its trees written and its claim held.
+      await new Promise<void>((resolve, reject) => {
+        child.once("exit", (code) => reject(new Error(`child exited before regenerating (exit ${code}): ${stderr}`)));
+        child.stderr.on("data", (text: string) => {
+          stderr += text;
+          if (stderr.includes("to regenerate")) resolve();
+        });
       });
-    });
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    expect(trees().length, "the run's trees stand when the signal comes").toBeGreaterThan(0);
-    child.kill("SIGINT");
-    expect(await exited).toBe(130);
+      const deadline = Date.now() + 10_000;
+      while (trees().length === 0 && child.exitCode === null && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      }
+      expect(trees().length, "the run's trees stand when the signal comes").toBeGreaterThan(0);
+      child.kill("SIGINT");
+      expect(await exited).toBe(130);
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) {
+        child.kill("SIGKILL");
+        await exited;
+      }
+    }
     expect(fs.readdirSync(history).filter((name) => name.endsWith(".lock"))).toEqual([]);
     expect(trees()).toEqual([]);
     // The next run regenerates what the stopped one did not finish.
@@ -884,9 +902,11 @@ describe("the history with workers kept and without", () => {
     const kept = await lensWhen(true);
     const apart = await lensWhen(false);
     expect(kept.keepWorkers).toBe(true);
-    expect(kept.key).toBe(lensOf(kept.generator, kept.configuration, { keepWorkers: true }).key);
+    expect(apart.keepWorkers).toBeUndefined();
+    expect(kept.ignoresCase).toBe(apart.ignoresCase);
+    expect(kept.key).toBe(lensOf(kept.generator, kept.configuration, { ignoresCase: kept.ignoresCase, keepWorkers: true }).key);
     expect(kept.key).not.toBe(apart.key);
-    expect(apart).toEqual(lensOf(apart.generator, apart.configuration));
+    expect(apart).toEqual(lensOf(apart.generator, apart.configuration, { ignoresCase: apart.ignoresCase }));
   }, 300_000);
 
   // The two ways key two lenses for one code, and neither supersedes the other: until 2026-11-21 a run either way with

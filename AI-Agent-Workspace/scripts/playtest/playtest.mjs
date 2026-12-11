@@ -1,23 +1,20 @@
 #!/usr/bin/env node
-// Runs one blind playtester: a headless Claude Code session whose only tools are a browser window's (browser-window.mjs),
-// given a link and a visitor's question and told nothing else. Made on 2026-11-18 for the owner's blind UX tests
-// (AI-Agent-Workspace/scripts/playtest/README.md says why and how).
+// Runs one blind playtester: a headless agent session (`agy` or `claude`) whose only window tools are
+// browser-window.mjs, given a link and a visitor's or rough-edge-hunter's brief. Made on 2026-11-18 and upgraded on
+// 2026-12-11 for browser-lane compatibility, dynamic free ports, `--runner agy|claude`, `--persona rough-edge-hunter`,
+// `--viewport`, `--disable-search`, `--motion-tools` (`zoom_strip`), and `--cursor`.
 //
-// Usage:
-//   node AI-Agent-Workspace/scripts/playtest/playtest.mjs --task <id from tasks.json> --model <id> --effort <level>
-//        [--variant look-only|after-each] [--out <run folder>] [--max-actions 60] [--site <built explorer dir>] [--claude <program>]
-//        [--setting <group>.<name>=<value> ...]
-//   node AI-Agent-Workspace/scripts/playtest/playtest.mjs --page <file>[?query] --words <text> [--folder <dir> --input <selector>
-//        --ready <selector>] [--press <selector> ...] ...
-//   node AI-Agent-Workspace/scripts/playtest/playtest.mjs --start <url> --words <the visitor's message> ...
-//
-// The tester is launched from an empty directory outside the repository, with no built-in tools, this window as its
-// only MCP server, no setting sources, no skills or slash commands, no session saved, and an environment that carries
-// none of the calling session's variables. Its permission mode denies anything not named in --allowedTools, which names
-// the window's seven tools and nothing else. The site is served read-only on 127.0.0.1:8792 for the run if nothing
-// serves it there already. The whole tester runs under the shared browser lock, so the window's browser does too.
+// Usage (recommended inside scripts/browser-lane.mjs):
+//   node scripts/browser-lane.mjs --label playtest -- node AI-Agent-Workspace/scripts/playtest/playtest.mjs \
+//        --task <id from tasks.json> [--runner agy|claude] [--model <id>] [--effort <level>]
+//        [--persona visitor|rough-edge-hunter] [--variant look-only|after-each] [--viewport 1440x900]
+//        [--disable-search] [--motion-tools] [--cursor] [--out <run folder>] [--max-actions 60]
+//        [--site <built explorer dir>] [--setting <group>.<name>=<value> ...]
+//   node AI-Agent-Workspace/scripts/playtest/playtest.mjs --page <file>[?query] --words <text> ...
+//   node AI-Agent-Workspace/scripts/playtest/playtest.mjs --start <url> --words <message> ...
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
@@ -29,22 +26,38 @@ import { claudeProgram } from './claude-program.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const option = (name, fallback = null) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };
+const hasFlag = (name) => args.includes(name);
 
-const claude = claudeProgram(args);
-const port = 8792;
+const DEFAULT_AGY = '/home/node/.gemini/bin/agy';
+const DEFAULT_PORT_PLACEHOLDER = 'http://127.0.0.1:8792/';
 const lock = '/tmp/live-docs-browser.lock';
-const tools = ['look', 'point', 'click', 'drag', 'scroll', 'type', 'press'];
 
 const taskId = option('--task');
 const task = taskId ? JSON.parse(fs.readFileSync(path.join(here, 'tasks.json'), 'utf8')).tasks.find((t) => t.id === taskId) : null;
 if (taskId && !task) { console.error(`no task ${taskId} in tasks.json`); process.exit(2); }
+
+// Auto-select `agy` when installed and `--claude` wasn't requested; otherwise `claude`.
+const runner = option('--runner', (!option('--claude') && fs.existsSync(DEFAULT_AGY)) ? 'agy' : 'claude');
+if (!['agy', 'claude'].includes(runner)) { console.error(`--runner takes agy or claude, not ${runner}`); process.exit(2); }
+const program = runner === 'agy' ? option('--agy', DEFAULT_AGY) : claudeProgram(args);
+
+const persona = option('--persona', task?.persona ?? 'visitor');
+if (!['visitor', 'rough-edge-hunter'].includes(persona)) { console.error(`--persona takes visitor or rough-edge-hunter, not ${persona}`); process.exit(2); }
+
+const model = option('--model', runner === 'agy' ? 'gemini-4-neon' : null);
+const effort = option('--effort', runner === 'agy' ? 'low' : null);
+const variant = option('--variant', persona === 'rough-edge-hunter' ? 'after-each' : 'look-only');
+const maxActions = option('--max-actions', String(task?.maxActions ?? 60));
+const printTimeoutSec = option('--print-timeout', '260');
+const viewport = option('--viewport', task?.viewport ?? '1280x800');
+const taskWindowFlags = new Set(task?.window ?? []);
+const disableSearch = hasFlag('--disable-search') || taskWindowFlags.has('--disable-search');
+const motionTools = hasFlag('--motion-tools') || taskWindowFlags.has('--motion-tools') || persona === 'rough-edge-hunter';
+const showCursor = hasFlag('--cursor') || taskWindowFlags.has('--cursor') || persona === 'rough-edge-hunter';
+const tools = ['look', 'point', 'click', 'drag', 'scroll', 'type', 'press', ...(motionTools ? ['zoom_strip'] : [])];
+
 // The main checkout's built Explorer, also when this script runs from a worktree.
 const mainCheckout = path.dirname(execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: here, encoding: 'utf8' }).trim());
-// A page that is not the Explorer (2026-11-21): `--page <file>[?query]`, or a task's `page` (relative to the repository)
-// and `query`, serves that one file read-only at http://127.0.0.1:<a free port>/, so that the address the tester sees
-// names no folder of this repository, and testers run side by side by a ladder each have their own. A task's `handFolder` ({ input, ready }) and `--folder <dir>` hand a folder to the page's
-// file input before the tester's first look; `--press <selector>` (repeatable, or a task's `press`) presses a control in
-// the same setup.
 const pageOption = option('--page', task?.page ? path.join(mainCheckout, task.page) + (task.query ?? '') : null);
 const pageFile = pageOption ? path.resolve(pageOption.replace(/\?.*$/s, '')) : null;
 const pageQuery = pageOption?.includes('?') ? pageOption.slice(pageOption.indexOf('?')) : '';
@@ -53,6 +66,18 @@ const folder = option('--folder') && path.resolve(option('--folder'));
 const handFolder = task?.handFolder ?? (folder ? { input: option('--input', 'input[type=file]'), ready: option('--ready') } : null);
 if (handFolder && !folder) { console.error('this task hands the page a folder: name it with --folder <dir>'); process.exit(2); }
 const presses = [...(task?.press ?? []), ...args.flatMap((arg, i) => (arg === '--press' ? [args[i + 1]] : []))];
+
+async function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.once('error', reject);
+    s.listen(0, '127.0.0.1', () => {
+      const p = s.address().port;
+      s.close(() => resolve(p));
+    });
+  });
+}
+
 let pageServer = null;
 if (pageFile) {
   pageServer = http.createServer((request, response) => {
@@ -62,88 +87,136 @@ if (pageFile) {
   });
   await new Promise((resolve, reject) => pageServer.once('error', reject).listen(0, '127.0.0.1', resolve));
 }
-const start = pageFile ? `http://127.0.0.1:${pageServer.address().port}/${pageQuery}` : option('--start', task?.start);
-const words = option('--words', task?.words);
-const model = option('--model');
-const effort = option('--effort');
-const variant = option('--variant', 'look-only');
-const maxActions = option('--max-actions', String(task?.maxActions ?? 60));
-if (!start || !words || !model || !effort || !['look-only', 'after-each'].includes(variant)) {
-  console.error('usage: playtest.mjs (--task <id> | --start <url> --words <text>) --model <id> --effort <level|default> [--variant look-only|after-each] [--out <dir>]');
-  process.exit(2);
-}
-if (!pageFile && !start.startsWith(`http://127.0.0.1:${port}/`)) { console.error(`the start address must be on http://127.0.0.1:${port}/`); process.exit(2); }
 
 const site = path.resolve(option('--site', path.join(mainCheckout, 'dist', 'explorer')));
+let server = null;
+let port = option('--port') ? Number(option('--port')) : null;
+const rawStart = pageFile ? `http://127.0.0.1:${pageServer.address().port}/${pageQuery}` : option('--start', task?.start);
+const words = option('--words', task?.words);
+
+if (!rawStart || !words || !model || !effort || !['look-only', 'after-each'].includes(variant)) {
+  console.error('usage: playtest.mjs (--task <id> | --start <url> --words <text>) [--runner agy|claude] [--model <id>] [--effort <level|default>] [--persona visitor|rough-edge-hunter] [--variant look-only|after-each] [--viewport WxH] [--disable-search] [--motion-tools] [--cursor] [--out <dir>]');
+  process.exit(2);
+}
+
+async function serving(p) {
+  try { const response = await fetch(`http://127.0.0.1:${p}/`); return response.ok; } catch { return false; }
+}
+
+let start = rawStart;
+if (!pageFile) {
+  if (port && await serving(port)) {
+    // Reuse explicitly requested live server.
+  } else {
+    if (!port) port = await freePort();
+    if (!fs.existsSync(path.join(site, 'index.html'))) { console.error(`no built Explorer at ${site}`); process.exit(2); }
+    const httpServer = createRequire(import.meta.url).resolve('http-server/bin/http-server');
+    server = spawn(process.execPath, [httpServer, site, '-a', '127.0.0.1', '-p', String(port), '-c-1', '--silent'], { stdio: 'ignore' });
+    for (let i = 0; i < 50 && !await serving(port); i++) await new Promise((r) => setTimeout(r, 200));
+    if (!await serving(port)) { server.kill(); console.error('the site did not come up'); process.exit(1); }
+  }
+  if (start.startsWith(DEFAULT_PORT_PLACEHOLDER)) {
+    start = `http://127.0.0.1:${port}/${start.slice(DEFAULT_PORT_PLACEHOLDER.length)}`;
+  }
+  if (!start.startsWith(`http://127.0.0.1:${port}/`)) {
+    console.error(`the start address must be on http://127.0.0.1:${port}/ (or placeholder ${DEFAULT_PORT_PLACEHOLDER})`);
+    server?.kill();
+    process.exit(2);
+  }
+}
+
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-const out = path.resolve(option('--out', path.join(mainCheckout, 'AI-Agent-Workspace', 'tmp', 'playtests', `${stamp}-${taskId ?? 'free'}-${model}-${effort}-${variant}`)));
+const out = path.resolve(option('--out', path.join(mainCheckout, 'AI-Agent-Workspace', 'tmp', 'playtests', `${stamp}-${taskId ?? 'free'}-${runner}-${model}-${effort}-${variant}`)));
 fs.mkdirSync(out, { recursive: true });
 
-const system = [
+const VISITOR_SYSTEM = [
   'You are at a web browser window. Through your tools you can see the window and use its mouse and keyboard, and nothing else.',
   'Someone has sent you a link, already open in the window, and a message. Do what they ask as a visitor to the page would, then reply to them in plain words.',
   'Your reply is all they will read. If you copied something to the clipboard, say so: what you copied reaches them with your reply.'
 ].join(' ');
-const prompt = `${words}\n\n${start}`;
 
-async function serving() {
-  try { const response = await fetch(`http://127.0.0.1:${port}/`); return response.ok; } catch { return false; }
-}
+const ROUGH_EDGE_SYSTEM = [
+  'You are an eyes-only visual and interaction quality reviewer at a web browser window. Through your tools you can see screenshots and use the mouse and keyboard, and nothing else.',
+  'Use `zoom_strip` whenever you zoom or press a framing/view control (+, -, Fit, Reset ⟲, Structure) so you inspect 4-frame before / mid-1 / mid-2 / settled strips side by side.',
+  'Actively hunt concrete visual and motion rough edges: (1) backwards zoom scaling (text/dots growing on zoom-out or shrinking on zoom-in),',
+  '(2) mid-transition glitches (vanished filenames, blank cards/descriptions, missing/flashing green rings, detached wires snapping late, UI freezes),',
+  '(3) framing & containment (cards clipped behind top search bar or bottom dock, Reset ⟲ stranding the subject off-screen),',
+  '(4) visual salience (can you immediately spot which cards are pinned without opening the pin tray?),',
+  '(5) text & label hygiene (colliding or microscopic directory labels, raw JSDoc tags like {@link ...}, four-dot truncations ...., mid-word wraps, giant empty card boxes in Paper/overview).',
+  'Do not ask for more explanatory words on screen; report only concrete observed rough edges with the exact action/frame where you saw them.'
+].join(' ');
 
-let server = null;
-if (!pageFile && !await serving()) {
-  if (!fs.existsSync(path.join(site, 'index.html'))) { console.error(`no built Explorer at ${site}`); process.exit(2); }
-  const httpServer = createRequire(import.meta.url).resolve('http-server/bin/http-server');
-  server = spawn(process.execPath, [httpServer, site, '-a', '127.0.0.1', '-p', String(port), '-c-1', '--silent'], { stdio: 'ignore' });
-  for (let i = 0; i < 50 && !await serving(); i++) await new Promise((r) => setTimeout(r, 200));
-  if (!await serving()) { server.kill(); console.error('the site did not come up'); process.exit(1); }
-}
+const system = persona === 'rough-edge-hunter' ? ROUGH_EDGE_SYSTEM : VISITOR_SYSTEM;
+const prompt = runner === 'agy' ? `${system}\n\n---\n\n${words}\n\n${start}` : `${words}\n\n${start}`;
 
-// The program tells the tester its working folder, so the folder's name says nothing (the first probe saw "blind-tester").
+// The program tells the tester its working folder, so the folder's name says nothing.
 const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'session-'));
-const windowArgs = [path.join(here, 'browser-window.mjs'), '--start', start, '--record', out, '--max-actions', maxActions];
+const windowArgs = [path.join(here, 'browser-window.mjs'), '--start', start, '--record', out, '--max-actions', maxActions, '--viewport', viewport];
 if (variant === 'after-each') windowArgs.push('--after-each');
-// A task may ask the window to prepare the page before the tester begins (the narrative playtest's history and its
-// condition); the window records what it did in setup.json.
+if (disableSearch) windowArgs.push('--disable-search');
+if (motionTools) windowArgs.push('--motion-tools');
+if (showCursor) windowArgs.push('--cursor');
 for (const flag of task?.window ?? []) if (['--open-history', '--hide-step-words'].includes(flag)) windowArgs.push(flag);
-// A viewer's Tuning choices made before the page first loads, as `--setting localMap.framing=follows` (repeatable).
-const settings = args.flatMap((arg, i) => (arg === '--setting' ? [args[i + 1]] : []));
+const settings = [...(task?.settings ?? []), ...args.flatMap((arg, i) => (arg === '--setting' ? [args[i + 1]] : []))];
 for (const setting of settings) windowArgs.push('--setting', setting);
 if (handFolder) windowArgs.push('--hand-folder', folder, '--hand-input', handFolder.input, ...(handFolder.ready ? ['--ready', handFolder.ready] : []));
 for (const selector of presses) windowArgs.push('--press', selector);
+
 const mcp = { mcpServers: { window: { type: 'stdio', command: process.execPath, args: windowArgs } } };
-const claudeArgs = [
-  '-p', prompt,
-  '--model', model, ...(effort === 'default' ? [] : ['--effort', effort]), // "default": the model's own effort
-  '--system-prompt', system,
-  '--tools', '',
-  '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp),
-  '--allowedTools', tools.map((t) => `mcp__window__${t}`).join(','),
-  '--permission-mode', 'dontAsk',
-  '--setting-sources', '',
-  '--disable-slash-commands',
-  '--no-session-persistence',
-  '--output-format', 'stream-json', '--verbose'
-];
-// Only what the program needs to run and sign in; none of the calling session's variables. The configuration folder is
-// passed on because without it the program writes a fresh configuration file into the home folder.
 const env = { HOME: os.homedir(), PATH: process.env.PATH, LANG: process.env.LANG ?? 'C.UTF-8', TERM: 'dumb',
   MCP_TIMEOUT: '120000', MCP_TOOL_TIMEOUT: '120000', ...(process.env.CLAUDE_CONFIG_DIR ? { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR } : {}) };
 
-// When the built site was last written, at the start and the end: a gate that rebuilds it under a run shows here.
+let runnerArgs;
+if (runner === 'agy') {
+  const agySettings = path.join(empty, 'agy-settings.json');
+  fs.writeFileSync(agySettings, JSON.stringify({ mcpServers: { window: { command: process.execPath, args: windowArgs } } }, null, 2));
+  runnerArgs = [
+    '--print', prompt,
+    '--model', model,
+    '--effort', effort === 'default' ? 'low' : effort,
+    '--new-project',
+    '--output-format', 'stream-json',
+    '--dangerously-skip-permissions',
+    '--disable-slash-commands',
+    '--print-timeout', `${printTimeoutSec}s`,
+    '--settings', agySettings
+  ];
+} else {
+  runnerArgs = [
+    '-p', prompt,
+    '--model', model, ...(effort === 'default' ? [] : ['--effort', effort]),
+    '--system-prompt', system,
+    '--tools', '',
+    '--strict-mcp-config', '--mcp-config', JSON.stringify(mcp),
+    '--allowedTools', tools.map((t) => `mcp__window__${t}`).join(','),
+    '--permission-mode', 'dontAsk',
+    '--setting-sources', '',
+    '--disable-slash-commands',
+    '--no-session-persistence',
+    '--output-format', 'stream-json', '--verbose'
+  ];
+}
+
 const siteStamp = () => pageFile ? { [pageFile]: fs.statSync(pageFile).mtime.toISOString() } : Object.fromEntries(['index.html', 'explorer-data.json', 'samples/estate/explorer-data.json'].map((file) => {
   try { return [file, fs.statSync(path.join(site, file)).mtime.toISOString()]; } catch { return [file, null]; }
 }));
 const siteAtStart = siteStamp();
-fs.writeFileSync(path.join(out, 'run.json'), JSON.stringify({ task: taskId, start, words, model, effort, variant, settings, maxActions: Number(maxActions),
-  site: pageFile ?? site, siteAtStart, ...(pageFile ? { page: pageFile, query: pageQuery } : {}), ...(handFolder ? { folder, handFolder } : {}), ...(presses.length ? { presses } : {}), systemPrompt: system, prompt, startedAt: new Date().toISOString() }, null, 2) + '\n');
+fs.writeFileSync(path.join(out, 'run.json'), JSON.stringify({
+  task: taskId, runner, persona, start, words, model, effort, variant, viewport, disableSearch, motionTools, showCursor,
+  settings, maxActions: Number(maxActions), site: pageFile ?? site, siteAtStart,
+  ...(pageFile ? { page: pageFile, query: pageQuery } : {}), ...(handFolder ? { folder, handFolder } : {}), ...(presses.length ? { presses } : {}),
+  systemPrompt: system, prompt, startedAt: new Date().toISOString()
+}, null, 2) + '\n');
 
 const began = Date.now();
-const child = spawn('flock', ['-s', lock, claude, ...claudeArgs], { cwd: empty, env, stdio: ['ignore', 'pipe', 'pipe'] });
+const insideLane = Boolean(process.env.LIVE_DOCS_BROWSER_LANE);
+const child = insideLane
+  ? spawn(program, runnerArgs, { cwd: empty, env, stdio: ['ignore', 'pipe', 'pipe'] })
+  : spawn('flock', ['-s', lock, program, ...runnerArgs], { cwd: empty, env, stdio: ['ignore', 'pipe', 'pipe'] });
 const transcript = fs.createWriteStream(path.join(out, 'transcript.jsonl'));
 child.stderr.pipe(fs.createWriteStream(path.join(out, 'stderr.log')));
 let init = null;
-let initAt = null; // the tester starts only once the shared lock is free, which a gate may hold for minutes
+let initAt = null;
 let result = null;
 let assistantMessages = 0;
 let toolCalls = 0;
@@ -158,7 +231,6 @@ child.stdout.on('data', (chunk) => {
   }
 });
 
-// The record keeps what the tester showed (its words and its actions) and what came back, never its reasoning.
 function take(line) {
   let event;
   try { event = JSON.parse(line); } catch { return; }
@@ -186,8 +258,6 @@ function take(line) {
   }
 }
 
-// A setup the window could not make ends the run: the tester is stopped as soon as setup.json says so. (Claude Code
-// restarts a window that exits, and on 2026-11-21 a restarted window set the page up again and the tester went on.)
 let setupFailed = false;
 const setupWatch = setInterval(() => {
   try {
@@ -195,7 +265,7 @@ const setupWatch = setInterval(() => {
   } catch { return; }
   setupFailed = true;
   clearInterval(setupWatch);
-  try { execFileSync('pkill', ['-TERM', '-P', String(child.pid)]); } catch { child.kill(); } // the tester under flock
+  try { execFileSync('pkill', ['-TERM', '-P', String(child.pid)]); } catch { child.kill(); }
 }, 500);
 const code = await new Promise((resolve) => child.on('close', resolve));
 clearInterval(setupWatch);
@@ -223,5 +293,5 @@ const summary = {
   finalAddress: actions.at(-1)?.address ?? null, init
 };
 fs.writeFileSync(path.join(out, 'run.json'), JSON.stringify(summary, null, 2) + '\n');
-console.log(`${summary.outcome}: ${summary.turns} turns, ${summary.actions} actions, ${(wallMs / 1000).toFixed(0)} s, $${summary.costUsd?.toFixed?.(2)}`);
+console.log(`${summary.outcome}: ${summary.turns} turns, ${summary.actions} actions, ${(wallMs / 1000).toFixed(0)} s${summary.costUsd !== undefined ? `, $${summary.costUsd.toFixed(2)}` : ''}`);
 console.log(out);

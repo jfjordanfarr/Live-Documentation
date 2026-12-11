@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { GrammarHost } from "@live-documentation/engine/tooling/workspaceFiles";
 
 import {
+  awaitDropHandle,
   createDirectoryHandleAdapter,
   createFileListAdapter,
   createWebkitDirectoryAdapter,
@@ -119,5 +120,30 @@ describe("scanner-ui browser folder adapters host.size()", () => {
     expect(await adapter.host.size?.("/ws/assets/model.onnx")).toBe(52_428_800);
     await expect(adapter.host.size?.("/ws/assets")).rejects.toMatchObject({ code: "EISDIR" });
     await expect(adapter.host.size?.("/ws/assets/absent.bin")).rejects.toMatchObject({ code: "ENOENT" });
+  });
+});
+
+describe("awaitDropHandle", () => {
+  it("resolves immediately when the handle promise settles before the timeout", async () => {
+    const dir = { kind: "directory", name: "repo" } as DirectoryHandleLike;
+    const outcome = await awaitDropHandle(Promise.resolve({ handle: dir, status: "directory" }), 100);
+    expect(outcome).toEqual({ handle: dir, status: "directory" });
+  });
+
+  it("times out cleanly when getAsFileSystemHandle hangs and ignores a late rejection", async () => {
+    let rejectLater!: (error: unknown) => void;
+    const hanging = new Promise<{ handle: null; status: string }>((_resolve, reject) => {
+      rejectLater = reject;
+    });
+    const outcome = await awaitDropHandle(hanging, 25);
+    expect(outcome).toEqual({ handle: null, status: "timeout(25ms)" });
+    // Late settlement after timeout must not trigger an unhandled rejection.
+    rejectLater(new Error("late failure"));
+    await new Promise<void>((resolve) => setTimeout(resolve, 10));
+  });
+
+  it("captures an unexpected promise rejection as an error status", async () => {
+    const outcome = await awaitDropHandle(Promise.reject(new DOMException("Blocked", "SecurityError")), 100);
+    expect(outcome).toEqual({ handle: null, status: "error(SecurityError: Blocked)" });
   });
 });

@@ -48,6 +48,8 @@ export interface Sheet {
   across: number;
   /** A cell's picture width, in px. */
   width: number;
+  /** Optional native-pixel crop extracted 1:1 from each frame instead of downscaling the whole viewport. */
+  crop?: { x: number; y: number; width: number; height: number } | null;
 }
 
 const escape = (text: string): string => text.replace(/[&<>"]/gu, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[ch]!);
@@ -104,12 +106,16 @@ export async function drawSheet(browser: Browser, sheet: Sheet, aspect: number, 
       .lines { margin-top: 14px; font: 13px/1.4 ui-monospace, monospace; }
       .lines p { margin: 0 0 4px; }
     </style><h1>${escape(sheet.heading)}</h1><div class="grid">${cells.join("")}</div><div class="lines">${lines}</div>`);
-    // Each picture is shrunk once to its cell's size and every cell that shows it is given the small copy: a sheet of a
-    // long load holds hundreds of cells, and as many full pictures decoded at once failed to decode (2026-11-30).
-    await page.evaluate(async ({ sources, width, height }) => {
+    // Each picture is shrunk once to its cell's size (or extracted 1:1 when `crop` is given) and every cell that shows
+    // it is given the small copy: a sheet of a long load holds hundreds of cells, and as many full pictures decoded at
+    // once failed to decode (2026-11-30).
+    await page.evaluate(async ({ sources, width, height, crop }) => {
       const small: string[] = [];
       for (const source of sources) {
-        const bitmap = await createImageBitmap(await (await fetch(source)).blob(), { resizeWidth: width * 2, resizeHeight: height * 2, resizeQuality: "high" });
+        const blob = await (await fetch(source)).blob();
+        const bitmap = crop
+          ? await createImageBitmap(blob, crop.x, crop.y, crop.width, crop.height)
+          : await createImageBitmap(blob, { resizeWidth: width * 2, resizeHeight: height * 2, resizeQuality: "high" });
         const canvas = document.createElement("canvas");
         canvas.width = bitmap.width;
         canvas.height = bitmap.height;
@@ -120,7 +126,7 @@ export async function drawSheet(browser: Browser, sheet: Sheet, aspect: number, 
       const images = [...document.querySelectorAll<HTMLImageElement>("img[data-p]")];
       for (const image of images) image.src = small[Number(image.dataset.p)];
       for (const image of images) await image.decode();
-    }, { sources: files.map(dataUrl), width: sheet.width, height });
+    }, { sources: files.map(dataUrl), width: sheet.width, height, crop: sheet.crop ?? null });
     await page.locator("body").screenshot({ path: out });
   } finally {
     await page.context().close();

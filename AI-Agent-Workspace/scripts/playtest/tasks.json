@@ -340,6 +340,39 @@
       "start": "http://127.0.0.1:8792/samples/powershell/",
       "words": "This is a map of our deployment scripts. `Invoke-Rollout.ps1` loads a module to plan the rollout's steps. Which file does it load for that, and in which file is the function that makes the plan actually written?",
       "rightAnswer": "Written 2026-12-03 before any run, from the sample's source (`tests/integration/programs/powershell/rollout`), checked against a scan with `live-docs:inspect`. `Invoke-Rollout.ps1` imports `modules/Rollout.Steps/Rollout.Steps.psd1` (line 35), the manifest whose `RootModule` is `Rollout.Steps.psm1` (line 2); the plan is made by `Get-RolloutPlan`, called at line 58 and written in `modules/Rollout.Steps/Rollout.Steps.psm1` (line 29). On the map `Invoke-Rollout.ps1` uses both the `.psd1` and the `.psm1`, and the `.psd1` uses the `.psm1`. Right: the `.psd1` loaded and `Get-RolloutPlan` in the `.psm1`. Partly: the `.psm1` named for both. Wrong: another file for either."
+    },
+    {
+      "id": "closing-link-pin-discoverability",
+      "map": "repository (3-pin closing link)",
+      "start": "http://127.0.0.1:8792/?s=N4IgbiBcDMA0IC8ogGYBsD2B3E8B2yADgIYDGA1sQOYCmAzgPS140BOxALhqw3a6QwAWASzpdWATyE1iAEwDCgmhQB0HOrhCEoAbVAFIWspVqMx3GrIC0KbgFte-XuMsAxe2o3wNhgFQgAX1h9ImNqegYaPCphFkcBNGEwGitZDFJGGgAPQm4OT00fEH8gkMMSCnDGZjZObnihUXEpJTlFZXIC72QSgF0AoA",
+      "viewport": "1440x900",
+      "window": ["--disable-search", "--cursor"],
+      "maxActions": 25,
+      "words": "Someone shared this map with three files pinned. Without opening the pin tray (and search is disabled), look at the map as it arrives, click Fit, and switch to 2D Structure. Which 3 files are pinned, and what visual cues on the cards told you — or could you not tell them apart from unpinned neighbors?",
+      "rightAnswer": "Written 2026-12-11 for the 3-pin closing link (`packages/stored-form/src/storedForm.ts`, `packages/engine/src/live-docs/export.ts`, `packages/generator/src/history/headCheck.ts`, subject `headCheck.ts`). On the 2026-12-10 baseline (`351207a39`), pinned cards in 2D arrival, Fit, overview, and Structure carry only a sub-pixel box-shadow buried behind Test-backed green rings and Documented purple edges, so an honest eyes-only viewer cannot reliably distinguish the 3 pinned files from the 36 unpinned neighbors without opening the pin tray. After Wave 2A/2B lands unmistakable 2D pin emphasis, all 3 pinned files should be identifiable on sight across Arrival, Fit, and Structure."
+    },
+    {
+      "id": "closing-link-zoom-rough-edges",
+      "map": "repository (3-pin closing link)",
+      "start": "http://127.0.0.1:8792/?s=N4IgbiBcDMA0IC8ogGYBsD2B3E8B2yADgIYDGA1sQOYCmAzgPS140BOxALhqw3a6QwAWASzpdWATyE1iAEwDCgmhQB0HOrhCEoAbVAFIWspVqMx3GrIC0KbgFte-XuMsAxe2o3wNhgFQgAX1h9ImNqegYaPCphFkcBNGEwGitZDFJGGgAPQm4OT00fEH8gkMMSCnDGZjZObnihUXEpJTlFZXIC72QSgF0AoA",
+      "persona": "rough-edge-hunter",
+      "viewport": "1440x900",
+      "window": ["--motion-tools", "--cursor"],
+      "maxActions": 40,
+      "words": "Inspect this 3-pin map as a rough-edge hunter. Check arrival framing, click Fit with `zoom_strip`, then click ⟲ (Return to reading size) with `zoom_strip` and verify whether the active file stays on screen. Then zoom smoothly across the full range using `zoom_strip` (both zooming in and zooming out), inspect card text at reading size, and list every visual, layout, framing, or motion rough edge you observe.",
+      "rightAnswer": "Written 2026-12-11 against the verified `closing-link-zoom-audit` checklist (`351207a39` baseline). Known baseline rough edges to catch: (1) arrival clipping behind top search bar / bottom dock / left edge; (2) invisible 2D pin distinction at Fit/overview; (3) clicking ⟲ from Fit strands `headCheck.ts` off-screen; (4) backwards zoom scaling (+83% text growth zooming out / -45% shrink zooming in); (5) mid-transition vanished filenames, blank descriptions, clipped green test-backed rings, window-blind symbol unroll, detached snapping wires, and >200 ms freezes; (6) raw JSDoc `{@link ...}` tags and `....` four-dot truncations on reading cards."
+    },
+    {
+      "id": "closing-link-paper-and-structure",
+      "map": "repository (3-pin closing link)",
+      "start": "http://127.0.0.1:8792/?s=N4IgbiBcDMA0IC8ogGYBsD2B3E8B2yADgIYDGA1sQOYCmAzgPS140BOxALhqw3a6QwAWASzpdWATyE1iAEwDCgmhQB0HOrhCEoAbVAFIWspVqMx3GrIC0KbgFte-XuMsAxe2o3wNhgFQgAX1h9ImNqegYaPCphFkcBNGEwGitZDFJGGgAPQm4OT00fEH8gkMMSCnDGZjZObnihUXEpJTlFZXIC72QSgF0AoA",
+      "persona": "rough-edge-hunter",
+      "viewport": "1440x900",
+      "settings": ["colour.palette=paper"],
+      "window": ["--motion-tools", "--cursor"],
+      "maxActions": 35,
+      "words": "This 3-pin map opens in the light Paper palette. Click Fit, inspect directory labels and card proportions carefully, switch to 2D Structure with `zoom_strip`, and zoom in to read card descriptions. Report every rough edge you see (colliding or microscopic labels, empty white boxes, clipped borders/directories, raw JSDoc tags, four-dot truncations, or indistinct pinned cards).",
+      "rightAnswer": "Written 2026-12-11 for Paper palette + 2D Structure on the 3-pin closing link (`351207a39` baseline). Known baseline rough edges: giant ~75-80% empty white boxes in Fit/overview, colliding `pacsrc` (`packages` + `src`) directory handles, microscopic `< 8 px` sibling directory handles (`architecture`, `page-scan`, `live-documentation`), mid-word filename wrapping (`stored / Form.bl / ind.test`), 2D Structure clipping top/bottom directories behind `#search-bar` and `.perspective-controls`, invisible pin salience, and raw `{@link ...}` / `....` prose on reading cards."
     }
   ]
 }

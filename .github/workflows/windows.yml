@@ -103,11 +103,13 @@ jobs:
             } finally {
               Remove-Item -LiteralPath $probeDir -Recurse -Force -ErrorAction SilentlyContinue
             }
-            $fromElsewhereOk = ($fromElsewhereExit -eq 0) -and ($fromElsewhere -match 'Base layer processed 1 file\(s\) \(dry-run\)')
+            $fromElsewhereOk = ($fromElsewhereExit -eq 0) -and ($fromElsewhere -match 'Processed 1 file\(s\) \(dry-run\)')
             if (($viaCmdExit -eq 0) -and ($viaCmd -eq $expected) -and $fromElsewhereOk) {
               Write-Output "::notice title=Windows PowerShell $($PSVersionTable.PSVersion)::npm.cmd run live-docs:generate -- --version printed ${viaCmd} (npm printed '${viaNpm}'), and npm.cmd --prefix from another folder mapped that 1-file folder."
             } else {
-              Write-Output "::error title=Windows PowerShell $($PSVersionTable.PSVersion)::expected generator version '${expected}' and 1-file dry-run from another folder; got npm.cmd='${viaCmd}' (exit=${viaCmdExit}), npm='${viaNpm}', from-elsewhere exit=${fromElsewhereExit}."
+              $snippet = ($fromElsewhere -replace '\r?\n', ' ').Trim()
+              if ($snippet.Length -gt 240) { $snippet = $snippet.Substring(0, 240) + '...' }
+              Write-Output "::error title=Windows PowerShell $($PSVersionTable.PSVersion)::expected generator version '${expected}' and 1-file dry-run from another folder; got npm.cmd='${viaCmd}' (exit=${viaCmdExit}), npm='${viaNpm}', from-elsewhere exit=${fromElsewhereExit}, output='${snippet}'."
               exit 1
             }
           } catch {

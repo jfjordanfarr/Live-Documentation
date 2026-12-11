@@ -140,11 +140,13 @@ async function readPageStateSummary(page: Page): Promise<string> {
       const state = (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state ?? "unknown";
       const leaveOut = document.querySelector("#scanner-leave-out");
       const walk = leaveOut?.getAttribute("data-walk") ?? "absent";
+      const sourceDetail = leaveOut?.getAttribute("data-source-detail")?.trim();
+      const sourcePart = sourceDetail ? `, source="${sourceDetail}"` : "";
       const errorEl = document.querySelector("#scanner-error");
       const errorText = errorEl?.textContent?.trim();
       const errorDetail = errorEl?.getAttribute("data-detail")?.trim();
       const extra = errorDetail ? ` [${errorDetail}]` : "";
-      return errorText ? `state=${state}, data-walk=${walk}, error="${errorText}"${extra}` : `state=${state}, data-walk=${walk}`;
+      return errorText ? `state=${state}, data-walk=${walk}${sourcePart}, error="${errorText}"${extra}` : `state=${state}, data-walk=${walk}${sourcePart}`;
     });
   } catch {
     return "page state unavailable";

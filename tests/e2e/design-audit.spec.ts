@@ -1,6 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { textBoxes, truncations } from "./design-audit";
+import {
+  cardLayoutHygiene,
+  directoryHandleAudit,
+  pinSalienceAudit,
+  proseHygieneViolations,
+  safeAreaViolations,
+  textBoxes,
+  truncations
+} from "./design-audit";
 
 /** A browser fixture for the audit itself: no Explorer bundle or CSS is involved. */
 const HTML = `
@@ -229,4 +237,141 @@ test("inner and orthogonal clipping remain faults inside a scroll frame", async 
   const orthogonal = await geometry(page, "#orthogonal-scroll .wide");
   expect(orthogonal.rects[0].right).toBeGreaterThan(orthogonal.parent.right + 100);
   expect(await truncations(page, ["#orthogonal-scroll .wide"])).toHaveLength(1);
+});
+
+test("safeAreaViolations catches pinned cards and external test-backed rings clipped by #search-bar or .perspective-controls", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.setContent(`
+    <style>
+      body { margin: 0; }
+      #view-map { position: relative; width: 1000px; height: 700px; }
+      #search-bar { position: fixed; left: 200px; top: 8px; width: 600px; height: 48px; background: #111; }
+      .perspective-controls { position: fixed; left: 300px; bottom: 12px; width: 400px; height: 44px; background: #111; }
+      #map-viewport { position: absolute; inset: 0; transform-origin: 0 0; transform: scale(1); }
+      .node-card { position: absolute; width: 160px; height: 100px; background: #222; }
+      .node-card.test-backed::before { content: ""; position: absolute; inset: -14px; border: 2px solid #80b83a; }
+    </style>
+    <div id="search-bar">Search</div>
+    <div id="view-map">
+      <div id="map-viewport">
+        <div id="map-container">
+          <div class="node-card file-pinned test-backed" data-id="ring-clipped.ts" style="left: 200px; top: 62px;">Ring hits search bar</div>
+          <div class="node-card file-pinned" data-id="dock-clipped.ts" style="left: 420px; top: 580px;">Hits dock</div>
+          <div class="node-card file-pinned" data-id="clean.ts" style="left: 650px; top: 200px;">Clean</div>
+        </div>
+      </div>
+      <div class="perspective-controls">Dock</div>
+    </div>
+  `);
+  const audit = await safeAreaViolations(page, "#map-container .node-card.file-pinned");
+  expect(audit.checked).toBe(3);
+  expect(audit.violations.map(v => [v.id, v.edge, v.occludedBy])).toEqual([
+    ["dock-clipped.ts", "bottom", ".perspective-controls"],
+    ["ring-clipped.ts", "top", "#search-bar"]
+  ]);
+  const cleanOnly = await safeAreaViolations(page, '#map-container .node-card[data-id="clean.ts"]');
+  expect(cleanOnly.violations).toEqual([]);
+});
+
+test("pinSalienceAudit flags sub-pixel overview pin shadows and passes crisp rings or pin badges", async ({ page }) => {
+  await page.setContent(`
+    <style>
+      #map-viewport { transform-origin: 0 0; transform: scale(0.35); }
+      .node-card { width: 240px; height: 120px; background: rgb(35, 35, 38); border: 1px solid rgb(63, 63, 70); margin: 20px; position: relative; }
+      #subpixel-pin { box-shadow: 0 0 0 1px rgb(255, 255, 255); }
+      #crisp-pin { box-shadow: 0 0 0 8px rgb(255, 255, 255); }
+      #badge-pin .local-pin-badge { width: 32px; height: 32px; background: rgb(255, 255, 255); }
+    </style>
+    <div id="map-viewport"><div id="map-container">
+      <div class="node-card test-backed doc-backed" data-id="unpinned.ts">Unpinned</div>
+      <div id="subpixel-pin" class="node-card file-pinned test-backed doc-backed" data-id="subpixel.ts">Subpixel</div>
+      <div id="crisp-pin" class="node-card file-pinned test-backed doc-backed" data-id="crisp.ts">Crisp</div>
+      <div id="badge-pin" class="node-card file-pinned test-backed doc-backed" data-id="badge.ts"><div class="local-pin-badge">P</div></div>
+    </div></div>
+  `);
+  const audit = await pinSalienceAudit(page);
+  expect(audit.checked).toBe(3);
+  expect(audit.failures.map(f => f.id)).toEqual(["subpixel.ts"]);
+  expect(audit.results.find(r => r.id === "crisp.ts")?.salient).toBe(true);
+  expect(audit.results.find(r => r.id === "badge.ts")?.salient).toBe(true);
+});
+
+test("proseHygieneViolations catches raw JSDoc tags, literal four-dot truncations, and CSS-clamped period+ellipsis", async ({ page }) => {
+  await page.setContent(`
+    <style>
+      .clamped { width: 320px; font: 13px/18px sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-line; }
+    </style>
+    <div id="map-container">
+      <div class="node-card" data-id="export.ts">
+        <div class="local-reading-prose" data-symbol="write">Writes {@link StoredFile} under location....</div>
+        <div class="local-reading-prose clamped" data-symbol="clamped">First line of prose here.
+Second line ends under location.
+Third line pushed below clamp.</div>
+      </div>
+      <div class="node-card" data-id="clean.ts">
+        <div class="local-reading-prose" data-symbol="ok">Clean summary ending cleanly…</div>
+      </div>
+      <div class="node-card" data-id="hidden.ts" style="display:none">
+        <div class="local-reading-prose">{@link IgnoredWhenHidden}....</div>
+      </div>
+    </div>
+  `);
+  const issues = await proseHygieneViolations(page);
+  expect(issues.map(i => [i.owner, i.kind, i.match])).toEqual([
+    ["export.ts:write", "raw-jsdoc-tag", "{@link StoredFile}"],
+    ["export.ts:write", "four-dot-truncation", "...."],
+    ["export.ts:clamped", "four-dot-truncation", ".…"]
+  ]);
+});
+
+test("directoryHandleAudit catches colliding handles, clipped prefix run-togethers (pacsrc), and microscopic font sizes below 8 px", async ({ page }) => {
+  await page.setContent(`
+    <style>
+      #map-viewport { transform-origin: 0 0; transform: scale(0.35); position: relative; }
+      .local-directory-label { position: absolute; font: 600 13px/15px sans-serif; }
+      #held-a { left: 100px; top: 40px; transform: scale(2.5); transform-origin: 0 0; }
+      #held-b { left: 130px; top: 40px; transform: scale(2.5); transform-origin: 0 0; }
+      #tiny { left: 400px; top: 40px; }
+      #pacsrc { left: 100px; top: 140px; width: 65px; transform: scale(2.5); transform-origin: 0 0; }
+      #pacsrc .local-directory-caption { display: flex; width: 65px; }
+      #pacsrc .local-directory-parent { flex: 1 1 0; min-width: 0; overflow-x: clip; white-space: nowrap; }
+      #pacsrc .local-directory-leaf { flex: none; }
+    </style>
+    <div id="map-viewport"><div id="map-container">
+      <div id="held-a" class="local-directory-label" data-directory="packages"><span class="local-directory-caption"><span class="local-directory-leaf">packages</span></span></div>
+      <div id="held-b" class="local-directory-label" data-directory="packages/src"><span class="local-directory-caption"><span class="local-directory-leaf">src</span></span></div>
+      <div id="tiny" class="local-directory-label" data-directory="docs/architecture"><span class="local-directory-caption"><span class="local-directory-leaf">architecture</span></span></div>
+      <div id="pacsrc" class="local-directory-label" data-directory="packages/generator/src"><span class="local-directory-caption"><span class="local-directory-parent">packages/generator/</span><span class="local-directory-leaf">src</span></span></div>
+    </div></div>
+  `);
+  const audit = await directoryHandleAudit(page, { minFontPx: 8 });
+  expect(audit.checked).toBe(4);
+  expect(audit.overlaps).toHaveLength(1);
+  expect(audit.prefixGlitches.map(g => g.directory)).toEqual(["packages/generator/src"]);
+  expect(audit.microscopic.map(h => h.directory)).toEqual(["docs/architecture"]);
+});
+
+test("cardLayoutHygiene flags giant blank cards and mid-word filename wrapping", async ({ page }) => {
+  await page.setContent(`
+    <style>
+      .node-card { position: relative; width: 220px; height: 240px; padding: 8px; box-sizing: border-box; font: 14px/18px monospace; }
+      .local-file-name-text { display: block; }
+      #wrapped .local-file-name-text { width: 64px; overflow-wrap: anywhere; }
+      #populated .local-reading-prose { height: 180px; }
+    </style>
+    <div id="map-container">
+      <div id="empty" class="node-card" data-id="empty.ts"><span class="local-file-name-text">empty.ts</span></div>
+      <div id="populated" class="node-card" data-id="populated.ts">
+        <span class="local-file-name-text">populated.ts</span>
+        <div class="local-reading-prose">Filled with real card content and symbol rows.</div>
+      </div>
+      <div id="wrapped" class="node-card" data-id="storedForm.blind.test.ts">
+        <span class="local-file-name-text">storedForm.blind.test.ts</span>
+        <div class="local-reading-prose" style="height:140px">Body</div>
+      </div>
+    </div>
+  `);
+  const hygiene = await cardLayoutHygiene(page, { maxEmptyRatio: 0.72 });
+  expect(hygiene.emptyCards.map(c => c.id)).toEqual(["empty.ts"]);
+  expect(hygiene.midWordWraps.map(w => w.owner)).toEqual(["storedForm.blind.test.ts"]);
 });

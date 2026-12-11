@@ -260,17 +260,21 @@ npm run build && npm run live-docs:visualize        # and npm run e2e:bundles fo
 node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --only open-directory --clock real
 node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --repeatable --only pin-member,close-directory
 node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --against <main's built site> --against-label main --label mend --only open-directory,pin-member
+node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --only zoom-out-near,zoom-in-near,zoom-out-far,zoom-in-far,zoom-wheel-sweep,fit-and-reset --check
+node scripts/browser-lane.mjs --label <who> -- npm run motion:sheet -- --static-audit --check
 ```
 
 **A pitfall of comparing two builds.** Two builds made at different times carry different data whenever the repository changed between them. On 2026-11-30, one build's graph held twelve more files, and every stepped frame of an Open differed by 237 px although the two builds' code drew the Open identically. So `--against` shares the `--bundle` build's data by default. Use `--data own` only when the data is part of the change being judged.
 
 The scenarios are declared in `scripts/motion-sheet/scenarios.ts`, each with:
 
-- its bundle and address;
-- the presses that bring the page to its start;
-- the act;
+- its bundle, address, and optional viewport (default `1800×1100`; closing-link zoom scenarios run at `1440×900` with optional native **1:1 card close-up crops**);
+- the steps that bring the page to its start (`press`, `hold-subject`, or scale-driven `zoom-to-scale`);
+- the act (`load`, `press`, `leave`, or continuous `wheel-sweep`);
 - the cards whose places are logged;
 - the stepped clock's spacing.
+
+Every capture evaluates breakpoint-agnostic product-truth **motion oracles** (`scripts/motion-sheet/oracles.ts`) — scale monotonicity across zoom direction, zero vanished filenames / blank description blinks / clipped `.test-backed` outer rings / intra-card text collisions, SVG wire-to-anchor attachment (`<= 3 px`), active-subject safe-viewport continuity after `Fit → ⟲`, and real-clock `< 200 ms` long-task budgets — writing structured verdicts into each `.json` log and `numbers.json`. `--static-audit` runs the companion closing-link static visual audit (`scripts/motion-sheet/static-audit.ts`, backed by `tests/e2e/design-audit.ts`: safe-area containment, 2D pin salience, raw JSDoc/`....` prose hygiene, directory-handle collisions & `< 8 px` floor, and card layout hygiene) across Arrival, Fit, `⟲ Reset`, Reading, `Paper`, and `2D Structure`.
 
 | Option | What it does |
 | --- | --- |
@@ -278,10 +282,11 @@ The scenarios are declared in `scripts/motion-sheet/scenarios.ts`, each with:
 | `--against <built site>` | A second build, captured the same way and drawn above the first on the same time axis; `--against-label` names it |
 | `--data shared\|own` | With `--against`: `shared` (the default) serves the `--against` build's code (`index.html` and `static/`, in the site and each sample) with the `--bundle` build's data, so that the comparison is of code. `own` serves each build with its own data. The sheet's heading says which was used |
 | `--repeatable` | Captures the `--bundle` build three times on the stepped clock. It compares the second and the third run with the first, draws each comparison, and exits non-zero if any frame differs, faint or strong. Its lines say how strongly ("1 frame differs, all faintly (none by more than 28 of 255)"), so that a failure of noise is told at once from one an eye could see. Run this before reading a comparison |
-| `--only <names>` | Only these scenarios: `landing`, `open-directory`, `pin-member`, `close-directory`, `arrival`, `open-directory-estate` |
+| `--only <names>` | Only these scenarios: `landing`, `open-directory`, `pin-member`, `close-directory`, `arrival`, `open-directory-estate`, `zoom-out-near`, `zoom-in-near`, `zoom-out-far`, `zoom-in-far`, `zoom-wheel-sweep`, `fit-and-reset` |
+| `--static-audit` | Run the 3-pin closing-link static visual & UX audit (`Arrival`, `Fit`, `⟲ Reset`, `Reading`, `Paper`, `2D Structure`) at `1440×900`, saving state screenshots and `static-audit/static-audit.json` (skips motion scenarios unless `--only` is also given) |
+| `--check` | Exit non-zero when any automated motion oracle or `--static-audit` verdict fails (default exits 0 for baseline diagnosis) |
 | `--clock stepped\|real\|both` | Which clock; both by default |
 | `--cpu-throttle <n>` | Slows the page's processor `n` times through the DevTools protocol, for the look of a weak machine |
-| `--move-clock on-time\|every-frame` | Historical flag from the 2026-11-30 Move Clock trial (the UI lever retired on 2026-12-06; the Explorer always runs moves on time) |
 | `--order-starts <0 to 16>`, `--least-gain <per cent>` | The 2D map's Starts Before The Picture and Least Gain: written into the page's stored settings before it loads, and named in the sheet's file names (`starts2`, `gain0`) and heading. Without them the page keeps its defaults, 8 and 0.1 since the owner's decision of 2026-11-30 (2 and 0 while the two were that evening's trials), so `--order-starts 2 --least-gain 0` draws the search as it was before |
 | `--search on\|off` | The 2D map's continuing search, off by default as the suite has it. With it on, the picture may rearrange once more after it arrives, as on a person's page |
 | `--step`, `--before`, `--fold` | The real clock's grid: cells every 50 ms from 100 ms before the act; runs of more than 4 held cells folded |

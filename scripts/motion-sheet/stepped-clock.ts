@@ -6,18 +6,28 @@
  * script's clock is Playwright's fake clock (`performance.now`, `Date`, timers and `requestAnimationFrame`), installed
  * before the page loads; the clock of CSS transitions, CSS animations and Web Animations is stopped through the DevTools
  * protocol and every running animation is moved on by hand by the same amount. Whatever the machine's speed, the
- * frames show the motion's own path at known instants: two builds whose paths agree give the same frames.
+ * frames show the motion's own path at known instants: two builds whose paths agree give the same frames, and every
+ * frame carries breakpoint-agnostic telemetry for automated motion oracles.
  */
 import { type Browser, type CDPSession, type Page } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { addressOf, AWAY, mapStill, openPage, prepare, type CaptureOptions } from "./browser";
+import { addressOf, awayOf, currentScale, mapStill, openPage, prepare, readFrameTelemetry, viewportOf, type CaptureOptions } from "./browser";
+import { evaluateSteppedOracles, type FrameTelemetry, type OracleReport } from "./oracles";
 import type { Act, Scenario } from "./scenarios";
 
 /** One frame of the page's own time. */
 export const TICK = 16;
+
+/** Native pixel crop box inside the viewport, used when a scenario draws 1:1 close-up sheets. */
+export interface CropBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 /** One stepped frame: its number from 1, its time in ms of the page's own clock from the act, its picture and what the page said. */
 export interface SteppedFrame {
@@ -28,6 +38,8 @@ export interface SteppedFrame {
   places: Record<string, number[] | null>;
   /** The camera's transform as the page wrote it, how many cards are drawn, and a weighted sum of every card's box. */
   layout: { camera: string | null; cards: number; sum: number };
+  /** Breakpoint-agnostic per-frame geometry & wire telemetry for automated oracles. */
+  telemetry: FrameTelemetry;
 }
 
 /** One build's stepped capture of one scenario. */
@@ -35,6 +47,9 @@ export interface SteppedCapture {
   scenario: string;
   label: string;
   step: number;
+  viewport: { width: number; height: number };
+  /** Native 1:1 pixel crop box resolved at frame 1, when the scenario declares `crop`. */
+  cropBox: CropBox | null;
   /** Every animation the page held when its clocks were stopped, and how far through it was. */
   animating: { name: string; where: string; state: string; at: number; of: number }[];
   /** Every card's box [x, y, width, height] as the act found the page, by file. */
@@ -42,6 +57,8 @@ export interface SteppedCapture {
   /** Every wire's drawing (its path's `d`) as the act found the page; compared between captures, not written to the log whole. */
   wiresAtRest: Record<string, string>;
   frames: SteppedFrame[];
+  /** Automated product-truth motion oracle verdicts for this capture. */
+  oracles: OracleReport;
   load: { before: number; after: number };
   errors: string[];
 }
@@ -102,6 +119,21 @@ class Time {
     if (quiet < 5) throw new Error(`The map did not come to rest within ${900 * TICK} ms of the page's time after pressing ${selector}.`);
   }
 
+  /** Steps Zoom Out / Zoom In buttons on the stepped clock until viewport scale `k` reaches `targetK`. */
+  async zoomToScale(targetK: number, direction: "out" | "in", maxClicks = 20): Promise<void> {
+    const selector = direction === "out" ? '#controls [data-zoom="out"]' : '#controls [data-zoom="in"]';
+    for (let i = 0; i < maxClicks; i++) {
+      const k = await currentScale(this.page);
+      if (direction === "out" ? k <= targetK : k >= targetK) break;
+      const enabled = await this.page.evaluate(sel => {
+        const btn = document.querySelector<HTMLButtonElement>(sel);
+        return Boolean(btn && !btn.disabled);
+      }, selector);
+      if (!enabled) break;
+      await this.press(selector);
+    }
+  }
+
   /** Moves the clocks on by `ms`: the script's timers and frames first, then every running animation by the same amount. */
   async move(ms: number): Promise<void> {
     await this.page.clock.runFor(ms);
@@ -142,14 +174,33 @@ async function said(page: Page, tracked: readonly string[]): Promise<Pick<Steppe
   }, tracked);
 }
 
-async function act(page: Page, the: Act): Promise<void> {
-  if (the.kind === "leave") { await page.mouse.move(AWAY.x, AWAY.y); return; }
+async function act(page: Page, scenario: Scenario, the: Act): Promise<void> {
+  if (the.kind === "leave") {
+    const away = awayOf(scenario);
+    await page.mouse.move(away.x, away.y);
+    return;
+  }
   if (the.kind === "load") throw new Error("A load cannot be stepped.");
+  if (the.kind === "wheel-sweep") throw new Error("A wheel-sweep runs on the real clock.");
   await page.evaluate(selector => {
     const button = document.querySelector<HTMLElement>(selector);
     if (!button) throw new Error(`Nothing to press at ${selector}`);
     button.click();
   }, the.selector);
+}
+
+/** Resolve a native 1:1 pixel crop box centered horizontally on the requested card at frame 1. */
+function resolveCropBox(scenario: Scenario, atRest: Readonly<Record<string, number[]>>): CropBox | null {
+  if (!scenario.crop) return null;
+  const vp = viewportOf(scenario);
+  const width = Math.min(vp.width, scenario.crop.width ?? 440);
+  const height = Math.min(vp.height, scenario.crop.height ?? 440);
+  const cardBox = atRest[scenario.crop.card];
+  const centerX = cardBox ? cardBox[0] + cardBox[2] / 2 : vp.width / 2;
+  const topY = cardBox ? cardBox[1] + (scenario.crop.topOffset ?? -24) : (vp.height - height) / 2;
+  const x = Math.max(0, Math.min(vp.width - width, Math.round(centerX - width / 2)));
+  const y = Math.max(0, Math.min(vp.height - height, Math.round(topY)));
+  return { x, y, width, height };
 }
 
 /** Captures one scenario of one build on the stepped clock: `count` frames at the scenario's spacing, the first before the act. */
@@ -159,6 +210,7 @@ export async function captureStepped(browser: Browser, origin: string, label: st
   if (scenario.step % TICK !== 0) throw new Error(`${scenario.name}: a spacing of ${scenario.step} ms is not a whole number of ${TICK} ms frames.`);
   const count = options.count ?? 16;
   const loadBefore = os.loadavg()[0];
+  const viewport = viewportOf(scenario);
   const { context, page, cdp, errors } = await openPage(browser, origin, scenario, options);
   const dir = path.join(options.work, `${scenario.name}-${label}-stepped`.replace(/[^\w.-]+/gu, "_"));
   fs.rmSync(dir, { recursive: true, force: true });
@@ -189,7 +241,12 @@ export async function captureStepped(browser: Browser, origin: string, label: st
     // which reads the card's place in whole 64ths of a pixel each frame, ended a few thousandths of a pixel elsewhere from
     // one capture to the next; every card at rest then stood that far off, and the act's own move tipped the same
     // rounding into hundredths, enough to draw text a pixel differently (Pin and Close, 2026-11-30).
-    if (!held) for (const step of how.prepare) if (step.kind === "press") await time.press(step.selector);
+    if (!held) {
+      for (const step of how.prepare) {
+        if (step.kind === "press") await time.press(step.selector);
+        else if (step.kind === "zoom-to-scale") await time.zoomToScale(step.targetK, step.direction, step.maxClicks);
+      }
+    }
     // What was still animating when the clocks stopped: a run that froze it at another point draws other pictures.
     const animating = await page.evaluate(() => document.getAnimations().map(animation => {
       const target = (animation.effect as KeyframeEffect | null)?.target as Element | null;
@@ -217,21 +274,32 @@ export async function captureStepped(browser: Browser, origin: string, label: st
       }
       return { boxes, wires };
     });
+    const cropBox = resolveCropBox(scenario, atRest.boxes);
     const frames: SteppedFrame[] = [];
     const shoot = async (frame: number, at: number): Promise<void> => {
       const file = path.join(dir, `f${String(frame).padStart(2, "0")}.png`);
       // The caret blinks on the browser's own clock, which the capture does not hold; it is hidden, so that two builds compare.
       await page.screenshot({ path: file, type: "png", caret: "hide", animations: "allow" });
-      frames.push({ frame, at, file, ...await said(page, scenario.tracked) });
+      const [info, telemetry] = await Promise.all([said(page, scenario.tracked), readFrameTelemetry(page, frame, at)]);
+      frames.push({ frame, at, file, ...info, telemetry });
     };
     // Frame 1 is the picture as the act finds it; the act follows at once, at 0 ms.
     await shoot(1, 0);
-    await act(page, how.act);
+    await act(page, scenario, how.act);
     for (let at = TICK, frame = 2; frame <= count; at += TICK) {
       await time.move(TICK);
       if (at % scenario.step === 0) await shoot(frame++, at);
     }
-    return { scenario: scenario.name, label, step: scenario.step, animating, atRest: atRest.boxes, wiresAtRest: atRest.wires, frames, load: { before: loadBefore, after: os.loadavg()[0] }, errors };
+    const oracles = evaluateSteppedOracles(frames.map(f => f.telemetry), {
+      checkMonotonicity: true,
+      checkSubject: scenario.checkSubject,
+      subjectId: scenario.subjectId
+    });
+    return {
+      scenario: scenario.name, label, step: scenario.step, viewport, cropBox, animating,
+      atRest: atRest.boxes, wiresAtRest: atRest.wires, frames, oracles,
+      load: { before: loadBefore, after: os.loadavg()[0] }, errors
+    };
   } finally {
     await context.close();
   }

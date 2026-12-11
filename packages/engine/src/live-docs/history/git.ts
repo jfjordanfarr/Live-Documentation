@@ -383,9 +383,36 @@ export interface TreeDisk {
   remove(relative: string, what: "file" | "folder" | "whole"): Promise<void>;
 }
 
+const REMOVE_RETRY_DELAYS_MS = [15, 35, 75, 125] as const;
+const TRANSIENT_REMOVE_CODES = new Set(["EBUSY", "EPERM", "EACCES"]);
+
+/**
+ * Retries a file or empty-folder removal over short Windows NTFS transient locks (`EBUSY`/`EPERM`/`EACCES`, plus
+ * delete-pending `ENOTEMPTY` on `rmdir` on Windows) while still throwing genuine permanent failures honestly.
+ */
+async function retryTransientRemove(
+  operation: () => Promise<void>,
+  alsoRetryCodes?: ReadonlySet<string>
+): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await operation();
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      const retryable = code !== undefined && (TRANSIENT_REMOVE_CODES.has(code) || (alsoRetryCodes?.has(code) ?? false));
+      if (!retryable || attempt >= REMOVE_RETRY_DELAYS_MS.length) {
+        throw error;
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve, REMOVE_RETRY_DELAYS_MS[attempt]));
+    }
+  }
+}
+
 /** The real disk under a folder. */
-export function realDisk(directory: string): TreeDisk {
+export function realDisk(directory: string, platform: NodeJS.Platform = process.platform): TreeDisk {
   const full = (relative: string): string => path.join(directory, ...relative.split("/"));
+  const folderExtraRetryCodes = platform === "win32" ? new Set(["ENOTEMPTY"]) : undefined;
   return {
     async entry(relative) {
       try {
@@ -400,9 +427,9 @@ export function realDisk(directory: string): TreeDisk {
       await fs.mkdir(full(relative));
     },
     async remove(relative, what) {
-      if (what === "file") await fs.unlink(full(relative));
-      else if (what === "folder") await fs.rmdir(full(relative));
-      else await fs.rm(full(relative), { recursive: true, force: true });
+      if (what === "file") await retryTransientRemove(() => fs.unlink(full(relative)));
+      else if (what === "folder") await retryTransientRemove(() => fs.rmdir(full(relative)), folderExtraRetryCodes);
+      else await fs.rm(full(relative), { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     }
   };
 }

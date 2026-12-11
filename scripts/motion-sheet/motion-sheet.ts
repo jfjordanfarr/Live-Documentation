@@ -16,7 +16,8 @@
  * npm run motion:sheet -- [--bundle dist/explorer] [--label <name>] [--against <built site> --against-label <name>]
  *   [--only open-directory,pin-member] [--clock stepped|real|both] [--cpu-throttle 4] [--search on|off]
  *   [--order-starts <0 to 16, the page's 8 when not given>] [--least-gain <per cent, the page's 0.1 when not given>]
- *   [--step <ms>] [--before <ms>] [--fold <cells>] [--plant stall:<ms>|flash] [--out <dir>] [--work <dir>] [--keep-pictures]
+ *   [--step <ms>] [--before <ms>] [--fold <cells>] [--plant stall:<ms>|flash] [--static-audit] [--check]
+ *   [--out <dir>] [--work <dir>] [--keep-pictures]
  * ```
  *
  * Run through the browser lane, after `npm run build` and `npm run live-docs:visualize` (and `npm run e2e:bundles` for
@@ -31,11 +32,12 @@ import path from "node:path";
 import { browserLaunchOptions } from "../../tests/e2e/browser-launch";
 import { openDevDay } from "../layout-lab/dev-day";
 import { optionValue, runCommand, UsageError } from "../live-docs/cli";
-import { composeSite, serve, VIEWPORT, type CaptureOptions, type Served } from "./browser";
+import { composeSite, serve, viewportOf, type CaptureOptions, type Served } from "./browser";
 import { boxWords, comparePlaces, comparisonLine, differenceWords, differingWords, regionsOf, restDifferences, STRONG_LEVEL, wireDifferences, type FrameDifference, type PlaceComparison } from "./compare";
 import { DIFFERENCE_TILE, drawSheet, pixelDifferences, shareOfColour, visibleChanges, type DrawnCell, type DrawnColumn, type PixelDifference } from "./draw";
 import { captureReal, type Plant, type RealCapture } from "./real-clock";
 import { SCENARIOS, type Scenario } from "./scenarios";
+import { runStaticClosingLinkAudit } from "./static-audit";
 import { captureStepped, type SteppedCapture } from "./stepped-clock";
 import { changeBetween, changeWords, columnsOf, foldHeld, gridTimes, numbersLine, numbersOf, type Numbers } from "./timeline";
 
@@ -72,6 +74,10 @@ interface Options {
   across: number;
   /** How many times each real-clock capture is made, each its own sheet. */
   runs: number;
+  /** Run the breakpoint-agnostic closing-link static & interaction visual audit (`design-audit.ts`). */
+  staticAudit: boolean;
+  /** Exit non-zero when any automated motion oracle or static audit verdict fails. */
+  check: boolean;
 }
 
 function parsePlant(text: string): Plant {
@@ -89,7 +95,7 @@ function parseArgs(args: string[]): Options {
   const options: Omit<Options, "builds"> = {
     only: null, out: path.join(openDevDay(), "Screenshots", "motion-sheets"), work: null, clocks: ["stepped", "real"],
     capture: { search: false, cpuThrottle: 1 }, step: DEFAULT_STEP, before: 100, fold: 4, plant: null, keep: false,
-    data: "shared", repeatable: false, cell: 300, across: 6, runs: 1
+    data: "shared", repeatable: false, cell: 300, across: 6, runs: 1, staticAudit: false, check: false
   };
   const positive = (text: string, flag: string): number => {
     const value = Number(text);
@@ -140,7 +146,9 @@ function parseArgs(args: string[]): Options {
     else if (arg === "--cell") options.cell = Math.round(positive(optionValue(args, ++i, arg), arg));
     else if (arg === "--across") options.across = Math.round(positive(optionValue(args, ++i, arg), arg));
     else if (arg === "--runs") options.runs = Math.round(positive(optionValue(args, ++i, arg), arg));
-    else throw new UsageError(`${arg} is not an option. Options: --bundle --label --against --against-label --data (shared, own) --repeatable --cell --across --runs --only (${SCENARIOS.map(s => s.name).join(", ")}) --out --work --clock --cpu-throttle --search --order-starts --least-gain --step --before --fold --plant --keep-pictures`);
+    else if (arg === "--static-audit") options.staticAudit = true;
+    else if (arg === "--check") options.check = true;
+    else throw new UsageError(`${arg} is not an option. Options: --bundle --label --against --against-label --data (shared, own) --repeatable --cell --across --runs --static-audit --check --only (${SCENARIOS.map(s => s.name).join(", ")}) --out --work --clock --cpu-throttle --search --order-starts --least-gain --step --before --fold --plant --keep-pictures`);
   }
   if (options.repeatable) {
     if (against) throw new UsageError("--repeatable captures one build against itself; it takes no --against.");
@@ -248,7 +256,7 @@ async function realSheet(browser: Browser, scenario: Scenario, captures: RealCap
         let note: string | undefined;
         if (cell.fresh && item.column.at > 0 && cell.picture >= 0) {
           const to = visible[row][cell.picture].at;
-          note = changeWords(changeBetween(captures[row].frames, shownBefore[row], to, VIEWPORT)) || undefined;
+          note = changeWords(changeBetween(captures[row].frames, shownBefore[row], to, viewportOf(scenario))) || undefined;
           shownBefore[row] = to;
         }
         return { file, held: !cell.fresh, mark: littleIn(row, item.column.at - options.step, item.column.at) ? "little change" : "held", note };
@@ -265,15 +273,17 @@ async function realSheet(browser: Browser, scenario: Scenario, captures: RealCap
     options.capture.leastGain !== undefined ? `least gain ${options.capture.leastGain}%` : "",
     options.plant ? `planted ${options.plant.kind === "stall" ? `stall of ${options.plant.ms} ms` : "one-frame flash"} at the page's frame ${options.plant.frame} after the act` : ""
   ].filter(Boolean).join(", ");
+  const vp = viewportOf(scenario);
   await drawSheet(browser, {
     heading: `${scenario.name}, real clock (${conditions}): ${scenario.did} Cells every ${options.step} ms from the act; dimmed and marked: no visible change presented since the cell before ("little change": under ${LITTLE * 100}% of the picture); dashed: a run of more than ${options.fold} such cells folded.`,
     rows: captures.map(capture => capture.label),
-    columns, lines: captures.map((capture, row) => numbersLine(numbers[row], capture.load.before)),
+    columns,
+    lines: captures.map((capture, row) => `${numbersLine(numbers[row], capture.load.before)} | ${capture.oracles.summaryLine}`),
     across: options.across, width: options.cell
-  }, VIEWPORT.width / VIEWPORT.height, `${stem}.png`);
+  }, vp.width / vp.height, `${stem}.png`);
   const proofs = await Promise.all(captures.map(capture => proof(browser, capture)));
   const log = {
-    scenario: scenario.name, did: scenario.did, clock: "real", viewport: VIEWPORT,
+    scenario: scenario.name, did: scenario.did, clock: "real", viewport: vp,
     grid: { from: times[0], to: times[times.length - 1], step: options.step, foldAfter: options.fold },
     builds: captures.map((capture, row) => ({
       ...capture, numbers: numbers[row], proof: proofs[row],
@@ -335,15 +345,20 @@ async function steppedSheet(browser: Browser, scenario: Scenario, captures: Step
     }
     return { stamp: `${frame.frame} · ${frame.at} ms`, act: i === 0, cells };
   });
+  const vp = viewportOf(scenario);
+  const crop = captures.length === 1 ? captures[0].cropBox : null;
+  const sheetWidth = crop ? crop.width : 440;
+  const aspect = crop ? crop.width / crop.height : vp.width / vp.height;
+  const oracleLines = captures.map(capture => `${captures.length > 1 ? `${capture.label} ` : ""}${capture.oracles.summaryLine}`);
   await drawSheet(browser, {
-    heading: `${scenario.name}, stepped clock (frames every ${scenario.step} ms of the page's own time, the act at 0 ms after frame 1${captures.length === 2 ? `; ${data}` : ""}): ${scenario.stepped?.did ?? scenario.did}`
+    heading: `${scenario.name}, stepped clock (frames every ${scenario.step} ms of the page's own time, the act at 0 ms after frame 1${crop ? `; 1:1 crop ${crop.width}x${crop.height} at ${crop.x},${crop.y}` : ""}${captures.length === 2 ? `; ${data}` : ""}): ${scenario.stepped?.did ?? scenario.did}`
       + (differences ? ` Difference row: magenta and bold yellow outlines, a channel differing by more than ${STRONG_LEVEL} of 255, which an eye could see; dim blue and dashed outlines, a fainter difference.` : ""),
     rows: [...captures.map(capture => capture.label), ...(differences ? ["difference"] : [])], columns,
-    lines: line ? [line] : [`${captures[0].frames.length} frames; load ${captures[0].load.before.toFixed(1)}`],
-    across: 4, width: 440
-  }, VIEWPORT.width / VIEWPORT.height, `${stem}.png`);
+    lines: line ? [line, ...oracleLines] : [`${captures[0].frames.length} frames; load ${captures[0].load.before.toFixed(1)}`, ...oracleLines],
+    across: 4, width: sheetWidth, crop
+  }, aspect, `${stem}.png`);
   fs.writeFileSync(`${stem}.json`, JSON.stringify({
-    scenario: scenario.name, did: scenario.stepped?.did ?? scenario.did, clock: "stepped", viewport: VIEWPORT, step: scenario.step,
+    scenario: scenario.name, did: scenario.stepped?.did ?? scenario.did, clock: "stepped", viewport: vp, step: scenario.step, crop,
     ...(captures.length === 2 ? { data } : null),
     comparison: pixels && places && regions ? { strongLevel: STRONG_LEVEL, pixels, regions, places, rest, cameras, wires, line } : null,
     builds: captures.map(({ wiresAtRest: _wires, ...capture }) => ({ ...capture, frames: capture.frames.map(({ file: _file, ...frame }) => frame) }))
@@ -359,12 +374,15 @@ function tableRow(scenario: string, label: string, numbers: Numbers, load: numbe
 
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
-  const scenarios = SCENARIOS.filter(scenario => !options.only || options.only.includes(scenario.name));
+  const scenarios = options.staticAudit && !options.only
+    ? []
+    : SCENARIOS.filter(scenario => !options.only || options.only.includes(scenario.name));
   fs.mkdirSync(options.out, { recursive: true });
   const work = options.work ?? fs.mkdtempSync(path.join(os.tmpdir(), "motion-sheet-"));
   fs.mkdirSync(work, { recursive: true });
   const suffix = variant(options);
   const table: string[] = [];
+  const oracleFailures: string[] = [];
   const summary: Record<string, unknown> = {};
   // A comparison of two builds is a comparison of their code: unless --data own, the --against build's code is served
   // with the --bundle build's data, since two builds' data differ whenever their repository did (on 2026-11-30 a graph of
@@ -383,6 +401,23 @@ async function main(): Promise<void> {
   const browser = await chromium.launch(browserLaunchOptions());
   try {
     for (const build of options.builds) build.served = await serve(build.site);
+    if (options.staticAudit) {
+      const target = options.builds[options.builds.length - 1];
+      const staticResult = await runStaticClosingLinkAudit(browser, target.served!.origin, options.out);
+      summary["static-audit"] = {
+        passed: staticResult.passed,
+        failedVerdicts: staticResult.failedVerdicts,
+        totalVerdicts: staticResult.totalVerdicts,
+        states: staticResult.states.map(s => ({ state: s.state, cameraScale: s.cameraScale, summary: s.report.summaryLine }))
+      };
+      console.log(`\nstatic-audit (${staticResult.passed ? "PASS" : `FAIL: ${staticResult.failedVerdicts}/${staticResult.totalVerdicts} verdicts failed`}):`);
+      for (const s of staticResult.states) {
+        console.log(`  ${s.state} (k=${s.cameraScale.toFixed(3)}): ${s.report.summaryLine}`);
+        for (const v of s.report.verdicts) {
+          if (!v.passed) oracleFailures.push(`static-audit/${s.state}/${v.name}: ${v.summary}`);
+        }
+      }
+    }
     for (const scenario of scenarios) {
       if (options.repeatable) {
         if (!scenario.stepped && scenario.stepped !== undefined) { console.log(`${scenario.name}: no stepped capture (a load cannot be stepped).`); continue; }
@@ -416,7 +451,11 @@ async function main(): Promise<void> {
             const { numbers } = await realSheet(browser, scenario, captures, options, runStem);
             captures.forEach((capture, row) => {
               table.push(tableRow(`${scenario.name}${options.runs > 1 ? ` run ${run}` : ""}`, capture.label, numbers[row], capture.load.before));
-              summary[key] = { ...(summary[key] as object), [capture.label]: { ...numbers[row], load: capture.load, ended: capture.ended, errors: capture.errors.length } };
+              summary[key] = { ...(summary[key] as object), [capture.label]: { ...numbers[row], oracles: capture.oracles.summaryLine, load: capture.load, ended: capture.ended, errors: capture.errors.length } };
+              console.log(`${scenario.name} real (${capture.label}): ${capture.oracles.summaryLine}`);
+              for (const v of capture.oracles.verdicts) {
+                if (!v.passed) oracleFailures.push(`${scenario.name}/real/${v.name}: ${v.summary}`);
+              }
             });
           }
         } else {
@@ -424,8 +463,13 @@ async function main(): Promise<void> {
           const captures: SteppedCapture[] = [];
           for (const build of options.builds) captures.push(await captureStepped(browser, build.served!.origin, build.label, scenario, { ...options.capture, work }));
           const { line } = await steppedSheet(browser, scenario, captures, stem, data);
-          summary[`${scenario.name}.stepped${suffix}`] = { comparison: line, loads: captures.map(capture => capture.load) };
-          if (line) console.log(`${scenario.name} stepped: ${line}`);
+          const lastCapture = captures[captures.length - 1];
+          summary[`${scenario.name}.stepped${suffix}`] = { comparison: line, oracles: lastCapture.oracles.summaryLine, loads: captures.map(capture => capture.load) };
+          console.log(`${scenario.name} stepped: ${lastCapture.oracles.summaryLine}`);
+          if (line) console.log(`${scenario.name} stepped diff: ${line}`);
+          for (const v of lastCapture.oracles.verdicts) {
+            if (!v.passed) oracleFailures.push(`${scenario.name}/stepped/${v.name}: ${v.summary}`);
+          }
         }
         console.log(`${scenario.name} ${clock}: ${path.relative(process.cwd(), stem)}${clock === "real" && options.runs > 1 ? `.run-1 to .run-${options.runs}` : ""}.png in ${((Date.now() - started) / 1000).toFixed(1)} s`);
       }
@@ -452,6 +496,13 @@ async function main(): Promise<void> {
   if (table.length) {
     console.log("\nscenario | build | act's task | layout | first picture | move pictures | apart at most | longest gap | longest task | load");
     for (const row of table) console.log(row);
+  }
+  if (oracleFailures.length > 0) {
+    console.log(`\nOracle findings (${oracleFailures.length}):`);
+    for (const failure of oracleFailures) console.log(`  - ${failure}`);
+    if (options.check) process.exitCode = 1;
+  } else if (options.check) {
+    console.log("\nOracle check: PASS (0 failures).");
   }
   const numbersFile = path.join(options.out, "numbers.json");
   let kept: Record<string, unknown> = {};

@@ -1,8 +1,9 @@
+/// <reference lib="dom" />
 /**
  * @file browser.ts
  * @description What both of the motion sheet's clocks share: a built Explorer served on a port of its own, a browser
- * context with the scenario's tuning written before the page loads, CPU throttling, and the steps that bring a page
- * to a scenario's start.
+ * context with the scenario's tuning written before the page loads, CPU throttling, the steps that bring a page to a
+ * scenario's start, and the breakpoint-agnostic per-frame DOM telemetry reader used by motion oracles.
  */
 import { type Browser, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -12,10 +13,14 @@ import path from "node:path";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { localMapStill } from "../../tests/e2e/still-picture";
+import type { FrameCardTelemetry, FrameTelemetry, FrameWireTelemetry } from "./oracles";
 import type { Prepare, Scenario } from "./scenarios";
 
-/** The window every capture is taken at, the browser case's own (`local-map-directories.spec.ts`). */
+/** The window every capture is taken at unless a scenario specifies its own viewport (`local-map-directories.spec.ts`). */
 export const VIEWPORT = { width: 1800, height: 1100 };
+
+/** The viewport size for one scenario. */
+export const viewportOf = (scenario: Pick<Scenario, "viewport">): { width: number; height: number } => scenario.viewport ?? VIEWPORT;
 
 /** A built Explorer, served. */
 export interface Served {
@@ -97,7 +102,7 @@ export async function openPage(browser: Browser, origin: string, scenario: Scena
   const localMap = { ...(options.search ? {} : { searchStarts: 0 }),
     ...(options.orderStarts !== undefined ? { orderStarts: options.orderStarts } : null), ...(options.leastGain !== undefined ? { searchLeastGain: options.leastGain } : null), ...scenario.tuning };
   const context = await browser.newContext({
-    viewport: VIEWPORT, deviceScaleFactor: 1,
+    viewport: viewportOf(scenario), deviceScaleFactor: 1,
     storageState: { cookies: [], origins: [{ origin, localStorage: [{ name: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap } }) }] }] }
   });
   const page = await context.newPage();
@@ -119,6 +124,16 @@ export async function mapStill(page: Page): Promise<void> {
   await localMapStill(page);
 }
 
+/** Current CSS transform scale `k` of `#map-viewport`. */
+export async function currentScale(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const vp = document.getElementById("map-viewport");
+    if (!vp) return 1;
+    const m = new DOMMatrix(getComputedStyle(vp).transform);
+    return Math.hypot(m.a, m.b) || 1;
+  });
+}
+
 /** Takes the steps from an opened, still page to the scenario's start, waiting the picture still after each. */
 export async function prepare(page: Page, steps: readonly Prepare[]): Promise<void> {
   for (const step of steps) {
@@ -126,8 +141,18 @@ export async function prepare(page: Page, steps: readonly Prepare[]): Promise<vo
       await page.locator(step.selector).first().waitFor({ state: "attached", timeout: 30_000 });
       // The map does not scroll and the picture may be wider than the frame, so the press is dispatched, as the case does.
       await page.locator(step.selector).first().evaluate(button => (button as HTMLElement).click());
-      await page.waitForSelector("#map-container .branch-mode", { timeout: 30_000 });
       await localMapStill(page);
+    } else if (step.kind === "zoom-to-scale") {
+      const selector = step.direction === "out" ? '#controls [data-zoom="out"]' : '#controls [data-zoom="in"]';
+      const maxClicks = step.maxClicks ?? 20;
+      for (let i = 0; i < maxClicks; i++) {
+        const k = await currentScale(page);
+        if (step.direction === "out" ? k <= step.targetK : k >= step.targetK) break;
+        const enabled = await page.locator(selector).first().isEnabled().catch(() => false);
+        if (!enabled) break;
+        await page.locator(selector).first().evaluate(button => (button as HTMLElement).click());
+        await localMapStill(page);
+      }
     } else {
       const name = `#map-container .node-card[data-id="${step.subject}"] .local-file-name`;
       await page.waitForSelector(name, { timeout: 60_000 });
@@ -139,5 +164,348 @@ export async function prepare(page: Page, steps: readonly Prepare[]): Promise<vo
   }
 }
 
+/**
+ * Reads breakpoint-agnostic painted geometry for one frame: camera scale `k`, chrome-aware safe viewport, per-card
+ * rendered title/symbol/dot sizes, description visibility, `.test-backed` ring clipping, intra-card text overlaps,
+ * and SVG wire-endpoint-to-anchor detachment distances.
+ */
+export async function readFrameTelemetry(page: Page, frame: number, at: number): Promise<FrameTelemetry> {
+  return page.evaluate(({ frame, at }) => {
+    const view = document.querySelector<HTMLElement>("#view-map") ?? document.querySelector<HTMLElement>("#main") ?? document.body;
+    const viewRect = view.getBoundingClientRect();
+    const safeLeft = viewRect.left;
+    let safeTop = viewRect.top;
+    let safeRight = viewRect.right;
+    let safeBottom = viewRect.bottom;
+
+    const shownChrome = (el: Element | null): el is HTMLElement => {
+      if (!(el instanceof HTMLElement)) return false;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity || "1") < 0.1) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 1 && r.height > 1;
+    };
+    const search = document.querySelector("#search-bar");
+    if (shownChrome(search)) {
+      const r = search.getBoundingClientRect();
+      if (r.bottom > safeTop && r.top < viewRect.top + 200) safeTop = Math.max(safeTop, r.bottom);
+    }
+    const dock = document.querySelector(".perspective-controls");
+    if (shownChrome(dock)) {
+      const r = dock.getBoundingClientRect();
+      if (r.top < safeBottom && r.bottom > viewRect.bottom - 200) safeBottom = Math.min(safeBottom, r.top);
+    }
+    const scrubber = document.querySelector(".history-scrubber");
+    if (shownChrome(scrubber)) {
+      const r = scrubber.getBoundingClientRect();
+      if (r.top < safeBottom && r.bottom > viewRect.bottom - 260) safeBottom = Math.min(safeBottom, r.top);
+    }
+    const detail = document.querySelector("#detail-panel");
+    if (shownChrome(detail) && detail.getAttribute("aria-hidden") !== "true") {
+      const r = detail.getBoundingClientRect();
+      if (r.left < safeRight && r.right >= viewRect.right - 20) safeRight = Math.min(safeRight, r.left);
+    }
+    const safeViewport = { left: safeLeft, top: safeTop, right: safeRight, bottom: safeBottom };
+
+    const viewport = document.getElementById("map-viewport");
+    const vpMatrix = viewport ? new DOMMatrix(getComputedStyle(viewport).transform) : new DOMMatrix();
+    const cameraScale = Math.hypot(vpMatrix.a, vpMatrix.b) || 1;
+
+    const cumulativeOpacity = (el: Element | null): number => {
+      if (!el) return 0;
+      let op = 1;
+      for (let atEl: Element | null = el; atEl && atEl !== document.body; atEl = atEl.parentElement) {
+        if (atEl.classList.contains("view-container")) break;
+        const cs = getComputedStyle(atEl);
+        if (cs.display === "none" || cs.visibility === "hidden") return 0;
+        op *= Number(cs.opacity || "1");
+      }
+      return op;
+    };
+
+    const effectiveScaleY = (el: Element): number => {
+      let scale = 1;
+      for (let atEl: Element | null = el; atEl && atEl !== document.body; atEl = atEl.parentElement) {
+        if (atEl.classList.contains("view-container")) break;
+        const t = getComputedStyle(atEl).transform;
+        if (t && t !== "none") {
+          const m = new DOMMatrix(t);
+          scale *= Math.hypot(m.c, m.d) || 1;
+        }
+      }
+      return scale;
+    };
+
+    const median = (values: number[]): number | null => {
+      if (!values.length) return null;
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      const value = sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      return Math.round(value * 100) / 100;
+    };
+
+    const clippedInCard = (el: HTMLElement, card: HTMLElement): { left: number; top: number; right: number; bottom: number } | null => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return null;
+      let left = r.left, top = r.top, right = r.right, bottom = r.bottom;
+      for (let p: HTMLElement | null = el.parentElement; p && p !== card.parentElement; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        const pr = p.getBoundingClientRect();
+        if (cs.overflowX === "hidden" || cs.overflowX === "clip") {
+          left = Math.max(left, pr.left);
+          right = Math.min(right, pr.right);
+        }
+        if (cs.overflowY === "hidden" || cs.overflowY === "clip") {
+          top = Math.max(top, pr.top);
+          bottom = Math.min(bottom, pr.bottom);
+        }
+        if (p === card) break;
+      }
+      if (right - left < 1 || bottom - top < 1) return null;
+      return { left, top, right, bottom };
+    };
+
+    const cards: FrameCardTelemetry[] = [];
+    const onScreenIds = new Set<string>();
+    const symbolAnchors = new Map<string, Map<string, DOMRect[]>>();
+    const allDots = new Map<string, DOMRect[]>();
+    const hubAnchors = new Map<string, DOMRect[]>();
+
+    for (const card of document.querySelectorAll<HTMLElement>("#map-container .node-card")) {
+      const id = card.dataset.id ?? "";
+      if (!id) continue;
+      const cardCs = getComputedStyle(card);
+      if (cardCs.display === "none" || cardCs.visibility === "hidden") continue;
+      const cr = card.getBoundingClientRect();
+      const rect = { left: cr.left, top: cr.top, right: cr.right, bottom: cr.bottom };
+      const ix = Math.max(0, Math.min(cr.right, safeRight) - Math.max(cr.left, safeLeft));
+      const iy = Math.max(0, Math.min(cr.bottom, safeBottom) - Math.max(cr.top, safeTop));
+      const onScreen = ix > 0 && iy > 0 && ix >= Math.min(24, cr.width * 0.5) && iy >= Math.min(24, cr.height * 0.5);
+      if (onScreen) onScreenIds.add(id);
+
+      // Anchors for wire-attachment oracle.
+      const symMap = new Map<string, DOMRect[]>();
+      const dots: DOMRect[] = [];
+      const hubs: DOMRect[] = [];
+      for (const anchor of card.querySelectorAll<HTMLElement>(".symbol-anchor")) {
+        if (cumulativeOpacity(anchor) < 0.2) continue;
+        const ar = anchor.getBoundingClientRect();
+        if (ar.width < 0.5 || ar.height < 0.5) continue;
+        if (anchor.classList.contains("hub")) {
+          hubs.push(ar);
+        } else {
+          dots.push(ar);
+          const sym = (anchor.dataset.symbol ?? anchor.closest<HTMLElement>(".symbol-row")?.dataset.symbol ?? "").trim().toLowerCase();
+          if (sym) {
+            const list = symMap.get(sym) ?? [];
+            list.push(ar);
+            symMap.set(sym, list);
+          }
+        }
+      }
+      symbolAnchors.set(id, symMap);
+      allDots.set(id, dots);
+      hubAnchors.set(id, hubs);
+
+      // Visible title measurement (plain text, held ::after, or screen-space pill overlay).
+      const plain = card.querySelector<HTMLElement>(".local-file-name-text");
+      const held = card.querySelector<HTMLElement>(".local-file-name-held");
+      const overlayPill = document.querySelector<HTMLElement>(`[data-file-pill][data-node-id="${CSS.escape(id)}"], [data-pin-pill][data-node-id="${CSS.escape(id)}"]`);
+
+      const plainOp = cumulativeOpacity(plain);
+      const plainRect = plain ? plain.getBoundingClientRect() : null;
+      // A visible card filename (even on receding unsupported cards at opacity 0.60) should never fade below 0.35 mid-zoom.
+      const plainVisible = Boolean(plain && plainOp >= 0.35 && plainRect && plainRect.width > 1 && plainRect.height > 1 && (plain.textContent ?? "").trim().length > 0);
+      const plainPx = plainVisible && plain ? Math.round((parseFloat(getComputedStyle(plain).fontSize) || 0) * effectiveScaleY(plain) * 100) / 100 : null;
+
+      const heldElOp = cumulativeOpacity(held);
+      const heldAfterStyle = held ? getComputedStyle(held, "::after") : null;
+      const heldBeforeStyle = held ? getComputedStyle(held, "::before") : null;
+      const heldAfterContent = heldAfterStyle?.content ?? "";
+      const heldBeforeContent = heldBeforeStyle?.content ?? "";
+      const heldAfterHas = Boolean(heldAfterContent && heldAfterContent.startsWith("\"") && heldAfterContent.length > 2);
+      const heldBeforeHas = Boolean(heldBeforeContent && heldBeforeContent.startsWith("\"") && heldBeforeContent.length > 2);
+      const heldAfterOp = heldAfterHas ? heldElOp * Number(heldAfterStyle?.opacity || "1") : 0;
+      const heldBeforeOp = heldBeforeHas ? heldElOp * Number(heldBeforeStyle?.opacity || "1") : 0;
+      const heldOp = Math.max(heldAfterOp, heldBeforeOp);
+      const heldHasContent = heldAfterHas || heldBeforeHas;
+      const heldContent = heldAfterHas ? heldAfterContent : heldBeforeContent;
+      const heldRect = held ? held.getBoundingClientRect() : null;
+      const heldVisible = Boolean(held && heldOp >= 0.35 && heldHasContent && heldRect && heldRect.width > 1 && heldRect.height > 1);
+      const heldPx = heldVisible && held ? Math.round((parseFloat(getComputedStyle(held).fontSize) || 0) * effectiveScaleY(held) * 100) / 100 : null;
+
+      const pillOp = cumulativeOpacity(overlayPill);
+      const pillRect = overlayPill ? overlayPill.getBoundingClientRect() : null;
+      const pillVisible = Boolean(overlayPill && pillOp >= 0.35 && pillRect && pillRect.width > 1 && pillRect.height > 1);
+      const pillPx = pillVisible && overlayPill ? Math.round((parseFloat(getComputedStyle(overlayPill).fontSize) || 0) * effectiveScaleY(overlayPill) * 100) / 100 : null;
+
+      const titleVisible = plainVisible || heldVisible || pillVisible;
+      const titlePx = heldVisible ? heldPx : (plainVisible ? plainPx : pillPx);
+      const dualTitleOverlap = Boolean(plain && held && heldHasContent && plainOp >= 0.20 && heldOp >= 0.20);
+
+      // Visible symbol heights & anchor dot sizes.
+      const symHeights: number[] = [];
+      for (const symEl of card.querySelectorAll<HTMLElement>(".symbol-row .symbol-label-text")) {
+        if (cumulativeOpacity(symEl) < 0.25) continue;
+        const sr = symEl.getBoundingClientRect();
+        if (sr.width < 1 || sr.height < 1) continue;
+        const px = (parseFloat(getComputedStyle(symEl).fontSize) || 0) * effectiveScaleY(symEl);
+        if (px > 0.5) symHeights.push(px);
+      }
+      const dotHeights = dots.map(d => d.height).filter(h => h > 0.5);
+
+      // Descriptions visibility.
+      const descNodes = [...card.querySelectorAll<HTMLElement>(".local-reading-purpose, .local-reading-prose, .local-file-kept, .local-row-kept")];
+      const hasDescriptionNodes = descNodes.some(d => (d.textContent ?? "").trim().length > 0);
+      const descriptionVisible = descNodes.some(d => {
+        if ((d.textContent ?? "").trim().length === 0) return false;
+        if (cumulativeOpacity(d) < 0.25) return false;
+        const dr = clippedInCard(d, card);
+        return Boolean(dr && dr.right - dr.left > 2 && dr.bottom - dr.top > 2);
+      });
+
+      // Clipped `.test-backed::before` ring check.
+      const testBacked = card.classList.contains("test-backed");
+      let testRingClipped = false;
+      if (testBacked && (cardCs.overflowX === "clip" || cardCs.overflowX === "hidden" || cardCs.overflowY === "clip" || cardCs.overflowY === "hidden")) {
+        const before = getComputedStyle(card, "::before");
+        if (before.content && before.content !== "none") {
+          const insetOut = (parseFloat(before.top) || 0) < -0.5 || (parseFloat(before.left) || 0) < -0.5
+            || (parseFloat(before.right) || 0) < -0.5 || (parseFloat(before.bottom) || 0) < -0.5;
+          if (insetOut) testRingClipped = true;
+        }
+      }
+
+      // Intra-card text overlap check (only on screen, to keep telemetry fast).
+      let intraCardOverlap: FrameCardTelemetry["intraCardOverlap"] = null;
+      if (onScreen) {
+        const blocks: Array<{ el: HTMLElement; label: string; box: { left: number; top: number; right: number; bottom: number } }> = [];
+        for (const el of card.querySelectorAll<HTMLElement>(".local-file-name-held, .local-file-name-text, .node-path, .local-reading-purpose, .local-file-kept, .symbol-label-text, .local-row-kept, .local-disclosure")) {
+          if (cumulativeOpacity(el) < 0.25) continue;
+          if (el.classList.contains("local-file-name-held") && !heldHasContent) continue;
+          const label = (el.classList.contains("local-file-name-held") ? heldContent.slice(1, -1) : (el.textContent ?? "")).replace(/\s+/gu, " ").trim().slice(0, 32);
+          if (!label) continue;
+          const box = clippedInCard(el, card);
+          if (!box) continue;
+          blocks.push({ el, label, box });
+        }
+        let worstArea = 0;
+        for (let i = 0; i < blocks.length; i++) {
+          for (let j = i + 1; j < blocks.length; j++) {
+            const a = blocks[i], b = blocks[j];
+            if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+            // Skip plain vs held title pair inside the same `.local-file-name` (already reported as `dualTitleOverlap`).
+            if (a.el.closest(".local-file-name") && a.el.closest(".local-file-name") === b.el.closest(".local-file-name")) continue;
+            const w = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) - 2;
+            const h = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) - 2;
+            if (w > 1 && h > 1 && w * h > worstArea) {
+              worstArea = Math.round(w * h);
+              intraCardOverlap = { a: a.label, b: b.label, area: worstArea };
+            }
+          }
+        }
+      }
+
+      cards.push({
+        id,
+        pinned: card.classList.contains("file-pinned"),
+        focused: card.classList.contains("local-focus"),
+        testBacked,
+        onScreen,
+        rect,
+        titleVisible,
+        titlePx,
+        dualTitleOverlap,
+        symbolPx: median(symHeights),
+        dotPx: median(dotHeights),
+        hasDescriptionNodes,
+        descriptionVisible,
+        testRingClipped,
+        intraCardOverlap
+      });
+    }
+
+    // Wire-to-anchor attachment measurements for visible wires connected to on-screen cards.
+    // Wires terminate at the dot's left/right horizontal rim (inbound/outbound) or center on the anchor's vertical
+    // midline `cy` — measuring to the nearest of `(left, cy)`, `(right, cy)`, `(cx, cy)` gives ~0.0 px at rest across
+    // all zoom scales while immediately catching vertical or horizontal detachment > 3 px mid-transition.
+    const distToRects = (px: number, py: number, rects: readonly DOMRect[]): number | null => {
+      if (!rects.length) return null;
+      let best = Infinity;
+      for (const r of rects) {
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const gap = Math.min(
+          Math.hypot(px - r.left, py - cy),
+          Math.hypot(px - r.right, py - cy),
+          Math.hypot(px - cx, py - cy)
+        );
+        if (gap < best) best = gap;
+      }
+      return best;
+    };
+
+    const targetsFor = (cardId: string, sym: string): DOMRect[] => {
+      const symMap = symbolAnchors.get(cardId);
+      const dots = allDots.get(cardId) ?? [];
+      const hubs = hubAnchors.get(cardId) ?? [];
+      if (sym && sym !== "#hub") {
+        const exact = symMap?.get(sym);
+        if (exact && exact.length) return exact;
+      }
+      // When a wire is frozen at `#hub` while the card's symbol rows & dots are already visible, judge against the
+      // visible symbol dots so frozen overview wires snapping late to symbol rows are caught.
+      if (sym === "#hub" && dots.length > 0) return dots;
+      return hubs.length ? [...hubs, ...dots] : dots;
+    };
+
+    const wires: FrameWireTelemetry[] = [];
+    for (const wire of document.querySelectorAll<SVGGeometryElement>("#map-connections .connection-path:not(.self-loop):not(.structure-hover-wire)")) {
+      if (cumulativeOpacity(wire) < 0.2) continue;
+      if (typeof wire.getTotalLength !== "function") continue;
+      const len = wire.getTotalLength();
+      if (!(len > 2)) continue;
+      const ctm = wire.getScreenCTM();
+      if (!ctm) continue;
+      const sourceId = wire.dataset.sourceId ?? "";
+      const targetId = wire.dataset.targetId ?? "";
+      if (!sourceId || !targetId) continue;
+      if (!onScreenIds.has(sourceId) && !onScreenIds.has(targetId)) continue;
+      const sourceSym = (wire.dataset.sourceSymbol ?? "").trim().toLowerCase();
+      const targetSym = (wire.dataset.targetSymbol ?? "").trim().toLowerCase();
+      const srcTargets = targetsFor(sourceId, sourceSym);
+      const dstTargets = targetsFor(targetId, targetSym);
+      if (!srcTargets.length || !dstTargets.length) continue;
+
+      const p0 = new DOMPoint(wire.getPointAtLength(0).x, wire.getPointAtLength(0).y).matrixTransform(ctm);
+      const p1 = new DOMPoint(wire.getPointAtLength(len).x, wire.getPointAtLength(len).y).matrixTransform(ctm);
+      const direct = Math.max(distToRects(p0.x, p0.y, srcTargets) ?? 0, distToRects(p1.x, p1.y, dstTargets) ?? 0);
+      const reversed = Math.max(distToRects(p0.x, p0.y, dstTargets) ?? 0, distToRects(p1.x, p1.y, srcTargets) ?? 0);
+      const maxGapPx = Math.round(Math.min(direct, reversed) * 10) / 10;
+      wires.push({
+        key: `${sourceId}|${targetId}|${sourceSym}|${targetSym}`,
+        sourceId,
+        targetId,
+        maxGapPx
+      });
+    }
+
+    return {
+      frame,
+      at,
+      cameraScale: Math.round(cameraScale * 10000) / 10000,
+      safeViewport,
+      cards,
+      wires
+    };
+  }, { frame, at });
+}
+
 /** Where the pointer goes when it leaves the subject's card: the window's right edge, clear of the map's cards. */
 export const AWAY = { x: VIEWPORT.width - 6, y: VIEWPORT.height / 2 };
+
+/** Scenario-aware away pointer position (right edge of the scenario's viewport). */
+export const awayOf = (scenario: Pick<Scenario, "viewport">): { x: number; y: number } => {
+  const vp = viewportOf(scenario);
+  return { x: vp.width - 6, y: vp.height / 2 };
+};

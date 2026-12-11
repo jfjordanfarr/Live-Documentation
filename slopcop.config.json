@@ -17,7 +17,9 @@
       "AI-Agent-Workspace/tmp/**",
       ".playwright-mcp/**"
     ],
-    "ignoreTargets": []
+    "ignoreTargets": [
+      "^(?:(?:\\.\\./)+|/?AI-Agent-Workspace/)Work/(?:README|explorer-holds-a-large-map|proven-on-real-repositories|readers-on-main|scan-leaves-no-trace|several-repositories-one-map|showing-rehearsed|stranger-follows-a-request|tool-arrives-on-windows|work-items)\\.md(?:#.*)?$"
+    ]
   },
   "assets": {
     "includeGlobs": [

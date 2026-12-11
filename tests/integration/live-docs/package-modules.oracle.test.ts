@@ -4,9 +4,10 @@
  * installed under this repository's `node_modules`, nested ones among them. For each, Node is asked to resolve the
  * package's name from the folder that holds it, by `require.resolve` and by `import.meta.resolve`, and the reader's
  * files are set beside Node's. Each package is then one of: the two agree, or a disagreement of a cause named in
- * Node's documented algorithm. The count of each is the committed register
- * (`expected/package-modules.json`), and a count that moves fails the test, as the oracles' registers are kept, so that
- * a mend shows as a count that falls and a new kind of package as one that appears.
+ * Node's documented algorithm. Every disagreement count is held to exact equality in the committed register
+ * (`expected/package-modules.json`) while the agreement count accounts for every remaining installed package above the
+ * registered floor (`minAgree`), so OS-specific optional native bindings (for example Linux x64 vs Windows x64) do not
+ * falsely trip the oracle while any new or fixed disagreement fails immediately.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -91,7 +92,8 @@ describe("the files a package's own name loads, held to Node's own resolver over
     const packages = installed(path.join(REPO, "node_modules"), REPO);
     expect(packages.length).toBeGreaterThan(100);
     const imported = importedByNode(packages);
-    const counts: Record<string, number> = {};
+    let agree = 0;
+    const disagreements: Record<string, number> = {};
     const examples: Record<string, string[]> = {};
     packages.forEach((found, at) => {
       const real = fs.realpathSync(found.folder);
@@ -100,12 +102,19 @@ describe("the files a package's own name loads, held to Node's own resolver over
       const isFile = (file: string): boolean => fs.existsSync(file) && fs.statSync(file).isFile();
       const byNode = Array.from(new Set([requiredByNode(found), imported[at]].filter((file): file is string => file !== undefined && isFile(file)).map((file) => fs.realpathSync(file)))).filter((file) => file.startsWith(`${real}${path.sep}`)).sort();
       const byReader = Array.from(new Set(packageModules(found.manifest).map((candidates) => candidates.map((target) => path.resolve(real, target)).find(isFile)).filter((file): file is string => file !== undefined))).sort();
-      const cause = JSON.stringify(byReader) === JSON.stringify(byNode) ? "agree" : causeOf(found, byNode);
-      counts[cause] = (counts[cause] ?? 0) + 1;
-      if (cause !== "agree" && (examples[cause] ??= []).length < 3) examples[cause].push(`${path.relative(REPO, found.folder)}: the reader ${JSON.stringify(byReader.map((file) => path.relative(real, file)))}, Node ${JSON.stringify(byNode.map((file) => path.relative(real, file)))}`);
+      if (JSON.stringify(byReader) === JSON.stringify(byNode)) {
+        agree += 1;
+      } else {
+        const cause = causeOf(found, byNode);
+        disagreements[cause] = (disagreements[cause] ?? 0) + 1;
+        if ((examples[cause] ??= []).length < 3) examples[cause].push(`${path.relative(REPO, found.folder)}: the reader ${JSON.stringify(byReader.map((file) => path.relative(real, file)))}, Node ${JSON.stringify(byNode.map((file) => path.relative(real, file)))}`);
+      }
     });
-    console.log(JSON.stringify({ counts, examples }, null, 2));
-    const register = JSON.parse(fs.readFileSync(REGISTER, "utf8")) as { counts: Record<string, number> };
-    expect(counts).toEqual(register.counts);
+    console.log(JSON.stringify({ agree, disagreements, examples }, null, 2));
+    const register = JSON.parse(fs.readFileSync(REGISTER, "utf8")) as { minAgree: number; disagreements: Record<string, number> };
+    const totalDisagreements = Object.values(disagreements).reduce((sum, count) => sum + count, 0);
+    expect(disagreements).toEqual(register.disagreements);
+    expect(agree + totalDisagreements).toBe(packages.length);
+    expect(agree).toBeGreaterThanOrEqual(register.minAgree);
   }, 120_000);
 });

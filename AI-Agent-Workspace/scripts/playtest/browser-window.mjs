@@ -1,25 +1,18 @@
 #!/usr/bin/env node
 // A blind playtester's eyes and hands: an MCP server over stdio that drives one Chromium page and offers only what a
-// person at a browser window has. Made on 2026-11-18 for the owner's blind UX tests, in which ever smaller Claude models
-// try a visitor's task with keyboard, mouse and screenshots alone (AI-Agent-Workspace/scripts/playtest/README.md).
+// person at a browser window has. Made on 2026-11-18 for the owner's blind UX tests, in which ever smaller models try
+// a visitor's task or hunt visual/motion rough edges with keyboard, mouse and screenshots alone
+// (AI-Agent-Workspace/scripts/playtest/README.md).
 //
-// Usage (started by playtest.mjs, never by hand, and always under the shared browser lock):
-//   flock -s /tmp/live-docs-browser.lock node browser-window.mjs --start <url> --record <dir> [--after-each] [--max-actions 60]
-//        [--open-history] [--hide-step-words] [--setting <group>.<name>=<value> ...]
+// Usage (started by playtest.mjs, never by hand, and always under the browser lane):
+//   node browser-window.mjs --start <url> --record <dir> [--after-each] [--max-actions 60]
+//        [--viewport 1280x800] [--open-history] [--hide-step-words] [--disable-search] [--motion-tools] [--cursor]
+//        [--setting <group>.<name>=<value> ...]
 //        [--hand-folder <dir> --hand-input <selector> [--ready <selector>]] [--press <selector> ...]
 //
-// For the narrative playtest (2026-11-19), --open-history has the harness press the map's History button before the
-// tester begins, and --hide-step-words keeps the history's words about each commit off the screen (see setUp below).
-//
-// The tools are the whole of what a tester can do: look, point, click, drag, scroll, type, press. Nothing reads the
-// page's DOM or accessibility tree for the tester, runs the tester's script, opens an address of its choosing or touches
-// a file. `look` shows the page and, as a browser window does, its address and title. With --after-each every action
-// also returns the picture of the page once it has come to rest; without it only `look` returns a picture.
-//
-// What the harness itself does that the tester cannot: it blocks every request that leaves the site's origin, dismisses
-// dialogs and says what they said, follows a new tab if the page opens one, refuses downloads, and after each action
-// reads the clipboard so that whoever judges the run sees what the page copied. Every action is written to the record
-// folder in order: actions.jsonl, a picture after each in shots/, and clipboard.jsonl.
+// Classic blind runs expose strictly seven tools: look, point, click, drag, scroll, type, press. Adding --motion-tools
+// exposes an eighth eyes-only tool, `zoom_strip`, which performs a wheel zoom or control click while recording a real
+// CDP screencast and hands back a 2x2 before/mid-1/mid-2/settled contact sheet PNG (still zero DOM/HTML/CSS access).
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -33,25 +26,31 @@ const afterEach = args.includes('--after-each');
 const maxActions = Number(option('--max-actions', '60'));
 const openHistory = args.includes('--open-history');
 const hideStepWords = args.includes('--hide-step-words');
+const disableSearch = args.includes('--disable-search');
+const motionTools = args.includes('--motion-tools');
+const showCursor = args.includes('--cursor');
+
+const parseViewport = (text) => {
+  const match = /^(\d+)x(\d+)$/i.exec(text ?? '');
+  if (!match) { console.error(`--viewport takes WxH (e.g. 1440x900), not ${text}`); process.exit(2); }
+  return { width: Number(match[1]), height: Number(match[2]) };
+};
+const viewport = parseViewport(option('--viewport', '1280x800'));
+
 // A viewer's Tuning choice made before the page first loads (2026-11-21): `--setting <group>.<name>=<value>`, repeatable,
-// as `localMap.framing=follows`. It is written where the page keeps a viewer's choices, its saved interface state, and
-// the setup checks that Tuning's own control for it (`#tuning-<name in kebab case>`) shows the value.
+// as `localMap.framing=follows` or `colour.palette=paper`.
 const settings = args.flatMap((arg, i) => (arg === '--setting' ? [args[i + 1]] : [])).map((text) => {
   const match = /^(\w+)\.(\w+)=(.+)$/.exec(text ?? '');
   if (!match) { console.error(`--setting takes <group>.<name>=<value>, not ${text}`); process.exit(2); }
   return { group: match[1], name: match[2], value: match[3] };
 });
-// A folder handed to the page's file input before the tester begins (2026-11-21), as a person who chose one would have:
-// `--hand-folder <dir> --hand-input <selector> [--ready <selector>]`, the ready element's words awaited, then rest.
-// `--press <selector>` (repeatable) presses a control of the page in the same setup.
 const handFolder = option('--hand-folder');
 const handInput = option('--hand-input', 'input[type=file]');
 const readySelector = option('--ready');
 const presses = args.flatMap((arg, i) => (arg === '--press' ? [args[i + 1]] : []));
 const SAVED_INTERFACE_KEY = 'live-docs-explorer:ui:v2'; // PERSISTED_UI_KEY in packages/explorer/src/client/persistence/local-storage.ts
-const viewport = { width: 1280, height: 800 }; // under the size at which the API scales a picture, so x, y stay page pixels
 if (!startUrl || !recordDir) {
-  console.error('usage: browser-window.mjs --start <url> --record <dir> [--after-each] [--max-actions N]');
+  console.error('usage: browser-window.mjs --start <url> --record <dir> [--after-each] [--max-actions N] [--viewport WxH] [--disable-search] [--motion-tools] [--cursor]');
   process.exit(2);
 }
 const origin = new URL(startUrl).origin;
@@ -60,7 +59,7 @@ const actionsLog = fs.createWriteStream(path.join(recordDir, 'actions.jsonl'), {
 const clipboardLog = fs.createWriteStream(path.join(recordDir, 'clipboard.jsonl'), { flags: 'a' });
 const began = Date.now();
 
-let browser, context, page;
+let browser, context, page, cdp;
 let actionCount = 0;
 let lastClipboard = '';
 let lastShot = { data: null, file: null };
@@ -68,13 +67,66 @@ let pointer = null;
 const pending = []; // what happened outside the tester's action that a person would have noticed
 const blocked = [];
 
+/** Match tests/e2e/browser-launch.ts GPU WebGL launch options when WSL2 d3d12 is available. */
+function launchOptions() {
+  if (process.env.LIVE_DOCS_BROWSER_RENDERER === 'software') return { headless: true };
+  if (fs.existsSync('/dev/dxg') && fs.existsSync('/usr/lib/wsl/lib/libd3d12.so')) {
+    return {
+      headless: true,
+      args: ['--use-angle=gl-egl', '--disable-gpu-compositing'],
+      env: {
+        ...process.env,
+        GALLIUM_DRIVER: 'd3d12',
+        LD_LIBRARY_PATH: ['/usr/lib/wsl/lib', process.env.LD_LIBRARY_PATH].filter(Boolean).join(':')
+      }
+    };
+  }
+  return { headless: true };
+}
+
+const HIDDEN_WORDS_CSS = '.history-step-panel, .history-step-dialog, .history-details, .history-step-more,'
+  + ' .history-commit-result > span:not(.history-commit-meta) { display: none !important; }';
+
+const DISABLE_SEARCH_CSS = '#search-bar, .search-bar { display: none !important; }';
+
+const CURSOR_OVERLAY_SCRIPT = `(() => {
+  const ensure = () => {
+    if (document.getElementById('__playtest_cursor')) return;
+    const style = document.createElement('style');
+    style.textContent = \`
+      #__playtest_cursor { position: fixed; left: -100px; top: -100px; width: 22px; height: 22px; pointer-events: none; z-index: 2147483647; transform: translate(-2px, -2px); }
+      #__playtest_ripple { position: fixed; left: -100px; top: -100px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #ff5722; background: rgba(255,87,34,0.22); pointer-events: none; z-index: 2147483646; transform: translate(-12px, -12px); opacity: 0; }
+    \`;
+    (document.head || document.documentElement).append(style);
+    const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    arrow.id = '__playtest_cursor';
+    arrow.setAttribute('viewBox', '0 0 24 24');
+    arrow.innerHTML = '<path d="M2 2 L2 19 L7 14 L11 22 L14 20.5 L10 13 L17 13 Z" fill="#ffffff" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>';
+    const ripple = document.createElement('div');
+    ripple.id = '__playtest_ripple';
+    (document.body || document.documentElement).append(arrow, ripple);
+  };
+  window.__playtestSetCursor = (x, y, clicked) => {
+    ensure();
+    const arrow = document.getElementById('__playtest_cursor');
+    const ripple = document.getElementById('__playtest_ripple');
+    if (arrow) { arrow.style.left = x + 'px'; arrow.style.top = y + 'px'; }
+    if (ripple) {
+      ripple.style.left = x + 'px';
+      ripple.style.top = y + 'px';
+      ripple.style.opacity = clicked ? '1' : '0';
+    }
+  };
+  if (document.readyState !== 'loading') ensure();
+  else document.addEventListener('DOMContentLoaded', ensure);
+})();`;
+
 async function open() {
-  // A run has one setup. Claude Code starts a window again after one exits; if this run's setup already failed, the new
-  // window ends at once, before it can set the page up and overwrite the record of the failure.
+  // A run has one setup. If this run's setup already failed, the new window ends at once.
   try {
     if (JSON.parse(fs.readFileSync(path.join(recordDir, 'setup.json'), 'utf8')).ok === false) process.exit(1);
   } catch { /* no setup yet */ }
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch(launchOptions());
   context = await browser.newContext({ viewport, deviceScaleFactor: 1, acceptDownloads: false });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
   await context.route('**/*', (route) => {
@@ -85,16 +137,37 @@ async function open() {
     return route.abort('blockedbyclient');
   });
   if (hideStepWords) {
-    // Harness-side styling, before the page's own code runs and on every load: the history's words about a commit are
-    // not drawn (the step panel, its dialog and toggle, and the subjects in the commit finder's results), so that the
-    // tester has the picture, the ticks, the dates and the names on the map. The page's policy admits inline styles.
     await context.addInitScript((css) => {
       const add = () => { const style = document.createElement('style'); style.textContent = css; document.head.append(style); };
       if (document.head) add(); else document.addEventListener('DOMContentLoaded', add);
     }, HIDDEN_WORDS_CSS);
   }
+  if (disableSearch) {
+    await context.addInitScript((css) => {
+      const add = () => { const style = document.createElement('style'); style.textContent = css; document.head.append(style); };
+      if (document.head) add(); else document.addEventListener('DOMContentLoaded', add);
+      window.addEventListener('keydown', (e) => {
+        if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') || (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
+    }, DISABLE_SEARCH_CSS);
+  }
+  if (showCursor) {
+    await context.addInitScript({ content: CURSOR_OVERLAY_SCRIPT });
+  }
+  if (motionTools) {
+    await context.addInitScript(() => {
+      window.__playtestTasks = [];
+      try {
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) window.__playtestTasks.push([e.startTime, e.duration]);
+        }).observe({ type: 'longtask', buffered: true });
+      } catch { /* longtask unsupported */ }
+    });
+  }
   if (settings.length) {
-    // Once a tab, before the page's own code first runs: a later load keeps whatever the page has saved since.
     await context.addInitScript(({ key, settings: chosen }) => {
       if (sessionStorage.getItem('playtest-settings-written')) return;
       const tuning = {};
@@ -104,24 +177,21 @@ async function open() {
     }, { key: SAVED_INTERFACE_KEY, settings });
   }
   page = await context.newPage();
+  cdp = await context.newCDPSession(page);
   watch(page);
-  context.on('page', (opened) => { watch(opened); page = opened; pending.push('A new tab opened and is now in front.'); });
+  context.on('page', async (opened) => {
+    watch(opened);
+    page = opened;
+    cdp = await context.newCDPSession(opened).catch(() => cdp);
+    pending.push('A new tab opened and is now in front.');
+  });
   await page.goto(startUrl, { waitUntil: 'load', timeout: 60000 });
   await rest(15000);
-  if (openHistory || settings.length || handFolder || presses.length) await setUp();
+  if (openHistory || settings.length || handFolder || presses.length || disableSearch) await setUp();
 }
 
-const HIDDEN_WORDS_CSS = '.history-step-panel, .history-step-dialog, .history-details, .history-step-more,'
-  + ' .history-commit-result > span:not(.history-commit-meta) { display: none !important; }';
-
-/**
- * Before the tester's first action, the harness checks that each --setting shows in Tuning's control for it, and under
- * --open-history opens the history with the map's own History button, as a setup the tester is told of, and checks that
- * the condition holds: the scrubber is open, and under --hide-step-words no step panel is drawn. The check goes to
- * setup.json; a setup that fails ends the window, so no tester works on the wrong page.
- */
 async function setUp() {
-  const check = {};
+  const check = { viewport, disableSearch, motionTools, showCursor };
   if (handFolder) {
     check.handedFolder = { folder: path.basename(handFolder), input: handInput, ready: readySelector ?? null };
     try {
@@ -153,7 +223,6 @@ async function setUp() {
   if (settings.length) {
     check.settings = [];
     for (const { group, name, value } of settings) {
-      // The control's id is the setting's name in kebab case: `cutCounted` is `#tuning-cut-counted` (2026-11-21).
       const control = `#tuning-${name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
       const shown = await page.locator(control).first().inputValue({ timeout: 5000 }).catch(() => null);
       check.settings.push({ setting: `${group}.${name}`, wanted: value, shown });
@@ -172,9 +241,13 @@ async function setUp() {
       check.error = String(error?.message ?? error).split('\n')[0];
     }
   }
+  if (disableSearch) {
+    check.searchHidden = await page.locator('#search-bar').first().isVisible().then((v) => !v, () => true);
+  }
   check.ok = (!handFolder || check.handedFolder.ok) && (check.pressed ?? []).every((p) => p.done)
     && (check.settings ?? []).every((s) => s.shown === s.wanted)
-    && (!openHistory || (check.scrubberVisible && (hideStepWords ? check.stepPanelVisible === false : check.stepPanelVisible === true)));
+    && (!openHistory || (check.scrubberVisible && (hideStepWords ? check.stepPanelVisible === false : check.stepPanelVisible === true)))
+    && (!disableSearch || check.searchHidden === true);
   fs.writeFileSync(path.join(recordDir, 'setup.json'), JSON.stringify(check, null, 2) + '\n');
   if (!check.ok) { console.error('setup failed:', JSON.stringify(check)); await browser.close(); process.exit(1); }
 }
@@ -182,6 +255,13 @@ async function setUp() {
 function watch(p) {
   p.on('dialog', async (dialog) => { pending.push(`A dialog said: ${dialog.message()}`); await dialog.dismiss().catch(() => {}); });
   p.on('download', (download) => { pending.push('The page offered a download; this window does not keep downloads.'); download.cancel().catch(() => {}); });
+}
+
+async function setCursor(x, y, clicked = false) {
+  if (!showCursor) return;
+  await page.evaluate(({ x, y, clicked }) => {
+    if (typeof window.__playtestSetCursor === 'function') window.__playtestSetCursor(x, y, clicked);
+  }, { x, y, clicked }).catch(() => {});
 }
 
 /** Wait until two pictures in a row are the same, or the limit passes. Says whether the page came to rest. */
@@ -207,6 +287,44 @@ async function readClipboard(n) {
   }
 }
 
+/**
+ * Stitch 4 transition frames (before, mid-1, mid-2, settled) into one labelled 2x2 contact-sheet PNG via an isolated
+ * helper page — keeping the Explorer page untouched and leaking zero DOM to the playtester.
+ */
+async function stitchFourFrameStrip(frames, heading) {
+  const tileWidth = Math.min(720, Math.round(viewport.width * 0.5));
+  const tileHeight = Math.round(tileWidth * (viewport.height / viewport.width));
+  const sheetWidth = tileWidth * 2 + 36;
+  const helperContext = await browser.newContext({ viewport: { width: sheetWidth, height: tileHeight * 2 + 120 }, deviceScaleFactor: 1 });
+  try {
+    const helper = await helperContext.newPage();
+    const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+    const cells = frames.map((f, i) => `
+      <figure>
+        <figcaption>${esc(f.label)}</figcaption>
+        <img data-idx="${i}" width="${tileWidth}" height="${tileHeight}" />
+      </figure>
+    `).join('');
+    await helper.setContent(`<!doctype html><meta charset="utf-8"><style>
+      body { margin: 0; padding: 12px; background: #14161a; color: #ececf0; font: 13px/1.3 system-ui, sans-serif; width: ${sheetWidth - 24}px; }
+      h1 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: #ffd84a; }
+      .grid { display: grid; grid-template-columns: repeat(2, ${tileWidth}px); gap: 12px; }
+      figure { margin: 0; }
+      figcaption { font: 600 12px/1.2 ui-monospace, monospace; color: #9cd4ff; margin-bottom: 4px; }
+      img { display: block; outline: 1px solid #3c404a; background: #000; }
+    </style><h1>${esc(heading)}</h1><div class="grid">${cells}</div>`);
+    const sources = frames.map((f) => `data:${f.mime};base64,${f.data}`);
+    await helper.evaluate(async (srcs) => {
+      const imgs = [...document.querySelectorAll('img[data-idx]')];
+      imgs.forEach((img, idx) => { img.src = srcs[idx]; });
+      await Promise.all(imgs.map((img) => img.decode().catch(() => {})));
+    }, sources);
+    return await helper.locator('body').screenshot({ type: 'png' });
+  } finally {
+    await helperContext.close();
+  }
+}
+
 const point = { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' } }, required: ['x', 'y'] };
 const modifiers = { type: 'array', items: { type: 'string', enum: ['Shift', 'Control', 'Alt', 'Meta'] }, description: 'Keys held during the action.' };
 const tools = [
@@ -226,9 +344,26 @@ const tools = [
   { name: 'press', description: 'Press a key or a combination, for example Enter, Escape, Tab, Shift+Tab, ArrowDown, Backspace, Control+a.',
     inputSchema: { type: 'object', properties: { key: { type: 'string' } }, required: ['key'] } }
 ];
-// Each action says what it answers with, so that a tester does not look again after a picture it already has.
 for (const tool of tools.slice(1)) {
   tool.description += afterEach ? ' Answers with a picture of the window, taken once the page has come to rest.' : ' Answers without a picture; look to see the result.';
+}
+if (motionTools) {
+  tools.push({
+    name: 'zoom_strip',
+    description: 'Perform a zoom wheel step or click a transition control (such as +, -, Fit, Reset, Structure) at x, y while capturing a 4-frame before / mid-1 / mid-2 / settled 2x2 contact sheet so you can compare adjacent sizes and spot mid-transition glitches (vanished titles, clipped rings, detached wires, freezes). Always answers with the 2x2 contact sheet.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['wheel', 'click'], description: 'wheel (default) turns the mouse wheel by dy; click presses the control at x, y.' },
+        x: { type: 'number' },
+        y: { type: 'number' },
+        dy: { type: 'number', description: 'Mouse wheel deltaY for action=wheel (positive zooms out, negative zooms in; default 120).' },
+        notches: { type: 'integer', minimum: 1, maximum: 8, description: 'Number of wheel notches for action=wheel (default 1).' },
+        label: { type: 'string', description: 'Optional short caption for this transition.' }
+      },
+      required: ['x', 'y']
+    }
+  });
 }
 
 async function hold(keys, action) {
@@ -238,20 +373,132 @@ async function hold(keys, action) {
 
 const act = {
   look: async () => {},
-  point: async ({ x, y }) => page.mouse.move(x, y, { steps: 4 }),
-  click: async ({ x, y, button = 'left', count = 1, modifiers: keys }) => hold(keys, () => page.mouse.click(x, y, { button, clickCount: count, delay: 40 })),
+  point: async ({ x, y }) => { await page.mouse.move(x, y, { steps: 4 }); await setCursor(x, y, false); },
+  click: async ({ x, y, button = 'left', count = 1, modifiers: keys }) => hold(keys, async () => {
+    await setCursor(x, y, true);
+    await page.mouse.click(x, y, { button, clickCount: count, delay: 40 });
+  }),
   drag: async ({ x1, y1, x2, y2, button = 'left', modifiers: keys }) => hold(keys, async () => {
     await page.mouse.move(x1, y1, { steps: 3 });
+    await setCursor(x1, y1, true);
     await page.mouse.down({ button });
     await page.mouse.move(x2, y2, { steps: 16 });
+    await setCursor(x2, y2, false);
     await page.mouse.up({ button });
   }),
-  scroll: async ({ x, y, dx = 0, dy = 0, modifiers: keys }) => hold(keys, async () => { await page.mouse.move(x, y, { steps: 2 }); await page.mouse.wheel(dx, dy); }),
+  scroll: async ({ x, y, dx = 0, dy = 0, modifiers: keys }) => hold(keys, async () => {
+    await page.mouse.move(x, y, { steps: 2 });
+    await setCursor(x, y, false);
+    await page.mouse.wheel(dx, dy);
+  }),
   type: async ({ text }) => page.keyboard.type(String(text), { delay: 25 }),
   press: async ({ key }) => page.keyboard.press(String(key))
 };
 
+async function runZoomStrip(n, input) {
+  const action = input.action === 'click' ? 'click' : 'wheel';
+  const x = Number(input.x), y = Number(input.y);
+  const dy = Number.isFinite(input.dy) ? Number(input.dy) : 120;
+  const notches = Math.max(1, Math.min(8, Math.round(Number(input.notches) || 1)));
+  pointer = { x, y };
+  await page.mouse.move(x, y, { steps: 2 });
+  await setCursor(x, y, action === 'click');
+
+  const beforePng = await page.screenshot({ type: 'png' });
+  const taskIndexBefore = await page.evaluate(() => (window.__playtestTasks ? window.__playtestTasks.length : 0)).catch(() => 0);
+
+  const captured = [];
+  let prevB64 = '';
+  const actStartWall = Date.now();
+  const onFrame = ({ data, metadata, sessionId }) => {
+    cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+    if (data === prevB64) return;
+    prevB64 = data;
+    const tsMs = metadata?.timestamp ? metadata.timestamp * 1000 : Date.now();
+    captured.push({ data, tsMs });
+  };
+  cdp.on('Page.screencastFrame', onFrame);
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 85, everyNthFrame: 1 });
+  let settled = false;
+  let settledPng = beforePng;
+  let failure = null;
+  try {
+    if (action === 'click') {
+      await page.mouse.click(x, y, { delay: 40 });
+    } else {
+      for (let i = 0; i < notches; i++) {
+        await page.mouse.wheel(0, dy);
+        if (i + 1 < notches) await page.waitForTimeout(60);
+      }
+    }
+    const r = await rest(3500);
+    settled = r.settled;
+    settledPng = r.shot;
+  } catch (error) {
+    failure = String(error?.message ?? error).split('\n')[0];
+  } finally {
+    cdp.off('Page.screencastFrame', onFrame);
+    await cdp.send('Page.stopScreencast').catch(() => {});
+  }
+  const elapsedTotal = Date.now() - actStartWall;
+  const maxLongTaskMs = await page.evaluate((fromIdx) => {
+    const list = (window.__playtestTasks || []).slice(fromIdx);
+    return list.reduce((most, [, dur]) => Math.max(most, Math.round(dur)), 0);
+  }, taskIndexBefore).catch(() => 0);
+
+  // Pick 2 informative intermediate frames (~30% and ~70% through distinct screencast captures).
+  const firstTs = captured[0]?.tsMs ?? actStartWall;
+  const mid1 = captured.length >= 3 ? captured[Math.max(1, Math.floor(captured.length * 0.3))] : captured[0] ?? null;
+  const mid2 = captured.length >= 4 ? captured[Math.max(2, Math.floor(captured.length * 0.7))] : captured[captured.length - 1] ?? null;
+  const relMs = (f) => (f ? Math.max(0, Math.round(f.tsMs - firstTs)) : 0);
+
+  const four = [
+    { label: '1 · Before (0 ms)', mime: 'image/png', data: beforePng.toString('base64') },
+    { label: mid1 ? `2 · Mid 1 (+${relMs(mid1)} ms)` : '2 · Mid 1 (same as before)', mime: mid1 ? 'image/jpeg' : 'image/png', data: mid1 ? mid1.data : beforePng.toString('base64') },
+    { label: mid2 ? `3 · Mid 2 (+${relMs(mid2)} ms)` : '3 · Mid 2 (same as settled)', mime: mid2 ? 'image/jpeg' : 'image/png', data: mid2 ? mid2.data : settledPng.toString('base64') },
+    { label: `4 · Settled (+${elapsedTotal} ms${settled ? '' : ', still moving'})`, mime: 'image/png', data: settledPng.toString('base64') }
+  ];
+  const labelText = input.label ? `${input.label} — ` : '';
+  const heading = `${labelText}${action === 'click' ? `click (${x}, ${y})` : `wheel dy=${dy} x${notches} at (${x}, ${y})`} · ${captured.length} distinct mid-frames${maxLongTaskMs > 200 ? ` · UI paused ${maxLongTaskMs} ms` : ''}`;
+  const stripPng = await stitchFourFrameStrip(four, heading);
+
+  const file = `shots/${String(n).padStart(3, '0')}-zoom_strip.png`;
+  fs.writeFileSync(path.join(recordDir, file), stripPng);
+  lastShot = { data: settledPng, file };
+
+  const address = page.url();
+  const title = await page.title().catch(() => '');
+  await readClipboard(n);
+  const notes = pending.splice(0);
+  actionsLog.write(JSON.stringify({
+    n, at: new Date().toISOString(), elapsedMs: Date.now() - began, tool: 'zoom_strip', args: input, settled,
+    address, title, shot: file, screencastFrames: captured.length, maxLongTaskMs, notes, failure, blocked: blocked.splice(0)
+  }) + '\n');
+
+  const lines = [];
+  if (failure) lines.push(`That did not work: ${failure}`);
+  lines.push(...notes);
+  lines.push(`Transition: ${heading}`);
+  if (maxLongTaskMs > 200) lines.push(`Notice: the page froze for ${maxLongTaskMs} ms during this transition.`);
+  lines.push(`Address: ${address}`, `Title: ${title}`, `Pointer: ${x}, ${y}`);
+  if (!settled) lines.push('The page was still moving when the final frame was taken.');
+  return {
+    content: [
+      { type: 'text', text: lines.join('\n') },
+      { type: 'image', data: stripPng.toString('base64'), mimeType: 'image/png' }
+    ]
+  };
+}
+
 async function call(name, input) {
+  if (name === 'zoom_strip' && motionTools) {
+    const n = ++actionCount;
+    if (n > maxActions) {
+      actionsLog.write(JSON.stringify({ n, at: new Date().toISOString(), tool: name, args: input, refused: 'action limit' }) + '\n');
+      return { content: [{ type: 'text', text: 'Your time with the window is over. Give your answer now from what you have seen.' }] };
+    }
+    return runZoomStrip(n, input ?? {});
+  }
   if (!act[name]) return { isError: true, content: [{ type: 'text', text: `No such control: ${name}` }] };
   const n = ++actionCount;
   const at = new Date();
@@ -284,7 +531,6 @@ async function call(name, input) {
   lines.push(...notes);
   const showPicture = name === 'look' || afterEach;
   if (showPicture) {
-    // A headless picture has no pointer drawn in it; a person always sees theirs, so it is said in words.
     lines.push(`Address: ${address}`, `Title: ${title}`, pointer ? `Pointer: ${pointer.x}, ${pointer.y}` : 'Pointer: not yet over the page');
     if (!settled) lines.push('The page was still moving when this picture was taken.');
   } else if (!failure) lines.push('Done.');
@@ -307,7 +553,7 @@ async function handle({ id, method, params }) {
   if (id === undefined) return; // notifications need no answer
   if (method === 'initialize') {
     return send({ jsonrpc: '2.0', id, result: { protocolVersion: params?.protocolVersion ?? '2025-06-18',
-      capabilities: { tools: {} }, serverInfo: { name: 'window', version: '1.0.0' } } });
+      capabilities: { tools: {} }, serverInfo: { name: 'window', version: '1.1.0' } } });
   }
   if (method === 'ping') return send({ jsonrpc: '2.0', id, result: {} });
   if (method === 'tools/list') return send({ jsonrpc: '2.0', id, result: { tools } });

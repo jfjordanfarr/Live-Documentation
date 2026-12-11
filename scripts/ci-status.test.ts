@@ -115,4 +115,58 @@ describe("reportOf", () => {
     expect(none.verdict).toBe("pending");
     expect(none.lines.join("\n")).toContain("No runs yet");
   });
+
+  it("preserves multi-line failure summaries and surfaces Core proof fault notices and titled warnings while suppressing runner noise", () => {
+    const runs = [run(40, CI, "Windows proof", sha("e"), "2026-12-11T01:00:00Z", "completed", "failure")];
+    const jobs = new Map([
+      [
+        40,
+        [
+          {
+            id: 400,
+            name: "Scanning page in msedge on windows-latest",
+            status: "completed",
+            conclusion: "failure",
+            steps: [{ number: 9, name: "Run proof", status: "completed", conclusion: "failure" }]
+          }
+        ]
+      ]
+    ]);
+    const annotations = new Map([
+      [
+        400,
+        [
+          { annotation_level: "warning", title: "Node.js 20 actions are deprecated", message: "Please update actions." },
+          { annotation_level: "notice", title: "The machine of the page", message: "Windows 11; Edge 158." },
+          {
+            annotation_level: "notice",
+            title: "Core proof fault: csharp/estate in msedge on win32",
+            message: "dropped, as checked out: walk-timeout (state=welcome)"
+          },
+          {
+            annotation_level: "warning",
+            title: "Long path refusal",
+            message: "msedge refused dropped folder at 280 chars"
+          },
+          {
+            annotation_level: "failure",
+            title: "history-workers.test.ts",
+            message: "\nError: EPERM: operation not permitted, rename 'a.partial' -> 'a'\n    at async Object.rename (node:internal/fs/promises:1618:10)\n    at async putTexts (textStore.ts:63:5)\n    at extra line that should be truncated"
+          }
+        ]
+      ]
+    ]);
+
+    const { lines, verdict } = reportOf({ repository, sha: sha("e"), label: undefined, runs, jobs, annotations, mainRuns: runs });
+    expect(verdict).toBe("red");
+    const text = lines.join("\n");
+    expect(text).not.toContain("deprecated");
+    expect(text).not.toContain("The machine of the page");
+    expect(text).toContain("Core proof fault: csharp/estate in msedge on win32: dropped, as checked out: walk-timeout (state=welcome)");
+    expect(text).toContain("Long path refusal: msedge refused dropped folder at 280 chars");
+    expect(text).toContain("history-workers.test.ts: Error: EPERM: operation not permitted, rename 'a.partial' -> 'a'");
+    expect(text).toContain("  at async Object.rename (node:internal/fs/promises:1618:10)");
+    expect(text).toContain("  at async putTexts (textStore.ts:63:5)");
+    expect(text).not.toContain("extra line that should be truncated");
+  });
 });

@@ -1232,6 +1232,49 @@ function estimateCopySizes(pristineRoot: HTMLElement, scanBytes: Uint8Array): { 
   };
 }
 
+/** Maximum time to wait for `DataTransferItem.getAsFileSystemHandle()` before falling back to `webkitGetAsEntry()`. */
+export const DROP_HANDLE_TIMEOUT_MS = 2_000;
+
+/** Outcome of one `DataTransferItem.getAsFileSystemHandle()` attempt during a folder drop. */
+export interface DropHandleAttempt {
+  handle: FileHandleLike | DirectoryHandleLike | null;
+  status: string;
+}
+
+/**
+ * Awaits a `getAsFileSystemHandle()` attempt with a bounded timeout so browsers whose handle promise hangs on dropped
+ * folders (observed on Edge 158) fall back cleanly to the synchronously captured `webkitGetAsEntry()` instead of
+ * freezing the welcome screen.
+ */
+export function awaitDropHandle(
+  attempt: Promise<DropHandleAttempt>,
+  timeoutMs: number = DROP_HANDLE_TIMEOUT_MS
+): Promise<DropHandleAttempt> {
+  return new Promise<DropHandleAttempt>((resolve) => {
+    let settled = false;
+    const timer = globalThis.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve({ handle: null, status: `timeout(${timeoutMs}ms)` });
+    }, timeoutMs);
+    attempt.then(
+      (result) => {
+        if (settled) return;
+        settled = true;
+        globalThis.clearTimeout(timer);
+        resolve(result);
+      },
+      (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        globalThis.clearTimeout(timer);
+        const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+        resolve({ handle: null, status: `error(${detail})` });
+      }
+    );
+  });
+}
+
 /** True when the user arrived at this hosted scanning page from another same-origin page (e.g. hosted Explorer). */
 function hasSameOriginReferrer(): boolean {
   if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return false;
@@ -1255,6 +1298,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   const grammars = createPageGrammars(document);
 
   let uiState: ScannerUiState = "welcome";
+  let dropGeneration = 0;
   let lastScanBytes: Uint8Array | null = null;
   let lastScanMeta: EmbeddedScanMeta | null = null;
   let activeAdapter: FolderAdapter | null = null;
@@ -1262,6 +1306,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   let pendingMergeBase: { bytes: Uint8Array; meta: EmbeddedScanMeta } | null = null;
 
   const setState = (next: ScannerUiState): void => {
+    dropGeneration += 1;
     uiState = next;
     handle.state = next;
   };
@@ -1400,17 +1445,14 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     event.preventDefault();
     const dt = event.dataTransfer;
     if (!dt) return;
+    const myDrop = ++dropGeneration;
 
     // Synchronously snapshot every DataTransfer capability before any `await`: per the HTML Drag-and-Drop
     // specification, `DataTransfer` enters protected mode once the synchronous event turn yields, clearing `items`,
     // `files`, and causing post-await `webkitGetAsEntry()` / `getAsFile()` calls to return `null` (reproduced on Edge
-    // 158 on `file://` when `getAsFileSystemHandle()` resolves `null` or rejects).
-    interface HandleAttempt {
-      handle: FileHandleLike | DirectoryHandleLike | null;
-      status: string;
-    }
+    // 158 on `file://` when `getAsFileSystemHandle()` resolves `null`, rejects, or hangs without settling).
     interface CapturedDropItem {
-      handlePromise: Promise<HandleAttempt> | null;
+      handlePromise: Promise<DropHandleAttempt> | null;
       webkitEntry: WebkitEntryLike | null;
       file: File | null;
     }
@@ -1424,7 +1466,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       if (rawItem.kind !== "file") continue;
       const item = rawItem as DataTransferItemWithHandle;
 
-      let handlePromise: Promise<HandleAttempt> | null = null;
+      let handlePromise: Promise<DropHandleAttempt> | null = null;
       if (typeof item.getAsFileSystemHandle === "function") {
         try {
           handlePromise = Promise.resolve(item.getAsFileSystemHandle()).then(
@@ -1459,18 +1501,21 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     for (const item of captured) {
       let handleStatus = "absent";
-      // Prefer modern lazy FileSystemHandle when available and non-null
+      // Prefer modern lazy FileSystemHandle when available and non-null; bound the wait so a hung handle promise
+      // falls back promptly to the synchronously captured `webkitEntry`.
       if (item.handlePromise) {
-        const attempt = await item.handlePromise;
+        const attempt = await awaitDropHandle(item.handlePromise, DROP_HANDLE_TIMEOUT_MS);
+        if (myDrop !== dropGeneration) return;
         handleStatus = attempt.status;
         const fsHandle = attempt.handle;
         if (fsHandle?.kind === "directory") {
-          enterLeaveOut(createDirectoryHandleAdapter(fsHandle, grammars));
+          enterLeaveOut(createDirectoryHandleAdapter(fsHandle, grammars), "drop: handle=directory");
           return;
         }
         if (fsHandle?.kind === "file" && fsHandle.name.toLowerCase().endsWith(".fpk")) {
           try {
             const file = await fsHandle.getFile();
+            if (myDrop !== dropGeneration) return;
             await openDroppedFpk(file);
             return;
           } catch {
@@ -2150,7 +2195,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         const errorName = error instanceof Error ? error.name : "";
         const isFileOriginWebkitBlock =
           window.location.protocol === "file:" &&
-          (errorName === "EncodingError" || /URI supplied to the API was malformed/iu.test(message));
+          (errorName === "EncodingError" || errorName === "SecurityError" || /URI supplied to the API was malformed/iu.test(message));
         const technical = errorName ? `${errorName}: ${message}` : message;
         const detail = sourceDetail ? `${sourceDetail}; readEntries=${technical}` : technical;
         const friendly = isFileOriginWebkitBlock
@@ -3056,7 +3101,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     const layout = el(
       "div",
-      { class: "scanner-leave-out", id: "scanner-leave-out" },
+      {
+        class: "scanner-leave-out",
+        id: "scanner-leave-out",
+        ...(sourceDetail ? { "data-source-detail": sourceDetail } : {})
+      },
       el(
         "header",
         { class: "scanner-leave-header" },
