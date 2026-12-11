@@ -1,6 +1,6 @@
 # Chat history and provenance
 
-This archive is the system of record for the project's development. The owner reaffirmed on 2026-09-30: “these chats are not for distillation. They are there for provenance. They are a system of record.” Summaries help a reader find the evidence; they do not replace it. Current direction lives in [Memory](../Memory/owner.md) and [the vision](../../.mdmd/layer-1/vision.mdmd.md).
+This archive is the system of record for the project's development. The owner reaffirmed on 2026-09-30: “these chats are not for distillation. They are there for provenance. They are a system of record.” Summaries help a reader find the evidence; they do not replace it. Current direction lives in [Memory](../Memory/owner.md) and [the vision](../../docs/vision.md).
 
 Development follows one chronological story across harnesses. A session keeps the date it started and its sequence number on that date, even when it spans several days. Record the full date range in its title. Allocate the next unused number across harnesses; never renumber an existing session or break its citation paths.
 
