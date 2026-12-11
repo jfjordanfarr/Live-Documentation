@@ -16,7 +16,7 @@ import { CLOSE_ICON, iconButton, SHARE_ICON } from "./icon-button";
 export { SHARE_ICON };
 
 /** Inline validation message shown when the Open shared view input cannot be decoded or applied. */
-export const INVALID_SHARE_INPUT_ERROR = "That isn't a valid Live Docs view code or link.";
+export const INVALID_SHARE_INPUT_ERROR = "That isn't a valid Live Documentation view code or link.";
 
 /** Concise one-line guidance shown beneath Copy view code when no shareable link exists. */
 export const OFFLINE_VIEW_CODE_HINT = "Send this code to a colleague with a copy of this map.";

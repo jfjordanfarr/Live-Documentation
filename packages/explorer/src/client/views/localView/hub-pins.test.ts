@@ -28,9 +28,9 @@ interface Fixture { pin: string; cards: number; simplex: RecordedSystem[]; order
 
 /**
  * The pin of 706 cards takes about a minute in Node on a loaded machine, too long for every run of the unit suite: it
- * runs when asked, as the benchmark (`LIVE_DOCS_HUB_BENCH=1 npx vitest run hub-pins`); the two smaller run always.
+ * runs when asked, as the benchmark (`LIVE_DOCUMENTATION_HUB_BENCH=1 npx vitest run hub-pins`); the two smaller run always.
  */
-const PINS = process.env.LIVE_DOCS_HUB_BENCH === "1" ? ["hub-91", "hub-223", "hub-706"] : ["hub-91", "hub-223"];
+const PINS = process.env.LIVE_DOCUMENTATION_HUB_BENCH === "1" ? ["hub-91", "hub-223", "hub-706"] : ["hub-91", "hub-223"];
 
 function load(name: string): Fixture {
   return JSON.parse(gunzipSync(readFileSync(path.join(__dirname, "__fixtures__", `${name}.json.gz`))).toString("utf8")) as Fixture;

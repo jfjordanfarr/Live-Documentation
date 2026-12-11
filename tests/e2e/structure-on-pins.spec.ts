@@ -30,7 +30,7 @@ const cardIds = (page: Page): Promise<string[]> =>
 
 test("Structure and Flow toolbar icons use the 2x2 rounded grid and open-ring S-curve wire identically in 2D and 3D", async ({ page }) => {
   await seed2D(page);
-  await page.goto("/?view=local&node=scripts/live-docs/cli.ts");
+  await page.goto("/?view=local&node=scripts/live-documentation/cli.ts");
   await settled2D(page);
 
   const iconShapes = await page.locator(".perspective-controls button").evaluateAll(buttons =>
@@ -69,7 +69,7 @@ test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, to
   test.setTimeout(90_000);
   await seed2D(page);
 
-  const cli = "scripts/live-docs/cli.ts";
+  const cli = "scripts/live-documentation/cli.ts";
   const snapshot = compressSnapshot({
     ...DEFAULT_SNAPSHOT,
     view: "map",
@@ -271,7 +271,7 @@ test("2D Structure is disabled only while an explicit Path is shown, and re-enab
 
 test("shared pinned-file links preserve the sharing user's Structure or Flow choice without mutating the recipient's saved preference (2026-12-06)", async ({ browser, baseURL }) => {
   test.setTimeout(120_000);
-  const cli = "scripts/live-docs/cli.ts";
+  const cli = "scripts/live-documentation/cli.ts";
   const origin = new URL(baseURL!).origin;
 
   // 1. Sharing user pins cli.ts, switches to Structure, and copies their URL.

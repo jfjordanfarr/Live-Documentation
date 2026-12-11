@@ -17,14 +17,14 @@ describe("the port of the suite's server", () => {
   });
 
   it("refuses a named port that already answers, plainly, unless reuse is asked for by name", () => {
-    expect(() => decidePort({ LIVE_DOCS_E2E_PORT: "8830" }, probes([8830]))).toThrow(/Port 8830 \(LIVE_DOCS_E2E_PORT\) already answers/);
-    expect(decidePort({ LIVE_DOCS_E2E_PORT: "8830" }, probes())).toEqual({ port: 8830, reuse: false });
-    expect(decidePort({ LIVE_DOCS_E2E_PORT: "8830", LIVE_DOCS_E2E_REUSE: "1" }, probes([8830]))).toEqual({ port: 8830, reuse: true });
-    expect(() => decidePort({ LIVE_DOCS_E2E_REUSE: "1" }, probes())).toThrow(/names none/);
+    expect(() => decidePort({ LIVE_DOCUMENTATION_E2E_PORT: "8830" }, probes([8830]))).toThrow(/Port 8830 \(LIVE_DOCUMENTATION_E2E_PORT\) already answers/);
+    expect(decidePort({ LIVE_DOCUMENTATION_E2E_PORT: "8830" }, probes())).toEqual({ port: 8830, reuse: false });
+    expect(decidePort({ LIVE_DOCUMENTATION_E2E_PORT: "8830", LIVE_DOCUMENTATION_E2E_REUSE: "1" }, probes([8830]))).toEqual({ port: 8830, reuse: true });
+    expect(() => decidePort({ LIVE_DOCUMENTATION_E2E_REUSE: "1" }, probes())).toThrow(/names none/);
   });
 
   it("is, in the processes a run starts, the port its main process chose, though its own server now answers there", () => {
-    expect(decidePort({ LIVE_DOCS_E2E_DECIDED_PORT: "40999", LIVE_DOCS_E2E_PORT: "8830" }, probes([40999, 8830]))).toEqual({ port: 40999, reuse: false });
+    expect(decidePort({ LIVE_DOCUMENTATION_E2E_DECIDED_PORT: "40999", LIVE_DOCUMENTATION_E2E_PORT: "8830" }, probes([40999, 8830]))).toEqual({ port: 40999, reuse: false });
   });
 });
 

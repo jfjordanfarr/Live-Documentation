@@ -13,7 +13,7 @@ Describe the board text: what a person declares about an estate in one small mar
 - **Every name is an identity.** Pieces are named once in backticks, and every other line refers to them by name, so moving a folder edits one `From` line.
 - **A kind is any word**, mapped through the Legend to a solid shape for leaf pieces (`cube`, `tile`, `drum`, `figure`, `sheet`, or `cloud`) or a tint for regions (`blue`, `orange`, `green`, `grey`, `violet`, or `rose`). Built-in defaults cover manifest kinds (`web`, `service`, `program` → `cube`; `library` → `tile`) plus `database`, `person`, `cloud`, and `on-prem`; Legend lines override or add mappings, and the World Map's key displays the active legend.
 - **Layout is positions only**, two decimal numbers per piece in board units, written by hand or exported via "Save board". Regions need no coordinates; they wrap what they hold.
-- **Imagined pieces and promised doors.** A piece without `From` draws hollow with dashed edges and its kind underneath, filling in once a `From` folder arrives. A declared door that nothing calls draws dashed with an outward stub, mirroring a ghost. Join diagnostics are counted beside the board title and listed in the board's info panel, matching `live-docs:board`.
+- **Imagined pieces and promised doors.** A piece without `From` draws hollow with dashed edges and its kind underneath, filling in once a `From` folder arrives. A declared door that nothing calls draws dashed with an outward stub, mirroring a ghost. Join diagnostics are counted beside the board title and listed in the board's info panel, matching `live-documentation:board`.
 
 ## The grammar
 
@@ -34,7 +34,7 @@ Empty `Things` or `Connections` sections read `_No things declared_` or `_No con
 
 ## Where a board meets the graph
 
-A workspace's board comes from `board` in `.live-docs.config.json` unless overridden on the CLI (`live-docs:visualize -- --board <file>` or `live-docs:board <file>`).
+A workspace's board comes from `board` in `.live-documentation.config.json` unless overridden on the CLI (`live-documentation:visualize -- --board <file>` or `live-documentation:board <file>`).
 
 `boardGraph.ts` joins a parsed board to the graph derived from the workspace's docs:
 
@@ -51,7 +51,7 @@ A workspace's board comes from `board` in `.live-docs.config.json` unless overri
 ## Measured against
 
 - **Estate sample (`tests/integration/programs/csharp/estate/board.md`):** nine pieces (two regions) and one declared IPsec tunnel. `tests/integration/live-docs/board.test.ts` verifies that all hand-verified remote edges resolve to observed wires between the right pieces across routes, addresses, stored procedures, and tables, alongside shared-library code edges and the declared tunnel.
-- **This repository (`board.md`):** checked on every integration run by `board.test.ts` and printable via `npm run live-docs:board`.
+- **This repository (`board.md`):** checked on every integration run by `board.test.ts` and printable via `npm run live-documentation:board`.
 
 ## Not covered
 
@@ -69,7 +69,7 @@ A workspace's board comes from `board` in `.live-docs.config.json` unless overri
 - [packages/engine/src/live-docs/boardGraph.ts](../../packages/engine/src/live-docs/boardGraph.ts)
 - [packages/engine/src/live-docs/estateGraph.ts](../../packages/engine/src/live-docs/estateGraph.ts)
 - [packages/engine/src/live-docs/graphFiles.ts](../../packages/engine/src/live-docs/graphFiles.ts)
-- [scripts/live-docs/board.ts](../../scripts/live-docs/board.ts)
+- [scripts/live-documentation/board.ts](../../scripts/live-documentation/board.ts)
 
 ### Related
 

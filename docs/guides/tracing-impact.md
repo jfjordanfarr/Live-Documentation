@@ -1,6 +1,6 @@
 # Tracing Impact with Live Documentation
 
-_Current as of 2026-12-07; example outputs are illustrative snapshots, not current repository totals._
+_Current as of 2026-12-11; example outputs are illustrative snapshots, not current repository totals._
 
 When you change a file, what else moves? Live Documentation answers with dependency pathfinding: the shortest chain between any two artifacts, every direct neighbour, or everything reachable from a file or from the system's entry points.
 
@@ -8,17 +8,17 @@ When you change a file, what else moves? Live Documentation answers with depende
 
 ## Tracing from the Command Line
 
-`live-docs:inspect` runs the engine's graph walk headlessly. Bracketed Live Doc paths in the examples below are shortened to `[…]`. For the complete flag catalog (including `--communities`, `--groups`, `--at`, and `--between`), see [CLI Reference](cli-reference.md#live-docsinspect).
+`live-documentation:inspect` runs the engine's graph walk headlessly. Bracketed Live Doc paths in the examples below are shortened to `[…]`. For the complete flag catalog (including `--communities`, `--groups`, `--at`, and `--between`), see [CLI Reference](cli-reference.md#live-documentationinspect).
 
 ### Find the path between two files
 
 ```bash
-npm run live-docs:inspect -- --from scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts
+npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts
 ```
 
 ```text
-Path from scripts/live-docs/generate.ts to packages/engine/src/live-docs/core.ts, 2 hop(s): each file uses the next.
-  1. scripts/live-docs/generate.ts […] uses packages/generator/src/generator.ts […]
+Path from scripts/live-documentation/generate.ts to packages/engine/src/live-docs/core.ts, 2 hop(s): each file uses the next.
+  1. scripts/live-documentation/generate.ts […] uses packages/generator/src/generator.ts […]
   2. packages/generator/src/generator.ts […] uses packages/engine/src/live-docs/core.ts […]
 ```
 
@@ -29,17 +29,17 @@ Without `--direction`, `inspect` searches `outbound` first and then `inbound`, t
 Trace connections between specific public symbols using `path#Symbol` (or Windows-safe `path:Symbol`):
 
 ```bash
-npm run live-docs:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json
+npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json
 ```
 
 ### Direct neighbours (inbound or outbound)
 
 ```bash
 # Who depends on this file?
-npm run live-docs:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound
+npm run live-documentation:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound
 
 # What does this file depend on?
-npm run live-docs:inspect -- --from packages/generator/src/generator.ts --direction outbound
+npm run live-documentation:inspect -- --from packages/generator/src/generator.ts --direction outbound
 ```
 
 Without `--to` or `--reachable`, `inspect` lists direct neighbours (up to 200 per direction with any remainder counted), followed by `Left Unlinked` reasons, author documentation references (`documentation.names` / `documentation.namedBy`, never followed by paths or reachability), and related Markdown (`Cites:` / `Cited by:`).
@@ -47,7 +47,7 @@ Without `--to` or `--reachable`, `inspect` lists direct neighbours (up to 200 pe
 ### Everything a path reaches from one file
 
 ```bash
-npm run live-docs:inspect -- --from packages/generator/src/generator.ts --reachable --direction both
+npm run live-documentation:inspect -- --from packages/generator/src/generator.ts --reachable --direction both
 ```
 
 Lists every file reachable within `--max-depth` (default 25), nearest first, separated by `outbound` (what it depends on) and `inbound` (what depends on it). This is the exact walk backing the Explorer's **Path to** destination list.
@@ -55,7 +55,7 @@ Lists every file reachable within `--max-depth` (default 25), nearest first, sep
 ### What the entry points reach
 
 ```bash
-npm run live-docs:inspect -- --reachable
+npm run live-documentation:inspect -- --reachable
 ```
 
 Without `--from`, `--reachable` walks from every declared or inferred entry point (`program`, `command`, `module`, `opening`, `tooling`, `declared`, or `test`) and separates:
@@ -72,13 +72,13 @@ Without `--from`, `--reachable` walks from every declared or inferred entry poin
 
 ```bash
 # Before refactoring a utility: see every inbound consumer as JSON
-npm run live-docs:inspect -- --from packages/engine/src/tooling/pathUtils.ts --direction inbound --json
+npm run live-documentation:inspect -- --from packages/engine/src/tooling/pathUtils.ts --direction inbound --json
 
 # After adding a dependency: verify the chain
-npm run live-docs:inspect -- --from scripts/live-docs/inspect.ts --to packages/engine/src/live-docs/graphFiles.ts
+npm run live-documentation:inspect -- --from scripts/live-documentation/inspect.ts --to packages/engine/src/live-docs/graphFiles.ts
 
 # Find tests covering a source file (tests import the code they exercise)
-npm run live-docs:inspect -- --from packages/generator/src/generator.ts --to packages/generator/src/generator.test.ts --direction inbound
+npm run live-documentation:inspect -- --from packages/generator/src/generator.ts --to packages/generator/src/generator.test.ts --direction inbound
 ```
 
 ---
@@ -97,7 +97,7 @@ Choose a file, symbol, or directory in the search bar to make it the newest pin,
 
 ## Complete CLI Options
 
-All `live-docs:inspect` flags (`--from`, `--to`, `--reachable`, `--groups`, `--communities`, `--at`, `--words`, `--between`, `--direction`, `--max-depth`, `--json`, `--verbose`) live in one canonical place: [CLI Reference — `live-docs:inspect`](cli-reference.md#live-docsinspect).
+All `live-documentation:inspect` flags (`--from`, `--to`, `--reachable`, `--groups`, `--communities`, `--at`, `--words`, `--between`, `--direction`, `--max-depth`, `--json`, `--verbose`) live in one canonical place: [CLI Reference — `live-documentation:inspect`](cli-reference.md#live-documentationinspect).
 
 ---
 

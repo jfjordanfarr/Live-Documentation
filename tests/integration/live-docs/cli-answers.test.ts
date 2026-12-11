@@ -25,7 +25,7 @@ let estate = "";
 let names = "";
 
 function cli(script: string, workspace: string, args: string[]): { status: number; stdout: string; stderr: string } {
-  const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-docs", script), "--workspace", workspace, ...args],
+  const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-documentation", script), "--workspace", workspace, ...args],
     { cwd: workspace, encoding: "utf8" });
   return { status: result.status ?? 0, stdout: result.stdout, stderr: result.stderr };
 }
@@ -37,7 +37,7 @@ async function estateCopy(config: Record<string, string>, source = estateSource)
   // C# oracles holds such folders, ignored by git, and a copy that took them scanned thirty files more.
   fs.cpSync(source, folder, { recursive: true, filter: (from) => !NOT_FIXTURE.has(path.basename(from)) });
   if (Object.keys(config).length) {
-    fs.writeFileSync(path.join(folder, ".live-docs.config.json"), JSON.stringify(config), "utf8");
+    fs.writeFileSync(path.join(folder, ".live-documentation.config.json"), JSON.stringify(config), "utf8");
   }
   await generateLiveDocs({ workspaceRoot: folder, config: normalizeLiveDocumentationConfig(config),
     logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
@@ -56,12 +56,12 @@ afterAll(() => {
   }
 });
 
-describe("live-docs:lint", () => {
+describe("live-documentation:lint", () => {
   it("reports the same files in the same order, the order of their paths", () => {
     const first = cli("lint.ts", estate, []);
     const second = cli("lint.ts", estate, []);
     assert.strictEqual(first.status, 0, first.stderr);
-    assert.match(first.stdout, /live-docs:lint — \d+ file\(s\) validated/u);
+    assert.match(first.stdout, /live-documentation:lint — \d+ file\(s\) validated/u);
     const files = first.stderr.split("\n").filter((line) => line.startsWith("- ")).map((line) => line.slice(2, line.indexOf(": ")));
     assert.deepStrictEqual(files, [...files].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     assert.strictEqual(second.stderr, first.stderr);
@@ -69,7 +69,7 @@ describe("live-docs:lint", () => {
   });
 });
 
-describe("live-docs:inspect, a file alone", () => {
+describe("live-documentation:inspect, a file alone", () => {
   it("answers with its direct users, counted, one line each, not every terminal path whole", () => {
     const result = cli("inspect.ts", estate, ["--from", "Contracts/IPaymentService.cs", "--direction", "inbound"]);
     assert.strictEqual(result.status, 0, result.stderr);
@@ -80,7 +80,7 @@ describe("live-docs:inspect, a file alone", () => {
   });
 });
 
-describe("live-docs:inspect, a route between two files", () => {
+describe("live-documentation:inspect, a route between two files", () => {
   // The owner, 2026-11-22: a route asked is told as asked, the relation of each step said in the product's word.
   it("is told from --from to --to when the dependency runs the other way, each step said as used by the next", () => {
     const result = cli("inspect.ts", estate, ["--from", "Database/SqlServer/dbo.Payment.sql", "--to", "Portal/Pages/Default.aspx"]);
@@ -103,7 +103,7 @@ describe("live-docs:inspect, a route between two files", () => {
     const result = cli("inspect.ts", estate, ["--from", "Database/SqlServer/dbo.Payment.sql", "--to", "Portal/Pages/Default.aspx", "--direction", "outbound"]);
     assert.strictEqual(result.status, 1);
     assert.strictEqual(result.stdout,
-      "No path runs from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx (outbound); one runs the other way, 11 hop(s): npm run live-docs:inspect -- --from Portal/Pages/Default.aspx --to Database/SqlServer/dbo.Payment.sql\n");
+      "No path runs from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx (outbound); one runs the other way, 11 hop(s): npm run live-documentation:inspect -- --from Portal/Pages/Default.aspx --to Database/SqlServer/dbo.Payment.sql\n");
     const offered = result.stdout.slice(result.stdout.indexOf("-- ") + 3).trim().split(" ");
     const back = cli("inspect.ts", estate, offered);
     assert.strictEqual(back.status, 0, back.stderr);
@@ -117,7 +117,7 @@ describe("live-docs:inspect, a route between two files", () => {
   });
 });
 
-describe("live-docs:board --files", () => {
+describe("live-documentation:board --files", () => {
   it("lists each thing's files and each wire's file-level edges", () => {
     const result = cli("board.ts", estate, ["board.md", "--files"]);
     assert.strictEqual(result.status, 0, result.stderr);
@@ -127,7 +127,7 @@ describe("live-docs:board --files", () => {
   });
 });
 
-describe("live-docs:inspect, an author's documentation reference", () => {
+describe("live-documentation:inspect, an author's documentation reference", () => {
   // The owner, 2026-11-21: "If an author made an effort to tell us in their own words that these two things are
   // related, we should honor their word." Root's ruling, 2026-11-22: it is shown, and never counted as a use.
   const namedFiles = ["App/Base.cs", "App/Derived.cs", "App/Helper.cs", "App/HelperOfT.cs", "App/Runner.Text.cs", "App/Runner.cs"];
@@ -161,7 +161,7 @@ describe("live-docs:inspect, an author's documentation reference", () => {
   });
 });
 
-describe("live-docs:inspect, a directory as an end", () => {
+describe("live-documentation:inspect, a directory as an end", () => {
   // A directory stands for every file under it, by the engine's `under`, the rule the Explorer's path ends read.
   it("is the end of a path: the nearest file under it answers, the route told as asked", () => {
     const result = cli("inspect.ts", estate, ["--from", "Portal/Pages/Default.aspx", "--to", "PaymentService"]);
@@ -192,7 +192,7 @@ describe("live-docs:inspect, a directory as an end", () => {
   });
 });
 
-describe("live-docs:inspect, two ends that share files", () => {
+describe("live-documentation:inspect, two ends that share files", () => {
   // Root's rule, 2026-11-22, after the engine review: a path's ends are each a file or a directory, so apart or one
   // holding the other; when one holds the other the path runs between the inner end and the rest of the outer, and when
   // the two are the same there is no path. A name in another case is one directory only when one answers to it.
@@ -252,7 +252,7 @@ describe("live-docs:inspect, two ends that share files", () => {
   });
 });
 
-describe("live-docs:inspect, both ways between two directories", () => {
+describe("live-documentation:inspect, both ways between two directories", () => {
   // The engine review's second pass, 2026-11-22: a way that finds nothing says what that walk tested and no more, the
   // ends named by their paths as asked; the JSON has a path's shape: what was asked, and the files that answered.
   it("says of the reverse walk only that no file of --to uses a file of --from, and names the directories as asked", () => {
@@ -275,7 +275,7 @@ describe("live-docs:inspect, both ways between two directories", () => {
   });
 });
 
-describe("live-docs:inspect, the scan root as an end", () => {
+describe("live-documentation:inspect, the scan root as an end", () => {
   // Root's ruling, 2026-11-22: "." and "./" are the scan root, every file, by the rule of any directory, as on the page.
   it("is every file, taken without the other end it holds", () => {
     for (const typed of [".", "./"]) {

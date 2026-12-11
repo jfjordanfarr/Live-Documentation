@@ -79,23 +79,23 @@ jobs:
           $ErrorActionPreference = 'Stop'
           try {
             $expected = (node -p "require('./packages/generator/package.json').version" | Out-String).Trim()
-            $viaCmd = (npm.cmd run -s live-docs:generate -- --version | Out-String).Trim()
+            $viaCmd = (npm.cmd run -s live-documentation:generate -- --version | Out-String).Trim()
             $viaCmdExit = $LASTEXITCODE
             $viaNpm = ''
             try {
-              $viaNpmLines = npm run -s live-docs:generate -- --version
+              $viaNpmLines = npm run -s live-documentation:generate -- --version
               $viaNpm = ($viaNpmLines | Out-String).Trim()
             } catch {
               $viaNpm = "error: $($_.Exception.Message)"
             }
             $checkout = (Get-Location).Path
-            $probeDir = Join-Path ([System.IO.Path]::GetTempPath()) ("live-docs-ps51-" + [System.Guid]::NewGuid().ToString("N"))
+            $probeDir = Join-Path ([System.IO.Path]::GetTempPath()) ("live-documentation-ps51-" + [System.Guid]::NewGuid().ToString("N"))
             New-Item -ItemType Directory -Path $probeDir | Out-Null
             try {
               Set-Content -Path (Join-Path $probeDir "sample.ts") -Value "export const sample = 1;" -Encoding Ascii
               Push-Location $probeDir
               try {
-                $fromElsewhere = (npm.cmd --prefix $checkout run -s live-docs:generate -- --dry-run | Out-String)
+                $fromElsewhere = (npm.cmd --prefix $checkout run -s live-documentation:generate -- --dry-run | Out-String)
                 $fromElsewhereExit = $LASTEXITCODE
               } finally {
                 Pop-Location
@@ -105,7 +105,7 @@ jobs:
             }
             $fromElsewhereOk = ($fromElsewhereExit -eq 0) -and ($fromElsewhere -match 'Processed 1 file\(s\) \(dry-run\)')
             if (($viaCmdExit -eq 0) -and ($viaCmd -eq $expected) -and $fromElsewhereOk) {
-              Write-Output "::notice title=Windows PowerShell $($PSVersionTable.PSVersion)::npm.cmd run live-docs:generate -- --version printed ${viaCmd} (npm printed '${viaNpm}'), and npm.cmd --prefix from another folder mapped that 1-file folder."
+              Write-Output "::notice title=Windows PowerShell $($PSVersionTable.PSVersion)::npm.cmd run live-documentation:generate -- --version printed ${viaCmd} (npm printed '${viaNpm}'), and npm.cmd --prefix from another folder mapped that 1-file folder."
             } else {
               $snippet = ($fromElsewhere -replace '\r?\n', ' ').Trim()
               if ($snippet.Length -gt 240) { $snippet = $snippet.Substring(0, 240) + '...' }
@@ -120,10 +120,10 @@ jobs:
       - name: This repository's scan generates, lints, and checks clean on Windows
         if: ${{ !cancelled() && steps.build.outcome == 'success' && runner.os == 'Windows' }}
         run: |
-          if npm run livedocs && npm run live-docs:generate -- --check; then
-            echo "::notice title=Live Docs on Windows::npm run livedocs and --check passed on Windows over this repository."
+          if npm run live-documentation && npm run live-documentation:generate -- --check; then
+            echo "::notice title=Live Documentation on Windows::npm run live-documentation and --check passed on Windows over this repository."
           else
-            echo "::error title=Live Docs on Windows::npm run livedocs or --check failed on Windows; the step's log says why."
+            echo "::error title=Live Documentation on Windows::npm run live-documentation or --check failed on Windows; the step's log says why."
             exit 1
           fi
 
@@ -211,7 +211,7 @@ jobs:
       - name: Build, then the scanning page and the engine's test page
         run: |
           npm run build
-          npm run live-docs:scanner
+          npm run live-documentation:scanner
           node tests/page-scan/build-page.mjs --out dist/page-scan
 
       - name: Install Playwright's Chromium
@@ -277,7 +277,7 @@ jobs:
 
       - name: Generate repository scan (.live-documentation/scan.fpk)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: npm run live-docs:generate
+        run: npm run live-documentation:generate
 
       # Vitest adds its GitHub reporter in a GitHub run, so each failing case is also an annotation with its file and line.
       - name: Unit tests

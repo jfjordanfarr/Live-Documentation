@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Runs `live-docs:generate` to completion and then `live-docs:lint` in sequence
- * (`npm run livedocs`), forwarding generator flags and passing only config flags
+ * Runs `live-documentation:generate` to completion and then `live-documentation:lint` in sequence
+ * (`npm run live-documentation`), forwarding generator flags and passing only config flags
  * on to lint.
  *
  * Each stage spawns as a child process from the caller's working directory so
@@ -12,6 +12,8 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import process from "node:process";
+
+import { LIVE_DOCUMENTATION_LOG_PREFIX } from "@live-documentation/engine/config/liveDocumentationConfig";
 
 import { invocationFolder } from "./cli";
 
@@ -138,27 +140,27 @@ function filterArgsForLint(args: string[]): string[] {
 }
 
 function formatUsage(): string {
-  return `Usage: npm run livedocs -- [options]\n\n` +
+  return `Usage: npm run live-documentation -- [options]\n\n` +
     `Runs the Live Documentation pipeline in order: generate, then lint.\n\n` +
     `Options:\n` +
-    `  --skip-generate   Skip Live Doc regeneration step.\n` +
+    `  --skip-generate   Skip Live Documentation regeneration step.\n` +
     `  --skip-lint       Skip lint step.\n` +
     `  -h, --help        Show this help message.\n\n` +
-  `Any additional options are forwarded to live-docs:generate (e.g. --dry-run, --check, --changed).\n` +
+  `Any additional options are forwarded to live-documentation:generate (e.g. --dry-run, --check, --changed).\n` +
   `When running via npm, pass two "--" separators to forward generator flags without npm config warnings:\n` +
-  `  npm run livedocs -- -- --include path/to/file.ts --dry-run`;
+  `  npm run live-documentation -- -- --include path/to/file.ts --dry-run`;
 }
 
 function runStage(stage: Stage): void {
   if (!stage.enabled) {
-    console.log(`[live-docs] Skipping ${stage.label}`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Skipping ${stage.label}`);
     return;
   }
 
   const absolutePath = path.join(__dirname, stage.script);
   const tsx = path.join(CHECKOUT, "node_modules", "tsx", "dist", "cli.mjs");
   const tsconfig = path.join(CHECKOUT, "tsconfig.base.json");
-  console.log(`[live-docs] Running ${stage.label}...`);
+  console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Running ${stage.label}...`);
   // From the folder the pipeline was run from, so that each stage takes the paths typed, and its default workspace, from there.
   const result = spawnSync(process.execPath, [tsx, "--tsconfig", tsconfig, absolutePath, ...stage.args], { stdio: "inherit", cwd: invocationFolder() });
   if (result.error) {
@@ -167,7 +169,7 @@ function runStage(stage: Stage): void {
   if (result.status !== 0) {
     throw new StageError(stage.label, result.status ?? 1);
   }
-  console.log(`[live-docs] Completed ${stage.label}`);
+  console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Completed ${stage.label}`);
 }
 
 function main(): void {
@@ -183,13 +185,13 @@ function main(): void {
   const isDryRun = options.generatorArgs.includes("--dry-run");
   const stages: Stage[] = [
     {
-      label: "live-docs:generate",
+      label: "live-documentation:generate",
       script: "generate.ts",
       args: options.generatorArgs,
       enabled: !options.skipGenerate
     },
     {
-      label: "live-docs:lint",
+      label: "live-documentation:lint",
       script: "lint.ts",
       args: lintArgs,
       enabled: !options.skipLint && !isDryRun
@@ -202,19 +204,19 @@ function main(): void {
     } catch (error) {
       if (error instanceof StageError) {
         process.exitCode = error.exitCode;
-        console.error(`[live-docs] ${error.message}`);
+        console.error(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${error.message}`);
       } else if (error instanceof Error) {
         process.exitCode = 1;
-        console.error(`[live-docs] ${stage.label} failed: ${error.message}`);
+        console.error(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${stage.label} failed: ${error.message}`);
       } else {
         process.exitCode = 1;
-        console.error(`[live-docs] ${stage.label} failed with unknown error`);
+        console.error(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${stage.label} failed with unknown error`);
       }
       return;
     }
   }
 
-  console.log("[live-docs] Pipeline complete");
+  console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Pipeline complete`);
 }
 
 main();

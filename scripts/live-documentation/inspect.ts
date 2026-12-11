@@ -10,7 +10,7 @@
  * at a past commit (`--at`) and what changed between two commits
  * (`--between`).
  *
- * Usage: npm run live-docs:inspect -- [options]
+ * Usage: npm run live-documentation:inspect -- [options]
  * 
  * @module inspect
  */
@@ -557,7 +557,7 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function usage(): string {
-  return `Usage: npm run live-docs:inspect -- [options]\n\n` +
+  return `Usage: npm run live-documentation:inspect -- [options]\n\n` +
     `Options:\n` +
     `  --from <path>            Starting artefact (code or Live Doc path).\n` +
     `                           Use path#Symbol syntax for symbol-level search, which needs --to.\n` +
@@ -579,7 +579,7 @@ function usage(): string {
     `                           With --json: { kind: "communities", files, mainComponent, crossLinks, otherGroups, alone }.\n` +
     `  --direction <dir>        Traversal direction: outbound (default), inbound or both.\n` +
     `  --max-depth <n>          Maximum traversal depth (default ${DEFAULT_MAX_DEPTH}).\n` +
-    `  --config <file>          The configuration (default: the workspace's .live-docs.config.json when it\n` +
+    `  --config <file>          The configuration (default: the workspace's .live-documentation.config.json when it\n` +
     `                           has one, else the shipped defaults).\n` +
     `  --json                   Emit JSON instead of text.\n` +
     `  --verbose                Include full symbol lists in output (default: slim).\n` +
@@ -587,13 +587,13 @@ function usage(): string {
     `                           file existed, its symbols, dependency lines and links that day; with --from\n` +
     `                           and --to, the links between two files, or two symbols as path#Symbol; with\n` +
     `                           --reachable, the walk from that commit's entries, from the shape alone.\n` +
-    `                           npm run live-docs:history computes the history.\n` +
+    `                           npm run live-documentation:history computes the history.\n` +
     `  --words                  With --at and --from, the file's words that day: its authored block and each\n` +
     `                           symbol's description, or why they cannot be read.\n` +
     `  --between <a> <b>        From the history, what changed from commit a to the later commit b: files created,\n` +
     `                           deleted, renamed and resized, wires added and removed. From the shape alone.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
-    `                           that holds a .live-docs.config.json; else the current directory).\n` +
+    `                           that holds a .live-documentation.config.json; else the current directory).\n` +
     `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +
     `                           Cannot be combined with --at, --between or --root.\n` +
     `  --root <path>            In place of the configuration's root.\n` +
@@ -603,15 +603,15 @@ function usage(): string {
     `  path/to/file.ts#SymbolName   Hash-separated (preferred, markdown-compatible)\n` +
     `  path/to/file.ts:SymbolName   Colon-separated (Windows-safe alternative)\n` +
     `\nExamples:\n` +
-    `  npm run live-docs:inspect -- --from scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts\n` +
-    `  npm run live-docs:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json\n` +
-    `  npm run live-docs:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound --json\n` +
-    `  npm run live-docs:inspect -- --from packages/engine/src/live-docs/graph.ts --reachable --direction both\n` +
-    `  npm run live-docs:inspect -- --reachable --json\n` +
-    `  npm run live-docs:inspect -- --groups\n` +
-    `  npm run live-docs:inspect -- --communities\n` +
-    `  npm run live-docs:inspect -- --at 690f5d27 --from packages/engine/src/live-docs/graph.ts\n` +
-    `  npm run live-docs:inspect -- --between cad63bdd d23a6f90 --json\n`;
+    `  npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts\n` +
+    `  npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json\n` +
+    `  npm run live-documentation:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound --json\n` +
+    `  npm run live-documentation:inspect -- --from packages/engine/src/live-docs/graph.ts --reachable --direction both\n` +
+    `  npm run live-documentation:inspect -- --reachable --json\n` +
+    `  npm run live-documentation:inspect -- --groups\n` +
+    `  npm run live-documentation:inspect -- --communities\n` +
+    `  npm run live-documentation:inspect -- --at 690f5d27 --from packages/engine/src/live-docs/graph.ts\n` +
+    `  npm run live-documentation:inspect -- --between cad63bdd d23a6f90 --json\n`;
 }
 
-runCommand("live-docs:inspect", main);
+runCommand("live-documentation:inspect", main);

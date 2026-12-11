@@ -10,7 +10,7 @@ const CARD_DEVICE = "/dev/dxg";
 const CARD_LIBRARIES = "/usr/lib/wsl/lib";
 
 /** Set to `software` to launch as Playwright does by default, drawing on the processor, where a card is present. */
-export const RENDERER_VARIABLE = "LIVE_DOCS_BROWSER_RENDERER";
+export const RENDERER_VARIABLE = "LIVE_DOCUMENTATION_BROWSER_RENDERER";
 
 /** What a page's WebGL renderer string says when the card draws it: Mesa's name for OpenGL carried by Direct3D 12. */
 export const CARD_RENDERER = /D3D12/;
@@ -52,14 +52,14 @@ export function browserLaunchOptions(
  * script, not those threads; held by `taskset`, the browser draws as on a machine of that many cores. Unset, the
  * browser takes every core, as before.
  */
-export const CORES_VARIABLE = "LIVE_DOCS_BROWSER_CORES";
+export const CORES_VARIABLE = "LIVE_DOCUMENTATION_BROWSER_CORES";
 
 /**
  * A script that runs the browser Playwright would launch, held to the first `cores` processors, written to the system's
  * temporary folder at each launch; its path is the launch's `executablePath`.
  */
 export function coresScript(cores: number): string {
-  const script = path.join(os.tmpdir(), `live-docs-browser-${cores}-cores.sh`);
+  const script = path.join(os.tmpdir(), `live-documentation-browser-${cores}-cores.sh`);
   writeFileSync(script, `#!/bin/sh\nexec taskset -c 0-${cores - 1} "${chromium.executablePath()}" "$@"\n`);
   chmodSync(script, 0o755);
   return script;

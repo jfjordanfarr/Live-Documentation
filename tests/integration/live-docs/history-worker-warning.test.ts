@@ -51,7 +51,7 @@ describe("a real worker over a file the generator cannot map", () => {
     const config = { root: ".mdmd" };
     // A deeply nested expression whose parse overflows TypeScript's call stack: unmapped by the generator.
     const deep = "src/deep.ts";
-    const [commit] = buildRepository(repository, [{ message: "A deeply nested file", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, [deep]: `export const deep = ${"[".repeat(2000)}1${"]".repeat(2000)};\n`, "src/a.ts": "export const a = 1;\n" } }]);
+    const [commit] = buildRepository(repository, [{ message: "A deeply nested file", date: "2026-01-05T10:00:00+00:00", write: { ".live-documentation.config.json": `${JSON.stringify(config)}\n`, [deep]: `export const deep = ${"[".repeat(2000)}1${"]".repeat(2000)};\n`, "src/a.ts": "export const a = 1;\n" } }]);
     const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
     const cache = fs.mkdtempSync(path.join(privateTemporary, "cache-"));
     const task: WorkerTask = {

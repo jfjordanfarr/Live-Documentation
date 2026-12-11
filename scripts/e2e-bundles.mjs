@@ -22,17 +22,17 @@ export const SITE = path.join(repoRoot, "dist", "explorer");
  * the unit test of this file holds the two together.
  */
 export const SUITE_BUNDLES = [
-  { script: "live-docs:visualize", folders: ["."] },
-  { script: "live-docs:visualize:estate", folders: ["samples/estate"] },
-  { script: "live-docs:visualize:link-targets", folders: ["samples/link-targets"] },
+  { script: "live-documentation:visualize", folders: ["."] },
+  { script: "live-documentation:visualize:estate", folders: ["samples/estate"] },
+  { script: "live-documentation:visualize:link-targets", folders: ["samples/link-targets"] },
   {
-    script: "live-docs:visualize:history-sample",
+    script: "live-documentation:visualize:history-sample",
     folders: ["samples/history", "samples/history-window", "samples/history-collision", "samples/history-growth", "samples/history-veil"]
   },
-  { script: "live-docs:visualize:rosetta", folders: ["samples/rosetta/*"] },
-  { script: "live-docs:visualize:tidepool", folders: ["samples/tidepool"] },
-  { script: "live-docs:visualize:powershell", folders: ["samples/powershell"] },
-  { script: "live-docs:visualize:shelf", folders: ["samples/shelf"] }
+  { script: "live-documentation:visualize:rosetta", folders: ["samples/rosetta/*"] },
+  { script: "live-documentation:visualize:tidepool", folders: ["samples/tidepool"] },
+  { script: "live-documentation:visualize:powershell", folders: ["samples/powershell"] },
+  { script: "live-documentation:visualize:shelf", folders: ["samples/shelf"] }
 ];
 
 /** The sources whose change changes the client's built script: the client's own files, tests aside, and its builder. */
@@ -138,10 +138,10 @@ export const SCANNING_PAGE = path.join(repoRoot, "dist", "page-scan");
 /** Builds every bundle of the suite, one npm script after another, then the scanning page; stops at the first that fails. */
 function buildAll() {
   try {
-    runNpmScript("Generate repository scan (.live-documentation/scan.fpk)", ["run", "live-docs:generate"]);
+    runNpmScript("Generate repository scan (.live-documentation/scan.fpk)", ["run", "live-documentation:generate"]);
     for (const bundle of SUITE_BUNDLES) runNpmScript(`Bundle: ${bundle.script}`, ["run", bundle.script]);
     runStep("Bundle: the scanning page", process.execPath, [path.join(repoRoot, "tests", "page-scan", "build-page.mjs"), "--out", SCANNING_PAGE]);
-    runNpmScript("Bundle: live-docs:scanner", ["run", "live-docs:scanner"]);
+    runNpmScript("Bundle: live-documentation:scanner", ["run", "live-documentation:scanner"]);
   } catch (error) {
     console.error(`\nThe suite's bundles could not be built: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);

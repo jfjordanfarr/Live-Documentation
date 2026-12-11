@@ -10,7 +10,7 @@
  * cross-platform path-safety guarantee and verifies output-directory
  * containment before writing a single byte to disk.
  *
- * Usage: npm run live-docs:export-markdown -- [<file.fpk>] (--file <path> | --output <dir>) [options]
+ * Usage: npm run live-documentation:export-markdown -- [<file.fpk>] (--file <path> | --output <dir>) [options]
  *
  * @module export-markdown
  */
@@ -114,7 +114,7 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
 
 function usage(): string {
   return [
-    "Usage: npm run live-docs:export-markdown -- [<file.fpk>] (--file <path> | --output <dir>) [options]",
+    "Usage: npm run live-documentation:export-markdown -- [<file.fpk>] (--file <path> | --output <dir>) [options]",
     "",
     "Exports canonical Live Doc Markdown on demand from a compact binary stored-form (.fpk) scan.",
     "When no <file.fpk> or --from-stored-form is given, reads the workspace's <root>/scan.fpk.",
@@ -134,11 +134,11 @@ function usage(): string {
     "  -h, --help                 Print this help.",
     "",
     "Examples:",
-    "  npm run live-docs:export-markdown -- --output ./exported-docs",
-    "  npm run live-docs:export-markdown -- --file src/app.ts",
-    "  npm run live-docs:export-markdown -- scan.fpk --output ./exported-docs",
-    "  npm run live-docs:export-markdown -- --from-stored-form scan.fpk --file src/app.ts --output ./app.md",
-    "  npm run live-docs:export-markdown -- --from-stored-form scan.fpk --output ./exported-docs --json"
+    "  npm run live-documentation:export-markdown -- --output ./exported-docs",
+    "  npm run live-documentation:export-markdown -- --file src/app.ts",
+    "  npm run live-documentation:export-markdown -- scan.fpk --output ./exported-docs",
+    "  npm run live-documentation:export-markdown -- --from-stored-form scan.fpk --file src/app.ts --output ./app.md",
+    "  npm run live-documentation:export-markdown -- --from-stored-form scan.fpk --output ./exported-docs --json"
   ].join("\n");
 }
 
@@ -347,4 +347,4 @@ async function main(): Promise<void> {
   console.log(`Exported ${rendered.length} Live Doc(s) from ${resolvedScanPath} into ${outputDir}`);
 }
 
-runCommand("live-docs:export-markdown", main);
+runCommand("live-documentation:export-markdown", main);

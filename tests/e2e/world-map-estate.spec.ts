@@ -8,7 +8,7 @@ import { LOCAL_MAP, localMapStill } from "./still-picture";
 /**
  * The estate sample over its own board: the owner's target shape.
  *
- * `npm run live-docs:visualize:estate` builds it into the bundle's
+ * `npm run live-documentation:visualize:estate` builds it into the bundle's
  * `samples/estate/`, docs generated into a copy of the sample, so that the
  * same server serves it. These specs check what the World Map draws of it
  * and that its words stay off each other, outside and inside.

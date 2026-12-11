@@ -10,7 +10,7 @@ import { dropFolder } from "./scanner-drop";
 
 /**
  * End-to-end regressions for the self-contained single-file scanning HTML page
- * (`dist/scanner/live-documentation-scanner.html`, built by `npm run live-docs:scanner` / `npm run e2e:bundles`).
+ * (`dist/scanner/live-documentation-scanner.html`, built by `npm run live-documentation:scanner` / `npm run e2e:bundles`).
  *
  * Every test opens the page directly from disk over `file://` with zero web server and proves:
  * - Strict no-network CSP (`connect-src 'none'`, `'wasm-unsafe-eval'`, SHA-256 script hash) with zero console/page errors.
@@ -44,7 +44,7 @@ declare global {
 test.describe("self-contained scanning page on file://", () => {
   test.beforeAll(() => {
     if (!fs.existsSync(SCANNER_HTML)) {
-      throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-docs:scanner\` or \`npm run e2e:bundles\`.`);
+      throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-documentation:scanner\` or \`npm run e2e:bundles\`.`);
     }
   });
 
@@ -145,7 +145,7 @@ test.describe("self-contained scanning page on file://", () => {
       await expect(worldEmpty).toContainText("single-folder scan");
       await expect(worldEmpty).toContainText("Local Map");
       await expect(worldEmpty).not.toContainText("npm run");
-      await expect(worldEmpty).not.toContainText("live-docs:visualize");
+      await expect(worldEmpty).not.toContainText("live-documentation:visualize");
 
       // Self-save Blank Scanner HTML from the Filled copy and reopen it on a third fresh file:// tab.
       const blankHtml = await page2.evaluate(() => window.__liveDocsScanner!.serializeBlankHtml());

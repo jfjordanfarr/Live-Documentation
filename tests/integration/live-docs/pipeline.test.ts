@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 const repository = path.resolve(__dirname, "..", "..", "..");
 const tsx = path.join(repository, "node_modules", "tsx", "dist", "cli.mjs");
 const tsconfig = path.join(repository, "tsconfig.base.json");
-const pipeline = path.join(repository, "scripts", "live-docs", "run-all.ts");
+const pipeline = path.join(repository, "scripts", "live-documentation", "run-all.ts");
 const temporary: string[] = [];
 
 afterEach(() => {
@@ -20,7 +20,7 @@ function workspace(): { root: string; source: string; scan: string } {
   temporary.push(root);
   fs.mkdirSync(path.join(root, "src"));
   fs.writeFileSync(
-    path.join(root, ".live-docs.config.json"),
+    path.join(root, ".live-documentation.config.json"),
     JSON.stringify({
       root: ".live-documentation",
       glob: ["src/**/*.ts"],
@@ -45,26 +45,26 @@ function run(root: string, ...args: string[]): { status: number; stdout: string;
   return { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
-describe("the Live Docs pipeline", () => {
+describe("the Live Documentation pipeline", () => {
   it("finishes generation before lint reads a fresh workspace", () => {
     const { root, scan } = workspace();
     const result = run(root);
     expect(result.status, result.stderr).toBe(0);
     expect(fs.existsSync(scan)).toBe(true);
-    expect(result.stdout).toContain("live-docs:lint — 1 file(s) validated");
+    expect(result.stdout).toContain("live-documentation:lint — 1 file(s) validated");
     expect(result.stdout).toContain("Processed 1 file(s)");
     expect(result.stdout.indexOf("Processed 1 file(s)")).toBeLessThan(
-      result.stdout.indexOf("Running live-docs:lint")
+      result.stdout.indexOf("Running live-documentation:lint")
     );
   });
 
   it("stops before lint when generation fails", () => {
     const { root } = workspace();
-    fs.writeFileSync(path.join(root, ".live-docs.config.json"), "not JSON\n");
+    fs.writeFileSync(path.join(root, ".live-documentation.config.json"), "not JSON\n");
     const result = run(root);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("live-docs:generate failed");
-    expect(result.stdout).not.toContain("Running live-docs:lint");
+    expect(result.stderr).toContain("live-documentation:generate failed");
+    expect(result.stdout).not.toContain("Running live-documentation:lint");
   });
 
   it("propagates lint failure", () => {
@@ -73,7 +73,7 @@ describe("the Live Docs pipeline", () => {
     fs.writeFileSync(scan, "not a stored-form scan\n");
     const result = run(root, "--skip-generate");
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain("Running live-docs:lint");
+    expect(result.stdout).toContain("Running live-documentation:lint");
     expect(result.stdout).not.toContain("Pipeline complete");
   });
 

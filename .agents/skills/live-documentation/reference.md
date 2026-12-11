@@ -4,7 +4,7 @@ Read with [SKILL.md](SKILL.md). Everything here is derived from the engine's gra
 
 ## An exported Live Doc, section by section
 
-`npm run -s live-docs:export-markdown -- --file <path>` renders canonical Live Doc Markdown on demand from `<root>/scan.fpk` (or an explicit `.fpk` scan file):
+`npm run -s live-documentation:export-markdown -- --file <path>` renders canonical Live Doc Markdown on demand from `<root>/scan.fpk` (or an explicit `.fpk` scan file):
 
 ````markdown
 # `path/to/file.ts`
@@ -44,11 +44,11 @@ The symbol's docstring, when it has one.
 
 ## The stored form behind the tools
 
-`<root>/scan.fpk` (gitignored, written on every run of `live-docs:generate`) is the sole canonical scan substrate. Every consumer — `live-docs:inspect`, `live-docs:export-markdown`, `live-docs:lint`, `live-docs:link`, `live-docs:board`, and `live-docs:visualize` — derives the graph afresh from `<root>/scan.fpk` (or an explicit `.fpk` file passed via `--from-stored-form`). Markdown files are exported on demand rather than checked into the repository.
+`<root>/scan.fpk` (gitignored, written on every run of `live-documentation:generate`) is the sole canonical scan substrate. Every consumer — `live-documentation:inspect`, `live-documentation:export-markdown`, `live-documentation:lint`, `live-documentation:link`, `live-documentation:board`, and `live-documentation:visualize` — derives the graph afresh from `<root>/scan.fpk` (or an explicit `.fpk` file passed via `--from-stored-form`). Markdown files are exported on demand rather than checked into the repository.
 
 ## The CLI
 
-`npm run live-docs:export-markdown -- [<file.fpk>] (--file <path> | --output <dir>) [options]`, from the repository root:
+`npm run live-documentation:export-markdown -- [<file.fpk>] (--file <path> | --output <dir>) [options]`, from the repository root:
 
 | Option | Meaning |
 | --- | --- |
@@ -59,7 +59,7 @@ The symbol's docstring, when it has one.
 | `--workspace <path>`, `--config <file>` | Locate `<root>/scan.fpk` when no `.fpk` file is passed |
 | `--json` | Structured JSON output |
 
-`npm run live-docs:inspect -- [options]`, from the repository root:
+`npm run live-documentation:inspect -- [options]`, from the repository root:
 
 | Option | Meaning |
 | --- | --- |
@@ -68,7 +68,7 @@ The symbol's docstring, when it has one.
 | `--reachable` | Every file a path reaches from `--from`, nearest first, with its hops; without `--from`, the entry points, what they reach, what nothing reaches, what only a test reaches |
 | `--groups` | Disconnected groups of files, largest first, and lone files |
 | `--communities` | Emergent Leiden communities of the main connected component (matching 3D Flow at Scan root) |
-| `--at <commit>`, `--words`, `--between <a> <b>` | Query historical snapshots and diffs computed by `live-docs:history` |
+| `--at <commit>`, `--words`, `--between <a> <b>` | Query historical snapshots and diffs computed by `live-documentation:history` |
 | `--direction outbound\|inbound\|both` | Outbound (default) follows what a file depends on; inbound what depends on it; both, each way |
 | `--max-depth <n>` | Default 25 |
 | `--json` | Data instead of text |
@@ -78,7 +78,7 @@ The symbol's docstring, when it has one.
 
 The JSON of `--reachable` without `--from`: `{ kind: "reachable", maxDepth, from: "entries", starts: [{ codePath, entries, test }], reached: [{ codePath, hops }], unreachable: [codePath], unread: [codePath], testsOnly: [codePath] }`, where `unread` holds the files nothing reaches whose kind no reader handles yet (a workflow, a shell script), which are not dead code. Other commands: run with `--json` once and read the shape.
 
-`npm run live-docs:link -- [options]` prints the Explorer's address for a Local Map view, on one line:
+`npm run live-documentation:link -- [options]` prints the Explorer's address for a Local Map view, on one line:
 
 | Option | Meaning |
 | --- | --- |
@@ -94,7 +94,7 @@ The JSON of `--reachable` without `--from`: `{ kind: "reachable", maxDepth, from
 
 The link names every Display switch and every layout setting as a fresh page has them, as an address the page writes does, so the person sees what you saw whatever they saved; opening it changes nothing they saved. A name the scan does not hold, a symbol its file does not expose, and options that contradict each other are refused in one line on standard error, with exit 1.
 
-Other commands: `npm run live-docs:generate` (scan the workspace into `<root>/scan.fpk`; `--check` verifies freshness, `--dry-run` previews, `--changed` limits scope), `npm run live-docs:lint` (verify `<root>/scan.fpk` integrity and warn on disconnected files), `npm run live-docs:visualize` (build the static Explorer into `dist/explorer/`), `npm run live-docs:board -- <board.md>` (read a board of systems and join it to the scans).
+Other commands: `npm run live-documentation:generate` (scan the workspace into `<root>/scan.fpk`; `--check` verifies freshness, `--dry-run` previews, `--changed` limits scope), `npm run live-documentation:lint` (verify `<root>/scan.fpk` integrity and warn on disconnected files), `npm run live-documentation:visualize` (build the static Explorer into `dist/explorer/`), `npm run live-documentation:board -- <board.md>` (read a board of systems and join it to the scans).
 
 ## The Explorer's addresses
 
@@ -107,8 +107,8 @@ Served from `dist/explorer/` (for example `npx http-server dist/explorer -a 127.
 | `/?view=local&dir=<path>` | The Local Map with that directory opened, which the pin tray counts as one pin |
 | `/?view=local&mode=3d&node=<path>` | The same in the three-dimensional perspective |
 | `/?view=world` | The World Map, when the bundle carries a board |
-| `/?s=…` | A share link, as the Explorer writes it and `live-docs:link` prints it: every pin and opened directory, the subject, the perspective, the Structure/Flow layout, the destination and the Display switches |
+| `/?s=…` | A share link, as the Explorer writes it and `live-documentation:link` prints it: every pin and opened directory, the subject, the perspective, the Structure/Flow layout, the destination and the Display switches |
 
-To hand a person a view with its subject pinned, print the address with `npm run -s live-docs:link -- --pin <path> --base http://localhost:8766`, not the `node=` form.
+To hand a person a view with its subject pinned, print the address with `npm run -s live-documentation:link -- --pin <path> --base http://localhost:8766`, not the `node=` form.
 
 The search field at the top of every view finds directories, files and symbols and pins what it finds; once anything is pinned, the destination field beside it offers only what a path from the newest pin reaches.

@@ -1,5 +1,5 @@
 /**
- * The same folder scanned twice gives the same stored form, byte for byte: `live-docs:generate` writes only the
+ * The same folder scanned twice gives the same stored form, byte for byte: `live-documentation:generate` writes only the
  * compact binary stored form (`.fpk`) with no clock timestamp so repeated scans of identical sources produce identical
  * bytes.
  *
@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 const REPOSITORY = path.resolve(__dirname, "..", "..", "..");
 const TSX_CLI = path.join(REPOSITORY, "node_modules", "tsx", "dist", "cli.mjs");
 const TSCONFIG = path.join(REPOSITORY, "tsconfig.base.json");
-const GENERATE_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "generate.ts");
+const GENERATE_SCRIPT = path.join(REPOSITORY, "scripts", "live-documentation", "generate.ts");
 const ESTATE_FIXTURE = path.join(REPOSITORY, "tests", "integration", "programs", "csharp", "estate");
 
 function scanToStoredForm(workspace: string, out: string): Buffer {

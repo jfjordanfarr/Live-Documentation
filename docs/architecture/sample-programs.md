@@ -25,7 +25,7 @@ Every directory below holds committed source. Seven vendored third-party clones 
 
 `rosetta-manifest.json` describes the canonical program shared across all nine Rosetta implementations: nodes, ten edges, and symbols. Every program whose language has an installed indexer carries oracle expectations — 26 of the 29 programs (all except Ruby's `basic`, `cli`, and `rosetta`, because `scip-ruby` requires Sorbet).
 
-This repository declares `tests/integration/programs` in `sampleRoots` in `.live-docs.config.json` so files inside samples keep their implementation/test/asset roles rather than inheriting `tests/` as a blanket test archetype.
+This repository declares `tests/integration/programs` in `sampleRoots` in `.live-documentation.config.json` so files inside samples keep their implementation/test/asset roles rather than inheriting `tests/` as a blanket test archetype.
 
 ### Served Explorer samples and known gaps
 

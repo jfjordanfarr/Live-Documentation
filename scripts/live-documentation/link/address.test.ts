@@ -29,7 +29,7 @@ beforeAll(async () => {
   workspace = fs.mkdtempSync(path.join(os.tmpdir(), "link-address-"));
   const files: Record<string, string> = {
     "package.json": '{ "name": "link-address", "private": true }\n',
-    ".live-docs.config.json": JSON.stringify(CONFIG),
+    ".live-documentation.config.json": JSON.stringify(CONFIG),
     "src/a.ts": "export interface Widget { size: number }\nexport function Widget(): Widget { return { size: 1 }; }\nexport function alpha(): number { return 1; }\n",
     "src/b.ts": 'import { alpha } from "./a";\nexport const beta = alpha() + 1;\n',
     "src/quiet.ts": 'import { beta } from "./b";\nconsole.log(beta);\n',
@@ -108,9 +108,9 @@ describe("snapshotOf", () => {
   });
 
   it("refuses a name the docs do not hold, a directory pinned and a file opened, each saying what to do instead", () => {
-    expect(refusal("--pin", "src/nothing.ts")).toBe("The Live Docs hold no file or directory at src/nothing.ts: name one by its path from the workspace's root, or run npm run live-docs:generate if it is new.");
-    expect(refusal("--open", "nowhere")).toContain("hold no file or directory at nowhere");
-    expect(refusal("--to", "src/nothing.ts", "--pin", "src/a.ts")).toContain("hold no file or directory at src/nothing.ts");
+    expect(refusal("--pin", "src/nothing.ts")).toBe("The Live Documentation scan holds no file or directory at src/nothing.ts: name one by its path from the workspace's root, or run npm run live-documentation:generate if it is new.");
+    expect(refusal("--open", "nowhere")).toContain("holds no file or directory at nowhere");
+    expect(refusal("--to", "src/nothing.ts", "--pin", "src/a.ts")).toContain("holds no file or directory at src/nothing.ts");
     expect(refusal("--pin", "src")).toBe("src is a directory: open it with --open src.");
     expect(refusal("--open", "src/a.ts")).toBe("src/a.ts is a file: pin it with --pin src/a.ts.");
     expect(refusal("--subject", "src")).toBe("--subject names a file; open the directory with --open src.");
@@ -237,7 +237,7 @@ describe("snapshotOf", () => {
       expect(refusal("--pin", "src/a.ts", "--3d", ...layout, "--pop", "lib"))
         .toBe("--pop opens bubbles in the Flow layout only; add --layout flow, or open folders with --open in the Structure layout.");
     }
-    expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "nowhere")).toContain("hold no file or directory at nowhere");
+    expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "nowhere")).toContain("holds no file or directory at nowhere");
     expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "src/b.ts")).toBe("src/b.ts is a file: pin it with --pin src/b.ts.");
     expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "lib", "--pop", "lib/")).toBe("--pop lib/ is named twice; name it once.");
   });

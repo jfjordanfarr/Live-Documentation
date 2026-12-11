@@ -178,7 +178,7 @@ test("estate doorway symbols stay cleanly inside column 2 without double borders
 });
 
 test("2D runtime entry doorways match 3D: CLI commands and program entries glow while build-time module exports stay unlit", async ({ page }) => {
-  const cliFile = "scripts/live-docs/generate.ts";
+  const cliFile = "scripts/live-documentation/generate.ts";
   const programFile = "scripts/oracle/PlSqlEmitter.java";
   const moduleLib = "tests/integration/fixtures/entry-points/workspace/src/lib.ts";
   const moduleStored = "packages/stored-form/src/storedForm.ts";
@@ -221,7 +221,7 @@ test("2D runtime entry doorways match 3D: CLI commands and program entries glow 
   await expect(cliCard).toHaveAttribute("data-doorway-kind", "command");
   const cliBadge = cliCard.locator(".card-doorway-badge");
   await expect(cliBadge).toBeVisible();
-  await expect(cliBadge.locator(".card-doorway-badge__label")).toHaveText("CLI · live-docs:generate");
+  await expect(cliBadge.locator(".card-doorway-badge__label")).toHaveText("CLI · live-documentation:generate");
   const cliBox = await cliCard.boundingBox();
   const badgeBox = await cliBadge.boundingBox();
   expect(badgeBox!.width, "card doorway badge stays strictly inside the card without inflating width").toBeLessThanOrEqual(cliBox!.width);

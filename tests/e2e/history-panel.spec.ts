@@ -13,7 +13,7 @@ import { choose, pathAddress } from "./search-bar";
  * (2026-10-30); the absence of a pinned thing said where the person looks, and a path, its reach and its report asked
  * over the moment's wires rather than today's. Held over the scripted repository of the history command's integration
  * test (`tests/integration/live-docs/scripted-repository.ts`), served as `samples/history/`, and, for a long subject
- * and a step of many changes, over this repository's own bundle, whose history `npm run live-docs:history` computes;
+ * and a step of many changes, over this repository's own bundle, whose history `npm run live-documentation:history` computes;
  * the commits are read from each bundle's own history file.
  */
 
@@ -26,7 +26,7 @@ const BASE = "/samples/history/";
 /** A bundle's history file. */
 async function sequenceOf(page: Page, base = BASE): Promise<Sequence> {
   const data = await (await page.request.get(`${base}explorer-data.json`)).json() as { history?: { file: string } };
-  expect(data.history, `${base} carries a history (for this repository, npm run live-docs:history computes it before the bundle is built)`).toBeDefined();
+  expect(data.history, `${base} carries a history (for this repository, npm run live-documentation:history computes it before the bundle is built)`).toBeDefined();
   return await (await page.request.get(`${base}${data.history!.file}`)).json() as Sequence;
 }
 

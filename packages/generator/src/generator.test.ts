@@ -138,7 +138,7 @@ describe("generateLiveDocs and nested scans", () => {
     await fs.mkdir(path.join(workspaceRoot, "packages", "foo", DEFAULT_LIVE_DOCUMENTATION_CONFIG.root), { recursive: true });
     await fs.writeFile(path.join(workspaceRoot, "packages", "foo", DEFAULT_LIVE_DOCUMENTATION_CONFIG.root, STORED_FORM_FILENAME), new Uint8Array());
     await fs.mkdir(path.join(workspaceRoot, "packages", "bar"), { recursive: true });
-    await fs.writeFile(path.join(workspaceRoot, "packages", "bar", ".live-docs.config.json"), "{}\n", "utf8");
+    await fs.writeFile(path.join(workspaceRoot, "packages", "bar", ".live-documentation.config.json"), "{}\n", "utf8");
     const config = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["packages/foo/src/**/*.ts"] });
 
     await generateLiveDocs({ workspaceRoot, config, logger });
@@ -188,14 +188,14 @@ describe("generateLiveDocs and nested scans", () => {
     // configuration, and every run here warned of it until 2026-11-12.
     execFileSync("git", ["init", "-q"], { cwd: workspaceRoot });
     await fs.writeFile(path.join(workspaceRoot, ".gitignore"), "worktrees/\n", "utf8");
-    await fs.writeFile(path.join(workspaceRoot, ".live-docs.config.json"), "{}\n", "utf8");
+    await fs.writeFile(path.join(workspaceRoot, ".live-documentation.config.json"), "{}\n", "utf8");
     const worktree = path.join(workspaceRoot, "worktrees", "agent");
     await fs.mkdir(path.join(worktree, "src"), { recursive: true });
-    await fs.writeFile(path.join(worktree, ".live-docs.config.json"), "{}\n", "utf8");
+    await fs.writeFile(path.join(worktree, ".live-documentation.config.json"), "{}\n", "utf8");
     await fs.writeFile(path.join(worktree, "src", "index.ts"), "export const two = 2;\n", "utf8");
     // A scan git does not ignore still nests, and is still said.
     await fs.mkdir(path.join(workspaceRoot, "packages", "bar"), { recursive: true });
-    await fs.writeFile(path.join(workspaceRoot, "packages", "bar", ".live-docs.config.json"), "{}\n", "utf8");
+    await fs.writeFile(path.join(workspaceRoot, "packages", "bar", ".live-documentation.config.json"), "{}\n", "utf8");
 
     await generateLiveDocs({ workspaceRoot, config: normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, glob: ["packages/foo/src/**/*.ts"] }), logger });
     expect(warnings).toEqual([

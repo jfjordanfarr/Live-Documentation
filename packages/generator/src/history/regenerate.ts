@@ -395,7 +395,7 @@ const SUMMARIZING_VARIABLES = ["PATH", "Path", "TMPDIR", "TMP", "TEMP", "SystemR
 /**
  * The environment the summarizing process is given: {@link SUMMARIZING_VARIABLES} from the command's, where set, and of
  * the command's `NODE_OPTIONS` only its heap limit, `--max-old-space-size`, the way a person raises it through `npm run`
- * (`NODE_OPTIONS=--max-old-space-size=8192 npm run live-docs:history`), which decides whether a summary of a large
+ * (`NODE_OPTIONS=--max-old-space-size=8192 npm run live-documentation:history`), which decides whether a summary of a large
  * repository is made at all, never what it says. Any other option in it stays out.
  */
 export function summarizingEnvironment(environment: NodeJS.ProcessEnv): Record<string, string> {

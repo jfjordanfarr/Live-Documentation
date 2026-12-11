@@ -42,7 +42,7 @@ The tester's prompt is the visitor's message and the link; the page is already o
 
 ## Running one tester
 
-The site is the main checkout's built Explorer (`dist/explorer/`; build nothing for a playtest), served read-only on a dynamically allocated free port on `127.0.0.1` (placeholder `http://127.0.0.1:8792/` URLs in `tasks.json` are rewritten automatically to that port). Run `playtest.mjs` inside `scripts/browser-lane.mjs` (when `LIVE_DOCS_BROWSER_LANE` is set, `playtest.mjs` skips raw `flock` to avoid conflicting with the lane).
+The site is the main checkout's built Explorer (`dist/explorer/`; build nothing for a playtest), served read-only on a dynamically allocated free port on `127.0.0.1` (placeholder `http://127.0.0.1:8792/` URLs in `tasks.json` are rewritten automatically to that port). Run `playtest.mjs` inside `scripts/browser-lane.mjs` (when `LIVE_DOCUMENTATION_BROWSER_LANE` is set, `playtest.mjs` skips raw `flock` to avoid conflicting with the lane).
 
 ```bash
 # Default runner (`agy` when `/home/node/.gemini/bin/agy` is installed, else `claude`):
@@ -111,7 +111,7 @@ node AI-Agent-Workspace/scripts/playtest/cli-playtest.mjs --tasks <cli-tasks.jso
   --base <base folder> --model claude-sonnet-5-5 --effort default --out <run folder>
 ```
 
-- [live-docs](live-docs) is the command the `cli` arm is given: the checkout's npm scripts as one command, its own `--help` a list of them. The tool has no installable command yet; this wrapper is the smallest stand-in.
+- [live-documentation](live-documentation) is the command the `cli` arm is given: the checkout's npm scripts as one command, its own `--help` a list of them. The tool has no installable command yet; this wrapper is the smallest stand-in.
 - [make-cli-folder.mjs](make-cli-folder.mjs) copies the estate sample or this repository's tracked files without the agents' guidance, records and documents, so that no tester reads the guide or a key; for `cli` it generates the folder's Live Docs.
 - [cli-playtest.mjs](cli-playtest.mjs) runs one tester in a fresh copy of the base folder: the shell as its only tool, no MCP server, settings, skills or saved session, a bare environment. A shell can read outside its folder; `run.json` lists the commands that name a path outside it, and the judge checks them. Its record is `run.json`, `commands.txt`, `transcript.jsonl` and `answer.md`.
 

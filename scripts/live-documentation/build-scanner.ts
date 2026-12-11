@@ -3,10 +3,10 @@
  *
  * @remarks
  * Usage:
- *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts
- *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts --output dist/scanner/custom.html
- *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts --embed scan.fpk --name my-project
- *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/build-scanner.ts --embed scan.fpk --read-only -o share.html
+ *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-documentation/build-scanner.ts
+ *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-documentation/build-scanner.ts --output dist/scanner/custom.html
+ *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-documentation/build-scanner.ts --embed scan.fpk --name my-project
+ *   npx tsx --tsconfig ./tsconfig.base.json scripts/live-documentation/build-scanner.ts --embed scan.fpk --read-only -o share.html
  *
  * @module
  */
@@ -130,4 +130,4 @@ async function main(): Promise<void> {
   console.log(`CSP script hash: sha256-${result.scriptHash}`);
 }
 
-runCommand("live-docs:scanner", main);
+runCommand("live-documentation:scanner", main);

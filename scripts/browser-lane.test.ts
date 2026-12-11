@@ -119,8 +119,8 @@ let env: NodeJS.ProcessEnv;
 
 beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "browser-lane-"));
-  env = { ...process.env, LIVE_DOCS_BROWSER_LANE_DIR: path.join(root, "lane"), LIVE_DOCS_BROWSER_LOCK: path.join(root, "old.lock") };
-  delete env.LIVE_DOCS_BROWSER_LANE;
+  env = { ...process.env, LIVE_DOCUMENTATION_BROWSER_LANE_DIR: path.join(root, "lane"), LIVE_DOCUMENTATION_BROWSER_LOCK: path.join(root, "old.lock") };
+  delete env.LIVE_DOCUMENTATION_BROWSER_LANE;
 });
 
 afterEach(() => {
@@ -186,7 +186,7 @@ describe("the lane, driven", () => {
   it("serves two waiters in the order they arrived, one at a time", async () => {
     const release = (name: string) => fs.writeFileSync(path.join(root, `release-${name}`), "");
     // Each takes an older lock of its own, so that the queue alone orders them.
-    const own = (name: string) => ({ LIVE_DOCS_BROWSER_LOCK: path.join(root, `${name}.lock`) });
+    const own = (name: string) => ({ LIVE_DOCUMENTATION_BROWSER_LOCK: path.join(root, `${name}.lock`) });
     const first = lane(["--label", "first", "--", ...node(GATED, "first", root)], own("first"));
     await until("the first holds", () => marks().includes("first start"));
     const second = lane(["--label", "second", "--", ...node(GATED, "second", root)], own("second"));

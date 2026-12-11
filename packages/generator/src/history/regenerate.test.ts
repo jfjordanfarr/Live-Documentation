@@ -35,7 +35,7 @@ describe("a commit's tree as the history writes it, emptying the images and reco
       "archive/notes.md": "# Notes\n",
       "archive/clip.webm": "not a recording\n",
       "archive/picture.png": "not read\n",
-      "archive/sub/.live-docs.config.json": "{}\n",
+      "archive/sub/.live-documentation.config.json": "{}\n",
       "archive/other/.mdmd/scan.fpk": "scan\n"
     };
     for (const [file, text] of Object.entries(files)) {
@@ -60,7 +60,7 @@ describe("a commit's tree as the history writes it, emptying the images and reco
     expect(await fs.readFile(path.join(tree, "archive", "picture.png"), "utf8")).toBe("");
     expect(await fs.readFile(path.join(tree, "archive", "clip.webm"), "utf8")).toBe("");
     expect(await fs.readFile(path.join(tree, "archive", "notes.md"), "utf8")).toBe("# Notes\n");
-    expect(await fs.readFile(path.join(tree, "archive", "sub", ".live-docs.config.json"), "utf8")).toBe("{}\n");
+    expect(await fs.readFile(path.join(tree, "archive", "sub", ".live-documentation.config.json"), "utf8")).toBe("{}\n");
     expect(await fs.readFile(path.join(tree, "src", "a.ts"), "utf8")).toBe("/** A. */\nexport const a = 1;\n");
     const warned = async (root: string): Promise<string[]> => {
       const warnings: string[] = [];

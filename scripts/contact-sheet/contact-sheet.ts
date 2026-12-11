@@ -35,7 +35,7 @@ import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../..
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { browserLaunchOptions } from "../../tests/e2e/browser-launch";
 import { localMapStill } from "../../tests/e2e/still-picture";
-import { optionValue, runCommand, UsageError } from "../live-docs/cli";
+import { optionValue, runCommand, UsageError } from "../live-documentation/cli";
 
 const ORIGIN = "http://sheet.local";
 const VIEWPORT = { width: 1440, height: 900 };

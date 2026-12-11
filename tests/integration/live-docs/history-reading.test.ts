@@ -26,7 +26,7 @@ import { FIXTURE_GIT_ENV } from "./scripted-repository";
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
 const tsconfigPath = path.join(repoRoot, "tsconfig.base.json");
-const historyScript = path.join(repoRoot, "scripts", "live-docs", "history.ts");
+const historyScript = path.join(repoRoot, "scripts", "live-documentation", "history.ts");
 
 /** A temporary folder of this file's own, for its repository and every command it runs (see `history.test.ts`). */
 const privateTemporary = fs.mkdtempSync(path.join(os.tmpdir(), "lr-"));
@@ -89,7 +89,7 @@ beforeAll(async () => {
   repository = path.join(privateTemporary, "repository");
   fs.mkdirSync(repository);
   git(["init", "--quiet", "-b", "main"]);
-  write(".live-docs.config.json", `${JSON.stringify(CONFIG, null, 2)}\n`);
+  write(".live-documentation.config.json", `${JSON.stringify(CONFIG, null, 2)}\n`);
   write("src/index.ts", 'export * from "../generated/api";\nimport { thing } from "../generated/types";\nimport logo from "../assets/logo.png";\n\n/** The thing and the logo. */\nexport const both = [thing, logo];\n');
   // The top-level description of `src/a.ts` links a linked document, a document the bundle excludes and one it keeps.
   write(
@@ -179,7 +179,7 @@ describe("the history over excluded code, documents the bundle excludes and symb
   });
 
   it("follows an edit of the bundle's exclusions at the next run, from the summaries it already holds", () => {
-    const configFile = path.join(repository, ".live-docs.config.json");
+    const configFile = path.join(repository, ".live-documentation.config.json");
     fs.writeFileSync(configFile, `${JSON.stringify({ ...CONFIG, bundleExclude: ["archive/*.md"] }, null, 2)}\n`, "utf8");
     try {
       const run = history([]);
@@ -205,7 +205,7 @@ describe("the history over a document whose name holds parentheses", () => {
     const here = path.join(privateTemporary, "parentheses");
     fs.mkdirSync(path.join(here, "src"), { recursive: true });
     fs.mkdirSync(path.join(here, "notes"), { recursive: true });
-    fs.writeFileSync(path.join(here, ".live-docs.config.json"), `${JSON.stringify({ root: ".mdmd", bundleExclude: ["notes/**"] })}\n`);
+    fs.writeFileSync(path.join(here, ".live-documentation.config.json"), `${JSON.stringify({ root: ".mdmd", bundleExclude: ["notes/**"] })}\n`);
     fs.writeFileSync(path.join(here, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
     fs.writeFileSync(path.join(here, "notes", "plan (draft).md"), "# Plan\n\nSee [a](../src/a.ts).\n");
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "A document with parentheses in its name"]]) {
@@ -229,7 +229,7 @@ describe("the history over a citing document whose name holds # or a percent-esc
     const config = { root: ".mdmd" };
     fs.mkdirSync(path.join(here, "src"), { recursive: true });
     fs.mkdirSync(path.join(here, "docs"), { recursive: true });
-    fs.writeFileSync(path.join(here, ".live-docs.config.json"), `${JSON.stringify(config)}\n`);
+    fs.writeFileSync(path.join(here, ".live-documentation.config.json"), `${JSON.stringify(config)}\n`);
     fs.writeFileSync(path.join(here, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
     fs.writeFileSync(path.join(here, "docs", name), "# A note\n\nSee [a](../src/a.ts).\n");
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "A citing document with an awkward name"]]) {
@@ -252,7 +252,7 @@ describe("the history over a citing document whose name holds # or a percent-esc
 function makeRepo(name: string, files: Record<string, string>): { here: string; config: ReturnType<typeof normalizeLiveDocumentationConfig>; run: (args: string[]) => string } {
   const here = fs.mkdtempSync(path.join(privateTemporary, `${name}-`));
   const config = normalizeLiveDocumentationConfig({ root: ".mdmd" });
-  fs.writeFileSync(path.join(here, ".live-docs.config.json"), `${JSON.stringify({ root: ".mdmd" })}\n`);
+  fs.writeFileSync(path.join(here, ".live-documentation.config.json"), `${JSON.stringify({ root: ".mdmd" })}\n`);
   for (const [file, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(here, file)), { recursive: true });
     fs.writeFileSync(path.join(here, file), text);
@@ -386,7 +386,7 @@ describe("the history over a repository whose configuration is saved as UTF-16 w
     const here = fs.mkdtempSync(path.join(privateTemporary, "utf16-"));
     fs.mkdirSync(path.join(here, "src"), { recursive: true });
     const text = `${JSON.stringify({ root: "docs-root" }, null, 2)}\r\n`;
-    fs.writeFileSync(path.join(here, ".live-docs.config.json"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]));
+    fs.writeFileSync(path.join(here, ".live-documentation.config.json"), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]));
     fs.writeFileSync(path.join(here, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "A configuration saved as UTF-16"]]) {
       execFileSync("git", args, { cwd: here, env: FIXTURE_GIT_ENV });

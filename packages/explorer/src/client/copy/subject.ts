@@ -2,7 +2,7 @@
  * What a thing on the page copies. One answer, read by the keyboard's copy (Ctrl+C or Cmd+C with nothing selected,
  * `keyboard.ts`) and by the menus' Copy entries, so that the two can never disagree. The text is the command line's own
  * form of the thing: a file's workspace-relative path, `path#Symbol` for a symbol it exposes, a directory's path (`.`
- * for the scan root), as `npm run live-docs:link -- --pin <path>[#Symbol]` and `--open <directory>` take them.
+ * for the scan root), as `npm run live-documentation:link -- --pin <path>[#Symbol]` and `--open <directory>` take them.
  */
 
 import { INTERNAL_SYMBOL } from "../views/pin-state";

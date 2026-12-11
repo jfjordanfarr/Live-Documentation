@@ -39,7 +39,7 @@ test.describe("large-folder warning banner (Option B) on the leave-out screen", 
 
   test.beforeAll(() => {
     if (!fs.existsSync(SCANNER_HTML)) {
-      throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-docs:scanner\` or \`npm run e2e:bundles\`.`);
+      throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-documentation:scanner\` or \`npm run e2e:bundles\`.`);
     }
     tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "scanner-large-banner-e2e-"));
 

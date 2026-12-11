@@ -10,7 +10,7 @@
  * person's configuration, and its authors and dates are fixed, so that the
  * sequence it yields is the same on every machine.
  *
- * Shared by `history.test.ts` and `scripts/live-docs/visualize-history-sample.ts`,
+ * Shared by `history.test.ts` and `scripts/live-documentation/visualize-history-sample.ts`,
  * which builds the bundle the Playwright specs scrub (2026-10-18).
  */
 import { execFileSync } from "node:child_process";
@@ -159,7 +159,7 @@ export const SCRIPT: ScriptedCommit[] = [
     message: "Begin with a core, an app and two helpers",
     date: "2026-01-05T10:00:00+00:00",
     write: {
-      ".live-docs.config.json": `${JSON.stringify(SCRIPTED_CONFIG, null, 2)}\n`,
+      ".live-documentation.config.json": `${JSON.stringify(SCRIPTED_CONFIG, null, 2)}\n`,
       "src/core/model.ts": MODEL(1),
       "src/core/util.ts": UTIL(false),
       "src/app/view.ts": VIEW("Writes a model out."),
@@ -284,7 +284,7 @@ export const COLLISION_SCRIPT: ScriptedCommit[] = [
     message: "Begin with a helper, its user and a file soon to die",
     date: "2026-02-02T10:00:00+00:00",
     write: {
-      ".live-docs.config.json": `${JSON.stringify(COLLISION_CONFIG, null, 2)}\n`,
+      ".live-documentation.config.json": `${JSON.stringify(COLLISION_CONFIG, null, 2)}\n`,
       "src/helper.ts": `/** Adds two numbers. */\nexport function add(a: number, b: number): number {\n  return a + b;\n}\n`,
       "src/user.ts": `import { add } from "./helper";\n\n/** Uses the helper. */\nexport function use(): number {\n  return add(1, 2);\n}\n`,
       "src/old.ts": `/** Soon gone. */\nexport function old(): string {\n  return "old";\n}\n`,
@@ -316,7 +316,7 @@ export const GROWTH_SCRIPT: ScriptedCommit[] = [
     message: "Begin the chain with one file",
     date: "2026-01-01T10:00:00+00:00",
     write: {
-      ".live-docs.config.json": `${JSON.stringify(GROWTH_CONFIG, null, 2)}\n`,
+      ".live-documentation.config.json": `${JSON.stringify(GROWTH_CONFIG, null, 2)}\n`,
       "part00.ts": "/** Begins the chain. */\nexport function value00(): number { return 0; }\n"
     }
   },
@@ -388,7 +388,7 @@ export function veilScript(limit: number): ScriptedCommit[] {
     {
       message: "Begin with a big tree, a small one and an entry",
       date: "2026-02-01T10:00:00+00:00",
-      write: { ".live-docs.config.json": `${JSON.stringify(VEIL_CONFIG, null, 2)}\n`, "src/main.ts": VEIL_FILE("src/main.ts"), ...veilBig(limit), ...VEIL_WIDE }
+      write: { ".live-documentation.config.json": `${JSON.stringify(VEIL_CONFIG, null, 2)}\n`, "src/main.ts": VEIL_FILE("src/main.ts"), ...veilBig(limit), ...VEIL_WIDE }
     },
     { message: "Touch a corner of the big tree", date: "2026-02-02T10:00:00+00:00", write: { [shape.touchedWhole]: VEIL_FILE(shape.touchedWhole, VEIL_ADDED) } },
     {
@@ -418,7 +418,7 @@ export const CHECKED_SCRIPT: ScriptedCommit[] = [
     message: "Begin with a selector, a generated table git ignores but tracks, and their user",
     date: "2026-03-02T10:00:00+00:00",
     write: {
-      ".live-docs.config.json": `${JSON.stringify(CHECKED_CONFIG, null, 2)}\n`,
+      ".live-documentation.config.json": `${JSON.stringify(CHECKED_CONFIG, null, 2)}\n`,
       ".gitignore": "# The table is generated, and kept in the repository all the same.\nsrc/table.ts\n",
       "src/table.ts": "/** The table the build generates. */\nexport const TABLE = [1, 2, 3];\n",
       "src/select.ts": SELECT(false),

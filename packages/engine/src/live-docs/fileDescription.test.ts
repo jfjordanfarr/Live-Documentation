@@ -194,7 +194,7 @@ export interface Widget { id: string; }
 
       const detailPanelDesc = extractFileDescription(readRepo("packages/explorer/src/client/detailPanel.ts"), "packages/explorer/src/client/detailPanel.ts");
       expect(detailPanelDesc).toBeDefined();
-      expect(detailPanelDesc).toContain("Detail panel component for the Live Docs Explorer.");
+      expect(detailPanelDesc).toContain("Detail panel component for the Live Documentation Explorer.");
       expect(detailPanelDesc).not.toContain("@file");
       expect(detailPanelDesc).not.toContain("@description");
 

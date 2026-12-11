@@ -20,7 +20,7 @@ import { generateLiveDocs } from "../../../packages/generator/src/generator";
 
 const REPO = path.resolve(__dirname, "..", "..", "..");
 const TSX = path.join(REPO, "node_modules", "tsx", "dist", "cli.mjs");
-const INSPECT = path.join(REPO, "scripts", "live-docs", "inspect.ts");
+const INSPECT = path.join(REPO, "scripts", "live-documentation", "inspect.ts");
 const NAMES = ["__proto__", "constructor", "toString", "hasOwnProperty"] as const;
 const config = normalizeLiveDocumentationConfig();
 

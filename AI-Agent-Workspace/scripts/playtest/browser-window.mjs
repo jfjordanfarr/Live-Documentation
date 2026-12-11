@@ -69,7 +69,7 @@ const blocked = [];
 
 /** Match tests/e2e/browser-launch.ts GPU WebGL launch options when WSL2 d3d12 is available. */
 function launchOptions() {
-  if (process.env.LIVE_DOCS_BROWSER_RENDERER === 'software') return { headless: true };
+  if (process.env.LIVE_DOCUMENTATION_BROWSER_RENDERER === 'software') return { headless: true };
   if (fs.existsSync('/dev/dxg') && fs.existsSync('/usr/lib/wsl/lib/libd3d12.so')) {
     return {
       headless: true,

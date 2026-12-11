@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Pre-commit and CI gate (`npm run safe:commit`, `npm run ci-check`) that runs
- * the Live Docs pipeline, verification suite, all three SlopCop audits, optional
+ * the Live Documentation pipeline, verification suite, all three SlopCop audits, optional
  * `--e2e` browser tests, and a final `git status` summary.
  *
- * `--check-live-docs` switches generation to non-mutating `.fpk` freshness
+ * `--check-live-documentation` switches generation to non-mutating `.fpk` freshness
  * checking without overwriting `<root>/scan.fpk`, independent of
  * `--skip-git-status`.
  */
@@ -20,10 +20,10 @@ function runSafeCommitCheck() {
 
   try {
     // Local and CI runs derive a fresh `<root>/scan.fpk` and lint it before tests
-    // read it. `--check-live-docs` checks an existing scan without rewriting it.
+    // read it. `--check-live-documentation` checks an existing scan without rewriting it.
     runNpmScript(
-      flags.checkLiveDocs ? 'Live Docs freshness (non-mutating)' : 'Live Docs pipeline (generate + lint)',
-      flags.checkLiveDocs ? ['run', 'livedocs', '--', '--check'] : ['run', 'livedocs']
+      flags.checkLiveDocs ? 'Live Documentation freshness (non-mutating)' : 'Live Documentation pipeline (generate + lint)',
+      flags.checkLiveDocs ? ['run', 'live-documentation', '--', '--check'] : ['run', 'live-documentation']
     );
     runNpmScript('Verify (lint + build + unit + integration)', ['run', 'verify']);
     runNpmScript('SlopCop markdown audit', ['run', 'slopcop:markdown']);
@@ -87,7 +87,7 @@ function parseFlags(argv) {
       continue;
     }
 
-    if (token === '--check-live-docs') {
+    if (token === '--check-live-documentation') {
       checkLiveDocs = true;
       continue;
     }

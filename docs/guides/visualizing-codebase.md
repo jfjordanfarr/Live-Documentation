@@ -1,6 +1,6 @@
 # Visualizing Your Codebase
 
-_Current as of 2026-12-09._
+_Current as of 2026-12-11._
 
 The Explorer is a self-contained static web page that renders your Live Doc graph. This guide covers its views, how to share an exploration, and how to publish or scan locally.
 
@@ -8,7 +8,7 @@ The Explorer is a self-contained static web page that renders your Live Doc grap
 
 ## Opening the Explorer
 
-- **Served static site:** run `npm run live-docs:visualize`, serve `dist/explorer/` (`npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`), and open `http://127.0.0.1:8766/`. Multi-file bundles must be served over HTTP because browsers block `fetch()` from `file://`.
+- **Served static site:** run `npm run live-documentation:visualize`, serve `dist/explorer/` (`npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`), and open `http://127.0.0.1:8766/`. Multi-file bundles must be served over HTTP because browsers block `fetch()` from `file://`.
 - **Single-file local scanner:** open `live-documentation-scanner.html` directly from disk (`file://`) in Chrome or Edge to scan a local folder in-browser or open a saved `.fpk` / filled HTML copy without any server.
 
 ---
@@ -67,20 +67,20 @@ The evidence reader shows the file's top-level description, public symbols, depe
 
 ## History
 
-When a bundle includes generated history (`npm run live-docs:history`), **History** is available in both 2D and 3D Local Map. The scrubber steps or plays through commits (with calendar-time or step spacing, track zoom, and speed control), and the collapsible step panel lists what changed. Switching between 2D and 3D preserves the selected commit; in 2D, past commits render at file level with symbol counts and change highlights (solar gold). Leaving the Local Map returns to today's graph. See [Change over Time](../architecture/change-over-time.md).
+When a bundle includes generated history (`npm run live-documentation:history`), **History** is available in both 2D and 3D Local Map. The scrubber steps or plays through commits (with calendar-time or step spacing, track zoom, and speed control), and the collapsible step panel lists what changed. Switching between 2D and 3D preserves the selected commit; in 2D, past commits render at file level with symbol counts and change highlights (solar gold). Leaving the Local Map returns to today's graph. See [Change over Time](../architecture/change-over-time.md).
 
 ---
 
 ## Sharing and Exporting
 
-- **Share links:** copy the address bar (`/?s=…`) to share view, subject, pins, 2D/3D, layout, path, Display filters, and historical commit (palette and Mirror stay viewer-local). Or generate verified links from the CLI with `npm run live-docs:link`.
+- **Share links:** copy the address bar (`/?s=…`) to share view, subject, pins, 2D/3D, layout, path, Display filters, and historical commit (palette and Mirror stay viewer-local). Or generate verified links from the CLI with `npm run live-documentation:link`.
 - **Graph data and exports:** `<root>/scan.fpk` holds the derived scan; **Knowledge Center** exports the graph as JSON and downloads flattened Markdown or structured ZIP archives of exported Live Docs and related Markdown.
 
 ---
 
 ## Publishing the Bundle
 
-`npm run live-docs:visualize` writes a static site to `dist/explorer/`:
+`npm run live-documentation:visualize` writes a static site to `dist/explorer/`:
 
 | Path | Contents |
 | --- | --- |
@@ -91,7 +91,7 @@ When a bundle includes generated history (`npm run live-docs:history`), **Histor
 | `explorer-history.json` | Selected commit history (when included) |
 | `explorer-history-words/` | Historical authored and symbol text, partitioned by directory (when included) |
 
-Copy `dist/explorer/` to GitHub Pages or any static host. Control bundle size with `bundleExclude` in `.live-docs.config.json` and `--history none|all|since <date>|last <n>`. The page enforces a strict Content Security Policy and never makes external network requests.
+Copy `dist/explorer/` to GitHub Pages or any static host. Control bundle size with `bundleExclude` in `.live-documentation.config.json` and `--history none|all|since <date>|last <n>`. The page enforces a strict Content Security Policy and never makes external network requests.
 
 ---
 
@@ -106,8 +106,8 @@ Copy `dist/explorer/` to GitHub Pages or any static host. Control bundle size wi
 
 ## Troubleshooting
 
-- **Stale data:** bundles are snapshots — re-run `live-docs:generate` and `live-docs:visualize`.
-- **Missing files:** verify `.live-docs.config.json` / leave-out rules, Display filter checkboxes (`Code`, `Tests`, `Assets`, `Docs`, `Unsupported`), opened directories, and whether History is pinned to an older commit.
+- **Stale data:** bundles are snapshots — re-run `live-documentation:generate` and `live-documentation:visualize`.
+- **Missing files:** verify `.live-documentation.config.json` / leave-out rules, Display filter checkboxes (`Code`, `Tests`, `Assets`, `Docs`, `Unsupported`), opened directories, and whether History is pinned to an older commit.
 - **Dense 3D scenes:** use **Fit current scope**, keep **Hops shown** at `0` or `1`, toggle **Structure** vs **Flow**, or switch to **2D** for exact symbol-level inspection.
 
 ---

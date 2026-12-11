@@ -11,7 +11,7 @@
 // A hold longer than its cap (300 s) is ended, and its last line says it was cut and how many of a Playwright run's
 // cases had finished. A shorter cap may be asked for; a longer one is the gate's alone (`--label gate`), whose browser
 // stage runs with no builder at work, since anyone else's long hold is every other builder's wait. While holding, the lane also takes the older `flock` on
-// /tmp/live-docs-browser.lock, so that a builder still using that convention never overlaps it. Each hold appends one
+// /tmp/live-documentation-browser.lock, so that a builder still using that convention never overlaps it. Each hold appends one
 // line to the lane's log. The reasons, one incident each, are in this file's Live Doc and in the internal tooling
 // reference.
 import { spawn, spawnSync } from "node:child_process";
@@ -31,7 +31,7 @@ export const GATE_LABEL = "gate";
 export const GRACE_SECONDS = 5;
 
 /** The environment variable that marks every process a hold's command starts; its value is the hold's own token. */
-export const LANE_MARK = "LIVE_DOCS_BROWSER_LANE";
+export const LANE_MARK = "LIVE_DOCUMENTATION_BROWSER_LANE";
 
 /** The exit code of a hold its cap ended, as `timeout(1)` gives. */
 export const CAPPED_EXIT = 124;
@@ -45,12 +45,12 @@ const POLL_MS = 250;
  */
 export function lanePlaces(env = process.env) {
   const temporary = process.platform === "win32" ? os.tmpdir() : "/tmp";
-  const dir = env.LIVE_DOCS_BROWSER_LANE_DIR || path.join(temporary, "live-docs-browser-lane");
+  const dir = env.LIVE_DOCUMENTATION_BROWSER_LANE_DIR || path.join(temporary, "live-documentation-browser-lane");
   return {
     dir,
     tickets: path.join(dir, "tickets"),
     log: path.join(dir, "lane.log"),
-    oldLock: env.LIVE_DOCS_BROWSER_LOCK || path.join(temporary, "live-docs-browser.lock")
+    oldLock: env.LIVE_DOCUMENTATION_BROWSER_LOCK || path.join(temporary, "live-documentation-browser.lock")
   };
 }
 

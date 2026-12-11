@@ -337,7 +337,7 @@ function symbolOf(nodeId: string, typed: string, holdings: Holdings): string {
 
 /** The refusal of a name the docs hold nothing at, file or directory. */
 function notHeld(typed: string): UsageError {
-  return new UsageError(`The Live Docs hold no file or directory at ${typed}: name one by its path from the workspace's root, or run npm run live-docs:generate if it is new.`);
+  return new UsageError(`The Live Documentation scan holds no file or directory at ${typed}: name one by its path from the workspace's root, or run npm run live-documentation:generate if it is new.`);
 }
 
 /**

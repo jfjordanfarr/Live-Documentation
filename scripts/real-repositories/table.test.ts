@@ -58,7 +58,7 @@ function report(corpora: CorpusResult[]): RunReport {
     ours: { commit: "fedcba9876543210fedcba9876543210fedcba98", changedFiles: 0 },
     machine: { platform: "linux", arch: "x64", cpus: 4, memoryBytes: 8 * 1073741824, node: "v26.0.0", git: "git version 2.50.0", memoryMeasured: true },
     limits: { residentMegabytes: 8192, heapMegabytes: 2048, ceilingSeconds: 1800 },
-    commands: ["npm run live-docs:generate -- --workspace <corpus>"],
+    commands: ["npm run live-documentation:generate -- --workspace <corpus>"],
     corpora
   };
 }
@@ -79,7 +79,7 @@ describe("the table", () => {
     name: "crashed-one",
     ending: "failed",
     exitCode: 1,
-    error: cutMessage("live-docs:generate failed: line 7: expected \"\"\n- Entry: opening [a'b] CREATE PROC"),
+    error: cutMessage("live-documentation:generate failed: line 7: expected \"\"\n- Entry: opening [a'b] CREATE PROC"),
     wallSeconds: 16.1,
     couldNotMap: [{ path: "Tests/a|b `odd`.sql", reason: cutMessage("Live Documentation wrote a doc for it that its own reader refuses: line 68\nSELECT secret FROM t") }]
   });
@@ -92,7 +92,7 @@ describe("the table", () => {
 
   it("gives a crash its first line, marked as cut, and none of the lines after it", () => {
     const text = renderTable(report([crashed]));
-    expect(text).toContain("Ended: stopped with an error, with exit code 1. live-docs:generate failed: line 7: expected \"\" *(cut)*");
+    expect(text).toContain("Ended: stopped with an error, with exit code 1. live-documentation:generate failed: line 7: expected \"\" *(cut)*");
     expect(text).not.toContain("CREATE PROC");
     expect(text).not.toContain("SELECT secret");
   });

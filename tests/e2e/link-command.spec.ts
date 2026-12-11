@@ -70,9 +70,9 @@ const STATES: ReadonlyArray<{ name: string; args: string[]; expected: Shown }> =
 
 /** Runs the command as a process over this repository's docs, as an agent does. */
 function link(args: string[]): { address: string; state: Shown } {
-  const run = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-docs", "link.ts"),
+  const run = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-documentation", "link.ts"),
     "--workspace", repoRoot, "--json", ...args], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  expect(run.status, `live-docs:link ${args.join(" ")}: ${run.stderr}`).toBe(0);
+  expect(run.status, `live-documentation:link ${args.join(" ")}: ${run.stderr}`).toBe(0);
   return JSON.parse(run.stdout) as { address: string; state: Shown };
 }
 

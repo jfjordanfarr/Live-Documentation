@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Generates the workspace's compact binary stored-form scan (`<root>/scan.fpk`
- * by default, or `--stored-form <file>`) via `npm run live-docs:generate`, or
+ * by default, or `--stored-form <file>`) via `npm run live-documentation:generate`, or
  * checks scan freshness against disk under `--check`.
  *
  * Resolves workspace configuration and `--leave-out` / `--cache` flags, verifies
@@ -15,6 +15,8 @@ import process from "node:process";
 
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+  LIVE_DOCUMENTATION_CONFIG_FILENAME,
+  LIVE_DOCUMENTATION_LOG_PREFIX,
   type LiveDocumentationConfig,
   type LiveDocumentationConfigInput,
   isUnsupported,
@@ -183,12 +185,12 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function usage(): string {
-  return `Usage: npm run live-docs:generate -- [options] [glob ...]\n\n` +
+  return `Usage: npm run live-documentation:generate -- [options] [glob ...]\n\n` +
     `Scans the workspace and writes the compact binary stored form (<root>/scan.fpk by default).\n\n` +
     `Options:\n` +
     `  --workspace <path>        The folder to document (default: the nearest folder, from the current\n` +
-    `                            directory up, that holds a .live-docs.config.json; else the current directory).\n` +
-    `  --config <file>           The configuration (default: the workspace's .live-docs.config.json\n` +
+    `                            directory up, that holds a ${LIVE_DOCUMENTATION_CONFIG_FILENAME}; else the current directory).\n` +
+    `  --config <file>           The configuration (default: the workspace's ${LIVE_DOCUMENTATION_CONFIG_FILENAME}\n` +
     `                            when it has one, else the shipped defaults).\n` +
     `  --root <path>             In place of the configuration's root (controls <root>/scan.fpk and <root>/cache/).\n` +
     `  --glob <pattern>          Which files receive docs, in place of the configuration's glob (can\n` +
@@ -207,10 +209,10 @@ function usage(): string {
     `  -v, --version             Print the generator's version.\n` +
     `  -h, --help                Print this help.\n` +
     `\nExamples:\n` +
-    `  npm run live-docs:generate\n` +
-    `  npm run live-docs:generate -- --dry-run --changed\n` +
-    `  npm run live-docs:generate -- --check\n` +
-    `  npm run live-docs:generate -- --leave-out .live-docs-leave-out --stored-form scan.fpk`;
+    `  npm run live-documentation:generate\n` +
+    `  npm run live-documentation:generate -- --dry-run --changed\n` +
+    `  npm run live-documentation:generate -- --check\n` +
+    `  npm run live-documentation:generate -- --leave-out .live-documentation-leave-out --stored-form scan.fpk`;
 }
 
 /**
@@ -274,15 +276,15 @@ async function main(): Promise<void> {
   const workspaceRoot = workspaceFolder(args.workspace);
   // Said when the workspace is not where the command was run, since the scan is written there.
   if (args.workspace === undefined && workspaceRoot !== invocationFolder()) {
-    console.log(`[live-docs] Mapping ${workspaceRoot}, the nearest folder above ${invocationFolder()} that holds a .live-docs.config.json.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Mapping ${workspaceRoot}, the nearest folder above ${invocationFolder()} that holds a ${LIVE_DOCUMENTATION_CONFIG_FILENAME}.`);
   }
   if (args.leaveOutFile === undefined) {
     const ignores = gitIgnoresUnasked(workspaceRoot);
     if (ignores !== undefined) {
       if ("warning" in ignores) {
-        console.warn(`[live-docs] ${ignores.warning}`);
+        console.warn(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${ignores.warning}`);
       } else {
-        console.log(`[live-docs] ${ignores.note}`);
+        console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${ignores.note}`);
       }
     }
   }
@@ -368,18 +370,18 @@ async function main(): Promise<void> {
       }
     }
     if (existingBytes === undefined) {
-      console.error(`Stored form is missing at ${targetStoredFormPath}. Run live-docs:generate to create it.`);
+      console.error(`Stored form is missing at ${targetStoredFormPath}. Run live-documentation:generate to create it.`);
       process.exitCode = 1;
     } else {
       const existing = await readScan(existingBytes);
       if (!existing.ok) {
-        console.error(`Stored form at ${targetStoredFormPath} is invalid (${existing.reason}). Run live-docs:generate to regenerate it.`);
+        console.error(`Stored form at ${targetStoredFormPath} is invalid (${existing.reason}). Run live-documentation:generate to regenerate it.`);
         process.exitCode = 1;
       } else if (existing.value.name !== fresh.value.name) {
-        console.error(`Stored form at ${targetStoredFormPath} differs from source. Run live-docs:generate to update it.`);
+        console.error(`Stored form at ${targetStoredFormPath} differs from source. Run live-documentation:generate to update it.`);
         process.exitCode = 1;
       } else {
-        console.log(`[live-docs] Stored form at ${targetStoredFormPath} is up to date (${sizeText}).`);
+        console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Stored form at ${targetStoredFormPath} is up to date (${sizeText}).`);
       }
     }
   } else if (args.dryRun) {
@@ -387,14 +389,14 @@ async function main(): Promise<void> {
     if (!verified.ok) {
       throw new Error(`Live Documentation wrote a stored form that its own reader refuses: ${verified.reason}`);
     }
-    console.log(`[live-docs] Would write stored form to ${targetStoredFormPath} (${sizeText}).`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Would write stored form to ${targetStoredFormPath} (${sizeText}).`);
   } else {
-    console.log(`[live-docs] Wrote stored form to ${result.storedFormPath ?? targetStoredFormPath} (${sizeText}).`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Wrote stored form to ${result.storedFormPath ?? targetStoredFormPath} (${sizeText}).`);
   }
 
   const dryRunSuffix = args.check ? " (check)" : args.dryRun ? " (dry-run)" : "";
   console.log(
-    `[live-docs] Processed ${result.processed} file(s)${dryRunSuffix}: ${result.written} mapped, ${result.skipped} skipped.`
+    `${LIVE_DOCUMENTATION_LOG_PREFIX} Processed ${result.processed} file(s)${dryRunSuffix}: ${result.written} mapped, ${result.skipped} skipped.`
   );
 
   const unreadPaths = new Set(result.unreadLines.map(({ sourcePath }) => sourcePath));
@@ -403,33 +405,33 @@ async function main(): Promise<void> {
     unreadPaths
   );
   if (unsupported.length > 0) {
-    console.log(`[live-docs] Unsupported, so their docs hold no symbols or links: ${unsupported.map(({ kind, count }) => `${count} ${kind}`).join(", ")}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} Unsupported, so their docs hold no symbols or links: ${unsupported.map(({ kind, count }) => `${count} ${kind}`).join(", ")}.`);
   }
 
   // Which rule read the files' text, when not UTF-8, so that a person learns their files were read by a rule and not by luck.
   const { readings } = result;
   if (readings.utf16.length > 0) {
-    console.log(`[live-docs] ${files(readings.utf16.length)} read as UTF-16: ${listed(readings.utf16)}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${files(readings.utf16.length)} read as UTF-16: ${listed(readings.utf16)}.`);
   }
   if (readings.windows1252.length > 0) {
-    console.log(`[live-docs] ${files(readings.windows1252.length)} read as Windows-1252, since ${readings.windows1252.length === 1 ? "it is" : "they are"} not UTF-8: ${listed(readings.windows1252)}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${files(readings.windows1252.length)} read as Windows-1252, since ${readings.windows1252.length === 1 ? "it is" : "they are"} not UTF-8: ${listed(readings.windows1252)}.`);
   }
   if (readings.unread.length > 0) {
-    console.warn(`[live-docs] ${files(readings.unread.length)} not read, since ${readings.unread.length === 1 ? "its bytes are" : "their bytes are"} not text in UTF-8, UTF-16 or Windows-1252: ${readings.unread.map(({ sourcePath, reason }) => `${sourcePath} (${reason})`).join("; ")}.`);
+    console.warn(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${files(readings.unread.length)} not read, since ${readings.unread.length === 1 ? "its bytes are" : "their bytes are"} not text in UTF-8, UTF-16 or Windows-1252: ${readings.unread.map(({ sourcePath, reason }) => `${sourcePath} (${reason})`).join("; ")}.`);
   }
 
   const partly = result.unreadLines.filter(({ whole }) => !whole);
   const notRead = result.unreadLines.filter(({ whole }) => whole);
   if (partly.length > 0) {
-    console.log(`[live-docs] ${PARTLY_READ}, so their docs name the lines their reader could not read: ${partly.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${PARTLY_READ}, so their docs name the lines their reader could not read: ${partly.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
   }
   if (notRead.length > 0) {
-    console.log(`[live-docs] ${NOT_READ}, so their docs say their reader read none of their lines: ${notRead.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${NOT_READ}, so their docs say their reader read none of their lines: ${notRead.map(({ sourcePath, lines }) => `${sourcePath} (${lineSpansWords(lines)})`).join("; ")}.`);
   }
 
   // What the readers said they left undrawn, a line a reason with its count; its subjects with --verbose.
   for (const { reason, subjects } of result.notices) {
-    console.log(`[live-docs] ${reason}: ${subjects.length}${args.verbose ? `: ${subjects.join("; ")}` : ""}.`);
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${reason}: ${subjects.length}${args.verbose ? `: ${subjects.join("; ")}` : ""}.`);
   }
 
   // The files the run could not map, each by its source path and the reason; the rest of the map was written.
@@ -443,14 +445,14 @@ async function main(): Promise<void> {
   };
   if (unreadable.length > 0) {
     const one = unreadable.length === 1;
-    console.error(`[live-docs] Could not read ${files(unreadable.length)}, or something ${one ? "it needs" : "they need"}, and went on without ${one ? "it" : "them"}; the rest of the map was written. The system's reason:`);
+    console.error(`${LIVE_DOCUMENTATION_LOG_PREFIX} Could not read ${files(unreadable.length)}, or something ${one ? "it needs" : "they need"}, and went on without ${one ? "it" : "them"}; the rest of the map was written. The system's reason:`);
     named(unreadable);
   }
   if (unmapped.length > 0) {
-    console.error(`[live-docs] Could not map ${files(unmapped.length)}; the rest of the map was written. The fault is Live Documentation's, not the file's; to leave a file out until it is mended, name it in the configuration's "exclude".`);
+    console.error(`${LIVE_DOCUMENTATION_LOG_PREFIX} Could not map ${files(unmapped.length)}; the rest of the map was written. The fault is Live Documentation's, not the file's; to leave a file out until it is mended, name it in the configuration's "exclude".`);
     named(unmapped);
   }
   if (result.failed.length > 0) process.exitCode = 1;
 }
 
-runCommand("live-docs:generate", main);
+runCommand("live-documentation:generate", main);

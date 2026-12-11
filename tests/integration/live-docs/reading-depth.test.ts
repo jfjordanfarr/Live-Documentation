@@ -314,7 +314,7 @@ async function firstChange(file: string, text: string, beside: Record<string, st
   const repository = fs.mkdtempSync(path.join(privateTemporary, "repo-"));
   const files = Object.fromEntries(Object.entries({ ...beside, [file]: text }).map(([name, content]) => [`src/${name}`, content]));
   const [commit] = buildRepository(repository, [
-    { message: "One nested file", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(CONFIG)}\n`, ...files } }
+    { message: "One nested file", date: "2026-01-05T10:00:00+00:00", write: { ".live-documentation.config.json": `${JSON.stringify(CONFIG)}\n`, ...files } }
   ]);
   const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
   const cache = fs.mkdtempSync(path.join(privateTemporary, "cache-"));

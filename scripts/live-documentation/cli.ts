@@ -1,5 +1,5 @@
 /**
- * What every Live Docs command shares at its edge: the version it prints, read
+ * What every Live Documentation command shares at its edge: the version it prints, read
  * from the manifest of the package that does its work; the folder a person ran
  * it from, which every path they type is taken from; the configuration it
  * reads; how it ends, with a refused argument said on one line and a pointer to
@@ -13,7 +13,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { type LiveDocumentationConfigInput, parseLiveDocumentationConfigBytes } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { LIVE_DOCUMENTATION_CONFIG_FILENAME, type LiveDocumentationConfigInput, parseLiveDocumentationConfigBytes } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { gitIgnores, type GitUnanswered, liesInNoRepository } from "@live-documentation/engine/tooling/gitIgnored";
 
 const WINDOWS_ABSOLUTE = /^(?:[A-Za-z]:[\\/]|\\\\)/u;
@@ -122,17 +122,14 @@ export function typedPath(typed: string): string {
   return path.resolve(invocationFolder(), typed);
 }
 
-/** The file whose folder is a workspace, as git's `.git` is a repository's. */
-const CONFIGURATION_FILE = ".live-docs.config.json";
-
 /**
- * The nearest folder that holds a `.live-docs.config.json`, from `start` up to
+ * The nearest folder that holds a `.live-documentation.config.json`, from `start` up to
  * the file system's root, as git finds the repository a folder lies in;
  * `undefined` when none does.
  */
 export function nearestConfiguredFolder(start: string): string | undefined {
   for (let folder = path.resolve(start); ; folder = path.dirname(folder)) {
-    if (statSync(path.join(folder, CONFIGURATION_FILE), { throwIfNoEntry: false })?.isFile()) {
+    if (statSync(path.join(folder, LIVE_DOCUMENTATION_CONFIG_FILENAME), { throwIfNoEntry: false })?.isFile()) {
       return folder;
     }
     if (path.dirname(folder) === folder) {
@@ -144,7 +141,7 @@ export function nearestConfiguredFolder(start: string): string | undefined {
 /**
  * The folder a command works on: the one `--workspace` names, from where the
  * person ran the command; else the nearest folder at or above where they ran
- * it that holds a `.live-docs.config.json` ({@link nearestConfiguredFolder}),
+ * it that holds a `.live-documentation.config.json` ({@link nearestConfiguredFolder}),
  * so that a command run from `scripts/` of this checkout, or from any folder
  * inside a mapped repository, works on the repository and not on a new map of
  * the folder; else the folder they ran it from. A name that is no folder is
@@ -269,14 +266,14 @@ export function stackOf(error: unknown): string {
 /**
  * The configuration a command reads: the file given, from the folder the
  * command was run from ({@link typedPath}), else the workspace's own
- * `.live-docs.config.json` when it has one, else nothing, which leaves the
+ * `.live-documentation.config.json` when it has one, else nothing, which leaves the
  * shipped defaults. The history command reads its lens by the same rule.
  * Saved by Windows PowerShell 5.1 with a byte-order mark, or as UTF-16, it is
  * read all the same, by the engine's one parser of the file
  * (`parseLiveDocumentationConfigBytes`).
  */
 export async function readConfiguration(workspaceRoot: string, configPath: string | undefined): Promise<LiveDocumentationConfigInput> {
-  const file = configPath === undefined ? path.join(workspaceRoot, CONFIGURATION_FILE) : typedPath(configPath);
+  const file = configPath === undefined ? path.join(workspaceRoot, LIVE_DOCUMENTATION_CONFIG_FILENAME) : typedPath(configPath);
   try {
     return parseLiveDocumentationConfigBytes(await fs.readFile(file));
   } catch (error) {

@@ -12,7 +12,7 @@
 import * as fs from "node:fs/promises";
 import path from "node:path";
 
-import { normalizeLiveDocumentationConfig, storedFormPath } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { LIVE_DOCUMENTATION_CONFIG_FILENAME, normalizeLiveDocumentationConfig, storedFormPath } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { analyzeSourceFile } from "@live-documentation/engine/live-docs/core";
 import type { ExtractionCacheStore } from "@live-documentation/engine/tooling/extractionCache";
 import { gitIgnored } from "@live-documentation/engine/tooling/gitIgnored";
@@ -87,9 +87,9 @@ export async function generateLiveDocs(
     cacheStore = baseHost.cache;
   } else if (!options.host) {
     // When scanning into an external `.fpk` (or in memory with `storedFormPath: false`), never create a new
-    // `<root>/cache/` folder inside an untouched workspace lacking `.live-docs.config.json` or `<root>`.
+    // `<root>/cache/` folder inside an untouched workspace lacking `.live-documentation.config.json` or `<root>`.
     const writeWorkspaceCache = targetInsideWorkspace
-      || await pathExists(path.join(workspaceRoot, ".live-docs.config.json"))
+      || await pathExists(path.join(workspaceRoot, LIVE_DOCUMENTATION_CONFIG_FILENAME))
       || await pathExists(path.join(workspaceRoot, normalizedConfig.root));
     if (writeWorkspaceCache) {
       cacheStore = createNodeExtractionCacheStore(defaultCachePath);

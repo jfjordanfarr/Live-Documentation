@@ -276,7 +276,7 @@ function narrowedClause(asked: AskedEnds | undefined): string {
 /** The command that asks the reverse question: from the end back to the start, the same way. */
 export function reverseCommand(from: string, to: string, direction: Direction): string {
   const quoted = (value: string): string => (/^[\w./#:@+-]+$/u.test(value) ? value : `"${value.replace(/"/g, "\\\"")}"`);
-  return `npm run live-docs:inspect -- --from ${quoted(to)} --to ${quoted(from)}${direction === "outbound" ? "" : ` --direction ${direction}`}`;
+  return `npm run live-documentation:inspect -- --from ${quoted(to)} --to ${quoted(from)}${direction === "outbound" ? "" : ` --direction ${direction}`}`;
 }
 
 /** How many of a file's neighbours one way are listed before the rest are counted. */

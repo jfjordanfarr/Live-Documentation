@@ -1,12 +1,12 @@
 # CLI Reference
 
-_Current as of 2026-12-10. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
+_Current as of 2026-12-11. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
 
 All commands are invoked via `npm run <script> [-- <options>]` from the root of this checkout, or from any other folder via `npm --prefix <checkout> run <script> [-- <options>]`.
 
-- **Windows PowerShell 5.1:** write `npm.cmd` in place of `npm` (for example, `npm.cmd run live-docs:generate -- --workspace <folder>`) to bypass `npm.ps1`, which can be blocked by execution policy or strip `--`.
-- **Workspace resolution:** relative paths are taken from the directory you run the command from. Without `--workspace`, a command targets the nearest ancestor directory containing `.live-docs.config.json`, or the current directory if none exists.
-- **Conventions:** every command prints help on `-h` / `--help`, refuses unknown options in one line on `stderr`, and exits `1` on failure. Pass `--stack` on any command to print the underlying stack trace. Every command reads `<workspace>/.live-docs.config.json` unless `--config <file>` overrides it.
+- **Windows PowerShell 5.1:** write `npm.cmd` in place of `npm` (for example, `npm.cmd run live-documentation:generate -- --workspace <folder>`) to bypass `npm.ps1`, which can be blocked by execution policy or strip `--`.
+- **Workspace resolution:** relative paths are taken from the directory you run the command from. Without `--workspace`, a command targets the nearest ancestor directory containing `.live-documentation.config.json`, or the current directory if none exists.
+- **Conventions:** every command prints help on `-h` / `--help`, refuses unknown options in one line on `stderr`, and exits `1` on failure. Pass `--stack` on any command to print the underlying stack trace. Every command reads `<workspace>/.live-documentation.config.json` unless `--config <file>` overrides it.
 
 > **Note:** Contributor tooling (test suites, oracle graders, layout lab, real-repository proof, SlopCop audits) is documented in [Internal Tooling](../internal-tooling.md). Feature parity with the Explorer UI is tracked in [Parity](../parity.md).
 
@@ -16,44 +16,44 @@ All commands are invoked via `npm run <script> [-- <options>]` from the root of 
 
 | Command | Purpose |
 | --- | --- |
-| `npm run live-docs:generate` | Scan a workspace and write the compact binary stored form (`<root>/scan.fpk` by default) |
-| `npm run live-docs:export-markdown` | Export canonical Live Doc Markdown on demand from `<root>/scan.fpk` or an explicit `.fpk` file |
-| `npm run live-docs:leave-out` | Preview, compose, explain, and save a pre-scan one-list leave-out filter |
-| `npm run live-docs:scanner` | Build the single self-contained HTML scanning page (blank or pre-filled from a `.fpk` file) |
-| `npm run live-docs:lint` | Verify `<root>/scan.fpk` integrity and warn about disconnected code files |
-| `npm run live-docs:inspect` | Query dependency paths, neighbours, reachability, disconnected groups, Leiden communities, and history |
-| `npm run live-docs:history` | Compute and cache sampled mainline commit history (`history.json` + word stores) |
-| `npm run live-docs:board` | Validate a World Map board file and join it to the workspace and estate `.fpk` scans |
-| `npm run live-docs:visualize` | Build a static Explorer site bundle (or single-file HTML from `.fpk`) |
-| `npm run live-docs:link` | Print a verified `?s=` Explorer URL with pins, layout, path, and Display switches |
-| `npm run livedocs` | Run `live-docs:generate` followed by `live-docs:lint` |
+| `npm run live-documentation:generate` | Scan a workspace and write the compact binary stored form (`<root>/scan.fpk` by default) |
+| `npm run live-documentation:export-markdown` | Export canonical Live Doc Markdown on demand from `<root>/scan.fpk` or an explicit `.fpk` file |
+| `npm run live-documentation:leave-out` | Preview, compose, explain, and save a pre-scan one-list leave-out filter |
+| `npm run live-documentation:scanner` | Build the single self-contained HTML scanning page (blank or pre-filled from a `.fpk` file) |
+| `npm run live-documentation:lint` | Verify `<root>/scan.fpk` integrity and warn about disconnected code files |
+| `npm run live-documentation:inspect` | Query dependency paths, neighbours, reachability, disconnected groups, Leiden communities, and history |
+| `npm run live-documentation:history` | Compute and cache sampled mainline commit history (`history.json` + word stores) |
+| `npm run live-documentation:board` | Validate a World Map board file and join it to the workspace and estate `.fpk` scans |
+| `npm run live-documentation:visualize` | Build a static Explorer site bundle (or single-file HTML from `.fpk`) |
+| `npm run live-documentation:link` | Print a verified `?s=` Explorer URL with pins, layout, path, and Display switches |
+| `npm run live-documentation` | Run `live-documentation:generate` followed by `live-documentation:lint` |
 
 ---
 
 ## Generation and Pre-Scan Leave-Out
 
-### `live-docs:generate`
+### `live-documentation:generate`
 
 Scans a workspace and atomically writes the verified compact binary stored form (`<root>/scan.fpk` by default, or an explicit path via `--stored-form <file>`).
 
 ```bash
 # Scan in memory and print summary stats without writing
-npm run live-docs:generate -- --dry-run
+npm run live-documentation:generate -- --dry-run
 
 # Verify that the existing <root>/scan.fpk matches source (exits 1 if missing or different)
-npm run live-docs:generate -- --check
+npm run live-documentation:generate -- --check
 
 # Scan only Git-modified files with full workspace resolution context
-npm run live-docs:generate -- --changed
+npm run live-documentation:generate -- --changed
 
 # Scan another folder into an explicit .fpk file using a leave-out list
-npm run live-docs:generate -- --workspace <folder> --leave-out .live-docs-leave-out --stored-form scan.fpk
+npm run live-documentation:generate -- --workspace <folder> --leave-out .live-documentation-leave-out --stored-form scan.fpk
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--workspace <path>` | Folder to document (default: nearest ancestor holding `.live-docs.config.json`, else current directory) |
-| `--config <file>` | Configuration file (default: `<workspace>/.live-docs.config.json` when present) |
+| `--workspace <path>` | Folder to document (default: nearest ancestor holding `.live-documentation.config.json`, else current directory) |
+| `--config <file>` | Configuration file (default: `<workspace>/.live-documentation.config.json` when present) |
 | `--root <path>` | Override configured `root` (controls `<root>/scan.fpk` and `<root>/cache/`) |
 | `--glob <pattern>` | Override configured `glob` (repeatable; bare positional arguments are treated the same) |
 | `--include <pattern>` | Include only matching files while keeping full workspace resolution context (repeatable) |
@@ -86,22 +86,22 @@ Every run ends by reporting files that could not be fully analyzed:
 
 ---
 
-### `live-docs:export-markdown`
+### `live-documentation:export-markdown`
 
 Renders canonical Live Doc Markdown on demand directly from `<root>/scan.fpk` (or an explicit `.fpk` file). Every rendered document is verified through the Live Doc grammar parser (`parseLiveDoc`), and directory exports enforce all Section 9 cross-platform path-safety guarantees (no traversal, colons, trailing spaces/dots, Windows reserved device names, or case/Unicode normalization collisions) before writing any byte to disk.
 
 ```bash
 # Print one scanned file's Live Doc Markdown from <root>/scan.fpk to stdout
-npm run -s live-docs:export-markdown -- --file src/app.ts
+npm run -s live-documentation:export-markdown -- --file src/app.ts
 
 # Export every scanned file from <root>/scan.fpk into a directory
-npm run live-docs:export-markdown -- --output ./exported-docs
+npm run live-documentation:export-markdown -- --output ./exported-docs
 
 # Write one scanned file's Live Doc Markdown from an explicit .fpk scan to a specific file
-npm run live-docs:export-markdown -- --from-stored-form scan.fpk --file src/app.ts --output ./app.md
+npm run live-documentation:export-markdown -- --from-stored-form scan.fpk --file src/app.ts --output ./app.md
 
 # Export flat into a directory with a custom suffix and emit a machine-readable JSON summary
-npm run live-docs:export-markdown -- scan.fpk --output ./exported-docs --extension .doc.md --json
+npm run live-documentation:export-markdown -- scan.fpk --output ./exported-docs --extension .doc.md --json
 ```
 
 | Flag | Description |
@@ -117,24 +117,24 @@ npm run live-docs:export-markdown -- scan.fpk --output ./exported-docs --extensi
 
 ---
 
-### `live-docs:leave-out`
+### `live-documentation:leave-out`
 
 CLI twin of the scanning page's one-list leave-out screen. Evaluates what a scan keeps and leaves out without reading source file bodies, explains individual path verdicts, and writes reusable pattern lists.
 
 ```bash
 # Propose evidence-based build/package exclusions for a folder
-npm run live-docs:leave-out -- --workspace ../my-project --propose
+npm run live-documentation:leave-out -- --workspace ../my-project --propose
 
 # Seed from discovered .gitignore / .tfignore files and save the flattened list
-npm run live-docs:leave-out -- --workspace ../my-project --use-gitignore --write .live-docs-leave-out
+npm run live-documentation:leave-out -- --workspace ../my-project --use-gitignore --write .live-documentation-leave-out
 
 # Explain why a specific file is kept or left out as JSON
-npm run live-docs:leave-out -- --workspace ../my-project --leave-out .live-docs-leave-out --explain src/app.ts --json
+npm run live-documentation:leave-out -- --workspace ../my-project --leave-out .live-documentation-leave-out --explain src/app.ts --json
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--workspace <path>` | Folder to inspect (default: nearest ancestor holding `.live-docs.config.json`, else current directory) |
+| `--workspace <path>` | Folder to inspect (default: nearest ancestor holding `.live-documentation.config.json`, else current directory) |
 | `--leave-out <file>` | Read initial patterns (`.gitignore` syntax) from `<file>` |
 | `--use-gitignore`, `--use-found` | Seed the list by flattening discovered `.gitignore` and `.tfignore` files |
 | `--propose` | Append evidence-based starting lines for build output (`bin/`, `obj/`) and package folders (`packages/`, `node_modules/`) |
@@ -149,19 +149,19 @@ npm run live-docs:leave-out -- --workspace ../my-project --leave-out .live-docs-
 
 ## Validation
 
-### `live-docs:lint`
+### `live-documentation:lint`
 
 Verifies the stored-form scan (`<root>/scan.fpk` or `--from-stored-form <file>`) through canonical `readScan` decoding and warns about disconnected code files in deterministic path order.
 
 ```bash
-npm run live-docs:lint
-npm run live-docs:lint -- --workspace <folder>
-npm run live-docs:lint -- --from-stored-form scan.fpk
+npm run live-documentation:lint
+npm run live-documentation:lint -- --workspace <folder>
+npm run live-documentation:lint -- --from-stored-form scan.fpk
 ```
 
 | Flag | Description |
 | --- | --- |
-| `--workspace <path>`, `--config <file>`, `--root <path>` | Locate `<root>/scan.fpk` (same defaults as `live-docs:generate`) |
+| `--workspace <path>`, `--config <file>`, `--root <path>` | Locate `<root>/scan.fpk` (same defaults as `live-documentation:generate`) |
 | `--from-stored-form <file>` | Check an explicit stored-form (`.fpk`) scan file instead of `<root>/scan.fpk` |
 | `-v, --version` | Print the engine's version |
 
@@ -172,32 +172,32 @@ npm run live-docs:lint -- --from-stored-form scan.fpk
 
 ## Inspection, Pathfinding, and Communities
 
-### `live-docs:inspect`
+### `live-documentation:inspect`
 
 Traces dependency paths, neighbours, reachability, disconnected groups, Leiden communities, and historical diffs over the Live Doc graph.
 
 ```bash
 # Shortest path between two files (searches outbound, then inbound)
-npm run live-docs:inspect -- --from scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts
+npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts
 
 # Symbol-level path (Windows-safe path:Symbol also accepted)
-npm run live-docs:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json
+npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json
 
 # Direct inbound consumers of a file
-npm run live-docs:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound
+npm run live-documentation:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound
 
 # Everything reachable from a file, both ways
-npm run live-docs:inspect -- --from packages/generator/src/generator.ts --reachable --direction both
+npm run live-documentation:inspect -- --from packages/generator/src/generator.ts --reachable --direction both
 
 # Entry points, reachability, unreachable files, unsupported/unread files, and left-unlinked reasons
-npm run live-docs:inspect -- --reachable
+npm run live-documentation:inspect -- --reachable
 
 # Disconnected components or emergent Leiden Flow communities of the main component
-npm run live-docs:inspect -- --groups
-npm run live-docs:inspect -- --communities --json
+npm run live-documentation:inspect -- --groups
+npm run live-documentation:inspect -- --communities --json
 
 # Query directly from an explicit .fpk stored-form scan file
-npm run live-docs:inspect -- --from-stored-form scan.fpk --reachable --json
+npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --json
 ```
 
 | Flag | Description |
@@ -222,20 +222,20 @@ npm run live-docs:inspect -- --from-stored-form scan.fpk --reachable --json
 - **Direct neighbours (`--from` alone):** lists outbound and/or inbound neighbours sorted by path, capped at 200 per direction with any remainder counted. Also prints `Left Unlinked` reasons (`leftUnlinked` in `--json`), author documentation references (`documentation.names` and `documentation.namedBy`, which `--reachable` and paths never traverse), and related Markdown (`Cites:` / `Cited by:`, `documents` in `--json`).
 - **Two-way paths (`--from` + `--to`):** without `--direction`, checks `outbound` first and then `inbound`, telling the shortest chain from `--from` to `--to` with `each file uses the next` or `each file is used by the next` (`direction` and `each` in `--json`). With an explicit single `--direction`, a missing forward route reports the reverse command if one exists; a fully disconnected pair exits `1`.
 - **Directory endpoints:** trailing slashes are optional and `.` / `./` names the scan root. Case-insensitive matching resolves unique directories and refuses ambiguous case collisions. When one directory contains the other, the outer directory excludes the inner one so the path crosses the boundary cleanly (`asked` in `--json`).
-- **History inspection (`--at`, `--between`):** reads the derived history written by `live-docs:history`.
+- **History inspection (`--at`, `--between`):** reads the derived history written by `live-documentation:history`.
 
 ---
 
 ## History
 
-### `live-docs:history`
+### `live-documentation:history`
 
 Computes a sampled timeline of Live Doc graphs across mainline Git history into `<root>/history/history.json`, caching per-commit summaries by lens and storing authored/symbol text in `<root>/history/history-words-<hash>/`.
 
 ```bash
-npm run live-docs:history -- --step day --since 2026-10-01
-npm run live-docs:history -- --every 5 --jobs 4 --remove-superseded
-NODE_OPTIONS=--max-old-space-size=8192 npm run live-docs:history
+npm run live-documentation:history -- --step day --since 2026-10-01
+npm run live-documentation:history -- --every 5 --jobs 4 --remove-superseded
+NODE_OPTIONS=--max-old-space-size=8192 npm run live-documentation:history
 ```
 
 | Flag | Description |
@@ -266,28 +266,28 @@ NODE_OPTIONS=--max-old-space-size=8192 npm run live-docs:history
 
 ## Boards, Explorer Bundles, Scanner, and Share Links
 
-### `live-docs:board`
+### `live-documentation:board`
 
 Validates a World Map board markdown file, joins it to the Live Docs, and prints its systems, doors, wires, and edge bases.
 
 ```bash
-npm run live-docs:board
-npm run live-docs:board -- path/to/board.md --files
+npm run live-documentation:board
+npm run live-documentation:board -- path/to/board.md --files
 ```
 
 - Reads `[<board.md>]` or the configured `board` (`board.md` in this repo). Accepts `--workspace <path>`, `--config <file>`, and `--files` (lists up to 20 files per system and 20 file edges per wire).
 - Syntax or lint faults exit `1`; missing external scans or unserved declared doors print under `Wanting` and exit `0`. See [Boards](../architecture/boards.md).
 
-### `live-docs:scanner`
+### `live-documentation:scanner`
 
 Builds the single self-contained HTML scanning page that runs directly from `file://` with zero server and nine inlined tree-sitter grammars.
 
 ```bash
 # Build a blank scanning page (default: dist/scanner/live-documentation-scanner.html)
-npm run live-docs:scanner
+npm run live-documentation:scanner
 
 # Pre-fill the single-file page from a verified .fpk scan
-npm run live-docs:scanner -- --embed scan.fpk --name my-project --output dist/scanner/my-project.html
+npm run live-documentation:scanner -- --embed scan.fpk --name my-project --output dist/scanner/my-project.html
 ```
 
 | Flag | Description |
@@ -296,14 +296,14 @@ npm run live-docs:scanner -- --embed scan.fpk --name my-project --output dist/sc
 | `--embed <file.fpk>` | Verify and embed a stored-form scan so the file opens directly on the Explorer |
 | `--name <folderName>` | Display name for the embedded scan (defaults to the `.fpk` basename) |
 
-### `live-docs:visualize`
+### `live-documentation:visualize`
 
 Builds a self-contained static Explorer site bundle (served over HTTP), or a single-file HTML Explorer when combined with `--from-stored-form` and `--single-file`. By default, multi-file site builds also emit a blank `live-documentation-scanner.html` beside `index.html`.
 
 ```bash
-npm run live-docs:visualize -- --output ./public --pretty
-npm run live-docs:visualize -- --workspace <folder>
-npm run live-docs:visualize -- --from-stored-form scan.fpk --single-file dist/my-map.html
+npm run live-documentation:visualize -- --output ./public --pretty
+npm run live-documentation:visualize -- --workspace <folder>
+npm run live-documentation:visualize -- --from-stored-form scan.fpk --single-file dist/my-map.html
 npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
@@ -319,16 +319,16 @@ npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 | `--no-scanner` | Omit `live-documentation-scanner.html` beside `index.html` |
 | `-p, --pretty` | Pretty-print exported JSON data |
 
-### `live-docs:link`
+### `live-documentation:link`
 
 Prints a verified Explorer share URL (`/?s=…`) using the Explorer's own state encoder. Refuses unknown files, directories, symbols, or conflicting options on `stderr` with exit `1`. Palette and Mirror state are viewer-local and never encoded in links.
 
 ```bash
-npm run -s live-docs:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766
-npm run live-docs:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
-npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --3d --docs hidden
-npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts --json
-npm run -s live-docs:link -- --from-stored-form scan.fpk --pin src/app.ts --3d --layout flow
+npm run -s live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766
+npm run live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
+npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --3d --docs hidden
+npm run live-documentation:link -- --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --json
+npm run -s live-documentation:link -- --from-stored-form scan.fpk --pin src/app.ts --3d --layout flow
 ```
 
 | Flag | Description |
@@ -351,7 +351,7 @@ npm run -s live-docs:link -- --from-stored-form scan.fpk --pin src/app.ts --3d -
 | `--json` | Emit `{ kind: "link", address, state }` read back through the Explorer decoder |
 | `--workspace`, `--config`, `--root`, `-v`/`--version` | Locate `<root>/scan.fpk` and print engine version |
 
-Plain addresses (`/?view=local&node=<path>` or `/?view=local&dir=<path>`) open a subject without pinning a file; use `live-docs:link` whenever you want a view with explicit pins and layout state.
+Plain addresses (`/?view=local&node=<path>` or `/?view=local&dir=<path>`) open a subject without pinning a file; use `live-documentation:link` whenever you want a view with explicit pins and layout state.
 
 ---
 

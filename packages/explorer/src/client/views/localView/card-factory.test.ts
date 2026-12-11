@@ -86,11 +86,11 @@ describe("doorway symbol predicate and badge formatting", () => {
     expect(formatRuntimeEntryBadge([{ reason: "module" }])).toBeNull();
     expect(formatRuntimeEntryBadge(undefined)).toBeNull();
 
-    expect(formatRuntimeEntryBadge([{ reason: "command", command: "live-docs:generate" }])).toEqual({
-      primary: "CLI · live-docs:generate",
+    expect(formatRuntimeEntryBadge([{ reason: "command", command: "live-documentation:generate" }])).toEqual({
+      primary: "CLI · live-documentation:generate",
       extra: 0,
       extraLabel: "",
-      tooltip: "Runtime entry:\nCLI command: live-docs:generate",
+      tooltip: "Runtime entry:\nCLI command: live-documentation:generate",
       kind: "command"
     });
 

@@ -33,7 +33,7 @@ export async function readStoredFormGraph(absoluteFpkPath: string): Promise<Live
     rawBuffer = await fs.readFile(absoluteFpkPath);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new Error(`No scan found at ${absoluteFpkPath}. Run \`live-docs:generate\` first.`, { cause: error });
+      throw new Error(`No scan found at ${absoluteFpkPath}. Run \`live-documentation:generate\` first.`, { cause: error });
     }
     throw new Error(
       `Cannot read scan at ${absoluteFpkPath}: ${error instanceof Error ? error.message : String(error)}`,

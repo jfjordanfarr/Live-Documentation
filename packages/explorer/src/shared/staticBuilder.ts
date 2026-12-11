@@ -277,11 +277,11 @@ async function writeHistory(
     }
     const where = path.relative(workspaceRoot, source).split(path.sep).join("/");
     if (text === undefined) {
-        throw new Error(`the export asks for history, and there is none at ${where}; run \`npm run live-docs:history\` first`);
+        throw new Error(`the export asks for history, and there is none at ${where}; run \`npm run live-documentation:history\` first`);
     }
     const parsed = JSON.parse(text) as { format?: unknown };
     if (parsed.format !== HISTORY_FORMAT) {
-        throw new Error(`${where} is written in ${String(parsed.format)}, and this builder reads ${HISTORY_FORMAT}; run \`npm run live-docs:history\` again`);
+        throw new Error(`${where} is written in ${String(parsed.format)}, and this builder reads ${HISTORY_FORMAT}; run \`npm run live-documentation:history\` again`);
     }
     const sequence = parsed as HistorySequence;
     const window = windowOf(sequence, selection);
@@ -295,7 +295,7 @@ async function writeHistory(
         }
         const { head, parts } = wordsStore(window, BUNDLED_WORDS_DIRECTORY, (id) => {
             const words = texts.get(id);
-            if (words === undefined) throw new Error(`the history names the text ${id}, which its words store at ${sourceWords} lacks; run \`npm run live-docs:history\` again`);
+            if (words === undefined) throw new Error(`the history names the text ${id}, which its words store at ${sourceWords} lacks; run \`npm run live-documentation:history\` again`);
             return words;
         });
         await fs.mkdir(wordsTarget, { recursive: true });

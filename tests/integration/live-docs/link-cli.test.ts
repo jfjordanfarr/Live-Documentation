@@ -17,7 +17,7 @@ import { copyFixture } from "../../../scripts/oracle/fixture";
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
-const linkScript = path.join(repoRoot, "scripts", "live-docs", "link.ts");
+const linkScript = path.join(repoRoot, "scripts", "live-documentation", "link.ts");
 const CONFIG = { root: "notes" };
 const PROCESSOR = "src/processor.ts";
 const MAIN = "src/main.ts";
@@ -32,7 +32,7 @@ function link(args: string[]): { status: number; stdout: string; stderr: string 
 
 beforeAll(async () => {
   workspace = copyFixture(path.join(repoRoot, "tests", "integration", "programs", "typescript", "rosetta"), "link-cli-");
-  fs.writeFileSync(path.join(workspace, ".live-docs.config.json"), JSON.stringify(CONFIG));
+  fs.writeFileSync(path.join(workspace, ".live-documentation.config.json"), JSON.stringify(CONFIG));
   await generateLiveDocs({ workspaceRoot: workspace, config: normalizeLiveDocumentationConfig(CONFIG),
     logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
   expect(fs.existsSync(path.join(workspace, "notes", "scan.fpk")), "the stored form stands where the configuration puts it").toBe(true);
@@ -42,7 +42,7 @@ afterAll(() => {
   fs.rmSync(workspace, { recursive: true, force: true });
 });
 
-describe("live-docs:link", () => {
+describe("live-documentation:link", () => {
   it("prints one line, the address after the base given, whose query the page reads as the pins asked", () => {
     const run = link(["--pin", MAIN, "--pin", `${PROCESSOR}#run`, "--base", "http://localhost:8766"]);
     expect(run.status, run.stderr).toBe(0);
@@ -87,7 +87,7 @@ describe("live-docs:link", () => {
     expect(run.status).toBe(1);
     expect(run.stdout).toBe("");
     expect(run.stderr.trimEnd().split("\n")).toEqual([
-      "live-docs:link: The Live Docs hold no file or directory at src/absent.ts: name one by its path from the workspace's root, or run npm run live-docs:generate if it is new. Run \"npm run live-docs:link -- --help\" to list the options."
+      "live-documentation:link: The Live Documentation scan holds no file or directory at src/absent.ts: name one by its path from the workspace's root, or run npm run live-documentation:generate if it is new. Run \"npm run live-documentation:link -- --help\" to list the options."
     ]);
   }, 60_000);
 
@@ -100,7 +100,7 @@ describe("live-docs:link", () => {
   it("prints its options on --help and exits 0", () => {
     const run = link(["--help"]);
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain("Usage: npm run live-docs:link -- --pin <path>[#Symbol] [options]");
+    expect(run.stdout).toContain("Usage: npm run live-documentation:link -- --pin <path>[#Symbol] [options]");
     for (const flag of ["--pin", "--open", "--subject", "--to", "--3d", "--layout", "--code", "--tests", "--assets", "--docs", "--unsupported", "--base", "--json"]) {
       expect(run.stdout).toContain(flag);
     }

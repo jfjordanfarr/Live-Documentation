@@ -68,7 +68,7 @@ jobs:
           CI: "true"
         run: |
           set +e
-          npm run live-docs:history -- --remove-superseded --stop-after 140
+          npm run live-documentation:history -- --remove-superseded --stop-after 140
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           exit $code
@@ -84,13 +84,13 @@ jobs:
       - name: Generate repository scan (.live-documentation/scan.fpk)
         env:
           CI: "true"
-        run: npm run live-docs:generate
+        run: npm run live-documentation:generate
 
       - name: Build static explorer bundle
         env:
           CI: "true"
         # Only this run's whole history is published; never an earlier run's, or another lens's.
-        run: npm run live-docs:visualize -- --history ${{ steps.history.outcome == 'success' && 'all' || 'none' }}
+        run: npm run live-documentation:visualize -- --history ${{ steps.history.outcome == 'success' && 'all' || 'none' }}
 
       - name: Say the site carries no history
         if: ${{ steps.history.outcome != 'success' }}

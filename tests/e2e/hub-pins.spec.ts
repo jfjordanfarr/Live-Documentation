@@ -16,7 +16,7 @@ import { localMapSettled } from "./still-picture";
  * owner's "0 hops was indeed MASSIVELY helpful in 3D" brought to 2D. The neighbourhood is made, not taken: a TypeScript
  * program of 300 files that use one hub, 120 of them in the hub's own folder, 100 in ten folders under `src/app`, and
  * 80 in `tools`, and four files the hub uses in `src/lib`, built into an Explorer as the samples are
- * (`scripts/live-docs/visualize-sample.ts`) and served by the case itself.
+ * (`scripts/live-documentation/visualize-sample.ts`) and served by the case itself.
  *
  * What it holds: the cards drawn are at most N and the pin; every connected file is counted, the counts on the folders
  * summing to the 300 users and the four used; a count's press, Open Connected, draws its folder's part (`src/app`'s ten
@@ -64,7 +64,7 @@ test.beforeAll(() => {
   test.setTimeout(300_000);
   const program = makeProgram();
   site = fs.mkdtempSync(path.join(os.tmpdir(), "hub-pins-site-"));
-  execFileSync(process.execPath, [path.join("node_modules", "tsx", "dist", "cli.mjs"), "--tsconfig", "./tsconfig.base.json", "scripts/live-docs/visualize-sample.ts", "--program", program, "--output", site],
+  execFileSync(process.execPath, [path.join("node_modules", "tsx", "dist", "cli.mjs"), "--tsconfig", "./tsconfig.base.json", "scripts/live-documentation/visualize-sample.ts", "--program", program, "--output", site],
     { cwd: path.resolve(__dirname, "../.."), stdio: "ignore", timeout: 240_000 });
   fs.rmSync(program, { recursive: true, force: true });
   const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };

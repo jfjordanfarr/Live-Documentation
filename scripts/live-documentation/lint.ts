@@ -2,7 +2,7 @@
 /**
  * Validates the workspace's compact binary stored-form scan (`<root>/scan.fpk`
  * or `--from-stored-form <file>`) via `readScan` + `graphOf`
- * (`npm run live-docs:lint`): verifies stored-form integrity, rejects absolute
+ * (`npm run live-documentation:lint`): verifies stored-form integrity, rejects absolute
  * links in file entries/sources/citations/re-exports, and flags disconnected
  * code files while excluding `document` nodes.
  */
@@ -92,16 +92,16 @@ function parseArgs(argv: string[]): ParsedArgs {
 
 function usage(): string {
   return [
-    "Usage: npm run live-docs:lint -- [options]",
+    "Usage: npm run live-documentation:lint -- [options]",
     "",
     "Verifies the stored-form scan (<root>/scan.fpk or --from-stored-form <file>), checks that",
     "every stored link is relative, and warns about disconnected code files.",
     "",
     "Options:",
     "  --workspace <path>         The folder whose scan to check (default: the nearest folder, from the current",
-    "                             directory up, that holds a .live-docs.config.json; else the current directory).",
+    "                             directory up, that holds a .live-documentation.config.json; else the current directory).",
     "  --from-stored-form <file>  Check an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.",
-    "  --config <file>            The configuration (default: the workspace's .live-docs.config.json",
+    "  --config <file>            The configuration (default: the workspace's .live-documentation.config.json",
     "                             when it has one, else the shipped defaults).",
     "  --root <path>              In place of the configuration's root.",
     "  -v, --version              Print the engine's version.",
@@ -154,7 +154,7 @@ async function main(): Promise<void> {
   const { scan } = await readStoredFormFile(scanPath);
 
   if (scan.files.length === 0) {
-    console.log("live-docs:lint — 0 file(s) validated");
+    console.log("live-documentation:lint — 0 file(s) validated");
     return;
   }
 
@@ -186,7 +186,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.log(`live-docs:lint — ${scan.files.length} file(s) validated`);
+  console.log(`live-documentation:lint — ${scan.files.length} file(s) validated`);
 }
 
 /**
@@ -240,4 +240,4 @@ function validateConnectivity(graph: LiveDocGraph, warnings: LintWarning[]): voi
   });
 }
 
-runCommand("live-docs:lint", main);
+runCommand("live-documentation:lint", main);

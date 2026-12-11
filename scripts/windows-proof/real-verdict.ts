@@ -10,7 +10,7 @@
  */
 import * as fs from "node:fs";
 
-import { runCommand, UsageError } from "../live-docs/cli";
+import { runCommand, UsageError } from "../live-documentation/cli";
 import type { CorpusResult, RunReport } from "../real-repositories/table";
 import { say } from "./digests";
 

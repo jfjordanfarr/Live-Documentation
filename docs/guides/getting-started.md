@@ -1,6 +1,6 @@
 # Getting Started with Live Documentation
 
-_Current as of 2026-12-10._
+_Current as of 2026-12-11._
 
 Live Documentation turns a folder of source files into a map you can look at. There are two ways to start: open the self-contained **single-file browser scanner** with zero install, or run the **CLI** from this checkout to generate `<root>/scan.fpk` (a compact derived binary scan) and build the static Explorer site.
 
@@ -8,7 +8,7 @@ Live Documentation turns a folder of source files into a map you can look at. Th
 
 ## Quickest Start: Single-File Browser Scanner (Zero Server)
 
-If you have `live-documentation-scanner.html` (downloaded from a hosted Explorer bundle or built locally with `npm run live-docs:scanner`):
+If you have `live-documentation-scanner.html` (downloaded from a hosted Explorer bundle or built locally with `npm run live-documentation:scanner`):
 
 1. **Open `live-documentation-scanner.html` directly from disk (`file://`)** in Chrome or Edge. No server or install is needed, and nothing leaves your machine.
 2. **Pick or drop a folder.** Before reading file contents, the one-list leave-out screen shows what will be scanned and what is skipped (importing `.gitignore` / `.tfignore` rules or evidence-based build/package proposals).
@@ -43,29 +43,29 @@ Live Documentation scans every kept source file (including Markdown documents) i
 
 ```bash
 # Scan in memory and print summary stats without writing
-npm run live-docs:generate -- --dry-run
+npm run live-documentation:generate -- --dry-run
 
 # Write <root>/scan.fpk
-npm run live-docs:generate
+npm run live-documentation:generate
 ```
 
-The scan lands where `.live-docs.config.json` says (`.live-documentation/scan.fpk` by default, including in this repository). Pass `--stored-form <file.fpk>` to write elsewhere, or run `npm run live-docs:export-markdown -- --file <path>` (or `--output <dir>`) whenever you want canonical Live Doc Markdown exported on demand (see [CLI Reference](cli-reference.md)).
+The scan lands where `.live-documentation.config.json` says (`.live-documentation/scan.fpk` by default, including in this repository). Pass `--stored-form <file.fpk>` to write elsewhere, or run `npm run live-documentation:export-markdown -- --file <path>` (or `--output <dir>`) whenever you want canonical Live Doc Markdown exported on demand (see [CLI Reference](cli-reference.md)).
 
 ### Step 2: Build and open the Explorer
 
 ```bash
-npm run live-docs:visualize
+npm run live-documentation:visualize
 npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
-Open `http://127.0.0.1:8766/`. A multi-file bundle must be served over HTTP because browsers block local `fetch()` over `file://`; `http-server` is included in `npm install`. `live-docs:visualize` also places a fresh blank `live-documentation-scanner.html` beside `index.html`.
+Open `http://127.0.0.1:8766/`. A multi-file bundle must be served over HTTP because browsers block local `fetch()` over `file://`; `http-server` is included in `npm install`. `live-documentation:visualize` also places a fresh blank `live-documentation-scanner.html` beside `index.html`.
 
 A fresh bundle opens on the **World Map** when it carries a board (configured via `board` or `--board <board.md>`), otherwise on the **Local Map** at its entry point or workspace root. Switch explicitly between **2D** and **3D** in the Local Map, toggle **Structure** or **Flow**, tap/click names to read descriptions or evidence, use **Pin** to retain connections, and **Centre** to move focus deliberately. **Knowledge Center** reports the inventory, entry points, reachability, unsupported files, and exports. See [Visualizing Your Codebase](visualizing-codebase.md).
 
 ### Step 3: Trace a dependency path
 
 ```bash
-npm run live-docs:inspect -- --from scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts
+npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts
 ```
 
 In the Explorer, select a file or symbol through the search bar (making it the newest pin), then use **Path to** to choose a destination. Both 2D and 3D show the clickable hop strip above the map told in the direction you asked. See [Tracing Impact](tracing-impact.md).
@@ -73,7 +73,7 @@ In the Explorer, select a file or symbol through the search bar (making it the n
 ### Step 4: Validate the scan
 
 ```bash
-npm run live-docs:lint
+npm run live-documentation:lint
 ```
 
 Verifies `<root>/scan.fpk` integrity and warns about disconnected code files.
@@ -82,15 +82,15 @@ Verifies `<root>/scan.fpk` integrity and warns about disconnected code files.
 
 ## Mapping another folder
 
-Pass `--workspace <folder>` from this checkout (or run `npm --prefix <checkout> run live-docs:generate` from inside the target folder; on Windows PowerShell 5.1, use `npm.cmd`):
+Pass `--workspace <folder>` from this checkout (or run `npm --prefix <checkout> run live-documentation:generate` from inside the target folder; on Windows PowerShell 5.1, use `npm.cmd`):
 
 ```bash
-npm run live-docs:generate -- --workspace <folder>
-npm run live-docs:visualize -- --workspace <folder>
+npm run live-documentation:generate -- --workspace <folder>
+npm run live-documentation:visualize -- --workspace <folder>
 npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
-Without Git — or whenever you want explicit control over ignored build/package folders — preview and save a leave-out list first with `npm run live-docs:leave-out -- --workspace <folder> --propose --write .live-docs-leave-out` and pass `--leave-out .live-docs-leave-out` to `live-docs:generate`.
+Without Git — or whenever you want explicit control over ignored build/package folders — preview and save a leave-out list first with `npm run live-documentation:leave-out -- --workspace <folder> --propose --write .live-documentation-leave-out` and pass `--leave-out .live-documentation-leave-out` to `live-documentation:generate`.
 
 A nested folder that holds its own Live Docs is documented with a warning: scans do not nest inside one another.
 
@@ -98,7 +98,7 @@ A nested folder that holds its own Live Docs is documented with a warning: scans
 
 ## Configuration
 
-Place `.live-docs.config.json` at the root of the folder you document (or pass `--config <file>`):
+Place `.live-documentation.config.json` at the root of the folder you document (or pass `--config <file>`):
 
 ```json
 {
@@ -126,13 +126,13 @@ Place `.live-docs.config.json` at the root of the folder you document (or pass `
 
 | Task | Command |
 | --- | --- |
-| Build blank single-file scanner | `npm run live-docs:scanner` |
-| Preview leave-out rules | `npm run live-docs:leave-out -- --propose` |
-| Regenerate after edits | `npm run live-docs:generate` (or `--changed`) |
-| Export one file's Markdown | `npm run -s live-docs:export-markdown -- --file <path>` |
-| Trace dependencies | `npm run live-docs:inspect -- --from <path>` |
-| Validate scan integrity | `npm run live-docs:lint` |
-| Rebuild static Explorer | `npm run live-docs:visualize` |
+| Build blank single-file scanner | `npm run live-documentation:scanner` |
+| Preview leave-out rules | `npm run live-documentation:leave-out -- --propose` |
+| Regenerate after edits | `npm run live-documentation:generate` (or `--changed`) |
+| Export one file's Markdown | `npm run -s live-documentation:export-markdown -- --file <path>` |
+| Trace dependencies | `npm run live-documentation:inspect -- --from <path>` |
+| Validate scan integrity | `npm run live-documentation:lint` |
+| Rebuild static Explorer | `npm run live-documentation:visualize` |
 
 ---
 
@@ -144,7 +144,7 @@ Browsers restrict `fetch()` from `file://` origins. Serve `dist/explorer` with `
 
 ### Missing or stale scan
 
-Run `npm run live-docs:generate` to rebuild `<root>/scan.fpk` from current source files, then `npm run live-docs:lint` to verify scan integrity.
+Run `npm run live-documentation:generate` to rebuild `<root>/scan.fpk` from current source files, then `npm run live-documentation:lint` to verify scan integrity.
 
 ---
 

@@ -380,9 +380,9 @@ function codeInKinds(kinds: ReadonlyMap<string, number>): number {
 }
 
 function safeFileSlug(name: string | undefined): string {
-  const raw = (name ?? "live-docs").trim().replace(/\.fpk$/iu, "");
+  const raw = (name ?? "live-documentation").trim().replace(/\.fpk$/iu, "");
   const cleaned = raw.replace(/[^A-Za-z0-9._-]+/gu, "-").replace(/^-+|-+$/gu, "");
-  return cleaned || "live-docs";
+  return cleaned || "live-documentation";
 }
 
 function triggerDownload(blob: Blob, fileName: string): void {
@@ -3531,13 +3531,13 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       "scanner-save-filled-html",
       "save",
       "Portable Workbench (.html)",
-      `Full self-contained copy with built-in scanner \u2014 can add folders or save blank copies (${formatApproxSize(sizes.workbenchBytes)} \u00b7 ${slug}-live-docs.html)`,
+      `Full self-contained copy with built-in scanner \u2014 can add folders or save blank copies (${formatApproxSize(sizes.workbenchBytes)} \u00b7 ${slug}-live-documentation.html)`,
       () => {
         const html = serializeSelfContainedHtml(pristineRoot, {
           bytes: payload.bytes,
           meta: { ...payload.meta, source: "saved" }
         });
-        const fileName = `${slug}-live-docs.html`;
+        const fileName = `${slug}-live-documentation.html`;
         triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), fileName);
         statusEl.textContent = `Saved ${fileName}`;
       }

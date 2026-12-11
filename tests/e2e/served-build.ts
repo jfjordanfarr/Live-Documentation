@@ -13,11 +13,11 @@ import path from "node:path";
  */
 
 /** Names a port for the suite's server; unset, the suite finds a free one. */
-export const PORT_VARIABLE = "LIVE_DOCS_E2E_PORT";
+export const PORT_VARIABLE = "LIVE_DOCUMENTATION_E2E_PORT";
 /** "1" lets the suite use a server already answering on the named port, once it has proved that server serves this build. */
-export const REUSE_VARIABLE = "LIVE_DOCS_E2E_REUSE";
+export const REUSE_VARIABLE = "LIVE_DOCUMENTATION_E2E_REUSE";
 /** The port this run's main process chose, handed to the processes Playwright starts, which read the configuration again. */
-const DECIDED_VARIABLE = "LIVE_DOCS_E2E_DECIDED_PORT";
+const DECIDED_VARIABLE = "LIVE_DOCUMENTATION_E2E_DECIDED_PORT";
 
 /** What the machine says of ports. */
 export interface PortProbes {

@@ -92,7 +92,7 @@ export const LOCK_ROOTS: ReadonlyArray<{ from: string; name: string; reason: str
   {
     from: "",
     name: "tsx",
-    // `npm run live-docs:history` puts the top's `node_modules/.bin` on the path, so the command itself starts under the
+    // `npm run live-documentation:history` puts the top's `node_modules/.bin` on the path, so the command itself starts under the
     // tsx found from the repository's top, which compiles the command's side of a summary (`regenerate.ts`, `git.ts`,
     // `lens.ts`). Today it is the workers' entry too; a nested tsx under the generator would part them (the review of
     // 2026-11-20).

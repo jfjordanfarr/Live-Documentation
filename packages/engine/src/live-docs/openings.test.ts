@@ -754,7 +754,7 @@ describe("a procedure named by a plain string (procedureByName)", () => {
 
 describe("isToolingFile", () => {
   it("knows a compiler's, a runner's and a .NET configuration by its name, anywhere", () => {
-    for (const file of ["tsconfig.json", "packages/app/tsconfig.base.json", "vitest.config.ts", "tests/e2e/playwright.config.ts", "eslint.config.js", "src/Web.config", "packages.config", ".live-docs.config.json"]) {
+    for (const file of ["tsconfig.json", "packages/app/tsconfig.base.json", "vitest.config.ts", "tests/e2e/playwright.config.ts", "eslint.config.js", "src/Web.config", "packages.config", ".live-documentation.config.json"]) {
       expect(isToolingFile(file), file).toBe(true);
     }
   });

@@ -214,8 +214,8 @@ describe("the stats' reference total", () => {
     const graph = deriveLiveDocGraph([
       doc("scripts/generate.ts", {
         entries: [
-          { reason: "command", command: "live-docs:generate", declarer: { label: "package.json", link: "../package.json.md" } },
-          { reason: "command", command: "livedocs", declarer: { label: "package.json", link: "../package.json.md" } }
+          { reason: "command", command: "live-documentation:generate", declarer: { label: "package.json", link: "../package.json.md" } },
+          { reason: "command", command: "live-documentation", declarer: { label: "package.json", link: "../package.json.md" } }
         ]
       }),
       doc("src/client/index.ts", {
@@ -245,8 +245,8 @@ describe("the stats' reference total", () => {
     const byId = new Map(projected.nodes.map(node => [node.id, node]));
 
     expect(byId.get("scripts/generate.ts")?.entries).toEqual([
-      { reason: "command", command: "live-docs:generate" },
-      { reason: "command", command: "livedocs" }
+      { reason: "command", command: "live-documentation:generate" },
+      { reason: "command", command: "live-documentation" }
     ]);
     expect(byId.get("src/client/index.ts")?.entries).toEqual([{ reason: "declared" }]);
     expect(byId.get("src/main.go")?.entries).toEqual([{ reason: "program", symbol: "main" }]);

@@ -143,13 +143,13 @@ function parseArgs(argv: string[]): ParsedArgs {
 
 function usage(): string {
   return [
-    "Usage: tsx scripts/live-docs/leave-out.ts [options]",
+    "Usage: tsx scripts/live-documentation/leave-out.ts [options]",
     "",
     "Previews what a scan keeps and leaves out using the one-list leave-out model.",
     "",
     "Options:",
     "  --workspace <path>        The folder to inspect (default: the nearest folder, from the current",
-    "                            directory up, that holds a .live-docs.config.json; else the current directory).",
+    "                            directory up, that holds a .live-documentation.config.json; else the current directory).",
     "  --leave-out <file>        Read the leave-out pattern list (.gitignore syntax) from <file>.",
     "  --use-gitignore           Seed the list from discovered .gitignore and .tfignore files.",
     "  --propose                 Append evidence-based starting lines for build output and package folders.",
@@ -163,9 +163,9 @@ function usage(): string {
     "  -h, --help                Print this help.",
     "",
     "Examples:",
-    "  tsx scripts/live-docs/leave-out.ts --workspace ../my-project --propose",
-    "  tsx scripts/live-docs/leave-out.ts --workspace ../my-project --use-gitignore --write .live-docs-leave-out",
-    "  tsx scripts/live-docs/leave-out.ts --workspace ../my-project --leave-out .live-docs-leave-out --explain src/app.ts --json"
+    "  tsx scripts/live-documentation/leave-out.ts --workspace ../my-project --propose",
+    "  tsx scripts/live-documentation/leave-out.ts --workspace ../my-project --use-gitignore --write .live-documentation-leave-out",
+    "  tsx scripts/live-documentation/leave-out.ts --workspace ../my-project --leave-out .live-documentation-leave-out --explain src/app.ts --json"
   ].join("\n");
 }
 
@@ -307,4 +307,4 @@ async function main(): Promise<void> {
   }
 }
 
-runCommand("live-docs:leave-out", main);
+runCommand("live-documentation:leave-out", main);

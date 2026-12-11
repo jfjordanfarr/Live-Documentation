@@ -5,7 +5,7 @@
  * page's own writer of its address (`addressOf`, over `compressSnapshot`); `--json` gives the address with the view the
  * page reads back from it.
  *
- * Usage: npm run live-docs:link -- --pin <path>[#Symbol] [options]
+ * Usage: npm run live-documentation:link -- --pin <path>[#Symbol] [options]
  *
  * @module link
  */
@@ -58,7 +58,7 @@ async function main(): Promise<void> {
     });
     graph = await readLiveDocGraph({ workspaceRoot, config });
     if (Object.keys(graph.files).length === 0) {
-      throw new Error("no Live Docs found: generate them with npm run live-docs:generate before asking for a link.");
+      throw new Error("no Live Documentation scan found: generate it with npm run live-documentation:generate before asking for a link.");
     }
   }
 
@@ -67,9 +67,9 @@ async function main(): Promise<void> {
 }
 
 function usage(): string {
-  return `Usage: npm run live-docs:link -- --pin <path>[#Symbol] [options]\n\n` +
+  return `Usage: npm run live-documentation:link -- --pin <path>[#Symbol] [options]\n\n` +
     `Prints the Explorer's address for a Local Map view, its pins included, on one line. Every name is checked\n` +
-    `against the Live Docs: a file or directory they do not hold, a symbol its file does not expose and options\n` +
+    `against the Live Documentation scan: a file or directory it does not hold, a symbol its file does not expose and options\n` +
     `that contradict each other are refused in one line.\n\n` +
     `What the view holds:\n` +
     `  --pin <path>[#Symbol]    Pin a file whole, or one symbol it exposes (path#Symbol, or path:Symbol). Repeat for\n` +
@@ -102,19 +102,19 @@ function usage(): string {
     `                           address: perspective, layout, subject, pins (oldest first, as { file, symbol? } or\n` +
     `                           { directory }), destination, popped (when any 3D bubble is popped) and display.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
-    `                           that holds a .live-docs.config.json; else the current directory).\n` +
+    `                           that holds a .live-documentation.config.json; else the current directory).\n` +
     `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +
     `                           Cannot be combined with --root.\n` +
-    `  --config <file>          The configuration (default: the workspace's .live-docs.config.json when it\n` +
+    `  --config <file>          The configuration (default: the workspace's .live-documentation.config.json when it\n` +
     `                           has one, else the shipped defaults).\n` +
     `  --root <path>            In place of the configuration's root.\n` +
     `  -v, --version            Print the engine's version.\n` +
     `  -h, --help               Print this help.\n` +
     `\nExamples:\n` +
-    `  npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766\n` +
-    `  npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --3d --layout flow\n` +
-    `  npm run live-docs:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared\n` +
-    `  npm run live-docs:link -- --pin scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts --json\n`;
+    `  npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766\n` +
+    `  npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --3d --layout flow\n` +
+    `  npm run live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared\n` +
+    `  npm run live-documentation:link -- --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --json\n`;
 }
 
-runCommand("live-docs:link", main);
+runCommand("live-documentation:link", main);

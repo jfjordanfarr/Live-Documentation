@@ -29,7 +29,7 @@ import { buildRepository, CHECKED_SCRIPT, COLLISION_SCRIPT, git, SCRIPT, SCRIPTE
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
 const tsconfigPath = path.join(repoRoot, "tsconfig.base.json");
-const historyScript = path.join(repoRoot, "scripts", "live-docs", "history.ts");
+const historyScript = path.join(repoRoot, "scripts", "live-documentation", "history.ts");
 
 // A private, short temporary folder for the trees and for tsx's socket, shared with no other run on the machine.
 const privateTemporary = fs.mkdtempSync(path.join(os.tmpdir(), "lw-"));
@@ -360,7 +360,7 @@ describe("a worker whose tree-sitter runtime faults", () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "faulted-"));
     const config = { root: ".mdmd" };
     const commits = buildRepository(repository, [
-      { message: "A module", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, "src/m.py": "import os\n" } },
+      { message: "A module", date: "2026-01-05T10:00:00+00:00", write: { ".live-documentation.config.json": `${JSON.stringify(config)}\n`, "src/m.py": "import os\n" } },
       { message: "The module grows", date: "2026-01-06T10:00:00+00:00", write: { "src/m.py": "import os\n\n\ndef f():\n    return os.sep\n" } }
     ]);
     const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
@@ -481,7 +481,7 @@ describe("a file the generator cannot map", () => {
   it("is named in the summary, and a scan committed on an earlier day does not stand in", async () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "unmapped-"));
     const config = { root: ".mdmd" };
-    buildRepository(repository, [{ message: "A table", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, "src/table.ts": "export const oldTable = [1];\n" } }]);
+    buildRepository(repository, [{ message: "A table", date: "2026-01-05T10:00:00+00:00", write: { ".live-documentation.config.json": `${JSON.stringify(config)}\n`, "src/table.ts": "export const oldTable = [1];\n" } }]);
     // Generate and commit `<root>/scan.fpk` at commit 1, holding `oldTable`.
     const quiet = (): undefined => undefined;
     const generated = await generateLiveDocs({ workspaceRoot: repository, config: normalizeLiveDocumentationConfig(config), cache: false, logger: { info: quiet, warn: quiet, error: quiet } });
@@ -513,7 +513,7 @@ describe("a file the generator cannot map", () => {
   it("reads the same in a summary made by any worker in any folder", async () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "unmapped-name-"));
     const config = { root: ".mdmd" };
-    const [commit] = buildRepository(repository, [{ message: "A bad file", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, "src/bad.ts": "export const x = 1;\n", "src/a.ts": "export const a = 1;\n" } }]);
+    const [commit] = buildRepository(repository, [{ message: "A bad file", date: "2026-01-05T10:00:00+00:00", write: { ".live-documentation.config.json": `${JSON.stringify(config)}\n`, "src/bad.ts": "export const x = 1;\n", "src/a.ts": "export const a = 1;\n" } }]);
     const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
     const runtime = pathToFileURL(path.join(repoRoot, "package.json")).href;
     const pathFailure = `import { createRequire } from "node:module"; const promises = createRequire(${JSON.stringify(runtime)})("node:fs/promises"); const readFile = promises.readFile; promises.readFile = function (file, ...rest) { if (String(file).replace(/\\\\/g, "/").endsWith("src/bad.ts")) return Promise.reject(new Error(\`cannot read '\${String(file)}'\`)); return readFile.call(this, file, ...rest); };`;
@@ -566,7 +566,7 @@ describe("what the lens keyed, carried to the worker's tree", () => {
   it("is the task's case setting, not the repository's own file's, in what discovery excludes", async () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "case-"));
     const config = { root: ".mdmd", exclude: ["src/skip.ts"] };
-    const [commit] = buildRepository(repository, [{ message: "Two modules", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, "src/Skip.ts": "export const skip = 1;\n", "src/keep.ts": "export const keep = 1;\n" } }]);
+    const [commit] = buildRepository(repository, [{ message: "Two modules", date: "2026-01-05T10:00:00+00:00", write: { ".live-documentation.config.json": `${JSON.stringify(config)}\n`, "src/Skip.ts": "export const skip = 1;\n", "src/keep.ts": "export const keep = 1;\n" } }]);
     // The repository's own file says names are matched exactly, so `src/skip.ts` names `src/Skip.ts` only by the task's value.
     git(repository, ["config", "core.ignorecase", "false"]);
     const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
@@ -616,7 +616,7 @@ describe("a failure of the machine's, not the file's", () => {
   it("is not written, is tried once more by a fresh worker, and then stops the run", async () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "machine-"));
     const config = { root: ".mdmd" };
-    const [commit] = buildRepository(repository, [{ message: "A module", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, "src/m.py": "import os\n" } }]);
+    const [commit] = buildRepository(repository, [{ message: "A module", date: "2026-01-05T10:00:00+00:00", write: { ".live-documentation.config.json": `${JSON.stringify(config)}\n`, "src/m.py": "import os\n" } }]);
     const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
     const cache = fs.mkdtempSync(path.join(privateTemporary, "cache-"));
     const configuration = normalizeLiveDocumentationConfig(config);
@@ -646,7 +646,7 @@ describe("a failure of the machine's, not the file's", () => {
   const barrel = (name: string) => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, name));
     const config = { root: ".mdmd" };
-    const [commit] = buildRepository(repository, [{ message: "A barrel", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, "src/a.ts": "export function alpha(): number {\n  return 1;\n}\n", "src/index.ts": "export * from \"./a\";\n", "src/use.ts": "import { alpha } from \"./index\";\n\nexport const used = alpha();\n" } }]);
+    const [commit] = buildRepository(repository, [{ message: "A barrel", date: "2026-01-05T10:00:00+00:00", write: { ".live-documentation.config.json": `${JSON.stringify(config)}\n`, "src/a.ts": "export function alpha(): number {\n  return 1;\n}\n", "src/index.ts": "export * from \"./a\";\n", "src/use.ts": "import { alpha } from \"./index\";\n\nexport const used = alpha();\n" } }]);
     const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
     return { store, task: workerTask(config, fs.mkdtempSync(path.join(privateTemporary, "cache-")), commit) };
   };
@@ -688,7 +688,7 @@ describe("a failure of the machine's, not the file's", () => {
   it("is not written when only an adapter's own read of a file fails so", async () => {
     const repository = fs.mkdtempSync(path.join(privateTemporary, "adapter-read-"));
     const config = { root: ".mdmd" };
-    const [commit] = buildRepository(repository, [{ message: "A table", date: "2026-01-05T10:00:00+00:00", write: { ".live-docs.config.json": `${JSON.stringify(config)}\n`, "src/main.c": `#include "table.def"\n\nint main(void) {\n  return ROWS;\n}\n`, "src/table.def": "#define ROWS 3\n" } }]);
+    const [commit] = buildRepository(repository, [{ message: "A table", date: "2026-01-05T10:00:00+00:00", write: { ".live-documentation.config.json": `${JSON.stringify(config)}\n`, "src/main.c": `#include "table.def"\n\nint main(void) {\n  return ROWS;\n}\n`, "src/table.def": "#define ROWS 3\n" } }]);
     const store = git(repository, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
     const cache = fs.mkdtempSync(path.join(privateTemporary, "cache-"));
     const included = failure.split("src/m.py").join("src/table.def");

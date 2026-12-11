@@ -1,10 +1,10 @@
 /**
  * Integration tests for the CLI twins of the scanning page and direct stored-form (`.fpk`) commands:
- * 1. `scripts/live-docs/leave-out.ts` (one-list leave-out preview, proposals, explanations, JSON & text output)
- * 2. `scripts/live-docs/generate.ts` (`--leave-out`, `--ignore-case`/`--case-sensitive`, `--stored-form`)
- * 3. `scripts/live-docs/visualize-static.ts` (`--from-stored-form` directly from an `.fpk` binary without markdown Live Docs)
- * 4. `scripts/live-docs/inspect.ts` & `scripts/live-docs/link.ts` (`--from-stored-form` parity with markdown Live Docs)
- * 5. `scripts/live-docs/export-markdown.ts` (single-file and whole-directory Markdown export + Section 9 path-safety refusals)
+ * 1. `scripts/live-documentation/leave-out.ts` (one-list leave-out preview, proposals, explanations, JSON & text output)
+ * 2. `scripts/live-documentation/generate.ts` (`--leave-out`, `--ignore-case`/`--case-sensitive`, `--stored-form`)
+ * 3. `scripts/live-documentation/visualize-static.ts` (`--from-stored-form` directly from an `.fpk` binary without markdown Live Documentation)
+ * 4. `scripts/live-documentation/inspect.ts` & `scripts/live-documentation/link.ts` (`--from-stored-form` parity with markdown Live Documentation)
+ * 5. `scripts/live-documentation/export-markdown.ts` (single-file and whole-directory Markdown export + Section 9 path-safety refusals)
  */
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -32,12 +32,12 @@ const TSX_CLI = path.join(REPOSITORY, "node_modules", "tsx", "dist", "cli.mjs");
 const TSCONFIG = path.join(REPOSITORY, "tsconfig.base.json");
 const ESTATE_FIXTURE = path.join(REPOSITORY, "tests", "integration", "programs", "csharp", "estate");
 
-const LEAVE_OUT_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "leave-out.ts");
-const GENERATE_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "generate.ts");
-const VISUALIZE_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "visualize-static.ts");
-const INSPECT_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "inspect.ts");
-const LINK_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "link.ts");
-const EXPORT_MARKDOWN_SCRIPT = path.join(REPOSITORY, "scripts", "live-docs", "export-markdown.ts");
+const LEAVE_OUT_SCRIPT = path.join(REPOSITORY, "scripts", "live-documentation", "leave-out.ts");
+const GENERATE_SCRIPT = path.join(REPOSITORY, "scripts", "live-documentation", "generate.ts");
+const VISUALIZE_SCRIPT = path.join(REPOSITORY, "scripts", "live-documentation", "visualize-static.ts");
+const INSPECT_SCRIPT = path.join(REPOSITORY, "scripts", "live-documentation", "inspect.ts");
+const LINK_SCRIPT = path.join(REPOSITORY, "scripts", "live-documentation", "link.ts");
+const EXPORT_MARKDOWN_SCRIPT = path.join(REPOSITORY, "scripts", "live-documentation", "export-markdown.ts");
 
 interface CliRun {
   status: number;

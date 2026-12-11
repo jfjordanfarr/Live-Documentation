@@ -37,20 +37,20 @@ cd Live-Documentation
 npm install
 npm run build
 
-npm run live-docs:generate -- --workspace <folder>
-npm run live-docs:visualize -- --workspace <folder>
+npm run live-documentation:generate -- --workspace <folder>
+npm run live-documentation:visualize -- --workspace <folder>
 npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
 Then open `http://127.0.0.1:8766/`.
 
-- `generate` writes one compact binary stored-form scan into `<folder>/.live-documentation/scan.fpk` (derived and gitignored; pass `--stored-form <file.fpk>` to write elsewhere). Add `--dry-run` to preview what it would scan without writing, or run `live-docs:export-markdown` whenever you want canonical Markdown files on demand.
+- `generate` writes one compact binary stored-form scan into `<folder>/.live-documentation/scan.fpk` (derived and gitignored; pass `--stored-form <file.fpk>` to write elsewhere). Add `--dry-run` to preview what it would scan without writing, or run `live-documentation:export-markdown` whenever you want canonical Markdown files on demand.
 - `visualize` reads that scan and builds the Explorer into `dist/explorer/` in this checkout (including `live-documentation-scanner.html` beside `index.html`). Copy that folder to any static host to share it, or pass `--from-stored-form <file.fpk> --single-file <map.html>` to write one self-contained HTML file.
 - A multi-file Explorer build has to be served, as the last line does. A browser will not let a page opened as a local file read sibling JSON files, and the page says so if you try.
 - In a git repository, files that git ignores are left out. Elsewhere, name build output to leave out in the [configuration](#configuration). If git cannot be asked, because it is not on the path or does not trust the folder's owner, `generate` says so: only the folder's own `.gitignore` is then read.
-- Every command prints its options with `--help`, for example `npm run live-docs:generate -- --help`.
-- In Windows PowerShell 5.1, write `npm.cmd` instead of `npm` (for example `npm.cmd run live-docs:generate -- --workspace <folder>`): `npm.cmd` passes `--` and your options straight to npm and avoids PowerShell's `npm.ps1` wrapper.
-- A path you give, `<folder>` among them, is taken from the folder you run the command in. With no `--workspace`, a command works on the nearest folder, from there up, that holds a `.live-docs.config.json`, else on the folder itself: run from `scripts/` here, `npm run live-docs:generate` still maps this whole checkout. Standing in your own folder, `npm --prefix <path to this checkout> run live-docs:generate` maps it.
+- Every command prints its options with `--help`, for example `npm run live-documentation:generate -- --help`.
+- In Windows PowerShell 5.1, write `npm.cmd` instead of `npm` (for example `npm.cmd run live-documentation:generate -- --workspace <folder>`): `npm.cmd` passes `--` and your options straight to npm and avoids PowerShell's `npm.ps1` wrapper.
+- A path you give, `<folder>` among them, is taken from the folder you run the command in. With no `--workspace`, a command works on the nearest folder, from there up, that holds a `.live-documentation.config.json`, else on the folder itself: run from `scripts/` here, `npm run live-documentation:generate` still maps this whole checkout. Standing in your own folder, `npm --prefix <path to this checkout> run live-documentation:generate` maps it.
 
 To try it without a repository of your own, leave out `--workspace`: the same three commands map this one.
 
@@ -68,7 +68,7 @@ Every link below opens this repository live on the hosted Explorer — fresher t
   → [Open Knowledge Center](https://jfjordanfarr.github.io/Live-Documentation/?s=N4IgbiBcDMA0IHcogM4HsCuAnAxgUxRAF8g)
 - **How do our systems talk to each other?** The **World Map** shows several systems as pieces on a board, with a door wherever one offers or uses an address, and wires between the doors. You describe the board in one markdown file; the doors and wires come from the code.
   → [Open the World Map](https://jfjordanfarr.github.io/Live-Documentation/?s=N4IgbiBcDMA0IHcqIPYCcA2ATEBfIA)
-- **How did it get this way?** Run `npm run live-docs:history` before building, and the Local Map, in 2D or in 3D, can step through the repository's commits as changes to the picture.
+- **How did it get this way?** Run `npm run live-documentation:history` before building, and the Local Map, in 2D or in 3D, can step through the repository's commits as changes to the picture.
 
 Whatever you are looking at is in the address bar. Send the link, and a colleague with the same build sees the same thing.
 
@@ -76,16 +76,16 @@ At the command line, the same questions, here asked of this repository:
 
 ```bash
 # What depends on this file?
-npm run live-docs:inspect -- --from packages/generator/src/generator.ts --direction inbound
+npm run live-documentation:inspect -- --from packages/generator/src/generator.ts --direction inbound
 
 # How does one file reach another?
-npm run live-docs:inspect -- --from scripts/live-docs/generate.ts --to packages/engine/src/live-docs/core.ts
+npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts
 
 # Where does the program start, and what does nothing reach?
-npm run live-docs:inspect -- --reachable
+npm run live-documentation:inspect -- --reachable
 
 # Print a shareable Explorer URL for a specific file or path
-npm run live-docs:link -- --pin packages/explorer/src/client/palette.ts --base https://jfjordanfarr.github.io/Live-Documentation
+npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base https://jfjordanfarr.github.io/Live-Documentation
 ```
 
 Add `--workspace <folder>` to ask them of your own, and `--json` for output a script can read.
@@ -94,7 +94,7 @@ Add `--workspace <folder>` to ask them of your own, and `--json` for output a sc
 
 Every scan — from the CLI or the in-browser scanner — writes one **compact binary stored form** (`<root>/scan.fpk`, derived and gitignored; [specification](docs/architecture/stored-form.md)) with an integrity-checked frame layout and a lossless line-oriented text projection. File descriptions are read directly from each source file's top-level comment or docstring, Markdown documents (`.md`, `.markdown`) are scanned as first-class files, and every consumer derives the graph afresh from that single `.fpk` file with zero committed mirror churn.
 
-Whenever you want readable, grep-able, or archivable text, `npm run live-docs:export-markdown` (or Knowledge Center's download button) renders canonical **Live Doc Markdown** on demand from `.fpk` — one file per source file, where headings are public symbols and links are dependencies. Shortened, one exported doc looks like this:
+Whenever you want readable, grep-able, or archivable text, `npm run live-documentation:export-markdown` (or Knowledge Center's download button) renders canonical **Live Documentation Markdown** on demand from `.fpk` — one file per source file, where headings are public symbols and links are dependencies. Shortened, one exported doc looks like this:
 
 ```markdown
 # `packages/explorer/src/client/errors.ts`
@@ -141,7 +141,7 @@ Support is deeper in some languages than in others; every one of them lands in t
 
 ## Configuration
 
-None is required. To change where the derived scan (`scan.fpk`) goes, what is left out, or which board the World Map draws, put a `.live-docs.config.json` at the root of the folder being mapped:
+None is required. To change where the derived scan (`scan.fpk`) goes, what is left out, or which board the World Map draws, put a `.live-documentation.config.json` at the root of the folder being mapped:
 
 ```json
 {

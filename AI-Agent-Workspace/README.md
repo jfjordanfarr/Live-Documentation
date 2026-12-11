@@ -11,7 +11,7 @@ The record of building this repository with AI coding agents, and the memory tho
 
 Everything from the Copilot era is **historical**. It describes nothing about the current state of the code, and links inside it may point at documents that no longer exist; that is expected, and they are not maintained. Current status and intent live in [the vision](../docs/vision.md), with priorities and decisions in [direction.md](Memory/direction.md). [AGENTS.md](../AGENTS.md) is the working guide. The archive preserves provenance after an investigation or summary is complete; when intent signals conflict, the newer one wins.
 
-Raw transcripts and records are excluded from the Explorer bundle by `bundleExclude` in `.live-docs.config.json`; linked summaries and the days' probe, research and screenshot documents are included. The archive's captures, records, summaries and READMEs, `Notes/` and `scripts/` are excluded from the default SlopCop audits, while each day's `Probes/`, `Research/` and `Screenshots/` are audited; check newly authored archive indexes and summaries explicitly. `Memory/` and this file are audited.
+Raw transcripts and records are excluded from the Explorer bundle by `bundleExclude` in `.live-documentation.config.json`; linked summaries and the days' probe, research and screenshot documents are included. The archive's captures, records, summaries and READMEs, `Notes/` and `scripts/` are excluded from the default SlopCop audits, while each day's `Probes/`, `Research/` and `Screenshots/` are audited; check newly authored archive indexes and summaries explicitly. `Memory/` and this file are audited.
 
 ## Which pictures are kept
 
@@ -40,6 +40,6 @@ A picture left out is fetched when its path is added back to the sparse checkout
 
 ## Local product outputs
 
-This repository's [.live-docs.config.json](../.live-docs.config.json) uses the product's shipped defaults (`.live-documentation/`), keeping authored documentation under `docs/` and the World Map board at `board.md`. Product code reads configuration rather than assuming any workspace-specific layout.
+This repository's [.live-documentation.config.json](../.live-documentation.config.json) uses the product's shipped defaults (`.live-documentation/`), keeping authored documentation under `docs/` and the World Map board at `board.md`. Product code reads configuration rather than assuming any workspace-specific layout.
 
 Derived outputs under `/.live-documentation/` — the compact binary scan (`scan.fpk`), per-file extraction cache (`cache/`), and history store (`history/`, which also ignores itself in any repository) — are gitignored and never committed. The static Explorer is built under `dist/explorer/`. These outputs are distinct from the preserved source captures and authored evidence above.

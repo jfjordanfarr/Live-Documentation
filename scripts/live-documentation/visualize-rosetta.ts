@@ -9,10 +9,10 @@
  *
  * ```bash
  * # Every program the manifest names, into dist/explorer/samples/rosetta/
- * npm run live-docs:visualize:rosetta
+ * npm run live-documentation:visualize:rosetta
  *
  * # Some of them, anywhere
- * npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/visualize-rosetta.ts --output dist/explorer/samples/rosetta java go
+ * npx tsx --tsconfig ./tsconfig.base.json scripts/live-documentation/visualize-rosetta.ts --output dist/explorer/samples/rosetta java go
  * ```
  */
 
@@ -45,7 +45,7 @@ function parseArgs(args: string[]): CliOptions {
 
 function usage(): string {
     return [
-        "Usage: npm run live-docs:visualize:rosetta -- [options] [language ...]",
+        "Usage: npm run live-documentation:visualize:rosetta -- [options] [language ...]",
         "",
         "Builds the Explorer over each Rosetta program the manifest names, or over the languages given,",
         "into <output>/<language>/; the programs themselves are never written to.",
@@ -74,4 +74,4 @@ async function main(): Promise<void> {
     }
 }
 
-runCommand("live-docs:visualize:rosetta", main);
+runCommand("live-documentation:visualize:rosetta", main);

@@ -30,7 +30,7 @@ export type ScopeRun = Omit<DeckScope, "scopeName" | "bundle"> & {
  */
 export const FOLDED_SCOPE: ScopeRun = { bundle: "shelf", base: "/samples/shelf/", scopeName: "folded", scope: ["src/commands/core/registry.ts"], subject: "src/commands/core/registry.ts", folded: true };
 
-/** The built Explorer, which `npm run live-docs:visualize`, `:estate` and `:shelf` write. */
+/** The built Explorer, which `npm run live-documentation:visualize`, `:estate` and `:shelf` write. */
 export const DIST = path.resolve(__dirname, "../../dist/explorer");
 
 /** The origin the lab serves a bundle under; nothing listens there, the page's requests are answered from disk. */

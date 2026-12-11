@@ -3,7 +3,7 @@
  * Live Documentation history CLI: a repository's history regenerated under
  * one lens and written as one sequence beside the graph index.
  *
- * Usage: npm run live-docs:history -- [options]
+ * Usage: npm run live-documentation:history -- [options]
  *
  * @module history
  */
@@ -211,15 +211,15 @@ function positiveInteger(value: string, flag: string): number {
 
 function usage(): string {
   return (
-    `Usage: npm run live-docs:history -- [options]\n\n` +
+    `Usage: npm run live-documentation:history -- [options]\n\n` +
     `Regenerates the sampled commits of the repository's mainline (the first parents of HEAD) with this\n` +
     `generator and one configuration, and writes the sequence to <docs root>/history/history.json, with\n` +
     `a cache beside it so that a second run regenerates only the commits the cache lacks. Never committed.\n\n` +
     `Options:\n` +
     `  --workspace <path>   The repository's top level (default: the nearest folder, from the current\n` +
-    `                       directory up, that holds a .live-docs.config.json; else the current directory).\n` +
+    `                       directory up, that holds a .live-documentation.config.json; else the current directory).\n` +
     `  --config <file>      The configuration applied to every commit (default: the workspace's\n` +
-    `                       .live-docs.config.json as it stands, or the shipped defaults).\n` +
+    `                       .live-documentation.config.json as it stands, or the shipped defaults).\n` +
     `  --step <unit>        commit (default), day, week or tag: which commits are regenerated.\n` +
     `  --every <n>          Every n-th commit, with --step commit.\n` +
     `  --since <date>       Only commits on or after the date.\n` +
@@ -253,10 +253,10 @@ function usage(): string {
     `\nThe first and the last commit are always regenerated, so the sequence spans what it samples.\n` +
     `Progress goes to stderr.\n` +
     `\nExamples:\n` +
-    `  npm run live-docs:history\n` +
-    `  npm run live-docs:history -- --every 8 --jobs 2\n` +
-    `  npm run live-docs:history -- --step week --since 2026-01-01 --no-authors\n`
+    `  npm run live-documentation:history\n` +
+    `  npm run live-documentation:history -- --every 8 --jobs 2\n` +
+    `  npm run live-documentation:history -- --step week --since 2026-01-01 --no-authors\n`
   );
 }
 
-runCommand("live-docs:history", main);
+runCommand("live-documentation:history", main);

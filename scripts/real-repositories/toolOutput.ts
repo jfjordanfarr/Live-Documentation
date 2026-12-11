@@ -1,8 +1,8 @@
 /**
  * Reads what the tool's commands printed, as a stranger would read it, into facts the table can hold.
  *
- * The run uses the command line and nothing else, so these are the lines `live-docs:generate` prints for a person
- * (`scripts/live-docs/generate.ts`) and the JSON `live-docs:leave-out --json` prints. A line this does not know is
+ * The run uses the command line and nothing else, so these are the lines `live-documentation:generate` prints for a person
+ * (`scripts/live-documentation/generate.ts`) and the JSON `live-documentation:leave-out --json` prints. A line this does not know is
  * kept as a warning when it was written to the error stream, and otherwise passed over: a new line of the tool's
  * cannot be lost silently where it says something went wrong. Pure: it is given text and returns facts.
  *
@@ -15,7 +15,7 @@ export interface NamedFile {
   reason: string;
 }
 
-/** What `live-docs:generate` said about one run, read from its two streams. */
+/** What `live-documentation:generate` said about one run, read from its two streams. */
 export interface GeneratorReport {
   /** "Processed N file(s)" (or earlier "Base layer processed N file(s)"): every file the run took up, mapped or not. */
   processed?: number;
@@ -34,13 +34,13 @@ export interface GeneratorReport {
   notices: Array<{ reason: string; count: number }>;
   /** Every other line written to the error stream, in order. */
   warnings: string[];
-  /** The command's own line when it stopped with an error: "live-docs:generate failed: …". */
+  /** The command's own line when it stopped with an error: "live-documentation:generate failed: …". */
   failure?: string;
   /** Whether the stored form was written. */
   storedFormWritten: boolean;
 }
 
-/** What `live-docs:leave-out --json` said a scan of the folder keeps and leaves out. */
+/** What `live-documentation:leave-out --json` said a scan of the folder keeps and leaves out. */
 export interface LeaveOutReport {
   kept: number;
   leftOut: number;
@@ -54,9 +54,9 @@ export interface LeaveOutReport {
   proposals: number;
 }
 
-const PREFIX = "[live-docs] ";
+const PREFIX = "[live-documentation] ";
 
-/** Reads the two streams of one `live-docs:generate` run. */
+/** Reads the two streams of one `live-documentation:generate` run. */
 export function readGeneratorOutput(stdout: string, stderr: string): GeneratorReport {
   const report: GeneratorReport = {
     unsupportedKinds: [],
@@ -108,7 +108,7 @@ export function readGeneratorOutput(stdout: string, stderr: string): GeneratorRe
       block[block.length - 1].reason += `\n${line}`;
       continue;
     }
-    if (/^live-docs:generate failed: /u.test(line) && report.failure === undefined) {
+    if (/^live-documentation:generate failed: /u.test(line) && report.failure === undefined) {
       report.failure = line;
       continue;
     }
@@ -119,7 +119,7 @@ export function readGeneratorOutput(stdout: string, stderr: string): GeneratorRe
   return report;
 }
 
-/** Reads one `[live-docs]` line, prefix removed, that either stream may carry; an unknown line of the error stream is a warning. */
+/** Reads one `[live-documentation]` line, prefix removed, that either stream may carry; an unknown line of the error stream is a warning. */
 function readCommonLine(body: string, report: GeneratorReport, fromErrorStream: boolean): void {
   let match: RegExpExecArray | null;
   if ((match = /^(?:Base layer )?[Pp]rocessed (\d+) file\(s\)/u.exec(body)) !== null) {
@@ -171,7 +171,7 @@ export interface ChildEnd {
 }
 
 /**
- * How one `live-docs:generate` run ended, and the line that says why when it did not finish: stopped at a limit;
+ * How one `live-documentation:generate` run ended, and the line that says why when it did not finish: stopped at a limit;
  * out of heap, by V8's own last words; finished; finished but for files it named as not mapped (its exit code 1 with
  * those files and no failure of its own); ended by a signal; or stopped with an error.
  */
@@ -191,7 +191,7 @@ export function endingOf(child: ChildEnd, report: GeneratorReport): { ending: En
   return { ending: "failed", error: said?.trim() ?? `exit code ${child.exitCode}, and nothing on the error stream` };
 }
 
-/** Reads the JSON of one `live-docs:leave-out --json` run; throws when it is not that JSON. */
+/** Reads the JSON of one `live-documentation:leave-out --json` run; throws when it is not that JSON. */
 export function readLeaveOutOutput(stdout: string): LeaveOutReport {
   const parsed: unknown = JSON.parse(stdout);
   if (!isRecord(parsed) || !isRecord(parsed.totals) || !Array.isArray(parsed.leftOutByRule)) {

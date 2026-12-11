@@ -9,10 +9,10 @@ Live Documentation scans source files into one compact binary stored form (`<roo
 
 ## 1. Read the subject's facts
 
-- Read `.live-docs.config.json` at the repository root for `root` (default `.live-documentation`). The scan lives at `<root>/scan.fpk`. Never assume the root; run `npm run live-docs:generate` if `<root>/scan.fpk` is missing or stale after edits.
-- Export one file's full Live Doc Markdown on demand: `npm run -s live-docs:export-markdown -- --file <path>` (or pass `--from-stored-form <file.fpk>` to read an explicit scan file).
+- Read `.live-documentation.config.json` at the repository root for `root` (default `.live-documentation`). The scan lives at `<root>/scan.fpk`. Never assume the root; run `npm run live-documentation:generate` if `<root>/scan.fpk` is missing or stale after edits.
+- Export one file's full Live Doc Markdown on demand: `npm run -s live-documentation:export-markdown -- --file <path>` (or pass `--from-stored-form <file.fpk>` to read an explicit scan file).
 - Read the whole exported doc. `Metadata` gives the archetype and the `Entry` lines, one per reason something outside the code starts the file (`program`, `command`, `module`, `opening`, `tooling`, `declared`; a test is an entry by its archetype). `Description` holds the file's top-level comment or docstring extracted from source. `Public Symbols` is what the file offers, each with its kind, source line and summary. `Dependencies` is what it uses: a line that links a doc and a symbol was resolved to that file; a bare name is an external package or something the generator could not follow; a qualifier such as `(contract)`, `(configuration)` or `(declared)` says how an edge across a process boundary was observed.
-- For a vague name, symbol, or directory: use `live-docs:inspect` (which accepts files, directories, and `path#Symbol`), search source files directly, or use the Explorer's search field.
+- For a vague name, symbol, or directory: use `live-documentation:inspect` (which accepts files, directories, and `path#Symbol`), search source files directly, or use the Explorer's search field.
 
 ## 2. Ask the CLI
 
@@ -20,12 +20,12 @@ Run from the repository root. Every command reads `<root>/scan.fpk` by default (
 
 | Question | Command |
 | --- | --- |
-| Full Live Doc Markdown of one file (description, symbols, dependencies) | `npm run -s live-docs:export-markdown -- --file <path>` |
-| What X reaches, nearest first | `npm run live-docs:inspect -- --from <path> --reachable` |
-| What reaches X, who uses it | `npm run live-docs:inspect -- --from <path> --reachable --direction inbound` |
-| The path from A to B, by file or by symbol | `npm run live-docs:inspect -- --from <path>#<Symbol> --to <path>#<Symbol>` |
-| The entry points, what they reach, what nothing reaches, what only a test reaches | `npm run live-docs:inspect -- --reachable` |
-| The disconnected groups: the main structure, the islands and the lone files, each by its most connected file | `npm run live-docs:inspect -- --groups` |
+| Full Live Doc Markdown of one file (description, symbols, dependencies) | `npm run -s live-documentation:export-markdown -- --file <path>` |
+| What X reaches, nearest first | `npm run live-documentation:inspect -- --from <path> --reachable` |
+| What reaches X, who uses it | `npm run live-documentation:inspect -- --from <path> --reachable --direction inbound` |
+| The path from A to B, by file or by symbol | `npm run live-documentation:inspect -- --from <path>#<Symbol> --to <path>#<Symbol>` |
+| The entry points, what they reach, what nothing reaches, what only a test reaches | `npm run live-documentation:inspect -- --reachable` |
+| The disconnected groups: the main structure, the islands and the lone files, each by its most connected file | `npm run live-documentation:inspect -- --groups` |
 | What a change to X would touch | `--from <path> --reachable --direction inbound`, then read the reached files' descriptions with `export-markdown --file <path>` |
 
 The guide to the command is [cli-reference](../../../docs/guides/cli-reference.md), and to the question of impact, [tracing-impact](../../../docs/guides/tracing-impact.md).
@@ -33,8 +33,8 @@ The guide to the command is [cli-reference](../../../docs/guides/cli-reference.m
 ## 3. Answer, then hand over the picture
 
 - Answer in plain words and cite the scan: the file, the section, the symbol, the dependency line. Keep what the scan observed apart from what you inferred by reading the code, and say which is which.
-- Build the Explorer when `dist/explorer/index.html` is missing or older than `<root>/scan.fpk`: `npm run live-docs:visualize`. Serve it: `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`. Then give the address with the subject pinned, printed by the link command, which checks every name against the scan and refuses one it does not hold:
-  - a file: `npm run -s live-docs:link -- --pin <path> --base http://localhost:8766`
+- Build the Explorer when `dist/explorer/index.html` is missing or older than `<root>/scan.fpk`: `npm run live-documentation:visualize`. Serve it: `npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1`. Then give the address with the subject pinned, printed by the link command, which checks every name against the scan and refuses one it does not hold:
+  - a file: `npm run -s live-documentation:link -- --pin <path> --base http://localhost:8766`
   - a symbol: `--pin <path>#<Symbol>`; a directory: `--open <path>`; repeat either for more, the last given being the newest pin, where a path starts
   - the 3D map: add `--3d`, and `--layout flow` or `--layout structure` (Structure, by folder, is the default); `--layout` also works in 2D; a path: `--to <path>`; `--help` lists the Display switches
   - the inventory, the entry points and what nothing reaches: `http://localhost:8766/?view=sources`

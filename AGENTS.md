@@ -54,7 +54,7 @@ This work belongs to the root agent. Subagents read their brief and the guidance
 
 - **New chat.** Read this guide and the four Memory documents in full, then the five most recent session summaries in full, oldest to newest (keep reading successive ranges until each file ends, and state what was read). Finish an incomplete preceding summary when its captures are available, maintain the narrative when that session changed the story, and correct contradicted history in place with a dated source note. In the first reply, bring back every unanswered question from the preceding session, restated plainly with its link. Rank next work against the vision and `direction.md`'s Next, not merely the latest open ends.
 - **As work proceeds.** At each user turn, record newly received user messages and any unrecorded preceding root replies verbatim and apart from interpretation under stable turn headings. Checkpoint consequential work and outcomes before finishing.
-- **After compaction and close.** Resume the same record from its resumption notes and needed turns; never start over or treat the latest steering as cancelling active work. Summarize when asked to close; once the day's main work has landed and the calendar day has turned, propose the close yourself and begin no new effort across it.
+- **After compaction and close.** Re-read the active dev-day session record in full after every compaction (never just the tail), then resume it without starting over or treating the latest steering as cancelling active work. Summarize when asked to close; once the day's main work has landed and the calendar day has turned, propose the close yourself and begin no new effort across it.
 - **Coverage and traces.** Say what was actually read (a search or summary is not a full read). Never extract private reasoning from any agent trace; recover conversation only from user-facing messages of the root session.
 
 ## Stewardship
@@ -73,7 +73,7 @@ This work belongs to the root agent. Subagents read their brief and the guidance
 
 - **File descriptions and authored docs.** Explain why each source file exists in a concise, human-useful top-level comment (the Explorer card subtitle, never filler restating the filename). If a file's purpose cannot be defended, improve or delete the code. Before deleting an authored document, carry forward anything still valid that lives nowhere else.
 - **Plain words and shared memory.** Use plain words instead of requirement ID schemes. Shared memory lives in this repository, never in a vendor's private memory.
-- **Product apart from this workspace.** Read `.live-docs.config.json`; product code never hardcodes workspace-specific paths or doc suffixes. Derived scans (`scan.fpk`), extraction caches, and history caches are gitignored. See [the workspace guide](AI-Agent-Workspace/README.md) for records and output locations.
+- **Product apart from this workspace.** Read `.live-documentation.config.json`; product code never hardcodes workspace-specific paths or doc suffixes. Derived scans (`scan.fpk`), extraction caches, and history caches are gitignored. See [the workspace guide](AI-Agent-Workspace/README.md) for records and output locations.
 - **Causes, not gates.** Never weaken a valid oracle or threshold, exclude a troublesome path, or skip a test merely to pass; fix wrong checks with evidence. A test that cannot fail proves nothing. Treat failing UI/behavior tests as change-detectors rather than sacred stone: when an intentional UX or architectural shift supersedes an older invariant, freely tear down or rewrite tests that only cemented the old design so the suite holds the new reality. Adapters are the product, independent oracles are ground truth, and nothing grades itself—block only genuine framework or builtin names.
 
 ## Explorer design and verification
@@ -86,13 +86,13 @@ This work belongs to the root agent. Subagents read their brief and the guidance
 
 ## Working environment and checks
 
-The devcontainer uses Linux/Bash and the Node version in [.nvmrc](.nvmrc) with npm workspaces in [package.json](package.json). The working copy lives on a case-sensitive Linux volume while Windows does not distinguish filename case, so tests of case must imitate Windows and no two paths may differ by case alone. CLI entry points live under `scripts/live-docs/`.
+The devcontainer uses Linux/Bash and the Node version in [.nvmrc](.nvmrc) with npm workspaces in [package.json](package.json). The working copy lives on a case-sensitive Linux volume while Windows does not distinguish filename case, so tests of case must imitate Windows and no two paths may differ by case alone. CLI entry points live under `scripts/live-documentation/`.
 
 | Command | Use |
 | --- | --- |
 | `npm run build` | Type-check/build the stored form, engine, Explorer, and generator. |
-| `npm run live-docs:generate` | Regenerate the local `.live-documentation/scan.fpk` stored form (gitignored). |
-| `npm run live-docs:visualize` | Build the static Explorer for inspection. |
+| `npm run live-documentation:generate` | Regenerate the local `.live-documentation/scan.fpk` stored form (gitignored). |
+| `npm run live-documentation:visualize` | Build the static Explorer for inspection. |
 | `npm run safe:commit` | Full gate without browser: scan & lint, ESLint, build, unit & integration tests, audits. |
 | `npm run e2e:bundles`, then `node scripts/browser-lane.mjs --label gate --max-seconds 5400 -- node scripts/e2e-passes.mjs` | Browser gate through the single-machine lane (`safe:commit -- --e2e` runs outside the lane). |
 

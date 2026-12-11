@@ -24,7 +24,7 @@ interface RepositoryEntries {
 }
 
 const expected = JSON.parse(fs.readFileSync(path.join(__dirname, "expected", "repository-entries.json"), "utf8")) as RepositoryEntries;
-const config = normalizeLiveDocumentationConfig(JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".live-docs.config.json"), "utf8")));
+const config = normalizeLiveDocumentationConfig(JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".live-documentation.config.json"), "utf8")));
 
 /** This repository's own code: not a sample program, not a fixture. */
 function ownCode(codePath: string): boolean {

@@ -73,6 +73,7 @@ import { gunzipSync } from "node:zlib";
 
 import {
   DEFAULT_LIVE_DOCUMENTATION_CONFIG,
+  LIVE_DOCUMENTATION_CONFIG_FILENAME,
   normalizeLiveDocumentationConfig,
   parseLiveDocumentationConfigBytes,
   STORED_FORM_FILENAME,
@@ -103,7 +104,7 @@ import { indexPath, regenerate, Scratch, summaryPath } from "./regenerate";
 export interface HistoryOptions {
   /** The repository's top level, as the person gave it. */
   workspace: string;
-  /** A configuration file for the lens, relative to the working directory; the workspace's `.live-docs.config.json` when absent, or the defaults. */
+  /** A configuration file for the lens, relative to the working directory; the workspace's `.live-documentation.config.json` when absent, or the defaults. */
   configPath?: string;
   sampling: Sampling;
   /** How many changes are regenerated at once, one by each worker process of the pool; when absent, {@link poolSize} for this machine. */
@@ -699,14 +700,14 @@ async function recordPeakMemory(historyFolder: string, lens: HistoryLens, peakMe
 
 /**
  * The lens's configuration: the file given, else the workspace's own
- * `.live-docs.config.json` as it stands, else the shipped defaults, applied
+ * `.live-documentation.config.json` as it stands, else the shipped defaults, applied
  * to every change, since a change's own configuration would make a change of
  * the tool look like a change of the code. Its docs root must lie inside the
  * workspace, since the docs of every change are written there in the scratch
  * tree and the cache beside them in the real one.
  */
 async function lensConfiguration(workspaceRoot: string, configPath: string | undefined): Promise<LiveDocumentationConfig> {
-  const file = configPath ? path.resolve(configPath) : path.join(workspaceRoot, ".live-docs.config.json");
+  const file = configPath ? path.resolve(configPath) : path.join(workspaceRoot, LIVE_DOCUMENTATION_CONFIG_FILENAME);
   let input: LiveDocumentationConfigInput = {};
   try {
     input = parseLiveDocumentationConfigBytes(await fs.readFile(file));
@@ -1124,7 +1125,7 @@ async function checkHead(sequence: HistorySequence, context: HeadCheckContext): 
   }
   if (scanGraph === undefined || Object.keys(scanGraph.files).length === 0) {
     if (context.asked) {
-      throw new Error(`--check-head holds the history's last step to ${scanLabel}, and no scan stands there. Run \`npm run live-docs:generate\` and run again.`);
+      throw new Error(`--check-head holds the history's last step to ${scanLabel}, and no scan stands there. Run \`npm run live-documentation:generate\` and run again.`);
     }
     return { applied: false, line: `the check at the head was skipped: no scan stands at ${scanLabel}` };
   }
@@ -1145,7 +1146,7 @@ async function checkHead(sequence: HistorySequence, context: HeadCheckContext): 
   if (differences.length > 0) {
     throw new Error(
       `the history's last step is not the graph of ${scanLabel} at ${context.head.slice(0, 8)}: ${differences.slice(0, 5).join("; ")}${passedOver}. ` +
-        "When the scan was not regenerated after the last change of the source, run `npm run live-docs:generate` and run again."
+        "When the scan was not regenerated after the last change of the source, run `npm run live-documentation:generate` and run again."
     );
   }
   const symbols = [...moment.rows.values()].reduce((sum, file) => sum + file.symbols.length, 0);

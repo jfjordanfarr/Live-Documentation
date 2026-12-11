@@ -3,29 +3,29 @@ import type { StoredFile } from "@live-documentation/stored-form";
 import { kindsOf, unreadLinesOf } from "./scan";
 import { endingOf, readGeneratorOutput, readLeaveOutOutput } from "./toolOutput";
 
-// Lines as `scripts/live-docs/generate.ts` prints them; the integration test of the run holds this reading to the
+// Lines as `scripts/live-documentation/generate.ts` prints them; the integration test of the run holds this reading to the
 // command itself.
 const STDOUT = [
-  "[live-docs] Built file index with 465 workspace paths",
-  "[live-docs] Built symbol index with 1628 unique symbol names and an entry index with 0 declared files",
-  "[live-docs] Read the documents' links: 0 citations of 0 files",
-  "[live-docs] Wrote stored form to /cache/runs/tsqlt/scan.fpk (94.8 KB).",
-  "[live-docs] Processed 465 file(s): 465 mapped, 0 skipped.",
-  "[live-docs] Unsupported, so their docs hold no symbols or links: 37 .sqlpromptsnippet, 11 .txt, 1 CNAME.",
-  "[live-docs] 2 files read as UTF-16: a.sql, b.ps1.",
-  "[live-docs] 1 file read as Windows-1252, since it is not UTF-8: ansi.sql.",
-  "[live-docs] dot-sources and imports whose path the text does not fix, left unlinked: 3.",
-  "[live-docs] paths several projects hold, left unlinked: 149.",
+  "[live-documentation] Built file index with 465 workspace paths",
+  "[live-documentation] Built symbol index with 1628 unique symbol names and an entry index with 0 declared files",
+  "[live-documentation] Read the documents' links: 0 citations of 0 files",
+  "[live-documentation] Wrote stored form to /cache/runs/tsqlt/scan.fpk (94.8 KB).",
+  "[live-documentation] Processed 465 file(s): 465 mapped, 0 skipped.",
+  "[live-documentation] Unsupported, so their docs hold no symbols or links: 37 .sqlpromptsnippet, 11 .txt, 1 CNAME.",
+  "[live-documentation] 2 files read as UTF-16: a.sql, b.ps1.",
+  "[live-documentation] 1 file read as Windows-1252, since it is not UTF-8: ansi.sql.",
+  "[live-documentation] dot-sources and imports whose path the text does not fix, left unlinked: 3.",
+  "[live-documentation] paths several projects hold, left unlinked: 149.",
   ""
 ].join("\n");
 
 const STDERR = [
-  "[live-docs] 2 files not read, since their bytes are not text in UTF-8, UTF-16 or Windows-1252: bin/x.sql (a zero byte at 12); odd (name).cs (control characters).",
-  "[live-docs] Could not map 2 files; the rest of the map was written. The fault is Live Documentation's, not the file's; to leave a file out until it is mended, name it in the configuration's \"exclude\".",
+  "[live-documentation] 2 files not read, since their bytes are not text in UTF-8, UTF-16 or Windows-1252: bin/x.sql (a zero byte at 12); odd (name).cs (control characters).",
+  "[live-documentation] Could not map 2 files; the rest of the map was written. The fault is Live Documentation's, not the file's; to leave a file out until it is mended, name it in the configuration's \"exclude\".",
   "  Tests/Run_Methods_Tests.class.sql: Live Documentation wrote a doc for it that its own reader refuses: line 68: expected \"\"",
   "a second line of the reason",
   "  src/b.ps1: Maximum call stack size exceeded",
-  "[live-docs] Could not read 1 file, or something it needs, and went on without it; the rest of the map was written. The system's reason:",
+  "[live-documentation] Could not read 1 file, or something it needs, and went on without it; the rest of the map was written. The system's reason:",
   "  locked.cs: EACCES: permission denied, open '/w/locked.cs'",
   "(node:123) Warning: something Node said",
   ""
@@ -70,15 +70,15 @@ describe("reading what the generator printed", () => {
   });
 
   it("reads the command's own failure line, and passes over its advice to run again", () => {
-    const failed = readGeneratorOutput("", "live-docs:generate failed: cannot read the configuration at /w/.live-docs.config.json\nTo see where it failed, run the command again with --stack.\n");
-    expect(failed.failure).toBe("live-docs:generate failed: cannot read the configuration at /w/.live-docs.config.json");
+    const failed = readGeneratorOutput("", "live-documentation:generate failed: cannot read the configuration at /w/.live-documentation.config.json\nTo see where it failed, run the command again with --stack.\n");
+    expect(failed.failure).toBe("live-documentation:generate failed: cannot read the configuration at /w/.live-documentation.config.json");
     expect(failed.warnings).toEqual([]);
   });
 });
 
 describe("how a scan ended", () => {
-  const quiet = readGeneratorOutput("[live-docs] Wrote stored form to /x.fpk (1 KB).\n", "");
-  const unmapped = readGeneratorOutput("[live-docs] Wrote stored form to /x.fpk (1 KB).\n", "[live-docs] Could not map 1 file; the rest.\n  a.sql: refused\n");
+  const quiet = readGeneratorOutput("[live-documentation] Wrote stored form to /x.fpk (1 KB).\n", "");
+  const unmapped = readGeneratorOutput("[live-documentation] Wrote stored form to /x.fpk (1 KB).\n", "[live-documentation] Could not map 1 file; the rest.\n  a.sql: refused\n");
   const outOfHeap = readGeneratorOutput("", "\n<--- Last few GCs --->\nFATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory\n 1: 0xb0 node::Abort()\n");
 
   it.each([
@@ -94,13 +94,13 @@ describe("how a scan ended", () => {
   });
 
   it("stopped with an error when it named no file and wrote no stored form, giving its failure line", () => {
-    const failed = readGeneratorOutput("", "live-docs:generate failed: boom\nTo see where it failed, run the command again with --stack.\n");
-    expect(endingOf({ exitCode: 1, signal: null }, failed)).toEqual({ ending: "failed", error: "live-docs:generate failed: boom" });
+    const failed = readGeneratorOutput("", "live-documentation:generate failed: boom\nTo see where it failed, run the command again with --stack.\n");
+    expect(endingOf({ exitCode: 1, signal: null }, failed)).toEqual({ ending: "failed", error: "live-documentation:generate failed: boom" });
     expect(endingOf({ exitCode: 1, signal: null }, readGeneratorOutput("", ""))).toEqual({ ending: "failed", error: "exit code 1, and nothing on the error stream" });
   });
 
   it("is not finished when it named files but wrote no stored form", () => {
-    const named = readGeneratorOutput("", "[live-docs] Could not map 1 file; the rest.\n  a.sql: refused\n");
+    const named = readGeneratorOutput("", "[live-documentation] Could not map 1 file; the rest.\n  a.sql: refused\n");
     expect(endingOf({ exitCode: 1, signal: null }, named).ending).toBe("failed");
   });
 });

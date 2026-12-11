@@ -6,7 +6,7 @@ import { browserLaunchOptions } from "./browser-launch";
 import { serverPortForThisRun, type ServerPort } from "./served-build";
 
 /**
- * Playwright E2E configuration for the Live Docs Explorer.
+ * Playwright E2E configuration for Live Documentation.
  *
  * Tests run against a pre-built static explorer bundle served via http-server.
  * The `webServer` block starts the server automatically before the first test
@@ -15,8 +15,8 @@ import { serverPortForThisRun, type ServerPort } from "./served-build";
  * Run:   npx playwright test --config tests/e2e/playwright.config.ts   (every case, one worker, bundles as built)
  * Or:    npm run test:e2e   (builds the bundles, then two passes: see `workers` below)
  *
- * The server is the suite's own, on a port found free unless `LIVE_DOCS_E2E_PORT` names one, and a named port that
- * already answers is refused unless `LIVE_DOCS_E2E_REUSE=1` asks to use it: several checkouts run the suite on one
+ * The server is the suite's own, on a port found free unless `LIVE_DOCUMENTATION_E2E_PORT` names one, and a named port that
+ * already answers is refused unless `LIVE_DOCUMENTATION_E2E_REUSE=1` asks to use it: several checkouts run the suite on one
  * machine at once, and a run handed another checkout's server would test that checkout's pages without a word
  * (2026-11-19). The first global setup proves that the server serves this checkout's `dist/explorer` and that its
  * bundles were built together (`served-build.ts`).
@@ -88,4 +88,4 @@ export const configFor = (pass: string | undefined, { port, reuse }: ServerPort 
   },
 });
 
-export default configFor(process.env.LIVE_DOCS_E2E_PASS, serverPortForThisRun());
+export default configFor(process.env.LIVE_DOCUMENTATION_E2E_PASS, serverPortForThisRun());

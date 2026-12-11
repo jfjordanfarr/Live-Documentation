@@ -20,7 +20,7 @@
  * spatial layout also accept the settings JSON exported by the page.
  *
  * The scopes are the deck's: repository/five, repository/chain, estate/five,
- * estate/chain. The bundles must be built first (`npm run live-docs:visualize`
+ * estate/chain. The bundles must be built first (`npm run live-documentation:visualize`
  * and `:estate`). Reports go under the open dev day's probe folder unless `--out` says
  * otherwise. `widen` tabulates the starts at every setting of the ranking's
  * pull and tie rule and the order's sweeps (its default grid, or `--grid`)

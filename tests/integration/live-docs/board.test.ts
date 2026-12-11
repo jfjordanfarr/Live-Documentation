@@ -56,7 +56,7 @@ describe("the estate's board", () => {
 
 describe("this repository's board", () => {
   it("parses, lints clean, and every thing with a folder finds its docs", async () => {
-    const configInput = JSON.parse(fs.readFileSync(path.join(REPOSITORY, ".live-docs.config.json"), "utf8")) as LiveDocumentationConfigInput;
+    const configInput = JSON.parse(fs.readFileSync(path.join(REPOSITORY, ".live-documentation.config.json"), "utf8")) as LiveDocumentationConfigInput;
     const config = normalizeLiveDocumentationConfig(configInput);
     const graph = await readLiveDocGraph({ workspaceRoot: REPOSITORY, config });
 

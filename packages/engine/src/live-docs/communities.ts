@@ -3,7 +3,7 @@
  *
  * @remarks
  * Single shared engine for both the Explorer (3D Local Map Flow at `Context: Scan root`) and the
- * CLI (`live-docs:inspect --communities`). Partitions a connected component purely from its
+ * CLI (`live-documentation:inspect --communities`). Partitions a connected component purely from its
  * weighted reference topology — zero directory boundaries, zero synthetic `cluster001` IDs — using
  * deterministic multi-level Leiden modularity optimization (fast local moving + well-connected
  * subset refinement + connected-component enforcement), guarded by a minimum Newman-Girvan

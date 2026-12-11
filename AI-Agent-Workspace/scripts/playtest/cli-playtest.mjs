@@ -2,7 +2,7 @@
 // Runs one command-line blind tester, 2026-11-22: a headless Claude Code session whose only tool is a shell, in a
 // fresh copy of a folder of code outside this repository, given a person's question and told nothing else. Two arms:
 // `files`, the code and a shell, the baseline of an agent with the repository open; `cli`, the same and one command on
-// the path, `live-docs` (the wrapper beside this file), with its Live Docs generated as a repository that uses the tool
+// the path, `live-documentation` (the wrapper beside this file), with its Live Documentation scan generated as a repository that uses the tool
 // holds them. The page's testers (playtest.mjs) are the other half of the comparison; README.md says how to read both.
 //
 // Usage:
@@ -56,12 +56,12 @@ fs.cpSync(base, folder, { recursive: true });
 let bin = null;
 if (arm === 'cli') {
   bin = fs.mkdtempSync(path.join(os.tmpdir(), 'bin-'));
-  fs.symlinkSync(path.join(here, 'live-docs'), path.join(bin, 'live-docs'));
+  fs.symlinkSync(path.join(here, 'live-documentation'), path.join(bin, 'live-documentation'));
 }
 
 const system = [
   'You are at a shell, in a folder that holds a copy of someone\'s code. Through your one tool you can run commands.',
-  ...(arm === 'cli' ? ['The command `live-docs` is installed.'] : []),
+  ...(arm === 'cli' ? ['The command `live-documentation` is installed.'] : []),
   'They have sent you a message about the code. Do what they ask, then reply to them in plain words. Your reply is all they will read.'
 ].join(' ');
 const claudeArgs = [
@@ -141,7 +141,7 @@ if (bin) fs.rmSync(bin, { recursive: true, force: true });
 
 // A command that names an absolute path outside the tester's folder, or climbs above it, is listed for the judge.
 const outside = commands.filter(({ command }) => /(^|[\s='"(])\/(?!dev\/null)[^\s'"]*/.test(command.replaceAll(folder, '')) || /(^|[\s/])\.\.(\/|\s|$)/.test(command));
-const usesOfTool = commands.filter(({ command }) => /\blive-docs\b/.test(command)).length;
+const usesOfTool = commands.filter(({ command }) => /\blive-documentation\b/.test(command)).length;
 fs.writeFileSync(path.join(out, 'commands.txt'), commands.map(({ command }, i) => `## ${i + 1}\n${command.replaceAll(folder, '<folder>')}\n`).join('\n'));
 const answer = result?.result ?? '';
 fs.writeFileSync(path.join(out, 'answer.md'), answer + '\n');
@@ -155,4 +155,4 @@ const summary = {
   costUsd: result?.total_cost_usd, modelUsage: result?.modelUsage, init
 };
 fs.writeFileSync(path.join(out, 'run.json'), JSON.stringify(summary, null, 2) + '\n');
-console.log(`${arm} ${taskId}: ${summary.outcome}, ${summary.turns} turns, ${summary.commands} commands (${usesOfTool} live-docs), ${(wallMs / 1000).toFixed(0)} s, $${summary.costUsd?.toFixed?.(2)}`);
+console.log(`${arm} ${taskId}: ${summary.outcome}, ${summary.turns} turns, ${summary.commands} commands (${usesOfTool} live-documentation), ${(wallMs / 1000).toFixed(0)} s, $${summary.costUsd?.toFixed?.(2)}`);

@@ -387,7 +387,7 @@ export const isCommunityShellId = (id: string): boolean => id.startsWith("commun
  * modularity `Q` below floor).
  *
  * When hand-authored documents (`archetype === "related-doc"`) are enabled alongside source files, code reference edges
- * define the emergent Leiden communities (preserving exact parity with `live-docs:inspect --communities` so multi-topic
+ * define the emergent Leiden communities (preserving exact parity with `live-documentation:inspect --communities` so multi-topic
  * session records or docs never shatter modularity or hijack code hub names), and each document or doc-glued file
  * attaches deterministically to the single community it links to most strongly.
  */

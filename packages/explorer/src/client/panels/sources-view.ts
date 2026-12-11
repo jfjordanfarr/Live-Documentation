@@ -220,7 +220,7 @@ function fileButton(path: string): string {
 const SCOPE_WORDS = "the whole scan today, unfiltered by Display";
 
 /** The command a person copies to compute a history the bundle lacks. */
-export const HISTORY_COMMAND = "npm run live-docs:history";
+export const HISTORY_COMMAND = "npm run live-documentation:history";
 
 /**
  * The row that says what the bundle carries of its history: how much and from when to when; or, when none was
@@ -338,7 +338,7 @@ function reachFromWords(reachFrom: PathDestination): string {
   return reachFrom.kind === "file" ? reachFrom.nodeId : reachFrom.directory || "the scan root";
 }
 
-/** The line that would declare the chosen start in `.live-docs.config.json`. */
+/** The line that would declare the chosen start in `.live-documentation.config.json`. */
 function declarationOf(reachFrom: PathDestination): string {
   const pattern = reachFrom.kind === "file" ? reachFrom.nodeId : reachFrom.directory ? `${reachFrom.directory}/**` : "**";
   return `"entryPoints": [${JSON.stringify(pattern)}]`;
@@ -556,14 +556,14 @@ function renderRelated(bundledDocs: SourcesViewConfig["bundledDocs"]): string {
     return `
     <section class="sources-panel" data-section="related">
       <h2><span class="sources-title">Related documentation</span><span class="sources-count">0</span></h2>
-      <p class="sources-empty">No Live Doc links to a markdown file.</p>
+      <p class="sources-empty">No scanned file links to a markdown file.</p>
     </section>`;
   }
   const children = (bundledDocs.tree.children ?? []).map(child => renderBundledTreeNode(child, 0)).join("");
   return `
     <section class="sources-panel" data-section="related">
       <h2><span class="sources-title">Related documentation</span><span class="sources-count">${bundledDocs.count.toLocaleString()}</span></h2>
-      <p class="sources-panel-desc">Markdown files that Live Docs link to. Click one to read it.</p>
+      <p class="sources-panel-desc">Markdown files linked from Live Documentation. Click one to read it.</p>
       <div class="bundled-tree-container">${children}</div>
     </section>`;
 }
@@ -577,7 +577,7 @@ function renderExport(facts: SourcesFacts, bundledDocs: SourcesViewConfig["bundl
         <div class="export-row">
           <label class="export-label" for="export-bundle-type">Documents</label>
           <select id="export-bundle-type" class="export-select">
-            <option value="live">Live Docs (${facts.shape.files.toLocaleString()})</option>
+            <option value="live">Live Documentation (${facts.shape.files.toLocaleString()})</option>
             <option value="related" ${related > 0 ? "" : "disabled"}>Related documentation (${related.toLocaleString()})</option>
             <option value="all">Both (${(facts.shape.files + related).toLocaleString()})</option>
           </select>

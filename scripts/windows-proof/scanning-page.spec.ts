@@ -363,7 +363,7 @@ async function runIsolatedScan(
 
 test.describe("the scanning page, opened from disk, on this machine", () => {
   test.beforeAll(() => {
-    if (!fs.existsSync(SCANNER_HTML)) throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-docs:scanner\`.`);
+    if (!fs.existsSync(SCANNER_HTML)) throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-documentation:scanner\`.`);
   });
 
   for (const name of FOLDERS) {

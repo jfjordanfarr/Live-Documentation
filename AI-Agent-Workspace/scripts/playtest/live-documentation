@@ -8,14 +8,14 @@ set -euo pipefail
 checkout="$(cd "$(dirname "$(readlink -f "$0")")/../../.." && pwd)"
 commands="generate lint inspect history board visualize"
 if [[ $# -eq 0 || "$1" == "--help" || "$1" == "-h" || "$1" == "help" ]]; then
-  echo "usage: live-docs <command> [options]"
+  echo "usage: live-documentation <command> [options]"
   echo "commands: ${commands// /, }"
-  echo "live-docs <command> --help prints that command's options."
+  echo "live-documentation <command> --help prints that command's options."
   exit 0
 fi
 command="$1"; shift
 if [[ " $commands " != *" $command "* ]]; then
-  echo "live-docs: no command '$command'; commands: ${commands// /, }" >&2
+  echo "live-documentation: no command '$command'; commands: ${commands// /, }" >&2
   exit 2
 fi
-exec npm --prefix "$checkout" run -s "live-docs:$command" -- "$@"
+exec npm --prefix "$checkout" run -s "live-documentation:$command" -- "$@"

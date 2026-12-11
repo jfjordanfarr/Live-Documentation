@@ -64,8 +64,8 @@ const repoRoot = path.resolve(__dirname, "..", "..", "..");
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
 const tsxLoader = path.join(repoRoot, "node_modules", "tsx", "dist", "loader.mjs");
 const tsconfigPath = path.join(repoRoot, "tsconfig.base.json");
-const historyScript = path.join(repoRoot, "scripts", "live-docs", "history.ts");
-const inspectScript = path.join(repoRoot, "scripts", "live-docs", "inspect.ts");
+const historyScript = path.join(repoRoot, "scripts", "live-documentation", "history.ts");
+const inspectScript = path.join(repoRoot, "scripts", "live-documentation", "inspect.ts");
 
 let repository: string;
 let commits: string[];
@@ -358,7 +358,7 @@ describe("the key and the record a run goes on from", () => {
     // this repository's own code, whatever the last case left, which the next run goes on from.
     await run();
     expect(await run()).toContain("went on from the sequence the last run wrote");
-    const configFile = path.join(repository, ".live-docs.config.json");
+    const configFile = path.join(repository, ".live-documentation.config.json");
     const saved = fs.readFileSync(configFile, "utf8");
     const links = (step: number): string[] => [...seek(JSON.parse(written().toString("utf8")) as HistorySequence, step).docLinks].map((key) => key.replace("\u0000", " -> "));
     const lastBefore = links(commits.length - 1);
@@ -585,10 +585,10 @@ describe("inspect's history questions", () => {
   it("refuses plainly where no history has been computed, naming the command", () => {
     const bare = fs.mkdtempSync(path.join(os.tmpdir(), "history-none-"));
     temporary.push(bare);
-    fs.writeFileSync(path.join(bare, ".live-docs.config.json"), JSON.stringify(CONFIG), "utf8");
+    fs.writeFileSync(path.join(bare, ".live-documentation.config.json"), JSON.stringify(CONFIG), "utf8");
     const result = runInspect(bare, ["--at", "abc1234", "--from", "src/app/main.ts"]);
     expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain("npm run live-docs:history");
+    expect(result.stderr).toContain("npm run live-documentation:history");
   });
 });
 
@@ -656,7 +656,7 @@ describe("the history over a repository with a generated workspace scan", () => 
       fs.writeFileSync(mainFile, savedMain, "utf8");
     }
 
-    // Without a scan on disk: unasked skips cleanly, while --check-head refuses and names `live-docs:generate`.
+    // Without a scan on disk: unasked skips cleanly, while --check-head refuses and names `live-documentation:generate`.
     const clone = fs.mkdtempSync(path.join(os.tmpdir(), "history-noscan-"));
     temporary.push(clone);
     git(os.tmpdir(), ["clone", "--quiet", checked, clone]);
@@ -666,7 +666,7 @@ describe("the history over a repository with a generated workspace scan", () => 
     const askedNoScan = runCli(historyScript, ["--workspace", clone, "--jobs", "1", "--check-head"]);
     expect(askedNoScan.exitCode).toBe(1);
     expect(askedNoScan.stderr).toContain("no scan stands there");
-    expect(askedNoScan.stderr).toContain("npm run live-docs:generate");
+    expect(askedNoScan.stderr).toContain("npm run live-documentation:generate");
   });
 
   it("refuses a last step that differs from a stale <root>/scan.fpk, naming the difference", () => {
@@ -682,7 +682,7 @@ describe("the history over a repository with a generated workspace scan", () => 
     expect(refused.exitCode).toBe(1);
     expect(refused.stderr).toContain("the history's last step is not the graph of .mdmd/scan.fpk at");
     expect(refused.stderr).toContain("the symbols of src/select.ts differ");
-    expect(refused.stderr).toContain("npm run live-docs:generate");
+    expect(refused.stderr).toContain("npm run live-documentation:generate");
   });
 
   it("goes on from the sequence it wrote when the line has only grown, to the bytes a whole derivation writes, and derives whole where the record is missing or another's or the line was rewritten", () => {

@@ -67,7 +67,7 @@ describe("the history's tree, every name standing and an excluded image, font or
       const repository = fs.mkdtempSync(path.join(privateTemporary, "repo-"));
       fs.cpSync(source, repository, { recursive: true, verbatimSymlinks: true });
       // A sample with a mirror of its own is read with it; the docs root is never a folder to exclude.
-      const ownConfiguration = path.join(repository, ".live-docs.config.json");
+      const ownConfiguration = path.join(repository, ".live-documentation.config.json");
       const own = fs.existsSync(ownConfiguration) ? (JSON.parse(fs.readFileSync(ownConfiguration, "utf8")) as Partial<LiveDocumentationConfig>) : {};
       const base = normalizeLiveDocumentationConfig(own);
       execFileSync("git", ["init", "--quiet", "-b", "main"], { cwd: repository, env: FIXTURE_GIT_ENV });

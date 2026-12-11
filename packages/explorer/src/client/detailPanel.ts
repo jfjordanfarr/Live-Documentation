@@ -1,6 +1,6 @@
 /**
  * @file detailPanel.ts
- * @description Detail panel component for the Live Docs Explorer.
+ * @description Detail panel component for the Live Documentation Explorer.
  *
  * Renders a file's Live Doc from the graph in the bundle: its metadata, its
  * authored block as markdown, and its generated sections as navigable lists.

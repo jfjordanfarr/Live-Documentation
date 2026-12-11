@@ -17,7 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-import { optionValue, runCommand, typedPath, UsageError } from "../live-docs/cli";
+import { optionValue, runCommand, typedPath, UsageError } from "../live-documentation/cli";
 import { SAMPLE_MILLISECONDS } from "./child";
 import { readCorpusList, type Corpus, type CorpusList } from "./corpora";
 import pinned from "./corpora.json";

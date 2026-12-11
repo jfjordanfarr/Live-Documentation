@@ -67,11 +67,11 @@ export async function readHistory(workspaceRoot: string, config: LiveDocumentati
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
       throw error;
     }
-    throw new HistoryRefusal(`No history at ${relative}. Compute it with \`npm run live-docs:history\`, then ask again.`);
+    throw new HistoryRefusal(`No history at ${relative}. Compute it with \`npm run live-documentation:history\`, then ask again.`);
   }
   const parsed = JSON.parse(text) as { format?: unknown };
   if (parsed.format !== HISTORY_FORMAT) {
-    throw new HistoryRefusal(`${relative} is written in ${String(parsed.format)}, and this inspect reads ${HISTORY_FORMAT}. Run \`npm run live-docs:history\` again.`);
+    throw new HistoryRefusal(`${relative} is written in ${String(parsed.format)}, and this inspect reads ${HISTORY_FORMAT}. Run \`npm run live-documentation:history\` again.`);
   }
   return parsed as HistorySequence;
 }
@@ -176,7 +176,7 @@ export function emitLinksAt(sequence: HistorySequence, step: number, from: { cod
       throw new HistoryRefusal(`${given.codePath} does not exist at ${commit.id.slice(0, 8)} (${day(commit)}).`);
     }
     if (!rows) {
-      throw new HistoryRefusal(`the history does not carry the rows of ${given.codePath}; run \`npm run live-docs:history\` again.`);
+      throw new HistoryRefusal(`the history does not carry the rows of ${given.codePath}; run \`npm run live-documentation:history\` again.`);
     }
     if (given.symbol === undefined) return { codePath: given.codePath };
     const symbol = symbolNamed(rows, given.symbol);
@@ -220,7 +220,7 @@ export async function emitWordsAt(sequence: HistorySequence, step: number, named
   const text = (id: number): string => {
     const found = part ? textInPart(part, id) : undefined;
     if (found === undefined) {
-      throw new HistoryRefusal(`the words store beside the history lacks the text ${id} of ${codePath}; run \`npm run live-docs:history\` again.`);
+      throw new HistoryRefusal(`the words store beside the history lacks the text ${id} of ${codePath}; run \`npm run live-documentation:history\` again.`);
     }
     return found;
   };

@@ -8,4 +8,4 @@ The workspace of the browser case `tests/e2e/link-targets.spec.ts`: one source f
 | `notes/plan (draft).md` | The document they name, a name with a space and parentheses |
 | `app/(auth)/notes.md` | A document in a folder named as a web framework's route group |
 
-`npm run live-docs:visualize:link-targets` scans a copy into `scan.fpk` and builds the Explorer over it into `dist/explorer/samples/link-targets`.
+`npm run live-documentation:visualize:link-targets` scans a copy into `scan.fpk` and builds the Explorer over it into `dist/explorer/samples/link-targets`.

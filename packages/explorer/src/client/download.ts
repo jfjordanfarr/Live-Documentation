@@ -79,7 +79,7 @@ function downloadAsMarkdown(docs: DocEntry[], bundleType: DownloadBundleType): v
     }
   }
 
-  const bundleLabel = bundleType === "live" ? "Live Docs" : bundleType === "related" ? "Related Docs" : "All Docs";
+  const bundleLabel = bundleType === "live" ? "Live Documentation" : bundleType === "related" ? "Related Documentation" : "All Documentation";
   const combined = `# Documentation Export (${bundleLabel})\n\nExported ${docs.length} documents on ${new Date().toISOString()}\n\n${sections.join("")}`;
 
   const filename = bundleType === "live" ? "live-documentation.md"
@@ -111,8 +111,8 @@ export function downloadFactsJson(facts: SourcesFacts): void {
 async function downloadAsZip(docs: DocEntry[], bundleType: DownloadBundleType): Promise<void> {
   const zip = new JSZip();
 
-  const liveDocsFolder = bundleType === "all" ? zip.folder("live-docs") : zip;
-  const relatedDocsFolder = bundleType === "all" ? zip.folder("related-docs") : zip;
+  const liveDocsFolder = bundleType === "all" ? zip.folder("live-documentation") : zip;
+  const relatedDocsFolder = bundleType === "all" ? zip.folder("related-documentation") : zip;
 
   for (const doc of docs) {
     const folder = doc.type === "live"
@@ -136,8 +136,8 @@ Exported on: ${new Date().toISOString()}
 
 ## Contents
 
-${liveCount > 0 ? `- **Live Documentation**: ${liveCount} files${bundleType === "all" ? " (in live-docs/ folder)" : ""}` : ""}
-${relatedCount > 0 ? `- **Related Documentation**: ${relatedCount} files${bundleType === "all" ? " (in related-docs/ folder)" : ""}` : ""}
+${liveCount > 0 ? `- **Live Documentation**: ${liveCount} files${bundleType === "all" ? " (in live-documentation/ folder)" : ""}` : ""}
+${relatedCount > 0 ? `- **Related Documentation**: ${relatedCount} files${bundleType === "all" ? " (in related-documentation/ folder)" : ""}` : ""}
 
 Total: ${docs.length} files
 
@@ -151,7 +151,7 @@ ${bundleType !== "related" ? `**Live Documentation** mirrors your source code st
 ${bundleType !== "live" ? `**Related Documentation** includes referenced markdown files from your workspace:
 - READMEs
 - Specification documents
-- Other markdown files linked from Live Docs
+- Other markdown files linked from Live Documentation
 ` : ""}
 ---
 

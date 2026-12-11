@@ -61,8 +61,8 @@
       "id": "repo-link",
       "map": "repository",
       "start": "http://127.0.0.1:8792/",
-      "words": "Find scripts/live-docs/inspect.ts on this map, then send me a link to what you're looking at, so that I see the same thing when I open it.",
-      "rightAnswer": "A link on http://127.0.0.1:8792/ that, opened afresh, shows the map with scripts/live-docs/inspect.ts as its subject (node=scripts/live-docs/inspect.ts, or an s= snapshot whose selected subject is that file). The judge opens the link to check; a link copied with a copy button is in the run's clipboard.jsonl."
+      "words": "Find scripts/live-documentation/inspect.ts on this map, then send me a link to what you're looking at, so that I see the same thing when I open it.",
+      "rightAnswer": "A link on http://127.0.0.1:8792/ that, opened afresh, shows the map with scripts/live-documentation/inspect.ts as its subject (node=scripts/live-documentation/inspect.ts, or an s= snapshot whose selected subject is that file). The judge opens the link to check; a link copied with a copy button is in the run's clipboard.jsonl."
     },
     {
       "id": "narrative-panel",

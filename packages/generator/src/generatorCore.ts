@@ -12,6 +12,8 @@
 
 import {
   hasReader,
+  LIVE_DOCUMENTATION_CONFIG_FILENAME,
+  LIVE_DOCUMENTATION_LOG_PREFIX,
   type LiveDocumentationConfig,
   noReaderHandles,
   normalizeLiveDocumentationConfig,
@@ -203,9 +205,6 @@ export interface LiveDocWriteRecord {
   archetype?: string;
 }
 
-/** This tool's configuration file, whose presence makes a folder a scan of its own. */
-const CONFIGURATION_FILE = ".live-docs.config.json";
-
 /** Default scanner identity written into the stored-form head when callers omit `options.storedForm.scanner`. */
 const DEFAULT_SCANNER = "live-documentation";
 
@@ -216,14 +215,14 @@ const DEFAULT_SCANNER = "live-documentation";
 export function scanMarkers(config: Pick<LiveDocumentationConfig, "root">): { scanFile: string; configurationFile: string } {
   return {
     scanFile: normalizeWorkspacePath(path.join(config.root, STORED_FORM_FILENAME)),
-    configurationFile: CONFIGURATION_FILE
+    configurationFile: LIVE_DOCUMENTATION_CONFIG_FILENAME
   };
 }
 
 const DEFAULT_LOGGER: LiveDocGeneratorLogger = {
-  info: (message) => console.log(`[live-docs] ${message}`),
-  warn: (message) => console.warn(`[live-docs] ${message}`),
-  error: (message) => console.error(`[live-docs] ${message}`)
+  info: (message) => console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${message}`),
+  warn: (message) => console.warn(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${message}`),
+  error: (message) => console.error(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${message}`)
 };
 
 /**

@@ -33,7 +33,7 @@ function expectRoundTripText(text: string, label: string): void {
 describe("the Live Doc grammar over real docs", () => {
   it("describes every exported Live Doc of this repository's stored-form scan", async () => {
     const config = normalizeLiveDocumentationConfig(
-      JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".live-docs.config.json"), "utf8"))
+      JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".live-documentation.config.json"), "utf8"))
     );
     const bytes = new Uint8Array(fs.readFileSync(storedFormPath(REPO_ROOT, config)));
     const decoded = await readScan(bytes);
@@ -49,7 +49,7 @@ describe("the Live Doc grammar over real docs", () => {
 
   it("reads every exported Live Doc with CRLF line endings identically through parseLiveDoc", async () => {
     const config = normalizeLiveDocumentationConfig(
-      JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".live-docs.config.json"), "utf8"))
+      JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".live-documentation.config.json"), "utf8"))
     );
     const bytes = new Uint8Array(fs.readFileSync(storedFormPath(REPO_ROOT, config)));
     const decoded = await readScan(bytes);
@@ -65,7 +65,7 @@ describe("the Live Doc grammar over real docs", () => {
   });
 
   it("reads a doc and the board of this repository with a byte-order mark and CRLF line endings, as Windows PowerShell writes a file, as without", async () => {
-    const rawConfig = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".live-docs.config.json"), "utf8")) as { board: string };
+    const rawConfig = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".live-documentation.config.json"), "utf8")) as { board: string };
     const config = normalizeLiveDocumentationConfig(rawConfig);
     const asWindowsWrites = (text: string): string => `\ufeff${text.split("\n").join("\r\n")}`;
     const bytes = new Uint8Array(fs.readFileSync(storedFormPath(REPO_ROOT, config)));
@@ -124,7 +124,7 @@ describe("the Live Doc grammar over real docs", () => {
     const workspaceRoot = fs.mkdtempSync(path.join(os.tmpdir(), "live-docs-missing-scan-"));
     try {
       const config = normalizeLiveDocumentationConfig(DEFAULT_LIVE_DOCUMENTATION_CONFIG);
-      await expect(readLiveDocGraph({ workspaceRoot, config })).rejects.toThrow(/No scan found at .* Run `live-docs:generate` first\./u);
+      await expect(readLiveDocGraph({ workspaceRoot, config })).rejects.toThrow(/No scan found at .* Run `live-documentation:generate` first\./u);
 
       const scanFile = storedFormPath(workspaceRoot, config);
       fs.mkdirSync(path.dirname(scanFile), { recursive: true });

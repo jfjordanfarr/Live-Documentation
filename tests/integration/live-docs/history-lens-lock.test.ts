@@ -41,7 +41,7 @@ const CONFIG = { root: ".mdmd" };
 
 /** One file or more in each language and manifest the engine reads, so that every grammar and every reader is loaded. */
 const FILES: Record<string, string> = {
-  ".live-docs.config.json": `${JSON.stringify(CONFIG)}\n`,
+  ".live-documentation.config.json": `${JSON.stringify(CONFIG)}\n`,
   "package.json": `{ "name": "polyglot", "version": "1.0.0" }\n`,
   "tsconfig.json": `{ "compilerOptions": { "strict": true, "jsx": "react-jsx" } }\n`,
   "src/main.ts": `import { twice } from "./util";\nimport { View } from "./view";\n\n/** Runs the app. */\nexport function main(): number {\n  return twice(View.length);\n}\n`,

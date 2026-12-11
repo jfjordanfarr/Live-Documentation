@@ -3,7 +3,7 @@
 // workers, then the few tagged `@alone` at one worker. A case is tagged when its own work nearly fills its time limit
 // with the machine to itself, so that a second worker beside it pushes it over; running it alone keeps every limit as
 // it was written. Which cases and how many workers each pass takes is the configuration's, chosen by
-// `LIVE_DOCS_E2E_PASS`, so that the pass's own filter and a caller's `--grep` both apply. Arguments are handed to both
+// `LIVE_DOCUMENTATION_E2E_PASS`, so that the pass's own filter and a caller's `--grep` both apply. Arguments are handed to both
 // passes (a spec file, `--grep`, `--list`, `--repeat-each`); a pass that selects no case passes, but a narrowing that
 // selects none in either fails before they start. The second pass
 // runs whatever the first one did; the exit code is the worse of the two. Each pass keeps its own report and its own
@@ -19,7 +19,7 @@ const extra = process.argv.slice(2);
 function playwright(args, pass, stdio) {
   const run = spawnSync(process.execPath, [cli, "test", "--config", config, ...args, ...extra], {
     stdio,
-    env: { ...process.env, LIVE_DOCS_E2E_PASS: pass }
+    env: { ...process.env, LIVE_DOCUMENTATION_E2E_PASS: pass }
   });
   if (run.error) {
     console.error(`Playwright could not be started: ${run.error.message}`);

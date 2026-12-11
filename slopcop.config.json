@@ -18,7 +18,8 @@
       ".playwright-mcp/**"
     ],
     "ignoreTargets": [
-      "^(?:(?:\\.\\./)+|/?AI-Agent-Workspace/)Work/(?:README|explorer-holds-a-large-map|proven-on-real-repositories|readers-on-main|scan-leaves-no-trace|several-repositories-one-map|showing-rehearsed|stranger-follows-a-request|tool-arrives-on-windows|work-items)\\.md(?:#.*)?$"
+      "^(?:(?:\\.\\./)+|/?AI-Agent-Workspace/)Work/(?:README|explorer-holds-a-large-map|proven-on-real-repositories|readers-on-main|scan-leaves-no-trace|several-repositories-one-map|showing-rehearsed|stranger-follows-a-request|tool-arrives-on-windows|work-items)\\.md(?:#.*)?$",
+      "^(?:\\.\\./){5,}(?:scripts/live-docs/(?:lint|run-all|generate|inspect|inspect/emit|link|link/address|visualize-static)\\.ts|\\.live-docs\\.config\\.json)(?:#.*)?$"
     ]
   },
   "assets": {

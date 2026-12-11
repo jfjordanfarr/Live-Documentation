@@ -9,7 +9,7 @@
  * `renderLiveDoc(parseLiveDoc(text))` equals `text` for every doc this version
  * of the generator writes. A doc written before 2026-11-19 can hold a form it no
  * longer writes, which the reader refuses or in two cases reads as another
- * value; `live-docs:generate` rewrites it. That property is what lets the markdown serve as the store that
+ * value; `live-documentation:generate` rewrites it. That property is what lets the markdown serve as the store that
  * every other consumer reads.
  *
  * It holds for whatever a repository can hand the generator. Every name, path

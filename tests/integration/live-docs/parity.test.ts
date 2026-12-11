@@ -36,7 +36,7 @@ const outputs = new Map<ParityRow, Ran>();
 
 function run(workspace: string, args: string[]): Promise<Ran> {
   const [command, ...rest] = args;
-  const script = path.join(repoRoot, "scripts", "live-docs", `${command}.ts`);
+  const script = path.join(repoRoot, "scripts", "live-documentation", `${command}.ts`);
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), script, "--workspace", workspace, ...rest], { cwd: workspace, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "";
@@ -70,7 +70,7 @@ beforeAll(async () => {
   const ids = buildRepository(history, SCRIPT.slice(0, 2));
   commits.first = ids[0];
   commits.last = ids[1];
-  const written = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-docs", "history.ts"), "--workspace", history, "--jobs", "1"], { encoding: "utf8" });
+  const written = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-documentation", "history.ts"), "--workspace", history, "--jobs", "1"], { encoding: "utf8" });
   assert.strictEqual(written.status, 0, written.stderr);
   workspaces.history = history;
 

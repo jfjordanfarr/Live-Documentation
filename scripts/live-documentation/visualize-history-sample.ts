@@ -12,8 +12,8 @@
  * ## Usage
  *
  * ```bash
- * npm run live-docs:visualize:history-sample
- * npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/visualize-history-sample.ts --output dist/explorer/samples/history --window-output dist/explorer/samples/history-window --window 4 --collision-output dist/explorer/samples/history-collision --growth-output dist/explorer/samples/history-growth --veil-output dist/explorer/samples/history-veil
+ * npm run live-documentation:visualize:history-sample
+ * npx tsx --tsconfig ./tsconfig.base.json scripts/live-documentation/visualize-history-sample.ts --output dist/explorer/samples/history --window-output dist/explorer/samples/history-window --window 4 --collision-output dist/explorer/samples/history-collision --growth-output dist/explorer/samples/history-growth --veil-output dist/explorer/samples/history-veil
  * ```
  */
 
@@ -77,7 +77,7 @@ function parseArgs(args: string[]): CliOptions {
 
 function usage(): string {
     return [
-        "Usage: npm run live-docs:visualize:history-sample -- [options]",
+        "Usage: npm run live-documentation:visualize:history-sample -- [options]",
         "",
         "Builds the Explorer over scripted repositories made in a temporary folder, each with its history",
         "computed. The npm script names every output below; options given after it replace those.",
@@ -133,4 +133,4 @@ async function main(): Promise<void> {
     }
 }
 
-runCommand("live-docs:visualize:history-sample", main);
+runCommand("live-documentation:visualize:history-sample", main);

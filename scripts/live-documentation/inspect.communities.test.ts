@@ -1,5 +1,5 @@
 /**
- * CLI parity tests for `live-docs:inspect --communities`: verifies text and JSON output against the shared
+ * CLI parity tests for `live-documentation:inspect --communities`: verifies text and JSON output against the shared
  * deterministic Leiden engine (`@live-documentation/engine/live-docs/communities`), enforces zero 1-cell embryos and
  * coarsened recursive sub-communities, and rejects conflicting CLI flag combinations.
  */
@@ -15,13 +15,13 @@ const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
 function runInspect(args: string[]): { status: number; stdout: string; stderr: string } {
   const result = spawnSync(
     process.execPath,
-    [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-docs", "inspect.ts"), "--workspace", repoRoot, ...args],
+    [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-documentation", "inspect.ts"), "--workspace", repoRoot, ...args],
     { cwd: repoRoot, encoding: "utf8" }
   );
   return { status: result.status ?? 0, stdout: result.stdout, stderr: result.stderr };
 }
 
-describe("live-docs:inspect --communities", () => {
+describe("live-documentation:inspect --communities", () => {
   it("emits deterministic Leiden communities in JSON and text with zero 1-cell embryos and coarsened sub-communities", () => {
     const jsonRun = runInspect(["--communities", "--json"]);
     expect(jsonRun.status, jsonRun.stderr).toBe(0);

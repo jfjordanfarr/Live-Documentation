@@ -45,7 +45,7 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 | `y` | 3D layout (`"structure"` or `"flow"`; omitted means legacy `"flow"`, explicit `"structure"` written for Structure) |
 | `z` | 2D active layout (`"structure"` or `"flow"`; omitted on pre-Dec-6 links) |
 | `f` | 5-bit Display filter tuple `[showCode, showTests, showAssets, showDocs, showUnsupported]` (omitted when all five are `1` / `true`) |
-| `k` | Popped 3D Flow directory/community shells (settable via `live-docs:link --pop`) |
+| `k` | Popped 3D Flow directory/community shells (settable via `live-documentation:link --pop`) |
 | `m` | 2D closed folders explicitly unfolded via hub-folding pills |
 | `x` | Path destination (`{ n, s? }` or `{ d }`, starting from the newest pin) |
 | `a` | Knowledge Center `"Reachable from"` target |
@@ -110,7 +110,7 @@ The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, a
 
 ## 6. Bundle Delivery and Content Security Policy
 
-- **Multi-file static site (`shared/staticBuilder.ts`, `shared/staticExplorerData.ts`):** `live-docs:visualize` writes `index.html`, `explorer-data.json`, `static/{index.js,styles.css}`, optional history payloads, and a blank `live-documentation-scanner.html`. Served over HTTP; opening `index.html` over `file://` triggers a clear one-sentence `role="alert"` refusal (`errors.ts`). Hosted Blank Copy controls navigate to the scanner in the same tab (with `Back to Explorer` return) while keeping one-click `.html` download intact.
+- **Multi-file static site (`shared/staticBuilder.ts`, `shared/staticExplorerData.ts`):** `live-documentation:visualize` writes `index.html`, `explorer-data.json`, `static/{index.js,styles.css}`, optional history payloads, and a blank `live-documentation-scanner.html`. Served over HTTP; opening `index.html` over `file://` triggers a clear one-sentence `role="alert"` refusal (`errors.ts`). Hosted Blank Copy controls navigate to the scanner in the same tab (with `Back to Explorer` return) while keeping one-click `.html` download intact.
 - **Single-file scanner, multi-folder World Map & Dual `Save Copy` (`shared/scannerBuilder.ts`, `client/scanner-entry.ts`, `client/scanner-ui.ts`, `client/stored-scan.ts`, `client/scan-worker.ts`):** embeds the Explorer, host-neutral `FileHost` engine, and nine tree-sitter grammars into one Portable Workbench HTML file that runs directly from `file://` with zero server (see [Engine and Hosts](engine-and-hosts.md)). Supports same-tab `+ Add Folder` scanning that merges scans into one canonical `.fpk` (linking cross-folder openings via `estateGraph.ts`) and synthesizes a live World Map board, plus dual `Save Copy` output: **Lightweight Share (.html)** (read-only snapshot stripping the scan worker and 9 WASM grammars, cutting ~3.5 MB while preserving the exact SHA-256 CSP hash, also available via `build-scanner --read-only` / `visualize --single-file --read-only`) alongside **Portable Workbench (.html)**, **Blank Copy (.html)**, and **Stored Scan (.fpk)**.
 - **Strict CSP (`shared/template.html`):** `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'`. No inline event handlers; `?data=` and history URLs must be same-origin; enforced across every bundle by `tests/e2e/no-network.spec.ts`.
 

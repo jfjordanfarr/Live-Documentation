@@ -30,7 +30,7 @@ const hasFlag = (name) => args.includes(name);
 
 const DEFAULT_AGY = '/home/node/.gemini/bin/agy';
 const DEFAULT_PORT_PLACEHOLDER = 'http://127.0.0.1:8792/';
-const lock = '/tmp/live-docs-browser.lock';
+const lock = '/tmp/live-documentation-browser.lock';
 
 const taskId = option('--task');
 const task = taskId ? JSON.parse(fs.readFileSync(path.join(here, 'tasks.json'), 'utf8')).tasks.find((t) => t.id === taskId) : null;
@@ -209,7 +209,7 @@ fs.writeFileSync(path.join(out, 'run.json'), JSON.stringify({
 }, null, 2) + '\n');
 
 const began = Date.now();
-const insideLane = Boolean(process.env.LIVE_DOCS_BROWSER_LANE);
+const insideLane = Boolean(process.env.LIVE_DOCUMENTATION_BROWSER_LANE);
 const child = insideLane
   ? spawn(program, runnerArgs, { cwd: empty, env, stdio: ['ignore', 'pipe', 'pipe'] })
   : spawn('flock', ['-s', lock, program, ...runnerArgs], { cwd: empty, env, stdio: ['ignore', 'pipe', 'pipe'] });

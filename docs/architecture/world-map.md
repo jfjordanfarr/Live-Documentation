@@ -38,7 +38,7 @@ Sources are the chat record; the full index is [the mined scenarios](../../AI-Ag
 10. **The blank file.** A self-contained page starting from one empty piece asking for a folder, scanning locally with zero server.
 11. **No authored content anywhere.** Folder names, `From` lines, doors, and wires drawn with zero hand-written prose.
 12. **Opened on a phone.** Responsive pan, zoom, and tap without relying on hover.
-13. **An agent reads the board.** Headless `live-docs:board` text/JSON and exported data as first-class peers of the UI.
+13. **An agent reads the board.** Headless `live-documentation:board` text/JSON and exported data as first-class peers of the UI.
 
 ## The standing rules
 
@@ -126,7 +126,7 @@ One line each; full history is in [direction.md](../../AI-Agent-Workspace/Memory
 - [packages/explorer/src/client/views/worldMap/layout.ts](../../packages/explorer/src/client/views/worldMap/layout.ts)
 - [packages/explorer/src/client/views/worldMap/model.ts](../../packages/explorer/src/client/views/worldMap/model.ts)
 - [packages/explorer/src/client/views/worldMap/way-down.ts](../../packages/explorer/src/client/views/worldMap/way-down.ts)
-- [scripts/live-docs/board.ts](../../scripts/live-docs/board.ts)
+- [scripts/live-documentation/board.ts](../../scripts/live-documentation/board.ts)
 
 ### Related
 

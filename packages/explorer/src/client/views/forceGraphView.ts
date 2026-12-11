@@ -1,7 +1,7 @@
 /**
  * Force Graph View
  *
- * Renders the 3D force-directed graph view for the Live Docs Explorer using
+ * Renders the 3D force-directed graph view for the Live Documentation Explorer using
  * direct instance buffers. Supports Related Documentation overlay nodes when enabled.
  *
  * Since 2026-10-31 the picture is discovered rather than shown whole (the
@@ -314,7 +314,7 @@ export interface ForceGraphViewApi {
   packing(): boolean;
 }
 
-/** Creates the Force Graph (3D) view for the Live Docs Explorer. */
+/** Creates the Force Graph (3D) view for the Live Documentation Explorer. */
 export function createForceGraphView(options: ForceGraphViewOptions): ForceGraphViewApi {
   const {
     state,

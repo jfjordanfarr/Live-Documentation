@@ -1,10 +1,10 @@
 # Live Documentation Pipeline
 
-_Current as of 2026-12-10._
+_Current as of 2026-12-11._
 
 ## Purpose
 
-Describes what one run of the generator does, what it reads, what it writes (the compact binary stored form `<root>/scan.fpk`, derived and gitignored, with canonical Markdown exported on demand via `live-docs:export-markdown`), and what invariants it preserves. The pure host-neutral core is `runLiveDocs` in [generatorCore.ts](../../packages/generator/src/generatorCore.ts); the Node facade is `generateLiveDocs` in [generator.ts](../../packages/generator/src/generator.ts); the CLI wrapper is [generate.ts](../../scripts/live-docs/generate.ts).
+Describes what one run of the generator does, what it reads, what it writes (the compact binary stored form `<root>/scan.fpk`, derived and gitignored, with canonical Markdown exported on demand via `live-documentation:export-markdown`), and what invariants it preserves. The pure host-neutral core is `runLiveDocs` in [generatorCore.ts](../../packages/generator/src/generatorCore.ts); the Node facade is `generateLiveDocs` in [generator.ts](../../packages/generator/src/generator.ts); the CLI wrapper is [generate.ts](../../scripts/live-documentation/generate.ts).
 
 ## One Run
 
@@ -18,16 +18,16 @@ Describes what one run of the generator does, what it reads, what it writes (the
    - Unresolved references whose paths match any leave-out or ignore rule are scrubbed fail-safe by `leftOutPaths.ts` into anonymous `a file left out (left out)` lines so excluded filenames never leak.
 4. **Compose structured file facts (`compose.ts`).** Emits `Entry` lines (`program`, `command`, `module`, `opening`, `tooling`, `declared`), `Description`, `Public Symbols` (with Third Way `- Opening:` / `- Contract:` bindings attached directly to symbols and `##### Name — Links` documentation references), `Dependencies` (with direct canonical target paths), `Left Unlinked`, `Re-Exported Symbol Anchors`, and `Cited By`.
 5. **Stream and atomically write `<root>/scan.fpk` (`storedFormSink.ts`, `generator.ts`).** `storedFormSink.ts` streams canonical Layout v3 `.fpk` frames in UTF-8 path order, verifies the finished bytes through `readScan`, and atomically writes `<root>/scan.fpk` (or `--stored-form <file>`). `--dry-run` scans in memory and reports summary stats with exit `0`; `--check` compares the fresh scan against the existing `.fpk` on disk without writing and exits `1` if missing or different.
-6. **Export Markdown on demand (`export.ts`, `storedFormExport.ts`, `live-docs:export-markdown`).** Whenever a person, agent, or pipeline requests Markdown (`--file <path>` or `--output <dir>`), `export.ts` renders canonical Live Doc Markdown flat under `<dir>/<codePath><ext>` (default `--extension .md`), verifies every rendered document through `parseLiveDoc`, and enforces all Section 9 cross-platform path-safety rules before writing anything to disk.
+6. **Export Markdown on demand (`export.ts`, `storedFormExport.ts`, `live-documentation:export-markdown`).** Whenever a person, agent, or pipeline requests Markdown (`--file <path>` or `--output <dir>`), `export.ts` renders canonical Live Doc Markdown flat under `<dir>/<codePath><ext>` (default `--extension .md`), verifies every rendered document through `parseLiveDoc`, and enforces all Section 9 cross-platform path-safety rules before writing anything to disk.
 
 ## Guarantees and Non-Guarantees
 
 - **Deterministic and clean:** one workspace state produces identical `.fpk` facts (`generatedAt` is `null` in single-substrate scans) and leaves zero committed generated Markdown churn in the repository.
 - **Never done silently:** machine errors (`EMFILE`, `ENOSPC`) are never swallowed as facts about a file; unreadable or unsupported files are reported honestly rather than hidden.
 - **`--changed` scope:** re-analyzes Git-dirty paths against full workspace indexes; it does not automatically re-analyze unchanged consumers when an exported signature changes.
-- **Verification order:** `npm run livedocs` derives `<root>/scan.fpk` and runs `live-docs:lint`; `npm run safe:commit -- --check-live-docs` passes `--check` to verify an existing scan without rewriting it.
+- **Verification order:** `npm run live-documentation` derives `<root>/scan.fpk` and runs `live-documentation:lint`; `npm run safe:commit -- --check-live-documentation` passes `--check` to verify an existing scan without rewriting it.
 
 ## Configuration and History
 
-- **Configuration:** `.live-docs.config.json` (`liveDocumentationConfig.ts`) controls `root` (default `.live-documentation`, holding derived `scan.fpk`, `cache/`, `history/`), `glob`, `exclude`, `bundleExclude`, `archetypeOverrides`, `sampleRoots`, `entryPoints`, `citedBy`, and `board`. Mirror-era `baseLayer`, `extension`, `requireRelativeLinks`, and `slugDialect` were retired on 2026-12-10. Product code never hardcodes workspace-private folders. See [Getting Started — Configuration](../guides/getting-started.md#configuration).
-- **History pipeline:** `npm run live-docs:history` computes sampled mainline commits under one lens (`computeHistory.ts`) into `<root>/history/history.json` directly from in-memory `.fpk` scans (with `--check-head` verified against `<root>/scan.fpk`); see [Change over Time](change-over-time.md) and [CLI Reference](../guides/cli-reference.md#history).
+- **Configuration:** `.live-documentation.config.json` (`liveDocumentationConfig.ts`) controls `root` (default `.live-documentation`, holding derived `scan.fpk`, `cache/`, `history/`), `glob`, `exclude`, `bundleExclude`, `archetypeOverrides`, `sampleRoots`, `entryPoints`, `citedBy`, and `board`. Mirror-era `baseLayer`, `extension`, `requireRelativeLinks`, and `slugDialect` were retired on 2026-12-10. Product code never hardcodes workspace-private folders. See [Getting Started — Configuration](../guides/getting-started.md#configuration).
+- **History pipeline:** `npm run live-documentation:history` computes sampled mainline commits under one lens (`computeHistory.ts`) into `<root>/history/history.json` directly from in-memory `.fpk` scans (with `--check-head` verified against `<root>/scan.fpk`); see [Change over Time](change-over-time.md) and [CLI Reference](../guides/cli-reference.md#history).

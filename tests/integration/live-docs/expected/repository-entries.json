@@ -7,7 +7,7 @@
     ".devcontainer/wsl2-graphics-card/devcontainer.json": [
       "tooling"
     ],
-    ".live-docs.config.json": [
+    ".live-documentation.config.json": [
       "tooling"
     ],
     ".vscode/settings.json": [
@@ -86,51 +86,51 @@
     "scripts/layout-lab/lab.ts": [
       "command layout:lab of package.json"
     ],
-    "scripts/live-docs/board.ts": [
-      "command live-docs:board of package.json"
+    "scripts/live-documentation/board.ts": [
+      "command live-documentation:board of package.json"
     ],
-    "scripts/live-docs/build-scanner.ts": [
-      "command live-docs:scanner of package.json"
+    "scripts/live-documentation/build-scanner.ts": [
+      "command live-documentation:scanner of package.json"
     ],
-    "scripts/live-docs/export-markdown.ts": [
-      "command live-docs:export-markdown of package.json"
+    "scripts/live-documentation/export-markdown.ts": [
+      "command live-documentation:export-markdown of package.json"
     ],
-    "scripts/live-docs/generate.ts": [
-      "command live-docs:generate of package.json"
+    "scripts/live-documentation/generate.ts": [
+      "command live-documentation:generate of package.json"
     ],
-    "scripts/live-docs/history.ts": [
-      "command live-docs:history of package.json"
+    "scripts/live-documentation/history.ts": [
+      "command live-documentation:history of package.json"
     ],
-    "scripts/live-docs/inspect.ts": [
-      "command live-docs:inspect of package.json"
+    "scripts/live-documentation/inspect.ts": [
+      "command live-documentation:inspect of package.json"
     ],
-    "scripts/live-docs/leave-out.ts": [
-      "command live-docs:leave-out of package.json"
+    "scripts/live-documentation/leave-out.ts": [
+      "command live-documentation:leave-out of package.json"
     ],
-    "scripts/live-docs/link.ts": [
-      "command live-docs:link of package.json"
+    "scripts/live-documentation/link.ts": [
+      "command live-documentation:link of package.json"
     ],
-    "scripts/live-docs/lint.ts": [
-      "command live-docs:lint of package.json"
+    "scripts/live-documentation/lint.ts": [
+      "command live-documentation:lint of package.json"
     ],
-    "scripts/live-docs/run-all.ts": [
-      "command livedocs of package.json"
+    "scripts/live-documentation/run-all.ts": [
+      "command live-documentation of package.json"
     ],
-    "scripts/live-docs/visualize-history-sample.ts": [
-      "command live-docs:visualize:history-sample of package.json"
+    "scripts/live-documentation/visualize-history-sample.ts": [
+      "command live-documentation:visualize:history-sample of package.json"
     ],
-    "scripts/live-docs/visualize-rosetta.ts": [
-      "command live-docs:visualize:rosetta of package.json"
+    "scripts/live-documentation/visualize-rosetta.ts": [
+      "command live-documentation:visualize:rosetta of package.json"
     ],
-    "scripts/live-docs/visualize-sample.ts": [
-      "command live-docs:visualize:estate of package.json",
-      "command live-docs:visualize:link-targets of package.json",
-      "command live-docs:visualize:powershell of package.json",
-      "command live-docs:visualize:shelf of package.json",
-      "command live-docs:visualize:tidepool of package.json"
+    "scripts/live-documentation/visualize-sample.ts": [
+      "command live-documentation:visualize:estate of package.json",
+      "command live-documentation:visualize:link-targets of package.json",
+      "command live-documentation:visualize:powershell of package.json",
+      "command live-documentation:visualize:shelf of package.json",
+      "command live-documentation:visualize:tidepool of package.json"
     ],
-    "scripts/live-docs/visualize-static.ts": [
-      "command live-docs:visualize of package.json"
+    "scripts/live-documentation/visualize-static.ts": [
+      "command live-documentation:visualize of package.json"
     ],
     "scripts/motion-sheet/motion-sheet.ts": [
       "command motion:sheet of package.json"

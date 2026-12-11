@@ -29,8 +29,8 @@ interface InspectNodeDescriptor {
 const repoRoot = findRepoRoot(__dirname);
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
 const tsconfigPath = path.join(repoRoot, "tsconfig.base.json");
-const inspectScript = path.join(repoRoot, "scripts", "live-docs", "inspect.ts");
-const lintScript = path.join(repoRoot, "scripts", "live-docs", "lint.ts");
+const inspectScript = path.join(repoRoot, "scripts", "live-documentation", "inspect.ts");
+const lintScript = path.join(repoRoot, "scripts", "live-documentation", "lint.ts");
 
 /** The fixture workspaces, by the folder under tests/integration/fixtures. */
 const fixtureFolders = {
@@ -61,7 +61,7 @@ beforeAll(async () => {
     temporaryWorkspaces.push(workspace);
     fs.cpSync(source, workspace, { recursive: true });
     const config = { root: ".mdmd", glob: ["**/*"], ...(folder === "entry-points" ? { entryPoints: ["styles.css"] } : {}) };
-    fs.writeFileSync(path.join(workspace, ".live-docs.config.json"), JSON.stringify(config), "utf8");
+    fs.writeFileSync(path.join(workspace, ".live-documentation.config.json"), JSON.stringify(config), "utf8");
     await generateLiveDocs({
       workspaceRoot: workspace,
       config: normalizeLiveDocumentationConfig(config),
@@ -86,7 +86,7 @@ function runInspectCli(workspace: string, args: string[]): InspectRunResult {
  * connectivity warning must agree with `inspect --groups` (2026-11-02).
  */
 function runLintCli(workspace: string, args: string[] = []): InspectRunResult {
-  return runCli(lintScript, workspace, ["--config", path.join(workspace, ".live-docs.config.json"), ...args]);
+  return runCli(lintScript, workspace, ["--config", path.join(workspace, ".live-documentation.config.json"), ...args]);
 }
 
 function runCli(script: string, workspace: string, args: string[]): InspectRunResult {
@@ -551,8 +551,8 @@ describe("Live Docs inspect CLI", () => {
     assert.strictEqual(payload.kind, "reachable");
     assert.strictEqual(payload.from, "entries");
     assert.strictEqual(payload.maxDepth, 25);
-    // The fixture's own `.live-docs.config.json` is a tooling input too, read since discovery looks into hidden paths (2026-10-16).
-    assert.deepStrictEqual(payload.starts.map((start) => start.codePath), [".live-docs.config.json", "package.json", "src/cli.ts", "src/lib.test.ts", "src/lib.ts", "styles.css", "tsconfig.json"]);
+    // The fixture's own `.live-documentation.config.json` is a tooling input too, read since discovery looks into hidden paths (2026-10-16).
+    assert.deepStrictEqual(payload.starts.map((start) => start.codePath), [".live-documentation.config.json", "package.json", "src/cli.ts", "src/lib.test.ts", "src/lib.ts", "styles.css", "tsconfig.json"]);
     const cli = payload.starts.find((start) => start.codePath === "src/cli.ts")!;
     assert.deepStrictEqual(cli.entries.map((entry) => [entry.reason, entry.command, entry.declarer]), [["command", "demo", "package.json"], ["command", "start", "package.json"]]);
     assert.strictEqual(payload.starts.find((start) => start.codePath === "src/lib.test.ts")!.test, true);
@@ -622,7 +622,7 @@ describe("Live Docs inspect CLI", () => {
     // the configuration written above declares the stylesheet, which joins the two; the manifest and the tsconfig name no file of the scan.
     assert.deepStrictEqual(payload.groups, [
       { seed: "src/lib.ts", size: 8, members: ["src/cli.ts", "src/helper.ts", "src/lib.test.ts", "src/lib.ts", "src/loader.ts", "src/orphan.ts", "src/plugin.ts", "src/util.ts"] },
-      { seed: ".live-docs.config.json", size: 2, members: [".live-docs.config.json", "styles.css"] }
+      { seed: ".live-documentation.config.json", size: 2, members: [".live-documentation.config.json", "styles.css"] }
     ]);
     assert.deepStrictEqual(payload.alone, ["package.json", "tsconfig.json"]);
 
@@ -665,7 +665,7 @@ describe("a history question about a file named in another case", () => {
     repository = fs.mkdtempSync(path.join(os.tmpdir(), "inspect-history-case-"));
     temporaryWorkspaces.push(repository);
     [commit] = buildRepository(repository, SCRIPT.slice(0, 1));
-    const written = runCli(path.join(repoRoot, "scripts", "live-docs", "history.ts"), repository, ["--jobs", "1"]);
+    const written = runCli(path.join(repoRoot, "scripts", "live-documentation", "history.ts"), repository, ["--jobs", "1"]);
     assert.strictEqual(written.exitCode, 0, written.stderr);
   }, 300_000);
 

@@ -20,7 +20,7 @@
  *   [--out <dir>] [--work <dir>] [--keep-pictures]
  * ```
  *
- * Run through the browser lane, after `npm run build` and `npm run live-docs:visualize` (and `npm run e2e:bundles` for
+ * Run through the browser lane, after `npm run build` and `npm run live-documentation:visualize` (and `npm run e2e:bundles` for
  * the estate scenario). Sheets (PNG) and logs (JSON) go to the open dev day's `Screenshots/motion-sheets/` unless `--out`
  * says otherwise; the pictures they are made of are written to a work folder and removed at the end.
  */
@@ -31,7 +31,7 @@ import path from "node:path";
 
 import { browserLaunchOptions } from "../../tests/e2e/browser-launch";
 import { openDevDay } from "../layout-lab/dev-day";
-import { optionValue, runCommand, UsageError } from "../live-docs/cli";
+import { optionValue, runCommand, UsageError } from "../live-documentation/cli";
 import { composeSite, serve, viewportOf, type CaptureOptions, type Served } from "./browser";
 import { boxWords, comparePlaces, comparisonLine, differenceWords, differingWords, regionsOf, restDifferences, STRONG_LEVEL, wireDifferences, type FrameDifference, type PlaceComparison } from "./compare";
 import { DIFFERENCE_TILE, drawSheet, pixelDifferences, shareOfColour, visibleChanges, type DrawnCell, type DrawnColumn, type PixelDifference } from "./draw";
@@ -163,7 +163,7 @@ function parseArgs(args: string[]): Options {
   // The --against build above, as the sheet draws it.
   const builds: Build[] = [...(against ? [{ label: againstLabel, site: path.resolve(against) }] : []), { label, site: path.resolve(bundle) }];
   for (const build of builds) {
-    if (!fs.existsSync(path.join(build.site, "index.html"))) throw new UsageError(`No built Explorer at ${build.site}; run npm run live-docs:visualize first.`);
+    if (!fs.existsSync(path.join(build.site, "index.html"))) throw new UsageError(`No built Explorer at ${build.site}; run npm run live-documentation:visualize first.`);
   }
   return { ...options, builds };
 }

@@ -3,10 +3,10 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 /**
- * The scanning page as built by `npm run live-docs:scanner` (and so by `npm run e2e:bundles`), or a copy of the page
- * kept elsewhere that `LIVE_DOCS_SCANNER_HTML` names: a page as it was before a mend, to see a case fail on it.
+ * The scanning page as built by `npm run live-documentation:scanner` (and so by `npm run e2e:bundles`), or a copy of the page
+ * kept elsewhere that `LIVE_DOCUMENTATION_SCANNER_HTML` names: a page as it was before a mend, to see a case fail on it.
  */
-export const SCANNER_HTML = process.env.LIVE_DOCS_SCANNER_HTML ?? path.join(path.resolve(__dirname, "..", ".."), "dist", "scanner", "live-documentation-scanner.html");
+export const SCANNER_HTML = process.env.LIVE_DOCUMENTATION_SCANNER_HTML ?? path.join(path.resolve(__dirname, "..", ".."), "dist", "scanner", "live-documentation-scanner.html");
 
 /**
  * Plain JavaScript run before the page's own script: a remembered leave-out list, names matched without case, and

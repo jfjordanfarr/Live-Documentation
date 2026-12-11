@@ -82,7 +82,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       root,
       scannedInPage
         ? "This single-folder scan carries no multi-system board yet. Explore its files in Local Map or Knowledge Center."
-        : "This bundle carries no board. Build it with <code>npm run live-docs:visualize -- --board &lt;board.md&gt;</code> to draw a World Map."
+        : "This bundle carries no board. Build it with <code>npm run live-documentation:visualize -- --board &lt;board.md&gt;</code> to draw a World Map."
     );
   }
   let parsed;

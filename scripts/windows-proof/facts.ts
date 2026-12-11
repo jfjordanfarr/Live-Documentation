@@ -21,7 +21,7 @@ import { generateLiveDocs } from "@live-documentation/generator/generator";
 import { textOf } from "@live-documentation/stored-form";
 
 import { FIXTURES } from "../../tests/page-scan/fixtures";
-import { optionValue, runCommand, typedPath, UsageError } from "../live-docs/cli";
+import { optionValue, runCommand, typedPath, UsageError } from "../live-documentation/cli";
 import { copySample, type CopyKind, type SampleCopy } from "./copies";
 import { say, sha256, writeDigests } from "./digests";
 

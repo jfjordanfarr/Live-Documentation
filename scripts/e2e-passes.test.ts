@@ -15,8 +15,8 @@ interface Call { argv: string[]; pass: string; port: string | undefined }
 
 const FAKE_CLI = `
 const fs = require("node:fs");
-const pass = process.env.LIVE_DOCS_E2E_PASS;
-fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ argv: process.argv.slice(2), pass, port: process.env.LIVE_DOCS_E2E_PORT }) + "\\n");
+const pass = process.env.LIVE_DOCUMENTATION_E2E_PASS;
+fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({ argv: process.argv.slice(2), pass, port: process.env.LIVE_DOCUMENTATION_E2E_PORT }) + "\\n");
 const outcome = process.env["FAKE_" + (pass || "list")] ?? "0";
 if (!pass && outcome !== "0") process.stderr.write("Error: No tests found\\n");
 if (outcome === "signal") process.kill(process.pid, "SIGTERM");
@@ -36,7 +36,7 @@ function runPasses(args: string[], env: Record<string, string> = {}): { status: 
     const run = spawnSync(process.execPath, [path.join(root, "scripts", "e2e-passes.mjs"), ...args], {
       cwd: os.tmpdir(),
       encoding: "utf8",
-      env: { ...process.env, LIVE_DOCS_E2E_PASS: "", ...env, FAKE_LOG: log }
+      env: { ...process.env, LIVE_DOCUMENTATION_E2E_PASS: "", ...env, FAKE_LOG: log }
     });
     const calls = fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").map(line => JSON.parse(line) as Call) : [];
     return { status: run.status, calls, stderr: run.stderr };
@@ -47,7 +47,7 @@ function runPasses(args: string[], env: Record<string, string> = {}): { status: 
 
 describe("the two-pass runner", () => {
   it("lists the narrowing whole, then runs the shared pass and the alone pass, each with the caller's arguments after its own", () => {
-    const { status, calls } = runPasses(["tests/e2e/a.spec.ts", "--grep", "x", "--repeat-each", "2"], { LIVE_DOCS_E2E_PORT: "8791" });
+    const { status, calls } = runPasses(["tests/e2e/a.spec.ts", "--grep", "x", "--repeat-each", "2"], { LIVE_DOCUMENTATION_E2E_PORT: "8791" });
     expect(status).toBe(0);
     expect(calls.map(call => call.pass)).toEqual(["", "shared", "alone"]);
     expect(calls[0].argv.slice(3)).toEqual(["--list", "tests/e2e/a.spec.ts", "--grep", "x", "--repeat-each", "2"]);

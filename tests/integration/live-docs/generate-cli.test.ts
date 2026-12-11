@@ -1,6 +1,6 @@
 /**
  * The generate CLI over a workspace given by `--workspace`: it reads that
- * workspace's own `.live-docs.config.json` when no `--config` is given, as
+ * workspace's own `.live-documentation.config.json` when no `--config` is given, as
  * inspect does, and the file given when one is. Until 2026-10-17 it read
  * neither and wrote the shipped default root, which the history probe of
  * 2026-10-16 found.
@@ -33,7 +33,7 @@ import { readScan } from "@live-documentation/stored-form";
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
-const scripts = path.join(repoRoot, "scripts", "live-docs");
+const scripts = path.join(repoRoot, "scripts", "live-documentation");
 const workspaces: string[] = [];
 
 /** How many commands run at once. */
@@ -46,16 +46,16 @@ interface Run {
   stderr: string;
 }
 
-/** Every script a `live-docs:*` npm script runs, by that npm script's name. */
+/** Every script a `live-documentation:*` npm script runs, by that npm script's name. */
 const commands: Array<[string, string]> = [
-  ["live-docs:generate", "generate.ts"],
-  ["live-docs:lint", "lint.ts"],
-  ["live-docs:inspect", "inspect.ts"],
-  ["live-docs:history", "history.ts"],
-  ["live-docs:board", "board.ts"],
-  ["live-docs:visualize", "visualize-static.ts"],
-  ["live-docs:visualize:estate", "visualize-sample.ts"],
-  ["live-docs:visualize:history-sample", "visualize-history-sample.ts"]
+  ["live-documentation:generate", "generate.ts"],
+  ["live-documentation:lint", "lint.ts"],
+  ["live-documentation:inspect", "inspect.ts"],
+  ["live-documentation:history", "history.ts"],
+  ["live-documentation:board", "board.ts"],
+  ["live-documentation:visualize", "visualize-static.ts"],
+  ["live-documentation:visualize:estate", "visualize-sample.ts"],
+  ["live-documentation:visualize:history-sample", "visualize-history-sample.ts"]
 ];
 
 /** The smallest board the grammar accepts: one thing, from the workspace's `src`. */
@@ -126,7 +126,7 @@ beforeAll(async () => {
   }
   // A configuration cut short, the failure every command meets first.
   at.broken = makeWorkspace({});
-  fs.writeFileSync(path.join(at.broken, ".live-docs.config.json"), "{ \"root\": ", "utf8");
+  fs.writeFileSync(path.join(at.broken, ".live-documentation.config.json"), "{ \"root\": ", "utf8");
   // A repository whose build output a nested ignore file hides, and a folder on the path that holds node and no git, as on
   // a machine where git is not installed or not on the path.
   at.repository = makeWorkspace({});
@@ -164,7 +164,7 @@ beforeAll(async () => {
     record("unboarded board", "board.ts", ["--workspace", at.unboarded]),
     record("visualize --output", "visualize-static.ts", ["--output"]),
     // The configuration is named first, so that a run that took the paths from this checkout would stop before writing.
-    recordNpm("npm from elsewhere", at.stand, "live-docs:generate", ["--config", "standing.json", "--workspace", "mine"]),
+    recordNpm("npm from elsewhere", at.stand, "live-documentation:generate", ["--config", "standing.json", "--workspace", "mine"]),
     record("generate, unsupported kinds", "generate.ts", ["--workspace", at.unsupported, "--dry-run"]),
     record("generate, encodings", "generate.ts", ["--workspace", at.encodings, "--dry-run"]),
     record("generate, failing files", "generate.ts", ["--workspace", at.failing, "--dry-run"]),
@@ -177,11 +177,11 @@ beforeAll(async () => {
     record("generate, a file", "generate.ts", ["--workspace", path.join(at.stand, "standing.json")]),
     // With no --workspace: this checkout from its root and from a folder in it, read from its committed docs; another
     // repository from its root and from a folder in it; and a folder with no configuration above it.
-    recordNpm("npm in the checkout", repoRoot, "live-docs:inspect", ["--from", "scripts/live-docs/cli.ts", "--direction", "inbound"]),
-    recordNpm("npm in a folder of the checkout", path.join(repoRoot, "scripts"), "live-docs:inspect", ["--from", "scripts/live-docs/cli.ts", "--direction", "inbound"]),
-    recordNpm("npm in another repository", at.other, "live-docs:generate", ["--dry-run"]),
-    recordNpm("npm in a folder of another repository", path.join(at.other, "src", "deep"), "live-docs:generate", ["--dry-run"]),
-    recordNpm("npm in a folder with no configuration above", path.join(at.bare, "sub"), "live-docs:generate", ["--dry-run"]),
+    recordNpm("npm in the checkout", repoRoot, "live-documentation:inspect", ["--from", "scripts/live-documentation/cli.ts", "--direction", "inbound"]),
+    recordNpm("npm in a folder of the checkout", path.join(repoRoot, "scripts"), "live-documentation:inspect", ["--from", "scripts/live-documentation/cli.ts", "--direction", "inbound"]),
+    recordNpm("npm in another repository", at.other, "live-documentation:generate", ["--dry-run"]),
+    recordNpm("npm in a folder of another repository", path.join(at.other, "src", "deep"), "live-documentation:generate", ["--dry-run"]),
+    recordNpm("npm in a folder with no configuration above", path.join(at.bare, "sub"), "live-documentation:generate", ["--dry-run"]),
     ...commands.flatMap(([, script]) => ["--help", "-h", "--no-such-option"].map((flag) => record(`${script} ${flag}`, script, [flag])))
   ];
   await inPool(jobs, WIDTH);
@@ -194,7 +194,7 @@ afterAll(() => {
   }
 });
 
-describe("live-docs:generate --workspace", () => {
+describe("live-documentation:generate --workspace", () => {
   it("reads the workspace's own configuration when none is given", () => {
     const result = ran("generate own");
     expect(result.status, result.stderr).toBe(0);
@@ -223,7 +223,7 @@ describe("the folder a person runs a command from", () => {
     for (const name of ["npm in the checkout", "npm in a folder of the checkout"]) {
       const result = ran(name);
       expect(result.status, `${name}: ${result.stderr}`).toBe(0);
-      expect(result.stdout, name).toMatch(/^scripts\/live-docs\/cli\.ts is used by \d+ files directly \(inbound\)\./u);
+      expect(result.stdout, name).toMatch(/^scripts\/live-documentation\/cli\.ts is used by \d+ files directly \(inbound\)\./u);
     }
   });
 
@@ -235,7 +235,7 @@ describe("the folder a person runs a command from", () => {
       expect(result.stdout, name).toContain(`Would write stored form to ${path.join(at.other, "docs", "scan.fpk")}`);
     }
     expect(ran("npm in another repository").stdout).not.toContain("the nearest folder above");
-    expect(ran("npm in a folder of another repository").stdout).toContain(`[live-docs] Mapping ${at.other}, the nearest folder above ${path.join(at.other, "src", "deep")} that holds a .live-docs.config.json.`);
+    expect(ran("npm in a folder of another repository").stdout).toContain(`[live-documentation] Mapping ${at.other}, the nearest folder above ${path.join(at.other, "src", "deep")} that holds a .live-documentation.config.json.`);
   });
 
   it("is the workspace itself when no folder at or above it holds a configuration", () => {
@@ -248,13 +248,13 @@ describe("the folder a person runs a command from", () => {
 
 describe("a command that fails", () => {
   it("says why on one line and how to see where, and with --stack prints the stack of the failure and of its cause", () => {
-    const configuration = path.join(at.broken, ".live-docs.config.json");
+    const configuration = path.join(at.broken, ".live-documentation.config.json");
     const plain = ran("lint, failing");
     expect(plain.status).toBe(1);
-    expect(plain.stderr).toMatch(new RegExp(`^live-docs:lint failed: cannot read the configuration at ${configuration.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}: .+\nTo see where it failed, run the command again with --stack\\.\n$`, "u"));
+    expect(plain.stderr).toMatch(new RegExp(`^live-documentation:lint failed: cannot read the configuration at ${configuration.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}: .+\nTo see where it failed, run the command again with --stack\\.\n$`, "u"));
     const traced = ran("lint, failing, with the stack");
     expect(traced.status).toBe(1);
-    expect(traced.stderr).toContain(`live-docs:lint failed: Error: cannot read the configuration at ${configuration}`);
+    expect(traced.stderr).toContain(`live-documentation:lint failed: Error: cannot read the configuration at ${configuration}`);
     expect(traced.stderr).toMatch(/\n {4}at .*cli\.ts:\d+/u);
     expect(traced.stderr).toContain("\nCaused by: SyntaxError: ");
   });
@@ -280,13 +280,13 @@ describe("what git ignores", () => {
     if (decoded.ok) {
       expect(decoded.value.files.map((file) => file.codePath)).toContain("src/bin/App.dll.config");
     }
-    expect(result.stderr).toContain(`[live-docs] git could not be asked what it ignores in ${at.repository}`);
+    expect(result.stderr).toContain(`[live-documentation] git could not be asked what it ignores in ${at.repository}`);
     expect(result.stderr).toContain(`only ${path.join(at.repository, ".gitignore")} is read`);
   });
 
   it("is said to be read from the workspace's .gitignore alone outside a repository", () => {
     const result = ran("generate, unsupported kinds");
-    expect(result.stdout).toContain(`[live-docs] Not in a git repository, so of what to leave out only ${path.join(at.unsupported, ".gitignore")} and the configuration's exclude are read.`);
+    expect(result.stdout).toContain(`[live-documentation] Not in a git repository, so of what to leave out only ${path.join(at.unsupported, ".gitignore")} and the configuration's exclude are read.`);
   });
 });
 
@@ -296,13 +296,13 @@ describe("a file the run could not map", () => {
     const result = ran("generate, failing files");
     expect(result.status).toBe(1);
     const reason = "Maximum call stack size exceeded";
-    const tools = `[live-docs] Could not map 1 file; the rest of the map was written. The fault is Live Documentation's, not the file's; to leave a file out until it is mended, name it in the configuration's "exclude".\n  ${UNMAPPABLE}: ${reason}`;
+    const tools = `[live-documentation] Could not map 1 file; the rest of the map was written. The fault is Live Documentation's, not the file's; to leave a file out until it is mended, name it in the configuration's "exclude".\n  ${UNMAPPABLE}: ${reason}`;
     expect(result.stderr).toContain(tools);
     if (!CAN_LOCK) return;
-    expect(result.stderr).toContain(`[live-docs] Could not read 1 file, or something it needs, and went on without it; the rest of the map was written. The system's reason:\n  ${LOCKED}: EACCES: permission denied, open '${path.join(at.failing, LOCKED)}'\n`);
+    expect(result.stderr).toContain(`[live-documentation] Could not read 1 file, or something it needs, and went on without it; the rest of the map was written. The system's reason:\n  ${LOCKED}: EACCES: permission denied, open '${path.join(at.failing, LOCKED)}'\n`);
     // Named once, and not under the line that says the fault is the tool's.
     expect(result.stderr.split(LOCKED)).toHaveLength(3);
-    expect(result.stderr.indexOf(LOCKED)).toBeLessThan(result.stderr.indexOf("[live-docs] Could not map"));
+    expect(result.stderr.indexOf(LOCKED)).toBeLessThan(result.stderr.indexOf("[live-documentation] Could not map"));
   });
 });
 
@@ -310,9 +310,9 @@ describe("the rule that read each file's text", () => {
   it("is said in a line for each rule other than UTF-8, and a file that is no text is named with why", () => {
     const result = ran("generate, encodings");
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain("[live-docs] 1 file read as UTF-16: src/wide.py.\n");
-    expect(result.stdout).toContain("[live-docs] 1 file read as Windows-1252, since it is not UTF-8: src/ansi.py.\n");
-    expect(result.stderr).toContain("[live-docs] 1 file not read, since its bytes are not text in UTF-8, UTF-16 or Windows-1252: src/noise.py (it holds zero bytes");
+    expect(result.stdout).toContain("[live-documentation] 1 file read as UTF-16: src/wide.py.\n");
+    expect(result.stdout).toContain("[live-documentation] 1 file read as Windows-1252, since it is not UTF-8: src/ansi.py.\n");
+    expect(result.stderr).toContain("[live-documentation] 1 file not read, since its bytes are not text in UTF-8, UTF-16 or Windows-1252: src/noise.py (it holds zero bytes");
   });
 });
 
@@ -320,9 +320,9 @@ describe("the kinds of file no reader reads", () => {
   it("are named at the end of generation with their counts, a picture and a solution not among them", () => {
     const result = ran("generate, unsupported kinds");
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain("[live-docs] Unsupported, so their docs hold no symbols or links: 2 .vb, 1 .SqlDataProvider.\n");
+    expect(result.stdout).toContain("[live-documentation] Unsupported, so their docs hold no symbols or links: 2 .vb, 1 .SqlDataProvider.\n");
     // A file its reader read none of is said apart, as not read, never as partly read (2026-12-04).
-    expect(result.stdout).toContain("[live-docs] Not read, so their docs say their reader read none of their lines: settings/broken.json (1).\n");
+    expect(result.stdout).toContain("[live-documentation] Not read, so their docs say their reader read none of their lines: settings/broken.json (1).\n");
     expect(result.stdout).not.toContain("Partly read");
   });
 
@@ -337,7 +337,7 @@ describe("the kinds of file no reader reads", () => {
 describe("a --workspace that names no folder", () => {
   it("is refused on one line naming the path looked for, and nothing is made there", () => {
     const mistyped = path.join(at.stand, "mien");
-    for (const [name, command] of [["generate, mistyped", "live-docs:generate"], ["inspect, mistyped", "live-docs:inspect"]]) {
+    for (const [name, command] of [["generate, mistyped", "live-documentation:generate"], ["inspect, mistyped", "live-documentation:inspect"]]) {
       const result = ran(name);
       expect(result.status).toBe(1);
       expect(result.stderr).toBe(`${command}: There is no folder at ${mistyped}; --workspace names the folder to work on. Run "npm run ${command} -- --help" to list the options.\n`);
@@ -352,7 +352,7 @@ describe("a --workspace that names no folder", () => {
   });
 });
 
-describe("every live-docs command's edge", () => {
+describe("every live-documentation command's edge", () => {
   it.each(commands)("%s prints its usage on --help and on -h, and exits 0", (name, script) => {
     for (const flag of ["--help", "-h"]) {
       const result = ran(`${script} ${flag}`);
@@ -371,7 +371,7 @@ describe("every live-docs command's edge", () => {
   it("refuses an option whose value is missing, naming the option", () => {
     const result = ran("visualize --output");
     expect(result.status).toBe(1);
-    expect(result.stderr).toBe(`live-docs:visualize: --output takes a value. Run "npm run live-docs:visualize -- --help" to list the options.\n`);
+    expect(result.stderr).toBe(`live-documentation:visualize: --output takes a value. Run "npm run live-documentation:visualize -- --help" to list the options.\n`);
   });
 });
 
@@ -382,7 +382,7 @@ describe("another folder, mapped end to end", () => {
     expect(built.status, built.stderr).toBe(0);
     const output = path.join(at.mapped, "explorer");
     const data = JSON.parse(fs.readFileSync(path.join(output, "explorer-data.json"), "utf8")) as { graph: { files: Record<string, unknown> }; board?: unknown };
-    expect(Object.keys(data.graph.files).sort()).toEqual([".live-docs.config.json", "src/a.ts"]);
+    expect(Object.keys(data.graph.files).sort()).toEqual([".live-documentation.config.json", "src/a.ts"]);
     // A configuration that names no board builds without one.
     expect(data.board).toBeUndefined();
     // The build ends by saying how to serve what it wrote, to this machine alone, since a page opened as a file cannot
@@ -405,7 +405,7 @@ describe("the board a configuration names", () => {
     expect(read.stdout.startsWith("Sample board (board.md)\n")).toBe(true);
     const refused = ran("unboarded board");
     expect(refused.status).toBe(1);
-    expect(refused.stderr).toBe(`live-docs:board: Name the board file to read; the configuration names none as "board". Run "npm run live-docs:board -- --help" to list the options.\n`);
+    expect(refused.stderr).toBe(`live-documentation:board: Name the board file to read; the configuration names none as "board". Run "npm run live-documentation:board -- --help" to list the options.\n`);
   });
 });
 
@@ -414,7 +414,7 @@ function makeWorkspace(config: Record<string, string>): string {
   workspaces.push(workspace);
   fs.mkdirSync(path.join(workspace, "src"));
   fs.writeFileSync(path.join(workspace, "src", "a.ts"), "export const a = 1;\n", "utf8");
-  fs.writeFileSync(path.join(workspace, ".live-docs.config.json"), JSON.stringify(config), "utf8");
+  fs.writeFileSync(path.join(workspace, ".live-documentation.config.json"), JSON.stringify(config), "utf8");
   return workspace;
 }
 

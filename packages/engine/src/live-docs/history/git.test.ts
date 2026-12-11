@@ -862,7 +862,7 @@ describe("every git call of the history command", () => {
     const folders = ["packages/engine/src/live-docs/history", "packages/generator/src/history"];
     const modules = [
       ...(await Promise.all(folders.map(async (folder) => (await fs.readdir(path.join(root, folder))).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts")).map((name) => `${folder}/${name}`)))).flat(),
-      "scripts/live-docs/history.ts"
+      "scripts/live-documentation/history.ts"
     ];
     // Each module's starts of git that do not go through the two functions, by how many it may have and why.
     const allowed: Record<string, [count: number, why: string]> = {

@@ -212,7 +212,7 @@ async function loadExplorerData(): Promise<StaticExplorerData> {
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) {
     throw new ExplorerRefusal(
-      `No explorer data at ${url.pathname} (${response.status}). Build a static bundle first with \`npm run live-docs:visualize\`.`
+      `No explorer data at ${url.pathname} (${response.status}). Build a static bundle first with \`npm run live-documentation:visualize\`.`
     );
   }
   const bundle = (await response.json()) as Partial<StaticExplorerData>;

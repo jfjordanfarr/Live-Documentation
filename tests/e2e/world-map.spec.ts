@@ -7,7 +7,7 @@ import { currentSnapshot } from "./search-bar";
 /**
  * The World Map, over this repository's own board.
  *
- * The bundle under test is built with `npm run live-docs:visualize`, which
+ * The bundle under test is built with `npm run live-documentation:visualize`, which
  * carries `board.md`. These specs drive the view through
  * the handle it leaves at `window.__worldMap`, so they test what is drawn and
  * what a person can do, not pixels.
@@ -57,14 +57,14 @@ test.describe("World Map", () => {
     await openWorldMap(page);
     // The board imagines the package, the action, the panel, the three workflows, the site and the registry.
     await expect(page.locator("#view-world .w-piece.imagined")).toHaveCount(8);
-    const faces = page.locator('#view-world .w-piece[data-piece="live-docs"] .w-face.imagined');
+    const faces = page.locator('#view-world .w-piece[data-piece="live-documentation"] .w-face.imagined');
     expect(await faces.count()).toBeGreaterThan(0);
     await expect(faces.first()).toHaveAttribute("fill-opacity", "0.08");
     await expect(faces.first()).toHaveAttribute("stroke-dasharray", "5 4");
     await expect(page.locator('#view-world .w-piece[data-piece="engine"] .w-face.imagined')).toHaveCount(0);
-    await expect(page.locator('#view-world .w-label[data-piece="live-docs"] text.w-sub')).toHaveText("package");
+    await expect(page.locator('#view-world .w-label[data-piece="live-documentation"] text.w-sub')).toHaveText("package");
     await expect(page.locator('#view-world .w-label[data-piece="engine"] text.w-sub')).toHaveText(/^library · \d+ files$/u);
-    await page.evaluate(() => window.__worldMap!.pin("piece", "live-docs"));
+    await page.evaluate(() => window.__worldMap!.pin("piece", "live-documentation"));
     await expect(page.locator("#view-world .world-evidence")).toContainText("imagined: no folder yet");
   });
 
@@ -302,7 +302,7 @@ test.describe("World Map", () => {
   test("a piece says which folder it opens, in the scan's words, in its name and in its peek", async ({ page }) => {
     await openWorldMap(page);
     await expect(page.locator('#view-world [data-focus="engine"]')).toHaveAttribute("aria-label", /^engine, library, opens packages\/engine, \d+ files$/u);
-    await expect(page.locator('#view-world [data-focus="live-docs"]')).toHaveAttribute("aria-label", "live-docs, package, imagined, nothing inside yet");
+    await expect(page.locator('#view-world [data-focus="live-documentation"]')).toHaveAttribute("aria-label", "live-documentation, package, imagined, nothing inside yet");
     await page.evaluate(() => window.__worldMap!.hover("piece", "engine"));
     await expect(page.locator("#view-world .world-evidence")).toContainText("packages/engine");
   });

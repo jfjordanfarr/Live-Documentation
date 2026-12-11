@@ -21,7 +21,7 @@ const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
 let estate = "";
 
 function inspect(args: string[]): { status: number; stdout: string } {
-  const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-docs", "inspect.ts"), "--workspace", estate, ...args],
+  const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", path.join(repoRoot, "tsconfig.base.json"), path.join(repoRoot, "scripts", "live-documentation", "inspect.ts"), "--workspace", estate, ...args],
     { cwd: estate, encoding: "utf8" });
   return { status: result.status ?? 0, stdout: result.stdout };
 }

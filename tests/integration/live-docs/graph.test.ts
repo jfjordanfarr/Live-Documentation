@@ -10,7 +10,7 @@ import { getNeighbors, reachability, searchGraph } from "../../../packages/engin
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
 const config = normalizeLiveDocumentationConfig(
-  JSON.parse(fs.readFileSync(path.join(repoRoot, ".live-docs.config.json"), "utf8"))
+  JSON.parse(fs.readFileSync(path.join(repoRoot, ".live-documentation.config.json"), "utf8"))
 );
 
 /**
@@ -20,10 +20,10 @@ const config = normalizeLiveDocumentationConfig(
 describe("the graph of this repository", () => {
   it("holds the docs of hidden files, which a glob skips unless told to look", async () => {
     // Found on 2026-10-16: the generator wrote the docs of `.vscode/settings.json`, `.devcontainer/devcontainer.json`
-    // and `.live-docs.config.json`, and the graph, the lint and the bundle read 719 docs of 722, since the doc
+    // and `.live-documentation.config.json`, and the graph, the lint and the bundle read 719 docs of 722, since the doc
     // enumerators globbed without `dot`. Every reader of the docs folder lets hidden path segments through now.
     const graph = await readLiveDocGraph({ workspaceRoot: repoRoot, config });
-    for (const hidden of [".vscode/settings.json", ".devcontainer/devcontainer.json", ".live-docs.config.json"]) {
+    for (const hidden of [".vscode/settings.json", ".devcontainer/devcontainer.json", ".live-documentation.config.json"]) {
       expect(graph.files[hidden], hidden).toBeDefined();
     }
   });

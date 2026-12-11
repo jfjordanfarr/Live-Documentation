@@ -10,7 +10,7 @@
  *
  * @module
  */
-import { optionValue, runCommand, UsageError } from "../live-docs/cli";
+import { optionValue, runCommand, UsageError } from "../live-documentation/cli";
 import { compareDigests, readDigestFiles, say, type DigestFile, type DigestKind } from "./digests";
 
 /** An expected leg that wrote some digests, but left out committed sample folders another leg of its kind scanned. */

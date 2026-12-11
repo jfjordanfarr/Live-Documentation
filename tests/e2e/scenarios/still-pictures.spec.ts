@@ -13,7 +13,7 @@ import { resolveList, resolveText, tokenTable, TokenError, type RosettaManifest,
 /**
  * The still-picture scenario table, run over the Rosetta programs: each scenario is loaded once per map, read once as
  * it settles, and judged by its floor, every law, its relations and its oracle fact, each reported separately so that
- * one scenario lists every promise it broke. Nine maps are the samples `npm run live-docs:visualize:rosetta` builds;
+ * one scenario lists every promise it broke. Nine maps are the samples `npm run live-documentation:visualize:rosetta` builds;
  * the tenth is this repository's own map, which holds the TypeScript program among its samples. Readings, verdicts and
  * screenshots go to `reports/scenarios/<map>/`, one file per scenario, so that cases share nothing and may run in
  * parallel.

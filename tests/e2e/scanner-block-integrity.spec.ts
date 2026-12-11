@@ -31,7 +31,7 @@ test.describe("scanning page worker and grammar block integrity on file://", () 
 
   test.beforeAll(() => {
     if (!fs.existsSync(SCANNER_HTML)) {
-      throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-docs:scanner\` or \`npm run e2e:bundles\`.`);
+      throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-documentation:scanner\` or \`npm run e2e:bundles\`.`);
     }
     tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "scanner-integrity-e2e-"));
     baseHtml = fs.readFileSync(SCANNER_HTML, "utf8");

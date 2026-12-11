@@ -41,7 +41,7 @@ function mapped(specifier: string): string[] | null {
 function importedSpecifiers(): Map<string, string> {
   const names = [...workspaces.keys()].map((name) => name.replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&")).join("|");
   const importOf = new RegExp(`(?:from\\s*|import\\s*\\(\\s*|require\\s*\\(\\s*)["']((?:${names})(?:/[^"']*)?)["']`, "gu");
-  const files = execFileSync("git", ["ls-files", "--", "*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.mjs", "*.cjs", ":!AI-Agent-Workspace"], { cwd: root, encoding: "utf8" })
+  const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", "*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.mjs", "*.cjs", ":!AI-Agent-Workspace"], { cwd: root, encoding: "utf8" })
     .split("\n")
     .filter(Boolean);
   const found = new Map<string, string>();

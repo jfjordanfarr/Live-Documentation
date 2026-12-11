@@ -6,10 +6,10 @@
  * and what the reading and the join found wanting.
  *
  * Usage:
- *   npm run live-docs:board -- [<board.md>] [--workspace <dir>] [--config <file>]
+ *   npm run live-documentation:board -- [<board.md>] [--workspace <dir>] [--config <file>]
  *
  * The configuration is the file given, else the workspace's own
- * `.live-docs.config.json` when it has one, else the shipped defaults; the
+ * `.live-documentation.config.json` when it has one, else the shipped defaults; the
  * board is the one named, else the one the configuration names, as the
  * Explorer's build chooses it.
  *
@@ -74,15 +74,15 @@ function parseArgs(argv: string[]): ParsedArgs {
 
 function usage(): string {
   return [
-    "Usage: npm run live-docs:board -- [<board.md>] [options]",
+    "Usage: npm run live-documentation:board -- [<board.md>] [options]",
     "",
     "Reads a board, checks it, joins it to the docs of the scans its things name, and prints its",
     "things, doors and wires. Without <board.md>, the board the configuration names as \"board\".",
     "",
     "Options:",
     "  --workspace <path>   Workspace root (default: the nearest folder, from the current directory up, that",
-    "                       holds a .live-docs.config.json; else the current directory).",
-    "  --config <file>      The configuration (default: the workspace's .live-docs.config.json",
+    "                       holds a .live-documentation.config.json; else the current directory).",
+    "  --config <file>      The configuration (default: the workspace's .live-documentation.config.json",
     "                       when it has one, else the shipped defaults).",
     `  --files              Under each thing its files, and under each wire the file that uses and the file`,
     `                       it uses, at most ${LISTED} of each with the number left out said.`,
@@ -186,5 +186,5 @@ async function main(): Promise<void> {
 }
 
 if (require.main === module) {
-  runCommand("live-docs:board", main);
+  runCommand("live-documentation:board", main);
 }

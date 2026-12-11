@@ -66,7 +66,7 @@ const describeError = (error: unknown): { message: string; stack: string } => {
  * under "Select a Node", where neither a keyboard nor a screen reader could reach it.
  */
 export function reportFatalExplorerError(error: unknown): void {
-  console.error("Live Docs Explorer fatal error", error);
+  console.error("Live Documentation fatal error", error);
 
   const { message, stack } = describeError(error);
 

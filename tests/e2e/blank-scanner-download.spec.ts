@@ -204,7 +204,7 @@ test.describe("hosted Explorer blank copy download and scanner entry points", ()
   test("does not duplicate #scanner-explorer-bar inside the scanning page itself", async ({ page }) => {
     test.setTimeout(60_000);
     if (!fs.existsSync(SCANNER_HTML)) {
-      throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-docs:scanner\` or \`npm run e2e:bundles\`.`);
+      throw new Error(`Missing ${SCANNER_HTML}. Run \`npm run live-documentation:scanner\` or \`npm run e2e:bundles\`.`);
     }
     const written = await writeScan(makeTinyScan());
     if (!written.ok) throw new Error(`Synthetic writeScan failed: ${written.reason}`);

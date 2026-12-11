@@ -900,7 +900,7 @@ test("Knowledge Sources says what the bundle carries of its history, or names th
   await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("4 commits, 2026-01-08 to 2026-01-11, the last 4");
   await page.goto("/samples/estate/?view=sources");
   await page.waitForSelector("#sources-container h1");
-  await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("none computed; npm run live-docs:history computes it, then rebuild the bundle");
+  await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("none computed; npm run live-documentation:history computes it, then rebuild the bundle");
   await expect(page.locator('[data-row="history"] .sources-copy')).toHaveText("Copy");
   await expect(page.getByRole("button", { name: "History", exact: true })).toHaveCount(0);
 });

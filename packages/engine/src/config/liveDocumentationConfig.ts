@@ -1,5 +1,5 @@
 /**
- * Configuration schema, defaults, and byte parser for `.live-docs.config.json`,
+ * Configuration schema, defaults, and byte parser for `.live-documentation.config.json`,
  * along with the extension and filename tables that tell supported source files,
  * media assets, and unsupported files apart.
  *
@@ -120,7 +120,7 @@ export interface LiveDocumentationConfig {
    * workspace root; a `--board` given to a command takes its place. Absent by
    * default, when the Explorer opens on the Local Map. Where a board lives was
    * left open on 2026-09-28 until a command had to find one it was not handed,
-   * which `live-docs:visualize -- --workspace <folder>` did on 2026-11-12.
+   * which `live-documentation:visualize -- --workspace <folder>` did on 2026-11-12.
    */
   board?: string;
 }
@@ -128,12 +128,16 @@ export interface LiveDocumentationConfig {
 /**
  * Partial input shape accepted by {@link normalizeLiveDocumentationConfig}.
  *
- * Consumers (CLI flags, `.live-docs.config.json`) provide only the fields they
+ * Consumers (CLI flags, `.live-documentation.config.json`) provide only the fields they
  * want to override; everything else falls back to
  * {@link DEFAULT_LIVE_DOCUMENTATION_CONFIG}.
  */
 export type LiveDocumentationConfigInput = Partial<LiveDocumentationConfig>;
 
+/** Canonical filename for a workspace's Live Documentation configuration file. */
+export const LIVE_DOCUMENTATION_CONFIG_FILENAME = ".live-documentation.config.json";
+/** Canonical console prefix printed by Live Documentation CLI commands and generator logs. */
+export const LIVE_DOCUMENTATION_LOG_PREFIX = "[live-documentation]";
 /** Default root directory for derived Live Documentation outputs (`".live-documentation"`). */
 export const LIVE_DOCUMENTATION_DEFAULT_ROOT = ".live-documentation";
 /** Canonical filename for the compact binary stored-form scan under the configured docs root. */
@@ -259,7 +263,7 @@ export function noReaderHandles(relativePath: string): boolean {
 export const LIVE_DOCUMENTATION_DEFAULT_GLOBS: readonly string[] = ["**/*"];
 
 /**
- * Fully-resolved default configuration used when no `.live-docs.config.json`
+ * Fully-resolved default configuration used when no `.live-documentation.config.json`
  * is present or when individual fields are omitted from the input.
  */
 export const DEFAULT_LIVE_DOCUMENTATION_CONFIG: LiveDocumentationConfig = {
@@ -281,7 +285,7 @@ export const DEFAULT_LIVE_DOCUMENTATION_CONFIG: LiveDocumentationConfig = {
  * deduped. This is the canonical entry point for every CLI and server path
  * that needs a config object.
  *
- * @param input - Partial overrides, typically parsed from `.live-docs.config.json`
+ * @param input - Partial overrides, typically parsed from `.live-documentation.config.json`
  *   or CLI flags. When `undefined`, returns the default config unchanged.
  * @returns A complete, immutable configuration ready for pipeline consumption.
  */
@@ -319,7 +323,7 @@ export function normalizeLiveDocumentationConfig(
 }
 
 /**
- * The settings a `.live-docs.config.json` holds, from the file's bytes as it
+ * The settings a `.live-documentation.config.json` holds, from the file's bytes as it
  * was saved: decoded by its byte-order mark, UTF-8 with or without one, or
  * UTF-16 little- or big-endian after one, then parsed as JSON. Windows
  * PowerShell 5.1 writes the mark with `Set-Content -Encoding UTF8`, and UTF-16

@@ -80,7 +80,7 @@ Pins can be populated by multiple strategies — all produce the same data struc
 | **Omnisearch**       | Fuzzy search finds a symbol, navigates to its card, auto-pins | Single pin (starting point for exploration) |
 | **Pathfinder (BFS)** | `From/To` UI or CLI `inspect --from --to`                     | Ordered pin set with hop indices            |
 
-The pathfinder is a **pin population strategy**, not a rendering mode. BFS produces an ordered set of `(nodeId, symbol)` pairs that get injected into the pin set with hop-index metadata. The standard multi-pin renderer draws them; hop badges and the breadcrumb bar are optional decorations on ordered pins. This means the pathfinder UI is desirable (for CLI parity with `live-docs:inspect --from --to`) but not architecturally load-bearing — if it causes implementation difficulty, it can be deferred without blocking other features.
+The pathfinder is a **pin population strategy**, not a rendering mode. BFS produces an ordered set of `(nodeId, symbol)` pairs that get injected into the pin set with hop-index metadata. The standard multi-pin renderer draws them; hop badges and the breadcrumb bar are optional decorations on ordered pins. This means the pathfinder UI is desirable (for CLI parity with `live-documentation:inspect --from --to`) but not architecturally load-bearing — if it causes implementation difficulty, it can be deferred without blocking other features.
 
 ## Persistence Model
 

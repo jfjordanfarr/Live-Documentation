@@ -564,27 +564,27 @@ describe("JSON Adapter on package.json", () => {
     fs.writeFileSync(manifestPath, JSON.stringify({
       name: "root",
       scripts: {
-        "live-docs:generate": "tsx --tsconfig ./tsconfig.base.json scripts/live-docs/generate.ts --config ./.live-docs.config.json",
+        "live-documentation:generate": "tsx --tsconfig ./tsconfig.base.json scripts/live-documentation/generate.ts --config ./.live-documentation.config.json",
         verify: "node ./scripts/verify.mjs",
         lint: "eslint .",
         "test:unit": "vitest run --project unit",
-        both: "npm run lint && node scripts/verify.mjs && tsx scripts/live-docs/lint.ts",
+        both: "npm run lint && node scripts/verify.mjs && tsx scripts/live-documentation/lint.ts",
         quoted: 'node "scripts/verify.mjs" --json',
         config: "tsc -p tsconfig.base.json",
         vendored: "node node_modules/tsx/dist/cli.mjs scripts/verify.mjs",
         typed: "tsc -p tsconfig.json && tsc --noEmit -p src/client/tsconfig.json",
-        quiet: "tsx --quiet scripts/live-docs/lint.ts",
+        quiet: "tsx --quiet scripts/live-documentation/lint.ts",
         tested: "npx playwright test --config tests/e2e/playwright.config.ts"
       }
     }));
-    const fileIndex = new Set(["tsconfig.base.json", "tsconfig.json", "src/client/tsconfig.json", "tests/e2e/playwright.config.ts", "scripts/live-docs/generate.ts", "scripts/verify.mjs", "scripts/live-docs/lint.ts", "node_modules/tsx/dist/cli.mjs"]);
+    const fileIndex = new Set(["tsconfig.base.json", "tsconfig.json", "src/client/tsconfig.json", "tests/e2e/playwright.config.ts", "scripts/live-documentation/generate.ts", "scripts/verify.mjs", "scripts/live-documentation/lint.ts", "node_modules/tsx/dist/cli.mjs"]);
 
     const result = await jsonAdapter.analyze({ absolutePath: manifestPath, workspaceRoot: tempDir, fileIndex });
 
     expect(result?.declares).toEqual([
-      { reason: "command", file: "scripts/live-docs/generate.ts", name: "live-docs:generate" },
-      { reason: "command", file: "scripts/live-docs/lint.ts", name: "both" },
-      { reason: "command", file: "scripts/live-docs/lint.ts", name: "quiet" },
+      { reason: "command", file: "scripts/live-documentation/generate.ts", name: "live-documentation:generate" },
+      { reason: "command", file: "scripts/live-documentation/lint.ts", name: "both" },
+      { reason: "command", file: "scripts/live-documentation/lint.ts", name: "quiet" },
       { reason: "command", file: "scripts/verify.mjs", name: "both" },
       { reason: "command", file: "scripts/verify.mjs", name: "quoted" },
       { reason: "command", file: "scripts/verify.mjs", name: "vendored" },

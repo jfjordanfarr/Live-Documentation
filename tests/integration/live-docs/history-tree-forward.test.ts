@@ -321,7 +321,7 @@ describe("a tree brought forward from one change to another, against the tree wr
 
   it("equals the new tree between this repository's own commits, near and far apart, forward and back", async () => {
     const line = git(repoRoot, ["rev-list", "--first-parent", "--reverse", "HEAD"]).split("\n");
-    const input = parseLiveDocumentationConfigBytes(fs.readFileSync(path.join(repoRoot, ".live-docs.config.json")));
+    const input = parseLiveDocumentationConfigBytes(fs.readFileSync(path.join(repoRoot, ".live-documentation.config.json")));
     const configuration = normalizeLiveDocumentationConfig({ ...DEFAULT_LIVE_DOCUMENTATION_CONFIG, ...input });
     const head = line.length - 1;
     const changes = [line[head - 1], line[head], line[Math.min(100, head)], line[head - 2]];

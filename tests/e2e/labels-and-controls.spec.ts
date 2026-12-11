@@ -245,7 +245,7 @@ test("every view in the navigation has an icon, and the application's name is wh
   await page.locator(".local-placed").waitFor();
   await expect(page.locator(".nav-item svg.nav-icon")).toHaveCount(3);
   const title = page.locator(".sidebar-title");
-  await expect(title).toHaveText("Live Docs Explorer");
+  await expect(title).toHaveText("Live Documentation");
   const box = await title.evaluate(element => ({ fits: element.scrollWidth <= element.clientWidth + 1, overflow: getComputedStyle(element).overflow }));
   expect(box).toEqual({ fits: true, overflow: "visible" });
 });

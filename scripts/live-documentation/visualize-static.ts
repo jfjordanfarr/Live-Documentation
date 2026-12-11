@@ -6,24 +6,24 @@
  *
  * ```bash
  * # Basic usage - outputs to dist/explorer in this checkout
- * npm run live-docs:visualize
+ * npm run live-documentation:visualize
  *
  * # Custom output directory, from the folder the command is run from
- * npm run live-docs:visualize -- --output ./docs/explorer
+ * npm run live-documentation:visualize -- --output ./docs/explorer
  *
  * # Pretty-print JSON for debugging
- * npm run live-docs:visualize -- --pretty
+ * npm run live-documentation:visualize -- --pretty
  *
  * # Carry a board for the World Map, in place of the one the configuration names as `board`
- * npm run live-docs:visualize -- --board board.md
+ * npm run live-documentation:visualize -- --board board.md
  *
  * # Carry part of the history, or none (all of it by default when the history command has written one)
- * npm run live-docs:visualize -- --history last 50
- * npm run live-docs:visualize -- --history since 2026-09-01
- * npm run live-docs:visualize -- --history none
+ * npm run live-documentation:visualize -- --history last 50
+ * npm run live-documentation:visualize -- --history since 2026-09-01
+ * npm run live-documentation:visualize -- --history none
  *
- * # Another folder, documented first by `live-docs:generate -- --workspace`
- * npm run live-docs:visualize -- --workspace ../my-project
+ * # Another folder, documented first by `live-documentation:generate -- --workspace`
+ * npm run live-documentation:visualize -- --workspace ../my-project
  * ```
  */
 
@@ -115,23 +115,23 @@ function parseArgs(args: string[]): CliOptions {
 
 function usage(): string {
     return [
-        "Usage: npm run live-docs:visualize -- [options]",
+        "Usage: npm run live-documentation:visualize -- [options]",
         "",
         "Builds the Explorer, a static site, from the workspace's scan (<root>/scan.fpk) or an explicit stored-form scan.",
         "",
         "Options:",
         "  --workspace <path>         The folder whose scan to read (default: the nearest folder, from the current",
-        "                             directory up, that holds a .live-docs.config.json; else the current directory).",
+        "                             directory up, that holds a .live-documentation.config.json; else the current directory).",
         "  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.",
         "  --single-file <file.html>  Write a self-contained single-file HTML Explorer (requires --from-stored-form).",
         "  --read-only                Omit the scan worker and grammars for a lightweight read-only share HTML (requires --single-file).",
-        "  --config <file>            The configuration (default: the workspace's .live-docs.config.json",
+        "  --config <file>            The configuration (default: the workspace's .live-documentation.config.json",
         "                             when it has one, else the shipped defaults).",
         "  -o, --output <dir>         Where to write the site (default: dist/explorer in this checkout).",
         "  --board <file>             A board to draw the World Map from, relative to the workspace; the",
         "                             Explorer then opens on it (default: the configuration's \"board\", if any).",
         "  --history <rule>           How much of the history to carry: none, all, since <date> or last <n>",
-        "                             (default: all of it when live-docs:history has written one).",
+        "                             (default: all of it when live-documentation:history has written one).",
         "  --no-scanner               Omit the blank single-file scanner HTML beside index.html.",
         "  -p, --pretty               Indent the JSON data, for reading it.",
         "  -h, --help                 Print this help.",
@@ -294,4 +294,4 @@ function formatBytes(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-runCommand("live-docs:visualize", main);
+runCommand("live-documentation:visualize", main);

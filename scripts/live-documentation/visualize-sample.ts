@@ -10,10 +10,10 @@
  *
  * ```bash
  * # The estate, the owner's target shape, into the bundle's samples/estate/
- * npm run live-docs:visualize:estate
+ * npm run live-documentation:visualize:estate
  *
  * # Any sample, any board it carries, anywhere
- * npx tsx --tsconfig ./tsconfig.base.json scripts/live-docs/visualize-sample.ts --program tests/integration/programs/csharp/estate --board board.md --output dist/explorer/samples/estate
+ * npx tsx --tsconfig ./tsconfig.base.json scripts/live-documentation/visualize-sample.ts --program tests/integration/programs/csharp/estate --board board.md --output dist/explorer/samples/estate
  * ```
  */
 
@@ -53,7 +53,7 @@ function parseArgs(args: string[]): CliOptions {
 
 function usage(): string {
     return [
-        "Usage: npm run live-docs:visualize:estate -- [options]",
+        "Usage: npm run live-documentation:visualize:estate -- [options]",
         "",
         "Builds the Explorer over a sample program, with its Live Docs generated into a temporary copy;",
         "the sample itself is never written to. The npm script names the estate sample and its board;",
@@ -77,4 +77,4 @@ async function main(): Promise<void> {
     console.log(`Built ${path.basename(path.resolve(options.program))}: ${built.fileCount} files, ${built.edgeCount} edges, at ${path.resolve(options.outputDir)}`);
 }
 
-runCommand("live-docs:visualize:estate", main);
+runCommand("live-documentation:visualize:estate", main);

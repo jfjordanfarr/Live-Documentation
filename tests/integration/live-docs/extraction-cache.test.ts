@@ -15,7 +15,7 @@ import {
 import { renderStoredFileMarkdown } from "../../../packages/generator/src/storedFormExport";
 
 const REPO_ROOT = path.resolve(__dirname, "../../..");
-const GENERATE_SCRIPT = path.join(REPO_ROOT, "scripts/live-docs/generate.ts");
+const GENERATE_SCRIPT = path.join(REPO_ROOT, "scripts/live-documentation/generate.ts");
 const TSX_CLI = path.join(REPO_ROOT, "node_modules/tsx/dist/cli.mjs");
 
 const SILENT_LOGGER: LiveDocGeneratorLogger = {

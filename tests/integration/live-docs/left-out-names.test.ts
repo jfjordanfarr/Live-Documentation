@@ -41,8 +41,8 @@ import {
 const REPOSITORY = path.resolve(__dirname, "..", "..", "..");
 const TSX_CLI = path.join(REPOSITORY, "node_modules", "tsx", "dist", "cli.mjs");
 const TSCONFIG = path.join(REPOSITORY, "tsconfig.base.json");
-const GENERATE = path.join(REPOSITORY, "scripts", "live-docs", "generate.ts");
-const INSPECT = path.join(REPOSITORY, "scripts", "live-docs", "inspect.ts");
+const GENERATE = path.join(REPOSITORY, "scripts", "live-documentation", "generate.ts");
+const INSPECT = path.join(REPOSITORY, "scripts", "live-documentation", "inspect.ts");
 const DOCS_ROOT = ".live-documentation";
 
 /** Git with the machine's own configuration kept out, names matched without regard to case as on Windows. */
