@@ -168,7 +168,8 @@ export function rankAnchoredColumns(
   pairs: readonly Constraint[],
   anchors: ReadonlyMap<string, number>,
   pull: number,
-  tie: "fewest" | "right" | "left"
+  tie: "fewest" | "right" | "left",
+  alignComponents: "right" | "left" = "right"
 ): number[] | null {
   const count = ids.length;
   if (count === 0) return [];
@@ -234,25 +235,35 @@ export function rankAnchoredColumns(
   const solved = rankByNetworkSimplex(contractedCount + (pull > 0 ? 1 : 0), constraints).position;
   const column = Array.from({ length: count }, (_, i) => solved[vertexOf[i]]);
 
-  // Shift any connected component made solely of free nodes so it ends at the rightmost column, matching rankColumns.
+  // Shift any connected component made solely of free nodes to match `alignComponents` ("right" by default, "left" in Flow).
   const parent = Array.from({ length: count }, (_, i) => i);
   const find = (v: number): number => (parent[v] === v ? v : (parent[v] = find(parent[v])));
   for (const edge of pairs) parent[find(edge.tail)] = find(edge.head);
   const hasAnchor = new Set<number>();
   for (const i of anchored) hasAnchor.add(find(i));
   const last = Math.max(0, ...column);
-  const groupLast = new Map<number, number>();
-  for (let v = 0; v < count; v++) groupLast.set(find(v), Math.max(groupLast.get(find(v)) ?? 0, column[v]));
-  for (let v = 0; v < count; v++) {
-    const root = find(v);
-    if (!hasAnchor.has(root)) column[v] += last - groupLast.get(root)!;
+  if (alignComponents === "left") {
+    const groupFirst = new Map<number, number>();
+    for (let v = 0; v < count; v++) groupFirst.set(find(v), Math.min(groupFirst.get(find(v)) ?? Infinity, column[v]));
+    for (let v = 0; v < count; v++) {
+      const root = find(v);
+      if (!hasAnchor.has(root)) column[v] -= groupFirst.get(root)!;
+    }
+  } else {
+    const groupLast = new Map<number, number>();
+    for (let v = 0; v < count; v++) groupLast.set(find(v), Math.max(groupLast.get(find(v)) ?? 0, column[v]));
+    for (let v = 0; v < count; v++) {
+      const root = find(v);
+      if (!hasAnchor.has(root)) column[v] += last - groupLast.get(root)!;
+    }
   }
 
   // Tie-break free nodes whose inbound and outbound weights balance, holding anchored own nodes fixed.
+  const finalLast = Math.max(0, ...column);
   const cards = new Map<number, number>();
   for (const value of column) cards.set(value, (cards.get(value) ?? 0) + 1);
   for (const v of freeIndices) {
-    let inbound = 0, outbound = pull, low = 0, high = last;
+    let inbound = 0, outbound = pull, low = 0, high = finalLast;
     for (const edge of pairs) {
       if (edge.head === v) { inbound += edge.weight; low = Math.max(low, column[edge.tail] + 1); }
       if (edge.tail === v) { outbound += edge.weight; high = Math.min(high, column[edge.head] - 1); }

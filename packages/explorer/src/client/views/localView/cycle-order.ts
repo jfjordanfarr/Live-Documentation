@@ -51,6 +51,9 @@ export function comparePrices(a: CyclePrice, b: CyclePrice): number {
  */
 export const EXACT_LIMIT = 12;
 
+/** Maximum DP states `(spineCount + 1) * 2^freeCount` for exact constrained cycle ordering before falling back to local moves. */
+const CONSTRAINED_EXACT_STATES = 65536;
+
 /**
  * What a reference read backward through a cycle costs a picture, in pixels of wire, when no tuning says otherwise:
  * Tuning → 2D Layout → Return Cost's default, a term of the placed picture's price (`cycle-choice`). Set from the
@@ -65,6 +68,237 @@ export function fewestReturnsOrder(weight: CycleWeights): number[] {
   const greedy = greedyOrder(weight, false);
   if (weight.length <= EXACT_LIMIT) return exactOrder(weight, greedy);
   return improvedOrder(greedyOrder(weight, true), weight, greedy);
+}
+
+/**
+ * The order of a mixed cycle's vertices that keeps the first `spineCount` vertices (`0..spineCount - 1`, fixed code
+ * columns) in strictly increasing order while returning the fewest references. Minimizes backward reference weight,
+ * then backward pair count, then free-before-spine inversions (so tied mutual code-to-doc citations stand right of
+ * code without shifting column 0 or splitting code columns). Delegates to {@link fewestReturnsOrder} when
+ * `spineCount <= 0`; solves exactly by `(spineCount + 1) * 2^freeCount` DP within {@link CONSTRAINED_EXACT_STATES}
+ * and falls back to spine-order-preserving single-vertex moves beyond.
+ */
+export function constrainedFewestReturnsOrder(spineCount: number, weight: CycleWeights): number[] {
+  const total = weight.length;
+  if (spineCount <= 0) return fewestReturnsOrder(weight);
+  if (total <= spineCount) return Array.from({ length: total }, (_, i) => i);
+  const freeCount = total - spineCount;
+  if (freeCount <= EXACT_LIMIT && (spineCount + 1) * (1 << freeCount) <= CONSTRAINED_EXACT_STATES) {
+    return exactConstrainedOrder(spineCount, freeCount, weight);
+  }
+  return improvedConstrainedOrder(spineCount, freeCount, weight);
+}
+
+/** Exact DP over `(spinePrefix, freeMask)` keeping `0..spineCount - 1` strictly ordered. */
+function exactConstrainedOrder(spineCount: number, freeCount: number, weight: CycleWeights): number[] {
+  const total = spineCount + freeCount;
+  const masks = 1 << freeCount;
+  const states = (spineCount + 1) * masks;
+  const backward = new Float64Array(states);
+  const pairs = new Int32Array(states);
+  const beforeSpine = new Int32Array(states);
+  const last = new Int16Array(states);
+
+  const offersFree = new Int32Array(total);
+  const spineBackWeight: Float64Array[] = [];
+  const spineBackPairs: Int32Array[] = [];
+  for (let v = 0; v < total; v++) {
+    let mask = 0;
+    for (let j = 0; j < freeCount; j++) {
+      const u = spineCount + j;
+      if (u !== v && weight[v][u] > 0) mask |= 1 << j;
+    }
+    offersFree[v] = mask;
+    const bw = new Float64Array(spineCount + 1);
+    const bp = new Int32Array(spineCount + 1);
+    for (let s = 0; s < spineCount; s++) {
+      bw[s + 1] = bw[s] + (s !== v ? weight[v][s] : 0);
+      bp[s + 1] = bp[s] + (s !== v && weight[v][s] > 0 ? 1 : 0);
+    }
+    spineBackWeight.push(bw);
+    spineBackPairs.push(bp);
+  }
+
+  for (let k = 0; k <= spineCount; k++) {
+    for (let mask = 0; mask < masks; mask++) {
+      if (k === 0 && mask === 0) continue;
+      const state = k * masks + mask;
+      let bestB = Infinity, bestP = 0, bestS = 0, bestV = -1;
+
+      if (k > 0) {
+        const s = k - 1;
+        const prev = (k - 1) * masks + mask;
+        const returningFree = mask & offersFree[s];
+        let b = backward[prev] + spineBackWeight[s][k - 1];
+        for (let m = returningFree; m; m &= m - 1) b += weight[s][spineCount + 31 - Math.clz32(m & -m)];
+        const p = pairs[prev] + spineBackPairs[s][k - 1] + bits(returningFree);
+        const bs = beforeSpine[prev] + bits(mask);
+        if (b < bestB || (b === bestB && (p < bestP || (p === bestP && bs < bestS)))) {
+          bestB = b; bestP = p; bestS = bs; bestV = s;
+        }
+      }
+
+      for (let m = mask; m; m &= m - 1) {
+        const j = 31 - Math.clz32(m & -m);
+        const v = spineCount + j;
+        const restMask = mask & ~(1 << j);
+        const prev = k * masks + restMask;
+        const returningFree = restMask & offersFree[v];
+        let b = backward[prev] + spineBackWeight[v][k];
+        for (let rb = returningFree; rb; rb &= rb - 1) b += weight[v][spineCount + 31 - Math.clz32(rb & -rb)];
+        const p = pairs[prev] + spineBackPairs[v][k] + bits(returningFree);
+        const bs = beforeSpine[prev];
+        if (b < bestB || (b === bestB && (p < bestP || (p === bestP && bs < bestS)))) {
+          bestB = b; bestP = p; bestS = bs; bestV = v;
+        }
+      }
+
+      backward[state] = bestB;
+      pairs[state] = bestP;
+      beforeSpine[state] = bestS;
+      last[state] = bestV;
+    }
+  }
+
+  const order: number[] = [];
+  for (let k = spineCount, mask = masks - 1; k > 0 || mask > 0;) {
+    const v = last[k * masks + mask];
+    order.push(v);
+    if (v < spineCount) k--;
+    else mask &= ~(1 << (v - spineCount));
+  }
+  order.reverse();
+  return order;
+}
+
+/**
+ * Local-move search for large mixed cycles: orders free vertices first via {@link improvedOrder}, finds the exact
+ * globally optimal interleaving of the fixed spine `0..spineCount - 1` into that free order by `(p + 1) * (f + 1)` DP
+ * (eliminating spine block-barriers), and then polishes with spine-order-preserving single-vertex moves.
+ */
+function improvedConstrainedOrder(spineCount: number, freeCount: number, weight: CycleWeights): number[] {
+  const freeWeight = Array.from({ length: freeCount }, (_, i) =>
+    Array.from({ length: freeCount }, (_, j) => weight[spineCount + i][spineCount + j])
+  );
+  const freeOrder = improvedOrder(greedyOrder(freeWeight, true), freeWeight, greedyOrder(freeWeight, false))
+    .map(j => spineCount + j);
+  const order = optimalInterleave(spineCount, freeOrder, weight);
+  const n = order.length;
+  const flip = (u: number, v: number): { backward: number; pairs: number; beforeSpine: number } => ({
+    backward: weight[u][v] - weight[v][u],
+    pairs: (weight[u][v] > 0 ? 1 : 0) - (weight[v][u] > 0 ? 1 : 0),
+    beforeSpine: (u < spineCount && v >= spineCount ? 1 : 0) - (u >= spineCount && v < spineCount ? 1 : 0)
+  });
+  const better = (a: { backward: number; pairs: number; beforeSpine: number }, b: { backward: number; pairs: number; beforeSpine: number }): boolean =>
+    a.backward < b.backward || (a.backward === b.backward && (a.pairs < b.pairs || (a.pairs === b.pairs && a.beforeSpine < b.beforeSpine)));
+
+  for (;;) {
+    let best = { backward: 0, pairs: 0, beforeSpine: 0 };
+    let from = -1, to = -1;
+    for (let i = 0; i < n; i++) {
+      const movingSpine = order[i] < spineCount;
+      let b = 0, p = 0, bs = 0;
+      for (let j = i + 1; j < n; j++) {
+        if (movingSpine && order[j] < spineCount) break;
+        const d = flip(order[i], order[j]);
+        b += d.backward; p += d.pairs; bs += d.beforeSpine;
+        const gain = { backward: b, pairs: p, beforeSpine: bs };
+        if (better(gain, best)) { best = gain; from = i; to = j; }
+      }
+      b = 0; p = 0; bs = 0;
+      for (let j = i - 1; j >= 0; j--) {
+        if (movingSpine && order[j] < spineCount) break;
+        const d = flip(order[j], order[i]);
+        b += d.backward; p += d.pairs; bs += d.beforeSpine;
+        const gain = { backward: b, pairs: p, beforeSpine: bs };
+        if (better(gain, best)) { best = gain; from = i; to = j; }
+      }
+    }
+    if (from < 0) return order;
+    const [moved] = order.splice(from, 1);
+    order.splice(to, 0, moved);
+  }
+}
+
+/** Exact `(p + 1) * (f + 1)` DP interleaving fixed spine `0..spineCount - 1` with `freeOrder` at minimum constrained price. */
+function optimalInterleave(spineCount: number, freeOrder: readonly number[], weight: CycleWeights): number[] {
+  const f = freeOrder.length;
+  const cols = f + 1;
+  const states = (spineCount + 1) * cols;
+  const backward = new Float64Array(states);
+  const pairs = new Int32Array(states);
+  const beforeSpine = new Int32Array(states);
+  const takeFree = new Uint8Array(states);
+
+  // Prefix sums: spineToFree[s][r] = backward cost of placing spine `s` after `freeOrder[0..r-1]`, and vice versa.
+  const sToFW: Float64Array[] = [];
+  const sToFP: Int32Array[] = [];
+  for (let s = 0; s < spineCount; s++) {
+    const bw = new Float64Array(f + 1);
+    const bp = new Int32Array(f + 1);
+    for (let r = 0; r < f; r++) {
+      const w = weight[s][freeOrder[r]];
+      bw[r + 1] = bw[r] + w;
+      bp[r + 1] = bp[r] + (w > 0 ? 1 : 0);
+    }
+    sToFW.push(bw);
+    sToFP.push(bp);
+  }
+  const fToSW: Float64Array[] = [];
+  const fToSP: Int32Array[] = [];
+  for (let r = 0; r < f; r++) {
+    const v = freeOrder[r];
+    const bw = new Float64Array(spineCount + 1);
+    const bp = new Int32Array(spineCount + 1);
+    for (let s = 0; s < spineCount; s++) {
+      const w = weight[v][s];
+      bw[s + 1] = bw[s] + w;
+      bp[s + 1] = bp[s] + (w > 0 ? 1 : 0);
+    }
+    fToSW.push(bw);
+    fToSP.push(bp);
+  }
+
+  for (let k = 0; k <= spineCount; k++) {
+    for (let r = 0; r <= f; r++) {
+      if (k === 0 && r === 0) continue;
+      const idx = k * cols + r;
+      let bestB = Infinity, bestP = 0, bestS = 0, pickFree = 0;
+      if (k > 0) {
+        const prev = (k - 1) * cols + r;
+        const b = backward[prev] + sToFW[k - 1][r];
+        const p = pairs[prev] + sToFP[k - 1][r];
+        const bs = beforeSpine[prev] + r;
+        bestB = b; bestP = p; bestS = bs; pickFree = 0;
+      }
+      if (r > 0) {
+        const prev = k * cols + (r - 1);
+        const b = backward[prev] + fToSW[r - 1][k];
+        const p = pairs[prev] + fToSP[r - 1][k];
+        const bs = beforeSpine[prev];
+        if (b < bestB || (b === bestB && (p < bestP || (p === bestP && bs < bestS)))) {
+          bestB = b; bestP = p; bestS = bs; pickFree = 1;
+        }
+      }
+      backward[idx] = bestB;
+      pairs[idx] = bestP;
+      beforeSpine[idx] = bestS;
+      takeFree[idx] = pickFree;
+    }
+  }
+
+  const order: number[] = [];
+  for (let k = spineCount, r = f; k > 0 || r > 0;) {
+    if (takeFree[k * cols + r]) {
+      order.push(freeOrder[r - 1]);
+      r--;
+    } else {
+      order.push(k - 1);
+      k--;
+    }
+  }
+  order.reverse();
+  return order;
 }
 
 /**

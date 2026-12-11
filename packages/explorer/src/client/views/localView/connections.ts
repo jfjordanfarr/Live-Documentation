@@ -198,11 +198,22 @@ export function drawConnections(context: ConnectionsContext): number {
         })
         : allColumnBounds;
       // Each lane as the renderer placed it: its top, slot offsets, and opacity presence (entering lanes fade in).
+      // Also widen each column's horizontal extent to include shallower lanes crossing that column (a column whose
+      // cards sit deep inside nested membranes can still carry a shallower parent directory's pass-through lane
+      // wider than any card; keeping passage bounds clear of every lane stops gutter curves clipping lane edges).
       lanes = new Map<string, { top: number; slots: number[]; presence: number }>();
       runtime.container.querySelectorAll<HTMLElement>(".local-pass-through[data-lane]").forEach(element => {
         if (element.dataset.leaving) return;
         const m = measure(element);
-        if (m) lanes!.set(element.dataset.lane!, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number), presence: m.presence });
+        if (!m) return;
+        const laneKey = element.dataset.lane!;
+        lanes!.set(laneKey, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number), presence: m.presence });
+        const laneColumn = branches.order.lanes.get(laneKey)?.column;
+        const entry = laneColumn !== undefined ? allColumnBounds![laneColumn] : undefined;
+        if (entry) {
+          if (m.leftX < entry.left) entry.left = m.leftX;
+          if (m.rightX > entry.right) entry.right = m.rightX;
+        }
       });
       // Pre-measure every link endpoint inside the single reset pass.
       for (const edge of branches.subgraph.links) {
@@ -367,7 +378,15 @@ export function refreshDirectoryConduits(context: ConnectionsContext): void {
       runtime.container.querySelectorAll<HTMLElement>(".local-pass-through[data-lane]").forEach(element => {
         if (element.dataset.leaving) return;
         const m = measure(element);
-        if (m) lanes!.set(element.dataset.lane!, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number), presence: m.presence });
+        if (!m) return;
+        const laneKey = element.dataset.lane!;
+        lanes!.set(laneKey, { top: m.topY, slots: (element.dataset.slots ?? "").split(",").filter(Boolean).map(Number), presence: m.presence });
+        const laneColumn = branches.order.lanes.get(laneKey)?.column;
+        const entry = laneColumn !== undefined ? columnBounds![laneColumn] : undefined;
+        if (entry) {
+          if (m.leftX < entry.left) entry.left = m.leftX;
+          if (m.rightX > entry.right) entry.right = m.rightX;
+        }
       });
     }
     const labels = [...runtime.container.querySelectorAll<HTMLElement>(".local-directory-label")]

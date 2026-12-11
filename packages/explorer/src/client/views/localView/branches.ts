@@ -20,7 +20,7 @@ import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { rankAnchoredColumns } from "./anchored-ranking";
 import { orderBranches, type BranchOrder, type ForwardReference, type OrderInput } from "./branch-order";
 import type { ClosedContents, ClosedFile, NestedContents } from "./closed-looks";
-import { cycleCandidates } from "./cycle-order";
+import { constrainedFewestReturnsOrder, cycleCandidates } from "./cycle-order";
 import { parentDirectory } from "./directory-bands";
 import { computeDirectoryConduits, conduitKey, visibleDirectoryConduits, type DirectoryConduit } from "./directory-conduits";
 import { flowColumns, linksOf, pairLines, type FlowInput, type FlowShape, type UndrawnLink } from "./directory-flow";
@@ -1200,21 +1200,54 @@ export function rankBranches(nodes: ExplorerNodePayload[], links: LocalEdge[], o
   const isDoc = (node: ExplorerNodePayload): boolean => isDocumentNode(node) || (options.docNodeIds?.has(node.id) ?? false);
   const docNodes = nodes.filter(isDoc);
   const hasDocLinks = links.some(edge => isDocLink(edge.kind));
-  if ((docNodes.length === 0 && !hasDocLinks) || docNodes.length === nodes.length) {
+  if (docNodes.length === 0 && !hasDocLinks) {
     return rankBranchesCore(nodes, links, options);
   }
+  const present = new Set(nodes.map(node => node.id));
   const docIds = new Set(docNodes.map(node => node.id));
   const codeNodes = nodes.filter(node => !docIds.has(node.id));
-  const codeLinks = links.filter(edge => !docIds.has(edge.sourceId) && !docIds.has(edge.targetId) && !isDocLink(edge.kind));
+  const codeLinks = links.filter(edge =>
+    edge.sourceId !== edge.targetId
+    && present.has(edge.sourceId)
+    && present.has(edge.targetId)
+    && !docIds.has(edge.sourceId)
+    && !docIds.has(edge.targetId)
+    && !isDocLink(edge.kind)
+  );
   // Rank code/non-document nodes strictly on code references so mutual document citations
   // (`file <-> doc` or closed doc-folder conduits) never merge unrelated code files into artificial
   // cycles or displace anchored directory columns (mirrors 3D Flow's code-core community partitioning).
-  const codeRanked = rankBranchesCore(codeNodes, codeLinks, options);
-  const colOf = new Map<string, number>();
-  codeRanked.columns.forEach((column, idx) => column.forEach(node => colOf.set(node.id, idx)));
-  const maxCodeCol = Math.max(0, codeRanked.columns.length - 1);
+  const codeRanked = codeNodes.length > 0
+    ? rankBranchesCore(codeNodes, codeLinks, options)
+    : { columns: [] as ExplorerNodePayload[][], back: new Set<string>(), cycles: [] as CycleOffer[] };
 
-  const present = new Set(nodes.map(node => node.id));
+  // Only code nodes bound by real code links or explicit directory anchors form the rigid code spine.
+  // Code-isolated non-doc nodes (0 code links, unanchored, e.g. `.nvmrc`/`package.json` on `AGENTS.md`
+  // or `oracle.test.ts` + `devcontainer.json` on `README.md`) float freely with docs so unrelated files
+  // on opposite sides of a document are never glued into one column to manufacture false cycles.
+  const codeAnchoredIds = new Set<string>();
+  for (const edge of codeLinks) {
+    codeAnchoredIds.add(edge.sourceId);
+    codeAnchoredIds.add(edge.targetId);
+  }
+  if (options.anchors) {
+    for (const node of codeNodes) {
+      if (options.anchors.has(node.id)) codeAnchoredIds.add(node.id);
+    }
+  }
+
+  const rawCodeCol = new Map<string, number>();
+  codeRanked.columns.forEach((column, idx) => column.forEach(node => rawCodeCol.set(node.id, idx)));
+  const activeSpineCols = [...new Set([...codeAnchoredIds].map(id => rawCodeCol.get(id)!))].sort((a, b) => a - b);
+  const spineColToVertex = new Map(activeSpineCols.map((col, idx) => [col, idx]));
+  const spineCount = activeSpineCols.length;
+
+  const freeNodes = nodes.filter(node => !codeAnchoredIds.has(node.id)).sort((a, b) => a.id.localeCompare(b.id));
+  const totalVertices = spineCount + freeNodes.length;
+  const vertexOf = new Map<string, number>();
+  for (const id of codeAnchoredIds) vertexOf.set(id, spineColToVertex.get(rawCodeCol.get(id)!)!);
+  freeNodes.forEach((node, idx) => vertexOf.set(node.id, spineCount + idx));
+
   const docEdges = links.filter(edge =>
     edge.sourceId !== edge.targetId
     && present.has(edge.sourceId)
@@ -1222,121 +1255,107 @@ export function rankBranches(nodes: ExplorerNodePayload[], links: LocalEdge[], o
     && (docIds.has(edge.sourceId) || docIds.has(edge.targetId) || isDocLink(edge.kind))
   );
 
-  // Pair weights per doc edge: provider -> consumer (forward requires col[provider] < col[consumer]).
-  // Direct (non-gathered) wires are prioritized over compact opened-directory pair-lines so opening
-  // a folder around pinned files never flips an already-placed document across the diagram.
-  const docPairWeights = new Map<string, { provider: string; consumer: string; weight: number; directWeight: number }>();
+  // Aggregate directed pair weights (provider -> consumer) on contracted vertices, omitting spine-to-spine
+  // doc citations whose relative order is already fixed by the rigid code spine.
+  const contractedEdges = new Map<string, { tail: number; head: number; weight: number }>();
   for (const edge of docEdges) {
-    const pairKey = `${edge.targetId}\0${edge.sourceId}`;
-    const w = linksOf(edge);
-    const dw = edge.gathered === undefined ? w : 0;
-    const existing = docPairWeights.get(pairKey);
-    if (existing) {
-      existing.weight += w;
-      existing.directWeight += dw;
-    } else {
-      docPairWeights.set(pairKey, { provider: edge.targetId, consumer: edge.sourceId, weight: w, directWeight: dw });
-    }
-  }
-  const pairsTouching = new Map<string, { provider: string; consumer: string; weight: number; directWeight: number }[]>();
-  for (const pair of docPairWeights.values()) {
-    if (docIds.has(pair.provider)) (pairsTouching.get(pair.provider) ?? pairsTouching.set(pair.provider, []).get(pair.provider)!).push(pair);
-    if (docIds.has(pair.consumer)) (pairsTouching.get(pair.consumer) ?? pairsTouching.set(pair.consumer, []).get(pair.consumer)!).push(pair);
+    const u = vertexOf.get(edge.targetId)!;
+    const v = vertexOf.get(edge.sourceId)!;
+    if (u === v || (u < spineCount && v < spineCount)) continue;
+    const key = `${u}\0${v}`;
+    const existing = contractedEdges.get(key);
+    if (existing) existing.weight += linksOf(edge);
+    else contractedEdges.set(key, { tail: u, head: v, weight: linksOf(edge) });
   }
 
-  // Place each document directly linked to code at the column minimizing backward doc citations
-  // (direct wires first, then total weight, then forward span, tie-breaking right so mutual
-  // code<->doc pairs sit to the right of code).
-  const sortedDocs = [...docNodes].sort((a, b) => a.codeRelativePath.localeCompare(b.codeRelativePath));
-  const unplacedDocs: ExplorerNodePayload[] = [];
-  const pickColumn = (id: string, minCol: number, maxCol: number): number | null => {
-    const pairs = (pairsTouching.get(id) ?? []).filter(pair => {
-      const other = pair.provider === id ? pair.consumer : pair.provider;
-      return colOf.has(other);
-    });
-    if (pairs.length === 0) return null;
-    let bestCol = maxCol + 1;
-    let bestDirectBack = Infinity;
-    let bestBack = Infinity;
-    let bestSpan = Infinity;
-    for (let c = minCol - 1; c <= maxCol + 1; c++) {
-      let directBackWeight = 0;
-      let backWeight = 0;
-      let spanCost = 0;
-      for (const pair of pairs) {
-        if (pair.consumer === id) {
-          const pCol = colOf.get(pair.provider)!;
-          if (pCol >= c) {
-            directBackWeight += pair.directWeight;
-            backWeight += pair.weight;
-          } else {
-            spanCost += (c - pCol) * pair.weight;
-          }
-        } else {
-          const cCol = colOf.get(pair.consumer)!;
-          if (c >= cCol) {
-            directBackWeight += pair.directWeight;
-            backWeight += pair.weight;
-          } else {
-            spanCost += (cCol - c) * pair.weight;
-          }
-        }
-      }
-      const better = directBackWeight < bestDirectBack
-        || (directBackWeight === bestDirectBack && (
-          backWeight < bestBack
-          || (backWeight === bestBack && (spanCost < bestSpan || (spanCost === bestSpan && c > bestCol)))
-        ));
-      if (better) {
-        bestDirectBack = directBackWeight;
-        bestBack = backWeight;
-        bestSpan = spanCost;
-        bestCol = c;
-      }
+  // Decompose the contracted graph (rigid code spine + doc edges) into SCCs and break every cyclic SCC
+  // while keeping the code spine strictly ordered `0 < 1 < ... < spineCount - 1`.
+  const adj: number[][] = Array.from({ length: totalVertices }, () => []);
+  for (let s = 0; s + 1 < spineCount; s++) adj[s].push(s + 1);
+  for (const { tail, head } of contractedEdges.values()) {
+    if (!adj[tail].includes(head)) adj[tail].push(head);
+  }
+  for (const list of adj) list.sort((a, b) => a - b);
+
+  const visitIndex = new Int32Array(totalVertices).fill(-1);
+  const lowLink = new Int32Array(totalVertices);
+  const onStack = new Uint8Array(totalVertices);
+  const stack: number[] = [];
+  let nextIndex = 0;
+  const sccs: number[][] = [];
+  const visit = (v: number): void => {
+    visitIndex[v] = lowLink[v] = nextIndex++;
+    stack.push(v);
+    onStack[v] = 1;
+    for (const w of adj[v]) {
+      if (visitIndex[w] < 0) { visit(w); lowLink[v] = Math.min(lowLink[v], lowLink[w]); }
+      else if (onStack[w]) lowLink[v] = Math.min(lowLink[v], visitIndex[w]);
     }
-    return bestCol;
+    if (lowLink[v] === visitIndex[v]) {
+      const comp: number[] = [];
+      let w: number;
+      do { w = stack.pop()!; onStack[w] = 0; comp.push(w); } while (w !== v);
+      sccs.push(comp);
+    }
   };
+  for (let v = 0; v < totalVertices; v++) if (visitIndex[v] < 0) visit(v);
 
-  for (const doc of sortedDocs) {
-    const col = pickColumn(doc.id, 0, maxCodeCol);
-    if (col !== null) colOf.set(doc.id, col);
-    else unplacedDocs.push(doc);
-  }
-
-  // Iteratively place documents linked only through other placed documents.
-  let remaining = unplacedDocs;
-  while (remaining.length > 0) {
-    const nextRemaining: ExplorerNodePayload[] = [];
-    const currentMin = Math.min(0, ...colOf.values());
-    const currentMax = Math.max(maxCodeCol, ...colOf.values());
-    let progress = false;
-    for (const doc of remaining) {
-      const col = pickColumn(doc.id, currentMin, currentMax);
-      if (col !== null) {
-        colOf.set(doc.id, col);
-        progress = true;
-      } else {
-        nextRemaining.push(doc);
+  const compOf = new Int32Array(totalVertices);
+  const posInComp = new Int32Array(totalVertices);
+  sccs.forEach((comp, cid) => {
+    for (const v of comp) compOf[v] = cid;
+    if (comp.length <= 1) return;
+    const spines = comp.filter(v => v < spineCount).sort((a, b) => a - b);
+    const frees = comp.filter(v => v >= spineCount).sort((a, b) => a - b);
+    const members = [...spines, ...frees];
+    const localIdx = new Map(members.map((v, i) => [v, i]));
+    const n = members.length;
+    const weight = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+    for (const u of members) {
+      const lu = localIdx.get(u)!;
+      for (const v of members) {
+        if (u === v) continue;
+        const pair = contractedEdges.get(`${u}\0${v}`);
+        if (pair) weight[lu][localIdx.get(v)!] = pair.weight;
       }
     }
-    if (!progress) break;
-    remaining = nextRemaining;
-  }
+    const order = constrainedFewestReturnsOrder(spines.length, weight);
+    order.forEach((localV, pos) => { posInComp[members[localV]] = pos; });
+  });
 
-  // Any remaining disconnected doc-only components rank cleanly among themselves.
-  if (remaining.length > 0) {
-    const remIds = new Set(remaining.map(node => node.id));
-    const remLinks = docEdges.filter(edge => remIds.has(edge.sourceId) && remIds.has(edge.targetId));
-    const remRanked = rankBranchesCore(remaining, remLinks, options);
-    const offset = (options.alignComponents ?? "right") === "left"
-      ? 0
-      : Math.max(0, maxCodeCol - Math.max(0, remRanked.columns.length - 1));
-    remRanked.columns.forEach((col, idx) => col.forEach(node => colOf.set(node.id, offset + idx)));
-  }
+  const isBackVertexEdge = (u: number, v: number): boolean => compOf[u] === compOf[v] && posInComp[u] > posInComp[v];
 
-  // Normalize columns to contiguous 0..k and classify every doc edge against the final columns.
-  const used = [...new Set(colOf.values())].sort((a, b) => a - b);
-  const norm = new Map(used.map((value, idx) => [value, idx] as const));
+  // Build acyclic forward constraints on the original nodes and solve jointly with Network Simplex,
+  // holding code-anchored columns fixed via `rankAnchoredColumns` (provably conflict-free with the spine).
+  const ids = nodes.map(node => node.id);
+  const at = new Map(ids.map((id, i) => [id, i]));
+  const forwardWeights = new Map<string, { tail: number; head: number; weight: number }>();
+  for (const edge of docEdges) {
+    const u = vertexOf.get(edge.targetId)!;
+    const v = vertexOf.get(edge.sourceId)!;
+    if (u === v || (u < spineCount && v < spineCount) || isBackVertexEdge(u, v)) continue;
+    const tail = at.get(edge.targetId)!;
+    const head = at.get(edge.sourceId)!;
+    const key = `${tail}\0${head}`;
+    const existing = forwardWeights.get(key);
+    if (existing) existing.weight += linksOf(edge);
+    else forwardWeights.set(key, { tail, head, weight: linksOf(edge) });
+  }
+  const forwardPairs: Constraint[] = [...forwardWeights.values()]
+    .sort((a, b) => a.tail - b.tail || a.head - b.head)
+    .map(({ tail, head, weight }) => ({ tail, head, delta: 1, weight }));
+
+  const pull = Math.max(0, options.pull ?? 0);
+  const tie = options.tie ?? "fewest";
+  const alignComponents = options.alignComponents ?? "right";
+  const codeAnchors = new Map<string, number>();
+  for (const id of codeAnchoredIds) codeAnchors.set(id, spineColToVertex.get(rawCodeCol.get(id)!)!);
+  const activeAnchors = codeAnchors.size > 0 ? codeAnchors : options.anchors;
+
+  const column = (activeAnchors?.size ? rankAnchoredColumns(ids, forwardPairs, activeAnchors, pull, tie, alignComponents) : null)
+    ?? rankColumns(ids.length, forwardPairs, pull, tie, alignComponents);
+
+  const colOf = new Map(ids.map((id, i) => [id, column[i]]));
   const back = new Set(codeRanked.back);
   for (const edge of docEdges) {
     if (colOf.get(edge.targetId)! >= colOf.get(edge.sourceId)!) {
@@ -1344,10 +1363,7 @@ export function rankBranches(nodes: ExplorerNodePayload[], links: LocalEdge[], o
     }
   }
   const columns: ExplorerNodePayload[][] = [];
-  for (const node of nodes) {
-    const col = norm.get(colOf.get(node.id)!)!;
-    (columns[col] ??= []).push(node);
-  }
+  nodes.forEach((node, i) => (columns[column[i]] ??= []).push(node));
   for (const list of columns) list.sort((a, b) => a.codeRelativePath.localeCompare(b.codeRelativePath));
   return { columns, back, cycles: codeRanked.cycles };
 }
@@ -1404,8 +1420,9 @@ function rankBranchesCore(nodes: ExplorerNodePayload[], links: LocalEdge[], opti
   const at = new Map(ids.map((id, i) => [id, i]));
   const pairs: Constraint[] = pairList.flatMap(({ provider, consumer, weight }) =>
     returns(provider, consumer) ? [] : [{ tail: at.get(provider)!, head: at.get(consumer)!, delta: 1, weight }]);
-  const column = (options.anchors?.size ? rankAnchoredColumns(ids, pairs, options.anchors, pull, tie) : null)
-    ?? rankColumns(ids.length, pairs, pull, tie, options.alignComponents ?? "right");
+  const alignComponents = options.alignComponents ?? "right";
+  const column = (options.anchors?.size ? rankAnchoredColumns(ids, pairs, options.anchors, pull, tie, alignComponents) : null)
+    ?? rankColumns(ids.length, pairs, pull, tie, alignComponents);
   const back = new Set(edges.filter(edge => returns(edge.targetId, edge.sourceId)).map(edgeKey));
   const columns: ExplorerNodePayload[][] = [];
   nodes.forEach((node, i) => (columns[column[i]] ??= []).push(node));

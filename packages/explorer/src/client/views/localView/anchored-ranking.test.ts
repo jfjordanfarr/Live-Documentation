@@ -154,6 +154,18 @@ describe("anchored Flow column ranking (Option C)", () => {
     expect(mapCols(leafIds, rankAnchoredColumns(leafIds, leafPairs, leafAnchors, 5, "fewest")!)).toEqual({ a: 0, b: 1, c: 2, leaf: 2 });
   });
 
+  it("left-aligns disconnected free-only components when alignComponents is 'left' without moving anchored columns", () => {
+    const ids = ["a", "b", "c", "d", "f0", "f1", "lone"];
+    const pairs = buildGraph(ids, [["a", "b"], ["b", "c"], ["c", "d"], ["f0", "f1"]]);
+    const anchors = new Map([["a", 0], ["b", 1], ["c", 2], ["d", 3]]);
+    expect(mapCols(ids, rankAnchoredColumns(ids, pairs, anchors, 0, "fewest", "right")!)).toEqual({
+      a: 0, b: 1, c: 2, d: 3, f0: 2, f1: 3, lone: 3
+    });
+    expect(mapCols(ids, rankAnchoredColumns(ids, pairs, anchors, 0, "fewest", "left")!)).toEqual({
+      a: 0, b: 1, c: 2, d: 3, f0: 0, f1: 1, lone: 0
+    });
+  });
+
   it("is deterministic regardless of input node and constraint ordering", () => {
     const baseIds = ["root", "u1", "u2", "u3", "mid", "tail", "lone", "T", "extra"];
     const baseEdges: [string, string, number?][] = [

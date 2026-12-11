@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { comparePrices, fewestReturnsOrder, EXACT_LIMIT, exactOrder, greedyOrder, improvedOrder, priceOf, type CycleWeights } from "./cycle-order";
+import { comparePrices, constrainedFewestReturnsOrder, fewestReturnsOrder, EXACT_LIMIT, exactOrder, greedyOrder, improvedOrder, priceOf, type CycleWeights } from "./cycle-order";
 
 /** A seeded generator, so that every run draws the same cycles. */
 function random(seed: number): () => number {
@@ -116,5 +116,94 @@ describe("the order of a cycle's files", () => {
       expect(lowerByOneMove(improved, weight, greedy)).toBe(false);
       expect(comparePrices(priceOf(improved, weight, greedy), priceOf(exactOrder(weight, greedy), weight, greedy))).toBeGreaterThanOrEqual(0);
     }
+  });
+});
+
+describe("constrained cycle ordering around a fixed spine", () => {
+  interface ConstrainedPrice { backward: number; pairs: number; beforeSpine: number }
+
+  function constrainedPriceOf(order: readonly number[], spineCount: number, weight: CycleWeights): ConstrainedPrice {
+    const price: ConstrainedPrice = { backward: 0, pairs: 0, beforeSpine: 0 };
+    for (let i = 0; i < order.length; i++) for (let j = i + 1; j < order.length; j++) {
+      const u = order[i], v = order[j];
+      price.backward += weight[v][u];
+      if (weight[v][u] > 0) price.pairs++;
+      if (u >= spineCount && v < spineCount) price.beforeSpine++;
+    }
+    return price;
+  }
+
+  const compareConstrained = (a: ConstrainedPrice, b: ConstrainedPrice): number =>
+    a.backward - b.backward || a.pairs - b.pairs || a.beforeSpine - b.beforeSpine;
+
+  const respectsSpine = (order: readonly number[], spineCount: number): boolean => {
+    let lastSpine = -1;
+    for (const v of order) {
+      if (v < spineCount) {
+        if (v !== lastSpine + 1) return false;
+        lastSpine = v;
+      }
+    }
+    return lastSpine === spineCount - 1;
+  };
+
+  it("matches exhaustive spine-preserving permutation search exactly on randomized mixed cycles", () => {
+    const next = random(20261211);
+    for (let trial = 0; trial < 90; trial++) {
+      const spineCount = 1 + (trial % 3);
+      const freeCount = 1 + ((trial >> 1) % 4);
+      const n = spineCount + freeCount;
+      const weight = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+      for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) {
+        if (u === v || (u < spineCount && v < spineCount)) continue;
+        if (next() < 0.45) weight[u][v] = 1 + Math.floor(next() * 4);
+      }
+      const validOrders = permutations(n).filter(order => respectsSpine(order, spineCount));
+      const optimal = validOrders.map(order => constrainedPriceOf(order, spineCount, weight)).sort(compareConstrained)[0];
+      const found = constrainedFewestReturnsOrder(spineCount, weight);
+      expect(respectsSpine(found, spineCount), `trial ${trial}`).toBe(true);
+      expect([...found].sort((a, b) => a - b)).toEqual(Array.from({ length: n }, (_, i) => i));
+      expect(constrainedPriceOf(found, spineCount, weight), `trial ${trial}`).toEqual(optimal);
+    }
+  });
+
+  it("breaks mutual code<->doc ties cleanly to the right of the code spine without splitting adjacent code columns", () => {
+    // Spine 0 -> 1 -> 2, free vertex 3 (ADR) mutually cites 0 and 2 with equal weight 1 each way.
+    const weight = [
+      [0, 0, 0, 1],
+      [0, 0, 0, 0],
+      [0, 0, 0, 1],
+      [1, 0, 1, 0]
+    ];
+    expect(constrainedFewestReturnsOrder(3, weight)).toEqual([0, 1, 2, 3]);
+    // When the ADR only provides to spine 0 (weight 2) vs one return from spine 2 (weight 1), fewer returns wins.
+    const providerHeavy = [
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 1],
+      [2, 0, 0, 0]
+    ];
+    expect(constrainedFewestReturnsOrder(3, providerHeavy)).toEqual([3, 0, 1, 2]);
+  });
+
+  it("handles large mixed cycles beyond the exact DP budget while preserving spine order and sliding past free clusters", () => {
+    // 2 spine vertices (0, 1) and 14 tightly coupled free vertices (2..15) that all belong BEFORE spine 0:
+    // strong intra-cluster edges + free 15 -> spine 0 (wt 10), only a weak spine 1 -> free 2 (wt 1) closes the cycle.
+    const spineCount = 2;
+    const freeCount = EXACT_LIMIT + 2;
+    const n = spineCount + freeCount;
+    const weight = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+    for (let i = 0; i + 1 < freeCount; i++) {
+      weight[spineCount + i][spineCount + i + 1] = 5;
+      weight[spineCount + i + 1][spineCount + i] = 1;
+    }
+    weight[n - 1][0] = 10;
+    weight[1][spineCount] = 1;
+    const order = constrainedFewestReturnsOrder(spineCount, weight);
+    expect(respectsSpine(order, spineCount)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(Array.from({ length: n }, (_, i) => i));
+    // Sliding spine vertices rightward moves the entire free cluster left of spine 0, avoiding the weight-10 back-edge.
+    expect(order.indexOf(n - 1)).toBeLessThan(order.indexOf(0));
+    expect(constrainedPriceOf(order, spineCount, weight).backward).toBe(freeCount - 1 + 1);
   });
 });

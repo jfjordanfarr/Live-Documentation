@@ -1352,3 +1352,269 @@ describe("a pin on a file that many use (the hub trial, 2026-12-03)", () => {
     holdsTheOracle(graph, result, ["src/core/hub.ts"], file => !file.startsWith("tests/") && !file.endsWith(".yml"));
   });
 });
+
+describe("mixed code-and-document Flow ranking (2026-12-11)", () => {
+  const docEdge = (consumer: string, provider: string, kind: "related-doc" | "cited-by" = "related-doc"): LocalEdge => ({
+    sourceId: consumer,
+    targetId: provider,
+    direction: "inbound",
+    kind
+  });
+  const colMap = (ranking: ReturnType<typeof rankBranches>): Map<string, number> =>
+    new Map(ranking.columns.flatMap((col, idx) => col.map(item => [item.id, idx] as const)));
+  const expectConsistentClassification = (ranking: ReturnType<typeof rankBranches>, edges: readonly LocalEdge[]): void => {
+    const at = colMap(ranking);
+    for (const edge of edges) {
+      if (edge.sourceId === edge.targetId) continue;
+      const isBack = ranking.back.has(edgeKey(edge));
+      const forward = at.get(edge.targetId)! < at.get(edge.sourceId)!;
+      expect(isBack, `${edge.targetId} -> ${edge.sourceId}`).toBe(!forward);
+    }
+  };
+
+  it("hits the exact 9-wire lower bound on the Turn 8 AGENTS.md 1-pin topology and keeps all acyclic leaf consumers forward", () => {
+    const files: ExplorerNodePayload[] = [
+      node("AGENTS.md", "document"),
+      node(".github/copilot-instructions.md", "document"),
+      node("CLAUDE.md", "document"),
+      node("GEMINI.md", "document"),
+      node("docs/architecture/architectural-decisions.md", "document"),
+      node("docs/architecture/explorer-2d-local-map.md", "document"),
+      node("docs/architecture/explorer-3d-local-map.md", "document"),
+      node("docs/architecture/explorer-shell.md", "document"),
+      node("docs/design-philosophy.md", "document"),
+      node("docs/design-system/design-system.md", "document"),
+      node("docs/guides/cli-reference.md", "document"),
+      node("docs/internal-tooling.md", "document"),
+      node("docs/vision.md", "document"),
+      node(".nvmrc", "unsupported"),
+      node("package.json", "implementation")
+    ];
+    // Exact 45 directed edges (consumer, provider) from AGENTS.md's 1-hop neighborhood, containing 9 mutual pairs.
+    const rawEdges: Array<[string, string, "related-doc" | "cited-by"]> = [
+      [".github/copilot-instructions.md", "AGENTS.md", "related-doc"],
+      ["CLAUDE.md", "AGENTS.md", "related-doc"],
+      ["GEMINI.md", "AGENTS.md", "related-doc"],
+      ["AGENTS.md", ".nvmrc", "cited-by"],
+      ["AGENTS.md", "package.json", "cited-by"],
+      ["AGENTS.md", "docs/architecture/architectural-decisions.md", "related-doc"],
+      ["AGENTS.md", "docs/architecture/explorer-2d-local-map.md", "related-doc"],
+      ["AGENTS.md", "docs/architecture/explorer-3d-local-map.md", "related-doc"],
+      ["AGENTS.md", "docs/architecture/explorer-shell.md", "related-doc"],
+      ["AGENTS.md", "docs/design-philosophy.md", "related-doc"],
+      ["AGENTS.md", "docs/design-system/design-system.md", "related-doc"],
+      ["AGENTS.md", "docs/guides/cli-reference.md", "related-doc"],
+      ["AGENTS.md", "docs/internal-tooling.md", "related-doc"],
+      ["AGENTS.md", "docs/vision.md", "related-doc"],
+      ["docs/architecture/architectural-decisions.md", "docs/architecture/explorer-2d-local-map.md", "related-doc"],
+      ["docs/architecture/architectural-decisions.md", "docs/architecture/explorer-3d-local-map.md", "related-doc"],
+      ["docs/architecture/architectural-decisions.md", "docs/architecture/explorer-shell.md", "related-doc"],
+      ["docs/architecture/architectural-decisions.md", "docs/design-system/design-system.md", "related-doc"],
+      ["docs/architecture/explorer-2d-local-map.md", "docs/architecture/explorer-3d-local-map.md", "related-doc"],
+      ["docs/architecture/explorer-2d-local-map.md", "docs/architecture/explorer-shell.md", "related-doc"],
+      ["docs/architecture/explorer-3d-local-map.md", "docs/architecture/explorer-2d-local-map.md", "related-doc"],
+      ["docs/architecture/explorer-3d-local-map.md", "docs/architecture/explorer-shell.md", "related-doc"],
+      ["docs/architecture/explorer-shell.md", "docs/architecture/explorer-2d-local-map.md", "related-doc"],
+      ["docs/architecture/explorer-shell.md", "docs/architecture/explorer-3d-local-map.md", "related-doc"],
+      ["docs/architecture/explorer-shell.md", "docs/design-system/design-system.md", "related-doc"],
+      ["docs/design-philosophy.md", "AGENTS.md", "related-doc"],
+      ["docs/design-philosophy.md", "docs/architecture/explorer-2d-local-map.md", "related-doc"],
+      ["docs/design-philosophy.md", "docs/architecture/explorer-3d-local-map.md", "related-doc"],
+      ["docs/design-philosophy.md", "docs/architecture/explorer-shell.md", "related-doc"],
+      ["docs/design-philosophy.md", "docs/design-system/design-system.md", "related-doc"],
+      ["docs/design-philosophy.md", "docs/internal-tooling.md", "related-doc"],
+      ["docs/design-philosophy.md", "docs/vision.md", "related-doc"],
+      ["docs/design-system/design-system.md", "docs/architecture/architectural-decisions.md", "related-doc"],
+      ["docs/design-system/design-system.md", "docs/architecture/explorer-2d-local-map.md", "related-doc"],
+      ["docs/design-system/design-system.md", "docs/architecture/explorer-3d-local-map.md", "related-doc"],
+      ["docs/design-system/design-system.md", "docs/architecture/explorer-shell.md", "related-doc"],
+      ["docs/guides/cli-reference.md", "docs/internal-tooling.md", "related-doc"],
+      ["docs/internal-tooling.md", "AGENTS.md", "related-doc"],
+      ["docs/internal-tooling.md", "docs/guides/cli-reference.md", "related-doc"],
+      ["docs/internal-tooling.md", "docs/vision.md", "related-doc"],
+      ["docs/vision.md", "docs/architecture/explorer-2d-local-map.md", "related-doc"],
+      ["docs/vision.md", "docs/architecture/explorer-3d-local-map.md", "related-doc"],
+      ["docs/vision.md", "docs/architecture/explorer-shell.md", "related-doc"],
+      ["docs/vision.md", "docs/guides/cli-reference.md", "related-doc"],
+      ["docs/vision.md", "docs/internal-tooling.md", "related-doc"]
+    ];
+    const edges = rawEdges.map(([consumer, provider, kind]) => docEdge(consumer, provider, kind));
+    const ranking = rankBranches(files, edges);
+    expect(ranking.back.size).toBe(9);
+    expect(ranking.cycles).toEqual([]);
+    expectConsistentClassification(ranking, edges);
+
+    const at = colMap(ranking);
+    // All three leaf vendor instruction files sit strictly right of AGENTS.md (in the same leaf column) with forward wires.
+    expect(at.get(".github/copilot-instructions.md")).toBeGreaterThan(at.get("AGENTS.md")!);
+    expect(at.get("CLAUDE.md")).toBe(at.get(".github/copilot-instructions.md"));
+    expect(at.get("GEMINI.md")).toBe(at.get(".github/copilot-instructions.md"));
+    expect(at.get(".nvmrc")).toBeLessThan(at.get("AGENTS.md")!);
+    expect(at.get("package.json")).toBeLessThan(at.get("AGENTS.md")!);
+  });
+
+  it("places acyclic doc consumers identically regardless of filename sorting or input shuffling", () => {
+    const build = (leafNames: readonly string[]): ReturnType<typeof rankBranches> => {
+      const files = [
+        node(".nvmrc", "unsupported"),
+        node("AGENTS.md", "document"),
+        ...leafNames.map(name => node(name, "document"))
+      ];
+      const edges = [
+        docEdge("AGENTS.md", ".nvmrc", "cited-by"),
+        ...leafNames.map(name => docEdge(name, "AGENTS.md", "related-doc"))
+      ];
+      return rankBranches(files, edges);
+    };
+
+    const canonical = build([".github/copilot-instructions.md", "CLAUDE.md", "GEMINI.md"]);
+    const renamed = build(["00-alpha.md", "MM-middle.md", "ZZ-omega.md"]);
+    for (const [ranking, leaves] of [
+      [canonical, [".github/copilot-instructions.md", "CLAUDE.md", "GEMINI.md"]],
+      [renamed, ["00-alpha.md", "MM-middle.md", "ZZ-omega.md"]]
+    ] as const) {
+      expect(ranking.back.size).toBe(0);
+      const at = colMap(ranking);
+      expect(at.get(".nvmrc")).toBe(0);
+      expect(at.get("AGENTS.md")).toBe(1);
+      for (const leaf of leaves) expect(at.get(leaf)).toBe(2);
+    }
+
+    // Reversed input array order produces the exact same columns.
+    const reversedFiles = [node("GEMINI.md", "document"), node("CLAUDE.md", "document"), node("AGENTS.md", "document"), node(".nvmrc", "unsupported")];
+    const reversedEdges = [docEdge("GEMINI.md", "AGENTS.md"), docEdge("CLAUDE.md", "AGENTS.md"), docEdge("AGENTS.md", ".nvmrc", "cited-by")];
+    const reversed = rankBranches(reversedFiles, reversedEdges);
+    expect(reversed.back.size).toBe(0);
+    expect(reversed.columns.map(col => col.map(f => f.id))).toEqual([[".nvmrc"], ["AGENTS.md"], ["CLAUDE.md", "GEMINI.md"]]);
+  });
+
+  it("lets code-isolated non-doc files on opposite sides of a document float without fabricating a false cycle (README.md pattern)", () => {
+    // oracle.test.ts provides to README.md (cited-by); devcontainer.json consumes README.md (related-doc); 0 code links between them.
+    const files = [
+      node("tests/oracle.test.ts", "test"),
+      node("README.md", "document"),
+      node(".devcontainer/devcontainer.json", "asset")
+    ];
+    const edges = [
+      docEdge("README.md", "tests/oracle.test.ts", "cited-by"),
+      docEdge(".devcontainer/devcontainer.json", "README.md", "related-doc")
+    ];
+    const ranking = rankBranches(files, edges);
+    expect(ranking.back.size).toBe(0);
+    expect(ranking.cycles).toEqual([]);
+    expectConsistentClassification(ranking, edges);
+    expect(ranking.columns.map(col => col.map(f => f.id))).toEqual([
+      ["tests/oracle.test.ts"],
+      ["README.md"],
+      [".devcontainer/devcontainer.json"]
+    ]);
+  });
+
+  it("solves multi-hop doc chains off and between anchored code columns while holding the code spine strict", () => {
+    const files = [
+      node("src/a.ts"),
+      node("src/b.ts"),
+      node("src/c.ts"),
+      node("docs/step1.md", "document"),
+      node("docs/step2.md", "document"),
+      node("docs/tail1.md", "document"),
+      node("docs/tail2.md", "document")
+    ];
+    const edges: LocalEdge[] = [
+      dependency(["src/b.ts", "src/a.ts"]),
+      dependency(["src/c.ts", "src/b.ts"]),
+      // 2-hop doc chain strictly between a.ts and c.ts + 2-hop doc chain downstream of c.ts.
+      docEdge("docs/step1.md", "src/a.ts", "cited-by"),
+      docEdge("docs/step2.md", "docs/step1.md", "related-doc"),
+      docEdge("src/c.ts", "docs/step2.md", "related-doc"),
+      docEdge("docs/tail1.md", "src/c.ts", "cited-by"),
+      docEdge("docs/tail2.md", "docs/tail1.md", "related-doc")
+    ];
+    const ranking = rankBranches(files, edges);
+    expect(ranking.back.size).toBe(0);
+    expect(ranking.cycles).toEqual([]);
+    expectConsistentClassification(ranking, edges);
+    const at = colMap(ranking);
+    expect(at.get("src/a.ts")!).toBeLessThan(at.get("src/b.ts")!);
+    expect(at.get("src/b.ts")!).toBeLessThan(at.get("src/c.ts")!);
+    expect(at.get("src/a.ts")!).toBeLessThan(at.get("docs/step1.md")!);
+    expect(at.get("docs/step1.md")!).toBeLessThan(at.get("docs/step2.md")!);
+    expect(at.get("docs/step2.md")!).toBeLessThan(at.get("src/c.ts")!);
+    expect(at.get("src/c.ts")!).toBeLessThan(at.get("docs/tail1.md")!);
+    expect(at.get("docs/tail1.md")!).toBeLessThan(at.get("docs/tail2.md")!);
+  });
+
+  it("places a mutual code<->doc ADR right of code without splitting adjacent code columns or emitting code cycles", () => {
+    const files = [node("src/a.ts"), node("src/b.ts"), node("src/c.ts"), node("docs/adr.md", "document")];
+    const edges: LocalEdge[] = [
+      dependency(["src/b.ts", "src/a.ts"]),
+      dependency(["src/c.ts", "src/b.ts"]),
+      docEdge("docs/adr.md", "src/a.ts", "cited-by"),
+      docEdge("src/a.ts", "docs/adr.md", "related-doc"),
+      docEdge("docs/adr.md", "src/c.ts", "cited-by"),
+      docEdge("src/c.ts", "docs/adr.md", "related-doc")
+    ];
+    const ranking = rankBranches(files, edges);
+    expect(ranking.cycles).toEqual([]);
+    expect(ranking.back.size).toBe(2);
+    expectConsistentClassification(ranking, edges);
+    expect(ranking.columns.map(col => col.map(f => f.id))).toEqual([
+      ["src/a.ts"],
+      ["src/b.ts"],
+      ["src/c.ts"],
+      ["docs/adr.md"]
+    ]);
+  });
+
+  it("ranks pure-document graphs with fewest-returns immediately, matching mixed graphs when non-doc filters toggle", () => {
+    // Asymmetric weighted doc cycle: d1->d2 (wt 3), d2->d3 (wt 2), d3->d1 (wt 1); fewest returns breaks only d3->d1 (wt 1).
+    const docs = [node("docs/d1.md", "document"), node("docs/d2.md", "document"), node("docs/d3.md", "document")];
+    const docEdges: LocalEdge[] = [
+      { ...docEdge("docs/d2.md", "docs/d1.md"), gathered: 3 },
+      { ...docEdge("docs/d3.md", "docs/d2.md"), gathered: 2 },
+      { ...docEdge("docs/d1.md", "docs/d3.md"), gathered: 1 }
+    ];
+    const pure = rankBranches(docs, docEdges);
+    expect(pure.cycles).toEqual([]);
+    expect(pure.back.size).toBe(1);
+    expect(pure.columns.map(col => col.map(f => f.id))).toEqual([["docs/d1.md"], ["docs/d2.md"], ["docs/d3.md"]]);
+
+    // Adding an isolated non-doc node keeps the exact same document ordering and back-edge set.
+    const mixed = rankBranches([...docs, node(".nvmrc", "unsupported")], [...docEdges, docEdge("docs/d1.md", ".nvmrc", "cited-by")]);
+    expect(mixed.cycles).toEqual([]);
+    expect(mixed.back.size).toBe(1);
+    expect(mixed.columns.map(col => col.map(f => f.id))).toEqual([[".nvmrc"], ["docs/d1.md"], ["docs/d2.md"], ["docs/d3.md"]]);
+  });
+
+  it("preserves Option C anchors when an opened pure-doc folder in Flow pins a doc linked to an external code file", () => {
+    const graph: ExplorerGraphPayload = {
+      nodes: [
+        node("docs/a.md", "document"),
+        node("docs/b.md", "document"),
+        node("docs/c.md", "document"),
+        node("docs/d.md", "document"),
+        node("src/helper.ts", "implementation")
+      ],
+      links: [
+        { source: "docs/b.md", target: "docs/a.md", kind: "related-doc" },
+        { source: "docs/c.md", target: "docs/b.md", kind: "related-doc" },
+        { source: "docs/d.md", target: "docs/c.md", kind: "related-doc" },
+        // Pinning docs/c.md pulls in external src/helper.ts sitting strictly between docs/a.md (0) and docs/c.md (2).
+        { source: "src/helper.ts", target: "docs/a.md", kind: "related-doc" },
+        { source: "docs/c.md", target: "src/helper.ts", kind: "cited-by" }
+      ],
+      stats: { nodes: 5, links: 5, references: 5, dependenciesOutsideScan: 0 }
+    };
+    const opts = { openDirectories: new Set(["docs"]), directoryFlow: true };
+    const before = exploreBranches(null, graph, EMPTY_PIN_SET, () => true, opts);
+    const after = exploreBranches(null, graph, retainFile(EMPTY_PIN_SET, "docs/c.md"), () => true, opts);
+    const beforeCols = colMap(before.ranking);
+    const afterCols = colMap(after.ranking);
+    expect(after.ranking.back.size).toBe(0);
+    // Every opened doc file holds its exact base column while src/helper.ts fits into column 1 beside docs/b.md.
+    for (const id of ["docs/a.md", "docs/b.md", "docs/c.md", "docs/d.md"]) {
+      expect(afterCols.get(id), id).toBe(beforeCols.get(id));
+    }
+    expect(afterCols.get("src/helper.ts")).toBe(1);
+  });
+});
