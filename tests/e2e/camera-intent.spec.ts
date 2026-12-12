@@ -689,7 +689,8 @@ test("following, the continuing search's rearrangement never zooms in and keeps 
   }
 });
 
-test("following, pins that cannot all be framed leave the oldest out, always frame the newest, and the tray says so", async ({ browser }) => {
+// At six workers this five-pin layout exceeded the 30 s settling limit. Both framing modes finished in 33 s alone.
+test("following, pins that cannot all be framed leave the oldest out, always frame the newest, and the tray says so", { tag: "@alone" }, async ({ browser }) => {
   test.setTimeout(90_000);
   const files = ["packages/engine/src/live-docs/graph.ts", "scripts/live-documentation/visualize-static.ts", "packages/explorer/src/client/index.ts",
     "packages/engine/src/live-docs/history/sequence.ts", SUBJECT];

@@ -127,8 +127,8 @@ test("the toolbar's groups stand parted by rules, each choice group with one cho
     pressed: element.querySelectorAll('button[aria-pressed="true"]').length,
     rule: getComputedStyle(element).borderLeftWidth
   })));
-  // The fit and the whole-or-local toggle are states, not choices; the Whole toggle stands where Compact and Relaxed stood until 2026-11-02.
-  expect(facts.map(group => group.buttons)).toEqual([["Fit current scope"], ["Whole", "Layout tuning"], ["2D", "3D"], ["Structure", "Flow"]]);
+  // This file opens in its 3D Flow neighbourhood, with neither Connected group nor Whole selected.
+  expect(facts.map(group => group.buttons)).toEqual([["Fit current scope"], ["Connected group", "Whole", "Layout tuning"], ["2D", "3D"], ["Structure", "Flow"]]);
   expect(facts.map(group => group.pressed)).toEqual([0, 0, 1, 1]);
   expect(facts.map(group => group.rule)).toEqual(["0px", "1px", "1px", "1px"]);
   await expect(page.locator(".scene-nav-info")).toHaveCount(0);

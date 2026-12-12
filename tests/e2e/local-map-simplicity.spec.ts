@@ -189,7 +189,8 @@ const runs: Array<ScopeRun & { adopts: boolean; rowLevelness?: number }> = [
   { bundle: "repository", base: "/", scopeName: "warehouse report", scope: [warehouseFile], subject: warehouseFile, adopts: false }];
 
 for (const run of runs) {
-  test(`continuing geometry competition agrees with the headless command: ${run.scopeName}`, async ({ page }) => {
+  // Only the generator exceeded a minute at six workers on two scans. Both passed alone in 24–37 s.
+  test(`continuing geometry competition agrees with the headless command: ${run.scopeName}`, run.subject === generatorFile ? { tag: "@alone" } : {}, async ({ page }) => {
     // Repository scopes load the full repo bundle twice plus capture and headless refinement (matching layout-lab.spec.ts).
     if (run.bundle === "repository") test.setTimeout(60_000);
     const errors: string[] = [];

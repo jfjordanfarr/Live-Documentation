@@ -179,11 +179,8 @@ test("the page's search judges a cycle's trials as the lab's walk does: branches
 test.describe("phone coarse-pointer reading geometry", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test("the original capture predicts narrower cards with wrapped test chips and long names", async ({ page }) => {
-    // The picture is the repository's five files whole, 131 cards: two loads and captures, about 2.5 s each, and three
-    // layouts by the lab. Until 2026-11-30 each layout was a whole evaluation, 12 to 13 s, 93% of it the lab's scoring
-    // of the routed wires (their crossings), which nothing here reads; the case took 50 s of its minute alone and ran
-    // out of it beside a second worker. The lab's layout alone (`layOut`) is the page's first draw, about a second.
+  test("the original capture predicts narrower cards with wrapped test chips and long names", { tag: "@alone" }, async ({ page }) => {
+    // Two full captures and three lab layouts exceeded a minute at six workers on two scans. Both passed alone in 23–27 s.
     test.setTimeout(60_000);
     const run = DECK_SCOPES[0];
     await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {

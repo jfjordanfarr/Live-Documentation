@@ -448,7 +448,8 @@ test("directories are membranes: one connected shape per directory, siblings nev
   await page.goto(localRetainUrl("/", files));
   await page.waitForSelector("#map-container .branch-mode");
   await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
-  await page.waitForTimeout(900);
+  // A refined layout publishes its target segments while cards are still moving into them.
+  await localMapSettled(page);
   /** Each directory's segments as the renderer published them, in the picture's own pixels, with the cards it holds directly. */
   const bands = await page.evaluate(() => {
     const layout = document.querySelector<HTMLElement>("#map-container .local-placed")!;
