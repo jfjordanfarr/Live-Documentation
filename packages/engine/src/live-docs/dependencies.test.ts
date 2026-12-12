@@ -1,9 +1,12 @@
+/** Check source resolution, including what a scan may read when an import crosses a project boundary. */
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import path from "node:path";
 import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toWorkspaceRelativePath } from "../tooling/pathUtils";
+import { workspaceListing } from "../tooling/workspaceListing";
 import { augmentWithReExportedSymbols, collectDependencies, mergeDependencyEntries, resolveDependency } from "./dependencies";
 import { collectExportedSymbols } from "./symbolExtraction";
 
@@ -40,6 +43,71 @@ describe("resolveDependency", () => {
 
   it("gives up on a file that does not exist", async () => {
     expect(await resolveDependency("./missing", from(), workspace)).toBeUndefined();
+  });
+
+  it("does not infer a package or alias from a coincidentally matching path", async () => {
+    await fs.mkdir(path.join(workspace, "src"));
+    await fs.writeFile(path.join(workspace, "src/widget.ts"), "export {};");
+    for (const name of ["@/widget", "~/widget", "@vendor/widget", "src/widget"]) {
+      expect(await resolveDependency(name, from(), workspace), name).toBeUndefined();
+    }
+  });
+
+  it("does not fall through to a disk file when a scan omits an alias target or an inherited config", async () => {
+    await fs.writeFile(path.join(workspace, "tsconfig.json"), '{ "extends": "./base.json" }');
+    await fs.writeFile(path.join(workspace, "base.json"), '{ "compilerOptions": { "paths": { "app": ["./widget.ts"] } } }');
+    const kept = ["entry.ts", "tsconfig.json", "base.json", "widget.ts"];
+    const read = async (omit?: string) => {
+      const files = Object.assign(workspaceListing(workspace, kept.filter(file => file !== omit)), {
+        readingOf: async (file: string) => ({ encoding: "utf-8" as const, text: await fs.readFile(file, "utf8") })
+      });
+      return resolveDependency("app", from(), workspace, files);
+    };
+    expect(await read()).toBe("widget.ts");
+    for (const name of kept.slice(1)) expect(await read(name), name).toBeUndefined();
+  });
+});
+
+describe("TypeScript paths from a picked folder", () => {
+  it.each(["/project", "C:\\project"])("uses the nearest config, inherited baseUrl, wildcard priority and fallback order under %s", async root => {
+    const texts: Record<string, string> = {
+      "tsconfig.json": '{ "compilerOptions": { "paths": { "*": ["./decoy.ts"] } } }',
+      "app/tsconfig.json": '{ "extends": "../config/base" }',
+      "config/base.json": JSON.stringify({ compilerOptions: {
+        baseUrl: "../src",
+        paths: { "pkg/*": ["fallback/*"], "pkg/main/*": ["missing/*", "real/*"], "pkg/main/one": ["exact.ts"] }
+      } }),
+      "src/exact.ts": "",
+      "src/real/two.ts": "",
+      "src/real/two.js": "",
+      "src/fallback/main/two.ts": "",
+      "src/tool.ts": "",
+      "decoy.ts": ""
+    };
+    const asked = new Set<string>();
+    const files = Object.assign(workspaceListing(root, Object.keys(texts)), {
+      readingOf: async (file: string) => {
+        const relative = toWorkspaceRelativePath(file, root)!;
+        asked.add(relative);
+        return { encoding: "utf-8" as const, text: texts[relative] };
+      }
+    });
+    const resolve = (name: string) => resolveDependency(name, `${root}/app/deep/use.ts`, root, files);
+    expect(await resolve("pkg/main/one")).toBe("src/exact.ts");
+    expect(await resolve("pkg/main/two.js")).toBe("src/real/two.ts");
+    expect(await resolve("tool")).toBe("src/tool.ts");
+    expect(await resolve("Tool")).toBeUndefined();
+    expect(asked).toEqual(new Set(["app/tsconfig.json", "config/base.json"]));
+  });
+
+  it("surfaces a machine failure in the extended config", async () => {
+    const files = Object.assign(workspaceListing("/p", ["tsconfig.json", "base.json"]), {
+      readingOf: async (file: string) => {
+        if (file.endsWith("base.json")) throw Object.assign(new Error("EMFILE"), { code: "EMFILE", syscall: "open", errno: -24 });
+        return { encoding: "utf-8" as const, text: '{ "extends": "./base.json" }' };
+      }
+    });
+    await expect(resolveDependency("app", "/p/a.ts", "/p", files)).rejects.toThrow("EMFILE");
   });
 });
 
