@@ -163,3 +163,34 @@ it("finds all three services on one WCF host by their declared transports", asyn
     [["endpoint", "tcp"], hub, ["address", tcp]]
   ]);
 });
+
+it("does not join clients to an ambiguous or unsupported transport, even across scans", async () => {
+  const assumed = "net.tcp://localhost:9000";
+  fs.writeFileSync(path.join(root, gateway), `<configuration><system.serviceModel><client>
+    <endpoint name="First" address="${assumed}/one"/>
+    <endpoint name="Second" address="${assumed}/two"/>
+  </client></system.serviceModel></configuration>`);
+  fs.writeFileSync(path.join(root, hub), `<configuration><system.serviceModel>
+    <bindings><customBinding>
+      <binding name="A"><tcpTransport/></binding>
+      <binding name="B"><unknownTransport/></binding>
+    </customBinding></bindings>
+    <services><service name="CalculatorService">
+      <host><baseAddresses>
+        <add baseAddress="${assumed}"/><add baseAddress="net.tcp://localhost:9001"/>
+      </baseAddresses></host>
+      <endpoint address="one" binding="customBinding" bindingConfiguration="A"/>
+      <endpoint address="two" binding="customBinding" bindingConfiguration="B"/>
+    </service></services>
+  </system.serviceModel></configuration>`);
+  const { graph } = await scan();
+  const parts = await Promise.all(["Gateway", "Hub"].map(scan));
+  for (const view of [graph, deriveEstateGraph(parts, { root: graph.root }), await read((await mergeStoredScans(parts)).bytes)]) {
+    expect(references(view, gateway)).toEqual([
+      [["endpoint", "First"], undefined, `${assumed}/one`],
+      [["endpoint", "Second"], undefined, `${assumed}/two`]
+    ]);
+    expect(view.files[gateway].outbound).toEqual([]);
+    expect(view.files[hub].leftUnlinked).toEqual([{ reason: expect.stringContaining("host address"), names: ["one", "two"] }]);
+  }
+});
