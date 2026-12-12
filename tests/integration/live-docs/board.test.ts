@@ -12,6 +12,9 @@ import { deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGrap
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 import { generateLiveDocs } from "@live-documentation/generator/generator";
 
+import { exploreBranches } from "../../../packages/explorer/src/client/views/localView/branches";
+import { EMPTY_PIN_SET } from "../../../packages/explorer/src/client/views/pin-state";
+import { explorerGraphOf } from "../../../packages/explorer/src/shared/graph";
 import { readHandVerifiedEdges } from "../../../scripts/oracle/files";
 import { copyFixture } from "../../../scripts/oracle/fixture";
 
@@ -56,6 +59,20 @@ describe("the estate's board", () => {
         expect.objectContaining({ kind: "import", toSymbol: "symbol-paymentrequest" }),
         expect.objectContaining({ kind: "parameter", parameter: "request", fromSymbol: "symbol-post", toSymbol: "symbol-paymentrequest" })
       ]));
+
+      // PaymentsController.cs imports Estate.Contracts and declares Post(PaymentRequest request).
+      // Opening one reference must not light the other. Asking about the whole file includes both.
+      const payload = explorerGraphOf(graph);
+      const drawn = (source: string | undefined, exact: boolean) => exploreBranches(null, payload, EMPTY_PIN_SET, () => true, {
+        path: {
+          nodeIds: ["Contracts/PaymentRequest.cs", "Gateway/Controllers/PaymentsController.cs"],
+          rows: ["PaymentRequest", source], exact
+        }
+      }).subgraph.links.map(link => [link.sourceSymbol, link.targetSymbol]);
+      expect(drawn("Post", true)).toEqual([["Post", "PaymentRequest"]]);
+      expect(drawn(undefined, true)).toEqual([[undefined, "PaymentRequest"]]);
+      expect(drawn("Post", false)).toEqual([["Post", "PaymentRequest"]]);
+      expect(drawn(undefined, false)).toHaveLength(2);
 
       expect(derived.wires.filter((wire) => wire.basis === "declared")).toEqual([{ from: "CLOUD", to: "ON-PREM", basis: "declared", edges: 1, lines: [], over: "IPsec tunnel" }]);
       expect(derived.things.find((entry) => entry.thing.name === "gateway")?.doors.map((door) => door.name)).toContain("POST api/payments");

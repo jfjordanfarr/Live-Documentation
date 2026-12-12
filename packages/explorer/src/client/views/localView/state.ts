@@ -11,7 +11,11 @@ export interface HoveredSymbol { nodeId: string; symbol: string }
 
 /** A directed FROM/TO path, kept separate from the exploration branches. */
 export interface PathResult {
-  /** Ordered list of node IDs from origin to destination */
+  /** A named question keeps the supported row at every step, in drawing order. */
+  rows?: readonly (string | undefined)[];
+  /** For an individual reference, an unnamed end is specifically file-level. */
+  exact?: boolean;
+  /** Ordered list of node IDs, provider first. */
   nodeIds: string[];
   /** The symbol at the origin (FROM) */
   fromSymbol?: string;
