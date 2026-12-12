@@ -1,0 +1,258 @@
+[
+  {
+    "id": 0,
+    "subject": "Gateway/Web.config",
+    "site": "samples/estate/",
+    "y": {
+      "Contracts/IPaymentHub.cs": 347.4,
+      "Gateway/GatewaySettings.cs": 298.7,
+      "Gateway/Wcf/HubProxy.cs": 116.7,
+      "Gateway/Web.config": 443,
+      "Hub/App.config": 446.4
+    }
+  },
+  {
+    "id": 1,
+    "subject": "PaymentService/Data/PaymentsContext.cs",
+    "site": "samples/estate/",
+    "y": {
+      "Database/SqlServer/dbo.usp_PostPayment.sql": 464.7,
+      "PaymentService/App.config": 780.5,
+      "PaymentService/Data/Payment.cs": 642.6,
+      "PaymentService/Data/PaymentsContext.cs": 443,
+      "PaymentService/Data/PostPaymentRow.cs": 550.4,
+      "PaymentService/PaymentService.cs": 217.2
+    }
+  },
+  {
+    "id": 2,
+    "subject": "Gateway/Controllers/PaymentsController.cs",
+    "site": "samples/estate/",
+    "y": {
+      "Contracts/PaymentQuery.cs": 768.6,
+      "Contracts/PaymentRequest.cs": 531.3,
+      "Gateway/Controllers/PaymentsController.cs": 443,
+      "Gateway/GatewaySettings.cs": 779,
+      "Gateway/Wcf/HubProxy.cs": 594.1,
+      "Portal/Services/GatewayClient.cs": 355.6
+    }
+  },
+  {
+    "id": 3,
+    "subject": "Gateway/Wcf/HubProxy.cs",
+    "site": "samples/estate/",
+    "y": {
+      "Contracts/IPaymentHub.cs": 522.6,
+      "Contracts/PaymentQuery.cs": 593.5,
+      "Contracts/PaymentRequest.cs": 615.9,
+      "Contracts/PaymentResult.cs": 435.9,
+      "Gateway/Controllers/PaymentsController.cs": 375,
+      "Gateway/Wcf/HubProxy.cs": 443,
+      "Gateway/Web.config": 454.2
+    }
+  },
+  {
+    "id": 4,
+    "subject": "Hub/PaymentHub.cs",
+    "site": "samples/estate/",
+    "y": {
+      "Contracts/IPaymentHub.cs": 455.5,
+      "Contracts/IPaymentService.cs": 580.4,
+      "Contracts/PaymentQuery.cs": 598.6,
+      "Contracts/PaymentRequest.cs": 622,
+      "Contracts/PaymentResult.cs": 476.9,
+      "Hub/App.config": 549.6,
+      "Hub/PaymentHub.cs": 443,
+      "Hub/ServiceRouting.cs": 780.9
+    }
+  },
+  {
+    "id": 5,
+    "subject": "PaymentService/PaymentService.cs",
+    "site": "samples/estate/",
+    "y": {
+      "Contracts/IPaymentService.cs": 557.6,
+      "Contracts/PaymentQuery.cs": 473.7,
+      "Contracts/PaymentRequest.cs": 602.8,
+      "Contracts/PaymentResult.cs": 493.2,
+      "PaymentService/App.config": 522.8,
+      "PaymentService/Data/Payment.cs": 779.1,
+      "PaymentService/Data/PaymentsContext.cs": 559.8,
+      "PaymentService/Data/PostPaymentRow.cs": 692.7,
+      "PaymentService/PaymentService.cs": 443
+    }
+  },
+  {
+    "id": 6,
+    "subject": "scripts/live-documentation/generate.ts",
+    "site": "",
+    "y": {
+      "docs/architecture/architectural-decisions.md": 134.7,
+      "docs/architecture/live-documentation-pipeline.md": 104.8,
+      "packages/engine/src/config/liveDocumentationConfig.ts": 612.8,
+      "packages/engine/src/live-docs/document.ts": 548.8,
+      "packages/engine/src/live-docs/processMark.ts": 497.9,
+      "packages/engine/src/tooling/compareText.ts": 445.7,
+      "packages/generator/src/generator.ts": 526.2,
+      "scripts/live-documentation/cli.ts": 429.4,
+      "scripts/live-documentation/generate.ts": 443
+    }
+  },
+  {
+    "id": 7,
+    "subject": "packages/explorer/src/client/pathfind.ts",
+    "site": "",
+    "y": {
+      "docs/architecture/architectural-decisions.md": 517,
+      "packages/engine/src/live-docs/pathfind.ts": 555.5,
+      "packages/explorer/src/client/history/moment-paths.test.ts": 286.6,
+      "packages/explorer/src/client/history/moment-paths.ts": 428.4,
+      "packages/explorer/src/client/index.ts": 437.7,
+      "packages/explorer/src/client/pathfind.test.ts": 314.1,
+      "packages/explorer/src/client/pathfind.ts": 443,
+      "packages/explorer/src/client/search/graph-search.ts": 386.5,
+      "packages/explorer/src/client/search/search-bar.ts": 129.2,
+      "packages/explorer/src/client/views/retained-state.ts": 643.9,
+      "packages/explorer/src/shared/types.ts": 661.8,
+      "tests/integration/live-docs/inspect-cli.test.ts": 186.3
+    }
+  },
+  {
+    "id": 8,
+    "subject": "packages/stored-form/src/storedForm.ts",
+    "site": "",
+    "y": {
+      ".agents/skills/live-documentation/reference.md": 99.7,
+      "packages/stored-form/src/framing.ts": 563,
+      "packages/stored-form/src/storedForm.ts": 443,
+      "packages/stored-form/test/historyPack.test.ts": 584.4,
+      "packages/stored-form/test/storedForm.blind.test.ts": 431.7,
+      "packages/stored-form/test/storedForm.fuzz.test.ts": 481.6,
+      "packages/stored-form/test/storedForm.review.test.ts": 329.9,
+      "packages/stored-form/test/storedForm.review2.test.ts": 457.8,
+      "packages/stored-form/test/storedForm.test.ts": 479.7,
+      "packages/stored-form/test/testScans.ts": 382.1,
+      "tests/e2e/blank-scanner-download.spec.ts": 415.7,
+      "tests/e2e/no-network.spec.ts": 301.9,
+      "tests/e2e/share-view-code.spec.ts": 232.6,
+      "tests/page-scan/page-entry.mjs": 278,
+      "tsconfig.base.json": 598.8
+    }
+  },
+  {
+    "id": 9,
+    "subject": "packages/engine/src/live-docs/boardGraph.ts",
+    "site": "",
+    "y": {
+      "docs/architecture/boards.md": 156.9,
+      "docs/architecture/live-documentation-engine.md": 663.8,
+      "docs/architecture/world-map.md": 467.6,
+      "packages/engine/src/config/liveDocumentationConfig.ts": 618.1,
+      "packages/engine/src/live-docs/board.ts": 503.7,
+      "packages/engine/src/live-docs/boardGraph.test.ts": 278.9,
+      "packages/engine/src/live-docs/boardGraph.ts": 443,
+      "packages/engine/src/live-docs/estateGraph.ts": 436.1,
+      "packages/engine/src/live-docs/graph.ts": 566.2,
+      "packages/engine/src/live-docs/graphFiles.ts": 305.1,
+      "packages/engine/src/live-docs/openings.ts": 723.3,
+      "packages/explorer/src/client/index.ts": 258.9,
+      "packages/explorer/src/client/prototype-names.test.ts": 221.7,
+      "packages/explorer/src/client/reference.ts": 399.2,
+      "packages/explorer/src/client/stored-scan.ts": 470.8,
+      "packages/explorer/src/client/views/worldMap/controller.ts": 443.7,
+      "packages/explorer/src/client/views/worldMap/index.ts": 273.5,
+      "packages/explorer/src/client/views/worldMap/model.test.ts": 459.8,
+      "packages/explorer/src/client/views/worldMap/model.ts": 403.8,
+      "packages/explorer/src/client/views/worldMap/way-down.ts": 339.7,
+      "scripts/live-documentation/board.test.ts": 364.8,
+      "scripts/live-documentation/board.ts": 523.3,
+      "tests/integration/live-docs/board.test.ts": 578.8,
+      "tests/integration/live-docs/estate.test.ts": 317.1
+    }
+  },
+  {
+    "id": 10,
+    "subject": "packages/explorer/src/client/palette.ts",
+    "site": "",
+    "y": {
+      "docs/design-system/visual-foundations.md": 374.8,
+      "packages/explorer/src/client/dom.test.ts": 510.3,
+      "packages/explorer/src/client/dom.ts": 403.8,
+      "packages/explorer/src/client/palette.test.ts": 487.8,
+      "packages/explorer/src/client/palette.ts": 443,
+      "packages/explorer/src/client/panels/spatial-legend.test.ts": 502.3,
+      "packages/explorer/src/client/panels/spatial-legend.ts": 297.1,
+      "packages/explorer/src/client/panels/tuning.ts": 266.1,
+      "packages/explorer/src/client/persistence/local-storage.ts": 333.5,
+      "packages/explorer/src/client/types.ts": 356.5,
+      "packages/explorer/src/client/views/forceGraphAppearance.ts": 383,
+      "packages/explorer/src/client/views/forceGraphBatches.test.ts": 573.2,
+      "packages/explorer/src/client/views/forceGraphBatches.ts": 361.3,
+      "packages/explorer/src/client/views/forceGraphChamber.test.ts": 458.5,
+      "packages/explorer/src/client/views/forceGraphChamber.ts": 435,
+      "packages/explorer/src/client/views/forceGraphEmphasis.ts": 478.2,
+      "packages/explorer/src/client/views/forceGraphLighting.test.ts": 512.2,
+      "packages/explorer/src/client/views/forceGraphLighting.ts": 382.8,
+      "packages/explorer/src/client/views/forceGraphRenderer.ts": 136.9,
+      "packages/explorer/src/client/views/forceGraphView.ts": 292.8,
+      "packages/explorer/src/client/views/localView/card-factory.ts": 285.8,
+      "packages/explorer/src/client/views/perspectiveTransition.ts": 377.9,
+      "packages/explorer/src/client/views/worldMap/controller.ts": 352.1,
+      "packages/explorer/src/shared/buildAssets.ts": 504.8,
+      "packages/explorer/src/shared/scannerBuilder.ts": 393,
+      "packages/explorer/tsconfig.json": 565.4,
+      "scripts/contact-sheet/contact-sheet.ts": 566.7,
+      "tests/e2e/backward-cue.spec.ts": 450.7,
+      "tests/e2e/closed-directory-looks.spec.ts": 569.4,
+      "tests/e2e/labels-and-controls.spec.ts": 516.4,
+      "tests/e2e/local-map-branches.spec.ts": 504.5,
+      "tests/e2e/returning-connections.spec.ts": 570.9
+    }
+  },
+  {
+    "id": 11,
+    "subject": "packages/explorer/src/client/views/forceGraphLayout.ts",
+    "site": "",
+    "y": {
+      "docs/architecture/architectural-decisions.md": 495.2,
+      "packages/explorer/src/client/graph-helpers.ts": 739.5,
+      "packages/explorer/src/client/history/snapshot.test.ts": 733.9,
+      "packages/explorer/src/client/types.ts": 533.4,
+      "packages/explorer/src/client/views/forceGraphBatches.ts": 323.1,
+      "packages/explorer/src/client/views/forceGraphLayout.test.ts": 517.8,
+      "packages/explorer/src/client/views/forceGraphLayout.ts": 443,
+      "packages/explorer/src/client/views/forceGraphNodeScale.ts": 502.4,
+      "packages/explorer/src/client/views/forceGraphPhysics.test.ts": 481,
+      "packages/explorer/src/client/views/forceGraphPhysics.ts": 548.4,
+      "packages/explorer/src/client/views/forceGraphPolarity.ts": 452.6,
+      "packages/explorer/src/client/views/forceGraphRenderer.ts": 338.6,
+      "packages/explorer/src/client/views/forceGraphReveal.test.ts": 520.7,
+      "packages/explorer/src/client/views/forceGraphReveal.ts": 461,
+      "packages/explorer/src/client/views/forceGraphScope.test.ts": 584.8,
+      "packages/explorer/src/client/views/forceGraphScope.ts": 456.1,
+      "packages/explorer/src/client/views/forceGraphShells.test.ts": 422.4,
+      "packages/explorer/src/client/views/forceGraphShells.ts": 374.7,
+      "packages/explorer/src/client/views/forceGraphView.ts": 336.1,
+      "packages/explorer/src/client/views/forceGraphWrappers.test.ts": 470.6,
+      "packages/explorer/src/client/views/forceGraphWrappers.ts": 413,
+      "packages/explorer/src/client/views/forceGraphZeroHops.test.ts": 426.7,
+      "packages/explorer/src/client/views/localView/directory-state.ts": 624.5,
+      "scripts/layout-lab/approximation.ts": 350.3,
+      "scripts/layout-lab/drift.test.ts": 673,
+      "scripts/layout-lab/drift.ts": 350.1,
+      "scripts/layout-lab/spatial.test.ts": 565.9,
+      "scripts/layout-lab/spatial.ts": 329,
+      "tests/e2e/force-graph-building.spec.ts": 244.4,
+      "tests/e2e/force-graph-discovery.spec.ts": 318.7,
+      "tests/e2e/force-graph-focus.spec.ts": 367.6,
+      "tests/e2e/force-graph-reveal.spec.ts": 200.6,
+      "tests/e2e/force-graph-shells.spec.ts": 388.2,
+      "tests/e2e/force-graph-structure-cells.spec.ts": 326.7,
+      "tests/e2e/force-graph-update.spec.ts": 541.1,
+      "tests/e2e/force-graph-wrappers.spec.ts": 508.3,
+      "tests/e2e/force-graph-zero-hops.spec.ts": 240.9,
+      "tests/e2e/history-scrubber.spec.ts": 521.8,
+      "tests/e2e/perspective-zoom.spec.ts": 107
+    }
+  }
+]

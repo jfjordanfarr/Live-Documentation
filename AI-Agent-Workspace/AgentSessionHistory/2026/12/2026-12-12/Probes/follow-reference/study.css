@@ -1,0 +1,31 @@
+/* Keep the controls fixed relative to pictures of equal dimensions to make small moves easy to compare. */
+*{box-sizing:border-box}
+:root{color-scheme:light;font:16px/1.4 system-ui,sans-serif;color:#1b302f;background:#f5f5ef;--accent:#0f615b}
+body{margin:0}
+main{width:min(1440px,96%);padding:18px 1.4vw;margin:auto}
+header,footer,.guide,.row,nav,#frames{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+header,.row,.guide{justify-content:space-between}
+header,nav{font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.05em}
+header,footer{color:#516968}
+a{color:var(--accent);text-underline-offset:.24em}
+h1,h2{letter-spacing:-.04em;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,52px);margin:.28em 0}
+h2{font-size:clamp(20px,2vw,26px);margin:0}
+nav{font-size:14px;gap:.4rem 1.4rem;border-bottom:1px solid #afc5c2}
+nav a,header a{text-decoration:none}
+nav a{padding:.36em 0;border-bottom:3px solid transparent}
+nav [aria-current]{color:#112b2a;border-color:#12776e}
+article{padding-top:15px}
+.row{margin-top:12px}
+button,select{font:inherit;font-size:14px;background:transparent;color:inherit;border:1px solid #9ab6b1;border-radius:6px;padding:.54rem .8rem;cursor:pointer}
+button:hover{background:#e1ece6}
+button[aria-pressed=true]{background:#124d49;color:white;border-color:#124d49}
+#open{font-weight:600;font-size:15px}
+figure{margin:0}
+figcaption{margin:.6rem 0;color:#304544;max-width:100ch;min-height:2.8em}
+.stage{display:flex;align-items:center;justify-content:center;background:#dce4e2;border-radius:6px;overflow:hidden}
+.stage a{display:block;cursor:zoom-in}
+img{display:block;max-height:max(410px,calc(100dvh - 345px));max-width:100%;object-fit:contain;margin:auto}
+footer{font-size:13px;margin:.8rem 0}
+[hidden]{display:none!important}
+@media(max-width:680px){main{padding:12px 5px}.row{gap:.6rem}nav{gap:.1rem 1rem}#frames{gap:.35rem}header{font-size:10px}button,select{padding:.5rem .6rem}figcaption{font-size:15px;min-height:4.2em}select{max-width:94vw}h2{letter-spacing:-.02em}}

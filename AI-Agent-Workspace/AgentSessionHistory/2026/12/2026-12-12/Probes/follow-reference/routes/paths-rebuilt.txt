@@ -1,0 +1,46 @@
+dist/explorer/samples/estate { files: 38, edges: 100, bothEnds: 28, targetOnly: 70 }
+outbound {
+  distinctTargets: 70,
+  ambiguousOrMissing: 0,
+  anchorFound: 70,
+  nameMiss: 0,
+  anchorMiss: 0,
+  noNamedStartPairs: 37,
+  distinctStartingNames: 126,
+  startsAccepted: 0,
+  acceptedInReverse: 0
+} []
+inbound {
+  distinctTargets: 28,
+  ambiguousOrMissing: 0,
+  anchorFound: 28,
+  nameMiss: 0,
+  anchorMiss: 0,
+  noNamedStartPairs: 1,
+  distinctStartingNames: 2,
+  startsAccepted: 0,
+  acceptedInReverse: 0
+} []
+dist/explorer { files: 1985, edges: 11779, bothEnds: 1026, targetOnly: 9672 }
+outbound {
+  distinctTargets: 9689,
+  ambiguousOrMissing: 0,
+  anchorFound: 9689,
+  nameMiss: 0,
+  anchorMiss: 0,
+  noNamedStartPairs: 2789,
+  distinctStartingNames: 40673,
+  startsAccepted: 0,
+  acceptedInReverse: 0
+} []
+inbound {
+  distinctTargets: 892,
+  ambiguousOrMissing: 0,
+  anchorFound: 892,
+  nameMiss: 0,
+  anchorMiss: 0,
+  noNamedStartPairs: 908,
+  distinctStartingNames: 8325,
+  startsAccepted: 0,
+  acceptedInReverse: 0
+} []

@@ -1,0 +1,2 @@
+board.md { lines: 44, distinctKeys: 44, parallel: 0, mismatches: 0 }
+board.md { lines: 2064, distinctKeys: 2064, parallel: 4, mismatches: 0 }
