@@ -181,6 +181,8 @@ export class LocalViewController implements LocalViewApi {
   private bareNameCountsCache: Map<string, number> | null = null;
   /** Where the pointer last stood over the map, in the page's pixels; null once it has left. */
   private pointerAt: { x: number; y: number } | null = null;
+  /** Only a move to a new position shows attention. Cards can move under a stationary pointer. */
+  private lastPointerMove: { x: number; y: number } | null = null;
   private lastPointerType = "mouse";
   /** Stable card text and temporary attention, with deliberate choices owned by the application. */
   readonly reading: CardReading | null;
@@ -231,15 +233,16 @@ export class LocalViewController implements LocalViewApi {
     readNode: (node, symbol) => this.readNode(node, symbol),
     showNodeActions: (node, symbol, anchor) => this.showNodeActions(node, symbol, anchor),
     showDirectoryActions: (directory, anchor) => this.showDirectoryActions(directory, anchor),
-    highlightSymbolConnections: (nodeId, symbol) => this.highlightSymbolConnections(nodeId, symbol),
+    highlightSymbolConnections: (nodeId, symbol) => {
+      if (this.lastPointerMove) this.highlightSymbolConnections(nodeId, symbol);
+    },
     clearSymbolHighlight: () => this.clearSymbolHighlight(),
     focusTypeTarget: targetId => {
       const target = this.options.nodesById.get(targetId);
       if (target) void this.focusSidebar(target);
     },
-    // A past moment's card carries no words: the descriptions are today's, and the words of that day are not kept yet,
-    // so no description, no Read control and no kept line is attached, as the 3D map draws none (2026-11-19). A tap on
-    // the name inspects the file, where the reader says which day's text it holds.
+    // Both maps draw a past moment from its shape alone. A tap on the name opens the reader, which says
+    // whether it shows today's text or that moment's structure.
     attachReading: (card, node) => this.moment ? undefined : this.reading?.attach(card, node)
   };
   private renderedPath = false;
@@ -1161,6 +1164,7 @@ export class LocalViewController implements LocalViewApi {
    * elements and focus between controls. The cards are built afresh by every render, so the map's container listens for them all.
    */
   private readonly handleCardAttention = (event: Event): void => {
+    if (event.type === "pointerover" && !this.lastPointerMove) return;
     const leaving = event.type === "pointerleave" || event.type === "focusout";
     const target = leaving ? (event as FocusEvent).relatedTarget : event.target;
     const card = target instanceof Element && this.container.contains(target) ? target.closest<HTMLElement>(".node-card") : null;
@@ -3218,7 +3222,7 @@ export class LocalViewController implements LocalViewApi {
   private beginArrival(subject: string): void {
     this.cancelArrival();
     const arrival = { subject, start: null as MapTransform | null, restAt: 0, releasedAt: 0, waiting: false, end: null as MapTransform | null, frame: 0 };
-    const pointerAtStart = this.pointerAt;
+    const moveAtStart = this.lastPointerMove;
     this.arrival = arrival;
     const tick = (now: number): void => {
       if (this.arrival !== arrival) return;
@@ -3236,7 +3240,7 @@ export class LocalViewController implements LocalViewApi {
       if (!arrival.releasedAt) {
         const { arrivalWaits, arrivalRest } = this.options.state.tuning.localMap;
         const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(subject)}"]`);
-        const pointed = this.pointerAt !== pointerAtStart && !!card?.matches(":hover");
+        const pointed = this.lastPointerMove !== moveAtStart && !!card?.matches(":hover");
         const focus = document.activeElement;
         const focused = !!card && !!focus && card.contains(focus) && focus.matches(":focus-visible");
         if (arrivalRestStartsAgain(arrivalWaits, pointed)) arrival.restAt = now;
@@ -3547,6 +3551,17 @@ export class LocalViewController implements LocalViewApi {
     const trackPointer = (event: PointerEvent): void => {
       this.pointerAt = { x: event.clientX, y: event.clientY };
       this.lastPointerType = event.pointerType;
+      if (event.type !== "pointermove" || event.pointerType === "touch") return;
+      const previous = this.lastPointerMove;
+      if (previous?.x === event.clientX && previous.y === event.clientY) return;
+      this.lastPointerMove = this.pointerAt;
+      // On opening a link the card and row may already have received their enter events. The first
+      // real movement can stay inside both, so give it the same response as moving in from outside.
+      if (!previous && event.target instanceof Element && this.container.contains(event.target)) {
+        this.handleCardAttention(event);
+        const row = event.target.closest<HTMLElement>(".symbol-row");
+        if (row?.dataset.nodeId && row.dataset.symbol) this.highlightSymbolConnections(row.dataset.nodeId, row.dataset.symbol);
+      }
     };
     this.viewport.addEventListener("pointermove", trackPointer, { capture: true, passive: true });
     this.viewport.addEventListener("pointerover", trackPointer, { capture: true, passive: true });
