@@ -117,7 +117,7 @@ _Current as of 2026-12-11. Unprioritised; nothing here is a commitment ([the vis
 - **`Internals` row summary & wire comb** (2026-11-06 to 11-08, [pictures](../AgentSessionHistory/2026/11/2026-11-08/Screenshots/internals-held/README.md)). Show private symbol counts / incoming-use summary inside the `Internals` row (needs Live Docs to carry private counts first), or land incoming wires side-by-side along its opening as a visual comb.
 - **"Outside the map" wall** (2026-09-29). Dedicated boundary pins for external packages (`node:fs`, NuGet, npm) that currently draw no 2D wire.
 - **Multi-path DAG rendering** ([proposal](../Notes/multi-path-visualization-design.md)). Merging all shortest paths into one DAG with dashed near-misses and symbol-divergent colours; unchosen.
-- **Whole-pixel camera rest, `Copy name`/`Copy path` in `More`, and 3D motion sheets** (2026-11-30 to 12-01). Snapping rested 2D camera to device pixels for crisp text stability; adding `Copy name`/`Copy path` to a card's `More` menu (owner copies names because *"it saves me tons of typo grief"*); extending `npm run motion:sheet` to 3D transitions.
+- **`Copy name`/`Copy path` in `More` and 3D motion sheets** (2026-11-30 to 12-01). Add `Copy name`/`Copy path` to a card's `More` menu (owner copies names because *"it saves me tons of typo grief"*). Extend `npm run motion:sheet` to 3D transitions.
 
 ### 3D Local Map, Colour, History & World Map
 
