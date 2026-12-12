@@ -2,14 +2,40 @@
 
 A person sees their balance after posting a payment. Can support retrieve it tomorrow from the payment record?
 
-Open **Balance.html**. [Two paths](balance.jpg) join the same database context and payment table. The procedure describes returning a balance. Click Payment.cs twice in the strip to read the [fields](fields.jpg) of a saved row. It has an amount, status and time, but no balance.
+Open **dist/Branches/Start.html** from disk. Its [first view](../arrival/rows-1280.jpg) opens two sets of fields. Compare AccountBalance on the result of posting with Amount, Status and PostedAt on the saved payment. There is no balance on the saved row.
 
 The [procedure](../../../../../../../tests/integration/programs/csharp/estate/Database/SqlServer/dbo.usp_PostPayment.sql#L12) inserts the payment, then reads the balance separately from Oracle. [Post](../../../../../../../tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs#L19) copies that balance. A [successful Get](../../../../../../../tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs#L33) sets it to **zero**. A missing payment yields null. The map shows where to check. Only the source establishes the assignment and the [table columns](../../../../../../../tests/integration/programs/csharp/estate/Database/SqlServer/dbo.Payment.sql). We did not run the sample.
+
+## What a colleague can send now
+
+The first four links use the Explorer. [The script](brief.cjs) takes actual CLI links and a reader’s reply. Each one carries the choices that tell the story. The map computes positions from its own scan.
+
+1. Both cards in the balance example have their fields open. Clearing **Include layout settings** shortened the view code from 748 to 196 characters. I pasted the shorter code into a fresh copy and checked the fields. At 1280 × 800 PostedAt falls in the lower edge shade. On a phone you need to pan.
+2. The next question opens at step 8 of 12. Hub accepts a connection at 8731 and [names a different service](../../../../../../../tests/integration/programs/csharp/estate/Hub/App.config#L12) at 8732. The wire from Production goes to the service’s own App.config. Click Staging on the left to compare. A phone fits one card at a time. After Next, the code was 873 characters with layout settings and 319 without.
+3. The timeline’s [dependency on HistoryPackReader](../../../../../../../packages/explorer/src/client/history/history-control.ts#L20) is a type. The view opens on the two files without loading a repository history. Code length fell from 849 to 296.
+4. The fourth link reopens [a reader’s reply](support.jpg). A fresh agent had the second link at 1440 × 900 and this assignment.
+
+> A colleague sent us this offline view of the Payments project. We’ve heard that the staging setup and production both point to the same place because the port is identical. Please find out what the files here tell us and give me something I can send back to explain it. Include a view that shows your evidence and anything you’d still want to check.
+
+The [reader](support.jsonl) pointed to Staging and clicked. Both addresses appeared. A second hover and click opened the matching service. Back returned to Staging. Their reply uses the first click’s view. The two hosts have different names. Only Production matches a listener in this scan. The two names could still resolve to the same machine. At 320 px the [first draft](narrow.jpg) splits the port number. Giving each address [the full width](wide.jpg) keeps the hostnames aligned. The unlinked address can be selected and copied. A link opens the matching file in the snapshot.
+
+### What changed underneath the wire
+
+The old scanner kept the address but lost the name of the client using it. Restoring the name alone still drew [a wire from Internals](ignored-row.jpg). The drawing treated every import as a file-level dependency. The [new scan and drawing](named-row.jpg) agree on the source. [Control](where.cjs) and [result](named-row.txt) compare removing the names, assigning them from XML and using the actual scan. Production and PaymentHub match in both directions. Staging and Gateway.Environment have only a file route. Source anchors now travel in version 4 scans and version 2 history packs. Rebuild older packs. Self-contained HTML keeps its own reader.
+
+In [487 configuration files](endpoints.json) from dotnet/samples, AllowCookies and CookieSession use the same address. The parser must retain both. Of 234 client entries, 98 have names and absolute addresses. Sixteen of these match a literal address in another file. Others match relative addresses that must be combined with the service’s base address. In one sample HTTP, TCP and named pipes share a service. Taking its first address lost ten matches.
+
+The [independent XML comparison](wcf-compare.py) counts a link for each distinct client file, name, address and listener file. That gives [126 named matches](wcf.txt), 28 with literal addresses. Both C# and Visual Basic examples can use the same localhost address. A name can have several matches or none. Of the 98 names, 53 have none here. The last change added six file pairs and removed none on this corpus. An unsupported or ambiguous transport can no longer silently pick the first of several addresses.
+
+### When a link arrives under the mouse
+
+Click the middle of the balance question at 1280 × 800 and leave the mouse still. The upper card slides under it. The [first recording](hover-before.jsonl) measured nine pointer entries with no movement. The other card faded. In the [repeat](hover-after.jsonl) both stayed in view until I moved a few pixels. The [pictures and row test](../arrival/rows.md#when-the-pointer-arrives-first) include a move of just one pixel along the same label. At 1440 × 900 the middle of the link misses the card. This protects the initial opening. Once the mouse has moved, 2D cards still respond to hover immediately.
 
 ## One thing to follow, two ways to look
 
 [The six examples](../offline/README.md) prompted [the sharing question](../../2026-12-12.1.record.md#turn-26). [February 24](../../../../02/2026-02-24/2026-02-24.1.md#L3536) considers a path one file longer than the shortest. [October 2](../../../../10/2026-10-02/2026-10-02.1.record.md#L154) asks for a journey that keeps two branches in sight. [December 11](../../../2026-12-11/2026-12-11.1.record.md#L1375) reports learning from the stepper. That observation cannot establish an actual call sequence. [What “use your best judgment” asks of the team](judgment.md) helped us choose what to try.
 
+- **Balance.html** shows [two paths](balance.jpg) joining the database context and payment table. Click Payment.cs twice in the strip to read the [fields](fields.jpg) of a saved row.
 - **Payments.html** opens at the fifth of twelve files between the browser script and Oracle. Switch to [the proxy](one.jpg). Two settings disappear from Web.config and an endpoint appears.
 - **Together.html** poses the same question. Switch between [settings](together.jpg) and [proxy](together-proxy.jpg). All three rows stay in place. The [controller](../../../../../../../tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs#L17) uses both dependencies for a single request. The choice is what to inspect. The wire starts at Internals and cannot attribute the dependency to a particular method.
 - **Worker.html** starts on [step four of five](worker.jpg). The [extra step](client.jpg) brings the client that chooses where to run a layout into the same journey. The renderer imports both modules. Taking the short path says nothing about whether the worker started.
@@ -81,4 +107,23 @@ node "$study/imports.mjs"
 node scripts/browser-lane.mjs --label replies --max-seconds 300 -- node --import tsx "$study/replay.cjs" dist/Branches
 node scripts/browser-lane.mjs --label branches --max-seconds 300 -- node --import tsx "$study/motion.cjs" dist/Branches/Together.html
 node scripts/browser-lane.mjs --label fallback --max-seconds 300 -- node --import tsx "$study/check-worker.cjs" dist/Live-Documentation.html AI-Agent-Workspace/tmp/worker-check.json
+```
+
+Keep the five trials in place. On the current revision after `npm run build`, `npm run live-documentation:generate` and `npm run e2e:bundles`, build the two current snapshots and index beside them. The first replay opens all nine links offline at 1440 px, then repeats the four Explorer links at 1280 and 390. The second measures the pointer. The third compares identical layouts with different source anchors.
+
+```sh
+node --import tsx "$study/brief.cjs"
+node scripts/browser-lane.mjs --label nine --max-seconds 300 -- node --import tsx "$study/open-brief.cjs"
+node scripts/browser-lane.mjs --label hover --max-seconds 300 -- node --import tsx "$study/hover.cjs"
+node scripts/browser-lane.mjs --label source --max-seconds 300 -- node --import tsx "$study/where.cjs" AI-Agent-Workspace/tmp/client-rows
+```
+
+For the XML comparison use a local dotnet/samples checkout at `3810558800760fc39282cc939bac645735514209`. Read each scan with its own version of the stored form. [The comparison](wcf-compare.py) also accepts several JSON files in order. The earlier results used the reader before client names, then the one at `90f1f600e` before resolving custom transports.
+
+```sh
+samples="$HOME/.cache/live-documentation/real-repositories/wcf-samples"
+python3 "$study/endpoints.py" "$samples"
+npm run live-documentation:generate -- --workspace "$samples" --no-cache --stored-form "$PWD/AI-Agent-Workspace/tmp/wcf.fpk"
+node --import tsx "$study/wcf-edges.cjs" AI-Agent-Workspace/tmp/wcf.fpk > AI-Agent-Workspace/tmp/wcf-final.json
+python3 "$study/wcf-compare.py" "$samples" AI-Agent-Workspace/tmp/wcf-final.json
 ```

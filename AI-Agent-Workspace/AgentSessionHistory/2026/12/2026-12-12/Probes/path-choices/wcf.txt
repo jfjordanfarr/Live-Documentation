@@ -1,0 +1,16 @@
+XML 98 named clients 126 links 28 to literal addresses
+wcf-previous.json 7783 files 4541 pairs 12615 edges
+0 named clients 0 links 0 unresolved references
+0 unproved names 98 missing names 0 unproved links 126 missing links
+wcf-current.json 7783 files 4541 pairs 12616 edges
+98 named clients 116 links 58 unresolved references
+0 unproved names 0 missing names 0 unproved links 10 missing links
+pairs 0 added 0 removed
+edges 174 added {('configuration', 'import'): 174}
+edges 173 removed {('configuration', 'import'): 173}
+wcf-final.json 7783 files 4547 pairs 12624 edges
+98 named clients 126 links 53 unresolved references
+0 unproved names 0 missing names 0 unproved links 0 missing links
+pairs 6 added 0 removed
+edges 16 added {('configuration', 'import'): 16}
+edges 8 removed {('configuration', 'import'): 8}

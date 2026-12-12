@@ -1,0 +1,9 @@
+unassigned PaymentHub to address files reversed files Gateway.Environment files
+unassigned PaymentService.Consumer.Production to address files reversed files PaymentService.Consumer.Staging files
+assigned PaymentHub to address symbols reversed symbols Gateway.Environment files
+assigned PaymentService.Consumer.Production to address symbols reversed symbols PaymentService.Consumer.Staging files
+scan PaymentHub to address symbols reversed symbols Gateway.Environment files
+scan PaymentService.Consumer.Production to address symbols reversed symbols PaymentService.Consumer.Staging files
+unassigned wire from
+assigned wire from PaymentService.Consumer.Production
+scan wire from PaymentService.Consumer.Production
