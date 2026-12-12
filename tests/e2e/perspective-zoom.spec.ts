@@ -361,3 +361,53 @@ test("zoomed-out 2D -> 3D transition mounts the frozen card copy with its title 
     return nx >= 0.25 && nx <= 0.75 && ny >= 0.22 && ny <= 0.78;
   }, { timeout: 10_000, message: "PaymentService.cs settles near the center of the 3D viewport rather than stranded in the top-right corner" }).toBe(true);
 });
+
+test("the wired map tilts as one plane on departure and return", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 640 });
+  const from = "Portal/Controllers/PaymentsController.cs", client = "Portal/Services/GatewayClient.cs";
+  const to = "Gateway/Controllers/PaymentsController.cs";
+  await page.clock.install();
+  await page.goto(pathAddress("/samples/estate/", from, { kind: "file", nodeId: to }, from, { pathStep: { index: 1, nodeId: client } }));
+  await localMapSettled(page);
+  const layer = page.locator(".perspective-transition[data-graph-files]");
+  for (const direction of ["3D", "2D"]) {
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
+    await page.getByRole("button", { name: direction, exact: true }).evaluate(button => (button as HTMLElement).click());
+    await expect.poll(async () => {
+      await page.clock.runFor(16);
+      return layer.count();
+    }, { intervals: [0] }).toBe(1);
+    // Stop in the card fold in both directions. Measure the real projected edges in the browser.
+    const elapsed = Number(await layer.getAttribute("data-progress"));
+    await page.clock.runFor(Math.round(((direction === "3D" ? .3 : .7) - elapsed) * 1400));
+    const cards = await layer.locator(".perspective-card").evaluateAll(wrappers => wrappers.map(wrapper => {
+      const edge = (top: string): DOMRect => {
+        const line = document.createElement("span");
+        Object.assign(line.style, { position: "absolute", left: "0", width: "100%", height: "0", top });
+        wrapper.append(line);
+        const rect = line.getBoundingClientRect();
+        line.remove();
+        return rect;
+      };
+      const top = edge("0"), bottom = edge("100%");
+      return {
+        id: (wrapper.nextElementSibling as HTMLElement).dataset.nodeId,
+        alpha: Number(getComputedStyle(wrapper).opacity), near: bottom.width, far: top.width,
+        shift: bottom.left + bottom.width / 2 - top.left - top.width / 2
+      };
+    }));
+    for (const id of [from, client, to]) {
+      const card = cards.find(item => item.id === id)!;
+      expect(card.alpha).toBeGreaterThan(.65);
+      expect(card.far).toBeGreaterThan(80);
+      expect(card.near, id).toBeGreaterThan(1.05 * card.far);
+    }
+    // Independent rotations about each card would miss this. The two controllers lean apart.
+    expect(cards.find(item => item.id === from)!.shift).toBeLessThan(-5);
+    expect(cards.find(item => item.id === to)!.shift).toBeGreaterThan(5);
+    await page.clock.runFor(1600);
+    await page.clock.resume();
+    await expect(layer).toHaveCount(0);
+    if (direction === "3D") await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
+  }
+});
