@@ -323,6 +323,28 @@ describe("a panel beside its subject", () => {
     expect(at.left + size.width).toBeLessThanOrEqual(subject.left);
   });
 
+  it("keeps the file title clear even when this covers more of the card", () => {
+    // On a 1080 px screen pathfind.ts runs past the bottom. The cheapest spot by area hides its name.
+    const wire = { left: 297, top: 564, right: 309, bottom: 576 };
+    const frame = { left: 273, top: 62, right: 1068, bottom: 718 };
+    const card = { left: 430, top: 81, right: 912, bottom: 2051 };
+    const title = { left: 444, top: 95, right: 898, bottom: 115 };
+    const obstacles = [{ box: card, weight: 4 }, { box: title, weight: 1, priority: true }];
+    const at = panelBeside(wire, { width: 341, height: 101 }, frame, obstacles);
+    expect(at.top).toBeGreaterThanOrEqual(title.bottom);
+    expect(at.top >= wire.bottom || at.top + 101 <= wire.top || at.left >= wire.right).toBe(true);
+  });
+
+  it("leaves the wire under the pointer clear even if that costs a title", () => {
+    const point = { left: 144, top: 60, right: 156, bottom: 72 };
+    const title = { left: 0, top: 264, right: 300, bottom: 284 };
+    const frame = { left: 0, top: 50, right: 300, bottom: 286 };
+    const obstacles = [{ box: title, weight: 1, priority: true }];
+    const at = panelBeside(point, size, frame, obstacles);
+    expect(covers(at, point)).toBe(false);
+    expect(covers(at, title)).toBe(true);
+  });
+
   it("steps diagonally into open board space when all eight edge-aligned sides hit neighbours or door labels", () => {
     const subject = { left: 600, top: 300, right: 680, bottom: 380 };
     const obstacles = [

@@ -102,12 +102,50 @@ describe("the picture's pose", () => {
     expect(tweenPose(null, to, 0.3)).toBe(to);
   });
 
-  it("snaps a membrane's outline to its new columns when they differ, moving its box all the same", () => {
+  it("keeps the leading corner with its card as a folder gains or loses columns and changes rank", () => {
     const grown: Pose = { ...to, boxes: new Map(to.boxes) };
-    grown.boxes.set("directory\0a", { ...to.boxes.get("directory\0a")!, segments: [{ column: 0, left: 0, right: 280, top: 180, bottom: 340 }, { column: 1, left: 300, right: 520, top: 180, bottom: 340 }] });
-    const half = tweenPose(from, grown, 0.5);
-    expect(half.boxes.get("directory\0a")!.segments).toEqual(grown.boxes.get("directory\0a")!.segments);
-    expect(half.boxes.get("directory\0a")!.top).toBe(130);
+    const key = "directory\0a";
+    grown.boxes.set(key, { ...to.boxes.get(key)!, right: 520, top: 20, segments: [
+      { column: 2, left: 0, right: 280, top: 180, bottom: 340 },
+      { column: 3, left: 300, right: 520, top: 20, bottom: 230 }
+    ] });
+    // The camera takes its anchor from the first frame. A jump there persists after the move finishes.
+    for (const [start, end] of [[from, grown], [grown, from]]) {
+      expect(tweenPose(start, end, 0).boxes.get(key)!.segments).toEqual(start.boxes.get(key)!.segments);
+      for (const t of [0.01, 0.25, 0.5, 0.75, 0.99]) {
+        const pose = tweenPose(start, end, t);
+        const box = pose.boxes.get(key)!;
+        const [first, second] = box.segments;
+        expect(first.top).toBeCloseTo(pose.items.get("kept")!.top - 20);
+        expect(first.right).toBeLessThan(second.left);
+        expect(second.right).toBeCloseTo(box.right);
+        expect(second.bottom).toBeGreaterThan(first.top);
+        expect(second.top).toBeLessThan(first.bottom);
+      }
+    }
+  });
+
+  it("moves a folder with its contents when the same columns shift to a different rank", () => {
+    const shifted: Pose = { ...to, boxes: new Map(to.boxes) };
+    const key = "directory\0a";
+    const box = to.boxes.get(key)!;
+    shifted.boxes.set(key, { ...box, segments: [{ ...box.segments[0], column: 4 }] });
+    expect(tweenPose(from, shifted, 0.5).boxes.get(key)!.segments[0].top).toBe(130);
+  });
+
+  it("keeps a new first card beneath its folder name as a single column grows into several", () => {
+    const key = "directory\0a";
+    const grown: Pose = { ...to, boxes: new Map(to.boxes), items: new Map(to.items) };
+    grown.boxes.set(key, { ...to.boxes.get(key)!, left: 50, right: 520, segments: [
+      { column: 1, left: 50, right: 280, top: 180, bottom: 340 },
+      { column: 2, left: 300, right: 520, top: 180, bottom: 340 }
+    ] });
+    grown.items.set("new", { id: "new", host: key, left: 65, top: 240, width: 200, height: 60 });
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const pose = tweenPose(from, grown, t);
+      const first = pose.boxes.get(key)!.segments[0];
+      expect(pose.items.get("new")!).toMatchObject({ left: first.left + 15, top: first.top + 60 });
+    }
   });
 
   it("eases in and out: still at both ends, fastest in the middle, symmetric", () => {

@@ -804,13 +804,13 @@ test.describe("the design audit with both levers on", () => {
    * panel's own words are cut, and the panel covers neither of the names it speaks of. The panel floats over the map, as
    * the World Map's does, so what it covers elsewhere is not a collision.
    */
-  async function audit(page: Page): Promise<void> {
+  async function audit(page: Page, offscreen?: string): Promise<void> {
     const boxes = await textBoxes(page, LOCAL_MAP.text);
     expect(boxes.length).toBeGreaterThan(4);
     const overlaps = overlapsAmong(boxes);
     const cut = await truncations(page, LOCAL_MAP.text);
     expect(overlaps.length + cut.length, describeFaults(overlaps, cut)).toBe(0);
-    const wire = await bandPoint(page);
+    const wire = await bandPoint(page, offscreen && `.wire-band:not(.run-band)[data-target-id="${offscreen}"]`);
     expect(wire).not.toBeNull();
     await page.mouse.move(wire!.x, wire!.y);
     await page.mouse.down();
@@ -829,6 +829,18 @@ test.describe("the design audit with both levers on", () => {
       });
     }, wire!);
     expect(covered, "the end cards' names stay in sight").toEqual([]);
+    if (offscreen) {
+      const portal = page.locator(`.map-exit-portal[data-partner-id="${offscreen}"]`);
+      await expect(portal).toBeVisible();
+      const button = (await portal.boundingBox())!;
+      const answer = (await page.locator(".wire-answer").boundingBox())!;
+      expect(button.x + button.width <= answer.x || button.x >= answer.x + answer.width
+        || button.y + button.height <= answer.y || button.y >= answer.y + answer.height,
+      "the edge control for the other file stays clear of the answer").toBe(true);
+      await portal.click();
+      await localMapSettled(page);
+      await expect(page.locator(`.node-card[data-id="${offscreen}"] .local-file-name`)).toBeInViewport({ ratio: 1 });
+    }
   }
 
   test("on the estate's PaymentService with Data opened", async ({ browser }) => {
@@ -838,9 +850,9 @@ test.describe("the design audit with both levers on", () => {
     await context.close();
   });
 
-  test("on this repository's pathfind.ts at reading size", async ({ browser }) => {
+  for (const width of [1280, 1080]) test(`on this repository's pathfind.ts at reading size (${width})`, async ({ browser }) => {
     test.setTimeout(90_000);
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0, directionMarks: "against" } } })
     });
@@ -848,7 +860,7 @@ test.describe("the design audit with both levers on", () => {
     await page.goto(`/?view=local&node=${encodeURIComponent("packages/engine/src/live-docs/pathfind.ts")}`);
     await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
     await still(page);
-    await audit(page);
+    await audit(page, width === 1080 ? "packages/engine/src/live-docs/graph.ts" : undefined);
     await context.close();
   });
 });
