@@ -7,6 +7,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { normalizeLiveDocumentationConfig, type LiveDocumentationConfigInput } from "../config/liveDocumentationConfig";
+import enginePath from "../tooling/enginePath";
 import { gitIgnores } from "../tooling/gitIgnored";
 import type { FileHost, FolderEntries } from "../tooling/workspaceFiles";
 import { buildWorkspaceIndexes, discoverDocuments, discoverTargetFiles, discoverWorkspaceTargetFiles, inWorkspaceOrder } from "./discovery";
@@ -217,7 +218,7 @@ describe("discoverTargetFiles", () => {
     const readFile = nodeFs.promises.readFile;
     for (const [code, message] of [["EMFILE", "too many open files"], ["EACCES", "permission denied"]]) {
       const spy = vi.spyOn(nodeFs.promises, "readFile").mockImplementation(((...args: unknown[]) =>
-        String(args[0]) === gitignore
+        path.resolve(String(args[0])) === path.resolve(gitignore)
           ? Promise.reject(Object.assign(new Error(`${code}: ${message}, open '${gitignore}'`), { code, syscall: "open" }))
           : Reflect.apply(readFile, nodeFs.promises, args)) as typeof nodeFs.promises.readFile);
       // `discovery.ts` imports `node:fs/promises` as a module, whose bindings follow the object only when synced.
@@ -787,7 +788,8 @@ describe("the folders git ignores whole", () => {
     try {
       // Until this round glob read `src` as empty: `src/b.ts` was missing, and its doc would have been pruned as stale.
       const stopped = await discoverTargetFiles({ workspaceRoot: root, config, include: new Set(), changedOnly: false }).catch((error: unknown) => error);
-      expect(stopped).toMatchObject({ message: `cannot read the folder ${path.join(root, "src")} (EMFILE: failed, scandir '${path.join(root, "src")}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (src/), or name src/** in the configuration's exclude.`, cause: { code: "EMFILE" } });
+      const expectedSrc = enginePath.join(enginePath.resolve(root), "src");
+      expect(stopped).toMatchObject({ message: `cannot read the folder ${expectedSrc} (EMFILE: failed, scandir '${expectedSrc}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (src/), or name src/** in the configuration's exclude.`, cause: { code: "EMFILE" } });
       expect(machineFailure(stopped)).toBe(true);
       await expect(discoverDocuments({ workspaceRoot: root, config })).rejects.toMatchObject({ cause: { code: "EMFILE" } });
     } finally {
@@ -936,9 +938,10 @@ describe("a folder that cannot be read", () => {
     // path below it, `open/*` none two folders down, and `**/open/**` none at all, since `**` stands for one or more
     // characters and a top-level `open` has none before it. The reviewer's runs, 2026-11-20: until this round the
     // message sent a person to `exclude` without saying which pattern works, and each of these did not.
+    const expectedOpen = enginePath.join(enginePath.resolve(root), "open");
     for (const pattern of ["open", "open/", "open/*", "**/open/**"]) {
       const stopped = await scanned(root, { exclude: [pattern] }).catch((error: unknown) => error);
-      expect(stopped, pattern).toMatchObject({ message: `cannot read the folder ${path.join(root, "open")} (EACCES: permission denied, scandir '${path.join(root, "open")}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (open/), or name open/** in the configuration's exclude.`, cause: { code: "EACCES" } });
+      expect(stopped, pattern).toMatchObject({ message: `cannot read the folder ${expectedOpen} (EACCES: permission denied, scandir '${expectedOpen}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (open/), or name open/** in the configuration's exclude.`, cause: { code: "EACCES" } });
     }
   });
 
@@ -953,7 +956,8 @@ describe("a folder that cannot be read", () => {
     if (process.platform !== "win32") expect(listing()).toBe("");
     else expect(listing()).not.toContain("cache/\0");
     const stopped = await scanned(root).catch((error: unknown) => error);
-    expect(stopped).toMatchObject({ message: `cannot read the folder ${path.join(root, "cache")} (EACCES: permission denied, scandir '${path.join(root, "cache")}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (cache/), or name cache/** in the configuration's exclude.` });
+    const expectedCache = enginePath.join(enginePath.resolve(root), "cache");
+    expect(stopped).toMatchObject({ message: `cannot read the folder ${expectedCache} (EACCES: permission denied, scandir '${expectedCache}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (cache/), or name cache/** in the configuration's exclude.` });
     // The remedy the message names: a rule for the folder itself, which git names without reading it.
     await fs.writeFile(path.join(root, ".gitignore"), "cache/\n");
     expect(listing()).toBe("cache/\0");
@@ -978,7 +982,8 @@ describe("a folder that cannot be read", () => {
     git(root, "init", "-q");
     await lock(root, "src");
     const stopped = await scanned(root).catch((error: unknown) => error);
-    expect(stopped).toMatchObject({ message: `cannot read the folder ${path.join(root, "src")} (EACCES: permission denied, scandir '${path.join(root, "src")}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (src/), or name src/** in the configuration's exclude.` });
+    const expectedSrc = enginePath.join(enginePath.resolve(root), "src");
+    expect(stopped).toMatchObject({ message: `cannot read the folder ${expectedSrc} (EACCES: permission denied, scandir '${expectedSrc}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (src/), or name src/** in the configuration's exclude.` });
     // Still the machine's failure, so that a history worker publishes nothing made with it.
     expect(machineFailure(stopped)).toBe(true);
     await expect(discoverDocuments({ workspaceRoot: root, config: normalizeLiveDocumentationConfig({}) })).rejects.toThrow(/^cannot read the folder /u);
@@ -1003,7 +1008,7 @@ describe("the index pass", () => {
     const failingOnce = (error: Error): (() => void) => {
       let failed = false;
       const spy = vi.spyOn(nodeFs.promises, "readFile").mockImplementation(((...args: unknown[]) => {
-        if (!failed && String(args[0]) === path.join(root, "a.ts")) {
+        if (!failed && path.resolve(String(args[0])) === path.resolve(root, "a.ts")) {
           failed = true;
           return Promise.reject(error);
         }

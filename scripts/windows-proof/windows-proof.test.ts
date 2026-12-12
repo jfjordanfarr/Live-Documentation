@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { dropSafeTempRoot, resolveDropSafeTempRoot } from "../oracle/fixture";
 import { incompleteExpectedLegs } from "./compare";
 import { copySample, LONG_PATH_LENGTH, withCrlf } from "./copies";
 import { compareDigests, say, type DigestFile } from "./digests";
@@ -70,10 +71,53 @@ describe("copySample", () => {
   it("puts the long copy past Windows' 260 characters, under names with spaces, and removes all of it", () => {
     const copy = copySample(sample(), "long");
     expect(copy.folder.length).toBeGreaterThanOrEqual(LONG_PATH_LENGTH);
-    expect(path.relative(os.tmpdir(), copy.folder)).toContain(" ");
+    expect(path.relative(dropSafeTempRoot(), copy.folder)).toContain(" ");
     expect(fs.readFileSync(path.join(copy.folder, "src", "a.cs"), "utf8")).toBe("class A\n{\n}\n");
     copy.remove();
     expect(fs.existsSync(copy.folder)).toBe(false);
+  });
+});
+
+describe("resolveDropSafeTempRoot", () => {
+  it("keeps os.tmpdir unchanged on POSIX", () => {
+    expect(resolveDropSafeTempRoot({ platform: "linux", tmpdir: "/tmp", homedir: "/home/alice", env: { RUNNER_TEMP: "/runner/tmp" } })).toBe("/tmp");
+    expect(resolveDropSafeTempRoot({ platform: "darwin", tmpdir: "/var/folders/x", homedir: "/Users/alice", env: {} })).toBe("/var/folders/x");
+  });
+
+  it("moves Windows browser drop copies out of AppData\\Local\\Temp so Edge's File System Access blocklist does not stall drops", () => {
+    const appDataTmp = "C:\\Users\\runneradmin\\AppData\\Local\\Temp";
+    const env = {
+      LOCALAPPDATA: "C:\\Users\\runneradmin\\AppData\\Local",
+      APPDATA: "C:\\Users\\runneradmin\\AppData\\Roaming"
+    };
+    expect(resolveDropSafeTempRoot({
+      platform: "win32",
+      tmpdir: appDataTmp,
+      homedir: "C:\\Users\\runneradmin",
+      env: { ...env, RUNNER_TEMP: "D:\\a\\_temp" }
+    })).toBe("D:\\a\\_temp");
+
+    expect(resolveDropSafeTempRoot({
+      platform: "win32",
+      tmpdir: appDataTmp,
+      homedir: "C:\\Users\\alice",
+      env
+    })).toBe("C:\\Users\\alice\\live-documentation-tmp");
+
+    // Respects a Windows TEMP already placed outside AppData, and rejects a RUNNER_TEMP placed inside AppData.
+    expect(resolveDropSafeTempRoot({
+      platform: "win32",
+      tmpdir: "D:\\Temp",
+      homedir: "C:\\Users\\alice",
+      env
+    })).toBe("D:\\Temp");
+
+    expect(resolveDropSafeTempRoot({
+      platform: "win32",
+      tmpdir: appDataTmp,
+      homedir: "C:\\Users\\alice",
+      env: { ...env, RUNNER_TEMP: "C:\\Users\\alice\\AppData\\Local\\RunnerTemp" }
+    })).toBe("C:\\Users\\alice\\live-documentation-tmp");
   });
 });
 

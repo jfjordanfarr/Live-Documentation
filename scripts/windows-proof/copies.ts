@@ -14,10 +14,9 @@
  * @module
  */
 import * as fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
-import { NOT_FIXTURE } from "../oracle/fixture";
+import { dropSafeTempRoot, NOT_FIXTURE } from "../oracle/fixture";
 
 /** Which of the three copies: as checked out, with CRLF line endings, or under a long path. */
 export type CopyKind = "lf" | "crlf" | "long";
@@ -62,7 +61,8 @@ export interface SampleCopy {
  * under the system's temporary folder, made as `kind` says. The copy lies outside every git repository, so that a
  * scan of it takes the road a folder with no git takes, as the owner's folders do.
  */
-export function copySample(sample: string, kind: CopyKind, temporary: string = os.tmpdir()): SampleCopy {
+export function copySample(sample: string, kind: CopyKind, temporary: string = dropSafeTempRoot()): SampleCopy {
+  fs.mkdirSync(temporary, { recursive: true });
   const holder = fs.mkdtempSync(path.join(temporary, `windows-proof-${kind}-`));
   let folder = path.join(holder, path.basename(sample));
   if (kind === "long") {

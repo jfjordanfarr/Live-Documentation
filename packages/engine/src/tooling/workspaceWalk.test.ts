@@ -1,6 +1,6 @@
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import path from "./enginePath";
 import type { FileHost, FolderEntries } from "./workspaceFiles";
 import { compileGlobPatterns, expandGlobBraces, matchesAnyGlob, matchGlobPattern, walkWorkspace } from "./workspaceWalk";
 
@@ -81,6 +81,16 @@ describe("walkWorkspace", () => {
     expect(result.unreadable).toEqual([]);
     // Neither `packages` (pruned by shouldEnter) nor `docs` (pruned by `src/**/*.ts` prefix) was ever listed.
     expect(listed).toEqual(["", "src", "src/sub"]);
+  });
+
+  it("normalizes Windows drive-letter roots through enginePath on every platform", async () => {
+    const root = "C:\\virtual\\workspace";
+    const { host } = memoryHost(root, {
+      "": { files: [], folders: ["src"] },
+      "src": { files: ["a.ts"], folders: [] }
+    });
+    const result = await walkWorkspace({ workspaceRoot: root, host, patterns: ["src/**/*.ts"] });
+    expect(result.files).toEqual([{ relative: "src/a.ts", absolute: "C:/virtual/workspace/src/a.ts" }]);
   });
 
   it("never follows linkedFolders for leading ** patterns, follows once for non-leading patterns, and never nests inside a followed link", async () => {

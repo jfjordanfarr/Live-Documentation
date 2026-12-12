@@ -10,7 +10,7 @@
 
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
-import { normalizeWorkspacePath } from "../../tooling/pathUtils";
+import { normalizeWorkspacePath, toWorkspaceRelativePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
 import type {
@@ -433,7 +433,8 @@ function resolveRequirePath(directory: string, workspaceRoot: string, specifier:
   const candidates = [baseCandidate, `${baseCandidate}.rb`, path.join(baseCandidate, "init.rb")];
 
   for (const candidate of candidates) {
-    if (!candidate.startsWith(workspaceRoot)) {
+    const relative = toWorkspaceRelativePath(candidate, workspaceRoot);
+    if (!relative) {
       continue;
     }
 
@@ -441,7 +442,7 @@ function resolveRequirePath(directory: string, workspaceRoot: string, specifier:
       continue;
     }
 
-    return path.relative(workspaceRoot, candidate).replace(/\\/g, "/");
+    return relative;
   }
 
   return undefined;

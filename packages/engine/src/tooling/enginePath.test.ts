@@ -2,6 +2,7 @@ import nodePath from "node:path";
 import { describe, expect, it } from "vitest";
 
 import enginePath, { basename, dirname, extname, isAbsolute, join, normalize, posix, relative, resolve, sep } from "./enginePath";
+import { isWithinWorkspace, toWorkspaceRelativePath } from "./pathUtils";
 
 describe("enginePath POSIX parity with node:path.posix", () => {
   const samples = [
@@ -148,5 +149,24 @@ describe("enginePath Windows drive-letter and UNC handling", () => {
     expect(join("\\\\server\\share\\proj", "src\\index.ts")).toBe("//server/share/proj/src/index.ts");
     expect(dirname("\\\\server\\share\\proj\\index.ts")).toBe("//server/share/proj");
     expect(relative("\\\\server\\share\\proj", "\\\\server\\share\\proj\\src\\index.ts")).toBe("src/index.ts");
+  });
+});
+
+describe("isWithinWorkspace and toWorkspaceRelativePath", () => {
+  it("matches forward-slash paths against Windows backslash roots and enforces segment boundaries", () => {
+    expect(isWithinWorkspace("C:/work/repo", "C:\\work\\repo")).toBe(true);
+    expect(isWithinWorkspace("C:/work/repo/sub/file.go", "C:\\work\\repo")).toBe(true);
+    expect(isWithinWorkspace("c:/work/repo/sub", "C:\\work\\repo")).toBe(true);
+    expect(isWithinWorkspace("C:/work/repo2/file.go", "C:\\work\\repo")).toBe(false);
+    expect(isWithinWorkspace("C:/work", "C:\\work\\repo")).toBe(false);
+    expect(isWithinWorkspace("D:/work/repo/file.go", "C:\\work\\repo")).toBe(false);
+    expect(isWithinWorkspace("/repo/src", "/repo")).toBe(true);
+    expect(isWithinWorkspace("/repo2/src", "/repo")).toBe(false);
+    expect(isWithinWorkspace("/", "/")).toBe(true);
+    expect(isWithinWorkspace("/a", "/")).toBe(true);
+
+    expect(toWorkspaceRelativePath("C:/work/repo/lib/util.rb", "C:\\work\\repo")).toBe("lib/util.rb");
+    expect(toWorkspaceRelativePath("C:/work/repo", "C:\\work\\repo")).toBeUndefined();
+    expect(toWorkspaceRelativePath("C:/work/repo2/lib/util.rb", "C:\\work\\repo")).toBeUndefined();
   });
 });

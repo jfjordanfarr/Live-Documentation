@@ -10,6 +10,17 @@
 import path from "./enginePath";
 
 /**
+ * Whether `candidate` is `workspaceRoot` itself or lies inside it. Normalises
+ * both paths through `enginePath` so Windows backslash roots and mixed-case
+ * drive letters match forward-slash paths, and checks a full segment boundary
+ * rather than a raw string prefix (`/repo` never matches `/repo2`).
+ */
+export function isWithinWorkspace(candidate: string, workspaceRoot: string): boolean {
+  const relative = path.relative(workspaceRoot, path.resolve(workspaceRoot, candidate));
+  return relative === "" || (relative !== ".." && !relative.startsWith("../") && !path.isAbsolute(relative));
+}
+
+/**
  * A file's path relative to the workspace, with forward slashes, or undefined when it lies outside the workspace or is
  * the workspace itself. A relative `candidate` is taken from the workspace. Until 2026-11-22 the generator made a file
  * URL of the path and read the path back from it before taking it relative, which a page cannot do without Node's

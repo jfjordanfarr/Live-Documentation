@@ -21,6 +21,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { decodeSourceText } from "../../tooling/sourceText";
+import { workspaceListing } from "../../tooling/workspaceListing";
 import type { SourceAnalysisResult } from "../core";
 import { buildWorkspaceIndexes } from "../discovery";
 import { analyzeSourceFile } from "../sourceAnalysis";
@@ -688,6 +690,61 @@ describe("C#'s strings, read as the program holds them before the SQL in them is
       expect(facts.has("to:db/Kept.sql"), Array.from(facts).join("\n")).toBe(form.names);
     });
   }
+});
+
+describe("Windows backslash workspaceRoot resolution in Go, Rust, and Ruby adapters", () => {
+  const winRoot = "C:\\work\\win-repo";
+  const analyzeWin = async (files: Record<string, string>, subject: string): Promise<SourceAnalysisResult | null> => {
+    const relPaths = Object.keys(files);
+    const listing = workspaceListing(winRoot, relPaths);
+    const byNormalized = new Map<string, string>();
+    for (const [rel, text] of Object.entries(files)) {
+      byNormalized.set(`C:/work/win-repo/${rel}`, text);
+    }
+    const fileIndex: WorkspaceFileIndex = Object.assign(new Set(relPaths), {
+      kindOf: listing.kindOf,
+      childrenOf: listing.childrenOf,
+      readingOf: async (absolutePath: string) => {
+        const normalized = absolutePath.replace(/\\/gu, "/");
+        const text = byNormalized.get(normalized);
+        if (text === undefined) {
+          throw Object.assign(new Error(`ENOENT: no such file, open '${absolutePath}'`), { code: "ENOENT", syscall: "open" });
+        }
+        return decodeSourceText(new TextEncoder().encode(text));
+      }
+    });
+    return analyzeSourceFile(
+      `${winRoot}\\${subject.replace(/\//gu, "\\")}`,
+      winRoot,
+      fileIndex
+    );
+  };
+
+  it("resolves Go module imports when workspaceRoot carries Windows backslashes", async () => {
+    const result = await analyzeWin({
+      "go.mod": "module example.com/win\n",
+      "kept/kept.go": "package kept\nfunc Keep() {}\n",
+      "main.go": "package main\nimport \"example.com/win/kept\"\nfunc main() { kept.Keep() }\n"
+    }, "main.go");
+    expect(result?.dependencies.map((d) => d.resolvedPath)).toContain("kept/kept.go");
+  });
+
+  it("resolves Rust Cargo package roots when workspaceRoot carries Windows backslashes", async () => {
+    const result = await analyzeWin({
+      "Cargo.toml": "[package]\nname = \"win_app\"\nversion = \"0.1.0\"\n",
+      "src/helper.rs": "pub fn keep() {}\n",
+      "src/main.rs": "mod helper;\nfn main() { helper::keep(); }\n"
+    }, "src/main.rs");
+    expect(result?.dependencies.map((d) => d.resolvedPath)).toContain("src/helper.rs");
+  });
+
+  it("resolves Ruby require_relative when workspaceRoot carries Windows backslashes", async () => {
+    const result = await analyzeWin({
+      "lib/kept.rb": "module Kept\nend\n",
+      "app.rb": "require_relative 'lib/kept'\n"
+    }, "app.rb");
+    expect(result?.dependencies.map((d) => d.resolvedPath)).toContain("lib/kept.rb");
+  });
 });
 
 describe("the ledger of known differences", () => {

@@ -22,8 +22,17 @@ interface Tree {
 }
 
 const git = (cwd: string, args: string[], input?: string, ignoreCase = false) => spawnSync("git", ["-c", "core.excludesFile=", "-c", `core.ignorecase=${ignoreCase}`, ...args], {
-  cwd, input, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null", HOME: cwd }
+  cwd, input, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: os.devNull, HOME: cwd }
 });
+
+/** Whether this disk tells apart two names that differ in case alone, as Linux's do and Windows' and macOS's do not. */
+const diskTellsCaseApart = ((): boolean => {
+  const probe = fs.mkdtempSync(path.join(os.tmpdir(), "leave-out-case-probe-"));
+  fs.writeFileSync(path.join(probe, "a"), "");
+  const apart = !fs.existsSync(path.join(probe, "A"));
+  fs.rmSync(probe, { recursive: true, force: true });
+  return apart;
+})();
 
 /** Every file and folder of the tree, relative, with whether it is a folder, `.git` aside. */
 function listing(root: string): Array<{ path: string; folder: boolean }> {
@@ -200,9 +209,13 @@ describe("a tree's .gitignore files taken into one list, against git's own answe
         const depth = 1 + random(3);
         files.add(Array.from({ length: depth }, () => names[random(names.length)]).join("/"));
       }
-      // A path that is both a file and a folder's ancestor cannot be made; keep the folders.
+      // A path that is both a file and a folder's ancestor cannot be made (including case-folded collisions on NTFS/APFS); keep the folders.
       const all = [...files];
-      const kept = all.filter((file) => !all.some((other) => other.startsWith(`${file}/`)));
+      const norm = (entry: string): string => (diskTellsCaseApart ? entry : entry.toLowerCase());
+      const kept = all.filter((file) => {
+        const prefix = `${norm(file)}/`;
+        return !all.some((other) => norm(other).startsWith(prefix));
+      });
       const pattern = () => Array.from({ length: 1 + random(3) }, () => tokens[random(tokens.length)]).join("");
       const lines = Array.from({ length: 1 + random(4) }, pattern);
       const ignores: Record<string, string> = { ".gitignore": `${lines.join("\n")}\n` };

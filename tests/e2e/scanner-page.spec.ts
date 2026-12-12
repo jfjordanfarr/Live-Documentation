@@ -387,7 +387,9 @@ test.describe("self-contained scanning page on file://", () => {
           await expect(page.locator("#scanner-leave-out")).toBeVisible({ timeout: 20_000 });
           await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 30_000 });
           await expect(page.locator("#scanner-error")).toHaveCount(0);
-          if (mode === "hang") {
+          if (mode === "normal") {
+            await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-source-detail", "drop: handle=directory");
+          } else if (mode === "hang") {
             await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-source-detail", /drop fallback: handle=timeout\(/u);
           }
 

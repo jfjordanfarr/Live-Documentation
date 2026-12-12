@@ -25,7 +25,7 @@ import { goSyntax } from "../../languages";
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
 import type { FactCodec } from "../../tooling/extractionCache";
-import { normalizeWorkspacePath } from "../../tooling/pathUtils";
+import { isWithinWorkspace, normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
@@ -571,7 +571,7 @@ interface GoModule {
 /** The module the file belongs to: the nearest `go.mod` above it, inside the workspace. */
 async function moduleOf(absolutePath: string, workspaceRoot: string, reads: (SourceReads & ListedFiles) | undefined): Promise<GoModule | undefined> {
   let directory = path.dirname(absolutePath);
-  while (directory.startsWith(workspaceRoot)) {
+  while (isWithinWorkspace(directory, workspaceRoot)) {
     // Asked of the listing before it is read, so that a folder with no `go.mod` asks the host nothing (2026-11-22; before,
     // each Go file read its way up, and a failed read is kept by no one, so the host was asked again for every file).
     const goMod = path.join(directory, "go.mod");

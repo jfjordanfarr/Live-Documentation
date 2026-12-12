@@ -26,7 +26,7 @@ import { rustSyntax } from "../../languages";
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
 import type { FactCodec } from "../../tooling/extractionCache";
-import { normalizeWorkspacePath } from "../../tooling/pathUtils";
+import { isWithinWorkspace, normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
 import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
@@ -702,7 +702,7 @@ async function packageDirOf(directory: string, workspaceRoot: string, files: Lis
     found = directory;
   } else {
     const parent = path.dirname(directory);
-    found = directory.startsWith(workspaceRoot) && parent !== directory ? await packageDirOf(parent, workspaceRoot, files) : undefined;
+    found = parent !== directory && isWithinWorkspace(parent, workspaceRoot) ? await packageDirOf(parent, workspaceRoot, files) : undefined;
   }
   packageCache.set(directory, found);
   return found;
