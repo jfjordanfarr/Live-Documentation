@@ -262,6 +262,8 @@ export class LocalViewController implements LocalViewApi {
   private arrival: { subject: string; start: MapTransform | null; restAt: number; releasedAt: number; waiting: boolean; end: MapTransform | null; frame: number } | null = null;
   /** The subject whose arrival has come to rest on its neighbours, so that a later framing of it rests there too. */
   private arrivedSubject: string | null = null;
+  /** Pins framed together on opening this scene. A later refinement must not anchor just one of them. */
+  private arrivalPins: ReadonlySet<string> | null = null;
   /** Return to Reading Size was pressed: the next framing of the subject is at reading size, whatever Tuning's Arrival. */
   private readingAsked = false;
   /**
@@ -995,6 +997,7 @@ export class LocalViewController implements LocalViewApi {
       if (before !== this.expandedCards.size) this.options.onExpansionChange();
     }
     if (this.restoreExplorationCamera && this.explorationCamera) {
+      this.arrivalPins = null;
       cancelAnimationFrame(this.runtime.mapAnimationFrame);
       this.runtime.mapAnimationTarget = null;
       this.mapTransform = { ...this.explorationCamera.transform };
@@ -1027,6 +1030,7 @@ export class LocalViewController implements LocalViewApi {
 
   /** Draw every scope through the same branch stage while owning its camera and render lifecycle. */
   private drawScene(): void {
+    this.arrivalPins = null;
     const { state } = this.options, graphData = this.graph;
     const tuning = state.tuning.localMap;
     const frame = this.frameRect();
@@ -1808,6 +1812,11 @@ export class LocalViewController implements LocalViewApi {
     this.container.style.setProperty("--reading-frame-height", `${frame.height}px`);
   }
 
+  /** A refinement can rearrange these cards under the camera, including after a manual pan or zoom. */
+  get framedPinsTogether(): boolean {
+    return this.arrivalPins !== null;
+  }
+
   /** Keep the opened identity through its unfolding, then recover usable space; a person's camera gesture cancels this. */
   settleArrival(): void {
     this.moveFramePlace = null;
@@ -1857,6 +1866,17 @@ export class LocalViewController implements LocalViewApi {
       if (this.reframePins()) return;
     }
     if (settle || step) this.settleIntoFrame(settle, step);
+    else if (this.arrivalPins && !this.mapUserAdjusted && !this.isDragging) {
+      // Keep the first view when the new arrangement still fits. Only pull back if a pin would be cut off.
+      const pins = this.measureCardsBounds(this.arrivalPins, 2);
+      const camera = this.runtime.mapAnimationTarget ?? this.mapTransform;
+      const frame = this.frameRect();
+      if (pins && !boundsInsideFrame(pins, camera, frame)) {
+        const next = multiPinArrivalFrame(pins, frame, camera.k);
+        this.mapInitialTransform = next;
+        this.animateCamera(next);
+      }
+    }
   }
 
   /** Says at the frame's edges what of the last step's opening is cut. */
@@ -2202,6 +2222,7 @@ export class LocalViewController implements LocalViewApi {
   }
 
   private focusElement(element: HTMLElement): void {
+    this.arrivalPins = null;
     const nodeId = element.closest<HTMLElement>(".node-card")?.dataset.id;
     const symbol = element.closest<HTMLElement>(".symbol-row")?.dataset.symbol;
     this.readingFrameTarget = nodeId ? { nodeId, ...(symbol ? { symbol } : {}) } : null;
@@ -3184,6 +3205,7 @@ export class LocalViewController implements LocalViewApi {
       if (pinnedBounds && !boundsInsideFrame(pinnedBounds, neighboursEnd, frame)) {
         this.cancelArrival();
         this.arrivedSubject = subject;
+        this.arrivalPins = distinctPinned;
         this.readingFrameTarget = null;
         return multiPinArrivalFrame(pinnedBounds, frame, reading.k);
       }
@@ -3728,6 +3750,7 @@ export class LocalViewController implements LocalViewApi {
    * {@link resetZoom} calls.
    */
   fitMapToContent(): void {
+    this.arrivalPins = null;
     const subject = this.subject?.id ?? this.pins.entries.at(-1)?.nodeId ?? [...this.readingFiles].at(-1);
     const card = subject ? this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(subject)}"]`) : null;
     if (this.reading && card) {

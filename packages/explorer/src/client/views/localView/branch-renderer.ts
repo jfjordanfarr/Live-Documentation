@@ -1054,7 +1054,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
         if (rearmedStep && !stage.move) controller.settleArrival();
         // Keep the focused subject or newest pinned anchor inside the unobstructed frame after async refinement
         // without fighting deliberate user panning/zooming, restored pre-path cameras, or an active step re-frame.
-        if (!rearmedStep && !stage.preserveRestoredCamera && !controller.runtime.mapUserAdjusted) {
+        if (!rearmedStep && !controller.framedPinsTogether && !stage.preserveRestoredCamera && !controller.runtime.mapUserAdjusted) {
           const anchorId = controller.lastInteracted
             ?? controller.options.state.selectedNode?.id
             ?? controller.pins.entries.at(-1)?.nodeId
@@ -1896,6 +1896,7 @@ function showScene(controller: LocalViewController, stage: BranchStage, scene: S
     }
     controller.drawConnections();
     controller.syncFarZoomOverlay();
+    if (controller.framedPinsTogether) controller.settleArrival();
     return;
   }
   // A foot that follows its growing rows in the card's own flow needs no motion of its own.
@@ -2131,6 +2132,7 @@ function endMove(stage: BranchStage, finished: boolean): void {
  * element that enters or leaves cannot be held.
  */
 function elementHeld(controller: LocalViewController, stage: BranchStage, from: Pose, to: Pose): HTMLElement | null {
+  if (controller.framedPinsTogether) return null;
   const newestPin = controller.pins.entries.at(-1)?.nodeId ?? null;
   for (const id of [controller.lastInteracted, controller.options.state.selectedNode?.id, newestPin]) {
     if (!id) continue;

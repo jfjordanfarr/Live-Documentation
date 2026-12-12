@@ -38,10 +38,10 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * External padding (in unscaled map px) worn outside a `.test-backed` card's border box by its
- * `.test-backed::before` ring (`inset: -10px` plus stroke) so safe-area framing keeps the full ring visible.
+ * Reserve the full CSS inset of `.test-backed::before` in unscaled map pixels.
+ * Its stroke sits inside that box, measured from the card's padding edge.
  */
-export const TEST_BACKED_RING_PAD = 14;
+export const TEST_BACKED_RING_PAD = 8;
 
 /** External padding (in unscaled map px) worn outside a `.file-pinned` card's border box by its selection ring. */
 export const PINNED_RING_PAD = 4;
