@@ -1,0 +1,24 @@
+{
+  "Worker": {
+    "original": 877,
+    "branch": 997,
+    "omitTripleOnly": 879,
+    "omitLayoutOnly": 430,
+    "via": [
+      "packages/explorer/src/client/views/localView/branch-renderer.ts",
+      "packages/explorer/src/client/views/localView/layout-worker-client.ts",
+      "packages/explorer/src/client/views/localView/layout-worker.ts"
+    ]
+  },
+  "Payments": {
+    "original": 836,
+    "branch": 916,
+    "omitTripleOnly": 838,
+    "omitLayoutOnly": 370,
+    "via": [
+      "Gateway/Controllers/PaymentsController.cs",
+      "Gateway/Wcf/HubProxy.cs",
+      "Gateway/Web.config"
+    ]
+  }
+}

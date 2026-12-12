@@ -30,11 +30,11 @@ The actual relative addresses in `dist/Start.html` include the file name, questi
 
 Only the third has a path destination. The fourth asks for a connected group from one pin. The fifth opens nine folders. Those queries yield [102 and 103 files respectively](../seeing-families/README.md), including one unconnected C# result in the latter. The sixth opens the [BugNET procedure](../notifications/README.md) as a subject. Fit brings both subscription tables into view at the cost of reading size.
 
-Next, try teaching **one** unfamiliar fact through a path. Give the reader a real question, allow a detour and a reply, and check the answer against the files. Measure the work the recipient had to do as well as what they learned. Six useful starting places leave that experiment open.
+The [worker and payment experiments](../path-choices/README.md) follow a single question across several files. A colleague could read the answer to the worker question within three clicks. They took many more to assemble the picture they wanted to send back.
 
 ## Rebuild
 
-The six links opened offline in fresh Chromium profiles on the 1,991-file scan. The [rebuild script](build.cjs) collects the commands and [board codes](board-views.json) used for that brief. Checking the scripted reproduction against the original files is pending at handoff.
+The six links opened offline in fresh Chromium profiles on the 1,991-file scan. The [rebuild script](build.cjs) collects the commands and [board codes](board-views.json) used for that brief. On December 12 we checked the new index byte for byte, all three embedded scans byte for byte and the three pages with the Explorer at `3c1d3492b` after setting aside only the export timestamps. BugNET used its own `.gitignore` as an explicit leave-out list. Scanning it as an ordinary Git checkout adds four tracked files that match its ignore rules, including two publishing profiles.
 
 From the repository root after `npm run build` and `npm run live-documentation:generate`, run the following with an unmodified BugNET checkout at `cfab4aeacc7224425db86f0e1f94cf24e22acf2a`. The optional arguments are the output directory and checkout path. Open the resulting `Start.html` beside all three HTML files.
 

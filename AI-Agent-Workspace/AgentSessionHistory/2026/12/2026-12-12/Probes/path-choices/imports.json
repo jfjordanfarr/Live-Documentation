@@ -1,0 +1,15 @@
+{
+  "typescript": "5.9.3",
+  "scanFiles": 1991,
+  "projects": 6,
+  "distinctFileAndNamePairs": 571,
+  "outcomes": {
+    "name only": 75,
+    "target linked": 496
+  },
+  "affectedFiles": 73,
+  "byName": {
+    "@live-documentation/stored-form": 59,
+    "@live-documentation/stored-form/history": 16
+  }
+}

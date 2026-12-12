@@ -1,0 +1,31 @@
+{
+  "added": {
+    "files": 1991,
+    "filePairs": 75,
+    "totalEdges": 217,
+    "from": 73,
+    "byTarget": {
+      "packages/stored-form/src/storedForm.ts": 149,
+      "packages/stored-form/src/historyPack.ts": 68
+    },
+    "byKind": {
+      "import": 189,
+      "returns": 14,
+      "parameter": 13,
+      "extends": 1
+    }
+  },
+  "removed": {
+    "files": 1991,
+    "filePairs": 0,
+    "totalEdges": 75,
+    "from": 73,
+    "byTarget": {
+      "@live-documentation/stored-form": 59,
+      "@live-documentation/stored-form/history": 16
+    },
+    "byKind": {
+      "import": 75
+    }
+  }
+}

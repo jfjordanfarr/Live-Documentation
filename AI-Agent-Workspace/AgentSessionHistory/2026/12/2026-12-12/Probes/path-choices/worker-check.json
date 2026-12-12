@@ -1,0 +1,830 @@
+[
+  {
+    "mode": "normal",
+    "count": 1,
+    "errors": [],
+    "attempts": 0,
+    "orderStarts": "9",
+    "searchStatus": "settled",
+    "layoutSettled": "true",
+    "searchTried": "8",
+    "searchBest": "376458",
+    "searchCycleTried": "2",
+    "searchAlignmentTried": "0",
+    "clientVisible": true,
+    "frames": 56,
+    "longestMs": 533,
+    "cards": [
+      [
+        ".live-documentation.config.json",
+        3866,
+        2262,
+        367,
+        134
+      ],
+      [
+        "branch-alignments.ts",
+        2384,
+        1292,
+        431,
+        228
+      ],
+      [
+        "branch-order.ts",
+        1168,
+        963,
+        445,
+        313
+      ],
+      [
+        "branch-placement.ts",
+        1168,
+        1435,
+        445,
+        248
+      ],
+      [
+        "branch-renderer.ts",
+        3892,
+        556,
+        315,
+        183
+      ],
+      [
+        "branch-restarts.ts",
+        2384,
+        400,
+        431,
+        734
+      ],
+      [
+        "branch-scene.ts",
+        1765,
+        977,
+        467,
+        543
+      ],
+      [
+        "branch-search.ts",
+        2384,
+        1587,
+        431,
+        621
+      ],
+      [
+        "branches.ts",
+        1765,
+        316,
+        467,
+        447
+      ],
+      [
+        "directory-conduits.ts",
+        1168,
+        665,
+        445,
+        231
+      ],
+      [
+        "directory-flow.ts",
+        1168,
+        86,
+        445,
+        512
+      ],
+      [
+        "layout-worker-client.ts",
+        3415,
+        558,
+        325,
+        303
+      ],
+      [
+        "layout-worker-entry.ts",
+        3415,
+        963,
+        325,
+        184
+      ],
+      [
+        "layout-worker.test.ts",
+        3892,
+        802,
+        315,
+        133
+      ],
+      [
+        "layout-worker.ts",
+        2967,
+        558,
+        296,
+        513
+      ],
+      [
+        "types.ts",
+        26,
+        811,
+        431,
+        231
+      ],
+      [
+        "types.ts",
+        609,
+        86,
+        407,
+        248
+      ]
+    ],
+    "same": true
+  },
+  {
+    "mode": "absent",
+    "count": 0,
+    "errors": [],
+    "attempts": 0,
+    "orderStarts": "9",
+    "searchStatus": "settled",
+    "layoutSettled": "true",
+    "searchTried": "8",
+    "searchBest": "376458",
+    "searchCycleTried": "2",
+    "searchAlignmentTried": "0",
+    "clientVisible": true,
+    "frames": 52,
+    "longestMs": 483,
+    "cards": [
+      [
+        ".live-documentation.config.json",
+        3866,
+        2262,
+        367,
+        134
+      ],
+      [
+        "branch-alignments.ts",
+        2384,
+        1292,
+        431,
+        228
+      ],
+      [
+        "branch-order.ts",
+        1168,
+        963,
+        445,
+        313
+      ],
+      [
+        "branch-placement.ts",
+        1168,
+        1435,
+        445,
+        248
+      ],
+      [
+        "branch-renderer.ts",
+        3892,
+        556,
+        315,
+        183
+      ],
+      [
+        "branch-restarts.ts",
+        2384,
+        400,
+        431,
+        734
+      ],
+      [
+        "branch-scene.ts",
+        1765,
+        977,
+        467,
+        543
+      ],
+      [
+        "branch-search.ts",
+        2384,
+        1587,
+        431,
+        621
+      ],
+      [
+        "branches.ts",
+        1765,
+        316,
+        467,
+        447
+      ],
+      [
+        "directory-conduits.ts",
+        1168,
+        665,
+        445,
+        231
+      ],
+      [
+        "directory-flow.ts",
+        1168,
+        86,
+        445,
+        512
+      ],
+      [
+        "layout-worker-client.ts",
+        3415,
+        558,
+        325,
+        303
+      ],
+      [
+        "layout-worker-entry.ts",
+        3415,
+        963,
+        325,
+        184
+      ],
+      [
+        "layout-worker.test.ts",
+        3892,
+        802,
+        315,
+        133
+      ],
+      [
+        "layout-worker.ts",
+        2967,
+        558,
+        296,
+        513
+      ],
+      [
+        "types.ts",
+        26,
+        811,
+        431,
+        231
+      ],
+      [
+        "types.ts",
+        609,
+        86,
+        407,
+        248
+      ]
+    ],
+    "same": true
+  },
+  {
+    "mode": "throws",
+    "count": 0,
+    "errors": [],
+    "attempts": 1,
+    "orderStarts": "9",
+    "searchStatus": "settled",
+    "layoutSettled": "true",
+    "searchTried": "8",
+    "searchBest": "376458",
+    "searchCycleTried": "2",
+    "searchAlignmentTried": "0",
+    "clientVisible": true,
+    "frames": 54,
+    "longestMs": 483,
+    "cards": [
+      [
+        ".live-documentation.config.json",
+        3866,
+        2262,
+        367,
+        134
+      ],
+      [
+        "branch-alignments.ts",
+        2384,
+        1292,
+        431,
+        228
+      ],
+      [
+        "branch-order.ts",
+        1168,
+        963,
+        445,
+        313
+      ],
+      [
+        "branch-placement.ts",
+        1168,
+        1435,
+        445,
+        248
+      ],
+      [
+        "branch-renderer.ts",
+        3892,
+        556,
+        315,
+        183
+      ],
+      [
+        "branch-restarts.ts",
+        2384,
+        400,
+        431,
+        734
+      ],
+      [
+        "branch-scene.ts",
+        1765,
+        977,
+        467,
+        543
+      ],
+      [
+        "branch-search.ts",
+        2384,
+        1587,
+        431,
+        621
+      ],
+      [
+        "branches.ts",
+        1765,
+        316,
+        467,
+        447
+      ],
+      [
+        "directory-conduits.ts",
+        1168,
+        665,
+        445,
+        231
+      ],
+      [
+        "directory-flow.ts",
+        1168,
+        86,
+        445,
+        512
+      ],
+      [
+        "layout-worker-client.ts",
+        3415,
+        558,
+        325,
+        303
+      ],
+      [
+        "layout-worker-entry.ts",
+        3415,
+        963,
+        325,
+        184
+      ],
+      [
+        "layout-worker.test.ts",
+        3892,
+        802,
+        315,
+        133
+      ],
+      [
+        "layout-worker.ts",
+        2967,
+        558,
+        296,
+        513
+      ],
+      [
+        "types.ts",
+        26,
+        811,
+        431,
+        231
+      ],
+      [
+        "types.ts",
+        609,
+        86,
+        407,
+        248
+      ]
+    ],
+    "same": true
+  },
+  {
+    "mode": "throws",
+    "count": 0,
+    "errors": [],
+    "attempts": 1,
+    "orderStarts": "9",
+    "searchStatus": "settled",
+    "layoutSettled": "true",
+    "searchTried": "8",
+    "searchBest": "376458",
+    "searchCycleTried": "2",
+    "searchAlignmentTried": "0",
+    "clientVisible": true,
+    "frames": 55,
+    "longestMs": 500,
+    "cards": [
+      [
+        ".live-documentation.config.json",
+        3866,
+        2262,
+        367,
+        134
+      ],
+      [
+        "branch-alignments.ts",
+        2384,
+        1292,
+        431,
+        228
+      ],
+      [
+        "branch-order.ts",
+        1168,
+        963,
+        445,
+        313
+      ],
+      [
+        "branch-placement.ts",
+        1168,
+        1435,
+        445,
+        248
+      ],
+      [
+        "branch-renderer.ts",
+        3892,
+        556,
+        315,
+        183
+      ],
+      [
+        "branch-restarts.ts",
+        2384,
+        400,
+        431,
+        734
+      ],
+      [
+        "branch-scene.ts",
+        1765,
+        977,
+        467,
+        543
+      ],
+      [
+        "branch-search.ts",
+        2384,
+        1587,
+        431,
+        621
+      ],
+      [
+        "branches.ts",
+        1765,
+        316,
+        467,
+        447
+      ],
+      [
+        "directory-conduits.ts",
+        1168,
+        665,
+        445,
+        231
+      ],
+      [
+        "directory-flow.ts",
+        1168,
+        86,
+        445,
+        512
+      ],
+      [
+        "layout-worker-client.ts",
+        3415,
+        558,
+        325,
+        303
+      ],
+      [
+        "layout-worker-entry.ts",
+        3415,
+        963,
+        325,
+        184
+      ],
+      [
+        "layout-worker.test.ts",
+        3892,
+        802,
+        315,
+        133
+      ],
+      [
+        "layout-worker.ts",
+        2967,
+        558,
+        296,
+        513
+      ],
+      [
+        "types.ts",
+        26,
+        811,
+        431,
+        231
+      ],
+      [
+        "types.ts",
+        609,
+        86,
+        407,
+        248
+      ]
+    ],
+    "same": true
+  },
+  {
+    "mode": "absent",
+    "count": 0,
+    "errors": [],
+    "attempts": 0,
+    "orderStarts": "9",
+    "searchStatus": "settled",
+    "layoutSettled": "true",
+    "searchTried": "8",
+    "searchBest": "376458",
+    "searchCycleTried": "2",
+    "searchAlignmentTried": "0",
+    "clientVisible": true,
+    "frames": 56,
+    "longestMs": 483,
+    "cards": [
+      [
+        ".live-documentation.config.json",
+        3866,
+        2262,
+        367,
+        134
+      ],
+      [
+        "branch-alignments.ts",
+        2384,
+        1292,
+        431,
+        228
+      ],
+      [
+        "branch-order.ts",
+        1168,
+        963,
+        445,
+        313
+      ],
+      [
+        "branch-placement.ts",
+        1168,
+        1435,
+        445,
+        248
+      ],
+      [
+        "branch-renderer.ts",
+        3892,
+        556,
+        315,
+        183
+      ],
+      [
+        "branch-restarts.ts",
+        2384,
+        400,
+        431,
+        734
+      ],
+      [
+        "branch-scene.ts",
+        1765,
+        977,
+        467,
+        543
+      ],
+      [
+        "branch-search.ts",
+        2384,
+        1587,
+        431,
+        621
+      ],
+      [
+        "branches.ts",
+        1765,
+        316,
+        467,
+        447
+      ],
+      [
+        "directory-conduits.ts",
+        1168,
+        665,
+        445,
+        231
+      ],
+      [
+        "directory-flow.ts",
+        1168,
+        86,
+        445,
+        512
+      ],
+      [
+        "layout-worker-client.ts",
+        3415,
+        558,
+        325,
+        303
+      ],
+      [
+        "layout-worker-entry.ts",
+        3415,
+        963,
+        325,
+        184
+      ],
+      [
+        "layout-worker.test.ts",
+        3892,
+        802,
+        315,
+        133
+      ],
+      [
+        "layout-worker.ts",
+        2967,
+        558,
+        296,
+        513
+      ],
+      [
+        "types.ts",
+        26,
+        811,
+        431,
+        231
+      ],
+      [
+        "types.ts",
+        609,
+        86,
+        407,
+        248
+      ]
+    ],
+    "same": true
+  },
+  {
+    "mode": "normal",
+    "count": 1,
+    "errors": [],
+    "attempts": 0,
+    "orderStarts": "9",
+    "searchStatus": "settled",
+    "layoutSettled": "true",
+    "searchTried": "8",
+    "searchBest": "376458",
+    "searchCycleTried": "2",
+    "searchAlignmentTried": "0",
+    "clientVisible": true,
+    "frames": 60,
+    "longestMs": 500,
+    "cards": [
+      [
+        ".live-documentation.config.json",
+        3866,
+        2262,
+        367,
+        134
+      ],
+      [
+        "branch-alignments.ts",
+        2384,
+        1292,
+        431,
+        228
+      ],
+      [
+        "branch-order.ts",
+        1168,
+        963,
+        445,
+        313
+      ],
+      [
+        "branch-placement.ts",
+        1168,
+        1435,
+        445,
+        248
+      ],
+      [
+        "branch-renderer.ts",
+        3892,
+        556,
+        315,
+        183
+      ],
+      [
+        "branch-restarts.ts",
+        2384,
+        400,
+        431,
+        734
+      ],
+      [
+        "branch-scene.ts",
+        1765,
+        977,
+        467,
+        543
+      ],
+      [
+        "branch-search.ts",
+        2384,
+        1587,
+        431,
+        621
+      ],
+      [
+        "branches.ts",
+        1765,
+        316,
+        467,
+        447
+      ],
+      [
+        "directory-conduits.ts",
+        1168,
+        665,
+        445,
+        231
+      ],
+      [
+        "directory-flow.ts",
+        1168,
+        86,
+        445,
+        512
+      ],
+      [
+        "layout-worker-client.ts",
+        3415,
+        558,
+        325,
+        303
+      ],
+      [
+        "layout-worker-entry.ts",
+        3415,
+        963,
+        325,
+        184
+      ],
+      [
+        "layout-worker.test.ts",
+        3892,
+        802,
+        315,
+        133
+      ],
+      [
+        "layout-worker.ts",
+        2967,
+        558,
+        296,
+        513
+      ],
+      [
+        "types.ts",
+        26,
+        811,
+        431,
+        231
+      ],
+      [
+        "types.ts",
+        609,
+        86,
+        407,
+        248
+      ]
+    ],
+    "same": true
+  }
+]

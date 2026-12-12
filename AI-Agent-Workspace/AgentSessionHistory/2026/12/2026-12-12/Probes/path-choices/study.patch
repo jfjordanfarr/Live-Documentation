@@ -1,0 +1,241 @@
+--- /dev/null
++++ b/packages/explorer/src/client/choices.ts
+@@ -0,0 +1,77 @@
++/** A deliberately small experiment. Change a single file between two fixed steps on a file route. */
++import { getNeighbors } from "@live-documentation/engine/live-docs/pathfind";
++import type { PathGround } from "./history/moment-paths";
++import type { PathfindResult } from "./pathfind";
++
++export function singleFork(result: PathfindResult, ground: PathGround) {
++  if (!ground.graph || result.match !== "files" || result.unproved.length || result.repeatedFile) return;
++  const graph = ground.graph;
++  const ordered = result.against ? result.drawn.slice().reverse() : result.drawn.slice();
++  const ids = new Set(ordered.map(h => h.nodeId));
++  const onward = result.against ? "outbound" : "inbound";
++  const backward = result.against ? "inbound" : "outbound";
++  let fork;
++  for (let i = 0; i < ordered.length - 1; ++i) {
++    const exits = getNeighbors(graph, ordered[i].nodeId, onward);
++    for (const gap of [1, 2]) {
++      const end = ordered[i + gap];
++      if (!end) continue;
++      const entrances = new Set(getNeighbors(graph, end.nodeId, backward));
++      for (const via of exits) {
++        if (ids.has(via) || !entrances.has(via) || !ground.nodesById.has(via)) continue;
++        if (fork) return; // This study compares a single fork. Do not choose between multiple forks.
++        fork = { via, key: [ordered[i].nodeId, via, end.nodeId], gap, index: i + 1, original: gap === 1 ? undefined : ordered[i+1].nodeId, ordered };
++      }
++    }
++  }
++  return fork;
++}
++
++export function forkControl(fork: ReturnType<typeof singleFork>, chosen: boolean, change: () => void) {
++  if (!fork) return;
++  const other = chosen ? fork.original : fork.via;
++  const direct = !chosen && !fork.original;
++  const target = document.querySelectorAll(".pathfind-path-item")[fork.index];
++  const before = target.querySelector(direct ? ".pathfind-path-relation" : ".pathfind-path-hop");
++  const branch = document.createElement("div");
++  branch.className = "choice";
++  const toggle = document.createElement("button");
++  toggle.type = "button";
++  toggle.textContent = other ? other.split("/").pop()! : "Direct";
++  toggle.title = other ? "Take the path through " + other : "Take the direct path";
++  toggle.setAttribute("aria-label", toggle.title);
++  toggle.onclick = () => {
++    const x = branch.getBoundingClientRect().left;
++    const byKeyboard = toggle.matches(":focus-visible");
++    change();
++    const updated = document.querySelector<HTMLElement>(".choice");
++    if (!updated) return;
++    const strip = updated.closest(".pathfind-path")!;
++    const dx = updated.getBoundingClientRect().left - x;
++    strip.scrollLeft += dx;
++    if (byKeyboard) updated.querySelector<HTMLButtonElement>("button:last-child")?.focus({preventScroll:true});
++  };
++  before.before(branch);
++  branch.append(before, toggle);
++  branch.classList.toggle("chosen", chosen);
++  if (fork.original && document.querySelector('meta[name="together"]')) {
++    // These are two paths through the same scan. Respect their order on the actual map.
++    requestAnimationFrame(() => {
++      const top = (id: string) => document.querySelector<HTMLElement>('.node-card[data-id="'+CSS.escape(id)+'"]')?.getBoundingClientRect().top;
++      const a = top(fork.original!), b = top(fork.via);
++      if (a != null && b != null) branch.classList.toggle("chosen", chosen !== (a > b));
++    });
++  }
++  if (!fork.original) {
++    if (direct) {
++      before.textContent += " directly";
++    } else {
++      const heading = target.querySelector<HTMLElement>(".pathfind-path-relation")!;
++      const trailing = target.nextElementSibling?.querySelector<HTMLElement>(".pathfind-path-relation");
++      if (trailing) trailing.hidden = true;
++      heading.hidden = true;
++      toggle.textContent = heading.textContent + " directly";
++      before.setAttribute("title", "Through " + fork.via);
++    }
++  }
++}
+--- a/packages/explorer/src/client/index.ts
++++ b/packages/explorer/src/client/index.ts
+@@ -58,0 +59 @@
++import { singleFork, forkControl } from "./choices";
+@@ -348,0 +350 @@
++  let via = initialExploration.via;
+@@ -1707 +1709 @@
+-    if (!restoringPath) pathStep = undefined;
++    if (!restoringPath) { pathStep = undefined; via = undefined; }
+@@ -1752,0 +1755,16 @@
++    const choice = !pathReference && !shownMoment ? singleFork(result,ground) : undefined;
++    if (choice && document.querySelector('meta[name="together"]')) {
++      const branch = choice.ordered.map(hop => hop.nodeId);
++      if (!via) branch.splice(choice.index, choice.gap - 1, choice.via);
++      result.beside = result.against ? branch.reverse() : branch;
++    }
++    if (via) {
++      if (!choice || JSON.stringify(choice.key) !== JSON.stringify(via)) {
++        clearPathResult(draw);
++        searchBar.setStatus("The shared branch is missing or ambiguous in this scan", "error", reportAt());
++        return;
++      }
++      const ordered = choice.ordered.slice();
++      ordered.splice(choice.index, choice.gap - 1, { nodeId: choice.via, node: ground.nodesById.get(choice.via)! });
++      result.drawn = result.against ? ordered.reverse() : ordered;
++    }
+@@ -1761,0 +1780,8 @@
++    if (choice) result.addControls = () => forkControl(choice, !!via, () => {
++      closeInspection(false);
++      via = via ? undefined : choice.key;
++      const i = choice.index;
++      pathStep = {index:i, nodeId: via ? choice.via : choice.ordered[i].nodeId};
++      reportPath(origin, destination, true);
++      persistExploration();
++    });
+@@ -2326,0 +2353 @@
++      result.addControls?.();
+@@ -2328 +2355 @@
+-        nodeIds,
++        nodeIds, beside: result.beside, step: chosenHop()?.nodeId,
+@@ -2607,0 +2635 @@
++    via = exploration.via;
+@@ -2996,0 +3025 @@
++      ...(via && state.destination ? {via} : {}),
+--- a/packages/explorer/src/client/persistence/place.ts
++++ b/packages/explorer/src/client/persistence/place.ts
+@@ -22,0 +23 @@
++  if (snapshot?.via) path.push(JSON.stringify(snapshot.via));
+--- a/packages/explorer/src/client/persistence/compressed-url-state.ts
++++ b/packages/explorer/src/client/persistence/compressed-url-state.ts
+@@ -276,0 +277 @@
++  if (snapshot.via && destination) payload.via = snapshot.via;
+@@ -371,0 +373 @@
++    ...(payload.via ? {via:payload.via} : {}),
+--- a/packages/explorer/src/client/scanner-entry.ts
++++ b/packages/explorer/src/client/scanner-entry.ts
+@@ -35,0 +36,6 @@
++  const view = document.querySelector('meta[name="opening"]')?.content;
++  if (view && !location.search && !location.hash) {
++    const url=new URL(location.href);
++    url.searchParams.set("s",view);
++    history.replaceState(null, "", url.href);
++  }
+--- a/packages/explorer/src/client/styles/search.css
++++ b/packages/explorer/src/client/styles/search.css
+@@ -531,0 +532,38 @@
++
++/* Show a second genuine connection on the map while the stepper follows the first. */
++.other-leg .node-card { opacity: .55; transition: opacity .2s ease }
++.other-leg:hover .node-card { opacity: 1 }
++#map-connections.path-active .connection-path:not([data-path-wire]):not(.bundle-run):not(.connection-highlighted):not(.flow-lit) {opacity: .31}
++.choice .pathfind-path-hop { position:relative }
++/* Keep the unchosen branch beside the step it can replace. */
++.pathfind-path-item .choice {
++  display: grid; align-items: center; justify-items: stretch; gap: 5px;
++  position: relative; padding: 0 21px;
++}
++.choice::before, .choice::after {
++  content: ""; pointer-events: none;
++  position: absolute; top: 24%; bottom: 24%; width: 15px;
++  border-block: 1.5px solid var(--text-secondary);
++}
++.choice::before {left: 1px; border-left: 1.5px solid var(--text-secondary); border-radius: 14px 0 0 14px;}
++.choice::after {right: 1px; border-right: 1.5px solid var(--text-secondary); border-radius: 0 14px 14px 0;}
++.choice > .pathfind-path-hop {width: auto; transform: none}
++.choice > .pathfind-path-relation {align-content: center; text-align: center; min-height: 32px;}
++.choice > button:last-child {
++  border: 1px dashed var(--text-secondary); color: var(--text-secondary);
++  font: inherit; font-size: 12px; font-weight: 600;
++  background: transparent; padding: 8px 12px; cursor: pointer; border-radius: 6px; min-height: 32px;
++}
++.choice > button:last-child:is(:hover,:focus-visible) {
++  color: var(--text-normal); border-color: var(--state-selected); background: var(--selected-subtle);
++}
++.choice.chosen > button:last-child { grid-row: 1 }
++.choice.chosen > button.pathfind-path-hop { grid-row: 2 }
++.choice > .pathfind-path-relation {
++ border: 1px solid var(--line-border);
++ background: var(--ground-surface);
++ border-radius: 6px;
++}
++.choice > button.pathfind-path-hop { min-height: 32px; }
++.choice > .pathfind-path-relation, .choice > button { box-sizing: border-box; }
++
+--- a/packages/explorer/src/client/views/localView/controller.ts
++++ b/packages/explorer/src/client/views/localView/controller.ts
+@@ -1107 +1107,4 @@
+-    if (path) this.fitMapToPath();
++    if (path?.step) {
++      const step = this.contentRoot?.querySelector<HTMLElement>('.node-card[data-id="'+CSS.escape(path.step)+'"]')
++      if (step) this.focusElement(step)
++    } else if (path) this.fitMapToPath();
+@@ -2196,0 +2200,34 @@
++    const route = this.getActivePath()
++    if(route && nodeId){
++      const i = route.nodeIds.indexOf(nodeId)
++      const step = isMirrored(effectiveReads(this.options.state)) ? -1 : 1
++      const near = route.nodeIds[i - step] || route.nodeIds[i + step]
++      const far = route.nodeIds[i + step]
++      // At a split with two middle cards use one camera for both choices.
++      const peer = route.beside?.length === route.nodeIds.length && !route.beside.includes(nodeId) ? route.beside[i] : undefined
++      const boxes = withTransformReset(this.container, origin => [peer,near,far].map(id => {
++        const card = this.contentRoot?.querySelector<HTMLElement>('.node-card[data-id="'+CSS.escape(id||"")+'"]')
++        return card ? measureElementBounds(card,origin) : null
++      }))
++      let {horizontal:h,vertical:v}=framePadding(frame)
++      next=focusTransform(target,{x:0,y:0,k:1},frame)
++      let group={...target}
++      let matched = false
++      if (peer && boxes[0] && boxes[1] && boxes[2]) {
++        const all = [target,...boxes]
++        const left = Math.min(...all.map(b => b.left)), right = Math.max(...all.map(b => b.right))
++        const top = Math.min(...all.map(b => b.top)), bottom = Math.max(...all.map(b => b.bottom))
++        if (right-left <= frame.width-12 && bottom-top <= frame.height-12) {
++          next = {x: (frame.width-left-right)/2, y: (frame.height-top-bottom)/2, k:1}
++          matched = true
++        }
++      }
++      if (!matched) for(const box of boxes) if(box){
++        const left=Math.min(group.left,box.left),right=Math.max(group.right,box.right)
++        const top=Math.min(group.top,box.top),bottom=Math.max(group.bottom,box.bottom)
++        if(right-left>frame.width-2*h)continue
++        group.left=left;group.right=right
++        if(bottom-top<=frame.height-2*v){group.top=top;group.bottom=bottom}
++        next=settleTransform(group,next,frame)
++      }
++    }
+--- a/packages/explorer/src/client/views/localView/branches.ts
++++ b/packages/explorer/src/client/views/localView/branches.ts
+@@ -547,0 +548 @@
++  const beside = path?.beside ? pathSteps({nodeIds: path.beside}, byId) : null;
+@@ -555 +556 @@
+-  const retained = path ? new Set(steps ? path.nodeIds : [])
++  const retained = path ? new Set(steps ? [...path.nodeIds,...(beside ? path.beside : [])].sort() : [])
+@@ -663 +664 @@
+-    const followsPath = !path || steps?.follows(sourceId, targetId, link.sourceSymbol, link.targetSymbol);
++    const followsPath = !path || beside?.follows(sourceId, targetId) || steps?.follows(sourceId, targetId, link.sourceSymbol, link.targetSymbol);
+--- a/packages/explorer/src/client/views/localView/branch-renderer.ts
++++ b/packages/explorer/src/client/views/localView/branch-renderer.ts
+@@ -795,0 +796 @@
++    wrapper.classList.toggle("other-leg", !!path?.beside && hop < 0);

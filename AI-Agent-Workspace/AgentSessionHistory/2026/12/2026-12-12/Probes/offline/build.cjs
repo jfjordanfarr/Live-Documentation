@@ -25,7 +25,9 @@ try {
   for (const [name, folder] of [["Live-Documentation", "."], ["Payments", estate], ["BugNET", bugnet]]) {
     const scan = path.join(scratch, name + ".fpk")
     if (folder === ".") fs.copyFileSync(".live-documentation/scan.fpk", scan)
-    else run("generate", "--workspace", folder, "--stored-form", scan, "--no-cache")
+    else run("generate", "--workspace", folder, "--stored-form", scan, "--no-cache",
+      // The original BugNET trial used its leave-out list even for tracked files.
+      ...(folder === bugnet ? ["--leave-out", path.join(folder, ".gitignore")] : []))
     run("visualize-static", "--workspace", folder, "--from-stored-form", scan,
       "--read-only", "--single-file", path.join(output, name + ".html"), "--history", "none",
       ...(folder === bugnet ? [] : ["--board", "board.md"]))
