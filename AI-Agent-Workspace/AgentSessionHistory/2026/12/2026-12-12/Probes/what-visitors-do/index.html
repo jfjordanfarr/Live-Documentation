@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- Compare what the sender saw with what somebody else can recover, using only local evidence. -->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What gets through? · Live Documentation</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f7f7f1;color:#152831;font:17px/1.48 system-ui,sans-serif;margin:0}
+main{margin:auto;max-width:1120px;padding:clamp(14px,4vw,48px)}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+header,small{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase;color:#456062}
+h1,h2{line-height:1.08;letter-spacing:-.04em;margin:.55em 0 .28em;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,66px)}h2{font-size:clamp(28px,3.3vw,42px)}
+section{border-top:1px solid #a4b6b5;margin-top:3rem;padding-top:1.3rem}
+a{color:#00615b;text-underline-offset:3px}
+p{max-width:75ch;margin:.65em 0 1.25em}
+nav,.set{display:flex;gap:8px;flex-wrap:wrap}
+nav{margin:1.15rem 0;gap:1.4rem;font-size:15px}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label{font-size:15px;padding:.55em 1em;border:1px solid #90aaa8;border-radius:5px;cursor:pointer;background:white}
+input:checked+label{background:#115351;color:white;border-color:#115351}
+label:hover{border-color:#115351}
+input:focus-visible+label,a:focus-visible{outline:3px solid #bf5116;outline-offset:2px}
+figure{display:none;order:1;flex-basis:100%;margin:4px 0 0;min-width:0}
+input:checked+label+figure{display:block}
+video,img{display:block;width:100%;height:auto;background:#17202a;border-radius:5px;max-height:74vh;object-fit:contain}
+figcaption{font-size:16px;margin-top:.6rem}
+figcaption a{white-space:nowrap;font-weight:600}
+details{margin-top:1.15rem;max-width:76ch}summary{cursor:pointer;color:#185856;font-weight:650}
+</style>
+<main>
+<header><span>Live Documentation / Field notes</span><time datetime="2026-12-12">12 December 2026</time></header>
+<h1>What gets through?</h1>
+<p>A colleague has 22 seconds to show you how part of this project works. What would you tell the next person?</p>
+<nav><a href="#views">Shared views</a><a href="#wires">Three layouts</a><a href="#evidence">Three connections</a><a href="#camera">Camera timing</a></nav>
+<video controls playsinline preload="metadata" width="1280" height="800" src="walkthrough.webm" aria-label="Silent six-picture walkthrough of the repository board"></video>
+<details><summary>Read the sender’s sentence and the first reply</summary>
+<p><b>Sender</b> · Explorer relies on the generator, and both use the same engine.</p>
+<p><b>Reader</b> · I learned that Explorer depends on Generator, which depends on Engine, but I couldn’t tell why the highlighted lines always lead back to live-documentation.</p></details>
+<section id="views"><small>01 / Pass it on</small>
+<h2>What the links reopened</h2>
+<p>The sender chose the first two views. The reader sent back the third. Open the fourth to see what “called by live-documentation” leaves out. Select a picture for full size. The live links need the local build on port 8999.</p>
+<div class="set" role="group" aria-label="handoff">
+<input type="radio" name="handoff" id="explorer" checked><label for="explorer">1 · Explorer</label>
+<figure><a href="pictures/explorer.jpg"><img alt="The card lists both dependencies. The strongest line goes to the package on the right." width="1280" height="800" src="pictures/explorer.jpg"></a>
+<figcaption>The card lists both dependencies. The strongest line goes to the package on the right. <a href="http://127.0.0.1:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZIEkqDqsvlUHO7Q6AHUzJTSpsjCA9gcAFoqiiI7xsPQSBpUkCmXLmv5Wma2qj2yCfACcu0wdgAgiUGNzcu5sAAxJx2XyQcbwHTKeUAERB%2Bu57jYCGjuhKn1GRpeqBW2ua%2BHZcYuHTWIAqVUdUEddQQwvgTIuZLI6HyuRA8COTb0Dm7vZGJgoRH4oA6TfwbC49vYTa4WPCdXZdfgCs7I57BRG9aAA" target="_blank" rel="noopener">Open in Explorer ↗</a></figcaption></figure>
+<input type="radio" name="handoff" id="generator"><label for="generator">2 · Generator</label>
+<figure><a href="pictures/generator.jpg"><img alt="Generator stands on Engine. The board has zoomed back out." width="1280" height="800" src="pictures/generator.jpg"></a>
+<figcaption>Generator stands on Engine. The board has zoomed back out. <a href="http://127.0.0.1:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZIEkqDqsvlUHO7Q6AHUzJTSpsjCA9gcAFoqiiI7xsPQSBpUkCmXLmv5Wma2qj2yCfACcu0wdgAgiUGNzcu5sAAxJx2XyQcbwHTKeUAERB%2Bu57jYCGjuhKn1GRpeqBW2ua%2BHZcYuHTWIAqVUdUEddQQwvgTIuZLI6HyuRA8COTb0Dm7vZGJgoRH4oA6TfwbC49vYTeGDPBdTr8AVnZHPYKI3rQA" target="_blank" rel="noopener">Open in Explorer ↗</a></figcaption></figure>
+<input type="radio" name="handoff" id="engine"><label for="engine">3 · Engine</label>
+<figure><a href="pictures/engine.jpg"><img alt="The reader followed Engine from Explorer’s card. Four users appear under the dependency list." width="1280" height="800" src="pictures/engine.jpg"></a>
+<figcaption>The reader followed Engine from Explorer’s card. Four users appear under the dependency list. <a href="http://127.0.0.1:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZIEkqDqsvlUHO7Q6AHUzJTSpsjCA9gcAFoqiiI7xsPQSBpUkCmXLmv5Wma2qj2yCfACcu0wdgAgiUGNzcu5sAAxJx2XyQcbwHTKeUAERB%2Bu57jYCGjuhKn1GRpeqBW2ua%2BHZcYuHTWIAqVUdUEddQQwvgTIuZLI6HyuRA8COTb0Dm7vZGJgoRH4oA6TfwbC49vYTY8qjWIwbCs7I57BQ3FSAA" target="_blank" rel="noopener">Open in Explorer ↗</a></figcaption></figure>
+<input type="radio" name="handoff" id="package"><label for="package">4 · Package</label>
+<figure><a href="pictures/package.jpg"><img alt="The hollow package is a proposal. Its own card says it has no folder yet." width="1280" height="800" src="pictures/package.jpg"></a>
+<figcaption>The hollow package is a proposal. Its own card says it has no folder yet. <a href="http://127.0.0.1:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZIEkqDqsvlUHO7Q6AHUzJTSpsjCA9gcAFoqiiI7xsPQSBpUkCmXLmv5Wma2qj2yCfACcu0wdgAgiUGNzcu5sAAxJx2XyQcbwHTKeUAERB%2Bu57jYCGjuhKn1GRpeqBW2ua%2BHZcYuHTWIAqVUdUEddQQwvgTIuZLI6HyuRA8COTb0Dm7vZGJgoRH4oA6TfwbC49vYTYi7gAtMr0JRAXi5nX4ArOyOewURvWgA" target="_blank" rel="noopener">Open in Explorer ↗</a></figcaption></figure>
+</div></section>
+<section id="wires"><small>02 / Follow a line</small><h2>One dependency, three answers</h2>
+<p>Start on Explorer. Follow the dotted line on the floor toward Engine. Each click lands 40% of the way along it. The three arrangements below share one address.</p>
+<div class="set" role="group" aria-label="placements">
+<input type="radio" name="placements" id="aligned" checked><label for="aligned">Original</label>
+<figure><a href="pictures/aligned.jpg"><img alt="The three libraries and the scripts and tests share one row." width="1280" height="800" src="pictures/aligned.jpg"></a>
+<figcaption>The three libraries and the scripts and tests share one row.</figcaption></figure>
+<input type="radio" name="placements" id="moved"><label for="moved">Move Generator</label>
+<figure><a href="pictures/moved.jpg"><img alt="The direct line still coincides with a longer one from Tests." width="1280" height="800" src="pictures/moved.jpg"></a>
+<figcaption>The direct line still coincides with a longer one from Tests.</figcaption></figure>
+<input type="radio" name="placements" id="triangle"><label for="triangle">Move Explorer too</label>
+<figure><a href="pictures/triangle.jpg"><img alt="The three paths separate. Other lines still interrupt them." width="1280" height="800" src="pictures/triangle.jpg"></a>
+<figcaption>The three paths separate. Other lines still interrupt them.</figcaption></figure>
+</div>
+<p>Compare the evidence opened by each click.</p>
+<div class="set" role="group" aria-label="clicks">
+<input type="radio" name="clicks" id="aligned-click" checked><label for="aligned-click">Original</label>
+<figure><a href="pictures/aligned-click.jpg"><img alt="Tests uses Generator." width="1280" height="800" src="pictures/aligned-click.jpg"></a>
+<figcaption>Tests uses Generator.</figcaption></figure>
+<input type="radio" name="clicks" id="moved-click"><label for="moved-click">Move Generator</label>
+<figure><a href="pictures/moved-click.jpg"><img alt="Tests uses Engine." width="1280" height="800" src="pictures/moved-click.jpg"></a>
+<figcaption>Tests uses Engine.</figcaption></figure>
+<input type="radio" name="clicks" id="triangle-click"><label for="triangle-click">Move Explorer too</label>
+<figure><a href="pictures/triangle-click.jpg"><img alt="Explorer uses Engine." width="1280" height="800" src="pictures/triangle-click.jpg"></a>
+<figcaption>Explorer uses Engine.</figcaption></figure>
+</div></section>
+<section id="evidence"><small>03 / Share the evidence</small><h2>Pin the connections themselves</h2>
+<p>A fresh browser kept each selected connection and restored the original row. Try the three views in order.</p>
+<div class="set" role="group" aria-label="dependencies">
+<input type="radio" name="dependencies" id="explorer-generator" checked><label for="explorer-generator">1 · Explorer → Generator</label>
+<figure><a href="pictures/explorer-generator.jpg"><img alt="Explorer’s browser scanner uses Generator." width="1280" height="800" src="pictures/explorer-generator.jpg"></a>
+<figcaption>Explorer’s browser scanner uses Generator. <a href="http://127.0.0.1:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZIEkqDqsvlUHO7Q6AHUzJTSpsjCA9gcAFoqiiI7xsPQSBpUkCmXLmv5Wma2qj2yCfACcu0wdgAgiUGNzcu5sAAxJx2XyQcbwHTKeUAERB%2Bu57jYCGjuhKn1GRpeqBW2ua%2BHZcYuHTWIAqVUdUEddQQwvgTIuZLI6HyuRA8COTb0Dm7vZGJgoRH4oA6TcSmDbIDYTa4WPCdXZAD5hgzwXVIJAdCX6iMGwqQNU0MY6xUgA" target="_blank" rel="noopener">Open in Explorer ↗</a></figcaption></figure>
+<input type="radio" name="dependencies" id="generator-engine"><label for="generator-engine">2 · Generator → Engine</label>
+<figure><a href="pictures/generator-engine.jpg"><img alt="Generator uses Engine to analyse the files." width="1280" height="800" src="pictures/generator-engine.jpg"></a>
+<figcaption>Generator uses Engine to analyse the files. <a href="http://127.0.0.1:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZIEkqDqsvlUHO7Q6AHUzJTSpsjCA9gcAFoqiiI7xsPQSBpUkCmXLmv5Wma2qj2yCfACcu0wdgAgiUGNzcu5sAAxJx2XyQcbwHTKeUAERB%2Bu57jYCGjuhKn1GRpeqBW2ua%2BHZcYuHTWIAqVUdUEddQQwvgTIuZLI6HyuRA8COTb0Dm7vZGJgoRH4oA6TcSmDbIDYTeGDPBdQAfB5VGsuJBIDoS-URg2FSBqmhjHWKkA" target="_blank" rel="noopener">Open in Explorer ↗</a></figcaption></figure>
+<input type="radio" name="dependencies" id="explorer-engine"><label for="explorer-engine">3 · Explorer → Engine</label>
+<figure><a href="pictures/explorer-engine.jpg"><img alt="Explorer also uses Engine directly, for example to display a file’s documentation." width="1280" height="800" src="pictures/explorer-engine.jpg"></a>
+<figcaption>Explorer also uses Engine directly, for example to display a file’s documentation. <a href="http://127.0.0.1:8999/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZIEkqDqsvlUHO7Q6AHUzJTSpsjCA9gcAFoqiiI7xsPQSBpUkCmXLmv5Wma2qj2yCfACcu0wdgAgiUGNzcu5sAAxJx2XyQcbwHTKeUAERB%2Bu57jYCGjuhKn1GRpeqBW2ua%2BHZcYuHTWIAqVUdUEddQQwvgTIuZLI6HyuRA8COTb0Dm7vZGJgoRH4oA6TcSmDbIDYTa4WPCdXZAD4PKo1lxIJAdCX6iMGwqQNU0MY6xUgA" target="_blank" rel="noopener">Open in Explorer ↗</a></figcaption></figure>
+</div>
+<details><summary>What another reader understood</summary><p>“Explorer uses the engine both directly and through the generator, though I’m unsure what ‘no call crosses this’ means when the program runs.”</p><p>The browser worker runs a generator function locally. An import alone establishes no traffic between services.</p></details></section>
+<section id="camera"><small>04 / Payments estate</small><h2>Two moments described as settled</h2>
+<p>After opening the gateway file, the camera pauses and then pulls back by itself. The first pair below is one replay without input. The next two show a visitor’s detour and recovery. The last opens their address in a clean browser.</p>
+<div class="set" role="group" aria-label="camera">
+<input type="radio" name="camera" id="open" checked><label for="open">After click</label>
+<figure><a href="pictures/open.jpg"><img alt="Only part of the hub card is visible at the left edge." width="1280" height="800" src="pictures/open.jpg"></a>
+<figcaption>Only part of the hub card is visible at the left edge.</figcaption></figure>
+<input type="radio" name="camera" id="wait"><label for="wait">Wait six seconds</label>
+<figure><a href="pictures/wait.jpg"><img alt="Both files have come into view. The visitor has done nothing." width="1280" height="800" src="pictures/wait.jpg"></a>
+<figcaption>Both files have come into view. The visitor has done nothing.</figcaption></figure>
+<input type="radio" name="camera" id="drag"><label for="drag">Drag right</label>
+<figure><a href="pictures/drag.jpg"><img alt="After the automatic pullback the drag takes the gateway off the right edge." width="1280" height="800" src="pictures/drag.jpg"></a>
+<figcaption>After the automatic pullback the drag takes the gateway off the right edge.</figcaption></figure>
+<input type="radio" name="camera" id="return"><label for="return">Recover</label>
+<figure><a href="pictures/return.jpg"><img alt="The pointer on the wire reveals the service address." width="1280" height="800" src="pictures/return.jpg"></a>
+<figcaption>The pointer on the wire reveals the service address.</figcaption></figure>
+<input type="radio" name="camera" id="share"><label for="share">Reopen</label>
+<figure><a href="pictures/share.jpg"><img alt="The gateway is still selected. The close framing and hover are gone." width="1280" height="800" src="pictures/share.jpg"></a>
+<figcaption>The gateway is still selected. The close framing and hover are gone. <a href="http://127.0.0.1:8999/samples/estate/?s=N4IgbiBcDMA0IBsqgQewMYEMEFlMAdkR1UEBXAWwDsBxAqARgAYn4BLAFwFMK7DIATABZ4AI0xUAJnygCAHPAAWXNgHNFHAMKoAzhygBWeAHc2kjou17D8Cj1EAnCVwCiYLlSpcdO2bftOXgDKbBT4CGzonACesizwDqjGADJc7ghePn4gDlwcZA5UVvqQDAYsAL7wAGaoDuhcNE74ikQRVADWMqXM8OiKmA6qXIwAbKzEpBE6bKi09JAKk2ThbFSqjAB0o-BUqJJcIQBeI5AiIDrRFKKkQVgIpwzwqk5gMVBMm0xlfahhcx4OEEuPhBpgOLMqB9NgI%2BgMhlwAEoSYYfeAEfCJAAeoXBkOhcEQaw6QQ4uXWFgJ8BWknBri8Q1ipXg3AsXAc0KYsIueQ4DwAEqRJJzuVFuJIAELRAAKZAQSGZIEkqDqsvlUHO7Q6AHUzJTSpsjCA9gcAFoqiiI7xsPQSBpUkCmXLmv5Wma2qj2yCfACcu0wdgAgiUGNzcu5sAAxJx2XyQcbwHTKeUAERB%2Bu57jYCGjuhKn1GRpeqBW2ua%2BHZcYuHTWIAqVRATIuZLI6HyuRA8COUBA1TQxk7xp7dG4xkw0QA9NquKJNiQqNU1HWgA" target="_blank" rel="noopener">Open in Explorer ↗</a></figcaption></figure>
+</div>
+</section></main></html>
