@@ -51,6 +51,7 @@ describe("live-documentation:link", () => {
     expect(lines.length, "one line and its end").toBe(2);
     expect(lines[0]).toMatch(/^http:\/\/localhost:8766\/\?s=[A-Za-z0-9+$-]+$/u);
     const read = decompressSnapshot(new URL(lines[0]).searchParams.get("s")!);
+    expect(read.layout).toBeDefined();
     expect(read.pinSet.entries).toEqual([{ nodeId: MAIN, symbol: "*" }, { nodeId: PROCESSOR, symbol: "run" }]);
     expect(read.selectedNodeId).toBe(PROCESSOR);
   }, 60_000);
@@ -63,11 +64,12 @@ describe("live-documentation:link", () => {
   }, 60_000);
 
   it("gives the address with the state the page reads from it under --json", () => {
-    const run = link(["--open", "src", "--pin", MAIN, "--3d", "--layout", "structure", "--to", `${PROCESSOR}#summarize`, "--tests", "hidden", "--json"]);
+    const run = link(["--open", "src", "--pin", MAIN, "--3d", "--layout", "structure", "--to", `${PROCESSOR}#summarize`, "--tests", "hidden", "--without-tuning", "--json"]);
     expect(run.status, run.stderr).toBe(0);
     const answer = JSON.parse(run.stdout) as { kind: string; address: string; state: unknown };
     expect(answer.kind).toBe("link");
     expect(answer.address).toMatch(/^\/\?s=/u);
+    expect(decompressSnapshot(new URLSearchParams(answer.address.slice(1)).get("s")!).layout).toBeUndefined();
     expect(answer.state).toEqual({
       perspective: "3d", layout: "structure", subject: MAIN,
       pins: [{ directory: "src" }, { file: MAIN }],
@@ -101,7 +103,7 @@ describe("live-documentation:link", () => {
     const run = link(["--help"]);
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("Usage: npm run live-documentation:link -- --pin <path>[#Symbol] [options]");
-    for (const flag of ["--pin", "--open", "--subject", "--to", "--3d", "--layout", "--code", "--tests", "--assets", "--docs", "--unsupported", "--base", "--json"]) {
+    for (const flag of ["--pin", "--open", "--subject", "--to", "--3d", "--layout", "--without-tuning", "--code", "--tests", "--assets", "--docs", "--unsupported", "--base", "--json"]) {
       expect(run.stdout).toContain(flag);
     }
   }, 60_000);

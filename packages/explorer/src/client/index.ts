@@ -1285,18 +1285,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   shareButton.setAttribute("aria-expanded", "false");
   const sharePopover = createSharePopover({
     anchor: shareButton,
-    getSnapshotCode: () => compressSnapshot(explorationSnapshot()),
-    isShareableLinkAvailable,
-    getShareLink: () => {
-      if (!isShareableLinkAvailable()) return null;
-      return mergeExplorerSearchParams(window.location.href, {
-        s: compressSnapshot(explorationSnapshot()),
-        view: null,
-        mode: null,
-        layout: null,
-        node: null,
-        dir: null
-      });
+    getShareValues: includeLayout => {
+      const snapshot = explorationSnapshot();
+      const snapshotCode = compressSnapshot(includeLayout ? snapshot : { ...snapshot, layout: undefined });
+      const shareLink = isShareableLinkAvailable() ? mergeExplorerSearchParams(window.location.href, {
+        s: snapshotCode, view: null, mode: null, layout: null, node: null, dir: null
+      }) : null;
+      return { snapshotCode, shareLink };
     },
     onApplyCode: applySharedCode
   });
@@ -2548,7 +2543,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       }
     };
     const exploration = scrubSnapshot({ ...requested, openDirectories: place.openDirectories }, nodesById, bundledMarkdown, directory => historyControl.hasDirectory(directory));
-    const nextTuning = applyLayoutSettings(state.tuning, exploration.layout);
+    // Start from the reader’s settings, as on a fresh load. The previous address may have shown another sender’s.
+    const nextTuning = applyLayoutSettings(structuredClone(ownSettings.own().tuning), exploration.layout);
     const nextFilters = hasSnapshot
       ? { ...state.filters, ...exploration.filters } : state.filters;
     const nextShowDescriptions = hasSnapshot ? exploration.descriptions !== false : ownShowDescriptions;

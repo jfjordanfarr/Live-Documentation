@@ -224,6 +224,19 @@ describe("snapshotOf", () => {
     expect(read.perspective).toBe("3d");
   });
 
+  it.each([
+    ["--layout", "flow", "--open-connected", "src", "--to", "src/a.ts#alpha"],
+    ["--3d", "--layout", "flow", "--pop", "src", "--connected"]
+  ])("omits only layout tuning with --without-tuning and %s", (...options) => {
+    const read = (...flags: string[]) => {
+      const view = snapshot("--open", "lib", "--pin", "src/b.ts#beta", "--tests", "hidden", ...options, ...flags);
+      return decompressSnapshot(new URLSearchParams(addressOf(view).slice(1)).get("s")!);
+    };
+    const normal = read();
+    expect(normal.layout).toEqual(layoutSettingsOf(getDefaultTuning()));
+    expect(read("--without-tuning")).toEqual({ ...normal, layout: undefined });
+  });
+
   it("can expand a 3D Flow selection to its connected group", () => {
     const args = ["--3d", "--layout", "flow", "--connected"];
     expect(state(...args, "--pin", "src/a.ts").connectedGroup).toBe(true);

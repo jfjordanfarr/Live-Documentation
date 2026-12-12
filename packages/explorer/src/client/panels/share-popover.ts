@@ -43,7 +43,13 @@ export interface PopoverPlacement {
   side: "below" | "above";
 }
 
-/** Pure presentation model derived from the current share surface and snapshot callbacks. */
+/** Both copy fields use a single snapshot. Only a hosted page supplies a link. */
+interface ShareValues {
+  snapshotCode: string;
+  shareLink: string | null;
+}
+
+/** Which sections and copy values to show on this surface. */
 export interface SharePopoverModel {
   /** Whether a hosted Share link section is rendered; false omits the section completely. */
   showShareLink: boolean;
@@ -66,12 +72,8 @@ export type OpenSharedViewResult =
 
 /** Configuration for {@link createSharePopover}. */
 export interface SharePopoverOptions {
-  /** Returns the current compressed snapshot string (raw or already `ld:`-prefixed). */
-  getSnapshotCode: () => string;
-  /** Returns the current shareable URL when available, or null when the surface cannot be linked. */
-  getShareLink: () => string | null;
-  /** Whether the current surface is a real hosted web origin where a shareable link works. */
-  isShareableLinkAvailable: () => boolean;
+  /** Omitting layout settings affects only the copy fields. */
+  getShareValues: (includeLayout: boolean) => ShareValues;
   /** Applies a validated compressed snapshot string to the Explorer; returns true when applied. */
   onApplyCode: (compressed: string) => boolean;
   /** Optional predicate validating extracted compressed snapshots; defaults to {@link isValidCompressedSnapshot}. */
@@ -106,17 +108,9 @@ export interface SharePopover {
   dispose(): void;
 }
 
-/**
- * Derive the exact sections, labels, hints, and placeholders for the Share popover from the current surface.
- * When `isShareableLinkAvailable` is false — or `shareLink` is empty/null — the Share link section is omitted
- * completely so the UI never offers a broken `file://` or transient viewer URL.
- */
-export function buildSharePopoverModel(input: {
-  snapshotCode: string;
-  shareLink: string | null;
-  isShareableLinkAvailable: boolean;
-}): SharePopoverModel {
-  const normalizedLink = input.isShareableLinkAvailable ? (input.shareLink?.trim() || null) : null;
+/** Lead with the portable view code whenever the page cannot offer a link. */
+export function buildSharePopoverModel(input: ShareValues): SharePopoverModel {
+  const normalizedLink = input.shareLink?.trim() || null;
   const showShareLink = normalizedLink !== null;
   const trimmedCode = input.snapshotCode.trim();
   const viewCode = trimmedCode ? encodeViewCode(trimmedCode) : "";
@@ -245,42 +239,6 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     }
   };
 
-  const triggerCopy = async (
-    button: HTMLButtonElement,
-    input: HTMLInputElement,
-    value: string,
-    kind: "link" | "code"
-  ): Promise<void> => {
-    const prevTimer = feedbackTimers.get(button);
-    if (prevTimer) {
-      clearTimeout(prevTimer);
-      feedbackTimers.delete(button);
-    }
-    const noun = kind === "link" ? "share link" : "view code";
-    const copied = value.length > 0 && await copyToClipboard(value);
-    if (popover.hidden || !button.isConnected) return;
-    if (copied) {
-      button.textContent = "Copied";
-      button.setAttribute("aria-label", `Copied ${noun}`);
-      button.classList.add("is-copied");
-      announceFeedback(`Copied ${noun}`);
-    } else {
-      button.textContent = "Not copied";
-      button.setAttribute("aria-label", `Not copied ${noun}`);
-      button.classList.remove("is-copied");
-      input.focus();
-      input.select();
-      announceFeedback(`Could not copy ${noun}`);
-    }
-    const timer = setTimeout(() => {
-      feedbackTimers.delete(button);
-      button.textContent = "Copy";
-      button.setAttribute("aria-label", `Copy ${noun}`);
-      button.classList.remove("is-copied");
-    }, COPIED_MS);
-    feedbackTimers.set(button, timer);
-  };
-
   const buildCopySection = (spec: {
     sectionKey: "share-link" | "view-code";
     inputId: string;
@@ -289,7 +247,7 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     primary: boolean;
     kind: "link" | "code";
     hint?: string | null;
-  }): { section: HTMLElement; button: HTMLButtonElement } => {
+  }) => {
     const section = document.createElement("div");
     section.className = "share-popover-section";
     section.dataset.section = spec.sectionKey;
@@ -307,7 +265,6 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     input.id = spec.inputId;
     input.className = "share-popover-input share-popover-input--code";
     input.readOnly = true;
-    input.value = spec.value;
     input.spellcheck = false;
     input.addEventListener("focus", () => input.select());
     input.addEventListener("click", () => input.select());
@@ -317,11 +274,34 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     button.type = "button";
     button.className = spec.primary ? "share-popover-btn share-popover-btn--primary" : "share-popover-btn";
     button.dataset.action = spec.kind === "link" ? "copy-link" : "copy-code";
-    button.textContent = "Copy";
-    button.setAttribute("aria-label", `Copy ${noun}`);
-    button.addEventListener("click", () => {
-      void triggerCopy(button, input, input.value, spec.kind);
-    });
+    const reset = (): void => {
+      feedbackTimers.delete(button);
+      button.textContent = "Copy";
+      button.setAttribute("aria-label", `Copy ${noun}`);
+      button.classList.remove("is-copied");
+    };
+    const setValue = (value: string): void => {
+      input.value = value;
+      reset();
+    };
+    setValue(spec.value);
+    const triggerCopy = async (): Promise<void> => {
+      clearTimeout(feedbackTimers.get(button));
+      const value = input.value;
+      const copied = value.length > 0 && await copyToClipboard(value);
+      // A change to Include layout settings may have replaced both values while copying.
+      if (popover.hidden || !button.isConnected || input.value !== value) return;
+      button.textContent = copied ? "Copied" : "Not copied";
+      button.setAttribute("aria-label", `${button.textContent} ${noun}`);
+      button.classList.toggle("is-copied", copied);
+      if (!copied) {
+        input.focus();
+        input.select();
+      }
+      announceFeedback(copied ? `Copied ${noun}` : `Could not copy ${noun}`);
+      feedbackTimers.set(button, setTimeout(reset, COPIED_MS));
+    };
+    button.addEventListener("click", () => { void triggerCopy(); });
 
     row.append(input, button);
     section.append(label, row);
@@ -333,16 +313,12 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
       section.append(hint);
     }
 
-    return { section, button };
+    return { section, button, setValue };
   };
 
   const renderContent = (): HTMLButtonElement => {
     clearFeedbackTimers();
-    const model = buildSharePopoverModel({
-      snapshotCode: options.getSnapshotCode(),
-      shareLink: options.getShareLink(),
-      isShareableLinkAvailable: options.isShareableLinkAvailable()
-    });
+    const model = buildSharePopoverModel(options.getShareValues(true));
 
     popover.dataset.surface = model.showShareLink ? "web" : "offline";
 
@@ -354,23 +330,26 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     const closeButton = iconButton("Close share dialog", CLOSE_ICON);
     closeButton.className = "share-popover-close";
     closeButton.addEventListener("click", () => close(true));
-    header.append(title, closeButton);
+    const settings = document.createElement("label");
+    settings.className = "share-popover-settings";
+    settings.title = "Use the recipient’s layout settings when off";
+    const includeLayout = document.createElement("input");
+    includeLayout.type = "checkbox";
+    includeLayout.checked = true;
+    includeLayout.setAttribute("aria-description", settings.title);
+    settings.append(includeLayout, "Include layout settings");
+    header.append(title, settings, closeButton);
 
     const sections: HTMLElement[] = [header];
-    let primaryCopyButton: HTMLButtonElement | null = null;
-
-    if (model.showShareLink && model.shareLink !== null) {
-      const linkSection = buildCopySection({
-        sectionKey: "share-link",
-        inputId: `${idPrefix}-link`,
-        label: "Share link",
-        value: model.shareLink,
-        primary: true,
-        kind: "link"
-      });
-      sections.push(linkSection.section);
-      primaryCopyButton = linkSection.button;
-    }
+    const linkSection = model.shareLink && buildCopySection({
+      sectionKey: "share-link",
+      inputId: `${idPrefix}-link`,
+      label: "Share link",
+      value: model.shareLink,
+      primary: true,
+      kind: "link"
+    });
+    if (linkSection) sections.push(linkSection.section);
 
     const codeSection = buildCopySection({
       sectionKey: "view-code",
@@ -382,7 +361,12 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
       hint: model.viewCodeHint
     });
     sections.push(codeSection.section);
-    if (!primaryCopyButton) primaryCopyButton = codeSection.button;
+    includeLayout.addEventListener("change", () => {
+      const updated = buildSharePopoverModel(options.getShareValues(includeLayout.checked));
+      clearFeedbackTimers();
+      if (linkSection) linkSection.setValue(updated.shareLink ?? "");
+      codeSection.setValue(updated.viewCode);
+    });
 
     // Open shared view section
     const openSection = document.createElement("form");
@@ -451,7 +435,7 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     sections.push(openSection, fallbackLive);
 
     popover.replaceChildren(...sections);
-    return primaryCopyButton;
+    return linkSection ? linkSection.button : codeSection.button;
   };
 
   const reposition = (): void => {

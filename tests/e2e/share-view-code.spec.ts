@@ -1,23 +1,17 @@
+/** Exercise both ways of handing a colleague a view on a hosted map or a local copy. */
 import { expect, test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { buildScannerHtml } from "../../packages/explorer/src/shared/scannerBuilder";
 import { writeScan, type Scan } from "../../packages/stored-form/src/storedForm";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-
-/**
- * End-to-end regressions for context-aware sharing (2026-12-10):
- * - Hosted HTTP Explorers offer Share link + portable `ld:` View code + Open shared view.
- * - Standalone Read-Only Share HTML (`file://` / `data-read-only-share="true"`) omits Share link completely
- *   and leads honestly with View code copy/paste.
- * - Top search bar (`Ctrl+P`) recognizes pasted `ld:` codes and `?s=`/`#s=` URLs.
- * - Passive `#s=` fallback and foreign query-parameter preservation (`?csf=1&web=1&e=abc`) work cleanly.
- */
+import { pathAddress } from "./search-bar";
 
 async function started(page: Page): Promise<void> {
   await expect(page.locator("#stats-line")).not.toHaveText(/^Loading/u, { timeout: 15_000 });
@@ -85,6 +79,58 @@ function makeMiniScan(): Scan {
 }
 
 test.describe("context-aware Share popover, View code, and host-safe URLs", () => {
+  test("Include layout settings affects both copies and leaves the draft, bookmark and Back alone", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const estate = "/samples/estate/";
+    await page.goto(estate);
+    await started(page);
+    const origin = "Gateway/Web.config";
+    const destination = { kind: "file", nodeId: "Hub/App.config" } as const;
+    const path = pathAddress(estate, origin, destination, origin, { layout: { localMap: { columnGap: 60 } } });
+    await page.goto(`${path}&web=1`);
+    await expect(page.locator("#view-map.active.has-path")).toBeVisible();
+    const address = page.url();
+    const entries = await page.evaluate(() => history.length);
+    const button = page.locator("#share-view-btn");
+    await button.click();
+    const dialog = page.getByRole("dialog", { name: "Share view" });
+    const settings = dialog.getByRole("checkbox", { name: "Include layout settings" });
+    const paste = dialog.getByLabel("Open shared view");
+    const values = async () => {
+      const link = await dialog.getByLabel("Share link", { exact: true }).inputValue();
+      const code = await dialog.getByLabel("View code", { exact: true }).inputValue();
+      const url = new URL(link);
+      expect(url.searchParams.get("web")).toBe("1");
+      expect(url.searchParams.get("s")).toBe(code.slice(3));
+      return { link, code, view: decompressSnapshot(code.slice(3)) };
+    };
+    await expect(settings).toBeChecked();
+    const withSettings = await values();
+    expect(withSettings.view.layout?.localMap?.columnGap).toBe(60);
+    expect(withSettings.view.pinSet.entries).toEqual([{ nodeId: origin, symbol: "*" }]);
+    expect(withSettings.view.destination).toEqual(destination);
+    await paste.fill(withSettings.code);
+    await settings.press("Space");
+    await expect(settings).toBeFocused();
+    await expect(settings).not.toBeChecked();
+    await expect(paste).toHaveValue(withSettings.code);
+    const without = await values();
+    expect(without.view).toEqual({ ...withSettings.view, layout: undefined });
+    for (const [name, expected] of [["Copy share link", without.link], ["Copy view code", without.code]]) {
+      await dialog.getByRole("button", { name }).click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
+    }
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+    await button.click();
+    await expect(settings).toBeChecked();
+    expect(await values()).toEqual(withSettings);
+    expect(page.url()).toBe(address);
+    expect(await page.evaluate(() => history.length)).toBe(entries);
+    await page.goBack();
+    await expect(page.locator("#view-world")).toHaveClass(/active/u);
+  });
+
   test("hosted Explorer offers Share link + View code, restores World Map and 2D states via popover and search bar, and preserves foreign params with #s= fallback", async ({ page, browser }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -237,6 +283,12 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
       expect(await textContrast(page, ".share-popover-hint")).toBeGreaterThanOrEqual(AA_SMALL_TEXT);
       const viewCode = await popover.locator('[data-section="view-code"] input').inputValue();
       expect(viewCode).toMatch(/^ld:[A-Za-z0-9+$-]+$/u);
+      const included = decompressSnapshot(viewCode.slice(3));
+      expect(included.layout).toBeDefined();
+      await popover.getByRole("checkbox", { name: "Include layout settings" }).uncheck();
+      const shorter = await popover.locator('[data-section="view-code"] input').inputValue();
+      expect(decompressSnapshot(shorter.slice(3))).toEqual({ ...included, layout: undefined });
+      await expect(popover.locator('[data-section="share-link"]')).toHaveCount(0);
 
       // Open a fresh colleague file:// context of the same Read-Only Share HTML and paste the `ld:` code.
       const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -267,7 +319,7 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
 
   test("Share popover clears design audit and WCAG AA contrast in Graphite Vivid and Paper at desktop and mobile viewports", async ({ browser }) => {
     for (const palette of ["graphiteVivid", "paper"] as const) {
-      for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+      for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
         const context = await browser.newContext({ viewport });
         await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
           key: PERSISTED_UI_KEY,
@@ -296,14 +348,17 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
         expect(box.x + box.width, `${palette} ${viewport.width}x${viewport.height} right inside viewport`).toBeLessThanOrEqual(viewport.width - 4);
         expect(box.y + box.height, `${palette} ${viewport.width}x${viewport.height} bottom inside viewport`).toBeLessThanOrEqual(viewport.height - 4);
 
-        const boxes = await textBoxes(page, [".share-popover"]);
+        const labels = [".share-popover-title", ".share-popover label", ".share-popover-btn", ".share-popover-error"];
+        const boxes = await textBoxes(page, labels);
+        expect(boxes.length).toBeGreaterThanOrEqual(9);
         const collisions = overlapsAmong(boxes);
-        const clipped = await truncations(page, [".share-popover"]);
+        const clipped = await truncations(page, [".share-popover", ...labels]);
         expect(collisions, `${palette} ${viewport.width}x${viewport.height} collisions: ${describeFaults(collisions)}`).toEqual([]);
         expect(clipped, `${palette} ${viewport.width}x${viewport.height} clipped text`).toEqual([]);
 
         for (const selector of [
           ".share-popover-title",
+          ".share-popover-settings",
           ".share-popover-label",
           ".share-popover-btn--primary",
           ".share-popover-btn--open",

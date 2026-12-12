@@ -33,6 +33,8 @@ export interface LinkRequest {
   threeD: boolean;
   /** The layout (Structure or Flow), applicable in both 2D and 3D. */
   layout?: SpatialLayout;
+  /** Let the recipient use their saved layout settings in that layout. */
+  withoutTuning?: true;
   /** Directories whose 3D bubbles are popped open (`--pop`), in the Flow layout. */
   popped?: readonly string[];
   /** Include indirect neighbours of the selection in 3D Flow. */
@@ -93,6 +95,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--to": parsed.to = once(parsed.to, current, optionValue(args, ++index, current)); break;
       case "--base": parsed.base = once(parsed.base, current, optionValue(args, ++index, current)); break;
       case "--connected": parsed.connectedGroup = true; break;
+      case "--without-tuning": parsed.withoutTuning = true; break;
       case "--3d": parsed.threeD = true; break;
       case "--layout": {
         const value = optionValue(args, ++index, current).toLowerCase();
@@ -212,7 +215,6 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     }
   }
 
-  const fresh = getDefaultTuning();
   const cold = getDefaultFilters();
   const openDirectories = new Set(items.flatMap(item => item.kind === "directory" ? [item.directory] : []));
   if (request.connectedGroup && (spatialLayout !== "flow" || destination || openDirectories.has(""))) {
@@ -241,10 +243,8 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
       showDocs: request.display.docs ?? cold.showDocs ?? true,
       showUnsupported: request.display.unsupported ?? cold.showUnsupported ?? true
     },
-    // Every layout setting, as the page writes them (`layoutSettingsOf`) over a fresh page's Tuning: so that the link
-    // is seen the same on every screen, whatever the visitor saved. It governs the visit only; the visitor's saved
-    // Tuning is not changed by it. The palette and the mirror are the viewer's and are not written.
-    layout: layoutSettingsOf(fresh),
+    // Even the defaults are an explicit choice. Omit only when the sender asks.
+    ...(request.withoutTuning ? {} : { layout: layoutSettingsOf(getDefaultTuning()) }),
     destination
   };
 }

@@ -1,3 +1,4 @@
+/** Check how a hosted or offline map presents and validates a shared view. */
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -26,8 +27,7 @@ describe("buildSharePopoverModel", () => {
     const link = `https://docs.example.com/explorer/?s=${sampleCompressed}`;
     const model = buildSharePopoverModel({
       snapshotCode: sampleCompressed,
-      shareLink: link,
-      isShareableLinkAvailable: true
+      shareLink: link
     });
 
     expect(model.showShareLink).toBe(true);
@@ -41,8 +41,7 @@ describe("buildSharePopoverModel", () => {
   it("omits Share link completely and elevates Copy view code on non-shareable surfaces (file://, read-only HTML, in-page scan)", () => {
     const model = buildSharePopoverModel({
       snapshotCode: encodeViewCode(sampleCompressed),
-      shareLink: "file:///C:/Users/Alice/map.html?s=ignored",
-      isShareableLinkAvailable: false
+      shareLink: null
     });
 
     expect(model.showShareLink).toBe(false);
@@ -53,11 +52,10 @@ describe("buildSharePopoverModel", () => {
     expect(model.openPlaceholder).toBe("Paste a view code…");
   });
 
-  it("also omits Share link when getShareLink returns null or whitespace even if web surface was reported", () => {
+  it("also omits Share link when a supplied link contains only whitespace", () => {
     const model = buildSharePopoverModel({
       snapshotCode: sampleCompressed,
-      shareLink: null,
-      isShareableLinkAvailable: true
+      shareLink: "  "
     });
 
     expect(model.showShareLink).toBe(false);

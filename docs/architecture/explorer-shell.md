@@ -56,16 +56,17 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 | `u` | Deliberate card reading-disclosure overrides (open/folded descriptions) |
 | `D` | Scene-wide inline descriptions toggle (`false` when folded globally; omitted when shown by default) |
 | `wm` | World Map state: pinned target (`p`), `Built on` layer (`u`), and Structure/Flow board layout (`l`). Retained when following a reference into either Local Map perspective. |
-| `l` | Tuning layout settings overrides |
+| `l` | Layout settings from Tuning. When omitted, use the recipient’s own settings. |
 
 **Context-aware Share popover, portable View Code (`ld:<compressed>`), and host-safe URLs (`persistence/view-code.ts`, `panels/share-popover.ts`, added 2026-12-10):**
 - One quiet **Share view** icon button (`#share-view-btn`) at the right end of `#search-bar` opens the Share popover across World Map, Local Map, and Knowledge Center.
 - On hosted HTTP(S) web origins (`isShareableWebSurface`), the popover offers **Share link** (full `?s=` URL), **View code** (`ld:<compressed>`, reusing the exact `?s=` payload), and **Open shared view** (paste either a `ld:...` code or a `?s=`/`#s=` URL).
+- **Include layout settings** starts checked each time Share opens, even at defaults. Unchecking it omits only `l` from the link and code. Structure or Flow, pins, opened folders, filters and path stay in both. The address bar, browser history and paste field stay as they were. The command line sends a fresh page’s settings unless given `--without-tuning`.
 - On standalone read-only HTML exports (`data-read-only-share="true"`), `file://` opens, `blob:` URLs, SharePoint `/_layouts/` viewers, and in-page scans, **Share link is omitted completely** so the UI never offers a broken link; the popover leads directly with **Copy view code** and **Open shared view**.
 - URL readers (`readUrlState`, `parseNavigation`) fall back passively to `#s=` when `?s=` is absent, and URL writers (`writeUrlState`, `updateUrlState`) preserve every foreign query parameter (`?data=`, `?csf=1&web=1&e=...`) while updating only Explorer-owned keys. Pasting a `ld:...` code or `?s=`/`#s=` URL into the top search bar (`Ctrl+P`) also surfaces a direct `"Open shared view"` action row.
 
 **Viewer isolation (`persistence/own-settings.ts`):**
-Opening a shared link — or traversing Back/Forward into one — displays the link's filters and layout settings **without writing them into `localStorage`**. Subsequent clicks on a single control save only that viewer change into `own-settings`, keeping the recipient's personal defaults intact (verified by `tests/e2e/link-settings-not-saved.spec.ts`). Palette, Marbles, Frame, Mirror, and World Map theme/positions never travel in links.
+Opening a link or code, including via Back or Forward, applies the filters it specifies. Layout settings start from the viewer’s own choices each time, then apply any settings the sender included. Only changes the viewer makes to individual controls update their saved preferences (verified by `tests/e2e/link-settings-not-saved.spec.ts`). Palette, Marbles, Frame, Mirror, and World Map theme/positions never travel in links.
 
 **Browser history (`persistence/place.ts`, `persistence/history.ts`):**
 Moves between places push a browser history entry; refinements within a place (pan, zoom, single-setting adjustments) replace the current entry in place. Releasing others (`Fold others away` / `Unpin others`) pushes a reversible step. Choosing a different reference or opening the reader adds a place. Stepping along a path updates the current entry, including an already open reader. On return, check the step's index, file and row against the recomputed route. A stale step falls back to the start. A missing reference gets an explicit message so the page cannot quietly substitute another reference.

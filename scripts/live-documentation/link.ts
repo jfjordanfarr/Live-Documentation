@@ -94,8 +94,8 @@ function usage(): string {
     `  --docs <shown|hidden>    Show Docs (default: shown), in both 2D and 3D.\n` +
     `  --unsupported <shown|hidden>  Show Unsupported Files (default: shown). Hidden excludes unsupported files in\n` +
     `                           both 2D and 3D (unless pinned, selected, or on a path).\n` +
-    `  Every switch, and every layout setting as a fresh page writes them, is written into the link, so that it\n` +
-    `  opens the same on every screen whatever the visitor saved; it changes nothing the visitor saved.\n` +
+    `  --without-tuning         Use the recipient's layout settings for this visit (default: send a fresh page's\n` +
+    `                           settings). The link always keeps Structure or Flow and every display switch.\n` +
     `Where and how it is printed:\n` +
     `  --base <address>         The address the query follows, as http://localhost:8766 or /samples/estate/\n` +
     `                           (default: none, so the path and query alone, /?s=...).\n` +

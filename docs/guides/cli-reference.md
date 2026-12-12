@@ -336,7 +336,7 @@ npm run -s live-documentation:link -- --pin packages/explorer/src/client/palette
 npm run live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
 npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --3d --docs hidden
 npm run live-documentation:link -- --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --json
-npm run -s live-documentation:link -- --from-stored-form scan.fpk --pin src/app.ts --3d --layout flow
+npm run -s live-documentation:link -- --from-stored-form scan.fpk --pin src/app.ts --3d --layout flow --without-tuning
 npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts --3d --layout flow --connected
 ```
 
@@ -350,6 +350,7 @@ npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.
 | `--to <path[#symbol]>` | Path destination from the last `--pin` or `--open`. Name a different endpoint. The link carries the question even if the scan can establish only a file path |
 | `--3d` | Open in 3D Local Map (default: 2D) |
 | `--layout <structure\|flow>` | Layout mode (`structure` default in 3D and for opened 2D directories; `flow` default for pinned 2D files without an opened directory; `structure` cannot combine with `--to` in 2D; legacy `connections` links still decode) |
+| `--without-tuning` | Let the recipient use their saved layout settings. By default the link includes a fresh page’s settings. Both forms keep Structure or Flow, pins, opened folders, path and Display switches |
 | `--connected` | With `--3d --layout flow`, follow connections in both directions from the selected file, pins and opened folders to show their entire connected groups. Incompatible with `--to` and `--open .` |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |
 | `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |

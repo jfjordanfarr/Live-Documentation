@@ -1,6 +1,6 @@
 # Visualizing Your Codebase
 
-_Current as of 2026-12-11._
+_Current as of 2026-12-12._
 
 The Explorer is a self-contained static web page that renders your Live Doc graph. This guide covers its views, how to share an exploration, and how to publish or scan locally.
 
@@ -73,7 +73,7 @@ When a bundle includes generated history (`npm run live-documentation:history`) 
 
 ## Sharing and Exporting
 
-- **Share links:** copy the address bar (`/?s=…`) to share view, subject, pins, 2D/3D, layout, path, Display filters, and historical commit (palette and Mirror stay viewer-local). Or generate verified links from the CLI with `npm run live-documentation:link`.
+- **Share view** beside search offers a link on a hosted site or a view code for a colleague with the same map. Paste a code into **Open shared view**. Clear **Include layout settings** to let your colleague use their own spacing and other layout choices. Both forms keep your pins, opened folders, perspective, Structure or Flow, path, filters and historical commit. Your address bar stays unchanged. The [link command](cli-reference.md#live-documentationlink) offers the same choice with `--without-tuning`.
 - **Graph data and exports:** `<root>/scan.fpk` holds the derived scan; **Knowledge Center** exports the graph as JSON and downloads flattened Markdown or structured ZIP archives of exported Live Docs and related Markdown.
 
 ---

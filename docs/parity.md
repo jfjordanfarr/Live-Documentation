@@ -54,7 +54,7 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | A path at a moment | `inspect --at <commit> --from A --to B` gives the links between the two, not a path | no: lacks part |
 | Who made a step (the authors toggle) | none | no: no command |
 | **Links** | | |
-| A link that opens the same view for someone else | `link --pin <file>`: the page's own share link, its pins, subject, perspective, layout, Hops, destination and Display switches included (`--json`) | yes |
+| Share a Local Map view with or without layout settings | `link --pin <file>` includes a fresh page’s settings. Add `--without-tuning` to use the recipient’s settings. Both keep pins, folders, subject, perspective, Structure or Flow, destination and Display switches (`--json`) | yes |
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
 
