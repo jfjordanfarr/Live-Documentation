@@ -91,6 +91,9 @@ describe("doors and wires", () => {
     const back = bezierAt(groundCurve(b, a, room, chain, true), 0.5);
     expect(go[1]).toBeGreaterThan(0);
     expect(back[1]).toBeCloseTo(-go[1]);
+    // Parallel links for test and application references must both remain selectable.
+    const sample = bezierAt(groundCurve(a, b, room, chain, true, 1), 0.5);
+    expect(sample[1]).toBeGreaterThan(go[1] + 12);
   });
 
   it("picks by distance in the current projection, keeps ties and never lets a faded road eclipse the subject", () => {
