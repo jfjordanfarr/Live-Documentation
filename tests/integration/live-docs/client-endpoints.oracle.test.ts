@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { parseLiveDoc } from "@live-documentation/engine/live-docs/document";
+import { parseLiveDoc, symbolName } from "@live-documentation/engine/live-docs/document";
 import { deriveEstateGraph } from "@live-documentation/engine/live-docs/estateGraph";
 import { docPathOf, renderStoredFileMarkdown } from "@live-documentation/engine/live-docs/export";
 import { deriveLiveDocGraph, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
@@ -53,8 +53,8 @@ function references(graph: LiveDocGraph, source: string) {
     const client = edge.from && file.symbols.find(symbol => symbol.slug === edge.from);
     const listener = edge.to && graph.files[edge.to].symbols.find(symbol => symbol.slug === edge.toSymbol);
     return [
-      client ? [client.kind, client.name] : edge.from,
-      edge.to, listener ? [listener.kind, listener.name] : edge.label
+      client ? [client.kind, symbolName(client)] : edge.from,
+      edge.to, listener ? [listener.kind, symbolName(listener)] : edge.label
     ];
   }).sort();
 }
@@ -92,9 +92,9 @@ it("keeps the two names written with the addresses and never turns staging into 
   ]);
 });
 
-it("keeps distinct clients of one address separate across two listeners and leaves ambiguous names at file level", async () => {
-  // Microsoft's WCF HttpCookieSession sample has two bindings named CookieSession and AllowCookies on one address.
-  // Add another name with the same slug, an unnamed client, a duplicate name and a name shared with a setting.
+it("keeps two clients of one address separate across two listeners, including a collision with a setting", async () => {
+  // Microsoft's WCF HttpCookieSession sample has endpoints named CookieSession and AllowCookies on one address.
+  // Add a slug collision, an unnamed client, a duplicate endpoint name and a name shared with a setting.
   fs.writeFileSync(path.join(root, gateway), `<configuration>
     <appSettings><add key="Setting" value="123"/></appSettings>
     <system.serviceModel><client>
@@ -110,6 +110,10 @@ it("keeps distinct clients of one address separate across two listeners and leav
   const other = "Other/App.config";
   fs.mkdirSync(path.join(root, "Other"));
   fs.copyFileSync(path.join(root, hub), path.join(root, other));
+  // A setting whose key spells the listening address must never be the destination.
+  const listener = path.join(root, service);
+  fs.writeFileSync(listener, fs.readFileSync(listener, "utf8").replace("<configuration>",
+    `<configuration><appSettings><add key="${production}" value="123"/></appSettings>`));
   const { graph } = await scan();
   const parts = await Promise.all(["Gateway", "Hub", "Other", "PaymentService"].map(scan));
   const joined = deriveEstateGraph(parts, { root: graph.root });
@@ -118,6 +122,7 @@ it("keeps distinct clients of one address separate across two listeners and leav
     ...[hub, other].flatMap(target => ["Cookie.Session", "CookieSession", "AllowCookies", undefined].map(name =>
       [name && ["endpoint", name], target, ["address", hubAddress]])),
     [undefined, undefined, staging],
+    [["endpoint", "Setting"], service, ["address", production]],
     [undefined, service, ["address", production]]
   ].sort();
   for (const view of [graph, joined, merged]) {
