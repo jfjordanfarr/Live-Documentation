@@ -144,6 +144,17 @@ describe("exit-portals", () => {
       expect(right.ariaLabel.startsWith(right.label)).toBe(true);
     });
 
+    it("leaves the on-screen card readable on a phone, including on the return trip", () => {
+      const frame = { left: 0, top: 0, width: 342, height: 410 };
+      const wire = wireTo("web", "Web.config", { x: 171, y: 205 }, { x: -320, y: 205 });
+      wire.originBounds = boxAt(171, 205, 310, 165);
+      for (const mirrored of [true, false]) {
+        const [portal] = computeExitPortals({ frame, transform: IDENTITY, wires: [wire], mirrored, reflectionAxis: 171 });
+        expect(portal.edge).toBe(mirrored ? "right" : "left");
+        expect(portal.y + 15 <= wire.originBounds.top || portal.y - 15 >= wire.originBounds.bottom).toBe(true);
+      }
+    });
+
     it("flips exit edge cleanly when the 2D map is mirrored", () => {
       // Unmirrored: origin at x=500, partner at x=1400 -> right edge.
       // Mirrored about axis=500: origin stays at 500, partner reflects to x=-400 -> left edge!
