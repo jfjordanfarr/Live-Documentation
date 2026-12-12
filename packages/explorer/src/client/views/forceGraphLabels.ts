@@ -100,9 +100,19 @@ export function placeSpatialLabels(
   for (const label of [...labels].sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id))) {
     const { width, height } = label;
     const candidates = labelCandidatesOf(label);
+    const sides = candidates.map((_, i) => i);
+    // A focus, pin or path end near a side can keep its name above or below the sphere.
+    // Slide it along the inset only if centring would clip. Try undisturbed positions first,
+    // except that a name already on this side can ride the edge as the camera moves.
+    if (label.priority <= 1) {
+      const x = Math.max(8, Math.min(viewport.width - width - 8, candidates[0].x));
+      if (x !== candidates[0].x) {
+        candidates[0].x = candidates[1].x = x;
+        sides.push(...sides.splice(0, 2));
+      }
+    }
     const remembered = previous.get(label.id);
-    const sides = remembered === undefined ? candidates.map((_, i) => i)
-      : [remembered, ...candidates.map((_, i) => i).filter(i => i !== remembered)];
+    if (remembered !== undefined) sides.unshift(...sides.splice(sides.indexOf(remembered), 1));
     const fitsViewport = (box: LabelBox): boolean =>
       box.x >= 8 && box.y >= 8 && box.x + width <= viewport.width - 8 && box.y + height <= viewport.height - 8;
     const hitsBody = (box: LabelBox, ignoreLowerPriority: boolean): boolean => bodies.some(other => {

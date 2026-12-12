@@ -46,6 +46,26 @@ describe("spatial names", () => {
     expect(placeSpatialLabels([{ ...item, x: 200 }], { width: 400, height: 160 }, [], new Map()).size).toBe(1);
   });
 
+  it.each([0, 1])("slides a priority %i name above an edge sphere without taking a nearby name or body", priority => {
+    const viewport = { width: 342, height: 536 };
+    const pin = { ...label("web", priority), x: 40, y: 128, radius: 3, width: 96, height: 23 };
+    const obstacles = [{ x: 110, y: 128, width: 38, height: 23 }, { x: 18, y: 149, width: 65, height: 23 }];
+    const placed = placeSpatialLabels([pin], viewport, obstacles, new Map());
+    expect(placed.get("web")).toEqual({ x: 8, y: 95, width: 96, height: 23, side: 1 });
+    const mirrored = obstacles.map(box => ({ ...box, x: viewport.width - box.x - box.width }));
+    const right = placeSpatialLabels([{ ...pin, x: viewport.width - pin.x }], viewport, mirrored, new Map());
+    expect(right.get("web")).toMatchObject({ x: viewport.width - pin.width - 8, y: 95, side: 1 });
+    const body = { ...pin, id: "busy", x: 61, y: 105 };
+    expect(placeSpatialLabels([pin], viewport, obstacles, new Map(), [body]).has("web")).toBe(false);
+    // A pan takes the label smoothly from the inset back to its usual centred position.
+    for (const x of [40, 55, 56, 57, 90]) {
+      expect(placeSpatialLabels([{ ...pin, x }], viewport, [], new Map([["web", 1]])).get("web"))
+        .toMatchObject({ x: Math.max(8, x - 48), side: 1 });
+    }
+    expect(placeSpatialLabels([pin], viewport, [], new Map()).get("web")?.side).toBe(2);
+    expect(placeSpatialLabels([{ ...pin, priority: 5 }], viewport, obstacles, new Map()).size).toBe(0);
+  });
+
   it("keeps a contextual name off a higher-priority sphere even when its text would fit", () => {
     const subject = { ...label("subject", 0), x: 180, y: 120, radius: 15 };
     const context = label("context", 5);
