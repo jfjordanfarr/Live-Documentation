@@ -1,0 +1,59 @@
+// Build the guided study separately from the checkout. Preserve the exact scan in the preceding brief.
+const fs = require('node:fs')
+const {join,resolve} = require('node:path')
+const {execFileSync}=require('node:child_process')
+const revision='5cbc4f1d975b4518da022d18403448bb9066346d'
+const steps=require('./steps.json')
+function excerpts(temp) {
+  function quote(file,start,end,caption){
+    const code=execFileSync('git',['show',revision+':tests/integration/programs/csharp/estate/'+file],{encoding:'utf8'})
+    const lines = code.split(/\r?\n/).slice(start-1,end)
+    if(lines.length !== end-start+1) throw Error(file)
+    const indent = Math.min(...lines.filter(l=>l.trim()).map(l=>l.search(/\S/)))
+    return {file,start,end,caption,code:lines.map(l=>l.slice(indent)).join('\n')}
+  }
+  const notes=steps.map(([id,out,a,b,back,c,d,file])=>({id,out:quote(id,a,b,out),reply:back?quote(file||id,c,d,back):null}))
+  // Read the implementation behind a declaration at the stop where it matters.
+  const more=(index,key,...extra)=>notes[index][key].related=extra.map(([file,start,end])=>quote(file,start,end))
+  more(3,"out",["Gateway/GatewaySettings.cs",8,12])
+  more(4,"out",["Gateway/Wcf/HubProxy.cs",20,23])
+  more(5,"out",["Hub/App.config",5,7])
+  more(6,"out",["Gateway/Web.config",4,5],["Hub/ServiceRouting.cs",6,10],["Hub/PaymentHub.cs",26,28])
+  more(8,"reply",["PaymentService/PaymentService.cs",29,43])
+  more(7,"reply",["Contracts/IPaymentService.cs",7,10],["Contracts/PaymentResult.cs",7,11])
+  more(6,"reply",["Hub/PaymentHub.cs",26,32])
+  more(5,"reply",["Contracts/IPaymentHub.cs",11,14])
+  more(4,"reply",["Gateway/Wcf/HubProxy.cs",22,26])
+  more(2,"reply",["Portal/Models/PaymentResultModel.cs",4,8])
+  more(0,"reply",["Portal/Models/PaymentResultModel.cs",4,8])
+  fs.writeFileSync(join(temp,'source/packages/explorer/src/client/excerpts.json'),JSON.stringify(notes,null,2))
+}
+async function build(){
+  fs.mkdirSync('AI-Agent-Workspace/tmp',{recursive:true})
+  const temp=fs.mkdtempSync(resolve('AI-Agent-Workspace/tmp/brief-'))
+  const outputFile=resolve(process.argv[2]||"dist/Journeys/Start.html")
+  fs.mkdirSync(require("node:path").dirname(outputFile),{recursive:true})
+  try{
+    const archive=execFileSync('git',['archive',revision,'tsconfig.base.json','packages/engine/grammars',
+      ...['engine','explorer','stored-form','generator'].flatMap(pkg=>['src','package.json','tsconfig.json'].map(file=>join('packages',pkg,file)))],
+      {maxBuffer:48*1024*1024})
+    const cwd=join(temp,'source')
+    fs.mkdirSync(cwd)
+    execFileSync('tar',['-xf','-'],{cwd,input:archive})
+    execFileSync('patch',['-p1','-i',join(__dirname,'journey.patch')],{cwd})
+    fs.copyFileSync(join(__dirname,'../cells/form.mjs'),join(cwd,"packages/explorer/src/client/views/form.js"))
+    excerpts(temp)
+    fs.copyFileSync(join(__dirname,'check.json'),join(temp,'check.json'))
+    execFileSync(process.execPath,['node_modules/typescript/bin/tsc','-p',join(temp,'check.json'),'--pretty','false'],{stdio:'inherit'})
+    const {buildScannerHtml}=require(join(cwd,'packages/explorer/src/shared/scannerBuilder.ts'))
+    const source=fs.readFileSync("dist/Branches/Estate.html","utf8")
+    const block = name=>source.match(new RegExp('id="live-docs-'+name+'"[^>]*>([^<]+)'))[1]
+    const meta = JSON.parse(block("scan-meta"))
+    delete meta.source
+    delete meta.readOnly
+    const bytes=Buffer.from(block("stored-scan"),"base64")
+    await buildScannerHtml({outputFile,readOnly:true,embedScan:{bytes,meta}})
+    console.log(outputFile)
+  }finally{fs.rmSync(temp,{recursive:true})}
+}
+build().catch(e=>{console.error(e);process.exitCode=1})

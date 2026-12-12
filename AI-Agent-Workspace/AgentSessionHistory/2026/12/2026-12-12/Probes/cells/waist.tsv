@@ -1,0 +1,2233 @@
+group	placement	skin	degrees	narrowingPercent	filesLeft	scanPairsAcross	compilerPairsAcross	sameSplit	gapBins
+c	flow	sphere	0	0					0
+c	flow	sphere	15	0					0
+c	flow	sphere	30	0					0
+c	flow	sphere	45	0					0
+c	flow	sphere	60	0					0
+c	flow	sphere	75	0					0
+c	flow	sphere	90	0					0
+c	flow	sphere	105	0					0
+c	flow	sphere	120	0					0
+c	flow	sphere	135	0					0
+c	flow	sphere	150	0					0
+c	flow	sphere	165	0					0
+c	flow	sphere	180	0					0
+c	flow	sphere	195	0					0
+c	flow	sphere	210	0					0
+c	flow	sphere	225	0					0
+c	flow	sphere	240	0					0
+c	flow	sphere	255	0					0
+c	flow	sphere	270	0					0
+c	flow	sphere	285	0					0
+c	flow	sphere	300	0					0
+c	flow	sphere	315	0					0
+c	flow	sphere	330	0					0
+c	flow	sphere	345	0					0
+c	flow	convex	0	0					0
+c	flow	convex	15	0					0
+c	flow	convex	30	0					0
+c	flow	convex	45	0					0
+c	flow	convex	60	0					0
+c	flow	convex	75	0					0
+c	flow	convex	90	0					0
+c	flow	convex	105	0					0
+c	flow	convex	120	0					0
+c	flow	convex	135	0					0
+c	flow	convex	150	0					0
+c	flow	convex	165	0					0
+c	flow	convex	180	0					0
+c	flow	convex	195	0					0
+c	flow	convex	210	0					0
+c	flow	convex	225	0					0
+c	flow	convex	240	0					0
+c	flow	convex	255	0					0
+c	flow	convex	270	0					0
+c	flow	convex	285	0					0
+c	flow	convex	300	0					0
+c	flow	convex	315	0					0
+c	flow	convex	330	0					0
+c	flow	convex	345	0					0
+c	flow	loose	0	51.1	4	1	7	true	0
+c	flow	loose	15	49.5	4	1	7	true	0
+c	flow	loose	30	47.6	4	1	7	true	0
+c	flow	loose	45	43.4	4	1	7	true	0
+c	flow	loose	60	32.4	3	1	2	false	0
+c	flow	loose	75	3.6	8	7	12	false	0
+c	flow	loose	90	0					0
+c	flow	loose	105	6.4	6	3	9	false	0
+c	flow	loose	120	45.3	7	1	7	true	0
+c	flow	loose	135	52.7	7	1	7	true	0
+c	flow	loose	150	53.3	7	1	7	true	0
+c	flow	loose	165	52.1	7	1	7	true	0
+c	flow	loose	180	51.0	7	1	7	true	0
+c	flow	loose	195	48.9	7	1	7	true	0
+c	flow	loose	210	46.9	7	1	7	true	0
+c	flow	loose	225	40.9	7	1	7	true	0
+c	flow	loose	240	19.5	8	1	2	false	0
+c	flow	loose	255	6.5	4	6	12	false	0
+c	flow	loose	270	3.5	8	6	11	false	0
+c	flow	loose	285	0					0
+c	flow	loose	300	31.0	4	1	7	true	0
+c	flow	loose	315	43.9	4	1	7	true	0
+c	flow	loose	330	47.1	4	1	7	true	0
+c	flow	loose	345	49.1	4	1	7	true	0
+c	flow	close	0	77.3	4	1	7	true	0
+c	flow	close	15	76.6	4	1	7	true	0
+c	flow	close	30	75.8	4	1	7	true	0
+c	flow	close	45	74.3	4	1	7	true	0
+c	flow	close	60	56.7	3	1	2	false	0
+c	flow	close	75	35.3	9	5	9	false	0
+c	flow	close	90	0					0
+c	flow	close	105	22.7	7	3	6	false	0
+c	flow	close	120	63.3	8	1	2	false	0
+c	flow	close	135	78.9	7	1	7	true	0
+c	flow	close	150	78.6	7	1	7	true	0
+c	flow	close	165	77.5	7	1	7	true	0
+c	flow	close	180	77.3	7	1	7	true	0
+c	flow	close	195	76.3	7	1	7	true	0
+c	flow	close	210	75.4	7	1	7	true	0
+c	flow	close	225	72.0	7	1	7	true	0
+c	flow	close	240	55.7	8	1	2	false	0
+c	flow	close	255	27.8	3	6	11	false	0
+c	flow	close	270	17.1	2	5	9	false	0
+c	flow	close	285	6.9	7	6	12	false	0
+c	flow	close	300	56.5	3	1	2	false	0
+c	flow	close	315	73.1	4	1	7	true	0
+c	flow	close	330	75.4	4	1	7	true	0
+c	flow	close	345	76.4	4	1	7	true	0
+c	flow	linked	0	49.9	4	1	7	true	0
+c	flow	linked	15	49.5	4	1	7	true	0
+c	flow	linked	30	48.3	4	1	7	true	0
+c	flow	linked	45	44.1	4	1	7	true	0
+c	flow	linked	60	32.8	3	1	2	false	0
+c	flow	linked	75	1.0	9	5	9	false	0
+c	flow	linked	90	0					0
+c	flow	linked	105	7.9	6	3	9	false	0
+c	flow	linked	120	46.9	7	1	7	true	0
+c	flow	linked	135	52.9	7	1	7	true	0
+c	flow	linked	150	53.6	7	1	7	true	0
+c	flow	linked	165	51.7	7	1	7	true	0
+c	flow	linked	180	49.7	7	1	7	true	0
+c	flow	linked	195	47.6	7	1	7	true	0
+c	flow	linked	210	45.7	7	1	7	true	0
+c	flow	linked	225	40.7	8	1	2	false	0
+c	flow	linked	240	15.4	8	1	2	false	0
+c	flow	linked	255	2.0	4	6	12	false	0
+c	flow	linked	270	1.3	8	6	11	false	0
+c	flow	linked	285	0					0
+c	flow	linked	300	31.1	4	1	7	true	0
+c	flow	linked	315	43.1	4	1	7	true	0
+c	flow	linked	330	45.8	4	1	7	true	0
+c	flow	linked	345	47.8	4	1	7	true	0
+c	flow	compiler	0	42.5	3	1	2	false	0
+c	flow	compiler	15	42.6	3	1	2	false	0
+c	flow	compiler	30	38.0	3	1	2	false	0
+c	flow	compiler	45	35.4	3	1	2	false	0
+c	flow	compiler	60	28.1	3	1	2	false	0
+c	flow	compiler	75	1.2	7	6	12	false	0
+c	flow	compiler	90	0					0
+c	flow	compiler	105	7.4	6	3	9	false	0
+c	flow	compiler	120	40.0	7	1	7	true	0
+c	flow	compiler	135	43.3	7	1	7	true	0
+c	flow	compiler	150	44.7	8	1	2	false	0
+c	flow	compiler	165	43.5	8	1	2	false	0
+c	flow	compiler	180	42.4	8	1	2	false	0
+c	flow	compiler	195	41.0	8	1	2	false	0
+c	flow	compiler	210	39.5	8	1	2	false	0
+c	flow	compiler	225	34.8	8	1	2	false	0
+c	flow	compiler	240	12.2	8	1	2	false	0
+c	flow	compiler	255	3.8	4	6	12	false	0
+c	flow	compiler	270	1.3	8	6	11	false	0
+c	flow	compiler	285	0					0
+c	flow	compiler	300	26.3	3	1	2	false	0
+c	flow	compiler	315	34.9	3	1	2	false	0
+c	flow	compiler	330	39.5	3	1	2	false	0
+c	flow	compiler	345	41.1	3	1	2	false	0
+c	structure	sphere	0	0					0
+c	structure	sphere	15	0					0
+c	structure	sphere	30	0					0
+c	structure	sphere	45	0					0
+c	structure	sphere	60	0					0
+c	structure	sphere	75	0					0
+c	structure	sphere	90	0					0
+c	structure	sphere	105	0					0
+c	structure	sphere	120	0					0
+c	structure	sphere	135	0					0
+c	structure	sphere	150	0					0
+c	structure	sphere	165	0					0
+c	structure	sphere	180	0					0
+c	structure	sphere	195	0					0
+c	structure	sphere	210	0					0
+c	structure	sphere	225	0					0
+c	structure	sphere	240	0					0
+c	structure	sphere	255	0					0
+c	structure	sphere	270	0					0
+c	structure	sphere	285	0					0
+c	structure	sphere	300	0					0
+c	structure	sphere	315	0					0
+c	structure	sphere	330	0					0
+c	structure	sphere	345	0					0
+c	structure	convex	0	0					0
+c	structure	convex	15	0					0
+c	structure	convex	30	0					0
+c	structure	convex	45	0					0
+c	structure	convex	60	0					0
+c	structure	convex	75	0					0
+c	structure	convex	90	0					0
+c	structure	convex	105	0					0
+c	structure	convex	120	0					0
+c	structure	convex	135	0					0
+c	structure	convex	150	0					0
+c	structure	convex	165	0					0
+c	structure	convex	180	0					0
+c	structure	convex	195	0					0
+c	structure	convex	210	0					0
+c	structure	convex	225	0					0
+c	structure	convex	240	0					0
+c	structure	convex	255	0					0
+c	structure	convex	270	0					0
+c	structure	convex	285	0					0
+c	structure	convex	300	0					0
+c	structure	convex	315	0					0
+c	structure	convex	330	0					0
+c	structure	convex	345	0					0
+c	structure	loose	0	0					0
+c	structure	loose	15	0					0
+c	structure	loose	30	0.1	3	4	7	false	0
+c	structure	loose	45	1.2	4	7	12	false	0
+c	structure	loose	60	1.0	4	7	12	false	0
+c	structure	loose	75	0.1	5	8	15	false	0
+c	structure	loose	90	0.0	7	9	18	false	0
+c	structure	loose	105	0					0
+c	structure	loose	120	0.7	7	8	17	false	0
+c	structure	loose	135	0.1	9	9	10	false	0
+c	structure	loose	150	0					0
+c	structure	loose	165	0					0
+c	structure	loose	180	0.2	6	8	15	false	0
+c	structure	loose	195	0.2	6	9	15	false	0
+c	structure	loose	210	0					0
+c	structure	loose	225	0					0
+c	structure	loose	240	0					0
+c	structure	loose	255	0					0
+c	structure	loose	270	0					0
+c	structure	loose	285	0					0
+c	structure	loose	300	0					0
+c	structure	loose	315	0					0
+c	structure	loose	330	0					0
+c	structure	loose	345	0					0
+c	structure	close	0	21.5	3	9	12	false	0
+c	structure	close	15	11.2	3	4	7	false	0
+c	structure	close	30	20.4	9	7	12	false	0
+c	structure	close	45	12.6	4	7	12	false	0
+c	structure	close	60	10.2	4	7	12	false	0
+c	structure	close	75	4.2	5	8	15	false	0
+c	structure	close	90	0.3	2	5	9	false	0
+c	structure	close	105	2.0	6	10	19	false	0
+c	structure	close	120	5.7	7	8	17	false	0
+c	structure	close	135	13.2	7	8	17	false	0
+c	structure	close	150	16.9	8	9	12	false	0
+c	structure	close	165	19.3	8	9	12	false	0
+c	structure	close	180	11.0	7	8	12	false	0
+c	structure	close	195	1.9	7	8	12	false	0
+c	structure	close	210	7.0	7	7	12	false	0
+c	structure	close	225	21.7	2	7	12	false	0
+c	structure	close	240	3.5	7	7	12	false	0
+c	structure	close	255	0.2	8	6	11	false	0
+c	structure	close	270	0					0
+c	structure	close	285	1.6	5	10	19	false	0
+c	structure	close	300	2.9	5	10	19	false	0
+c	structure	close	315	2.5	4	8	17	false	0
+c	structure	close	330	2.7	6	7	15	false	0
+c	structure	close	345	17.7	3	9	12	false	0
+c	structure	linked	0	0					0
+c	structure	linked	15	0					0
+c	structure	linked	30	0					0
+c	structure	linked	45	0.4	4	7	12	false	0
+c	structure	linked	60	1.3	5	8	15	false	0
+c	structure	linked	75	0.7	6	10	19	false	0
+c	structure	linked	90	0.0	7	9	18	false	0
+c	structure	linked	105	0					0
+c	structure	linked	120	1.9	6	10	19	false	0
+c	structure	linked	135	2.1	7	8	17	false	0
+c	structure	linked	150	0.0	6	8	15	false	0
+c	structure	linked	165	0.0	8	9	12	false	0
+c	structure	linked	180	0.9	5	9	16	false	0
+c	structure	linked	195	0.0	6	9	15	false	0
+c	structure	linked	210	0.0	7	7	12	false	0
+c	structure	linked	225	0					0
+c	structure	linked	240	0					0
+c	structure	linked	255	0					0
+c	structure	linked	270	0					0
+c	structure	linked	285	0					0
+c	structure	linked	300	0					0
+c	structure	linked	315	0					0
+c	structure	linked	330	0					0
+c	structure	linked	345	0					0
+c	structure	compiler	0	0					0
+c	structure	compiler	15	0					0
+c	structure	compiler	30	0					0
+c	structure	compiler	45	0					0
+c	structure	compiler	60	0					0
+c	structure	compiler	75	0					0
+c	structure	compiler	90	0					0
+c	structure	compiler	105	0					0
+c	structure	compiler	120	1.3	7	8	17	false	0
+c	structure	compiler	135	2.1	7	8	17	false	0
+c	structure	compiler	150	0.2	7	9	15	false	0
+c	structure	compiler	165	0.1	4	8	14	false	0
+c	structure	compiler	180	0.3	5	9	16	false	0
+c	structure	compiler	195	0.1	5	9	16	false	0
+c	structure	compiler	210	0					0
+c	structure	compiler	225	0					0
+c	structure	compiler	240	0					0
+c	structure	compiler	255	0					0
+c	structure	compiler	270	0					0
+c	structure	compiler	285	0					0
+c	structure	compiler	300	0					0
+c	structure	compiler	315	0					0
+c	structure	compiler	330	0					0
+c	structure	compiler	345	0					0
+c	spread	sphere	0	0					0
+c	spread	sphere	15	0					0
+c	spread	sphere	30	0					0
+c	spread	sphere	45	0					0
+c	spread	sphere	60	0					0
+c	spread	sphere	75	0					0
+c	spread	sphere	90	0					0
+c	spread	sphere	105	0					0
+c	spread	sphere	120	0					0
+c	spread	sphere	135	0					0
+c	spread	sphere	150	0					0
+c	spread	sphere	165	0					0
+c	spread	sphere	180	0					0
+c	spread	sphere	195	0					0
+c	spread	sphere	210	0					0
+c	spread	sphere	225	0					0
+c	spread	sphere	240	0					0
+c	spread	sphere	255	0					0
+c	spread	sphere	270	0					0
+c	spread	sphere	285	0					0
+c	spread	sphere	300	0					0
+c	spread	sphere	315	0					0
+c	spread	sphere	330	0					0
+c	spread	sphere	345	0					0
+c	spread	convex	0	0					0
+c	spread	convex	15	0					0
+c	spread	convex	30	0					0
+c	spread	convex	45	0					0
+c	spread	convex	60	0					0
+c	spread	convex	75	0					0
+c	spread	convex	90	0					0
+c	spread	convex	105	0					0
+c	spread	convex	120	0					0
+c	spread	convex	135	0					0
+c	spread	convex	150	0					0
+c	spread	convex	165	0					0
+c	spread	convex	180	0					0
+c	spread	convex	195	0					0
+c	spread	convex	210	0					0
+c	spread	convex	225	0					0
+c	spread	convex	240	0					0
+c	spread	convex	255	0					0
+c	spread	convex	270	0					0
+c	spread	convex	285	0					0
+c	spread	convex	300	0					0
+c	spread	convex	315	0					0
+c	spread	convex	330	0					0
+c	spread	convex	345	0					0
+c	spread	loose	0	75.6	4	1	7	true	0
+c	spread	loose	15	74.9	4	1	7	true	0
+c	spread	loose	30	74.1	4	1	7	true	0
+c	spread	loose	45	73.7	4	1	7	true	0
+c	spread	loose	60	72.8	4	1	7	true	0
+c	spread	loose	75	8.7	4	1	7	true	0
+c	spread	loose	90	0					0
+c	spread	loose	105	28.2	7	1	7	true	0
+c	spread	loose	120	76.0	7	1	7	true	0
+c	spread	loose	135	77.0	7	1	7	true	0
+c	spread	loose	150	77.1	7	1	7	true	0
+c	spread	loose	165	76.5	7	1	7	true	0
+c	spread	loose	180	75.6	7	1	7	true	0
+c	spread	loose	195	74.6	7	1	7	true	0
+c	spread	loose	210	73.8	7	1	7	true	0
+c	spread	loose	225	73.1	7	1	7	true	0
+c	spread	loose	240	72.3	7	1	7	true	0
+c	spread	loose	255	4.7	4	6	12	false	0
+c	spread	loose	270	4.0	8	6	11	false	0
+c	spread	loose	285	5.1	3	1	2	false	0
+c	spread	loose	300	72.3	4	1	7	true	0
+c	spread	loose	315	73.1	4	1	7	true	0
+c	spread	loose	330	73.8	4	1	7	true	0
+c	spread	loose	345	74.7	4	1	7	true	0
+c	spread	close	0	73.0	4	1	7	true	0
+c	spread	close	15	72.5	4	1	7	true	0
+c	spread	close	30	71.7	4	1	7	true	0
+c	spread	close	45	71.2	4	1	7	true	0
+c	spread	close	60	70.2	4	1	7	true	0
+c	spread	close	75	44.4	4	1	7	true	0
+c	spread	close	90	0					0
+c	spread	close	105	56.0	7	1	7	true	0
+c	spread	close	120	74.4	7	1	7	true	0
+c	spread	close	135	75.7	7	1	7	true	0
+c	spread	close	150	75.2	7	1	7	true	0
+c	spread	close	165	73.1	7	1	7	true	0
+c	spread	close	180	73.0	7	1	7	true	0
+c	spread	close	195	72.1	7	1	7	true	0
+c	spread	close	210	71.3	7	1	7	true	0
+c	spread	close	225	70.6	7	1	7	true	0
+c	spread	close	240	70.0	7	1	7	true	0
+c	spread	close	255	26.6	2	5	9	false	0
+c	spread	close	270	13.9	2	5	9	false	0
+c	spread	close	285	40.9	4	1	7	true	0
+c	spread	close	300	70.1	4	1	7	true	0
+c	spread	close	315	70.7	4	1	7	true	0
+c	spread	close	330	71.3	4	1	7	true	0
+c	spread	close	345	72.1	4	1	7	true	0
+c	spread	linked	0	75.7	4	1	7	true	0
+c	spread	linked	15	75.6	4	1	7	true	0
+c	spread	linked	30	75.1	4	1	7	true	0
+c	spread	linked	45	74.7	4	1	7	true	0
+c	spread	linked	60	73.7	4	1	7	true	0
+c	spread	linked	75	9.2	4	1	7	true	0
+c	spread	linked	90	0					0
+c	spread	linked	105	27.4	7	1	7	true	0
+c	spread	linked	120	76.8	7	1	7	true	0
+c	spread	linked	135	77.8	7	1	7	true	0
+c	spread	linked	150	77.9	7	1	7	true	0
+c	spread	linked	165	76.9	7	1	7	true	0
+c	spread	linked	180	75.6	7	1	7	true	0
+c	spread	linked	195	74.6	7	1	7	true	0
+c	spread	linked	210	73.8	7	1	7	true	0
+c	spread	linked	225	73.1	7	1	7	true	0
+c	spread	linked	240	68.6	7	1	7	true	0
+c	spread	linked	255	1.7	4	6	12	false	0
+c	spread	linked	270	1.4	8	6	11	false	0
+c	spread	linked	285	2.2	3	1	2	false	0
+c	spread	linked	300	72.3	4	1	7	true	0
+c	spread	linked	315	73.1	4	1	7	true	0
+c	spread	linked	330	73.8	4	1	7	true	0
+c	spread	linked	345	74.7	4	1	7	true	0
+c	spread	compiler	0	45.9	4	1	7	true	0
+c	spread	compiler	15	46.4	4	1	7	true	0
+c	spread	compiler	30	43.0	4	1	7	true	0
+c	spread	compiler	45	41.3	4	1	7	true	0
+c	spread	compiler	60	39.9	4	1	7	true	0
+c	spread	compiler	75	7.4	4	1	7	true	0
+c	spread	compiler	90	0					0
+c	spread	compiler	105	22.3	7	1	7	true	0
+c	spread	compiler	120	46.3	7	1	7	true	0
+c	spread	compiler	135	48.2	7	1	7	true	0
+c	spread	compiler	150	49.3	7	1	7	true	0
+c	spread	compiler	165	47.9	7	1	7	true	0
+c	spread	compiler	180	45.9	7	1	7	true	0
+c	spread	compiler	195	43.9	7	1	7	true	0
+c	spread	compiler	210	42.1	7	1	7	true	0
+c	spread	compiler	225	40.8	7	1	7	true	0
+c	spread	compiler	240	38.8	7	1	7	true	0
+c	spread	compiler	255	4.1	4	6	12	false	0
+c	spread	compiler	270	1.4	8	6	11	false	0
+c	spread	compiler	285	1.1	3	1	2	false	0
+c	spread	compiler	300	39.3	4	1	7	true	0
+c	spread	compiler	315	40.8	4	1	7	true	0
+c	spread	compiler	330	42.2	4	1	7	true	0
+c	spread	compiler	345	43.9	4	1	7	true	0
+go	flow	sphere	0	0					0
+go	flow	sphere	15	0					0
+go	flow	sphere	30	0					0
+go	flow	sphere	45	0					0
+go	flow	sphere	60	0					0
+go	flow	sphere	75	0					0
+go	flow	sphere	90	0					0
+go	flow	sphere	105	0					0
+go	flow	sphere	120	0					0
+go	flow	sphere	135	0					0
+go	flow	sphere	150	0					0
+go	flow	sphere	165	0					0
+go	flow	sphere	180	0					0
+go	flow	sphere	195	0					0
+go	flow	sphere	210	0					0
+go	flow	sphere	225	0					0
+go	flow	sphere	240	0					0
+go	flow	sphere	255	0					0
+go	flow	sphere	270	0					0
+go	flow	sphere	285	0					0
+go	flow	sphere	300	0					0
+go	flow	sphere	315	0					0
+go	flow	sphere	330	0					0
+go	flow	sphere	345	0					0
+go	flow	convex	0	0					0
+go	flow	convex	15	0					0
+go	flow	convex	30	0					0
+go	flow	convex	45	0					0
+go	flow	convex	60	0					0
+go	flow	convex	75	0					0
+go	flow	convex	90	0					0
+go	flow	convex	105	0					0
+go	flow	convex	120	0					0
+go	flow	convex	135	0					0
+go	flow	convex	150	0					0
+go	flow	convex	165	0					0
+go	flow	convex	180	0					0
+go	flow	convex	195	0					0
+go	flow	convex	210	0					0
+go	flow	convex	225	0					0
+go	flow	convex	240	0					0
+go	flow	convex	255	0					0
+go	flow	convex	270	0					0
+go	flow	convex	285	0					0
+go	flow	convex	300	0					0
+go	flow	convex	315	0					0
+go	flow	convex	330	0					0
+go	flow	convex	345	0					0
+go	flow	loose	0	83.1	8	0		true	0
+go	flow	loose	15	83.8	8	0		true	0
+go	flow	loose	30	84.1	8	0		true	0
+go	flow	loose	45	83.7	8	0		true	0
+go	flow	loose	60	27.4	17	6		false	0
+go	flow	loose	75	31.0	18	5		false	0
+go	flow	loose	90	9.9	15	7		false	0
+go	flow	loose	105	25.0	10	5		false	0
+go	flow	loose	120	56.4	10	5		false	0
+go	flow	loose	135	81.8	13	0		true	0
+go	flow	loose	150	81.9	13	0		true	0
+go	flow	loose	165	81.5	13	0		true	0
+go	flow	loose	180	80.4	13	0		true	0
+go	flow	loose	195	79.9	13	0		true	0
+go	flow	loose	210	78.7	13	0		true	0
+go	flow	loose	225	75.7	13	0		true	0
+go	flow	loose	240	16.4	7	13		false	0
+go	flow	loose	255	28.8	3	5		false	0
+go	flow	loose	270	34.8	4	6		false	0
+go	flow	loose	285	46.2	9	10		false	0
+go	flow	loose	300	50.4	11	5		false	0
+go	flow	loose	315	37.2	8	0		true	0
+go	flow	loose	330	80.7	8	0		true	0
+go	flow	loose	345	82.1	8	0		true	0
+go	flow	close	0	80.5	8	0		true	0
+go	flow	close	15	81.1	8	0		true	0
+go	flow	close	30	82.1	8	0		true	0
+go	flow	close	45	81.0	8	0		true	0
+go	flow	close	60	62.7	8	0		true	0
+go	flow	close	75	47.3	18	5		false	0
+go	flow	close	90	28.5	16	6		false	0
+go	flow	close	105	33.2	10	5		false	0
+go	flow	close	120	68.0	10	5		false	0
+go	flow	close	135	78.1	13	0		true	0
+go	flow	close	150	79.3	13	0		true	0
+go	flow	close	165	78.1	13	0		true	0
+go	flow	close	180	77.0	13	0		true	0
+go	flow	close	195	76.8	13	0		true	0
+go	flow	close	210	75.3	13	0		true	0
+go	flow	close	225	74.2	13	0		true	0
+go	flow	close	240	23.8	5	8		false	0
+go	flow	close	255	35.2	3	5		false	0
+go	flow	close	270	44.2	4	6		false	0
+go	flow	close	285	52.0	9	10		false	0
+go	flow	close	300	65.3	11	5		false	0
+go	flow	close	315	73.0	8	0		true	0
+go	flow	close	330	76.4	8	0		true	0
+go	flow	close	345	79.1	8	0		true	0
+go	flow	linked	0	100.0	8	0		true	80
+go	flow	linked	15	100.0	8	0		true	76
+go	flow	linked	30	100.0	8	0		true	55
+go	flow	linked	45	100.0	8	0		true	22
+go	flow	linked	60	38.9	7	1		false	0
+go	flow	linked	75	3.8	3	6		false	0
+go	flow	linked	90	9.8	15	7		false	0
+go	flow	linked	105	22.4	10	5		false	0
+go	flow	linked	120	40.3	10	5		false	0
+go	flow	linked	135	100.0	13	0		true	13
+go	flow	linked	150	100.0	13	0		true	45
+go	flow	linked	165	100.0	13	0		true	65
+go	flow	linked	180	100.0	13	0		true	78
+go	flow	linked	195	100.0	13	0		true	70
+go	flow	linked	210	100.0	13	0		true	47
+go	flow	linked	225	100.0	13	0		true	13
+go	flow	linked	240	16.4	7	13		false	0
+go	flow	linked	255	6.5	8	14		false	0
+go	flow	linked	270	25.1	4	6		false	0
+go	flow	linked	285	31.4	10	8		false	0
+go	flow	linked	300	31.5	11	5		false	0
+go	flow	linked	315	56.0	8	0		true	0
+go	flow	linked	330	100.0	8	0		true	32
+go	flow	linked	345	100.0	8	0		true	64
+go	structure	sphere	0	0					0
+go	structure	sphere	15	0					0
+go	structure	sphere	30	0					0
+go	structure	sphere	45	0					0
+go	structure	sphere	60	0					0
+go	structure	sphere	75	0					0
+go	structure	sphere	90	0					0
+go	structure	sphere	105	0					0
+go	structure	sphere	120	0					0
+go	structure	sphere	135	0					0
+go	structure	sphere	150	0					0
+go	structure	sphere	165	0					0
+go	structure	sphere	180	0					0
+go	structure	sphere	195	0					0
+go	structure	sphere	210	0					0
+go	structure	sphere	225	0					0
+go	structure	sphere	240	0					0
+go	structure	sphere	255	0					0
+go	structure	sphere	270	0					0
+go	structure	sphere	285	0					0
+go	structure	sphere	300	0					0
+go	structure	sphere	315	0					0
+go	structure	sphere	330	0					0
+go	structure	sphere	345	0					0
+go	structure	convex	0	0					0
+go	structure	convex	15	0					0
+go	structure	convex	30	0					0
+go	structure	convex	45	0					0
+go	structure	convex	60	0					0
+go	structure	convex	75	0					0
+go	structure	convex	90	0					0
+go	structure	convex	105	0					0
+go	structure	convex	120	0					0
+go	structure	convex	135	0					0
+go	structure	convex	150	0					0
+go	structure	convex	165	0					0
+go	structure	convex	180	0					0
+go	structure	convex	195	0					0
+go	structure	convex	210	0					0
+go	structure	convex	225	0					0
+go	structure	convex	240	0					0
+go	structure	convex	255	0					0
+go	structure	convex	270	0					0
+go	structure	convex	285	0					0
+go	structure	convex	300	0					0
+go	structure	convex	315	0					0
+go	structure	convex	330	0					0
+go	structure	convex	345	0					0
+go	structure	loose	0	0.1	2	1		false	0
+go	structure	loose	15	28.1	8	0		true	0
+go	structure	loose	30	49.4	8	0		true	0
+go	structure	loose	45	47.1	7	2		false	0
+go	structure	loose	60	30.5	18	11		false	0
+go	structure	loose	75	57.8	3	7		false	0
+go	structure	loose	90	4.8	9	18		false	0
+go	structure	loose	105	0.5	11	20		false	0
+go	structure	loose	120	0.5	11	20		false	0
+go	structure	loose	135	1.9	8	17		false	0
+go	structure	loose	150	3.2	7	14		false	0
+go	structure	loose	165	2.8	7	16		false	0
+go	structure	loose	180	1.1	13	0		true	0
+go	structure	loose	195	37.0	13	0		true	0
+go	structure	loose	210	53.5	14	2		false	0
+go	structure	loose	225	14.7	16	6		false	0
+go	structure	loose	240	23.4	17	6		false	0
+go	structure	loose	255	31.8	3	11		false	0
+go	structure	loose	270	1.9	11	19		false	0
+go	structure	loose	285	2.0	10	20		false	0
+go	structure	loose	300	1.5	12	19		false	0
+go	structure	loose	315	1.1	13	17		false	0
+go	structure	loose	330	0.7	15	16		false	0
+go	structure	loose	345	0.0	3	3		false	0
+go	structure	close	0	36.4	7	3		false	0
+go	structure	close	15	87.1	8	0		true	0
+go	structure	close	30	86.4	8	0		true	0
+go	structure	close	45	47.7	19	10		false	0
+go	structure	close	60	57.7	18	11		false	0
+go	structure	close	75	70.3	4	6		false	0
+go	structure	close	90	27.1	3	7		false	0
+go	structure	close	105	5.0	11	20		false	0
+go	structure	close	120	0.4	11	20		false	0
+go	structure	close	135	1.0	8	17		false	0
+go	structure	close	150	2.1	6	16		false	0
+go	structure	close	165	3.3	7	16		false	0
+go	structure	close	180	41.3	14	3		false	0
+go	structure	close	195	87.0	13	0		true	0
+go	structure	close	210	77.2	13	0		true	0
+go	structure	close	225	46.8	15	5		false	0
+go	structure	close	240	64.7	17	6		false	0
+go	structure	close	255	56.9	3	11		false	0
+go	structure	close	270	55.3	3	11		false	0
+go	structure	close	285	0.2	12	22		false	0
+go	structure	close	300	0.4	13	17		false	0
+go	structure	close	315	0.5	14	19		false	0
+go	structure	close	330	4.3	18	10		false	0
+go	structure	close	345	5.4	18	10		false	0
+go	structure	linked	0	20.3	7	3		false	0
+go	structure	linked	15	16.1	8	0		true	0
+go	structure	linked	30	50.7	8	0		true	0
+go	structure	linked	45	35.8	7	2		false	0
+go	structure	linked	60	5.4	6	5		false	0
+go	structure	linked	75	6.5	6	18		false	0
+go	structure	linked	90	6.2	10	19		false	0
+go	structure	linked	105	2.8	11	20		false	0
+go	structure	linked	120	0.7	16	9		false	0
+go	structure	linked	135	3.4	17	6		false	0
+go	structure	linked	150	11.0	17	6		false	0
+go	structure	linked	165	8.6	14	3		false	0
+go	structure	linked	180	15.7	14	3		false	0
+go	structure	linked	195	15.7	13	0		true	0
+go	structure	linked	210	42.5	13	0		true	0
+go	structure	linked	225	27.4	15	5		false	0
+go	structure	linked	240	1.7	8	13		false	0
+go	structure	linked	255	2.3	9	18		false	0
+go	structure	linked	270	2.9	11	19		false	0
+go	structure	linked	285	0.4	10	20		false	0
+go	structure	linked	300	2.6	13	17		false	0
+go	structure	linked	315	6.1	13	17		false	0
+go	structure	linked	330	2.9	4	6		false	0
+go	structure	linked	345	12.0	4	6		false	0
+go	spread	sphere	0	0					0
+go	spread	sphere	15	0					0
+go	spread	sphere	30	0					0
+go	spread	sphere	45	0					0
+go	spread	sphere	60	0					0
+go	spread	sphere	75	0					0
+go	spread	sphere	90	0					0
+go	spread	sphere	105	0					0
+go	spread	sphere	120	0					0
+go	spread	sphere	135	0					0
+go	spread	sphere	150	0					0
+go	spread	sphere	165	0					0
+go	spread	sphere	180	0					0
+go	spread	sphere	195	0					0
+go	spread	sphere	210	0					0
+go	spread	sphere	225	0					0
+go	spread	sphere	240	0					0
+go	spread	sphere	255	0					0
+go	spread	sphere	270	0					0
+go	spread	sphere	285	0					0
+go	spread	sphere	300	0					0
+go	spread	sphere	315	0					0
+go	spread	sphere	330	0					0
+go	spread	sphere	345	0					0
+go	spread	convex	0	0					0
+go	spread	convex	15	0					0
+go	spread	convex	30	0					0
+go	spread	convex	45	0					0
+go	spread	convex	60	0					0
+go	spread	convex	75	0					0
+go	spread	convex	90	0					0
+go	spread	convex	105	0					0
+go	spread	convex	120	0					0
+go	spread	convex	135	0					0
+go	spread	convex	150	0					0
+go	spread	convex	165	0					0
+go	spread	convex	180	0					0
+go	spread	convex	195	0					0
+go	spread	convex	210	0					0
+go	spread	convex	225	0					0
+go	spread	convex	240	0					0
+go	spread	convex	255	0					0
+go	spread	convex	270	0					0
+go	spread	convex	285	0					0
+go	spread	convex	300	0					0
+go	spread	convex	315	0					0
+go	spread	convex	330	0					0
+go	spread	convex	345	0					0
+go	spread	loose	0	79.3	8	0		true	0
+go	spread	loose	15	80.5	8	0		true	0
+go	spread	loose	30	81.4	8	0		true	0
+go	spread	loose	45	80.9	8	0		true	0
+go	spread	loose	60	77.7	8	0		true	0
+go	spread	loose	75	27.9	18	5		false	0
+go	spread	loose	90	9.0	15	7		false	0
+go	spread	loose	105	39.6	10	5		false	0
+go	spread	loose	120	53.2	10	5		false	0
+go	spread	loose	135	78.5	13	0		true	0
+go	spread	loose	150	78.6	13	0		true	0
+go	spread	loose	165	77.7	13	0		true	0
+go	spread	loose	180	76.5	13	0		true	0
+go	spread	loose	195	75.8	13	0		true	0
+go	spread	loose	210	74.0	13	0		true	0
+go	spread	loose	225	72.1	13	0		true	0
+go	spread	loose	240	47.8	13	0		true	0
+go	spread	loose	255	25.1	3	5		false	0
+go	spread	loose	270	34.0	4	6		false	0
+go	spread	loose	285	43.1	11	5		false	0
+go	spread	loose	300	40.1	11	5		false	0
+go	spread	loose	315	74.2	8	0		true	0
+go	spread	loose	330	76.1	8	0		true	0
+go	spread	loose	345	77.8	8	0		true	0
+go	spread	close	0	76.1	8	0		true	0
+go	spread	close	15	77.1	8	0		true	0
+go	spread	close	30	78.5	8	0		true	0
+go	spread	close	45	78.3	8	0		true	0
+go	spread	close	60	74.5	8	0		true	0
+go	spread	close	75	32.7	18	5		false	0
+go	spread	close	90	22.5	16	6		false	0
+go	spread	close	105	54.8	10	5		false	0
+go	spread	close	120	70.5	13	0		true	0
+go	spread	close	135	74.9	13	0		true	0
+go	spread	close	150	75.3	13	0		true	0
+go	spread	close	165	74.4	13	0		true	0
+go	spread	close	180	72.6	13	0		true	0
+go	spread	close	195	72.6	13	0		true	0
+go	spread	close	210	70.6	13	0		true	0
+go	spread	close	225	70.4	13	0		true	0
+go	spread	close	240	68.5	13	0		true	0
+go	spread	close	255	30.9	3	5		false	0
+go	spread	close	270	41.9	4	6		false	0
+go	spread	close	285	60.9	11	5		false	0
+go	spread	close	300	54.1	11	5		false	0
+go	spread	close	315	67.8	8	0		true	0
+go	spread	close	330	71.7	8	0		true	0
+go	spread	close	345	74.6	8	0		true	0
+go	spread	linked	0	100.0	8	0		true	98
+go	spread	linked	15	100.0	8	0		true	94
+go	spread	linked	30	100.0	8	0		true	76
+go	spread	linked	45	100.0	8	0		true	45
+go	spread	linked	60	100.0	8	0		true	4
+go	spread	linked	75	7.8	18	5		false	0
+go	spread	linked	90	8.8	15	7		false	0
+go	spread	linked	105	32.3	10	5		false	0
+go	spread	linked	120	74.9	13	0		true	0
+go	spread	linked	135	100.0	13	0		true	39
+go	spread	linked	150	100.0	13	0		true	68
+go	spread	linked	165	100.0	13	0		true	84
+go	spread	linked	180	100.0	13	0		true	96
+go	spread	linked	195	100.0	13	0		true	88
+go	spread	linked	210	100.0	13	0		true	68
+go	spread	linked	225	100.0	13	0		true	37
+go	spread	linked	240	58.6	13	0		true	0
+go	spread	linked	255	6.0	7	13		false	0
+go	spread	linked	270	22.5	4	6		false	0
+go	spread	linked	285	23.5	11	5		false	0
+go	spread	linked	300	48.6	9	1		false	0
+go	spread	linked	315	100.0	8	0		true	21
+go	spread	linked	330	100.0	8	0		true	56
+go	spread	linked	345	100.0	8	0		true	86
+rust	flow	sphere	0	0					0
+rust	flow	sphere	15	0					0
+rust	flow	sphere	30	0					0
+rust	flow	sphere	45	0					0
+rust	flow	sphere	60	0					0
+rust	flow	sphere	75	0					0
+rust	flow	sphere	90	0					0
+rust	flow	sphere	105	0					0
+rust	flow	sphere	120	0					0
+rust	flow	sphere	135	0					0
+rust	flow	sphere	150	0					0
+rust	flow	sphere	165	0					0
+rust	flow	sphere	180	0					0
+rust	flow	sphere	195	0					0
+rust	flow	sphere	210	0					0
+rust	flow	sphere	225	0					0
+rust	flow	sphere	240	0					0
+rust	flow	sphere	255	0					0
+rust	flow	sphere	270	0					0
+rust	flow	sphere	285	0					0
+rust	flow	sphere	300	0					0
+rust	flow	sphere	315	0					0
+rust	flow	sphere	330	0					0
+rust	flow	sphere	345	0					0
+rust	flow	convex	0	0					0
+rust	flow	convex	15	0					0
+rust	flow	convex	30	0					0
+rust	flow	convex	45	0					0
+rust	flow	convex	60	0					0
+rust	flow	convex	75	0					0
+rust	flow	convex	90	0					0
+rust	flow	convex	105	0					0
+rust	flow	convex	120	0					0
+rust	flow	convex	135	0					0
+rust	flow	convex	150	0					0
+rust	flow	convex	165	0					0
+rust	flow	convex	180	0					0
+rust	flow	convex	195	0					0
+rust	flow	convex	210	0					0
+rust	flow	convex	225	0					0
+rust	flow	convex	240	0					0
+rust	flow	convex	255	0					0
+rust	flow	convex	270	0					0
+rust	flow	convex	285	0					0
+rust	flow	convex	300	0					0
+rust	flow	convex	315	0					0
+rust	flow	convex	330	0					0
+rust	flow	convex	345	0					0
+rust	flow	loose	0	0.1	6	10		false	0
+rust	flow	loose	15	0					0
+rust	flow	loose	30	0					0
+rust	flow	loose	45	0					0
+rust	flow	loose	60	0.1	2	8		false	0
+rust	flow	loose	75	0					0
+rust	flow	loose	90	0					0
+rust	flow	loose	105	0					0
+rust	flow	loose	120	1.8	2	12		false	0
+rust	flow	loose	135	3.2	3	13		false	0
+rust	flow	loose	150	3.2	3	13		false	0
+rust	flow	loose	165	1.5	3	13		false	0
+rust	flow	loose	180	1.5	4	13		false	0
+rust	flow	loose	195	0.1	6	8		false	0
+rust	flow	loose	210	0					0
+rust	flow	loose	225	0					0
+rust	flow	loose	240	0					0
+rust	flow	loose	255	0.2	4	12		false	0
+rust	flow	loose	270	0.1	4	12		false	0
+rust	flow	loose	285	0					0
+rust	flow	loose	300	0.2	3	13		false	0
+rust	flow	loose	315	0.9	4	13		false	0
+rust	flow	loose	330	0.2	3	13		false	0
+rust	flow	loose	345	1.2	6	10		false	0
+rust	flow	close	0	13.0	4	13		false	0
+rust	flow	close	15	9.1	2	8		false	0
+rust	flow	close	30	15.5	2	8		false	0
+rust	flow	close	45	19.2	2	8		false	0
+rust	flow	close	60	10.8	2	8		false	0
+rust	flow	close	75	17.0	6	10		false	0
+rust	flow	close	90	28.4	5	13		false	0
+rust	flow	close	105	28.2	5	13		false	0
+rust	flow	close	120	8.8	5	13		false	0
+rust	flow	close	135	15.5	3	13		false	0
+rust	flow	close	150	19.3	3	13		false	0
+rust	flow	close	165	15.2	3	13		false	0
+rust	flow	close	180	11.9	4	13		false	0
+rust	flow	close	195	15.5	6	8		false	0
+rust	flow	close	210	18.1	6	8		false	0
+rust	flow	close	225	14.7	6	8		false	0
+rust	flow	close	240	1.4	3	11		false	0
+rust	flow	close	255	19.2	2	10		false	0
+rust	flow	close	270	29.6	3	13		false	0
+rust	flow	close	285	39.7	3	13		false	0
+rust	flow	close	300	28.0	4	13		false	0
+rust	flow	close	315	25.6	4	13		false	0
+rust	flow	close	330	17.2	5	13		false	0
+rust	flow	close	345	11.9	5	13		false	0
+rust	flow	linked	0	0.2	6	10		false	0
+rust	flow	linked	15	0					0
+rust	flow	linked	30	0					0
+rust	flow	linked	45	0					0
+rust	flow	linked	60	0.1	2	8		false	0
+rust	flow	linked	75	0					0
+rust	flow	linked	90	0.4	4	12		false	0
+rust	flow	linked	105	0					0
+rust	flow	linked	120	2.5	2	12		false	0
+rust	flow	linked	135	0.8	4	13		false	0
+rust	flow	linked	150	1.2	4	13		false	0
+rust	flow	linked	165	0.5	3	13		false	0
+rust	flow	linked	180	0.1	4	13		false	0
+rust	flow	linked	195	0.3	6	8		false	0
+rust	flow	linked	210	0					0
+rust	flow	linked	225	0					0
+rust	flow	linked	240	0					0
+rust	flow	linked	255	0.0	4	12		false	0
+rust	flow	linked	270	0.3	4	12		false	0
+rust	flow	linked	285	0					0
+rust	flow	linked	300	0					0
+rust	flow	linked	315	0					0
+rust	flow	linked	330	1.6	5	13		false	0
+rust	flow	linked	345	2.0	6	10		false	0
+rust	structure	sphere	0	0					0
+rust	structure	sphere	15	0					0
+rust	structure	sphere	30	0					0
+rust	structure	sphere	45	0					0
+rust	structure	sphere	60	0					0
+rust	structure	sphere	75	0					0
+rust	structure	sphere	90	0					0
+rust	structure	sphere	105	0					0
+rust	structure	sphere	120	0					0
+rust	structure	sphere	135	0					0
+rust	structure	sphere	150	0					0
+rust	structure	sphere	165	0					0
+rust	structure	sphere	180	0					0
+rust	structure	sphere	195	0					0
+rust	structure	sphere	210	0					0
+rust	structure	sphere	225	0					0
+rust	structure	sphere	240	0					0
+rust	structure	sphere	255	0					0
+rust	structure	sphere	270	0					0
+rust	structure	sphere	285	0					0
+rust	structure	sphere	300	0					0
+rust	structure	sphere	315	0					0
+rust	structure	sphere	330	0					0
+rust	structure	sphere	345	0					0
+rust	structure	convex	0	0					0
+rust	structure	convex	15	0					0
+rust	structure	convex	30	0					0
+rust	structure	convex	45	0					0
+rust	structure	convex	60	0					0
+rust	structure	convex	75	0					0
+rust	structure	convex	90	0					0
+rust	structure	convex	105	0					0
+rust	structure	convex	120	0					0
+rust	structure	convex	135	0					0
+rust	structure	convex	150	0					0
+rust	structure	convex	165	0					0
+rust	structure	convex	180	0					0
+rust	structure	convex	195	0					0
+rust	structure	convex	210	0					0
+rust	structure	convex	225	0					0
+rust	structure	convex	240	0					0
+rust	structure	convex	255	0					0
+rust	structure	convex	270	0					0
+rust	structure	convex	285	0					0
+rust	structure	convex	300	0					0
+rust	structure	convex	315	0					0
+rust	structure	convex	330	0					0
+rust	structure	convex	345	0					0
+rust	structure	loose	0	0					0
+rust	structure	loose	15	0					0
+rust	structure	loose	30	0					0
+rust	structure	loose	45	0					0
+rust	structure	loose	60	0					0
+rust	structure	loose	75	0					0
+rust	structure	loose	90	0					0
+rust	structure	loose	105	0					0
+rust	structure	loose	120	0					0
+rust	structure	loose	135	0					0
+rust	structure	loose	150	3.4	2	11		false	0
+rust	structure	loose	165	7.3	2	11		false	0
+rust	structure	loose	180	3.1	2	11		false	0
+rust	structure	loose	195	0					0
+rust	structure	loose	210	0					0
+rust	structure	loose	225	0					0
+rust	structure	loose	240	0					0
+rust	structure	loose	255	0					0
+rust	structure	loose	270	0					0
+rust	structure	loose	285	0					0
+rust	structure	loose	300	0					0
+rust	structure	loose	315	3.4	6	11		false	0
+rust	structure	loose	330	6.4	6	11		false	0
+rust	structure	loose	345	5.0	6	11		false	0
+rust	structure	close	0	57.6	6	11		false	0
+rust	structure	close	15	19.1	3	11		false	0
+rust	structure	close	30	26.1	2	9		false	0
+rust	structure	close	45	42.6	2	9		false	0
+rust	structure	close	60	51.7	2	9		false	0
+rust	structure	close	75	17.8	3	12		false	0
+rust	structure	close	90	10.6	3	12		false	0
+rust	structure	close	105	0.6	3	12		false	0
+rust	structure	close	120	0					0
+rust	structure	close	135	5.7	2	11		false	0
+rust	structure	close	150	29.4	2	11		false	0
+rust	structure	close	165	53.4	2	11		false	0
+rust	structure	close	180	59.9	2	11		false	0
+rust	structure	close	195	25.6	6	9		false	0
+rust	structure	close	210	33.2	6	9		false	0
+rust	structure	close	225	48.8	6	9		false	0
+rust	structure	close	240	18.3	6	9		false	0
+rust	structure	close	255	6.0	5	12		false	0
+rust	structure	close	270	1.8	5	12		false	0
+rust	structure	close	285	0					0
+rust	structure	close	300	0.2	6	11		false	0
+rust	structure	close	315	25.0	6	11		false	0
+rust	structure	close	330	54.5	6	11		false	0
+rust	structure	close	345	58.9	6	11		false	0
+rust	structure	linked	0	0					0
+rust	structure	linked	15	0					0
+rust	structure	linked	30	0					0
+rust	structure	linked	45	0					0
+rust	structure	linked	60	0					0
+rust	structure	linked	75	0					0
+rust	structure	linked	90	0					0
+rust	structure	linked	105	0.1	4	14		false	0
+rust	structure	linked	120	0					0
+rust	structure	linked	135	0					0
+rust	structure	linked	150	0					0
+rust	structure	linked	165	0					0
+rust	structure	linked	180	0					0
+rust	structure	linked	195	0					0
+rust	structure	linked	210	0					0
+rust	structure	linked	225	0					0
+rust	structure	linked	240	0					0
+rust	structure	linked	255	0					0
+rust	structure	linked	270	0					0
+rust	structure	linked	285	0					0
+rust	structure	linked	300	0					0
+rust	structure	linked	315	0					0
+rust	structure	linked	330	0					0
+rust	structure	linked	345	0					0
+rust	spread	sphere	0	0					0
+rust	spread	sphere	15	0					0
+rust	spread	sphere	30	0					0
+rust	spread	sphere	45	0					0
+rust	spread	sphere	60	0					0
+rust	spread	sphere	75	0					0
+rust	spread	sphere	90	0					0
+rust	spread	sphere	105	0					0
+rust	spread	sphere	120	0					0
+rust	spread	sphere	135	0					0
+rust	spread	sphere	150	0					0
+rust	spread	sphere	165	0					0
+rust	spread	sphere	180	0					0
+rust	spread	sphere	195	0					0
+rust	spread	sphere	210	0					0
+rust	spread	sphere	225	0					0
+rust	spread	sphere	240	0					0
+rust	spread	sphere	255	0					0
+rust	spread	sphere	270	0					0
+rust	spread	sphere	285	0					0
+rust	spread	sphere	300	0					0
+rust	spread	sphere	315	0					0
+rust	spread	sphere	330	0					0
+rust	spread	sphere	345	0					0
+rust	spread	convex	0	0					0
+rust	spread	convex	15	0					0
+rust	spread	convex	30	0					0
+rust	spread	convex	45	0					0
+rust	spread	convex	60	0					0
+rust	spread	convex	75	0					0
+rust	spread	convex	90	0					0
+rust	spread	convex	105	0					0
+rust	spread	convex	120	0					0
+rust	spread	convex	135	0					0
+rust	spread	convex	150	0					0
+rust	spread	convex	165	0					0
+rust	spread	convex	180	0					0
+rust	spread	convex	195	0					0
+rust	spread	convex	210	0					0
+rust	spread	convex	225	0					0
+rust	spread	convex	240	0					0
+rust	spread	convex	255	0					0
+rust	spread	convex	270	0					0
+rust	spread	convex	285	0					0
+rust	spread	convex	300	0					0
+rust	spread	convex	315	0					0
+rust	spread	convex	330	0					0
+rust	spread	convex	345	0					0
+rust	spread	loose	0	0.1	6	10		false	0
+rust	spread	loose	15	0					0
+rust	spread	loose	30	0					0
+rust	spread	loose	45	0					0
+rust	spread	loose	60	0.1	2	8		false	0
+rust	spread	loose	75	0					0
+rust	spread	loose	90	0					0
+rust	spread	loose	105	0					0
+rust	spread	loose	120	1.8	2	12		false	0
+rust	spread	loose	135	3.2	3	13		false	0
+rust	spread	loose	150	3.2	3	13		false	0
+rust	spread	loose	165	1.5	3	13		false	0
+rust	spread	loose	180	1.5	4	13		false	0
+rust	spread	loose	195	0.1	6	8		false	0
+rust	spread	loose	210	0					0
+rust	spread	loose	225	0					0
+rust	spread	loose	240	0					0
+rust	spread	loose	255	0.2	4	12		false	0
+rust	spread	loose	270	0.1	4	12		false	0
+rust	spread	loose	285	0					0
+rust	spread	loose	300	0.2	3	13		false	0
+rust	spread	loose	315	0.9	4	13		false	0
+rust	spread	loose	330	0.2	3	13		false	0
+rust	spread	loose	345	1.2	6	10		false	0
+rust	spread	close	0	13.0	4	13		false	0
+rust	spread	close	15	9.1	2	8		false	0
+rust	spread	close	30	15.5	2	8		false	0
+rust	spread	close	45	19.2	2	8		false	0
+rust	spread	close	60	10.8	2	8		false	0
+rust	spread	close	75	17.0	6	10		false	0
+rust	spread	close	90	28.4	5	13		false	0
+rust	spread	close	105	28.2	5	13		false	0
+rust	spread	close	120	8.8	5	13		false	0
+rust	spread	close	135	15.5	3	13		false	0
+rust	spread	close	150	19.3	3	13		false	0
+rust	spread	close	165	15.2	3	13		false	0
+rust	spread	close	180	11.9	4	13		false	0
+rust	spread	close	195	15.5	6	8		false	0
+rust	spread	close	210	18.1	6	8		false	0
+rust	spread	close	225	14.7	6	8		false	0
+rust	spread	close	240	1.4	3	11		false	0
+rust	spread	close	255	19.2	2	10		false	0
+rust	spread	close	270	29.6	3	13		false	0
+rust	spread	close	285	39.7	3	13		false	0
+rust	spread	close	300	28.0	4	13		false	0
+rust	spread	close	315	25.6	4	13		false	0
+rust	spread	close	330	17.2	5	13		false	0
+rust	spread	close	345	11.9	5	13		false	0
+rust	spread	linked	0	0.2	6	10		false	0
+rust	spread	linked	15	0					0
+rust	spread	linked	30	0					0
+rust	spread	linked	45	0					0
+rust	spread	linked	60	0.1	2	8		false	0
+rust	spread	linked	75	0					0
+rust	spread	linked	90	0.4	4	12		false	0
+rust	spread	linked	105	0					0
+rust	spread	linked	120	2.5	2	12		false	0
+rust	spread	linked	135	0.8	4	13		false	0
+rust	spread	linked	150	1.2	4	13		false	0
+rust	spread	linked	165	0.5	3	13		false	0
+rust	spread	linked	180	0.1	4	13		false	0
+rust	spread	linked	195	0.3	6	8		false	0
+rust	spread	linked	210	0					0
+rust	spread	linked	225	0					0
+rust	spread	linked	240	0					0
+rust	spread	linked	255	0.0	4	12		false	0
+rust	spread	linked	270	0.3	4	12		false	0
+rust	spread	linked	285	0					0
+rust	spread	linked	300	0					0
+rust	spread	linked	315	0					0
+rust	spread	linked	330	1.6	5	13		false	0
+rust	spread	linked	345	2.0	6	10		false	0
+panels	flow	sphere	0	0					0
+panels	flow	sphere	15	0					0
+panels	flow	sphere	30	0					0
+panels	flow	sphere	45	0					0
+panels	flow	sphere	60	0					0
+panels	flow	sphere	75	0					0
+panels	flow	sphere	90	0					0
+panels	flow	sphere	105	0					0
+panels	flow	sphere	120	0					0
+panels	flow	sphere	135	0					0
+panels	flow	sphere	150	0					0
+panels	flow	sphere	165	0					0
+panels	flow	sphere	180	0					0
+panels	flow	sphere	195	0					0
+panels	flow	sphere	210	0					0
+panels	flow	sphere	225	0					0
+panels	flow	sphere	240	0					0
+panels	flow	sphere	255	0					0
+panels	flow	sphere	270	0					0
+panels	flow	sphere	285	0					0
+panels	flow	sphere	300	0					0
+panels	flow	sphere	315	0					0
+panels	flow	sphere	330	0					0
+panels	flow	sphere	345	0					0
+panels	flow	convex	0	0					0
+panels	flow	convex	15	0					0
+panels	flow	convex	30	0					0
+panels	flow	convex	45	0					0
+panels	flow	convex	60	0					0
+panels	flow	convex	75	0					0
+panels	flow	convex	90	0					0
+panels	flow	convex	105	0					0
+panels	flow	convex	120	0					0
+panels	flow	convex	135	0					0
+panels	flow	convex	150	0					0
+panels	flow	convex	165	0					0
+panels	flow	convex	180	0					0
+panels	flow	convex	195	0					0
+panels	flow	convex	210	0					0
+panels	flow	convex	225	0					0
+panels	flow	convex	240	0					0
+panels	flow	convex	255	0					0
+panels	flow	convex	270	0					0
+panels	flow	convex	285	0					0
+panels	flow	convex	300	0					0
+panels	flow	convex	315	0					0
+panels	flow	convex	330	0					0
+panels	flow	convex	345	0					0
+panels	flow	loose	0	6.7	4	1		false	0
+panels	flow	loose	15	36.1	10	1		false	0
+panels	flow	loose	30	45.4	10	1		false	0
+panels	flow	loose	45	87.8	6	0		false	0
+panels	flow	loose	60	88.6	6	0		false	0
+panels	flow	loose	75	89.0	6	0		false	0
+panels	flow	loose	90	89.0	6	0		false	0
+panels	flow	loose	105	82.2	6	0		false	0
+panels	flow	loose	120	67.5	18	0		false	0
+panels	flow	loose	135	72.1	18	0		false	0
+panels	flow	loose	150	5.6	20	1		false	0
+panels	flow	loose	165	7.4	20	1		false	0
+panels	flow	loose	180	3.6	14	1		false	0
+panels	flow	loose	195	54.8	14	1		false	0
+panels	flow	loose	210	87.0	18	0		false	0
+panels	flow	loose	225	87.3	18	0		false	0
+panels	flow	loose	240	87.0	18	0		false	0
+panels	flow	loose	255	86.6	18	0		false	0
+panels	flow	loose	270	79.8	18	0		false	0
+panels	flow	loose	285	33.4	17	1		false	0
+panels	flow	loose	300	64.5	6	0		false	0
+panels	flow	loose	315	62.6	6	0		false	0
+panels	flow	loose	330	71.5	6	0		false	0
+panels	flow	loose	345	2.7	4	1		false	0
+panels	flow	close	0	8.2	22	1		false	0
+panels	flow	close	15	39.4	10	1		false	0
+panels	flow	close	30	53.4	9	2		false	0
+panels	flow	close	45	87.0	6	0		false	0
+panels	flow	close	60	87.7	6	0		false	0
+panels	flow	close	75	88.3	6	0		false	0
+panels	flow	close	90	89.0	17	1		false	0
+panels	flow	close	105	86.6	6	0		false	0
+panels	flow	close	120	64.4	18	0		false	0
+panels	flow	close	135	69.7	18	0		false	0
+panels	flow	close	150	74.3	18	0		false	0
+panels	flow	close	165	6.9	20	1		false	0
+panels	flow	close	180	43.0	14	1		false	0
+panels	flow	close	195	53.3	14	1		false	0
+panels	flow	close	210	86.4	18	0		false	0
+panels	flow	close	225	86.3	18	0		false	0
+panels	flow	close	240	86.1	18	0		false	0
+panels	flow	close	255	85.7	18	0		false	0
+panels	flow	close	270	84.7	18	0		false	0
+panels	flow	close	285	85.2	7	1		false	0
+panels	flow	close	300	63.5	6	0		false	0
+panels	flow	close	315	59.7	6	0		false	0
+panels	flow	close	330	68.8	6	0		false	0
+panels	flow	close	345	75.5	6	0		false	0
+panels	flow	linked	0	100.0	15	0		false	12
+panels	flow	linked	15	85.1	15	0		false	0
+panels	flow	linked	30	81.9	11	1		false	0
+panels	flow	linked	45	100.0	6	0		false	11
+panels	flow	linked	60	100.0	6	0		false	43
+panels	flow	linked	75	100.0	6	0		false	39
+panels	flow	linked	90	100.0	6	0		false	19
+panels	flow	linked	105	98.0	18	0		false	0
+panels	flow	linked	120	100.0	15	0		false	24
+panels	flow	linked	135	100.0	18	0		false	16
+panels	flow	linked	150	100.0	9	0		false	6
+panels	flow	linked	165	100.0	9	0		false	17
+panels	flow	linked	180	100.0	9	0		false	16
+panels	flow	linked	195	100.0	9	0		false	7
+panels	flow	linked	210	100.0	18	0		false	8
+panels	flow	linked	225	100.0	18	0		false	32
+panels	flow	linked	240	100.0	18	0		false	52
+panels	flow	linked	255	100.0	18	0		false	29
+panels	flow	linked	270	87.9	18	0		false	0
+panels	flow	linked	285	81.4	7	1		false	0
+panels	flow	linked	300	100.0	6	0		false	9
+panels	flow	linked	315	100.0	6	0		false	20
+panels	flow	linked	330	100.0	6	0		false	34
+panels	flow	linked	345	100.0	15	0		false	16
+panels	structure	sphere	0	0					0
+panels	structure	sphere	15	0					0
+panels	structure	sphere	30	0					0
+panels	structure	sphere	45	0					0
+panels	structure	sphere	60	0					0
+panels	structure	sphere	75	0					0
+panels	structure	sphere	90	0					0
+panels	structure	sphere	105	0					0
+panels	structure	sphere	120	0					0
+panels	structure	sphere	135	0					0
+panels	structure	sphere	150	0					0
+panels	structure	sphere	165	0					0
+panels	structure	sphere	180	0					0
+panels	structure	sphere	195	0					0
+panels	structure	sphere	210	0					0
+panels	structure	sphere	225	0					0
+panels	structure	sphere	240	0					0
+panels	structure	sphere	255	0					0
+panels	structure	sphere	270	0					0
+panels	structure	sphere	285	0					0
+panels	structure	sphere	300	0					0
+panels	structure	sphere	315	0					0
+panels	structure	sphere	330	0					0
+panels	structure	sphere	345	0					0
+panels	structure	convex	0	0					0
+panels	structure	convex	15	0					0
+panels	structure	convex	30	0					0
+panels	structure	convex	45	0					0
+panels	structure	convex	60	0					0
+panels	structure	convex	75	0					0
+panels	structure	convex	90	0					0
+panels	structure	convex	105	0					0
+panels	structure	convex	120	0					0
+panels	structure	convex	135	0					0
+panels	structure	convex	150	0					0
+panels	structure	convex	165	0					0
+panels	structure	convex	180	0					0
+panels	structure	convex	195	0					0
+panels	structure	convex	210	0					0
+panels	structure	convex	225	0					0
+panels	structure	convex	240	0					0
+panels	structure	convex	255	0					0
+panels	structure	convex	270	0					0
+panels	structure	convex	285	0					0
+panels	structure	convex	300	0					0
+panels	structure	convex	315	0					0
+panels	structure	convex	330	0					0
+panels	structure	convex	345	0					0
+panels	structure	loose	0	0.0	17	9		false	0
+panels	structure	loose	15	0					0
+panels	structure	loose	30	0					0
+panels	structure	loose	45	0					0
+panels	structure	loose	60	0.0	11	10		false	0
+panels	structure	loose	75	0					0
+panels	structure	loose	90	0.0	13	9		false	0
+panels	structure	loose	105	0.0	13	11		false	0
+panels	structure	loose	120	0					0
+panels	structure	loose	135	0					0
+panels	structure	loose	150	0.0	11	13		false	0
+panels	structure	loose	165	0.0	12	12		false	0
+panels	structure	loose	180	0.0	10	11		false	0
+panels	structure	loose	195	0					0
+panels	structure	loose	210	0					0
+panels	structure	loose	225	0					0
+panels	structure	loose	240	0					0
+panels	structure	loose	255	0					0
+panels	structure	loose	270	0.1	11	9		false	0
+panels	structure	loose	285	0.9	13	8		false	0
+panels	structure	loose	300	0.8	13	11		false	0
+panels	structure	loose	315	0.0	15	13		false	0
+panels	structure	loose	330	0.1	13	13		false	0
+panels	structure	loose	345	0.0	16	11		false	0
+panels	structure	close	0	1.2	12	11		false	0
+panels	structure	close	15	2.4	16	8		false	0
+panels	structure	close	30	5.8	16	8		false	0
+panels	structure	close	45	12.2	9	10		false	0
+panels	structure	close	60	6.2	9	10		false	0
+panels	structure	close	75	4.1	20	6		false	0
+panels	structure	close	90	3.2	13	9		false	0
+panels	structure	close	105	1.6	11	8		false	0
+panels	structure	close	120	2.8	9	8		false	0
+panels	structure	close	135	5.4	12	9		false	0
+panels	structure	close	150	6.3	11	13		false	0
+panels	structure	close	165	4.7	12	12		false	0
+panels	structure	close	180	0.7	12	11		false	0
+panels	structure	close	195	2.8	16	10		false	0
+panels	structure	close	210	6.2	16	10		false	0
+panels	structure	close	225	1.6	17	10		false	0
+panels	structure	close	240	4.4	7	7		false	0
+panels	structure	close	255	11.0	11	9		false	0
+panels	structure	close	270	15.2	4	6		false	0
+panels	structure	close	285	6.7	13	8		false	0
+panels	structure	close	300	2.2	12	10		false	0
+panels	structure	close	315	3.1	12	9		false	0
+panels	structure	close	330	7.6	13	13		false	0
+panels	structure	close	345	3.6	13	13		false	0
+panels	structure	linked	0	0.0	17	9		false	0
+panels	structure	linked	15	0					0
+panels	structure	linked	30	0					0
+panels	structure	linked	45	0					0
+panels	structure	linked	60	0					0
+panels	structure	linked	75	0					0
+panels	structure	linked	90	0					0
+panels	structure	linked	105	0.1	9	6		false	0
+panels	structure	linked	120	0.3	9	8		false	0
+panels	structure	linked	135	0.1	11	11		false	0
+panels	structure	linked	150	0.2	11	13		false	0
+panels	structure	linked	165	0					0
+panels	structure	linked	180	0					0
+panels	structure	linked	195	0					0
+panels	structure	linked	210	0					0
+panels	structure	linked	225	0					0
+panels	structure	linked	240	0					0
+panels	structure	linked	255	0					0
+panels	structure	linked	270	0.8	11	9		false	0
+panels	structure	linked	285	1.5	14	7		false	0
+panels	structure	linked	300	0.4	14	9		false	0
+panels	structure	linked	315	0					0
+panels	structure	linked	330	0					0
+panels	structure	linked	345	0.2	15	12		false	0
+panels	spread	sphere	0	0					0
+panels	spread	sphere	15	0					0
+panels	spread	sphere	30	0					0
+panels	spread	sphere	45	0					0
+panels	spread	sphere	60	0					0
+panels	spread	sphere	75	0					0
+panels	spread	sphere	90	0					0
+panels	spread	sphere	105	0					0
+panels	spread	sphere	120	0					0
+panels	spread	sphere	135	0					0
+panels	spread	sphere	150	0					0
+panels	spread	sphere	165	0					0
+panels	spread	sphere	180	0					0
+panels	spread	sphere	195	0					0
+panels	spread	sphere	210	0					0
+panels	spread	sphere	225	0					0
+panels	spread	sphere	240	0					0
+panels	spread	sphere	255	0					0
+panels	spread	sphere	270	0					0
+panels	spread	sphere	285	0					0
+panels	spread	sphere	300	0					0
+panels	spread	sphere	315	0					0
+panels	spread	sphere	330	0					0
+panels	spread	sphere	345	0					0
+panels	spread	convex	0	0					0
+panels	spread	convex	15	0					0
+panels	spread	convex	30	0					0
+panels	spread	convex	45	0					0
+panels	spread	convex	60	0					0
+panels	spread	convex	75	0					0
+panels	spread	convex	90	0					0
+panels	spread	convex	105	0					0
+panels	spread	convex	120	0					0
+panels	spread	convex	135	0					0
+panels	spread	convex	150	0					0
+panels	spread	convex	165	0					0
+panels	spread	convex	180	0					0
+panels	spread	convex	195	0					0
+panels	spread	convex	210	0					0
+panels	spread	convex	225	0					0
+panels	spread	convex	240	0					0
+panels	spread	convex	255	0					0
+panels	spread	convex	270	0					0
+panels	spread	convex	285	0					0
+panels	spread	convex	300	0					0
+panels	spread	convex	315	0					0
+panels	spread	convex	330	0					0
+panels	spread	convex	345	0					0
+panels	spread	loose	0	7.7	4	1		false	0
+panels	spread	loose	15	27.1	11	1		false	0
+panels	spread	loose	30	43.4	10	1		false	0
+panels	spread	loose	45	85.7	6	0		false	0
+panels	spread	loose	60	86.2	6	0		false	0
+panels	spread	loose	75	87.0	6	0		false	0
+panels	spread	loose	90	87.2	6	0		false	0
+panels	spread	loose	105	87.2	6	0		false	0
+panels	spread	loose	120	66.2	18	0		false	0
+panels	spread	loose	135	62.2	18	0		false	0
+panels	spread	loose	150	69.1	18	0		false	0
+panels	spread	loose	165	72.4	18	0		false	0
+panels	spread	loose	180	3.9	20	1		false	0
+panels	spread	loose	195	63.9	14	1		false	0
+panels	spread	loose	210	85.1	18	0		false	0
+panels	spread	loose	225	84.6	18	0		false	0
+panels	spread	loose	240	84.1	18	0		false	0
+panels	spread	loose	255	83.8	18	0		false	0
+panels	spread	loose	270	83.2	18	0		false	0
+panels	spread	loose	285	65.7	17	1		false	0
+panels	spread	loose	300	63.7	6	0		false	0
+panels	spread	loose	315	63.5	6	0		false	0
+panels	spread	loose	330	60.6	6	0		false	0
+panels	spread	loose	345	68.8	6	0		false	0
+panels	spread	close	0	73.3	6	0		false	0
+panels	spread	close	15	31.4	10	1		false	0
+panels	spread	close	30	49.1	8	1		false	0
+panels	spread	close	45	84.7	6	0		false	0
+panels	spread	close	60	85.4	6	0		false	0
+panels	spread	close	75	86.3	6	0		false	0
+panels	spread	close	90	86.6	6	0		false	0
+panels	spread	close	105	86.9	6	0		false	0
+panels	spread	close	120	68.9	7	1		false	0
+panels	spread	close	135	58.9	18	0		false	0
+panels	spread	close	150	67.1	18	0		false	0
+panels	spread	close	165	71.5	18	0		false	0
+panels	spread	close	180	2.7	20	1		false	0
+panels	spread	close	195	67.0	14	1		false	0
+panels	spread	close	210	84.0	18	0		false	0
+panels	spread	close	225	84.1	18	0		false	0
+panels	spread	close	240	83.9	18	0		false	0
+panels	spread	close	255	83.6	18	0		false	0
+panels	spread	close	270	82.8	18	0		false	0
+panels	spread	close	285	73.0	18	0		false	0
+panels	spread	close	300	61.0	6	0		false	0
+panels	spread	close	315	60.9	6	0		false	0
+panels	spread	close	330	56.9	6	0		false	0
+panels	spread	close	345	66.2	6	0		false	0
+panels	spread	linked	0	100.0	15	0		false	32
+panels	spread	linked	15	100.0	15	0		false	23
+panels	spread	linked	30	100.0	15	0		false	9
+panels	spread	linked	45	100.0	6	0		false	4
+panels	spread	linked	60	100.0	6	0		false	43
+panels	spread	linked	75	100.0	6	0		false	53
+panels	spread	linked	90	100.0	6	0		false	32
+panels	spread	linked	105	100.0	6	0		false	14
+panels	spread	linked	120	100.0	18	0		false	19
+panels	spread	linked	135	100.0	15	0		false	40
+panels	spread	linked	150	100.0	18	0		false	15
+panels	spread	linked	165	100.0	9	0		false	34
+panels	spread	linked	180	100.0	9	0		false	35
+panels	spread	linked	195	100.0	9	0		false	35
+panels	spread	linked	210	100.0	9	0		false	21
+panels	spread	linked	225	100.0	18	0		false	29
+panels	spread	linked	240	100.0	18	0		false	51
+panels	spread	linked	255	100.0	18	0		false	49
+panels	spread	linked	270	100.0	18	0		false	17
+panels	spread	linked	285	90.1	8	1		false	0
+panels	spread	linked	300	100.0	6	0		false	6
+panels	spread	linked	315	100.0	6	0		false	24
+panels	spread	linked	330	100.0	6	0		false	44
+panels	spread	linked	345	100.0	6	0		false	48
+hub	flow	sphere	0	0					0
+hub	flow	sphere	15	0					0
+hub	flow	sphere	30	0					0
+hub	flow	sphere	45	0					0
+hub	flow	sphere	60	0					0
+hub	flow	sphere	75	0					0
+hub	flow	sphere	90	0					0
+hub	flow	sphere	105	0					0
+hub	flow	sphere	120	0					0
+hub	flow	sphere	135	0					0
+hub	flow	sphere	150	0					0
+hub	flow	sphere	165	0					0
+hub	flow	sphere	180	0					0
+hub	flow	sphere	195	0					0
+hub	flow	sphere	210	0					0
+hub	flow	sphere	225	0					0
+hub	flow	sphere	240	0					0
+hub	flow	sphere	255	0					0
+hub	flow	sphere	270	0					0
+hub	flow	sphere	285	0					0
+hub	flow	sphere	300	0					0
+hub	flow	sphere	315	0					0
+hub	flow	sphere	330	0					0
+hub	flow	sphere	345	0					0
+hub	flow	convex	0	0					0
+hub	flow	convex	15	0					0
+hub	flow	convex	30	0					0
+hub	flow	convex	45	0					0
+hub	flow	convex	60	0					0
+hub	flow	convex	75	0					0
+hub	flow	convex	90	0					0
+hub	flow	convex	105	0					0
+hub	flow	convex	120	0					0
+hub	flow	convex	135	0					0
+hub	flow	convex	150	0					0
+hub	flow	convex	165	0					0
+hub	flow	convex	180	0					0
+hub	flow	convex	195	0					0
+hub	flow	convex	210	0					0
+hub	flow	convex	225	0					0
+hub	flow	convex	240	0					0
+hub	flow	convex	255	0					0
+hub	flow	convex	270	0					0
+hub	flow	convex	285	0					0
+hub	flow	convex	300	0					0
+hub	flow	convex	315	0					0
+hub	flow	convex	330	0					0
+hub	flow	convex	345	0					0
+hub	flow	loose	0	0					0
+hub	flow	loose	15	0					0
+hub	flow	loose	30	0					0
+hub	flow	loose	45	0					0
+hub	flow	loose	60	0					0
+hub	flow	loose	75	0					0
+hub	flow	loose	90	0					0
+hub	flow	loose	105	0					0
+hub	flow	loose	120	0					0
+hub	flow	loose	135	0					0
+hub	flow	loose	150	0					0
+hub	flow	loose	165	0					0
+hub	flow	loose	180	0					0
+hub	flow	loose	195	0					0
+hub	flow	loose	210	0					0
+hub	flow	loose	225	0					0
+hub	flow	loose	240	0					0
+hub	flow	loose	255	0					0
+hub	flow	loose	270	0					0
+hub	flow	loose	285	0					0
+hub	flow	loose	300	0					0
+hub	flow	loose	315	0					0
+hub	flow	loose	330	0					0
+hub	flow	loose	345	0					0
+hub	flow	close	0	0					0
+hub	flow	close	15	0					0
+hub	flow	close	30	0					0
+hub	flow	close	45	0					0
+hub	flow	close	60	0					0
+hub	flow	close	75	0					0
+hub	flow	close	90	0					0
+hub	flow	close	105	0					0
+hub	flow	close	120	0					0
+hub	flow	close	135	0					0
+hub	flow	close	150	0					0
+hub	flow	close	165	0					0
+hub	flow	close	180	0					0
+hub	flow	close	195	0					0
+hub	flow	close	210	0					0
+hub	flow	close	225	0					0
+hub	flow	close	240	0					0
+hub	flow	close	255	0					0
+hub	flow	close	270	0					0
+hub	flow	close	285	0					0
+hub	flow	close	300	0					0
+hub	flow	close	315	0					0
+hub	flow	close	330	0					0
+hub	flow	close	345	0					0
+hub	flow	linked	0	0					8
+hub	flow	linked	15	0					6
+hub	flow	linked	30	0					0
+hub	flow	linked	45	0					0
+hub	flow	linked	60	0					0
+hub	flow	linked	75	0					0
+hub	flow	linked	90	0					0
+hub	flow	linked	105	0					0
+hub	flow	linked	120	0					0
+hub	flow	linked	135	0					0
+hub	flow	linked	150	0					0
+hub	flow	linked	165	0					5
+hub	flow	linked	180	0					8
+hub	flow	linked	195	0					1
+hub	flow	linked	210	0					0
+hub	flow	linked	225	0					0
+hub	flow	linked	240	0					0
+hub	flow	linked	255	0					0
+hub	flow	linked	270	0					0
+hub	flow	linked	285	0					0
+hub	flow	linked	300	0					0
+hub	flow	linked	315	0					0
+hub	flow	linked	330	0					0
+hub	flow	linked	345	0					0
+hub	structure	sphere	0	0					0
+hub	structure	sphere	15	0					0
+hub	structure	sphere	30	0					0
+hub	structure	sphere	45	0					0
+hub	structure	sphere	60	0					0
+hub	structure	sphere	75	0					0
+hub	structure	sphere	90	0					0
+hub	structure	sphere	105	0					0
+hub	structure	sphere	120	0					0
+hub	structure	sphere	135	0					0
+hub	structure	sphere	150	0					0
+hub	structure	sphere	165	0					0
+hub	structure	sphere	180	0					0
+hub	structure	sphere	195	0					0
+hub	structure	sphere	210	0					0
+hub	structure	sphere	225	0					0
+hub	structure	sphere	240	0					0
+hub	structure	sphere	255	0					0
+hub	structure	sphere	270	0					0
+hub	structure	sphere	285	0					0
+hub	structure	sphere	300	0					0
+hub	structure	sphere	315	0					0
+hub	structure	sphere	330	0					0
+hub	structure	sphere	345	0					0
+hub	structure	convex	0	0					0
+hub	structure	convex	15	0					0
+hub	structure	convex	30	0					0
+hub	structure	convex	45	0					0
+hub	structure	convex	60	0					0
+hub	structure	convex	75	0					0
+hub	structure	convex	90	0					0
+hub	structure	convex	105	0					0
+hub	structure	convex	120	0					0
+hub	structure	convex	135	0					0
+hub	structure	convex	150	0					0
+hub	structure	convex	165	0					0
+hub	structure	convex	180	0					0
+hub	structure	convex	195	0					0
+hub	structure	convex	210	0					0
+hub	structure	convex	225	0					0
+hub	structure	convex	240	0					0
+hub	structure	convex	255	0					0
+hub	structure	convex	270	0					0
+hub	structure	convex	285	0					0
+hub	structure	convex	300	0					0
+hub	structure	convex	315	0					0
+hub	structure	convex	330	0					0
+hub	structure	convex	345	0					0
+hub	structure	loose	0	0					0
+hub	structure	loose	15	0					0
+hub	structure	loose	30	0					0
+hub	structure	loose	45	0					0
+hub	structure	loose	60	0					0
+hub	structure	loose	75	0					0
+hub	structure	loose	90	0					0
+hub	structure	loose	105	0					0
+hub	structure	loose	120	0					0
+hub	structure	loose	135	0					0
+hub	structure	loose	150	0					0
+hub	structure	loose	165	0					0
+hub	structure	loose	180	0					0
+hub	structure	loose	195	0					0
+hub	structure	loose	210	0					0
+hub	structure	loose	225	0					0
+hub	structure	loose	240	0					0
+hub	structure	loose	255	0					0
+hub	structure	loose	270	0					0
+hub	structure	loose	285	0					0
+hub	structure	loose	300	0					0
+hub	structure	loose	315	0					0
+hub	structure	loose	330	0					0
+hub	structure	loose	345	0					0
+hub	structure	close	0	0					0
+hub	structure	close	15	0					0
+hub	structure	close	30	0					0
+hub	structure	close	45	0					0
+hub	structure	close	60	0					0
+hub	structure	close	75	0					0
+hub	structure	close	90	0					0
+hub	structure	close	105	0					0
+hub	structure	close	120	0					0
+hub	structure	close	135	0					0
+hub	structure	close	150	0					0
+hub	structure	close	165	0					0
+hub	structure	close	180	0					0
+hub	structure	close	195	0					0
+hub	structure	close	210	0					0
+hub	structure	close	225	0					0
+hub	structure	close	240	0					0
+hub	structure	close	255	0					0
+hub	structure	close	270	0					0
+hub	structure	close	285	0					0
+hub	structure	close	300	0					0
+hub	structure	close	315	0					0
+hub	structure	close	330	0					0
+hub	structure	close	345	0					0
+hub	structure	linked	0	0					0
+hub	structure	linked	15	0					0
+hub	structure	linked	30	0					0
+hub	structure	linked	45	0					0
+hub	structure	linked	60	0					0
+hub	structure	linked	75	0					0
+hub	structure	linked	90	0					0
+hub	structure	linked	105	0					0
+hub	structure	linked	120	0					0
+hub	structure	linked	135	0					0
+hub	structure	linked	150	0					0
+hub	structure	linked	165	0					0
+hub	structure	linked	180	0					0
+hub	structure	linked	195	0					0
+hub	structure	linked	210	0					0
+hub	structure	linked	225	0					0
+hub	structure	linked	240	0					0
+hub	structure	linked	255	0					0
+hub	structure	linked	270	0					0
+hub	structure	linked	285	0					0
+hub	structure	linked	300	0					0
+hub	structure	linked	315	0					0
+hub	structure	linked	330	0					0
+hub	structure	linked	345	0					0
+hub	spread	sphere	0	0					0
+hub	spread	sphere	15	0					0
+hub	spread	sphere	30	0					0
+hub	spread	sphere	45	0					0
+hub	spread	sphere	60	0					0
+hub	spread	sphere	75	0					0
+hub	spread	sphere	90	0					0
+hub	spread	sphere	105	0					0
+hub	spread	sphere	120	0					0
+hub	spread	sphere	135	0					0
+hub	spread	sphere	150	0					0
+hub	spread	sphere	165	0					0
+hub	spread	sphere	180	0					0
+hub	spread	sphere	195	0					0
+hub	spread	sphere	210	0					0
+hub	spread	sphere	225	0					0
+hub	spread	sphere	240	0					0
+hub	spread	sphere	255	0					0
+hub	spread	sphere	270	0					0
+hub	spread	sphere	285	0					0
+hub	spread	sphere	300	0					0
+hub	spread	sphere	315	0					0
+hub	spread	sphere	330	0					0
+hub	spread	sphere	345	0					0
+hub	spread	convex	0	0					0
+hub	spread	convex	15	0					0
+hub	spread	convex	30	0					0
+hub	spread	convex	45	0					0
+hub	spread	convex	60	0					0
+hub	spread	convex	75	0					0
+hub	spread	convex	90	0					0
+hub	spread	convex	105	0					0
+hub	spread	convex	120	0					0
+hub	spread	convex	135	0					0
+hub	spread	convex	150	0					0
+hub	spread	convex	165	0					0
+hub	spread	convex	180	0					0
+hub	spread	convex	195	0					0
+hub	spread	convex	210	0					0
+hub	spread	convex	225	0					0
+hub	spread	convex	240	0					0
+hub	spread	convex	255	0					0
+hub	spread	convex	270	0					0
+hub	spread	convex	285	0					0
+hub	spread	convex	300	0					0
+hub	spread	convex	315	0					0
+hub	spread	convex	330	0					0
+hub	spread	convex	345	0					0
+hub	spread	loose	0	0					0
+hub	spread	loose	15	0					0
+hub	spread	loose	30	0					0
+hub	spread	loose	45	0					0
+hub	spread	loose	60	0					0
+hub	spread	loose	75	0					0
+hub	spread	loose	90	0					0
+hub	spread	loose	105	0					0
+hub	spread	loose	120	0					0
+hub	spread	loose	135	0					0
+hub	spread	loose	150	0					0
+hub	spread	loose	165	0					0
+hub	spread	loose	180	0					0
+hub	spread	loose	195	0					0
+hub	spread	loose	210	0					0
+hub	spread	loose	225	0					0
+hub	spread	loose	240	0					0
+hub	spread	loose	255	0					0
+hub	spread	loose	270	0					0
+hub	spread	loose	285	0					0
+hub	spread	loose	300	0					0
+hub	spread	loose	315	0					0
+hub	spread	loose	330	0					0
+hub	spread	loose	345	0					0
+hub	spread	close	0	0					0
+hub	spread	close	15	0					0
+hub	spread	close	30	0					0
+hub	spread	close	45	0					0
+hub	spread	close	60	0					0
+hub	spread	close	75	0					0
+hub	spread	close	90	0					0
+hub	spread	close	105	0					0
+hub	spread	close	120	0					0
+hub	spread	close	135	0					0
+hub	spread	close	150	0					0
+hub	spread	close	165	0					0
+hub	spread	close	180	0					0
+hub	spread	close	195	0					0
+hub	spread	close	210	0					0
+hub	spread	close	225	0					0
+hub	spread	close	240	0					0
+hub	spread	close	255	0					0
+hub	spread	close	270	0					0
+hub	spread	close	285	0					0
+hub	spread	close	300	0					0
+hub	spread	close	315	0					0
+hub	spread	close	330	0					0
+hub	spread	close	345	0					0
+hub	spread	linked	0	0					93
+hub	spread	linked	15	0					89
+hub	spread	linked	30	0					79
+hub	spread	linked	45	0					63
+hub	spread	linked	60	0					33
+hub	spread	linked	75	0					0
+hub	spread	linked	90	0					0
+hub	spread	linked	105	0					0
+hub	spread	linked	120	0					27
+hub	spread	linked	135	0					59
+hub	spread	linked	150	0					78
+hub	spread	linked	165	0					88
+hub	spread	linked	180	0					93
+hub	spread	linked	195	0					88
+hub	spread	linked	210	0					73
+hub	spread	linked	225	0					52
+hub	spread	linked	240	0					17
+hub	spread	linked	255	0					0
+hub	spread	linked	270	0					0
+hub	spread	linked	285	0					0
+hub	spread	linked	300	0					5
+hub	spread	linked	315	0					45
+hub	spread	linked	330	0					70
+hub	spread	linked	345	0					85
+portal	flow	sphere	0	0					0
+portal	flow	sphere	15	0					0
+portal	flow	sphere	30	0					0
+portal	flow	sphere	45	0					0
+portal	flow	sphere	60	0					0
+portal	flow	sphere	75	0					0
+portal	flow	sphere	90	0					0
+portal	flow	sphere	105	0					0
+portal	flow	sphere	120	0					0
+portal	flow	sphere	135	0					0
+portal	flow	sphere	150	0					0
+portal	flow	sphere	165	0					0
+portal	flow	sphere	180	0					0
+portal	flow	sphere	195	0					0
+portal	flow	sphere	210	0					0
+portal	flow	sphere	225	0					0
+portal	flow	sphere	240	0					0
+portal	flow	sphere	255	0					0
+portal	flow	sphere	270	0					0
+portal	flow	sphere	285	0					0
+portal	flow	sphere	300	0					0
+portal	flow	sphere	315	0					0
+portal	flow	sphere	330	0					0
+portal	flow	sphere	345	0					0
+portal	flow	convex	0	0					0
+portal	flow	convex	15	0					0
+portal	flow	convex	30	0					0
+portal	flow	convex	45	0					0
+portal	flow	convex	60	0					0
+portal	flow	convex	75	0					0
+portal	flow	convex	90	0					0
+portal	flow	convex	105	0					0
+portal	flow	convex	120	0					0
+portal	flow	convex	135	0					0
+portal	flow	convex	150	0					0
+portal	flow	convex	165	0					0
+portal	flow	convex	180	0					0
+portal	flow	convex	195	0					0
+portal	flow	convex	210	0					0
+portal	flow	convex	225	0					0
+portal	flow	convex	240	0					0
+portal	flow	convex	255	0					0
+portal	flow	convex	270	0					0
+portal	flow	convex	285	0					0
+portal	flow	convex	300	0					0
+portal	flow	convex	315	0					0
+portal	flow	convex	330	0					0
+portal	flow	convex	345	0					0
+portal	flow	loose	0	6.9	5	2		false	0
+portal	flow	loose	15	31.5	5	2		false	0
+portal	flow	loose	30	81.0	5	2		false	0
+portal	flow	loose	45	84.0	5	2		false	0
+portal	flow	loose	60	84.5	5	2		false	0
+portal	flow	loose	75	84.8	5	2		false	0
+portal	flow	loose	90	44.3	4	2		false	0
+portal	flow	loose	105	41.1	4	2		false	0
+portal	flow	loose	120	35.8	4	2		false	0
+portal	flow	loose	135	27.2	4	2		false	0
+portal	flow	loose	150	0.3	3	3		false	0
+portal	flow	loose	165	0					0
+portal	flow	loose	180	5.9	6	2		false	0
+portal	flow	loose	195	40.9	6	2		false	0
+portal	flow	loose	210	83.8	6	2		false	0
+portal	flow	loose	225	85.0	6	2		false	0
+portal	flow	loose	240	84.8	6	2		false	0
+portal	flow	loose	255	83.4	6	2		false	0
+portal	flow	loose	270	44.5	7	2		false	0
+portal	flow	loose	285	35.7	7	2		false	0
+portal	flow	loose	300	27.0	7	2		false	0
+portal	flow	loose	315	14.4	7	2		false	0
+portal	flow	loose	330	0.0	6	2		false	0
+portal	flow	loose	345	0					0
+portal	flow	close	0	25.7	5	2		false	0
+portal	flow	close	15	85.4	5	2		false	0
+portal	flow	close	30	85.9	5	2		false	0
+portal	flow	close	45	86.2	5	2		false	0
+portal	flow	close	60	86.3	5	2		false	0
+portal	flow	close	75	85.5	5	2		false	0
+portal	flow	close	90	37.1	4	2		false	0
+portal	flow	close	105	35.0	7	3		false	0
+portal	flow	close	120	36.3	4	2		false	0
+portal	flow	close	135	34.5	5	2		false	0
+portal	flow	close	150	6.9	4	2		false	0
+portal	flow	close	165	0					0
+portal	flow	close	180	32.5	6	2		false	0
+portal	flow	close	195	87.1	6	2		false	0
+portal	flow	close	210	87.1	6	2		false	0
+portal	flow	close	225	86.7	6	2		false	0
+portal	flow	close	240	86.1	6	2		false	0
+portal	flow	close	255	85.5	6	2		false	0
+portal	flow	close	270	41.7	7	2		false	0
+portal	flow	close	285	36.4	7	2		false	0
+portal	flow	close	300	32.1	7	2		false	0
+portal	flow	close	315	23.4	7	2		false	0
+portal	flow	close	330	0.9	8	3		false	0
+portal	flow	close	345	0					0
+portal	flow	linked	0	5.4	5	2		false	75
+portal	flow	linked	15	28.1	5	2		false	60
+portal	flow	linked	30	35.2	5	2		false	41
+portal	flow	linked	45	38.5	5	2		false	16
+portal	flow	linked	60	39.7	5	2		false	0
+portal	flow	linked	75	40.6	5	2		false	0
+portal	flow	linked	90	41.5	4	2		false	0
+portal	flow	linked	105	39.6	4	2		false	0
+portal	flow	linked	120	38.2	4	2		false	6
+portal	flow	linked	135	27.4	4	2		false	48
+portal	flow	linked	150	0.2	3	3		false	79
+portal	flow	linked	165	0					95
+portal	flow	linked	180	4.6	6	2		false	73
+portal	flow	linked	195	38.7	6	2		false	49
+portal	flow	linked	210	42.9	6	2		false	19
+portal	flow	linked	225	42.7	6	2		false	0
+portal	flow	linked	240	41.0	6	2		false	0
+portal	flow	linked	255	39.3	6	2		false	0
+portal	flow	linked	270	37.2	7	2		false	0
+portal	flow	linked	285	32.3	7	2		false	0
+portal	flow	linked	300	26.3	7	2		false	0
+portal	flow	linked	315	13.5	7	2		false	21
+portal	flow	linked	330	0.0	6	2		false	67
+portal	flow	linked	345	0					91
+portal	structure	sphere	0	0					0
+portal	structure	sphere	15	0					0
+portal	structure	sphere	30	0					0
+portal	structure	sphere	45	0					0
+portal	structure	sphere	60	0					0
+portal	structure	sphere	75	0					0
+portal	structure	sphere	90	0					0
+portal	structure	sphere	105	0					0
+portal	structure	sphere	120	0					0
+portal	structure	sphere	135	0					0
+portal	structure	sphere	150	0					0
+portal	structure	sphere	165	0					0
+portal	structure	sphere	180	0					0
+portal	structure	sphere	195	0					0
+portal	structure	sphere	210	0					0
+portal	structure	sphere	225	0					0
+portal	structure	sphere	240	0					0
+portal	structure	sphere	255	0					0
+portal	structure	sphere	270	0					0
+portal	structure	sphere	285	0					0
+portal	structure	sphere	300	0					0
+portal	structure	sphere	315	0					0
+portal	structure	sphere	330	0					0
+portal	structure	sphere	345	0					0
+portal	structure	convex	0	0					0
+portal	structure	convex	15	0					0
+portal	structure	convex	30	0					0
+portal	structure	convex	45	0					0
+portal	structure	convex	60	0					0
+portal	structure	convex	75	0					0
+portal	structure	convex	90	0					0
+portal	structure	convex	105	0					0
+portal	structure	convex	120	0					0
+portal	structure	convex	135	0					0
+portal	structure	convex	150	0					0
+portal	structure	convex	165	0					0
+portal	structure	convex	180	0					0
+portal	structure	convex	195	0					0
+portal	structure	convex	210	0					0
+portal	structure	convex	225	0					0
+portal	structure	convex	240	0					0
+portal	structure	convex	255	0					0
+portal	structure	convex	270	0					0
+portal	structure	convex	285	0					0
+portal	structure	convex	300	0					0
+portal	structure	convex	315	0					0
+portal	structure	convex	330	0					0
+portal	structure	convex	345	0					0
+portal	structure	loose	0	27.5	8	6		false	0
+portal	structure	loose	15	23.0	7	7		false	0
+portal	structure	loose	30	13.8	9	5		false	0
+portal	structure	loose	45	9.6	7	9		false	0
+portal	structure	loose	60	14.4	7	9		false	0
+portal	structure	loose	75	6.0	8	6		false	0
+portal	structure	loose	90	0.7	8	6		false	0
+portal	structure	loose	105	0					0
+portal	structure	loose	120	0					0
+portal	structure	loose	135	0					0
+portal	structure	loose	150	0					0
+portal	structure	loose	165	1.3	3	6		false	0
+portal	structure	loose	180	20.3	4	7		false	0
+portal	structure	loose	195	19.6	4	7		false	0
+portal	structure	loose	210	7.8	4	7		false	0
+portal	structure	loose	225	5.8	2	5		false	0
+portal	structure	loose	240	20.4	3	6		false	0
+portal	structure	loose	255	26.1	3	6		false	0
+portal	structure	loose	270	1.6	4	6		false	0
+portal	structure	loose	285	0.1	4	6		false	0
+portal	structure	loose	300	0					0
+portal	structure	loose	315	0					0
+portal	structure	loose	330	1.2	8	6		false	0
+portal	structure	loose	345	5.5	7	7		false	0
+portal	structure	close	0	30.8	7	7		false	0
+portal	structure	close	15	23.7	7	7		false	0
+portal	structure	close	30	78.0	9	5		false	0
+portal	structure	close	45	20.5	9	5		false	0
+portal	structure	close	60	15.5	7	9		false	0
+portal	structure	close	75	24.6	8	6		false	0
+portal	structure	close	90	29.8	7	6		false	0
+portal	structure	close	105	1.9	7	6		false	0
+portal	structure	close	120	0.2	9	5		false	0
+portal	structure	close	135	0.1	9	5		false	0
+portal	structure	close	150	4.2	9	5		false	0
+portal	structure	close	165	27.4	3	6		false	0
+portal	structure	close	180	27.5	4	7		false	0
+portal	structure	close	195	24.8	4	7		false	0
+portal	structure	close	210	25.5	5	8		false	0
+portal	structure	close	225	77.6	2	5		false	0
+portal	structure	close	240	23.5	2	5		false	0
+portal	structure	close	255	27.8	5	7		false	0
+portal	structure	close	270	33.9	3	6		false	0
+portal	structure	close	285	0.3	4	6		false	0
+portal	structure	close	300	0					0
+portal	structure	close	315	0.2	2	5		false	0
+portal	structure	close	330	8.3	7	7		false	0
+portal	structure	close	345	32.4	8	6		false	0
+portal	structure	linked	0	6.5	7	7		false	0
+portal	structure	linked	15	4.2	7	7		false	0
+portal	structure	linked	30	2.5	8	6		false	0
+portal	structure	linked	45	2.0	9	5		false	0
+portal	structure	linked	60	2.3	8	6		false	0
+portal	structure	linked	75	0.1	8	6		false	0
+portal	structure	linked	90	0					0
+portal	structure	linked	105	0					0
+portal	structure	linked	120	0					0
+portal	structure	linked	135	0					0
+portal	structure	linked	150	0					0
+portal	structure	linked	165	0.6	3	6		false	0
+portal	structure	linked	180	3.4	3	6		false	0
+portal	structure	linked	195	2.7	3	6		false	0
+portal	structure	linked	210	2.0	4	7		false	0
+portal	structure	linked	225	2.9	2	5		false	0
+portal	structure	linked	240	4.5	3	6		false	0
+portal	structure	linked	255	3.6	3	6		false	0
+portal	structure	linked	270	0.9	4	6		false	0
+portal	structure	linked	285	0					0
+portal	structure	linked	300	0					0
+portal	structure	linked	315	0					0
+portal	structure	linked	330	1.0	8	6		false	0
+portal	structure	linked	345	3.6	7	7		false	0
+portal	spread	sphere	0	0					0
+portal	spread	sphere	15	0					0
+portal	spread	sphere	30	0					0
+portal	spread	sphere	45	0					0
+portal	spread	sphere	60	0					0
+portal	spread	sphere	75	0					0
+portal	spread	sphere	90	0					0
+portal	spread	sphere	105	0					0
+portal	spread	sphere	120	0					0
+portal	spread	sphere	135	0					0
+portal	spread	sphere	150	0					0
+portal	spread	sphere	165	0					0
+portal	spread	sphere	180	0					0
+portal	spread	sphere	195	0					0
+portal	spread	sphere	210	0					0
+portal	spread	sphere	225	0					0
+portal	spread	sphere	240	0					0
+portal	spread	sphere	255	0					0
+portal	spread	sphere	270	0					0
+portal	spread	sphere	285	0					0
+portal	spread	sphere	300	0					0
+portal	spread	sphere	315	0					0
+portal	spread	sphere	330	0					0
+portal	spread	sphere	345	0					0
+portal	spread	convex	0	0					0
+portal	spread	convex	15	0					0
+portal	spread	convex	30	0					0
+portal	spread	convex	45	0					0
+portal	spread	convex	60	0					0
+portal	spread	convex	75	0					0
+portal	spread	convex	90	0					0
+portal	spread	convex	105	0					0
+portal	spread	convex	120	0					0
+portal	spread	convex	135	0					0
+portal	spread	convex	150	0					0
+portal	spread	convex	165	0					0
+portal	spread	convex	180	0					0
+portal	spread	convex	195	0					0
+portal	spread	convex	210	0					0
+portal	spread	convex	225	0					0
+portal	spread	convex	240	0					0
+portal	spread	convex	255	0					0
+portal	spread	convex	270	0					0
+portal	spread	convex	285	0					0
+portal	spread	convex	300	0					0
+portal	spread	convex	315	0					0
+portal	spread	convex	330	0					0
+portal	spread	convex	345	0					0
+portal	spread	loose	0	30.5	5	2		false	0
+portal	spread	loose	15	61.1	5	2		false	0
+portal	spread	loose	30	74.7	5	2		false	0
+portal	spread	loose	45	79.3	5	2		false	0
+portal	spread	loose	60	80.7	5	2		false	0
+portal	spread	loose	75	13.0	4	2		false	0
+portal	spread	loose	90	18.3	4	2		false	0
+portal	spread	loose	105	18.2	4	2		false	0
+portal	spread	loose	120	0.8	2	2		false	0
+portal	spread	loose	135	0					0
+portal	spread	loose	150	4.4	5	2		false	0
+portal	spread	loose	165	23.7	4	2		false	0
+portal	spread	loose	180	30.2	5	2		false	0
+portal	spread	loose	195	61.5	6	2		false	0
+portal	spread	loose	210	74.6	6	2		false	0
+portal	spread	loose	225	79.1	6	2		false	0
+portal	spread	loose	240	78.8	6	2		false	0
+portal	spread	loose	255	20.0	7	2		false	0
+portal	spread	loose	270	19.0	7	2		false	0
+portal	spread	loose	285	14.8	7	2		false	0
+portal	spread	loose	300	0.6	7	2		false	0
+portal	spread	loose	315	0					0
+portal	spread	loose	330	0.1	6	2		false	0
+portal	spread	loose	345	21.3	6	2		false	0
+portal	spread	close	0	65.4	5	2		false	0
+portal	spread	close	15	76.9	5	2		false	0
+portal	spread	close	30	78.6	5	2		false	0
+portal	spread	close	45	79.5	5	2		false	0
+portal	spread	close	60	80.3	5	2		false	0
+portal	spread	close	75	9.2	4	2		false	0
+portal	spread	close	90	13.9	4	2		false	0
+portal	spread	close	105	15.0	4	2		false	0
+portal	spread	close	120	0.9	4	2		false	0
+portal	spread	close	135	0					0
+portal	spread	close	150	5.5	4	2		false	0
+portal	spread	close	165	34.4	3	3		false	0
+portal	spread	close	180	60.4	6	2		false	0
+portal	spread	close	195	76.7	6	2		false	0
+portal	spread	close	210	78.0	6	2		false	0
+portal	spread	close	225	79.3	6	2		false	0
+portal	spread	close	240	80.4	6	2		false	0
+portal	spread	close	255	14.7	7	2		false	0
+portal	spread	close	270	14.0	7	2		false	0
+portal	spread	close	285	12.5	7	2		false	0
+portal	spread	close	300	1.6	7	2		false	0
+portal	spread	close	315	0					0
+portal	spread	close	330	8.2	7	2		false	0
+portal	spread	close	345	37.8	7	2		false	0
+portal	spread	linked	0	22.2	6	2		false	70
+portal	spread	linked	15	24.2	5	2		false	53
+portal	spread	linked	30	28.5	5	2		false	30
+portal	spread	linked	45	34.5	5	2		false	0
+portal	spread	linked	60	38.2	5	2		false	0
+portal	spread	linked	75	39.1	4	2		false	0
+portal	spread	linked	90	40.0	4	2		false	0
+portal	spread	linked	105	34.4	4	2		false	57
+portal	spread	linked	120	0.7	2	2		false	91
+portal	spread	linked	135	0					108
+portal	spread	linked	150	4.9	7	2		false	97
+portal	spread	linked	165	20.7	5	2		false	79
+portal	spread	linked	180	27.3	5	2		false	56
+portal	spread	linked	195	26.5	6	2		false	32
+portal	spread	linked	210	28.9	6	2		false	1
+portal	spread	linked	225	34.5	6	2		false	0
+portal	spread	linked	240	35.8	6	2		false	0
+portal	spread	linked	255	35.2	7	2		false	0
+portal	spread	linked	270	33.8	7	2		false	0
+portal	spread	linked	285	24.2	7	2		false	29
+portal	spread	linked	300	0.6	7	2		false	78
+portal	spread	linked	315	0					101
+portal	spread	linked	330	0					93
+portal	spread	linked	345	16.0	6	2		false	82

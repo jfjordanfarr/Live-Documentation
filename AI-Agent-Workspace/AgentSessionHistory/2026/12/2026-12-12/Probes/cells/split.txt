@@ -1,0 +1,28 @@
+scip-clang 0.4.0
+First group helpers.c helpers.h processor.c test_helpers.c
+Second group main.c models.c models.h processor.h test_pipeline.c test_processor.c types.h
+Quoted local includes 15 directed, 15 unordered
+Bridges with at least two files on either side [(('helpers.h', 'processor.c'), 3), (('processor.c', 'processor.h'), 4)]
+Across original split 1 directed, 1 unordered
+  processor.c -> processor.h
+Removing one file at a time, at least two files on both sides
+  processor.c leaves [['helpers.c', 'helpers.h', 'test_helpers.c'], ['main.c', 'models.c', 'models.h', 'processor.h', 'test_pipeline.c', 'test_processor.c', 'types.h']]
+  processor.h leaves [['helpers.c', 'helpers.h', 'processor.c', 'test_helpers.c'], ['main.c', 'models.c', 'models.h', 'test_pipeline.c', 'test_processor.c', 'types.h']]
+All same-size divisions by number of crossing pairs {1: 1, 2: 1, 3: 4, 4: 6, 5: 13, 6: 42, 7: 85, 8: 90, 9: 50, 10: 25, 11: 7, 12: 6}
+Equal or fewer 1 of 330
+Compiler 30 directed, 27 unordered
+Bridges with at least two files on either side []
+Across original split 8 directed, 7 unordered
+  main.c -> processor.c
+  processor.c -> models.c
+  processor.c -> models.h
+  processor.c -> processor.h
+  processor.c -> types.h
+  processor.h -> processor.c
+  test_pipeline.c -> processor.c
+  test_processor.c -> processor.c
+Removing one file at a time, at least two files on both sides
+  processor.c leaves [['helpers.c', 'helpers.h', 'test_helpers.c'], ['main.c', 'models.c', 'models.h', 'processor.h', 'test_pipeline.c', 'test_processor.c', 'types.h']]
+All same-size divisions by number of crossing pairs {6: 2, 7: 3, 8: 2, 9: 1, 11: 18, 12: 50, 13: 58, 14: 81, 15: 72, 16: 28, 17: 7, 18: 7, 19: 1}
+Equal or fewer 5 of 330
+Quoted include pairs missing in the compiler list []

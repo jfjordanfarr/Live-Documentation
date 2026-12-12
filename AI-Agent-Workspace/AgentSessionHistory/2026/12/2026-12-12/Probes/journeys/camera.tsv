@@ -1,0 +1,865 @@
+pass	width	turn	subject	prior	subjects	countBad	outsideOrPanel	proximity	zoom
+base	1280	0	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame	portal/gateway	2.23
+base	1280	0	gateway	portal	4	7	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame	portal/gateway	2.23
+base	1280	0	hub	gateway	4	6	hub/.w-piece/frame,hub/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,contracts/.w-piece/frame	payments/hub	2.23
+base	1280	0	payments	hub	4	6	payments/.w-piece/frame,hub/.w-piece/frame,hub/.w-label/frame,sqlserver/.w-piece/frame,sqlserver/.w-label/frame,contracts/.w-piece/frame	payments/hub,sqlserver/payments	2.23
+base	1280	0	sqlserver	payments	3	5	sqlserver/.w-piece/frame,sqlserver/.w-label/frame,payments/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame	sqlserver/payments	2.23
+base	1280	0	oracle	sqlserver	2	4	oracle/.w-piece/frame,oracle/.w-label/frame,sqlserver/.w-piece/frame,sqlserver/.w-label/frame		2.23
+base	1280	0	sqlserver	oracle	3	5	sqlserver/.w-piece/frame,sqlserver/.w-label/frame,payments/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame	sqlserver/payments	2.23
+base	1280	0	payments	sqlserver	4	6	payments/.w-piece/frame,hub/.w-piece/frame,hub/.w-label/frame,sqlserver/.w-piece/frame,sqlserver/.w-label/frame,contracts/.w-piece/frame	payments/hub,sqlserver/payments	2.23
+base	1280	0	contracts	payments	4	6	contracts/.w-piece/frame,gateway/.w-piece/frame,gateway/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,payments/.w-piece/frame	payments/hub	2.23
+base	1280	0	hub	contracts	4	6	hub/.w-piece/frame,hub/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,contracts/.w-piece/frame	payments/hub	2.23
+base	1280	0	gateway	hub	4	7	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame	portal/gateway	2.23
+base	1280	0	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame	portal/gateway	2.23
+base	1280	1	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.67
+base	1280	1	gateway	portal	4	6	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.67
+base	1280	1	hub	gateway	4	4	gateway/.w-piece/frame,gateway/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.67
+base	1280	1	payments	hub	4	2	contracts/.w-piece/frame,contracts/.w-label/frame	sqlserver/payments	1.67
+base	1280	1	sqlserver	payments	3	2	oracle/.w-piece/frame,oracle/.w-label/frame	sqlserver/payments	1.67
+base	1280	1	oracle	sqlserver	2	2	oracle/.w-piece/frame,oracle/.w-label/frame		1.67
+base	1280	1	sqlserver	oracle	3	2	oracle/.w-piece/frame,oracle/.w-label/frame	sqlserver/payments	1.67
+base	1280	1	payments	sqlserver	4	2	contracts/.w-piece/frame,contracts/.w-label/frame	sqlserver/payments	1.67
+base	1280	1	contracts	payments	4	4	contracts/.w-piece/frame,contracts/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.67
+base	1280	1	hub	contracts	4	4	gateway/.w-piece/frame,gateway/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.67
+base	1280	1	gateway	hub	4	6	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.67
+base	1280	1	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.67
+base	1280	2	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.36
+base	1280	2	gateway	portal	4	6	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.36
+base	1280	2	hub	gateway	4	6	gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/panel,payments/.w-label/panel,contracts/.w-piece/frame,contracts/.w-label/frame		1.36
+base	1280	2	payments	hub	4	3	sqlserver/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.36
+base	1280	2	sqlserver	payments	3	3	sqlserver/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame		1.36
+base	1280	2	oracle	sqlserver	2	3	oracle/.w-piece/frame,oracle/.w-label/frame,sqlserver/.w-piece/frame		1.36
+base	1280	2	sqlserver	oracle	3	3	sqlserver/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame		1.36
+base	1280	2	payments	sqlserver	4	3	sqlserver/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.36
+base	1280	2	contracts	payments	4	4	contracts/.w-piece/frame,contracts/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.36
+base	1280	2	hub	contracts	4	4	gateway/.w-piece/frame,gateway/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.36
+base	1280	2	gateway	hub	4	6	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.36
+base	1280	2	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.36
+base	320	0	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.11
+base	320	0	gateway	portal	4	8	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.11
+base	320	0	hub	gateway	4	6	hub/.w-piece/frame,hub/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.11
+base	320	0	payments	hub	4	4	hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.11
+base	320	0	sqlserver	payments	3	2	oracle/.w-piece/panel,oracle/.w-label/panel		1.11
+base	320	0	oracle	sqlserver	2	0			1.11
+base	320	0	sqlserver	oracle	3	3	payments/.w-piece/frame,payments/.w-label/frame,oracle/.w-label/panel		1.11
+base	320	0	payments	sqlserver	4	6	payments/.w-piece/frame,payments/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.11
+base	320	0	contracts	payments	4	8	contracts/.w-piece/frame,contracts/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,payments/.w-piece/frame,payments/.w-label/frame		1.11
+base	320	0	hub	contracts	4	8	hub/.w-piece/frame,hub/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,payments/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.11
+base	320	0	gateway	hub	4	8	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.11
+base	320	0	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.11
+base	320	1	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.42
+base	320	1	gateway	portal	4	8	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	320	1	hub	gateway	4	7	hub/.w-piece/frame,hub/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	320	1	payments	hub	4	6	payments/.w-piece/frame,hub/.w-piece/frame,hub/.w-label/frame,sqlserver/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	320	1	sqlserver	payments	3	4	sqlserver/.w-piece/frame,payments/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame		1.42
+base	320	1	oracle	sqlserver	2	3	oracle/.w-piece/frame,oracle/.w-label/frame,sqlserver/.w-piece/frame		1.42
+base	320	1	sqlserver	oracle	3	4	sqlserver/.w-piece/frame,payments/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame		1.42
+base	320	1	payments	sqlserver	4	6	payments/.w-piece/frame,hub/.w-piece/frame,hub/.w-label/frame,sqlserver/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	320	1	contracts	payments	4	7	contracts/.w-piece/frame,contracts/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,payments/.w-piece/frame		1.42
+base	320	1	hub	contracts	4	7	hub/.w-piece/frame,hub/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	320	1	gateway	hub	4	8	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	320	1	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.42
+base	320	2	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		0.94
+base	320	2	gateway	portal	4	7	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		0.94
+base	320	2	hub	gateway	4	6	hub/.w-piece/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame	payments/hub	0.94
+base	320	2	payments	hub	4	6	payments/.w-piece/frame,hub/.w-piece/frame,sqlserver/.w-piece/frame,sqlserver/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame	payments/hub	0.94
+base	320	2	sqlserver	payments	3	5	sqlserver/.w-piece/frame,sqlserver/.w-label/frame,payments/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame		0.94
+base	320	2	oracle	sqlserver	2	4	oracle/.w-piece/frame,oracle/.w-label/frame,sqlserver/.w-piece/frame,sqlserver/.w-label/frame		0.94
+base	320	2	sqlserver	oracle	3	5	sqlserver/.w-piece/frame,sqlserver/.w-label/frame,payments/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame		0.94
+base	320	2	payments	sqlserver	4	6	payments/.w-piece/frame,hub/.w-piece/frame,sqlserver/.w-piece/frame,sqlserver/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame	payments/hub	0.94
+base	320	2	contracts	payments	4	6	contracts/.w-piece/frame,contracts/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,hub/.w-piece/frame,payments/.w-piece/frame	payments/hub	0.94
+base	320	2	hub	contracts	4	6	hub/.w-piece/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame	payments/hub	0.94
+base	320	2	gateway	hub	4	7	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		0.94
+base	320	2	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		0.94
+base	390	0	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.11
+base	390	0	gateway	portal	4	8	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.11
+base	390	0	hub	gateway	4	6	hub/.w-piece/frame,hub/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.11
+base	390	0	payments	hub	4	4	hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.11
+base	390	0	sqlserver	payments	3	2	oracle/.w-piece/panel,oracle/.w-label/panel		1.11
+base	390	0	oracle	sqlserver	2	0			1.11
+base	390	0	sqlserver	oracle	3	4	payments/.w-piece/frame,payments/.w-label/frame,oracle/.w-piece/panel,oracle/.w-label/panel		1.11
+base	390	0	payments	sqlserver	4	6	payments/.w-piece/frame,payments/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame	payments/hub	1.11
+base	390	0	contracts	payments	4	8	contracts/.w-piece/frame,contracts/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,payments/.w-piece/frame,payments/.w-label/frame	payments/hub	1.11
+base	390	0	hub	contracts	4	8	hub/.w-piece/frame,hub/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,payments/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame	payments/hub	1.11
+base	390	0	gateway	hub	4	8	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.11
+base	390	0	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.11
+base	390	1	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.42
+base	390	1	gateway	portal	4	8	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	390	1	hub	gateway	4	7	hub/.w-piece/frame,hub/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	390	1	payments	hub	4	6	payments/.w-piece/frame,hub/.w-piece/frame,hub/.w-label/frame,sqlserver/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	390	1	sqlserver	payments	3	4	sqlserver/.w-piece/frame,payments/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/panel		1.42
+base	390	1	oracle	sqlserver	2	2	oracle/.w-piece/frame,sqlserver/.w-piece/frame		1.42
+base	390	1	sqlserver	oracle	3	3	sqlserver/.w-piece/frame,payments/.w-piece/frame,oracle/.w-piece/frame		1.42
+base	390	1	payments	sqlserver	4	6	payments/.w-piece/frame,hub/.w-piece/frame,hub/.w-label/frame,sqlserver/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	390	1	contracts	payments	4	7	contracts/.w-piece/frame,contracts/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,payments/.w-piece/frame		1.42
+base	390	1	hub	contracts	4	7	hub/.w-piece/frame,hub/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	390	1	gateway	hub	4	8	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,hub/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.42
+base	390	1	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.42
+base	390	2	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.22
+base	390	2	gateway	portal	4	7	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.22
+base	390	2	hub	gateway	4	6	hub/.w-piece/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame	payments/hub	1.22
+base	390	2	payments	hub	4	6	payments/.w-piece/frame,hub/.w-piece/frame,sqlserver/.w-piece/frame,sqlserver/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame	payments/hub	1.22
+base	390	2	sqlserver	payments	3	5	sqlserver/.w-piece/frame,sqlserver/.w-label/frame,payments/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame		1.22
+base	390	2	oracle	sqlserver	2	4	oracle/.w-piece/frame,oracle/.w-label/frame,sqlserver/.w-piece/frame,sqlserver/.w-label/frame		1.22
+base	390	2	sqlserver	oracle	3	5	sqlserver/.w-piece/frame,sqlserver/.w-label/frame,payments/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame		1.22
+base	390	2	payments	sqlserver	4	6	payments/.w-piece/frame,hub/.w-piece/frame,sqlserver/.w-piece/frame,sqlserver/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame	payments/hub	1.22
+base	390	2	contracts	payments	4	6	contracts/.w-piece/frame,contracts/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,hub/.w-piece/frame,payments/.w-piece/frame	payments/hub	1.22
+base	390	2	hub	contracts	4	6	hub/.w-piece/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame	payments/hub	1.22
+base	390	2	gateway	hub	4	7	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.22
+base	390	2	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.22
+base	834	0	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame	portal/gateway	1.2
+base	834	0	gateway	portal	4	5	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,contracts/.w-piece/frame	portal/gateway	1.2
+base	834	0	hub	gateway	4	3	gateway/.w-piece/frame,gateway/.w-label/frame,contracts/.w-piece/frame		1.2
+base	834	0	payments	hub	4	3	sqlserver/.w-piece/frame,sqlserver/.w-label/frame,contracts/.w-piece/frame	sqlserver/payments	1.2
+base	834	0	sqlserver	payments	3	4	sqlserver/.w-piece/frame,sqlserver/.w-label/frame,oracle/.w-piece/frame,oracle/.w-label/frame	sqlserver/payments,oracle/sqlserver	1.2
+base	834	0	oracle	sqlserver	2	4	oracle/.w-piece/frame,oracle/.w-label/frame,sqlserver/.w-piece/frame,sqlserver/.w-label/frame	oracle/sqlserver	1.2
+base	834	0	sqlserver	oracle	3	4	sqlserver/.w-piece/frame,sqlserver/.w-label/frame,oracle/.w-piece/frame,oracle/.w-label/frame	sqlserver/payments,oracle/sqlserver	1.2
+base	834	0	payments	sqlserver	4	3	sqlserver/.w-piece/frame,sqlserver/.w-label/frame,contracts/.w-piece/frame	sqlserver/payments	1.2
+base	834	0	contracts	payments	4	3	contracts/.w-piece/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.2
+base	834	0	hub	contracts	4	3	gateway/.w-piece/frame,gateway/.w-label/frame,contracts/.w-piece/frame		1.2
+base	834	0	gateway	hub	4	5	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,contracts/.w-piece/frame	portal/gateway	1.2
+base	834	0	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame	portal/gateway	1.2
+base	834	1	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.67
+base	834	1	gateway	portal	4	6	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.67
+base	834	1	hub	gateway	4	5	gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/panel,contracts/.w-piece/frame,contracts/.w-label/frame		1.67
+base	834	1	payments	hub	4	4	payments/.w-piece/panel,sqlserver/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame	sqlserver/payments	1.67
+base	834	1	sqlserver	payments	3	3	sqlserver/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame	sqlserver/payments	1.67
+base	834	1	oracle	sqlserver	2	3	oracle/.w-piece/frame,oracle/.w-label/frame,sqlserver/.w-piece/frame		1.67
+base	834	1	sqlserver	oracle	3	3	sqlserver/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame	sqlserver/payments	1.67
+base	834	1	payments	sqlserver	4	5	payments/.w-piece/panel,hub/.w-piece/frame,sqlserver/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame	sqlserver/payments	1.67
+base	834	1	contracts	payments	4	5	contracts/.w-piece/frame,contracts/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,hub/.w-piece/frame		1.67
+base	834	1	hub	contracts	4	6	hub/.w-piece/frame,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/panel,contracts/.w-piece/frame,contracts/.w-label/frame		1.67
+base	834	1	gateway	hub	4	7	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.67
+base	834	1	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.67
+base	834	2	portal		2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.2
+base	834	2	gateway	portal	4	7	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-label/panel,contracts/.w-piece/frame,contracts/.w-label/frame		1.2
+base	834	2	hub	gateway	4	6	hub/.w-label/panel,gateway/.w-piece/frame,gateway/.w-label/frame,payments/.w-piece/panel,contracts/.w-piece/frame,contracts/.w-label/frame		1.2
+base	834	2	payments	hub	4	7	payments/.w-piece/panel,hub/.w-label/panel,sqlserver/.w-piece/frame,sqlserver/.w-piece/panel,sqlserver/.w-label/panel,contracts/.w-piece/frame,contracts/.w-label/frame	sqlserver/payments	1.2
+base	834	2	sqlserver	payments	3	3	sqlserver/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame	sqlserver/payments	1.2
+base	834	2	oracle	sqlserver	2	3	oracle/.w-piece/frame,oracle/.w-label/frame,sqlserver/.w-piece/frame		1.2
+base	834	2	sqlserver	oracle	3	3	sqlserver/.w-piece/frame,oracle/.w-piece/frame,oracle/.w-label/frame	sqlserver/payments	1.2
+base	834	2	payments	sqlserver	4	4	hub/.w-piece/frame,sqlserver/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame	sqlserver/payments	1.2
+base	834	2	contracts	payments	4	5	contracts/.w-piece/frame,contracts/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame,hub/.w-piece/frame		1.2
+base	834	2	hub	contracts	4	5	hub/.w-piece/frame,gateway/.w-piece/frame,gateway/.w-label/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.2
+base	834	2	gateway	hub	4	7	gateway/.w-piece/frame,gateway/.w-label/frame,portal/.w-piece/frame,portal/.w-label/frame,hub/.w-piece/frame,contracts/.w-piece/frame,contracts/.w-label/frame		1.2
+base	834	2	portal	gateway	2	4	portal/.w-piece/frame,portal/.w-label/frame,gateway/.w-piece/frame,gateway/.w-label/frame		1.2
+board	1280	0	portal		2	0			2.25
+board	1280	0	gateway	portal	4	0			1.6
+board	1280	0	hub	gateway	4	0			1.6
+board	1280	0	payments	hub	4	0			1.31
+board	1280	0	sqlserver	payments	3	0			2.25
+board	1280	0	oracle	sqlserver	2	0			2.25
+board	1280	0	sqlserver	oracle	3	0			2.25
+board	1280	0	payments	sqlserver	4	0			1.31
+board	1280	0	contracts	payments	4	0			1.77
+board	1280	0	hub	contracts	4	0			1.6
+board	1280	0	gateway	hub	4	0			1.6
+board	1280	0	portal	gateway	2	0			2.25
+board	1280	1	portal		2	0			2.25
+board	1280	1	gateway	portal	4	0			1.13
+board	1280	1	hub	gateway	4	0			1.13
+board	1280	1	payments	hub	4	0			1.34
+board	1280	1	sqlserver	payments	3	0			1.53
+board	1280	1	oracle	sqlserver	2	0			2.25
+board	1280	1	sqlserver	oracle	3	0			1.53
+board	1280	1	payments	sqlserver	4	0			1.34
+board	1280	1	contracts	payments	4	0			1.13
+board	1280	1	hub	contracts	4	0			1.13
+board	1280	1	gateway	hub	4	0			1.13
+board	1280	1	portal	gateway	2	0			2.25
+board	1280	2	portal		2	0			2.25
+board	1280	2	gateway	portal	4	0			1.18
+board	1280	2	hub	gateway	4	0			1.18
+board	1280	2	payments	hub	4	0			0.97
+board	1280	2	sqlserver	payments	3	0			1.67
+board	1280	2	oracle	sqlserver	2	0			2.25
+board	1280	2	sqlserver	oracle	3	0			1.67
+board	1280	2	payments	sqlserver	4	0			0.97
+board	1280	2	contracts	payments	4	0			1.18
+board	1280	2	hub	contracts	4	0			1.18
+board	1280	2	gateway	hub	4	0			1.18
+board	1280	2	portal	gateway	2	0			2.25
+board	320	0	portal		2	0			1.09
+board	320	0	gateway	portal	4	0			0.49
+board	320	0	hub	gateway	4	0			0.49
+board	320	0	payments	hub	4	0			0.49
+board	320	0	sqlserver	payments	3	0			0.68
+board	320	0	oracle	sqlserver	2	0			1.28
+board	320	0	sqlserver	oracle	3	0			0.68
+board	320	0	payments	sqlserver	4	0			0.49
+board	320	0	contracts	payments	4	0			0.52
+board	320	0	hub	contracts	4	0			0.49
+board	320	0	gateway	hub	4	0			0.49
+board	320	0	portal	gateway	2	0			1.09
+board	320	1	portal		2	0			1.18
+board	320	1	gateway	portal	4	0			0.59
+board	320	1	hub	gateway	4	0			0.59
+board	320	1	payments	hub	4	0			0.61
+board	320	1	sqlserver	payments	3	0			0.8
+board	320	1	oracle	sqlserver	2	0			1.49
+board	320	1	sqlserver	oracle	3	0			0.8
+board	320	1	payments	sqlserver	4	0			0.61
+board	320	1	contracts	payments	4	0			0.62
+board	320	1	hub	contracts	4	0			0.59
+board	320	1	gateway	hub	4	0			0.59
+board	320	1	portal	gateway	2	0			1.18
+board	320	2	portal		2	0			0.96
+board	320	2	gateway	portal	4	0			0.47
+board	320	2	hub	gateway	4	0			0.47
+board	320	2	payments	hub	4	0			0.51
+board	320	2	sqlserver	payments	3	0			0.67
+board	320	2	oracle	sqlserver	2	0			1.14
+board	320	2	sqlserver	oracle	3	0			0.67
+board	320	2	payments	sqlserver	4	0			0.51
+board	320	2	contracts	payments	4	0			0.47
+board	320	2	hub	contracts	4	0			0.47
+board	320	2	gateway	hub	4	0			0.47
+board	320	2	portal	gateway	2	0			0.96
+board	390	0	portal		2	0			1.09
+board	390	0	gateway	portal	4	0			0.49
+board	390	0	hub	gateway	4	0			0.49
+board	390	0	payments	hub	4	0			0.49
+board	390	0	sqlserver	payments	3	0			0.68
+board	390	0	oracle	sqlserver	2	0			1.28
+board	390	0	sqlserver	oracle	3	0			0.68
+board	390	0	payments	sqlserver	4	0			0.49
+board	390	0	contracts	payments	4	0			0.52
+board	390	0	hub	contracts	4	0			0.49
+board	390	0	gateway	hub	4	0			0.49
+board	390	0	portal	gateway	2	0			1.09
+board	390	1	portal		2	0			1.18
+board	390	1	gateway	portal	4	0			0.59
+board	390	1	hub	gateway	4	0			0.59
+board	390	1	payments	hub	4	0			0.7
+board	390	1	sqlserver	payments	3	0			0.8
+board	390	1	oracle	sqlserver	2	0			1.49
+board	390	1	sqlserver	oracle	3	0			0.8
+board	390	1	payments	sqlserver	4	0			0.7
+board	390	1	contracts	payments	4	0			0.62
+board	390	1	hub	contracts	4	0			0.59
+board	390	1	gateway	hub	4	0			0.59
+board	390	1	portal	gateway	2	0			1.18
+board	390	2	portal		2	0			1.24
+board	390	2	gateway	portal	4	0			0.61
+board	390	2	hub	gateway	4	0			0.61
+board	390	2	payments	hub	4	0			0.51
+board	390	2	sqlserver	payments	3	0			0.86
+board	390	2	oracle	sqlserver	2	0			1.48
+board	390	2	sqlserver	oracle	3	0			0.86
+board	390	2	payments	sqlserver	4	0			0.51
+board	390	2	contracts	payments	4	0			0.61
+board	390	2	hub	contracts	4	0			0.61
+board	390	2	gateway	hub	4	0			0.61
+board	390	2	portal	gateway	2	0			1.24
+board	834	0	portal		2	0			1.54
+board	834	0	gateway	portal	4	0			0.78
+board	834	0	hub	gateway	4	0			0.81
+board	834	0	payments	hub	4	0			1.05
+board	834	0	sqlserver	payments	3	0			1.24
+board	834	0	oracle	sqlserver	2	0			2.25
+board	834	0	sqlserver	oracle	3	0			1.24
+board	834	0	payments	sqlserver	4	0			1.05
+board	834	0	contracts	payments	4	0			1.09
+board	834	0	hub	contracts	4	0			0.81
+board	834	0	gateway	hub	4	0			0.78
+board	834	0	portal	gateway	2	0			1.54
+board	834	1	portal		2	0			2.25
+board	834	1	gateway	portal	4	0			1.13
+board	834	1	hub	gateway	4	0			1.03
+board	834	1	payments	hub	4	0			0.92
+board	834	1	sqlserver	payments	3	0			1.53
+board	834	1	oracle	sqlserver	2	0			2.25
+board	834	1	sqlserver	oracle	3	0			1.53
+board	834	1	payments	sqlserver	4	0			0.92
+board	834	1	contracts	payments	4	0			1.13
+board	834	1	hub	contracts	4	0			1.03
+board	834	1	gateway	hub	4	0			1.13
+board	834	1	portal	gateway	2	0			2.25
+board	834	2	portal		2	1	gateway/.w-label/panel		1.44
+board	834	2	gateway	portal	4	0			0.71
+board	834	2	hub	gateway	4	0			0.71
+board	834	2	payments	hub	4	0			0.97
+board	834	2	sqlserver	payments	3	0			1
+board	834	2	oracle	sqlserver	2	0			1.9
+board	834	2	sqlserver	oracle	3	0			1
+board	834	2	payments	sqlserver	4	0			0.97
+board	834	2	contracts	payments	4	0			0.93
+board	834	2	hub	contracts	4	0			0.71
+board	834	2	gateway	hub	4	1	hub/.w-label/panel		0.71
+board	834	2	portal	gateway	2	1	gateway/.w-label/panel		1.44
+b4	1280	0	portal		2	0			2.25
+b4	1280	0	gateway	portal	4	0			1.6
+b4	1280	0	hub	gateway	4	0			1.6
+b4	1280	0	payments	hub	4	0			1.31
+b4	1280	0	sqlserver	payments	3	0			2.25
+b4	1280	0	oracle	sqlserver	2	0			2.25
+b4	1280	0	sqlserver	oracle	3	0			2.25
+b4	1280	0	payments	sqlserver	4	0			1.31
+b4	1280	0	contracts	payments	4	0			1.77
+b4	1280	0	hub	contracts	4	0			1.6
+b4	1280	0	gateway	hub	4	0			1.6
+b4	1280	0	portal	gateway	2	0			2.25
+b4	1280	1	portal		2	0			2.25
+b4	1280	1	gateway	portal	4	0			1.13
+b4	1280	1	hub	gateway	4	0			1.13
+b4	1280	1	payments	hub	4	0			1.34
+b4	1280	1	sqlserver	payments	3	0		sqlserver/oracle,payments/sqlserver	1.53
+b4	1280	1	oracle	sqlserver	2	0		sqlserver/oracle	2.25
+b4	1280	1	sqlserver	oracle	3	0		sqlserver/oracle,payments/sqlserver	1.53
+b4	1280	1	payments	sqlserver	4	0			1.34
+b4	1280	1	contracts	payments	4	0			1.13
+b4	1280	1	hub	contracts	4	0			1.13
+b4	1280	1	gateway	hub	4	0			1.13
+b4	1280	1	portal	gateway	2	0			2.25
+b4	1280	2	portal		2	0			2.25
+b4	1280	2	gateway	portal	4	0			1.18
+b4	1280	2	hub	gateway	4	0			1.18
+b4	1280	2	payments	hub	4	0			0.97
+b4	1280	2	sqlserver	payments	3	0			1.67
+b4	1280	2	oracle	sqlserver	2	0			2.25
+b4	1280	2	sqlserver	oracle	3	0			1.67
+b4	1280	2	payments	sqlserver	4	0			0.97
+b4	1280	2	contracts	payments	4	0			1.18
+b4	1280	2	hub	contracts	4	0			1.18
+b4	1280	2	gateway	hub	4	0			1.18
+b4	1280	2	portal	gateway	2	0			2.25
+b4	320	0	portal		2	0			1.09
+b4	320	0	gateway	portal	4	0			0.49
+b4	320	0	hub	gateway	4	0			0.49
+b4	320	0	payments	hub	4	0			0.49
+b4	320	0	sqlserver	payments	3	0			0.68
+b4	320	0	oracle	sqlserver	2	0			1.27
+b4	320	0	sqlserver	oracle	3	0			0.68
+b4	320	0	payments	sqlserver	4	0			0.49
+b4	320	0	contracts	payments	4	0			0.51
+b4	320	0	hub	contracts	4	0			0.49
+b4	320	0	gateway	hub	4	0			0.49
+b4	320	0	portal	gateway	2	0			1.09
+b4	320	1	portal		2	0			1.18
+b4	320	1	gateway	portal	4	0		contracts/hub	0.59
+b4	320	1	hub	gateway	4	0		contracts/hub	0.59
+b4	320	1	payments	hub	4	0		contracts/hub	0.61
+b4	320	1	sqlserver	payments	3	0			0.8
+b4	320	1	oracle	sqlserver	2	0			1.48
+b4	320	1	sqlserver	oracle	3	0			0.8
+b4	320	1	payments	sqlserver	4	0		contracts/hub	0.61
+b4	320	1	contracts	payments	4	0		contracts/hub	0.61
+b4	320	1	hub	contracts	4	0		contracts/hub	0.59
+b4	320	1	gateway	hub	4	0		contracts/hub	0.59
+b4	320	1	portal	gateway	2	0			1.18
+b4	320	2	portal		2	0			0.96
+b4	320	2	gateway	portal	4	0			0.47
+b4	320	2	hub	gateway	4	0		gateway/contracts	0.47
+b4	320	2	payments	hub	4	0			0.51
+b4	320	2	sqlserver	payments	3	0			0.67
+b4	320	2	oracle	sqlserver	2	0			1.14
+b4	320	2	sqlserver	oracle	3	0			0.67
+b4	320	2	payments	sqlserver	4	0			0.51
+b4	320	2	contracts	payments	4	0		gateway/contracts	0.47
+b4	320	2	hub	contracts	4	0		gateway/contracts	0.47
+b4	320	2	gateway	hub	4	0		gateway/contracts	0.47
+b4	320	2	portal	gateway	2	0			0.96
+b4	390	0	portal		2	0			1.09
+b4	390	0	gateway	portal	4	0			0.49
+b4	390	0	hub	gateway	4	0			0.49
+b4	390	0	payments	hub	4	0			0.49
+b4	390	0	sqlserver	payments	3	0			0.68
+b4	390	0	oracle	sqlserver	2	0			1.27
+b4	390	0	sqlserver	oracle	3	0			0.68
+b4	390	0	payments	sqlserver	4	0			0.49
+b4	390	0	contracts	payments	4	0			0.51
+b4	390	0	hub	contracts	4	0			0.49
+b4	390	0	gateway	hub	4	0			0.49
+b4	390	0	portal	gateway	2	0			1.09
+b4	390	1	portal		2	0			1.18
+b4	390	1	gateway	portal	4	0			0.59
+b4	390	1	hub	gateway	4	0			0.59
+b4	390	1	payments	hub	4	0			0.7
+b4	390	1	sqlserver	payments	3	0			0.8
+b4	390	1	oracle	sqlserver	2	0			1.48
+b4	390	1	sqlserver	oracle	3	0			0.8
+b4	390	1	payments	sqlserver	4	0			0.7
+b4	390	1	contracts	payments	4	0		contracts/hub	0.61
+b4	390	1	hub	contracts	4	0		contracts/hub	0.59
+b4	390	1	gateway	hub	4	0		contracts/hub	0.59
+b4	390	1	portal	gateway	2	0			1.18
+b4	390	2	portal		2	0			1.24
+b4	390	2	gateway	portal	4	0			0.61
+b4	390	2	hub	gateway	4	0			0.61
+b4	390	2	payments	hub	4	0			0.51
+b4	390	2	sqlserver	payments	3	0			0.86
+b4	390	2	oracle	sqlserver	2	0			1.48
+b4	390	2	sqlserver	oracle	3	0			0.86
+b4	390	2	payments	sqlserver	4	0			0.51
+b4	390	2	contracts	payments	4	0			0.61
+b4	390	2	hub	contracts	4	0			0.61
+b4	390	2	gateway	hub	4	0			0.61
+b4	390	2	portal	gateway	2	0			1.24
+b4	834	0	portal		2	0			1.55
+b4	834	0	gateway	portal	4	0		contracts/gateway	0.78
+b4	834	0	hub	gateway	4	0		contracts/gateway	0.81
+b4	834	0	payments	hub	4	0			1.05
+b4	834	0	sqlserver	payments	3	0			1.23
+b4	834	0	oracle	sqlserver	2	0			2.25
+b4	834	0	sqlserver	oracle	3	0			1.23
+b4	834	0	payments	sqlserver	4	0			1.05
+b4	834	0	contracts	payments	4	0			1.05
+b4	834	0	hub	contracts	4	0			0.81
+b4	834	0	gateway	hub	4	0			0.78
+b4	834	0	portal	gateway	2	0			1.55
+b4	834	1	portal		2	0			2.25
+b4	834	1	gateway	portal	4	0			1.13
+b4	834	1	hub	gateway	4	0			1.03
+b4	834	1	payments	hub	4	0			0.92
+b4	834	1	sqlserver	payments	3	0		sqlserver/payments	1.53
+b4	834	1	oracle	sqlserver	2	0			2.25
+b4	834	1	sqlserver	oracle	3	0		sqlserver/payments	1.53
+b4	834	1	payments	sqlserver	4	0			0.92
+b4	834	1	contracts	payments	4	0			1.13
+b4	834	1	hub	contracts	4	0			1.03
+b4	834	1	gateway	hub	4	0			1.13
+b4	834	1	portal	gateway	2	0			2.25
+b4	834	2	portal		2	0			1.44
+b4	834	2	gateway	portal	4	0			0.71
+b4	834	2	hub	gateway	4	0			0.71
+b4	834	2	payments	hub	4	0			0.97
+b4	834	2	sqlserver	payments	3	0			1
+b4	834	2	oracle	sqlserver	2	0			1.88
+b4	834	2	sqlserver	oracle	3	0			1
+b4	834	2	payments	sqlserver	4	0			0.97
+b4	834	2	contracts	payments	4	0			0.88
+b4	834	2	hub	contracts	4	0			0.71
+b4	834	2	gateway	hub	4	0		gateway/portal	0.71
+b4	834	2	portal	gateway	2	0			1.44
+b5	1280	0	portal		2	0			2.25
+b5	1280	0	gateway	portal	4	0			1.6
+b5	1280	0	hub	gateway	4	0			1.6
+b5	1280	0	payments	hub	4	0			1.31
+b5	1280	0	sqlserver	payments	3	0			2.25
+b5	1280	0	oracle	sqlserver	2	0			2.25
+b5	1280	0	sqlserver	oracle	3	0			2.25
+b5	1280	0	payments	sqlserver	4	0			1.31
+b5	1280	0	contracts	payments	4	0			1.77
+b5	1280	0	hub	contracts	4	0			1.6
+b5	1280	0	gateway	hub	4	0			1.6
+b5	1280	0	portal	gateway	2	0			2.25
+b5	1280	1	portal		2	0			2.25
+b5	1280	1	gateway	portal	4	0			1.13
+b5	1280	1	hub	gateway	4	0			1.13
+b5	1280	1	payments	hub	4	0			1.34
+b5	1280	1	sqlserver	payments	3	0			1.53
+b5	1280	1	oracle	sqlserver	2	0			2.25
+b5	1280	1	sqlserver	oracle	3	0			1.53
+b5	1280	1	payments	sqlserver	4	0			1.34
+b5	1280	1	contracts	payments	4	0			1.13
+b5	1280	1	hub	contracts	4	0			1.13
+b5	1280	1	gateway	hub	4	0			1.13
+b5	1280	1	portal	gateway	2	0			2.25
+b5	1280	2	portal		2	0			2.25
+b5	1280	2	gateway	portal	4	0			1.18
+b5	1280	2	hub	gateway	4	0			1.18
+b5	1280	2	payments	hub	4	0			0.97
+b5	1280	2	sqlserver	payments	3	0			1.67
+b5	1280	2	oracle	sqlserver	2	0			2.25
+b5	1280	2	sqlserver	oracle	3	0			1.67
+b5	1280	2	payments	sqlserver	4	0			0.97
+b5	1280	2	contracts	payments	4	0			1.18
+b5	1280	2	hub	contracts	4	0			1.18
+b5	1280	2	gateway	hub	4	0			1.18
+b5	1280	2	portal	gateway	2	0			2.25
+b5	320	0	portal		2	0			1.09
+b5	320	0	gateway	portal	4	0			0.49
+b5	320	0	hub	gateway	4	0			0.49
+b5	320	0	payments	hub	4	0			0.49
+b5	320	0	sqlserver	payments	3	0			0.68
+b5	320	0	oracle	sqlserver	2	0			1.27
+b5	320	0	sqlserver	oracle	3	0			0.68
+b5	320	0	payments	sqlserver	4	0			0.49
+b5	320	0	contracts	payments	4	0			0.51
+b5	320	0	hub	contracts	4	0			0.49
+b5	320	0	gateway	hub	4	0			0.49
+b5	320	0	portal	gateway	2	0			1.09
+b5	320	1	portal		2	0			1.18
+b5	320	1	gateway	portal	4	0			0.59
+b5	320	1	hub	gateway	4	0			0.59
+b5	320	1	payments	hub	4	0			0.61
+b5	320	1	sqlserver	payments	3	0			0.8
+b5	320	1	oracle	sqlserver	2	0			1.48
+b5	320	1	sqlserver	oracle	3	0			0.8
+b5	320	1	payments	sqlserver	4	0			0.61
+b5	320	1	contracts	payments	4	0			0.61
+b5	320	1	hub	contracts	4	0			0.59
+b5	320	1	gateway	hub	4	0			0.59
+b5	320	1	portal	gateway	2	0			1.18
+b5	320	2	portal		2	0			0.96
+b5	320	2	gateway	portal	4	0			0.47
+b5	320	2	hub	gateway	4	0			0.47
+b5	320	2	payments	hub	4	0			0.51
+b5	320	2	sqlserver	payments	3	0			0.67
+b5	320	2	oracle	sqlserver	2	0			1.14
+b5	320	2	sqlserver	oracle	3	0			0.67
+b5	320	2	payments	sqlserver	4	0			0.51
+b5	320	2	contracts	payments	4	0			0.47
+b5	320	2	hub	contracts	4	0			0.47
+b5	320	2	gateway	hub	4	0			0.47
+b5	320	2	portal	gateway	2	0			0.96
+b5	390	0	portal		2	0			1.09
+b5	390	0	gateway	portal	4	0			0.49
+b5	390	0	hub	gateway	4	0			0.49
+b5	390	0	payments	hub	4	0			0.49
+b5	390	0	sqlserver	payments	3	0			0.68
+b5	390	0	oracle	sqlserver	2	0			1.27
+b5	390	0	sqlserver	oracle	3	0			0.68
+b5	390	0	payments	sqlserver	4	0			0.49
+b5	390	0	contracts	payments	4	0			0.51
+b5	390	0	hub	contracts	4	0			0.49
+b5	390	0	gateway	hub	4	0			0.49
+b5	390	0	portal	gateway	2	0			1.09
+b5	390	1	portal		2	0			1.18
+b5	390	1	gateway	portal	4	0			0.59
+b5	390	1	hub	gateway	4	0			0.59
+b5	390	1	payments	hub	4	0			0.7
+b5	390	1	sqlserver	payments	3	0			0.8
+b5	390	1	oracle	sqlserver	2	0			1.48
+b5	390	1	sqlserver	oracle	3	0			0.8
+b5	390	1	payments	sqlserver	4	0			0.7
+b5	390	1	contracts	payments	4	0			0.61
+b5	390	1	hub	contracts	4	0			0.59
+b5	390	1	gateway	hub	4	0			0.59
+b5	390	1	portal	gateway	2	0			1.18
+b5	390	2	portal		2	0			1.24
+b5	390	2	gateway	portal	4	0			0.61
+b5	390	2	hub	gateway	4	0			0.61
+b5	390	2	payments	hub	4	0			0.51
+b5	390	2	sqlserver	payments	3	0			0.86
+b5	390	2	oracle	sqlserver	2	0			1.48
+b5	390	2	sqlserver	oracle	3	0			0.86
+b5	390	2	payments	sqlserver	4	0			0.51
+b5	390	2	contracts	payments	4	0			0.61
+b5	390	2	hub	contracts	4	0			0.61
+b5	390	2	gateway	hub	4	0			0.61
+b5	390	2	portal	gateway	2	0			1.24
+b5	834	0	portal		2	0			1.55
+b5	834	0	gateway	portal	4	0			0.78
+b5	834	0	hub	gateway	4	0			0.81
+b5	834	0	payments	hub	4	0			1.05
+b5	834	0	sqlserver	payments	3	0			1.23
+b5	834	0	oracle	sqlserver	2	0			2.25
+b5	834	0	sqlserver	oracle	3	0			1.23
+b5	834	0	payments	sqlserver	4	0			1.05
+b5	834	0	contracts	payments	4	0			1.05
+b5	834	0	hub	contracts	4	0			0.81
+b5	834	0	gateway	hub	4	0			0.78
+b5	834	0	portal	gateway	2	0			1.55
+b5	834	1	portal		2	0			2.25
+b5	834	1	gateway	portal	4	0			1.13
+b5	834	1	hub	gateway	4	0			1.03
+b5	834	1	payments	hub	4	0			0.92
+b5	834	1	sqlserver	payments	3	0			1.53
+b5	834	1	oracle	sqlserver	2	0			2.25
+b5	834	1	sqlserver	oracle	3	0			1.53
+b5	834	1	payments	sqlserver	4	0			0.92
+b5	834	1	contracts	payments	4	0			1.13
+b5	834	1	hub	contracts	4	0			1.03
+b5	834	1	gateway	hub	4	0			1.13
+b5	834	1	portal	gateway	2	0			2.25
+b5	834	2	portal		2	0			1.44
+b5	834	2	gateway	portal	4	0			0.71
+b5	834	2	hub	gateway	4	0			0.71
+b5	834	2	payments	hub	4	0			0.97
+b5	834	2	sqlserver	payments	3	0			1
+b5	834	2	oracle	sqlserver	2	0			1.88
+b5	834	2	sqlserver	oracle	3	0			1
+b5	834	2	payments	sqlserver	4	0			0.97
+b5	834	2	contracts	payments	4	0			0.88
+b5	834	2	hub	contracts	4	0			0.71
+b5	834	2	gateway	hub	4	0			0.71
+b5	834	2	portal	gateway	2	0			1.44
+tracked	1280	0	portal		2	0			2.25
+tracked	1280	0	gateway	portal	4	0			1.6
+tracked	1280	0	hub	gateway	4	0			1.6
+tracked	1280	0	payments	hub	4	0			1.31
+tracked	1280	0	sqlserver	payments	3	0			2.25
+tracked	1280	0	oracle	sqlserver	2	0			2.25
+tracked	1280	0	sqlserver	oracle	3	0			2.25
+tracked	1280	0	payments	sqlserver	4	0			1.31
+tracked	1280	0	contracts	payments	4	0			1.77
+tracked	1280	0	hub	contracts	4	0			1.6
+tracked	1280	0	gateway	hub	4	0			1.6
+tracked	1280	0	portal	gateway	2	0			2.25
+tracked	1280	1	portal		2	0			2.25
+tracked	1280	1	gateway	portal	4	0			1.13
+tracked	1280	1	hub	gateway	4	0			1.13
+tracked	1280	1	payments	hub	4	0			1.34
+tracked	1280	1	sqlserver	payments	3	0			1.53
+tracked	1280	1	oracle	sqlserver	2	0			2.25
+tracked	1280	1	sqlserver	oracle	3	0			1.53
+tracked	1280	1	payments	sqlserver	4	0			1.34
+tracked	1280	1	contracts	payments	4	0			1.13
+tracked	1280	1	hub	contracts	4	0			1.13
+tracked	1280	1	gateway	hub	4	0			1.13
+tracked	1280	1	portal	gateway	2	0			2.25
+tracked	1280	2	portal		2	0			2.25
+tracked	1280	2	gateway	portal	4	0			1.18
+tracked	1280	2	hub	gateway	4	0			1.18
+tracked	1280	2	payments	hub	4	0			0.97
+tracked	1280	2	sqlserver	payments	3	0			1.67
+tracked	1280	2	oracle	sqlserver	2	0			2.25
+tracked	1280	2	sqlserver	oracle	3	0			1.67
+tracked	1280	2	payments	sqlserver	4	0			0.97
+tracked	1280	2	contracts	payments	4	0			1.18
+tracked	1280	2	hub	contracts	4	0			1.18
+tracked	1280	2	gateway	hub	4	0			1.18
+tracked	1280	2	portal	gateway	2	0			2.25
+tracked	320	0	portal		2	0			1.09
+tracked	320	0	gateway	portal	4	0			0.49
+tracked	320	0	hub	gateway	4	0			0.49
+tracked	320	0	payments	hub	4	0			0.49
+tracked	320	0	sqlserver	payments	3	0			0.68
+tracked	320	0	oracle	sqlserver	2	0			1.27
+tracked	320	0	sqlserver	oracle	3	0			0.68
+tracked	320	0	payments	sqlserver	4	0			0.49
+tracked	320	0	contracts	payments	4	0			0.51
+tracked	320	0	hub	contracts	4	0			0.49
+tracked	320	0	gateway	hub	4	0			0.49
+tracked	320	0	portal	gateway	2	0			1.09
+tracked	320	1	portal		2	0			1.18
+tracked	320	1	gateway	portal	4	0		contracts/hub	0.59
+tracked	320	1	hub	gateway	4	0		contracts/hub	0.59
+tracked	320	1	payments	hub	4	0		contracts/hub	0.61
+tracked	320	1	sqlserver	payments	3	0			0.8
+tracked	320	1	oracle	sqlserver	2	0			1.48
+tracked	320	1	sqlserver	oracle	3	0			0.8
+tracked	320	1	payments	sqlserver	4	0		contracts/hub	0.61
+tracked	320	1	contracts	payments	4	0		contracts/hub	0.61
+tracked	320	1	hub	contracts	4	0		contracts/hub	0.59
+tracked	320	1	gateway	hub	4	0		contracts/hub	0.59
+tracked	320	1	portal	gateway	2	0			1.18
+tracked	320	2	portal		2	0			0.96
+tracked	320	2	gateway	portal	4	0			0.47
+tracked	320	2	hub	gateway	4	0			0.47
+tracked	320	2	payments	hub	4	0			0.51
+tracked	320	2	sqlserver	payments	3	0			0.67
+tracked	320	2	oracle	sqlserver	2	0			1.14
+tracked	320	2	sqlserver	oracle	3	0			0.67
+tracked	320	2	payments	sqlserver	4	0			0.51
+tracked	320	2	contracts	payments	4	0			0.47
+tracked	320	2	hub	contracts	4	0			0.47
+tracked	320	2	gateway	hub	4	0			0.47
+tracked	320	2	portal	gateway	2	0			0.96
+tracked	390	0	portal		2	0			1.09
+tracked	390	0	gateway	portal	4	0			0.49
+tracked	390	0	hub	gateway	4	0			0.49
+tracked	390	0	payments	hub	4	0			0.49
+tracked	390	0	sqlserver	payments	3	0			0.68
+tracked	390	0	oracle	sqlserver	2	0			1.27
+tracked	390	0	sqlserver	oracle	3	0			0.68
+tracked	390	0	payments	sqlserver	4	0			0.49
+tracked	390	0	contracts	payments	4	0			0.51
+tracked	390	0	hub	contracts	4	0			0.49
+tracked	390	0	gateway	hub	4	0			0.49
+tracked	390	0	portal	gateway	2	0			1.09
+tracked	390	1	portal		2	0			1.18
+tracked	390	1	gateway	portal	4	0			0.59
+tracked	390	1	hub	gateway	4	0			0.59
+tracked	390	1	payments	hub	4	0			0.7
+tracked	390	1	sqlserver	payments	3	0			0.8
+tracked	390	1	oracle	sqlserver	2	0			1.48
+tracked	390	1	sqlserver	oracle	3	0			0.8
+tracked	390	1	payments	sqlserver	4	0			0.7
+tracked	390	1	contracts	payments	4	0			0.61
+tracked	390	1	hub	contracts	4	0			0.59
+tracked	390	1	gateway	hub	4	0			0.59
+tracked	390	1	portal	gateway	2	0			1.18
+tracked	390	2	portal		2	0			1.24
+tracked	390	2	gateway	portal	4	0			0.61
+tracked	390	2	hub	gateway	4	0			0.61
+tracked	390	2	payments	hub	4	0			0.51
+tracked	390	2	sqlserver	payments	3	0			0.86
+tracked	390	2	oracle	sqlserver	2	0			1.48
+tracked	390	2	sqlserver	oracle	3	0			0.86
+tracked	390	2	payments	sqlserver	4	0			0.51
+tracked	390	2	contracts	payments	4	0			0.61
+tracked	390	2	hub	contracts	4	0			0.61
+tracked	390	2	gateway	hub	4	0			0.61
+tracked	390	2	portal	gateway	2	0			1.24
+tracked	834	0	portal		2	0			1.55
+tracked	834	0	gateway	portal	4	0			0.78
+tracked	834	0	hub	gateway	4	0			0.81
+tracked	834	0	payments	hub	4	0			1.05
+tracked	834	0	sqlserver	payments	3	0			1.23
+tracked	834	0	oracle	sqlserver	2	0			2.25
+tracked	834	0	sqlserver	oracle	3	0			1.23
+tracked	834	0	payments	sqlserver	4	0			1.05
+tracked	834	0	contracts	payments	4	0			1.05
+tracked	834	0	hub	contracts	4	0			0.81
+tracked	834	0	gateway	hub	4	0			0.78
+tracked	834	0	portal	gateway	2	0			1.55
+tracked	834	1	portal		2	0			2.25
+tracked	834	1	gateway	portal	4	0			1.13
+tracked	834	1	hub	gateway	4	0			1.03
+tracked	834	1	payments	hub	4	0			0.92
+tracked	834	1	sqlserver	payments	3	0			1.53
+tracked	834	1	oracle	sqlserver	2	0			2.25
+tracked	834	1	sqlserver	oracle	3	0			1.53
+tracked	834	1	payments	sqlserver	4	0			0.92
+tracked	834	1	contracts	payments	4	0			1.13
+tracked	834	1	hub	contracts	4	0			1.03
+tracked	834	1	gateway	hub	4	0			1.13
+tracked	834	1	portal	gateway	2	0			2.25
+tracked	834	2	portal		2	0			1.44
+tracked	834	2	gateway	portal	4	0			0.71
+tracked	834	2	hub	gateway	4	0			0.71
+tracked	834	2	payments	hub	4	0			0.97
+tracked	834	2	sqlserver	payments	3	0			1
+tracked	834	2	oracle	sqlserver	2	0			1.88
+tracked	834	2	sqlserver	oracle	3	0			1
+tracked	834	2	payments	sqlserver	4	0			0.97
+tracked	834	2	contracts	payments	4	0			0.88
+tracked	834	2	hub	contracts	4	0			0.71
+tracked	834	2	gateway	hub	4	0			0.71
+tracked	834	2	portal	gateway	2	0			1.44
+finished	1280	0	portal		2	0			2.25
+finished	1280	0	gateway	portal	4	0			1.6
+finished	1280	0	hub	gateway	4	0			1.6
+finished	1280	0	payments	hub	4	0			1.31
+finished	1280	0	sqlserver	payments	3	0			2.25
+finished	1280	0	oracle	sqlserver	2	0			2.25
+finished	1280	0	sqlserver	oracle	3	0			2.25
+finished	1280	0	payments	sqlserver	4	0			1.31
+finished	1280	0	contracts	payments	4	0			1.77
+finished	1280	0	hub	contracts	4	0			1.6
+finished	1280	0	gateway	hub	4	0			1.6
+finished	1280	0	portal	gateway	2	0			2.25
+finished	1280	1	portal		2	0			2.25
+finished	1280	1	gateway	portal	4	0			1.13
+finished	1280	1	hub	gateway	4	0			1.13
+finished	1280	1	payments	hub	4	0			1.34
+finished	1280	1	sqlserver	payments	3	0			1.53
+finished	1280	1	oracle	sqlserver	2	0			2.25
+finished	1280	1	sqlserver	oracle	3	0			1.53
+finished	1280	1	payments	sqlserver	4	0			1.34
+finished	1280	1	contracts	payments	4	0			1.13
+finished	1280	1	hub	contracts	4	0			1.13
+finished	1280	1	gateway	hub	4	0			1.13
+finished	1280	1	portal	gateway	2	0			2.25
+finished	1280	2	portal		2	0			2.25
+finished	1280	2	gateway	portal	4	0			1.18
+finished	1280	2	hub	gateway	4	0			1.18
+finished	1280	2	payments	hub	4	0			0.97
+finished	1280	2	sqlserver	payments	3	0			1.67
+finished	1280	2	oracle	sqlserver	2	0			2.25
+finished	1280	2	sqlserver	oracle	3	0			1.67
+finished	1280	2	payments	sqlserver	4	0			0.97
+finished	1280	2	contracts	payments	4	0			1.18
+finished	1280	2	hub	contracts	4	0			1.18
+finished	1280	2	gateway	hub	4	0			1.18
+finished	1280	2	portal	gateway	2	0			2.25
+finished	320	0	portal		2	0			1.09
+finished	320	0	gateway	portal	4	0			0.49
+finished	320	0	hub	gateway	4	0			0.49
+finished	320	0	payments	hub	4	0			0.49
+finished	320	0	sqlserver	payments	3	0			0.68
+finished	320	0	oracle	sqlserver	2	0			1.27
+finished	320	0	sqlserver	oracle	3	0			0.68
+finished	320	0	payments	sqlserver	4	0			0.49
+finished	320	0	contracts	payments	4	0			0.51
+finished	320	0	hub	contracts	4	0			0.49
+finished	320	0	gateway	hub	4	0			0.49
+finished	320	0	portal	gateway	2	0			1.09
+finished	320	1	portal		2	0			1.18
+finished	320	1	gateway	portal	4	0			0.59
+finished	320	1	hub	gateway	4	0			0.59
+finished	320	1	payments	hub	4	0			0.61
+finished	320	1	sqlserver	payments	3	0			0.8
+finished	320	1	oracle	sqlserver	2	0			1.48
+finished	320	1	sqlserver	oracle	3	0			0.8
+finished	320	1	payments	sqlserver	4	0			0.61
+finished	320	1	contracts	payments	4	0			0.61
+finished	320	1	hub	contracts	4	0			0.59
+finished	320	1	gateway	hub	4	0			0.59
+finished	320	1	portal	gateway	2	0			1.18
+finished	320	2	portal		2	0			0.96
+finished	320	2	gateway	portal	4	0			0.47
+finished	320	2	hub	gateway	4	0			0.47
+finished	320	2	payments	hub	4	0			0.51
+finished	320	2	sqlserver	payments	3	0			0.67
+finished	320	2	oracle	sqlserver	2	0			1.14
+finished	320	2	sqlserver	oracle	3	0			0.67
+finished	320	2	payments	sqlserver	4	0			0.51
+finished	320	2	contracts	payments	4	0			0.47
+finished	320	2	hub	contracts	4	0			0.47
+finished	320	2	gateway	hub	4	0			0.47
+finished	320	2	portal	gateway	2	0			0.96
+finished	390	0	portal		2	0			1.09
+finished	390	0	gateway	portal	4	0			0.49
+finished	390	0	hub	gateway	4	0			0.49
+finished	390	0	payments	hub	4	0			0.49
+finished	390	0	sqlserver	payments	3	0			0.68
+finished	390	0	oracle	sqlserver	2	0			1.27
+finished	390	0	sqlserver	oracle	3	0			0.68
+finished	390	0	payments	sqlserver	4	0			0.49
+finished	390	0	contracts	payments	4	0			0.51
+finished	390	0	hub	contracts	4	0			0.49
+finished	390	0	gateway	hub	4	0			0.49
+finished	390	0	portal	gateway	2	0			1.09
+finished	390	1	portal		2	0			1.18
+finished	390	1	gateway	portal	4	0			0.59
+finished	390	1	hub	gateway	4	0			0.59
+finished	390	1	payments	hub	4	0			0.7
+finished	390	1	sqlserver	payments	3	0			0.8
+finished	390	1	oracle	sqlserver	2	0			1.48
+finished	390	1	sqlserver	oracle	3	0			0.8
+finished	390	1	payments	sqlserver	4	0			0.7
+finished	390	1	contracts	payments	4	0			0.61
+finished	390	1	hub	contracts	4	0			0.59
+finished	390	1	gateway	hub	4	0			0.59
+finished	390	1	portal	gateway	2	0			1.18
+finished	390	2	portal		2	0			1.24
+finished	390	2	gateway	portal	4	0			0.61
+finished	390	2	hub	gateway	4	0			0.61
+finished	390	2	payments	hub	4	0			0.51
+finished	390	2	sqlserver	payments	3	0			0.86
+finished	390	2	oracle	sqlserver	2	0			1.48
+finished	390	2	sqlserver	oracle	3	0			0.86
+finished	390	2	payments	sqlserver	4	0			0.51
+finished	390	2	contracts	payments	4	0			0.61
+finished	390	2	hub	contracts	4	0			0.61
+finished	390	2	gateway	hub	4	0			0.61
+finished	390	2	portal	gateway	2	0			1.24
+finished	834	0	portal		2	0			1.55
+finished	834	0	gateway	portal	4	0			0.78
+finished	834	0	hub	gateway	4	0			0.81
+finished	834	0	payments	hub	4	0			1.05
+finished	834	0	sqlserver	payments	3	0			1.23
+finished	834	0	oracle	sqlserver	2	0			2.25
+finished	834	0	sqlserver	oracle	3	0			1.23
+finished	834	0	payments	sqlserver	4	0			1.05
+finished	834	0	contracts	payments	4	0			1.05
+finished	834	0	hub	contracts	4	0			0.81
+finished	834	0	gateway	hub	4	0			0.78
+finished	834	0	portal	gateway	2	0			1.55
+finished	834	1	portal		2	0			2.25
+finished	834	1	gateway	portal	4	0			1.13
+finished	834	1	hub	gateway	4	0			1.03
+finished	834	1	payments	hub	4	0			0.92
+finished	834	1	sqlserver	payments	3	0			1.53
+finished	834	1	oracle	sqlserver	2	0			2.25
+finished	834	1	sqlserver	oracle	3	0			1.53
+finished	834	1	payments	sqlserver	4	0			0.92
+finished	834	1	contracts	payments	4	0			1.13
+finished	834	1	hub	contracts	4	0			1.03
+finished	834	1	gateway	hub	4	0			1.13
+finished	834	1	portal	gateway	2	0			2.25
+finished	834	2	portal		2	0			1.44
+finished	834	2	gateway	portal	4	0			0.71
+finished	834	2	hub	gateway	4	0			0.71
+finished	834	2	payments	hub	4	0			0.97
+finished	834	2	sqlserver	payments	3	0			1
+finished	834	2	oracle	sqlserver	2	0			1.88
+finished	834	2	sqlserver	oracle	3	0			1
+finished	834	2	payments	sqlserver	4	0			0.97
+finished	834	2	contracts	payments	4	0			0.88
+finished	834	2	hub	contracts	4	0			0.71
+finished	834	2	gateway	hub	4	0			0.71
+finished	834	2	portal	gateway	2	0			1.44

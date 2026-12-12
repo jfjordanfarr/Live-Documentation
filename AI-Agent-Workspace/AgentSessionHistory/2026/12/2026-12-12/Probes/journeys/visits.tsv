@@ -1,0 +1,139 @@
+width	mode	visit	file	direction	ms	sequence	rooms	wrapped	samples	departure	departureOffsetPx	arrival	arrivalOffsetPx	cue	fits
+1280	motion	1	Portal/Scripts/portal.js	out	2956	outside look arrival fold	portal		0						true
+1280	motion	2	Portal/Controllers/PaymentsController.cs	out	0				0					Post	true
+1280	motion	3	Portal/Services/GatewayClient.cs	out	0				0						true
+1280	motion	4	Gateway/Controllers/PaymentsController.cs	out	5219	still fold departure look outside look arrival fold	portal>gateway		57	uses:portal:gateway	0	offers:gateway:POST api/payments	0	Post	true
+1280	motion	5	Gateway/Wcf/HubProxy.cs	out	0				0						true
+1280	motion	6	Gateway/Web.config	out	0				0						true
+1280	motion	7	Hub/App.config	out	5180	still fold departure look outside look arrival fold	gateway>hub		58	uses:gateway:hub	0	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	0		true
+1280	motion	8	PaymentService/App.config	out	5099	still fold departure look outside look arrival fold	hub>payments		61	uses:hub:payments	0	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	0		true
+1280	motion	9	PaymentService/PaymentService.cs	out	0				0						true
+1280	motion	10	PaymentService/Data/PaymentsContext.cs	out	0				0						true
+1280	motion	11	Database/SqlServer/dbo.usp_PostPayment.sql	out	5156	still fold departure look outside look arrival fold	payments>sqlserver		62	uses:payments:sqlserver	0	offers:sqlserver:dbo.usp_PostPayment	0		true
+1280	motion	12	Database/Oracle/CENTRAL.ACCOUNT.sql	out	5137	still fold departure look outside look arrival fold	sqlserver>oracle		63	uses:sqlserver:oracle	0	offers:oracle:CENTRAL.ACCOUNT	0		true
+1280	motion	13	Database/SqlServer/dbo.usp_PostPayment.sql	return	5188	still fold departure look outside look arrival fold	oracle>sqlserver		64	offers:oracle:CENTRAL.ACCOUNT	0	uses:sqlserver:oracle	0		true
+1280	motion	14	PaymentService/Data/PaymentsContext.cs	return	5188	still fold departure look outside look arrival fold	sqlserver>payments		63	offers:sqlserver:dbo.usp_PostPayment	0	uses:payments:sqlserver	0		true
+1280	motion	15	PaymentService/PaymentService.cs	return	0				0						true
+1280	motion	16	PaymentService/App.config	return	0				0						true
+1280	motion	17	Hub/App.config	return	5106	still fold departure look outside look arrival fold	payments>hub		60	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	0	uses:hub:payments	0		true
+1280	motion	18	Gateway/Web.config	return	5089	still fold departure look outside look arrival fold	hub>gateway		59	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	0	uses:gateway:hub	0		true
+1280	motion	19	Gateway/Wcf/HubProxy.cs	return	0				0						true
+1280	motion	20	Gateway/Controllers/PaymentsController.cs	return	0				0					Post	true
+1280	motion	21	Portal/Services/GatewayClient.cs	return	5171	still fold departure look outside look arrival fold	gateway>portal		59	offers:gateway:POST api/payments	0	uses:portal:gateway	0		true
+1280	motion	22	Portal/Controllers/PaymentsController.cs	return	0				0					Post	true
+1280	motion	23	Portal/Scripts/portal.js	return	0				0						true
+390	motion	1	Portal/Scripts/portal.js	out	2748	outside look arrival fold	portal		0						true
+390	motion	2	Portal/Controllers/PaymentsController.cs	out	0				0					Post	true
+390	motion	3	Portal/Services/GatewayClient.cs	out	0				0						true
+390	motion	4	Gateway/Controllers/PaymentsController.cs	out	4985	still fold departure look outside look arrival fold	portal>gateway		66	uses:portal:gateway	0	offers:gateway:POST api/payments	0	Post	true
+390	motion	5	Gateway/Wcf/HubProxy.cs	out	0				0						true
+390	motion	6	Gateway/Web.config	out	0				0						true
+390	motion	7	Hub/App.config	out	4941	still fold departure look outside look arrival fold	gateway>hub		63	uses:gateway:hub	0	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	0		true
+390	motion	8	PaymentService/App.config	out	4924	still fold departure look outside look arrival fold	hub>payments		65	uses:hub:payments	0	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	0		true
+390	motion	9	PaymentService/PaymentService.cs	out	0				0						true
+390	motion	10	PaymentService/Data/PaymentsContext.cs	out	0				0						true
+390	motion	11	Database/SqlServer/dbo.usp_PostPayment.sql	out	4924	still fold departure look outside look arrival fold	payments>sqlserver		65	uses:payments:sqlserver	0	offers:sqlserver:dbo.usp_PostPayment	0		true
+390	motion	12	Database/Oracle/CENTRAL.ACCOUNT.sql	out	4908	still fold departure look outside look arrival fold	sqlserver>oracle		65	uses:sqlserver:oracle	0	offers:oracle:CENTRAL.ACCOUNT	0		true
+390	motion	13	Database/SqlServer/dbo.usp_PostPayment.sql	return	4909	still fold departure look outside look arrival fold	oracle>sqlserver		64	offers:oracle:CENTRAL.ACCOUNT	0	uses:sqlserver:oracle	0		true
+390	motion	14	PaymentService/Data/PaymentsContext.cs	return	4939	still fold departure look outside look arrival fold	sqlserver>payments		65	offers:sqlserver:dbo.usp_PostPayment	0	uses:payments:sqlserver	0		true
+390	motion	15	PaymentService/PaymentService.cs	return	0				0						true
+390	motion	16	PaymentService/App.config	return	0				0						true
+390	motion	17	Hub/App.config	return	4924	still fold departure look outside look arrival fold	payments>hub		64	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	0	uses:hub:payments	0		true
+390	motion	18	Gateway/Web.config	return	4940	still fold departure look outside look arrival fold	hub>gateway		65	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	0	uses:gateway:hub	0		true
+390	motion	19	Gateway/Wcf/HubProxy.cs	return	0				0						true
+390	motion	20	Gateway/Controllers/PaymentsController.cs	return	0				0					Post	true
+390	motion	21	Portal/Services/GatewayClient.cs	return	4958	still fold departure look outside look arrival fold	gateway>portal		65	offers:gateway:POST api/payments	0	uses:portal:gateway	0		true
+390	motion	22	Portal/Controllers/PaymentsController.cs	return	0				0					Post	true
+390	motion	23	Portal/Scripts/portal.js	return	0				0						true
+320	reduced	1	Portal/Scripts/portal.js	out	0				0						true
+320	reduced	2	Portal/Controllers/PaymentsController.cs	out	0				0					Post	true
+320	reduced	3	Portal/Services/GatewayClient.cs	out	0				0						true
+320	reduced	4	Gateway/Controllers/PaymentsController.cs	out	0				0					Post	true
+320	reduced	5	Gateway/Wcf/HubProxy.cs	out	0				0						true
+320	reduced	6	Gateway/Web.config	out	0				0						true
+320	reduced	7	Hub/App.config	out	0				0						true
+320	reduced	8	PaymentService/App.config	out	0				0						true
+320	reduced	9	PaymentService/PaymentService.cs	out	0				0						true
+320	reduced	10	PaymentService/Data/PaymentsContext.cs	out	0				0						true
+320	reduced	11	Database/SqlServer/dbo.usp_PostPayment.sql	out	0				0						true
+320	reduced	12	Database/Oracle/CENTRAL.ACCOUNT.sql	out	0				0						true
+320	reduced	13	Database/SqlServer/dbo.usp_PostPayment.sql	return	0				0						true
+320	reduced	14	PaymentService/Data/PaymentsContext.cs	return	0				0						true
+320	reduced	15	PaymentService/PaymentService.cs	return	0				0						true
+320	reduced	16	PaymentService/App.config	return	0				0						true
+320	reduced	17	Hub/App.config	return	0				0						true
+320	reduced	18	Gateway/Web.config	return	0				0						true
+320	reduced	19	Gateway/Wcf/HubProxy.cs	return	0				0						true
+320	reduced	20	Gateway/Controllers/PaymentsController.cs	return	0				0					Post	true
+320	reduced	21	Portal/Services/GatewayClient.cs	return	0				0						true
+320	reduced	22	Portal/Controllers/PaymentsController.cs	return	0				0					Post	true
+320	reduced	23	Portal/Scripts/portal.js	return	0				0						true
+390	reduced	1	Portal/Scripts/portal.js	out	0				0						true
+390	reduced	2	Portal/Controllers/PaymentsController.cs	out	0				0					Post	true
+390	reduced	3	Portal/Services/GatewayClient.cs	out	0				0						true
+390	reduced	4	Gateway/Controllers/PaymentsController.cs	out	0				0					Post	true
+390	reduced	5	Gateway/Wcf/HubProxy.cs	out	0				0						true
+390	reduced	6	Gateway/Web.config	out	0				0						true
+390	reduced	7	Hub/App.config	out	0				0						true
+390	reduced	8	PaymentService/App.config	out	0				0						true
+390	reduced	9	PaymentService/PaymentService.cs	out	0				0						true
+390	reduced	10	PaymentService/Data/PaymentsContext.cs	out	0				0						true
+390	reduced	11	Database/SqlServer/dbo.usp_PostPayment.sql	out	0				0						true
+390	reduced	12	Database/Oracle/CENTRAL.ACCOUNT.sql	out	0				0						true
+390	reduced	13	Database/SqlServer/dbo.usp_PostPayment.sql	return	0				0						true
+390	reduced	14	PaymentService/Data/PaymentsContext.cs	return	0				0						true
+390	reduced	15	PaymentService/PaymentService.cs	return	0				0						true
+390	reduced	16	PaymentService/App.config	return	0				0						true
+390	reduced	17	Hub/App.config	return	0				0						true
+390	reduced	18	Gateway/Web.config	return	0				0						true
+390	reduced	19	Gateway/Wcf/HubProxy.cs	return	0				0						true
+390	reduced	20	Gateway/Controllers/PaymentsController.cs	return	0				0					Post	true
+390	reduced	21	Portal/Services/GatewayClient.cs	return	0				0						true
+390	reduced	22	Portal/Controllers/PaymentsController.cs	return	0				0					Post	true
+390	reduced	23	Portal/Scripts/portal.js	return	0				0						true
+1280	skins	1	Portal/Scripts/portal.js	out	2913	outside look arrival fold	portal		0						true
+1280	skins	2	Portal/Controllers/PaymentsController.cs	out	0				0					Post	true
+1280	skins	3	Portal/Services/GatewayClient.cs	out	0				0						true
+1280	skins	4	Gateway/Controllers/PaymentsController.cs	out	5400	still fold departure look outside look arrival fold	portal>gateway	portal>gateway	57	uses:portal:gateway	0	offers:gateway:POST api/payments	0	Post	true
+1280	skins	5	Gateway/Wcf/HubProxy.cs	out	0				0						true
+1280	skins	6	Gateway/Web.config	out	0				0						true
+1280	skins	7	Hub/App.config	out	5334	still fold departure look outside look arrival fold	gateway>hub	gateway>hub	58	uses:gateway:hub	0	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	0		true
+1280	skins	8	PaymentService/App.config	out	5267	still fold departure look outside look arrival fold	hub>payments	hub>payments	58	uses:hub:payments	0	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	0		true
+1280	skins	9	PaymentService/PaymentService.cs	out	0				0						true
+1280	skins	10	PaymentService/Data/PaymentsContext.cs	out	0				0						true
+1280	skins	11	Database/SqlServer/dbo.usp_PostPayment.sql	out	5429	still fold departure look outside look arrival fold	payments>sqlserver	payments>sqlserver	58	uses:payments:sqlserver	0	offers:sqlserver:dbo.usp_PostPayment	0		true
+1280	skins	12	Database/Oracle/CENTRAL.ACCOUNT.sql	out	5282	still fold departure look outside look arrival fold	sqlserver>oracle	sqlserver	63	uses:sqlserver:oracle	0	offers:oracle:CENTRAL.ACCOUNT	0		true
+1280	skins	13	Database/SqlServer/dbo.usp_PostPayment.sql	return	5356	still fold departure look outside look arrival fold	oracle>sqlserver	sqlserver	63	offers:oracle:CENTRAL.ACCOUNT	0	uses:sqlserver:oracle	0		true
+1280	skins	14	PaymentService/Data/PaymentsContext.cs	return	5269	still fold departure look outside look arrival fold	sqlserver>payments	sqlserver>payments	59	offers:sqlserver:dbo.usp_PostPayment	0	uses:payments:sqlserver	0		true
+1280	skins	15	PaymentService/PaymentService.cs	return	0				0						true
+1280	skins	16	PaymentService/App.config	return	0				0						true
+1280	skins	17	Hub/App.config	return	5238	still fold departure look outside look arrival fold	payments>hub	payments>hub	57	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	0	uses:hub:payments	0		true
+1280	skins	18	Gateway/Web.config	return	5253	still fold departure look outside look arrival fold	hub>gateway	hub>gateway	57	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	0	uses:gateway:hub	0		true
+1280	skins	19	Gateway/Wcf/HubProxy.cs	return	0				0						true
+1280	skins	20	Gateway/Controllers/PaymentsController.cs	return	0				0					Post	true
+1280	skins	21	Portal/Services/GatewayClient.cs	return	5314	still fold departure look outside look arrival fold	gateway>portal	gateway>portal	59	offers:gateway:POST api/payments	0	uses:portal:gateway	0		true
+1280	skins	22	Portal/Controllers/PaymentsController.cs	return	0				0					Post	true
+1280	skins	23	Portal/Scripts/portal.js	return	0				0						true
+390	skins	1	Portal/Scripts/portal.js	out	2718	outside look arrival fold	portal		0						true
+390	skins	2	Portal/Controllers/PaymentsController.cs	out	0				0					Post	true
+390	skins	3	Portal/Services/GatewayClient.cs	out	0				0						true
+390	skins	4	Gateway/Controllers/PaymentsController.cs	out	5209	still fold departure look outside look arrival fold	portal>gateway	portal>gateway	62	uses:portal:gateway	0	offers:gateway:POST api/payments	0	Post	true
+390	skins	5	Gateway/Wcf/HubProxy.cs	out	0				0						true
+390	skins	6	Gateway/Web.config	out	0				0						true
+390	skins	7	Hub/App.config	out	5122	still fold departure look outside look arrival fold	gateway>hub	gateway>hub	62	uses:gateway:hub	0	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	0		true
+390	skins	8	PaymentService/App.config	out	5072	still fold departure look outside look arrival fold	hub>payments	hub>payments	61	uses:hub:payments	0	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	0		true
+390	skins	9	PaymentService/PaymentService.cs	out	0				0						true
+390	skins	10	PaymentService/Data/PaymentsContext.cs	out	0				0						true
+390	skins	11	Database/SqlServer/dbo.usp_PostPayment.sql	out	5122	still fold departure look outside look arrival fold	payments>sqlserver	payments>sqlserver	64	uses:payments:sqlserver	0	offers:sqlserver:dbo.usp_PostPayment	0		true
+390	skins	12	Database/Oracle/CENTRAL.ACCOUNT.sql	out	5021	still fold departure look outside look arrival fold	sqlserver>oracle	sqlserver	65	uses:sqlserver:oracle	0	offers:oracle:CENTRAL.ACCOUNT	0		true
+390	skins	13	Database/SqlServer/dbo.usp_PostPayment.sql	return	5042	still fold departure look outside look arrival fold	oracle>sqlserver	sqlserver	64	offers:oracle:CENTRAL.ACCOUNT	0	uses:sqlserver:oracle	0		true
+390	skins	14	PaymentService/Data/PaymentsContext.cs	return	5019	still fold departure look outside look arrival fold	sqlserver>payments	sqlserver>payments	61	offers:sqlserver:dbo.usp_PostPayment	0	uses:payments:sqlserver	0		true
+390	skins	15	PaymentService/PaymentService.cs	return	0				0						true
+390	skins	16	PaymentService/App.config	return	0				0						true
+390	skins	17	Hub/App.config	return	5189	still fold departure look outside look arrival fold	payments>hub	payments>hub	54	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	0	uses:hub:payments	0		true
+390	skins	18	Gateway/Web.config	return	5174	still fold departure look outside look arrival fold	hub>gateway	hub>gateway	59	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	0	uses:gateway:hub	0		true
+390	skins	19	Gateway/Wcf/HubProxy.cs	return	0				0						true
+390	skins	20	Gateway/Controllers/PaymentsController.cs	return	0				0					Post	true
+390	skins	21	Portal/Services/GatewayClient.cs	return	5132	still fold departure look outside look arrival fold	gateway>portal	gateway>portal	64	offers:gateway:POST api/payments	0	uses:portal:gateway	0		true
+390	skins	22	Portal/Controllers/PaymentsController.cs	return	0				0					Post	true
+390	skins	23	Portal/Scripts/portal.js	return	0				0						true

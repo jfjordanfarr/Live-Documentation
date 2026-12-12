@@ -1,0 +1,6 @@
+{
+ "extends":"./source/tsconfig.base.json",
+ "compilerOptions":{"noEmit":true,"allowImportingTsExtensions":true,"module":"ESNext","moduleResolution":"Bundler","types":["node"],"lib":["ESNext","DOM","DOM.Iterable"],"composite":false},
+ "include":["./source/packages/explorer/src/shared/d3-force-3d.d.ts","./source/packages/explorer/src/client/**/*.ts","./source/packages/explorer/src/client/**/*.d.ts"],
+ "exclude":["./source/**/*.test.ts"]
+}

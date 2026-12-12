@@ -1,0 +1,1174 @@
+{
+  "1280-motion": {
+    "report": [
+      {
+        "id": "compiler",
+        "frames": 3,
+        "maxPixels": 0
+      },
+      {
+        "id": "pop",
+        "frames": 23,
+        "maxPixels": 0
+      },
+      {
+        "id": "wrap",
+        "frames": 23,
+        "maxPixels": 0
+      },
+      {
+        "id": "sphere",
+        "frames": 23,
+        "maxPixels": 0
+      },
+      {
+        "id": "convex",
+        "frames": 24,
+        "maxPixels": 0
+      },
+      {
+        "id": "close",
+        "frames": 25,
+        "maxPixels": 0
+      },
+      {
+        "id": "linked",
+        "frames": 25,
+        "maxPixels": 0
+      },
+      {
+        "id": "linked scan",
+        "frames": 23,
+        "maxPixels": 0
+      },
+      {
+        "id": "loose",
+        "frames": 25,
+        "maxPixels": 0
+      },
+      {
+        "id": "turned pop",
+        "frames": 23,
+        "maxPixels": 0
+      },
+      {
+        "id": "go linked",
+        "frames": 25,
+        "maxPixels": 0
+      },
+      {
+        "id": "depot",
+        "frames": 4,
+        "maxPixels": 0
+      },
+      {
+        "id": "rosetta",
+        "frames": 4,
+        "maxPixels": 0
+      }
+    ],
+    "backDisplacement": 0
+  },
+  "1280-neighbours": [
+    {
+      "case": "c",
+      "visits": 11,
+      "spheres": 41,
+      "minClearance": 96,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "go",
+      "visits": 21,
+      "spheres": 105,
+      "minClearance": 183.99999999999983,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "rust",
+      "visits": 8,
+      "spheres": 56,
+      "minClearance": 183.99999999999994,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "panels",
+      "visits": 24,
+      "spheres": 62,
+      "minClearance": 183.9999999999999,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "hub",
+      "visits": 4,
+      "spheres": 8,
+      "minClearance": 183.99999999999994,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "portal",
+      "visits": 11,
+      "spheres": 35,
+      "minClearance": 183.99999999999994,
+      "centreBehindAnother": 0,
+      "drift": 0
+    }
+  ],
+  "320-motion": {
+    "report": [
+      {
+        "id": "compiler",
+        "frames": 4,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "pop",
+        "frames": 24,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "wrap",
+        "frames": 23,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "sphere",
+        "frames": 24,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "convex",
+        "frames": 24,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "close",
+        "frames": 26,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "linked",
+        "frames": 25,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "linked scan",
+        "frames": 26,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "loose",
+        "frames": 26,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "turned pop",
+        "frames": 23,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "go linked",
+        "frames": 26,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "depot",
+        "frames": 4,
+        "maxPixels": 2.842170943040401e-14
+      },
+      {
+        "id": "rosetta",
+        "frames": 5,
+        "maxPixels": 2.842170943040401e-14
+      }
+    ],
+    "backDisplacement": 0
+  },
+  "320-neighbours": [
+    {
+      "case": "c",
+      "visits": 11,
+      "spheres": 41,
+      "minClearance": 24,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "go",
+      "visits": 21,
+      "spheres": 105,
+      "minClearance": 24,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "rust",
+      "visits": 8,
+      "spheres": 56,
+      "minClearance": 45.99493034630166,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "panels",
+      "visits": 24,
+      "spheres": 62,
+      "minClearance": 23.99999999999997,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "hub",
+      "visits": 4,
+      "spheres": 8,
+      "minClearance": 93.26718943476168,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "portal",
+      "visits": 11,
+      "spheres": 35,
+      "minClearance": 52.77235932346845,
+      "centreBehindAnother": 0,
+      "drift": 0
+    }
+  ],
+  "390-motion": {
+    "report": [
+      {
+        "id": "compiler",
+        "frames": 5,
+        "maxPixels": 0
+      },
+      {
+        "id": "pop",
+        "frames": 23,
+        "maxPixels": 0
+      },
+      {
+        "id": "wrap",
+        "frames": 23,
+        "maxPixels": 0
+      },
+      {
+        "id": "sphere",
+        "frames": 23,
+        "maxPixels": 0
+      },
+      {
+        "id": "convex",
+        "frames": 24,
+        "maxPixels": 0
+      },
+      {
+        "id": "close",
+        "frames": 26,
+        "maxPixels": 0
+      },
+      {
+        "id": "linked",
+        "frames": 25,
+        "maxPixels": 0
+      },
+      {
+        "id": "linked scan",
+        "frames": 24,
+        "maxPixels": 0
+      },
+      {
+        "id": "loose",
+        "frames": 25,
+        "maxPixels": 0
+      },
+      {
+        "id": "turned pop",
+        "frames": 24,
+        "maxPixels": 0
+      },
+      {
+        "id": "go linked",
+        "frames": 26,
+        "maxPixels": 0
+      },
+      {
+        "id": "depot",
+        "frames": 5,
+        "maxPixels": 0
+      },
+      {
+        "id": "rosetta",
+        "frames": 4,
+        "maxPixels": 0
+      }
+    ],
+    "backDisplacement": 0
+  },
+  "390-neighbours": [
+    {
+      "case": "c",
+      "visits": 11,
+      "spheres": 41,
+      "minClearance": 29.249999999999943,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "go",
+      "visits": 21,
+      "spheres": 105,
+      "minClearance": 29.249999999999943,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "rust",
+      "visits": 8,
+      "spheres": 56,
+      "minClearance": 29.24999999999997,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "panels",
+      "visits": 24,
+      "spheres": 62,
+      "minClearance": 29.249999999999915,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "hub",
+      "visits": 4,
+      "spheres": 8,
+      "minClearance": 90.42798699606101,
+      "centreBehindAnother": 0,
+      "drift": 0
+    },
+    {
+      "case": "portal",
+      "visits": 11,
+      "spheres": 35,
+      "minClearance": 29.249999999999943,
+      "centreBehindAnother": 0,
+      "drift": 0
+    }
+  ],
+  "surfaces": [
+    {
+      "key": "c",
+      "layout": "flow",
+      "skin": "sphere",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "flow",
+      "skin": "convex",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "flow",
+      "skin": "loose",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "flow",
+      "skin": "close",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "flow",
+      "skin": "linked",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "structure",
+      "skin": "sphere",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "structure",
+      "skin": "convex",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "structure",
+      "skin": "loose",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "structure",
+      "skin": "close",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "structure",
+      "skin": "linked",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "spread",
+      "skin": "sphere",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "spread",
+      "skin": "convex",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "spread",
+      "skin": "loose",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "spread",
+      "skin": "close",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "c",
+      "layout": "spread",
+      "skin": "linked",
+      "count": 11,
+      "pairs": 15,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "flow",
+      "skin": "sphere",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "flow",
+      "skin": "convex",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "flow",
+      "skin": "loose",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "flow",
+      "skin": "close",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "flow",
+      "skin": "linked",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "structure",
+      "skin": "sphere",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "structure",
+      "skin": "convex",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "structure",
+      "skin": "loose",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "structure",
+      "skin": "close",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "structure",
+      "skin": "linked",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "spread",
+      "skin": "sphere",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "spread",
+      "skin": "convex",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "spread",
+      "skin": "loose",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "spread",
+      "skin": "close",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "go",
+      "layout": "spread",
+      "skin": "linked",
+      "count": 21,
+      "pairs": 42,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "flow",
+      "skin": "sphere",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "flow",
+      "skin": "convex",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "flow",
+      "skin": "loose",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "flow",
+      "skin": "close",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "flow",
+      "skin": "linked",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "structure",
+      "skin": "sphere",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "structure",
+      "skin": "convex",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "structure",
+      "skin": "loose",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "structure",
+      "skin": "close",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "structure",
+      "skin": "linked",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "spread",
+      "skin": "sphere",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "spread",
+      "skin": "convex",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "spread",
+      "skin": "loose",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "spread",
+      "skin": "close",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "rust",
+      "layout": "spread",
+      "skin": "linked",
+      "count": 8,
+      "pairs": 24,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "flow",
+      "skin": "sphere",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "flow",
+      "skin": "convex",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "flow",
+      "skin": "loose",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "flow",
+      "skin": "close",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "flow",
+      "skin": "linked",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "structure",
+      "skin": "sphere",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "structure",
+      "skin": "convex",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "structure",
+      "skin": "loose",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "structure",
+      "skin": "close",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "structure",
+      "skin": "linked",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "spread",
+      "skin": "sphere",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "spread",
+      "skin": "convex",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "spread",
+      "skin": "loose",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "spread",
+      "skin": "close",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "panels",
+      "layout": "spread",
+      "skin": "linked",
+      "count": 24,
+      "pairs": 19,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "flow",
+      "skin": "sphere",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "flow",
+      "skin": "convex",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "flow",
+      "skin": "loose",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "flow",
+      "skin": "close",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "flow",
+      "skin": "linked",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "structure",
+      "skin": "sphere",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "structure",
+      "skin": "convex",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "structure",
+      "skin": "loose",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "structure",
+      "skin": "close",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "structure",
+      "skin": "linked",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "spread",
+      "skin": "sphere",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "spread",
+      "skin": "convex",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "spread",
+      "skin": "loose",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "spread",
+      "skin": "close",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "hub",
+      "layout": "spread",
+      "skin": "linked",
+      "count": 4,
+      "pairs": 2,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "flow",
+      "skin": "sphere",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "flow",
+      "skin": "convex",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "flow",
+      "skin": "loose",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "flow",
+      "skin": "close",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "flow",
+      "skin": "linked",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "structure",
+      "skin": "sphere",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "structure",
+      "skin": "convex",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "structure",
+      "skin": "loose",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "structure",
+      "skin": "close",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "structure",
+      "skin": "linked",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "spread",
+      "skin": "sphere",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "spread",
+      "skin": "convex",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "spread",
+      "skin": "loose",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "spread",
+      "skin": "close",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    },
+    {
+      "key": "portal",
+      "layout": "spread",
+      "skin": "linked",
+      "count": 11,
+      "pairs": 12,
+      "motion": 0,
+      "popped": true
+    }
+  ]
+}

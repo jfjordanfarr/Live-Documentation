@@ -1,0 +1,1792 @@
+--- /dev/null
++++ b/packages/explorer/src/client/brief.ts
+@@ -0,0 +1,181 @@
++/** An offline, authored index over the Payments scan. Only verified scan edges draw on the map. */
++import {DEFAULT_SNAPSHOT, type UrlStateSnapshot} from "./persistence/compressed-url-state";
++import {iconButton, CLOSE_ICON} from "./panels/icon-button";
++import notes from "./excerpts.json";
++import type { PathfindResult } from "./pathfind";
++import type { PathGround } from "./history/moment-paths";
++
++type Trip = {roundTrip?:boolean; via?:Record<string,string>; isolate?:boolean};
++type Guide = {
++  preview: (fileId:string|null)=>void;
++  open: (view:UrlStateSnapshot, trip?:Trip)=>Promise<void>;
++  home: ()=>void;
++  step: (delta:-1|1)=>void;
++};
++
++function at(file:string, to?:string, symbol="*"):UrlStateSnapshot {
++  const pin = {nodeId:file, symbol};
++  return {
++    ...DEFAULT_SNAPSHOT, selectedNodeId:file, pinSet:{entries:[pin]}, localLayout:"flow",
++    destination:to?{kind:"file",nodeId:to}:null,
++    ...(to ? {pathStep:{index:0,nodeId:file}} : {})
++  };
++}
++const initial = location.hash;
++const [portal,front,,gateway,,tunnel,hub,service,,,sql,oracle] = notes.map(n=>n.id);
++const via = {[front]:"POST api/payments",[gateway]:"POST api/payments"};
++const questions: [string,string,string,UrlStateSnapshot,Trip?][] = [
++  ["payment","Where does a payment go?","Portal to Oracle and back",at(portal,oracle),{roundTrip:true, via}],
++  ["balance","Where does the balance come from?","SQL Server to Oracle and back",at(sql,oracle),{roundTrip:true}],
++  ["hub","Which service gets the request?","Hub · Production",{
++    ...at(hub,undefined,"PaymentService.Consumer.Production"),expandedCards:new Map([[hub,"all"]])
++  }],
++  ["addresses","Which addresses match?","Gateway, Hub and service · 2D isolate",at(tunnel,service),{isolate:true}],
++];
++
++/** Resolve the one tie in this walkthrough. The scanner must support each chosen file pair. */
++export function preferItinerary(result:PathfindResult, ground:PathGround):void {
++  const route = result.drawn;
++  const scan = ground.graph;
++  if (!scan || !result.against || result.match !== "files" || result.unproved.length ||
++      route.length !== notes.length || route.at(-1)?.nodeId !== portal || route[0]?.nodeId !== oracle) return;
++  const hops:PathfindResult["drawn"] = [];
++  for (const {id} of notes) {
++    const node = ground.nodesById.get(id);
++    const previous = hops.at(-1);
++    if (!node || (previous && !scan.files[previous.nodeId]?.outbound.includes(id))) return;
++    hops.push({nodeId:id,node});
++  }
++  result.drawn = hops.reverse();
++}
++
++export function installBrief(api: Guide):()=>void {
++  const abort = new AbortController();
++  const {signal} = abort;
++  const dialog = document.createElement("dialog");
++  dialog.id = "brief";
++  dialog.setAttribute("aria-labelledby","brief-title");
++  const head = document.createElement("header");
++  const title = document.createElement("h1");
++  title.id = "brief-title";
++  title.textContent = "Payments";
++  const close = iconButton("Explore the World Map", CLOSE_ICON);
++  close.autofocus = true;
++  head.append(title,close);
++  const context = document.createElement("p");
++  context.textContent = "A walkthrough of the source files";
++  dialog.append(head,context);
++  const reopen = iconButton("Open Payments brief",'<path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/>');
++  reopen.id = "brief-open";
++  reopen.append(" Payments");
++  document.querySelector(".frame-crumbs")!.prepend(reopen);
++  const report = document.getElementById("path-report")!;
++  const status = document.getElementById("pathfind-status")!;
++  const line = document.createElement("button");
++  line.type = "button";
++  line.id = "brief-caption";
++  line.hidden = true;
++  line.setAttribute("aria-expanded","false");
++  const evidence = document.createElement("div");
++  evidence.id = "brief-evidence";
++  evidence.hidden = true;
++  evidence.setAttribute("role","region");
++  evidence.setAttribute("aria-label","Source lines");
++  evidence.tabIndex = 0;
++  line.setAttribute("aria-controls",evidence.id);
++  line.title = "Show or hide source lines";
++  report.prepend(line);
++  document.getElementById("views")!.append(evidence);
++  function expand(on:boolean) {
++    evidence.hidden = !on;
++    line.setAttribute("aria-expanded",String(on));
++  }
++  line.onclick = ()=>expand(evidence.hidden);
++  let preview = "";
++  const show = (id:string)=>{
++    if (preview===id || !dialog.open) return;
++    preview = id;
++    dialog.dataset.preview = id;
++    const q = questions.find(q=>q[0]===id);
++    api.preview(q?.[3].selectedNodeId ?? null);
++    for(const a of dialog.querySelectorAll("a")) a.classList.toggle("preview",a.hash==="#"+id);
++  };
++  const offer = () => {
++    api.home();
++    dialog.querySelectorAll(".preview").forEach(el=>el.classList.remove("preview"));
++    dialog.showModal();
++  };
++  reopen.onclick = offer;
++  close.onclick = ()=>{show("");dialog.close()};
++  dialog.oncancel = ()=>show("");
++  dialog.addEventListener("keydown",e=>e.stopPropagation());
++  dialog.addEventListener("pointerleave",()=>show(""));
++  for (const [id,name,description,view,trip] of questions) {
++    const a = document.createElement("a");
++    const words = document.createElement("span");
++    const subtitle = document.createElement("small");
++    a.href = location.pathname+"#"+id;
++    words.textContent = name;
++    subtitle.textContent = description;
++    words.append(subtitle);
++    a.append(words);
++    a.onpointerenter = event=>{if(event.pointerType!=="touch")show(id)};
++    a.onpointerleave = event=>{if(event.pointerType!=="touch")show("")};
++    a.onfocus = ()=>{if(a.matches(":focus-visible"))show(id)};
++    a.onblur = ()=>{ if(dialog.open && preview===id)show("") };
++    a.onclick = async e=>{
++      if (e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
++      e.preventDefault();
++      preview = "";
++      dialog.dataset.preview = "";
++      dialog.close();
++      expand(false);
++      line.hidden = true;
++      await api.open(view,trip);
++    };
++    dialog.append(a);
++  }
++  document.body.append(dialog);
++  // The two itineraries keep one map and one path. The reply has its own evidence.
++  document.addEventListener("brief-step",e=>{
++    const {fileId,returning,sourceNotes} = (e as CustomEvent).detail;
++    const note = notes.find(n=>n.id===fileId);
++    const source = note && (returning ? note.reply : note.out);
++    line.hidden = !source || !sourceNotes;
++    if (line.hidden || !source) {expand(false);return;}
++    const direction = fileId===oracle ? "Oracle" : returning ? "Reply" : "Request";
++    line.replaceChildren();
++    const tag = document.createElement("b");
++    tag.textContent = direction;
++    const citation = document.createElement("span");
++    citation.textContent = "L"+source.start+"–"+source.end;
++    const related = "related" in source ? source.related : [];
++    if (related?.length) citation.textContent+=" +"+related.length;
++    evidence.replaceChildren();
++    for(const block of [source,...(related ?? [])]){
++      const label = document.createElement("strong");
++      const snippet = document.createElement("pre");
++      label.textContent = block.file+" · L"+block.start+"–"+block.end;
++      snippet.textContent = block.code;
++      evidence.append(label,snippet);
++    }
++    evidence.scrollTop = 0;
++    line.append(tag,source.caption,citation);
++  },{signal});
++  const observer = new MutationObserver(()=>{
++    if (report.hidden || status.classList.contains("error") || !report.querySelector(".pathfind-path-hop")) {
++      line.hidden = true;
++      expand(false);
++    }
++  });
++  observer.observe(report,{attributes:true,attributeFilter:["hidden"]});
++  if(!new URLSearchParams(location.search).get("s")&&!location.hash.includes("s=")){
++    offer();
++    const anchor = Array.from(dialog.querySelectorAll("a")).find(a=>a.hash===initial);
++    if (anchor) {
++      history.replaceState(history.state,"",location.pathname);
++      anchor.click();
++    }
++  }
++  return ()=>{abort.abort();observer.disconnect();dialog.remove();reopen.remove();line.remove();evidence.remove()};
++}
+--- a/packages/explorer/src/client/index.ts
++++ b/packages/explorer/src/client/index.ts
+@@ -19,6 +19,8 @@
+ import { announce } from "./announce";
+ import { inferDefaultEntryNodeId } from "./bootstrap";
+ import { landingOf } from "./bootstrap/landing";
++import { installBrief, preferItinerary } from "./brief";
++import { semanticTravel } from "./views/semantic-travel";
+ import { showCopied, writeClipboard } from "./copy/clipboard";
+ import { installCopyByKeyboard } from "./copy/keyboard";
+ import { copyCommands, type CopySubject } from "./copy/subject";
+@@ -1004,65 +1006,17 @@
+ 
+   syncFilterControls();
+ 
+-  if (filterToggleCode) {
+-    filterToggleCode.addEventListener("change", event => {
+-      if (!(event.target instanceof HTMLInputElement)) {
+-        return;
+-      }
+-      state.filters.showCode = event.target.checked;
+-      schedulePersistUi();
+-      persistExploration();
+-      renderCurrentView();
+-    });
+-  }
+-
+-  if (filterToggleTests) {
+-    filterToggleTests.addEventListener("change", event => {
+-      if (!(event.target instanceof HTMLInputElement)) {
+-        return;
+-      }
+-      state.filters.showTests = event.target.checked;
+-      schedulePersistUi();
+-      persistExploration();
+-      renderCurrentView();
+-    });
+-  }
+-
+-  if (filterToggleAssets) {
+-    filterToggleAssets.addEventListener("change", event => {
+-      if (!(event.target instanceof HTMLInputElement)) {
+-        return;
+-      }
+-      state.filters.showAssets = event.target.checked;
+-      schedulePersistUi();
+-      persistExploration();
+-      renderCurrentView();
+-    });
+-  }
+-
+-  if (filterToggleDocs) {
+-    filterToggleDocs.addEventListener("change", event => {
+-      if (!(event.target instanceof HTMLInputElement)) {
+-        return;
+-      }
+-      state.filters.showDocs = event.target.checked;
+-      schedulePersistUi();
+-      persistExploration();
+-      renderCurrentView();
+-    });
+-  }
+-
+-  if (filterToggleUnsupported) {
+-    filterToggleUnsupported.addEventListener("change", event => {
+-      if (!(event.target instanceof HTMLInputElement)) {
+-        return;
+-      }
+-      state.filters.showUnsupported = event.target.checked;
+-      schedulePersistUi();
+-      persistExploration();
+-      renderCurrentView();
+-    });
+-  }
++  // Children and their parent all commit the visible group once, including a mixed → all change.
++  filterToggleTests?.closest(".sidebar-section")?.addEventListener("change", () => {
++    if (filterToggleCode) state.filters.showCode = filterToggleCode.checked;
++    state.filters.showTests = filterToggleTests.checked;
++    if (filterToggleAssets) state.filters.showAssets = filterToggleAssets.checked;
++    if (filterToggleDocs) state.filters.showDocs = filterToggleDocs.checked;
++    if (filterToggleUnsupported) state.filters.showUnsupported = filterToggleUnsupported.checked;
++    schedulePersistUi();
++    persistExploration();
++    renderCurrentView();
++  });
+ 
+   const perspectiveControls = document.createElement("div");
+   perspectiveControls.className = "perspective-controls";
+@@ -1266,9 +1220,7 @@
+       readOnlyShare: document.body?.dataset.readOnlyShare === "true",
+       scannedInPage
+     });
+-  const applySharedCode = (compressed: string): boolean => {
+-    if (!isValidCompressedSnapshot(compressed)) return false;
+-    const requested = decompressSnapshot(compressed);
++  const openShared = (requested: UrlStateSnapshot): Promise<void> => {
+     const place: InitialUrlState = {
+       view: requested.view,
+       perspective: requested.perspective,
+@@ -1277,7 +1229,11 @@
+       openDirectories: requested.openDirectories,
+       hasUrlState: true
+     };
+-    void applySnapshotState(requested, place, true, { persistToUrl: isShareableLinkAvailable() });
++    return applySnapshotState(requested, place, true, { persistToUrl: isShareableLinkAvailable() });
++  };
++  const applySharedCode = (compressed: string): boolean => {
++    if (!isValidCompressedSnapshot(compressed)) return false;
++    void openShared(decompressSnapshot(compressed));
+     announce("Opened shared view");
+     return true;
+   };
+@@ -1748,6 +1704,7 @@
+       return;
+     }
+     const result = findPath(origin, target, ground);
++    preferItinerary(result, ground);
+     if (line && (!result.against || result.drawn.length !== 2 || result.unproved.length)) {
+       missingReference(draw);
+       return;
+@@ -2220,25 +2177,89 @@
+     }
+   }
+ 
+-  /** Step backward (`-1`) or forward (`+1`) along the active FROM/TO path, centering camera and syncing an already-open Reader. */
++  const travel = worldMapView.model ? semanticTravel(worldMapView, graphData, () => state.tuning.forceGraph, threeDOffered) : undefined;
++  let guide: { key:string|null; visit:number; roundTrip?:boolean; via?:Record<string,string>; isolate?:boolean } | undefined;
++  const tour = () => guide?.key === activePathKey ? guide : undefined;
++  const mode = document.createElement("button");
++  mode.id = "travel-mode";
++  mode.type = "button";
++  mode.className = "pathfind-step-btn";
++  mode.textContent = "Isolate";
++  mode.title = "Fit the whole path in 2D and step without travelling between systems";
++  mode.hidden = true;
++  mode.onclick = () => {
++    travel?.cancel();
++    const trip = tour();
++    if (!trip) return;
++    trip.isolate = !trip.isolate;
++    mode.setAttribute("aria-pressed", String(trip.isolate));
++    if (trip.isolate) localView.fitWhole(); else framePathHop();
++  };
++  document.querySelector(".pathfind-stepper")?.append(mode);
++
++  function showVisit(): void {
++    const trip = tour();
++    const hop = activePathHops[activePathHopIndex];
++    mode.hidden = !trip || !hop;
++    if (!trip || !hop) return;
++    mode.setAttribute("aria-pressed", String(!!trip.isolate));
++    const count = activePathHops.length;
++    const total = trip.roundTrip ? 2 * count - 1 : count;
++    const visit = trip.visit;
++    const strip = mode.parentElement!;
++    strip.querySelector(".pathfind-step-counter")!.textContent = (visit + 1) + " / " + total;
++    strip.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = visit === 0;
++    strip.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = visit === total - 1;
++    document.querySelector("[data-trip-door]")?.removeAttribute("data-trip-door");
++    const via = trip.via?.[hop.nodeId];
++    if (via) {
++      const card = document.querySelector('.node-card[data-id="'+CSS.escape(hop.nodeId)+'"]');
++      const label = [...card?.querySelectorAll(".symbol-doorway-badge__label") ?? []].find(tag=>tag.textContent===via);
++      label?.closest(".symbol-row")?.setAttribute("data-trip-door","");
++    }
++    document.dispatchEvent(new CustomEvent("brief-step", {detail:{
++      index:activePathHopIndex,visit,total,sourceNotes:!!trip.roundTrip,fileId:hop.nodeId,returning:visit>=count
++    }}));
++  }
++
++  /** A reply follows the same files back. A path step still names the original question's file. */
+   function stepActivePath(delta: -1 | 1): void {
+     if (!activePathHops.length) return;
+-    const next = Math.max(0, Math.min(activePathHops.length - 1, activePathHopIndex + delta));
+-    if (next === activePathHopIndex && activePathHops.length > 1) {
++    if (travel?.moving()) {travel.cancel();return;}
++    const trip = tour();
++    const last = activePathHops.length - 1;
++    const max = trip?.roundTrip ? last * 2 : last;
++    const visit = Math.max(0, Math.min(max, (trip?.visit ?? activePathHopIndex) + delta));
++    const next = visit > last ? max - visit : visit;
++    if (next === activePathHopIndex && last > 0) {
+       framePathHop();
+       return;
+     }
+-    selectPathHop(next);
++    selectPathHop(next, false, visit);
++  }
++
++  function selectPathHop(next:number, inspect=false, visit?:number) {
++    const trip = tour();
++    const source = activePathHops[activePathHopIndex], target = activePathHops[next];
++    const land = () => {
++      if (trip) trip.visit = visit ?? (trip.visit >= activePathHops.length ? 2*(activePathHops.length-1)-next : next);
++      arriveAtHop(next,inspect);
++    };
++    if (travel && trip && !trip.isolate && !inspect && source && target &&
++        state.view === "map" && state.perspective === "2d") {
++      void travel.travel(source.nodeId,target.nodeId,land,trip.via);
++    } else land();
+   }
+ 
+   /** Open any requested evidence before framing the step in the space the reader leaves. */
+-  function selectPathHop(next: number, inspect = false): void {
++  function arriveAtHop(next: number, inspect = false): void {
+     const hop = activePathHops[next];
+     if (!hop) return;
+     const nodeId = todayFile(hop.nodeId);
+     pathStep = { index: next, nodeId, ...(hop.symbol ? { symbol: hop.symbol } : {}) };
+     activePathHopIndex = next;
+     searchBar.setActiveHop(next);
++    showVisit();
+     // Opening evidence is a new place. Once open, the reader follows Next without adding a Back press per row.
+     const reader = document.querySelector("#detail-panel.visible");
+     const node = (inspect || reader) && nodesById.get(nodeId);
+@@ -2247,6 +2268,7 @@
+       focusSidebar(node, hop.symbol);
+     } else persistExploration();
+     framePathHop();
++    if (tour()?.isolate && !inspect && state.perspective === "2d") localView.fitWhole();
+   }
+ 
+   /** What the report's tooltip says of a path between two things of the board: it is a shortest connection, not a request's route. */
+@@ -2298,6 +2320,7 @@
+       activePathHops = toldHops;
+       activePathHopIndex = chosenHop() ? pathStep!.index : 0;
+       searchBar.showPath(toldHops, against ? "uses" : "used-by", activePathHopIndex);
++      showVisit();
+ 
+       const nodeIds = drawn.map(hop => hop.nodeId);
+       const backward = result.repeatedFile ? 0 : referencesAgainstPath(nodeIds, ground.links);
+@@ -2412,6 +2435,43 @@
+   if (state.historyCommit && state.view === "map") void historyControl.showCommit(state.historyCommit);
+   watchLocalKinds();
+   renderRestoredView();
++
++  if (travel) {
++    cleanups.push(travel.dispose);
++    cleanups.push(installBrief({
++      preview: travel.preview,
++      home() {
++        travel.cancel(false);
++        closeInspection(false);
++        if (state.view !== "world") {
++          historyControl.leave();
++          setActiveView("world",state.perspective);
++          state.view = "world";
++          renderCurrentView("show");
++        }
++        worldMapView.api?.unpin();
++      },
++      step: stepActivePath,
++      async open(snapshot, options) {
++        const first = snapshot.pathStep?.nodeId ?? snapshot.pinSet.entries[0]?.nodeId;
++        const apply = async () => {
++          guide = undefined;
++          await openShared(snapshot);
++          if (!activePathHops.length) {
++            const pin = snapshot.pinSet.entries[0];
++            if (pin && pin.symbol !== "*") localView.resetZoom();
++            return;
++          }
++          guide = { key:activePathKey, visit:activePathHopIndex, ...options };
++          showVisit();
++          framePathHop();
++          if (options?.isolate) localView.fitWhole();
++        };
++        if (first) await travel.travel(undefined, first, apply, options?.via);
++        else await apply();
++      }
++    }));
++  }
+ 
+   if (focusNode) {
+     setTimeout(highlightSelectedCards, 100);
+--- a/packages/explorer/src/client/panels/frame.ts
++++ b/packages/explorer/src/client/panels/frame.ts
+@@ -41,8 +41,8 @@
+ const WORLD_ICON = '<path d="M12 3.5 20.5 12 12 20.5 3.5 12z"/>';
+ const SOURCES_ICON = '<path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 11h7M9 14.5h7M9 18h4"/>';
+ const KEY_ICON = '<rect x="4" y="5" width="4" height="4" rx="1"/><circle cx="6" cy="16" r="2"/><path d="M11 7h9M11 16h9"/>';
+-const OUT_ICON = '<path d="m14.5 6-6 6 6 6"/>';
+-const VIEWS_ICON = '<path d="m7 10 5 5 5-5"/>';
++const OUT_ICON = '<path d="M12 20V4m-7 7 7-7 7 7"/>';
++const VIEWS_ICON = '<path d="M3 4h7l2 3h9v13H3zM8 12l4 4 4-4"/>';
+ 
+ /** The key's drawing, for the strip's button. */
+ export const FRAME_KEY_ICON = KEY_ICON;
+@@ -75,7 +75,7 @@
+   nav.hidden = true;
+   const arrows = document.createElement("span");
+   arrows.className = "frame-arrows";
+-  const viewsButton = iconButton("Views", VIEWS_ICON);
++  const viewsButton = iconButton("Scan and views", VIEWS_ICON);
+   viewsButton.className = "frame-views-button";
+   viewsButton.setAttribute("aria-expanded", "false");
+   viewsButton.setAttribute("aria-controls", "frame-views");
+@@ -87,7 +87,7 @@
+   outButton.className = "frame-out";
+   const list = document.createElement("ol");
+   list.className = "frame-crumb-list";
+-  nav.append(arrows, outButton, list, viewsButton, views);
++  nav.append(viewsButton, views, arrows, outButton, list);
+   main.prepend(nav);
+ 
+   const popover = (id: string, label: string, className: string): HTMLElement => {
+@@ -207,10 +207,91 @@
+     }
+     // The counts change with the picture while the crumbs stand still.
+     const first = list.querySelector<HTMLButtonElement>(".frame-crumb");
+-    if (first) first.title = config.counts();
+-  };
+-
+-  const apply = (next: FrameChoice): void => {
++    if (first) first.title = first.getAttribute("aria-label") ?? config.counts();
++    syncDisplay();
++  };
++
++  // Isolated experiment. Keep the scanner’s actions when they arrive after the map.
++  const attachScan = (): void => {
++    const bar = sidebar.querySelector("#scanner-explorer-bar");
++    if (!bar) return;
++    views.prepend(bar);
++    viewsButton.title = [bar.querySelector(".scanner-bar-provenance")?.textContent, "Scan and views"].filter(Boolean).join(" · ");
++  };
++  new MutationObserver(attachScan).observe(sidebar, { childList: true });
++  document.querySelector<HTMLElement>("#tuning-frame")?.closest("details")?.setAttribute("hidden", "");
++
++  const filters = document.getElementById("filter-toggle-tests")!.closest<HTMLElement>(".sidebar-section")!;
++  const types = [...filters.querySelectorAll<HTMLInputElement>("input")];
++  const show = config.keyButton;
++  show.setAttribute("aria-label","Show");
++  show.title = "Show file types, details and key";
++  show.replaceChildren("Show");
++  key.setAttribute("aria-label","Show");
++  const legend = document.createElement("details");
++  const summary = document.createElement("summary");
++  summary.textContent = "Key";
++  legend.append(summary);
++  const section = document.createElement("div");
++  section.className = "sidebar-section brief-details";
++  const all = document.createElement("input");
++  all.type = "checkbox";
++  const parent = document.createElement("label");
++  parent.className = "sidebar-checkbox";
++  parent.append(all,"File types");
++  filters.prepend(parent);
++  for(const input of types){
++    const words = input.parentElement!.querySelector("span")!;
++    words.textContent = words.textContent!.replace(/^Show /,"");
++  }
++  function syncDisplay():void {
++    const hidden = types.filter(t=>!t.checked);
++    all.checked = !hidden.length;
++    all.indeterminate = !!hidden.length && hidden.length!==types.length;
++    show.classList.toggle("filtered",hidden.length>0);
++    show.title = hidden.length ? "Hidden · " + hidden.map(t=>t.parentElement!.textContent!.trim()).join(", ") : "Show file types, details and key";
++  }
++  filters.addEventListener("change",syncDisplay);
++  all.onchange = ()=>{
++    const next = all.checked;
++    for(const input of types) input.checked = next;
++  };
++  const descriptions = main.querySelector<HTMLButtonElement>('button[aria-label="Descriptions"]')!;
++  const setting = (name:string, onChange:(on:boolean)=>void) => {
++    const label = document.createElement("label");
++    label.className = "sidebar-checkbox";
++    const input = document.createElement("input");
++    input.type = "checkbox";
++    input.checked = true;
++    input.onchange = ()=>onChange(input.checked);
++    label.append(input,name);
++    section.append(label);
++    return input;
++  };
++  const words = setting("Card descriptions",()=>descriptions.click());
++  descriptions.style.display = "none";
++  const syncWords = () => {
++    words.checked = descriptions.getAttribute("aria-pressed")==="true";
++    words.parentElement!.hidden = descriptions.hidden;
++  };
++  new MutationObserver(syncWords).observe(descriptions,{attributes:true,attributeFilter:["aria-pressed","hidden"]});
++  syncWords();
++  const notes = setting("Source notes",on=>document.body.classList.toggle("no-brief-notes",!on));
++  notes.parentElement!.classList.add("show-source");
++  const skins = setting("3D group skins",on=>document.body.classList.toggle("travel-skins",on));
++  skins.checked = false;
++  skins.id = "show-skins";
++  skins.title = "Wrap the files on the next trip between systems";
++  key.append(filters,section,legend);
++  document.addEventListener("pointerdown",e=>{
++    if(!key.hidden && e.target instanceof Node && !key.contains(e.target) && !show.contains(e.target)) setOpen(key,show,false);
++  });
++  document.addEventListener("keydown",e=>{
++    if(e.key==="Escape" && !key.hidden) {setOpen(key,show,false,true); e.stopImmediatePropagation();}
++  },true);
++
++  const apply = (): void => {
++    const next = "bare" as FrameChoice;
+     choice = next;
+     document.documentElement.dataset.frame = next;
+     const bare = next === "bare";
+@@ -220,8 +301,9 @@
+       move(document.getElementById("history-back"), arrows);
+       move(document.getElementById("history-forward"), arrows);
+       for (const item of sidebar.querySelectorAll(".nav-item")) move(item, views);
+-      move(document.getElementById("filter-toggle-tests")?.closest(".sidebar-section") ?? null, key);
+-      move(document.getElementById("map-legend"), key);
++      move(document.getElementById("context-bar"), views);
++      attachScan();
++      move(document.getElementById("map-legend"), legend);
+       move(sidebar.querySelector(".tuning-content"), sheet);
+       // The count of changed settings stood beside Tuning's heading, which the sheet has not: it stands before Reset.
+       move(document.getElementById("tuning-changed"), sheet.querySelector(".tuning-head"), true);
+@@ -245,7 +327,9 @@
+     },
+     toggleKey: () => {
+       setOpen(sheet, config.tuningButton, false);
++      syncDisplay();
+       setOpen(key, config.keyButton, key.hidden);
++      if (!key.hidden) all.focus({preventScroll:true});
+     }
+   };
+ }
+--- /dev/null
++++ b/packages/explorer/src/client/styles/brief.css
+@@ -0,0 +1,134 @@
++/* Payments brief. Keep the board alive beneath the questions and the chosen link readable. */
++#brief {
++  width:min(420px,calc(100vw - 28px));
++  max-height:calc(100dvh - 40px);
++  box-sizing:border-box;
++  margin:auto auto clamp(16px,6vh,76px);
++  padding:22px 24px 14px;
++  background:color-mix(in srgb,var(--ground-deep) 96%,transparent);
++  border:1px solid var(--line-interactive);
++  border-radius:16px;
++  color:var(--text-normal);
++  box-shadow:0 12px 44px rgba(var(--ground-shade-rgb),.4);
++}
++#brief::backdrop {background:rgba(var(--ground-shade-rgb),.13)}
++#brief header {display:flex; align-items:center; justify-content:space-between}
++#brief h1 {margin:0; font-size:23px; font-weight:600; color:var(--text-strong)}
++#brief p {font-size:14px; margin:3px 0 18px; color:var(--text-secondary)}
++#brief button {
++  display:grid; place-items:center;
++  width:34px; height:34px; border:0; border-radius:6px;
++  color:inherit; background:none; cursor:pointer;
++}
++#brief button:hover {background:var(--selected-subtle)}
++#brief a {
++  position:relative;
++  text-decoration:none;
++  color:var(--text-strong);
++  display:flex;
++  align-items:center;
++  justify-content:space-between;
++  font-size:16px;
++  line-height:1.35;
++  padding:13px 0;
++  border-top:1px solid var(--line-border);
++}
++#brief a small {display:block;font-size:13px;margin-top:3px;color:var(--text-secondary)}
++#brief a::after {
++  content:""; display:block;
++  width:8px; height:8px; margin:0 6px 0 12px;
++  border:solid currentColor; border-width:1.5px 1.5px 0 0;
++  transform:rotate(45deg); flex:none;
++}
++#brief:has(a.preview) {background:rgba(var(--ground-glass-rgb),.16);border-color:transparent;box-shadow:none}
++#brief:has(a.preview)::backdrop {background:transparent}
++#brief:has(a.preview)>:not(.preview) {opacity:.22}
++#brief a.preview {background:var(--ground-deep);border-radius:6px;box-shadow:0 0 0 10px var(--ground-deep);border-color:transparent}
++#brief :focus-visible,#brief-caption:focus-visible {outline:2px solid var(--state-selected);outline-offset:4px}
++#brief-open {color:var(--text-strong);font-weight:600;gap:6px;margin-right:3px}
++#brief-open svg {color:var(--state-selected)}
++#brief-caption:not([hidden]){
++  display:flex; align-items:center; box-sizing:border-box; gap:10px; text-align:left;
++  font-family:inherit; line-height:1.35; font-size:14px;
++  padding:8px 16px; border:0; background:none; color:var(--text-normal); cursor:pointer;
++}
++#brief-caption b {color:var(--text-strong); font-size:13px}
++#brief-caption span {color:var(--state-selected); font-size:13px; white-space:nowrap; text-decoration:underline}
++#brief-caption:not([hidden]) ~ #pathfind-status.success {display:none}
++#brief-evidence {
++  position:absolute; top:6px; left:12px; width:min(40rem,calc(100% - 24px)); max-height:40%;
++  padding:14px; box-sizing:border-box; overflow:auto; background:var(--glass); color:var(--text-normal);
++  font-size:13px; z-index:116; box-shadow:0 6px 20px rgba(var(--ground-shade-rgb),.3);
++  border:1px solid var(--line-interactive); border-radius:9px; overflow-wrap:anywhere;
++}
++#brief-evidence pre {white-space:pre-wrap; line-height:1.4; margin:10px 0 0}
++body.no-brief-notes #brief-caption,body.no-brief-notes #brief-evidence,body[data-journey] #brief-evidence,
++body:not(:has(#brief-caption:not([hidden]))) .show-source {display:none}
++#view-world[data-travel] .world-evidence {display:none!important}
++#view-world[data-travel] .w-road-group.quiet {visibility:visible;opacity:.12;transition:none}
++#view-world[data-travel] .w-road-group.quiet:not(.dim) {opacity:1}
++#frame-key {width:min(276px,calc(100% - 24px))}
++#frame-key .sidebar-section {padding:10px 16px}
++#frame-key .sidebar-section:first-child label:first-child {font-weight:600;color:var(--text-strong)}
++#frame-key .sidebar-section:first-child label~label {padding-left:24px}
++#frame-key label[hidden] {display:none}
++#frame-key input:indeterminate {background:linear-gradient(var(--state-selected),var(--state-selected)) center / 10px 2px no-repeat}
++#frame-key summary {cursor:pointer;font-size:14px;padding:12px 16px}
++#frame-key label{cursor:pointer;font-size:14px;min-height:32px}
++.perspective-controls button.filtered {border-style:dashed;border-color:var(--state-selected)}
++.perspective-controls button[aria-expanded=true] {background:var(--selected-subtle);color:var(--state-selected)}
++#main .frame-crumbs {padding:5px 6px;max-width:40vw}
++#main .frame-views {min-width:min(290px,94vw);max-width:min(340px,94vw);max-height:calc(100dvh - 60px);overflow-y:auto}
++#main .frame-views .scanner-btn {color:var(--text-normal);border-color:var(--line-interactive)}
++#main .frame-views .nav-item {justify-content:start}
++#main .frame-views .nav-item.active {background:var(--selected-subtle);color:var(--text-strong)}
++#main .frame-views .sidebar-footer {white-space:normal;overflow-wrap:anywhere}
++#main .frame-views-button {border-color:var(--line-border);min-width:34px;margin-right:3px;color:var(--text-strong)}
++#main .frame-arrows button {min-width:26px;font-size:17px;padding:2px 4px}
++#main .frame-crumb-list {min-width:0}
++#main .frame-crumb-item:has([data-copy-file]) {display:none}
++#main .frame-crumb-name {color:var(--text-normal)}
++:root[data-frame="bare"] #main > .search-bar {padding:6px 8px; gap:6px;flex-wrap:nowrap;min-width:0}
++:root[data-frame="bare"] #main .search-field {flex:1 1 340px;min-width:0;position:static;container-type:normal}
++#main .search-results {left:8px;top:calc(100% - 5px);width:clamp(260px,calc(100% - 18px),640px)}
++#main #search-destination-clear {position:relative;right:3px;flex:none;margin-left:-24px}
++#main .search-shortcut {display:none}
++#main .search-field input {min-width:0;text-overflow:ellipsis}
++#main .search-marker {margin-right:4px}
++@media(max-width:1100px) {
++  #main .frame-crumb-item {display:none}
++  #main .frame-crumb-item:has(+ li [data-copy-file]),#main .frame-crumb-item:last-child:not(:has([data-copy-file])) {display:flex}
++  #main .frame-crumb-item:before {content:none}
++  #main .frame-crumbs .frame-out:not([hidden]) {display:inline-flex}
++}
++@media(max-width:739px) {
++  #main .frame-crumbs {max-width:none;padding:3px 2px 2px 6px;border:0}
++  :root[data-frame="bare"] #main {grid-template-rows:auto auto auto minmax(0,1fr)}
++  :root[data-frame="bare"] #main > .search-bar {grid-row:2;grid-column:1/-1}
++  :root[data-frame="bare"] #main > .path-report {grid-row:3}
++  :root[data-frame="bare"] #main > #views {grid-row:4}
++  #main .frame-crumbs {grid-column:1/-1}
++  #brief-caption:not([hidden]) {font-size:13px;padding:5px 8px;gap:6px;min-height:52px}
++}
++@media(prefers-reduced-motion:no-preference) {
++  #brief,#brief::backdrop,#brief>* {transition:opacity .2s,background-color .2s,box-shadow .2s,border-color .2s}
++}
++.world-evidence .relation a.pin {
++  padding:0 9px; border-radius:20px; line-height:26px; font-weight:550; text-decoration:none;
++  color:var(--w-text); border:1px solid var(--w-line); background:color-mix(in srgb,currentColor 5%,transparent);
++}
++.world-evidence .relation a.pin:hover,.world-evidence .relation a.pin:focus-visible {
++  border-color:currentColor;
++  background:color-mix(in srgb,currentColor 10%,transparent);
++}
++.world-tools button:is([data-act=flow],[data-act=structure]) {
++  width:auto; padding:0 9px; font:inherit; font-size:13px; gap:6px;
++}
++@media(max-width:739px){
++  .world-tools button:is([data-act=flow],[data-act=structure]) svg {display:none}
++}
++#brief-evidence pre + strong {display:block; padding:12px 0 0; border-top:1px solid var(--line-border);margin-top:14px}
++.world-evidence .relation .wire-list {min-width:0;display:flex;flex-direction:column;align-items:start}
++@media(max-width:480px) {
++  .world-evidence .relations {grid-template-columns:minmax(0,1fr) minmax(0,1.52fr); gap:0 6px}
++}
+--- /dev/null
++++ b/packages/explorer/src/client/styles/journey.css
+@@ -0,0 +1,56 @@
++/* The board remains the common surface while the destination is drawn underneath. */
++body[data-journey] #view-world, body[data-journey] #view-map {
++  pointer-events: none !important;
++  transition:none !important;
++}
++body[data-journey]:not([data-journey="still"]) #view-world {
++  opacity:1;
++  z-index:95;
++  content-visibility:visible;
++}
++#view-world[data-travel] :is(.world-evidence,.world-tooltip) { display:none; }
++#view-world[data-travel] :is(.world-hud,.world-help-btn),
++#view-world[data-travel]:not([data-travel="preview"]) .w-flow { visibility:hidden; }
++#travel-room {
++  position:fixed;
++  overflow:clip;
++  background:var(--scene-ground);
++  pointer-events:none;
++  z-index:103;
++}
++#travel-room .force-graph-label { transition:none; }
++#travel-room .force-graph-label[data-lit="true"] { border-color:var(--state-selected); z-index:3; }
++#travel-marker {
++  position:absolute;
++  top:-7px;
++  left:-7px;
++  width:14px;
++  height:14px;
++  border-radius:100%;
++  background:var(--ground-surface);
++  box-shadow:0 0 0 3px var(--text-normal),0 0 0 7px var(--ground-surface);
++  pointer-events:none;
++}
++.pathfind-stepper #travel-mode {
++  font: 13px system-ui,sans-serif;
++  padding-inline: 6px;
++}
++.pathfind-stepper #travel-mode[aria-pressed="true"] {
++  color:var(--state-selected);
++  border-color:var(--state-selected);
++}
++.pathfind-stepper #travel-mode[hidden] {display:none}
++body[data-journey] :is(.pin-tray,.perspective-controls,#controls) {visibility:hidden}
++.world .travelling-wire {pointer-events:none;stroke-width:4}
++.node-card .symbol-row[data-trip-door] .symbol-label-text {outline:1px solid var(--text-strong); outline-offset:2px; border-radius:2px}
++.node-card:has([data-trip-door]) .symbol-doorway:not([data-trip-door]) {opacity:.45}
++/* The frame travels with the actual selected door. Its colour comes from the World Map in the current palette. */
++#travel-room[data-role]::after {
++  content:"";
++  position:absolute; inset:calc(50% - var(--radius)); z-index:5;
++  border:var(--stroke) solid var(--rim);
++  box-shadow:inset 0 0 0 1px var(--ground-surface);
++  pointer-events:none;
++}
++#travel-room[data-role=uses]::after {border-radius:50%}
++#view-world:is([data-travel=arrival],[data-travel=departure],[data-travel=look]) .w-doorlabel {visibility:hidden}
+--- a/packages/explorer/src/client/styles.css
++++ b/packages/explorer/src/client/styles.css
+@@ -18,3 +18,5 @@
+ @import url("./styles/sources.css");
+ @import url("./styles/world.css");
+ @import url("./styles/share.css");
++@import url("./styles/journey.css");
++@import url("./styles/brief.css");
+--- a/packages/explorer/src/client/views/forceGraphRenderer.ts
++++ b/packages/explorer/src/client/views/forceGraphRenderer.ts
+@@ -7,7 +7,7 @@
+  * simulation motion and attention rules remain with `forceGraphView.ts`.
+  */
+ 
+-import { AmbientLight, DirectionalLight, HemisphereLight, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
++import { AmbientLight, Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Plane, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
+ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+ 
+ import { activePalette } from "../palette";
+@@ -40,7 +40,7 @@
+ 
+ /** A direct Three renderer with a bounded number of scene objects, irrespective of graph size. */
+ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>> {
+-  private readonly world = new Scene();
++  readonly world = new Scene();
+   private readonly eye = new PerspectiveCamera(50, 1, .1, 125000);
+   private readonly gpu = new WebGLRenderer({ antialias: true, alpha: true });
+   private readonly orbit: OrbitControls;
+@@ -65,6 +65,7 @@
+   private readonly hemisphere = new HemisphereLight(undefined, undefined, 0.4 * Math.PI);
+   private readonly directional = new DirectionalLight(undefined, 0.78 * Math.PI);
+   private sky: WorldSky = "sun";
++  private roomExposure?: number;
+   private readonly skyObserver: MutationObserver | null = null;
+   private pendingData = false;
+   private viewWidth = 1;
+@@ -315,13 +316,28 @@
+   invalidateAppearance(): void { this.buffers.invalidateAppearance(); this.appearance++; }
+   /** Draws the scene again in the palette in force: its ground, its lights, the skins' colours and every accessor, nothing moved. */
+   repaint(): void { this.paintGround(); this.buffers.recolour(); this.invalidateAppearance(); }
++  /** Light a room through its distinct board openings. Each admits less additional light as the room fills. */
++  setRoomLighting(openings: number): { ambient: number; ground: string } {
++    this.roomExposure = openings / (openings + 3);
++    this.paintGround();
++    this.appearance++;
++    return { ambient: this.ambient.intensity, ground: "#" + this.gpu.getClearColor(new Color()).getHexString() };
++  }
+   /** The palette's ground and three-part light rig (ambient, hemisphere sky/ground bounce, and overhead directional key). */
+   private paintGround(): void {
+-    const palette = activePalette();
++    let palette = activePalette();
++    const exposure = this.roomExposure;
++    if (exposure !== undefined) {
++      // Bounce the outside face's light into the same ground the chamber uses for its floor and walls.
++      const face = palette.world[this.sky === "sun" ? "light" : "dark"];
++      const light = new Color(palette.scene.ground).lerp(new Color(face.faceDark), .10).multiplyScalar(.68)
++        .add(new Color(face.faceLight).multiplyScalar(.17 * exposure));
++      palette = { ...palette, scene: { ...palette.scene, ground: `#${light.getHexString()}` } };
++    }
+     const rig = spatialLightRig(palette, this.sky);
+     this.gpu.setClearColor(rig.clearColor, 1);
+     this.ambient.color.set(rig.ambientColor);
+-    this.ambient.intensity = rig.ambientIntensity;
++    this.ambient.intensity = rig.ambientIntensity * (exposure === undefined ? 1 : .60 + 1.6 * exposure);
+     this.hemisphere.color.set(rig.hemisphereSkyColor);
+     this.hemisphere.groundColor.set(rig.hemisphereGroundColor);
+     this.hemisphere.intensity = rig.hemisphereIntensity;
+--- /dev/null
++++ b/packages/explorer/src/client/views/form.d.ts
+@@ -0,0 +1,4 @@
++/** The two surfaces from the standalone shape study used by this trial. */
++import type { Vector3, BufferGeometry, ShaderMaterial } from "three";
++export function membrane(state:{points:Vector3[],radii:number[],pitch:number}, shape:"linked", links:{a:number,b:number}[]):BufferGeometry;
++export function skinMaterial(weight?:number):ShaderMaterial;
+--- a/packages/explorer/src/client/views/perspectiveTransition.ts
++++ b/packages/explorer/src/client/views/perspectiveTransition.ts
+@@ -213,7 +213,7 @@
+  */
+ export function animatePerspective(
+   scene: LocalScene, graph: ForceScene, toGraph: boolean, focusId: string,
+-  viewport: DOMRect, onFinish: () => void
++  viewport: DOMRect, onFinish: () => void, duration = 1400
+ ): () => void {
+   const { cards, wires, directories } = scene;
+   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !cards.length && !directories.length) { onFinish(); return () => {}; }
+@@ -293,7 +293,7 @@
+   let frameId = 0;
+   const start = performance.now();
+   const frame = (now: number): void => {
+-    const elapsed = Math.min(1, (now - start) / 1400);
++    const elapsed = Math.min(1, (now - start) / duration);
+     const progress = toGraph ? elapsed : 1 - elapsed;
+     const { fold, move, background } = perspectivePhases(progress);
+     for (const directory of directories) directory.clone.style.opacity = String(directoryOpacity(progress, directory.depth, levels));
+--- /dev/null
++++ b/packages/explorer/src/client/views/semantic-travel.ts
+@@ -0,0 +1,309 @@
++/** Keep one itinerary over the Explorer's real board, 3D file layout and 2D path. */
++import type { ExplorerGraphPayload } from "../../shared/types";
++import type { ForceGraphTuning } from "../types";
++import { animatePerspective, captureLocalScene } from "./perspectiveTransition";
++import { createTravelRoom } from "./travel-room";
++import type { WorldMapView } from "./worldMap";
++import type { WorldPiece, WorldRoad } from "./worldMap/model";
++
++type Camera = { x:number; y:number; k:number };
++const motion = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
++const ease = (t:number) => t*t*(3-2*t);
++const mix = (a:number, b:number, t:number) => a+(b-a)*t;
++const afterPaint = () => new Promise<void>(resolve => requestAnimationFrame(()=>resolve()));
++
++async function tween(ms:number, fn:(t:number)=>void, signal:AbortSignal) {
++  const start = performance.now();
++  let t = 0;
++  for (;;) {
++    signal.throwIfAborted();
++    fn(t);
++    if (t===1) return;
++    await afterPaint();
++    t = Math.min(1,(performance.now()-start)/ms);
++  }
++}
++
++export function semanticTravel(board:WorldMapView, graph:ExplorerGraphPayload, tuning:()=>ForceGraphTuning, webgl:()=>boolean) {
++  const world = document.getElementById("view-world")!;
++  const map = document.getElementById("view-map")!;
++  const model = board.model!;
++  const piece = (file?:string) => file ? model.pieces.find(p=>p.files.includes(file)) : undefined;
++  const road = (from:string, to:string, via:Record<string,string>) => {
++    const options = model.roads.filter(r => r.lines.some(line =>
++      line.from === from && line.to === to || line.from === to && line.to === from));
++    const door = via[to] ?? via[from];
++    return door ? options.find(r => r.door?.name === door) : options.length===1 ? options[0] : undefined;
++  };
++  let room: ReturnType<typeof createTravelRoom> | undefined;
++  let baseline: Camera | undefined;
++  let previewing: AbortController | undefined;
++  let journey: AbortController | undefined;
++  let finish: (()=>Promise<void>) | undefined;
++  const marker = document.createElement("i");
++  marker.id = "travel-marker";
++  marker.hidden = true;
++  marker.setAttribute("aria-hidden","true");
++  world.append(marker);
++
++  function pan(dst:Camera, ms:number, signal:AbortSignal, move?:(t:number)=>void) {
++    const api = board.api!, src = api.camera();
++    return tween(ms, t => {
++      const u = ease(t);
++      api.placeCamera({x:mix(src.x,dst.x,u),y:mix(src.y,dst.y,u),k:mix(src.k,dst.k,u)});
++      move?.(u);
++    }, signal);
++  }
++
++  function centred(p:WorldPiece, key?:string, preview=false) {
++    const api = board.api!, src = api.camera();
++    const bounds = world.getBoundingClientRect();
++    const xy = (key && api.doorPointOf(key)) || api.screenPointOf(p.name);
++    let k = Math.max(src.k, Math.min(bounds.width,bounds.height)/80);
++    const x = bounds.width/2;
++    let y = bounds.height/2;
++    if (preview) {
++      const dialog = document.getElementById("brief")!.getBoundingClientRect();
++      const body = world.querySelector('.w-piece[data-piece="'+CSS.escape(p.name)+'"]')!.getBoundingClientRect();
++      const available = Math.max(82,dialog.top-bounds.top-48);
++      k = Math.min(api.neighbourhood(p.name).k, src.k*available/Math.max(body.height,1));
++      y = 41 + available/2;
++    }
++    return {x:x - (xy[0]-bounds.left-src.x)*k/src.k, y:y - (xy[1]-bounds.top-src.y)*k/src.k, k};
++  }
++
++  function preview(file:string|null) {
++    if (journey) return;
++    const api = board.api!;
++    const p = piece(file ?? undefined);
++    previewing?.abort();
++    previewing = new AbortController();
++    const {signal} = previewing;
++    baseline ??= api.camera();
++    world.dataset.travel = "preview";
++    if (p) api.hover("piece",p.name); else api.hover(null);
++    const camera = p ? centred(p, undefined, true) : baseline;
++    const done = () => {
++      if (!p) {
++        delete world.dataset.travel;
++        baseline = undefined;
++      }
++    };
++    if (!motion()) { api.placeCamera(camera); done(); }
++    else void pan(camera,320,signal).then(done,e=>{if(!signal.aborted) throw e;});
++  }
++
++  function phase(name:string) {
++    document.body.dataset.journey = name;
++    world.dataset.travel = name;
++  }
++
++  function reset() {
++    const api = board.api;
++    const restore = baseline;
++    if (room) {
++      room.holder.hidden = true;
++      room.holder.removeAttribute("data-thumbnail");
++      delete room.holder.dataset.role;
++      room.holder.style.opacity = "";
++      room.holder.style.transform = "";
++    }
++    marker.hidden = true;
++    world.querySelector(".travelling-wire")?.remove();
++    api?.hover(null);
++    if (restore) api?.placeCamera(restore);
++    world.removeAttribute("data-travel");
++    // Release the held board with transitions off. Never flash the board over an arriving file.
++    document.body.dataset.journey = "still";
++    void getComputedStyle(world).opacity;
++    document.body.removeAttribute("data-journey");
++    document.body.removeAttribute("data-crossing");
++    baseline = undefined;
++    journey = undefined;
++    finish = undefined;
++  }
++
++  function cancel(land=true) {
++    previewing?.abort();
++    if (!journey && !baseline) return;
++    journey?.abort();
++    if (land) void finish?.();
++    reset();
++  }
++
++  async function fold(file:string, toGraph:boolean, area:DOMRect, visit:ReturnType<ReturnType<typeof createTravelRoom>["visit"]>, signal:AbortSignal) {
++    const capture = captureLocalScene(map,area);
++    signal.addEventListener("abort",capture.cancel,{once:true});
++    await capture.copied;
++    signal.throwIfAborted();
++    const projection = visit.project();
++    phase("fold");
++    if (room) room.holder.style.visibility = "";
++    await new Promise<void>(resolve => {
++      const stop = animatePerspective(capture.scene,projection,toGraph,file,area,resolve,440);
++      signal.addEventListener("abort",()=>{stop();resolve()},{once:true});
++    });
++    signal.throwIfAborted();
++  }
++
++  async function interior(p:WorldPiece, file:string, leaving:boolean, key:string|undefined, signal:AbortSignal) {
++    const area = world.getBoundingClientRect();
++    const r = room ??= createTravelRoom(graph,model,tuning());
++    const view = r.visit(p,file,area);
++    const shell = r.holder;
++    const camera = centred(p,key);
++    if (leaving) {
++      shell.style.clipPath = "none";
++      shell.style.visibility = "hidden";
++      shell.hidden = false;
++      view.draw(1);
++      await fold(file,true,area,view,signal);
++      board.api!.placeCamera(camera);
++    } else {
++      shell.style.visibility = "";
++      shell.style.clipPath = "inset(50%)";
++      shell.hidden = false;
++    }
++    // The world door is a view into the room. Move a single first frame with the projection.
++    const port = key && world.querySelector<SVGElement>('[data-door="'+CSS.escape(key)+'"] .w-door');
++    const w = area.width, h = area.height;
++    const round = key?.startsWith("uses:") ?? false;
++    const peek = Math.min(48, Math.min(w,h)*.1);
++    const zoom = peek/(Math.min(w,h)*.46);
++    if (port) {
++      shell.dataset.role = round ? "uses" : "offers";
++      shell.style.setProperty("--rim",getComputedStyle(port).stroke);
++    }
++    function frame(radius:number, scale:number, dx=0,dy=0) {
++      const a = radius/scale;
++      shell.style.transform = "translate("+dx+"px,"+dy+"px) scale("+scale+")";
++      shell.style.setProperty("--radius",a+"px");
++      shell.style.setProperty("--stroke",Math.min(3,1.8+radius/48)/scale+"px");
++      shell.style.clipPath = "inset("+(h/2-a)+"px "+(w/2-a)+"px round "+(round ? a : 0)+"px)";
++    }
++    const look = async () => {
++      phase("look");
++      const api = board.api!;
++      const dst = leaving ? api.neighbourhood(p.name) : camera;
++      if (!port || !key) return pan(dst,360,signal);
++      view.draw(0,0);
++      await pan(dst,510,signal,t=>{
++        const pt = api.doorPointOf(key)!;
++        const radius = mix(5,peek,leaving ? 1-t : t);
++        frame(radius,zoom,pt[0]-area.left-w/2,pt[1]-area.top-h/2);
++      });
++    };
++    if (!leaving) await look();
++    phase(leaving ? "departure" : "arrival");
++    const nativeAt = .74 * (()=>{
++      const ratio = Math.log(1/zoom)/Math.log(Math.hypot(w,h)/2/peek);
++      // Invert smoothstep so the first full-resolution drawing uses the identical camera.
++      return .5-Math.sin(Math.asin(1-2*ratio)/3);
++    })();
++    await tween(820,t=>{
++      const f = leaving ? 1-t : t;
++      const entrance = ease(Math.min(1,f/.74));
++      // Fill the small side before enlarging the aperture beyond the native canvas.
++      const size = peek*(Math.hypot(w,h)/2/peek)**entrance;
++      const scale = Math.min(1,size*zoom/peek);
++      if (port) frame(size,scale);
++      else {
++        shell.style.clipPath = "none";
++        shell.style.opacity = String(entrance);
++      }
++      // Keep names at reading size. The pre-rendered frame suffices until real cells need to move.
++      if (scale === 1 || !port) {
++        const progress = port ? .28 + .72 * Math.max(0,(f-nativeAt)/(1-nativeAt)) : f;
++        view.draw(progress,port ? size : Infinity,round);
++      }
++      else if (leaving && !shell.hasAttribute("data-thumbnail")) view.draw(0,0);
++      shell.toggleAttribute("data-thumbnail",scale<1);
++    },signal);
++    if (leaving) await look();
++    shell.removeAttribute("data-thumbnail");
++    delete shell.dataset.role;
++    shell.style.opacity = "";
++    shell.style.transform = "";
++    if (!leaving) await fold(file,false,area,view,signal);
++    shell.hidden = true;
++  }
++
++  async function outside(source:WorldPiece | undefined, destination:WorldPiece, route:WorldRoad|undefined, signal:AbortSignal) {
++    const api = board.api!;
++    phase("outside");
++    const first = source ?? destination;
++    api.hover("piece",first.name);
++    if (!source) await pan(api.neighbourhood(first.name), 360, signal);
++    await tween(140,()=>{},signal);
++    if (!source) return;
++    const wire = route && world.querySelector<SVGPathElement>('[data-road="'+CSS.escape(route.id)+'"] .w-road-hit');
++    if (route) api.hover("road",route.id);
++    // Follow the actual stroke even where the projection would normally put a building in front of it.
++    const trace = wire?.parentElement?.querySelector(".w-road,.w-stand")?.cloneNode(true) as SVGPathElement | undefined;
++    if (trace) {
++      trace.classList.add("travelling-wire");
++      world.querySelector(".w-layer-doors")!.prepend(trace);
++    }
++    const length = wire?.getTotalLength();
++    const reverse = route?.kind === "call" ? source.name === route.from : source.name === route?.to;
++    const bounds = world.getBoundingClientRect();
++    await pan(api.neighbourhood(destination.name), 820, signal, t=>{
++      if (!wire || !length) return;
++      const point = wire.getPointAtLength((reverse ? 1-t : t)*length).matrixTransform(wire.getScreenCTM()!);
++      marker.style.transform = "translate("+(point.x-bounds.left)+"px,"+(point.y-bounds.top)+"px)";
++      marker.dataset.travel = t.toFixed(3);
++      marker.style.opacity = String(Math.min(1,(1-t)*36));
++      marker.hidden = false;
++    });
++    api.hover("piece",destination.name);
++    await tween(225,()=>{},signal);
++    marker.hidden = true;
++  }
++
++  async function travel(from:string|undefined, to:string, apply:()=>void|Promise<void>, via:Record<string,string>={}) {
++    if(journey) cancel();
++    const src = piece(from), dst = piece(to);
++    const api = board.api!;
++    if (!dst || src === dst || !motion() || !api || !webgl()) {
++      cancel(false);
++      await apply();
++      return;
++    }
++    previewing?.abort();
++    const route = from && src ? road(from,to,via) : undefined;
++    const key = (p:WorldPiece) => route?.kind !== "call" ? undefined :
++      p.name === route.from ? "uses:"+route.from+":"+route.to : "offers:"+route.to+":"+(route.door?.name ?? "from "+route.from);
++    let applied:Promise<void>|undefined;
++    const land = finish = () => applied ??= Promise.resolve(apply());
++    const {signal} = journey = new AbortController();
++    baseline ??= api.camera();
++    document.body.dataset.crossing = route?.id ?? "";
++    try {
++      if (src && from) {
++        phase("still");
++        await interior(src,from,true,key(src),signal);
++      }
++      phase("outside");
++      await land();
++      await afterPaint();
++      signal.throwIfAborted();
++      await outside(src,dst,route,signal);
++      await interior(dst,to,false,key(dst),signal);
++    } catch (error) {
++      if (!signal.aborted) {
++        console.warn("Guided trip interrupted",error);
++        await land();
++      }
++    } finally {
++      if (!signal.aborted) reset();
++    }
++  }
++  const esc = (event:KeyboardEvent) => {
++    if (journey && event.key === "Escape") {event.preventDefault();event.stopImmediatePropagation();cancel();}
++  };
++  document.addEventListener("keydown",esc,true);
++  return {
++    preview, travel, cancel, moving:()=>!!journey,
++    dispose() { cancel(false); marker.remove(); room?.dispose(); document.removeEventListener("keydown",esc,true); }
++  };
++}
+--- /dev/null
++++ b/packages/explorer/src/client/views/travel-room.ts
+@@ -0,0 +1,202 @@
++/** Show a board piece's own files in the native 3D Local Map chamber on the way to and from a path step. */
++import { Mesh, Vector3 } from "three";
++import { membrane, skinMaterial } from "./form";
++import type { ExplorerGraphPayload } from "../../shared/types";
++import { activePalette, rgba } from "../palette";
++import type { ForceGraphTuning } from "../types";
++import { spatialNodeStyle } from "./forceGraphAppearance";
++import { frameCameraSpheres, spatialRestCameraPosition } from "./forceGraphCamera";
++import { spatialGraphOf } from "./forceGraphData";
++import { placeSpatialLabels } from "./forceGraphLabels";
++import { easeSpatialLayout, spatialNodeRadius, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
++import { SpatialRenderer } from "./forceGraphRenderer";
++import { spatialSizeScale } from "./forceGraphSizing";
++import type { ForceScene } from "./perspectiveTransition";
++import type { WorldModel, WorldPiece } from "./worldMap/model";
++
++const point = (node: SpatialNode) => new Vector3(node.x!, node.y!, node.z!);
++const end = (node: string | SpatialNode) => typeof node === "string" ? node : node.id;
++const smooth = (t: number) => t * t * (3 - 2 * t);
++
++/** A single WebGL context serves both sides of every crossing, including the trip back. */
++export function createTravelRoom(graph: ExplorerGraphPayload, model: WorldModel, tuning: ForceGraphTuning) {
++  const roads = model.roads.filter(r => r.kind === "call" && r.lines.length);
++  const doorway = new Set(roads.flatMap(r => r.lines.flatMap(line => [line.from, line.to])));
++  const holder = document.createElement("div");
++  holder.id = "travel-room";
++  holder.inert = true;
++  holder.hidden = true;
++  const color = (node: SpatialNode) => spatialNodeStyle(node.archetype).color;
++  const radius = (node: SpatialNode) => spatialNodeRadius(node, tuning);
++  let focus = "";
++  const renderer = new SpatialRenderer<SpatialNode, SpatialLink>(holder, {
++    style: {
++      radius, nodeColor: color, doorway: n => doorway.has(n.id),
++      hollow: n => Boolean(spatialNodeStyle(n.archetype).hollow),
++      fogExempt: n => n.id === focus,
++      linkVisible: () => true, arrowLength: () => 0, ring: () => null,
++      linkColor: l => rgba(activePalette().scene.wire, end(l.source) === focus || end(l.target) === focus ? .88 : .29),
++      linkWidth: () => tuning.linkWidth
++    },
++    resistance: () => ({ nodes: tuning.nodeZoomResistance, wires: tuning.wireZoomResistance }),
++    linkLabel: () => "", onDrag() {}, onDragEnd() {}
++  });
++  renderer.setActive(false);
++  renderer.setChamberStyle("terrarium");
++  const labels = document.createElement("div");
++  holder.append(labels);
++  document.body.append(holder);
++  const cache = new Map<string, ReturnType<typeof easeSpatialLayout>>();
++  // Cache the same skin on both trips through a system. It dissolves as the files take over.
++  const skins = new Map<string, Mesh>();
++  const film = skinMaterial();
++  function skinOf(piece:WorldPiece,nodes:SpatialNode[],links:SpatialLink[]) {
++    if (nodes.length<2 || !document.body.classList.contains("travel-skins")) return;
++    const seen = skins.get(piece.name);
++    if (seen) return seen;
++    const points = nodes.map(point);
++    const middle = points.reduce((c,p)=>c.add(p),new Vector3()).divideScalar(points.length);
++    const size = Math.max(...points.map((p,i)=>p.sub(middle).length()+radius(nodes[i])));
++    for (const p of points) p.divideScalar(size);
++    const radii = nodes.map(n=>radius(n)/size);
++    const nearest = points.map(p=>Math.min(...points.filter(q=>q!==p).map(q=>p.distanceTo(q)))).sort((a,b)=>a-b);
++    const typical = radii.slice().sort((a,b)=>a-b)[Math.floor(radii.length/2)];
++    const pitch = Math.min(nearest[Math.floor(points.length/2)], typical*4);
++    const ids = nodes.map(n=>n.id);
++    const pairs = links.map(l=>({a:ids.indexOf(end(l.source)),b:ids.indexOf(end(l.target))}));
++    const mesh = new Mesh(membrane({points,radii,pitch},"linked",pairs),film);
++    mesh.position.copy(middle);
++    mesh.scale.setScalar(size);
++    mesh.renderOrder = 20;
++    renderer.world.add(mesh);
++    skins.set(piece.name,mesh);
++    return mesh;
++  }
++  function visit(piece: WorldPiece, file: string, area: DOMRect) {
++    let room = cache.get(piece.name);
++    if (!room) {
++      const data = spatialGraphOf(graph, node => piece.files.includes(node.id));
++      room = easeSpatialLayout(data.nodes, data.links, tuning, "flow", { maxTicks: 1000 });
++      cache.set(piece.name, room);
++    }
++    const { nodes, links } = room;
++    const skin = skinOf(piece,nodes,links);
++    for (const mesh of skins.values()) mesh.visible = mesh===skin;
++    holder.dataset.skin = String(!!skin);
++    const fileNode = nodes.find(n => n.id === file)!;
++    const nodeAt = point(fileNode);
++    focus = file;
++    holder.dataset.system = piece.name;
++    holder.dataset.file = file;
++    // The same matched openings the board draws: one per offered name and one per system used.
++    const openings = new Set(roads.flatMap(r => r.from === piece.name ? ["uses:" + r.to] :
++      r.to === piece.name ? ["offers:" + (r.door?.name ?? "from " + r.from)] : [])).size;
++    const override = Number(holder.dataset.overrideDoors);
++    const doors = Number.isInteger(override) && override >= 0 ? override : openings;
++    const { ambient, ground } = renderer.setRoomLighting(doors);
++    Object.assign(holder.dataset, { openings, doors, ambient, ground, sky: renderer.worldSky() });
++    const { width, height, left, top } = area;
++    Object.assign(holder.style, { left: left+"px", top: top+"px", width: width+"px", height: height+"px" });
++    renderer.width(width).height(height);
++    renderer.setData(room);
++    renderer.setChamberShape(piece.shape === "drum" || piece.shape === "tile" ? piece.shape : "cube");
++    const lens = renderer.camera();
++    lens.fov = 66;
++    lens.updateProjectionMatrix();
++    renderer.cameraPosition(spatialRestCameraPosition(), { x:0, y:0, z:0 });
++    renderer.draw(0);
++    const opening = renderer.chamberApertures().find(a => a.fileIds.includes(file));
++    const centre = frameCameraSpheres(renderer.camera(), nodes.map(n => ({ center:point(n), radius:radius(n) })), area, 48)!;
++    // The camera travels along the actual sightline from the wall opening to this file.
++    // Enter a file without a wall opening through its system's ordinary overhead view.
++    const bearing = opening ? new Vector3(...opening.anchor).sub(nodeAt) : new Vector3().copy(centre.camera).sub(nodeAt);
++    holder.dataset.aperture = String(!!opening);
++    const entrance = bearing.length();
++    const side = new Vector3(-bearing.z, 0, bearing.x).normalize();
++    bearing.normalize();
++    const roomRadius = Math.max(...nodes.map(n => point(n).distanceTo(nodeAt)+radius(n)));
++    renderer.cameraPosition(nodeAt.clone().add(bearing), nodeAt);
++    const wide = frameCameraSpheres(lens, nodes.map(n => ({ center:point(n), radius:radius(n) })), area, 44, nodeAt)!;
++    const overview = nodeAt.distanceTo(wide.camera);
++    let start = opening ? Math.max(overview * 1.14, entrance * 1.2) : overview*1.15;
++    if (skin && opening) {
++      // A window is smaller than the viewport. Fit the entire shape inside the round opening,
++      // keeping the selected file on the sightline for both cameras.
++      const slope = .83*Math.min(width/height,1)*Math.tan(lens.fov*Math.PI/360);
++      const vertices = skin.geometry.getAttribute("position");
++      const v = new Vector3();
++      for (let i=0;i<vertices.count;i++) {
++        v.fromBufferAttribute(vertices,i).multiplyScalar(skin.scale.x).add(skin.position).sub(nodeAt);
++        const towards = v.dot(bearing);
++        start = Math.max(start,towards+v.addScaledVector(bearing,-towards).length()/slope);
++      }
++    }
++    const finish = Math.max(radius(fileNode) * 9, opening ? entrance*.83 : Math.min(roomRadius*1.45, overview*.54));
++    const elements = new Map<string, HTMLSpanElement>();
++    labels.replaceChildren();
++    for (const node of nodes) {
++      const tag = document.createElement("span");
++      tag.className = "force-graph-label";
++      tag.dataset.lit = String(node === fileNode);
++      tag.dataset.context = String(node !== fileNode);
++      tag.textContent = node.id.split("/").pop()!;
++      elements.set(node.id, tag);
++      labels.append(tag);
++    }
++    const previous = new Map<string, number>();
++    function project(): ForceScene {
++      const camera = renderer.camera();
++      const scale = spatialSizeScale(renderer.controls().target, camera, height, tuning.nodeZoomResistance);
++      const files = nodes.flatMap(n => {
++        const p = point(n);
++        const front = p.clone().project(camera);
++        if (Math.abs(front.z) > 1) return [];
++        const center = renderer.graph2ScreenCoords(p.x, p.y, p.z);
++        const edge = p.add(new Vector3(radius(n)*scale, 0, 0).applyQuaternion(camera.quaternion));
++        const extent = Math.abs(renderer.graph2ScreenCoords(edge.x, edge.y, edge.z).x - center.x);
++        return [{ id:n.id, name:elements.get(n.id)!.textContent!, x:left+center.x, y:top+center.y, radius:extent, color:color(n) }];
++      });
++      return { files, links:links.map(l => ({ source:end(l.source), target:end(l.target) })) };
++    }
++    function draw(progress: number, openingRadius = Infinity, round = false) {
++      const t = smooth(Math.max(0,(progress-.28)/.72));
++      const distance = start * (finish/start)**t;
++      const orbit = opening ? Math.max(0,1-distance/entrance) : t*.37;
++      const eye = nodeAt.clone().addScaledVector(bearing, distance)
++        .addScaledVector(side, distance * orbit)
++        .addScaledVector(new Vector3(0, 1, 0), distance * orbit*.3);
++      if (skin) {
++        const alpha = .95*(1-smooth(Math.min(1,t*1.6)));
++        skin.visible = alpha>0;
++        film.uniforms.weight.value = alpha;
++        holder.dataset.film = alpha.toFixed(3);
++      }
++      renderer.cameraPosition(eye, nodeAt);
++      renderer.draw(0);
++      holder.dataset.travel = progress.toFixed(3);
++      labels.hidden = openingRadius <= 0;
++      if (labels.hidden) return;
++      const bodies = project().files.map(f => {
++        const tag = elements.get(f.id)!;
++        return { id:f.id, x:f.x-left, y:f.y-top, radius:f.radius, priority:f.id===file ? 0 : 3, width:tag.offsetWidth, height:tag.offsetHeight };
++      });
++      const placed = placeSpatialLabels(bodies, area, [], previous);
++      for (const [id, tag] of elements) {
++        const box = placed.get(id);
++        tag.style.visibility = box ? "visible" : "hidden";
++        if (box) {
++          // Reveal a name only once its far corner fits within the moving edge of the opening.
++          const x = Math.abs(box.x+(tag.offsetWidth-width)/2) + tag.offsetWidth/2;
++          const y = Math.abs(box.y+(tag.offsetHeight-height)/2) + tag.offsetHeight/2;
++          const gap = openingRadius - (round ? Math.hypot(x,y) : Math.max(x,y));
++          const fade = smooth(Math.max(0, Math.min(1, (gap-5)/22)));
++          tag.style.filter = fade < 1 ? "opacity("+fade+")" : "";
++          tag.style.transform = "translate("+box.x+"px,"+box.y+"px)";
++          previous.set(id, box.side);
++        }
++      }
++    }
++    return { draw, project };
++  }
++  return { holder, visit, dispose() { for (const skin of skins.values()) skin.geometry.dispose(); film.dispose(); renderer.dispose(); holder.remove(); } };
++}
+--- a/packages/explorer/src/client/views/worldMap/controller.ts
++++ b/packages/explorer/src/client/views/worldMap/controller.ts
+@@ -24,10 +24,8 @@
+   GRID,
+   autoPlace,
+   clamp,
+-  clearDock,
+   corners,
+   coveredArea,
+-  dockScale,
+   doorLabelGap,
+   drawOrder,
+   groundCurve,
+@@ -109,7 +107,7 @@
+ 
+ /** The same two ends as the Flow toolbar tool. Only the drawing is fixed, names and labels come from the graph. */
+ const CONNECTION_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">${FLOW_ICON}</svg>`;
+-const FLOW_WORDS = "Flow: show connections from files and the board";
++const FLOW_WORDS = "Show all connections";
+ 
+ /**
+  * The board's tools, four groups parted by rules: turning the camera, Structure or Flow, what else the board shows, and
+@@ -131,7 +129,7 @@
+   // between the two (2026-12-06: "the world map might do less rearranging or even no rearranging between the two"):
+   // every thing stays where it stands, and Structure only stops drawing the wires between them.
+   [
+-    { act: "structure", label: "Structure", toggle: true, words: "Structure: the things where they stand, no connections drawn", drawing: STRUCTURE_ICON },
++    { act: "structure", label: "Structure", toggle: true, words: "Clear connections and explore one system at a time", drawing: STRUCTURE_ICON },
+     { act: "flow", label: "Flow", toggle: true, words: FLOW_WORDS, drawing: FLOW_ICON }
+   ],
+   [
+@@ -333,7 +331,8 @@
+   private snap = false;
+   private theme: "light" | "dark" = "light";
+   /** Structure or Flow: whether the wires between things are drawn. Flow until a person chooses, kept per board. */
+-  private layout: WorldLayout = "flow";
++  private layout: WorldLayout = "structure";
++  private readonly revealed = new Set<string>();
+   /**
+    * The roads and crossings Structure leaves undrawn at this moment: every one but those of the subject hovered, focused
+    * or pinned, and, while Built on is pressed, the dotted lines of one thing standing on another's code.
+@@ -397,6 +396,11 @@
+       for (const tool of group) {
+         const button = iconButton(tool.label, tool.drawing);
+         button.dataset.act = tool.act;
++        if (tool.act === "structure" || tool.act === "flow") {
++          const text = tool.act === "structure" ? "Clear" : "Show all";
++          button.setAttribute("aria-label",text+" connections");
++          button.append(text);
++        }
+         if (tool.key) {
+           button.title = `${tool.label} (${tool.key})`;
+           button.setAttribute("aria-keyshortcuts", tool.key);
+@@ -1146,6 +1150,12 @@
+       return [s[0] + left, s[1] + top];
+     })]));
+     const outlines = [...outlineOf.values()];
++    // A clear name can still look attached to the wrong cube. Check proximity on the projected picture.
++    const boxes = new Map([...outlineOf].map(([name, points]) => {
++      const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
++      return [name, {left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys)}];
++    }));
++    const gap = (a: ScreenBox, b: ScreenBox) => Math.hypot(Math.max(b.left-a.right,a.left-b.right,0),Math.max(b.top-a.bottom,a.top-b.bottom,0));
+     // Interior sample points of visible call wires and built-in stand lines in client coordinates: used as a soft
+     // tie-breaker so piece labels, region banners, and crossing tags keep off passing wires and dotted stand lines.
+     const wirePoints: Point2[] = [];
+@@ -1190,6 +1200,7 @@
+       .map((node) => node.getBoundingClientRect())
+       .filter((rect) => rect.width > 0 && rect.height > 0)
+       .map((rect) => ({ left: rect.left - chromePad, top: rect.top - chromePad, right: rect.right + chromePad, bottom: rect.bottom + chromePad }));
++    if (dock) chromeBoxes.push(dock);
+     let placed: ScreenBox[] = [];
+     const rectOverlap = (a: ScreenBox, b: ScreenBox): number =>
+       Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+@@ -1227,7 +1238,7 @@
+       const rise = centre - (nameBox.top + (subBox?.bottom ?? nameBox.bottom)) / 2;
+       const sides = [inward, -inward].map(sign => ({ rise, shift: sign * offset / span }));
+       const moves: LabelMove[] = right - left < 550 ? [...sides, ...LABEL_MOVES] : [...LABEL_MOVES, ...sides];
+-      if (previous) moves.unshift(previous);
++
+       const drop = (move: LabelMove): number => move.rise + (move.below ? below : 0);
+       const at = (box: ScreenBox, move: LabelMove): ScreenBox => moved(box, move.shift * span, drop(move));
+       const candidates = moves.map(move => {
+@@ -1235,10 +1246,14 @@
+         const subAt = subBox ? at(subBox, move) : undefined;
+         const travel = previous ? Math.hypot((move.shift - previous.shift) * span, drop(move) - drop(previous)) : 0;
+         const wires = wireHits(nameAt) + (subAt ? wireHits(subAt) : 0);
+-        const cost = travel + wires * 2 + Math.max(0, Math.abs(move.shift) - 0.75) * 2;
+-        return { move, nameAt, subAt, cover: covered(nameAt), pair: !subAt || !covered(subAt), cost };
++        const distance = gap(nameAt, boxes.get(id)!);
++        let nearest = Infinity;
++        for (const [other, b] of boxes) if (other !== id) nearest = Math.min(nearest, gap(nameAt,b));
++        const cost = Math.max(0, distance + 4 - nearest) * 6 + distance * .65 + Math.min(60,travel) * .35 + wires * 2 + (right-left < 550 ? (sides.includes(move) ? 0 : 32) : Math.max(0, Math.abs(move.shift) - .5) * 19);
++        return { move, nameAt, subAt, cover: covered(nameAt), pair: !subAt || !covered(subAt), own: distance <= nearest, cost };
+       });
+-      const clear = candidates.filter(c => !c.cover);
++      const open = candidates.filter(c => !c.cover);
++      const clear = open.some(c => c.own) ? open.filter(c => c.own) : open;
+       // Preserve a subtitle until doing so would pull the name more than two rows away.
+       const score = (entry: typeof candidates[number]): number => entry.cost + (entry.pair ? 0 : 40);
+       const best = clear.length
+@@ -1536,8 +1551,9 @@
+         }
+       }
+     } else if (h?.kind === "piece") {
+-      const touching = new Set(this.model.roads.filter((road) => road.from === h.id || road.to === h.id).map((road) => road.id));
+-      const near = new Set([h.id, ...this.model.roads.filter((road) => touching.has(road.id)).flatMap((road) => [road.from, road.to])]);
++      const adjacent = this.connections(h.id);
++      const touching = new Set(adjacent.map(road => road.id));
++      const near = new Set([h.id, ...adjacent.flatMap(road => [road.from, road.to])]);
+       for (const node of roads) {
+         if (node.dataset.road && !touching.has(node.dataset.road)) {
+           node.classList.add("dim");
+@@ -1554,7 +1570,7 @@
+         }
+       }
+       for (const node of doorLabels) {
+-        if (node.dataset.piece === h.id && !node.classList.contains("captioned")) {
++        if (node.dataset.piece === h.id && !node.classList.contains("captioned") && (!this.pinned || this.viewport().width >= 600)) {
+           node.style.display = "inline";
+         }
+       }
+@@ -1652,13 +1668,16 @@
+ 
+   /**
+    * Structure's quiet board: every wire, dotted stand line and crossing goes undrawn, and the things stand where they
+-   * stood. A thing hovered, focused or pinned shows its own connections and no others, and so does a door, a wire pinned
++   * stood. Keep earlier selections dim. A thing hovered, focused or pinned shows its own connections, as does a door, a wire pinned
+    * from a panel or a crossing; a region, a token or nothing keeps the board calm. Built on, pressed, asks for what
+    * things are built on and draws the stand lines with its tokens. Flow draws everything, as the board always has.
+    */
+   private quietRoads(h: Hover | null): void {
+     const doorRoads = new Map<string, readonly string[]>(this.doors.map((door) => [door.key, door.roads]));
+     this.quiet = quietConnections(this.model, this.layout, this.under, h, doorRoads);
++    for (const road of this.model.roads) {
++      if (this.revealed.has(road.from) || this.revealed.has(road.to)) this.quiet.delete(road.id);
++    }
+     for (const node of this.svg.querySelectorAll<SVGElement>(".w-road-group")) {
+       node.classList.toggle("quiet", this.quiet.has(node.dataset.road ?? node.dataset.crossing ?? ""));
+     }
+@@ -1759,7 +1778,7 @@
+     let subject: ScreenBox;
+     let avoid: Avoid[];
+     if (h.kind === "piece") {
+-      const wired = new Set(this.model.roads.filter((road) => road.from === h.id || road.to === h.id).flatMap((road) => [road.from, road.to]));
++      const wired = new Set(this.connections(h.id).flatMap((road) => [road.from, road.to]));
+       subject = this.pieceBox(h.id);
+       avoid = this.panelAvoid(h.id, wired);
+     } else if (h.kind === "road") {
+@@ -1934,7 +1953,7 @@
+       const folder = piece.folder ?? "";
+       const inside = (file: string): string => (folder && file.startsWith(`${folder}/`) ? file.slice(folder.length + 1) : file);
+       const regions = regionsOf(this.model, piece.name);
+-      const roads = this.model.roads.filter(road => road.from === piece.name || road.to === piece.name);
++      const roads = this.connections(piece.name);
+       const connections = this.connectionsOf(piece.name, full, roads.filter(road => !road.incidental));
+       const incidental = roads.filter(road => road.incidental);
+       const ghostRow = (ghost: Ghost): string => full
+@@ -2072,10 +2091,16 @@
+       if (!rows.length) return "";
+       const names = rows.map((road) => road.from === piece ? road.to : road.from);
+       if (!full) return `<div class="via"><span class="k">${heading}</span> ${[...new Set(names)].map(escapeHtml).join(", ")}</div>`;
+-      return rows.map((road, i) => {
++      const links = new Map<string,string[]>();
++      rows.forEach((road,i) => {
+         const direction = road.basis === "declared" ? (road.from === piece ? "to " : "from ") : "";
+-        return `<div class="relation"><span class="k">${i ? "" : heading}</span><span>${direction}${this.pinLink("piece", names[i])}</span>${this.roadLink(road)}</div>`;
+-      }).join("");
++        const pill = direction+this.pinLink("piece", names[i]);
++        if (!links.has(pill)) links.set(pill, []);
++        links.get(pill)!.push(this.roadLink(road));
++      });
++      return [...links].map(([pill,roads],i) =>
++        `<div class="relation"><span class="k">${i ? "" : heading}</span><span>${pill}</span><div class="wire-list">${roads.join("")}</div></div>`
++      ).join("");
+     }).join("");
+     return full && grouped ? `<div class="relations">${grouped}</div>` : grouped;
+   }
+@@ -2087,7 +2112,7 @@
+     const scope = road.incidental ? "tests or samples · " : "";
+     const label = escapeHtml(`Show ${scope}${ends} · ${detail} (${BASIS_WORDS[road.basis]})`);
+     const copy = road.door ? ` data-copy-name="${escapeHtml(road.door.name)}"` : "";
+-    return `<button type="button" class="wire-link" data-pin-kind="road" data-pin-id="${escapeHtml(road.id)}"${copy} title="${label}" aria-label="${label}">${CONNECTION_ICON}<span>${escapeHtml(both ? `${scope}${ends} · ${detail}` : detail)}</span></button>`;
++    return `<button type="button" class="wire-link" data-pin-kind="road" data-pin-id="${escapeHtml(road.id)}"${copy} title="${label}" aria-label="${label}">${CONNECTION_ICON}<span>${escapeHtml(both ? `${scope}${ends} · ${detail}` : detail).replace(/([./])/g, "$1<wbr>")}</span></button>`;
+   }
+ 
+   /** A file-level import and a parameter on a named symbol can have the same two files and label. Keep the distinction. */
+@@ -2116,8 +2141,17 @@
+     return `<a class="file" href="${escapeHtml(localMapHref(file))}" data-file="${escapeHtml(file)}">${escapeHtml(text)}</a>`;
+   }
+ 
++  private togglePin(h: Hover, alternatives: string[] = []): void {
++    if (h.kind === "piece" && this.pinned?.kind === "piece" && this.pinned.id === h.id) {
++      this.revealed.delete(h.id);
++      this.hover = null;
++      this.unpin();
++    } else this.pin(h, alternatives);
++  }
++
+   /** Pins what the pointer is on, so the panel stays and every name in it is a link. */
+   pin(h: Hover, alternatives: string[] = []): void {
++    if (h.kind === "piece" && this.layout === "structure") this.revealed.add(h.id);
+     this.pinned = h;
+     this.evidence.dataset.pin = "";
+     this.applyHover();
+@@ -2136,48 +2170,62 @@
+     this.emitStateChange();
+   }
+ 
+-  /** Clear the dock only when pinning or arriving at a shared selection. A deliberate pan or orbit always wins. */
++  /** A pill, a bright connection and a neighbour in frame describe the same road, in either direction. */
++  private connections(name: string): WorldRoad[] {
++    return this.model.roads.filter(road => road.from === name || road.to === name);
++  }
++
++  private framing(h: Hover, panel?: DOMRect): Screen {
++    const door = h.kind === "door" ? this.doors.find(d => d.key === h.id) : undefined;
++    const pieces = new Set(door ? [door.piece] : h.kind === "piece" ? [h.id] : []);
++    const roads = h.kind === "piece" ? this.connections(h.id)
++      : this.model.roads.filter(road => door ? door.roads.includes(road.id) : road.id === h.id);
++    const points: Point2[] = [];
++    for (const road of roads) {
++      pieces.add(road.from);
++      pieces.add(road.to);
++      const curve = this.roadCurves.get(road.id);
++      if (curve) for (let i = 0; i <= 16; i++)
++        points.push(project(this.camera, this.pivot, ...bezierAt(curve, i / 16)));
++    }
++    for (const id of pieces) points.push(...silhouette(this.camera, this.pivot, this.place(id)));
++    if (!points.length) return this.screen;
++    const x = points.map(p => p[0]), y = points.map(p => p[1]);
++    const l = Math.min(...x), t = Math.min(...y);
++    const w = Math.max(1, Math.max(...x) - l), height = Math.max(1, Math.max(...y) - t);
++    const room = this.panelRoom();
++    const options = panel ? [
++      {...room, bottom:panel.top - this.svgTop() - 12},
++      {...room, left:panel.right - this.svgLeft() + 12}
++    ] : [room];
++    // Fixed-size names remain independent of the camera’s scale. Prefer the larger clear rectangle.
++    const fit = ({left,top,right,bottom}: ScreenBox): Screen => {
++      const k = Math.max(0.01, Math.min(2.25, (right - left - 52) / w, (bottom - top - 94) / height));
++      return {x:(left + right) / 2 - (l + w / 2) * k, y:(top + bottom) / 2 - (t + height / 2) * k, k};
++    };
++    return options.map(fit).reduce((best, other) => other.k > best.k ? other : best);
++  }
++
++  /** A deliberate pan or orbit after selection always wins. */
+   private revealPin(h: Hover, animate: boolean): void {
+     if (this.tour.on || (h.kind !== "piece" && h.kind !== "road" && h.kind !== "door")) return;
+     const rect = this.evidence.getBoundingClientRect();
+     if (!rect.width) return;
+-    const door = h.kind === "door" ? this.doors.find((candidate) => candidate.key === h.id) : undefined;
+-    const pieces = new Set(h.kind === "piece" ? [h.id] : door ? [door.piece] : []);
+-    const subjects: ScreenBox[] = [];
+-    for (const road of this.model.roads) {
+-      const relevant = h.kind === "piece" ? road.from === h.id || road.to === h.id : door ? door.roads.includes(road.id) : road.id === h.id;
+-      if (!relevant) continue;
+-      pieces.add(road.from);
+-      pieces.add(road.to);
+-      const curve = this.roadCurves.get(road.id);
+-      if (!curve) continue;
+-      for (let i = 0; i <= 16; i++) {
+-        const [x, y] = this.pointOnWire(curve, i / 16);
+-        subjects.push({ left: x - 3, right: x + 3, top: y - 3, bottom: y + 3 });
+-      }
+-    }
+-    for (const name of pieces) subjects.push(this.pieceBox(name));
+-    const dock = { left: 0, top: rect.top - this.svgTop() - 8, right: rect.right - this.svgLeft() + 8, bottom: this.viewport().height };
+-    const room = this.panelRoom();
+-    const [dx, dy] = clearDock(subjects, dock, room);
+-    if (!dx && !dy) return;
+-    const scale = dockScale(this.model.pieces.map((piece) => this.pieceBox(piece.name)), dock, room, [dx, dy]);
++    const end = this.framing(h, rect);
+     const start = this.screen;
+     let previous = start;
+     const pan = (t: number): void => {
+       if (this.pinned !== h || this.drag || this.screen !== previous || !this.world.isConnected) return;
+-      const step = smooth(t);
+-      const factor = 1 + (scale - 1) * step;
+-      this.screen = previous = {
+-        x: dock.right + (start.x - dock.right) * factor + dx * scale * step,
+-        y: dock.top + (start.y - dock.top) * factor + dy * scale * step,
+-        k: start.k * factor
++      const f = smooth(t);
++      this.screen = previous = t === 1 ? end : {
++        x:start.x + (end.x - start.x) * f, y:start.y + (end.y - start.y) * f, k:start.k + (end.k - start.k) * f
+       };
+       this.applyCamera();
+     };
+-    if (animate) void this.tween(200, pan);
++    if (animate) void this.tween(430, pan);
+     else pan(1);
+   }
++
+ 
+   /** On a return or a colleague’s first visit, identify the checked reference within this exact wire. */
+   markReference(line: WireLine): void {
+@@ -2527,7 +2575,7 @@
+         const alternatives: string[] = [];
+         const h = this.hoverAt(drag.target, [drag.x0 - drag.origin[0], drag.y0 - drag.origin[1]], alternatives);
+         if (h) {
+-          this.pin(h, alternatives);
++          this.togglePin(h, alternatives);
+         } else {
+           this.unpin();
+         }
+@@ -2798,8 +2846,8 @@
+         return;
+       }
+       event.preventDefault();
+-      this.pin({ kind: "piece", id: name });
+-      this.evidence.focus();
++      this.togglePin({ kind: "piece", id: name });
++      if (this.pinned) this.evidence.focus();
+     });
+ 
+     on(this.helpButton, "click", () => this.toggleHelp());
+@@ -3035,6 +3083,11 @@
+    * moves between the two. Remembered for this board, as its things' places are.
+    */
+   setLayout(layout: WorldLayout): void {
++    if (layout === "structure") {
++      this.revealed.clear();
++      this.hover = null;
++      this.unpin();
++    }
+     this.layout = layout;
+     this.world.dataset.layout = layout;
+     try {
+@@ -3285,6 +3338,9 @@
+   get api(): WorldMapApi {
+     return {
+       ready: true,
++      camera: () => ({ ...this.screen }),
++      placeCamera: (s) => { this.screen = { ...s }; this.applyCamera(); },
++      neighbourhood: (name) => this.framing({kind:"piece", id:name}),
+       instant: (value) => { this.instant = value; },
+       rotate: (quarters = 1) => this.rotateBy((quarters * Math.PI) / 2),
+       tilt: () => this.topDown(),
+@@ -3340,6 +3396,9 @@
+ 
+ /** The handle a test or a screenshot script drives, at `window.__worldMap`. */
+ export interface WorldMapApi {
++  camera: () => Screen;
++  placeCamera: (s: Screen) => void;
++  neighbourhood: (name: string) => Screen;
+   ready: boolean;
+   instant: (value: boolean) => void;
+   rotate: (quarters?: number) => Promise<void>;
+--- a/packages/explorer/src/client/views/worldMap/index.ts
++++ b/packages/explorer/src/client/views/worldMap/index.ts
+@@ -10,7 +10,7 @@
+ 
+ import { WorldMapController, type WorldLayout, type WorldMapApi, type WorldMapOptions, type WorldMapUrlState } from "./controller";
+ import type { Shape } from "./layout";
+-import { buildWorldModel } from "./model";
++import { buildWorldModel, type WorldModel } from "./model";
+ 
+ export type { OpenedDoor, OpenedThing, WorldLayout, WorldMapUrlState } from "./controller";
+ export { heldFiles, resolveDoorSymbol, resolveDoorTarget, resolveWorldThingEntry } from "./way-down";
+@@ -60,6 +60,7 @@
+ 
+ /** The World Map view as the client holds it: drawn, disposed, and driven by tests through its handle. */
+ export interface WorldMapView {
++  model?: WorldModel;
+   render: () => void;
+   dispose: () => void;
+   /** The board's things that have a folder, by their board names and World Map primitive shape. */
+@@ -148,7 +149,7 @@
+     }
+   };
+   return {
+-    render,
++    render, model,
+     dispose: () => {
+       controller?.dispose();
+       controller = null;

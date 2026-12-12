@@ -1,0 +1,11 @@
+{
+  files: 134,
+  contracts: 117,
+  mixedFiles: 4,
+  markedFiles: 19,
+  operations: 428,
+  marked: 51
+}
+Oneway 11 symbols. Identical analysis after removing one-way declarations? true
+Session 14 symbols. Identical analysis after removing one-way declarations? true
+Duplex 16 symbols. Identical analysis after removing one-way declarations? true

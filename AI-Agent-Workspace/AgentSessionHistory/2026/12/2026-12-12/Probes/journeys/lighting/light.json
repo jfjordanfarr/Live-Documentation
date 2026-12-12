@@ -1,0 +1,392 @@
+[
+  {
+    "system": "hub",
+    "file": "Hub/App.config",
+    "doors": 0,
+    "openings": 2,
+    "ground": "#2a2e33",
+    "ambient": 0.8293804605477053,
+    "sky": "sun",
+    "travel": 0.976,
+    "clip": {
+      "x": 0,
+      "y": 46,
+      "width": 960,
+      "height": 674
+    },
+    "labels": [
+      [
+        "App.config",
+        443,
+        421
+      ],
+      [
+        "Hub.csproj",
+        554,
+        341
+      ],
+      [
+        "PaymentHub.cs",
+        499,
+        679
+      ],
+      [
+        "ServiceRouting.cs",
+        191,
+        683
+      ]
+    ],
+    "meanY": 0.035366
+  },
+  {
+    "system": "hub",
+    "file": "Hub/App.config",
+    "doors": 1,
+    "openings": 2,
+    "ground": "#494b4e",
+    "ambient": 1.382300767579509,
+    "sky": "sun",
+    "travel": 0.976,
+    "clip": {
+      "x": 0,
+      "y": 46,
+      "width": 960,
+      "height": 674
+    },
+    "labels": [
+      [
+        "App.config",
+        443,
+        421
+      ],
+      [
+        "Hub.csproj",
+        554,
+        341
+      ],
+      [
+        "PaymentHub.cs",
+        499,
+        679
+      ],
+      [
+        "ServiceRouting.cs",
+        191,
+        683
+      ]
+    ],
+    "meanY": 0.080697
+  },
+  {
+    "system": "hub",
+    "file": "Hub/App.config",
+    "doors": 2,
+    "openings": 2,
+    "ground": "#55575a",
+    "ambient": 1.7140529517985914,
+    "sky": "sun",
+    "travel": 0.976,
+    "clip": {
+      "x": 0,
+      "y": 46,
+      "width": 960,
+      "height": 674
+    },
+    "labels": [
+      [
+        "App.config",
+        443,
+        421
+      ],
+      [
+        "Hub.csproj",
+        554,
+        341
+      ],
+      [
+        "PaymentHub.cs",
+        499,
+        679
+      ],
+      [
+        "ServiceRouting.cs",
+        191,
+        683
+      ]
+    ],
+    "meanY": 0.105614
+  },
+  {
+    "system": "hub",
+    "file": "Hub/App.config",
+    "doors": 3,
+    "openings": 2,
+    "ground": "#5d5e60",
+    "ambient": 1.9352210746113123,
+    "sky": "sun",
+    "travel": 0.976,
+    "clip": {
+      "x": 0,
+      "y": 46,
+      "width": 960,
+      "height": 674
+    },
+    "labels": [
+      [
+        "App.config",
+        443,
+        421
+      ],
+      [
+        "Hub.csproj",
+        554,
+        341
+      ],
+      [
+        "PaymentHub.cs",
+        499,
+        679
+      ],
+      [
+        "ServiceRouting.cs",
+        191,
+        683
+      ]
+    ],
+    "meanY": 0.122715
+  },
+  {
+    "system": "hub",
+    "file": "Hub/App.config",
+    "doors": 12,
+    "openings": 2,
+    "ground": "#6f7072",
+    "ambient": 2.598725443049477,
+    "sky": "sun",
+    "travel": 0.976,
+    "clip": {
+      "x": 0,
+      "y": 46,
+      "width": 960,
+      "height": 674
+    },
+    "labels": [
+      [
+        "App.config",
+        443,
+        421
+      ],
+      [
+        "Hub.csproj",
+        554,
+        341
+      ],
+      [
+        "PaymentHub.cs",
+        499,
+        679
+      ],
+      [
+        "ServiceRouting.cs",
+        191,
+        683
+      ]
+    ],
+    "meanY": 0.17182
+  },
+  {
+    "system": "hub",
+    "file": "Hub/App.config",
+    "doors": 0,
+    "openings": 2,
+    "ground": "#0a0c10",
+    "ambient": 0.8293804605477053,
+    "sky": "moon",
+    "travel": 0.976,
+    "clip": {
+      "x": 0,
+      "y": 46,
+      "width": 960,
+      "height": 674
+    },
+    "labels": [
+      [
+        "App.config",
+        443,
+        421
+      ],
+      [
+        "Hub.csproj",
+        554,
+        341
+      ],
+      [
+        "PaymentHub.cs",
+        499,
+        679
+      ],
+      [
+        "ServiceRouting.cs",
+        191,
+        683
+      ]
+    ],
+    "meanY": 0.009007
+  },
+  {
+    "system": "hub",
+    "file": "Hub/App.config",
+    "doors": 1,
+    "openings": 2,
+    "ground": "#12151b",
+    "ambient": 1.382300767579509,
+    "sky": "moon",
+    "travel": 0.976,
+    "clip": {
+      "x": 0,
+      "y": 46,
+      "width": 960,
+      "height": 674
+    },
+    "labels": [
+      [
+        "App.config",
+        443,
+        421
+      ],
+      [
+        "Hub.csproj",
+        554,
+        341
+      ],
+      [
+        "PaymentHub.cs",
+        499,
+        679
+      ],
+      [
+        "ServiceRouting.cs",
+        191,
+        683
+      ]
+    ],
+    "meanY": 0.01396
+  },
+  {
+    "system": "hub",
+    "file": "Hub/App.config",
+    "doors": 2,
+    "openings": 2,
+    "ground": "#161920",
+    "ambient": 1.7140529517985914,
+    "sky": "moon",
+    "travel": 0.976,
+    "clip": {
+      "x": 0,
+      "y": 46,
+      "width": 960,
+      "height": 674
+    },
+    "labels": [
+      [
+        "App.config",
+        443,
+        421
+      ],
+      [
+        "Hub.csproj",
+        554,
+        341
+      ],
+      [
+        "PaymentHub.cs",
+        499,
+        679
+      ],
+      [
+        "ServiceRouting.cs",
+        191,
+        683
+      ]
+    ],
+    "meanY": 0.01655
+  },
+  {
+    "system": "hub",
+    "file": "Hub/App.config",
+    "doors": 3,
+    "openings": 2,
+    "ground": "#181b23",
+    "ambient": 1.9352210746113123,
+    "sky": "moon",
+    "travel": 0.976,
+    "clip": {
+      "x": 0,
+      "y": 46,
+      "width": 960,
+      "height": 674
+    },
+    "labels": [
+      [
+        "App.config",
+        443,
+        421
+      ],
+      [
+        "Hub.csproj",
+        554,
+        341
+      ],
+      [
+        "PaymentHub.cs",
+        499,
+        679
+      ],
+      [
+        "ServiceRouting.cs",
+        191,
+        683
+      ]
+    ],
+    "meanY": 0.018172
+  },
+  {
+    "system": "hub",
+    "file": "Hub/App.config",
+    "doors": 12,
+    "openings": 2,
+    "ground": "#1d222b",
+    "ambient": 2.598725443049477,
+    "sky": "moon",
+    "travel": 0.976,
+    "clip": {
+      "x": 0,
+      "y": 46,
+      "width": 960,
+      "height": 674
+    },
+    "labels": [
+      [
+        "App.config",
+        443,
+        421
+      ],
+      [
+        "Hub.csproj",
+        554,
+        341
+      ],
+      [
+        "PaymentHub.cs",
+        499,
+        679
+      ],
+      [
+        "ServiceRouting.cs",
+        191,
+        683
+      ]
+    ],
+    "meanY": 0.023821
+  }
+]

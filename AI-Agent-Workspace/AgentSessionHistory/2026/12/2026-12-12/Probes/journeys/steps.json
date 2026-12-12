@@ -1,0 +1,109 @@
+[
+  [
+    "Portal/Scripts/portal.js",
+    "Post the account number and amount to the portal.",
+    13,
+    18,
+    "The form expects accountBalance. Check the JSON casing.",
+    34,
+    37
+  ],
+  [
+    "Portal/Controllers/PaymentsController.cs",
+    "If payments are enabled, the portal forwards the request.",
+    14,
+    23,
+    "The portal returns its own result model.",
+    22,
+    23
+  ],
+  [
+    "Portal/Services/GatewayClient.cs",
+    "A second POST goes to the gateway at the same route.",
+    24,
+    26,
+    "The portal reads the reply as PaymentResultModel.",
+    24,
+    28
+  ],
+  [
+    "Gateway/Controllers/PaymentsController.cs",
+    "The gateway adds a workload and an environment.",
+    13,
+    19,
+    "The gateway wraps the hub’s reply in an HTTP result.",
+    15,
+    19
+  ],
+  [
+    "Gateway/Wcf/HubProxy.cs",
+    "The proxy names its destination PaymentHub.",
+    14,
+    16,
+    "The proxy returns a PaymentResult.",
+    14,
+    16
+  ],
+  [
+    "Gateway/Web.config",
+    "PaymentHub points across the tunnel to port 8731.",
+    14,
+    18,
+    "The hub’s contract also returns PaymentResult.",
+    15,
+    18
+  ],
+  [
+    "Hub/App.config",
+    "The hub builds a client name from Consumer and Production.",
+    11,
+    17,
+    "The hub passes the result back to the gateway.",
+    16,
+    18,
+    "Hub/PaymentHub.cs"
+  ],
+  [
+    "PaymentService/App.config",
+    "The service lists the Production address on port 8732.",
+    9,
+    13,
+    "The service contract returns PaymentResult.",
+    9,
+    13
+  ],
+  [
+    "PaymentService/PaymentService.cs",
+    "Post passes the account and amount to the database.",
+    15,
+    19,
+    "Post copies the balance. A later Get supplies zero.",
+    19,
+    25
+  ],
+  [
+    "PaymentService/Data/PaymentsContext.cs",
+    "The database call expects one row back.",
+    23,
+    28,
+    "PostPaymentRow carries the balance alongside the status.",
+    4,
+    9,
+    "PaymentService/Data/PostPaymentRow.cs"
+  ],
+  [
+    "Database/SqlServer/dbo.usp_PostPayment.sql",
+    "SQL Server stores the payment, then reads from Oracle.",
+    12,
+    19,
+    "SQL Server returns BALANCE as AccountBalance.",
+    15,
+    19
+  ],
+  [
+    "Database/Oracle/CENTRAL.ACCOUNT.sql",
+    "The balance lives on the account in Oracle.",
+    2,
+    6
+  ]
+]
