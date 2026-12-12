@@ -44,6 +44,19 @@ describe("the estate's board", () => {
         expect(wire, `${edge.from} to ${edge.to}: ${edge.via}`).toBeDefined();
       }
 
+      // The gateway config names the hub address but gives no evidence that either appSetting uses it.
+      const lines = derived.wires.flatMap(wire => wire.lines);
+      const hub = lines.filter(line => line.from === "Gateway/Web.config" && line.to === "Hub/App.config");
+      expect(hub).toMatchObject([{ toSymbol: "symbol-nettcphubonpremexample8731paymenthub" }]);
+      expect(hub[0]).not.toHaveProperty("fromSymbol");
+      // Both edges say PaymentRequest. Only the parameter on Post identifies a row at the gateway end.
+      const requests = lines.filter(line => line.from === "Gateway/Controllers/PaymentsController.cs" && line.to === "Contracts/PaymentRequest.cs");
+      expect(requests).toHaveLength(2);
+      expect(requests).toEqual(expect.arrayContaining([
+        expect.objectContaining({ kind: "import", toSymbol: "symbol-paymentrequest" }),
+        expect.objectContaining({ kind: "parameter", parameter: "request", fromSymbol: "symbol-post", toSymbol: "symbol-paymentrequest" })
+      ]));
+
       expect(derived.wires.filter((wire) => wire.basis === "declared")).toEqual([{ from: "CLOUD", to: "ON-PREM", basis: "declared", edges: 1, lines: [], over: "IPsec tunnel" }]);
       expect(derived.things.find((entry) => entry.thing.name === "gateway")?.doors.map((door) => door.name)).toContain("POST api/payments");
       // Declared on the board and published by the docs too, so the door carries the file that publishes it.
