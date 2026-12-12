@@ -47,11 +47,10 @@ describe("the estate's board", () => {
         expect(wire, `${edge.from} to ${edge.to}: ${edge.via}`).toBeDefined();
       }
 
-      // The gateway config names the hub address but gives no evidence that either appSetting uses it.
+      // The gateway's client endpoint names the hub address. Neither appSetting uses it.
       const lines = derived.wires.flatMap(wire => wire.lines);
       const hub = lines.filter(line => line.from === "Gateway/Web.config" && line.to === "Hub/App.config");
-      expect(hub).toMatchObject([{ basis: "configuration", toSymbol: "symbol-nettcphubonpremexample8731paymenthub" }]);
-      expect(hub[0]).not.toHaveProperty("fromSymbol");
+      expect(hub).toMatchObject([{ basis: "configuration", fromSymbol: "symbol-paymenthub", toSymbol: "symbol-nettcphubonpremexample8731paymenthub" }]);
       // Both edges say PaymentRequest. Only the parameter on Post identifies a row at the gateway end.
       const requests = lines.filter(line => line.from === "Gateway/Controllers/PaymentsController.cs" && line.to === "Contracts/PaymentRequest.cs");
       expect(requests).toHaveLength(2);

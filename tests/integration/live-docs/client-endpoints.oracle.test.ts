@@ -1,0 +1,126 @@
+/** Check the two ends of WCF references against the actual client and service elements in the Payments example. */
+import * as fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, expect, it } from "vitest";
+
+import { parseLiveDoc } from "@live-documentation/engine/live-docs/document";
+import { deriveEstateGraph } from "@live-documentation/engine/live-docs/estateGraph";
+import { docPathOf, renderStoredFileMarkdown } from "@live-documentation/engine/live-docs/export";
+import { deriveLiveDocGraph, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { generateLiveDocs } from "@live-documentation/generator/generator";
+import { graphOf, readScan } from "@live-documentation/stored-form";
+
+import { mergeStoredScans } from "../../../packages/explorer/src/client/stored-scan";
+
+const gateway = "Gateway/Web.config";
+const hub = "Hub/App.config";
+const service = "PaymentService/App.config";
+const hubAddress = "net.tcp://hub.onprem.example:8731/PaymentHub";
+const production = "net.tcp://payments.onprem.example:8732/PaymentService";
+const staging = "net.tcp://payments-staging.onprem.example:8732/PaymentService";
+let root: string;
+
+beforeEach(() => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "client-endpoints-"));
+  for (const file of [gateway, hub, service]) {
+    fs.mkdirSync(path.dirname(path.join(root, file)));
+    fs.copyFileSync(path.join(__dirname, "../programs/csharp/estate", file), path.join(root, file));
+  }
+});
+
+afterEach(() => {
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+async function read(bytes: Uint8Array) {
+  const scan = await readScan(bytes);
+  if (!scan.ok) throw new Error(scan.reason);
+  return graphOf(scan.value);
+}
+
+async function scan(folder = "") {
+  const result = await generateLiveDocs({ workspaceRoot: path.join(root, folder), logger: { info() {}, warn() {}, error() {} } });
+  expect(result.failed).toEqual([]);
+  const bytes = result.storedFormBytes;
+  return { graph: await read(bytes), folder, folderName: folder, bytes };
+}
+
+// Compare the names and kinds on the actual headings, not a guess at how the scanner will spell the slugs.
+function references(graph: LiveDocGraph, source: string) {
+  const file = graph.files[source];
+  return file.edges.filter(edge => edge.basis === "configuration").map(edge => {
+    const client = edge.from && file.symbols.find(symbol => symbol.slug === edge.from);
+    const listener = edge.to && graph.files[edge.to].symbols.find(symbol => symbol.slug === edge.toSymbol);
+    return [
+      client ? [client.kind, client.name] : edge.from,
+      edge.to, listener ? [listener.kind, listener.name] : edge.label
+    ];
+  }).sort();
+}
+
+it("keeps the two names written with the addresses and never turns staging into a connection", async () => {
+  const xml = (file: string) => fs.readFileSync(path.join(root, file), "utf8").replace(/\s+/gu, " ");
+  expect(xml(gateway)).toContain(`<endpoint name="PaymentHub" address="${hubAddress}"`);
+  expect(xml(hub)).toContain(`<endpoint address="${hubAddress}"`);
+  expect(xml(hub)).toContain(`<endpoint name="PaymentService.Consumer.Production" address="${production}"`);
+  expect(xml(hub)).toContain(`<endpoint name="PaymentService.Consumer.Staging" address="${staging}"`);
+  expect(xml(service)).toContain(`<endpoint address="${production}"`);
+  expect(xml(service)).not.toContain(staging);
+
+  const { graph } = await scan();
+  const location = { root: "", extension: ".md" };
+  const exported = deriveLiveDocGraph(Object.values(graph.files).map(file => ({
+    docPath: docPathOf(location, file.codePath), doc: parseLiveDoc(renderStoredFileMarkdown(file, location))
+  })), location);
+  const parts = await Promise.all(["Gateway", "Hub", "PaymentService"].map(scan));
+  const joined = deriveEstateGraph(parts, { root: graph.root });
+  const merged = await read((await mergeStoredScans(parts)).bytes);
+  for (const view of [graph, exported, joined, merged]) {
+    expect(references(view, gateway)).toEqual([[["endpoint", "PaymentHub"], hub, ["address", hubAddress]]]);
+    expect(references(view, hub)).toEqual([
+      [["endpoint", "PaymentService.Consumer.Production"], service, ["address", production]],
+      [["endpoint", "PaymentService.Consumer.Staging"], undefined, staging]
+    ]);
+  }
+
+  // Only the listener disappears. An unchanged client still identifies itself on the now-unresolved dependency.
+  fs.unlinkSync(path.join(root, service));
+  expect(references((await scan()).graph, hub)).toEqual([
+    [["endpoint", "PaymentService.Consumer.Production"], undefined, production],
+    [["endpoint", "PaymentService.Consumer.Staging"], undefined, staging]
+  ]);
+});
+
+it("keeps distinct clients of one address separate across two listeners and leaves ambiguous names at file level", async () => {
+  // Microsoft's WCF HttpCookieSession sample has two bindings named CookieSession and AllowCookies on one address.
+  // Add another name with the same slug, an unnamed client, a duplicate name and a name shared with a setting.
+  fs.writeFileSync(path.join(root, gateway), `<configuration>
+    <appSettings><add key="Setting" value="123"/></appSettings>
+    <system.serviceModel><client>
+      <endpoint name="Cookie.Session" address="${hubAddress}"/>
+      <endpoint name="CookieSession" address="${hubAddress}"/>
+      <endpoint address="${hubAddress}" name="AllowCookies"/>
+      <endpoint address="${hubAddress}"/>
+      <endpoint address="${staging}" name="Duplicate"/>
+      <endpoint address="${production}" name="Duplicate"/>
+      <endpoint address="${production}" name="Setting"/>
+    </client></system.serviceModel>
+  </configuration>`);
+  const other = "Other/App.config";
+  fs.mkdirSync(path.join(root, "Other"));
+  fs.copyFileSync(path.join(root, hub), path.join(root, other));
+  const { graph } = await scan();
+  const parts = await Promise.all(["Gateway", "Hub", "Other", "PaymentService"].map(scan));
+  const joined = deriveEstateGraph(parts, { root: graph.root });
+  const merged = await read((await mergeStoredScans(parts)).bytes);
+  const expected = [
+    ...[hub, other].flatMap(target => ["Cookie.Session", "CookieSession", "AllowCookies", undefined].map(name =>
+      [name && ["endpoint", name], target, ["address", hubAddress]])),
+    [undefined, undefined, staging],
+    [undefined, service, ["address", production]]
+  ].sort();
+  for (const view of [graph, joined, merged]) {
+    expect(references(view, gateway)).toEqual(expected);
+  }
+});
