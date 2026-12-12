@@ -117,7 +117,31 @@ describe("live-documentation:inspect, a route between two files", () => {
   });
 });
 
-describe("live-documentation:board --files", () => {
+describe("live-documentation:board", () => {
+  it("keeps every scanned reference apart from the author's declarations in JSON", () => {
+    const result = cli("board.ts", estate, ["board.md", "--json"]);
+    assert.strictEqual(result.status, 0, result.stderr);
+    const report = JSON.parse(result.stdout) as {
+      boardPath: string; issues: unknown[];
+      things: { thing: { name: string }; files: string[] }[];
+      wires: { basis: string; edges: number; lines: { from: string; to: string; kind: string; fromSymbol?: string; toSymbol?: string; parameter?: string }[] }[];
+    };
+    assert.strictEqual(report.boardPath, "board.md");
+    assert.deepStrictEqual(report.issues, []);
+    const controller = "Gateway/Controllers/PaymentsController.cs";
+    assert.ok(report.things.find(t => t.thing.name === "gateway")?.files.includes(controller));
+    assert.deepStrictEqual(report.wires.filter(w => w.basis === "declared").map(w => w.lines), [[]]);
+    for (const wire of report.wires.filter(w => w.basis !== "declared")) {
+      assert.strictEqual(wire.lines.length, wire.edges);
+    }
+    // The using directive and Post(PaymentRequest request) are two different ways to reach the same file.
+    const uses = report.wires.flatMap(w => w.lines).filter(l => l.from === controller && l.to === "Contracts/PaymentRequest.cs");
+    assert.deepStrictEqual(uses.map(l => [l.kind, l.fromSymbol, l.toSymbol, l.parameter]).sort(), [
+      ["import", undefined, "symbol-paymentrequest", undefined],
+      ["parameter", "symbol-post", "symbol-paymentrequest", "request"]
+    ]);
+  });
+
   it("lists each thing's files and each wire's file-level edges", () => {
     const result = cli("board.ts", estate, ["board.md", "--files"]);
     assert.strictEqual(result.status, 0, result.stderr);
