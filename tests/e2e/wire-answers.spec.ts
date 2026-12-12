@@ -631,6 +631,32 @@ test.describe("Wire Answers", () => {
     await context.close();
   });
 
+  test("walking the wires of a fitted card keeps the map still until the canvas takes the arrows", async ({ page }) => {
+    const card = "Gateway/Controllers/PaymentsController.cs";
+    await page.goto(`${ESTATE}?view=local&node=${encodeURIComponent(card)}`);
+    const start = page.locator(`.node-card[data-id="${card}"]`);
+    await start.waitFor();
+    await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+    await still(page);
+    await start.focus();
+    const fitted = await transformOf(page);
+    const wire = () => page.locator(".wire-band:focus").getAttribute("data-connection-key");
+    await page.keyboard.press("ArrowLeft");
+    const first = await wire();
+    expect(first).toBeTruthy();
+    await page.keyboard.press("ArrowDown");
+    expect(await wire()).not.toBe(first);
+    expect(await transformOf(page)).toBe(fitted);
+    await page.keyboard.press("ArrowUp");
+    expect(await wire()).toBe(first);
+    await page.keyboard.press("Escape");
+    await expect(start).toBeFocused();
+    expect(await transformOf(page)).toBe(fitted);
+    await page.locator("#view-map").focus();
+    await page.keyboard.press("ArrowDown");
+    expect(await transformOf(page)).not.toBe(fitted);
+  });
+
   test("the arrow keys go the way they point on the page, in a picture as laid out and in one mirrored", async ({ browser }) => {
     test.setTimeout(120_000);
     // Judged by where things stand on the screen, not by which end of a wire is which: Right from a card takes a wire

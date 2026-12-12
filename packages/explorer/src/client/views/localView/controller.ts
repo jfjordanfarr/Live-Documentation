@@ -3367,6 +3367,8 @@ export class LocalViewController implements LocalViewApi {
         ? { x: event.clientX, y: event.clientY } : { x: rect.left + rect.width / 2, y: rect.bottom });
     };
     const keyDown = (event: KeyboardEvent): void => {
+      // Wire Answers handles arrows first when they move focus along a connection.
+      if (event.defaultPrevented) return;
       const target = htmlTarget(event.target);
       if (target && (target.matches("input, textarea, select") || target.isContentEditable || target.closest('[role="menu"], [role="dialog"]'))) return;
       if (target?.closest(entitySelector) && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
