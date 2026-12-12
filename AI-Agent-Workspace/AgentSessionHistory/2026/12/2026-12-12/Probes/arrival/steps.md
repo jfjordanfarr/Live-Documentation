@@ -14,6 +14,8 @@ The [measurements](titles.csv) compare the same two Flow paths in offline Chromi
 | 1440 × 900 | 1/15 | 14/15 | 17/17 |
 | 390 × 844 | 0/15 | 0/15 | 17/17 |
 
+Repeating on the refreshed 1,993-file repository scan (SHA-256 of `explorer-data.json` was `49f316e27d74b7303245f47455fa3f3822f2155dd551f786ea751a9de774c1c6`) and the same estate gave the same card positions to the nearest pixel in all 57 pictures, including six fresh openings.
+
 Count the first 35 layout pixels across the full card width below the report and above the lower controls. The CSV gives rounded screen pixels. This tests room for the title, not legibility of every character. Reopening step 9 in Payments and step 4 on the repository in fresh browsers reproduced all card boxes to the pixel at all three sizes. The two equal names in Payments were distinguishable by their paths and the selected text. A separate [phone test](address.jpg) followed the edge button to the named payment address, read it and returned.
 
 ## What moved

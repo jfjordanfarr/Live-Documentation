@@ -54,12 +54,18 @@ interface BandPoint { x: number; y: number; key: string; name: string; sourceId:
  * reach. A band takes no pointer since 2026-11-22, so the page's own word for what stands at a point is never the band:
  * the wire under the pointer is found by its route (wire-reach.ts), and a case points at a wire by a point on it.
  */
-const bandPoint = (page: Page, selector = ".wire-band:not(.run-band)"): Promise<BandPoint | null> => page.evaluate(selector => {
+const bandPoint = (page: Page, offscreen?: string): Promise<BandPoint | null> => page.evaluate(offscreen => {
   const view = document.querySelector("#view-map")!.getBoundingClientRect();
+  const subject = document.querySelector<HTMLElement>(".node-card.local-focus")?.dataset.id;
   const bands = [...document.querySelectorAll<SVGPathElement>(".wire-band")];
-  for (const band of document.querySelectorAll<SVGPathElement>(selector)) {
-    for (const at of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.15, 0.85, 0.1, 0.9]) {
-      const local = band.getPointAtLength(band.getTotalLength() * at), point = local.matrixTransform(band.getScreenCTM()!);
+  for (const band of document.querySelectorAll<SVGPathElement>(".wire-band:not(.run-band)")) {
+    if (offscreen && (band.dataset.sourceId !== subject || band.dataset.targetId !== offscreen)) continue;
+    // A long wire can leave less than its last tenth in view. Walk it from the middle towards both ends
+    // in steps of at most half the 12 px reach, still requiring a clear point away from every other wire.
+    const length = band.getTotalLength(), half = Math.ceil(length / 12), matrix = band.getScreenCTM()!;
+    for (let i = 0; i < 2 * half - 1; i++) {
+      const offset = (i % 2 ? -1 : 1) * Math.ceil(i / 2);
+      const local = band.getPointAtLength(length * (half + offset) / (2 * half)), point = local.matrixTransform(matrix);
       const hit = document.elementFromPoint(point.x, point.y);
       const ground = !!hit && (hit.id === "view-map" || !!hit.closest("#map-viewport")) && !hit.closest(".node-card, .local-directory-closed, button, a, input, select, .connection-path");
       if (point.x > view.left + 40 && point.x < view.right - 340 && point.y > view.top + 60 && point.y < view.bottom - 160
@@ -69,7 +75,7 @@ const bandPoint = (page: Page, selector = ".wire-band:not(.run-band)"): Promise<
     }
   }
   return null;
-}, selector);
+}, offscreen);
 
 /** The words standing beside a wire, and whether a press pinned them; null when none stand. */
 const answer = (page: Page): Promise<{ text: string; pinned: boolean } | null> => page.evaluate(() => {
@@ -810,7 +816,7 @@ test.describe("the design audit with both levers on", () => {
     const overlaps = overlapsAmong(boxes);
     const cut = await truncations(page, LOCAL_MAP.text);
     expect(overlaps.length + cut.length, describeFaults(overlaps, cut)).toBe(0);
-    const wire = await bandPoint(page, offscreen && `.wire-band:not(.run-band)[data-target-id="${offscreen}"]`);
+    const wire = await bandPoint(page, offscreen);
     expect(wire).not.toBeNull();
     await page.mouse.move(wire!.x, wire!.y);
     await page.mouse.down();
