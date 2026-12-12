@@ -45,6 +45,13 @@ describe("the files that carry a thing's wires", () => {
     expect(wireFilesOf(estate, "hub")).toEqual(["Hub/App.config"]);
   });
 
+  it("keeps a host’s samples reachable by their own wire without choosing them when entering the host", () => {
+    const sample = { ...estate.roads[1], incidental: true };
+    const roads = [sample, estate.roads[0]];
+    expect(wireFilesOf({ roads }, "gateway")).toEqual(["Gateway/Wcf/HubProxy.cs"]);
+    expect(wireEndsOf(sample)).toEqual(["Gateway/Web.config", "Hub/App.config"]);
+  });
+
   it("never name a file of another thing", () => {
     for (const thing of ["hub", "gateway", "portal", "contracts", "payments"]) {
       const folder = { hub: "Hub/", gateway: "Gateway/", portal: "Portal/", contracts: "Contracts/", payments: "PaymentService/" }[thing]!;

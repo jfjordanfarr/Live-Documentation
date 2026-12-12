@@ -107,6 +107,16 @@ describe("deriveBoardGraph", () => {
     const reference = joined.wires.find(wire => wire.basis === "contract");
     expect(reference?.lines[0]?.to).toBe("a/x.ts");
     expect(reference?.door).toBeUndefined();
+    expect(reference?.incidental).toBe(true);
+  });
+
+  it("separates a real use and a sample use with the same participants and basis", () => {
+    const files = { ...graph.files, "b/y.ts": { ...graph.files["b/y.ts"], archetype: "test" } };
+    const { wires } = deriveBoardGraph(board, { ...graph, files }, "boards/test.md");
+    const uses = wires.filter(w => w.from === "B" && w.to === "A" && w.basis === "source");
+    expect(uses).toHaveLength(2);
+    expect(uses.find(w => w.incidental)?.lines.map(l => l.from)).toEqual(["b/y.ts"]);
+    expect(uses.find(w => !w.incidental)?.lines.map(l => l.from)).toEqual(["b/z.ts"]);
   });
 
   it("collects the doors a thing serves from its docs, each with its file, and from its declaration", () => {

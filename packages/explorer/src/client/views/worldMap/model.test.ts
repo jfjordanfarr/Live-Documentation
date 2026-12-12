@@ -93,6 +93,18 @@ describe("buildWorldModel", () => {
     expect(app.incidental?.standsOn[0].manifest).toBe("gateway/gateway.csproj");
   });
 
+  it("keeps references from a sample distinct without mounting a service on the host", () => {
+    const plan: Board = {
+      ...board, things: [{ name: "app", from: ".", serves: [], holds: [] }, board.things[4]], connections: [], layout: []
+    };
+    const joined = deriveBoardGraph(plan, graph, "board.md", ["portal"]);
+    const { roads } = buildWorldModel(plan, joined, graph);
+    expect(roads.find(road => road.from === "app")).toMatchObject({
+      id: "app>gateway:POST api/pay:contract:incidental", kind: "stands", incidental: true,
+      lines: [{ from: "portal/p.js", to: "gateway/g.cs" }]
+    });
+  });
+
   it("makes roads in the air of calls and on the board of what stands on what, and crossings of declared connections between regions", () => {
     expect(model.roads.map((road) => [road.from, road.to, road.kind, road.door?.name, road.basis, road.count])).toEqual([
       ["gateway", "contracts", "stands", undefined, "source", 1],
@@ -107,7 +119,7 @@ describe("buildWorldModel", () => {
     const plan: Board = { ...board, connections: [{ from: "warehouse", to: "contracts", dependency: true }] };
     const joined = deriveBoardGraph(plan, graph, "board.md");
     const declared = buildWorldModel(plan, joined, graph).roads.filter(road => road.basis === "declared");
-    expect(declared).toMatchObject([{ from: "warehouse", to: "contracts", kind: "stands", lines: [] }]);
+    expect(declared).toMatchObject([{ id: "warehouse>contracts::dependency", from: "warehouse", to: "contracts", kind: "stands", lines: [] }]);
   });
 
   it("makes a token of what two or more pieces stand on", () => {

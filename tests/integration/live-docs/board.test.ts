@@ -89,9 +89,7 @@ describe("this repository's board", () => {
     const config = normalizeLiveDocumentationConfig(JSON.parse(fs.readFileSync(path.join(REPOSITORY, ".live-documentation.config.json"), "utf8")) as LiveDocumentationConfigInput);
     const graph = await readLiveDocGraph({ workspaceRoot: REPOSITORY, config });
     const board = parseBoard(fs.readFileSync(path.join(REPOSITORY, "board.md"), "utf8"));
-    const [piece] = deriveBoardGraph({
-      ...board, things: [{ name: "repo", from: ".", holds: [], serves: [] }], connections: []
-    }, graph, "board.md", config.sampleRoots).things;
+    const [piece] = deriveBoardGraph(board, graph, "board.md", config.sampleRoots).things.filter(item => item.folder !== undefined);
     const controller = "tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs";
     expect(fs.readFileSync(path.join(REPOSITORY, controller), "utf8")).toContain("Post(");
     expect(piece.files).toContain(controller);
@@ -99,7 +97,21 @@ describe("this repository's board", () => {
     expect(piece.incidental?.doors).toContainEqual({ file: controller, name: "POST api/payments", kind: "route" });
   });
 
-  it("parses, lints clean, and every thing with a folder finds its docs", async () => {
+  it("keeps a sample's actual crossings traceable without assigning them to its host", async () => {
+    const config = normalizeLiveDocumentationConfig(JSON.parse(fs.readFileSync(path.join(REPOSITORY, ".live-documentation.config.json"), "utf8")) as LiveDocumentationConfigInput);
+    const graph = await readLiveDocGraph({ workspaceRoot: REPOSITORY, config });
+    const board = parseBoard(fs.readFileSync(path.join(REPOSITORY, "board.md"), "utf8"));
+    const dir = "tests/integration/programs/csharp/estate";
+    const { wires } = deriveBoardGraph({ ...board, things: [
+      { name: "repo", from: ".", holds: [], serves: [] },
+      { name: "gateway", from: dir + "/Gateway", holds: [], serves: [] }
+    ], connections: [] }, graph, "board.md", config.sampleRoots);
+    const configWire = wires.find(w => w.lines.some(line => line.from === dir + "/Gateway/Web.config" && line.to === dir + "/Hub/App.config"));
+    expect(configWire).toMatchObject({ from: "gateway", to: "repo", incidental: true, basis: "configuration" });
+    expect(wires.find(w => w.door?.name === "GET api/payments/{paymentId}")).toMatchObject({ from: "repo", to: "gateway", incidental: true });
+  });
+
+  it("includes the entire scan and separates delivery from dependencies inside the download", async () => {
     const configInput = JSON.parse(fs.readFileSync(path.join(REPOSITORY, ".live-documentation.config.json"), "utf8")) as LiveDocumentationConfigInput;
     const config = normalizeLiveDocumentationConfig(configInput);
     const graph = await readLiveDocGraph({ workspaceRoot: REPOSITORY, config });
@@ -108,11 +120,21 @@ describe("this repository's board", () => {
     expect(boardPath, "configured board path").toBeDefined();
     const board = parseBoard(fs.readFileSync(path.join(REPOSITORY, boardPath!), "utf8"));
     expect(lintBoard(board)).toEqual([]);
-    const derived = deriveBoardGraph(board, graph, boardPath!);
+    const derived = deriveBoardGraph(board, graph, boardPath!, config.sampleRoots);
     expect(derived.issues).toEqual([]);
-    for (const entry of derived.things.filter((candidate) => candidate.thing.from !== undefined)) {
-      expect(entry.files.length, entry.thing.name).toBeGreaterThan(0);
-    }
-    expect(derived.wires.some((wire) => wire.from === "scripts" && wire.to === "engine" && wire.basis === "source")).toBe(true);
+    const scanned = derived.things.filter(entry => entry.thing.from !== undefined);
+    expect(scanned).toHaveLength(1);
+    expect(scanned[0].files).toEqual(Object.keys(graph.files).sort());
+    const workflow = fs.readFileSync(path.join(REPOSITORY, ".github/workflows/pages.yml"), "utf8");
+    const readme = fs.readFileSync(path.join(REPOSITORY, "README.md"), "utf8");
+    const actions = derived.wires.filter(w => w.from === "github-actions");
+    expect(actions.map(w => w.over)).toEqual(["actions/deploy-pages", "actions/checkout"]);
+    for (const action of actions) expect(workflow).toContain(`uses: ${action.over}@`);
+    const download = derived.wires.find(w => w.to === "github-pages" && w.door);
+    expect(download).toMatchObject({ basis: "declared", from: "browser", door: { kind: "address" } });
+    expect(download!.door!.name).toMatch(/\/live-documentation-scanner\.html$/u);
+    expect(readme).toContain(`](${download!.door!.name})`);
+    expect(derived.wires.filter(w => w.dependency).map(w => [w.from, w.to])).toEqual([["browser", "grammars"], ["browser", "web-tree-sitter"]]);
+    expect(derived.wires.every(w => w.basis === "declared" && w.lines.length === 0)).toBe(true);
   });
 });
