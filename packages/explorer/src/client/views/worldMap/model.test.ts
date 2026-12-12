@@ -103,6 +103,13 @@ describe("buildWorldModel", () => {
     expect(model.issues).toEqual(["someone to CLOUD joins a thing and a region, which is not drawn yet"]);
   });
 
+  it("keeps an authored dependency on the ground without inventing a pair of files", () => {
+    const plan: Board = { ...board, connections: [{ from: "warehouse", to: "contracts", dependency: true }] };
+    const joined = deriveBoardGraph(plan, graph, "board.md");
+    const declared = buildWorldModel(plan, joined, graph).roads.filter(road => road.basis === "declared");
+    expect(declared).toMatchObject([{ from: "warehouse", to: "contracts", kind: "stands", lines: [] }]);
+  });
+
   it("makes a token of what two or more pieces stand on", () => {
     expect(model.tokens).toEqual([{ key: "Newtonsoft.Json@13.0.3", label: "Newtonsoft.Json@13.0.3", kind: "package", users: ["portal", "gateway"] }]);
   });

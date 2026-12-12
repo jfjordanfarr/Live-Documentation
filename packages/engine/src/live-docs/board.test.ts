@@ -1,3 +1,4 @@
+/** Check the board a person writes against the parser, writer and consistency checks. */
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_LEGEND, legendFor, lintBoard, parseBoard, renderBoard, type Board } from "./board";
@@ -20,6 +21,7 @@ function fullBoard(): Board {
     connections: [
       { from: "CLOUD", to: "warehouse", over: "site-to-site VPN" },
       { from: "gateway", to: "warehouse", door: "usp_PostPayment" },
+      { from: "portal", to: "gateway", dependency: true, over: "bundled client" },
       { from: "portal", to: "gateway", door: "POST api/payments", over: "HTTPS" }
     ],
     legend: [{ kind: "cloud", as: "blue" }, { kind: "web", as: "cube" }],
@@ -65,6 +67,7 @@ const FULL_TEXT = [
   "### Connections",
   "- `CLOUD` to `warehouse` over `site-to-site VPN`",
   "- `gateway` to `warehouse.usp_PostPayment`",
+  "- `portal` depends on `gateway` over `bundled client`",
   "- `portal` to `gateway.POST api/payments` over `HTTPS`",
   "",
   "## Legend",
@@ -129,6 +132,20 @@ describe("renderBoard and parseBoard", () => {
 describe("lintBoard", () => {
   it("passes a well-formed board", () => {
     expect(lintBoard(fullBoard())).toEqual([]);
+  });
+
+  it("requires a dependency to name two pieces and no door", () => {
+    const board = fullBoard();
+    board.connections = [
+      { from: "CLOUD", to: "gateway", dependency: true },
+      { from: "portal", to: "CLOUD", dependency: true },
+      { from: "portal", to: "gateway", dependency: true, door: "POST api/payments" }
+    ];
+    expect(lintBoard(board).map(issue => issue.message)).toEqual([
+      "CLOUD depends on gateway: a dependency joins two pieces",
+      "portal depends on CLOUD: a dependency joins two pieces",
+      "portal depends on gateway: a dependency cannot name a door"
+    ]);
   });
 
   it("names every fault the grammar cannot refuse", () => {

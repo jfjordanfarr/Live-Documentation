@@ -141,6 +141,17 @@ describe("deriveBoardGraph", () => {
     ]);
   });
 
+  it("retains a declared dependency alongside a separate connection between the same pieces", () => {
+    const joined = deriveBoardGraph({ ...board, connections: [
+      { from: "A", to: "D", dependency: true, over: "bundled library" },
+      { from: "A", to: "D", over: "HTTP" }
+    ] }, graph, "boards/test.md");
+    expect(joined.wires.filter(w => w.basis === "declared")).toEqual(expect.arrayContaining([
+      { from: "A", to: "D", basis: "declared", dependency: true, over: "bundled library", edges: 1, lines: [] },
+      { from: "A", to: "D", basis: "declared", over: "HTTP", edges: 1, lines: [] }
+    ]));
+  });
+
   it("reports what the join found wanting, without refusing", () => {
     expect(derived.issues.map((issue) => issue.message)).toEqual([
       "F comes from ../../outside, which is outside the workspace",
