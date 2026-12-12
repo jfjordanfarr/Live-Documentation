@@ -74,6 +74,41 @@ describe("deriveBoardGraph", () => {
     ]);
   });
 
+  it("gives the root everything outside a more specific folder, including root files", () => {
+    const root = { name: "root", from: "..", holds: [], serves: [] };
+    const nested = { name: "inside", from: "../a/inner", holds: [], serves: [] };
+    const files = { ...graph.files, "root.ts": { ...graph.files["c/w.ts"], codePath: "root.ts" } };
+    const joined = deriveBoardGraph({ ...board, things: [root, nested], connections: [] }, { ...graph, files }, "boards/test.md");
+    expect(joined.issues).toEqual([]);
+    expect(joined.things[0].files).toEqual(Object.keys(files).filter(path => path !== "a/inner/q.ts").sort());
+    expect(joined.things[1].files).toEqual(["a/inner/q.ts"]);
+    expect(joined.wires.map(wire => [wire.from, wire.to])).toEqual([["inside", "root"], ["root", "inside"]]);
+  });
+
+  it("keeps sample details in the scan and shows their own doors on a board of that sample", () => {
+    const root = { name: "app", from: ".", holds: [], serves: [] };
+    const top = { ...board, things: [root], connections: [] };
+    const [app] = deriveBoardGraph(top, graph, "board.md", ["a", "b"]).things;
+    expect(app.files).toHaveLength(6);
+    expect([...app.doors, ...app.standsOn, ...app.ghosts]).toEqual([]);
+    expect(app.incidental?.doors.map(door => door.file)).toEqual(["a/x.ts"]);
+    expect(app.incidental?.standsOn.map(item => item.label)).toEqual(["EntityFramework@6.4.4", "System.Web"]);
+    expect(app.incidental?.ghosts.map(item => item.label)).toEqual(["GET api/elsewhere", "dbo.Elsewhere"]);
+    const [sample] = deriveBoardGraph(top, graph, "a/board.md", ["a"]).things;
+    expect(sample.doors).toEqual(derived.things[0].doors);
+    expect(sample.incidental).toBeUndefined();
+  });
+
+  it("retains an actual reference to a test file without claiming its route belongs to the system", () => {
+    const files = { ...graph.files, "a/x.ts": { ...graph.files["a/x.ts"], archetype: "test" } };
+    const joined = deriveBoardGraph(board, { ...graph, files }, "boards/test.md");
+    expect(joined.things[0].doors).toEqual([]);
+    expect(joined.things[0].incidental?.doors).toEqual(derived.things[0].doors);
+    const reference = joined.wires.find(wire => wire.basis === "contract");
+    expect(reference?.lines[0]?.to).toBe("a/x.ts");
+    expect(reference?.door).toBeUndefined();
+  });
+
   it("collects the doors a thing serves from its docs, each with its file, and from its declaration", () => {
     expect(derived.things.find((entry) => entry.thing.name === "A")?.doors).toEqual([{ name: "POST api/x", kind: "route", file: "a/x.ts" }]);
     expect(derived.things.find((entry) => entry.thing.name === "D")?.doors).toEqual([{ name: "usp_Do", kind: "procedure" }]);

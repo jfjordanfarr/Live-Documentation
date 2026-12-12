@@ -85,6 +85,20 @@ describe("the estate's board", () => {
 });
 
 describe("this repository's board", () => {
+  it("keeps the payment sample inside the repository without offering its payment API", async () => {
+    const config = normalizeLiveDocumentationConfig(JSON.parse(fs.readFileSync(path.join(REPOSITORY, ".live-documentation.config.json"), "utf8")) as LiveDocumentationConfigInput);
+    const graph = await readLiveDocGraph({ workspaceRoot: REPOSITORY, config });
+    const board = parseBoard(fs.readFileSync(path.join(REPOSITORY, "board.md"), "utf8"));
+    const [piece] = deriveBoardGraph({
+      ...board, things: [{ name: "repo", from: ".", holds: [], serves: [] }], connections: []
+    }, graph, "board.md", config.sampleRoots).things;
+    const controller = "tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs";
+    expect(fs.readFileSync(path.join(REPOSITORY, controller), "utf8")).toContain("Post(");
+    expect(piece.files).toContain(controller);
+    expect(piece.doors.map(door => door.name)).not.toContain("POST api/payments");
+    expect(piece.incidental?.doors).toContainEqual({ file: controller, name: "POST api/payments", kind: "route" });
+  });
+
   it("parses, lints clean, and every thing with a folder finds its docs", async () => {
     const configInput = JSON.parse(fs.readFileSync(path.join(REPOSITORY, ".live-documentation.config.json"), "utf8")) as LiveDocumentationConfigInput;
     const config = normalizeLiveDocumentationConfig(configInput);

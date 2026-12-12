@@ -78,6 +78,21 @@ describe("buildWorldModel", () => {
     expect(model.pieces.find((piece) => piece.name === "portal")?.ghosts).toEqual([]);
   });
 
+  it("keeps sample evidence inside a root piece and out of its external doors", () => {
+    const root: Board = {
+      ...board, things: [{ name: "app", from: ".", serves: [], holds: [] }], connections: [], layout: []
+    };
+    const joined = deriveBoardGraph(root, graph, "board.md", ["gateway"]);
+    const [app] = buildWorldModel(root, joined, graph).pieces;
+    expect(app.folder).toBe("");
+    expect(app.files).toContain("gateway/g.cs");
+    expect(app.doors).toEqual([]);
+    expect(app.ghosts).toEqual([]);
+    expect(app.incidental?.doors).toEqual([{ name: "POST api/pay", kind: "route", file: "gateway/g.cs" }]);
+    expect(app.incidental?.ghosts[0].files).toEqual(["gateway/Web.config"]);
+    expect(app.incidental?.standsOn[0].manifest).toBe("gateway/gateway.csproj");
+  });
+
   it("makes roads in the air of calls and on the board of what stands on what, and crossings of declared connections between regions", () => {
     expect(model.roads.map((road) => [road.from, road.to, road.kind, road.door?.name, road.basis, road.count])).toEqual([
       ["gateway", "contracts", "stands", undefined, "source", 1],
