@@ -30,8 +30,8 @@ import {
   getNeighbors,
   reachFrom,
   reachability,
-  searchGraph,
-  searchSymbolPath,
+  routeBetween,
+  type PathEnd,
   endsApart,
   type Direction,
   type OneWay
@@ -42,18 +42,16 @@ import { endQuietlyWhenThePipeCloses, optionValue, packageVersion, readConfigura
 import {
   emitCommunities,
   emitDualDirectionResult,
-  emitDualDirectionSymbolResult,
   emitNeighbourResult,
   emitGroups,
   emitNotFound,
   emitPathResult,
   emitReachableFromEntries,
   emitReachableResult,
-  emitSymbolPathNotFound,
-  emitSymbolPathResult
+  emitSymbolRoutes
 } from "./inspect/emit";
 import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, HistoryRefusal, openHistory, resolveStep } from "./inspect/history";
-import { hasSymbolReference, parseSymbolReference, resolveEnd, resolveSymbolReference } from "./inspect/resolve";
+import { parseSymbolReference, resolvePathEnd } from "./inspect/resolve";
 import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
 
 interface ParsedArgs {
@@ -77,7 +75,7 @@ interface ParsedArgs {
   direction: Direction;
   /** Whether `--direction` was given, which the history's questions do not take. */
   directionGiven: boolean;
-  maxDepth: number;
+  maxDepth?: number;
   at?: string;
   between?: [string, string];
 }
@@ -190,6 +188,7 @@ async function main(): Promise<void> {
   }
 
   const direction = args.direction;
+  const reachDepth = args.maxDepth ?? DEFAULT_MAX_DEPTH;
 
   if (args.reachable && args.to) {
     console.error("--reachable lists what a path reaches from --from, or from the entry points; it takes no --to.");
@@ -204,115 +203,50 @@ async function main(): Promise<void> {
       process.exit(1);
       return;
     }
-    emitReachableFromEntries(reachability(graph, undefined, args.maxDepth), graph, args.maxDepth, args.json);
+    emitReachableFromEntries(reachability(graph, undefined, reachDepth), graph, reachDepth, args.json);
     return;
   }
   const from = args.from!;
 
-  // Check if either input contains a symbol reference
-  const fromHasSymbol = hasSymbolReference(from);
-  const toHasSymbol = args.to ? hasSymbolReference(args.to) : false;
-
-  // Symbol-aware pathfinding when symbols are specified
-  if (fromHasSymbol || toHasSymbol) {
-    const fromRef = resolveSymbolReference(from, workspaceRoot, configInput, graph);
-    if (!fromRef) {
-      console.error(`Unable to resolve --from '${from}'.`);
-      process.exit(1);
-      return;
-    }
-
-    if (args.to) {
-      const toRef = resolveSymbolReference(args.to, workspaceRoot, configInput, graph);
-      if (!toRef) {
-        console.error(`Unable to resolve --to '${args.to}'.`);
-        process.exit(1);
-        return;
-      }
-
-      // Handle dual-direction search for symbols
-      if (direction === "both") {
-        const outboundResult = searchSymbolPath(graph, fromRef, toRef, "outbound", args.maxDepth);
-        const inboundResult = searchSymbolPath(graph, fromRef, toRef, "inbound", args.maxDepth);
-        emitDualDirectionSymbolResult(fromRef, toRef, outboundResult, inboundResult, graph, args.json);
-        if (!outboundResult.found && !inboundResult.found) {
-          process.exit(1);
-        }
-        return;
-      }
-
-      const result = searchSymbolPath(graph, fromRef, toRef, direction, args.maxDepth);
-      if (result.found && result.path) {
-        emitSymbolPathResult(result.path, fromRef, toRef, direction, graph, args.json);
-        return;
-      }
-
-      emitSymbolPathNotFound(fromRef, toRef, direction, args.json);
-      process.exit(1);
-      return;
-    }
-
-    // Symbol fanout not yet implemented - fall back to file-level
-    console.error("Symbol fanout (--from with symbol, no --to) is not yet supported. Use file-level fanout.");
-    process.exit(1);
-    return;
-  }
-
-  // Standard file-level pathfinding. An end is a file, or a directory standing for every file under it, as the
-  // Explorer's path takes one (2026-11-22): both resolve a directory by the engine's `under`.
-  const start = resolveEnd(from, workspaceRoot, configInput, graph);
-  if (!start) {
-    console.error(`Unable to resolve --from '${from}'.`);
-    process.exit(1);
-    return;
-  }
+  const start = resolvePathEnd(from, workspaceRoot, configInput, graph);
+  if (!start) throw new UsageError(`Unable to resolve --from '${from}'.`);
   const fromId = start.label;
 
   if (args.to) {
-    const end = resolveEnd(args.to, workspaceRoot, configInput, graph);
-    if (!end) {
-      console.error(`Unable to resolve --to '${args.to}'.`);
-      process.exit(1);
-      return;
-    }
+    const end = resolvePathEnd(args.to, workspaceRoot, configInput, graph);
+    if (!end) throw new UsageError(`Unable to resolve --to '${args.to}'.`);
     const toId = end.label;
-    // Two ends that share files: the outer is taken without the inner, and one end asked twice is no path.
+    const named = start.symbol !== undefined || end.symbol !== undefined;
+    const ref = (item: typeof start) => ({ codePath: item.label, symbol: item.symbol });
+    const endpoint = (item: typeof start): PathEnd => item.directory !== undefined ? { files: item.files } : ref(item);
+    const origin = endpoint(start);
+    const target = endpoint(end);
     const asked = { from: fromId, to: toId, narrowed: endsApart(start.files, end.files).narrowed };
-
-    // Handle dual-direction search
-    if (direction === "both") {
-      const outboundResult = searchGraph(graph, start.files, end.files, "outbound", args.maxDepth);
-      const inboundResult = searchGraph(graph, start.files, end.files, "inbound", args.maxDepth);
-      emitDualDirectionResult(fromId, toId, outboundResult, inboundResult, graph, args.json, args.verbose, asked);
-      // Exit with success if at least one path found
-      if (!outboundResult.path && !inboundResult.path) {
-        process.exit(1);
-      }
-      return;
+    const way = args.directionGiven ? direction : undefined;
+    const routes = way === "both"
+      ? (["outbound", "inbound"] as const).map(d => routeBetween(graph, origin, target, d, args.maxDepth))
+      : [routeBetween(graph, origin, target, way, args.maxDepth)];
+    const success = routes.some(route => route.match === (named ? "symbols" : "files"));
+    const back = !success && way && way !== "both" ? routeBetween(graph, target, origin, way, args.maxDepth) : undefined;
+    const reverse = back?.match === (named ? "symbols" : "files") ? { hops: back.steps.length - 1 } : undefined;
+    const [result, other] = routes;
+    if (named) {
+      emitSymbolRoutes(ref(start), ref(end), routes, graph, args.json, way ?? "both", reverse, args.maxDepth);
+    } else if (other) {
+      emitDualDirectionResult(fromId, toId, result.search!, other.search!, graph, args.json, args.verbose, asked, args.maxDepth);
+    } else if (result.search!.path) {
+      emitPathResult(result.search!.path, result.direction, graph, args.json, args.verbose, asked);
+    } else {
+      emitNotFound(fromId, toId, direction, graph, result.search!, args.json, args.verbose, reverse,
+        !args.directionGiven || asked.narrowed === "same", asked, args.maxDepth);
     }
-
-    // Without --direction the route is found whichever way the dependency runs and told as asked: along what --from
-    // uses first, else along what uses it (2026-11-22). --direction keeps the search to one way.
-    const searchResult = searchGraph(graph, start.files, end.files, direction, args.maxDepth);
-    if (searchResult.path) {
-      emitPathResult(searchResult.path, direction, graph, args.json, args.verbose, asked);
-      return;
-    }
-    if (!args.directionGiven) {
-      const against = searchGraph(graph, start.files, end.files, "inbound", args.maxDepth);
-      if (against.path) {
-        emitPathResult(against.path, "inbound", graph, args.json, args.verbose, asked);
-        return;
-      }
-      emitNotFound(fromId, toId, direction, graph, searchResult, args.json, args.verbose, undefined, true, asked);
-      process.exit(1);
-      return;
-    }
-
-    const back = searchGraph(graph, end.files, start.files, direction, args.maxDepth).path;
-    emitNotFound(fromId, toId, direction, graph, searchResult, args.json, args.verbose, back ? { hops: back.length - 1 } : undefined, asked.narrowed === "same", asked);
-    process.exit(1);
+    // Allow long JSON answers to finish writing even on a miss.
+    if (!success) process.exitCode = 1;
     return;
+  }
+
+  if (start.symbol !== undefined) {
+    throw new UsageError("A symbol needs a destination. Give --to or name the whole file.");
   }
 
   // Every file a path reaches, nearest first: the Explorer's destination field asks the same of the same walk; from a
@@ -322,16 +256,16 @@ async function main(): Promise<void> {
     const own = new Set(start.files);
     const reached = ways.map((way) => ({
       direction: way,
-      files: [...reachFrom(start.files, (id) => getNeighbors(graph, id, way), args.maxDepth)]
+      files: [...reachFrom(start.files, (id) => getNeighbors(graph, id, way), reachDepth)]
         .filter(([node]) => !own.has(node))
         .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
         .map(([node, hops]) => ({ node, hops }))
     }));
-    emitReachableResult(fromId, reached, graph, args.maxDepth, args.json, args.verbose);
+    emitReachableResult(fromId, reached, graph, reachDepth, args.json, args.verbose);
     return;
   }
 
-  if (start.directory) {
+  if (start.directory !== undefined) {
     console.error(`${from} is a directory: give --to for a path from any of its files, or --reachable for what they reach.`);
     process.exit(1);
     return;
@@ -430,7 +364,7 @@ async function answerFromHistory(args: ParsedArgs, workspaceRoot: string, config
       await emitFileAt(reader, step, codePathOf(args.from, config), args.json);
       return;
     }
-    await emitReachableAt(reader, step, config, args.maxDepth, args.json);
+    await emitReachableAt(reader, step, config, args.maxDepth ?? DEFAULT_MAX_DEPTH, args.json);
   } finally {
     await opened.close();
   }
@@ -447,8 +381,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     groups: false,
     communities: false,
     direction: "outbound",
-    directionGiven: false,
-    maxDepth: DEFAULT_MAX_DEPTH
+    directionGiven: false
   };
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -548,8 +481,8 @@ function parseArgs(argv: string[]): ParsedArgs {
 
       case "--max-depth": {
         const raw = optionValue(argv, ++index, current);
-        const depth = Number.parseInt(raw, 10);
-        if (!Number.isFinite(depth) || depth <= 0) {
+        const depth = Number(raw);
+        if (!/^\d+$/u.test(raw) || !Number.isSafeInteger(depth) || depth <= 0) {
           throw new UsageError("--max-depth takes a whole number of one or more.");
         }
         parsed.maxDepth = depth;
@@ -568,11 +501,12 @@ function parseArgs(argv: string[]): ParsedArgs {
 function usage(): string {
   return `Usage: npm run live-documentation:inspect -- [options]\n\n` +
     `Options:\n` +
-    `  --from <path>            Starting artefact (code or Live Doc path).\n` +
-    `                           Use path#Symbol syntax for symbol-level search, which needs --to.\n` +
+    `  --from <path>            Starting file or directory.\n` +
+    `                           Use path#Symbol for a named path to --to. An anchor also works.\n` +
     `  --to <path>              Target artefact. Omit for the direct neighbours of a file named by --from, counted,\n` +
     `                           and what its doc says it left unlinked, by reason.\n` +
-    `                           Use path#Symbol syntax for symbol-level search.\n` +
+    `                           A named path follows the same row through each intermediate file.\n` +
+    `                           If only files connect, prints their route and exits 1.\n` +
     `  --reachable              List every file a path reaches from --from, nearest first, with its hops.\n` +
     `                           Without --from: the entry points, what they reach, what nothing reaches,\n` +
     `                           what only a test reaches, and the names the docs say were left unlinked,\n` +
@@ -586,11 +520,12 @@ function usage(): string {
     `                           recursive sub-communities and bundled cross-community reference counts.\n` +
     `                           Takes no --from, --to, --direction, --reachable, --groups, --at or --between.\n` +
     `                           With --json: { kind: "communities", files, mainComponent, crossLinks, otherGroups, alone }.\n` +
-    `  --direction <dir>        Traversal direction: outbound (default), inbound or both.\n` +
-    `  --max-depth <n>          Maximum traversal depth (default ${DEFAULT_MAX_DEPTH}).\n` +
+    `  --direction <dir>        Outbound, inbound or both. With --to and no direction, try outbound\n` +
+    `                           then inbound before considering a file-only answer.\n` +
+    `  --max-depth <n>          Maximum hops (default ${DEFAULT_MAX_DEPTH} for reach, unlimited with --to).\n` +
     `  --config <file>          The configuration (default: the workspace's .live-documentation.config.json when it\n` +
     `                           has one, else the shipped defaults).\n` +
-    `  --json                   Emit JSON instead of text.\n` +
+    `  --json                   Emit JSON including the scan references for each path hop.\n` +
     `  --verbose                Include full symbol lists in output (default: slim).\n` +
     `  --at <commit>            From the history, at a commit (a prefix of its id): with --from, whether the\n` +
     `                           file existed, its symbols, dependency lines and links that day; with --from\n` +
@@ -613,7 +548,7 @@ function usage(): string {
     `  path/to/file.ts:SymbolName   Colon-separated (Windows-safe alternative)\n` +
     `\nExamples:\n` +
     `  npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts\n` +
-    `  npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json\n` +
+    `  npm run live-documentation:inspect -- --from packages/engine/src/live-docs/pathfind.ts#isEntry --to packages/engine/src/live-docs/graph.ts#GraphFile --json\n` +
     `  npm run live-documentation:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound --json\n` +
     `  npm run live-documentation:inspect -- --from packages/engine/src/live-docs/graph.ts --reachable --direction both\n` +
     `  npm run live-documentation:inspect -- --reachable --json\n` +

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphEdge, GraphFile, LiveDocGraph } from "./graph";
-import { components, fileGroups, getNeighbors, isEntry, pathTo, reachFrom, reachability, searchGraph, under, walk, walkBetween } from "./pathfind";
+import { components, fileGroups, getNeighbors, isEntry, pathTo, reachFrom, reachability, routeBetween, searchGraph, searchSymbolPath, symbolReach, under, walk, walkBetween } from "./pathfind";
 
 /** A graph from the files each file depends on, and the dependencies of each that resolved to no file. */
 function graphOf(dependencies: Record<string, string[]>, unresolved: Record<string, string[]> = {}): LiveDocGraph {
@@ -290,5 +290,95 @@ describe("walkBetween", () => {
     expect(pathTo(walkBetween(["a", "d"], ["c"], neighbours), "c")).toEqual(["a", "b", "c"]);
     expect(walkBetween(["a"], ["a", "c"], neighbours).reached).toBe("c");
     expect(walkBetween(["a"], ["a"], neighbours).reached).toBeUndefined();
+  });
+});
+
+/** Each edge is one scanned reference. An absent anchor cannot connect two rows through that file. */
+function connectedBy(...edges: [string, string | undefined, string, string | undefined][]): LiveDocGraph {
+  const graph = graphOf({});
+  for (const codePath of new Set(edges.flatMap(([from, , to]) => [from, to]))) {
+    const symbols = ["one", "two", "three"].map(name =>
+      ({ name, slug: "symbol-" + name, kind: "function", flags: [], references: [], sections: [] }));
+    graph.files[codePath] = { ...graphOf({ [codePath]: [] }).files[codePath], symbols };
+  }
+  for (const [user, from, provider, to] of edges) {
+    graph.files[user].edges.push({ kind: "returns", label: provider, to: provider,
+      from: from && "symbol-" + from, toSymbol: to && "symbol-" + to });
+    graph.files[user].outbound.push(provider);
+    graph.files[provider].inbound.push(user);
+  }
+  return graph;
+}
+
+describe("continuous evidence between named rows", () => {
+  const a = { codePath: "a", symbol: "one" };
+  const c = { codePath: "c", symbol: "two" };
+
+  it("finds a longer chain through the correct intermediate row, forwards and backwards", () => {
+    const graph = connectedBy(
+      ["a", "one", "b", "two"], ["b", "one", "c", "two"],
+      ["a", "one", "d", "one"], ["d", "one", "b", "one"]
+    );
+    const expected = [a, { codePath: "d", symbol: "one" }, { codePath: "b", symbol: "one" }, c];
+    expect(routeBetween(graph, a, c)).toMatchObject({ match: "symbols", direction: "outbound", steps: expected });
+    expect(routeBetween(graph, c, a)).toMatchObject({ match: "symbols", direction: "inbound", steps: expected.slice().reverse() });
+    expect(routeBetween(graph, a, c, "outbound", 2)).toMatchObject({
+      match: "files", unproved: ["through"], steps: [a, { codePath: "b" }, c]
+    });
+    expect(symbolReach(graph, a, "outbound").files.get("c")).toBe(3);
+  });
+
+  it("does not join competing references on a single file pair", () => {
+    const graph = connectedBy(["a", "one", "c", "one"], ["a", "two", "c", "two"]);
+    const result = routeBetween(graph, a, c);
+    expect(result.match).toBe("files");
+    expect(result.unproved).toEqual(["from", "to"]);
+    expect(result.steps).toEqual([{ codePath: "a" }, { codePath: "c" }]);
+    expect(routeBetween(graph, a, { codePath: "c" }).match).toBe("symbols");
+    expect(routeBetween(graph, c, { files: ["c", "a"] }).match).toBe("symbols");
+  });
+
+  it("does not let a missing intermediate anchor carry a named walk even if only one end names a row", () => {
+    for (const [left, right] of [[undefined, "one"], ["one", undefined], [undefined, undefined]]) {
+      const graph = connectedBy(["a", "one", "b", left], ["b", right, "c", "two"]);
+      for (const [start, end] of [[a, c], [a, { codePath: "c" }], [{ codePath: "a" }, c]]) {
+        expect(routeBetween(graph, start, end)).toMatchObject({ match: "files", unproved: ["through"] });
+        expect(routeBetween(graph, end, start)).toMatchObject({ match: "files", unproved: ["through"] });
+      }
+      expect(symbolReach(graph, a, "outbound").files.has("c")).toBe(false);
+    }
+  });
+
+  it("takes a proved inbound step over a file-only outbound step unless the direction is binding", () => {
+    const graph = connectedBy(["a", undefined, "c", "two"], ["c", "two", "a", "one"]);
+    expect(routeBetween(graph, a, c)).toMatchObject({ match: "symbols", direction: "inbound" });
+    expect(routeBetween(graph, a, c, "outbound")).toMatchObject({ match: "files", unproved: ["from"], steps: [{ codePath: "a" }, c] });
+    expect(routeBetween(graph, c, a, "inbound")).toMatchObject({ match: "files", unproved: ["to"], steps: [c, { codePath: "a" }] });
+  });
+
+  it("keeps evidence through a second file back to a different row of the first, never to the same row", () => {
+    const graph = connectedBy(["a", "one", "b", "one"], ["b", "one", "a", "two"], ["b", "one", "a", "one"]);
+    const end = { codePath: "a", symbol: "two" };
+    expect(routeBetween(graph, a, end)).toMatchObject({ match: "symbols", steps: [a, { codePath: "b", symbol: "one" }, end] });
+    expect(symbolReach(graph, a, "outbound").returns).toEqual(new Set(["two"]));
+    expect(symbolReach(graph, end, "inbound").returns).toEqual(new Set(["one"]));
+    expect(routeBetween(graph, a, a).match).toBe("none");
+    expect(routeBetween(graph, a, { codePath: "a" }).match).toBe("none");
+  });
+
+  it("keeps equal-distance ties stable after visiting one user first", () => {
+    const graph = connectedBy(["a", "one", "c", "two"], ["b", "one", "c", "two"]);
+    expect(routeBetween(graph, { codePath: "b", symbol: "one" }, c).match).toBe("symbols");
+    expect(routeBetween(graph, c, { files: ["a", "b"] }).steps).toEqual([c, { codePath: "a" }]);
+  });
+
+  it("accepts aliases in a typed question, without reassigning a saved heading to a different row", () => {
+    const graph = connectedBy(["a", "one", "c", "two"]);
+    for (const symbol of ["ONE", "symbol-one"]) {
+      const changed = { ...a, symbol };
+      expect(searchSymbolPath(graph, changed, c, "outbound").found).toBe(true);
+      expect(routeBetween(graph, changed, c)).toMatchObject({ match: "files", unproved: ["from"] });
+      expect(symbolReach(graph, changed, "outbound").files.size).toBe(0);
+    }
   });
 });

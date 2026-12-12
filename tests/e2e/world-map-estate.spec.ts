@@ -29,6 +29,15 @@ async function openEstate(page: Page): Promise<void> {
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#view-world")!).opacity === "1");
 }
 
+/** A point both lines can reach in this view. Press the rendered stroke, including the browser’s hit test. */
+async function clickWire(page: Page, id: string): Promise<void> {
+  const point = await page.locator(`[data-road="${id}"] .w-road`).evaluate((node: SVGPathElement) => {
+    const p = node.getPointAtLength(0.4 * node.getTotalLength()).matrixTransform(node.getScreenCTM()!);
+    return { x: p.x, y: p.y };
+  });
+  await page.mouse.click(point.x, point.y);
+}
+
 test.describe("The estate on the World Map", () => {
   // Every blind tester met "payments" opening PaymentService/ with nothing to say so until it was opened (2026-11-19).
   test("the payments box says it opens PaymentService, in its accessible name", async ({ page }) => {
@@ -61,7 +70,7 @@ test.describe("The estate on the World Map", () => {
     await expect(evidence).toContainText("nothing on the board serves");
     await expect(evidence).toContainText("Hub/App.config");
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
-    await expect(evidence).toContainText("calls out to");
+    await expect(evidence).toContainText("unmatched");
     await expect(evidence).toContainText("payments-staging");
     // With the hub pinned its door labels show, the ghost's among them, and they stay off each other and off the names.
     await expect(page.locator("#view-world text.w-doorlabel:visible")).toHaveCount(3);
@@ -160,6 +169,52 @@ test.describe("The estate on the World Map", () => {
         .map(({ text }) => text);
     });
     expect(labelHits, "wire evidence panel must not smother endpoints or door labels").toEqual([]);
+  });
+
+  test("a wire press picks the closer of two routes and shows both door names, including spaces", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openEstate(page);
+    const id = "portal>gateway:GET api/payments/{paymentId}:contract";
+    const panel = page.locator("#view-world .world-evidence");
+    await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
+    await clickWire(page, id);
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "road", id });
+    expect((await page.locator("#view-world .w-doorlabel:visible").allTextContents()).sort()).toEqual(["GET api/payments/{paymentId}", "to gateway"]);
+    await expect(panel.locator(".also")).toHaveCount(0);
+    await expect(panel.locator(".reference a[data-file]")).toHaveCount(2);
+    await expect(panel.locator(".follow")).toHaveAccessibleName(/GatewayClient.cs → PaymentsController.cs · Get in Local Map/u);
+  });
+
+  test("a second wire within the same press is available for that selection only", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openEstate(page);
+    await page.evaluate(() => window.__worldMap!.pin("piece", "payments"));
+    const table = "payments>sqlserver:dbo.Payment:contract";
+    const procedure = "payments>sqlserver:dbo.usp_PostPayment:contract";
+    await clickWire(page, table);
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "road", id: table });
+    const alternatives = page.locator("#view-world .world-evidence .also");
+    await alternatives.getByRole("button", { name: /dbo\.usp_PostPayment/u }).click();
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "road", id: procedure });
+    await expect(alternatives).toHaveCount(0);
+  });
+
+  test("a narrow panel keeps the names, wire controls and both file links in reach", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openEstate(page);
+    await page.evaluate(() => window.__worldMap!.pin("piece", "gateway"));
+    const panel = page.locator("#view-world .world-evidence");
+    const overflow = () => panel.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    const toHub = panel.getByRole("button", { name: /Show gateway → hub/u });
+    await expect(toHub).toBeInViewport({ ratio: 1 });
+    await toHub.click();
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    const address = page.locator('.w-doorlabel[data-door-label^="offers:hub:net.tcp:"]');
+    await expect(address).toBeVisible();
+    await expect(address).toBeInViewport({ ratio: 1 });
+    await expect(panel.locator(".reference a[data-file]")).toHaveCount(2);
+    await expect(panel.getByRole("button", { name: /Web\.config .*App\.config/u })).toBeInViewport({ ratio: 1 });
   });
 
   test("its labels stay off each other at rest and with the built-on layer showing", async ({ page }) => {
@@ -305,6 +360,9 @@ test.describe("The estate on the World Map", () => {
     // 1. Clicking a door ring pins the door and offers direct entry to the real C# symbol (Post).
     await page.mouse.click(doorPt![0], doorPt![1]);
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "door", id: postKey });
+    await expect(page.locator("#view-world .w-doorlabel:visible")).toHaveText(["POST api/payments"]);
+    await expect(page.locator(`.w-door-group[data-door="${postKey}"]`)).not.toHaveClass(/dim-soft/u);
+    await expect(page.locator('.w-door-group[data-door^="offers:gateway:GET "]')).toHaveClass(/dim-soft/u);
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
     await expect(evidence).toContainText("POST api/payments");

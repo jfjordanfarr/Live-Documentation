@@ -247,7 +247,7 @@ describe("live-documentation:inspect, two ends that share files", () => {
     for (const to of ["src/a.ts#a", "src/a.ts"]) {
       const result = cli("inspect.ts", nested, ["--from", "src/a.ts#a", "--to", to]);
       assert.strictEqual(result.status, 1, to);
-      assert.strictEqual(result.stdout, `No symbol path found from src/a.ts#a to ${to} (outbound).\n`);
+      assert.strictEqual(result.stdout, `No symbol path found from src/a.ts#a to ${to} (both).\n`);
     }
   });
 });

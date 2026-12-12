@@ -1,13 +1,10 @@
 /**
- * Pathfinding over the graph index.
+ * Find paths, reach and disconnected groups over the scan.
  *
  * @remarks
- * One breadth-first walk over a neighbour function, and what the CLI and the
- * Explorer ask of it: the shortest path between files, every file a path
- * reaches and how far, the same search by symbol, and the enumeration of
- * every terminal path away from a file, what the graph's entry points
- * reach, and the disconnected groups the files fall into. Pure functions: the
- * CLI feeds the walk the graph's edges, the Explorer the links it draws.
+ * The Explorer and inspect use the same breadth-first walk. A file step can
+ * follow any dependency. A symbol step can continue only from the row where
+ * the preceding reference landed. A file answer keeps those limits visible.
  *
  * @module
  */
@@ -15,7 +12,8 @@
 import type { StoredEntry } from "@live-documentation/stored-form";
 
 import { isDocumentArchetype, isUnsupported } from "../config/liveDocumentationConfig";
-import { fileAt, type GraphFile, type LiveDocGraph } from "./graph";
+import { symbolName } from "./document";
+import { fileAt, type GraphFile, type GraphSymbol, type LiveDocGraph } from "./graph";
 
 /** Traversal direction for graph searches. */
 export type Direction = "outbound" | "inbound" | "both";
@@ -23,25 +21,25 @@ export type Direction = "outbound" | "inbound" | "both";
 /** One way through the graph: outbound follows what a file depends on, inbound what depends on it. */
 export type OneWay = Exclude<Direction, "both">;
 
-/** The files one step from a file, in the direction of a walk. */
-export type Neighbours = (id: string) => Iterable<string>;
+/** The files or rows one step from a position, in the direction of a walk. */
+export type Neighbours<Id = string> = (id: Id) => Iterable<Id>;
 
 /** A file the walk did not go on from: nothing new lay beyond it, or it stood at the depth limit. */
-export interface WalkStop {
-  id: string;
+export interface WalkStop<Id = string> {
+  id: Id;
   reason: "terminal" | "max-depth";
 }
 
 /** What one breadth-first walk from a set of files found. */
-export interface Walk {
+export interface Walk<Id = string> {
   /** Every file reached, by the fewest hops from a start; the starts at 0. */
-  hops: Map<string, number>;
+  hops: Map<Id, number>;
   /** The file each reached file was first reached from; a start has none. */
-  parents: Map<string, string>;
+  parents: Map<Id, Id>;
   /** The first target met, when targets were given; the walk ends there. */
-  reached?: string;
+  reached?: Id;
   /** Where the walk stopped, in the order it met them. */
-  stops: WalkStop[];
+  stops: WalkStop<Id>[];
 }
 
 /**
@@ -51,16 +49,16 @@ export interface Walk {
  * at the first. A file at the depth limit is not expanded and is a `max-depth`
  * stop; a file with nothing new beyond it is a `terminal` stop.
  */
-export function walk(
-  starts: Iterable<string>,
-  neighbours: Neighbours,
+export function walk<Id = string>(
+  starts: Iterable<Id>,
+  neighbours: Neighbours<Id>,
   maxDepth: number = Infinity,
-  targets?: ReadonlySet<string>
-): Walk {
-  const hops = new Map<string, number>();
-  const parents = new Map<string, string>();
-  const stops: WalkStop[] = [];
-  const queue: string[] = [];
+  targets?: Pick<ReadonlySet<Id>, "has">
+): Walk<Id> {
+  const hops = new Map<Id, number>();
+  const parents = new Map<Id, Id>();
+  const stops: WalkStop<Id>[] = [];
+  const queue: Id[] = [];
   for (const start of starts) {
     if (!hops.has(start)) {
       hops.set(start, 0);
@@ -151,12 +149,12 @@ export const under = (path: string, directory: string): boolean =>
   directory === "" || path === directory || path.startsWith(`${directory}/`);
 
 /** The files from a start of the walk to a file it reached, the start first. */
-export function pathTo(found: Walk, id: string): string[] {
-  const path: string[] = [];
-  for (let cursor: string | undefined = id; cursor !== undefined; cursor = found.parents.get(cursor)) {
-    path.unshift(cursor);
+export function pathTo<Id>(found: Walk<Id>, id: Id): Id[] {
+  const path: Id[] = [];
+  for (let cursor: Id | undefined = id; cursor !== undefined; cursor = found.parents.get(cursor)) {
+    path.push(cursor);
   }
-  return path;
+  return path.reverse();
 }
 
 /** Every file a path reaches from the starts, with the fewest hops to it; the starts themselves are not listed. */
@@ -245,7 +243,7 @@ export function reachability(
   const files = Object.keys(graph.files).sort(compare);
   const startPaths = asked ? [...new Set(asked)].filter((id) => fileAt(graph.files, id)).sort(compare) : files.filter((id) => entry(graph.files[id]));
   const starts: Start[] = startPaths.map((codePath) => ({ codePath, entries: graph.files[codePath].entries, test: graph.files[codePath].archetype === "test" }));
-  const neighbours = (id: string): readonly string[] =>
+  const neighbours = (id: string): Iterable<string> =>
     !asked && isDocumentArchetype(graph.files[id]) ? [] : getNeighbors(graph, id, "outbound");
   const fromAll = reachFrom(startPaths, neighbours, maxDepth);
   const reached = [...fromAll].map(([codePath, hops]) => ({ codePath, hops })).sort((a, b) => a.hops - b.hops || compare(a.codePath, b.codePath));
@@ -361,16 +359,23 @@ export interface SymbolReference {
   symbol?: string;
 }
 
-/** A node in a symbol-aware path, tracking both file and symbol at each hop. */
-export interface SymbolHop {
-  codePath: string;
-  symbol?: string;
-}
+/** One file (optionally one row) or the files a directory stands for. */
+export type PathEnd = SymbolReference | { files: readonly string[]; symbol?: never };
 
-/** Result of a symbol-aware path search. */
-export interface SymbolPathSearchResult {
-  path?: SymbolHop[];
-  found: boolean;
+/** A scan, or just the file neighbours available in a historical picture. */
+export type PathGraph = LiveDocGraph | Record<OneWay, Neighbours>;
+
+/** Which parts of a named question a file path leaves unsupported, in the order asked. */
+export type Unproved = "from" | "to" | "through";
+
+/** A route in the order asked. Only rows supported by the references on this route are named. */
+export interface Route {
+  match: "symbols" | "files" | "none";
+  direction: OneWay;
+  steps: SymbolReference[];
+  unproved: Unproved[];
+  /** The file search, for reporting how far an unsuccessful walk got. */
+  search?: PathSearchResult;
 }
 
 // ============================================================================
@@ -390,13 +395,13 @@ export interface SymbolPathSearchResult {
  * @returns Search result with path (if found), visited nodes, and frontier
  */
 export function searchGraph(
-  graph: LiveDocGraph,
+  graph: PathGraph,
   from: string | readonly string[],
   to: string | readonly string[],
   direction: OneWay,
   maxDepth: number
 ): PathSearchResult {
-  const found = walkBetween(typeof from === "string" ? [from] : from, typeof to === "string" ? [to] : to, (id) => getNeighbors(graph, id, direction), maxDepth);
+  const found = walkBetween(typeof from === "string" ? [from] : from, typeof to === "string" ? [to] : to, neighboursOf(graph, direction), maxDepth);
   const visited = new Set(found.hops.keys());
   if (found.reached !== undefined) {
     return { path: pathTo(found, found.reached), visited, frontier: [] };
@@ -408,7 +413,7 @@ export function searchGraph(
   }));
 
   // An outbound search also reports what could not be followed: dependencies that resolved to no file.
-  if (direction === "outbound") {
+  if (direction === "outbound" && "files" in graph) {
     const missing = new Map<string, FrontierEntry>();
     for (const node of visited) {
       const file = graph.files[node];
@@ -440,11 +445,16 @@ export function searchGraph(
  * @returns The neighbouring code paths
  */
 export function getNeighbors(graph: LiveDocGraph, node: string, direction: OneWay): readonly string[] {
-  const file = graph.files[node];
+  const file = fileAt(graph.files, node);
   if (!file) {
     return [];
   }
   return direction === "outbound" ? file.outbound : file.inbound;
+}
+
+/** File neighbours on a scan or a picture carrying only the file-level connections. */
+export function neighboursOf(graph: PathGraph, direction: OneWay): Neighbours {
+  return "files" in graph ? id => getNeighbors(graph, id, direction) : graph[direction];
 }
 
 // ============================================================================
@@ -452,124 +462,210 @@ export function getNeighbors(graph: LiveDocGraph, node: string, direction: OneWa
 // ============================================================================
 
 /**
- * Symbol-aware path search using BFS.
- *
- * When both from and to have symbols, finds a path where the first hop
- * originates from the fromSymbol (the edge's `from`) and the last hop arrives
- * at the toSymbol (the edge's `toSymbol`), following the graph's edges by
- * symbol anchor at both ends.
- *
- * @param graph - The Live Doc graph
- * @param from - Source symbol reference
- * @param to - Target symbol reference
- * @param direction - "outbound" or "inbound"
- * @param maxDepth - Maximum traversal depth
- * @returns Search result with path and found status
+ * Look a typed name up in the rows a file actually holds. A heading and a slug are both valid exact answers.
+ * A shortened spelling comes next (walk and Walk), a different case last. Callers must reject ties.
  */
-export function searchSymbolPath(
-  graph: LiveDocGraph,
-  from: SymbolReference,
-  to: SymbolReference,
-  direction: OneWay,
-  maxDepth: number
-): SymbolPathSearchResult {
-  const makeKey = (hop: SymbolHop): string =>
-    hop.symbol ? `${hop.codePath}#${hop.symbol.toLowerCase()}` : hop.codePath;
+export function matchingSymbols(file: GraphFile, typed: string): GraphSymbol[] {
+  const exact = file.symbols.filter(row => row.name === typed || row.slug === typed);
+  if (exact.length) return exact;
+  const bare = file.symbols.filter(row => symbolName(row) === typed);
+  if (bare.length) return bare;
+  const folded = typed.toLowerCase();
+  return file.symbols.filter(row => row.name.toLowerCase() === folded || symbolName(row).toLowerCase() === folded);
+}
 
-  const startHop: SymbolHop = { codePath: from.codePath, symbol: from.symbol };
-  const visited = new Set<string>([makeKey(startHop)]);
-  const queue: Array<{ hop: SymbolHop; path: SymbolHop[]; depth: number }> = [
-    { hop: startHop, path: [startHop], depth: 0 }
-  ];
+/**
+ * A file end can be reached without a row, but cannot carry a named walk any further. Each named position
+ * has one identity in both directions. Two rows of one file are different stops, even if they differ only in case.
+ */
+interface Position extends SymbolReference {
+  outbound?: Position[];
+  inbound?: Position[];
+}
 
-  while (queue.length > 0) {
-    const current = queue.shift()!;
+interface Positions {
+  whole: Position;
+  rows: Map<string, Position>;
+  outbound?: boolean;
+  inbound?: boolean;
+}
 
-    // A hop is needed: a symbol, or a file, is never a path to itself (as a file's path, since 2026-11-22).
-    if (current.hop.codePath === to.codePath && current.path.length > 1) {
-      if (!to.symbol) {
-        return { path: current.path, found: true };
-      }
-      if (current.hop.symbol && symbolMatchesAnchor(to.symbol, current.hop.symbol)) {
-        return { path: current.path, found: true };
-      }
+/** The scan is immutable. A question indexes only the files it touches, once for the lifetime of the scan. */
+const byScan = new WeakMap<LiveDocGraph, Map<string, Positions>>();
+
+function positionsOf(graph: LiveDocGraph, file: GraphFile): Positions {
+  let files = byScan.get(graph);
+  if (!files) {
+    files = new Map();
+    byScan.set(graph, files);
+  }
+  const { codePath, symbols } = file;
+  const existing = files.get(codePath);
+  if (existing) return existing;
+  const rows = new Map<string, Position>();
+  // A pin and a path step carry a heading. If two rows share a heading, neither can stand for it.
+  const names = new Map<string, string>();
+  for (const { slug, name } of symbols) {
+    if (!slug) continue;
+    const previous = names.get(name);
+    if (previous) rows.delete(previous);
+    else {
+      rows.set(slug, { codePath, symbol: name });
+      names.set(name, slug);
     }
+  }
+  const positions = { whole: { codePath }, rows };
+  files.set(codePath, positions);
+  return positions;
+}
 
-    if (current.depth >= maxDepth) {
+/** Read each source once, even on a walk through a hub with many rows and many users. */
+function indexSource(graph: LiveDocGraph, file: GraphFile): void {
+  const source = positionsOf(graph, file);
+  if (source.outbound) return;
+  source.outbound = true;
+  for (const edge of file.edges) {
+    if (!edge.to || edge.to === file.codePath || (!edge.from && !edge.toSymbol)) continue;
+    const provider = fileAt(graph.files, edge.to);
+    if (!provider) continue;
+    const target = positionsOf(graph, provider);
+    const from = (edge.from && source.rows.get(edge.from)) || source.whole;
+    const to = (edge.toSymbol && target.rows.get(edge.toSymbol)) || target.whole;
+    if (from.symbol !== undefined) (from.outbound ??= []).push(to);
+    if (to.symbol !== undefined) (to.inbound ??= []).push(from);
+  }
+}
+
+function nextRows(graph: LiveDocGraph, row: Position, direction: OneWay): Position[] {
+  if (row.symbol === undefined) return [];
+  const file = graph.files[row.codePath];
+  if (direction === "outbound") indexSource(graph, file);
+  else {
+    const target = positionsOf(graph, file);
+    if (!target.inbound) {
+      target.inbound = true;
+      for (const user of file.inbound) indexSource(graph, graph.files[user]);
+      // Some users may have been indexed by earlier questions. Preserve scan order for equal-length paths.
+      for (const pos of target.rows.values()) pos.inbound?.sort((a, b) => compare(a.codePath, b.codePath));
+    }
+  }
+  return row[direction] ?? [];
+}
+
+/** A saved pin names the exact heading it was made on. Only typed input may use aliases or ignore case. */
+function rowPosition(graph: LiveDocGraph, end: PathEnd, typed = false): Position | undefined {
+  if (end.symbol === undefined) return undefined;
+  const file = fileAt(graph.files, end.codePath);
+  if (!file) return undefined;
+  const matches = typed ? matchingSymbols(file, end.symbol) : file.symbols.filter(row => row.name === end.symbol);
+  const slug = matches.length === 1 ? matches[0].slug : undefined;
+  return slug ? positionsOf(graph, file).rows.get(slug) : undefined;
+}
+
+const pathsOf = (end: PathEnd): readonly string[] => "files" in end ? end.files : [end.codePath];
+const opposite = (direction: OneWay): OneWay => direction === "outbound" ? "inbound" : "outbound";
+
+/** A single directed question using typed names or slugs, with no fallback to a file route. */
+export function searchSymbolPath(
+  graph: LiveDocGraph, from: PathEnd, to: PathEnd, direction: OneWay, maxDepth = Infinity
+): { found: boolean; path?: SymbolReference[] } {
+  const path = rowPath(graph, from, to, direction, maxDepth, true);
+  return path ? { found: true, path } : { found: false };
+}
+
+/**
+ * Walk from a named end. With two named ends always follow the references from user to provider, so
+ * reversing the question follows the same evidence. A missing anchor ends the walk at its file.
+ */
+function rowPath(
+  graph: LiveDocGraph, from: PathEnd, to: PathEnd, direction: OneWay, maxDepth: number, typed = false
+): SymbolReference[] | undefined {
+  const reverse = from.symbol === undefined || (to.symbol !== undefined && direction === "inbound");
+  const start = reverse ? to : from;
+  const end = reverse ? from : to;
+  const origin = rowPosition(graph, start, typed);
+  const target = rowPosition(graph, end, typed);
+  if (!origin || (end.symbol !== undefined && !target)) return undefined;
+  const targets = new Set(pathsOf(end));
+  targets.delete(origin.codePath);
+  // Two distinct rows in one file can be joined through a second file. A row or a file is never its own path.
+  if (target ? target === origin : !targets.size) return undefined;
+  const way = reverse ? opposite(direction) : direction;
+  const found = walk([origin], row => nextRows(graph, row, way), maxDepth, {
+    has: row => target ? row === target : targets.has(row.codePath)
+  });
+  if (!found.reached) return undefined;
+  const path = pathTo(found, found.reached).map(({ codePath, symbol }) => ({ codePath, symbol }));
+  if (reverse) path.reverse();
+  // A file end is not a request to single out one of its rows.
+  if (from.symbol === undefined) delete path[0].symbol;
+  if (to.symbol === undefined) delete path[path.length - 1].symbol;
+  return path;
+}
+
+/** A chain can return to another row of its starting file. That never makes a file its own destination. */
+export function symbolReach(graph: LiveDocGraph, from: SymbolReference, direction: OneWay) {
+  const origin = rowPosition(graph, from);
+  const files = new Map<string, number>();
+  const returns = new Set<string>();
+  if (origin) {
+    for (const [row, hops] of walk([origin], row => nextRows(graph, row, direction)).hops) {
+      if (row.codePath === origin.codePath) {
+        if (hops && row.symbol !== undefined) returns.add(row.symbol);
+      } else if (!files.has(row.codePath)) files.set(row.codePath, hops);
+    }
+  }
+  return { files, returns };
+}
+
+/**
+ * The preferred route on both surfaces, given canonical row headings. First seek continuous evidence for each.
+ * Only after both permitted directions fail may a file route answer instead. For both kinds of
+ * question, try what the start uses before what uses it unless the caller chose one direction.
+ */
+export function routeBetween(
+  graph: PathGraph, from: PathEnd, to: PathEnd, direction?: OneWay, maxDepth = Infinity
+): Route {
+  const ways: OneWay[] = direction ? [direction] : ["outbound", "inbound"];
+  if (!pathsOf(from).length || !pathsOf(to).length) {
+    return { direction: ways[0], match: "none", steps: [], unproved: [] };
+  }
+  const named = from.symbol !== undefined || to.symbol !== undefined;
+  if (named && "files" in graph) {
+    for (const way of ways) {
+      const steps = rowPath(graph, from, to, way, maxDepth);
+      if (steps) return { direction: way, match: "symbols", steps, unproved: [] };
+    }
+  }
+
+  let missed: PathSearchResult | undefined;
+  for (const way of ways) {
+    const search = searchGraph(graph, pathsOf(from), pathsOf(to), way, maxDepth);
+    if (!search.path) {
+      if (!missed) missed = search;
+      else {
+        for (const id of search.visited) missed.visited.add(id);
+        for (const stop of search.frontier) missed.frontier.push(stop);
+      }
       continue;
     }
-
-    for (const neighbor of getSymbolNeighbors(graph, current.hop, direction)) {
-      const key = makeKey(neighbor);
-      if (visited.has(key)) {
-        continue;
-      }
-      visited.add(key);
-      queue.push({ hop: neighbor, path: [...current.path, neighbor], depth: current.depth + 1 });
+    const steps: SymbolReference[] = search.path.map(codePath => ({ codePath }));
+    const unproved: Unproved[] = [];
+    if (named) {
+      // Only an actual incident edge can support a name. On a single hop the two names might
+      // occur on different references of the same file pair. Never splice such a pair together.
+      const start = "files" in graph ? rowPosition(graph, from) : undefined;
+      const end = "files" in graph ? rowPosition(graph, to) : undefined;
+      const atStart = start && "files" in graph && nextRows(graph, start, way).some(row => row.codePath === steps[1].codePath);
+      const atEnd = end && "files" in graph && nextRows(graph, end, opposite(way)).some(row => row.codePath === steps[steps.length - 2].codePath);
+      const separate = steps.length === 2 && atStart && atEnd;
+      if (start && atStart && !separate) steps[0].symbol = start.symbol;
+      else if (from.symbol !== undefined) unproved.push("from");
+      if (end && atEnd && !separate) steps[steps.length - 1].symbol = end.symbol;
+      else if (to.symbol !== undefined) unproved.push("to");
+      if (!unproved.length) unproved.push("through");
     }
+    return { direction: way, match: "files", steps, unproved, search };
   }
-
-  return { path: undefined, found: false };
-}
-
-/**
- * The hops one step away from a hop. Outbound, an edge is followed only when
- * its `from` matches the hop's symbol; inbound, only when its `toSymbol` does.
- * Without a symbol, the file-level neighbours are added as well.
- */
-function getSymbolNeighbors(graph: LiveDocGraph, current: SymbolHop, direction: OneWay): SymbolHop[] {
-  const neighbors: SymbolHop[] = [];
-  const file = graph.files[current.codePath];
-  if (!file) {
-    return neighbors;
-  }
-
-  if (direction === "outbound") {
-    for (const edge of file.edges) {
-      if (!edge.to || edge.to === current.codePath) {
-        continue;
-      }
-      if (current.symbol && edge.from && !symbolMatchesAnchor(current.symbol, edge.from)) {
-        continue;
-      }
-      neighbors.push({ codePath: edge.to, symbol: edge.toSymbol });
-    }
-    if (!current.symbol) {
-      for (const codePath of file.outbound) {
-        if (!neighbors.some((neighbor) => neighbor.codePath === codePath)) {
-          neighbors.push({ codePath });
-        }
-      }
-    }
-    return neighbors;
-  }
-
-  for (const sourcePath of file.inbound) {
-    for (const edge of graph.files[sourcePath].edges) {
-      if (edge.to !== current.codePath) {
-        continue;
-      }
-      if (current.symbol && edge.toSymbol && !symbolMatchesAnchor(current.symbol, edge.toSymbol)) {
-        continue;
-      }
-      neighbors.push({ codePath: sourcePath, symbol: edge.from });
-    }
-    if (!current.symbol && !neighbors.some((neighbor) => neighbor.codePath === sourcePath)) {
-      neighbors.push({ codePath: sourcePath });
-    }
-  }
-  return neighbors;
-}
-
-/**
- * Whether a symbol name or anchor matches an anchor slug: exactly, or by name
- * once the `symbol-` prefix is removed and case ignored.
- */
-export function symbolMatchesAnchor(symbol: string, anchor: string): boolean {
-  if (symbol === anchor) {
-    return true;
-  }
-  const prefix = "symbol-";
-  const normalized = anchor.startsWith(prefix) ? anchor.slice(prefix.length) : anchor;
-  return symbol.toLowerCase() === normalized.toLowerCase();
+  return { direction: ways[0], match: "none", steps: [], unproved: [], search: missed };
 }

@@ -1,47 +1,44 @@
 /**
- * The pathfinder of the Local Map: the engine's breadth-first walk over the links the map draws, asked for the
- * shortest path between two sets of files in the direction the map can draw, for every file a path can reach from
- * a set, and for the count of what a drawn path leaves out. The bar that asks is `search/search-bar.ts`.
+ * Resolve the newest pin and its destination on the displayed scan or historical moment.
+ * The engine answers in the order asked. The Local Map draws provider first, reflecting
+ * the layout when the starting file consumes the next one.
  */
-
-import { pathTo, reachFrom, walkBetween, type Neighbours } from "@live-documentation/engine/live-docs/pathfind";
+import {
+  neighboursOf, reachFrom, routeBetween, symbolReach, type Neighbours, type PathEnd, type PathGraph, type Route
+} from "@live-documentation/engine/live-docs/pathfind";
 
 import type { ExplorerLinkPayload, ExplorerNodePayload } from "../shared/types";
+import { endFiles, type PathGround } from "./history/moment-paths";
+import type { RetainedItem } from "./views/retained-state";
 
-/** A hop in a path result */
+/** A file on the route and the row, if any, supported by its incident references. */
 export interface PathHop {
   nodeId: string;
   node: ExplorerNodePayload;
   symbol?: string;
 }
 
-/** What a search between two sets of files found. */
-export interface PathfindResult {
-  /**
-   * The hops from the start to the end when the end depends on the start: the order the Local Map draws, what offers
-   * left of what uses it, and here also the order asked. Empty when no such path exists.
-   */
-  path: PathHop[];
-  /**
-   * The hops from the end to the start when only the start depends on the end: the same files, read in the direction
-   * the map draws. The map never draws a path against its reading direction (the owner's rule of 2025-12-18), so it
-   * draws these hops as they stand and tells them from the start, each file using the next (the owner's word of
-   * 2026-11-22; until then it drew nothing and offered this as the reverse question). Empty when `path` is found or no
-   * path exists either way.
-   */
-  reversePath: PathHop[];
-  /** Files visited by the searches, counted only when nothing is drawn. */
+/** The route and its limits. The unproved parts refer to the order asked, even when the map is mirrored. */
+export interface PathfindResult extends Pick<Route, "match" | "unproved"> {
+  drawn: PathHop[];
+  against: boolean;
+  repeatedFile: boolean;
   searchedNodes: number;
-  /** Whether a search stopped at the hop limit before reaching its target. */
   maxDepthReached: boolean;
 }
 
-/** Every file a path can reach from a set of files, by the number of files on the path, in each direction. */
+/** File counts in both directions. From a named row a continuous path takes precedence over a file path. */
 export interface Reach {
-  /** The files that depend on the set, directly or through others: a path to any of them runs as the map draws. */
+  /** Users of the start, in the default drawing order. */
   forward: Map<string, number>;
-  /** The files the set depends on: a path to any of them runs against the drawing, and is told from the set. */
+  /** Dependencies of the start. */
   reverse: Map<string, number>;
+  /** Only the destination suggestions need the more expensive walk over rows. */
+  named?: () => Pick<Reach, "forward" | "reverse"> & {
+    returning?: { nodeId: string; symbols: Set<string> };
+  };
+  /** A nested destination changes which files the start stands for. Its distance is a separate question. */
+  within?: ReadonlySet<string>;
 }
 
 /** The two readings of the bundle's links: a file's dependents, and the files it depends on. */
@@ -81,57 +78,61 @@ export function adjacencyOf(links: readonly ExplorerLinkPayload[]): Adjacency {
   };
 }
 
-/**
- * Finds the shortest path the Local Map can draw from any file of one set to any file of another, or the reverse of
- * it when only the reverse exists. A set is one file, or every file of a directory.
- *
- * A link runs from the file that depends to the file it depends on, so the map's reading direction, offers on the
- * left and uses on the right, walks a file's dependents. The walk from the start along dependents reaches the end
- * exactly when the end depends on the start; the same walk from the end reaches the start when the start depends on
- * the end, and that path is returned as `reversePath`, provider first, never drawn. A path has at least one hop:
- * a file that is in both sets is not its own path.
- */
-export function findPath(
-  fromIds: Iterable<string>,
-  toIds: Iterable<string>,
-  nodesById: Map<string, ExplorerNodePayload>,
-  links: ExplorerLinkPayload[],
-  maxHops: number = Math.max(0, nodesById.size - 1)
-): PathfindResult {
-  const from = new Set([...fromIds].filter(id => nodesById.has(id)));
-  const to = new Set([...toIds].filter(id => nodesById.has(id)));
-  const nothing: PathfindResult = { path: [], reversePath: [], searchedNodes: 0, maxDepthReached: false };
-  if (from.size === 0 || to.size === 0) return nothing;
+/** The scan already has both adjacency lists. A past moment holds only links between files. */
+function graphOf(ground: PathGround): PathGraph {
+  if (ground.graph) return ground.graph;
+  const { dependencies, dependents } = adjacencyOf(ground.links);
+  return { outbound: dependencies, inbound: dependents };
+}
 
-  const { dependents } = adjacencyOf(links);
-  const forward = search(from, to, dependents, nodesById, maxHops);
-  if (forward.path) {
-    return { ...nothing, path: forward.path };
+function endpoint(item: RetainedItem, ground: PathGround): PathEnd {
+  const files = endFiles(item, ground);
+  if (item.kind === "pin" && item.pin.symbol !== "*" && files.length) {
+    return { codePath: files[0], symbol: item.pin.symbol };
   }
-  const reverse = search(to, from, dependents, nodesById, maxHops);
+  return { files };
+}
+
+/** Turn the engine's ordered steps into cards, never crediting a row just because the person asked about it. */
+export function findPath(origin: RetainedItem, target: RetainedItem, ground: PathGround, maxHops = Infinity): PathfindResult {
+  const result = routeBetween(graphOf(ground), endpoint(origin, ground), endpoint(target, ground), undefined, maxHops);
+  const against = result.match !== "none" && result.direction === "outbound";
+  const drawn = result.steps.map(({ codePath: nodeId, symbol }) => ({ nodeId, node: ground.nodesById.get(nodeId)!, symbol }));
+  if (against) drawn.reverse();
   return {
-    ...nothing,
-    reversePath: reverse.path ?? [],
-    searchedNodes: forward.searchedNodes + reverse.searchedNodes,
-    maxDepthReached: forward.maxDepthReached || reverse.maxDepthReached
+    drawn, against, match: result.match, unproved: result.unproved,
+    repeatedFile: new Set(drawn.map(hop => hop.nodeId)).size !== drawn.length,
+    searchedNodes: result.search?.visited.size ?? 0,
+    maxDepthReached: result.search?.frontier.some(stop => stop.reason === "max-depth") ?? false
   };
 }
 
-/**
- * Every file a path can reach from a set of files, forward along dependents, as the map draws, and in reverse
- * along dependencies, against the drawing, each with the number of files the path would show. The
- * set's own files are not listed.
- */
-export function reachOf(
-  fromIds: Iterable<string>,
-  nodesById: Map<string, ExplorerNodePayload>,
-  links: readonly ExplorerLinkPayload[]
-): Reach {
-  const from = [...fromIds].filter(id => nodesById.has(id));
-  const { dependents, dependencies } = adjacencyOf(links);
-  const files = (hops: Map<string, number>): Map<string, number> =>
-    new Map([...hops].filter(([id]) => nodesById.has(id)).map(([id, count]) => [id, count + 1]));
-  return { forward: files(reachFrom(from, dependents)), reverse: files(reachFrom(from, dependencies)) };
+/** The destination distances, in files. One walk per direction and kind, never one per search result. */
+export function reachOf(origin: RetainedItem, ground: PathGround): Reach {
+  const graph = graphOf(ground);
+  const start = endpoint(origin, ground);
+  const from = "files" in start ? start.files : [start.codePath];
+  const files = (hops: Map<string, number>): Map<string, number> => {
+    for (const [id, count] of hops) hops.set(id, count + 1);
+    return hops;
+  };
+  const reach: Reach = {
+    forward: files(reachFrom(from, neighboursOf(graph, "inbound"))),
+    reverse: files(reachFrom(from, neighboursOf(graph, "outbound")))
+  };
+  if (from.length > 1) reach.within = new Set(from);
+  if (start.symbol !== undefined && "files" in graph) {
+    reach.named = () => {
+      const forward = symbolReach(graph, start, "inbound");
+      const reverse = symbolReach(graph, start, "outbound");
+      const symbols = new Set([...forward.returns, ...reverse.returns]);
+      return {
+        forward: files(forward.files), reverse: files(reverse.files),
+        returning: symbols.size ? { nodeId: start.codePath, symbols } : undefined
+      };
+    };
+  }
+  return reach;
 }
 
 /**
@@ -146,36 +147,8 @@ export function referencesAgainstPath(pathNodeIds: readonly string[], links: Exp
     const dependent = position.get(endpointId(link.source));
     const dependency = position.get(endpointId(link.target));
     if (dependent !== undefined && dependency !== undefined && dependent < dependency) {
-      count += 1;
+      count += link.referenceCount ?? 1;
     }
   }
   return count;
-}
-
-interface Search {
-  /** The hops from a start to a target, or null when no target was reached. */
-  path: PathHop[] | null;
-  searchedNodes: number;
-  maxDepthReached: boolean;
-}
-
-/** The walk from a set of files to another; a file in both sets is not its own path, so the starts are never targets. */
-function search(
-  starts: ReadonlySet<string>,
-  targets: ReadonlySet<string>,
-  neighbours: Neighbours,
-  nodesById: Map<string, ExplorerNodePayload>,
-  maxHops: number
-): Search {
-  const found = walkBetween(starts, targets, neighbours, maxHops);
-  if (found.reached !== undefined) {
-    const path = pathTo(found, found.reached).flatMap(nodeId => {
-      const node = nodesById.get(nodeId);
-      return node ? [{ nodeId, node }] : [];
-    });
-    return { path, searchedNodes: found.hops.size, maxDepthReached: false };
-  }
-  const maxDepthReached = found.stops.some(stop =>
-    stop.reason === "max-depth" && [...neighbours(stop.id)].some(id => nodesById.has(id) && !found.hops.has(id)));
-  return { path: null, searchedNodes: found.hops.size, maxDepthReached };
 }

@@ -15,15 +15,10 @@ export interface ParityRow {
   section: string;
   page: string;
   agent: string;
-  /**
-   * `the command line's own`: what the command line gives that the page does not draw yet. `no: the page differs`: the
-   * command line answers by the rule and the page otherwise, shown by a line of the page's code.
-   */
-  status: "yes" | "yes, as files" | "yes, as JSON only" | "no: lacks part" | "no: no command" | "no: the page differs" | "the command line's own";
-  /** The workspace (`estate` or `history`), the command and its arguments. */
-  run?: string[];
-  /** The workspace and a file in it whose text the row rests on; `repository` is this checkout, read in place. */
-  file?: [string, string];
+  /** The command line's own answers are those the page does not draw yet. */
+  status: "yes" | "yes, as files" | "yes, as JSON only" | "no: lacks part" | "no: no command" | "the command line's own";
+  /** The workspace, the command and its arguments. */
+  run: string[];
   /** For an equivalent: what its output holds. */
   expect?: string[];
   /** For a gap: what its output holds while the gap stands. */
@@ -60,8 +55,7 @@ export function renderParityTable(ledger: ParityLedger): string {
   const onlyAs = yes.filter((row) => row.status !== "yes").length;
   const lacks = ledger.rows.filter((row) => row.status === "no: lacks part").length;
   const none = ledger.rows.filter((row) => row.status === "no: no command").length;
-  const differs = ledger.rows.filter((row) => row.status === "no: the page differs").length;
-  lines.push("", `**Totals:** ${ledger.rows.length} rows; ${yes.length} with an equivalent (${onlyAs} of them only as files or JSON), ${lacks + none + differs} gaps: ${none} with no command, ${lacks} where a command lacks part${differs ? `, ${differs} where the page differs from the rule` : ""}${own ? `; and ${own} the command line's own, which the page does not draw yet` : ""}.`);
+  lines.push("", `**${yes.length} of ${ledger.rows.length} rows have an equivalent**, including ${onlyAs} available only as files or JSON. Of the ${lacks + none} gaps, ${none} have no command and ${lacks} have a partial answer.${own ? ` The command line alone answers ${own} more.` : ""}`);
   return lines.join("\n");
 }
 

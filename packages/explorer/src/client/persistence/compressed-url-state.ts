@@ -107,6 +107,10 @@ export interface CompressedPayload {
   l?: LayoutSettings;
   /** The end of the path asked for (2026-10-14): a file `n` with perhaps one symbol `s`, or a directory `d`. The start is the newest pin. */
   x?: { n: string; s?: string } | { d: string };
+  /** Identity of the specific board reference requested between the two path endpoints. */
+  ref?: string;
+  /** The step chosen on a path, in the order asked. Check its file and row on reopening. */
+  j?: { i: number; n: string; s?: string };
   /** What the Knowledge Center panel walks from in place of the entry points (2026-10-15): a file `n` or a directory `d`. */
   a?: { n: string; s?: string } | { d: string };
   /** The commit of the history the 3D Local Map shows (2026-10-18); omitted for today. */
@@ -121,7 +125,7 @@ export interface CompressedPayload {
   k?: string[];
   /** Directories whose files joined to a pin the person asked to see, a closed directory's counts pressed (the hub trial, 2026-12-03); omitted when none. */
   m?: string[];
-  /** World Map state (2026-12-10): pinned target (`p`), Built on layer (`u`), and board layout (`l`); omitted on older or non-World links. */
+  /** World Map state (2026-12-10): pinned target (`p`), Built on layer (`u`), and board layout (`l`); also kept when following a reference into the Local Map. */
   wm?: {
     p?: { k: WorldPinKind; i: string };
     u?: true;
@@ -156,6 +160,10 @@ export interface UrlStateSnapshot {
   layout?: LayoutSettings;
   /** The end of the path asked for, drawn from the newest pin; null when no path is asked. */
   destination: PathDestination | null;
+  /** Only a lookup key. Never display it as evidence. */
+  reference?: string;
+  /** Absent on arrival. An explicit step moves the camera without replacing the selected subject or pins. */
+  pathStep?: { index: number; nodeId: string; symbol?: string };
   /** The file or directory the Knowledge Center panel walks from in place of the entry points; null for the entry points. */
   reachFrom: PathDestination | null;
   /** The commit of the history the 3D Local Map shows; null for today (2026-10-18). */
@@ -170,7 +178,7 @@ export interface UrlStateSnapshot {
   poppedDirectories?: ReadonlySet<string>;
   /** Directories whose joined files are shown, not the whole directory (the hub trial's Open Connected); absent when none. */
   openConnected?: ReadonlySet<string>;
-  /** World Map exploration state (pinned piece/region/wire/door/crossing/token, Built on layer, Structure/Flow layout); absent on older or non-World links. */
+  /** World Map exploration state (pinned piece/region/wire/door/crossing/token, Built on layer, Structure/Flow layout); also kept for a return from a selected reference. */
   worldMap?: WorldMapUrlState;
 }
 
@@ -261,6 +269,9 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   }
   const destination = writeDestination(snapshot.destination);
   if (destination) payload.x = destination;
+  if (snapshot.reference) payload.ref = snapshot.reference;
+  const step = snapshot.pathStep;
+  if (step && destination) payload.j = { i: step.index, n: step.nodeId, ...(step.symbol ? { s: step.symbol } : {}) };
   const reachFrom = writeDestination(snapshot.reachFrom);
   if (reachFrom) payload.a = reachFrom;
   if (snapshot.commit) payload.h = snapshot.commit;
@@ -336,6 +347,10 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
   const poppedDirectories = poppedList.length > 0 ? new Set(poppedList) : undefined;
   const connectedList = Array.isArray(payload.m) ? payload.m.filter((entry): entry is string => typeof entry === "string") : [];
   const worldMap = readWorldMap(payload.wm);
+  const step = payload.j;
+  const pathStep = step && Number.isSafeInteger(step.i) && step.i >= 0 && typeof step.n === "string" && step.n
+    && (step.s === undefined || typeof step.s === "string")
+    ? { index: step.i, nodeId: step.n, ...(step.s ? { symbol: step.s } : {}) } : undefined;
   return {
     ...(connectedList.length > 0 ? { openConnected: new Set(connectedList) } : {}),
     ...(worldMap ? { worldMap } : {}),
@@ -348,6 +363,8 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
     ...(payload.D === false ? { descriptions: false } : {}),
     ...(poppedDirectories ? { poppedDirectories } : {}),
     destination: readDestination(payload.x),
+    ...(pathStep && payload.x ? { pathStep } : {}),
+    ...(typeof payload.ref === "string" && payload.ref ? { reference: payload.ref } : {}),
     reachFrom: readDestination(payload.a),
     commit: typeof payload.h === "string" && payload.h.trim() ? payload.h.trim() : null,
     authors: payload.b === true

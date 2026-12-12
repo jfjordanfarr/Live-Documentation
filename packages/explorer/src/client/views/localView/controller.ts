@@ -344,8 +344,12 @@ export class LocalViewController implements LocalViewApi {
       if (this.stage) this.renderOwed = true;
       return;
     }
-    if (!settle) this.applyHistoryEmphasis();
-    else if (this.stage) this.render();
+    if (!settle) {
+      // Recomputing a path schedules a full render. While dragging keep the cards until settle().
+      cancelAnimationFrame(this.pendingRender);
+      this.pendingRender = 0;
+      this.applyHistoryEmphasis();
+    } else if (this.stage) this.render();
     else this.renderOwed = true;
   }
   /**
@@ -406,7 +410,7 @@ export class LocalViewController implements LocalViewApi {
     const directories = this.options.state.openConnected ?? NO_OPEN_DIRECTORIES, moment = this.moment;
     return moment ? new Set([...directories].map(directory => moment.directoryAt(directory))) : directories;
   }
-  /** Whether a moment of the history is shown, when the cards carry no rows, descriptions or test backing of that day. */
+  /** Whether a moment of the history is shown, when only the file connections and backing marks survive. */
   get showsMoment(): boolean { return this.moment !== null; }
 
   /**
@@ -1471,6 +1475,7 @@ export class LocalViewController implements LocalViewApi {
     this.endArrivalByHand();
     this.setFollowing(false);
     this.exitPortals.clear();
+    if (this.getActivePath()) this.options.onPathPortal?.(portal.partnerId);
     const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(portal.partnerId)}"]`);
     let bounds = portal.partnerBounds;
     if (card) {

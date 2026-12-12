@@ -1,19 +1,8 @@
-/**
- * Unit tests for subgraph-builder pure functions.
- *
- * Tests cover the graph-theoretic operations for building local subgraphs
- * and path subgraphs from explorer graph data.
- */
-
+/** Check which file and symbol pairs the 2D map can draw on a path or a self-loop. */
 import { describe, expect, it } from "vitest";
 
-import type { ExplorerNodePayload, ExplorerLinkPayload, ExplorerGraphPayload, ExplorerPublicSymbol, ExplorerTypeReference } from "../../../shared/types";
-import {
-  buildSelfLoopEdges,
-  buildPathSubgraph,
-  type LinkEndpointResolver,
-  type NodeResolver
-} from "./subgraph-builder";
+import type { ExplorerNodePayload, ExplorerPublicSymbol, ExplorerTypeReference } from "../../../shared/types";
+import { buildSelfLoopEdges, pathSteps } from "./subgraph-builder";
 
 describe("subgraph-builder", () => {
   /**
@@ -35,36 +24,6 @@ describe("subgraph-builder", () => {
   }
 
   /**
-   * Creates a link between two nodes.
-   */
-  function createLink(
-    source: string,
-    target: string,
-    overrides: Partial<ExplorerLinkPayload> = {}
-  ): ExplorerLinkPayload {
-    return {
-      source,
-      target,
-      kind: "dependency",
-      ...overrides
-    };
-  }
-
-  /**
-   * Creates a minimal graph payload for testing.
-   */
-  function createGraphData(
-    nodes: ExplorerNodePayload[],
-    links: ExplorerLinkPayload[]
-  ): ExplorerGraphPayload {
-    return {
-      nodes,
-      links,
-      stats: { nodes: nodes.length, links: links.length, references: links.length, dependenciesOutsideScan: 0 }
-    };
-  }
-
-  /**
    * Creates a public symbol with optional type references.
    */
   function createSymbol(
@@ -81,14 +40,6 @@ describe("subgraph-builder", () => {
       }))
     };
   }
-
-  /**
-   * Standard resolvers for testing.
-   */
-  const resolveLinkEndpoint: LinkEndpointResolver = (endpoint) => {
-    if (typeof endpoint === "string") return endpoint;
-    return endpoint.id;
-  };
 
   describe("buildSelfLoopEdges", () => {
     it("returns empty array when node has no publicSymbolsExtended", () => {
@@ -182,129 +133,30 @@ describe("subgraph-builder", () => {
     });
   });
 
-  describe("buildPathSubgraph", () => {
-    it("returns null for path with fewer than 2 nodes", () => {
-      const graphData = createGraphData([createNode("a")], []);
-      const resolveNode: NodeResolver = (id) => graphData.nodes.find((n) => n.id === id);
+  describe("pathSteps", () => {
+    const nodes = new Map(["a", "b", "c"].map(id => [id, createNode(id)]));
 
-      expect(buildPathSubgraph([], graphData, resolveLinkEndpoint, resolveNode)).toBeNull();
-      expect(buildPathSubgraph(["a"], graphData, resolveLinkEndpoint, resolveNode)).toBeNull();
+    it("requires at least two files and every file present", () => {
+      for (const nodeIds of [[], ["a"], ["a", "missing"]]) expect(pathSteps({ nodeIds }, nodes)).toBeNull();
     });
 
-    it("returns null if any path node cannot be resolved", () => {
-      const graphData = createGraphData([createNode("a")], []);
-      const resolveNode: NodeResolver = (id) => graphData.nodes.find((n) => n.id === id);
-
-      const result = buildPathSubgraph(["a", "missing"], graphData, resolveLinkEndpoint, resolveNode);
-      expect(result).toBeNull();
+    it("accepts only dependencies on the preceding file, including any named rows on a file path", () => {
+      const path = pathSteps({ nodeIds: ["a", "b", "c"] }, nodes)!;
+      expect(path.center).toBe(nodes.get("a"));
+      expect(path.follows("b", "a", "uses", "exported")).toBe(true);
+      expect(path.follows("c", "b")).toBe(true);
+      expect(path.follows("a", "b")).toBe(false);
+      expect(path.follows("c", "a")).toBe(false);
     });
 
-    it("builds subgraph with path nodes and adjacent edges", () => {
-      const a = createNode("a");
-      const b = createNode("b");
-      const c = createNode("c");
-      const graphData = createGraphData(
-        [a, b, c],
-        [createLink("a", "b"), createLink("b", "c")]
-      );
-      const resolveNode: NodeResolver = (id) => graphData.nodes.find((n) => n.id === id);
-
-      const subgraph = buildPathSubgraph(["a", "b", "c"], graphData, resolveLinkEndpoint, resolveNode);
-
-      expect(subgraph).not.toBeNull();
-      expect(subgraph!.nodes).toHaveLength(3);
-      expect(subgraph!.links).toHaveLength(2);
-      expect(subgraph!.center).toBe(a);
-    });
-
-    it("filters out edges between non-adjacent path nodes", () => {
-      const a = createNode("a");
-      const b = createNode("b");
-      const c = createNode("c");
-      const graphData = createGraphData(
-        [a, b, c],
-        [
-          createLink("a", "b"),
-          createLink("b", "c"),
-          createLink("a", "c") // Shortcut edge - should be excluded
-        ]
-      );
-      const resolveNode: NodeResolver = (id) => graphData.nodes.find((n) => n.id === id);
-
-      const subgraph = buildPathSubgraph(["a", "b", "c"], graphData, resolveLinkEndpoint, resolveNode);
-
-      expect(subgraph!.links).toHaveLength(2);
-      // Should only have a→b and b→c, not a→c
-      const edgePairs = subgraph!.links.map((l) => `${l.sourceId}→${l.targetId}`);
-      expect(edgePairs).toContain("a→b");
-      expect(edgePairs).toContain("b→c");
-      expect(edgePairs).not.toContain("a→c");
-    });
-
-    it("handles reverse edges between adjacent nodes", () => {
-      const a = createNode("a");
-      const b = createNode("b");
-      const graphData = createGraphData(
-        [a, b],
-        [createLink("b", "a")] // Reverse direction
-      );
-      const resolveNode: NodeResolver = (id) => graphData.nodes.find((n) => n.id === id);
-
-      const subgraph = buildPathSubgraph(["a", "b"], graphData, resolveLinkEndpoint, resolveNode);
-
-      expect(subgraph!.links).toHaveLength(1);
-      expect(subgraph!.links[0].sourceId).toBe("b");
-      expect(subgraph!.links[0].targetId).toBe("a");
-      expect(subgraph!.links[0].direction).toBe("inbound"); // Opposite to path flow
-    });
-
-    it("correctly assigns direction based on path flow", () => {
-      const a = createNode("a");
-      const b = createNode("b");
-      const c = createNode("c");
-      const graphData = createGraphData(
-        [a, b, c],
-        [
-          createLink("a", "b"), // Same direction as path
-          createLink("c", "b") // Opposite direction from path
-        ]
-      );
-      const resolveNode: NodeResolver = (id) => graphData.nodes.find((n) => n.id === id);
-
-      const subgraph = buildPathSubgraph(["a", "b", "c"], graphData, resolveLinkEndpoint, resolveNode);
-
-      expect(subgraph!.links).toHaveLength(2);
-
-      const abEdge = subgraph!.links.find((l) => l.sourceId === "a" && l.targetId === "b");
-      const cbEdge = subgraph!.links.find((l) => l.sourceId === "c" && l.targetId === "b");
-
-      expect(abEdge).toBeDefined();
-      expect(abEdge!.direction).toBe("outbound"); // a(0) → b(1), sourceIndex < targetIndex
-
-      expect(cbEdge).toBeDefined();
-      expect(cbEdge!.direction).toBe("inbound"); // c(2) → b(1), sourceIndex > targetIndex
-    });
-
-    it("preserves edge symbol metadata", () => {
-      const a = createNode("a");
-      const b = createNode("b");
-      const graphData = createGraphData(
-        [a, b],
-        [
-          createLink("a", "b", {
-            sourceSymbol: "exportedFunc",
-            targetSymbol: "importedFunc",
-            kind: "import"
-          })
-        ]
-      );
-      const resolveNode: NodeResolver = (id) => graphData.nodes.find((n) => n.id === id);
-
-      const subgraph = buildPathSubgraph(["a", "b"], graphData, resolveLinkEndpoint, resolveNode);
-
-      expect(subgraph!.links[0].sourceSymbol).toBe("exportedFunc");
-      expect(subgraph!.links[0].targetSymbol).toBe("importedFunc");
-      expect(subgraph!.links[0].kind).toBe("import");
+    it("follows each visit to a file through its own row, including a return in the opposite direction", () => {
+      const path = pathSteps({ nodeIds: ["a", "b", "a", "c"], rows: ["one", "middle", "two", "end"] }, nodes)!;
+      expect(path.follows("b", "a", "middle", "one")).toBe(true);
+      expect(path.follows("a", "b", "two", "middle")).toBe(true);
+      expect(path.follows("c", "a", "end", "two")).toBe(true);
+      expect(path.follows("a", "b", "one", "middle")).toBe(false);
+      expect(path.follows("c", "a", "end", "one")).toBe(false);
+      expect(path.follows("c", "a", undefined, "two")).toBe(false);
     });
   });
 });

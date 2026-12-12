@@ -2,13 +2,10 @@
  * What the World Map draws, read from a board joined to the graph.
  *
  * @remarks
- * A thing that holds things is a region; every other thing is a piece. A wire
- * between two pieces is a road: in the air, door to door, when it lands on a
- * door or was observed beyond source, which is a call; on the board when it is
- * an import or a project reference, which is one piece standing on another's
- * code. A declared connection between two regions is a crossing. What two or
- * more pieces stand on outside the board is a token they share. Pure; the
- * renderer draws what this returns.
+ * A thing holding others is a region. The rest are pieces. Code dependencies
+ * lie on the board. Door-to-door wires hang above it. Their shape alone cannot
+ * establish whether anyone used a connection. A declaration between regions
+ * is a crossing. Two or more pieces can share a token for an outside dependency.
  */
 
 import { legendFor, SHAPES, TINTS, type Board } from "@live-documentation/engine/live-docs/board";
@@ -35,9 +32,9 @@ export interface WorldPiece {
   doors: ServedDoor[];
   /** What its manifests name outside the workspace. */
   standsOn: StandsOn[];
-  /** What its files call that nothing on the board serves: a route, an address or a database object, named with its basis. */
+  /** What its files name that nothing on the board serves, such as a route, an address or a database object, named with its basis. */
   ghosts: Ghost[];
-  /** No folder and no docs: a thing imagined and not yet built. */
+  /** No From clause. The board can describe a plan or an existing system outside this scan. */
   imagined: boolean;
 }
 
@@ -59,7 +56,7 @@ export interface WorldRoad {
   id: string;
   from: string;
   to: string;
-  /** A call in the air, door to door; or one piece standing on another's code, a line on the board. */
+  /** Drawn in the air between doors (`call`) or on the board as a code dependency (`stands`). */
   kind: "call" | "stands";
   door?: WireDoor;
   basis: WireBasis;

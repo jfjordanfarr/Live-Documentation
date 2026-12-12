@@ -124,11 +124,18 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* A wire drawn by the author shares the two role colours. Its broken stroke stays still. */
+.world .w-road.declared {
+  stroke-dasharray: 6 6;
+  stroke-width: 2;
+  stroke-opacity: 0.62;
+}
+
 .world .w-stand {
   fill: none;
   stroke: var(--w-muted);
-  stroke-opacity: 0.55;
-  stroke-width: 1.6;
+  stroke-opacity: 0.85;
+  stroke-width: 2;
   stroke-dasharray: 2 5;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
@@ -383,7 +390,7 @@
   opacity: 0.15;
 }
 
-.world.under .w-road-group.w-stand-group {
+.world.under .w-road-group.w-stand-group:not(.dim) {
   opacity: 1;
 }
 
@@ -395,6 +402,8 @@
    board moving, and take no pointer while gone; a thing hovered or pinned fades its own back in (controller.ts,
    `quietRoads`). Declared after Built on's rules so that a quiet road stays gone under them. */
 .world .w-road-group {
+  /* The active view inherits pointer-events: all. An open curve would also catch its invisible fill. */
+  pointer-events: stroke;
   transition: opacity 0.25s, visibility 0s;
 }
 
@@ -773,13 +782,129 @@
   margin-top: 8px;
 }
 
-.world-evidence details.files summary {
+.world-evidence summary {
   cursor: pointer;
   color: var(--w-muted);
 }
 
-.world-evidence details.files summary:hover {
+.world-evidence summary:hover {
   color: var(--w-offers);
+}
+
+/* Two targets per neighbour. A name changes piece, the wire beside it pins the actual connection. */
+.world-evidence .relations {
+  display: grid;
+  grid-template-columns: max-content minmax(0, auto) minmax(36%, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+  margin: 5px 0;
+}
+
+.world-evidence .relation {
+  display: contents;
+}
+
+/* On a narrow board share space vertically. Leave the help button free beside the dock. */
+@media (max-width: 1080px) {
+  .world-evidence.pinned {
+    max-width: min(384px, calc(100% - 72px));
+  }
+}
+
+@media (max-width: 500px) {
+  .world-evidence .relations {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+
+  .world-evidence .relation .k {
+    grid-column: 1 / -1;
+  }
+
+  .world-evidence .relation .k:empty {
+    display: none;
+  }
+}
+
+.world-evidence .relation a {
+  display: inline-block;
+  max-width: 100%;
+  min-height: 24px;
+  line-height: 24px;
+}
+
+.world-evidence .wire-link,
+.world-evidence .follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 28px;
+  min-height: 24px;
+  padding: 2px 4px;
+  justify-self: start;
+  max-width: 100%;
+  font: inherit;
+  text-align: start;
+  border-radius: 5px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--w-muted);
+  cursor: pointer;
+}
+
+.world-evidence .wire-link span {
+  text-decoration: underline;
+  text-decoration-color: var(--w-line);
+  text-underline-offset: 2px;
+}
+
+.world-evidence .wire-link svg,
+.world-evidence .follow svg {
+  flex: none;
+  color: var(--w-offers);
+}
+
+.world-evidence .wire-link:hover,
+.world-evidence .follow:hover,
+.world-evidence .follow[aria-current] {
+  background: var(--w-pressed);
+  border-color: var(--w-offers);
+}
+
+.world-evidence :focus-visible {
+  outline: 2px solid var(--w-offers);
+  outline-offset: 1px;
+}
+
+.world-evidence .also,
+.world-evidence .reference {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.world-evidence .also {
+  flex-wrap: wrap;
+}
+
+.world-evidence .follow {
+  min-height: 30px;
+  min-width: 30px;
+  border-color: var(--w-line);
+}
+
+.world-evidence .reference + .reference {
+  border-top: 1px solid var(--w-line);
+}
+
+.world-evidence .reference .via {
+  margin: 0;
+}
+
+.world-evidence .reference > div,
+.world-evidence .wire-link span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .world-evidence a {

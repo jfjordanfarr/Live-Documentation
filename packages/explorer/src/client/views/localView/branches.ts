@@ -27,7 +27,7 @@ import { flowColumns, linksOf, pairLines, type FlowInput, type FlowShape, type U
 import { directoryState, NO_OPEN_DIRECTORIES, under, type OpenDirectories } from "./directory-state";
 import { rankByNetworkSimplex, type Constraint } from "./network-simplex";
 import type { PathResult } from "./state";
-import { buildPathSubgraph, buildSelfLoopEdges } from "./subgraph-builder";
+import { buildSelfLoopEdges, pathSteps } from "./subgraph-builder";
 import type { LocalEdge, LocalSubgraph } from "./types";
 import { NODE_HUB } from "./wire-gathering";
 
@@ -544,8 +544,7 @@ export function exploreBranches(
   const byId = new Map(graph.nodes.map(node => [node.id, node]));
   const path = options.path;
   const readFiles = readingFiles(options.reading ?? []);
-  const pathGraph = path ? buildPathSubgraph(path.nodeIds, graph, id, nodeId => byId.get(nodeId)) : null;
-  const pathColumns = path ? new Map((pathGraph?.nodes ?? []).map((node, column) => [node.id, column])) : null;
+  const steps = path ? pathSteps(path, byId) : null;
   // An empty exploration is a browseable scan root, not a hidden directory pin.
   const rootLanding = !path && !center && !pins.entries.length && !options.openDirectories?.size && !readFiles.size;
   const opened = path ? NO_OPEN_DIRECTORIES : rootLanding ? new Set([""]) : options.openDirectories ?? NO_OPEN_DIRECTORIES;
@@ -553,7 +552,7 @@ export function exploreBranches(
   // elsewhere grow the picture; the center's own pins, once it has any, say what of it is disclosed.
   const centerPinned = !!center && pins.entries.some(pin => pin.nodeId === center.id);
   const disclosure = path ? { entries: [] } : center && !centerPinned ? retainFile(pins, center.id) : pins;
-  const retained = path ? new Set(pathColumns!.keys())
+  const retained = path ? new Set(steps ? path.nodeIds : [])
     : new Set([...(center ? [center.id] : []), ...pins.entries.map(pin => pin.nodeId), ...readFiles]);
   const relevantSymbols = new Map<string, Set<string>>();
   const remember = (nodeId: string, symbol?: string): void => {
@@ -661,7 +660,7 @@ export function exploreBranches(
   const hiddenConnections = new Map<string, number>();
   for (const link of graph.links) {
     const sourceId = id(link.source), targetId = id(link.target);
-    const followsPath = !pathColumns || pathColumns.get(sourceId) === (pathColumns.get(targetId) ?? -2) + 1;
+    const followsPath = !path || steps?.follows(sourceId, targetId, link.sourceSymbol, link.targetSymbol);
     if (retained.has(sourceId) && retained.has(targetId) && followsPath) {
       if (structure) {
         // Both endpoints are already on screen and retained: record for the Flow dot and on-demand hover wires,
@@ -671,7 +670,7 @@ export function exploreBranches(
         }
       } else {
         links.push({ sourceId, targetId, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol,
-          kind: link.kind, referenceCount: link.referenceCount, direction: !path && sourceId === center?.id ? "outbound" : "inbound" });
+          kind: link.kind, referenceCount: path?.exact ? 1 : link.referenceCount, direction: !path && sourceId === center?.id ? "outbound" : "inbound" });
         if (path) { remember(sourceId, link.sourceSymbol); remember(targetId, link.targetSymbol); }
       }
     } else if (flow && sourceId !== targetId && cards.has(sourceId) && cards.has(targetId)) {
@@ -830,8 +829,8 @@ export function exploreBranches(
       ? placeMembers([], structureDirectories, directory => [...boxesOf(directory), ...filesInDirectory(directory)], directoryOfNode)
       : placeMembers(rankedIds, placed, directory => [...boxesOf(directory), ...membersOf(directory)], directoryOfNode);
   const ranking: BranchRanking = { columns: columns.map(column => column.flatMap(nodeId => byId.get(nodeId) ?? [])), back: fileBack, cycles: ranked.cycles };
-  if (path?.fromSymbol && pathGraph) remember(pathGraph.nodes[0].id, path.fromSymbol);
-  if (path?.toSymbol && pathGraph) remember(pathGraph.nodes[pathGraph.nodes.length - 1].id, path.toSymbol);
+  if (path?.fromSymbol && steps) remember(path.nodeIds[0], path.fromSymbol);
+  if (path?.toSymbol && steps) remember(path.nodeIds[path.nodeIds.length - 1], path.toSymbol);
   // Reading adds rows to the order, without describing them as a pinned connection or extending their neighborhood.
   const shownRows = new Map([...relevantSymbols].map(([id, rows]) => [id, new Set(rows)]));
   if (!path) for (const choice of options.reading ?? []) if (choice.open) {
@@ -886,7 +885,7 @@ export function exploreBranches(
   const kept = fold ? new Set([...directories].filter(([, disclosure]) => disclosure.hidden.joined || disclosure.asked).map(([directory]) => directory)) : undefined;
   const unrankedClosed = new Set([...closed.keys()].filter(dirPath => !rankedBoxIds.has(dirPath)));
   return {
-    subgraph: { center: path ? pathGraph?.center ?? null : center, nodes, links, inboundIds: new Set(), outboundIds: new Set() },
+    subgraph: { center: path ? steps?.center ?? null : center, nodes, links, inboundIds: new Set(), outboundIds: new Set() },
     ranking,
     hiddenConnections,
     relevantSymbols,

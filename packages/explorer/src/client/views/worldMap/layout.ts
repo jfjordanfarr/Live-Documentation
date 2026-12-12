@@ -5,7 +5,7 @@
  * what they return.
  */
 
-import { depthOf, facing, pointInPolygon, project, ring, type Box, type Camera, type Pivot, type Point2, type Point3 } from "./projection";
+import { bezierAt, depthOf, facing, pointInPolygon, project, ring, type Box, type Camera, type Pivot, type Point2, type Point3 } from "./projection";
 
 /** One board unit, the unit of a board's Layout lines, in board pixels. */
 export const UNIT = 60;
@@ -189,6 +189,64 @@ export function roadCurve(from: Anchor, to: Anchor): [Point3, Point3, Point3, Po
   return [from.p, [from.p[0] + from.out[0] * reach, from.p[1] + from.out[1] * reach, from.p[2] - sag], [to.p[0] + to.out[0] * reach, to.p[1] + to.out[1] * reach, to.p[2] - sag], to.p];
 }
 
+/** Curves stay in board space so the same wire can be drawn, labelled and picked through a camera turn. */
+export type RoadCurve = [Point3, Point3, Point3, Point3];
+
+/**
+ * Keep a clear ground connection straight. Bend past intervening stations so a direct dependency doesn't look
+ * like a chain. A pair that uses each other departs on opposite sides. Weight a station by how close it is to
+ * the open segment so moving a piece changes the bend continuously. Both controls stay inside the board.
+ */
+export function groundCurve(from: Point2, to: Point2, bounds: Rect, stations: Iterable<Point2> = [], reciprocal = false): RoadCurve {
+  const [x, y] = from;
+  const dx = to[0] - x;
+  const dy = to[1] - y;
+  const length = Math.hypot(dx, dy) || 1;
+  const nx = dy / length;
+  const ny = -dx / length;
+  let bend = reciprocal ? UNIT * 0.7 : 0;
+  for (const [px, py] of stations) {
+    const along = (py - y) * nx - (px - x) * ny;
+    const across = Math.abs((px - x) * nx + (py - y) * ny);
+    bend += clamp(Math.min(along, length - along, UNIT - across), 0, UNIT);
+  }
+  // A cubic's midpoint receives three quarters of the controls' perpendicular offset.
+  const offset = Math.min(length / 2, bend * 4 / 3);
+  const control = (t: number): Point3 => [
+    clamp(x + dx * t + nx * offset, bounds.x, bounds.x + bounds.w),
+    clamp(y + dy * t + ny * offset, bounds.y, bounds.y + bounds.d),
+    0
+  ];
+  return [[x, y, 0], control(1 / 3), control(2 / 3), [to[0], to[1], 0]];
+}
+
+/** Among overlapping SVG hit areas, pick the nearest stroke. Prefer the subject's wires in a near tie. */
+export function nearestRoads(point: Point2, hits: { id: string; curve: RoadCurve; dim: boolean }[], camera: Camera, pivot: Pivot, zoom: number): string[] {
+  if (hits.length < 2) return hits.map((hit) => hit.id);
+  const distance = (curve: RoadCurve): number => {
+    let [x, y] = project(camera, pivot, ...curve[0]);
+    let best = Infinity;
+    // Work in the picture plane. Subdivide more finely at high zoom, where the pointer can distinguish nearby bends.
+    const steps = Math.ceil(24 * Math.sqrt(zoom));
+    for (let i = 1; i <= steps; i++) {
+      const [u, v] = project(camera, pivot, ...bezierAt(curve, i / steps));
+      const dx = u - x;
+      const dy = v - y;
+      const t = clamp(((point[0] - x) * dx + (point[1] - y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      best = Math.min(best, Math.hypot(point[0] - x - t * dx, point[1] - y - t * dy));
+      x = u;
+      y = v;
+    }
+    return best * zoom;
+  };
+  // A faded stroke cannot steal a near tie, but it remains possible to aim at that stroke itself.
+  const tie = 3;
+  const ranked = hits.map(({ id, curve, dim }) => ({ id, d: distance(curve), dim }))
+    .sort((a, b) => a.d - b.d);
+  const close = ranked.filter((hit) => hit.d <= ranked[0].d + tie);
+  return close.sort((a, b) => Number(a.dim) - Number(b.dim)).map((hit) => hit.id);
+}
+
 /**
  * Pushes each seed away from every obstacle and from the seeds placed before
  * it, within bounds, so that tokens on the board sit clear of the pieces and
@@ -331,6 +389,42 @@ export interface ScreenBox {
   top: number;
   right: number;
   bottom: number;
+}
+
+/**
+ * The pinned inspector stays in the lower left. If it covers something in the selected connection, find the
+ * shortest pan up or right that uncovers it without losing another end beyond the view. If that is impossible
+ * at this zoom, leave the camera alone. Moving the dock or changing scale would also move unrelated targets.
+ */
+export function clearDock(subjects: ScreenBox[], dock: ScreenBox, room: ScreenBox): Point2 {
+  const covered = subjects.filter((box) => overlap(box, dock) > 0);
+  if (!covered.length) return [0, 0];
+  const maxRight = Math.max(0, Math.min(...subjects.map((box) => room.right - box.right)));
+  const maxUp = Math.max(0, Math.min(...subjects.map((box) => box.top - room.top)));
+  let best: Point2 = [0, 0];
+  let distance = Infinity;
+  // For each possible top clearance, only move right far enough to clear the remaining obstacles.
+  for (const up of [0, ...covered.map((box) => box.bottom - dock.top)]) {
+    if (up > maxUp) continue;
+    const right = Math.max(0, ...covered.map((box) => box.bottom - dock.top > up ? dock.right - box.left : 0));
+    const length = Math.hypot(right, up);
+    if (right <= maxRight && length < distance) {
+      best = [right, -up];
+      distance = length;
+    }
+  }
+  return best;
+}
+
+/** Keep a previously complete board in view if the pan would clip its far side. Anchor the scale change at the dock. */
+export function dockScale(pieces: ScreenBox[], dock: ScreenBox, room: ScreenBox, [dx, dy]: Point2): number {
+  if (pieces.some((p) => p.left < room.left || p.right > room.right || p.top < room.top || p.bottom > room.bottom)) return 1;
+  const right = Math.max(...pieces.map((p) => p.right)) + dx;
+  const top = Math.min(...pieces.map((p) => p.top)) + dy;
+  return Math.min(
+    right > room.right && room.right > dock.right ? (room.right - dock.right) / (right - dock.right) : 1,
+    top < room.top && room.top < dock.top ? (dock.top - room.top) / (dock.top - top) : 1
+  );
 }
 
 /** The part of a convex polygon inside a box (Sutherland and Hodgman's clipping), empty when they do not meet. */

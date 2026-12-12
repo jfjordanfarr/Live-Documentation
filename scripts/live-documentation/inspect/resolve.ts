@@ -9,9 +9,8 @@
 import path from "node:path";
 
 import type { LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { symbolName } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { symbolMatchesAnchor, under, type SymbolReference } from "@live-documentation/engine/live-docs/pathfind";
+import { matchingSymbols, under } from "@live-documentation/engine/live-docs/pathfind";
 import { normalizeWorkspacePath } from "@live-documentation/engine/tooling/pathUtils";
 
 import { UsageError } from "../cli";
@@ -143,59 +142,39 @@ export function parseSymbolReference(input: string): { path: string; symbol?: st
   return { path: input, symbol: undefined };
 }
 
-/**
- * Checks if an input string contains a symbol reference.
- */
-export function hasSymbolReference(input: string): boolean {
-  return parseSymbolReference(input).symbol !== undefined;
+/** Resolve a CLI row to the same full heading used by Explorer pins. Never guess at an overload. */
+export function symbolOf(nodeId: string, typed: string, graph: LiveDocGraph): string {
+  const file = graph.files[nodeId];
+  const rows = matchingSymbols(file, typed);
+  if (rows.length === 1) {
+    const heading = rows[0].name;
+    if (file.symbols.some(row => row !== rows[0] && row.name === heading)) {
+      throw new UsageError(`${nodeId} has several rows headed ${heading}. Use the whole file.`);
+    }
+    return heading;
+  }
+  if (rows.length > 1) {
+    const names = rows.map(row => row.name);
+    const example = names.find(name => matchingSymbols(file, name).length === 1);
+    if (!example) throw new UsageError(`${nodeId} has several rows matching ${typed}. Use the whole file.`);
+    throw new UsageError(`${nodeId} exposes ${rows.length} symbols named ${typed}: ${names.join(", ")}; give one in full, as ${nodeId}#${example}.`);
+  }
+  if (file.symbols.length === 0) {
+    throw new UsageError(`${nodeId} exposes no symbols. Use the whole file without #${typed}.`);
+  }
+  const limit = 12;
+  const listed = file.symbols.slice(0, limit).map(row => row.name).join(", ");
+  const more = file.symbols.length > limit ? `, and ${file.symbols.length - limit} more` : "";
+  throw new UsageError(`${nodeId} exposes no symbol ${typed}; it exposes ${listed}${more}.`);
 }
 
-/**
- * Resolves a symbol reference to a validated SymbolReference.
- * Returns undefined if the code path cannot be resolved.
- *
- * Note: Even if the symbol doesn't exist in the file's symbols, the reference is still
- * returned to allow partial matches during path search.
- */
-export function resolveSymbolReference(
-  input: string,
-  workspaceRoot: string,
-  config: LiveDocumentationConfig,
-  graph: LiveDocGraph
-): SymbolReference | undefined {
-  const { path: rawPath, symbol } = parseSymbolReference(input);
-
-  const codePath = resolveArtifactIdentifier(rawPath, workspaceRoot, config, graph);
-  if (!codePath) {
-    return undefined;
+/** A directory, a file, or one of the file's actual rows, by heading or anchor. */
+export function resolvePathEnd(typed: string, workspaceRoot: string, config: LiveDocumentationConfig, graph: LiveDocGraph) {
+  const { path, symbol } = parseSymbolReference(typed);
+  const end = resolveEnd(path, workspaceRoot, config, graph);
+  if (!end) return undefined;
+  if (symbol !== undefined && end.directory !== undefined) {
+    throw new UsageError(`${path} is a directory and has no symbol ${symbol}; name a file of it.`);
   }
-
-  return { codePath, symbol };
-}
-
-/**
- * Resolves an anchor slug to the name of the symbol that carries it in the
- * file's doc: by its slug first, then by name.
- * Returns the matched symbol name or the original anchor if no match found.
- */
-export function resolveAnchorToSymbolName(
-  anchor: string | undefined,
-  codePath: string,
-  graph: LiveDocGraph
-): string | undefined {
-  if (!anchor) {
-    return undefined;
-  }
-
-  const file = graph.files[codePath];
-  if (!file) {
-    return anchor;
-  }
-
-  const bySlug = file.symbols.find((symbol) => symbol.slug === anchor);
-  if (bySlug) {
-    return symbolName(bySlug);
-  }
-  const byName = file.symbols.map(symbolName).find((name) => symbolMatchesAnchor(name, anchor));
-  return byName ?? anchor;
+  return { ...end, symbol: symbol === undefined ? undefined : symbolOf(end.label, symbol, graph) };
 }

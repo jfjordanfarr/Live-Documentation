@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { AT_READING_SIZE, localMapSettled, panIntoView } from "./still-picture";
 
 /**
@@ -172,7 +173,13 @@ test("fixed slots keep the ordinary drawing, give every described symbol the sam
 });
 
 test("a long description is cut with an ellipsis and the file's name opens the whole file in the reader", async ({ page }) => {
-  await page.goto(url({ pinSet: { entries: [{ nodeId: pathfind, symbol: "Walk (interface)" }, { nodeId: pathfind, symbol: "walk (function)" }] } }));
+  const [scan] = await Promise.all([
+    page.waitForResponse("**/explorer-data.json"),
+    page.goto(url({ pinSet: { entries: [{ nodeId: pathfind, symbol: "Walk (interface)" }, { nodeId: pathfind, symbol: "walk (function)" }] } }))
+  ]);
+  const { graph } = await scan.json() as StaticExplorerData;
+  const description = graph.files[pathfind].description?.trim() ?? "";
+  expect(description, `the scan has a file description for ${pathfind}`).not.toBe("");
   const subject = card(page, pathfind);
   await subject.waitFor();
   await still(page);
@@ -194,7 +201,10 @@ test("a long description is cut with an ellipsis and the file's name opens the w
   await pointAt(page, subject.locator(".local-file-name"), true);
   const reader = page.locator("#detail-panel");
   await expect(reader).toHaveClass(/reading-dialog/u);
-  await expect(reader).toContainText("Pathfinding over the graph index");
+  const title = reader.locator("#detail-title");
+  await expect(title).toHaveAttribute("data-copy-file", pathfind);
+  await expect(title).not.toHaveAttribute("data-copy-symbol");
+  await expect(reader.locator('[data-reader-section="description"]')).toHaveText(`Description ${description}`, { useInnerText: true });
   await still(page);
   samePicture(before, await geometry(page));
   expect(state(page).reading ?? []).toEqual([]);

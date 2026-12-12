@@ -1,12 +1,12 @@
 # Parity: the page, the command line and the pipeline
 
-_Current, authored. As of 2026-12-09. The generated parity table below is held to the commands by `tests/integration/live-docs/parity.test.ts` (do not hand-edit between the table markers); the post-table summary tracks newer CLI parity additions awaiting ledger rows. Audience: the owner, the root agent ranking work, and builders adding to the page or the command line._
+_Current, authored. As of 2026-12-12. The generated parity table below is held to the commands by `tests/integration/live-docs/parity.test.ts` (do not hand-edit between the table markers). The post-table summary tracks newer CLI parity additions awaiting ledger rows. Audience: the owner, the root agent ranking work, and builders adding to the page or the command line._
 
 ## Why it exists
 
 The owner, 2026-11-21: "The primary user of the browser form is human users. The primary user of the CLI form is AI agents. Both need everything we give. They just enjoy it in different formats", and in the next message, that the command line "should also have an audience of _CICD pipelines_!" The guide's fourth value says each gets everything in its own form. Until this table nobody could say how far that is true. Each row is something a person can learn or do in the Explorer, set against the command, file or exported data that gives an agent or a pipeline the same fact or the same effect. Equivalent means the same fact, not the same gesture.
 
-A row says "yes" only where the command was run and seen to answer, on the estate sample or this repository, on 2026-11-22; the Links row on 2026-11-29, when `link` was built and each address it printed was opened in the page and read back by a browser test (`tests/e2e/link-command.spec.ts`). What was run, its output and its timing are in [the record](../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/parity/README.md), as are the 24 scored runs of agents given only the command line. The commands below are written `live-documentation <command>`; today that is `npm --prefix <checkout> run live-documentation:<command> --`, and the one-word form is a wrapper made for the test (see the gaps).
+Each “yes” row checks the command against a recorded answer. [The original comparison](../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/parity/README.md) includes the output, timing and 24 scored runs of agents given only the command line. The browser checks the addresses printed by `link` in `tests/e2e/link-command.spec.ts`. Run the commands as `npm --prefix <checkout> run live-documentation:<command> --`. The original comparison used a wrapper for the one-word form.
 
 ## The page against the command line
 
@@ -32,16 +32,17 @@ A row says "yes" only where the command was run and seen to answer, on the estat
 | **Local Map, 2D and 3D** | | |
 | A file's direct users and uses | `inspect --from <file> --reachable --direction inbound` (or `outbound`) `--max-depth 1` | yes |
 | A file's neighbourhood a few hops out | the same with `--max-depth <n>` | yes |
-| Which symbols carry each reference between two files | `export-markdown --file <path>` (`Dependencies` lines); `inspect --from A --to B --verbose` names no symbols | yes |
+| Which rows carry each reference between two files | `inspect --from A --to B --json` lists each hop's `references` with the anchors and parameters the scan recorded | yes, as JSON only |
 | A folder opened: its files and how they connect inside and out | none | no: no command |
 | Several pinned files with every reference among them | none | no: no command |
 | **Search and the path** | | |
 | Find a directory, file or symbol by a few words | none; `grep` over exported Markdown or source | no: no command |
-| The shortest path between two files, its hops in order | `inspect --from A --to B` | yes |
-| The path between two symbols | `inspect --from A#S --to B#T` | yes |
+| The shortest path in the preferred direction, in the order asked | `inspect --from A --to B` | yes |
+| The path between two symbols | `inspect --from A#S --to B#T` follows references through the same row at each intermediate file | yes |
+| A file route when the named connection cannot be established | `inspect --from A#S --to B#T` exits 1, names the missing evidence and gives the file route separately | yes |
 | A path to or from a directory | `inspect --from A --to <directory>` (or a directory as `--from`): the nearest file under it answers | yes |
 | A route asked against the direction of dependency, told as asked | `inspect --from A --to B` finds it either way and says each file uses, or is used by, the next; with `--direction` kept to one way, it gives the command for the other | yes |
-| When a path runs both ways between two ends, which one is told: by root's rule of 2026-11-22, the one along what the first end uses, sought first; the page tells the one along what uses it | `inspect --from A --to B` seeks along what A uses first; the page's `findPath` walks along what uses A first | no: the page differs |
+| When the files use one another, follow what the first file uses | `inspect --from A --to B` tries outbound first. Use `--direction both` to ask for both answers. | yes |
 | **The reader** | | |
 | Purpose, symbols, dependencies, Notes | `export-markdown --file <path>` | yes |
 | **The history** | | |
@@ -56,7 +57,7 @@ A row says "yes" only where the command was run and seen to answer, on the estat
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
 
-**Totals:** 33 rows; 23 with an equivalent (1 of them only as files or JSON), 9 gaps: 6 with no command, 2 where a command lacks part, 1 where the page differs from the rule; and 1 the command line's own, which the page does not draw yet.
+**25 of 34 rows have an equivalent**, including 2 available only as files or JSON. Of the 8 gaps, 6 have no command and 2 have a partial answer. The command line alone answers 1 more.
 
 <!-- end of the parity table -->
 
@@ -80,7 +81,7 @@ These user-facing CLI equivalents landed after the 2026-11-29 ledger pass and ar
 | 3D Flow emergent Leiden communities | `inspect --communities` (`--json`) | equivalent shipped (2026-12-06) |
 | Popped 3D directory shells & all 5 Display toggles in share links | `link --pop <dir>`, `--code`, `--tests`, `--assets`, `--docs`, `--unsupported` | equivalent shipped (2026-12-01 to 2026-12-06) |
 
-**One question, one answer.** When a path runs both ways between two ends, both surfaces are to tell the one along what the first end uses, sought first (root's ruling, 2026-11-22); the command line does, and the page, which tells the one along what uses it, is a row of the table until it does.
+When the two files use one another, the Explorer and `inspect` both prefer what the first file uses. A named question seeks a chain of references that identifies the requested rows, in either direction by default, before offering a file route. For example, the estate's `PaymentHub` implements `IPaymentHub`. The scan attributes the import of `IPaymentService` to the file alone. [The reference checks](../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-12/Probes/follow-reference/routes/README.md) also cover the address and staging cases.
 
 ## What is the page's by nature
 
@@ -104,7 +105,7 @@ Each command run twice on the same input, with its input closed (2026-11-22, est
 | `generate --check` | 0 current; 1 missing or different | yes | no | no |
 | `generate --dry-run` | 0, stale or not | yes | no | no |
 | `lint` | 0; 1 on a missing/invalid scan or link violation | yes, since 2026-11-22 (before, warnings in another order each run) | no | no |
-| `inspect` (any, `--json`) | 0; 1 on an unknown file or option | yes | no | no |
+| `inspect` (any, `--json`) | 0 on success, 1 for a missing route, unsupported named route or invalid input | yes | no | no |
 | `link` (`--json`; 2026-11-29, this repository) | 0; 1 on a name the docs do not hold, a symbol not exposed, Hops the layout does not draw or contradicting options | yes | no | no: its only sockets under `strace` were its runner's local pipe, and it gave the same bytes in a namespace with no network |
 | `board <file>` | 0; 1 on a missing or malformed board, with the line | yes | no | no |
 | `history` | 0 | yes, resumed and from nothing | no | no |
@@ -115,8 +116,8 @@ Each command run twice on the same input, with its input closed (2026-11-22, est
 
 Decided by the root on 2026-11-22: a ledger and a test, as the oracles' registers of measured misses are held. Each row of the table is an entry of [the ledger](../tests/integration/live-docs/parity-ledger.json), and the table above is printed from it by `scripts/doc-tools/parity-table.ts --write`. [The test](../tests/integration/live-docs/parity.test.ts) runs every entry's command over the estate sample, or over a two-commit scripted repository with its history, and fails in three cases:
 
-- **An equivalent stops answering:** it exits other than 0, or its standard output no longer holds what its entry expects. Since the engine review's second pass (2026-11-22) the streams are read apart, so that an error message holding a fragment passes nothing.
+- **An equivalent stops answering** when it gives a different exit than expected (usually 0), or its standard output no longer holds what the row expects. The test reads the streams separately so an error message cannot pass for an answer.
 - **A gap starts answering:** it exits other than 1, or its standard error no longer shows the symptom its entry names (a gap shown by an answer that lacks part names its own exit and stream), so the mend that closes it moves its row in the same commit. A gap with no command is probed by the option its smallest design would take, which is refused today.
 - **The table here differs** from what the ledger prints.
 
-It runs the 30 commands four at a time, about 23 s of the integration suite. **Not held:** that every control of the page has a row. Until a cheap and honest definition of "a control" is found, a control added to the page without a row goes unnoticed, and so does a gap whose option takes another name.
+It runs the commands four at a time. **Not held:** that every control of the page has a row. Until a cheap and honest definition of "a control" is found, a control added to the page without a row goes unnoticed, and so does a gap whose option takes another name.

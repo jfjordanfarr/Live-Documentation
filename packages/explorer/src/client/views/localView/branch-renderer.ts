@@ -422,9 +422,9 @@ function exploreWith(controller: LocalViewController, orders?: ReadonlyMap<strin
     ranking: { pull: tuning.rankingPull, tie: tuning.rankingTie, orders },
     membraneDepth: tuning.membraneDepth,
     openDirectories: controller.openDirectories,
-    // A moment's cards carry no words of that day, and a path is asked over today's files: neither is drawn at a moment.
+    // History omits file prose. The path, like the graph, already uses the names at the displayed commit.
     reading: moment ? [] : state.reading,
-    path: moment ? undefined : controller.getActivePath() ?? undefined,
+    path: controller.getActivePath() ?? undefined,
     directoryFlow: effectiveLayout === "flow",
     structure: effectiveLayout === "structure",
     // Tuning's Pin That Many Use (a trial of 2026-12-03, the default since 2026-12-04): past N joined files, the pin's
@@ -2907,7 +2907,8 @@ function dressCards(
     }
     const outside = exploration.hiddenConnections.get(id) ?? 0;
     if (outside) {
-      const control = controller.isPinned(id, "*") ? hiddenByFilters(outside) : revealControl(controller, id, outside);
+      const control = !controller.getActivePath() && controller.isPinned(id, "*")
+        ? hiddenByFilters(outside) : revealControl(controller, id, outside);
       control.dataset.outside = "";
       card.append(control);
     }
@@ -2975,7 +2976,9 @@ function revealControl(controller: LocalViewController, id: string, count: numbe
   reveal.className = "local-disclosure local-reveal-connections";
   const drawn = `+${countOf(count, "connection")}`;
   reveal.setAttribute("aria-label", `${drawn} outside this view`);
-  reveal.title = "Pin this file to reveal its connections; display filters still apply";
+  reveal.title = controller.getActivePath()
+    ? "Leave this path to explore the file’s connections"
+    : "Pin this file to reveal its connections; display filters still apply";
   reveal.innerHTML = `<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PIN_GLYPH}"/></svg>`;
   reveal.append(drawn);
   reveal.addEventListener("click", event => { event.stopPropagation(); controller.options.onPressPin(id, "*"); });

@@ -1,6 +1,6 @@
 # World Map
 
-_Current as of 2026-12-09. Audience: contributors. Describes the shipped World Map view, its entry rules into the Local Map, and the remaining multi-repository design questions. Open product forks live in [direction.md](../../AI-Agent-Workspace/Memory/direction.md)._
+_Contributor guide, updated 2026-12-12. Describes the shipped World Map view, its entry rules into the Local Map, and the remaining multi-repository design questions. Open product forks live in [direction.md](../../AI-Agent-Workspace/Memory/direction.md)._
 
 ## Purpose
 
@@ -9,13 +9,18 @@ What the World Map is for and how it works: the outside of everything, where sys
 ## Shipped view and interaction
 
 - **Two board layouts (`Structure` and `Flow`).** The World Map opens in `Flow`, drawing pieces alongside every road and region crossing. Switching to `Structure` hides roads and standalone crossings at rest, revealing connections only for the focused piece, door, road, or crossing (plus dotted library `stands` lines while `Built on` is pressed). While `Structure` hides connections, the `Flow` toggle carries the shared `.has-unshown-connections` cue counting hidden roads and crossings (`quietConnections` in `model.ts`).
-- **Network calls vs. code dependencies.** Calls between services, routes, and database doors (`road.kind === "call"`) draw as airborne sagging wires (`w-road`) in the active palette's role gradient from offering door to using door, with animated flow dashes (`w-flow`) and a warm sleeve where they cross regions. Code/library dependencies (`road.kind === "stands"`) draw as dotted ground-plane lines (`w-stand` + `w-station` dot) with no animated dashes.
-- **Imagined pieces and ghosts.** An imagined piece (no `From`) renders hollow with dashed edges and its kind underneath. A door declared on the board that nothing calls draws dashed with an outward stub. A ghost (a call to a route, address, or database object that nothing on the board serves) draws as a dashed consumer door facing outward with a stub into the air.
+- **What a wire means.** A scanned wire groups file references. It shows who uses what and whether the evidence comes from source, configuration or a contract. It cannot establish what ran. References through doors (`road.kind === "call"` internally) hang between them. The active role colours and moving dashes lead from the offering door to the using door. A warm sleeve marks a crossing the author drew. An author-declared connection keeps the role colours with a still, broken stroke. It has no file evidence.
+- **Code dependencies.** Dotted lines on the board (`stands`) start with a filled dot under the using piece. A clear run stays straight. A direct dependency bends around intervening stations so it stands apart from a chain. Reciprocal dependencies depart on opposite sides. The curves live on the board and turn with it.
+- **Imagined pieces and ghosts.** A piece with no `From` renders hollow with dashed edges. The board can describe something planned or something outside the scan. A declared door with no known users draws dashed with an outward stub. A ghost is an unmatched reference to a route, address or database object that nothing on the board serves. It draws as a dashed consumer door facing outward with a stub into the air.
 - **Sky theme and doorway coupling.** The World Map defaults to a light daytime board and offers a dark moonlit board whose deep sky (`.world-sky`) renders an analytical crescent moon (`w-moon`) with radial glow and three distant pinpoints of starlight. `html[data-world-sky]` records the remembered sky (`"light"` or `"dark"`) so 2D Local Map doorway sunlight/moonlight beams match the World Map's sky across deep zoom (still open for the owner's longer evaluation before locking).
-- **Camera and legibility.** Looking straight down squares the board to the nearest right angle; looking back up restores the previous orbit. Drag turns redraw once per frame and settle labels in a single layout read. Labels anchor above each piece's projected convex silhouette (`labelAnchor`) and step clear of outlines and HUD controls (`settleLabels`). Hover intent waits 350 ms on a rested pointer; clicks pin immediately.
-- **Docked evidence panel.** Hover peeks prefer the bottom-left corner when clear of the subject and obstacles (`panelDocked`), matching the pinned evidence inspector and falling back to other clear corners then `panelBeside`. Pinned panels lead with what the piece is and who it talks to, then the way inside, with the file list folded behind its count; height is capped to half the viewport and scrolls internally.
-- **Scale-consistent entry into the Local Map (`way-down.ts`).**
-  - **Entering a door** (`resolveDoorTarget` / `resolveDoorSymbol`): resolves the door to its declaring (or primary calling) file and real documented symbol via `symbolDoors`, opening the Local Map pinned directly to that file and symbol.
+- **Camera and legibility.** Looking straight down squares the board to the nearest right angle. Looking back up restores the previous orbit. Drag turns redraw once per frame. Labels anchor above each piece's projected outline (`labelAnchor`). The browser measures their resting places in a batch before they step clear of other names, shapes and controls (`settleLabels`). Hover waits for a 350 ms rest. Clicks pin immediately.
+- **Door names.** A piece shows as many of its door names as fit. Selecting a ring instead singles out that door. Selecting a wire names the doors at both ends. In these closer looks a file count or kind can give way to a name. If the name cannot fit clear of the other labels and the pinned panel, the ring remains and the panel carries the name.
+- **Selecting a wire.** Solid pieces and doors take precedence. Where several visible strokes share a hit area, the nearest wins in the current view. Within three screen pixels of a tie, the selection's own wires come first and a click offers the other wires in the panel. A shared pin carries only the chosen wire. Hidden wires take no pointer.
+- **Docked evidence.** A peek prefers the bottom left when clear, trying other corners and then a place beside its subject. A pinned panel stays in the lower left and scrolls within half the view. A pin or a shared arrival can pan the camera to clear the selected ends and wire, scaling down if needed to keep a previously complete set of pieces in view. A deliberate pan, turn or zoom still wins.
+- **Following a connection.** From either piece, choose a neighbour’s name to visit it or its wire button to see the evidence, even when the drawing is completely obscured. Tab and Enter reach the same choices. Scanned dependencies and author declarations appear separately. The file and package lists open from their counts.
+- **Entry into the Local Map.**
+  - **Following a reference** opens the two files together with the exact reference selected. If the scan names a symbol, use its stored identifier and display its name. A file import and a parameter can mention the same type in the same pair of files. The reference key distinguishes them on a shared journey. Back returns to the pinned wire and marks the matching row in the panel once the scan confirms the reference. Either file link still opens just that file. The `Way Down` trial can also open all files on the wire.
+  - **Entering a door** (`resolveDoorTarget` / `resolveDoorSymbol`) opens the declaring or primary using file and any documented symbol identified by `symbolDoors`.
   - **Entering a system tile** (`resolveWorldThingEntry`):
     - Under Tuning's `Way Down = Carries The Question` when the piece has file-backed wires (budget `WAY_DOWN_CARDS = 24`, prioritizing `call` wires over `stands` so a library is never opened empty-handed), entry lands in **2D Flow** with the wire-carrying files pinned.
     - When the World Map is in `Structure` (with no wire-bearing override), entry lands in **3D Structure** (falling back to **2D Structure** where WebGL is unavailable) scoped to the system's folder.
@@ -96,7 +101,7 @@ One line each; full history is in [direction.md](../../AI-Agent-Workspace/Memory
 - Touch interaction model on phones (Scenario 12); unauthored-only board behavior (Scenario 11); security-surface reading of internet-facing doors (Scenario 1).
 - Knowledge Center as the linear multi-scan hub listing every board and scan with its folder, timestamp, and file count (owner, 2026-10-09).
 - Whether markdown remains the sole board format once in-view authoring arrives (JSON or canvas-like formats remain open).
-- Delivery-shape door kinds beyond network/SQL openings, declared `"stands on"` edges (currently declared connections are always airborne calls), and distinguishing declared `Holds` regions from scanned containment.
+- Delivery-shape door kinds beyond network/SQL openings, declared `"stands on"` edges (currently declarations between pieces always use the airborne drawing), and distinguishing declared `Holds` regions from scanned containment.
 
 ## Out of scope
 
@@ -139,6 +144,8 @@ One line each; full history is in [direction.md](../../AI-Agent-Workspace/Memory
 
 ## Evidence
 
+- [Pointer and camera comparisons](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-12/Probes/follow-reference/board/README.md)
+- [tests/e2e/world-map-estate.spec.ts](../../tests/e2e/world-map-estate.spec.ts)
 - [tests/e2e/world-map.spec.ts](../../tests/e2e/world-map.spec.ts)
 - [tests/integration/live-docs/board.test.ts](../../tests/integration/live-docs/board.test.ts)
 - [tests/integration/live-docs/estate.test.ts](../../tests/integration/live-docs/estate.test.ts)

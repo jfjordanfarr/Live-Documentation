@@ -75,10 +75,10 @@ beforeAll(async () => {
   workspaces.history = history;
 
   // Four at a time: each command is a process of its own, most of its time tsx's start.
-  const pending = ledger.rows.filter((row) => row.run);
+  const pending = ledger.rows.slice();
   const lanes = Array.from({ length: 4 }, async () => {
     for (let row = pending.shift(); row; row = pending.shift()) {
-      const [workspace, ...args] = row.run!;
+      const [workspace, ...args] = row.run;
       outputs.set(row, await run(workspaces[workspace], args.map((arg) => arg.replace(/\{(first|last)\}/g, (_, name: string) => commits[name]))));
     }
   });
@@ -96,20 +96,12 @@ describe("the parity ledger", () => {
     const label = `${row.section}: ${row.page}`;
     it(row.status.startsWith("yes") || row.status === "the command line's own" ? `still answers: ${label}` : `is still a gap: ${label}`, () => {
       const answers = row.status.startsWith("yes") || row.status === "the command line's own";
-      // An equivalent exits 0 and is read from standard output; a gap's refusal exits 1 and is read from standard
-      // error, unless its row says otherwise (a gap shown by an answer that lacks part, as the links between two files).
-      let text: string;
-      if (row.file) {
-        // `repository` is this checkout, read in place for a row about the product's own code, and never among the
-        // copies the test makes and removes.
-        text = fs.readFileSync(path.join(row.file[0] === "repository" ? repoRoot : workspaces[row.file[0]], row.file[1]), "utf8");
-      } else {
-        const ran = outputs.get(row)!;
-        const stream = row.stream ?? (answers ? "stdout" : "stderr");
-        const exit = row.exit ?? (answers ? 0 : 1);
-        assert.strictEqual(ran.status, exit, `${label}: exited ${ran.status}, not ${exit}; it printed:\n${(ran.stdout + ran.stderr).slice(0, 2000)}`);
-        text = ran[stream];
-      }
+      // A file route can answer the question while the named route fails. Its row asks for output and exit 1.
+      const ran = outputs.get(row)!;
+      const stream = row.stream ?? (answers ? "stdout" : "stderr");
+      const exit = row.exit ?? (answers ? 0 : 1);
+      assert.strictEqual(ran.status, exit, `${label}: exited ${ran.status}, not ${exit}; it printed:\n${(ran.stdout + ran.stderr).slice(0, 2000)}`);
+      const text = ran[stream];
       if (answers) {
         for (const fragment of row.expect ?? []) {
           assert.ok(text.includes(fragment), `${label}: the equivalent no longer says ${JSON.stringify(fragment)}; it printed:\n${text.slice(0, 2000)}`);

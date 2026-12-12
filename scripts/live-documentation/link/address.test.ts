@@ -101,10 +101,16 @@ describe("snapshotOf", () => {
     expect(snapshot("--pin", "src/a.ts#Widget (interface)").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "Widget (interface)" }]);
   });
 
+  it("resolves anchors to the page's exact headings at both ends of a link", () => {
+    const asked = state("--pin", "src/b.ts#symbol-beta", "--to", "src/a.ts#symbol-alpha");
+    expect(asked.pins).toEqual([{ file: "src/b.ts", symbol: "beta" }]);
+    expect(asked.destination).toEqual({ file: "src/a.ts", symbol: "alpha" });
+  });
+
   it("refuses a symbol its file does not expose, naming what it does, and a bare name two symbols share, naming both", () => {
     expect(refusal("--pin", "src/a.ts#gamma")).toBe("src/a.ts exposes no symbol gamma; it exposes Widget (interface), Widget (function), alpha.");
     expect(refusal("--pin", "src/a.ts#Widget")).toBe("src/a.ts exposes 2 symbols named Widget: Widget (interface), Widget (function); give one in full, as src/a.ts#Widget (interface).");
-    expect(refusal("--pin", "src/quiet.ts#beta")).toBe("src/quiet.ts exposes no symbol, so beta cannot be pinned; pin the file whole with --pin src/quiet.ts.");
+    expect(refusal("--pin", "src/quiet.ts#beta")).toBe("src/quiet.ts exposes no symbols. Use the whole file without #beta.");
   });
 
   it("refuses a name the docs do not hold, a directory pinned and a file opened, each saying what to do instead", () => {

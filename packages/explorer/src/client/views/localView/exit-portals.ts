@@ -300,10 +300,11 @@ function mergeIntervals(intervals: readonly Interval[]): Interval[] {
   return merged;
 }
 
-/** Estimated rendered pill bounding box in frame-local pixels for pointer-clearance checks. */
+/** Estimated rendered size in frame-local pixels for pointer and card clearance. */
+const pillWidth = 196;
+const pillHeight = 30;
+
 function estimatedPillRect(edge: ViewEdge, x: number, y: number): PortalRect {
-  const pillWidth = 196;
-  const pillHeight = 30;
   if (edge === "left") return { left: x, right: x + pillWidth, top: y - pillHeight / 2, bottom: y + pillHeight / 2 };
   if (edge === "right") return { left: x - pillWidth, right: x, top: y - pillHeight / 2, bottom: y + pillHeight / 2 };
   if (edge === "top") return { left: x - pillWidth / 2, right: x + pillWidth / 2, top: y, bottom: y + pillHeight };
@@ -320,12 +321,13 @@ function forbiddenForEdge(
   frame: PortalFrame,
   obstacles: readonly PortalRect[],
   clearance: number,
+  edgeInset: number,
   pointer?: PortalPoint | null
 ): Interval[] {
   const raw: Interval[] = [];
   for (const obs of obstacles) {
-    if (edge === "left" && obs.left < 80) raw.push({ lo: obs.top - clearance, hi: obs.bottom + clearance });
-    else if (edge === "right" && obs.right > frame.width - 80) raw.push({ lo: obs.top - clearance, hi: obs.bottom + clearance });
+    if (edge === "left" && obs.left < pillWidth + edgeInset) raw.push({ lo: obs.top - clearance, hi: obs.bottom + clearance });
+    else if (edge === "right" && obs.right > frame.width - pillWidth - edgeInset) raw.push({ lo: obs.top - clearance, hi: obs.bottom + clearance });
     else if (edge === "top" && obs.top < 60) raw.push({ lo: obs.left - clearance, hi: obs.right + clearance });
     else if (edge === "bottom" && obs.bottom > frame.height - 60) raw.push({ lo: obs.left - clearance, hi: obs.right + clearance });
   }
@@ -461,17 +463,19 @@ export function computeExitPortals(input: ExitPortalInput): ExitPortal[] {
     partnerBounds: Bounds;
   }>();
 
+  // A return button can cover the very address the preceding click brought into view.
+  // Reuse the cached card boxes so the camera needs no extra DOM measurements.
+  const cards: PortalRect[] = [];
   for (const wire of wires) {
     const fromFrame = layoutToFrame(wire.from, transform, mirrored, reflectionAxis);
-    const originVisible = wire.originBounds
-      ? isRectVisibleInFrame(boundsToFrame(wire.originBounds, transform, mirrored, reflectionAxis), frame)
-      : isPointInFrame(fromFrame, frame);
-    if (!originVisible) continue;
+    const card = wire.originBounds && boundsToFrame(wire.originBounds, transform, mirrored, reflectionAxis);
+    if (card ? !isRectVisibleInFrame(card, frame) : !isPointInFrame(fromFrame, frame)) continue;
 
     const toFrame = layoutToFrame(wire.to, transform, mirrored, reflectionAxis);
     const partnerRect = boundsToFrame(wire.partnerBounds, transform, mirrored, reflectionAxis);
     if (!isPartnerOffScreen(toFrame, partnerRect, frame, offScreenMargin)) continue;
 
+    if (card) cards.push(card);
     const distance = Math.hypot(toFrame.x - fromFrame.x, toFrame.y - fromFrame.y);
     const existing = byPartner.get(wire.partnerId);
     if (!existing) {
@@ -575,7 +579,11 @@ export function computeExitPortals(input: ExitPortalInput): ExitPortal[] {
     }
 
     // Clear border obstacles (e.g. `.map-cut-sign` and active pointer) and keep neighboring clusters separated.
-    const forbidden = forbiddenForEdge(edge, frame, obstacles, obstacleClearance, pointer);
+    // On a tight screen the card can occupy the full edge. Keep the partner reachable there.
+    const fixed = forbiddenForEdge(edge, frame, obstacles, obstacleClearance, edgeInset, pointer);
+    const gap = (horizontal ? pillWidth : pillHeight) / 2 + 8;
+    const clear = cards.length ? mergeIntervals([...fixed, ...forbiddenForEdge(edge, frame, cards, gap, edgeInset)]) : fixed;
+    const forbidden = clear.some(zone => zone.lo < minPos && zone.hi > maxPos) ? fixed : clear;
     const cleared = clusters.map(cluster => clearObstacles(cluster.pos, forbidden, minPos, maxPos));
     const ordered = clusters.map((cluster, index) => ({ cluster, pos: cleared[index] }))
       .sort((a, b) => a.pos - b.pos);

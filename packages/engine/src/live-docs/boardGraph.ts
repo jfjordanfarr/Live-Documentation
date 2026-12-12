@@ -35,7 +35,7 @@ export interface WireDoor {
 }
 
 /** One reference behind a wire. File paths and symbol anchors must remain distinct at both ends. */
-export interface WireLine extends Pick<GraphEdge, "kind" | "label" | "toSymbol" | "parameter" | "typeOnly"> {
+export interface WireLine extends Pick<GraphEdge, "kind" | "label" | "toSymbol" | "parameter" | "typeOnly" | "basis"> {
   from: string;
   to: string;
   /** Only present when the source identifies which row uses the target. */
@@ -209,6 +209,7 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
         if (edge.toSymbol !== undefined) line.toSymbol = edge.toSymbol;
         if (edge.parameter !== undefined) line.parameter = edge.parameter;
         if (edge.typeOnly) line.typeOnly = true;
+        if (edge.basis) line.basis = edge.basis;
         const wire = wires.get(key);
         if (wire) {
           wire.edges += 1;

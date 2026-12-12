@@ -95,24 +95,36 @@ export function placeSpatialLabels(
 ): Map<string, LabelBox & { side: number }> {
   const placed = new Map<string, LabelBox & { side: number }>();
   const occupied = [...obstacles];
-  const overlaps = (a: LabelBox, b: LabelBox): boolean => a.x < b.x + b.width + 10 && a.x + a.width + 10 > b.x
-    && a.y < b.y + b.height + 10 && a.y + a.height + 10 > b.y;
+  const gap = 10;
+  const overlaps = (a: LabelBox, b: LabelBox): boolean => a.x < b.x + b.width + gap && a.x + a.width + gap > b.x
+    && a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
   for (const label of [...labels].sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id))) {
     const { width, height } = label;
     const candidates = labelCandidatesOf(label);
     const sides = candidates.map((_, i) => i);
-    // A focus, pin or path end near a side can keep its name above or below the sphere.
-    // Slide it along the inset only if centring would clip. Try undisturbed positions first,
-    // except that a name already on this side can ride the edge as the camera moves.
+    const ordinary = candidates.length;
+    const remembered = previous.get(label.id);
+    // When centring would clip an important name, slide it along the inset. After the usual
+    // positions, try half a gap farther above and below, still clearing every other name.
+    // Keep that choice available through a pan back into the middle to avoid a vertical jump.
     if (label.priority <= 1) {
       const x = Math.max(8, Math.min(viewport.width - width - 8, candidates[0].x));
-      if (x !== candidates[0].x) {
+      const clipped = x !== candidates[0].x;
+      if (clipped) {
         candidates[0].x = candidates[1].x = x;
         sides.push(...sides.splice(0, 2));
       }
+      if (clipped || remembered !== undefined && remembered >= ordinary) {
+        candidates.push({ x, y: candidates[0].y + gap / 2 }, { x, y: candidates[1].y - gap / 2 });
+        sides.push(ordinary, ordinary + 1);
+      }
     }
-    const remembered = previous.get(label.id);
-    if (remembered !== undefined) sides.unshift(...sides.splice(sides.indexOf(remembered), 1));
+    // If a farther position is blocked or no longer offered, try closer on the same side first.
+    if (remembered !== undefined) {
+      const near = remembered >= ordinary ? remembered - ordinary : remembered;
+      sides.unshift(...sides.splice(sides.indexOf(near), 1));
+      if (near !== remembered && remembered < candidates.length) sides.unshift(...sides.splice(sides.indexOf(remembered), 1));
+    }
     const fitsViewport = (box: LabelBox): boolean =>
       box.x >= 8 && box.y >= 8 && box.x + width <= viewport.width - 8 && box.y + height <= viewport.height - 8;
     const hitsBody = (box: LabelBox, ignoreLowerPriority: boolean): boolean => bodies.some(other => {
@@ -126,7 +138,7 @@ export function placeSpatialLabels(
     });
     // Pass 1: seek a side that clears every visible body regardless of priority, so pinned/focused names never bury
     // clickable directory shells or neighbour spheres beneath them when open space exists (2026-12-01).
-    // Pass 2: only when all 8 sides collide with a body, fall back to the priority rule so an important label can still
+    // Pass 2: only when no side clears all bodies, fall back to the priority rule so an important label can still
     // claim space over lower-priority bodies without covering an equal or more important body.
     let chosen: (LabelBox & { side: number }) | null = null;
     for (const ignoreLowerPriority of [false, true]) {
@@ -149,7 +161,7 @@ export function placeSpatialLabels(
 }
 
 /**
- * Fallback placement for the active action-bar target when all 8 un-clamped sides were blocked by panels, bodies, or
+ * Fallback placement for the active action-bar target when all ordinary positions were blocked by panels, bodies, or
  * viewport edges (2026-12-01): clamps each candidate inside the viewport and picks the spot with the least overlap
  * against `obstacles` (such as the action bar itself), ensuring an action strip never floats over an unnamed dot.
  */

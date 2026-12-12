@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { graphOfShape } from "@live-documentation/engine/live-docs/history/queries";
 import { edgeKey, type Shape } from "@live-documentation/engine/live-docs/history/shape";
 
 import { findPath, reachOf, referencesAgainstPath } from "../pathfind";
@@ -53,14 +54,17 @@ describe("endFiles", () => {
 describe("a moment's ground", () => {
   it("runs a path over the moment's own wires and names its hops as the moment does", () => {
     const result = findPath(
-      endFiles({ kind: "pin", pin: { nodeId: "src/engine/model.ts", symbol: "*" } }, ground),
-      endFiles({ kind: "pin", pin: { nodeId: "tests/main.test.ts", symbol: "*" } }, ground),
-      ground.nodesById,
-      ground.links
+      { kind: "pin", pin: { nodeId: "src/engine/model.ts", symbol: "Model" } },
+      { kind: "pin", pin: { nodeId: "tests/main.test.ts", symbol: "*" } },
+      ground
     );
-    expect(result.path.map(hop => hop.nodeId)).toEqual(["src/core/model.ts", "src/app/main.ts", "tests/main.test.ts"]);
+    // File counts in the historical shape cannot name Model on a reference, even if the file has rows.
+    expect(result.match).toBe("files");
+    expect(result.unproved).toEqual(["from"]);
+    expect(result.drawn.every(hop => hop.symbol === undefined)).toBe(true);
+    expect(result.drawn.map(hop => hop.nodeId)).toEqual(["src/core/model.ts", "src/app/main.ts", "tests/main.test.ts"]);
     // The hop's file is the moment's: its symbol count is the one it had then.
-    expect(result.path[0].node.symbolCount).toBe(2);
+    expect(result.drawn[0].node.symbolCount).toBe(2);
   });
 
   it("counts the references that run against a path among the moment's wires", () => {
@@ -70,7 +74,7 @@ describe("a moment's ground", () => {
   });
 
   it("offers a reachable past-only file in the historical destination search", () => {
-    const reach = reachOf(["src/app/main.ts"], ground.nodesById, ground.links);
+    const reach = reachOf({ kind: "pin", pin: { nodeId: "src/app/main.ts", symbol: "*" } }, ground);
     expect([...reach.reverse.keys()].sort()).toEqual(["lib/legacy.ts", "src/core/model.ts"]);
     const scope = destinationScope(searchIndexOf(moment.graph.nodes), reach);
     expect(searchGraph("legacy", scope.index).groups.flatMap(group => group.files).map(file => file.node.id)).toEqual(["lib/legacy.ts"]);
@@ -81,7 +85,7 @@ describe("todayGround", () => {
   it("is today's files and links, each name its own, and a file today's bundle lacks stands nowhere", () => {
     const today = snapshotGraphOf(shape);
     const nodes = new Map(today.nodes.map(node => [node.id, node]));
-    const plain = todayGround(nodes, today.links);
+    const plain = todayGround(nodes, today.links, graphOfShape(shape));
     expect(plain.links).toBe(today.links);
     expect(plain.fileAt("src/app/main.ts")).toBe("src/app/main.ts");
     expect(plain.fileAt("lib/huge.ts")).toBeUndefined();

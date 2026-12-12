@@ -190,8 +190,8 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
         if (group.matched) html.push(row("directory", heading, badgeOf({ kind: "directory", directory: group.directory }), "", isApart, words));
         else html.push(`<div class="search-group${isApart ? " is-apart" : ""}" role="presentation">${escapeHtml(heading)}</div>`);
         for (const file of group.files) {
-          html.push(row("file", file.node.name, badgeOf({ kind: "file", node: file.node }), file.node.codeRelativePath, isApart, words, unsupportedReason(file.node)));
-          for (const symbol of file.symbols) html.push(row("symbol", symbol, "", "", isApart));
+          if (!file.rowsOnly) html.push(row("file", file.node.name, badgeOf({ kind: "file", node: file.node }), file.node.codeRelativePath, isApart, words, unsupportedReason(file.node)));
+          for (const symbol of file.symbols) html.push(row("symbol", symbol, "", file.rowsOnly ? file.node.codeRelativePath : "", isApart));
           if (file.moreSymbols > 0) html.push(foldRow({ kind: "more", node: file.node, count: file.moreSymbols }, isApart));
         }
         if (group.moreFiles > 0) html.push(foldRow({ kind: "more-files", directory: group.directory, count: group.moreFiles }, isApart));

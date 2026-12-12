@@ -19,6 +19,7 @@ export function placeOf(search: string): string {
   const destination = snapshot?.destination;
   const path = destination?.kind === "file" ? ["file", destination.nodeId, destination.symbol ?? ""]
     : destination?.kind === "directory" ? ["directory", destination.directory] : [];
+  if (snapshot?.reference) path.push(snapshot.reference);
   const inspection = snapshot?.inspection;
   const reader = inspection?.kind === "file" ? ["file", inspection.nodeId, inspection.symbol ?? ""]
     : inspection?.kind === "bundled-doc" ? ["bundled-doc", inspection.path, inspection.fragment ?? ""]

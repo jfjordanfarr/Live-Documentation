@@ -18,7 +18,7 @@ function graphOf(dependencies: Record<string, string[]>): LiveDocGraph {
   const ids = new Set([...Object.keys(dependencies), ...Object.values(dependencies).flat()]);
   for (const id of ids) {
     files[id] = {
-      codePath: id, docPath: `${id}.md`, archetype: "implementation", entries: [], exports: [],
+      codePath: id, docPath: `${id}.md`, archetype: "implementation", entries: [], symbols: [{ name: "a", slug: "symbol-a" }],
       edges: (dependencies[id] ?? []).map((to) => ({ label: to, to })), outbound: [...(dependencies[id] ?? [])], inbound: []
     } as unknown as GraphFile;
   }

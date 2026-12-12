@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExplorerNodePayload } from "../../shared/types";
-import { destinationScope, directoriesOf, directoryOf, fileNameScore, namedMatches, reachWords, searchGraph, searchIndexOf, searchRows, stemOf, termsOf, type SearchIndex } from "./graph-search";
+import { destinationScope, directoriesOf, directoryOf, fileNameScore, namedMatches, searchGraph, searchIndexOf, searchRows, stemOf, termsOf, type SearchIndex } from "./graph-search";
 
 const file = (id: string, symbols: string[] = []): ExplorerNodePayload =>
   ({ id, name: id.split("/").pop()!, codeRelativePath: id, archetype: "code", publicSymbols: symbols }) as ExplorerNodePayload;
@@ -250,10 +250,34 @@ describe("destinationScope", () => {
     expect(scope.badge!({ kind: "file", node: nodes[1] })).toBe("2 files");
     expect(scope.badge!({ kind: "file", node: nodes[2] })).toBe("3 files");
     expect(scope.badge!({ kind: "symbol", node: nodes[1], symbol: "Camera" })).toBeUndefined();
-    // The path to a directory runs the way the map draws where one does, as the finder looks: src by camera.ts.
-    expect(scope.badge!({ kind: "directory", directory: "src" })).toBe("2 files");
+    // As in inspect, the file the start uses takes precedence even if it is further away.
+    expect(scope.badge!({ kind: "directory", directory: "src" })).toBe("3 files");
     expect(scope.badge!({ kind: "directory", directory: "src/util" })).toBe("3 files");
-    expect(reachWords(reach, "src/map/camera.ts")).toBe("2 files");
+  });
+
+  it("shows the count of a proved chain before a shorter file route and admits a nested end without a guessed count", () => {
+    const named = destinationScope(index, {
+      ...reach,
+      named: () => ({ forward: new Map([["src/map/camera.ts", 4]]), reverse: new Map() }),
+      within: new Set(["README.md", "src/map/projection.ts"])
+    });
+    expect(named.badge!({ kind: "directory", directory: "src" })).toBe("4 files");
+    expect(named.badge!({ kind: "file", node: nodes[1] })).toBe("4 files");
+    expect(named.index.nodes).toContain(nodes[0]);
+    expect(named.badge!({ kind: "file", node: nodes[0] })).toBeUndefined();
+  });
+
+  it("offers a return to another row by name or file without offering a zero-hop file destination", () => {
+    const returning = destinationScope(index, {
+      ...reach,
+      named: () => ({ forward: new Map(), reverse: new Map(),
+        returning: { nodeId: nodes[0].id, symbols: new Set(["projectPoint"]) } })
+    });
+    for (const query of ["projection.ts", "projectPoint"]) {
+      const rows = searchRows(searchGraph(query, returning.index));
+      expect(rows).toEqual([{ kind: "symbol", node: nodes[0], symbol: "projectPoint" }]);
+    }
+    expect(returning.badge!({ kind: "file", node: nodes[0] })).toBeUndefined();
   });
 
   it("keeps the rest apart under a fold whose words count them", () => {

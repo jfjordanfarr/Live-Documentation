@@ -74,8 +74,8 @@ export function stepWithinPlace(): void {
   }, 0);
 }
 
-/** Joins every write for the rest of this task to the entry just made or restored. */
-function joinRestOfTask(): void {
+/** Joins writes in this task to the current entry, including a reader following a step on the same path. */
+export function joinRestOfTask(): void {
   joining = true;
   setTimeout(() => {
     joining = false;

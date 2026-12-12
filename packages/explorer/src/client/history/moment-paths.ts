@@ -16,6 +16,7 @@
  * @module moment-paths
  */
 
+import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { under } from "@live-documentation/engine/live-docs/pathfind";
 
 import type { ExplorerLinkPayload, ExplorerNodePayload } from "../../shared/types";
@@ -24,6 +25,8 @@ import type { HistoryMoment } from "./moment";
 
 /** The files and wires a path is asked over, and the names of today's things on them. */
 export interface PathGround {
+  /** Only today’s scan identifies rows on references. A moment’s shape carries file pairs and counts. */
+  graph?: LiveDocGraph;
   /** The files, by their names on this ground. */
   nodesById: Map<string, ExplorerNodePayload>;
   /** The wires between them, in the shape `findPath`, `reachOf` and `referencesAgainstPath` read. */
@@ -37,8 +40,9 @@ export interface PathGround {
 }
 
 /** Today's ground: the bundle's files and links, every name its own. */
-export function todayGround(nodesById: Map<string, ExplorerNodePayload>, links: ExplorerLinkPayload[]): PathGround {
+export function todayGround(nodesById: Map<string, ExplorerNodePayload>, links: ExplorerLinkPayload[], graph: LiveDocGraph): PathGround {
   return {
+    graph,
     nodesById,
     links,
     fileAt: id => (nodesById.has(id) ? id : undefined),

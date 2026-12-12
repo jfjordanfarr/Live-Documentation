@@ -1,3 +1,4 @@
+/** Exercise inspect as a process against fresh scans, including the same paths read by the Explorer. */
 import * as assert from "node:assert";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -7,7 +8,11 @@ import { afterAll, beforeAll, describe, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
+import { todayGround } from "../../../packages/explorer/src/client/history/moment-paths";
+import { findPath } from "../../../packages/explorer/src/client/pathfind";
+import { explorerGraphOf } from "../../../packages/explorer/src/shared/graph";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
+import { copyFixture } from "../../../scripts/oracle/fixture";
 import { buildRepository, SCRIPT } from "./scripted-repository";
 
 interface InspectRunResult {
@@ -136,6 +141,48 @@ function findRepoRoot(startDir: string): string {
 }
 
 describe("Live Docs inspect CLI", () => {
+  it("gives the page and inspect the two references connecting run to Entry, ahead of the shorter file import", async () => {
+    // processor.ts imports types.ts directly for ProcessorConfig and Status. Entry belongs to the longer route,
+    // via run(records: Models.Record[]) and `interface Record extends Entry`. summarize receives Report instead.
+    const workspace = copyFixture(path.join(repoRoot, "tests", "integration", "programs", "typescript", "rosetta"), "inspect-route-");
+    temporaryWorkspaces.push(workspace);
+    const config = normalizeLiveDocumentationConfig({});
+    await generateLiveDocs({ workspaceRoot: workspace, config,
+      logger: { info: () => undefined, warn: () => undefined, error: message => { throw new Error(message); } } });
+    const graph = await readLiveDocGraph({ workspaceRoot: workspace, config });
+    const page = explorerGraphOf(graph);
+    const ground = todayGround(new Map(page.nodes.map(node => [node.id, node])), page.links, graph);
+    const run = { codePath: "src/processor.ts", symbol: "run" };
+    const record = { codePath: "src/models.ts", symbol: "Record" };
+    const entry = { codePath: "src/types.ts", symbol: "Entry" };
+    const pin = ({ codePath: nodeId, symbol }: typeof run) => ({ kind: "pin" as const, pin: { nodeId, symbol } });
+    const ask = (start: typeof run, end: typeof run, ...options: string[]) =>
+      runInspectCli(workspace, ["--from", start.codePath + "#" + start.symbol, "--to", end.codePath + "#" + end.symbol, "--json", ...options]);
+
+    for (const [start, end, direction] of [[run, entry, "outbound"], [entry, run, "inbound"]] as const) {
+      const shown = findPath(pin(start), pin(end), ground);
+      assert.equal(shown.match, "symbols");
+      assert.equal(shown.against, direction === "outbound");
+      assert.deepStrictEqual(shown.drawn.map(({ nodeId: codePath, symbol }) => ({ codePath, symbol })), [entry, record, run]);
+
+      const cli = ask(start, end);
+      assert.equal(cli.exitCode, 0, cli.stderr);
+      const answer = JSON.parse(cli.stdout) as { direction: string; hops: { from: typeof run; to: typeof run; references: { kind: string }[] }[] };
+      assert.equal(answer.direction, direction);
+      assert.deepStrictEqual(answer.hops.map(hop => [hop.from, hop.to]), [[start, record], [record, end]]);
+      const kinds = answer.hops.map(hop => hop.references.map(ref => ref.kind));
+      assert.deepStrictEqual(shown.against ? kinds : kinds.reverse(), [["parameter"], ["extends"]]);
+    }
+    const summarize = { ...run, symbol: "summarize" };
+    assert.equal(findPath(pin(summarize), pin(entry), ground).match, "files");
+    for (const cli of [ask(summarize, entry), ask(run, entry, "--max-depth", "1")]) {
+      assert.equal(cli.exitCode, 1);
+      const answer = JSON.parse(cli.stdout) as { kind: string; filePath: { length: number } };
+      assert.equal(answer.kind, "symbol-not-found");
+      assert.equal(answer.filePath.length, 1);
+    }
+  }, 60_000);
+
   it("finds a dependency path from the WebForms telemetry script to Web.config", () => {
     const run = runInspectCli(fixtures.webforms, [
       "--from",

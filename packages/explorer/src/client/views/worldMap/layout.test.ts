@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlace, corners, coveredArea, drawOrder, hitPieceFootprint, inRect, labelAnchor, labelMoves, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
-import { REST_ELEVATION, TOP_DOWN, pointInPolygon, project, ring, type Point2 } from "./projection";
+import { autoPlace, clearDock, corners, coveredArea, dockScale, drawOrder, groundCurve, hitPieceFootprint, inRect, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
+import { REST_ELEVATION, TOP_DOWN, bezierAt, pointInPolygon, project, ring, type Point2 } from "./projection";
 
 describe("solids and placement", () => {
   it("gives every shape word a solid, the tile flat and the drum round", () => {
@@ -68,6 +68,48 @@ describe("doors and wires", () => {
     expect(curve[1][0]).toBeGreaterThan(0);
     expect(curve[2][0]).toBeLessThan(400);
     expect(curve[1][2]).toBeLessThan(88);
+  });
+
+  it("keeps adjacent stations straight, separates a direct dependency from a chain, and moves smoothly while dragging", () => {
+    const a: Point2 = [480, 0];
+    const b: Point2 = [240, 0];
+    const c: Point2 = [0, 0];
+    const room = { x: -120, y: -120, w: 700, d: 240 };
+    const chain = [a, b, c];
+    const direct = groundCurve(a, c, room, chain);
+    const point = (station: Point2) => bezierAt(groundCurve(a, c, room, [station]), 0.5);
+    expect(bezierAt(groundCurve(a, b, room, chain), 0.5)).toEqual([360, 0, 0]);
+    expect(direct[0]).toEqual([...a, 0]);
+    expect(direct[3]).toEqual([...c, 0]);
+    expect(point(b)[1]).toBeGreaterThan(42);
+    expect(point([240, 1])[1]).toBeCloseTo(point(b)[1] - 1);
+    expect(point([240, 200])).toEqual([...b, 0]);
+    expect(point([-100, 0])).toEqual([...b, 0]);
+    expect(groundCurve(b, b, room, chain, true).every(([x, y, z]) => x === b[0] && y === b[1] && z === 0)).toBe(true);
+    expect(groundCurve(a, c, room, [b, b, b, b]).every(([x, y, z]) => inRect(room, [x, y]) && z === 0)).toBe(true);
+    const go = bezierAt(groundCurve(a, b, room, chain, true), 0.5);
+    const back = bezierAt(groundCurve(b, a, room, chain, true), 0.5);
+    expect(go[1]).toBeGreaterThan(0);
+    expect(back[1]).toBeCloseTo(-go[1]);
+  });
+
+  it("picks by distance in the current projection, keeps ties and never lets a faded road eclipse the subject", () => {
+    const pivot = { x: 0, y: 0 };
+    const room = { x: -100, y: -100, w: 800, d: 800 };
+    const make = (id: string, y: number) => ({ id, curve: groundCurve([0, y], [480, y], room), dim: false });
+    const a = make("a", 0);
+    const b = make("b", 10);
+    for (const theta of [0, Math.PI / 2, Math.PI, -Math.PI / 4]) {
+      const view = { ...camera, theta };
+      const at = (y: number, zoom: number, hits = [a, b]) => nearestRoads(project(view, pivot, 240, y), hits, view, pivot, zoom);
+      expect(at(10, 1)).toEqual(["b"]);
+      expect(at(10, 1, [b, a])).toEqual(["b"]);
+      expect(at(5, 1).sort()).toEqual(["a", "b"]);
+      expect(at(10, 0.2)).toEqual(["b", "a"]);
+      expect(at(10, 1, [a, { ...b, dim: true }])).toEqual(["b"]);
+      expect(at(10, 0.2, [a, { ...b, dim: true }])).toEqual(["a", "b"]);
+      expect(at(10, 1, [{ ...a, dim: true }, { ...b, dim: true }])).toEqual(["b"]);
+    }
   });
 
   it("draws far pieces first", () => {
@@ -281,6 +323,30 @@ describe("a panel beside its subject", () => {
     for (const box of obstacles) {
       expect(covers(at, box)).toBe(false);
     }
+  });
+});
+
+describe("a pinned inspector", () => {
+  const room = { left: 0, top: 60, right: 1000, bottom: 800 };
+  const dock = { left: 0, top: 500, right: 360, bottom: 800 };
+
+  it("scales only to preserve a previously complete composition clipped by clearing the dock", () => {
+    const visible = { left: 300, right: 920, top: 100, bottom: 710 };
+    expect(dockScale([visible], dock, room, [10, -30])).toBe(1);
+    expect(dockScale([{ ...visible, left: -50 }], dock, room, [10, -150])).toBe(1);
+    const k = dockScale([visible], dock, room, [10, -150]);
+    expect(dock.top + k * (visible.top - 150 - dock.top)).toBeCloseTo(room.top);
+  });
+
+  it("leaves a clear connection alone and clears obscured ends by the shortest pan that retains the other end", () => {
+    const clear = { left: 500, right: 600, top: 400, bottom: 600 };
+    const obscured = { left: 320, right: 400, top: 450, bottom: 590 };
+    expect(clearDock([clear], dock, room)).toEqual([0, 0]);
+    const [x, y] = clearDock([clear, obscured], dock, room);
+    expect(x).toBe(40);
+    expect(Math.abs(y)).toBe(0);
+    expect(clearDock([{ ...clear, right: 990 }, obscured], dock, room)).toEqual([0, -90]);
+    expect(clearDock([{ ...clear, right: 990, top: 100 }, obscured], dock, room)).toEqual([0, 0]);
   });
 });
 

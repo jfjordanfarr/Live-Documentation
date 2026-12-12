@@ -1,6 +1,6 @@
 # Explorer Shell, State, Search, and Bundle
 
-_Current as of 2026-12-11. Canonical specification for the Explorer's application shell: bootstrap, URL and View Code sharing, browser state, Knowledge Center, Search and Path bar, Evidence reader, Display filters, surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), and [Change over Time](change-over-time.md). Visual and interaction rules live in [the Design System](../design-system/design-system.md)._
+_Current as of 2026-12-12. Canonical specification for the Explorer's application shell: bootstrap, URL and View Code sharing, browser state, Knowledge Center, Search and Path bar, Evidence reader, Display filters, surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), and [Change over Time](change-over-time.md). Visual and interaction rules live in [the Design System](../design-system/design-system.md)._
 
 ## 1. Views, Navigation, and Bootstrap
 
@@ -48,11 +48,13 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 | `k` | Popped 3D Flow directory/community shells (settable via `live-documentation:link --pop`) |
 | `m` | 2D closed folders explicitly unfolded via hub-folding pills |
 | `x` | Path destination (`{ n, s? }` or `{ d }`, starting from the newest pin) |
+| `ref` | One World Map reference between those endpoints, resolved against the recipient's board and scan before display |
+| `j` | A chosen step in the order asked, by zero-based position `i`, file `n` and optional row `s` |
 | `a` | Knowledge Center `"Reachable from"` target |
 | `h`, `b` | Historical commit SHA (`h`) and author-display toggle (`b`) |
 | `u` | Deliberate card reading-disclosure overrides (open/folded descriptions) |
 | `D` | Scene-wide inline descriptions toggle (`false` when folded globally; omitted when shown by default) |
-| `wm` | World Map state: pinned target (`p`), `Built on` layer (`u`), and Structure/Flow board layout (`l`) |
+| `wm` | World Map state: pinned target (`p`), `Built on` layer (`u`), and Structure/Flow board layout (`l`). Retained when following a reference into either Local Map perspective. |
 | `l` | Tuning layout settings overrides |
 
 **Context-aware Share popover, portable View Code (`ld:<compressed>`), and host-safe URLs (`persistence/view-code.ts`, `panels/share-popover.ts`, added 2026-12-10):**
@@ -65,14 +67,14 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 Opening a shared link — or traversing Back/Forward into one — displays the link's filters and layout settings **without writing them into `localStorage`**. Subsequent clicks on a single control save only that viewer change into `own-settings`, keeping the recipient's personal defaults intact (verified by `tests/e2e/link-settings-not-saved.spec.ts`). Palette, Marbles, Frame, Mirror, and World Map theme/positions never travel in links.
 
 **Browser history (`persistence/place.ts`, `persistence/history.ts`):**
-Moves between places push a browser history entry; refinements within a place (pan, zoom, single-setting adjustments) replace the current entry in place. Releasing others (`Fold others away` / `Unpin others`) pushes a reversible step.
+Moves between places push a browser history entry; refinements within a place (pan, zoom, single-setting adjustments) replace the current entry in place. Releasing others (`Fold others away` / `Unpin others`) pushes a reversible step. Choosing a different reference or opening the reader adds a place. Stepping along a path updates the current entry, including an already open reader. On return, check the step's index, file and row against the recomputed route. A stale step falls back to the start. A missing reference gets an explicit message so the page cannot quietly substitute another reference.
 
 ## 3. Search Bar and Shared Path Report
 
 One top search bar (`search/search-bar.ts`, `search/search-field.ts`, `search/graph-search.ts`), focused from anywhere by `Ctrl+P` / `⌘+P`, serves every view:
 
 - **Subject search:** matches directories by name or trailing path segments (e.g., `live-docs/history`, `history/`), files by name (with or without extension) and path, and public symbols. Results group hierarchically (directory → file → matched symbols), keeping the top 12 files with explicit expandable fold rows counting omitted symbols, files, and directories. Choosing a result opens Local Map (if elsewhere) and makes it the newest pin.
-- **Path destination (`Path to…`):** appears once any file, symbol, or directory is pinned. Runs the engine's shared BFS walk (`packages/engine/src/live-docs/pathfind.ts`) in both directions from the newest pin, listing reachable targets with hop counts and folding unreachable matches behind an explicit count so no typed name vanishes silently.
+- **Path destination** appears once a file, symbol or directory is pinned. The shared [engine walk](../../packages/engine/src/live-docs/pathfind.ts) tries uses, then users. It seeks continuous row evidence in both directions before accepting a file route. Counts in the suggestions include both endpoints. Unreachable matches fold behind an explicit count. **File path only** identifies a limit in the evidence, keeping the original question in the fields and unsupported names off the strip. History answers with file connections from that commit.
 - **Shared path report (`#path-report`, `search/path-hops.ts`):** sits above both 2D and 3D maps, naming hops left-to-right from the asked start to the asked destination with explicit relation words (`uses` or `is used by`). When multiple hops share a basename (e.g. `App.config`), `disambiguateHopContexts` prints the shortest distinguishing trailing directory suffix beneath each colliding hop. Each hop is a keyboard button inspecting that file without clearing the path; **Clear** drops the path, preserves pins, and returns focus to the destination input.
 
 ## 4. Evidence Reader and Knowledge Center
@@ -116,7 +118,7 @@ The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, a
 
 ## 7. Key Shell Modules
 
-- **Bootstrap & Core:** `client/index.ts`, `client/types.ts`, `client/dom.ts`, `client/errors.ts`, `client/announce.ts`, `client/palette.ts`, `client/layout-presets.ts`, `client/graph-helpers.ts`, `client/pathfind.ts`, `client/bootstrap/{index,landing,entry-heuristics}.ts`.
+- **Bootstrap & Core:** `client/index.ts`, `client/types.ts`, `client/dom.ts`, `client/errors.ts`, `client/announce.ts`, `client/palette.ts`, `client/layout-presets.ts`, `client/graph-helpers.ts`, `client/pathfind.ts`, `client/reference.ts`, `client/bootstrap/{index,landing,entry-heuristics}.ts`.
 - **Copy-paste (`Ctrl+C` without selecting):** `client/copy/{subject,keyboard,clipboard}.ts`.
 - **Search & Reader:** `client/search/{graph-search,search-field,search-bar,path-hops}.ts`, `client/detailPanel.ts`, `client/reader-links.ts`, `client/reader-sections.ts`, `client/markdown.ts`, `client/reading-state.ts`.
 - **Panels & Persistence:** `client/panels/{sources-facts,sources-view,share-popover,tuning,tuning-changes,tuning-levers,tuning-reset,frame,frame-crumbs,pin-tray,item-menu,icon-button,spatial-legend,stats-line}.ts`, `client/persistence/{compressed-url-state,view-code,local-storage,own-settings,place,history,navigation,url-state}.ts`, `client/download.ts`.

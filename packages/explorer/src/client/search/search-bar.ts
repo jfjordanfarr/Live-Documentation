@@ -1,7 +1,7 @@
 /**
  * The search bar at the top of the Explorer: one field that finds directories, files and symbols, and, once anything
  * is pinned, a second field under a map marker for the end of a path from the newest pin. The second field offers
- * only what a path from the newest pin can reach, each row saying how far, and folds the files the words match but
+ * files the newest pin reaches and choices inside a pinned directory. It folds the files the words match but
  * no path connects. The bar also owns the path's report in the Local Map: the status line, and the strip of the
  * path's hops, told from the end asked from to the end asked for (until 2026-11-22 the status carried the reverse
  * question as a link when the files connected only against the drawing; such a path is now answered).
@@ -173,10 +173,18 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   nextStepBtn.addEventListener("click", () => options.onStepPath?.(1));
 
   const syncStripFade = scrollFades(strip, "x");
+  const revealActiveHop = (): void => {
+    if (activeHopIndex === null || report.hidden || strip.hidden) return;
+    if (activeHopIndex === 0) strip.scrollLeft = 0;
+    else hopButtons[activeHopIndex]?.scrollIntoView({ block: "nearest", inline: "center" });
+    syncStripFade();
+  };
+  // A shared route can be restored before the report is visible. Reveal the active step when it has a width.
+  new ResizeObserver(revealActiveHop).observe(strip);
 
   let everything: SearchScope = { index: options.index };
   let reachShown: Reach | null = null;
-  let destinationScopeShown: SearchScope = everything;
+  let destinationScopeShown: SearchScope | undefined;
   // Things the second field offers by a name of their own, above what it finds (a World Map thing by its board name).
   let namedShown: SearchScope["named"];
   let note: string | null = null;
@@ -282,7 +290,12 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   }
   const destination = createSearchField({
     input: destinationInput, results: requireElement("search-destination-results"),
-    scope: () => namedShown?.length ? { ...destinationScopeShown, named: namedShown } : destinationScopeShown, onChoose: options.onChooseDestination
+    scope: () => {
+      // A pin or a shared route need not enumerate destinations until someone types in the second field.
+      destinationScopeShown ??= reachShown ? destinationScope(everything.index, reachShown) : everything;
+      return namedShown?.length ? { ...destinationScopeShown, named: namedShown } : destinationScopeShown;
+    },
+    onChoose: options.onChooseDestination
   });
   destinationClear.addEventListener("click", event => {
     options.onClearDestination();
@@ -308,7 +321,7 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
     setIndex(index): void {
       if (everything.index === index) return;
       everything = { index };
-      destinationScopeShown = reachShown ? destinationScope(index, reachShown) : everything;
+      destinationScopeShown = undefined;
     },
     setNote(text): void {
       if (text === note) return;
@@ -334,9 +347,9 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
       destinationGroup.hidden = !newest;
       if (reach !== reachShown) {
         reachShown = reach;
-        destinationScopeShown = reach ? destinationScope(everything.index, reach) : everything;
+        destinationScopeShown = undefined;
       }
-      const connects = !reach || reach.forward.size + reach.reverse.size > 0;
+      const connects = !reach || reach.forward.size + reach.reverse.size > 0 || !!reach.within?.size;
       destinationInput.placeholder = connects || !newest ? askWords : `Nothing connects to ${newest.name}`;
       destination.show(asked?.name ?? "");
       destinationInput.title = asked ? asked.context : "";
@@ -374,15 +387,16 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
         const element = document.createElement("button");
         element.type = "button";
         element.className = "pathfind-path-hop";
-        element.setAttribute("aria-label", `Inspect path file ${index + 1} of ${hops.length}: ${hop.node.id}`);
-        element.title = hop.node.id;
-        // What Ctrl+C copies on the hop (copy/keyboard.ts): the path file's own path.
+        const identity = hop.symbol ? `${hop.node.id}#${hop.symbol}` : hop.node.id;
+        element.setAttribute("aria-label", `Inspect path file ${index + 1} of ${hops.length}: ${identity}`);
+        element.title = identity;
+        if (hop.symbol) element.dataset.copySymbol = hop.symbol;
         element.dataset.copyFile = hop.node.codeRelativePath;
         if (index === 0 || index === hops.length - 1) element.classList.add("endpoint");
         const name = document.createElement("span");
         name.className = "pathfind-path-hop-name";
         name.textContent = hop.node.id.split("/").pop() || hop.node.id;
-        name.title = hop.node.id;
+        name.title = identity;
         element.append(name);
         const context = contexts.get(hop.node.id);
         if (context) {
@@ -394,7 +408,7 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
         if (hop.symbol) {
           const symbol = document.createElement("span");
           symbol.className = "pathfind-path-hop-symbol";
-          symbol.textContent = `→ ${hop.symbol}`;
+          symbol.textContent = hop.symbol;
           element.append(symbol);
         }
         // Native Tab may leave a partly visible button clipped. Reveal the complete hop without moving the map.
@@ -409,7 +423,7 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
       strip.hidden = false;
       syncStepperUi();
       localMap.classList.add("has-path");
-      syncStripFade();
+      revealActiveHop();
     },
 
     setActiveHop(index): void {
@@ -420,8 +434,7 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
       }
       activeHopIndex = Math.max(0, Math.min(hopButtons.length - 1, index));
       syncStepperUi();
-      hopButtons[activeHopIndex]?.scrollIntoView({ block: "nearest", inline: "nearest" });
-      syncStripFade();
+      revealActiveHop();
     },
 
     setStatus(text, tone, at = null): HTMLElement {

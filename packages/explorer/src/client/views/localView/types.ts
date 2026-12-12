@@ -53,6 +53,8 @@ export interface LocalViewOptions {
   onRefiningChange?: (refining: boolean) => void;
   /** Step along an active FROM/TO path from keyboard or gamepad input (`-1` = previous hop, `1` = next hop). */
   onStepPath?: (delta: -1 | 1) => void;
+  /** Follow an off-screen file on a path, keeping the step counter and an open reader in sync. */
+  onPathPortal?: (nodeId: string) => void;
   /** Whether the camera stands at its farthest or its closest zoom, said when either changes, for the Zoom buttons. */
   onZoomLimits?: (limits: { farthest: boolean; closest: boolean }) => void;
   /** Whether the camera follows the pins (Tuning's Framing, Follows Pins), said when it changes, for Fit's pressed state. */

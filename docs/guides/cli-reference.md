@@ -1,6 +1,6 @@
 # CLI Reference
 
-_Current as of 2026-12-11. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
+_Current as of 2026-12-12. Sole canonical reference for all user-facing Live Documentation CLI commands and flags._
 
 All commands are invoked via `npm run <script> [-- <options>]` from the root of this checkout, or from any other folder via `npm --prefix <checkout> run <script> [-- <options>]`.
 
@@ -180,8 +180,8 @@ Traces dependency paths, neighbours, reachability, disconnected groups, Leiden c
 # Shortest path between two files (searches outbound, then inbound)
 npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts
 
-# Symbol-level path (Windows-safe path:Symbol also accepted)
-npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json
+# Symbol path to the type of the options parameter (path:Symbol also accepted)
+npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/generator/src/generatorCore.ts#GenerateLiveDocsOptions --json
 
 # Direct inbound consumers of a file
 npm run live-documentation:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound
@@ -212,7 +212,7 @@ npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --
 | `--words` | With `--at` and `--from`, print the file's descriptions and symbol summaries at that commit |
 | `--between <a> <b>` | Compare two recorded historical commits (standalone; takes no `--from`, `--to`, `--reachable`, or `--direction`) |
 | `--direction <outbound\|inbound\|both>` | Traversal direction (`outbound` default for `--from` alone and `--reachable`; with `--to`, omitting `--direction` checks `outbound` then `inbound`) |
-| `--max-depth <n>` | Maximum hops for `--to` and `--reachable` (default `25`) |
+| `--max-depth <n>` | Maximum hops. By default `--to` searches without a depth limit and `--reachable` stops at 25 hops. |
 | `--json` | Emit machine-readable JSON |
 | `--verbose` | Include full symbol lists in output (default: slim) |
 | `--workspace`, `--config`, `--root`, `-v`/`--version` | Locate `<root>/scan.fpk` and print engine version |
@@ -220,7 +220,8 @@ npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --
 **Query semantics:**
 
 - **Direct neighbours (`--from` alone):** lists outbound and/or inbound neighbours sorted by path, capped at 200 per direction with any remainder counted. Also prints `Left Unlinked` reasons (`leftUnlinked` in `--json`), author documentation references (`documentation.names` and `documentation.namedBy`, which `--reachable` and paths never traverse), and related Markdown (`Cites:` / `Cited by:`, `documents` in `--json`).
-- **Two-way paths (`--from` + `--to`):** without `--direction`, checks `outbound` first and then `inbound`, telling the shortest chain from `--from` to `--to` with `each file uses the next` or `each file is used by the next` (`direction` and `each` in `--json`). With an explicit single `--direction`, a missing forward route reports the reverse command if one exists; a fully disconnected pair exits `1`.
+- **Two-way paths (`--from` + `--to`):** without `--direction`, checks `outbound` first and then `inbound`, telling the shortest chain from `--from` to `--to` with `each file uses the next` or `each file is used by the next` (`direction` and `each` in `--json`). Request `--direction both` for separate answers in each direction. For a named question these are `forward` and `reverse` under `kind: "dual-direction-symbol"`. With an explicit single `--direction`, a missing forward route reports the reverse command if one exists; a fully disconnected pair exits `1`.
+- **Named endpoints** accept a unique displayed name or stored anchor. Quote the argument if it contains spaces. Both `inspect` and `link` reject ambiguous names. A symbol path needs a reference on each named row and continuity through each intermediate row. The search tries all permitted directions for that evidence before falling back to files. In JSON, `hops[].references` holds the evidence. A file route alone for a named question exits 1 with `found: false`, `filePath` and `unproved` (`from`, `to` or `through`). See [two worked examples](tracing-impact.md#symbol-level-pathfinding).
 - **Directory endpoints:** trailing slashes are optional and `.` / `./` names the scan root. Case-insensitive matching resolves unique directories and refuses ambiguous case collisions. When one directory contains the other, the outer directory excludes the inner one so the path crosses the boundary cleanly (`asked` in `--json`).
 - **History inspection (`--at`, `--between`):** reads the derived history written by `live-documentation:history`.
 
@@ -338,7 +339,7 @@ npm run -s live-documentation:link -- --from-stored-form scan.fpk --pin src/app.
 | `--open <directory>` | Open a directory (`.` for scan root; repeatable in order with `--pin`) |
 | `--open-connected <directory>` | Show a directory's files connected to the pins rather than the whole directory (repeatable) |
 | `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |
-| `--to <path[#symbol]>` | Path destination from the newest pin or opened directory (requires a pin; cannot equal newest pin) |
+| `--to <path[#symbol]>` | Path destination from the last `--pin` or `--open`. Name a different endpoint. The link carries the question even if the scan can establish only a file path |
 | `--3d` | Open in 3D Local Map (default: 2D) |
 | `--layout <structure\|flow>` | Layout mode (`structure` default in 3D and for opened 2D directories; `flow` default for pinned 2D files without an opened directory; `structure` cannot combine with `--to` in 2D; legacy `connections` links still decode) |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |

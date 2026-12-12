@@ -66,6 +66,25 @@ describe("spatial names", () => {
     expect(placeSpatialLabels([{ ...pin, priority: 5 }], viewport, obstacles, new Map()).size).toBe(0);
   });
 
+  it.each(["left", "right"])("keeps a tight name on the same side while panning from the %s edge and back", edge => {
+    const viewport = { width: 312, height: 536 };
+    const pin = { ...label("web", 1), y: 136, radius: 3, width: 96, height: 23 };
+    const obs = [{ x: 100, y: 133, width: 38, height: 23 }, { x: 18, y: 151, width: 65, height: 23 }];
+    const mirror = (x: number, width: number): number => edge === "left" ? x : viewport.width - x - width;
+    const crowded = obs.map(box => ({ ...box, x: mirror(box.x, box.width) }));
+    const previous = new Map<string, number>();
+    for (const x of [40, 55, 56, 57, 80, 57, 56, 55, 40]) {
+      const box = placeSpatialLabels([{ ...pin, x: mirror(x, 0) }], viewport, x === 40 ? crowded : [], previous).get("web")!;
+      expect(box).toMatchObject({ x: mirror(Math.max(8, x - 48), pin.width), y: 98 });
+      previous.set(pin.id, box.side);
+    }
+    // A new panel blocks the farther position but leaves room just above the sphere.
+    const panel = [{ x: 0, y: 0, width: viewport.width, height: 90 }];
+    const here = { ...pin, x: mirror(40, 0) };
+    expect(placeSpatialLabels([here], viewport, panel, previous).get("web")?.y).toBe(103);
+    expect(placeSpatialLabels([here], viewport, [...panel, ...crowded], previous).has("web")).toBe(false);
+  });
+
   it("keeps a contextual name off a higher-priority sphere even when its text would fit", () => {
     const subject = { ...label("subject", 0), x: 180, y: 120, radius: 15 };
     const context = label("context", 5);

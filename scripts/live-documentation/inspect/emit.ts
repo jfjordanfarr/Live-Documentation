@@ -7,11 +7,9 @@
  * @module
  */
 
-import path from "node:path";
-
 import { type GraphCommunitiesResult } from "@live-documentation/engine/live-docs/communities";
 import { entryWords, lineSpansWords, NOT_READ, PARTLY_READ, symbolName } from "@live-documentation/engine/live-docs/document";
-import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import type { GraphEdge, GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { leftUnlinkedByReason } from "@live-documentation/engine/live-docs/leftUnlinked";
 import {
   type Direction,
@@ -19,24 +17,15 @@ import {
   type OneWay,
   type PathSearchResult,
   type Reachability,
-  type SymbolHop,
-  type SymbolPathSearchResult,
+  type Route,
   type SymbolReference
 } from "@live-documentation/engine/live-docs/pathfind";
-
-import { resolveAnchorToSymbolName } from "./resolve";
 
 /** Descriptor for a node in path output. */
 export interface NodeDescriptor {
   codePath: string;
   description?: string;
   symbols?: SymbolDescriptor[];
-}
-
-/** Descriptor for a hop (edge) in path output. */
-export interface HopDescriptor {
-  from: NodeDescriptor;
-  to: NodeDescriptor;
 }
 
 /** Descriptor for a public symbol. */
@@ -154,43 +143,34 @@ function parametersOf(body: string[]): SymbolParameterDescriptor[] {
  */
 export function emitPathResult(
   pathNodes: string[],
-  direction: Direction,
+  direction: OneWay,
   graph: LiveDocGraph,
   json: boolean,
   verbose: boolean,
   asked?: AskedEnds
 ): void {
-  const hops: HopDescriptor[] = [];
-  for (let index = 0; index < pathNodes.length - 1; index += 1) {
-    hops.push({
-      from: describeNode(graph, pathNodes[index], verbose),
-      to: describeNode(graph, pathNodes[index + 1], verbose)
-    });
-  }
-
-  // The route is told as asked, from --from to --to; each step says which file uses which (the owner, 2026-11-22:
-  // a route asked is told as asked). Walked outbound, each file uses the next; walked inbound, each is used by it.
-  const each = direction === "inbound" ? "is used by" : "uses";
   if (json) {
     const payload = {
       kind: "path" as const,
-      direction,
-      each,
       ...(asked ? { asked: askedOf(asked) } : {}),
-      length: pathNodes.length - 1,
-      from: describeNode(graph, pathNodes[0], verbose),
-      to: describeNode(graph, pathNodes[pathNodes.length - 1], verbose),
-      nodes: pathNodes.map((node) => describeNode(graph, node, verbose)),
-      hops
+      ...filePath(graph, pathNodes, direction, verbose)
     };
     console.log(JSON.stringify(payload, null, 2));
     return;
   }
-
+  const each = direction === "inbound" ? "is used by" : "uses";
   console.log(`Path from ${pathNodes[0]} to ${pathNodes[pathNodes.length - 1]}, ${pathNodes.length - 1} hop(s): each file ${each} the next${askedClause(asked, pathNodes[0], pathNodes[pathNodes.length - 1])}.`);
-  hops.forEach((hop, index) => {
-    console.log(`  ${index + 1}. ${hop.from.codePath} ${each} ${hop.to.codePath}`);
-  });
+  for (let i = 1; i < pathNodes.length; i++) console.log(`  ${i}. ${pathNodes[i - 1]} ${each} ${pathNodes[i]}`);
+}
+
+/** File routes always carry their scan references in JSON, including when both directions were requested. */
+function filePath(graph: LiveDocGraph, path: string[], direction: OneWay, verbose: boolean) {
+  const nodes = path.map(id => describeNode(graph, id, verbose));
+  const hops = nodes.slice(1).map((to, i) => ({
+    from: nodes[i], to, references: references(graph, direction, nodes[i], to)
+  }));
+  const each = direction === "inbound" ? "is used by" : "uses";
+  return { direction, each, length: hops.length, from: nodes[0], to: nodes[nodes.length - 1], nodes, hops };
 }
 
 /**
@@ -210,11 +190,14 @@ export function emitNotFound(
   verbose: boolean,
   reverse?: { hops: number },
   eitherWay = false,
-  asked?: AskedEnds
+  asked?: AskedEnds,
+  maxDepth?: number
 ): void {
-  const command = reverseCommand(from, to, direction);
+  const command = reverseCommand(from, to, direction, maxDepth);
+  const limit = depthLimit(maxDepth);
   const payload = {
     kind: "not-found" as const,
+    maxDepth,
     direction: eitherWay ? ("both" as const) : direction,
     from: describeNode(graph, from, verbose),
     to: describeNode(graph, to, verbose),
@@ -236,10 +219,10 @@ export function emitNotFound(
   console.log(asked?.narrowed === "same"
     ? `No path runs between ${from} and ${to}: the two ends are the same.`
     : eitherWay
-    ? `No path runs between ${from} and ${to}, either way${narrowedClause(asked)}.`
+    ? `No path runs between ${from} and ${to}, either way${limit}${narrowedClause(asked)}.`
     : reverse
-    ? `No path runs from ${from} to ${to} (${direction})${narrowedClause(asked)}; one runs the other way, ${reverse.hops} hop(s): ${command}`
-    : `No path runs from ${from} to ${to} (${direction}), nor the other way${narrowedClause(asked)}.`);
+    ? `No path runs from ${from} to ${to} (${direction})${limit}${narrowedClause(asked)}; one runs the other way, ${reverse.hops} hop(s): ${command}`
+    : `No path runs from ${from} to ${to} (${direction}), nor the other way${limit}${narrowedClause(asked)}.`);
 }
 
 /** The two ends of a path as asked, and which gave way when one held the other (see the engine's `endsApart`). */
@@ -274,9 +257,9 @@ function narrowedClause(asked: AskedEnds | undefined): string {
 }
 
 /** The command that asks the reverse question: from the end back to the start, the same way. */
-export function reverseCommand(from: string, to: string, direction: Direction): string {
+export function reverseCommand(from: string, to: string, direction: Direction, maxDepth?: number): string {
   const quoted = (value: string): string => (/^[\w./#:@+-]+$/u.test(value) ? value : `"${value.replace(/"/g, "\\\"")}"`);
-  return `npm run live-documentation:inspect -- --from ${quoted(to)} --to ${quoted(from)}${direction === "outbound" ? "" : ` --direction ${direction}`}`;
+  return `npm run live-documentation:inspect -- --from ${quoted(to)} --to ${quoted(from)}${direction === "outbound" ? "" : ` --direction ${direction}`}${maxDepth ? ` --max-depth ${maxDepth}` : ""}`;
 }
 
 /** How many of a file's neighbours one way are listed before the rest are counted. */
@@ -600,16 +583,15 @@ export function emitDualDirectionResult(
   graph: LiveDocGraph,
   json: boolean,
   verbose: boolean,
-  asked?: AskedEnds
+  asked?: AskedEnds,
+  maxDepth?: number
 ): void {
   // One answer shape with a path's: what was asked, and for each way the files that answered (the engine review's
   // second pass, 2026-11-22). A way that finds nothing says what that walk tested, and no more.
   const ends = asked ?? { from, to };
   const way = (result: PathSearchResult, direction: OneWay) => result.path
-    ? { found: true, direction, each: direction === "inbound" ? "is used by" : "uses", length: result.path.length - 1,
-        from: describeNode(graph, result.path[0], verbose), to: describeNode(graph, result.path[result.path.length - 1], verbose),
-        nodes: result.path.map((node) => describeNode(graph, node, verbose)) }
-    : { found: false, direction };
+    ? { found: true, ...filePath(graph, result.path, direction, verbose) }
+    : { found: false, direction, maxDepth };
   if (json) {
     console.log(JSON.stringify({ kind: "dual-direction" as const, asked: askedOf(ends), forward: way(outboundResult, "outbound"), reverse: way(inboundResult, "inbound") }, null, 2));
     return;
@@ -632,8 +614,8 @@ export function emitDualDirectionResult(
     console.log();
   } else {
     // The walk ran from --from along what it uses, and did not meet --to.
-    console.log(`  FORWARD PATH (outbound): No path found.`);
-    console.log(`    ${noneOf(from) === from ? `${from} does not use` : `${noneOf(from)} uses`} ${filesOf(to)}, directly or through other files.`);
+    console.log(`  FORWARD PATH (outbound): No path found${depthLimit(maxDepth)}.`);
+    if (maxDepth === undefined) console.log(`    ${noneOf(from) === from ? `${from} does not use` : `${noneOf(from)} uses`} ${filesOf(to)}, directly or through other files.`);
     console.log();
   }
 
@@ -646,13 +628,13 @@ export function emitDualDirectionResult(
     console.log();
   } else {
     // The walk ran from --from along what uses it, and did not meet --to: so --to does not use --from.
-    console.log(`  REVERSE PATH (inbound): No path found.`);
-    console.log(`    ${noneOf(to) === to ? `${to} does not use` : `${noneOf(to)} uses`} ${filesOf(from)}, directly or through other files.`);
+    console.log(`  REVERSE PATH (inbound): No path found${depthLimit(maxDepth)}.`);
+    if (maxDepth === undefined) console.log(`    ${noneOf(to) === to ? `${to} does not use` : `${noneOf(to)} uses`} ${filesOf(from)}, directly or through other files.`);
     console.log();
   }
 
   if (!outboundResult.path && !inboundResult.path) {
-    console.log(`  No path runs either way.`);
+    console.log(`  No path runs either way${depthLimit(maxDepth)}.`);
   }
 }
 
@@ -664,146 +646,69 @@ function formatRef(ref: SymbolReference): string {
   return ref.symbol ? `${ref.codePath}#${ref.symbol}` : ref.codePath;
 }
 
-/** The hops of a symbol path with each anchor resolved to its symbol's name. */
-function normalizeSymbolPath(symbolPath: SymbolHop[], graph: LiveDocGraph): SymbolHop[] {
-  return symbolPath.map((hop) => ({
-    codePath: hop.codePath,
-    symbol: resolveAnchorToSymbolName(hop.symbol, hop.codePath, graph)
-  }));
+function depthLimit(maxDepth?: number): string {
+  return maxDepth ? ` within ${maxDepth} ${maxDepth === 1 ? "hop" : "hops"}` : "";
+}
+
+/** Original scan references, always user to provider even when the command is reading the path backwards. */
+function references(graph: LiveDocGraph, direction: OneWay, from: SymbolReference, to: SymbolReference): GraphEdge[] {
+  const [user, provider] = direction === "outbound" ? [from, to] : [to, from];
+  const anchor = (end: SymbolReference) => end.symbol === undefined ? undefined :
+    graph.files[end.codePath].symbols.find(row => row.name === end.symbol)?.slug;
+  const source = anchor(user);
+  const target = anchor(provider);
+  return graph.files[user.codePath].edges.filter(edge => edge.to === provider.codePath
+    && (source === undefined || edge.from === source) && (target === undefined || edge.toSymbol === target));
 }
 
 /**
- * Emits a successful symbol-aware path result.
- *
- * @param symbolPath - Array of symbol hops in the path
- * @param from - Source symbol reference
- * @param to - Target symbol reference
- * @param direction - Traversal direction used
- * @param graph - The Live Doc graph
- * @param json - If true, emit JSON format
+ * Answer the named question first. A file connection on its own is useful evidence,
+ * but it belongs under filePath, never in the hops of a successful symbol path.
  */
-export function emitSymbolPathResult(
-  symbolPath: SymbolHop[],
+export function emitSymbolRoutes(
   from: SymbolReference,
   to: SymbolReference,
-  direction: Direction,
+  routes: Route[],
   graph: LiveDocGraph,
-  json: boolean
-): void {
-  const normalizedPath = normalizeSymbolPath(symbolPath, graph);
-  const hops: Array<{ from: SymbolHop; to: SymbolHop }> = [];
-  for (let index = 0; index < normalizedPath.length - 1; index += 1) {
-    hops.push({ from: normalizedPath[index], to: normalizedPath[index + 1] });
-  }
-
-  if (json) {
-    const payload = {
-      kind: "symbol-path" as const,
-      direction,
-      length: normalizedPath.length - 1,
-      from: { codePath: from.codePath, symbol: from.symbol },
-      to: { codePath: to.codePath, symbol: to.symbol },
-      hops
-    };
-    console.log(JSON.stringify(payload, null, 2));
-    return;
-  }
-
-  console.log(
-    `Symbol path from ${formatRef(from)} to ${formatRef(to)} (${normalizedPath.length - 1} hop(s), ${direction}).`
-  );
-  hops.forEach((hop, index) => {
-    console.log(`  ${index + 1}. ${formatRef(hop.from)} -> ${formatRef(hop.to)}`);
-  });
-}
-
-/**
- * Emits a "symbol path not found" result.
- *
- * @param from - Source symbol reference
- * @param to - Target symbol reference
- * @param direction - Traversal direction used
- * @param json - If true, emit JSON format
- */
-export function emitSymbolPathNotFound(
-  from: SymbolReference,
-  to: SymbolReference,
+  json: boolean,
   direction: Direction,
-  json: boolean
+  reverse?: { hops: number },
+  maxDepth?: number
 ): void {
-  if (json) {
-    const payload = {
-      kind: "symbol-not-found" as const,
-      direction,
-      from: { codePath: from.codePath, symbol: from.symbol },
-      to: { codePath: to.codePath, symbol: to.symbol }
-    };
-    console.log(JSON.stringify(payload, null, 2));
-    return;
-  }
-
-  console.log(`No symbol path found from ${formatRef(from)} to ${formatRef(to)} (${direction}).`);
-}
-
-/**
- * Emits results for a dual-direction symbol path search.
- *
- * @param from - Source symbol reference
- * @param to - Target symbol reference
- * @param outboundResult - Result of outbound symbol search
- * @param inboundResult - Result of inbound symbol search
- * @param graph - The Live Doc graph
- * @param json - If true, emit JSON format
- */
-export function emitDualDirectionSymbolResult(
-  from: SymbolReference,
-  to: SymbolReference,
-  outboundResult: SymbolPathSearchResult,
-  inboundResult: SymbolPathSearchResult,
-  graph: LiveDocGraph,
-  json: boolean
-): void {
-  const outboundNormalized = outboundResult.path ? normalizeSymbolPath(outboundResult.path, graph) : undefined;
-  const inboundNormalized = inboundResult.path ? normalizeSymbolPath(inboundResult.path, graph) : undefined;
-
-  if (json) {
-    const payload = {
-      kind: "dual-direction-symbol" as const,
-      from: { codePath: from.codePath, symbol: from.symbol },
-      to: { codePath: to.codePath, symbol: to.symbol },
-      forward: outboundNormalized
-        ? { found: true, direction: "outbound" as const, length: outboundNormalized.length - 1, hops: outboundNormalized }
-        : { found: false, direction: "outbound" as const },
-      reverse: inboundNormalized
-        ? { found: true, direction: "inbound" as const, length: inboundNormalized.length - 1, hops: inboundNormalized }
-        : { found: false, direction: "inbound" as const }
-    };
-    console.log(JSON.stringify(payload, null, 2));
-    return;
-  }
-
-  const short = (hop: SymbolHop): string =>
-    hop.symbol ? `${path.basename(hop.codePath)}#${hop.symbol}` : path.basename(hop.codePath);
-
-  console.log(`Dual-direction symbol search from ${formatRef(from)} to ${formatRef(to)}:\n`);
-
-  if (outboundNormalized) {
-    console.log(`  FORWARD PATH (outbound, ${outboundNormalized.length - 1} hop(s)):`);
-    for (let i = 0; i < outboundNormalized.length - 1; i++) {
-      console.log(`    ${i + 1}. ${short(outboundNormalized[i])} → ${short(outboundNormalized[i + 1])}`);
+  const first = formatRef(from);
+  const last = formatRef(to);
+  const back = reverse ? { ...reverse, command: reverseCommand(first, last, direction, maxDepth) } : undefined;
+  const dual = routes.length > 1;
+  const answer = (route: Route) => {
+    const { steps, match, unproved } = route;
+    const each = route.direction === "inbound" ? "is used by" : "uses";
+    const hops = steps.slice(1).map((step, i) => ({
+      from: steps[i], to: step, references: json ? references(graph, route.direction, steps[i], step) : undefined
+    }));
+    const path = { direction: route.direction, each, length: hops.length, hops };
+    const found = match === "symbols";
+    const result = found ? { found, ...path }
+      : { found, direction: dual ? route.direction : direction, maxDepth, unproved, filePath: match === "files" ? path : undefined };
+    if (!json) {
+      if (found) {
+        console.log(`Symbol path from ${first} to ${last} (${hops.length} hop(s), ${route.direction}).`);
+      } else {
+        console.log(`No symbol path found from ${first} to ${last} (${result.direction})${depthLimit(maxDepth)}.`);
+        if (match === "files") {
+          console.log(`The files connect in ${hops.length} hop(s). ${unproved.includes("through")
+            ? "The references do not follow one row through every file."
+            : "The references do not identify the requested " + (unproved.length > 1 ? "pair of rows." : unproved[0] === "from" ? "starting row." : "destination row.")}`);
+        }
+      }
+      hops.forEach((hop, i) => console.log(`  ${i + 1}. ${formatRef(hop.from)} ${each} ${formatRef(hop.to)}`));
+      if (back) console.log(`The requested rows connect in reverse. ${back.command}`);
     }
-    console.log();
-  } else {
-    console.log(`  FORWARD PATH (outbound): No path found.\n`);
-  }
-
-  if (inboundNormalized) {
-    console.log(`  REVERSE PATH (inbound, ${inboundNormalized.length - 1} hop(s)):`);
-    for (let i = 0; i < inboundNormalized.length - 1; i++) {
-      console.log(`    ${i + 1}. ${short(inboundNormalized[i])} ← ${short(inboundNormalized[i + 1])}`);
-    }
-    console.log();
-  } else {
-    console.log(`  REVERSE PATH (inbound): No path found.\n`);
+    return result;
+  };
+  const [forward, backward] = routes.map(answer);
+  if (json) {
+    console.log(JSON.stringify(dual
+      ? { kind: "dual-direction-symbol", from, to, forward, reverse: backward }
+      : { kind: forward.found ? "symbol-path" : "symbol-not-found", from, to, ...forward, reverse: back }, null, 2));
   }
 }

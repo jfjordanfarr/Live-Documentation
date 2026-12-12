@@ -83,6 +83,21 @@ test.describe("World Map", () => {
     await expect(evidence).toContainText("address, declared");
   });
 
+  test("choosing a ring names that door even on a crowded piece", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openWorldMap(page);
+    const missing = await page.evaluate(() => {
+      const board = window.__worldMap!;
+      return board.doors().filter((key) => {
+        board.pin("door", key);
+        const shown = [...document.querySelectorAll<SVGElement>(".w-doorlabel")]
+          .filter((label) => label.getBoundingClientRect().width && getComputedStyle(label).visibility === "visible");
+        return shown.length !== 1 || shown[0].dataset.doorLabel !== key;
+      });
+    });
+    expect(missing).toEqual([]);
+  });
+
   test("entering an imagined thing pins it and says there is nothing inside, instead of staying silent", async ({ page }) => {
     await openWorldMap(page);
     await page.evaluate(() => window.__worldMap!.enter("pages"));
@@ -128,9 +143,83 @@ test.describe("World Map", () => {
     expect(road).toBeDefined();
     await page.evaluate((id) => window.__worldMap!.hover("road", id), road!);
     const evidence = page.locator("#view-world .world-evidence");
-    await expect(evidence).toContainText("scripts stands on engine");
+    await expect(evidence).toContainText("scripts uses engine");
     await expect(evidence).toContainText("from source");
-    await expect(evidence).toContainText("no call crosses this");
+    await expect(evidence).toContainText("references");
+    await expect(evidence).not.toContainText(/\bcall/u);
+  });
+
+  test("a direct dependency and the chain beneath it can each be selected without moving any piece", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openWorldMap(page);
+    const before = await page.evaluate(() => window.__worldMap!.state().positions);
+    // The three picks from the walkthrough. Every one used to select an unrelated Tests dependency.
+    for (const id of ["explorer>engine::source", "explorer>generator::source", "generator>engine::source"]) {
+      await page.evaluate(() => {
+        window.__worldMap!.fit();
+        window.__worldMap!.pin("piece", "explorer");
+      });
+      const wire = page.locator(`[data-road="${id}"] .w-stand`);
+      const point = await wire.evaluate((node: SVGPathElement) => {
+        const p = node.getPointAtLength(0.4 * node.getTotalLength()).matrixTransform(node.getScreenCTM()!);
+        return { x: p.x, y: p.y };
+      });
+      await page.mouse.click(point.x, point.y);
+      expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "road", id });
+      await expect.poll(() => currentSnapshot(page).worldMap?.pinned).toEqual({ kind: "road", id });
+    }
+    expect(await page.evaluate(() => window.__worldMap!.state().positions)).toEqual(before);
+  });
+
+  test("looking down, the dock leaves the dependency visible and keeps the top row in view", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openWorldMap(page);
+    await page.evaluate(() => window.__worldMap!.tilt());
+    await page.evaluate(() => window.__worldMap!.pin("piece", "explorer"));
+    const lost = await page.evaluate(() => {
+      const panel = document.querySelector(".world-evidence")!.getBoundingClientRect();
+      const edge = document.querySelector(".world-svg")!.getBoundingClientRect().top;
+      const names = [...document.querySelectorAll(".w-label .w-name")];
+      const above = names.filter((name) => name.getBoundingClientRect().top < edge);
+      const wires = ["explorer>engine", "explorer>generator", "generator>engine"];
+      const hidden = wires.filter((id) => {
+        const path = document.querySelector<SVGPathElement>(`[data-road="${id}::source"] .w-stand`)!;
+        const box = path.getBoundingClientRect();
+        return box.bottom > panel.top && box.left < panel.right;
+      });
+      return [...above.map((name) => name.textContent), ...hidden];
+    });
+    expect(lost).toEqual([]);
+  });
+
+  test("the keyboard reaches a hidden dependency, distinguishes declarations and returns to the piece", async ({ page }) => {
+    await openWorldMap(page);
+    const panel = page.locator("#view-world .world-evidence");
+    const stop = page.locator('[data-focus="explorer"]');
+    await page.getByRole("button", { name: "Structure", exact: true }).filter({ visible: true }).click();
+    const wire = page.locator('[data-road="explorer>engine::source"]');
+    await expect(wire).toHaveCSS("pointer-events", "none");
+    await stop.focus();
+    await page.keyboard.press("Enter");
+    const direct = panel.getByRole("button", { name: /^Show explorer → engine /u });
+    await expect(panel).toContainText("declared");
+    await expect(panel).not.toContainText(/called by/u);
+    await direct.focus();
+    await expect(page.locator("#view-world .world-tooltip")).toContainText("explorer → engine");
+    await page.keyboard.press("Enter");
+    await expect(panel).toContainText("explorer uses engine");
+    await expect(panel.locator(".also")).toHaveCount(0);
+    await expect(panel.locator("[data-open-reference]").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(stop).toBeFocused();
+    await page.keyboard.press("Enter");
+    await panel.getByRole("button", { name: /^Show live-documentation → explorer /u }).press("Enter");
+    await expect(panel).toContainText("declared on the board");
+    await expect(panel).toContainText("import");
+    await expect(panel.locator("[data-open-reference], a[data-file]")).toHaveCount(0);
+    const declared = page.locator('[data-road^="live-documentation>explorer:"]');
+    await expect(declared.locator(".w-road.declared")).toBeVisible();
+    await expect(declared.locator(".w-flow")).toHaveCount(0);
   });
 
   test("pins a thing on a click, and the pinned panel links its files to the Local Map", async ({ page }) => {
@@ -161,7 +250,7 @@ test.describe("World Map", () => {
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
     const text = (await evidence.innerText()).replace(/\s+/gu, " ");
-    const order = ["packages/explorer", "called by", "stands on", "open explorer", "files ·"].map((words) => text.indexOf(words));
+    const order = ["packages/explorer", "uses", "used by", "declared", "open explorer", "files ·"].map((words) => text.indexOf(words));
     expect(order.every((at) => at >= 0), `the panel reads: ${text.slice(0, 300)}`).toBe(true);
     expect(order, "what it is, who it talks to, the way inside, then the files").toEqual([...order].sort((a, b) => a - b));
     await expect(evidence.locator("details.files")).not.toHaveAttribute("open", "");
@@ -461,7 +550,7 @@ test.describe("World Map", () => {
     await page.evaluate(() => window.__worldMap!.tour(0));
     await expect(status).toHaveText(/^Step 1 of 5\. Each thing on the board/u);
     await page.locator('#view-world .world-tour [data-tour="next"]').click();
-    await expect(status).toHaveText(/^Step 2 of 5\. A wire is one call/u);
+    await expect(status).toHaveText(/^Step 2 of 5\. A wire shows a connection/u);
     await page.locator('#view-world .world-tour [data-tour="done"]').click();
     await expect(status).toHaveText("");
   });
@@ -536,7 +625,7 @@ test.describe("World Map", () => {
     const evidence = page.locator("#view-world .world-evidence");
     await evidence.locator("a[data-pin-id='engine']").first().click();
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "engine" });
-    await expect(evidence).toContainText("under");
+    await expect(evidence).toContainText("used by");
     const box = (await page.locator("#view-world svg.world-svg").boundingBox())!;
     await page.mouse.click(box.x + 8, box.y + box.height - 8);
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();

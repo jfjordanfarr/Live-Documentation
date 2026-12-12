@@ -15,6 +15,8 @@ export type SearchHit =
 /** One file in a group: the file, and the symbols of it the words matched, capped unless the file is expanded. */
 export interface SearchFile {
   node: ExplorerNodePayload;
+  /** A return to a different row of the starting file offers only those rows. */
+  rowsOnly?: boolean;
   /** Whether the file's own name or path matched, rather than only a symbol in it. */
   matched: boolean;
   symbols: string[];
@@ -82,6 +84,8 @@ export type SearchRow =
 export interface SearchIndex {
   nodes: readonly ExplorerNodePayload[];
   directories: readonly string[];
+  /** Only named rows can be a destination in the starting file. */
+  returning?: { nodeId: string; symbols: ReadonlySet<string> };
 }
 
 /**
@@ -240,13 +244,18 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
     .map(node => {
       const name = (node.name || "").toLowerCase();
       const path = (node.codeRelativePath || node.id || "").toLowerCase();
-      const symbols = (node.publicSymbols ?? []).filter(symbol => {
-        const lower = symbol.toLowerCase();
-        return terms.some(term => lower.includes(term));
-      });
       let score = fileNameScore(name, terms);
       const whole = wholePathScore(path, query);
       const matched = score > 0 || whole > 0 || terms.some(term => path.includes(term));
+      const returning = index.returning?.nodeId === node.id ? index.returning.symbols : undefined;
+      const symbols = (node.publicSymbols ?? []).filter(symbol => {
+        if (returning) {
+          if (!returning.has(symbol)) return false;
+          if (matched) return true;
+        }
+        const lower = symbol.toLowerCase();
+        return terms.some(term => lower.includes(term));
+      });
       for (const term of terms) {
         if (path.includes(term)) score += 10;
         if (symbols.some(symbol => symbol.toLowerCase().includes(term))) score += 15;
@@ -296,6 +305,7 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
     const listed = open ? entry.symbols : entry.symbols.slice(0, symbolCap);
     groupOf(directoryOf(entry.node.id), entry.score).files.push({
       node: entry.node,
+      rowsOnly: entry.node.id === index.returning?.nodeId,
       matched: entry.matched,
       symbols: listed,
       moreSymbols: entry.symbols.length - listed.length
@@ -324,7 +334,7 @@ export function searchRows(result: SearchResult): SearchRow[] {
   for (const group of result.groups) {
     if (group.matched) rows.push({ kind: "directory", directory: group.directory });
     for (const file of group.files) {
-      rows.push({ kind: "file", node: file.node });
+      if (!file.rowsOnly) rows.push({ kind: "file", node: file.node });
       for (const symbol of file.symbols) rows.push({ kind: "symbol", node: file.node, symbol });
       if (file.moreSymbols > 0) rows.push({ kind: "more", node: file.node, count: file.moreSymbols });
     }
@@ -336,38 +346,38 @@ export function searchRows(result: SearchResult): SearchRow[] {
 }
 
 /**
- * The words a destination row carries: the files a path to it would show. A path is answered whichever way it runs
- * (2026-11-22), the way the map draws where both run, as the finder looks; until then a file reached only along
- * dependencies said "N files, the other way", foretelling a refusal.
- */
-export function reachWords(reach: Reach, id: string): string {
-  return `${reach.forward.get(id) ?? reach.reverse.get(id)} files`;
-}
-
-/**
- * The destination's scope from the reach of the newest pin: the connected files offered with their distance, a
- * directory by its nearest file (one the map can draw to before one the other way), and the rest kept apart under
- * a fold.
+ * Index the nearest reached file under each directory once. A file inside a pinned directory is neither a
+ * zero-hop destination nor necessarily disconnected. Choosing it asks a new question from the rest of that directory.
  */
 export function destinationScope(index: SearchIndex, reach: Reach): SearchScope {
-  const connected = (id: string): boolean => reach.forward.has(id) || reach.reverse.has(id);
-  const offered = searchIndexOf(index.nodes.filter(node => connected(node.id)));
-  // A directory with a connected file inside is offered; apart, by name, are only the directories with none
-  const reached = new Set(offered.directories);
-  const unconnected = index.nodes.filter(node => !connected(node.id));
-  const apart: SearchIndex = { nodes: unconnected, directories: directoriesOf(unconnected).filter(directory => !reached.has(directory)) };
-  const rank = (id: string): number => reach.forward.get(id) ?? 1_000_000 + (reach.reverse.get(id) ?? 0);
-  const nearest = (directory: string): string | undefined => {
-    let best: string | undefined;
-    for (const node of offered.nodes) {
-      if (directory !== "" && !node.id.startsWith(`${directory}/`)) continue;
-      if (best === undefined || rank(node.id) < rank(best)) best = node.id;
-    }
-    return best === undefined ? undefined : reachWords(reach, best);
+  // Match routeBetween's priority of continuous rows first, then files, and uses before users in each.
+  const named = reach.named?.();
+  const ways = named ? [named.reverse, named.forward, reach.reverse, reach.forward] : [reach.reverse, reach.forward];
+  const nearest = new Map<string, number | undefined>();
+  // Each walk is in breadth-first order. Once an ancestor was reached in this or a higher-priority walk,
+  // its best distance and all of its parents' are already known.
+  const include = (id: string, count?: number): void => {
+    for (let dir = directoryOf(id); !nearest.has(dir); dir = directoryOf(dir)) nearest.set(dir, count);
   };
+  for (const way of ways) for (const [id, count] of way) include(id, count);
+  if (reach.within) for (const id of reach.within) include(id);
+
+  // The index already has every directory in order. Partition it without splitting and sorting all paths again.
+  const offered = { nodes: [] as ExplorerNodePayload[], directories: [] as string[], returning: named?.returning };
+  const apart = { nodes: [] as ExplorerNodePayload[], directories: [] as string[] };
+  for (const node of index.nodes) {
+    const reachable = reach.forward.has(node.id) || reach.reverse.has(node.id) || reach.within?.has(node.id);
+    (reachable || node.id === named?.returning?.nodeId ? offered : apart).nodes.push(node);
+  }
+  for (const dir of index.directories) (dir === "" || nearest.has(dir) ? offered : apart).directories.push(dir);
   return {
     index: offered,
-    badge: hit => hit.kind === "file" ? reachWords(reach, hit.node.id) : hit.kind === "directory" ? nearest(hit.directory) : undefined,
+    badge: hit => {
+      if (hit.kind === "symbol") return undefined;
+      const length = hit.kind === "directory" ? nearest.get(hit.directory)
+        : ways.find(way => way.has(hit.node.id))?.get(hit.node.id);
+      return length === undefined ? undefined : `${length} files`;
+    },
     apart: {
       index: apart,
       fold: (count, more) => `${count}${more ? " more" : ""} ${count === 1 ? "file matches" : "files match"}, but no path connects ${count === 1 ? "it" : "them"}`,

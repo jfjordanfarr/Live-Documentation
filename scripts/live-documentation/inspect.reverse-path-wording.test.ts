@@ -50,3 +50,56 @@ describe("the reverse search's answer when it finds no path", () => {
     expect(answer.stdout).not.toContain('Nothing that depends on "PaymentService" also depends on "Contracts"');
   }, 60_000);
 });
+
+// Read the two .config files themselves. Gateway's client names the hub's served
+// address. Gateway.Environment is an app setting, staging a different client
+// endpoint in the hub. The scan records no source row for the address.
+describe("the estate's named paths", () => {
+  const gateway = "Gateway/Web.config";
+  const hub = "Hub/App.config";
+  const address = "net.tcp://hub.onprem.example:8731/PaymentHub";
+  const query = (from: string, to: string, ...options: string[]) => {
+    const run = inspect(["--from", from, "--to", to, ...options, "--json"]);
+    return { status: run.status, ...JSON.parse(run.stdout) };
+  };
+
+  it("locates the same address by its displayed name or anchor, whichever way the question runs", () => {
+    const target = `${hub}#${address}`;
+    const byName = query(gateway, target);
+    expect(byName).toMatchObject({ status: 0, kind: "symbol-path", direction: "outbound",
+      hops: [{ from: { codePath: gateway }, to: { codePath: hub, symbol: address } }] });
+    expect(query(gateway, `${hub}#symbol-nettcphubonpremexample8731paymenthub`).hops).toEqual(byName.hops);
+    expect(query(target, gateway)).toMatchObject({ status: 0, kind: "symbol-path", direction: "inbound",
+      hops: [{ from: byName.hops[0].to, to: byName.hops[0].from }] });
+    expect(query(target, gateway, "--direction", "outbound")).toMatchObject({ status: 1, kind: "symbol-not-found" });
+  }, 60_000);
+
+  it("keeps a file route separate from the setting or staging row it cannot prove", () => {
+    const setting = gateway + "#Gateway.Environment";
+    const staging = hub + "#PaymentService.Consumer.Staging";
+    for (const [from, to, unproved] of [[setting, hub, "from"], [hub, setting, "to"], [gateway, staging, "to"], [staging, gateway, "from"]]) {
+      expect(query(from, to)).toMatchObject({ status: 1, kind: "symbol-not-found", unproved: [unproved], filePath: { length: 1 } });
+    }
+  }, 60_000);
+
+  it("separates the Post parameter from the file import with the same label in either direction", () => {
+    const controller = "Gateway/Controllers/PaymentsController.cs";
+    const post = controller + "#Post";
+    const request = "Contracts/PaymentRequest.cs#PaymentRequest";
+    const both = query(controller, request);
+    expect(both.hops[0].references.map((ref: { kind: string }) => ref.kind)).toEqual(["import", "parameter"]);
+    const exact = query(post, request);
+    expect(exact.hops[0].references).toMatchObject([{ from: "symbol-post", kind: "parameter", parameter: "request" }]);
+    const backwards = query(request, post, "--direction", "both");
+    expect(backwards).toMatchObject({ status: 0, kind: "dual-direction-symbol", forward: { found: false },
+      reverse: { found: true, direction: "inbound", hops: [{ references: exact.hops[0].references }] } });
+    expect(query(controller + "#Get", request)).toMatchObject({ status: 1, unproved: ["from"] });
+  }, 60_000);
+
+  it("follows the interface PaymentHub implements, and refuses to assign its file's other import to the class", () => {
+    const payment = "Hub/PaymentHub.cs#PaymentHub";
+    expect(query(payment, "Contracts/IPaymentHub.cs#IPaymentHub")).toMatchObject({ status: 0, kind: "symbol-path", length: 1 });
+    expect(query(payment, "Contracts/IPaymentService.cs#IPaymentService")).toMatchObject({ status: 1, kind: "symbol-not-found",
+      unproved: ["from"], filePath: { length: 1 } });
+  }, 60_000);
+});

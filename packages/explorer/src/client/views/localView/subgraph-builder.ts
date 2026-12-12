@@ -1,25 +1,7 @@
-/**
- * Subgraph building functions for Local Map.
- *
- * These are pure functions that build subgraphs from graph data,
- * allowing the LocalViewController to delegate subgraph construction
- * while keeping the logic testable and independently improvable.
- *
- * @module subgraph-builder
- */
-
-import type { ExplorerNodePayload, ExplorerLinkPayload, ExplorerGraphPayload } from "../../../shared/types";
-import type { LocalSubgraph, LocalSubgraphLink } from "./types";
-
-/**
- * Function to resolve a link endpoint to a node ID.
- */
-export type LinkEndpointResolver = (endpoint: ExplorerLinkPayload["source"]) => string;
-
-/**
- * Function to resolve a node by ID.
- */
-export type NodeResolver = (id: string) => ExplorerNodePayload | undefined;
+/** Decide which references appear on a 2D path or loop back to a row of the same file. */
+import type { ExplorerNodePayload } from "../../../shared/types";
+import type { PathResult } from "./state";
+import type { LocalSubgraphLink } from "./types";
 
 /**
  * Build self-loop edges from intra-file type references.
@@ -70,91 +52,28 @@ export function buildSelfLoopEdges(center: ExplorerNodePayload): LocalSubgraphLi
 }
 
 /**
- * Builds a subgraph for path mode visualization.
- *
- * Unlike exploration mode which shows all neighbors of a center node,
- * path mode shows only the nodes in the path and edges between adjacent nodes.
- *
- * For a path [A, B, C]:
- * - A is the "origin" (FROM)
- * - C is the "destination" (TO)
- * - B is intermediate
- * - Edges are filtered to only include A→B and B→C connections
- *
- * A link's direction is relative to the earlier of its two files: "inbound"
- * when the later file depends on the earlier (the link runs with the path, and
- * the path drawer draws it), "outbound" when the earlier file depends on the
- * later (the link runs against the path and is counted, not drawn).
+ * Index every visit, even when a later hop revisits a file at a different row.
+ * A whole-file question accepts any row. On a specific board reference, a
+ * missing row means the scan identifies only that file.
  */
-export function buildPathSubgraph(
-  pathNodeIds: string[],
-  graphData: ExplorerGraphPayload,
-  resolveLinkEndpoint: LinkEndpointResolver,
-  resolveNode: NodeResolver
-): LocalSubgraph | null {
-  if (pathNodeIds.length < 2) return null;
-
-  const nodes: ExplorerNodePayload[] = [];
-  for (const id of pathNodeIds) {
-    const node = resolveNode(id);
-    if (!node) return null;
-    nodes.push(node);
+export function pathSteps(path: PathResult, nodes: ReadonlyMap<string, ExplorerNodePayload>) {
+  const { nodeIds, rows, exact } = path;
+  if (nodeIds.length < 2 || nodeIds.some(id => !nodes.has(id))) return null;
+  const at = new Map<string, number[]>();
+  for (let i = 1; i < nodeIds.length; i++) {
+    const source = nodeIds[i];
+    const visits = at.get(source);
+    if (visits) visits.push(i);
+    else at.set(source, [i]);
   }
-
-  const center = nodes[0];
-  const pathNodeIdSet = new Set(pathNodeIds);
-
-  // Build set of valid adjacent pairs for edge filtering
-  const adjacentPairs = new Set<string>();
-  for (let i = 0; i < pathNodeIds.length - 1; i++) {
-    adjacentPairs.add(`${pathNodeIds[i]}:${pathNodeIds[i + 1]}`);
-    adjacentPairs.add(`${pathNodeIds[i + 1]}:${pathNodeIds[i]}`);
-  }
-
-  const linkResults: LocalSubgraphLink[] = [];
-  const inboundIds = new Set<string>();
-  const outboundIds = new Set<string>();
-
-  graphData.links.forEach(edge => {
-    const sourceId = resolveLinkEndpoint(edge.source);
-    const targetId = resolveLinkEndpoint(edge.target);
-
-    // Only include edges between adjacent path nodes
-    const pairKey = `${sourceId}:${targetId}`;
-    if (!adjacentPairs.has(pairKey)) return;
-
-    // Both nodes must be in the path
-    if (!pathNodeIdSet.has(sourceId) || !pathNodeIdSet.has(targetId)) return;
-
-    const kind = edge.kind ?? "dependency";
-
-    // Determine direction relative to the path flow
-    const sourceIndex = pathNodeIds.indexOf(sourceId);
-    const targetIndex = pathNodeIds.indexOf(targetId);
-    const direction: "inbound" | "outbound" = sourceIndex < targetIndex ? "outbound" : "inbound";
-
-    if (direction === "outbound") {
-      outboundIds.add(targetId);
-    } else {
-      inboundIds.add(sourceId);
-    }
-
-    linkResults.push({
-      sourceId,
-      targetId,
-      direction,
-      kind,
-      sourceSymbol: edge.sourceSymbol,
-      targetSymbol: edge.targetSymbol,
-      referenceCount: edge.referenceCount
-    });
-  });
-
+  const matches = (index: number, symbol?: string): boolean =>
+    (!exact && rows?.[index] === undefined) || rows?.[index] === symbol;
   return {
-    center,
-    nodes,
-    links: linkResults,
-    inboundIds,
-    outboundIds
+    center: nodes.get(nodeIds[0])!,
+    follows(source: string, target: string, sourceSymbol?: string, targetSymbol?: string): boolean {
+      return at.get(source)?.some(i =>
+        nodeIds[i - 1] === target && matches(i, sourceSymbol) && matches(i - 1, targetSymbol)
+      ) ?? false;
+    }
   };
 }

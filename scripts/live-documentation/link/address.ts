@@ -10,9 +10,7 @@
  * @module
  */
 import type { LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { symbolName } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { explorerGraphOf } from "@live-documentation/explorer/shared/graph";
 
 import { layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
@@ -20,7 +18,7 @@ import { getDefaultFilters, getDefaultTuning } from "../../../packages/explorer/
 import type { DirectoryLayout, PathDestination, SpatialLayout } from "../../../packages/explorer/src/client/types";
 import { retainedItems, retainedKey, type RetainedItem } from "../../../packages/explorer/src/client/views/retained-state";
 import { optionValue, UsageError } from "../cli";
-import { parseSymbolReference, resolveEnd } from "../inspect/resolve";
+import { parseSymbolReference, resolveEnd, resolvePathEnd, symbolOf } from "../inspect/resolve";
 
 /** A Display switch's state as typed: `shown` or `hidden`. */
 type Shown = boolean;
@@ -135,12 +133,6 @@ function once<T>(previous: T | undefined, flag: string, value: T): T {
   return value;
 }
 
-/** The Explorer's names for a file the docs hold and its symbols, as the page's bundle carries them. */
-interface Holdings {
-  /** Each file's symbols as the page names them (`publicSymbols`), by the file's id. */
-  symbols: ReadonlyMap<string, readonly string[]>;
-}
-
 /**
  * The page's state for the view asked: what the page will read from the link, checked against the docs. Throws a
  * {@link UsageError} for anything the page would drop, draw otherwise or could not show.
@@ -167,13 +159,11 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     throw new UsageError("--pop opens bubbles in the Flow layout only; add --layout flow, or open folders with --open in the Structure layout.");
   }
 
-  // The page's own projection of the docs, which names each file's symbols as the page's pins name them.
-  const holdings: Holdings = { symbols: new Map(explorerGraphOf(graph).nodes.map(node => [node.id, node.publicSymbols])) };
   const items: RetainedItem[] = [];
   const keys = new Set<string>();
   for (const { kind, typed } of request.retained) {
     const item: RetainedItem = kind === "pin"
-      ? { kind: "pin", pin: pinOf(typed, graph, workspaceRoot, config, holdings) }
+      ? { kind: "pin", pin: pinOf(typed, graph, workspaceRoot, config) }
       : { kind: "directory", directory: directoryOf(typed, graph, workspaceRoot, config) };
     const key = retainedKey(item);
     if (keys.has(key)) {
@@ -212,7 +202,7 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
   let destination: PathDestination | null = null;
   if (request.to !== undefined) {
     const start = items.at(-1)!;
-    destination = destinationOf(request.to, graph, workspaceRoot, config, holdings);
+    destination = destinationOf(request.to, graph, workspaceRoot, config);
     if (start.kind === "directory" ? destination.kind === "directory" && destination.directory === start.directory
       : destination.kind === "file" && destination.nodeId === start.pin.nodeId && (destination.symbol ?? "*") === start.pin.symbol) {
       throw new UsageError(`--to ${request.to} is the newest pin, where the path starts, so the path would have one end; name another end.`);
@@ -253,7 +243,7 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
 }
 
 /** A pin as typed: a file the docs hold, whole, or one of the symbols it exposes. */
-function pinOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig, holdings: Holdings): { nodeId: string; symbol: string } {
+function pinOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): { nodeId: string; symbol: string } {
   const reference = parseSymbolReference(typed);
   const end = resolveEnd(reference.path, workspaceRoot, config, graph);
   if (!end) {
@@ -263,7 +253,7 @@ function pinOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config
     throw new UsageError(`${reference.path} is a directory: open it with --open ${reference.path}${reference.symbol === undefined ? "" : ", or pin a file of it"}.`);
   }
   const nodeId = end.label;
-  return { nodeId, symbol: reference.symbol === undefined ? "*" : symbolOf(nodeId, reference.symbol, holdings) };
+  return { nodeId, symbol: reference.symbol === undefined ? "*" : symbolOf(nodeId, reference.symbol, graph) };
 }
 
 /** An opened directory as typed: one the docs hold a file under, the scan root as `.`. */
@@ -292,47 +282,11 @@ function subjectOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, co
 }
 
 /** The destination as typed: a file, a symbol of a file, or a directory. */
-function destinationOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig, holdings: Holdings): PathDestination {
-  const reference = parseSymbolReference(typed);
-  const end = resolveEnd(reference.path, workspaceRoot, config, graph);
-  if (!end) {
-    throw notHeld(reference.path);
-  }
-  if (end.directory !== undefined) {
-    if (reference.symbol !== undefined) {
-      throw new UsageError(`${reference.path} is a directory and has no symbol ${reference.symbol}; name a file of it.`);
-    }
-    return { kind: "directory", directory: end.directory };
-  }
-  return reference.symbol === undefined ? { kind: "file", nodeId: end.label }
-    : { kind: "file", nodeId: end.label, symbol: symbolOf(end.label, reference.symbol, holdings) };
-}
-
-/** The most symbols a refusal lists, so that it stays one line of a bounded length. */
-const SYMBOLS_LISTED = 12;
-
-/**
- * A symbol of a file as the page names it: the name typed exactly, or the one symbol whose name without its
- * parenthesised kind (`Widget` for `Widget (interface)`) is the name typed.
- */
-function symbolOf(nodeId: string, typed: string, holdings: Holdings): string {
-  const names = holdings.symbols.get(nodeId) ?? [];
-  if (names.includes(typed)) {
-    return typed;
-  }
-  const bare = names.filter(name => symbolName({ name }) === typed);
-  if (bare.length === 1) {
-    return bare[0];
-  }
-  if (bare.length > 1) {
-    throw new UsageError(`${nodeId} exposes ${bare.length} symbols named ${typed}: ${bare.join(", ")}; give one in full, as ${nodeId}#${bare[0]}.`);
-  }
-  if (names.length === 0) {
-    throw new UsageError(`${nodeId} exposes no symbol, so ${typed} cannot be pinned; pin the file whole with --pin ${nodeId}.`);
-  }
-  const listed = names.slice(0, SYMBOLS_LISTED).join(", ");
-  const more = names.length > SYMBOLS_LISTED ? `, and ${names.length - SYMBOLS_LISTED} more` : "";
-  throw new UsageError(`${nodeId} exposes no symbol ${typed}; it exposes ${listed}${more}.`);
+function destinationOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): PathDestination {
+  const end = resolvePathEnd(typed, workspaceRoot, config, graph);
+  if (!end) throw notHeld(parseSymbolReference(typed).path);
+  if (end.directory !== undefined) return { kind: "directory", directory: end.directory };
+  return end.symbol === undefined ? { kind: "file", nodeId: end.label } : { kind: "file", nodeId: end.label, symbol: end.symbol };
 }
 
 /** The refusal of a name the docs hold nothing at, file or directory. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { addPin } from "../views/pin-state";
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "./compressed-url-state";
+import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "./compressed-url-state";
 import { placeOf } from "./place";
 
 const exploration = (snapshot: Partial<UrlStateSnapshot>): string =>
@@ -59,6 +59,22 @@ describe("placeOf", () => {
     expect(at({ ...base, destination: { kind: "file", nodeId: "b.ts", symbol: "run" } })).not.toBe(at({ ...base, destination: { kind: "file", nodeId: "b.ts" } }));
     expect(at({ ...base, destination: { kind: "directory", directory: "src" } })).not.toBe(at({ ...base, destination: { kind: "file", nodeId: "b.ts" } }));
     expect(at({ ...base, destination: { kind: "directory", directory: "src" } })).toBe(at({ ...base, destination: { kind: "directory", directory: "src" } }));
+  });
+
+  it("lets Back return to another reference between the same two rows", () => {
+    const destination = { kind: "file", nodeId: "types.ts", symbol: "Entry" } as const;
+    const selected = (parameter: string) => placeOf(exploration({ destination, reference: parameter }));
+    expect(selected("before")).not.toBe(selected("after"));
+    expect(selected("before")).not.toBe(placeOf(exploration({ destination })));
+  });
+
+  it("shares the visit to a particular row without adding a Back step for each Next", () => {
+    const destination = { kind: "file", nodeId: "a.ts", symbol: "result" } as const;
+    const pathStep = { index: 2, nodeId: "a.ts", symbol: "result" };
+    const secondVisit = exploration({ destination, pathStep });
+    expect(decompressSnapshot(secondVisit.slice(3)).pathStep).toEqual(pathStep);
+    expect(placeOf(secondVisit)).toBe(placeOf(exploration({ destination })));
+    expect(exploration({ pathStep })).toBe(exploration({}));
   });
 
   it("ignores which data file the page was opened on", () => {

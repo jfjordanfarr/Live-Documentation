@@ -490,6 +490,7 @@
 }
 
 .pathfind-path {
+    container-type: inline-size;
     display: flex;
     flex: 1;
     min-width: 0;
@@ -549,8 +550,18 @@
     flex-shrink: 0;
     box-sizing: border-box;
     width: max-content;
-    max-width: min(240px, 65vw);
-    scroll-margin-inline: 24px;
+    max-width: clamp(90px, 100cqi - 20px, 320px);
+    scroll-margin-inline: 32px;
+}
+
+@media (max-width: 480px) {
+    .pathfind-stepper {
+        padding-inline: 6px;
+        gap: 2px;
+    }
+    .pathfind-path-hop {
+        padding-inline: 6px;
+    }
 }
 
 .pathfind-path-hop:hover,
@@ -585,7 +596,8 @@
 }
 
 .pathfind-path-hop-symbol {
-    font-size: 10px;
+    text-wrap: balance;
+    font-size: 11px;
     color: var(--state-selected);
     margin-top: 2px;
     overflow-wrap: anywhere;

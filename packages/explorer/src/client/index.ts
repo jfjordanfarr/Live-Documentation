@@ -8,6 +8,7 @@
  * web worker where `document` does not exist.
  */
 
+import type { WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import { timelineOfReader } from "@live-documentation/engine/live-docs/history/sequence";
 import { openHistoryPack, type ByteRangeSource, type HistoryPackReader } from "@live-documentation/stored-form/history";
@@ -29,7 +30,7 @@ import { buildDocCoverageMap, buildTestCoverageMap, isDocumentArchetypeLike, pro
 import { historicalDirectories, historicalNode } from "./history/file-identity";
 import { createHistoryControl } from "./history/history-control";
 import type { HistoryMoment } from "./history/moment";
-import { endFiles, momentGround, todayGround, type PathGround } from "./history/moment-paths";
+import { momentGround, todayGround, type PathGround } from "./history/moment-paths";
 import { blobByteRangeSource, httpRangeByteRangeSource } from "./history/sources";
 import { createGamepadController } from "./input/gamepad";
 import { applyLayoutSettings, layoutSettingsOf } from "./layout-presets";
@@ -44,7 +45,7 @@ import { mountHostedBlankCopyBar, renderSourcesView, resolveBlankScannerHref } f
 import { watchLocalKinds } from "./panels/spatial-legend";
 import { statsLineOf } from "./panels/stats-line";
 import { initTuningPanel, withholdFirstCommitOrder, withholdThreeDLayout } from "./panels/tuning";
-import { adjacencyOf, findPath, reachOf, referencesAgainstPath, type Adjacency, type PathHop, type Reach } from "./pathfind";
+import { adjacencyOf, findPath, reachOf, referencesAgainstPath, type Adjacency, type PathfindResult, type PathHop, type Reach } from "./pathfind";
 import {
   parseInitialState,
   getDefaultFilters,
@@ -56,12 +57,13 @@ import {
   createPersistNavScheduler
 } from "./persistence";
 import { compressSnapshot, decompressSnapshot, readUrlState, resolveSharedLocalLayout, scrubSnapshot, writeUrlState, type UrlStateSnapshot } from "./persistence/compressed-url-state";
-import { canGoBack, canGoForward, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
+import { canGoBack, canGoForward, joinRestOfTask, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
 import { createOwnSettings } from "./persistence/own-settings";
 import { placeOf } from "./persistence/place";
 import type { InitialUrlState } from "./persistence/url-state";
 import { isShareableWebSurface, isValidCompressedSnapshot, mergeExplorerSearchParams, readLocationParam } from "./persistence/view-code";
 import { chooseReading, releaseReading } from "./reading-state";
+import { referenceKey, referenceRowName } from "./reference";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedHistory, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
@@ -341,6 +343,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   state.openConnected = initialExploration.openConnected ?? new Set();
   state.retentionOrder = initialExploration.retentionOrder;
   state.destination = initialExploration.destination;
+  let pathReference = initialExploration.reference;
   state.reachFrom = initialExploration.reachFrom;
   state.historyCommit = initialExploration.commit;
   state.showAuthors = initialExploration.authors;
@@ -379,7 +382,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   let shownMoment: HistoryMoment | null = null;
   // The ground a path, its reach and the report are asked over: today's files and wires, or the moment's while the
   // picture shows one, from the moment the history control built for the view (2026-10-30).
-  const groundToday = todayGround(currentNodesById, graphData.links);
+  const groundToday = todayGround(currentNodesById, graphData.links, bundle.graph);
   let groundShown: { moment: HistoryMoment; ground: PathGround } | null = null;
   function pathGround(): PathGround {
     if (!shownMoment) return groundToday;
@@ -553,6 +556,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       syncPerspectiveControls();
     },
     onStepPath: delta => stepActivePath(delta),
+    onPathPortal: nodeId => {
+      // A return to the same file can stand for two different rows. Only select an unambiguous visit.
+      const index = activePathHops.findIndex(hop => hop.nodeId === nodeId);
+      if (index >= 0 && !activePathHops.some((hop, i) => i !== index && hop.nodeId === nodeId)) selectPathHop(index);
+    },
     // A Zoom button that can do no more says so: disabled, which a reader of the page is told (2026-11-06).
     onFollowing: () => syncPerspectiveControls(),
     onFramingLeftOut: () => syncRetainedWords(),
@@ -817,6 +825,28 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     landWayDown(held.files, [], { card: held.files[0] }, leftWords(held.files.length, held.total, `the wire between ${wire.from} and ${wire.to}`));
   };
 
+  const rowOf = (file: string, slug?: string): string | undefined => referenceRowName(bundle.graph, file, slug);
+
+  /** Follow one reference. The other actions on the panel still explore a file or the whole bundle of wires. */
+  const openReference = (line: WireLine): void => {
+    const from = rowOf(line.from, line.fromSymbol);
+    const to = rowOf(line.to, line.toSymbol);
+    clearPathResult(false);
+    closeInspection(false);
+    state.discovery = null;
+    state.openDirectories = new Set();
+    state.openConnected = new Set();
+    state.pins = from ? pressSymbol(EMPTY_PIN_SET, line.from, from) : retainFile(EMPTY_PIN_SET, line.from);
+    state.retentionOrder = [retainedKey({ kind: "pin", pin: state.pins.entries[0] })];
+    state.selectedNode = null;
+    state.perspective = "2d";
+    localView.setEffectiveLayout("flow");
+    wayDownNote = null;
+    state.destination = { kind: "file", nodeId: line.to, ...(to ? { symbol: to } : {}) };
+    pathReference = referenceKey(line);
+    runPath();
+  };
+
   const worldMapView = createWorldMapView({
     root: requireElement("world-root"),
     graph: bundle.graph,
@@ -836,6 +866,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     onOpenDoor: openDoorInLocalMap,
     carriesQuestion,
     onOpenWire: openWireInLocalMap,
+    onOpenReference: openReference,
     onPinnedThing: thing => {
       boardThing = thing;
       syncRetainedWords();
@@ -1269,13 +1300,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     },
     onClearDestination: () => { leavePath(); persistExploration(); },
     // A hop is inspected at the moment that supplies the path, even when the file is gone today.
-    onHopClick: (node, index) => {
-      activePathHopIndex = index;
-      searchBar.setActiveHop(index);
+    onHopClick: (_node, index) => {
       framePathHop(index);
-      const today = shownMoment ? shownMoment.fileReference(node.id) : node.id;
-      const now = today === null ? undefined : nodesById.get(today);
-      if (now) handleNodeClick(now);
+      selectPathHop(index, true);
     },
     onStepPath: delta => stepActivePath(delta),
     onOpenSharedView: applySharedCode
@@ -1600,6 +1627,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       if (!node) return;
       hit = destination.symbol ? { kind: "symbol", node, symbol: destination.symbol } : { kind: "file", node };
     }
+    pathReference = undefined;
     const asked = state.destination ?? null;
     closeInspection(false);
     if (hit.kind === "directory") {
@@ -1626,6 +1654,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   /** Ask for the path from the newest pin to what was chosen; asking is a step in the history. */
   function askPath(hit: SearchHit): void {
+    pathReference = undefined;
     state.destination = destinationOfHit(hit);
     runPath();
   }
@@ -1637,6 +1666,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
    * way it runs and told from the thing asked from, as every path is.
    */
   function askChain(from: { name: string; folder: string }, hit: SearchHit): void {
+    pathReference = undefined;
     clearPathResult(false);
     state.discovery = null;
     state.selectedNode = null;
@@ -1651,21 +1681,31 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   /** Leave the path: the destination forgotten, the exploration shown again. */
   function leavePath(): void {
+    pathReference = undefined;
     state.destination = null;
     clearPathResult();
   }
 
   /** Draw the path from the newest pin to the destination, or say why none is drawn; nothing asked clears the report. */
   function runPath(): void {
+    if (!restoringPath) pathStep = undefined;
     const origin = newestRetained(retentionState());
     const destination = state.destination ?? null;
     if (!origin || !destination) {
-      clearPathResult();
+      if (pathReference) missingReference(true);
+      else clearPathResult();
       persistExploration();
       return;
     }
     reportPath(origin, destination, true);
     persistExploration();
+  }
+
+  /** Reopening a particular reference must never silently substitute another between the same two files. */
+  function missingReference(draw: boolean): void {
+    clearPathResult(draw);
+    searchBar.setStatus("This reference is missing from this scan", "error", reportAt());
+    if (draw) renderCurrentView("show");
   }
 
   /**
@@ -1686,20 +1726,24 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       if (draw) renderCurrentView("show");
       return;
     }
-    const result = findPath(endFiles(origin, ground), endFiles(target, ground), ground.nodesById, ground.links);
-    // A path is answered whichever way it runs (the owner, 2026-11-22). The hops are kept as the map draws them, what
-    // offers first; `against` says that the asking ran the other way, so that the end asked from is the last of them.
-    const against = result.path.length === 0 && result.reversePath.length > 0;
-    const drawn = against ? result.reversePath : result.path;
-    const asked = against ? drawn.at(-1) : drawn[0];
-    const sought = against ? drawn[0] : drawn.at(-1);
-    if (origin.kind === "pin" && origin.pin.symbol !== "*" && asked && asked.nodeId === ground.fileAt(origin.pin.nodeId)) asked.symbol = origin.pin.symbol;
-    if (destination.kind === "file" && destination.symbol && sought && sought.nodeId === ground.fileAt(destination.nodeId)) sought.symbol = destination.symbol;
+    const line = pathReference && !shownMoment ? worldMapView.reference(pathReference) : undefined;
+    if (pathReference && !shownMoment && (!line || origin.kind !== "pin" || destination.kind !== "file"
+      || line.from !== origin.pin.nodeId || line.to !== destination.nodeId
+      || (rowOf(line.from, line.fromSymbol) ?? "*") !== origin.pin.symbol || rowOf(line.to, line.toSymbol) !== destination.symbol)) {
+      missingReference(draw);
+      return;
+    }
+    const result = findPath(origin, target, ground);
+    if (line && (!result.against || result.drawn.length !== 2 || result.unproved.length)) {
+      missingReference(draw);
+      return;
+    }
+    if (line) worldMapView.markReference(line);
     // A path between the folders of two things of the board, where the way down carries the question, is said for what
     // it is, by the things' board names; an address opened cold says the same, since both ends are in it.
     const from = carriesQuestion() && origin.kind === "directory" ? thingOfFolder(origin.directory) : undefined;
     const to = from && destination.kind === "directory" ? thingOfFolder(destination.directory) : undefined;
-    showPathResult({ drawn, against, searchedNodes: result.searchedNodes, maxDepthReached: result.maxDepthReached }, ground, draw, from && to ? { from, to } : null);
+    showPathResult(result, ground, draw, from && to ? { from, to } : null, line);
   }
 
   /** What the Local Map is about, for the Bare frame's crumbs: the selected file, else the newest pin, else the discovery. */
@@ -1881,7 +1925,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (key !== reachKey) {
       reachKey = key;
       const ground = pathGround();
-      reach = newest ? reachOf(endFiles(newest, ground), ground.nodesById, ground.links) : null;
+      reach = newest ? reachOf(newest, ground) : null;
     }
     // What a way down left unpinned is said until the pins change (Tuning's Way Down, a trial of 2026-11-22).
     if (wayDownNote && wayDownNote.pins !== pinsKey()) wayDownNote = null;
@@ -1966,7 +2010,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     syncPerspectiveControls();
     const source = previous === "2d" ? localView : previous === "3d" ? forceGraphView : null;
     // A pin-only exploration has an identity to hold too, without turning that pin into the selected subject.
-    const visualId = target?.id ?? state.pins?.entries.at(-1)?.nodeId;
+    const visualId = chosenHop()?.nodeId ?? target?.id ?? state.pins?.entries.at(-1)?.nodeId;
     let anchor = visualId && source ? source.getSubjectAnchor(visualId) : null;
     // Since 2026-11-19 the moment of the history holds across a switch of perspective: both maps draw it.
     state.selectedNode = target;
@@ -2049,7 +2093,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
           // Back in 2D, the subject was held where its sphere stood through the motion; the picture now slides into
           // the frame where it fits, one motion the eye can follow (the owner's choice, 2026-10-30).
           // In 3D, release the 2D screen anchor and smoothly frame the subject and its neighborhood in the viewport.
-          if (perspective === "2d") localView.settleIntoFrame();
+          if (chosenHop()) framePathHop(activePathHopIndex);
+          else if (perspective === "2d") localView.settleIntoFrame();
           else if (perspective === "3d") forceGraphView.settleIntoFrame();
           const pending = pendingPerspective; pendingPerspective = null; pending?.();
         });
@@ -2133,6 +2178,14 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   let activePathKey: string | null = null;
   let activePathHops: readonly PathHop[] = [];
   let activePathHopIndex = 0;
+  let pathStep = initialExploration.pathStep;
+
+  /** Never point at a different file if a new scan changed the route. A path can visit a file at several rows. */
+  function chosenHop(): PathHop | undefined {
+    if (!pathStep) return undefined;
+    const hop = activePathHops[pathStep.index];
+    return hop && todayFile(hop.nodeId) === pathStep.nodeId && hop.symbol === pathStep.symbol ? hop : undefined;
+  }
 
   /** Smoothly frame the given hop index on whichever Local Map perspective is active (2D or 3D). */
   function framePathHop(index: number): void {
@@ -2154,30 +2207,29 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       framePathHop(next);
       return;
     }
+    framePathHop(next);
+    selectPathHop(next);
+  }
+
+  /** A step button and an edge button each own their camera motion. Both move the same marker. */
+  function selectPathHop(next: number, inspect = false): void {
+    const hop = activePathHops[next];
+    if (!hop) return;
+    const nodeId = todayFile(hop.nodeId);
+    pathStep = { index: next, nodeId, ...(hop.symbol ? { symbol: hop.symbol } : {}) };
     activePathHopIndex = next;
     searchBar.setActiveHop(next);
-    framePathHop(next);
-    // Only sync the Detail Reader when it is already open (never pop it open on a smooth map step).
-    const readerVisible = Boolean(document.querySelector("#detail-panel.visible"));
-    if (readerVisible) {
-      const hop = activePathHops[next];
-      const today = shownMoment ? shownMoment.fileReference(hop.node.id) : hop.node.id;
-      const now = today === null ? undefined : nodesById.get(today);
-      if (now) void handleNodeClick(now);
-    }
+    // Opening evidence is a new place. Once open, the reader follows Next without adding a Back press per row.
+    const reader = document.querySelector("#detail-panel.visible");
+    const node = (inspect || reader) && nodesById.get(nodeId);
+    if (node) {
+      if (reader && !inspect) joinRestOfTask();
+      focusSidebar(node, hop.symbol);
+    } else persistExploration();
   }
+
   /** What the report's tooltip says of a path between two things of the board: it is a shortest connection, not a request's route. */
   const SHORTEST_CONNECTION_HELP = "The fewest files that join the two folders, one of perhaps several such routes. What runs between them may pass through other files.";
-
-  /** What a path's search found, as the page shows it: the hops as the map draws them, and whether it was asked against that order. */
-  interface FoundPath {
-    /** The hops, what offers first; empty when no path runs either way. */
-    drawn: PathHop[];
-    /** Whether the path was asked from the end that uses: the end asked from is then the last hop drawn. */
-    against: boolean;
-    searchedNodes: number;
-    maxDepthReached: boolean;
-  }
 
   /**
    * Shows what the search found. Every route is drawn in its own direction without
@@ -2188,7 +2240,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
    * Clicking Mirror flips `state.pathReads` in place without mutating the viewer's
    * persisted exploration direction, and clearing the path restores it.
    */
-  const showPathResult = (result: FoundPath, ground: PathGround, draw: boolean, things: { from: string; to: string } | null = null): void => {
+  const showPathResult = (result: PathfindResult, ground: PathGround, draw: boolean, things: { from: string; to: string } | null, line?: WireLine): void => {
     // A question asked through the global bar opens the Local Map for every outcome. Restoring a saved place keeps
     // its chosen view, where the question is retained and the report stays hidden until the person returns to the map.
     if (!restoringPath && state.view !== "map") {
@@ -2213,7 +2265,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
       // Draw routes from their asked start by reflecting offers-first layout when asked from the consumer end.
       // Preserve an explicit Mirror click when the exact same path merely re-renders (e.g. history scrubber move).
-      const pathKey = `${against ? "usesFirst" : "offersFirst"}:${drawn[0].nodeId}->${drawn[drawn.length - 1].nodeId}`;
+      const pathKey = JSON.stringify([against, pathReference, ...drawn.map(hop => [hop.nodeId, hop.symbol])]);
       const pathChanged = activePathKey !== pathKey;
       if (state.pathReads == null || pathChanged) {
         state.pathReads = against ? "usesFirst" : "offersFirst";
@@ -2223,11 +2275,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       // Told from the end asked from to the end asked for; drawn in the matching reading direction.
       const toldHops = against ? [...drawn].reverse() : drawn;
       activePathHops = toldHops;
-      activePathHopIndex = pathChanged ? 0 : Math.max(0, Math.min(toldHops.length - 1, activePathHopIndex));
+      activePathHopIndex = chosenHop() ? pathStep!.index : 0;
       searchBar.showPath(toldHops, against ? "uses" : "used-by", activePathHopIndex);
 
       const nodeIds = drawn.map(hop => hop.nodeId);
-      const backward = referencesAgainstPath(nodeIds, ground.links);
+      const backward = result.repeatedFile ? 0 : referencesAgainstPath(nodeIds, ground.links);
       const notDrawn = backward === 0
         ? ""
         : `; ${backward} ${backward === 1 ? "reference" : "references"} between these files ${backward === 1 ? "runs" : "run"} the other way and ${backward === 1 ? "is" : "are"} not drawn in 2D`;
@@ -2235,11 +2287,24 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       // Between two things of the board (Tuning's Way Down, a trial of 2026-11-22) the report says what the route is, one
       // shortest connection, and its tooltip what it is not; the wording is the owner's to settle.
       const found = things ? `One shortest connection between ${things.from} and ${things.to}: ${drawn.length} files` : `Path found: ${drawn.length} files`;
-      const report = searchBar.setStatus(`${found}${notDrawn}`, "success", reportAt());
+      const limited = result.unproved.length > 0 || (!!pathReference && !!shownMoment);
+      const reason = shownMoment ? "History omits reference rows"
+        : result.unproved.length > 1 ? "The scan can’t confirm this pair of rows"
+        : result.unproved[0] === "from" ? "Start row unconfirmed"
+        : result.unproved[0] === "to" ? "End row unconfirmed"
+        : "No continuous chain of rows";
+      const reportText = limited ? `File path only · ${reason}`
+        : line?.basis ? `From ${line.basis}`
+        : line ? [line.typeOnly ? "Type import" : line.kind[0].toUpperCase() + line.kind.slice(1), line.parameter ?? line.label].join(" · ")
+        : result.repeatedFile ? `${drawn.length} steps · Repeated files share a card`
+        : found;
+      const report = searchBar.setStatus(`${reportText}${notDrawn}`, limited ? "" : "success", reportAt());
       if (things) report.title = SHORTEST_CONNECTION_HELP;
 
       localView.setActivePath({
         nodeIds,
+        rows: drawn.map(hop => hop.symbol),
+        exact: !!line,
         fromSymbol: drawn[0].symbol,
         toSymbol: drawn[drawn.length - 1].symbol
       });
@@ -2270,6 +2335,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     activePathKey = null;
     activePathHops = [];
     activePathHopIndex = 0;
+    pathStep = undefined;
     state.pathReads = null;
     searchBar.clearPath();
     localView.setActivePath(null);
@@ -2315,7 +2381,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   // Render initial view
   // Resolve a shared path before drawing, so loading it never paints an unrelated neighborhood first.
-  if (state.destination) {
+  if (state.destination || pathReference) {
     restoringPath = true;
     try { runPath(); } finally { restoringPath = false; }
   }
@@ -2512,12 +2578,15 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       setContextName(contextName, node.codeRelativePath);
     }
     state.destination = exploration.destination;
+    pathReference = exploration.reference;
+    if (pathReference && view !== "world") worldMapView.applyUrlState(exploration.worldMap);
     state.reachFrom = exploration.reachFrom;
     state.showAuthors = exploration.authors;
     // Path restoration can persist synchronously; it must already see the restored moment.
     state.historyCommit = exploration.commit;
     clearPathResult();
-    if (state.destination) {
+    if (state.destination || pathReference) {
+      pathStep = exploration.pathStep;
       restoringPath = true;
       try { runPath(); } finally { restoringPath = false; }
     }
@@ -2890,13 +2959,15 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   /** All portable exploration state is projected from its application owner in one place. */
   function explorationSnapshot(): UrlStateSnapshot {
     const poppedDirectories = state.perspective === "3d" ? forceGraphView.poppedGroups() : undefined;
-    const worldMap = state.view === "world" && bundle.board ? worldMapView.urlState() : undefined;
+    const worldMap = (state.view === "world" || pathReference) && bundle.board ? worldMapView.urlState() : undefined;
     return {
       view: state.view,
       perspective: state.perspective,
       spatialLayout: state.spatialLayout,
       ...(state.perspective === "2d" ? { localLayout: localView.getEffectiveLayout() } : {}),
       ...(worldMap ? { worldMap } : {}),
+      ...(pathReference ? { reference: pathReference } : {}),
+      ...(chosenHop() ? { pathStep } : {}),
       selectedNodeId: state.selectedNode?.id ?? null,
       pinSet: state.pins ?? EMPTY_PIN_SET,
       openDirectories: state.openDirectories ?? new Set(),
@@ -2966,6 +3037,15 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
     if (state.perspective === "2d") localView.show();
     else forceGraphView.render();
+    if (reason === "change" && chosenHop()) {
+      if (state.perspective === "2d") framePathHop(activePathHopIndex);
+      else {
+        const requested = pathStep;
+        void forceGraphView.whenReady().then(() => {
+          if (pathStep === requested && chosenHop() && state.perspective === "3d") framePathHop(activePathHopIndex);
+        });
+      }
+    }
     syncPerspectiveControls();
   }
 
@@ -3092,7 +3172,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
         const hop = activePathHops[activePathHopIndex];
         const today = hop ? (shownMoment ? shownMoment.fileReference(hop.node.id) : hop.node.id) : null;
         const now = today ? nodesById.get(today) : undefined;
-        if (now) void handleNodeClick(now);
+        if (now) focusSidebar(now, hop?.symbol);
       } else if (state.selectedNode) {
         void handleNodeClick(state.selectedNode);
       }
