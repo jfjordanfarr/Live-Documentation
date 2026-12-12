@@ -28,7 +28,8 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | **World Map** | | |
 | Things, regions, doors, wires with their basis, ghosts, what each stands on | `board <board.md>` | yes |
 | A wire's evidence: which files make it | `board <board.md> --files`: under each wire the file that uses and the file it uses, at most 20, the rest counted | yes |
-| A thing's files | `board <board.md> --files`: under each thing its files, at most 20, the rest counted | yes |
+| Every reference behind a connection, down to named rows and parameters | `board <board.md> --json` includes each wire's full `lines` list | yes, as JSON only |
+| A thing's files | `board <board.md> --files` lists up to 20 files per thing and counts the rest. `--json` gives all of them. | yes |
 | **Local Map, 2D and 3D** | | |
 | A file's direct users and uses | `inspect --from <file> --reachable --direction inbound` (or `outbound`) `--max-depth 1` | yes |
 | A file's neighbourhood a few hops out | the same with `--max-depth <n>` | yes |
@@ -57,7 +58,7 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
 
-**25 of 34 rows have an equivalent**, including 2 available only as files or JSON. Of the 8 gaps, 6 have no command and 2 have a partial answer. The command line alone answers 1 more.
+**26 of 35 rows have an equivalent**, including 3 available only as files or JSON. Of the 8 gaps, 6 have no command and 2 have a partial answer. The command line alone answers 1 more.
 
 <!-- end of the parity table -->
 

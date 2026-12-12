@@ -274,10 +274,12 @@ Validates a World Map board markdown file, joins it to the Live Docs, and prints
 ```bash
 npm run live-documentation:board
 npm run live-documentation:board -- path/to/board.md --files
+npm run -s live-documentation:board -- --json
 ```
 
 - Reads `[<board.md>]` or the configured `board` (`board.md` in this repo). Accepts `--workspace <path>`, `--config <file>`, and `--files` (lists up to 20 files per system and 20 file edges per wire).
-- Syntax or lint faults exit `1`; missing external scans or unserved declared doors print under `Wanting` and exit `0`. See [Boards](../architecture/boards.md).
+- `--json` prints `boardPath`, `title`, `scans`, `things`, `wires` and `issues`. Each thing lists all its files. Each wire carries its direction, basis and complete `lines` list. A line records both paths, kind, label and any known symbol anchors, parameter or type-only flag. A declared wire has no scanned lines.
+- Syntax or lint faults exit `1`. Missing external scans or unserved declared doors appear under `Wanting` in text or `issues` in JSON and exit `0`. See [Boards](../architecture/boards.md).
 
 ### `live-documentation:scanner`
 

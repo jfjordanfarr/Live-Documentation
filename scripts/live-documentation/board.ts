@@ -6,7 +6,7 @@
  * and what the reading and the join found wanting.
  *
  * Usage:
- *   npm run live-documentation:board -- [<board.md>] [--workspace <dir>] [--config <file>]
+ *   npm run live-documentation:board -- [<board.md>] [--workspace <dir>] [--config <file>] [--files | --json]
  *
  * The configuration is the file given, else the workspace's own
  * `.live-documentation.config.json` when it has one, else the shipped defaults; the
@@ -36,13 +36,14 @@ interface ParsedArgs {
   configPath?: string;
   /** Print each thing's files and each wire's file-level edges, each list cut at {@link LISTED}. */
   files: boolean;
+  json: boolean;
 }
 
 /** How many of a thing's files, or of a wire's edges, `--files` lists before it counts the rest. */
 export const LISTED = 20;
 
 function parseArgs(argv: string[]): ParsedArgs {
-  const parsed: ParsedArgs = { help: false, files: false };
+  const parsed: ParsedArgs = { help: false, files: false, json: false };
   for (let index = 0; index < argv.length; index += 1) {
     const current = argv[index];
     switch (current) {
@@ -52,6 +53,9 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       case "--workspace":
         parsed.workspace = optionValue(argv, ++index, current);
+        break;
+      case "--json":
+        parsed.json = true;
         break;
       case "--files":
         parsed.files = true;
@@ -86,6 +90,7 @@ function usage(): string {
     "                       when it has one, else the shipped defaults).",
     `  --files              Under each thing its files, and under each wire the file that uses and the file`,
     `                       it uses, at most ${LISTED} of each with the number left out said.`,
+    "  --json               Include every file and reference, with symbol anchors where known. No list limit.",
     "  -h, --help           Print this help."
   ].join("\n");
 }
@@ -182,6 +187,11 @@ async function main(): Promise<void> {
 
   const reading = await readEstateGraph({ workspaceRoot, config, board, boardPath });
   const derived = deriveBoardGraph(board, reading.graph, boardPath);
+  if (args.json) {
+    const issues = [...reading.issues.map(message => ({ message })), ...derived.issues];
+    console.log(JSON.stringify({ boardPath, title: board.title, scans: reading.scans, ...derived, issues }));
+    return;
+  }
   console.log(renderBoardReport(boardPath, board.title, reading.scans, derived, reading.issues, args.files).join("\n"));
 }
 
