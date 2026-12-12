@@ -191,24 +191,36 @@ test("a sphere inside a popped group can wrap that group again from its own menu
   await page.goto(sharedUrl({ perspective: "3d", spatialLayout: "flow", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
     pinSet: { entries: [{ nodeId: PAYMENT, symbol: "*" }] } }, ESTATE));
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
-  // Pop the first shell the picture names, by the keyboard on its name.
-  const shell = page.locator('#view-graph .force-graph-label[data-node-id^="shell:"]:not([hidden])').first();
-  await expect(shell).toHaveCount(1);
-  const directory = (await shell.getAttribute("data-node-id"))!.slice("shell:".length);
+  const directory = "Contracts";
+  const shell = page.locator(`#view-graph .force-graph-label[data-node-id="shell:${directory}"]`);
+  await expect(shell).toBeVisible();
+  const positions = async () => new Map((await renderedNodes(page)).map(node => [node.id, node.world]));
+  const before = await positions();
   await shell.focus();
   await page.keyboard.press("Enter");
   const chip = page.locator(`#view-graph .force-graph-label[data-kind="popped"][data-directory="${directory}"]`);
   await expect(chip).toHaveCount(1);
+  // Keep the service, its config and Data in view alongside the four types it uses from Contracts.
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
+  const nodes = await renderedNodes(page);
+  expect(new Set(nodes.map(node => node.id))).toEqual(new Set([
+    PAYMENT, "PaymentService/App.config", "shell:PaymentService/Data",
+    "Contracts/IPaymentService.cs", "Contracts/PaymentQuery.cs", "Contracts/PaymentRequest.cs", "Contracts/PaymentResult.cs"
+  ]));
+  const frame = (await page.locator("#graph-svg canvas").boundingBox())!;
+  const clipped = nodes.filter(({ x, y, screenRadius }) =>
+    Math.min(x - frame.x, frame.x + frame.width - x, y - frame.y, frame.y + frame.height - y) < screenRadius);
+  expect(clipped.map(node => node.id), "the map should contain every sphere out to its rim").toEqual([]);
   // A sphere the pop released offers the wrap in its menu, opened by the right press on it. Its name may give way to
   // another's, so the case aims at the largest such sphere the picture draws.
-  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
-  const inside = (await renderedNodes(page)).filter(node => node.id.startsWith(`${directory}/`)).sort((a, b) => b.screenRadius - a.screenRadius);
-  expect(inside.length, "the pop releases spheres").toBeGreaterThan(0);
+  const inside = nodes.filter(node => node.id.startsWith(`${directory}/`)).sort((a, b) => b.screenRadius - a.screenRadius);
   await page.mouse.click(inside[0]!.x, inside[0]!.y, { button: "right" });
   // The item names the group beneath its words, so its accessible name ends with the directory.
   await page.getByRole("menuitem", { name: `Wrap this group again ${directory}`, exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(chip).toHaveCount(0);
-  await expect(page.locator(`#view-graph .force-graph-label[data-node-id="shell:${directory}"]`)).toHaveCount(1);
+  await expect(shell).toHaveCount(1);
   await expect(status(page)).toHaveText(`Wrapped ${directory} again`);
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
+  expect(await positions()).toEqual(before);
 });
