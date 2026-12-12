@@ -1,4 +1,4 @@
-/** Check the two ends of WCF references against the actual client and service elements in the Payments example. */
+/** Check both ends of WCF references against the Payments example and the transport choices in Microsoft's WCF samples. */
 import * as fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -128,4 +128,38 @@ it("keeps two clients of one address separate across two listeners, including a 
   for (const view of [graph, joined, merged]) {
     expect(references(view, gateway)).toEqual(expected);
   }
+});
+
+it("finds all three services on one WCF host by their declared transports", async () => {
+  // dotnet/samples @ 381055880, framework/wcf/Basic/Binding/Custom/Transport/CS/{client,service}/App.config.
+  // Keep its clients, bases and transport elements. Rename the bindings so their names cannot give away the scheme.
+  const http = "http://localhost:8000/servicemodelsamples/service";
+  const tcp = "net.tcp://localhost:9000/servicemodelsamples/service";
+  const pipe = "net.pipe://localhost/servicemodelsamples/service";
+  fs.writeFileSync(path.join(root, gateway), `<configuration><system.serviceModel><client>
+    <endpoint name="default" address="${http}"/>
+    <endpoint name="tcp" address="${tcp}"/>
+    <endpoint name="namedpipe" address="${pipe}"/>
+  </client></system.serviceModel></configuration>`);
+  fs.writeFileSync(path.join(root, hub), `<configuration><system.serviceModel>
+    <services><service name="CalculatorService">
+      <host><baseAddresses>
+        <add baseAddress="${http}"/><add baseAddress="${tcp}"/><add baseAddress="${pipe}"/>
+      </baseAddresses></host>
+      <endpoint address="" binding="customBinding" bindingConfiguration="One"/>
+      <endpoint address="" binding="customBinding" bindingConfiguration="Two"/>
+      <endpoint address="" binding="customBinding" bindingConfiguration="Three"/>
+    </service></services>
+    <bindings><customBinding>
+      <binding name="Two"><textMessageEncoding/><tcpTransport/></binding>
+      <binding name="Three"><binaryMessageEncoding/><namedPipeTransport/></binding>
+      <binding name="One"><textMessageEncoding/><httpTransport/></binding>
+    </customBinding></bindings>
+  </system.serviceModel></configuration>`);
+  const { graph } = await scan();
+  expect(references(graph, gateway)).toEqual([
+    [["endpoint", "default"], hub, ["address", http]],
+    [["endpoint", "namedpipe"], hub, ["address", pipe]],
+    [["endpoint", "tcp"], hub, ["address", tcp]]
+  ]);
 });

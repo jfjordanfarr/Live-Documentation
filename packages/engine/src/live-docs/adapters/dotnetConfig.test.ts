@@ -291,6 +291,52 @@ describe("dotnetConfigAdapter", () => {
     expect(wrongSvc?.dependencies.filter((entry) => entry.resolvedPath)).toEqual([]);
   });
 
+  it("never borrows a base from the first choice, another service or an unrelated binding", async () => {
+    const absolutePath = path.join(workspaceRoot, "App.config");
+    await fs.writeFile(absolutePath, `<configuration xmlns:x="urn:other">
+      <customSection><bindings><customBinding><binding name="Other"><tcpTransport/></binding></customBinding></bindings></customSection>
+      <system.serviceModel>
+        <services>
+          <service name="A">
+            <host><baseAddresses>
+              <add baseAddress="http://a"/><add baseAddress="net.tcp://a"/><add baseAddress="net.tcp://b"/>
+            </baseAddresses></host>
+            <endpoint address="ok" binding="customBinding" bindingConfiguration="Http"/>
+            <endpoint address="repeated" binding="customBinding" bindingConfiguration="Repeated"/>
+            <endpoint address="many" binding="customBinding" bindingConfiguration="Many"/>
+            <endpoint address="ambiguous" binding="customBinding" bindingConfiguration="Tcp"/>
+            <endpoint address="standard" binding="netTcpBinding"/>
+            <endpoint address="mixed" binding="customBinding" bindingConfiguration="Foreign"/>
+            <endpoint address="unknown" binding="customBinding" bindingConfiguration="Unknown"/>
+            <endpoint address="absent" binding="netNamedPipeBinding"/>
+            <endpoint address="net.pipe://absolute" binding="customBinding" bindingConfiguration="Other"/>
+          </service>
+          <service name="B">
+            <host><baseAddresses><add baseAddress="net.tcp://c"/></baseAddresses></host>
+            <endpoint address="mismatch" binding="customBinding" bindingConfiguration="Http"/>
+            <endpoint address="other" binding="customBinding" bindingConfiguration="Other"/>
+            <endpoint address="ok" binding="customBinding" bindingConfiguration="Tcp"/>
+          </service>
+        </services>
+        <bindings><customBinding>
+          <binding name="Http"><httpTransport/></binding>
+          <binding name="Tcp"><tcpTransport/></binding>
+          <binding name="Foreign"><x:httpTransport/></binding>
+          <binding name="Repeated"><httpTransport/></binding>
+          <binding name="Repeated"><tcpTransport/></binding>
+          <binding name="Many"><httpTransport/><tcpTransport/></binding>
+        </customBinding></bindings>
+      </system.serviceModel>
+    </configuration>`);
+    const result = await dotnetConfigAdapter.analyze({ absolutePath, workspaceRoot });
+    expect(result?.symbols.filter(s => s.kind === "address").map(s => s.name)).toEqual([
+      "http://a/ok", "net.pipe://absolute", "net.tcp://c/ok"
+    ]);
+    expect(result?.notices?.map(notice => notice.subject)).toEqual([
+      "repeated", "many", "ambiguous", "standard", "mixed", "unknown", "absent", "mismatch", "other"
+    ]);
+  });
+
   describe("an Entity Framework connection string's model", () => {
     const connection = (metadata: string) =>
       `<configuration><connectionStrings><add name="ShopEntities" connectionString="metadata=${metadata};provider=System.Data.SqlClient;provider connection string=&quot;data source=.;initial catalog=Shop&quot;" providerName="System.Data.EntityClient" /></connectionStrings></configuration>`;
