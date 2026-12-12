@@ -15,8 +15,9 @@ import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/
 import { escapeHtml } from "../../graph-helpers";
 import { activePalette, mix, whenPaletteChanges, type WorldForm } from "../../palette";
 import { CLOSE_ICON, FLOW_ICON, STRUCTURE_ICON, iconButton } from "../../panels/icon-button";
+import type { WorldMapUrlState } from "../../persistence/compressed-url-state";
 import { parseInitialState } from "../../persistence/url-state";
-import { referenceRowName } from "../../reference";
+import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
 import {
   FLOAT,
@@ -147,12 +148,10 @@ const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: bo
 /** What the pointer is on. */
 export type Hover = WorldFocus;
 
-/** Portable World Map state carried in shared `?s=` links. */
-export interface WorldMapUrlState {
-  pinned?: Hover | null;
-  under?: boolean;
-  layout?: WorldLayout;
-}
+export type { WorldMapUrlState };
+
+/** A live board supplies defaults even for choices a shared link omits. */
+type BoardState = Required<WorldMapUrlState>;
 
 /** What the controller is given: where to draw, the board and its join, the graph, and the doors out of the view. */
 export interface WorldMapOptions {
@@ -189,8 +188,8 @@ export interface WorldMapOptions {
   onPinnedThing?: (thing: { name: string; folder: string } | null) => void;
   /** Initial World Map state restored from a shared `?s=` link without overwriting viewer localStorage. */
   initialState?: WorldMapUrlState;
-  /** Notified whenever user interaction changes the World Map's shareable state (pinned target, Built on, or layout). */
-  onStateChange?: (state: { pinned: Hover | null; under: boolean; layout: WorldLayout }) => void;
+  /** Notified when the pin, Built on or layout changes. */
+  onStateChange?: (state: BoardState) => void;
 }
 
 /**
@@ -2093,8 +2092,10 @@ export class WorldMapController {
   markReference(line: WireLine): void {
     if (this.pinned?.kind !== "road") return;
     const road = this.model.roads.find((candidate) => candidate.id === this.pinned?.id);
-    const index = road?.lines.indexOf(line);
-    if (index === undefined || index < 0) return;
+    if (!road) return;
+    const key = referenceKey(line);
+    const index = road.lines.findIndex((candidate) => referenceKey(candidate) === key);
+    if (index < 0) return;
     const button = this.evidence.querySelector<HTMLElement>(`[data-open-reference="${index}"]`);
     if (!button) return;
     this.evidence.querySelector("[aria-current]")?.removeAttribute("aria-current");
@@ -2108,7 +2109,7 @@ export class WorldMapController {
   }
 
   /** Current shareable World Map state for `?s=` links. */
-  urlState(): { pinned: Hover | null; under: boolean; layout: WorldLayout } {
+  urlState(): BoardState {
     return { pinned: this.pinned, under: this.under, layout: this.layout };
   }
 

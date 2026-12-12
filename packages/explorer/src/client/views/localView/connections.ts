@@ -37,7 +37,7 @@ import type { ColumnRole, LayoutExtents, LocalEdge } from "./types";
 import { setAnswer, type WireAnswer } from "./wire-answers";
 import { gatheredWidth, NODE_HUB, wireDescription } from "./wire-gathering";
 import { markStrokes } from "./wire-marks";
-import { runWords, wireWords } from "./wire-words";
+import { runWords, wireNames, wireWords } from "./wire-words";
 
 /**
  * Ambient context required by {@link drawConnections} to measure DOM
@@ -940,7 +940,7 @@ function drawBranchWires(
     }
     return { ...threadedRoute(from, to, [], state.tuning.bezier, clear), slots: [] };
   };
-  const names = new Map(branches.subgraph.nodes.map(node => [node.id, node.name] as const));
+  const names = wireNames(branches.subgraph.nodes);
   const nameOf = (nodeId: string): string => names.get(nodeId) ?? nodeId;
   const marks = state.tuning.localMap.directionMarks ?? "none";
   // One shared run per lane slot: the curve into the lane and the run along it, from the first wire drawn through it.
@@ -983,7 +983,7 @@ function drawBranchWires(
     const gradientId = drawWire(layer, seen, from, to, "outbound", edge, context.svgNamespace, state.tuning.bezier, routed.d, line ? "gathered" : undefined, presence, doubles, onActivePath);
     if (line) dressLine(edge, "gathered");
     attendWire(layer, seen, JSON.stringify([key, line ? "gathered" : "wire"]), { providerId: edge.targetId, consumerId: edge.sourceId, from, to },
-      { words: wireWords([edge], nameOf), carries: [edge] }, marks, context.svgNamespace, undefined, moving);
+      { words: wireWords([edge], nameOf), carries: [edge], names }, marks, context.svgNamespace, undefined, moving);
     if (line) return;
     // The first wire drawn through a slot lends its run and its gradient to the bundle's shared run there.
     // Scale bundle-run opacity by the lane's own presence so entering lanes fade in smoothly rather than flashing early.
@@ -1005,7 +1005,7 @@ function drawBranchWires(
     const members = byKey ? run.edges.flatMap(member => byKey.get(member) ?? []) : [];
     if (members.length) {
       attendWire(layer, seen, JSON.stringify([key, "bundle"]), { providerId: members[0].targetId, from: run.curve.from, to: run.lane.to },
-        { words: runWords(members, nameOf), carries: members }, "none", context.svgNamespace, "run-band", moving);
+        { words: runWords(members, nameOf), carries: members, names }, "none", context.svgNamespace, "run-band", moving);
     }
   }
   markHubs(runtime.container, hubsEnding);

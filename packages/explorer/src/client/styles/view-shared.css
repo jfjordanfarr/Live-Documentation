@@ -357,6 +357,87 @@ body.zoom-controls-active #controls {
     border-radius: 50%;
 }
 
+/* A reference read at either scale. The small wire is on the last line of each row even for a long address. */
+.reference-pair {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.reference-pair-main {
+    display: grid;
+    grid-template-columns: minmax(0, auto) min-content minmax(0, auto);
+    align-items: end;
+    gap: 8px;
+}
+
+.reference-pair-end:first-child { text-align: right; }
+
+.reference-pair-file,
+.reference-pair-row {
+    color: var(--text-normal);
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.reference-pair-join {
+    min-width: 62px;
+    text-align: center;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.reference-pair-wire {
+    position: relative;
+    margin: 7px 0 9px;
+    height: 2px;
+    background: linear-gradient(to right, var(--role-offers), var(--role-uses));
+}
+
+.reference-pair-wire::before,
+.reference-pair-wire::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.reference-pair-wire::before { left: 0; background: var(--role-offers); }
+.reference-pair-wire::after { right: 0; background: var(--role-uses); }
+.reference-pair[data-uses-first] .reference-pair-wire { scale: -1 1; }
+
+.reference-pair-detail {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+}
+
+/* A narrow screen leaves less than a filename on either side of the wire. Keep the same
+   reading order down the page, with both ports still next to their respective rows. */
+@media (max-width: 450px) {
+    .reference-pair-main { grid-template-columns: minmax(0, 1fr); gap: 9px; text-align: center; }
+    .reference-pair-end:first-child { text-align: center; }
+    .reference-pair-end:last-child { display: flex; flex-direction: column-reverse; }
+    .reference-pair-join { position: relative; padding-left: min(36%, 84px); }
+    .reference-pair-wire {
+        position: absolute;
+        width: 24px;
+        left: 50%;
+        top: 50%;
+        margin: -1px 0 0 -12px;
+        transform: rotate(90deg);
+    }
+    .reference-pair[data-uses-first] .reference-pair-wire { scale: 1 -1; }
+}
+
 .legend-shadow {
     position: relative;
     width: 20px;

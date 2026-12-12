@@ -1,17 +1,18 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { DirectionMarks, MapReads } from "../../packages/explorer/src/client/types";
 import { REST_DWELL } from "../../packages/explorer/src/client/views/pointerRest";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { choose } from "./search-bar";
-import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, SHELF, SHELF_HUB } from "./still-picture";
+import { choose, currentSnapshot } from "./search-bar";
+import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, localMapStill, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
  * The two wire trials of 2026-11-21, on strangers' top-ranked stumble, which way a line runs (the probe
  * `2026-11-21/Probes/line-direction`). Wire Answers: a 2D wire answers a rested pointer, a press and the keyboard's
- * focus, by the others fading and its words beside it, "`PaymentService.cs` uses `PaymentsContext.cs`", what is used and
- * how many references; a pointer that only passes over draws nothing, a press pins the words until Escape or a press
+ * focus. The answer shows the two rows in their order on screen or a summary of several references.
+ * A pointer that only passes over draws nothing, a press pins the words until Escape or a press
  * elsewhere, and a drag begun on a wire still pans the map. Direction Marks: chevrons on each wire, along it from what is
  * offered to what uses it, or against it. Read on the estate's `PaymentService` with `Data` opened, the picture a blind
  * playtester stopped at.
@@ -132,15 +133,17 @@ test.describe("Wire Answers", () => {
     await page.waitForTimeout(REST_DWELL + 400);
     expect(await answer(page)).toEqual(words);
     expect(await faded(page), "the others still faded").toBeGreaterThan(0);
-    // Their text, selected by a drag along the head and copied: the map does not pan, and nothing is pinned.
-    const head = (await page.locator(".wire-answer .h").boundingBox())!;
+    // Drag across a real row name and copy it without panning the map or pinning the answer.
+    const row = page.locator(".wire-answer .reference-pair-end:first-child .reference-pair-row");
+    await expect(row).toHaveText("PaymentsDb");
+    const head = (await row.boundingBox())!;
     const before = await transformOf(page);
     await page.mouse.move(head.x + 1, head.y + head.height / 2);
     await page.mouse.down();
     await page.mouse.move(head.x + head.width - 1, head.y + head.height / 2, { steps: 8 });
     await page.mouse.up();
     const selected = await page.evaluate(() => getSelection()?.toString() ?? "");
-    expect(selected, "the head's words selected").toContain(" uses ");
+    expect(selected, "the offering row selected").toBe("PaymentsDb");
     await page.keyboard.press("ControlOrMeta+c");
     expect(await page.evaluate(() => navigator.clipboard.readText()), "and copied").toBe(selected);
     expect(await transformOf(page), "the map did not pan").toBe(before);
@@ -206,7 +209,10 @@ test.describe("Wire Answers", () => {
     await page.waitForTimeout(REST_DWELL + 150);
     const words = await answer(page);
     expect(words?.pinned).toBe(false);
-    expect(words?.text).toContain(`${names.user} uses ${names.provider}`);
+    const pair = page.locator(".wire-answer .reference-pair-main");
+    await expect(pair.locator(".reference-pair-end > span")).toHaveText([names.provider, names.user]);
+    await expect(pair.locator(".reference-pair-join")).toHaveText("is used by");
+    await expect(pair.locator(".reference-pair-row")).toHaveText(["PaymentsDb", "Internals"]);
     expect(await faded(page), "the others faded").toBeGreaterThan(0);
     expect(await page.evaluate(key => document.querySelector(`#map-connections [data-connection-key="${CSS.escape(JSON.parse(key)[0])}"]`)?.classList.contains("connection-highlighted"), wire!.key)).toBe(true);
     // Its two cards are kept, unfaded.
@@ -620,7 +626,9 @@ test.describe("Wire Answers", () => {
     expect(focused?.target, "a wire leaving the card on the right, which it offers").toBe(card);
     const words = await answer(page);
     expect(words?.pinned).toBe(false);
-    expect(words?.text).toContain("uses PaymentsContext.cs");
+    expect(focused?.name).toContain("uses PaymentsContext.cs");
+    await expect(page.locator(".wire-answer .reference-pair-end:first-child > span")).toHaveText("PaymentsContext.cs");
+    await expect(page.locator(".wire-answer .reference-pair-join")).toHaveText("is used by");
     await page.keyboard.press("Enter");
     expect((await answer(page))?.pinned).toBe(true);
     await page.keyboard.press("Escape");
@@ -655,6 +663,92 @@ test.describe("Wire Answers", () => {
     await page.locator("#view-map").focus();
     await page.keyboard.press("ArrowDown");
     expect(await transformOf(page)).not.toBe(fitted);
+  });
+
+  async function fittedFile(page: Page, nodeId: string, site = "/"): Promise<void> {
+    const state = compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: nodeId,
+      pinSet: { entries: [{ nodeId, symbol: "*" }] }, localLayout: "flow" });
+    await page.goto(`${site}?s=${state}`);
+    await page.locator(`.node-card[data-id="${nodeId}"]`).waitFor();
+    await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
+    await page.mouse.move(1, 1);
+    await localMapStill(page);
+  }
+
+  test("one diagram for a return type and two parameters, one choice per reference and Back to the original pin", async ({ page }) => {
+    // dependencies.ts declares mergeDependencyEntries(base: DependencyEntry[], extras: DependencyEntry[]): DependencyEntry[].
+    const file = "packages/engine/src/live-docs/dependencies.ts";
+    await fittedFile(page, file);
+    const band = page.locator('.wire-band:not(.run-band)[aria-label*="mergeDependencyEntries uses coreTypes.ts: DependencyEntry"]');
+    await band.focus();
+    await expect(page.locator(".wire-answer")).toContainText("3 references");
+    await page.keyboard.press("Enter");
+    const pair = page.locator(".wire-answer .reference-pair");
+    await expect(pair).toHaveCount(1);
+    await expect(pair.locator(".reference-pair-row")).toHaveText(["DependencyEntry", "mergeDependencyEntries"]);
+    const follow = pair.getByRole("button");
+    await expect(follow).toHaveCount(3);
+    for (const label of ["Returns", "Parameter · base", "Parameter · extras"]) {
+      await page.keyboard.press("Tab");
+      await expect(pair.getByRole("button", { name: new RegExp(label) })).toBeFocused();
+    }
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#pathfind-status")).toHaveText("Parameter · extras");
+    await localMapStill(page);
+    await expect(page.locator(".node-card")).toHaveCount(2);
+    expect(currentSnapshot(page).reference).toBeTruthy();
+    await band.focus();
+    await page.keyboard.press("Enter");
+    await expect(pair.locator(".reference-pair-label")).toHaveText("Parameter · extras");
+    await expect(follow).toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator("#path-report")).toBeHidden();
+    await expect(page.locator(".wire-answer")).toBeHidden();
+    await expect(band).toHaveAccessibleName(/3 references$/u);
+    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: file, symbol: "*" }]);
+  });
+
+  test("the default path import reaches the offering file and a documentation citation offers no Follow", async ({ page }) => {
+    // generatorCore.ts imports path as the default from enginePath. There is no named offering row.
+    await fittedFile(page, "packages/generator/src/generatorCore.ts");
+    const wire = page.locator('.wire-band:not(.run-band)[aria-label^="generatorCore.ts uses enginePath.ts"]');
+    await expect(wire).toHaveAccessibleName("generatorCore.ts uses enginePath.ts, 1 reference");
+    await wire.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".wire-answer .reference-pair-end:first-child")).toHaveText("enginePath.ts");
+    await expect(page.locator(".wire-answer .follow")).toHaveAccessibleName(/→ enginePath\.ts \(Import/u);
+    await fittedFile(page, "packages/explorer/src/client/pathfind.ts");
+    // The same document cites both files named pathfind.ts. The two controls must sound different.
+    const citations = page.locator('.wire-band:not(.run-band)[aria-label*="architectural-decisions.md cites "]');
+    await expect(citations.and(page.locator('[aria-label*="live-docs/pathfind.ts"]'))).toHaveCount(1);
+    const citation = citations.and(page.locator('[aria-label*="client/pathfind.ts"]'));
+    await citation.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".wire-answer .follow")).toHaveCount(0);
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".wire-answer .close")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(citation).toBeFocused();
+    expect((await answer(page))?.pinned).toBe(false);
+  });
+
+  test("the narrowest phone keeps the complete configuration address and Follow above its toolbar", async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 }, hasTouch: true });
+    await fittedFile(page, "Gateway/Web.config", ESTATE);
+    const band = page.locator('.wire-band:not(.run-band)[aria-label*="Web.config uses App.config"]');
+    const point = await band.evaluate((line: SVGPathElement) => {
+      const middle = line.getPointAtLength(line.getTotalLength() / 2).matrixTransform(line.getScreenCTM()!);
+      return { x: middle.x, y: middle.y };
+    });
+    await page.touchscreen.tap(point.x, point.y);
+    const panel = page.locator(".wire-answer");
+    await expect(panel.locator(".reference-pair-row")).toHaveText(["net.tcp://hub.onprem.example:8731/PaymentHub", "Internals"]);
+    await expect(panel.locator(".reference-pair-end > span")).toHaveText(["App.config", "Web.config"]);
+    const box = (await panel.boundingBox())!;
+    expect(box.y + box.height).toBeLessThan((await page.locator(".perspective-controls:visible").boundingBox())!.y);
+    await panel.locator(".follow").tap();
+    await expect(page.locator("#pathfind-status")).toHaveText("From configuration");
+    await page.close();
   });
 
   test("the arrow keys go the way they point on the page, in a picture as laid out and in one mirrored", async ({ browser }) => {
@@ -722,7 +816,10 @@ test.describe("the design audit with both levers on", () => {
     await page.mouse.down();
     await page.mouse.up();
     expect((await answer(page))?.pinned).toBe(true);
-    const panelCut = await truncations(page, [".wire-answer .h", ".wire-answer .via"]);
+    const labels = [".wire-answer .h", ".wire-answer .via", ".wire-answer .reference-pair-row",
+      ".wire-answer .reference-pair-end > span", ".wire-answer .reference-pair-label", ".wire-answer .follow"];
+    expect((await textBoxes(page, labels)).length).toBeGreaterThan(0);
+    const panelCut = await truncations(page, labels);
     expect(panelCut.length, describeFaults([], panelCut)).toBe(0);
     const covered = await page.evaluate(({ sourceId, targetId }) => {
       const panel = document.querySelector(".wire-answer")!.getBoundingClientRect();

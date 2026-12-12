@@ -63,7 +63,7 @@ import { placeOf } from "./persistence/place";
 import type { InitialUrlState } from "./persistence/url-state";
 import { isShareableWebSurface, isValidCompressedSnapshot, mergeExplorerSearchParams, readLocationParam } from "./persistence/view-code";
 import { chooseReading, releaseReading } from "./reading-state";
-import { referenceKey, referenceRowName } from "./reference";
+import { referenceIndex, referenceKey, referenceRowName } from "./reference";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedHistory, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
@@ -343,6 +343,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   state.openConnected = initialExploration.openConnected ?? new Set();
   state.retentionOrder = initialExploration.retentionOrder;
   state.destination = initialExploration.destination;
+  const references = referenceIndex(bundle.graph);
   let pathReference = initialExploration.reference;
   state.reachFrom = initialExploration.reachFrom;
   state.historyCommit = initialExploration.commit;
@@ -507,6 +508,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const localView = createLocalView({
     state,
     readingLinks: { files, nodesById, bundledMarkdown },
+    referencesFor: link => references.forLink(link, pathReference),
+    onOpenReference: line => openReference(line),
     onReadingChange: changeReading,
     onReadTarget: (target, fragment) => {
       openInspection(target);
@@ -1726,7 +1729,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       if (draw) renderCurrentView("show");
       return;
     }
-    const line = pathReference && !shownMoment ? worldMapView.reference(pathReference) : undefined;
+    const line = pathReference && !shownMoment && origin.kind === "pin" ? references.find(origin.pin.nodeId, pathReference) : undefined;
     if (pathReference && !shownMoment && (!line || origin.kind !== "pin" || destination.kind !== "file"
       || line.from !== origin.pin.nodeId || line.to !== destination.nodeId
       || (rowOf(line.from, line.fromSymbol) ?? "*") !== origin.pin.symbol || rowOf(line.to, line.toSymbol) !== destination.symbol)) {

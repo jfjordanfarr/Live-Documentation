@@ -109,6 +109,7 @@ import type {
 } from "./types";
 import type { CardExpansionLevel, StoredExpansionLevel } from "./unconnected-symbols";
 import { WireAnswers } from "./wire-answers";
+import { wireNames } from "./wire-words";
 import { atScale, CLOSEST_SCALE, farthestScale } from "./zoom-limits";
 
 /** Whether the person prefers reduced motion: a step's pan is then a cut, and an arrival rests on its end at once. */
@@ -337,6 +338,7 @@ export class LocalViewController implements LocalViewApi {
    * card out of the frame (2026-11-19).
    */
   setMoment(moment: HistoryMoment | null, changes: HistoryChanges | null, settle: boolean): void {
+    if (this.moment !== moment) this.wireAnswers.close();
     this.moment = moment;
     this.momentChanges = changes;
     if (!this.isShown()) {
@@ -642,6 +644,11 @@ export class LocalViewController implements LocalViewApi {
     onHighlightChange(this.overlay, () => this.scheduleExitPortalsRefresh(this.lastPointerType !== "touch"));
     this.wireAnswers = new WireAnswers({
       view: this.viewport,
+      readingLinks: options.readingLinks,
+      referencesFor: link => this.moment ? [] : options.referencesFor?.(link) ?? [],
+      onOpenReference: options.onOpenReference,
+      following: () => !!this.getActivePath()?.exact,
+      room: () => this.framePlaceForFrame(),
       layer: () => this.container.parentElement,
       container: this.container,
       overlay: this.overlay,
@@ -1287,7 +1294,7 @@ export class LocalViewController implements LocalViewApi {
       x: bounds.left + bounds.width / 2,
       y: bounds.top + bounds.height / 2
     });
-    const names = new Map(branches.subgraph.nodes.map(node => [node.id, node.name] as const));
+    const names = wireNames(branches.subgraph.nodes);
     const nameOf = (id: string): string => names.get(id) ?? this.options.nodesById.get(id)?.name ?? id.split("/").pop() ?? id;
 
     const wires: FocusedWireEndpoint[] = [];
@@ -2101,6 +2108,7 @@ export class LocalViewController implements LocalViewApi {
         layerTop: this.layerTop ?? this.measureLayerTop()
       };
     }
+    if (previous !== path) this.wireAnswers.close();
     this.restoreExplorationCamera = !!previous && !path;
     this.localMapState.update(s => setActivePathAction(s, path));
     
@@ -3370,7 +3378,7 @@ export class LocalViewController implements LocalViewApi {
       // Wire Answers handles arrows first when they move focus along a connection.
       if (event.defaultPrevented) return;
       const target = htmlTarget(event.target);
-      if (target && (target.matches("input, textarea, select") || target.isContentEditable || target.closest('[role="menu"], [role="dialog"]'))) return;
+      if (target && (target.matches("input, textarea, select") || target.isContentEditable || target.closest('[role="menu"], [role="dialog"], .wire-answer'))) return;
       if (target?.closest(entitySelector) && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
         event.preventDefault();
         event.stopPropagation();

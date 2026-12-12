@@ -1329,15 +1329,17 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    the whole map. A drag or a press from it is the map's own, as from the ground it stands on. */
 .wire-hand { position: absolute; z-index: 29; width: 24px; height: 24px; margin: -12px 0 0 -12px; cursor: pointer; }
 .wire-hand[hidden] { display: none; }
-/* A wire's words, in the World Map wire panel's form (world.css, .world-evidence) and the 2D map's own floating ground:
-   its head names the two files, then what is used and how many references. It takes the pointer, peeked at or pinned,
+/* A wire's answer shows its two ends at reading size or a summary. It takes the pointer, peeked at or pinned,
    so that the pointer can go onto it and its words be selected and copied (2026-11-22; WCAG 2.1, 1.4.13, *hoverable*);
    pinned, it has a close control and its border is the selected colour's. */
 .wire-answer {
     position: absolute;
     z-index: 32;
     box-sizing: border-box;
-    max-width: 466px;
+    width: max-content;
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
     padding: 10px 12px;
     background: var(--ground-deep);
     border: 1px solid var(--line-border);
@@ -1351,13 +1353,31 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
     cursor: auto;
 }
 .wire-answer[hidden] { display: none; }
-.wire-answer.pinned { border-color: var(--state-selected); border-left-width: 3px; }
+.wire-answer-content { overflow: auto; overscroll-behavior: contain; padding: 4px; margin: -4px; }
+.wire-answer.pinned { border-color: var(--state-selected); border-left-width: 3px; padding-right: 30px; }
 .wire-answer .head { display: flex; align-items: flex-start; gap: 8px; }
 .wire-answer .h { flex: 1; font-weight: 600; font-size: 13px; margin-bottom: 3px; color: var(--text-muted); }
 .wire-answer .name { color: var(--text-normal); }
-.wire-answer .close { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -4px -6px 0 0; padding: 4px; border: 0; border-radius: 4px; background: none; color: var(--text-muted); cursor: pointer; }
+.wire-answer .close { position: absolute; top: 2px; right: 2px; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; padding: 4px; border: 0; border-radius: 4px; background: none; color: var(--text-muted); cursor: pointer; }
 .wire-answer .close:hover, .wire-answer .close:focus-visible { color: var(--state-selected); }
 .wire-answer .close:focus-visible { outline: 2px solid var(--state-selected); }
+.wire-answer .reference-pair + .reference-pair { margin-top: 10px; border-top: 1px solid var(--line-interactive); padding-top: 10px; }
+.wire-answer .follow {
+    display: inline-flex;
+    flex: none;
+    gap: 5px;
+    align-items: center;
+    min-height: 30px;
+    padding: 3px 10px;
+    background: var(--ground-card);
+    border: 1px solid var(--line-interactive);
+    border-radius: 5px;
+    color: var(--text-normal);
+    font: inherit;
+    cursor: pointer;
+}
+.wire-answer .follow:hover { border-color: var(--state-selected); }
+.wire-answer .follow:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
 /* The shared run of a bundle beneath its wires, as wide as their number; it carries no reference and never highlights. */
 .connection-path.bundle-run { opacity: .45; stroke-linecap: butt; }
 /* Under a hover the run dims with every wire it carries; without this rule its own opacity above outranked the hover's

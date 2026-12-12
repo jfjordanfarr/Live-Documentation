@@ -4,6 +4,8 @@
  * edges, measured bounds, and viewport transform state.
  */
 
+import type { WireLine } from "@live-documentation/engine/live-docs/boardGraph";
+
 import type { RelatedDocLink } from "../../../shared/staticExplorerData";
 import type {
   ExplorerGraphPayload,
@@ -55,6 +57,9 @@ export interface LocalViewOptions {
   onStepPath?: (delta: -1 | 1) => void;
   /** Follow an off-screen file on a path, keeping the step counter and an open reader in sync. */
   onPathPortal?: (nodeId: string) => void;
+  /** Ask for the current scan's references only when someone asks a wire. */
+  referencesFor?: (link: Pick<LocalEdge, "sourceId" | "targetId" | "sourceSymbol" | "targetSymbol">) => readonly WireLine[];
+  onOpenReference?: (line: WireLine) => void;
   /** Whether the camera stands at its farthest or its closest zoom, said when either changes, for the Zoom buttons. */
   onZoomLimits?: (limits: { farthest: boolean; closest: boolean }) => void;
   /** Whether the camera follows the pins (Tuning's Framing, Follows Pins), said when it changes, for Fit's pressed state. */
@@ -205,7 +210,7 @@ export interface LocalEdge {
   gathered?: number;
   /**
    * On a pair line: the symbols at the two ends of each link it stands for, in the graph's order, so that a hovered row
-   * keeps the line that carries one of its links (2026-11-19); an end with no symbol is the file's Internals.
+   * keeps the line that carries one of its links (2026-11-19); an unnamed offering end is the file itself.
    */
   standsFor?: ReadonlyArray<Pick<LocalEdge, "sourceSymbol" | "targetSymbol">>;
 }

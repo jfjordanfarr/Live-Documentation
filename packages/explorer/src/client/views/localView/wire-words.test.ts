@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalEdge } from "./types";
 import { NODE_HUB } from "./wire-gathering";
-import { headText, listText, nameList, referencesOf, runWords, sentence, wireWords } from "./wire-words";
+import { headText, listText, nameList, referencesOf, runWords, sentence, wireNames, wireReferences, wireWords } from "./wire-words";
 
 const names: Record<string, string> = {
   "src/PaymentService.cs": "PaymentService.cs",
@@ -20,22 +20,27 @@ function reference(user: string, provider: string, usedSymbol?: string, extra: P
 }
 
 describe("what a wire says", () => {
-  it("names the using file first, then what it uses, the symbol and one reference", () => {
+  it("names both rows so the same import and a method's own reference sound different", () => {
     const words = wireWords([reference("PaymentService.cs", "PaymentsContext.cs", "Orders")], nameOf);
-    expect(headText(words)).toBe("PaymentService.cs uses PaymentsContext.cs");
+    expect(headText(words)).toBe("PaymentService.cs · Post uses PaymentsContext.cs");
     expect(listText(words.used)).toBe("Orders");
-    expect(sentence(words)).toBe("PaymentService.cs uses PaymentsContext.cs: Orders, 1 reference");
+    expect(sentence(words)).toBe("PaymentService.cs · Post uses PaymentsContext.cs: Orders, 1 reference");
+    const file = reference("PaymentService.cs", "PaymentsContext.cs", "Orders", { sourceSymbol: undefined });
+    expect(sentence(wireWords([file], nameOf))).toBe("PaymentService.cs uses PaymentsContext.cs: Orders, 1 reference");
   });
 
   it("counts the references the scan found between a reference's two ends", () => {
     const words = wireWords([reference("PaymentService.cs", "PaymentsContext.cs", "Orders", { referenceCount: 4 })], nameOf);
     expect(words.references).toBe(4);
-    expect(sentence(words)).toBe("PaymentService.cs uses PaymentsContext.cs: Orders, 4 references");
+    expect(sentence(words)).toBe("PaymentService.cs · Post uses PaymentsContext.cs: Orders, 4 references");
   });
 
-  it("names an end with no symbol as the row does, Internals", () => {
-    expect(listText(wireWords([reference("PaymentService.cs", "PaymentsContext.cs", undefined)], nameOf).used)).toBe("Internals");
-    expect(listText(wireWords([reference("PaymentService.cs", "PaymentsContext.cs", "__internals__")], nameOf).used)).toBe("Internals");
+  it("can use something from Internals, but a whole file never offers Internals", () => {
+    for (const end of [undefined, "__internals__"]) {
+      const link = reference("PaymentService.cs", "PaymentsContext.cs", end, { sourceSymbol: end });
+      expect(sentence(wireWords([link], nameOf))).toBe("PaymentService.cs uses PaymentsContext.cs, 1 reference");
+      expect(sentence(runWords([link], nameOf))).toBe("PaymentsContext.cs is used by PaymentService.cs, 1 reference");
+    }
   });
 
   it("says a pair line's offered symbols, a few and a count of the rest, and its links as references", () => {
@@ -44,8 +49,8 @@ describe("what a wire says", () => {
       standsFor: ["Orders", "Payments", "Orders", "Refunds", "Ledger", undefined].map(targetSymbol => ({ sourceSymbol: "Post", targetSymbol }))
     };
     const words = wireWords([line], nameOf);
-    expect(words.used).toEqual({ shown: ["Orders", "Payments", "Refunds"], more: 2 });
-    expect(sentence(words)).toBe("PaymentService.cs uses PaymentsContext.cs: Orders, Payments, Refunds +2, 6 references");
+    expect(words.used).toEqual({ shown: ["Orders", "Payments", "Refunds"], more: 1 });
+    expect(sentence(words)).toBe("PaymentService.cs uses PaymentsContext.cs: Orders, Payments, Refunds +1, 6 references");
   });
 
   it("says the overview band's gathered wire from all its members", () => {
@@ -93,6 +98,12 @@ describe("what a wire says", () => {
 });
 
 describe("the parts of the words", () => {
+  it("keeps unique names short and distinguishes two consumers both called index.ts", () => {
+    const ids = ["a/client/index.ts", "a/client/views/worldMap/index.ts", "b/boardGraph.ts"];
+    const cards = ids.map(id => ({ id, name: id.split("/").at(-1)! }));
+    expect([...wireNames(cards).values()]).toEqual(["client/index.ts", "worldMap/index.ts", "boardGraph.ts"]);
+  });
+
   it("keeps the first few distinct names in order and counts the others", () => {
     expect(nameList(["a", "b", "a", "c", "d"], 2)).toEqual({ shown: ["a", "b"], more: 2 });
     expect(nameList([])).toEqual({ shown: [], more: 0 });
@@ -102,5 +113,31 @@ describe("the parts of the words", () => {
     expect(referencesOf(reference("A", "B", "x", { gathered: 3, referenceCount: 9 }))).toBe(3);
     expect(referencesOf(reference("A", "B", "x", { referenceCount: 9 }))).toBe(9);
     expect(referencesOf(reference("A", "B", "x"))).toBe(1);
+  });
+});
+
+describe("the references behind a wire", () => {
+  const link = reference("Service.cs", "Request.cs", "Request");
+  const line = { from: link.sourceId, to: link.targetId, kind: "parameter", label: "Request", parameter: "request" } as const;
+  const file = { from: link.sourceId, to: link.targetId, kind: "import", label: "Request" } as const;
+
+  it("keeps a file import and a parameter distinct under a single directory wire", () => {
+    const group = { ...link, gathered: 2, sourceSymbol: NODE_HUB, targetSymbol: NODE_HUB,
+      standsFor: [{ sourceSymbol: "__internals__", targetSymbol: "Request" }, link] };
+    expect(wireReferences([group], row => row.sourceSymbol === undefined ? [file] : [line])).toEqual([[file], [line]]);
+    expect(wireReferences([group], row => row.sourceSymbol === undefined ? [] : [line])).toEqual([]);
+  });
+
+  it("retains both parameters sharing a row, refusing an incomplete answer", () => {
+    const pair = { ...link, referenceCount: 2 };
+    const lines = [line, { ...line, parameter: "other" }];
+    expect(wireReferences([pair], () => lines)).toEqual([lines]);
+    expect(wireReferences([pair], () => [line])).toEqual([]);
+  });
+
+  it("never offers a citation as a dependency even alongside one", () => {
+    for (const kind of ["cited-by", "related-doc"] as const) {
+      expect(wireReferences([link, { ...link, kind }], () => [line])).toEqual([]);
+    }
   });
 });

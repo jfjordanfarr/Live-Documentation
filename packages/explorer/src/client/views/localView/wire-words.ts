@@ -10,11 +10,31 @@
  * @module wire-words
  */
 
-import type { LocalEdge } from "./types";
+import type { WireLine } from "@live-documentation/engine/live-docs/boardGraph";
+
+import { disambiguateHopContexts } from "../../search/path-hops";
+import type { LocalEdge, LocalViewOptions } from "./types";
 import { NODE_HUB } from "./wire-gathering";
 
 /** How many names a list shows before it counts the rest. */
 export const NAMES_SHOWN = 3;
+
+type FileNames = readonly { id: string; name: string }[];
+const namesByPicture = new WeakMap<FileNames, ReadonlyMap<string, string>>();
+
+/** Distinguish colliding filenames as the path strip does, once for the cards of this picture. */
+export function wireNames(cards: FileNames): ReadonlyMap<string, string> {
+  const known = namesByPicture.get(cards);
+  if (known) return known;
+  const contexts = disambiguateHopContexts(cards.map(card => card.id));
+  const names = new Map<string, string>();
+  for (const { id, name } of cards) {
+    const path = contexts.get(id);
+    names.set(id, path && path !== "/" ? `${path}/${name}` : name);
+  }
+  namesByPicture.set(cards, names);
+  return names;
+}
 
 /** A list of names, the first few shown and the rest counted. */
 export interface NameList {
@@ -26,18 +46,20 @@ export interface NameList {
 export interface WireWords {
   /** The file at the head of the sentence: the using file, or the offering file of a bundle's shared run. */
   subject: string;
+  /** A named consuming row distinguishes a signature reference from a file import of the same target. */
+  fromRow?: string;
   verb: "uses" | "is used by" | "cites";
   /** The file or files at the far end: the offering file, or the using files of a bundle's run. */
   objects: NameList;
-  /** The offering symbols the wire carries, by the names their rows show; an end with no symbol is the file's Internals. */
+  /** Only the named rows on the offering end. Internals can use something, never offer it. */
   used: NameList;
   /** How many references the wire carries. */
   references: number;
 }
 
-/** The name a row shows for a symbol at a wire's offering end. */
-function symbolName(symbol: string | undefined): string {
-  return !symbol || symbol === "__internals__" ? "Internals" : symbol;
+/** A missing row or a drawing's placeholder identifies no public symbol. */
+function named(symbol?: string): string | undefined {
+  return symbol === "__internals__" || symbol === NODE_HUB ? undefined : symbol;
 }
 
 /** The first few distinct names, in their order, and how many others there are. */
@@ -54,18 +76,30 @@ export function referencesOf(edge: LocalEdge): number {
   return edge.gathered ?? edge.referenceCount ?? 1;
 }
 
-/** The offering ends a drawn wire stands for: a pair line's links, or the reference itself. */
-function offeringSymbols(edge: LocalEdge): string[] {
-  if (edge.standsFor?.length) return edge.standsFor.map(link => symbolName(link.targetSymbol));
-  return edge.targetSymbol === NODE_HUB ? [] : [symbolName(edge.targetSymbol)];
+/**
+ * Resolve every link under a pressed wire, including the members of a directory's pair line. Incomplete
+ * evidence leaves the wire with its summary. A citation never becomes a dependency to follow.
+ */
+export function wireReferences(edges: readonly LocalEdge[], lookup: NonNullable<LocalViewOptions["referencesFor"]>): (readonly WireLine[])[] {
+  const pairs: (readonly WireLine[])[] = [];
+  for (const edge of edges) {
+    if (edge.kind === "related-doc" || edge.kind === "cited-by") return [];
+    const { sourceId, targetId } = edge;
+    for (const ends of edge.standsFor ?? [edge]) {
+      const sourceSymbol = named(ends.sourceSymbol);
+      const targetSymbol = named(ends.targetSymbol);
+      if (ends.sourceSymbol === NODE_HUB || ends.targetSymbol === NODE_HUB) return [];
+      const found = lookup({ sourceId, targetId, sourceSymbol, targetSymbol });
+      if (!found.length || (!edge.standsFor && found.length !== referencesOf(edge))) return [];
+      pairs.push(found);
+    }
+  }
+  return pairs;
 }
 
-/** Named offering symbols on a documentation wire, omitting file-level / hub / internals ends. */
-function docOfferingSymbols(edge: LocalEdge): string[] {
-  const named = (symbol: string | undefined): string[] =>
-    !symbol || symbol === NODE_HUB || symbol === "__internals__" ? [] : [symbol];
-  if (edge.standsFor?.length) return edge.standsFor.flatMap(link => named(link.targetSymbol));
-  return named(edge.targetSymbol);
+/** A pair line stands for all its row pairs. The same rule applies to dependencies and citations. */
+function offeringSymbols(edge: LocalEdge): string[] {
+  return (edge.standsFor ?? [edge]).flatMap(link => named(link.targetSymbol) ?? []);
 }
 
 /**
@@ -77,9 +111,10 @@ export function wireWords(members: readonly LocalEdge[], nameOf: (nodeId: string
   const isDocWire = members.every(member => member.kind === "related-doc" || member.kind === "cited-by");
   return {
     subject: nameOf(first.sourceId),
+    fromRow: !isDocWire && members.length === 1 ? named(first.sourceSymbol) : undefined,
     verb: isDocWire ? "cites" : "uses",
     objects: { shown: [nameOf(first.targetId)], more: 0 },
-    used: nameList(members.flatMap(isDocWire ? docOfferingSymbols : offeringSymbols)),
+    used: nameList(members.flatMap(offeringSymbols)),
     references: members.reduce((sum, member) => sum + referencesOf(member), 0)
   };
 }
@@ -106,9 +141,14 @@ export function referencesText(count: number): string {
   return `${count} ${count === 1 ? "reference" : "references"}`;
 }
 
+/** The using file and, where known, the particular row. */
+export function subjectText(words: WireWords): string {
+  return words.fromRow ? `${words.subject} · ${words.fromRow}` : words.subject;
+}
+
 /** The sentence's head: "`PaymentService.cs` uses `PaymentsContext.cs`". */
 export function headText(words: WireWords): string {
-  return `${words.subject} ${words.verb} ${listText(words.objects)}`;
+  return `${subjectText(words)} ${words.verb} ${listText(words.objects)}`;
 }
 
 /** The whole sentence as one line, the wire's spoken name: the head, what is used, and the references. */

@@ -3,9 +3,9 @@
  * stumble: which way a line runs, and what it carries. With it on, every 2D wire, ordinary and gathered, and a bundle's shared run, answers
  * a pointer that rests on it, a press and the keyboard's focus. It stands out only by the others fading, as a returning
  * connection's lace makes it stand out (`lightConnections`): its own rows and its two cards keep their look, and nothing
- * is raised above rest. Its words (wire-words.ts) stand beside it in the World Map wire panel's form, so that one thing
- * is learned at both scales: a rested pointer shows them and they go when it leaves; a press pins them, with a close
- * control, until a press elsewhere or Escape. A pointer that only passes over draws nothing (`pointerRest.ts`, the
+ * is raised above rest. One known reference shows its two rows in the same order as the map. A press pins it
+ * and offers Follow. A bundle answers with a summary until pressed, when its individual references can be chosen.
+ * A pointer that only passes over draws nothing (`pointerRest.ts`, the
  * product's one rule of hover intent). A drag begun on a wire still pans the map: the answers only listen, and every
  * press goes on to the map's own pan.
  *
@@ -38,19 +38,24 @@
  * @module wire-answers
  */
 
-import { CLOSE_ICON, iconButton } from "../../panels/icon-button";
+import type { WireLine } from "@live-documentation/engine/live-docs/boardGraph";
+
+import { CLOSE_ICON, FLOW_ICON, iconButton } from "../../panels/icon-button";
+import { referencePair } from "../../panels/reference-pair";
 import { NO_REST, onTheWay, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
 import { panelBeside, type Avoid } from "../worldMap/layout";
+import type { FramePlace } from "./edge-signs";
 import { layoutEndAt, READS_ATTRIBUTE, type LayoutEnd } from "./reading-direction";
 import { clearSymbolHighlightDOM, lightConnections } from "./symbol-highlight";
-import type { LocalEdge } from "./types";
+import type { LocalEdge, LocalViewOptions } from "./types";
 import { reachOf, wireAt, type Reach } from "./wire-reach";
-import { headText, listText, referencesText, sentence, type WireWords } from "./wire-words";
+import { headText, listText, referencesText, sentence, subjectText, wireReferences, type WireWords } from "./wire-words";
 
 /** What a wire's band answers with: its words, and the references it carries, which a rest or a press keeps lit. */
 export interface WireAnswer {
   words: WireWords;
   carries: readonly LocalEdge[];
+  names: ReadonlyMap<string, string>;
 }
 
 /** The class that marks a highlight as the wire answers' own; the highlight's clearing takes it off (symbol-highlight.ts). */
@@ -85,7 +90,11 @@ interface Anchor {
 }
 
 /** What the wire answers need of the 2D map: its view and layers, the camera's scale, and whether they are on. */
-export interface WireAnswersHost {
+export interface WireAnswersHost extends Pick<LocalViewOptions, "readingLinks" | "referencesFor" | "onOpenReference"> {
+  /** A reference already shown by itself offers no further Follow action. */
+  following: () => boolean;
+  /** The map inside the toolbars and any open reader. */
+  room: () => FramePlace;
   /** The map's view, which holds the panel and takes the pointer: `#view-map`. */
   view: HTMLElement;
   /** The layer the camera transforms, holding the cards and the wires. */
@@ -140,6 +149,7 @@ export class WireAnswers {
     view.addEventListener("mousedown", event => { if (this.bandUnder(event.target, event.clientX, event.clientY)) event.preventDefault(); });
     // A press in the panel is the panel's own, to select its words: the map's pan, which listens below it, never hears it.
     this.panel.addEventListener("pointerdown", event => event.stopPropagation());
+    this.panel.addEventListener("wheel", event => event.stopPropagation(), { passive: true });
     window.addEventListener("pointerdown", this.pointerDown, { capture: true, passive: true });
     window.addEventListener("pointerup", this.pointerUp, { capture: true, passive: true });
     window.addEventListener("pointercancel", this.pointerCancel, { capture: true, passive: true });
@@ -262,29 +272,72 @@ export class WireAnswers {
     const same = this.shown?.band === band;
     if (this.shown && !same) this.close();
     if (same && this.shown!.pinned && !pinned) return;
-    this.shown = { band, anchor, pinned, offset: same ? this.shown!.offset : null };
+    // A press can expand the answer. Place it by its new size before keeping its side during a pan.
+    this.shown = { band, anchor, pinned, offset: null };
     band.classList.add("wire-shown");
     this.write(answer, pinned);
     this.light(answer);
     this.place(anchor);
   }
 
-  /** The words in the World Map wire panel's form: the head that names the two ends, then what is used and its count. */
-  private write(answer: WireAnswer, pinned: boolean): void {
-    const { words } = answer;
+  /** One reference at reading size, keeping the map itself in place. */
+  private pair(lines: readonly WireLine[], names: ReadonlyMap<string, string>, graph: NonNullable<LocalViewOptions["readingLinks"]>, pinned: boolean): HTMLElement {
+    const file = (path: string): HTMLElement => {
+      const name = document.createElement("span");
+      name.textContent = names.get(path) ?? path;
+      name.title = path;
+      return name;
+    };
+    const open = this.host.onOpenReference;
+    const action = pinned && open && !this.host.following() ? (line: WireLine, description: string): HTMLElement => {
+      const button = iconButton(`Follow ${description}`, FLOW_ICON);
+      button.className = "follow";
+      button.append("Follow");
+      button.addEventListener("click", () => {
+        this.close();
+        this.host.view.focus({ preventScroll: true });
+        open(line);
+      });
+      return button;
+    } : undefined;
+    return referencePair(lines, {
+      graph, from: file(lines[0].from), to: file(lines[0].to), action,
+      usesFirst: this.host.layer()?.hasAttribute(READS_ATTRIBUTE)
+    });
+  }
+
+  /** Citations, past moments, and a brief look at a whole group keep the summary. */
+  private summary(body: HTMLElement, words: WireWords): void {
     const head = document.createElement("div");
     head.className = "head";
     const title = document.createElement("div");
     title.className = "h";
     const name = (text: string): HTMLElement => { const span = document.createElement("span"); span.className = "name"; span.textContent = text; return span; };
-    title.append(name(words.subject), ` ${words.verb} `, name(listText(words.objects)));
+    title.append(name(subjectText(words)), ` ${words.verb} `, name(listText(words.objects)));
     head.append(title);
     const used = document.createElement("div");
     used.className = "via";
     const symbols = listText(words.used);
     if (symbols) used.append(name(symbols), " · ");
     used.append(referencesText(words.references));
-    this.panel.replaceChildren(head, used);
+    body.append(head, used);
+  }
+
+  private write(answer: WireAnswer, pinned: boolean): void {
+    const { words } = answer;
+    const { readingLinks, referencesFor } = this.host;
+    const pairs = readingLinks && referencesFor && (pinned || words.references === 1)
+      ? wireReferences(answer.carries, referencesFor) : [];
+    const count = pairs.reduce((sum, lines) => sum + lines.length, 0);
+    const body = document.createElement("div");
+    body.className = "wire-answer-content";
+    if (readingLinks && count && (pinned || count === 1)) {
+      if (count > 1) body.append(referencesText(count));
+      for (const lines of pairs) body.append(this.pair(lines, answer.names, readingLinks, pinned));
+    } else {
+      this.summary(body, words);
+    }
+    this.panel.replaceChildren(body);
     this.panel.hidden = false;
     this.panel.classList.toggle("pinned", pinned);
     if (pinned) {
@@ -292,8 +345,8 @@ export class WireAnswers {
       close.className = "close";
       close.title = "Close (Esc)";
       close.setAttribute("aria-keyshortcuts", "Escape");
-      close.addEventListener("click", () => this.close());
-      head.append(close);
+      close.addEventListener("click", () => this.dismissPin());
+      this.panel.append(close);
       this.panel.setAttribute("role", "region");
       this.panel.setAttribute("aria-label", headText(words));
     } else {
@@ -315,6 +368,10 @@ export class WireAnswers {
     if (!rect || !shown) return;
     const k = this.host.scale() || 1;
     const x = rect.left + anchor.x * k - view.left, y = rect.top + anchor.y * k - view.top;
+    const frame = this.host.room();
+    const room = { left: frame.left + 12, top: frame.top + 12, right: frame.left + frame.width - 12, bottom: frame.top + frame.height - 12 };
+    this.panel.style.maxWidth = `${Math.min(496, room.right - room.left)}px`;
+    this.panel.style.maxHeight = `${Math.min(440, room.bottom - room.top)}px`;
     const size = { width: this.panel.offsetWidth, height: this.panel.offsetHeight };
     if (!shown.offset) {
       const ends = new Set([shown.band.dataset.sourceId, shown.band.dataset.targetId]);
@@ -328,13 +385,12 @@ export class WireAnswers {
             : ends.has(element.dataset.id) ? 4 : 1;
         return [{ box: { left: box.left - view.left, top: box.top - view.top, right: box.right - view.left, bottom: box.bottom - view.top }, weight }];
       });
-      const room = { left: 12, top: 12, right: view.width - 12, bottom: view.height - 12 };
       const at = panelBeside({ left: x - 6, top: y - 6, right: x + 6, bottom: y + 6 }, size, room, avoid);
       shown.offset = { x: at.left - x, y: at.top - y };
     }
     const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
-    this.panel.style.left = `${clamp(x + shown.offset.x, 12, view.width - size.width - 12)}px`;
-    this.panel.style.top = `${clamp(y + shown.offset.y, 12, view.height - size.height - 12)}px`;
+    this.panel.style.left = `${clamp(x + shown.offset.x, room.left, room.right - size.width)}px`;
+    this.panel.style.top = `${clamp(y + shown.offset.y, room.top, room.bottom - size.height)}px`;
   }
 
   /** The band the keyboard's focus or a key is on: the band itself, which is the wire's focusable element. */
@@ -524,7 +580,10 @@ export class WireAnswers {
     if (!band) return;
     const side: LayoutEnd = band.dataset.walk === "start" ? "start" : "end";
     const cardId = side === "end" ? band.dataset.targetId : band.dataset.sourceId;
-    if (event.key === "Enter" || event.key === " ") {
+    if (event.key === "Tab" && !event.shiftKey && this.shown?.pinned) {
+      const first = this.panel.querySelector("button");
+      if (first) { event.preventDefault(); first.focus({ preventScroll: true }); }
+    } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       this.show(band, this.anchorOfBand(band), true);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -569,9 +628,18 @@ export class WireAnswers {
   private readonly escape = (event: KeyboardEvent): void => {
     if (event.key !== "Escape" || event.defaultPrevented || !this.shown?.pinned) return;
     event.preventDefault();
-    const band = this.shown.band;
-    const focused = document.activeElement === band && band.matches(":focus-visible");
-    this.close();
-    if (focused) this.show(band, this.anchorOfBand(band), false);
+    this.dismissPin();
   };
+
+  /** Dropping a pin by keyboard resumes the walk at the same wire, including from inside its panel. */
+  private dismissPin(): void {
+    const band = this.shown?.band;
+    const focused = band && (document.activeElement === band || this.panel.contains(document.activeElement))
+      && document.activeElement?.matches(":focus-visible");
+    this.close();
+    if (focused) {
+      if (document.activeElement === band) this.show(band, this.anchorOfBand(band), false);
+      else band.focus({ preventScroll: true });
+    }
+  }
 }

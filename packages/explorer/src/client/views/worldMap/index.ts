@@ -8,7 +8,6 @@ import { deriveBoardGraph, type WireLine } from "@live-documentation/engine/live
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
-import { referenceKey } from "../../reference";
 import { WorldMapController, type WorldLayout, type WorldMapApi, type WorldMapOptions, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
 import { buildWorldModel } from "./model";
@@ -63,8 +62,6 @@ export interface WorldMapView {
   things: ReadonlyArray<{ name: string; folder: string; shape: Shape }>;
   /** Every file-backed exterior door served by the board's pieces, with its `offers:<piece>:<door>` board key. */
   doors: ReadonlyArray<WorldDoorEntry>;
-  /** Resolves an exact file reference on the current board, independent of wire or row order. */
-  reference: (key: string) => WireLine | undefined;
   /** Identify the verified reference on return, even when the recipient first opens the Local Map. */
   markReference: (line: WireLine) => void;
   /** Ensures the board is rendered, fits cleanly, and pins the matching door (falling back to its piece). */
@@ -155,13 +152,6 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
     },
     things: model.pieces.flatMap((piece) => (piece.folder ? [{ name: piece.name, folder: piece.folder, shape: piece.shape }] : [])),
     doors,
-    reference: (key) => {
-      for (const road of model.roads) {
-        const found = road.lines.find((line) => referenceKey(line) === key);
-        if (found) return found;
-      }
-      return undefined;
-    },
     markReference: (line) => { pendingReference = line; },
     focusExternal: (target) => {
       render();
@@ -184,7 +174,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], reference: () => undefined, markReference: () => undefined, focusExternal: () => undefined, layout: () => "flow", urlState: () => undefined, applyUrlState: () => undefined, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, layout: () => "flow", urlState: () => undefined, applyUrlState: () => undefined, refresh: () => undefined };
 }
 
 function escape(text: string): string {

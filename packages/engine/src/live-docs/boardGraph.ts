@@ -42,6 +42,18 @@ export interface WireLine extends Pick<GraphEdge, "kind" | "label" | "toSymbol" 
   fromSymbol?: string;
 }
 
+/** A dependency between files in the scan. The board and both maps identify its rows in the same way. */
+export function wireLine(from: string, edge: GraphEdge): WireLine | undefined {
+  if (edge.to === undefined) return undefined;
+  const line: WireLine = { from, to: edge.to, label: edge.label, kind: edge.kind };
+  if (edge.from !== undefined) line.fromSymbol = edge.from;
+  if (edge.toSymbol !== undefined) line.toSymbol = edge.toSymbol;
+  if (edge.parameter !== undefined) line.parameter = edge.parameter;
+  if (edge.typeOnly) line.typeOnly = true;
+  if (edge.basis) line.basis = edge.basis;
+  return line;
+}
+
 /** One wire between two things. */
 export interface Wire {
   from: string;
@@ -204,12 +216,7 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
         const door = edge.toSymbol ? doorNamed(graph.files[edge.to], edge.toSymbol, edge.label, target.doors) : undefined;
         const basis: WireBasis = edge.basis ?? "source";
         const key = wireKey(entry.thing.name, target.thing.name, door, basis);
-        const line: WireLine = { from: codePath, to: edge.to, label: edge.label, kind: edge.kind };
-        if (edge.from !== undefined) line.fromSymbol = edge.from;
-        if (edge.toSymbol !== undefined) line.toSymbol = edge.toSymbol;
-        if (edge.parameter !== undefined) line.parameter = edge.parameter;
-        if (edge.typeOnly) line.typeOnly = true;
-        if (edge.basis) line.basis = edge.basis;
+        const line = wireLine(codePath, edge)!;
         const wire = wires.get(key);
         if (wire) {
           wire.edges += 1;
