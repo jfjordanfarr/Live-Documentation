@@ -1,0 +1,562 @@
+[
+  {
+    "palette": "graphiteVivid",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#046aac",
+    "opacity": 0.62,
+    "solid": 4.6618259225491965,
+    "actual": 2.4910546005341723
+  },
+  {
+    "palette": "graphiteVivid",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#046aac",
+    "opacity": 0.62,
+    "solid": 5.733807858819149,
+    "actual": 2.748211395212618
+  },
+  {
+    "palette": "graphiteVivid",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#008e60",
+    "opacity": 0.62,
+    "solid": 3.388948014672777,
+    "actual": 2.1211458222950403
+  },
+  {
+    "palette": "graphiteVivid",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#008e60",
+    "opacity": 0.62,
+    "solid": 4.1682330233889715,
+    "actual": 2.3521710461915353
+  },
+  {
+    "palette": "graphiteVivid",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#5ed6f7",
+    "opacity": 0.62,
+    "solid": 9.320943843621272,
+    "actual": 4.455193315234337
+  },
+  {
+    "palette": "graphiteVivid",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(20, 23, 29)",
+    "colour": "#5ed6f7",
+    "opacity": 0.62,
+    "solid": 10.630059086449224,
+    "actual": 4.7670556457701645
+  },
+  {
+    "palette": "graphiteVivid",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#50f2a8",
+    "opacity": 0.62,
+    "solid": 10.946972748999823,
+    "actual": 5.028631855357053
+  },
+  {
+    "palette": "graphiteVivid",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(20, 23, 29)",
+    "colour": "#50f2a8",
+    "opacity": 0.62,
+    "solid": 12.48446177682452,
+    "actual": 5.45345618361495
+  },
+  {
+    "palette": "moonlitInk",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#046aac",
+    "opacity": 0.62,
+    "solid": 4.6618259225491965,
+    "actual": 2.4910546005341723
+  },
+  {
+    "palette": "moonlitInk",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#046aac",
+    "opacity": 0.62,
+    "solid": 5.733807858819149,
+    "actual": 2.748211395212618
+  },
+  {
+    "palette": "moonlitInk",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#008e60",
+    "opacity": 0.62,
+    "solid": 3.388948014672777,
+    "actual": 2.1211458222950403
+  },
+  {
+    "palette": "moonlitInk",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#008e60",
+    "opacity": 0.62,
+    "solid": 4.1682330233889715,
+    "actual": 2.3521710461915353
+  },
+  {
+    "palette": "moonlitInk",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#01aafd",
+    "opacity": 0.62,
+    "solid": 6.122375258789059,
+    "actual": 3.18617464655201
+  },
+  {
+    "palette": "moonlitInk",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(20, 23, 29)",
+    "colour": "#01aafd",
+    "opacity": 0.62,
+    "solid": 6.982255428443598,
+    "actual": 3.403870919622968
+  },
+  {
+    "palette": "moonlitInk",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#64e9a4",
+    "opacity": 0.62,
+    "solid": 10.292074863372763,
+    "actual": 4.831311396664887
+  },
+  {
+    "palette": "moonlitInk",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(20, 23, 29)",
+    "colour": "#64e9a4",
+    "opacity": 0.62,
+    "solid": 11.737584278515117,
+    "actual": 5.175325801805357
+  },
+  {
+    "palette": "slateStructure",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#046aac",
+    "opacity": 0.62,
+    "solid": 4.6618259225491965,
+    "actual": 2.4910546005341723
+  },
+  {
+    "palette": "slateStructure",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#046aac",
+    "opacity": 0.62,
+    "solid": 5.733807858819149,
+    "actual": 2.748211395212618
+  },
+  {
+    "palette": "slateStructure",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#008e60",
+    "opacity": 0.62,
+    "solid": 3.388948014672777,
+    "actual": 2.1211458222950403
+  },
+  {
+    "palette": "slateStructure",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#008e60",
+    "opacity": 0.62,
+    "solid": 4.1682330233889715,
+    "actual": 2.3521710461915353
+  },
+  {
+    "palette": "slateStructure",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#7cd9ff",
+    "opacity": 0.62,
+    "solid": 9.911868133405468,
+    "actual": 4.694446918904128
+  },
+  {
+    "palette": "slateStructure",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(20, 23, 29)",
+    "colour": "#7cd9ff",
+    "opacity": 0.62,
+    "solid": 11.303977975073662,
+    "actual": 5.024476986614503
+  },
+  {
+    "palette": "slateStructure",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#46fdb6",
+    "opacity": 0.62,
+    "solid": 11.980139032908218,
+    "actual": 5.4180705927223
+  },
+  {
+    "palette": "slateStructure",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(20, 23, 29)",
+    "colour": "#46fdb6",
+    "opacity": 0.62,
+    "solid": 13.662735010558174,
+    "actual": 5.885498482218557
+  },
+  {
+    "palette": "today",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#046aac",
+    "opacity": 0.62,
+    "solid": 4.6618259225491965,
+    "actual": 2.4910546005341723
+  },
+  {
+    "palette": "today",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#046aac",
+    "opacity": 0.62,
+    "solid": 5.733807858819149,
+    "actual": 2.748211395212618
+  },
+  {
+    "palette": "today",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#008e60",
+    "opacity": 0.62,
+    "solid": 3.388948014672777,
+    "actual": 2.1211458222950403
+  },
+  {
+    "palette": "today",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#008e60",
+    "opacity": 0.62,
+    "solid": 4.1682330233889715,
+    "actual": 2.3521710461915353
+  },
+  {
+    "palette": "today",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#5ad8ff",
+    "opacity": 0.62,
+    "solid": 9.518365619892165,
+    "actual": 4.513497055113869
+  },
+  {
+    "palette": "today",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(20, 23, 29)",
+    "colour": "#5ad8ff",
+    "opacity": 0.62,
+    "solid": 10.855208511434498,
+    "actual": 4.882934323747333
+  },
+  {
+    "palette": "today",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#4cf5a8",
+    "opacity": 0.62,
+    "solid": 11.191518568437456,
+    "actual": 5.12641645663641
+  },
+  {
+    "palette": "today",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(20, 23, 29)",
+    "colour": "#4cf5a8",
+    "opacity": 0.62,
+    "solid": 12.763353759608556,
+    "actual": 5.5621412764363924
+  },
+  {
+    "palette": "auroraNight",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#6a3db5",
+    "opacity": 0.62,
+    "solid": 5.792525577480119,
+    "actual": 2.757562543064801
+  },
+  {
+    "palette": "auroraNight",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#6a3db5",
+    "opacity": 0.62,
+    "solid": 7.124510702537057,
+    "actual": 3.0243742537553207
+  },
+  {
+    "palette": "auroraNight",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#118659",
+    "opacity": 0.62,
+    "solid": 3.7294466249427356,
+    "actual": 2.2038713851664973
+  },
+  {
+    "palette": "auroraNight",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#118659",
+    "opacity": 0.62,
+    "solid": 4.587028928667069,
+    "actual": 2.4398566860485205
+  },
+  {
+    "palette": "auroraNight",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#a37ef9",
+    "opacity": 0.62,
+    "solid": 5.178119594414589,
+    "actual": 2.836404623822371
+  },
+  {
+    "palette": "auroraNight",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(22, 20, 31)",
+    "colour": "#a37ef9",
+    "opacity": 0.62,
+    "solid": 5.987678835801916,
+    "actual": 3.060750528205283
+  },
+  {
+    "palette": "auroraNight",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#78f7ab",
+    "opacity": 0.62,
+    "solid": 11.75903539338685,
+    "actual": 5.347690525649524
+  },
+  {
+    "palette": "auroraNight",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(22, 20, 31)",
+    "colour": "#78f7ab",
+    "opacity": 0.62,
+    "solid": 13.597470292183973,
+    "actual": 5.829779746335864
+  },
+  {
+    "palette": "rosewoodJade",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#881b72",
+    "opacity": 0.62,
+    "solid": 6.978608622297169,
+    "actual": 3.246090486478129
+  },
+  {
+    "palette": "rosewoodJade",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#881b72",
+    "opacity": 0.62,
+    "solid": 8.583332288021166,
+    "actual": 3.5370758884268634
+  },
+  {
+    "palette": "rosewoodJade",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(229, 232, 235)",
+    "colour": "#218695",
+    "opacity": 0.62,
+    "solid": 3.478296025497589,
+    "actual": 2.101192700823855
+  },
+  {
+    "palette": "rosewoodJade",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(255, 255, 255)",
+    "colour": "#218695",
+    "opacity": 0.62,
+    "solid": 4.278126514726595,
+    "actual": 2.3282346423556577
+  },
+  {
+    "palette": "rosewoodJade",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#d364b9",
+    "opacity": 0.62,
+    "solid": 4.716213350991922,
+    "actual": 2.6204757379354056
+  },
+  {
+    "palette": "rosewoodJade",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(26, 20, 18)",
+    "colour": "#d364b9",
+    "opacity": 0.62,
+    "solid": 5.459440151633364,
+    "actual": 2.8538047596718688
+  },
+  {
+    "palette": "rosewoodJade",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#79e6f5",
+    "opacity": 0.62,
+    "solid": 10.82920394444083,
+    "actual": 5.0423061588032345
+  },
+  {
+    "palette": "rosewoodJade",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(26, 20, 18)",
+    "colour": "#79e6f5",
+    "opacity": 0.62,
+    "solid": 12.535775297797363,
+    "actual": 5.421474523690135
+  },
+  {
+    "palette": "paper",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(232, 229, 223)",
+    "colour": "#0066af",
+    "opacity": 0.62,
+    "solid": 4.746145799922901,
+    "actual": 2.5512560424155493
+  },
+  {
+    "palette": "paper",
+    "theme": "light",
+    "role": "offers",
+    "bg": "rgb(251, 249, 244)",
+    "colour": "#0066af",
+    "opacity": 0.62,
+    "solid": 5.670694589794265,
+    "actual": 2.764047788529778
+  },
+  {
+    "palette": "paper",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(232, 229, 223)",
+    "colour": "#026325",
+    "opacity": 0.62,
+    "solid": 5.93611964444888,
+    "actual": 2.84220722106471
+  },
+  {
+    "palette": "paper",
+    "theme": "light",
+    "role": "uses",
+    "bg": "rgb(251, 249, 244)",
+    "colour": "#026325",
+    "opacity": 0.62,
+    "solid": 7.092475235947145,
+    "actual": 3.0630591525031274
+  },
+  {
+    "palette": "paper",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#4fb0ec",
+    "opacity": 0.62,
+    "solid": 6.560229171069699,
+    "actual": 3.374822299910376
+  },
+  {
+    "palette": "paper",
+    "theme": "dark",
+    "role": "offers",
+    "bg": "rgb(20, 23, 29)",
+    "colour": "#4fb0ec",
+    "opacity": 0.62,
+    "solid": 7.481605390943519,
+    "actual": 3.6342280234146607
+  },
+  {
+    "palette": "paper",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(33, 35, 39)",
+    "colour": "#3aa860",
+    "opacity": 0.62,
+    "solid": 5.208326985821229,
+    "actual": 2.8282822587261918
+  },
+  {
+    "palette": "paper",
+    "theme": "dark",
+    "role": "uses",
+    "bg": "rgb(20, 23, 29)",
+    "colour": "#3aa860",
+    "opacity": 0.62,
+    "solid": 5.939830185621836,
+    "actual": 3.0427316826590687
+  }
+]

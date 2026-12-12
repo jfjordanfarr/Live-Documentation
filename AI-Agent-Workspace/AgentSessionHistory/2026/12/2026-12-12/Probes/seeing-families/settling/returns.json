@@ -1,0 +1,270 @@
+{
+  "short/short-all": {
+    "start": {
+      "nodes": 10,
+      "links": 9,
+      "names": [
+        "rosetta-manifest.json",
+        "c/rosetta · 13",
+        "cpp/rosetta · 13",
+        "csharp/rosetta · 15",
+        "go/rosetta · 10",
+        "java/rosetta · 14",
+        "ruby/rosetta · 8",
+        "rust/rosetta · 10",
+        "typescript/rosetta · 10"
+      ],
+      "centresOutsideWindow": 0
+    },
+    "other": {
+      "nodes": 103,
+      "links": 258,
+      "names": [
+        "rosetta-manifest.json",
+        "c/…/compiler-edges.json",
+        "cpp/…/compiler-edges.json",
+        "csharp/…/compiler-edges.json",
+        "go/…/compiler-edges.json",
+        "java/…/compiler-edges.json",
+        "python/…/compiler-edges.json",
+        "processor.rb",
+        "rust/…/compiler-edges.json",
+        "typescript/…/compiler-edges.json"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 95,
+      "maxSubjectDrift": 0.00000535414804950424
+    },
+    "back": {
+      "nodes": 10,
+      "links": 9,
+      "names": [
+        "rosetta-manifest.json",
+        "c/rosetta · 13",
+        "cpp/rosetta · 13",
+        "csharp/rosetta · 15",
+        "go/rosetta · 10",
+        "java/rosetta · 14",
+        "python/rosetta · 9",
+        "ruby/rosetta · 8",
+        "rust/rosetta · 10",
+        "typescript/rosetta · 10"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 42,
+      "maxSubjectDrift": 0.000005594657418101213,
+      "comparedTo": "start",
+      "maxWorldChange": 0
+    }
+  },
+  "short/short-directory": {
+    "start": {
+      "nodes": 2,
+      "links": 1,
+      "names": [
+        "rosetta-manifest.json",
+        "rosetta · 13"
+      ],
+      "centresOutsideWindow": 0
+    },
+    "other": {
+      "nodes": 102,
+      "links": 258,
+      "names": [
+        "c/…/compiler-edges.json"
+      ],
+      "centresOutsideWindow": 0
+    }
+  },
+  "directory/dirs-all": {
+    "other": {
+      "nodes": 103,
+      "links": 258,
+      "names": [
+        "rosetta-manifest.json",
+        "c/rosetta/expected/compiler-edges.json",
+        "cpp/rosetta/expected/compiler-edges.json",
+        "csharp/rosetta/expected/compiler-edges.json",
+        "go/rosetta/expected/compiler-edges.json",
+        "java/rosetta/expected/compiler-edges.json",
+        "python/rosetta/expected/compiler-edges.json",
+        "processor.rb",
+        "rust/rosetta/expected/compiler-edges.json"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 111,
+      "maxSubjectDrift": 0.000004347936453899103
+    }
+  },
+  "directory/dirs-plain": {
+    "start": {
+      "nodes": 2,
+      "links": 1,
+      "names": [
+        "rosetta-manifest.json",
+        "integration/programs · 17"
+      ],
+      "centresOutsideWindow": 0
+    },
+    "other": {
+      "nodes": 102,
+      "links": 258,
+      "names": [
+        "rosetta-manifest.json"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 64,
+      "maxSubjectDrift": 0.000006601742709374874
+    },
+    "back": {
+      "nodes": 2,
+      "links": 1,
+      "names": [
+        "rosetta-manifest.json",
+        "integration/programs · 17"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 42,
+      "maxSubjectDrift": 0.000011465635712940435,
+      "comparedTo": "start",
+      "maxWorldChange": 0
+    },
+    "pop": {
+      "nodes": 10,
+      "links": 9,
+      "names": [
+        "rosetta-manifest.json",
+        "c/rosetta · 2",
+        "cpp/rosetta · 2",
+        "csharp/rosetta · 2",
+        "go/rosetta · 2",
+        "java/rosetta · 2",
+        "python/rosetta · 2",
+        "rust/rosetta · 2",
+        "typescript/rosetta · 2",
+        "programs"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 20,
+      "maxSubjectDrift": 0.000006880985959032028
+    },
+    "close": {
+      "nodes": 2,
+      "links": 1,
+      "names": [
+        "rosetta-manifest.json",
+        "integration/programs · 17"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 19,
+      "maxSubjectDrift": 0.000006308159488949947,
+      "comparedTo": "start",
+      "maxWorldChange": 0
+    }
+  },
+  "directory/dirs-twice": {
+    "start": {
+      "nodes": 2,
+      "links": 1,
+      "names": [
+        "rosetta-manifest.json",
+        "integration/programs · 17"
+      ],
+      "centresOutsideWindow": 0
+    },
+    "other": {
+      "nodes": 102,
+      "links": 258,
+      "names": [
+        "rosetta-manifest.json"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 63,
+      "maxSubjectDrift": 0.0000066017428190052705
+    },
+    "back": {
+      "nodes": 2,
+      "links": 1,
+      "names": [
+        "rosetta-manifest.json",
+        "integration/programs · 17"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 42,
+      "maxSubjectDrift": 0.000011444784269930646,
+      "comparedTo": "start",
+      "maxWorldChange": 0
+    },
+    "again": {
+      "nodes": 102,
+      "links": 258,
+      "names": [
+        "rosetta-manifest.json"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 61,
+      "maxSubjectDrift": 0.000006601742936239416,
+      "comparedTo": "other",
+      "maxWorldChange": 0
+    },
+    "orbit": {
+      "nodes": 102,
+      "links": 258,
+      "names": [
+        "rosetta-manifest.json"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 3,
+      "maxSubjectDrift": 3.714354503679956,
+      "comparedTo": "other",
+      "maxWorldChange": 0
+    },
+    "turned": {
+      "nodes": 2,
+      "links": 1,
+      "names": [
+        "rosetta-manifest.json",
+        "integration/programs · 17"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 42,
+      "maxSubjectDrift": 12.235311565107331,
+      "comparedTo": "start",
+      "maxWorldChange": 0
+    }
+  },
+  "directory/dirs-mobile": {
+    "start": {
+      "nodes": 2,
+      "links": 1,
+      "names": [
+        "rosetta-manifest.json",
+        "integration/programs · 17"
+      ],
+      "centresOutsideWindow": 0
+    },
+    "other": {
+      "nodes": 102,
+      "links": 258,
+      "names": [
+        "rosetta-manifest.json"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 141,
+      "maxSubjectDrift": 0.000002541572536699904
+    },
+    "back": {
+      "nodes": 2,
+      "links": 1,
+      "names": [
+        "rosetta-manifest.json",
+        "integration/programs · 17"
+      ],
+      "centresOutsideWindow": 0,
+      "samples": 43,
+      "maxSubjectDrift": 0.0000033334488561539037,
+      "comparedTo": "start",
+      "maxWorldChange": 0
+    }
+  }
+}

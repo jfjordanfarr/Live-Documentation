@@ -1,0 +1,8 @@
+{"n":1,"tool":"look","args":{},"settled":true,"failure":null,"address":"#0-1"}
+{"n":2,"tool":"click","args":{"x":575,"y":506},"settled":true,"failure":null,"address":"#0-1"}
+{"n":3,"tool":"click","args":{"x":494,"y":392},"settled":true,"failure":null,"address":"#0-1"}
+{"n":4,"tool":"click","args":{"x":374,"y":99},"settled":true,"failure":null,"address":"#0-1"}
+{"n":5,"tool":"click","args":{"x":520,"y":505},"settled":true,"failure":null,"address":"#0-1"}
+{"n":6,"tool":"click","args":{"x":645,"y":99},"settled":true,"failure":null,"address":"#0-1"}
+{"n":7,"tool":"click","args":{"x":680,"y":510},"settled":true,"failure":null,"address":"#0-1"}
+{"n":8,"tool":"scroll","args":{"x":590,"y":692,"dy":550},"settled":true,"failure":null,"address":"#0-1"}

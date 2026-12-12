@@ -1,0 +1,3 @@
+dist/explorer {"edges":11357,"matched":11357,"drawn":11357,"parallel":58,"most":3,"duplicates":0,"citations":500,"missing":0,"unmatched":0}
+dist/explorer/samples/estate {"edges":100,"matched":100,"drawn":100,"parallel":0,"most":1,"duplicates":0,"citations":0,"missing":0,"unmatched":0}
+AI-Agent-Workspace/tmp/round12/site/bugnet {"edges":5397,"matched":5397,"drawn":5397,"parallel":12,"most":6,"duplicates":0,"citations":0,"missing":0,"unmatched":0}

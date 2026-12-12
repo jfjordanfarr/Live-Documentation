@@ -1,0 +1,730 @@
+{
+  "product-orbit": {
+    "summaries": [
+      {
+        "event": "open",
+        "ms": 1056,
+        "remaining": 1,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0,
+          0
+        ],
+        "drift": [
+          0,
+          0
+        ],
+        "end": 0,
+        "label": [
+          1.39,
+          256
+        ],
+        "step": [
+          0,
+          0
+        ],
+        "camera": [
+          10.41,
+          768
+        ],
+        "layout": [
+          11.75,
+          784
+        ],
+        "turned": 0
+      },
+      {
+        "event": "orbit",
+        "ms": 320,
+        "remaining": 102,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0.89,
+          304
+        ],
+        "drift": [
+          14.57,
+          320
+        ],
+        "end": 14.57,
+        "label": [
+          0.92,
+          320
+        ],
+        "step": [
+          26.15,
+          320
+        ],
+        "camera": [
+          26.15,
+          320
+        ],
+        "layout": [
+          0,
+          0
+        ],
+        "turned": 57.79
+      },
+      {
+        "event": "release",
+        "ms": 1968,
+        "remaining": 102,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0.37,
+          16
+        ],
+        "drift": [
+          3.15,
+          992
+        ],
+        "end": 3.15,
+        "label": [
+          93.07,
+          16
+        ],
+        "step": [
+          10.8,
+          16
+        ],
+        "camera": [
+          10.8,
+          16
+        ],
+        "layout": [
+          0,
+          0
+        ],
+        "turned": 11.92
+      },
+      {
+        "event": "fold",
+        "ms": 848,
+        "remaining": 1,
+        "clear": 2,
+        "count": 2,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0.73,
+          368
+        ],
+        "drift": [
+          17.18,
+          656
+        ],
+        "end": 17.18,
+        "label": [
+          1.38,
+          352
+        ],
+        "step": [
+          0.73,
+          368
+        ],
+        "camera": [
+          20.55,
+          176
+        ],
+        "layout": [
+          18.15,
+          160
+        ],
+        "turned": 0
+      },
+      {
+        "event": "open",
+        "ms": 1056,
+        "remaining": 1,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0,
+          0
+        ],
+        "drift": [
+          0,
+          0
+        ],
+        "end": 0,
+        "label": [
+          5.5,
+          576
+        ],
+        "step": [
+          0,
+          0
+        ],
+        "camera": [
+          27.67,
+          784
+        ],
+        "layout": [
+          31.31,
+          784
+        ],
+        "turned": 0
+      },
+      {
+        "event": "fold",
+        "ms": 848,
+        "remaining": 1,
+        "clear": 2,
+        "count": 2,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0,
+          0
+        ],
+        "drift": [
+          0,
+          0
+        ],
+        "end": 0,
+        "label": [
+          0.65,
+          304
+        ],
+        "step": [
+          0,
+          0
+        ],
+        "camera": [
+          23.99,
+          160
+        ],
+        "layout": [
+          21.42,
+          160
+        ],
+        "turned": 0
+      }
+    ],
+    "first14": [
+      0,
+      93.07,
+      0.32,
+      0.29,
+      0.25,
+      0.23,
+      0.2,
+      0.17,
+      0.15,
+      0.14,
+      0.13,
+      0.1,
+      0.09,
+      0.08
+    ]
+  },
+  "transit-orbit": {
+    "summaries": [
+      {
+        "event": "open",
+        "ms": 1056,
+        "remaining": 1,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0,
+          0
+        ],
+        "drift": [
+          0,
+          0
+        ],
+        "end": 0,
+        "label": [
+          1.39,
+          256
+        ],
+        "step": [
+          0,
+          0
+        ],
+        "camera": [
+          10.41,
+          768
+        ],
+        "layout": [
+          11.75,
+          784
+        ],
+        "turned": 0
+      },
+      {
+        "event": "orbit",
+        "ms": 320,
+        "remaining": 102,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0.89,
+          304
+        ],
+        "drift": [
+          14.57,
+          320
+        ],
+        "end": 14.57,
+        "label": [
+          0.92,
+          320
+        ],
+        "step": [
+          26.15,
+          320
+        ],
+        "camera": [
+          26.15,
+          320
+        ],
+        "layout": [
+          0,
+          0
+        ],
+        "turned": 57.79
+      },
+      {
+        "event": "release",
+        "ms": 1968,
+        "remaining": 102,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0.37,
+          16
+        ],
+        "drift": [
+          3.15,
+          992
+        ],
+        "end": 3.15,
+        "label": [
+          11.09,
+          80
+        ],
+        "step": [
+          10.8,
+          16
+        ],
+        "camera": [
+          10.8,
+          16
+        ],
+        "layout": [
+          0,
+          0
+        ],
+        "turned": 11.92
+      },
+      {
+        "event": "fold",
+        "ms": 848,
+        "remaining": 1,
+        "clear": 2,
+        "count": 2,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0.73,
+          368
+        ],
+        "drift": [
+          17.18,
+          656
+        ],
+        "end": 17.18,
+        "label": [
+          1.38,
+          352
+        ],
+        "step": [
+          0.73,
+          368
+        ],
+        "camera": [
+          20.55,
+          176
+        ],
+        "layout": [
+          18.15,
+          160
+        ],
+        "turned": 0
+      },
+      {
+        "event": "open",
+        "ms": 1056,
+        "remaining": 1,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0,
+          0
+        ],
+        "drift": [
+          0,
+          0
+        ],
+        "end": 0,
+        "label": [
+          5.5,
+          576
+        ],
+        "step": [
+          0,
+          0
+        ],
+        "camera": [
+          27.67,
+          784
+        ],
+        "layout": [
+          31.31,
+          784
+        ],
+        "turned": 0
+      },
+      {
+        "event": "fold",
+        "ms": 848,
+        "remaining": 1,
+        "clear": 2,
+        "count": 2,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0,
+          0
+        ],
+        "drift": [
+          0,
+          0
+        ],
+        "end": 0,
+        "label": [
+          0.65,
+          304
+        ],
+        "step": [
+          0,
+          0
+        ],
+        "camera": [
+          23.99,
+          160
+        ],
+        "layout": [
+          21.42,
+          160
+        ],
+        "turned": 0
+      }
+    ],
+    "first14": [
+      0,
+      10.79,
+      11.02,
+      11.05,
+      11.06,
+      11.09,
+      11.09,
+      11.04,
+      7.83,
+      8.11,
+      11.05,
+      5.24,
+      0.09,
+      0.08
+    ],
+    "clearance": {
+      "at": 2080,
+      "same": {
+        "x": 529.5726510018055,
+        "y": 415.3049624343127,
+        "width": 150,
+        "height": 28
+      },
+      "landed": {
+        "x": 440.4934058489372,
+        "y": 387.22571728144436,
+        "width": 150,
+        "height": 28,
+        "side": 3
+      },
+      "centresInsideEither": [
+        {
+          "id": "tests/integration/programs/typescript/rosetta/src/main.ts",
+          "x": 637.719874566562,
+          "y": 431.7409019538914
+        },
+        {
+          "id": "tests/integration/programs/typescript/rosetta/src/pipeline.test.ts",
+          "x": 619.0590252268723,
+          "y": 433.5031085569697
+        },
+        {
+          "id": "tests/integration/programs/typescript/rosetta/src/processor.test.ts",
+          "x": 641.8299227586767,
+          "y": 436.4470125387972
+        },
+        {
+          "id": "tests/integration/programs/typescript/rosetta/src/processor.ts",
+          "x": 654.943341515307,
+          "y": 435.8444867845091
+        }
+      ]
+    }
+  },
+  "back-orbit": {
+    "summaries": [
+      {
+        "event": "open",
+        "ms": 1056,
+        "remaining": 1,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0,
+          0
+        ],
+        "drift": [
+          0,
+          0
+        ],
+        "end": 0,
+        "label": [
+          1.39,
+          256
+        ],
+        "step": [
+          0,
+          0
+        ],
+        "camera": [
+          10.41,
+          768
+        ],
+        "layout": [
+          11.75,
+          784
+        ],
+        "turned": 0
+      },
+      {
+        "event": "orbit",
+        "ms": 320,
+        "remaining": 102,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0.89,
+          304
+        ],
+        "drift": [
+          14.57,
+          320
+        ],
+        "end": 14.57,
+        "label": [
+          0.92,
+          320
+        ],
+        "step": [
+          26.15,
+          320
+        ],
+        "camera": [
+          26.15,
+          320
+        ],
+        "layout": [
+          0,
+          0
+        ],
+        "turned": 57.79
+      },
+      {
+        "event": "release",
+        "ms": 1968,
+        "remaining": 102,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0.37,
+          16
+        ],
+        "drift": [
+          3.15,
+          992
+        ],
+        "end": 3.15,
+        "label": [
+          11.09,
+          80
+        ],
+        "step": [
+          10.8,
+          16
+        ],
+        "camera": [
+          10.8,
+          16
+        ],
+        "layout": [
+          0,
+          0
+        ],
+        "turned": 11.92
+      },
+      {
+        "event": "reverse",
+        "ms": 320,
+        "remaining": 102,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0.93,
+          320
+        ],
+        "drift": [
+          14.36,
+          320
+        ],
+        "end": 14.36,
+        "label": [
+          0.93,
+          320
+        ],
+        "step": [
+          26.54,
+          320
+        ],
+        "camera": [
+          26.54,
+          320
+        ],
+        "layout": [
+          0,
+          0
+        ],
+        "turned": 57.79
+      },
+      {
+        "event": "release2",
+        "ms": 2000,
+        "remaining": 102,
+        "clear": 102,
+        "count": 102,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0.38,
+          16
+        ],
+        "drift": [
+          3.22,
+          960
+        ],
+        "end": 3.22,
+        "label": [
+          0.37,
+          16
+        ],
+        "step": [
+          10.98,
+          16
+        ],
+        "camera": [
+          10.98,
+          16
+        ],
+        "layout": [
+          0,
+          0
+        ],
+        "turned": 11.92
+      },
+      {
+        "event": "fold",
+        "ms": 848,
+        "remaining": 1,
+        "clear": 2,
+        "count": 2,
+        "miss": 0,
+        "unlabelled": 0,
+        "subject": [
+          0,
+          0
+        ],
+        "drift": [
+          0,
+          0
+        ],
+        "end": 0,
+        "label": [
+          0.32,
+          48
+        ],
+        "step": [
+          0,
+          0
+        ],
+        "camera": [
+          10.54,
+          160
+        ],
+        "layout": [
+          9.71,
+          160
+        ],
+        "turned": 0
+      }
+    ],
+    "first14": [
+      0,
+      10.79,
+      11.02,
+      11.05,
+      11.06,
+      11.09,
+      11.09,
+      11.04,
+      7.83,
+      8.11,
+      11.05,
+      5.24,
+      0.09,
+      0.08
+    ]
+  }
+}

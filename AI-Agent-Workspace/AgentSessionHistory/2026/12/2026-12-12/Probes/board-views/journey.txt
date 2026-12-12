@@ -1,0 +1,13 @@
+1280 table clicked the two counts, reloaded both selections and cleared each
+1280 plan clicked the two counts, reloaded both selections and cleared each
+1280 near clicked the two counts, reloaded both selections and cleared each
+1280 declared import, Back, grouped GET and POST, keyboard and palette
+390 table clicked the two counts, reloaded both selections and cleared each
+390 plan clicked the two counts, reloaded both selections and cleared each
+390 near clicked the two counts, reloaded both selections and cleared each
+390 declared import, Back, grouped GET and POST, keyboard and palette
+No network requests in comparison
+Local Explorer pin scripts>tests::source
+Local Explorer pin tests>scripts::source
+Local Explorer pin live-documentation>engine::declared
+Local Explorer pin portal>gateway:POST api/payments:contract

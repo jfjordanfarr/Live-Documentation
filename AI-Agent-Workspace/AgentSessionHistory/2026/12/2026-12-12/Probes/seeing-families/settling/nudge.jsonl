@@ -1,0 +1,6 @@
+{"file":"tests/integration/programs/rosetta-manifest.json","variant":"stiff","from":"0.02","to":"0.021","start":2,"open":102,"links":258,"outside":0,"ms":3071,"median":62.16,"max":153.61}
+{"file":"tests/integration/programs/rosetta-manifest.json","variant":"ordinary","from":"0.02","to":"0.021","start":2,"open":102,"links":258,"outside":0,"ms":3083,"median":28.94,"max":93.55}
+{"file":"tests/integration/programs/rosetta-manifest.json","variant":"group","from":"0.02","to":"0.021","start":2,"open":102,"links":258,"outside":0,"ms":2529,"median":1.43,"max":11.63}
+{"file":"packages/engine/src/live-docs/graph.ts","variant":"stiff","from":"0.02","to":"0.021","start":10,"open":1089,"links":4014,"outside":41,"ms":23568,"median":48.68,"max":404.34}
+{"file":"packages/engine/src/live-docs/graph.ts","variant":"ordinary","from":"0.02","to":"0.021","start":10,"open":1089,"links":4014,"outside":5,"ms":25305,"median":16.59,"max":109.23}
+{"file":"packages/engine/src/live-docs/graph.ts","variant":"group","from":"0.02","to":"0.021","start":10,"open":1089,"links":4014,"outside":0,"ms":26997,"median":0.79,"max":15.47}

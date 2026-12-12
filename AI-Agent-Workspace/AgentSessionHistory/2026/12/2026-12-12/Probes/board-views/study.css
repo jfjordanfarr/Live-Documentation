@@ -1,0 +1,99 @@
+/* The experiment uses the Explorer's Paper and Graphite Vivid palettes. */
+* {box-sizing:border-box}
+html,body {height:100%;margin:0}
+body {width:100%;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;font-family:system-ui,sans-serif;font-size:14px;line-height:1.4;background:var(--board);color:var(--text);--focused:color-mix(in srgb,var(--offers) 12%,var(--board));--ghost:color-mix(in srgb,var(--text) 30%,var(--board))}
+button,select,a {font:inherit;color:inherit;text-decoration:none;cursor:pointer}
+button,select {border:0;background:none}
+header,footer {display:flex;gap:20px;align-items:center;min-height:68px;padding:12px 24px;background:var(--panel)}
+header {justify-content:space-between;border-bottom:1px solid var(--line)}
+header button, #status button, #status a {min-height:34px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:550;padding:0 10px}
+header button:has(svg:only-child) {width:34px;padding:0}
+button:hover,#status a:hover {background:var(--page)}
+[aria-pressed=true] {color:var(--offers);background:var(--focused)}
+button:disabled,button:disabled:hover {cursor:default;color:var(--ghost);background:transparent}
+button:focus-visible,select:focus-visible,a:focus-visible {outline:2px solid var(--offers);outline-offset:2px}
+.board-switch,#modes,#tools {display:flex;align-items:center;gap:5px}
+.board-switch {color:var(--offers)}
+#board {font-weight:700;font-size:17px;letter-spacing:-.035em;color:var(--text);width:210px;padding:5px 3px;background:var(--panel)}
+#modes {padding:3px;border:1px solid var(--line);border-radius:10px}
+#map {position:relative;isolation:isolate;overflow:hidden;user-select:none}
+#scene {display:block;position:absolute;inset:0;touch-action:manipulation}
+#scene text {pointer-events:none;fill:var(--text);text-anchor:middle;font-size:14px;font-weight:650}
+#scene .meta {fill:var(--muted);font-size:12px;font-weight:450}
+#scene .region {font-size:11px;font-weight:700;letter-spacing:.15em;fill:var(--muted);text-anchor:start}
+#scene .paper {paint-order:stroke;stroke:var(--board);stroke-width:4px;stroke-linejoin:round}
+#scene .neighbour-title {font-size:15px;font-weight:500}
+.hot {cursor:pointer;outline:0;transition:opacity .21s}
+.hot .focus {opacity:0;fill:none;stroke:var(--offers);stroke-width:1.5px}
+.hot:focus-visible .focus,.hot:hover .focus {opacity:1}
+#scene .muted {opacity:.30}
+#scene .prior {opacity:.45}
+#scene .prior:hover,#scene .muted:hover,#scene .muted:focus-visible,.hot:focus-visible {opacity:1}
+#scene .wire .touch {stroke:transparent;fill:none;stroke-width:21;pointer-events:stroke}
+#scene .wire:hover .touch,#scene .wire:focus-visible .touch {stroke:var(--offers);stroke-opacity:.1}
+#scene .wire text {font-weight:550;font-size:12px;fill:var(--muted)}
+@media(max-width:560px) {#legend button {padding:0 5px;font-size:11px} #legend svg {width:26px}}
+#scene .ref text {font-size:11px;fill:var(--offers);font-weight:540}
+#scene .ref:hover text,#scene .ref:focus-visible text {text-decoration:underline}
+#scene .ref:hover rect,#scene .ref:focus-visible rect {stroke:var(--offers)}
+#scene .hint {font-size:12px;letter-spacing:.1em;fill:var(--muted);font-weight:700}
+body.tilting .hot {transition:none}
+body.tilting .moving {display:none}
+#scene .moving {stroke-dasharray:2 46;animation:along 2s infinite linear}
+@keyframes along {to {stroke-dashoffset:-48}}
+#legend,#where {position:absolute;display:flex;align-items:center;gap:14px;left:22px;bottom:14px;color:var(--muted);font-size:12px}
+#legend span {display:flex;gap:6px;align-items:center}
+#legend button {color:var(--offers);border-radius:4px;font-size:12px;min-height:26px;padding:2px 9px;border:1px solid var(--line)}
+#where {left:auto;right:22px}
+#status {border-top:1px solid var(--line);min-height:88px;gap:15px}
+#status .details {flex:1;min-width:0}
+#status strong {font-size:16px;font-weight:700}
+#status .sub {display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+small {display:block;font-size:11px;line-height:1.2;color:var(--muted);font-weight:400}
+#status a {padding-block:5px;border:1px solid var(--line);color:var(--offers)}
+#status button[aria-pressed=true] {box-shadow:0 0 0 1px var(--line)}
+#status .subject {padding:0;color:var(--offers);min-height:24px;font-size:16px}
+#status .step {background:var(--page);min-width:30px;height:30px}
+#status .subject:hover {text-decoration:underline;background:none}
+#status .summary {display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+#announcement {position:absolute;clip-path:inset(100%);overflow:hidden;width:1px;height:1px}
+@media(max-width:860px) {
+ header {display:grid;grid-template-columns:1fr auto;gap:5px 10px;padding:8px 12px}
+ #modes {justify-self:start;grid-column:1 / -1;grid-row:2}
+ #board {width:185px;font-size:15px}
+ #tools {gap:1px}
+ #all {position:absolute;right:12px;top:51px;z-index:1}
+ #legend,#where {left:12px;bottom:6px;gap:9px}
+ #where {left:auto;right:12px}
+ #status {padding:10px 12px;gap:8px}
+ #status strong,#status .subject {font-size:14px}
+ #status a{padding:0 6px;font-size:12px}
+ #status .sub {font-size:12px}
+}
+@media(max-width:560px) {
+ #where {display:none}
+ #status {min-height:98px;flex-wrap:wrap}
+ #status .details {flex:1 1 0;min-width:0}
+ #status a {flex:none}
+ #status .summary {gap:4px}
+ #status .subject {font-size:13px}
+ #status .parts {order:3;width:100%;display:flex;justify-content:center}
+ #legend {left:0;width:100%;justify-content:center;font-size:11px;}
+ #scene text {font-size:12px}
+ #scene .meta {font-size:11px}
+ #scene .wire .touch {stroke-width:13}
+ #scene .neighbour-title {font-size:13px}
+ #scene .region {font-size:10px}
+ #legend span {gap:3px}
+ #tools button:not(#all) {width:29px}
+ #legend button {padding:1px 7px;font-size:11px}
+}
+@media(max-width:355px){
+ #modes button,#all {padding:0 7px;font-size:12px}
+ #legend {gap:5px}
+ #board {width:171px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::after {animation:none!important;transition:none!important}
+ #scene .moving {display:none}
+}

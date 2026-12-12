@@ -1,0 +1,85 @@
+/* Keep position and scale constant between approaches so the eye can compare. */
+:root{font:14px/1.45 system-ui,sans-serif;background:#ebeff4;color:#0f141b;--a:#008e60;--b:#046aac;--muted:#4b5563;--line:#c3cad4}
+*{box-sizing:border-box}
+body{margin:0}
+header,#actions,nav,.bank,.row,.sides{display:flex;align-items:center}
+button,select{font:inherit;background:none;color:inherit;cursor:pointer;border:none;padding:7px 10px;border-radius:6px;overflow-wrap:anywhere}
+button:hover,button:focus-visible{background:#dceefa}
+select,button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #1d2a3b25}
+header{margin:0 auto;padding:18px 10px;max-width:1060px;gap:10px;flex-wrap:wrap}
+nav{margin-left:auto}
+main{background:white;margin:0 auto 36px;max-width:1060px;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 10px 32px #1d2a3b0b}
+#actions{flex-wrap:wrap;gap:6px;padding:13px 22px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#actions button{font-size:13px;background:#f3f6fa;padding:6px 10px}
+#actions button:hover{background:#dceefa}
+#actions button[aria-pressed=true]{background:#1e2b39;color:white}
+#count{margin-right:auto;font-weight:650}
+#map{overflow:auto;padding:0 24px 20px}
+.sides{justify-content:space-between;gap:16px}
+.sides>div{padding:18px 0 10px;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:3px}
+.side:last-child{text-align:right;align-items:end}
+.side strong{font-size:20px}
+small,.note,.num{font-size:12px;color:var(--muted)}
+.side button{background:#eaf2fa;border:1px solid #c6ddf1;text-align:inherit;font-size:13px}
+.bank{position:relative;justify-content:space-between;gap:16%;isolation:isolate}
+.column{width:min(33%,285px);display:flex;flex-direction:column;gap:6px}
+.row{border:1px solid #d6dce3;text-align:left;background:#fafbfd;position:relative;gap:10px;line-height:1.3;padding:6px 14px;min-height:42px;justify-content:space-between}
+.column:last-child .row{flex-direction:row-reverse;text-align:right}
+.role0{--role:var(--a)}
+.role1{--role:var(--b)}
+.row:after,.side strong:before{content:"";width:10px;height:10px;display:inline-block;background:var(--role);border-radius:50%;box-shadow:0 0 0 2px white,0 0 0 3px var(--role)}
+.side strong:before{margin:0 10px 2px 3px}
+.side:last-child strong:before{float:right;margin:10px 3px 0 10px}
+.row:after{position:absolute;right:-5px}
+.column:last-child .row:after{right:auto;left:-5px}
+.num{font-variant-numeric:tabular-nums;font-weight:600}
+.name{font-weight:600}
+.note{font-weight:400;display:block}
+.bank svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
+.edge{fill:none;stroke:url(#tones);opacity:.43;transition:opacity .14s}
+.hit{cursor:pointer;stroke:transparent;fill:none}
+.bank .dim,.bank button.dim{opacity:.14}
+.edge.on{opacity:.95}
+button.on{background:#eaf4fb;border-color:var(--role)}
+#refs{border-top:1px solid var(--line);padding:8px 24px}
+.ref{display:grid;grid-template-columns:1fr 24% 1fr;align-items:center;padding:10px 0;gap:8px;overflow-wrap:anywhere;font-size:13px}
+.ref+.ref{border-top:1px solid #e9edf2}
+.ref>div:last-child{text-align:right}
+.ref b{display:block}
+.ref>small{text-align:center}
+.ref small{overflow-wrap:anywhere}
+.left{color:var(--muted);font-size:12px}
+.matrix{border-spacing:4px;margin:auto}
+.matrix th{vertical-align:bottom}
+.matrix tr+tr th{text-align:right;vertical-align:middle}
+.matrix td{padding:0;min-width:48px;background:#f5f7fa;border-radius:5px}
+.matrix button{text-align:inherit;white-space:nowrap}
+.matrix td button{display:block;width:100%;min-height:36px;font-weight:650;color:#073444;background:color-mix(in srgb,var(--b) var(--s),#f4f9fb)}
+.matrix td button:hover,.matrix td button:focus-visible{box-shadow:0 0 0 2px var(--b)}
+.matrix tr:first-child th button{writing-mode:vertical-rl;transform:rotate(180deg);text-align:left}
+.matrix tr:first-child th:first-child{text-align:right;padding:8px 14px 8px}
+.matrix .on{background:#e1f1f2}
+.group{display:grid;grid-template-columns:minmax(25%,2fr) 5fr;gap:16px;padding:10px 0}
+.group+.group{border-top:1px solid #e4eaf2}
+.group button{font-size:13px;text-align:left}
+.group>button{border-left:3px solid var(--role);font-weight:650}
+.group>div{display:flex;gap:4px;flex-wrap:wrap}
+.group>div button{background:#eef6f9;border:1px solid #dbe6ef}
+.group>div button:hover{border-color:var(--role)}
+@media(max-width:720px){:root{font-size:12px}header,#actions{gap:4px;padding:8px}nav{margin:0}select{max-width:100%}#map,#refs{padding:0 10px 12px}.row{gap:3px;padding:5px 7px;display:block}.column{width:40%}.row:after{top:calc(50% - 5px)}.num{margin-left:4px}.side strong{font-size:15px}.ref{grid-template-columns:1fr 23% 1fr;font-size:12px;gap:3px}.group{gap:4px}.name{font-weight:600}.matrix td{min-width:36px}.matrix button{padding:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.elbows{display:grid;grid-template-columns:minmax(140px,min(320px,50vw)) repeat(1,minmax(auto,1fr));width:max-content;max-width:unset;margin:10px auto 0}
+.axis h3{font-size:15px;font-weight:650;line-height:36px;margin:0;padding-left:10px}
+.axis button{display:flex;align-items:center;width:100%;height:var(--step);gap:12px;text-align:left;border-right:4px solid var(--role);border-radius:2px;background:#f2f6f9;border-top:1px solid white;border-bottom:1px solid white}
+.axis button span:first-child{font-size:13px;flex:1;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.elbows .match{background:#def0f7;border-color:var(--role)}
+.arms{position:relative;margin-top:var(--step);margin-bottom:calc(-1 * var(--step))}
+.arm{position:absolute;bottom:0;left:0;border:solid var(--role);border-width:2px 2px 0 0;border-radius:0 8px 0 0;opacity:.55}
+.arm.match{opacity:1;background:none}
+.elbows .faint{opacity:.3}
+.blocks{display:grid;grid-template-columns:repeat(var(--columns),50px);grid-auto-rows:var(--step);margin-top:var(--step)}
+.blocks>*{margin:2px;border-radius:5px;background:#f3f6f9}
+.blocks button{font-weight:650;color:#062641;background:color-mix(in srgb,var(--b) var(--s),#f4f9fb)}
+.blocks button.match{box-shadow:inset 0 0 0 1px var(--b)}
+.blocks button:is(:hover,:focus-visible){outline:2px solid #113647}
+@media(max-width:720px){.elbows{grid-template-columns:150px 1fr}.blocks{grid-template-columns:repeat(var(--columns),36px)}.axis button{gap:4px;padding:2px 4px}.axis button span:first-child{font-size:12px}}

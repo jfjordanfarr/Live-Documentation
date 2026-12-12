@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Map · Three ways of reading the board</title>
+<link rel="stylesheet" href="study.css">
+<body>
+<header>
+  <label class="board-switch">
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 7 12 12 2 7Z M2 12 12 17 22 12M2 17 12 22 22 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <select id="board" aria-label="Board"><option value="estate">Payments estate</option><option value="repository">Package study</option></select>
+  </label>
+  <nav aria-label="Compare arrangements" id="modes">
+    <button data-mode="table">Board</button><button data-mode="plan">Plan</button><button data-mode="near">Neighbours</button>
+  </nav>
+  <div id="tools">
+    <button id="all" aria-label="Show all connections">All lines</button>
+    <button id="turn" title="Turn a quarter" aria-label="Turn a quarter"></button>
+    <button id="clear" title="Clear selection" aria-label="Clear selection"></button>
+    <button id="theme" title="Change palette" aria-label="Change palette"></button>
+  </div>
+</header>
+<main id="map">
+  <svg id="scene" width="100%" height="100%" aria-label="Systems and their connections"></svg>
+  <aside id="legend"></aside>
+  <aside id="where"></aside>
+</main>
+<footer id="status"></footer>
+<div id="announcement" role="status"></div>
+<script src="boards.js"></script>
+<script src="study.js"></script>
+</body>
+</html>

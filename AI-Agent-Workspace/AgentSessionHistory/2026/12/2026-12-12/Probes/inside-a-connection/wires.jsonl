@@ -1,0 +1,9 @@
+{"n":1,"tool":"look","args":{},"settled":true,"failure":null,"address":"#0-0"}
+{"n":2,"tool":"click","args":{"x":130,"y":282},"settled":true,"failure":null,"address":"#0-0"}
+{"n":3,"tool":"click","args":{"x":396,"y":96},"settled":true,"failure":null,"address":"#0-0"}
+{"n":4,"tool":"point","args":{"x":156,"y":277},"settled":true,"failure":null,"address":"#0-0"}
+{"n":5,"tool":"click","args":{"x":539,"y":339},"settled":true,"failure":null,"address":"#0-0"}
+{"n":6,"tool":"click","args":{"x":345,"y":101},"settled":true,"failure":null,"address":"#0-0"}
+{"n":7,"tool":"click","args":{"x":121,"y":280},"settled":true,"failure":null,"address":"#0-0"}
+{"n":8,"tool":"click","args":{"x":682,"y":99},"settled":true,"failure":null,"address":"#0-0"}
+{"n":9,"tool":"click","args":{"x":995,"y":385},"settled":true,"failure":null,"address":"#0-0"}
