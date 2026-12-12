@@ -50,7 +50,8 @@ export function snapshotGraphOf(shape: Shape): ExplorerGraphPayload {
       dependents: (inbound.get(path) ?? []).sort(compare),
       missingDependencies: [],
       publicSymbols: [],
-      symbolCount: file.symbols
+      symbolCount: file.symbols,
+      ...(file.fileBytes !== undefined ? { fileBytes: file.fileBytes } : {})
     };
   });
   // The sequence keeps no dependency lines, so what lay outside the scan then is not known and not said.

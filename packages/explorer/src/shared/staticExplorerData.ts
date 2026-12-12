@@ -57,10 +57,12 @@ export interface StaticExplorerData {
     blankScannerHref?: string;
 }
 
-/** The history a bundle carries: the file beside `explorer-data.json` and its sequence's head. */
+/** The history a bundle carries: the binary pack beside `explorer-data.json` (or embedded in HTML) and its head. */
 export interface BundledHistory {
     file: string;
     head: HistoryHead;
+    /** Present when embedded inline inside a single-file HTML share rather than fetched over HTTP. */
+    embedded?: true;
 }
 
 /** A board's text, verbatim, and where it sits in the workspace. */

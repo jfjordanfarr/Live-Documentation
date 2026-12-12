@@ -4,6 +4,7 @@ import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { DRAWN_FILES, FAIR_MAX_BODY_BALLOONS } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph } from "./force-graph-observation";
+import { commitsOf } from "./history-fixture";
 
 /**
  * 3D outside-in fair budget & frosted-marble veiled chambers (2026-12-06): when a directory shell exceeds the picture's
@@ -50,9 +51,7 @@ test("an over-budget directory shell allocates dots outside-in fairly and render
     }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
 
-  const data = await (await page.request.get("/samples/history-veil/explorer-data.json")).json() as { history: { file: string } };
-  const sequence = await (await page.request.get(`/samples/history-veil/${data.history.file}`)).json() as { base: { commit: { id: string } } };
-  const initial = sequence.base.commit.id;
+  const initial = (await commitsOf(page, "/samples/history-veil/"))[0].id;
   const url = `/samples/history-veil/?s=${compressSnapshot({
     ...DEFAULT_SNAPSHOT,
     perspective: "3d",

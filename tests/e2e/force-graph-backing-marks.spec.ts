@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { seek } from "../../packages/engine/src/live-docs/history/sequence";
 import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint } from "../../packages/explorer/src/client/graph-helpers";
+import { relatedDocLinksOf, snapshotGraphOf } from "../../packages/explorer/src/client/history/snapshot";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { GroupWrappers } from "../../packages/explorer/src/client/types";
@@ -8,6 +10,7 @@ import { BACKING_FULL_RADIUS, BACKING_LEAST_RADIUS } from "../../packages/explor
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { cameToRest, observeGraph, rayAt, renderedBacking, renderedNodes } from "./force-graph-observation";
+import { loadHistoryTimeline } from "./history-fixture";
 
 /**
  * The backing marks in the 3D Local Map (a trial, 2026-11-27; the owner: "the 3D version of what happened to that node in
@@ -183,12 +186,11 @@ test("with Show Tests off or Show Docs on/off, Documented and Test-backed marks 
   }
 });
 
-test("at a past moment of the history no sphere wears a mark, and today the sample's marked files do", async ({ page }) => {
+test("at a past moment of the history, spheres honestly wear that moment's own Test-backed rings and Documented rims", async ({ page }) => {
   test.setTimeout(150_000);
   await observeGraph(page);
   await seed(page);
-  const data = await (await page.request.get("/samples/history/explorer-data.json")).json() as { history: { file: string } };
-  const sequence = await (await page.request.get(`/samples/history/${data.history.file}`)).json() as { steps: Array<{ commit: { id: string } }> };
+  const { timeline, commits } = await loadHistoryTimeline(page, "/samples/history/");
   const facts = await expectedFacts(page, "/samples/history/");
   expect([...facts.values()].some(fact => fact.tested || fact.documented), "the history sample has backed files today").toBe(true);
   // Today, the control: the sample's backed files wear their marks.
@@ -196,15 +198,35 @@ test("at a past moment of the history no sphere wears a mark, and today the samp
   await settled(page, "the history sample today");
   const today = await marked(page);
   expect(today.some(sphere => sphere.rim === "documented" || sphere.ringEnabled), "today some sphere wears a mark").toBe(true);
-  // A moment before today: nothing.
-  await page.goto(subjectIn3d(DEFAULT_FILTERS, "/samples/history/", null, sequence.steps[0].commit.id));
+  // Step 1 (a past moment before today): backing marks are computed honestly from step 1's own edges and docLinks!
+  const step1Shape = seek(timeline, 1);
+  const step1Graph = snapshotGraphOf(step1Shape);
+  const step1NodesById = new Map(step1Graph.nodes.map(n => [n.id, n]));
+  const step1Tests = buildTestCoverageMap(step1Graph, resolveLinkEndpoint, step1NodesById);
+  const step1Docs = buildDocCoverageMap(step1Graph, resolveLinkEndpoint, step1NodesById, relatedDocLinksOf(step1Shape));
+  const step1Facts: Facts = new Map(step1Graph.nodes.map(node => {
+    const kind = (node.archetype || "").toLowerCase();
+    return [node.id, {
+      tested: kind !== "test" && !!step1Tests.get(node.id)?.length,
+      documented: kind !== "related-doc" && kind !== "document" && !!step1Docs.get(node.id)?.length,
+      kind,
+      symbols: node.symbolCount ?? 0
+    }];
+  }));
+  await page.goto(subjectIn3d(DEFAULT_FILTERS, "/samples/history/", null, commits[1].id));
   await settled(page, "the history sample's first step");
-  await expect(page.locator("#graph-svg")).toHaveAttribute("data-history-step", /\d/);
+  await expect(page.locator("#graph-svg")).toHaveAttribute("data-history-step", "1");
   const past = await marked(page);
   expect(past.length, "the moment draws spheres").toBeGreaterThan(0);
-  expect(past.filter(sphere => sphere.rim === "documented" || sphere.ringEnabled).map(sphere => sphere.id), "at a past moment no mark").toEqual([]);
-  await expect(legendRow(page, "Test-backed")).toHaveCount(0);
-  await expect(legendRow(page, "Documented")).toHaveCount(0);
+  const mainAt1 = past.find(sphere => sphere.id === "src/app/main.ts");
+  expect(mainAt1, "main.ts stands at step 1").toBeDefined();
+  expect(mainAt1!.ringCode, "main.ts wears its Test-backed ring at step 1").toBe(1);
+  expect(mainAt1!.rim, "main.ts wears its Documented rim at step 1 (docs/design.md)").toBe("documented");
+  const legacyAt1 = past.find(sphere => sphere.id === "lib/legacy.ts");
+  expect(legacyAt1?.rim, "lib/legacy.ts wears its Documented rim at step 1 (docs/old-notes.md)").toBe("documented");
+  holdMarks(past, step1Facts, false);
+  await expect(legendRow(page, "Test-backed")).toHaveCount(1);
+  await expect(legendRow(page, "Documented")).toHaveCount(1);
 });
 
 test("with Group Wrappers Off, where a ring means more, no ring of backing is drawn and the documented keep their rim", async ({ page }) => {

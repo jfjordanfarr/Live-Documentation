@@ -30,6 +30,7 @@ import * as fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { withNodeHistoryPack } from "../../packages/engine/src/live-docs/history/nodeSource";
 import { customProperties, isPaletteName, PALETTES, type PaletteName } from "../../packages/explorer/src/client/palette";
 import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
@@ -162,20 +163,24 @@ async function readBundle(bundleDir: string): Promise<Bundle> {
   const data = JSON.parse(await fs.readFile(path.join(bundleDir, "explorer-data.json"), "utf8")) as { history?: { file: string }; board?: unknown };
   const bundle: Bundle = { hasBoard: Boolean(data.board) };
   if (data.history) {
-    const sequence = JSON.parse(await fs.readFile(path.join(bundleDir, data.history.file), "utf8")) as { steps: Array<{ commit: { id: string; subject: string }; delta: { touched?: unknown[] } }> };
-    let best: Bundle["historyCommit"];
-    for (const step of sequence.steps.slice(-100)) {
-      const touched = step.delta.touched?.length ?? 0;
-      if (!best || touched >= best.touched) best = { id: step.commit.id, subject: step.commit.subject, touched };
-    }
-    bundle.historyCommit = best;
+    await withNodeHistoryPack(path.join(bundleDir, data.history.file), async reader => {
+      const start = Math.max(1, reader.stepCount - 99);
+      let best: Bundle["historyCommit"];
+      for (let step = start; step <= reader.stepCount; step += 1) {
+        const delta = await reader.shapeDeltaAt(step);
+        const touched = delta.touched.length;
+        const commit = reader.commits[step];
+        if (!best || touched >= best.touched) best = { id: commit.id, subject: commit.subject, touched };
+      }
+      bundle.historyCommit = best;
+    });
   }
   return bundle;
 }
 
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "application/javascript", ".json": "application/json", ".css": "text/css",
-  ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".map": "application/json", ".md": "text/markdown"
+  ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".map": "application/json", ".md": "text/markdown", ".fpk": "application/octet-stream"
 };
 
 /** Answers the page's requests from the bundle on disk, under an origin of its own. */

@@ -1,44 +1,78 @@
 /**
- * Writing a sequence step by step, and reading a step of one back.
+ * Building a history sequence step by step, and reading steps back from either
+ * an in-memory {@link HistorySequence} or a chunk-loaded binary `history.fpk`.
  *
  * @remarks
- * The writer encodes each step's change against the sequence's tables and
- * repeats the snapshot whole every {@link KEYFRAME_INTERVAL} steps. The
- * builder derives each change from the next change's shape and the version
- * control's word, and replays what it wrote: a step whose replay does not give
- * the shape it was derived from stops the build, so that a sequence on disk
- * always reproduces every summary it was made from. Only the last shape is
- * held, never the whole history, so a long history builds in the memory of
- * one snapshot. A seek starts from the nearest keyframe at or before the step
- * and applies at most `KEYFRAME_INTERVAL - 1` deltas.
+ * Every step derived by {@link SequenceBuilder} is replayed against its
+ * previous moment (`applyChange` + `applyRowsChange`) and checked against both
+ * the target snapshot and the cross-rung invariant (`rowsAgainstShape`). That
+ * guarantees the binary `history.fpk` written from the builder always reproduces
+ * every summary it was derived from.
  *
- * Since format 3 (2026-11-19) a moment is a shape and the rows of every file
- * (`rows.ts`), written as two streams in one delta, each replayed and held to
- * what it was derived from, and the two held to each other: the files, the
- * symbol counts, the entry marks and the wires' counts the shape carries must
- * be those the rows make, at every step.
+ * For in-memory {@link HistorySequence} values (unit tests, small scripted runs),
+ * snapshots are cached lazily at {@link KEYFRAME_INTERVAL} boundaries so random
+ * seeks replay at most `KEYFRAME_INTERVAL - 1` deltas. For on-disk or browser
+ * `history.fpk` files, {@link timelineOfReader} exposes a chunk-loaded
+ * `HistoryPackReader` through the same {@link ShapeTimeline} contract.
  *
  * @module
  */
 
-import { decodeChange, decodeRows, decodeRowsChange, decodeShape, encodeChange, encodeRows, encodeRowsChange, encodeShape, Interner, newInterners, type Interners, type RowTables } from "./codec";
+import type {
+  HistoryPackInput,
+  HistoryPackReader,
+  HistoryPackStepInput,
+  PackWordsDirectory
+} from "@live-documentation/stored-form/history";
+
 import { deriveChange } from "./derive";
 import {
-  HISTORY_FORMAT,
+  HISTORY_VERSION,
   KEYFRAME_INTERVAL,
   type CommitInfo,
   type HistoryHead,
   type HistoryLens,
   type HistorySequence,
+  type HistorySequenceStep,
   type HistorySource,
-  type HistoryStep,
   type HistoryWindow,
-  type Keyframe,
-  type SnapshotTuples
+  type ShapeTimeline
 } from "./format";
-import { applyRowsChange, deriveRowsChange, emptyRowsChange, rowsAgainstShape, rowsDifferences, type FileRows, type Rows, type RowsChange } from "./rows";
-import { applyChange, shapeDifferences, type Shape, type ShapeChange } from "./shape";
+import {
+  applyRowsChange,
+  deriveRowsChange,
+  emptyRowsChange,
+  rowsAgainstShape,
+  rowsDifferences,
+  type FileRows,
+  type Rows,
+  type RowsChange
+} from "./rows";
+import { applyChange, emptyChange, shapeDifferences, type Shape, type ShapeChange } from "./shape";
 import type { VersionChanges } from "./versionControl";
+
+/** Gives each distinct string an integer id in first-seen order. */
+export class Interner {
+  readonly values: string[] = [];
+  private readonly ids = new Map<string, number>();
+
+  constructor(existing: readonly string[] = []) {
+    for (const value of existing) {
+      this.id(value);
+    }
+  }
+
+  /** Returns the id for `value`, inserting it at the end when unseen. */
+  id(value: string): number {
+    let found = this.ids.get(value);
+    if (found === undefined) {
+      found = this.values.length;
+      this.values.push(value);
+      this.ids.set(value, found);
+    }
+    return found;
+  }
+}
 
 /** What a sequence says of itself before its body. */
 export interface SequenceHead {
@@ -54,59 +88,67 @@ export interface Moment {
   rows: Rows;
 }
 
+/** Either an in-memory {@link HistorySequence} or a {@link ShapeTimeline} backed by a `HistoryPackReader`. */
+export type TimelineInput = HistorySequence | ShapeTimeline;
+
+function isShapeTimeline(value: TimelineInput): value is ShapeTimeline {
+  return typeof (value as ShapeTimeline).changeAt === "function" && typeof (value as ShapeTimeline).shapeAt === "function";
+}
+
+function cloneShape(shape: Shape): Shape {
+  const files = new Map<string, { archetype: string; symbols: number; entry: boolean; fileBytes?: number }>();
+  for (const [path, file] of shape.files) files.set(path, { ...file });
+  return { files, edges: new Map(shape.edges), docLinks: new Set(shape.docLinks) };
+}
+
 /** Writes a sequence from its base and one change per step. */
 export class SequenceWriter {
   private constructor(
     private readonly head: SequenceHead,
-    private readonly interners: Interners,
-    private readonly base: SnapshotTuples & { commit: CommitInfo },
-    private readonly steps: HistoryStep[],
-    private readonly keyframes: Keyframe[],
+    private readonly base: { commit: CommitInfo; shape: Shape; rows: Rows },
+    private readonly steps: HistorySequenceStep[],
+    private readonly appended: HistorySequenceStep[],
     private current: Moment
   ) {}
 
   /**
    * A sequence that begins at `commit`, whose shape is `shape` and whose rows are `rows`; without rows, the sequence
-   * carries the shape alone, as a sequence made by a caller that reads no summaries does.
+   * carries the shape alone.
    */
   static beginning(head: SequenceHead, commit: CommitInfo, shape: Shape, rows: Rows = new Map()): SequenceWriter {
-    const interners = newInterners();
-    const base = { commit, ...snapshotOf({ shape, rows }, interners) };
-    const tables = tablesOf(interners);
-    return new SequenceWriter(head, interners, base, [], [], { shape: decodeShape(base, tables), rows: decodeRows(base.rows, tables) });
+    const startShape = cloneShape(shape);
+    const startRows: Rows = new Map(rows);
+    return new SequenceWriter(head, { commit, shape: startShape, rows: startRows }, [], [], { shape: startShape, rows: startRows });
   }
 
   /**
-   * A writer that goes on from a sequence written earlier as though it had written every step of it itself: its tables
-   * hold the written sequence's strings under the same ids, in the same order, its base, steps and keyframes are the
-   * written ones, and its last moment is the written sequence's last moment as a reader replays it.
-   *
-   * @remarks
-   * The writer's moment and a reader's replay of the same steps hold the same content, since both are read back
-   * through the same tables; what the writer writes next depends on that content alone, because a keyframe is
-   * encoded in path order and then sorted by id, every string it names is already in the tables, and a step's delta
-   * is encoded from the derived change, never from the moment. So the steps written after are those a writer that
-   * wrote the whole sequence would write, byte for byte (added on 2026-11-20 for the history command, which goes on
-   * from the sequence it wrote last when the line has only grown; `computeHistory.ts`).
+   * Continues an in-memory {@link HistorySequence}, preserving its base and prior steps so {@link finish} returns the
+   * combined sequence and {@link appendedSteps} returns only the newly appended steps.
    */
   static continuing(head: SequenceHead, written: HistorySequence): SequenceWriter {
-    const interners: Interners = { paths: new Interner(written.paths), archetypes: new Interner(written.archetypes), names: new Interner(written.names) };
-    return new SequenceWriter(head, interners, written.base, [...written.steps], [...written.keyframes], momentAt(written, written.steps.length));
+    const last = momentAt(written, written.steps.length);
+    return new SequenceWriter(head, written.base, [...written.steps], [], last);
   }
 
   /**
-   * Adds the next step, and returns the shape after it as the written delta
-   * replays it, read back through the tables as a reader would; {@link moment}
-   * has its rows.
+   * Continues directly from the replayed last moment of an existing `history.fpk` without decoding earlier chunks.
+   * {@link appendedSteps} yields only the newly appended steps ready for `appendHistoryPack`.
    */
+  static continuingTail(head: SequenceHead, lastCommit: CommitInfo, lastMoment: Moment): SequenceWriter {
+    const shape = cloneShape(lastMoment.shape);
+    const rows: Rows = new Map(lastMoment.rows);
+    return new SequenceWriter(head, { commit: lastCommit, shape, rows }, [], [], { shape, rows });
+  }
+
+  /** Adds the next step and replays both its shape delta and rows delta against the current moment. */
   append(commit: CommitInfo, change: ShapeChange, rowsChange: RowsChange = emptyRowsChange()): Shape {
-    const delta = { ...encodeChange(change, this.interners), ...encodeRowsChange(rowsChange, this.interners) };
-    this.steps.push({ commit, delta });
-    const replayed = decodeChange(delta, this.tables());
-    this.current = { shape: applyChange(this.current.shape, replayed), rows: applyRowsChange(this.current.rows, replayed, decodeRowsChange(delta, this.tables())) };
-    if (this.steps.length % KEYFRAME_INTERVAL === 0) {
-      this.keyframes.push({ step: this.steps.length, ...snapshotOf(this.current, this.interners) });
-    }
+    const step: HistorySequenceStep = { commit, shapeDelta: change, rowsDelta: rowsChange };
+    this.steps.push(step);
+    this.appended.push(step);
+    this.current = {
+      shape: applyChange(this.current.shape, change),
+      rows: applyRowsChange(this.current.rows, change, rowsChange)
+    };
     return this.current.shape;
   }
 
@@ -115,40 +157,23 @@ export class SequenceWriter {
     return this.current;
   }
 
+  /** Only the steps appended through this writer instance (used for incremental `appendHistoryPack`). */
+  appendedSteps(): readonly HistorySequenceStep[] {
+    return this.appended;
+  }
+
   /** The sequence written so far. */
   finish(): HistorySequence {
     return {
-      format: HISTORY_FORMAT,
       lens: this.head.lens,
       source: this.head.source,
       ...(this.head.window ? { window: this.head.window } : {}),
-      paths: [...this.interners.paths.values],
-      archetypes: [...this.interners.archetypes.values],
-      names: [...this.interners.names.values],
       base: this.base,
-      steps: this.steps,
-      keyframes: this.keyframes
+      steps: this.steps
     };
   }
-
-  private tables(): RowTables {
-    return tablesOf(this.interners);
-  }
 }
 
-function snapshotOf(moment: Moment, interners: Interners): SnapshotTuples {
-  return { ...encodeShape(moment.shape, interners), rows: encodeRows(moment.rows, interners) };
-}
-
-function tablesOf(interners: Interners): RowTables {
-  return { paths: interners.paths.values, archetypes: interners.archetypes.values, names: interners.names.values };
-}
-
-/**
- * The writer {@link SequenceBuilder.continuing} hands the builder it makes, taken by the constructor at once: kept in the
- * module, so that no caller gives a builder a writer whose moment is not the one the builder was held to (the
- * independent review of 2026-11-20).
- */
 let continuingWriter: SequenceWriter | undefined;
 
 /**
@@ -159,6 +184,7 @@ export class SequenceBuilder {
   private readonly writer: SequenceWriter;
   private previous: Moment;
   private readonly carriesRows: boolean;
+  private rowsChange: RowsChange = emptyRowsChange();
 
   /** A sequence whose base is the first sampled change. */
   constructor(head: SequenceHead, commit: CommitInfo, shape: Shape, rows?: Rows) {
@@ -173,12 +199,8 @@ export class SequenceBuilder {
   }
 
   /**
-   * A builder that goes on from a sequence written earlier ({@link SequenceWriter.continuing}), given the shape and the
-   * rows of its last change as read afresh from that change's summary, which the next step is derived from as it would
-   * be had the whole sequence been built here.
-   *
-   * @throws When the written sequence's last moment, replayed, is not that shape and those rows: what the step to it
-   *   was held to when it was written, and so a sign that the written sequence is not the one those summaries make.
+   * Continues an in-memory {@link HistorySequence} after checking its replayed last moment against the summary-derived
+   * `shape` and `rows`.
    */
   static continuing(head: SequenceHead, written: HistorySequence, shape: Shape, rows: Rows): SequenceBuilder {
     const writer = SequenceWriter.continuing(head, written);
@@ -193,11 +215,27 @@ export class SequenceBuilder {
   }
 
   /**
-   * Adds the next sampled change: derives its change from the previous one,
-   * writes it, and checks that its replay gives `shape` and `rows`, and that the
-   * replayed rows agree with the replayed shape.
-   *
-   * @returns The change of shape written; {@link lastRowsChange} is its change of rows.
+   * Continues from the replayed last moment of an existing `history.fpk` pack without reading earlier chunks, after
+   * checking that the replayed moment matches the summary-derived `shape` and `rows`.
+   */
+  static continuingFromMoment(
+    head: SequenceHead,
+    lastCommit: CommitInfo,
+    replayed: Moment,
+    shape: Shape,
+    rows: Rows
+  ): SequenceBuilder {
+    const differences = [...shapeDifferences(shape, replayed.shape), ...rowsDifferences(rows, replayed.rows), ...rowsAgainstShape(replayed.rows, replayed.shape)];
+    if (differences.length > 0) {
+      throw new Error(`replaying the written sequence to ${lastCommit.id} does not give its moment: ${differences.slice(0, 5).join("; ")}`);
+    }
+    continuingWriter = SequenceWriter.continuingTail(head, lastCommit, replayed);
+    return new SequenceBuilder(head, lastCommit, shape, rows);
+  }
+
+  /**
+   * Adds the next sampled change: derives its change from the previous one, writes it, and checks that its replay
+   * gives `shape` and `rows`, and that the replayed rows agree with the replayed shape.
    */
   add(commit: CommitInfo, shape: Shape, version: VersionChanges, rows?: Rows): ShapeChange {
     if ((rows !== undefined) !== this.carriesRows) {
@@ -216,118 +254,188 @@ export class SequenceBuilder {
     return change;
   }
 
-  private rowsChange: RowsChange = emptyRowsChange();
-
   /** The change of rows the last step wrote. */
   lastRowsChange(): RowsChange {
     return this.rowsChange;
   }
 
-  /** The sequence. */
+  /** The moment after the last added step. */
+  moment(): Moment {
+    return this.writer.moment();
+  }
+
+  /** Only the steps added to this builder (hand directly to `appendHistoryPack` on continuation runs). */
+  appendedSteps(): readonly HistorySequenceStep[] {
+    return this.writer.appendedSteps();
+  }
+
+  /** The full in-memory sequence (valid for full builds and in-memory `continuing` runs). */
   finish(): HistorySequence {
     return this.writer.finish();
   }
 }
 
-/** How many changes a sequence holds, its base included. */
-export function commitCount(sequence: HistorySequence): number {
-  return sequence.steps.length + 1;
+/** How many changes a timeline holds, its base included. */
+export function commitCount(timeline: TimelineInput): number {
+  return isShapeTimeline(timeline) ? timeline.commits.length : timeline.steps.length + 1;
 }
 
 /** The change at a step: the base's at step 0. */
-export function commitAt(sequence: HistorySequence, step: number): CommitInfo {
-  checkStep(sequence, step);
-  return step === 0 ? sequence.base.commit : sequence.steps[step - 1].commit;
+export function commitAt(timeline: TimelineInput, step: number): CommitInfo {
+  checkStep(timeline, step);
+  if (isShapeTimeline(timeline)) return timeline.commits[step];
+  return step === 0 ? timeline.base.commit : timeline.steps[step - 1].commit;
 }
 
-// The changes of a sequence decoded once and kept beside it, since every reader (the ticks, the following of a pin,
-// a cursor's move) walks them again and again and a page scrubbing through a history asks many times a second.
-const decodedChanges = new WeakMap<HistorySequence, ShapeChange[]>();
-const decodedRowsChanges = new WeakMap<HistorySequence, RowsChange[]>();
+const EMPTY_SHAPE_CHANGE: ShapeChange = emptyChange();
+const EMPTY_ROWS_CHANGE: RowsChange = emptyRowsChange();
 
-/**
- * What the step did, by path; step 0, the base, did nothing. The change is
- * decoded once per sequence and the same object returned after, so a caller
- * reads it and never changes it.
- */
-export function changeAt(sequence: HistorySequence, step: number): ShapeChange {
-  checkStep(sequence, step);
-  return decodedOnce(decodedChanges, sequence, step, (delta) => decodeChange(delta, sequence));
+/** What the step did to the shape, by path; step 0, the base, did nothing. */
+export function changeAt(timeline: TimelineInput, step: number): ShapeChange {
+  checkStep(timeline, step);
+  if (isShapeTimeline(timeline)) return timeline.changeAt(step);
+  return step === 0 ? EMPTY_SHAPE_CHANGE : timeline.steps[step - 1].shapeDelta;
 }
 
-/** What the step did to the rows, by path and anchor; decoded once per sequence, as {@link changeAt} is. */
+/** What the step did to the rows, by path and anchor; step 0 did nothing. */
 export function rowsChangeAt(sequence: HistorySequence, step: number): RowsChange {
   checkStep(sequence, step);
-  return decodedOnce(decodedRowsChanges, sequence, step, (delta) => decodeRowsChange(delta, sequence));
+  return step === 0 ? EMPTY_ROWS_CHANGE : sequence.steps[step - 1].rowsDelta;
 }
 
-function decodedOnce<T>(cache: WeakMap<HistorySequence, T[]>, sequence: HistorySequence, step: number, decode: (delta: HistoryStep["delta"]) => T): T {
-  let decoded = cache.get(sequence);
-  if (!decoded) {
-    decoded = [];
-    cache.set(sequence, decoded);
-  }
-  let value = decoded[step];
-  if (value === undefined) {
-    value = decode(step === 0 ? {} : sequence.steps[step - 1].delta);
-    decoded[step] = value;
-  }
-  return value;
-}
+// Lazily cached keyframes for in-memory sequences so random seeks replay at most KEYFRAME_INTERVAL - 1 steps.
+const shapeKeyframes = new WeakMap<HistorySequence, Map<number, Shape>>();
+const momentKeyframes = new WeakMap<HistorySequence, Map<number, Moment>>();
 
-/** The nearest keyframe at or before a step, or the base, and the step it stands at. */
-function nearestSnapshot(sequence: HistorySequence, step: number): { start: SnapshotTuples; at: number } {
-  let start: SnapshotTuples = sequence.base;
+function cachedShapeStart(sequence: HistorySequence, step: number): { start: Shape; at: number } {
+  let cache = shapeKeyframes.get(sequence);
+  if (!cache) {
+    cache = new Map([[0, sequence.base.shape]]);
+    shapeKeyframes.set(sequence, cache);
+  }
+  const targetBucket = Math.floor(step / KEYFRAME_INTERVAL) * KEYFRAME_INTERVAL;
   let at = 0;
-  for (const keyframe of sequence.keyframes) {
-    if (keyframe.step <= step && keyframe.step > at) {
-      start = keyframe;
-      at = keyframe.step;
+  let start = sequence.base.shape;
+  for (const [k, shape] of cache) {
+    if (k <= step && k > at) {
+      at = k;
+      start = shape;
     }
+  }
+  if (at < targetBucket) {
+    let shape = start;
+    for (let s = at + 1; s <= targetBucket; s += 1) {
+      shape = applyChange(shape, sequence.steps[s - 1].shapeDelta);
+      if (s % KEYFRAME_INTERVAL === 0) cache.set(s, shape);
+    }
+    return { start: shape, at: targetBucket };
   }
   return { start, at };
 }
 
-/** The shape at a step: the nearest keyframe at or before it, or the base, and the deltas after it. */
-export function seek(sequence: HistorySequence, step: number): Shape {
-  checkStep(sequence, step);
-  const { start, at } = nearestSnapshot(sequence, step);
-  let shape = decodeShape(start, sequence);
+/** The shape at a step: from the nearest keyframe at or before it and the deltas after it. */
+export function seek(timeline: TimelineInput, step: number): Shape {
+  checkStep(timeline, step);
+  if (isShapeTimeline(timeline)) return timeline.shapeAt(step);
+  const { start, at } = cachedShapeStart(timeline, step);
+  let shape = cloneShape(start);
   for (let next = at + 1; next <= step; next += 1) {
-    shape = applyChange(shape, changeAt(sequence, next));
+    shape = applyChange(shape, timeline.steps[next - 1].shapeDelta);
   }
   return shape;
 }
 
-/** The shape and the rows at a step, from the nearest keyframe at or before it, or the base, and the deltas after it. */
+/** The shape and the rows at a step of an in-memory sequence. */
 export function momentAt(sequence: HistorySequence, step: number): Moment {
   checkStep(sequence, step);
-  const { start, at } = nearestSnapshot(sequence, step);
-  let shape = decodeShape(start, sequence);
-  let rows = decodeRows(start.rows, sequence);
+  let cache = momentKeyframes.get(sequence);
+  if (!cache) {
+    cache = new Map([[0, { shape: sequence.base.shape, rows: sequence.base.rows }]]);
+    momentKeyframes.set(sequence, cache);
+  }
+  let at = 0;
+  let start = cache.get(0)!;
+  for (const [k, moment] of cache) {
+    if (k <= step && k > at) {
+      at = k;
+      start = moment;
+    }
+  }
+  let shape = cloneShape(start.shape);
+  let rows: Rows = new Map(start.rows);
   for (let next = at + 1; next <= step; next += 1) {
-    const change = changeAt(sequence, next);
-    shape = applyChange(shape, change);
-    rows = applyRowsChange(rows, change, rowsChangeAt(sequence, next));
+    const entry = sequence.steps[next - 1];
+    shape = applyChange(shape, entry.shapeDelta);
+    rows = applyRowsChange(rows, entry.shapeDelta, entry.rowsDelta);
+    if (next % KEYFRAME_INTERVAL === 0) cache.set(next, { shape, rows });
   }
   return { shape, rows };
 }
 
-/** What the sequence says of itself without its body. */
-export function headOf(sequence: HistorySequence): HistoryHead {
+/** What the timeline says of itself without its body. */
+export function headOf(timeline: TimelineInput): HistoryHead {
+  if (isShapeTimeline(timeline)) return timeline.head;
   return {
-    format: sequence.format,
-    lens: sequence.lens,
-    source: sequence.source,
-    ...(sequence.window ? { window: sequence.window } : {}),
-    commits: commitCount(sequence),
-    first: sequence.base.commit,
-    last: commitAt(sequence, sequence.steps.length)
+    version: HISTORY_VERSION,
+    lens: timeline.lens,
+    source: timeline.source,
+    ...(timeline.window ? { window: timeline.window } : {}),
+    commits: commitCount(timeline),
+    first: timeline.base.commit,
+    last: commitAt(timeline, timeline.steps.length)
   };
 }
 
-function checkStep(sequence: HistorySequence, step: number): void {
-  if (!Number.isInteger(step) || step < 0 || step > sequence.steps.length) {
-    throw new RangeError(`the sequence has steps 0 to ${sequence.steps.length}; ${step} is not one of them`);
+/** Wraps an in-memory {@link HistorySequence} as a {@link ShapeTimeline}. */
+export function timelineOfSequence(sequence: HistorySequence): ShapeTimeline {
+  const commits: CommitInfo[] = [sequence.base.commit, ...sequence.steps.map((s) => s.commit)];
+  const head = headOf(sequence);
+  return {
+    head,
+    commits,
+    stepCount: sequence.steps.length,
+    changeAt: (step) => changeAt(sequence, step),
+    shapeAt: (step) => seek(sequence, step)
+  };
+}
+
+/**
+ * Wraps a `HistoryPackReader` as a synchronous {@link ShapeTimeline}. Callers must ensure the relevant `SHAPE_CHUNK`s
+ * are loaded (`ensureShapeChunk` / `ensureAllShapeChunks`) before calling `changeAt` or `shapeAt`.
+ */
+export function timelineOfReader(reader: HistoryPackReader): ShapeTimeline {
+  return {
+    head: reader.head as unknown as HistoryHead,
+    commits: reader.commits,
+    stepCount: reader.stepCount,
+    changeAt: (step) => reader.loadedChangeAt(step),
+    shapeAt: (step) => reader.loadedShapeAt(step)
+  };
+}
+
+/** Converts an in-memory {@link HistorySequence} and its words parts into input for `writeHistoryPack`. */
+export function packInputOfSequence(sequence: HistorySequence, words: readonly PackWordsDirectory[] = []): HistoryPackInput {
+  const steps: HistoryPackStepInput[] = sequence.steps.map((s) => ({
+    commit: s.commit,
+    shapeDelta: s.shapeDelta,
+    rowsDelta: s.rowsDelta
+  }));
+  return {
+    lens: {
+      ...sequence.lens,
+      configuration: sequence.lens.configuration as unknown as Record<string, unknown>
+    },
+    source: sequence.source,
+    ...(sequence.window ? { window: sequence.window } : {}),
+    base: sequence.base,
+    steps,
+    words
+  };
+}
+
+function checkStep(timeline: TimelineInput, step: number): void {
+  const last = isShapeTimeline(timeline) ? timeline.stepCount : timeline.steps.length;
+  if (!Number.isInteger(step) || step < 0 || step > last) {
+    throw new RangeError(`the sequence has steps 0 to ${last}; ${step} is not one of them`);
   }
 }

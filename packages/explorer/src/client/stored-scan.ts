@@ -15,6 +15,7 @@ import { renderBoard, type Board, type Thing } from "@live-documentation/engine/
 import { deriveBoardGraph, type BoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
 import { indexCrossScanTargets, matchCrossScanTargets, type CrossScanFileLike } from "@live-documentation/engine/live-docs/estateGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import { PROJECT_KINDS } from "@live-documentation/engine/live-docs/openings";
 import {
   CHUNK,
@@ -31,6 +32,7 @@ import {
   type StoredReference,
   type StoredSymbol
 } from "@live-documentation/stored-form";
+import { base64ByteRangeSource, type ByteRangeSource } from "@live-documentation/stored-form/history";
 
 import { explorerGraphInTurns, STEPS_A_FILE } from "../shared/graph";
 import type { BundledBoard, StaticExplorerData } from "../shared/staticExplorerData";
@@ -85,6 +87,12 @@ export const STORED_SCAN_ELEMENT_ID = "live-docs-stored-scan";
 
 /** DOM id of the non-executable JSON block holding {@link EmbeddedScanMeta}. */
 export const SCAN_META_ELEMENT_ID = "live-docs-scan-meta";
+
+/** DOM id of the non-executable base64 block holding an embedded `history.fpk` companion (read lazily via O(1) slicing). */
+export const HISTORY_ELEMENT_ID = "live-docs-history";
+
+/** DOM id of the non-executable JSON block holding the embedded history's compact {@link HistoryHead}. */
+export const HISTORY_HEAD_ELEMENT_ID = "live-docs-history-head";
 
 /** Body attribute marking a lightweight read-only share snapshot (no scanner worker, grammars, or scan chrome). */
 export const READ_ONLY_SHARE_ATTR = "data-read-only-share";
@@ -583,6 +591,29 @@ function parseEmbeddedMeta(raw: string | null | undefined): EmbeddedScanMeta {
 }
 
 /**
+ * Reads an embedded `history.fpk` companion lazily from `#live-docs-history` (and its compact head from
+ * `#live-docs-history-head`) without decoding the full base64 payload upfront, or returns `null` when absent.
+ */
+export function readEmbeddedHistory(doc: Document = document): { source: ByteRangeSource; head?: HistoryHead } | null {
+  const dataEl = doc.getElementById(HISTORY_ELEMENT_ID);
+  const raw = dataEl?.textContent;
+  if (!raw || raw.trim().length === 0) return null;
+  let head: HistoryHead | undefined;
+  const headText = doc.getElementById(HISTORY_HEAD_ELEMENT_ID)?.textContent?.trim();
+  if (headText) {
+    try {
+      const parsed = JSON.parse(headText) as Partial<HistoryHead>;
+      if (parsed && typeof parsed === "object" && typeof parsed.commits === "number" && parsed.first && parsed.last) {
+        head = parsed as HistoryHead;
+      }
+    } catch {
+      // Ignore malformed optional head cache; openHistoryPack verifies the binary HEAD frame authoritatively.
+    }
+  }
+  return { source: base64ByteRangeSource(raw), ...(head ? { head } : {}) };
+}
+
+/**
  * Reads an embedded stored-form scan and its metadata from `#live-docs-stored-scan` and `#live-docs-scan-meta`, or
  * returns `null` when no embedded scan bytes are present.
  */
@@ -663,6 +694,8 @@ export function serializeSelfContainedHtml(
   } else {
     dataEl.textContent = "";
     metaEl.textContent = "";
+    clone.querySelector(`#${HISTORY_ELEMENT_ID}`)?.remove();
+    clone.querySelector(`#${HISTORY_HEAD_ELEMENT_ID}`)?.remove();
     if (titleEl) {
       titleEl.textContent = "Live Documentation";
     }

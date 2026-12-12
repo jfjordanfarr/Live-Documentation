@@ -28,8 +28,7 @@ describe("a site of one build's code with another's data", () => {
       "samples/estate/index.html": "old estate page", "samples/estate/static/index.js": "old estate code", "samples/estate/explorer-data.json": "old estate data"
     });
     const data = site({
-      "index.html": "new page", "static/index.js": "new code", "explorer-data.json": "new data", "explorer-history.json": "new history",
-      "explorer-history-words/a.json": "new words",
+      "index.html": "new page", "static/index.js": "new code", "explorer-data.json": "new data", "explorer-history.fpk": "new history",
       "samples/estate/index.html": "new estate page", "samples/estate/static/index.js": "new estate code", "samples/estate/explorer-data.json": "new estate data",
       // A sample the code's build was not built with is left out, never drawn by the data's own code.
       "samples/tidepool/index.html": "new tidepool page", "samples/tidepool/explorer-data.json": "new tidepool data"
@@ -39,8 +38,7 @@ describe("a site of one build's code with another's data", () => {
     expect(read(out, "index.html")).toBe("old page");
     expect(read(out, "static/index.js")).toBe("old code");
     expect(read(out, "explorer-data.json")).toBe("new data");
-    expect(read(out, "explorer-history.json")).toBe("new history");
-    expect(read(out, "explorer-history-words/a.json")).toBe("new words");
+    expect(read(out, "explorer-history.fpk")).toBe("new history");
     expect(read(out, "samples/estate/static/index.js")).toBe("old estate code");
     expect(read(out, "samples/estate/explorer-data.json")).toBe("new estate data");
     expect(fs.existsSync(path.join(out, "samples/tidepool"))).toBe(false);

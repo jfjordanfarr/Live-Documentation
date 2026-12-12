@@ -3,6 +3,7 @@
     "target": "ES2024",
     "module": "ES2022",
     "moduleResolution": "Bundler",
+    "rewriteRelativeImportExtensions": true,
     "lib": ["ES2024", "DOM"],
     "types": [],
     "strict": true,

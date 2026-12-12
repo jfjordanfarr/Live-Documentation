@@ -67,7 +67,7 @@ The evidence reader shows the file's top-level description, public symbols, depe
 
 ## History
 
-When a bundle includes generated history (`npm run live-documentation:history`), **History** is available in both 2D and 3D Local Map. The scrubber steps or plays through commits (with calendar-time or step spacing, track zoom, and speed control), and the collapsible step panel lists what changed. Switching between 2D and 3D preserves the selected commit; in 2D, past commits render at file level with symbol counts and change highlights (solar gold). Leaving the Local Map returns to today's graph. See [Change over Time](../architecture/change-over-time.md).
+When a bundle includes generated history (`npm run live-documentation:history`) or when a user attaches a local `.fpk` companion via **Knowledge Center → History → Open history (.fpk)**, **History** is available in both 2D and 3D Local Map. The scrubber steps or plays through commits (with calendar-time or step spacing, track zoom, and speed control), and the collapsible step panel lists what changed. Switching between 2D and 3D preserves the selected commit; both 3D spheres and 2D cards display truthful historical `Test-backed` and `Documented` marks (derived from each moment's own edges and document links without leaking today's prose), and 3D sphere sizing tracks each commit's file byte footprint. Leaving the Local Map returns to today's graph. See [Change over Time](../architecture/change-over-time.md).
 
 ---
 
@@ -88,8 +88,7 @@ When a bundle includes generated history (`npm run live-documentation:history`),
 | `live-documentation-scanner.html` | Blank single-file browser scanner that runs directly from `file://` (omitted with `--no-scanner`) |
 | `explorer-data.json` | Graph index and admitted related Markdown |
 | `static/` | Scripts and stylesheets |
-| `explorer-history.json` | Selected commit history (when included) |
-| `explorer-history-words/` | Historical authored and symbol text, partitioned by directory (when included) |
+| `explorer-history.fpk` | Selected commit history companion with embedded chunked shapes, symbol rows, and directory prose (when included) |
 
 Copy `dist/explorer/` to GitHub Pages or any static host. Control bundle size with `bundleExclude` in `.live-documentation.config.json` and `--history none|all|since <date>|last <n>`. The page enforces a strict Content Security Policy and never makes external network requests.
 

@@ -246,10 +246,15 @@ describe("the stored form", () => {
     expect(await refusal(flipped)).toMatch(/hash|deflate|name/u);
   });
 
-  it("is one module that imports nothing", () => {
+  it("imports nothing outside its own shared framing helper and touches no runtime globals", () => {
+    const framing = readFileSync(path.join(__dirname, "../src/framing.ts"), "utf8");
     const source = readFileSync(path.join(__dirname, "../src/storedForm.ts"), "utf8");
-    expect(source).not.toMatch(/^\s*import\s/mu);
-    expect(source).not.toMatch(/\brequire\(|\bimport\(|\bprocess\.|\bglobalThis\.|\bwindow\.|\bdocument\.|\beval\(|new Function/u);
+    expect(framing).not.toMatch(/^\s*import\s/mu);
+    const imports = [...source.matchAll(/^\s*(?:import|export)\b[^;]*?\bfrom\s+["']([^"']+)["']/gmu)].map((m) => m[1]);
+    expect(imports.every((specifier) => specifier === "./framing.ts")).toBe(true);
+    for (const text of [framing, source]) {
+      expect(text).not.toMatch(/\brequire\(|\bimport\(|\bprocess\.|\bglobalThis\.|\bwindow\.|\bdocument\.|\beval\(|new Function/u);
+    }
   });
 });
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { CommitInfo } from "@live-documentation/engine/live-docs/history/format";
 import { SequenceBuilder } from "@live-documentation/engine/live-docs/history/sequence";
-import type { Shape } from "@live-documentation/engine/live-docs/history/shape";
+import { edgeKey, type Shape } from "@live-documentation/engine/live-docs/history/shape";
 
 import { historicalDirectories, historicalNode, historicalOrigin, referenceAt, referenceFor } from "./file-identity";
 
@@ -26,9 +26,8 @@ const todayHas = (path: string): boolean => ["moved.ts", "current.ts"].includes(
 describe("historical file identity", () => {
   it("keeps historical source directories without treating linked document destinations as source folders", () => {
     const copy = structuredClone(sequence);
-    const pathId = copy.paths.push("gone/deep/a.ts") - 1;
-    copy.base.files.push([pathId, copy.base.files[0][1], 1, 0]);
-    copy.base.docLinks.push([pathId, copy.paths.push("notes/guide.md") - 1]);
+    copy.base.shape.files.set("gone/deep/a.ts", { archetype: "implementation", symbols: 1, entry: false });
+    copy.base.shape.docLinks.add(edgeKey("gone/deep/a.ts", "notes/guide.md"));
     expect(historicalDirectories(copy)).toEqual(new Set(["", "gone", "gone/deep"]));
   });
 

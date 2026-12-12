@@ -35,9 +35,13 @@ import {
     normalizeLiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { HISTORY_DIRECTORY, HISTORY_FILE } from "@live-documentation/engine/live-docs/history/format";
+import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
+import { firstStepForWindow } from "@live-documentation/engine/live-docs/history/window";
 import { buildScannerHtml, type BuildScannerHtmlResult } from "@live-documentation/explorer/shared/scannerBuilder";
 import { buildStaticExplorer, type ExportedHistory } from "@live-documentation/explorer/shared/staticBuilder";
 import { graphOf } from "@live-documentation/stored-form";
+import { memoryByteRangeSource, openHistoryPack, windowHistoryPack, type HistoryPackHead } from "@live-documentation/stored-form/history";
 
 import { invocationFolder, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 import { configForStoredForm, readStoredFormFile } from "./storedFormCli";
@@ -178,6 +182,28 @@ async function main(): Promise<void> {
         const { storedFormPath, rawBytes, scan } = await readStoredFormFile(options.fromStoredForm);
         if (options.singleFile !== undefined) {
             const outputFile = typedPath(options.singleFile);
+            let embedHistory: { bytes: Uint8Array; head: HistoryPackHead } | undefined;
+            if (options.history !== undefined && options.history.rule !== "none") {
+                const graphForConfig = graphOf(scan) as unknown as LiveDocGraph;
+                const { workspaceRoot: resolvedRoot, config: resolvedConfig } = await configForStoredForm(graphForConfig, {
+                    workspace: options.workspace,
+                    configPath: options.configPath
+                });
+                const historyPath = path.join(resolvedRoot, resolvedConfig.root, HISTORY_DIRECTORY, HISTORY_FILE);
+                const selection = options.history;
+                embedHistory = await withNodeHistoryPack(historyPath, async (reader) => {
+                    if (selection.rule === "all") {
+                        const bytes = new Uint8Array(await fs.readFile(historyPath));
+                        return { bytes, head: reader.head };
+                    }
+                    const startStep = firstStepForWindow(reader.commits, selection);
+                    const windowed = await windowHistoryPack(reader, startStep, selection);
+                    if (!windowed.ok) throw new Error(`Cannot window ${historyPath}: ${windowed.reason}`);
+                    const reopened = await openHistoryPack(memoryByteRangeSource(windowed.value));
+                    if (!reopened.ok) throw new Error(`Windowed history failed verification: ${reopened.reason}`);
+                    return { bytes: windowed.value, head: reopened.value.head };
+                });
+            }
             const built = await buildScannerHtml({
                 outputFile,
                 readOnly: options.readOnly,
@@ -190,9 +216,10 @@ async function main(): Promise<void> {
                         source: "saved",
                         ...(options.readOnly ? { readOnly: true } : {})
                     }
-                }
+                },
+                ...(embedHistory ? { embedHistory } : {})
             });
-            console.log(`Wrote self-contained Explorer HTML: ${built.outputFile} (${formatBytes(built.sizeBytes)})`);
+            console.log(`Wrote self-contained Explorer HTML: ${built.outputFile} (${formatBytes(built.sizeBytes)}${embedHistory ? `, ${embedHistory.head.commits} history commits` : ""})`);
             return;
         }
         const graph = graphOf(scan) as unknown as LiveDocGraph;

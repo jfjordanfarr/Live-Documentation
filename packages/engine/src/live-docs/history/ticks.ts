@@ -26,8 +26,7 @@
  * @module
  */
 
-import type { HistorySequence } from "./format";
-import { changeAt } from "./sequence";
+import { changeAt, commitCount, type TimelineInput } from "./sequence";
 import type { ShapeChange } from "./shape";
 
 /** What is pinned: files and directories, by path. */
@@ -49,8 +48,8 @@ export interface Ticks {
  * @param pins - What is pinned, by path at the step `at`.
  * @param at - The step the pins' paths are read at; the last step by default.
  */
-export function ticksFor(sequence: HistorySequence, pins: Pins, at: number = sequence.steps.length): Ticks {
-  const steps = sequence.steps.length;
+export function ticksFor(sequence: TimelineInput, pins: Pins, at: number = commitCount(sequence) - 1): Ticks {
+  const steps = commitCount(sequence) - 1;
   checkStep(sequence, at, "pins cannot be read at");
   if (pins.files.length === 0 && pins.directories.length === 0) {
     return { major: Array.from({ length: steps }, (_, index) => index + 1), minor: [] };
@@ -93,7 +92,7 @@ export function ticksFor(sequence: HistorySequence, pins: Pins, at: number = seq
  * stands at it; whether one does is the shape's to say, and whether a file
  * was yet born is {@link followPath}'s.
  */
-export function followPins(sequence: HistorySequence, pins: Pins, at: number, to: number): Pins {
+export function followPins(sequence: TimelineInput, pins: Pins, at: number, to: number): Pins {
   checkStep(sequence, at, "pins cannot be read at");
   checkStep(sequence, to, "pins cannot be followed to");
   let files = [...pins.files];
@@ -128,7 +127,7 @@ export interface FollowedPath {
  * below the version control's similarity threshold is a death and a birth,
  * shown as such, so a later file at the same path is another file.
  */
-export function followPath(sequence: HistorySequence, path: string, from: number, to: number): FollowedPath {
+export function followPath(sequence: TimelineInput, path: string, from: number, to: number): FollowedPath {
   checkStep(sequence, from, "a path cannot be read at");
   checkStep(sequence, to, "a path cannot be followed to");
   let current = path;
@@ -149,8 +148,8 @@ export function followPath(sequence: HistorySequence, path: string, from: number
   return { path: current, step: to };
 }
 
-function checkStep(sequence: HistorySequence, step: number, what: string): void {
-  const steps = sequence.steps.length;
+function checkStep(sequence: TimelineInput, step: number, what: string): void {
+  const steps = commitCount(sequence) - 1;
   if (!Number.isInteger(step) || step < 0 || step > steps) {
     throw new RangeError(`the sequence has steps 0 to ${steps}; ${what} ${step}`);
   }

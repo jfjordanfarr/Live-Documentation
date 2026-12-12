@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_AUTHORED_BLOCK, type LiveDoc } from "@live-documentation/engine/live-docs/document";
 import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { Interner } from "@live-documentation/engine/live-docs/history/codec";
 import { rowsOfSummary } from "@live-documentation/engine/live-docs/history/rows";
+import { Interner } from "@live-documentation/engine/live-docs/history/sequence";
 import { shapeOfSummary } from "@live-documentation/engine/live-docs/history/shape";
 import { summarizeGraph } from "@live-documentation/engine/live-docs/history/summary";
 

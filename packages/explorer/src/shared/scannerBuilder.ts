@@ -34,6 +34,8 @@ import { createRequire, isBuiltin } from "node:module";
 import * as path from "node:path";
 import { gzipSync } from "node:zlib";
 
+import type { HistoryPackHead } from "@live-documentation/stored-form/history";
+
 import { DEFAULT_PALETTE, PALETTES, paletteStylesheet } from "../client/palette";
 import { bundleLayoutWorkerScript } from "./buildAssets";
 
@@ -70,6 +72,8 @@ export interface BuildScannerHtmlOptions {
   outputFile: string;
   /** Optional stored-form `.fpk` bytes and metadata to embed directly (pre-filled single-file HTML). */
   embedScan?: { bytes: Uint8Array; meta: ScannerEmbeddedMeta };
+  /** Optional binary `history.fpk` companion and head metadata to embed lazily inside `#live-docs-history`. */
+  embedHistory?: { bytes: Uint8Array; head: HistoryPackHead };
   /**
    * When true, omits the scan worker and all tree-sitter WebAssembly grammar blocks to emit a lightweight (~2.3 MB)
    * read-only share HTML snapshot suitable for SharePoint/Teams. Requires `embedScan`.
@@ -321,7 +325,7 @@ async function buildGrammarBlocks(): Promise<{ html: string; count: number; hash
  * and writes it to `options.outputFile`.
  */
 export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promise<BuildScannerHtmlResult> {
-  const { outputFile, embedScan, readOnly = false, minify = true, logger } = options;
+  const { outputFile, embedScan, embedHistory, readOnly = false, minify = true, logger } = options;
   if (readOnly && !embedScan) {
     throw new Error("buildScannerHtml: readOnly requires embedScan.");
   }
@@ -391,6 +395,8 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
   const embeddedMetaJson = embedScan
     ? escapeJsonForScript({ source: "saved", ...embedScan.meta, ...(readOnly ? { readOnly: true } : {}) })
     : "";
+  const embeddedHistoryBase64 = embedHistory ? Buffer.from(embedHistory.bytes).toString("base64") : "";
+  const embeddedHistoryHeadJson = embedHistory ? escapeJsonForScript(embedHistory.head) : "";
   const title = embedScan?.meta.folderName
     ? `${embedScan.meta.folderName} \u2014 Live Documentation`
     : "Live Documentation";
@@ -415,6 +421,12 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
     `  <script id="live-docs-stored-scan" type="application/octet-stream">${embeddedScanBase64}</script>`,
     `  <script id="live-docs-scan-meta" type="application/json">${embeddedMetaJson}</script>`
   ];
+  if (embedHistory) {
+    lines.push(
+      `  <script id="live-docs-history" type="application/octet-stream">${embeddedHistoryBase64}</script>`,
+      `  <script id="live-docs-history-head" type="application/json">${embeddedHistoryHeadJson}</script>`
+    );
+  }
   if (!readOnly) {
     lines.push(grammarsHtml);
     lines.push(`  <script id="${SCAN_WORKER_ELEMENT_ID}" type="application/octet-stream">${packedWorker}</script>`);

@@ -156,6 +156,7 @@ export function headDifferences(
 /** What is compared of a file, each field written out as JSON. */
 interface FileWords {
   archetype: string;
+  fileBytes: string;
   entries: string;
   symbols: string;
   dependencies: string;
@@ -208,6 +209,7 @@ function wordsOfFile(
   const isPlaceholderAuthored = file.authored === DEFAULT_AUTHORED_BLOCK || file.authored === UNSUPPORTED_AUTHORED_BLOCK;
   return {
     archetype: JSON.stringify(file.archetype ?? ""),
+    fileBytes: JSON.stringify(file.fileBytes ?? null),
     entries: JSON.stringify(file.entries.map((entry) => [entry.reason, entry.symbol?.name ?? "", entry.command ?? "", entry.declarer ?? ""])),
     symbols: JSON.stringify(symbols),
     dependencies: JSON.stringify(dependencies),
@@ -231,6 +233,7 @@ function wordsOfRows(path: string, rows: FileRows, shape: Shape, textOf: (id: nu
   ]);
   return {
     archetype: JSON.stringify(shape.files.get(path)?.archetype ?? ""),
+    fileBytes: JSON.stringify(shape.files.get(path)?.fileBytes ?? null),
     entries: JSON.stringify(rows.entries.map((entry) => [entry.reason, entry.symbol ?? "", entry.command ?? "", entry.declarer ?? ""])),
     symbols: JSON.stringify(symbols),
     dependencies: JSON.stringify(rows.dependencies.map((line) => [line.label, line.kind, line.typeOnly === true, line.basis ?? "", line.symbols ?? []])),

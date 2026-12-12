@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import type { HistorySequence } from "../../packages/engine/src/live-docs/history/format";
 import { seek } from "../../packages/engine/src/live-docs/history/sequence";
+import { loadHistoryTimeline } from "./history-fixture";
 
 /**
  * The inventory's totals say one number and say what it counts (the owner's decision of 2026-10-30): the sidebar's
@@ -58,11 +58,9 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
 
 test("the history sample: the sidebar's line counts the moment the 3D picture shows, and today's again when the history closes", async ({ page }) => {
   const base = "/samples/history/";
-  const data = await (await page.request.get(`${base}explorer-data.json`)).json() as Bundle;
-  expect(data.history, "the sample carries a history").toBeDefined();
-  const sequence = await (await page.request.get(`${base}${data.history!.file}`)).json() as HistorySequence;
+  const { timeline } = await loadHistoryTimeline(page, base);
   const step = 2;
-  const shape = seek(sequence, step);
+  const shape = seek(timeline, step);
   const atStep = { files: shape.files.size, references: [...shape.edges.values()].reduce((sum, edges) => sum + edges, 0) };
 
   // In Flow, whose horizon the line below speaks of; a fresh page opens in Structure since 2026-12-04.

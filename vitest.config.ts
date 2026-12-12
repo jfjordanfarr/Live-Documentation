@@ -11,6 +11,7 @@ const engineSrc = path.resolve(__dirname, "packages/engine/src");
 const explorerSrc = path.resolve(__dirname, "packages/explorer/src");
 const generatorSrc = path.resolve(__dirname, "packages/generator/src");
 const storedFormSrc = path.resolve(__dirname, "packages/stored-form/src/storedForm.ts");
+const historyPackSrc = path.resolve(__dirname, "packages/stored-form/src/historyPack.ts");
 
 // Suites measured to miss the unchanged five-second deadline under parallel load: numerical oracle comparisons and
 // full-history replay work. They run in `unit-serial`, alone after every other file; all cases remain.
@@ -59,6 +60,10 @@ export default defineConfig({
       {
         find: /^@live-documentation\/stored-form$/u,
         replacement: storedFormSrc
+      },
+      {
+        find: /^@live-documentation\/stored-form\/history$/u,
+        replacement: historyPackSrc
       }
     ]
   },

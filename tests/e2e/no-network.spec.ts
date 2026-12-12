@@ -1,9 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
+import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "../../packages/engine/src/config/liveDocumentationConfig";
+import { packInputOfSequence, SequenceBuilder } from "../../packages/engine/src/live-docs/history/sequence";
+import type { Shape } from "../../packages/engine/src/live-docs/history/shape";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { InspectionTarget } from "../../packages/explorer/src/client/types";
+import { buildScannerHtml } from "../../packages/explorer/src/shared/scannerBuilder";
+import { memoryByteRangeSource, openHistoryPack, writeHistoryPack } from "../../packages/stored-form/src/historyPack";
+import { writeScan } from "../../packages/stored-form/src/storedForm";
+import { commitsOf, loadHistoryReader } from "./history-fixture";
 
 /**
  * The Explorer reads only its own site: "Tests proving that Live Documentation cannot and will not ever access the
@@ -117,8 +125,8 @@ test("the history sample's bundle asks nothing of another site, its history open
   test.setTimeout(120_000);
   const watched = await watch(page);
   await walk(page, "/samples/history/", "src/app/main.ts");
-  const history = await (await page.request.get("/samples/history/explorer-history.json")).json() as { steps: Array<{ commit: { id: string; subject: string } }> };
-  const step = history.steps[0].commit;
+  const commits = await commitsOf(page, "/samples/history/");
+  const step = commits[1];
   await page.goto(address("/samples/history/", { view: "map", perspective: "3d", spatialLayout: "structure", selectedNodeId: "src/app/main.ts", commit: step.id }));
   await settled3d(page);
   await expect(page.locator(".history-scrubber")).toBeVisible();
@@ -172,22 +180,53 @@ test("a doc's raw HTML, outside image and links are shown as text and links, and
   await expectNothingAsked(watched);
 });
 
-test("a history file's counts reach the step panel as numbers, never as markup", async ({ page }) => {
+test("a tampered binary history.fpk is refused via SHA-256 verification and hostile commit text renders only as plain text", async ({ page }) => {
   const watched = await watch(page);
-  const steps = (await (await page.request.get("/samples/history/explorer-history.json")).json() as { steps: Array<{ commit: { id: string }; delta: { resized?: unknown[][] } }> }).steps;
-  const resizing = steps.findIndex(step => step.delta.resized?.length);
-  await page.route("**/samples/history/explorer-history.json", async route => {
-    const history = await (await route.fetch()).json() as { steps: typeof steps };
-    history.steps[resizing].delta.resized![0][1] = `<b class="hostile">3</b>`;
-    await route.fulfill({ json: history });
+  const packResp = await page.request.get("/samples/history/explorer-history.fpk");
+  const originalBytes = new Uint8Array(await packResp.body());
+  const reader = await loadHistoryReader(page, "/samples/history/");
+  const targetCommit = reader.commits[1].id;
+
+  // 1. Flip a byte inside HEAD payload -> refused cleanly on open before rendering any tampered frame!
+  const tampered = originalBytes.slice();
+  tampered[reader.index.head.offset + 45] ^= 0xff;
+  await page.route("**/samples/history/explorer-history.fpk", async route => {
+    await route.fulfill({ status: 200, contentType: "application/octet-stream", body: Buffer.from(tampered) });
   });
-  await page.goto(address("/samples/history/", { view: "map", perspective: "3d", spatialLayout: "structure", commit: steps[resizing].commit.id }));
+  await page.goto(address("/samples/history/", { view: "map", perspective: "3d", spatialLayout: "structure", commit: targetCommit }));
+  await expect(page.locator("#views > #explorer-refusal")).toContainText(/hash|checksum|SHA-256|match|deflate|inflate/iu);
+  await page.unroute("**/samples/history/explorer-history.fpk");
+
+  // 2. Hostile HTML/script inside a valid signed binary history.fpk renders strictly as plain text, never markup!
+  const hostileSubject = `<img src="https://example.com/subj.png" onerror="window.hostile='subj'"><b class="hostile">3</b>`;
+  const shape0: Shape = { files: new Map([["src/app/main.ts", { archetype: "implementation", symbols: 1, entry: true, fileBytes: 400 }]]), edges: new Map(), docLinks: new Set() };
+  const shape1: Shape = { files: new Map([["src/app/main.ts", { archetype: "implementation", symbols: 3, entry: true, fileBytes: 800 }]]), edges: new Map(), docLinks: new Set() };
+  const head = {
+    lens: { key: "hostile-test", generator: { version: "1.0.0", code: "abc", commit: "c0", modified: null }, configuration: DEFAULT_LIVE_DOCUMENTATION_CONFIG },
+    source: { system: "git" as const, root: ".", branch: "main", head: "c1".padEnd(40, "0"), shallow: false, knowledgeBegins: "c0".padEnd(40, "0"), sampling: { rule: "every-commit" as const }, authors: false }
+  };
+  const builder = new SequenceBuilder(head, { id: "c0".padEnd(40, "0"), parents: [], date: "2026-01-01T00:00:00Z", subject: "Base" }, shape0);
+  builder.add({ id: "c1".padEnd(40, "0"), parents: ["c0".padEnd(40, "0")], date: "2026-01-02T00:00:00Z", subject: hostileSubject }, shape1, { renamed: [], modified: ["src/app/main.ts"] });
+  const hostilePack = await writeHistoryPack(packInputOfSequence(builder.finish()));
+  if (!hostilePack.ok) throw new Error(hostilePack.reason);
+  const hostileReader = await openHistoryPack(memoryByteRangeSource(hostilePack.value));
+  if (!hostileReader.ok) throw new Error(hostileReader.reason);
+
+  await page.route("**/samples/history/explorer-data.json", async route => {
+    const data = (await (await route.fetch()).json()) as { history?: unknown };
+    data.history = { file: "explorer-history.fpk", head: hostileReader.value.head };
+    await route.fulfill({ json: data });
+  });
+  await page.route("**/samples/history/explorer-history.fpk", async route => {
+    await route.fulfill({ status: 200, contentType: "application/octet-stream", body: Buffer.from(hostilePack.value) });
+  });
+  await page.goto(address("/samples/history/", { view: "map", perspective: "3d", spatialLayout: "structure", commit: "c1".padEnd(40, "0") }));
   await settled3d(page);
-  await expect(page.locator(".history-step-panel .history-step-counts")).toHaveText("Changed: 1 file");
-  // The whole step, where the resized count is written, opened from the panel (2026-11-11).
+  await expect(page.locator(".history-step-panel h2")).toHaveText(hostileSubject);
   await page.getByRole("button", { name: "Show the whole step", exact: true }).click();
-  await expect(page.locator("dialog.history-step-dialog")).toContainText("Resized");
-  expect(await page.locator(".history-step-panel .hostile, dialog.history-step-dialog .hostile").count()).toBe(0);
+  await expect(page.locator("dialog.history-step-dialog h2")).toHaveText(hostileSubject);
+  expect(await page.locator(".history-step-panel .hostile, dialog.history-step-dialog .hostile, .history-step-panel img, dialog.history-step-dialog img").count()).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { hostile?: string }).hostile)).toBeUndefined();
   await expectNothingAsked(watched);
 });
 
@@ -219,12 +258,91 @@ test("an address naming data on another site is refused before anything is asked
 
 test("a bundle naming a history on another site is refused before anything is asked of it", async ({ page }) => {
   const watched = await watch(page);
-  await serveHostile(page, data => { (data.history as { file: string }).file = "https://example.com/explorer-history.json"; });
-  const history = await (await page.request.get("/samples/history/explorer-history.json")).json() as { base: { commit: { id: string } } };
-  await page.goto(address("/samples/history/", { view: "map", perspective: "3d", selectedNodeId: "src/app/main.ts", commit: history.base.commit.id }));
+  await serveHostile(page, data => { (data.history as { file: string }).file = "https://example.com/explorer-history.fpk"; });
+  const commits = await commitsOf(page, "/samples/history/");
+  await page.goto(address("/samples/history/", { view: "map", perspective: "3d", selectedNodeId: "src/app/main.ts", commit: commits[0].id }));
   await expect(page.locator("#stats-line")).toHaveText(REFUSED);
   await refusedInTheMainArea(page, REFUSAL);
   await expectNothingAsked(watched);
+});
+
+test("Knowledge Center attaches a local history.fpk via File.slice and refuses a scan.fpk clearly", async ({ page }) => {
+  const watched = await watch(page);
+  await page.goto("/samples/estate/?view=sources");
+  await page.waitForSelector("#sources-container h1");
+  await expect(page.locator("#sources-open-history-btn")).toBeVisible();
+  await expect(page.getByRole("button", { name: "History", exact: true })).toHaveCount(0);
+
+  // Feeding a scan.fpk into the history picker produces a clear refusal in the status span.
+  const scanRes = await writeScan({
+    head: { root: "", scanner: "test", leftOut: [] },
+    files: [{ codePath: "a.ts", archetype: "implementation", entries: [], authored: "", symbols: [], dependencies: [] }]
+  });
+  if (!scanRes.ok) throw new Error(scanRes.reason);
+  await page.locator("#sources-open-history-input").setInputFiles({
+    name: "scan.fpk",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(scanRes.value)
+  });
+  await expect(page.locator("#sources-open-history-status")).toContainText("Live Documentation scan, not a history");
+
+  // Feeding a real history.fpk attaches it via File.slice, updates Knowledge Center, and unlocks the History scrubber!
+  const fpkPath = path.resolve(__dirname, "../../dist/explorer/samples/history/explorer-history.fpk");
+  await page.locator("#sources-open-history-input").setInputFiles(fpkPath);
+  await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("7 commits, 2026-01-05 to 2026-01-11");
+  await page.locator('.nav-item[data-view="map"]').click();
+  await expect(page.getByRole("button", { name: "History", exact: true })).toBeVisible();
+  await expectNothingAsked(watched);
+});
+
+test("a single-file HTML with embedded history.fpk opens on file:// with lazy base64 slicing, zero network requests, and zero CSP refusals", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const fpkPath = path.resolve(__dirname, "../../dist/explorer/samples/history/explorer-history.fpk");
+  const historyBytes = new Uint8Array(fs.readFileSync(fpkPath));
+  const opened = await openHistoryPack(memoryByteRangeSource(historyBytes));
+  if (!opened.ok) throw new Error(opened.reason);
+  const scanRes = await writeScan({
+    head: { root: "", scanner: "test", leftOut: [] },
+    files: [
+      { codePath: "src/app/main.ts", archetype: "implementation", fileBytes: 420, entries: [{ reason: "program" }], authored: "", symbols: [{ name: "main", slug: "main", kind: "function", flags: [], documentation: [], references: [], sections: [] }], dependencies: [] },
+      { codePath: "tests/main.test.ts", archetype: "test", fileBytes: 120, entries: [], authored: "", symbols: [], dependencies: [{ label: "../src/app/main", to: "src/app/main.ts", qualifiers: [] }] }
+    ]
+  });
+  if (!scanRes.ok) throw new Error(scanRes.reason);
+  const htmlPath = testInfo.outputPath("single-file-history.html");
+  await buildScannerHtml({
+    outputFile: htmlPath,
+    readOnly: true,
+    embedScan: {
+      bytes: scanRes.value,
+      meta: { folderName: "history-sample", scannedAt: "2026-01-11T10:00:00Z", source: "saved", readOnly: true }
+    },
+    embedHistory: { bytes: historyBytes, head: opened.value.head }
+  });
+
+  const offTheFile: string[] = [];
+  page.on("request", request => {
+    if (!/^(?:file|data|blob):/u.test(request.url())) offTheFile.push(request.url());
+  });
+  await page.addInitScript(() => {
+    const refusals: string[] = [];
+    (window as unknown as { __refusals: string[] }).__refusals = refusals;
+    document.addEventListener("securitypolicyviolation", event => {
+      refusals.push(`${event.effectiveDirective} ${event.blockedURI}`);
+    }, true);
+  });
+
+  await page.goto(pathToFileURL(htmlPath).href);
+  await expect(page.getByRole("button", { name: "History", exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await expect(page.locator(".history-scrubber")).toBeVisible();
+  await expect(page.locator(".history-track")).toHaveAttribute("aria-valuemax", "6");
+  await page.locator(".history-track").focus();
+  await page.keyboard.press("Home");
+  await expect(page.locator(".history-track")).toHaveAttribute("aria-valuenow", "0");
+  await expect(page.locator(".history-step-panel h2")).toHaveText(opened.value.commits[0].subject);
+  expect(offTheFile, "requests off file://").toEqual([]);
+  expect(await page.evaluate(() => [...(window as unknown as { __refusals: string[] }).__refusals]), "CSP refusals").toEqual([]);
 });
 
 const OPENED_AS_FILE = "The Explorer cannot load its data when opened as a file; serve its folder with a web server and open that address.";

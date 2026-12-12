@@ -63,9 +63,8 @@ const ALLOWED: Record<string, string> = {
   "packages/generator/src/history/computeHistory.ts › recordedPool": "A record of the pool's memory that does not read sizes the pool by default.",
   "packages/generator/src/history/computeHistory.ts › read": "A summary that does not read is damaged, and the change is summarized again.",
   "packages/generator/src/history/computeHistory.ts › deriveSequence": "A text of the store that does not read is damaged, and the change that named it is summarized again.",
-  "packages/generator/src/history/computeHistory.ts › writtenSequence": "A sequence that does not read is derived again from the summaries.",
-  "packages/generator/src/history/computeHistory.ts › writtenSequence (2)": "A sequence whose record does not read is derived again from the summaries.",
-  "packages/generator/src/history/computeHistory.ts › exists": "Whether the words' folder, named by its content's hash, stands: one the probe cannot see is written again, and a write that fails throws its own failure.",
+  "packages/generator/src/history/computeHistory.ts › writtenSequence": "A history pack that does not read is derived again from the summaries.",
+  "packages/generator/src/history/computeHistory.ts › writtenSequence (2)": "A history pack whose record does not read is derived again from the summaries.",
   "packages/generator/src/history/regenerate.ts › lane": "The failure is kept (`failure`) and thrown once every lane has stopped."
 };
 

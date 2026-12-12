@@ -213,8 +213,8 @@ export class LocalViewController implements LocalViewApi {
       expanded: this.expandedCards.has(node.id),
       showTests: this.options.state.filters.showTests,
       symbolOrder: this.options.state.tuning.localMap.symbolOrder,
-      testBacking: this.moment ? [] : this.options.testCoverage.get(node.id) ?? [],
-      docBacking: this.moment ? [] : this.options.docCoverage?.get(node.id) ?? [],
+      testBacking: (this.moment ? this.moment.testCoverage : this.options.testCoverage).get(node.id) ?? [],
+      docBacking: (this.moment ? this.moment.docCoverage : this.options.docCoverage)?.get(node.id) ?? [],
       hasBareNameCollision: name => this.hasBareNameCollision(name),
       isPinned: symbol => this.isPinned(node.id, symbol),
       isDirectlyPinned: symbol => this.pins.entries.some(pin => pin.nodeId === node.id && pin.symbol === symbol)

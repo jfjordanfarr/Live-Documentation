@@ -103,16 +103,16 @@ export function smoothstep(low: number, high: number, value: number): number {
 }
 ` : ""}`;
 
-/** The model, with the factor its size grows by: the same symbols whatever the factor, so a change of it moves nothing in the shape. */
-export const MODEL = (factor: number): string => `/** A thing the app keeps. */
+/** The model, with the factor its size grows by: the same symbols whatever the factor or body padding, so a change of it moves nothing in the shape while changing `fileBytes`. */
+export const MODEL = (factor: number, padded = false): string => `/** A thing the app keeps. */
 export interface Model {
   name: string;
   size: number;
 }
 
 /** Makes a model. */
-export function makeModel(name: string): Model {
-  return { name, size: name.length * ${factor} };
+export function makeModel(name: string): Model {${padded ? `\n  // Byte-only expansion keeping identical symbols and edges to exercise truthful 3D fileBytes sizing.\n  const note = ${JSON.stringify("padded-model-body-".repeat(250))};\n  const extra = note.length - note.length;` : ""}
+  return { name, size: name.length * ${factor}${padded ? " + extra" : ""} };
 }
 `;
 
@@ -262,7 +262,7 @@ export const SCRIPT: ScriptedCommit[] = [
   {
     message: "Make models a little larger",
     date: "2026-01-11T10:00:00+00:00",
-    write: { "src/engine/model.ts": MODEL(2) }
+    write: { "src/engine/model.ts": MODEL(2, true) }
   }
 ];
 
@@ -321,12 +321,15 @@ export const GROWTH_SCRIPT: ScriptedCommit[] = [
     }
   },
   {
-    message: "Grow the chain to sixty-four files",
+    message: "Grow the sixty-four-module import chain across every stage of the pipeline to exercise overview reframing and compact step dialogs",
     date: "2026-12-01T10:00:00+00:00",
-    write: Object.fromEntries(Array.from({ length: 63 }, (_, index) => {
-      const name = String(index + 1).padStart(2, "0"), previous = String(index).padStart(2, "0");
-      return [`part${name}.ts`, `import { value${previous} } from "./part${previous}";\n\n/** Continues the chain. */\nexport function value${name}(): number { return value${previous}() + 1; }\n`];
-    }))
+    write: {
+      "part00.ts": "/** Begins the chain. */\nexport function value00(): number { return 0; }\n\n/** Reports the chain origin. */\nexport function origin00(): string { return \"part00\"; }\n",
+      ...Object.fromEntries(Array.from({ length: 63 }, (_, index) => {
+        const name = String(index + 1).padStart(2, "0"), previous = String(index).padStart(2, "0");
+        return [`part${name}.ts`, `import { value${previous} } from "./part${previous}";\n\n/** Continues the chain. */\nexport function value${name}(): number { return value${previous}() + 1; }\n`];
+      }))
+    }
   }
 ];
 

@@ -7,10 +7,12 @@
  *
  * @module history
  */
+import path from "node:path";
 import process from "node:process";
 
-import type { HistorySequence, Sampling } from "@live-documentation/engine/live-docs/history/format";
-import { changeAt, headOf } from "@live-documentation/engine/live-docs/history/sequence";
+import type { Sampling } from "@live-documentation/engine/live-docs/history/format";
+import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
+import type { HistoryPackReader } from "@live-documentation/stored-form/history";
 
 import { computeHistory, formatBytes, HistoryStopped } from "../../packages/generator/src/history/computeHistory";
 import { endQuietlyWhenThePipeCloses, optionValue, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
@@ -40,10 +42,11 @@ async function main(): Promise<void> {
     console.log(usage());
     return;
   }
+  const workspace = workspaceFolder(args.workspace);
   let run;
   try {
     run = await computeHistory({
-      workspace: workspaceFolder(args.workspace),
+      workspace,
       configPath: args.configPath === undefined ? undefined : typedPath(args.configPath),
       sampling: samplingOf(args),
       jobs: args.jobs,
@@ -64,12 +67,13 @@ async function main(): Promise<void> {
     return;
   }
   // Said on every run whose lens keeps workers, one that regenerates nothing included, whose pool says nothing then.
-  const keptWorkers = run.sequence.lens.keepWorkers === true ? ` ${KEPT_WORKERS}` : "";
+  const keptWorkers = run.head.lens.keepWorkers === true ? ` ${KEPT_WORKERS}` : "";
   if (args.json) {
-    printJson(run.sequence);
+    await withNodeHistoryPack(path.join(workspace, run.file), async (reader) => {
+      await printJson(reader);
+    });
     if (keptWorkers !== "") process.stderr.write(`[history]${keptWorkers}\n`);
   } else {
-    const bytes = Buffer.byteLength(JSON.stringify(run.sequence));
     const regenerated =
       run.regenerated > 0
         ? `${run.regenerated} regenerated in ${minutes(run.regenerationMilliseconds)} at ${run.jobs} at a time, the largest process ${formatBytes(run.peakMemory)} at its peak`
@@ -77,7 +81,7 @@ async function main(): Promise<void> {
     const kept = run.superseded.filter((cache) => !cache.removed);
     const others = kept.length > 0 ? ` The caches of ${kept.length} other lenses hold ${formatBytes(kept.reduce((sum, cache) => sum + cache.bytes, 0))}; --remove-superseded removes them.` : "";
     console.log(
-      `Wrote ${run.file}: ${run.sequence.steps.length + 1} changes from ${run.sequence.base.commit.id.slice(0, 8)} to ${run.sequence.source.head.slice(0, 8)}, ${formatBytes(bytes)}; ${regenerated}; ${run.cached} from the cache at ${run.cache}, which holds ${formatBytes(run.cacheBytes)}.${keptWorkers}${others}\n` +
+      `Wrote ${run.file}: ${run.head.commits} changes from ${run.head.first.id.slice(0, 8)} to ${run.head.source.head.slice(0, 8)}, ${formatBytes(run.packBytes)}; ${regenerated}; ${run.cached} from the cache at ${run.cache}, which holds ${formatBytes(run.cacheBytes)}.${keptWorkers}${others}\n` +
         `${run.headCheck.applied ? "Checked" : "Not checked"}: ${run.headCheck.line}.`
     );
   }
@@ -110,14 +114,14 @@ function samplingOf(args: ParsedArgs): Sampling {
   }
 }
 
-/** The sequence's head as one line of JSON, then one line per change with its paths written out. */
-function printJson(sequence: HistorySequence): void {
-  const head = headOf(sequence);
-  console.log(JSON.stringify({ kind: "head", ...head }));
-  for (let step = 0; step <= sequence.steps.length; step += 1) {
-    const commit = step === 0 ? sequence.base.commit : sequence.steps[step - 1].commit;
-    const change = changeAt(sequence, step);
-    const files = step === 0 ? { files: sequence.base.files.length, edges: sequence.base.edges.length } : {};
+/** The pack's head as one line of JSON, then one line per change with its paths written out. */
+async function printJson(reader: HistoryPackReader): Promise<void> {
+  console.log(JSON.stringify({ kind: "head", ...reader.head }));
+  const baseShape = await reader.shapeAt(0);
+  for (let step = 0; step <= reader.stepCount; step += 1) {
+    const commit = reader.commits[step];
+    const change = await reader.changeAt(step);
+    const files = step === 0 ? { files: baseShape.files.size, edges: baseShape.edges.size } : {};
     console.log(JSON.stringify({ kind: "step", step, commit, ...files, ...nonEmpty(change) }));
   }
 }
@@ -213,7 +217,7 @@ function usage(): string {
   return (
     `Usage: npm run live-documentation:history -- [options]\n\n` +
     `Regenerates the sampled commits of the repository's mainline (the first parents of HEAD) with this\n` +
-    `generator and one configuration, and writes the sequence to <docs root>/history/history.json, with\n` +
+    `generator and one configuration, and writes the history pack to <docs root>/history/history.fpk, with\n` +
     `a cache beside it so that a second run regenerates only the commits the cache lacks. Never committed.\n\n` +
     `Options:\n` +
     `  --workspace <path>   The repository's top level (default: the nearest folder, from the current\n` +

@@ -1,8 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { seek } from "../../packages/engine/src/live-docs/history/sequence";
+import { snapshotGraphOf } from "../../packages/explorer/src/client/history/snapshot";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
+import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
+import { spatialNodeValue } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { engineActivity, markedRenderedLinks, markRenderedLinks, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { commitsOf, loadHistoryTimeline } from "./history-fixture";
 import { choose } from "./search-bar";
 
 /**
@@ -43,15 +49,18 @@ const DIALOG_TEXT = [
   ".history-step-dialog li > *"
 ];
 
-interface Head { commits: number }
-interface Sequence { base: { commit: { id: string; subject: string; date: string } }; steps: Array<{ commit: { id: string; subject: string; date: string; author?: string } }> }
-
-/** The bundle's commits, oldest first, read from its history file. */
-async function commitsOf(page: Page, base: string): Promise<Array<{ id: string; subject: string; date: string; author?: string }>> {
-  const data = await (await page.request.get(`${base}explorer-data.json`)).json() as { history?: { file: string; head: Head } };
-  expect(data.history, `${base} carries a history`).toBeDefined();
-  const sequence = await (await page.request.get(`${base}${data.history!.file}`)).json() as Sequence;
-  return [sequence.base.commit, ...sequence.steps.map(step => step.commit)];
+/** Expected drawn radius of one node at a history step under the given forceGraph tuning. */
+function expectedRadiusAt(
+  timeline: Awaited<ReturnType<typeof loadHistoryTimeline>>["timeline"],
+  step: number,
+  nodeId: string,
+  overrides: { nodeSize: number; symbolScale: number }
+): number {
+  const tuning = { ...getDefaultTuning().forceGraph, ...overrides };
+  const spatial = spatialGraphOf(snapshotGraphOf(seek(timeline, step)), () => true, [], "structure");
+  const node = spatial.nodes.find(n => n.id === nodeId);
+  expect(node, `${nodeId} stands at step ${step}`).toBeDefined();
+  return Math.cbrt(spatialNodeValue(node!, tuning)) * tuning.nodeSize;
 }
 
 /** The 3D structure layout, placed without a tick so that a step moves a sphere only by what the step says. */
@@ -114,24 +123,48 @@ async function audit(page: Page, what: string, text = TEXT, least = 8): Promise<
 type Rendered = Awaited<ReturnType<typeof renderedNodes>>;
 const byId = (nodes: Rendered) => new Map(nodes.map(node => [node.id, node.world]));
 
-test("a resize-only history step updates the drawn sphere without moving or replacing the graph", async ({ page }) => {
-  const commits = await commitsOf(page, "/samples/history/");
+test("a resize-only history step updates the drawn sphere to its exact envelope radius without moving or replacing the graph", async ({ page }) => {
+  const { timeline, commits } = await loadHistoryTimeline(page, "/samples/history/");
+  const sizeOverrides = { nodeSize: 4, symbolScale: 1 };
+  const expectedBefore = expectedRadiusAt(timeline, 4, "src/engine/util.ts", sizeOverrides);
+  const expectedAfter = expectedRadiusAt(timeline, 5, "src/engine/util.ts", sizeOverrides);
+  expect(expectedAfter, "step 5 grows util.ts in symbols and bytes").toBeGreaterThan(expectedBefore);
   await observeGraph(page);
   await page.goto(entry("/samples/history/", {
     commit: commits[4].id,
-    layout: { forceGraph: { updateEnergy: 0, nodeZoomResistance: 0, nodeSize: 4, symbolScale: 1 } }
+    layout: { forceGraph: { updateEnergy: 0, nodeZoomResistance: 0, ...sizeOverrides } }
   }));
   await settled(page);
   const before = await renderedNodes(page);
   const subject = before.find(node => node.id === "src/engine/util.ts")!;
-  expect(subject.radius).toBeCloseTo(4 * Math.cbrt(3), 5);
+  expect(subject.radius).toBeCloseTo(expectedBefore, 4);
   const links = await markRenderedLinks(page, "resize-only");
   await expect(page.locator(".history-scrubber")).toBeVisible();
   await stepTo(page, 5);
   await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === subject.id)!.radius)
-    .toBeCloseTo(4 * Math.cbrt(4), 5);
+    .toBeCloseTo(expectedAfter, 4);
   expect(byId(await renderedNodes(page))).toEqual(byId(before));
   expect(await markedRenderedLinks(page, "resize-only")).toEqual({ marked: links, total: links });
+});
+
+test("a bytes-only history step visibly resizes its 3D sphere while staying a minor tick", async ({ page }) => {
+  const { timeline, commits } = await loadHistoryTimeline(page, "/samples/history/");
+  const sizeOverrides = { nodeSize: 4, symbolScale: 1 };
+  const expectedStep5 = expectedRadiusAt(timeline, 5, "src/engine/model.ts", sizeOverrides);
+  const expectedStep6 = expectedRadiusAt(timeline, 6, "src/engine/model.ts", sizeOverrides);
+  expect(expectedStep6, "step 6 grows model.ts in bytes alone").toBeGreaterThan(expectedStep5 * 1.15);
+  await observeGraph(page);
+  await page.goto(entry("/samples/history/", {
+    commit: commits[5].id,
+    layout: { forceGraph: { updateEnergy: 0, nodeZoomResistance: 0, ...sizeOverrides } }
+  }));
+  await settled(page);
+  await expect(page.locator(".history-tick.is-minor")).toHaveAttribute("data-step", "6");
+  const at5 = (await renderedNodes(page)).find(node => node.id === "src/engine/model.ts")!;
+  expect(at5.radius).toBeCloseTo(expectedStep5, 4);
+  await stepTo(page, 6);
+  await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === "src/engine/model.ts")!.radius)
+    .toBeCloseTo(expectedStep6, 4);
 });
 
 test("the control opens a scrubber with one tick per step and the panel says what the last step changed, with no words on top of each other", async ({ page }) => {

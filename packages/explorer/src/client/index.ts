@@ -8,10 +8,12 @@
  * web worker where `document` does not exist.
  */
 
-import type { HistorySequence } from "@live-documentation/engine/live-docs/history/format";
+import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
+import { timelineOfReader } from "@live-documentation/engine/live-docs/history/sequence";
+import { openHistoryPack, type ByteRangeSource, type HistoryPackReader } from "@live-documentation/stored-form/history";
 
 import { explorerGraphOf } from "../shared/graph";
-import type { StaticExplorerData } from "../shared/staticExplorerData";
+import type { BundledHistory, StaticExplorerData } from "../shared/staticExplorerData";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../shared/types";
 import { announce } from "./announce";
 import { inferDefaultEntryNodeId } from "./bootstrap";
@@ -25,9 +27,10 @@ import { downloadDocs, downloadFactsJson, type DownloadBundleType, type Download
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, isDocumentArchetypeLike, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
 import { historicalDirectories, historicalNode } from "./history/file-identity";
-import { createHistoryControl, isHistorySequence } from "./history/history-control";
+import { createHistoryControl } from "./history/history-control";
 import type { HistoryMoment } from "./history/moment";
 import { endFiles, momentGround, todayGround, type PathGround } from "./history/moment-paths";
+import { blobByteRangeSource, httpRangeByteRangeSource } from "./history/sources";
 import { createGamepadController } from "./input/gamepad";
 import { applyLayoutSettings, layoutSettingsOf } from "./layout-presets";
 import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
@@ -61,7 +64,7 @@ import { isShareableWebSurface, isValidCompressedSnapshot, mergeExplorerSearchPa
 import { chooseReading, releaseReading } from "./reading-state";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
-import { hydrateStoredScan, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
+import { hydrateStoredScan, readEmbeddedHistory, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
 import { fileAllowedByFilters, type DirectoryLayout, type DiscoveryTarget, type ExplorerState, type InspectionTarget, type LocalMapPerspective, type PathDestination, type SpatialLayout, type ViewName } from "./types";
 import type { ChamberShape } from "./views/forceGraphLighting";
 import { createForceGraphView, formatDoorTooltipParts, type WorldDoorExitTarget } from "./views/forceGraphView";
@@ -87,6 +90,8 @@ if (typeof document !== "undefined") attachGlobalErrorHandler();
 export interface MountExplorerOptions {
   /** Stored-form bytes and metadata accompanying a hydrated scan. */
   scan?: { bytes: Uint8Array; meta: EmbeddedScanMeta };
+  /** Optional random-access source for an embedded or locally attached `history.fpk` companion. */
+  historySource?: ByteRangeSource;
   /** Callback invoked when the reader asks to start a new scan. */
   onNewScan?: () => void;
   /** When true, ignores remembered localStorage navigation from earlier sessions so a fresh scan opens cleanly. */
@@ -144,11 +149,21 @@ async function bootstrapExplorer(): Promise<void> {
       snapshot = { ...snapshot, selectedNodeId: saved?.nodeId ?? null, inspection: saved?.inspection,
         discovery: saved?.discovery, reading: saved?.reading, openDirectories: new Set(saved?.openDirectories ?? []) };
     }
+    const embeddedHistory = readEmbeddedHistory(document);
+    const effectiveBundle = embeddedHistory && embeddedHistory.head && !bundle.history
+      ? { ...bundle, history: { file: "embedded:history.fpk", head: embeddedHistory.head, embedded: true as const } }
+      : bundle;
     const needsHistory = snapshot.commit || selectedFileIds(snapshot).some(id => id.startsWith("history:"));
-    const history = needsHistory && bundle.history ? await loadHistory(bundle.history.file) : undefined;
+    let history: HistoryPackReader | undefined;
+    if (needsHistory && effectiveBundle.history) {
+      history = embeddedHistory
+        ? await openHistoryFromSource(embeddedHistory.source, effectiveBundle.history.file)
+        : await loadHistory(effectiveBundle.history.file);
+      await history.ensureAllShapeChunks();
+    }
     // The loading sign goes before the first view draws, or before a refusal takes its place.
     document.getElementById("explorer-loading")?.remove();
-    startExplorer(bundle, snapshot, history);
+    startExplorer(effectiveBundle, snapshot, history, embeddedHistory ? { historySource: embeddedHistory.source } : undefined);
   } catch (error) {
     document.getElementById("explorer-loading")?.remove();
     reportFatalExplorerError(error);
@@ -182,18 +197,19 @@ function onOwnSite(path: string, base: string | URL): URL {
   return url;
 }
 
-/** Loads the history file the bundle names, which lies beside its data. */
-async function loadHistory(file: string): Promise<HistorySequence> {
+/** Opens and validates a binary `history.fpk` pack from any random-access `ByteRangeSource`. */
+async function openHistoryFromSource(source: ByteRangeSource, label: string): Promise<HistoryPackReader> {
+  const opened = await openHistoryPack(source);
+  if (!opened.ok) {
+    throw new ExplorerRefusal(`${label}: ${opened.reason}`);
+  }
+  return opened.value;
+}
+
+/** Opens the binary `history.fpk` companion the bundle names, which lies beside its data on the same origin. */
+async function loadHistory(file: string): Promise<HistoryPackReader> {
   const url = onOwnSite(file, dataUrl());
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) {
-    throw new ExplorerRefusal(`No history at ${url.pathname} (${response.status}).`);
-  }
-  const sequence: unknown = await response.json();
-  if (!isHistorySequence(sequence)) {
-    throw new ExplorerRefusal(`${url.pathname} is not a history this Explorer reads.`);
-  }
-  return sequence;
+  return openHistoryFromSource(httpRangeByteRangeSource(url), url.pathname);
 }
 
 /**
@@ -223,7 +239,7 @@ async function loadExplorerData(): Promise<StaticExplorerData> {
   return bundle as StaticExplorerData;
 }
 
-function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnapshot, preloadedHistory?: HistorySequence, mountOptions?: MountExplorerOptions): () => void {
+function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnapshot, preloadedHistory?: HistoryPackReader, mountOptions?: MountExplorerOptions): () => void {
   const lifecycle = new AbortController();
   const cleanups: Array<() => void> = [];
   const graphData = explorerGraphOf(bundle.graph);
@@ -299,9 +315,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   for (const docNode of projectRelatedDocuments(graphData, relatedDocLinks).nodes) {
     if (!nodesById.has(docNode.id)) nodesById.set(docNode.id, docNode);
   }
-  const historyDirectories = preloadedHistory ? historicalDirectories(preloadedHistory) : new Set<string>();
-  if (preloadedHistory) for (const id of selectedFileIds(initialSnapshot)) {
-    const node = historicalNode(preloadedHistory, id);
+  const preloadedTimeline = preloadedHistory ? timelineOfReader(preloadedHistory) : undefined;
+  const historyDirectories = preloadedTimeline ? historicalDirectories(preloadedTimeline) : new Set<string>();
+  if (preloadedTimeline) for (const id of selectedFileIds(initialSnapshot)) {
+    const node = historicalNode(preloadedTimeline, id);
     if (node) nodesById.set(id, node);
   }
   // The pins and the opened directories ride the address together; `?dir=` names an opened directory on its own.
@@ -623,14 +640,18 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     docCoverage
   });
 
-  // The history of the Local Map: the scrubber and the step panel over the sequence the bundle carries (ticket C4), one
-  // control over both perspectives since 2026-11-19, whose moment holds across a switch between them.
+  let activeHistory: BundledHistory | undefined = bundle.history;
+
+  // The history of the Local Map: the scrubber and the step panel over the chunked binary pack the bundle carries
+  // (or one attached via File.slice), one control over both perspectives whose moment holds across a switch between them.
   const historyControl = createHistoryControl({
     parent: requireElement("views"),
     room: requireElement("main"),
-    bundled: bundle.history,
+    bundled: activeHistory,
     preloaded: preloadedHistory,
-    load: () => loadHistory(bundle.history!.file),
+    load: () => mountOptions?.historySource
+      ? openHistoryFromSource(mountOptions.historySource, activeHistory?.file ?? "embedded history")
+      : loadHistory(activeHistory!.file),
     nodesById,
     onMoment: (moment, renames, energy, changes) => {
       shownMoment = moment;
@@ -1015,8 +1036,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     host: requireElement("view-graph"),
     graph: graphData,
     choice: () => ({ growth: state.tuning.forceGraph.scanGrowth, pace: state.tuning.forceGraph.scanPace }),
-    births: () => bundle.history
-      ? firstCommits ??= (preloadedHistory ? Promise.resolve(preloadedHistory) : loadHistory(bundle.history.file)).then(birthSteps)
+    births: () => historyControl.available
+      ? firstCommits ??= historyControl.loadReader().then(async loaded => {
+        if (!loaded) return new Map<string, number>();
+        await loaded.ensureAllShapeChunks();
+        return birthSteps(timelineOfReader(loaded));
+      })
       : null,
     feed: graph => {
       scanGraph = graph;
@@ -2966,7 +2991,19 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
         doRenderSourcesView();
       },
       bundledDocs,
-      history: bundle.history,
+      history: activeHistory,
+      onAttachHistory: async (file: File) => {
+        const opened = await openHistoryPack(blobByteRangeSource(file));
+        if (!opened.ok) {
+          throw new ExplorerRefusal(opened.reason);
+        }
+        await historyControl.attach(opened.value);
+        activeHistory = { file: file.name, head: opened.value.head as unknown as HistoryHead };
+        firstCommits = null;
+        syncPerspectiveControls();
+        doRenderSourcesView();
+        announce(`Opened history from ${file.name} (${opened.value.head.commits.toLocaleString()} commits).`);
+      },
       // What the scan left out, from its own record: counts only (the owner, 2026-12-03).
       leftOut: bundle.leftOut,
       // The scanning page filled this Explorer from a scan of its own: its sources panel names no command.

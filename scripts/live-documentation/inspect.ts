@@ -52,7 +52,7 @@ import {
   emitSymbolPathNotFound,
   emitSymbolPathResult
 } from "./inspect/emit";
-import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, historyFolder, HistoryRefusal, readHistory, resolveStep } from "./inspect/history";
+import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, HistoryRefusal, openHistory, resolveStep } from "./inspect/history";
 import { hasSymbolReference, parseSymbolReference, resolveEnd, resolveSymbolReference } from "./inspect/resolve";
 import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
 
@@ -393,38 +393,47 @@ async function answerFromHistory(args: ParsedArgs, workspaceRoot: string, config
     if (args.from !== undefined || args.reachable) {
       throw new HistoryRefusal("--between lists what changed between two commits; it takes no --from or --reachable.");
     }
-    const sequence = await readHistory(workspaceRoot, config);
-    emitBetween(sequence, resolveStep(sequence, args.between[0]), resolveStep(sequence, args.between[1]), args.json);
+    const opened = await openHistory(workspaceRoot, config);
+    try {
+      await emitBetween(opened.reader, resolveStep(opened.reader, args.between[0]), resolveStep(opened.reader, args.between[1]), args.json);
+    } finally {
+      await opened.close();
+    }
     return;
   }
   if (args.from !== undefined && args.reachable) {
     throw new HistoryRefusal("At a commit, --from names a file whose wires to list and --reachable walks from the entries; give one of them.");
   }
-  const sequence = await readHistory(workspaceRoot, config);
-  const step = resolveStep(sequence, args.at!);
-  if (args.words) {
-    if (args.from === undefined || args.to !== undefined || args.reachable) {
-      throw new HistoryRefusal("At a commit, --words prints the words of the file --from names; it takes no --to or --reachable.");
+  const opened = await openHistory(workspaceRoot, config);
+  try {
+    const reader = opened.reader;
+    const step = resolveStep(reader, args.at!);
+    if (args.words) {
+      if (args.from === undefined || args.to !== undefined || args.reachable) {
+        throw new HistoryRefusal("At a commit, --words prints the words of the file --from names; it takes no --to or --reachable.");
+      }
+      await emitWordsAt(reader, step, codePathOf(args.from, config), args.json);
+      return;
     }
-    await emitWordsAt(sequence, step, codePathOf(args.from, config), historyFolder(workspaceRoot, config), args.json);
-    return;
-  }
-  if (args.to !== undefined) {
-    if (args.from === undefined || args.reachable) {
-      throw new HistoryRefusal("At a commit, --to lists the links between --from and it; give --from and no --reachable.");
+    if (args.to !== undefined) {
+      if (args.from === undefined || args.reachable) {
+        throw new HistoryRefusal("At a commit, --to lists the links between --from and it; give --from and no --reachable.");
+      }
+      const end = (given: string): { codePath: string; symbol?: string } => {
+        const reference = parseSymbolReference(given);
+        return { codePath: codePathOf(reference.path, config), ...(reference.symbol !== undefined ? { symbol: reference.symbol } : {}) };
+      };
+      await emitLinksAt(reader, step, end(args.from), end(args.to), args.json);
+      return;
     }
-    const end = (given: string): { codePath: string; symbol?: string } => {
-      const reference = parseSymbolReference(given);
-      return { codePath: codePathOf(reference.path, config), ...(reference.symbol !== undefined ? { symbol: reference.symbol } : {}) };
-    };
-    emitLinksAt(sequence, step, end(args.from), end(args.to), args.json);
-    return;
+    if (args.from !== undefined) {
+      await emitFileAt(reader, step, codePathOf(args.from, config), args.json);
+      return;
+    }
+    await emitReachableAt(reader, step, config, args.maxDepth, args.json);
+  } finally {
+    await opened.close();
   }
-  if (args.from !== undefined) {
-    emitFileAt(sequence, step, codePathOf(args.from, config), args.json);
-    return;
-  }
-  emitReachableAt(sequence, step, config, args.maxDepth, args.json);
 }
 
 function parseArgs(argv: string[]): ParsedArgs {

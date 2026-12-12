@@ -22,7 +22,7 @@ All commands are invoked via `npm run <script> [-- <options>]` from the root of 
 | `npm run live-documentation:scanner` | Build the single self-contained HTML scanning page (blank or pre-filled from a `.fpk` file) |
 | `npm run live-documentation:lint` | Verify `<root>/scan.fpk` integrity and warn about disconnected code files |
 | `npm run live-documentation:inspect` | Query dependency paths, neighbours, reachability, disconnected groups, Leiden communities, and history |
-| `npm run live-documentation:history` | Compute and cache sampled mainline commit history (`history.json` + word stores) |
+| `npm run live-documentation:history` | Compute and cache sampled mainline commit history (`<root>/history/history.fpk`) |
 | `npm run live-documentation:board` | Validate a World Map board file and join it to the workspace and estate `.fpk` scans |
 | `npm run live-documentation:visualize` | Build a static Explorer site bundle (or single-file HTML from `.fpk`) |
 | `npm run live-documentation:link` | Print a verified `?s=` Explorer URL with pins, layout, path, and Display switches |
@@ -230,7 +230,7 @@ npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --
 
 ### `live-documentation:history`
 
-Computes a sampled timeline of Live Doc graphs across mainline Git history into `<root>/history/history.json`, caching per-commit summaries by lens and storing authored/symbol text in `<root>/history/history-words-<hash>/`.
+Computes a sampled timeline of Live Doc graphs across mainline Git history into one append-only chunked binary companion (`<root>/history/history.fpk`), caching per-commit summaries and content-addressed prose under `<root>/history/<lens>/`.
 
 ```bash
 npm run live-documentation:history -- --step day --since 2026-10-01
@@ -247,11 +247,11 @@ NODE_OPTIONS=--max-old-space-size=8192 npm run live-documentation:history
 | `--jobs <n>` | Worker process count (default: auto-sized from half available memory and CPU count − 1) |
 | `--keep-workers` | Reuse worker processes across consecutive commits (experimental speed-up; cached under a separate lens and marked non-canonical on exit) |
 | `--keep-index` | Retain each commit's gzipped derived graph JSON inside the history cache |
-| `--no-authors` | Omit commit author names from `history.json` |
+| `--no-authors` | Omit commit author names from `history.fpk` |
 | `--remove-superseded` | Prune cache folders from older lenses (never removes the companion `--keep-workers` / fresh-worker lens for the same code) |
 | `--check-head` | Assert that the final commit's rows, words, and links match `<root>/scan.fpk` (automatic when the working tree is clean at `HEAD`, no `--config` override is passed, and `<root>/scan.fpk` exists) |
 | `--rederive` | Re-derive every step from cached summaries instead of resuming from `history-resume.json` |
-| `--stop-after <minutes>` | Stop starting new commits after `<minutes>`, keep cached summaries, write no `history.json`, and exit `3` |
+| `--stop-after <minutes>` | Stop starting new commits after `<minutes>`, keep cached summaries, write no `history.fpk`, and exit `3` |
 | `--json` | Emit sequence header followed by one JSON line per step |
 
 **Caching, workers, and failure handling:**
@@ -311,7 +311,7 @@ npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 | --- | --- |
 | `--workspace <path>` | Folder whose `<root>/scan.fpk` to read |
 | `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` |
-| `--single-file <file.html>` | Write a single self-contained HTML Explorer that opens from `file://` (requires `--from-stored-form`; cannot be combined with `--no-scanner`) |
+| `--single-file <file.html>` | Write a single self-contained HTML Explorer that opens from `file://` (requires `--from-stored-form`; supports `--history` to embed a lazy base64 `history.fpk`; cannot be combined with `--no-scanner`) |
 | `-o, --output <dir>` | Output directory for multi-file site builds (default: `dist/explorer/`) |
 | `--config <file>` | Configuration override |
 | `--board <file>` | World Map board override (the bundle opens on World Map when set) |

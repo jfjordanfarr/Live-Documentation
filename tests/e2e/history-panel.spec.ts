@@ -1,7 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "../../packages/engine/src/config/liveDocumentationConfig";
+import type { CommitInfo, ShapeTimeline } from "../../packages/engine/src/live-docs/history/format";
+import { changeAt, packInputOfSequence, SequenceBuilder } from "../../packages/engine/src/live-docs/history/sequence";
+import type { Shape, ShapeChange } from "../../packages/engine/src/live-docs/history/shape";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import {
+  HISTORY_CHUNK_STEPS,
+  memoryByteRangeSource,
+  openHistoryPack,
+  writeHistoryPack
+} from "../../packages/stored-form/src/historyPack";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { commitsOf as commitsFromPack, loadHistoryTimeline } from "./history-fixture";
 import { choose, pathAddress } from "./search-bar";
 
 /**
@@ -17,23 +28,17 @@ import { choose, pathAddress } from "./search-bar";
  * the commits are read from each bundle's own history file.
  */
 
-interface Commit { id: string; subject: string; date: string }
-type Delta = Partial<Record<"born" | "resized" | "renamed" | "edgesAdded" | "edgesRemoved" | "edgesChanged" | "docLinksAdded" | "docLinksRemoved" | "directoriesRenamed", unknown[][]> & Record<"dead" | "touched", unknown[]>>;
-interface Sequence { base: { commit: Commit }; steps: Array<{ commit: Commit; delta: Delta }> }
-
 const BASE = "/samples/history/";
+const GROWTH = "/samples/history-growth/";
 
-/** A bundle's history file. */
-async function sequenceOf(page: Page, base = BASE): Promise<Sequence> {
-  const data = await (await page.request.get(`${base}explorer-data.json`)).json() as { history?: { file: string } };
-  expect(data.history, `${base} carries a history (for this repository, npm run live-documentation:history computes it before the bundle is built)`).toBeDefined();
-  return await (await page.request.get(`${base}${data.history!.file}`)).json() as Sequence;
+/** A bundle's history timeline read from its `explorer-history.fpk`. */
+async function timelineOf(page: Page, base = BASE): Promise<ShapeTimeline> {
+  return (await loadHistoryTimeline(page, base)).timeline;
 }
 
-/** The bundle's commits, oldest first, read from its history file. */
-async function commitsOf(page: Page, base = BASE): Promise<Commit[]> {
-  const sequence = await sequenceOf(page, base);
-  return [sequence.base.commit, ...sequence.steps.map(step => step.commit)];
+/** The bundle's commits, oldest first, read from its history pack. */
+async function commitsOf(page: Page, base = BASE): Promise<readonly CommitInfo[]> {
+  return commitsFromPack(page, base);
 }
 
 /** The 3D structure layout at a commit, or today when none is named. */
@@ -57,10 +62,9 @@ const dialog = (page: Page) => page.locator("dialog.history-step-dialog");
 const more = (page: Page) => panel(page).getByRole("button", { name: "Show the whole step", exact: true });
 const track = (page: Page) => page.locator(".history-track");
 
-/** This repository's bundle in the 3D structure layout at a commit, read once its panel says the commit: these cases are about the panel and
- * the dialog, and the picture of 950 files settling (about 25 s on this machine, 29 s under load) is not their subject. */
-async function openOurs(page: Page, commit: Commit): Promise<void> {
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", commit: commit.id })}`);
+/** Opens any bundle in the 3D structure layout at a commit, waiting until its step panel names the commit. */
+async function openBundleAt(page: Page, base: string, commit: CommitInfo): Promise<void> {
+  await page.goto(`${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", commit: commit.id })}`);
   await expect(panel(page).locator("h2")).toHaveText(commit.subject, { timeout: 20_000 });
 }
 
@@ -89,13 +93,18 @@ async function panelBox(page: Page): Promise<{ panel: Box; client: number; scrol
   });
 }
 
-/** What a step changed, counted from the history file's own delta: each file once, by its index. */
-function expectedCounts(delta: Delta): string {
-  const files = new Set([...(delta.born ?? []).map(born => born[0]), ...(delta.dead ?? []), ...(delta.renamed ?? []).map(rename => rename[1]),
-    ...(delta.resized ?? []).map(resized => resized[0]), ...(delta.touched ?? [])]).size;
-  const wires = (delta.edgesAdded?.length ?? 0) + (delta.edgesRemoved?.length ?? 0) + (delta.edgesChanged?.length ?? 0);
-  const links = (delta.docLinksAdded?.length ?? 0) + (delta.docLinksRemoved?.length ?? 0);
-  const directories = delta.directoriesRenamed?.length ?? 0;
+/** What a step changed, counted from the history pack's own delta: each file once, by its path. */
+function expectedCounts(delta: ShapeChange): string {
+  const files = new Set([
+    ...delta.born.map(([p]) => p),
+    ...delta.dead,
+    ...delta.renamed.map(([, to]) => to),
+    ...delta.resized.map(([p]) => p),
+    ...delta.touched
+  ]).size;
+  const wires = delta.edgesAdded.length + delta.edgesRemoved.length + delta.edgesChanged.length;
+  const links = delta.docLinksAdded.length + delta.docLinksRemoved.length;
+  const directories = delta.directoriesRenamed.length;
   const words = (count: number, one: string, many: string) => count ? [`${count.toLocaleString("en-US")} ${count === 1 ? one : many}`] : [];
   return `Changed: ${[...words(files, "file", "files"), ...words(wires, "wire", "wires"), ...words(links, "document link", "document links"), ...words(directories, "directory renamed whole", "directories renamed whole")].join(", ")}`;
 }
@@ -103,8 +112,8 @@ function expectedCounts(delta: Delta): string {
 for (const viewport of [{ width: 1400, height: 900 }, { width: 1280, height: 420 }]) {
   test(`at ${viewport.width}x${viewport.height} the compact panel is as tall as its few lines, holds no list and stands clear of the control strip and the scrubber, its buttons in one place at every step`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    const sequence = await sequenceOf(page);
-    const commits = [sequence.base.commit, ...sequence.steps.map(step => step.commit)];
+    const timeline = await timelineOf(page);
+    const commits = timeline.commits;
     // Step 5 resizes one file; step 3 says the most: a code file and doc created, one deleted, wires added and removed, a document linked.
     await page.goto(entry({ commit: commits[5].id }));
     await settled(page);
@@ -120,7 +129,7 @@ for (const viewport of [{ width: 1400, height: 900 }, { width: 1280, height: 420
     }
     await settled(page);
     await expect(panel(page).locator("h2")).toHaveText(commits[3].subject);
-    await expect(panel(page).locator(".history-step-counts")).toHaveText(expectedCounts(sequence.steps[2].delta));
+    await expect(panel(page).locator(".history-step-counts")).toHaveText(expectedCounts(changeAt(timeline, 3)));
     await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 3 files, 2 wires, 1 document link");
     expect(await buttons(), "the panel's buttons stand where they stood").toEqual(placed);
     for (const box of [short, await panelBox(page)]) {
@@ -135,22 +144,20 @@ for (const viewport of [{ width: 1400, height: 900 }, { width: 1280, height: 420
   });
 }
 
-test("this repository's long subject at a step of many changes: two lines cut with an ellipsis, whole in its title, the changes counted and the panel clear of the strip and the scrubber", async ({ page }) => {
+test("a long subject at a step of many changes: two lines cut with an ellipsis, whole in its title, the changes counted and the panel clear of the strip and the scrubber", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
-  const sequence = await sequenceOf(page, "/");
-  // "Discover the 3D Local Map by hops ...", about a hundred characters, and dozens of files and wires.
-  const index = sequence.steps.findIndex(step => step.commit.id.startsWith("85ba619f"));
-  expect(index, "this repository's history holds 85ba619f").toBeGreaterThanOrEqual(0);
-  const { commit, delta } = sequence.steps[index];
+  const timeline = await timelineOf(page, GROWTH);
+  const commit = timeline.commits[1];
+  const delta = changeAt(timeline, 1);
   expect(commit.subject.length).toBeGreaterThan(80);
-  await openOurs(page, commit);
+  await openBundleAt(page, GROWTH, commit);
   const subject = panel(page).locator("h2");
   await expect(subject).toHaveText(commit.subject);
   await expect(subject).toHaveAttribute("title", commit.subject);
   await expect(subject).toHaveCSS("-webkit-line-clamp", "2");
   await expect(panel(page).locator(".history-step-meta code")).toHaveText(commit.id.slice(0, 8));
   await expect(panel(page).locator(".history-step-counts")).toHaveText(expectedCounts(delta));
-  await expect(panel(page).locator(".history-step-counts")).toHaveText(/^Changed: \d+ files, \d+ wires, \d+ document links?$/u);
+  await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 64 files, 63 wires");
   await expect(panel(page).locator("details, li")).toHaveCount(0);
   const box = await panelBox(page);
   expect(box.subjectLines, "the subject's slot is two lines").toBe(2);
@@ -164,9 +171,9 @@ test("this repository's long subject at a step of many changes: two lines cut wi
 
 test("the … button opens the whole step in a modal dialog over an inert page; Escape closes it and the focus is on the button again", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
-  const sequence = await sequenceOf(page, "/");
-  const { commit } = sequence.steps.find(step => step.commit.id.startsWith("85ba619f"))!;
-  await openOurs(page, commit);
+  const timeline = await timelineOf(page, GROWTH);
+  const commit = timeline.commits[1];
+  await openBundleAt(page, GROWTH, commit);
   await expect(more(page)).toHaveAttribute("aria-haspopup", "dialog");
   await expect(more(page)).toHaveAttribute("title", "Show the whole step");
   await expect(dialog(page)).toBeHidden();
@@ -179,7 +186,7 @@ test("the … button opens the whole step in a modal dialog over an inert page; 
   expect(await whole.evaluate(element => element.matches(":modal"))).toBe(true);
   // The groups the step changed, in the dialog.
   const titles = whole.locator("summary > span:first-child");
-  await expect(titles).toHaveText(["Created", "Resized", "Wires added", "Wires changed", "Documents unlinked", "Content changed, shape kept"]);
+  await expect(titles).toHaveText(["Created", "Resized", "Wires added"]);
   await expect(whole.locator(".history-step-meta code")).toHaveText(commit.id.slice(0, 8));
   // The page behind takes neither the focus nor the pointer.
   const behind = await page.evaluate(() => {
@@ -295,10 +302,9 @@ test("a file chosen in the dialog is pinned at its moment and the dialog closes 
 for (const viewport of [{ width: 900, height: 700 }, { width: 480, height: 800 }]) {
   test(`at ${viewport.width}x${viewport.height} the dialog fits the viewport, scrolls inside itself and causes no horizontal scroll`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    const sequence = await sequenceOf(page, "/");
-    // "Repair Explorer history, discovery and directory framing": 45 files, 36 wires and 3 document links.
-    const { commit } = sequence.steps.find(step => step.commit.id.startsWith("e99d592d"))!;
-    await openOurs(page, commit);
+    const timeline = await timelineOf(page, GROWTH);
+    // Step 1 creates 63 files and adds 63 wires: two folded groups overflowing vertically once expanded.
+    await openBundleAt(page, GROWTH, timeline.commits[1]);
     await more(page).click();
     await expect(dialog(page)).toBeVisible();
     // Every group opened, so that the dialog says as much as it can.
@@ -331,6 +337,137 @@ for (const viewport of [{ width: 900, height: 700 }, { width: 480, height: 800 }
     await expect(dialog(page).getByRole("button", { name: "Close", exact: true })).toBeInViewport();
   });
 }
+
+test("this repository's own history bundle serves explorer-history.fpk and opens a real commit in the step panel and dialog", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const timeline = await timelineOf(page, "/");
+  expect(timeline.commits.length, "repository history holds at least two commits").toBeGreaterThanOrEqual(2);
+  // Dynamically pick the commit with the most shape changes (independent of any fixed historical SHA).
+  let bestStep = timeline.stepCount;
+  let bestCount = -1;
+  for (let s = 1; s <= timeline.stepCount; s += 1) {
+    const d = changeAt(timeline, s);
+    const total = d.born.length + d.dead.length + d.renamed.length + d.resized.length + d.touched.length;
+    if (total > bestCount) {
+      bestCount = total;
+      bestStep = s;
+    }
+  }
+  const commit = timeline.commits[bestStep];
+  const delta = changeAt(timeline, bestStep);
+  await openBundleAt(page, "/", commit);
+  await expect(panel(page).locator(".history-step-meta code")).toHaveText(commit.id.slice(0, 8));
+  if (bestCount > 0) {
+    await expect(panel(page).locator(".history-step-counts")).toHaveText(expectedCounts(delta));
+  }
+  await more(page).click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).locator("h2")).toHaveText(commit.subject);
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeHidden();
+});
+
+test("a multi-chunk (>256 steps) binary history.fpk opens via lazy Range reads and scrubs cleanly across chunk boundaries", async ({ page }) => {
+  const totalSteps = 600;
+  const head = {
+    lens: {
+      key: "e2e-multichunk",
+      generator: { version: "1.0.0", code: "abc", commit: "c0", modified: null },
+      configuration: DEFAULT_LIVE_DOCUMENTATION_CONFIG
+    },
+    source: {
+      system: "git" as const,
+      root: ".",
+      branch: "main",
+      head: `c${String(totalSteps).padStart(4, "0")}`,
+      shallow: false,
+      knowledgeBegins: "c0000",
+      sampling: { rule: "every-commit" as const },
+      authors: false
+    }
+  };
+  const makeCommit = (i: number): CommitInfo => ({
+    id: `c${String(i).padStart(4, "0")}`.padEnd(40, "0"),
+    parents: i === 0 ? [] : [`c${String(i - 1).padStart(4, "0")}`.padEnd(40, "0")],
+    date: `2026-01-${String((i % 28) + 1).padStart(2, "0")}T12:00:00Z`,
+    subject: i === HISTORY_CHUNK_STEPS ? "Boundary resize step 256" : `Multi-chunk step ${i}`
+  });
+  const shapeOf = (i: number): Shape => ({
+    files: new Map([
+      ["src/app/main.ts", { archetype: "implementation", symbols: i === HISTORY_CHUNK_STEPS ? 4 : 1, entry: true, fileBytes: 1000 + i * 20 }]
+    ]),
+    edges: new Map(),
+    docLinks: new Set()
+  });
+  const builder = new SequenceBuilder(head, makeCommit(0), shapeOf(0));
+  for (let i = 1; i <= totalSteps; i += 1) {
+    builder.add(makeCommit(i), shapeOf(i), { renamed: [], modified: ["src/app/main.ts"] });
+  }
+  const written = await writeHistoryPack(packInputOfSequence(builder.finish()));
+  if (!written.ok) throw new Error(written.reason);
+  const packBytes = written.value;
+  const opened = await openHistoryPack(memoryByteRangeSource(packBytes));
+  if (!opened.ok) throw new Error(opened.reason);
+  expect(opened.value.index.shapeChunks.length).toBe(3);
+
+  let rangeBytesServed = 0;
+  let rangeRequests = 0;
+  await page.route("**/samples/history/explorer-data.json", async route => {
+    const data = (await (await route.fetch()).json()) as { history?: unknown };
+    data.history = { file: "explorer-history.fpk", head: opened.value.head };
+    await route.fulfill({ json: data });
+  });
+  await page.route("**/samples/history/explorer-history.fpk", async route => {
+    const range = route.request().headers()["range"];
+    const match = range ? /^bytes=(\d+)-(\d+)$/u.exec(range) : null;
+    if (match) {
+      const start = Number(match[1]);
+      const end = Math.min(Number(match[2]), packBytes.byteLength - 1);
+      const slice = Buffer.from(packBytes.subarray(start, end + 1));
+      rangeRequests += 1;
+      rangeBytesServed += slice.byteLength;
+      await route.fulfill({
+        status: 206,
+        contentType: "application/octet-stream",
+        headers: { "Content-Range": `bytes ${start}-${end}/${packBytes.byteLength}`, "Accept-Ranges": "bytes" },
+        body: slice
+      });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/octet-stream", body: Buffer.from(packBytes) });
+  });
+
+  // Open without any pins so History opens strictly on the active tail chunk (206 Range reads, < full pack size!).
+  await page.goto(`${BASE}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", layout: { forceGraph: { updateEnergy: 0 } } })}`);
+  await settled(page);
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await expect(page.locator(".history-scrubber")).toBeVisible();
+  await expect(track(page)).toHaveAttribute("aria-valuemax", String(totalSteps));
+  await expect(track(page)).toHaveAttribute("aria-valuenow", String(totalSteps));
+  expect(rangeRequests, "Range requests were used instead of full download").toBeGreaterThan(0);
+  expect(rangeBytesServed, "opening 600-step pack did not download the full file").toBeLessThan(packBytes.byteLength);
+
+  // Jump across chunk boundaries to exact boundary step 256 via commit finder!
+  await page.getByRole("button", { name: "Find a commit or select a range", exact: true }).click();
+  const query = page.getByRole("searchbox", { name: "Find a commit", exact: true });
+  await query.fill("Boundary resize step 256");
+  await query.press("Enter");
+  await expect(track(page)).toHaveAttribute("aria-valuenow", String(HISTORY_CHUNK_STEPS));
+  await expect(panel(page).locator("h2")).toHaveText("Boundary resize step 256");
+  await more(page).click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page)).toContainText("Resized");
+  await expect(dialog(page)).toContainText("4 symbols");
+  await expect(dialog(page)).toContainText("1 to 4");
+  await page.keyboard.press("Escape");
+
+  // Jump to chunk 0 (Home -> step 0) and back to HEAD (End -> step 600).
+  await track(page).focus();
+  await page.keyboard.press("Home");
+  await expect(track(page)).toHaveAttribute("aria-valuenow", "0");
+  await page.keyboard.press("End");
+  await expect(track(page)).toHaveAttribute("aria-valuenow", String(totalSteps));
+});
 
 test("the panel hides by its own button and comes back by the scrubber's toggle, the scrubber staying, and an opened history shows it again", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

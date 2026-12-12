@@ -32,8 +32,8 @@ import type { DocSection } from "../document";
 import { fileAt, type EdgeBasis, type GraphEdge, type LiveDocGraph } from "../graph";
 
 /** The version of the format of one change's summary in the cache. */
-// 4 since 2026-11-19: a file's `citedBy` holds the citing documents' paths, where 3 held the doc's labels.
-export const HISTORY_SUMMARY_FORMAT = "live-docs-history-summary/4";
+// 5 since 2026-12-12: each file carries its LF-normalized source byte length (`fileBytes`) for truthful historical 3D node sizing.
+export const HISTORY_SUMMARY_FORMAT = "live-docs-history-summary/5";
 
 /** How a type reference stands in its symbol's signature, by the graph's name for the edge it makes. */
 export type ReferenceRole = "returns" | "parameter" | "extends" | "implements" | "constraint";
@@ -109,6 +109,8 @@ export interface ReExportRow {
 export interface SummaryFile {
   path: string;
   archetype: string;
+  /** LF-normalized UTF-8 source byte length when measured by the scanner. */
+  fileBytes?: number;
   /** Its `Entry` lines, in the doc's order; empty when nothing outside the code starts it. */
   entries: EntryRow[];
   symbols: SymbolRow[];
@@ -269,6 +271,7 @@ export function summarizeGraph(
     files.push({
       path: file.codePath,
       archetype: file.archetype,
+      ...(file.fileBytes !== undefined ? { fileBytes: file.fileBytes } : {}),
       entries,
       symbols,
       dependencies,

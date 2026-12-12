@@ -686,13 +686,22 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const hasRing = (id: string): boolean => ringed.has(id);
   const noCoverage = new Map<never, never>();
   /**
-   * The marks of its backing a sphere wears (the trial of 2026-11-27): the 2D cards' facts, whatever kinds the sidebar
-   * shows, drawn under Tuning's Backing Marks, none at a moment of the history, and no ring of backing while a ring means
-   * more (Group Wrappers Off); `historyRim` says the history's rim is drawn on it, which wins its edge.
+   * The marks of its backing a sphere wears (the trial of 2026-11-27, historical parity 2026-12-12): the 2D cards'
+   * facts, whatever kinds the sidebar shows, computed from each moment's own edges and doc links while scrubbing
+   * history, and no ring of backing while a ring means more (Group Wrappers Off); `historyRim` says the history's
+   * change rim is drawn on it, which wins its edge while leaving the test-backed ring intact.
    */
   const backingOf = (node: { id: string; archetype?: string }, historyRim: boolean): SphereBacking =>
-    sphereBacking(backingFacts(node.id, node.archetype, options.testCoverage ?? noCoverage, options.docCoverage ?? noCoverage),
-      { wrappersOff: !wrapping(), past: moment !== null }, historyRim);
+    sphereBacking(
+      backingFacts(
+        node.id,
+        node.archetype,
+        (moment ? moment.testCoverage : options.testCoverage) ?? noCoverage,
+        (moment ? moment.docCoverage : options.docCoverage) ?? noCoverage
+      ),
+      { wrappersOff: !wrapping() },
+      historyRim
+    );
   /**
    * Whether a shown sphere is dimmed: at the last hop shown, or an unreached group's seed or a lone file one past it
    * (2026-11-18); never at hop 0. A directory shell and the files a pop shows stand one past the hops too, and are
@@ -2524,7 +2533,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const tuning = { ...state.tuning.forceGraph }, sizes = JSON.stringify([tuning.nodeSize, tuning.symbolScale]);
       const byId = new Map(data.nodes.map(node => [node.id, node]));
       const packTag = state.spatialLayout === "flow" ? `flow:${activeChamberShape}` : "structure";
-      const keyOf = (files: readonly string[]): string => `${packTag}\0${sizes}\0${files.map(file => `${file}\u0001${byId.has(file) ? symbolCountOf(byId.get(file)!) : 0}`).join("\0")}`;
+      const keyOf = (files: readonly string[]): string =>
+        `${packTag}\0${sizes}\0${files.map(file => {
+          const n = byId.get(file);
+          return `${file}\u0001${n ? symbolCountOf(n) : 0}\u0001${n?.fileBytes ?? ""}\u0001${n?.scaleRef ? `${n.scaleRef.medianSymbols},${n.scaleRef.medianBytes}` : ""}`;
+        }).join("\0")}`;
       const named: Array<{ id: string; key: string; files: readonly string[]; centre?: string; directory?: string; subCommunities?: readonly EmergentCommunityShell["subCommunities"][number][] }> = [];
       let held: ReturnType<typeof shellPicture> | null = null, heldCells: StructureCell[] = [], lone: ReturnType<typeof structureCells>["lone"] = [];
       let heldCommunities: ReturnType<typeof communityPicture> | null = null;
@@ -2908,8 +2921,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const cached = nodeCache.get(node.id);
       if (!cached) { nodeCache.set(node.id, node); return node; }
       Object.assign(cached, node);
-      // A past moment's count would otherwise stay on the object, since today's payload names its symbols instead.
+      // A past moment's count or byte size would otherwise linger on the cached object when another moment omits it.
       if (node.symbolCount === undefined) delete cached.symbolCount;
+      if (node.fileBytes === undefined) delete cached.fileBytes;
+      if (node.scaleRef === undefined) delete cached.scaleRef;
       // A hub that was a bubble of the structure layout and stands open now is a hub again, at a hub's size (2026-11-07).
       if (node.shellFiles === undefined) { delete cached.shellFiles; delete cached.shellBody; }
       return cached;
@@ -2949,9 +2964,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       cached.target = liveNodes.get(resolveLinkEndpoint(link.target)) ?? link.target;
       return cached;
     });
-    // A history step may change only a file's exposed surface. Its physical size belongs to the field's
-    // input too, even when every node and wire keeps its identity.
-    const nextMembership = JSON.stringify([graphNodes.map(node => [node.id, symbolCountOf(node), node.directoryPath, node.shellFiles, node.shellBody]),
+    // A history step may change only a file's exposed surface or byte footprint. Its physical size belongs to the
+    // field's input too, even when every node and wire keeps its identity.
+    const nextMembership = JSON.stringify([graphNodes.map(node => [node.id, symbolCountOf(node), node.fileBytes ?? null, node.scaleRef?.medianSymbols ?? null, node.scaleRef?.medianBytes ?? null, node.directoryPath, node.shellFiles, node.shellBody]),
       picture.links.map(link => { const rest = restOf(link); return rest === undefined ? [linkKey(link), link.count] : [linkKey(link), link.count, rest]; })]);
     const membershipChanged = nextMembership !== membership;
     // Detect a pure Display filter toggle (only Show Code / Tests / Assets / Docs / Unsupported

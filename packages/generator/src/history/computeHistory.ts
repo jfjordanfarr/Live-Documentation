@@ -1,7 +1,7 @@
 /**
  * The history command: a repository's history regenerated under one lens and
- * written as one sequence, `<docsRoot>/history/history.json`, for the CLI and
- * the Explorer to read (the plan's C1, in `docs/architecture/change-over-time.md`).
+ * written as one append-only chunked binary companion, `<docsRoot>/history/history.fpk`,
+ * for the CLI and the Explorer to read (the plan's C1, in `docs/architecture/change-over-time.md`).
  *
  * @remarks
  * The mainline is read from the version control and sampled. Every sampled
@@ -82,19 +82,38 @@ import {
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { bundledSummary } from "@live-documentation/engine/live-docs/history/bundled";
-import { Interner } from "@live-documentation/engine/live-docs/history/codec";
-import { HISTORY_DIRECTORY, HISTORY_FILE, type CommitInfo, type HistoryLens, type HistorySequence, type Sampling } from "@live-documentation/engine/live-docs/history/format";
+import {
+  HISTORY_DIRECTORY,
+  HISTORY_FILE,
+  HISTORY_VERSION,
+  type CommitInfo,
+  type HistoryHead,
+  type HistoryLens,
+  type HistorySource,
+  type Sampling
+} from "@live-documentation/engine/live-docs/history/format";
 import { openGitRepository } from "@live-documentation/engine/live-docs/history/git";
 import { canonicalJson, lensOf } from "@live-documentation/engine/live-docs/history/lens";
-import { linksOf, rowsOfSummary } from "@live-documentation/engine/live-docs/history/rows";
+import { openNodeByteRangeSource, withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
+import { linksOf, rowsOfSummary, type Rows } from "@live-documentation/engine/live-docs/history/rows";
 import { sampleChanges } from "@live-documentation/engine/live-docs/history/sampling";
-import { momentAt, SequenceBuilder } from "@live-documentation/engine/live-docs/history/sequence";
+import { Interner, packInputOfSequence, SequenceBuilder, type Moment } from "@live-documentation/engine/live-docs/history/sequence";
 import { shapeOfSummary } from "@live-documentation/engine/live-docs/history/shape";
 import { HISTORY_SUMMARY_FORMAT, textHash, type CommitSummary } from "@live-documentation/engine/live-docs/history/summary";
 import { TEXT_STORE_DIRECTORY, textPath } from "@live-documentation/engine/live-docs/history/textStore";
 import type { MainlineChange, VersionControl } from "@live-documentation/engine/live-docs/history/versionControl";
-import { WORDS_DIRECTORY, wordsStore, type WordsHead } from "@live-documentation/engine/live-docs/history/words";
+import { appendedTextReferences, wordsDirectoriesOf } from "@live-documentation/engine/live-docs/history/words";
 import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
+import {
+  appendHistoryPack,
+  footerHashHex,
+  memoryByteRangeSource,
+  openHistoryPack,
+  readHistoryPackFooter,
+  windowHistoryPack,
+  writeHistoryPack,
+  type PackWordsDirectory
+} from "@live-documentation/stored-form/history";
 
 import { generatorIdentity, sequenceCodeIdentity } from "./generatorIdentity";
 import { headDifferences, leftOutAtHead, workingTreeCleanAtHead, workspaceScanGraph } from "./headCheck";
@@ -151,8 +170,11 @@ export interface SupersededCache {
 
 /** What a run did. */
 export interface HistoryRun {
-  sequence: HistorySequence;
-  /** Workspace-relative path of the sequence written. */
+  /** Compact header metadata of the written `history.fpk`. */
+  head: HistoryHead;
+  /** Exact byte size of `history.fpk` on disk. */
+  packBytes: number;
+  /** Workspace-relative path of the history pack written (`<root>/history/history.fpk`). */
   file: string;
   /** Workspace-relative path of the lens's cache. */
   cache: string;
@@ -399,7 +421,7 @@ async function run(options: HistoryOptions, context: RunContext): Promise<Histor
     progress: options.progress,
     source: {
       system: versionControl.system,
-      root: options.workspace,
+      root: ".",
       branch: end.branch,
       head: end.head,
       shallow: end.truncated,
@@ -441,10 +463,9 @@ async function run(options: HistoryOptions, context: RunContext): Promise<Histor
     await summarize(derived.damaged);
     derived = await deriveSequence(sampled, reading);
   }
-  const { builder, texts, read, notRead } = derived;
-  const sequence = builder.finish();
+  const { builder, texts, read, notRead, continued } = derived;
   options.progress(derived.line);
-  const headCheck = await checkHead(sequence, {
+  const headCheck = await checkHead(builder.moment(), {
     workspaceRoot,
     configuration,
     lens,
@@ -455,8 +476,16 @@ async function run(options: HistoryOptions, context: RunContext): Promise<Histor
     head: end.head
   });
   options.progress(headCheck.line);
-  const written = await writeSequence(sequence, historyFolder, read, options.progress);
-  await writeContinuation(historyFolder, { format: CONTINUATION_FORMAT, key: reading.key, sequence: written, texts: texts.values, firstNamed: derived.firstNamed, ...notRead });
+  const written = await writeHistoryPackFile(builder, reading.lens, reading.source, historyFolder, read, continued, options.progress);
+  await writeContinuation(historyFolder, {
+    format: CONTINUATION_FORMAT,
+    key: reading.key,
+    indexSha256: written.indexSha256,
+    packBytes: written.packBytes,
+    texts: texts.values,
+    firstNamed: derived.firstNamed,
+    ...notRead
+  });
   for (const kind of NOT_READ_KINDS) {
     const entries = notRead[kind];
     const list = await writeNotRead(historyFolder, kind, entries);
@@ -488,7 +517,8 @@ async function run(options: HistoryOptions, context: RunContext): Promise<Histor
   // A change both missing and summarized again was regenerated once, as the person counts it.
   const regenerated = new Set([...missing.map((change) => change.id), ...summarizedAgain]).size;
   return {
-    sequence,
+    head: written.head,
+    packBytes: written.packBytes,
     file: relative(path.join(historyFolder, HISTORY_FILE)),
     cache: relative(cacheFolder),
     sampled: sampled.length,
@@ -742,7 +772,7 @@ interface ReadingContext {
   textStore: string;
   historyFolder: string;
   authors: boolean;
-  source: HistorySequence["source"];
+  source: HistorySource;
   /** The configuration's bundle exclusions, applied to each summary as it is read (`bundled.ts`). */
   bundleExclude: readonly string[];
   /** The key a sequence written by an earlier run must carry for this run to go on from it ({@link continuationKey}). */
@@ -752,12 +782,22 @@ interface ReadingContext {
   progress: (line: string) => void;
 }
 
+/** What was preserved from an existing `history.fpk` when continuing incrementally. */
+interface ContinuedPackState {
+  head: HistoryHead;
+  indexSha256: string;
+  packBytes: number;
+  lastRows: Rows;
+}
+
 /** The sequence read from the summaries, or the changes whose summaries kept it from being read whole. */
 type Derived =
   | {
       whole: true;
       damaged: [];
       builder: SequenceBuilder;
+      /** Set when this run continued incrementally from an existing `history.fpk` on disk. */
+      continued?: ContinuedPackState;
       /** The texts' hashes, each given an id where the sequence first names it. */
       texts: Interner;
       /** Each text by its id, read from the store and held to its hash. */
@@ -838,11 +878,12 @@ async function deriveSequence(sampled: readonly MainlineChange[], context: Readi
   };
 
   let builder: SequenceBuilder | undefined;
+  let continued: ContinuedPackState | undefined;
   let start = 1;
   let line: string | undefined;
   const written = context.rederive !== undefined ? { reason: context.rederive } : await writtenSequence(sampled, commitOf, context);
-  if ("sequence" in written) {
-    const last = written.sequence.steps.length;
+  if ("prior" in written) {
+    const last = written.prior.lastStep;
     texts = new Interner(written.record.texts);
     firstNamed = [...written.record.firstNamed];
     const recorded = written.record;
@@ -850,12 +891,20 @@ async function deriveSequence(sampled: readonly MainlineChange[], context: Readi
     const summary = await read(last);
     if (summary === undefined) return { whole: false, damaged: sampled.filter((change) => damaged.has(change.id)), unread, wentOn: true };
     try {
-      builder = SequenceBuilder.continuing(head, written.sequence, shapeOfSummary(summary), rowsOfSummary(summary, textId(last)));
+      const lastRows = rowsOfSummary(summary, textId(last));
+      builder = SequenceBuilder.continuingFromMoment(head, written.prior.lastCommit, written.prior.lastMoment, shapeOfSummary(summary), lastRows);
+      continued = {
+        head: written.prior.head,
+        indexSha256: written.prior.indexSha256,
+        packBytes: written.prior.packBytes,
+        lastRows
+      };
       start = last + 1;
       line = `went on from the sequence the last run wrote, its ${last + 1} changes replayed when it was written, and replayed the ${sampled.length - start} new steps to the shape and the rows each was derived from`;
     } catch (error) {
       context.progress(`every step is derived again: ${error instanceof Error ? error.message : String(error)}`);
       builder = undefined;
+      continued = undefined;
     }
   }
   if (builder === undefined) {
@@ -903,6 +952,7 @@ async function deriveSequence(sampled: readonly MainlineChange[], context: Readi
     whole: true,
     damaged: [],
     builder,
+    ...(continued ? { continued } : {}),
     texts,
     read: textsRead,
     firstNamed,
@@ -935,40 +985,38 @@ async function atOnce<T, R>(items: readonly T[], size: number, work: (item: T, i
 const CONTINUATION_FILE = "history-resume.json";
 
 /**
- * The version of {@link CONTINUATION_FILE}'s format. Since the independent review of 2026-11-20 (its second), the record
- * also holds its own hash (`check`), so that a record damaged after it was written is not believed; since a review of
- * the same day (format 3), the files the generator could not map (`unmapped`) beside the entries the trees did not hold.
+ * The version of {@link CONTINUATION_FILE}'s format. Version 4 (2026-12-12) keys against `history.fpk`'s 56-byte footer
+ * (`indexSha256` and exact `packBytes`) so continuation checks read 68 bytes instead of hashing the whole file.
  */
-const CONTINUATION_FORMAT = "live-docs-history-resume/3";
+const CONTINUATION_FORMAT = "live-docs-history-resume/4";
 
 /** What {@link CONTINUATION_FILE} holds. */
 interface ContinuationRecord extends NotRead {
   format: typeof CONTINUATION_FORMAT;
-  /** The key the sequence was read under ({@link continuationKey}). */
+  /** The key the history pack was read under ({@link continuationKey}). */
   key: string;
-  /** The SHA-256 of `history.json` as it was written beside this record. */
-  sequence: string;
-  /** Each text's hash, by its id in the sequence. */
+  /** Hex SHA-256 of the active `INDEX` frame recorded in `history.fpk`'s 56-byte footer. */
+  indexSha256: string;
+  /** Exact byte size of `history.fpk` when written beside this record. */
+  packBytes: number;
+  /** Each text's hash, by its id in the history pack. */
   texts: string[];
-  /** For each text's id, the place in the sequence (0 is its base) of the change whose summary first named it. */
+  /** For each text's id, the place in the history (0 is its base) of the change whose summary first named it. */
   firstNamed: number[];
-  /**
-   * The SHA-256 of the record's other fields ({@link recordCheck}). A text's hash changed in the record names a text no
-   * summary writes, and two swapped give each id the other's words; neither shows at the last moment, which is all the
-   * replay looks at.
-   */
+  /** The SHA-256 of the record's other fields ({@link recordCheck}). */
   check: string;
 }
 
 /** The hash a record holds of its other fields, in the order the format lists them. */
 function recordCheck(record: Omit<ContinuationRecord, "check">): string {
-  return createHash("sha256").update(JSON.stringify([record.format, record.key, record.sequence, record.texts, record.firstNamed, ...NOT_READ_KINDS.map((kind) => record[kind])])).digest("hex");
+  return createHash("sha256")
+    .update(JSON.stringify([record.format, record.key, record.indexSha256, record.packBytes, record.texts, record.firstNamed, ...NOT_READ_KINDS.map((kind) => record[kind])]))
+    .digest("hex");
 }
 
 /**
  * The record as it was written, or why it is not believed: it must be an object of the format's fields, each of its
- * type, every text's hash named once, a place for each, and its own hash its fields' ({@link recordCheck}). Until the
- * review of 2026-11-20 a record holding `null` stopped the run with a TypeError.
+ * type, every text's hash named once, a place for each, and its own hash its fields' ({@link recordCheck}).
  */
 function recordOf(value: unknown): ContinuationRecord | { reason: string } {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return { reason: "its record does not read" };
@@ -977,7 +1025,10 @@ function recordOf(value: unknown): ContinuationRecord | { reason: string } {
   const hash = (field: unknown): boolean => typeof field === "string" && /^[0-9a-f]{64}$/u.test(field);
   const sound =
     typeof record.key === "string" &&
-    hash(record.sequence) &&
+    hash(record.indexSha256) &&
+    typeof record.packBytes === "number" &&
+    Number.isSafeInteger(record.packBytes) &&
+    record.packBytes > 0 &&
     Array.isArray(record.texts) &&
     record.texts.every(hash) &&
     new Set(record.texts).size === record.texts.length &&
@@ -1019,34 +1070,75 @@ const NOTHING_WRITTEN = "no sequence stands beside the cache";
  * today's line has written strings into its tables, and given them ids, that a sequence derived whole would never hold
  * or would hold under other ids.
  */
+interface PriorPackSummary {
+  head: HistoryHead;
+  indexSha256: string;
+  packBytes: number;
+  lastStep: number;
+  lastCommit: CommitInfo;
+  lastMoment: Moment;
+}
+
+/**
+ * Verifies the existing `history.fpk` and its continuation record in O(1) footer + last-chunk reads without decoding
+ * earlier chunks. Returns the replayed last moment when this run may append cleanly, or the reason why it must derive whole.
+ */
 async function writtenSequence(
   sampled: readonly MainlineChange[],
   commitOf: (change: MainlineChange) => CommitInfo,
   context: ReadingContext
-): Promise<{ sequence: HistorySequence; record: ContinuationRecord } | { reason: string }> {
-  let bytes: Buffer;
+): Promise<{ prior: PriorPackSummary; record: ContinuationRecord } | { reason: string }> {
+  const packPath = path.join(context.historyFolder, HISTORY_FILE);
+  let source: Awaited<ReturnType<typeof openNodeByteRangeSource>>;
   try {
-    bytes = await fs.readFile(path.join(context.historyFolder, HISTORY_FILE));
+    source = await openNodeByteRangeSource(packPath);
   } catch {
     return { reason: NOTHING_WRITTEN };
   }
-  let read: unknown;
   try {
-    read = JSON.parse(await fs.readFile(path.join(context.historyFolder, CONTINUATION_FILE), "utf8"));
-  } catch {
-    return { reason: `no record of how it was made stands beside it (${CONTINUATION_FILE})` };
+    let read: unknown;
+    try {
+      read = JSON.parse(await fs.readFile(path.join(context.historyFolder, CONTINUATION_FILE), "utf8"));
+    } catch {
+      return { reason: `no record of how it was made stands beside it (${CONTINUATION_FILE})` };
+    }
+    const record = recordOf(read);
+    if ("reason" in record) return record;
+    const footerRes = await readHistoryPackFooter(source);
+    if (!footerRes.ok) return { reason: "it is not the sequence its record describes" };
+    const indexSha256 = footerHashHex(footerRes.value.footer);
+    if (record.indexSha256 !== indexSha256 || record.packBytes !== footerRes.value.fileBytes) {
+      return { reason: "it is not the sequence its record describes" };
+    }
+    if (record.key !== context.key) {
+      return { reason: "it was read from the summaries under another lens, by other code or under another configuration" };
+    }
+    const opened = await openHistoryPack(source);
+    if (!opened.ok) return { reason: "it is not the sequence its record describes" };
+    const reader = opened.value;
+    if (
+      reader.commits.length > sampled.length ||
+      reader.commits.some((commit, index) => JSON.stringify(commit) !== JSON.stringify(commitOf(sampled[index])))
+    ) {
+      return { reason: "its changes are not the first of the changes sampled now" };
+    }
+    if (!record.firstNamed.every((place) => place < reader.commits.length)) return { reason: "its record does not read" };
+    const lastStep = reader.stepCount;
+    const [shape, rows] = await Promise.all([reader.shapeAt(lastStep), reader.rowsAt(lastStep)]);
+    return {
+      prior: {
+        head: reader.head as unknown as HistoryHead,
+        indexSha256,
+        packBytes: reader.fileBytesSize,
+        lastStep,
+        lastCommit: reader.commits[lastStep],
+        lastMoment: { shape, rows }
+      },
+      record
+    };
+  } finally {
+    await source.close();
   }
-  const record = recordOf(read);
-  if ("reason" in record) return record;
-  if (record.sequence !== createHash("sha256").update(bytes).digest("hex")) return { reason: "it is not the sequence its record describes" };
-  if (record.key !== context.key) return { reason: "it was read from the summaries under another lens, by other code or under another configuration" };
-  const sequence = JSON.parse(bytes.toString("utf8")) as HistorySequence;
-  const commits = [sequence.base.commit, ...sequence.steps.map((step) => step.commit)];
-  if (commits.length > sampled.length || commits.some((commit, index) => JSON.stringify(commit) !== JSON.stringify(commitOf(sampled[index])))) {
-    return { reason: "its changes are not the first of the changes sampled now" };
-  }
-  if (!record.firstNamed.every((place) => place < commits.length)) return { reason: "its record does not read" };
-  return { sequence, record };
 }
 
 /** Writes the record of how the sequence beside it was made, after the sequence, so that it never names a sequence that is not whole. */
@@ -1107,7 +1199,7 @@ interface HeadCheckContext {
  * the graph read afresh from `<root>/scan.fpk`. It applies by {@link HEAD_CHECK_RULE}; where it applies, a difference
  * or an unreadable scan stops the run, and where it does not, the line says it was skipped and why.
  */
-async function checkHead(sequence: HistorySequence, context: HeadCheckContext): Promise<{ applied: boolean; line: string }> {
+async function checkHead(moment: Moment, context: HeadCheckContext): Promise<{ applied: boolean; line: string }> {
   const scanLabel = path.posix.join(context.configuration.root, STORED_FORM_FILENAME);
   if (!context.asked) {
     if (!context.ownConfiguration) {
@@ -1129,7 +1221,6 @@ async function checkHead(sequence: HistorySequence, context: HeadCheckContext): 
     }
     return { applied: false, line: `the check at the head was skipped: no scan stands at ${scanLabel}` };
   }
-  const moment = momentAt(sequence, sequence.steps.length);
   const notCompared = NOT_READ_KINDS.map((kind) => [kind, leftOutAtHead(scanGraph, new Map(context.leftOut[kind]))] as const);
   const differences = headDifferences(
     moment,
@@ -1157,51 +1248,134 @@ async function checkHead(sequence: HistorySequence, context: HeadCheckContext): 
 }
 
 /**
- * Writes the words store and then the sequence beside it, so that a sequence never names a store that is not whole:
- * the store goes to a folder named by its content, `history-words-<hash>`, the sequence is renamed into place after
- * it, and only then are the stores no sequence names removed. A run stopped at any point leaves a sequence and the
- * store it names.
- *
- * @param read - Each text the sequence names, by its id, as the reading held it to its hash.
- * @returns The SHA-256 of the sequence as written, which the record beside it names.
+ * Writes or purely appends `<historyFolder>/history.fpk` atomically (preserving `[0..prevSize)` verbatim on append and
+ * compacting automatically when superseded bytes exceed threshold) and prunes any legacy `history.json` / `history-words*`.
  */
-async function writeSequence(sequence: HistorySequence, historyFolder: string, read: readonly string[], progress: (line: string) => void): Promise<string> {
-  const { head, parts } = wordsStore(sequence, WORDS_DIRECTORY, (id) => read[id]);
-  const json = parts.map((part) => JSON.stringify(part));
-  const hash = createHash("sha256");
-  for (const part of json) hash.update(part).update("\0");
-  const folder = `${WORDS_DIRECTORY}-${hash.digest("hex").slice(0, 16)}`;
-  const target = path.join(historyFolder, folder);
-  if (!(await exists(target))) {
-    const partial = `${target}.${process.pid}.partial`;
-    await fs.rm(partial, { recursive: true, force: true });
-    await fs.mkdir(partial);
-    for (const [index, part] of json.entries()) {
-      await fs.writeFile(path.join(partial, `${index}.json`), part, "utf8");
+async function writeHistoryPackFile(
+  builder: SequenceBuilder,
+  lens: HistoryLens,
+  source: HistorySource,
+  historyFolder: string,
+  read: readonly string[],
+  continued: ContinuedPackState | undefined,
+  progress: (line: string) => void
+): Promise<{ head: HistoryHead; indexSha256: string; packBytes: number }> {
+  const packPath = path.join(historyFolder, HISTORY_FILE);
+  if (continued !== undefined) {
+    const newSteps = builder.appendedSteps();
+    const headUnchanged =
+      newSteps.length === 0 &&
+      JSON.stringify(continued.head.source) === JSON.stringify(source) &&
+      JSON.stringify(continued.head.lens) === JSON.stringify(lens);
+    if (headUnchanged) {
+      await pruneLegacyHistoryArtifacts(historyFolder);
+      return { head: continued.head, indexSha256: continued.indexSha256, packBytes: continued.packBytes };
     }
-    await fs.rename(partial, target);
+    const addedRefs = appendedTextReferences(continued.lastRows, newSteps);
+    const appendOutcome = await withNodeHistoryPack(packPath, async (reader, rangeSource) => {
+      const modifiedWords: PackWordsDirectory[] = [];
+      for (const [dir, addedIds] of addedRefs) {
+        const existingWords = await reader.wordsForDirectory(dir);
+        const missingIds = addedIds.filter((id) => !existingWords.has(id));
+        if (missingIds.length === 0) continue;
+        const entries: Array<[number, string]> = [...existingWords.entries()];
+        for (const id of missingIds) entries.push([id, read[id]]);
+        modifiedWords.push({ directory: dir, entries });
+      }
+      const res = await appendHistoryPack(rangeSource, {
+        lens: { ...lens, configuration: lens.configuration as unknown as Record<string, unknown> },
+        source,
+        steps: newSteps.map((s) => ({ commit: s.commit, shapeDelta: s.shapeDelta, rowsDelta: s.rowsDelta })),
+        modifiedWords
+      });
+      if (!res.ok) throw new Error(`Cannot append ${HISTORY_FILE}: ${res.reason}`);
+      const lastCommit = newSteps.length > 0 ? newSteps[newSteps.length - 1].commit : continued.head.last;
+      const nextHead: HistoryHead = {
+        version: HISTORY_VERSION,
+        lens,
+        source,
+        ...(continued.head.window ? { window: continued.head.window } : {}),
+        commits: continued.head.commits + newSteps.length,
+        first: continued.head.first,
+        last: lastCommit
+      };
+      return { ...res.value, head: nextHead, modifiedDirCount: modifiedWords.length };
+    });
+
+    await appendBytesAtomically(packPath, appendOutcome.appendedOffset, appendOutcome.tailBytes);
+    let finalSha = footerHashHex(appendOutcome.footer);
+    let finalBytes = appendOutcome.totalBytes;
+
+    if (appendOutcome.shouldCompact) {
+      const compacted = await withNodeHistoryPack(packPath, async (reader) => {
+        const res = await windowHistoryPack(reader, 0, reader.head.window);
+        if (!res.ok) throw new Error(`Cannot compact ${HISTORY_FILE}: ${res.reason}`);
+        return res.value;
+      });
+      await writeBytesInPlace(packPath, compacted);
+      const compactFooter = await readHistoryPackFooter(memoryByteRangeSource(compacted));
+      if (!compactFooter.ok) throw new Error(`Compacted ${HISTORY_FILE} footer invalid: ${compactFooter.reason}`);
+      finalSha = footerHashHex(compactFooter.value.footer);
+      finalBytes = compacted.byteLength;
+      progress(`compacted ${HISTORY_FILE} to ${formatBytes(finalBytes)}`);
+    } else {
+      progress(
+        `appended ${newSteps.length} steps (${appendOutcome.modifiedDirCount} words directories updated, +${formatBytes(appendOutcome.tailBytes.byteLength)}) to ${HISTORY_FILE}`
+      );
+    }
+    await pruneLegacyHistoryArtifacts(historyFolder);
+    return { head: appendOutcome.head, indexSha256: finalSha, packBytes: finalBytes };
   }
-  const words: WordsHead = { ...head, folder };
-  sequence.words = words;
-  const written = JSON.stringify(sequence);
-  await writeInPlace(path.join(historyFolder, HISTORY_FILE), written);
+
+  const sequence = builder.finish();
+  const words = wordsDirectoriesOf(sequence, (id) => read[id]);
+  const built = await writeHistoryPack(packInputOfSequence(sequence, words));
+  if (!built.ok) throw new Error(`Cannot write ${HISTORY_FILE}: ${built.reason}`);
+  const packBytes = built.value;
+  await writeBytesInPlace(packPath, packBytes);
+  const footerRes = await readHistoryPackFooter(memoryByteRangeSource(packBytes));
+  if (!footerRes.ok) throw new Error(`Written ${HISTORY_FILE} footer invalid: ${footerRes.reason}`);
+  await pruneLegacyHistoryArtifacts(historyFolder);
+  const distinctTexts = new Set(words.flatMap((part) => part.entries.map(([id]) => id))).size;
+  progress(`wrote ${HISTORY_FILE} (${formatBytes(packBytes.byteLength)}, ${distinctTexts} texts across ${words.length} directories)`);
+  const head: HistoryHead = {
+    version: HISTORY_VERSION,
+    lens: sequence.lens,
+    source: sequence.source,
+    ...(sequence.window ? { window: sequence.window } : {}),
+    commits: sequence.steps.length + 1,
+    first: sequence.base.commit,
+    last: sequence.steps.length === 0 ? sequence.base.commit : sequence.steps[sequence.steps.length - 1].commit
+  };
+  return { head, indexSha256: footerHashHex(footerRes.value.footer), packBytes: packBytes.byteLength };
+}
+
+/** Removes retired legacy JSON history files (`history.json`, `history-words*`) beside `history.fpk`. */
+async function pruneLegacyHistoryArtifacts(historyFolder: string): Promise<void> {
+  await fs.rm(path.join(historyFolder, "history.json"), { force: true });
   for (const entry of await fs.readdir(historyFolder, { withFileTypes: true })) {
-    if (entry.isDirectory() && entry.name !== folder && (entry.name === WORDS_DIRECTORY || entry.name.startsWith(`${WORDS_DIRECTORY}-`))) {
+    if (entry.isDirectory() && (entry.name === "history-words" || entry.name.startsWith("history-words-"))) {
       await fs.rm(path.join(historyFolder, entry.name), { recursive: true, force: true });
     }
   }
-  const bytes = json.reduce((sum, part) => sum + Buffer.byteLength(part), 0);
-  progress(`wrote the words of every step beside the sequence: ${head.texts} texts in ${parts.length} parts by directory, ${formatBytes(bytes)}`);
-  return createHash("sha256").update(written).digest("hex");
 }
 
-async function exists(file: string): Promise<boolean> {
-  try {
-    await fs.access(file);
-    return true;
-  } catch {
-    return false;
+/** Copies existing `[0..prefixLength)` verbatim plus `tailBytes` into a `.partial` file and renames atomically. */
+async function appendBytesAtomically(target: string, prefixLength: number, tailBytes: Uint8Array): Promise<void> {
+  const temporary = `${target}.${process.pid}.partial`;
+  const existing = await fs.readFile(target);
+  if (existing.byteLength !== prefixLength) {
+    throw new Error(`expected ${target} to hold ${prefixLength} bytes before append, found ${existing.byteLength}`);
   }
+  const combined = Buffer.concat([existing, Buffer.from(tailBytes.buffer, tailBytes.byteOffset, tailBytes.byteLength)]);
+  await fs.writeFile(temporary, combined);
+  await fs.rename(temporary, target);
+}
+
+async function writeBytesInPlace(target: string, content: Uint8Array): Promise<void> {
+  const temporary = `${target}.${process.pid}.partial`;
+  await fs.writeFile(temporary, content);
+  await fs.rename(temporary, target);
 }
 
 /** A summary in the cache, refused unless it is this lens's summary of the change. */

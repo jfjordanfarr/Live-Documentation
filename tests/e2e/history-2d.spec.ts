@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { commitsOf as commitsFromPack } from "./history-fixture";
 import { localMapSettled } from "./still-picture";
 
 /**
@@ -30,11 +31,9 @@ const track = (page: Page) => page.locator(".history-track");
 const card = (page: Page, id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
 const cardIds = (page: Page) => page.locator("#map-container .node-card[data-id]").evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.id!).sort());
 
-/** The bundle's commits, oldest first, read from its history file. */
+/** The bundle's commits, oldest first, read from its history pack. */
 async function commitsOf(page: Page): Promise<string[]> {
-  const data = await (await page.request.get(`${BASE}explorer-data.json`)).json() as { history: { file: string } };
-  const sequence = await (await page.request.get(`${BASE}${data.history.file}`)).json() as { base: { commit: { id: string } }; steps: Array<{ commit: { id: string } }> };
-  return [sequence.base.commit.id, ...sequence.steps.map(step => step.commit.id)];
+  return (await commitsFromPack(page, BASE)).map(commit => commit.id);
 }
 
 async function openHistory(page: Page): Promise<void> {
@@ -85,9 +84,13 @@ test("the scrubber stands over the 2D map, and a past moment's card counts its s
   // No description, no Read control and no kept line: they are today's words, not that day's.
   await expect(card(page, MAIN).locator(".local-reading-purpose, .local-file-kept, .local-reading-file-full")).toHaveCount(0);
   await expect(card(page, MAIN)).not.toContainText("Runs the app.");
-  // A file that had no symbols then is said to have none.
+  // Historical backing marks ARE shown honestly from step 3's own edges and docLinks!
+  await expect(card(page, MAIN)).toHaveClass(/test-backed/u);
+  await expect(card(page, MAIN)).toHaveClass(/doc-backed/u);
+  // A file that had no symbols then is said to have none, and a test file is never test-backed.
   await expect(card(page, "tests/main.test.ts")).toContainText("No public symbols");
   await expect(card(page, "tests/main.test.ts").locator(".local-symbols-unkept")).toHaveCount(0);
+  await expect(card(page, "tests/main.test.ts")).not.toHaveClass(/test-backed/u);
 
   // Today again: the rows and the words return.
   await track(page).focus();

@@ -19,19 +19,20 @@
 import type { LiveDocumentationConfig } from "../../config/liveDocumentationConfig";
 import { type GraphFile, graphFilesByPath, type LiveDocGraph } from "../graph";
 import { directoryRenames } from "./directories";
-import type { CommitInfo, HistorySequence } from "./format";
+import type { CommitInfo } from "./format";
 import { linksOf, type FileRows, type RowLink, type Rows, type RowSymbol } from "./rows";
-import { changeAt, commitAt, seek, type Moment } from "./sequence";
+import { changeAt, commitAt, commitCount, seek, type Moment, type TimelineInput } from "./sequence";
 import { edgeEnds, edgeKey, type FileShape, type Shape, type ShapeChange } from "./shape";
 
 /** The steps whose change id begins with `reference`, ignoring case; more than one when the reference is ambiguous. */
-export function stepsMatching(sequence: HistorySequence, reference: string): number[] {
+export function stepsMatching(sequence: TimelineInput, reference: string): number[] {
   const prefix = reference.trim().toLowerCase();
   if (prefix.length === 0) {
     return [];
   }
   const steps: number[] = [];
-  for (let step = 0; step <= sequence.steps.length; step += 1) {
+  const total = commitCount(sequence);
+  for (let step = 0; step < total; step += 1) {
     if (commitAt(sequence, step).id.toLowerCase().startsWith(prefix)) {
       steps.push(step);
     }
@@ -48,9 +49,11 @@ export function stepsMatching(sequence: HistorySequence, reference: string): num
 export function graphOfShape(shape: Shape, config: Pick<LiveDocumentationConfig, "root"> = { root: "" }): LiveDocGraph {
   const files = graphFilesByPath();
   for (const path of [...shape.files.keys()].sort(compare)) {
+    const file = shape.files.get(path)!;
     files[path] = {
       codePath: path,
-      archetype: shape.files.get(path)!.archetype,
+      archetype: file.archetype,
+      ...(file.fileBytes !== undefined ? { fileBytes: file.fileBytes } : {}),
       entries: [],
       authored: "",
       symbols: [],
@@ -95,6 +98,7 @@ export interface FileAtChange {
   archetype?: string;
   symbols?: number;
   entry?: boolean;
+  fileBytes?: number;
   /** The files it had edges to, with their counts. */
   outbound?: Neighbour[];
   /** The files that had edges to it, with their counts. */
@@ -123,7 +127,17 @@ export function fileOfShape(shape: Shape, codePath: string): FileAtChange {
   outbound.sort((a, b) => compare(a.codePath, b.codePath));
   inbound.sort((a, b) => compare(a.codePath, b.codePath));
   const documents = [...shape.docLinks].map(edgeEnds).filter(([from]) => from === codePath).map(([, doc]) => doc).sort(compare);
-  return { codePath, exists: true, archetype: file.archetype, symbols: file.symbols, entry: file.entry, outbound, inbound, documents };
+  return {
+    codePath,
+    exists: true,
+    archetype: file.archetype,
+    symbols: file.symbols,
+    entry: file.entry,
+    ...(file.fileBytes !== undefined ? { fileBytes: file.fileBytes } : {}),
+    outbound,
+    inbound,
+    documents
+  };
 }
 
 /** A file's rows at a change, with the links that leave and reach it. */
@@ -208,7 +222,7 @@ export interface ChangesBetween {
  * through every rename between, so that a file renamed twice is one rename
  * and a file born and dead between them is neither.
  */
-export function changesBetween(sequence: HistorySequence, from: number, to: number): ChangesBetween {
+export function changesBetween(sequence: TimelineInput, from: number, to: number): ChangesBetween {
   if (to < from) {
     throw new RangeError(`step ${to} comes before step ${from}; give the earlier change first`);
   }

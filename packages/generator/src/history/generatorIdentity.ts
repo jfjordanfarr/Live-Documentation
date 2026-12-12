@@ -303,7 +303,7 @@ export function keysTheLens(file: string): boolean {
   if (!GENERATOR_FOLDERS.some((folder) => file.startsWith(`${folder}/`))) {
     return false;
   }
-  if (file.endsWith(".test.ts") || file.startsWith("packages/stored-form/test/")) {
+  if (file.endsWith(".test.ts") || file.startsWith("packages/stored-form/test/") || file === "packages/stored-form/src/historyPack.ts") {
     return false;
   }
   return !HISTORY_FOLDERS.some((folder) => file.startsWith(folder)) || !file.endsWith(".ts") || SUMMARY_MODULES.includes(file);

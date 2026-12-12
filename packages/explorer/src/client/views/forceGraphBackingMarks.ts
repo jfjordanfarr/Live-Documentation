@@ -45,16 +45,15 @@ export interface BackingScene {
    * remembers, so with wrappers Off no ring of backing is drawn and a documented sphere keeps its rim.
    */
   wrappersOff: boolean;
-  /** A moment of the history before today: backing is today's fact, so none is drawn, as on the 2D cards at a moment. */
-  past: boolean;
 }
 
 /**
- * The marks a sphere wears, given what backs it, the picture, and whether the history's change rim (in `history.changed`)
- * is drawn on it at today's step: that rim then wins the sphere's edge, and a ring may stay.
+ * The marks a sphere wears, given what backs it (from today's scan or from a historical moment's own edges and doc
+ * links), the picture, and whether the history's change rim (in `history.changed`) is drawn on it: that rim then wins
+ * the sphere's edge, and a test-backed ring may stay.
  */
 export function sphereBacking(facts: { tested: boolean; documented: boolean }, scene: BackingScene, historyRim = false): SphereBacking {
-  if (scene.past || (!facts.tested && !facts.documented)) return NO_BACKING;
+  if (!facts.tested && !facts.documented) return NO_BACKING;
   const rim = facts.documented && !historyRim;
   if (scene.wrappersOff) return rim ? { rim, rings: [] } : NO_BACKING;
   return { rim, rings: facts.tested ? ["tests"] : [] };

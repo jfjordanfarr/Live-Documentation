@@ -16,8 +16,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { comparePaths, readScan, writeScan } from "@live-documentation/stored-form";
 
 import { normalizeLiveDocumentationConfig, storedFormPath, type LiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
-import type { HistorySequence } from "../../../packages/engine/src/live-docs/history/format";
-import { momentAt, seek } from "../../../packages/engine/src/live-docs/history/sequence";
+import { HISTORY_FILE } from "../../../packages/engine/src/live-docs/history/format";
+import { withNodeHistoryPack } from "../../../packages/engine/src/live-docs/history/nodeSource";
 import type { CommitSummary } from "../../../packages/engine/src/live-docs/history/summary";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { workspaceScanGraph } from "../../../packages/generator/src/history/headCheck";
@@ -60,19 +60,21 @@ function history(args: string[]): { exitCode: number; stdout: string; stderr: st
   return { exitCode: result.status ?? 1, stdout: result.stdout, stderr: result.stderr };
 }
 
-function sequence(): HistorySequence {
-  return JSON.parse(fs.readFileSync(path.join(repository, ".mdmd", "history", "history.json"), "utf8")) as HistorySequence;
+async function lensKey(): Promise<string> {
+  return withNodeHistoryPack(path.join(repository, ".mdmd", "history", HISTORY_FILE), async (reader) => reader.head.lens.key);
 }
 
-function summary(): CommitSummary {
-  const lens = sequence().lens.key;
+async function summary(): Promise<CommitSummary> {
+  const lens = await lensKey();
   return JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(repository, ".mdmd", "history", lens, `${commit}.json.gz`))).toString("utf8")) as CommitSummary;
 }
 
-/** The document links of the sequence's last step, `file -> document`. */
-function lastLinks(): string[] {
-  const read = sequence();
-  return [...seek(read, read.steps.length).docLinks].map((key) => key.replace("\u0000", " -> ")).sort();
+/** The document links of the pack's last step, `file -> document`. */
+async function lastLinks(): Promise<string[]> {
+  return withNodeHistoryPack(path.join(repository, ".mdmd", "history", HISTORY_FILE), async (reader) => {
+    const shape = await reader.shapeAt(reader.stepCount);
+    return [...shape.docLinks].map((key) => key.replace("\u0000", " -> ")).sort();
+  });
 }
 
 /** Generates `<root>/scan.fpk` in a workspace for `--check-head` tests. */
@@ -132,8 +134,8 @@ describe("the history over excluded code, documents the bundle excludes and symb
     expect(run.stderr).not.toContain("were not written into their trees");
   }, 300_000);
 
-  it("never reads excluded code an included file imports and re-exports, as a checkout does not", () => {
-    const index = summary().files.find((file) => file.path === "src/index.ts")!;
+  it("never reads excluded code an included file imports and re-exports, as a checkout does not", async () => {
+    const index = (await summary()).files.find((file) => file.path === "src/index.ts")!;
     // Until 2026-11-22 a checkout's generator read the excluded files on disk to resolve them, and this case held the
     // history to that (the review of 2026-11-19, its first finding). Since then what a scan leaves out is never read, by
     // a checkout or by the history (the root's ruling, measured first to move no fact of real code across 5,969 kept
@@ -144,8 +146,8 @@ describe("the history over excluded code, documents the bundle excludes and symb
     expect(index.reExports ?? []).toEqual([]);
   });
 
-  it("documents a link to code, and counts a link to a document as the document it leads to", () => {
-    const kept = summary();
+  it("documents a link to code, and counts a link to a document as the document it leads to", async () => {
+    const kept = await summary();
     expect(kept.files.map((file) => file.path)).toContain("lib/b.ts");
     const citingDocs = kept.files
       .filter((file) => file.archetype === "document" && file.dependencies.some((dep) => dep.to === "src/a.ts"))
@@ -155,30 +157,32 @@ describe("the history over excluded code, documents the bundle excludes and symb
     expect(kept.docLinks).toEqual(expect.arrayContaining([["src/a.ts", "docs/alias.md"], ["src/a.ts", "docs/guide.md"]]));
   });
 
-  it("keeps every linked document in the summary, the bundle's exclusions applied only where the sequence reads it", () => {
-    expect(summary().docLinks).toEqual(expect.arrayContaining([["src/a.ts", "archive/day.record.md"], ["src/a.ts", "archive/kept.md"]]));
-    expect(lastLinks()).toEqual(["src/a.ts -> .mdmd/layer-1/guide.md", "src/a.ts -> archive/kept.md", "src/a.ts -> docs/alias.md", "src/a.ts -> docs/guide.md"]);
+  it("keeps every linked document in the summary, the bundle's exclusions applied only where the sequence reads it", async () => {
+    expect((await summary()).docLinks).toEqual(expect.arrayContaining([["src/a.ts", "archive/day.record.md"], ["src/a.ts", "archive/kept.md"]]));
+    expect(await lastLinks()).toEqual(["src/a.ts -> .mdmd/layer-1/guide.md", "src/a.ts -> archive/kept.md", "src/a.ts -> docs/alias.md", "src/a.ts -> docs/guide.md"]);
   });
 
-  it("keeps a document the bundle excludes in the cache, the kept index as the summary, and leaves it out of the sequence", () => {
+  it("keeps a document the bundle excludes in the cache, the kept index as the summary, and leaves it out of the sequence", async () => {
     // Nothing in the cache depends on the bundle's exclusions; every reader of it applies them (the review's second pass, finding 8).
-    const lens = sequence().lens.key;
+    const lens = await lensKey();
     const index = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(repository, ".mdmd", "history", lens, `${commit}.index.json.gz`))).toString("utf8")) as {
       files: Record<string, { archetype?: string; outbound?: string[] }>;
     };
     expect(index.files["notes/plan.md"]?.archetype).toBe("document");
     expect(index.files["notes/plan.md"]?.outbound).toContain("src/a.ts");
-    const read = sequence();
-    const last = momentAt(read, read.steps.length);
-    expect(last.rows.has("notes/plan.md")).toBe(false);
-    const citingInSequence = [...last.rows.entries()]
-      .filter(([filePath, rows]) => last.shape.files.get(filePath)?.archetype === "document" && rows.dependencies.some((dep) => dep.to === "src/a.ts"))
-      .map(([filePath]) => filePath)
-      .sort();
-    expect(citingInSequence).toEqual([".mdmd/layer-1/guide.md", "AGENTS.md", "CLAUDE.md", "notes/x/guide.md"]);
+    await withNodeHistoryPack(path.join(repository, ".mdmd", "history", HISTORY_FILE), async (reader) => {
+      const shape = await reader.shapeAt(reader.stepCount);
+      const rows = await reader.rowsAt(reader.stepCount);
+      expect(rows.has("notes/plan.md")).toBe(false);
+      const citingInSequence = [...rows.entries()]
+        .filter(([filePath, fileRows]) => shape.files.get(filePath)?.archetype === "document" && fileRows.dependencies.some((dep) => dep.to === "src/a.ts"))
+        .map(([filePath]) => filePath)
+        .sort();
+      expect(citingInSequence).toEqual([".mdmd/layer-1/guide.md", "AGENTS.md", "CLAUDE.md", "notes/x/guide.md"]);
+    });
   });
 
-  it("follows an edit of the bundle's exclusions at the next run, from the summaries it already holds", () => {
+  it("follows an edit of the bundle's exclusions at the next run, from the summaries it already holds", async () => {
     const configFile = path.join(repository, ".live-documentation.config.json");
     fs.writeFileSync(configFile, `${JSON.stringify({ ...CONFIG, bundleExclude: ["archive/*.md"] }, null, 2)}\n`, "utf8");
     try {
@@ -186,7 +190,7 @@ describe("the history over excluded code, documents the bundle excludes and symb
       expect(run.exitCode, run.stderr).toBe(0);
       expect(run.stderr).toContain("1 in the cache under lens");
       expect(run.stderr).toContain("0 to regenerate");
-      expect(lastLinks()).toEqual(["src/a.ts -> .mdmd/layer-1/guide.md", "src/a.ts -> docs/alias.md", "src/a.ts -> docs/guide.md"]);
+      expect(await lastLinks()).toEqual(["src/a.ts -> .mdmd/layer-1/guide.md", "src/a.ts -> docs/alias.md", "src/a.ts -> docs/guide.md"]);
     } finally {
       fs.writeFileSync(configFile, `${JSON.stringify(CONFIG, null, 2)}\n`, "utf8");
     }
@@ -360,7 +364,7 @@ describe("the history over a file the generator could not map", () => {
     expect(result.stdout).toContain(`not compared, since the generator could not map them at the head and so the history does not read them: src/table.ts (${reason})`);
   }, 300_000);
 
-  it("lists it beside the sequence with its commit and why, and says so on every run, one with nothing to summarize among them", () => {
+  it("lists it beside the sequence with its commit and why, and says so on every run, one with nothing to summarize among them", async () => {
     const first = command([]);
     expect(first.status, first.stderr).toBe(0);
     const again = command([]);
@@ -373,10 +377,11 @@ describe("the history over a file the generator could not map", () => {
     expect(fs.readFileSync(path.join(here, ".mdmd", "history", "unmapped.txt"), "utf8")).toBe(
       `# The files the generator could not map at each commit, and so did not read: commit, path, reason.\n${deep}\t"src/table.ts"\t${reason}\n`
     );
-    // What the sequence shows of it today: the file gone at that commit.
-    const read = JSON.parse(fs.readFileSync(path.join(here, ".mdmd", "history", "history.json"), "utf8")) as HistorySequence;
-    expect(momentAt(read, 0).rows.has("src/table.ts")).toBe(true);
-    expect(momentAt(read, 1).rows.has("src/table.ts")).toBe(false);
+    // What the pack shows of it today: the file gone at that commit.
+    await withNodeHistoryPack(path.join(here, ".mdmd", "history", HISTORY_FILE), async (reader) => {
+      expect((await reader.rowsAt(0)).has("src/table.ts")).toBe(true);
+      expect((await reader.rowsAt(1)).has("src/table.ts")).toBe(false);
+    });
   }, 300_000);
 });
 
@@ -394,6 +399,6 @@ describe("the history over a repository whose configuration is saved as UTF-16 w
     const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, historyScript, "--workspace", here, "--jobs", "1"], { encoding: "utf8", env: childTempEnv });
     expect(result.status, result.stderr).toBe(0);
     // The configuration's own docs root, not the default: the file was read.
-    expect(fs.existsSync(path.join(here, "docs-root", "history", "history.json"))).toBe(true);
+    expect(fs.existsSync(path.join(here, "docs-root", "history", HISTORY_FILE))).toBe(true);
   }, 300_000);
 });

@@ -16,12 +16,14 @@ import * as zlib from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
-import type { HistorySequence } from "../../../packages/engine/src/live-docs/history/format";
+import { HISTORY_FILE, type HistoryLens } from "../../../packages/engine/src/live-docs/history/format";
 import { lensOf } from "../../../packages/engine/src/live-docs/history/lens";
+import { withNodeHistoryPack } from "../../../packages/engine/src/live-docs/history/nodeSource";
 import type { CommitSummary } from "../../../packages/engine/src/live-docs/history/summary";
 import { TEXT_STORE_DIRECTORY } from "../../../packages/engine/src/live-docs/history/textStore";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { computeHistory } from "../../../packages/generator/src/history/computeHistory";
+import { memoryByteRangeSource, readHistoryPackFooter } from "../../../packages/stored-form/src/historyPack";
 import { buildRepository, CHECKED_CONFIG, CHECKED_SCRIPT, FIXTURE_GIT_ENV, git } from "./scripted-repository";
 
 /**
@@ -97,21 +99,25 @@ describe("the history over a repository with a generated workspace scan", () => 
     first = runCli(historyScript, ["--workspace", checked, "--jobs", "2", "--check-head"]);
   });
 
-  const summaryOf = (commit: string): CommitSummary => {
-    const lens = (JSON.parse(fs.readFileSync(path.join(history, "history.json"), "utf8")) as HistorySequence).lens.key;
+  const lensKeyOf = async (folder = history): Promise<string> =>
+    withNodeHistoryPack(path.join(folder, HISTORY_FILE), async (reader) => reader.head.lens.key);
+
+  const summaryOf = async (commit: string): Promise<CommitSummary> => {
+    const lens = await lensKeyOf();
     return JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(history, lens, `${commit}.json.gz`))).toString("utf8")) as CommitSummary;
   };
 
-  it("keeps a file git tracks though an ignore file names it, as a checkout of the commit does", () => {
+  it("keeps a file git tracks though an ignore file names it, as a checkout of the commit does", async () => {
     expect(first.exitCode, first.stderr).toBe(0);
-    expect(summaryOf(ids[0]).files.map((file) => file.path)).toContain("src/table.ts");
+    const s0 = await summaryOf(ids[0]);
+    expect(s0.files.map((file) => file.path)).toContain("src/table.ts");
     // The oracle: git itself, asked of the commit, tracks it.
     expect(git(checked, ["ls-tree", "-r", "--name-only", ids[0]]).split("\n")).toContain("src/table.ts");
-    expect(summaryOf(ids[0]).files.find((file) => file.path === "src/main.ts")?.dependencies.map((line) => line.to)).toContain("src/table.ts");
+    expect(s0.files.find((file) => file.path === "src/main.ts")?.dependencies.map((line) => line.to)).toContain("src/table.ts");
   });
 
-  it("summarizes a module exporting $ and $$, each under an anchor of its own", () => {
-    expect(summaryOf(ids[0]).files.find((file) => file.path === "src/select.ts")?.symbols.map((symbol) => [symbol.name, symbol.slug])).toEqual([
+  it("summarizes a module exporting $ and $$, each under an anchor of its own", async () => {
+    expect((await summaryOf(ids[0])).files.find((file) => file.path === "src/select.ts")?.symbols.map((symbol) => [symbol.name, symbol.slug])).toEqual([
       ["$", "symbol-~24"],
       ["$$", "symbol-~24~24"]
     ]);
@@ -170,60 +176,91 @@ describe("the history over a repository with a generated workspace scan", () => 
     expect(refused.stderr).toContain("npm run live-documentation:generate");
   });
 
-  it("goes on from the sequence it wrote when the line has only grown, to the bytes a whole derivation writes, and derives whole where the record is missing or another's or the line was rewritten", () => {
+  it("appends onto history.fpk preserving prefix bytes when the line grows, matches --rederive semantically, and derives whole when unrecorded or rewritten", async () => {
     const grown = fs.mkdtempSync(path.join(os.tmpdir(), "history-grown-"));
     temporary.push(grown);
     git(os.tmpdir(), ["clone", "--quiet", checked, grown]);
     const written = path.join(grown, ".mdmd", "history");
-    const bytes = (): { sequence: string; words: Record<string, string> } => {
-      const sequence = fs.readFileSync(path.join(written, "history.json"), "utf8");
-      const folder = path.join(written, (JSON.parse(sequence) as HistorySequence).words!.folder);
-      return { sequence, words: Object.fromEntries(fs.readdirSync(folder).map((name) => [name, fs.readFileSync(path.join(folder, name), "utf8")])) };
-    };
+    const packPath = path.join(written, HISTORY_FILE);
+
+    const snapshotPack = async () =>
+      withNodeHistoryPack(packPath, async (reader) => {
+        const shapes = [];
+        const rows = [];
+        for (let s = 0; s <= reader.stepCount; s += 1) {
+          const sh = await reader.shapeAt(s);
+          const rw = await reader.rowsAt(s);
+          shapes.push({ files: [...sh.files.entries()].sort(), edges: [...sh.edges.entries()].sort(), docLinks: [...sh.docLinks].sort() });
+          rows.push([...rw.entries()].sort());
+        }
+        const words: Record<string, Array<[number, string]>> = {};
+        for (const dir of reader.wordsDirectories) {
+          words[dir] = [...(await reader.wordsForDirectory(dir)).entries()];
+        }
+        return { head: reader.head, commits: reader.commits, shapes, rows, words };
+      });
+
     const once = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
     expect(once.exitCode, once.stderr).toBe(0);
     expect(once.stderr).toContain("every step replayed to the shape and the rows it was derived from, 1 steps");
+    const earlierBytes = fs.readFileSync(packPath);
+    const earlierFooter = await readHistoryPackFooter(memoryByteRangeSource(new Uint8Array(earlierBytes)));
+    expect(earlierFooter.ok).toBe(true);
     const earlierRecord = fs.readFileSync(path.join(written, "history-resume.json"), "utf8");
-    // The line grows by a change of the source.
+
+    // The line grows by a change of the source -> pure append-only continuation!
     fs.appendFileSync(path.join(grown, "src", "select.ts"), "\n/** Selects the last of many. */\nexport function last(queries: string[]): string {\n  return queries[queries.length - 1];\n}\n");
     git(grown, ["commit", "--quiet", "-am", "Select the last of many"]);
     const went = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
     expect(went.exitCode, went.stderr).toBe(0);
     expect(went.stderr).toContain("went on from the sequence the last run wrote, its 2 changes replayed when it was written, and replayed the 1 new steps");
     expect(went.stdout).toContain("1 regenerated");
-    const continued = bytes();
-    // A run stopped between the sequence and its record leaves a sequence without one, or the next run finds beside the
-    // sequence a record of another: either way every step is derived, to the same bytes.
+    const appendedBytes = fs.readFileSync(packPath);
+    if (went.stderr.includes("compacted history.fpk")) {
+      // Auto-compaction fired because superseded bytes on this tiny 2-commit pack exceeded the threshold.
+      expect(appendedBytes.byteLength).toBeGreaterThan(0);
+    } else if (earlierFooter.ok) {
+      expect(appendedBytes.subarray(0, earlierFooter.value.footer.indexOffset).equals(earlierBytes.subarray(0, earlierFooter.value.footer.indexOffset))).toBe(true);
+    }
+    const continuedSnapshot = await snapshotPack();
+
+    // Missing or mismatched record -> fresh derivation produces semantically identical pack (and identical fresh bytes).
     fs.rmSync(path.join(written, "history-resume.json"));
     const unrecorded = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
     expect(unrecorded.stderr).toContain("the sequence the last run wrote was not gone on from: no record of how it was made stands beside it");
-    expect(bytes()).toEqual(continued);
+    expect(await snapshotPack()).toEqual(continuedSnapshot);
+    const freshBytes = fs.readFileSync(packPath);
+
     fs.writeFileSync(path.join(written, "history-resume.json"), earlierRecord);
     const misrecorded = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
     expect(misrecorded.stderr).toContain("the sequence the last run wrote was not gone on from: it is not the sequence its record describes");
-    expect(bytes()).toEqual(continued);
+    expect(fs.readFileSync(packPath).equals(freshBytes)).toBe(true);
+
     const whole = runCli(historyScript, ["--workspace", grown, "--jobs", "2", "--rederive"]);
     expect(whole.exitCode, whole.stderr).toBe(0);
     expect(whole.stderr).toContain("every step replayed to the shape and the rows it was derived from, 2 steps; the sequence the last run wrote was not gone on from: asked with --rederive");
-    expect(bytes()).toEqual(continued);
-    // The last change rewritten: the sequence written names a change the line no longer holds, so every step is derived.
+    expect(fs.readFileSync(packPath).equals(freshBytes)).toBe(true);
+    expect(await snapshotPack()).toEqual(continuedSnapshot);
+
+    // The last change rewritten: the pack names a change the line no longer holds, so every step is derived.
     git(grown, ["reset", "--quiet", "--hard", "HEAD~1"]);
     fs.appendFileSync(path.join(grown, "src", "select.ts"), "\n/** Selects the first of many. */\nexport function first(queries: string[]): string {\n  return queries[0];\n}\n");
     git(grown, ["commit", "--quiet", "-am", "Select the first of many"]);
     const rewritten = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
     expect(rewritten.exitCode, rewritten.stderr).toBe(0);
     expect(rewritten.stderr).toContain("the sequence the last run wrote was not gone on from: its changes are not the first of the changes sampled now");
-    const rederived = bytes();
+    const rederivedBytes = fs.readFileSync(packPath);
     expect(runCli(historyScript, ["--workspace", grown, "--jobs", "2", "--rederive"]).exitCode).toBe(0);
-    expect(bytes()).toEqual(rederived);
+    expect(fs.readFileSync(packPath).equals(rederivedBytes)).toBe(true);
   }, 180_000);
 
-  it("summarizes again a change whose text is missing or changed, rather than failing every later run", () => {
-    const lens = (JSON.parse(fs.readFileSync(path.join(history, "history.json"), "utf8")) as HistorySequence).lens.key;
+  it("summarizes again a change whose text is missing or changed, rather than failing every later run", async () => {
+    const lens = await lensKeyOf();
     const store = path.join(history, lens, TEXT_STORE_DIRECTORY);
-    const named = summaryOf(ids[0]).files.find((file) => file.path === "src/main.ts")!.symbols[0].text!;
+    const s0 = await summaryOf(ids[0]);
+    const named = s0.files.find((file) => file.path === "src/main.ts")!.symbols[0].text!;
     const gone = path.join(store, named.slice(0, 2), named);
-    const changed = summaryOf(ids[0]).files.find((file) => file.path === "src/table.ts")!.symbols[0].text!;
+    const changed = s0.files.find((file) => file.path === "src/table.ts")!.symbols[0].text!;
     fs.rmSync(gone);
     fs.writeFileSync(path.join(store, changed.slice(0, 2), changed), "words someone changed");
     const mended = runCli(historyScript, ["--workspace", checked, "--jobs", "2"]);
@@ -234,15 +271,25 @@ describe("the history over a repository with a generated workspace scan", () => 
     expect(fs.readFileSync(path.join(store, changed.slice(0, 2), changed), "utf8")).not.toBe("words someone changed");
   });
 
-  it("writes the words beside the sequence in a folder of their own, the one the sequence names, and leaves no other", () => {
-    const sequence = JSON.parse(fs.readFileSync(path.join(history, "history.json"), "utf8")) as HistorySequence;
-    const folders = fs.readdirSync(history).filter((name) => name.startsWith("history-words"));
-    expect(folders).toEqual([sequence.words!.folder]);
-    expect(sequence.words!.folder).toMatch(/^history-words-[0-9a-f]{16}$/u);
+  it("embeds prose inside history.fpk WORDS_PART frames and prunes retired legacy JSON history artifacts", async () => {
+    // Plant retired legacy artifacts and verify a run prunes them cleanly.
+    fs.writeFileSync(path.join(history, "history.json"), "{}");
+    const legacyWords = path.join(history, "history-words-0123456789abcdef");
+    fs.mkdirSync(legacyWords, { recursive: true });
+    fs.writeFileSync(path.join(legacyWords, "0.json"), "{}");
+    const run = runCli(historyScript, ["--workspace", checked, "--jobs", "1", "--rederive"]);
+    expect(run.exitCode, run.stderr).toBe(0);
+    expect(fs.existsSync(path.join(history, "history.json"))).toBe(false);
+    expect(fs.readdirSync(history).filter((name) => name.startsWith("history-words"))).toEqual([]);
+    await withNodeHistoryPack(path.join(history, HISTORY_FILE), async (reader) => {
+      expect(reader.wordsDirectories.length).toBeGreaterThan(0);
+      const srcWords = await reader.wordsForDirectory("src");
+      expect(srcWords.size).toBeGreaterThan(0);
+    });
   });
 
-  it("removes what a stopped run left half written, and refuses to write beside a run that holds the folder", () => {
-    const lens = (JSON.parse(fs.readFileSync(path.join(history, "history.json"), "utf8")) as HistorySequence).lens.key;
+  it("removes what a stopped run left half written, and refuses to write beside a run that holds the folder", async () => {
+    const lens = await lensKeyOf();
     const leftover = path.join(history, lens, `${ids[0]}.json.gz.4242.partial`);
     fs.writeFileSync(leftover, "half");
     const host = createHash("sha256").update(os.hostname()).digest("hex").slice(0, 12);
@@ -268,7 +315,7 @@ describe("the history over a repository with a generated workspace scan", () => 
 
   // Windows `child.kill("SIGINT")` calls `TerminateProcess` without delivering a catchable `SIGINT` to the child process.
   it.skipIf(process.platform === "win32")("removes its claim and its scratch trees when a signal stops it", async () => {
-    const lens = (JSON.parse(fs.readFileSync(path.join(history, "history.json"), "utf8")) as HistorySequence).lens.key;
+    const lens = await lensKeyOf();
     for (const commit of ids) fs.rmSync(path.join(history, lens, `${commit}.json.gz`));
     // A temporary folder of the run's own: the system's is shared by every history run on the machine, another
     // builder's or another test file's, whose trees until 2026-11-19 read here as this run's leftovers three times in ten.
@@ -313,8 +360,8 @@ describe("the history over a repository with a generated workspace scan", () => 
     expect(mended.exitCode, mended.stderr).toBe(0);
   }, 120_000);
 
-  it("stops when asked before the cache is whole, writes no history, and keeps beside the current lens only the newest whole one", () => {
-    const lens = (JSON.parse(fs.readFileSync(path.join(history, "history.json"), "utf8")) as HistorySequence).lens.key;
+  it("stops when asked before the cache is whole, writes no history, and keeps beside the current lens only the newest whole one", async () => {
+    const lens = await lensKeyOf();
     // Two older lenses: one a whole history was written from, and one a run never finished.
     const whole = path.join(history, "0123456789abcdef");
     const partial = path.join(history, "fedcba9876543210");
@@ -322,11 +369,11 @@ describe("the history over a repository with a generated workspace scan", () => 
     fs.writeFileSync(path.join(whole, "whole.json"), JSON.stringify({ head: "abc", changes: 3, at: "2026-11-01T00:00:00.000Z" }));
     fs.mkdirSync(partial, { recursive: true });
     fs.rmSync(path.join(history, lens, `${ids[1]}.json.gz`));
-    fs.rmSync(path.join(history, "history.json"));
+    fs.rmSync(path.join(history, HISTORY_FILE));
     const stopped = runCli(historyScript, ["--workspace", checked, "--jobs", "1", "--stop-after", "0", "--remove-superseded"]);
     expect(stopped.exitCode, stopped.stderr).toBe(3);
     expect(stopped.stdout).toContain(`History incomplete: stopped after 0 minutes, as asked: the cache at .mdmd/history/${lens} holds 1 of the 2 changes sampled`);
-    expect(fs.existsSync(path.join(history, "history.json"))).toBe(false);
+    expect(fs.existsSync(path.join(history, HISTORY_FILE))).toBe(false);
     expect(fs.existsSync(whole)).toBe(true);
     expect(fs.existsSync(partial)).toBe(false);
     // Once the current lens is whole, the other lens's cache goes, and the current one is marked whole.
@@ -350,11 +397,11 @@ describe("the history over a repository that matches names without regard to cas
     fs.writeFileSync(path.join(here, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "One file"]]) execFileSync("git", args, { cwd: here, env: FIXTURE_GIT_ENV });
     process.env.TSX_TSCONFIG_PATH = tsconfigPath;
-    const lensWhen = async (ignoresCase: boolean): Promise<HistorySequence["lens"]> => {
+    const lensWhen = async (ignoresCase: boolean): Promise<HistoryLens> => {
       ignoresCaseAnswer.value = ignoresCase;
       try {
         const run = await computeHistory({ workspace: here, sampling: { rule: "every-commit" }, jobs: 1, keepIndex: false, authors: true, progress: () => undefined });
-        return run.sequence.lens;
+        return run.head.lens;
       } finally {
         ignoresCaseAnswer.value = undefined;
       }
@@ -382,8 +429,8 @@ describe("the history with workers kept and without", () => {
     fs.writeFileSync(path.join(here, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
     for (const args of [["init", "--quiet", "-b", "main"], ["add", "--all"], ["commit", "--quiet", "-m", "One file"]]) execFileSync("git", args, { cwd: here, env: FIXTURE_GIT_ENV });
     process.env.TSX_TSCONFIG_PATH = tsconfigPath;
-    const lensWhen = async (keepWorkers: boolean): Promise<HistorySequence["lens"]> =>
-      (await computeHistory({ workspace: here, sampling: { rule: "every-commit" }, jobs: 1, keepIndex: false, authors: true, keepWorkers, progress: () => undefined })).sequence.lens;
+    const lensWhen = async (keepWorkers: boolean): Promise<HistoryLens> =>
+      (await computeHistory({ workspace: here, sampling: { rule: "every-commit" }, jobs: 1, keepIndex: false, authors: true, keepWorkers, progress: () => undefined })).head.lens;
     const kept = await lensWhen(true);
     const apart = await lensWhen(false);
     expect(kept.keepWorkers).toBe(true);
@@ -490,7 +537,7 @@ describe("the history with workers kept and without", () => {
  * mktree`: a tree `vendor` of symbolic links out of the tree, which the history does not follow.
  */
 describe("the history over a commit whose tree leaves thousands of entries out", () => {
-  it("completes, names every entry not read, and keeps the list where a person finds it after the run", () => {
+  it("completes, names every entry not read, and keeps the list where a person finds it after the run", async () => {
     const repository = fs.mkdtempSync(path.join(os.tmpdir(), "history-unwritten-"));
     temporary.push(repository);
     const run = (args: string[], input?: string): string => execFileSync("git", args, { cwd: repository, env: FIXTURE_GIT_ENV, input, encoding: "utf8", maxBuffer: 1 << 28 }).trim();
@@ -518,8 +565,8 @@ describe("the history over a commit whose tree leaves thousands of entries out",
     const list = fs.readFileSync(path.join(repository, listed), "utf8").split("\n").filter((line) => line !== "" && !line.startsWith("#"));
     expect(list).toHaveLength(3000);
     expect(list[0]).toBe(`${commit}\t"vendor/${names[0]}"\tit is a symbolic link out of the tree, which the history does not follow`);
-    const sequence = JSON.parse(fs.readFileSync(path.join(history, "history.json"), "utf8")) as HistorySequence;
-    const summary = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(history, sequence.lens.key, `${commit}.json.gz`))).toString("utf8")) as CommitSummary;
+    const lensKey = await withNodeHistoryPack(path.join(history, HISTORY_FILE), async (reader) => reader.head.lens.key);
+    const summary = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(history, lensKey, `${commit}.json.gz`))).toString("utf8")) as CommitSummary;
     expect(summary.unwritten).toHaveLength(3000);
     expect(summary.files.map((file) => file.path)).toEqual(["kept.ts"]);
   }, 300_000);

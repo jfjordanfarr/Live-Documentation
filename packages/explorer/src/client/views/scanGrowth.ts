@@ -21,8 +21,7 @@
  * @module scanGrowth
  */
 
-import type { HistorySequence } from "@live-documentation/engine/live-docs/history/format";
-import { changeAt, seek } from "@live-documentation/engine/live-docs/history/sequence";
+import { changeAt, commitCount, seek, type TimelineInput } from "@live-documentation/engine/live-docs/history/sequence";
 
 import type { ExplorerGraphPayload } from "../../shared/types";
 import type { ScanPace } from "../types";
@@ -98,9 +97,10 @@ export function firstCommitOrder(ids: readonly string[], births: ReadonlyMap<str
  * stood at the base, where a windowed or shallow history begins and so knows no earlier; a renamed file keeps the step
  * of the path it began under. One pass over the steps.
  */
-export function birthSteps(sequence: HistorySequence): Map<string, number> {
+export function birthSteps(sequence: TimelineInput): Map<string, number> {
   const births = new Map<string, number>([...seek(sequence, 0).files.keys()].map(path => [path, 0]));
-  for (let step = 1; step <= sequence.steps.length; step++) {
+  const last = commitCount(sequence) - 1;
+  for (let step = 1; step <= last; step++) {
     const change = changeAt(sequence, step);
     for (const [from, to] of change.renamed) {
       const born = births.get(from);

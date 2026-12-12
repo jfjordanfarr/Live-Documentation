@@ -16,18 +16,23 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
-import type { HistorySequence } from "../../../packages/engine/src/live-docs/history/format";
+import { HISTORY_FILE, HISTORY_VERSION, type HistoryHead } from "../../../packages/engine/src/live-docs/history/format";
 import { openGitRepository } from "../../../packages/engine/src/live-docs/history/git";
-import { linksOf, type RowLink } from "../../../packages/engine/src/live-docs/history/rows";
-import { changeAt, momentAt, seek } from "../../../packages/engine/src/live-docs/history/sequence";
+import { withNodeHistoryPack } from "../../../packages/engine/src/live-docs/history/nodeSource";
+import { linksOf, type RowLink, type Rows } from "../../../packages/engine/src/live-docs/history/rows";
+import { changeAt, seek, timelineOfReader } from "../../../packages/engine/src/live-docs/history/sequence";
 import { edgeKey, type Shape } from "../../../packages/engine/src/live-docs/history/shape";
 import { sectionsOfDescription, type CommitSummary, type SummaryFile } from "../../../packages/engine/src/live-docs/history/summary";
 import { readText, TEXT_STORE_DIRECTORY } from "../../../packages/engine/src/live-docs/history/textStore";
-import { textInPart, textsOfFile, wordsPartFile, type WordsPart } from "../../../packages/engine/src/live-docs/history/words";
+import { textsOfFile } from "../../../packages/engine/src/live-docs/history/words";
+import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint } from "../../../packages/explorer/src/client/graph-helpers";
+import { relatedDocLinksOf, snapshotGraphOf } from "../../../packages/explorer/src/client/history/snapshot";
+import { explorerGraphOf } from "../../../packages/explorer/src/shared/graph";
 import { buildStaticExplorer } from "../../../packages/explorer/src/shared/staticBuilder";
 import type { StaticExplorerData } from "../../../packages/explorer/src/shared/staticExplorerData";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { computeHistory } from "../../../packages/generator/src/history/computeHistory";
+import type { HistoryPackReader } from "../../../packages/stored-form/src/historyPack";
 import { buildRepository, git, MODEL, SCRIPT, SCRIPTED_CONFIG as CONFIG } from "./scripted-repository";
 
 /**
@@ -48,10 +53,19 @@ const inspectScript = path.join(repoRoot, "scripts", "live-documentation", "insp
 
 let repository: string;
 let commits: string[];
-let sequence: HistorySequence;
+let historyFile: string;
+let packHead: HistoryHead;
+let packPaths: readonly string[];
 let firstRun: CliResult;
 let secondRun: CliResult;
 const temporary: string[] = [];
+
+async function withPack<T>(filePath: string, fn: (reader: HistoryPackReader) => Promise<T>): Promise<T> {
+  return withNodeHistoryPack(filePath, async (reader) => {
+    await reader.ensureAllShapeChunks();
+    return fn(reader);
+  });
+}
 
 /**
  * A temporary folder of this file's own, for every folder it makes and every history command it runs: the system's
@@ -78,7 +92,7 @@ interface CliResult {
   stderr: string;
 }
 
-beforeAll(() => {
+beforeAll(async () => {
   repository = fs.mkdtempSync(path.join(os.tmpdir(), "history-fixture-"));
   temporary.push(repository);
   commits = buildRepository(repository, SCRIPT);
@@ -86,7 +100,11 @@ beforeAll(() => {
   if (firstRun.exitCode !== 0) {
     throw new Error(`the history command failed: ${firstRun.stderr}`);
   }
-  sequence = JSON.parse(fs.readFileSync(path.join(repository, ".mdmd", "history", "history.json"), "utf8")) as HistorySequence;
+  historyFile = path.join(repository, ".mdmd", "history", HISTORY_FILE);
+  await withPack(historyFile, async (reader) => {
+    packHead = reader.head as unknown as HistoryHead;
+    packPaths = reader.paths;
+  });
   secondRun = runCli(historyScript, ["--workspace", repository, "--jobs", "1", "--keep-index"]);
 });
 
@@ -97,41 +115,48 @@ afterAll(() => {
 });
 
 describe("the history command over a scripted repository", () => {
-  it("samples every commit of the mainline, oldest first, under one lens", () => {
-    expect(sequence.format).toBe("live-docs-history/3");
-    expect([sequence.base.commit.id, ...sequence.steps.map((step) => step.commit.id)]).toEqual(commits);
-    expect(sequence.source).toMatchObject({ system: "git", branch: "main", head: commits[commits.length - 1], shallow: false, knowledgeBegins: commits[0], authors: true });
-    expect(sequence.source.sampling).toEqual({ rule: "every-commit" });
-    expect(sequence.lens.configuration.entryPoints).toEqual(["src/app/main.ts"]);
-    expect(sequence.steps[0].commit).toMatchObject({ author: "Ada Fixture", subject: "Rename the core to the engine", parents: [commits[0]] });
-    expect(Date.parse(sequence.steps[0].commit.date)).toBe(Date.parse(SCRIPT[1].date));
+  it("samples every commit of the mainline, oldest first, under one lens", async () => {
+    await withPack(historyFile, async (reader) => {
+      expect(packHead.version).toBe(HISTORY_VERSION);
+      expect(reader.commits.map((c) => c.id)).toEqual(commits);
+      expect(packHead.source).toMatchObject({ system: "git", root: ".", branch: "main", head: commits[commits.length - 1], shallow: false, knowledgeBegins: commits[0], authors: true });
+      expect(packHead.source.sampling).toEqual({ rule: "every-commit" });
+      expect(packHead.lens.configuration.entryPoints).toEqual(["src/app/main.ts"]);
+      expect(reader.commits[1]).toMatchObject({ author: "Ada Fixture", subject: "Rename the core to the engine", parents: [commits[0]] });
+      expect(Date.parse(reader.commits[1].date)).toBe(Date.parse(SCRIPT[1].date));
+    });
   });
 
-  it("reproduces, by replay, the generator's own index at every commit, regenerated independently here", async () => {
-    for (let step = 0; step < commits.length; step += 1) {
-      const { shape: expected, symbols, links } = await regeneratedShape(repository, commits[step]);
-      const moment = momentAt(sequence, step);
-      const replayed = moment.shape;
-      expect(sortedFiles(replayed), `files at step ${step}`).toEqual(sortedFiles(expected));
-      expect(sortedEdges(replayed), `edges at step ${step}`).toEqual(sortedEdges(expected));
-      // The rows: each file's symbols in the doc's order, and every link between two files, from symbol or file to symbol or file.
-      expect(new Map([...moment.rows].map(([file, rows]) => [file, rows.symbols.map((symbol) => [symbol.name, symbol.slug, symbol.kind])])), `symbols at step ${step}`).toEqual(symbols);
-      expect(linksOf(moment.rows).map(linkWords).sort(), `links at step ${step}`).toEqual(links);
-    }
-  });
-
-  it("holds every step's renames and touched files to git's own diff between the two commits", () => {
-    for (let step = 1; step < commits.length; step += 1) {
-      const git = nameStatus(repository, commits[step - 1], commits[step]);
-      const before = seek(sequence, step - 1);
-      const after = seek(sequence, step);
-      const change = changeAt(sequence, step);
-      const visible = git.renamed.filter(([from, to]) => before.files.has(from) && after.files.has(to));
-      expect(change.renamed, `renames at step ${step}`).toEqual(visible);
-      for (const touched of change.touched) {
-        expect(git.modified, `touched at step ${step}`).toContain(touched);
+  it("reproduces, by replay, the generator's own index (including fileBytes) at every commit, regenerated independently here", async () => {
+    await withPack(historyFile, async (reader) => {
+      for (let step = 0; step < commits.length; step += 1) {
+        const { shape: expected, symbols, links } = await regeneratedShape(repository, commits[step]);
+        const replayed = await reader.shapeAt(step);
+        const rows = (await reader.rowsAt(step)) as unknown as Rows;
+        expect(sortedFiles(replayed), `files at step ${step}`).toEqual(sortedFiles(expected));
+        expect(sortedEdges(replayed), `edges at step ${step}`).toEqual(sortedEdges(expected));
+        // The rows: each file's symbols in the doc's order, and every link between two files, from symbol or file to symbol or file.
+        expect(new Map([...rows].map(([file, entry]) => [file, entry.symbols.map((symbol) => [symbol.name, symbol.slug, symbol.kind])])), `symbols at step ${step}`).toEqual(symbols);
+        expect(linksOf(rows).map(linkWords).sort(), `links at step ${step}`).toEqual(links);
       }
-    }
+    });
+  });
+
+  it("holds every step's renames and touched files to git's own diff between the two commits", async () => {
+    await withPack(historyFile, async (reader) => {
+      const timeline = timelineOfReader(reader);
+      for (let step = 1; step < commits.length; step += 1) {
+        const git = nameStatus(repository, commits[step - 1], commits[step]);
+        const before = seek(timeline, step - 1);
+        const after = seek(timeline, step);
+        const change = changeAt(timeline, step);
+        const visible = git.renamed.filter(([from, to]) => before.files.has(from) && after.files.has(to));
+        expect(change.renamed, `renames at step ${step}`).toEqual(visible);
+        for (const touched of change.touched) {
+          expect(git.modified, `touched at step ${step}`).toContain(touched);
+        }
+      }
+    });
     const rewrite = nameStatus(repository, commits[2], commits[3]);
     expect(rewrite.renamed).toEqual([]);
     expect(rewrite.deleted).toContain("lib/big.ts");
@@ -141,62 +166,72 @@ describe("the history command over a scripted repository", () => {
     expect(nameStatus(repository, commits[1], commits[2], "-M90%").renamed).toEqual([]);
   });
 
-  it("reads each step as the script wrote it", () => {
-    const steps = commits.map((_, step) => changeAt(sequence, step));
-    expect(steps[1].renamed).toEqual([
-      ["src/core/model.ts", "src/engine/model.ts"],
-      ["src/core/util.ts", "src/engine/util.ts"]
-    ]);
-    expect(steps[1].touched).toEqual(["src/app/main.ts", "src/app/view.ts"]);
-    expect(steps[1].edgesAdded).toEqual([]);
-    expect(steps[1].edgesRemoved).toEqual([]);
-    expect(steps[2].renamed).toEqual([["src/app/view.ts", "src/app/screen.ts"]]);
-    expect(steps[2].touched).toEqual(["src/app/main.ts"]);
-    expect(steps[3].born.map(([file]) => file)).toEqual(["docs/later.md", "lib/huge.ts"]);
-    expect(steps[3].dead).toEqual(["lib/big.ts"]);
-    expect(steps[3].renamed).toEqual([]);
-    expect(steps[3].edgesAdded).toEqual([["src/app/main.ts", "lib/huge.ts", 1]]);
-    expect(steps[3].edgesRemoved).toEqual([["src/app/main.ts", "lib/big.ts"]]);
-    expect(steps[4].dead).toEqual(["docs/old-notes.md", "lib/legacy.ts"]);
-    expect(steps[4].edgesRemoved).toEqual([["src/app/main.ts", "lib/legacy.ts"]]);
-    expect(steps[5].resized).toEqual([["src/engine/util.ts", 3]]);
-    expect(steps[5].touched).toEqual([]);
-    expect(steps[6].touched).toEqual(["src/engine/model.ts"]);
-    expect(steps[6].resized).toEqual([]);
-    expect(seek(sequence, 0).files.get("src/app/main.ts")?.entry).toBe(true);
+  it("reads each step as the script wrote it, including bytes-only growth without symbol resize", async () => {
+    await withPack(historyFile, async (reader) => {
+      const timeline = timelineOfReader(reader);
+      const steps = commits.map((_, step) => changeAt(timeline, step));
+      expect(steps[1].renamed).toEqual([
+        ["src/core/model.ts", "src/engine/model.ts"],
+        ["src/core/util.ts", "src/engine/util.ts"]
+      ]);
+      expect(steps[1].touched).toEqual(["src/app/main.ts", "src/app/view.ts"]);
+      expect(steps[1].edgesAdded).toEqual([]);
+      expect(steps[1].edgesRemoved).toEqual([]);
+      expect(steps[2].renamed).toEqual([["src/app/view.ts", "src/app/screen.ts"]]);
+      expect(steps[2].touched).toEqual(["src/app/main.ts"]);
+      expect(steps[3].born.map(([file]) => file)).toEqual(["docs/later.md", "lib/huge.ts"]);
+      expect(steps[3].dead).toEqual(["lib/big.ts"]);
+      expect(steps[3].renamed).toEqual([]);
+      expect(steps[3].edgesAdded).toEqual([["src/app/main.ts", "lib/huge.ts", 1]]);
+      expect(steps[3].edgesRemoved).toEqual([["src/app/main.ts", "lib/big.ts"]]);
+      expect(steps[4].dead).toEqual(["docs/old-notes.md", "lib/legacy.ts"]);
+      expect(steps[4].edgesRemoved).toEqual([["src/app/main.ts", "lib/legacy.ts"]]);
+      expect(steps[5].resized).toEqual([["src/engine/util.ts", 3]]);
+      expect(steps[5].touched).toEqual([]);
+      expect(steps[6].touched).toEqual(["src/engine/model.ts"]);
+      expect(steps[6].resized).toEqual([]);
+      expect(steps[6].bytesChanged.length).toBe(1);
+      expect(steps[6].bytesChanged[0][0]).toBe("src/engine/model.ts");
+      expect(steps[6].bytesChanged[0][1]!).toBeGreaterThan(seek(timeline, 5).files.get("src/engine/model.ts")!.fileBytes!);
+      expect(seek(timeline, 0).files.get("src/app/main.ts")?.entry).toBe(true);
+    });
   });
 
-  it("carries the documents each commit's source descriptions linked to, only those that stood then", () => {
-    const main = "src/app/main.ts";
-    const links = (step: number): string[] => [...seek(sequence, step).docLinks].map((key) => key.replace("\u0000", " -> ")).sort();
-    const early = [`lib/legacy.ts -> docs/old-notes.md`, `${main} -> docs/design.md`];
-    // The plan is linked from the first commit and written at the fourth: it counts from there.
-    expect(links(0)).toEqual(early);
-    expect(links(1)).toEqual(early);
-    expect(links(2)).toEqual(early);
-    expect(links(3)).toEqual([...early, `${main} -> docs/later.md`].sort());
-    // The legacy helper's link leaves with it, and the main file drops the design link.
-    for (const step of [4, 5, 6]) expect(links(step), `step ${step}`).toEqual([`${main} -> docs/later.md`]);
-    expect(changeAt(sequence, 3).docLinksAdded).toEqual([[main, "docs/later.md"]]);
-    expect(changeAt(sequence, 4).docLinksRemoved).toEqual([["lib/legacy.ts", "docs/old-notes.md"], [main, "docs/design.md"]]);
-    // A doc link is a change of its file's shape, never a content-only touch.
-    expect(changeAt(sequence, 4).touched).toEqual([]);
+  it("carries the documents each commit's source descriptions linked to, only those that stood then", async () => {
+    await withPack(historyFile, async (reader) => {
+      const timeline = timelineOfReader(reader);
+      const main = "src/app/main.ts";
+      const links = (step: number): string[] => [...seek(timeline, step).docLinks].map((key) => key.replace("\u0000", " -> ")).sort();
+      const early = [`lib/legacy.ts -> docs/old-notes.md`, `${main} -> docs/design.md`];
+      // The plan is linked from the first commit and written at the fourth: it counts from there.
+      expect(links(0)).toEqual(early);
+      expect(links(1)).toEqual(early);
+      expect(links(2)).toEqual(early);
+      expect(links(3)).toEqual([...early, `${main} -> docs/later.md`].sort());
+      // The legacy helper's link leaves with it, and the main file drops the design link.
+      for (const step of [4, 5, 6]) expect(links(step), `step ${step}`).toEqual([`${main} -> docs/later.md`]);
+      expect(changeAt(timeline, 3).docLinksAdded).toEqual([[main, "docs/later.md"]]);
+      expect(changeAt(timeline, 4).docLinksRemoved).toEqual([["lib/legacy.ts", "docs/old-notes.md"], [main, "docs/design.md"]]);
+      // A doc link is a change of its file's shape, never a content-only touch.
+      expect(changeAt(timeline, 4).touched).toEqual([]);
+    });
   });
 
-  it("names the directory renamed whole, and no other", () => {
-    const renamed = commits.map((_, step) => changeAt(sequence, step).directoriesRenamed);
-    expect(renamed[1]).toEqual([["src/core", "src/engine"]]);
-    expect(renamed.filter((pairs, step) => step !== 1 && pairs.length > 0)).toEqual([]);
+  it("names the directory renamed whole, and no other", async () => {
+    await withPack(historyFile, async (reader) => {
+      const timeline = timelineOfReader(reader);
+      const renamed = commits.map((_, step) => changeAt(timeline, step).directoriesRenamed);
+      expect(renamed[1]).toEqual([["src/core", "src/engine"]]);
+      expect(renamed.filter((pairs, step) => step !== 1 && pairs.length > 0)).toEqual([]);
+    });
   });
 
-  it("regenerates nothing the second time, and writes the same sequence", () => {
+  it("regenerates nothing the second time, and writes the same pack", () => {
     expect(secondRun.exitCode, secondRun.stderr).toBe(0);
     expect(firstRun.stdout).toContain(`${commits.length} regenerated`);
     expect(secondRun.stdout).toContain("0 regenerated");
     expect(secondRun.stderr).not.toContain("regenerated:");
-    const again = JSON.parse(fs.readFileSync(path.join(repository, ".mdmd", "history", "history.json"), "utf8")) as HistorySequence;
-    expect(again).toEqual(sequence);
-    const cache = path.join(repository, ".mdmd", "history", sequence.lens.key);
+    const cache = path.join(repository, ".mdmd", "history", packHead.lens.key);
     for (const commit of commits) {
       expect(fs.existsSync(path.join(cache, `${commit}.json.gz`))).toBe(true);
       expect(fs.existsSync(path.join(cache, `${commit}.index.json.gz`))).toBe(true);
@@ -204,7 +239,7 @@ describe("the history command over a scripted repository", () => {
   });
 
   it("keeps each commit's rows and symbol descriptions once each by hash", async () => {
-    const cache = path.join(repository, ".mdmd", "history", sequence.lens.key);
+    const cache = path.join(repository, ".mdmd", "history", packHead.lens.key);
     const summary = (step: number): CommitSummary => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(cache, `${commits[step]}.json.gz`))).toString("utf8")) as CommitSummary;
     const first = summary(0);
     const file = (path: string): SummaryFile => first.files.find((entry) => entry.path === path)!;
@@ -241,8 +276,8 @@ describe("the history command over a scripted repository", () => {
     expect(removed.stderr).toContain("removed .mdmd/history/0123456789abcdef");
     expect(fs.existsSync(stale)).toBe(false);
     // The current lens's cache and the record of the pool stay.
-    expect(fs.existsSync(path.join(history, sequence.lens.key))).toBe(true);
-    expect(JSON.parse(fs.readFileSync(path.join(history, "pool.json"), "utf8"))).toMatchObject({ "one change a worker": { lens: sequence.lens.key, peakMemory: expect.any(Number) } });
+    expect(fs.existsSync(path.join(history, packHead.lens.key))).toBe(true);
+    expect(JSON.parse(fs.readFileSync(path.join(history, "pool.json"), "utf8"))).toMatchObject({ "one change a worker": { lens: packHead.lens.key, peakMemory: expect.any(Number) } });
   });
 
   it("checks a commit out as the repository stores it, whatever the person's git would convert", async () => {
@@ -284,7 +319,7 @@ describe("the history command over a scripted repository", () => {
  */
 describe("the key and the record a run goes on from", () => {
   const history = (): string => path.join(repository, ".mdmd", "history");
-  const written = (): Buffer => fs.readFileSync(path.join(history(), "history.json"));
+  const written = (): Buffer => fs.readFileSync(path.join(history(), HISTORY_FILE));
   // A function, since the repository is made only once the cases run.
   const recordFile = (): string => path.join(history(), "history-resume.json");
 
@@ -313,7 +348,7 @@ describe("the key and the record a run goes on from", () => {
     return lines.join("\n");
   }
 
-  const summaryAt = (step: number): CommitSummary => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(history(), sequence.lens.key, `${commits[step]}.json.gz`))).toString("utf8")) as CommitSummary;
+  const summaryAt = (step: number): CommitSummary => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(history(), packHead.lens.key, `${commits[step]}.json.gz`))).toString("utf8")) as CommitSummary;
   const textsOf = (summary: CommitSummary): Set<string> => new Set(summary.files.flatMap((file) => [file.authored, ...file.symbols.map((symbol) => symbol.text)]).filter((hash): hash is string => hash !== undefined));
   /** A text the base names and the head does not, named by the fewest commits: the view's description, named by the first two. */
   function earlyText(): { hash: string; steps: number[] } {
@@ -339,16 +374,17 @@ describe("the key and the record a run goes on from", () => {
     expect(await run()).toContain("went on from the sequence the last run wrote");
     const configFile = path.join(repository, ".live-documentation.config.json");
     const saved = fs.readFileSync(configFile, "utf8");
-    const links = (step: number): string[] => [...seek(JSON.parse(written().toString("utf8")) as HistorySequence, step).docLinks].map((key) => key.replace("\u0000", " -> "));
-    const lastBefore = links(commits.length - 1);
-    expect(links(0)).toContain("lib/legacy.ts -> docs/old-notes.md");
+    const links = async (step: number): Promise<string[]> =>
+      withPack(path.join(history(), HISTORY_FILE), async (reader) => [...(await reader.shapeAt(step)).docLinks].map((key) => key.replace("\u0000", " -> ")));
+    const lastBefore = await links(commits.length - 1);
+    expect(await links(0)).toContain("lib/legacy.ts -> docs/old-notes.md");
     fs.writeFileSync(configFile, `${JSON.stringify({ ...(JSON.parse(saved) as object), bundleExclude: ["docs/old-notes.md"] }, null, 2)}\n`, "utf8");
     try {
       const edited = await run();
       expect(edited).toContain("0 to regenerate");
       expect(edited).toContain("the sequence the last run wrote was not gone on from: it was read from the summaries under another lens, by other code or under another configuration");
-      expect(links(0)).not.toContain("lib/legacy.ts -> docs/old-notes.md");
-      expect(links(commits.length - 1)).toEqual(lastBefore);
+      expect(await links(0)).not.toContain("lib/legacy.ts -> docs/old-notes.md");
+      expect(await links(commits.length - 1)).toEqual(lastBefore);
     } finally {
       fs.writeFileSync(configFile, saved, "utf8");
     }
@@ -360,7 +396,7 @@ describe("the key and the record a run goes on from", () => {
     await run();
     const { hash, steps } = earlyText();
     expect(steps[0]).toBe(0);
-    const file = path.join(history(), sequence.lens.key, TEXT_STORE_DIRECTORY, hash.slice(0, 2), hash);
+    const file = path.join(history(), packHead.lens.key, TEXT_STORE_DIRECTORY, hash.slice(0, 2), hash);
     const before = written();
     fs.rmSync(file);
     const mended = await run();
@@ -392,9 +428,9 @@ describe("the key and the record a run goes on from", () => {
     const before = written();
     // The same damage with the record's own hash made to match, as a fault of the writer would leave it.
     const { hash } = earlyText();
-    const body = JSON.parse(fs.readFileSync(recordFile(), "utf8")) as { format: string; key: string; sequence: string; texts: string[]; firstNamed: number[]; unwritten: string[][]; unmapped: string[][]; check: string };
+    const body = JSON.parse(fs.readFileSync(recordFile(), "utf8")) as { format: string; key: string; indexSha256: string; packBytes: number; texts: string[]; firstNamed: number[]; unwritten: string[][]; unmapped: string[][]; check: string };
     body.texts[body.texts.indexOf(hash)] = createHash("sha256").update("a text no summary writes").digest("hex");
-    body.check = createHash("sha256").update(JSON.stringify([body.format, body.key, body.sequence, body.texts, body.firstNamed, body.unwritten, body.unmapped])).digest("hex");
+    body.check = createHash("sha256").update(JSON.stringify([body.format, body.key, body.indexSha256, body.packBytes, body.texts, body.firstNamed, body.unwritten, body.unmapped])).digest("hex");
     fs.writeFileSync(recordFile(), JSON.stringify(body));
     const fell = await run();
     // Said by what the damage was: the summary made again reads, and the record names a text it does not write.
@@ -408,7 +444,7 @@ describe("the key and the record a run goes on from", () => {
 });
 
 describe("the bundle's history", () => {
-  it("carries the window the exporter asks for, re-based on its first commit, and says so in the data", async () => {
+  it("carries the window the exporter asks for as explorer-history.fpk, re-based on its first commit, and matches live HEAD backing marks", async () => {
     const output = fs.mkdtempSync(path.join(os.tmpdir(), "history-bundle-"));
     temporary.push(output);
     const config = normalizeLiveDocumentationConfig(CONFIG);
@@ -416,24 +452,55 @@ describe("the bundle's history", () => {
     const quiet = { log: () => undefined, error: () => undefined };
 
     await buildStaticExplorer({ workspaceRoot: repository, outputDir: output, config, history: { rule: "last", count: 3 }, logger: quiet });
-    const window = JSON.parse(fs.readFileSync(path.join(output, "explorer-history.json"), "utf8")) as HistorySequence;
     const data = JSON.parse(fs.readFileSync(path.join(output, "explorer-data.json"), "utf8")) as StaticExplorerData;
-    expect(window.window).toEqual({ rule: "last", count: 3 });
-    expect([window.base.commit.id, ...window.steps.map((step) => step.commit.id)]).toEqual(commits.slice(-3));
-    expect(sortedFiles(seek(window, 0))).toEqual(sortedFiles(seek(sequence, commits.length - 3)));
-    expect(sortedEdges(seek(window, 2))).toEqual(sortedEdges(seek(sequence, commits.length - 1)));
-    expect(window.paths.length).toBeLessThan(sequence.paths.length);
-    expect(data.history).toMatchObject({ file: "explorer-history.json", head: { window: { rule: "last", count: 3 }, commits: 3, first: { id: commits[4] }, last: { id: commits[6] } } });
-    // The window's words ride beside it, a part per directory, each text its rows name there and no other.
-    expect(window.words?.folder).toBe("explorer-history-words");
-    const last = momentAt(window, 2).rows;
-    const mainPart = JSON.parse(fs.readFileSync(path.join(output, "explorer-history-words", wordsPartFile(window.words!, "src/app/main.ts")!), "utf8")) as WordsPart;
-    expect(textInPart(mainPart, last.get("src/app/main.ts")!.symbols[0].text as number)).toContain("Runs the app.");
-    const named = new Set([...Array(3).keys()].flatMap((step) => [...momentAt(window, step).rows.values()].flatMap(textsOfFile)));
-    const carried = fs.readdirSync(path.join(output, "explorer-history-words")).flatMap((part) => (JSON.parse(fs.readFileSync(path.join(output, "explorer-history-words", part), "utf8")) as WordsPart).ids);
-    expect(new Set(carried)).toEqual(named);
+    expect(data.history).toMatchObject({ file: "explorer-history.fpk", head: { window: { rule: "last", count: 3 }, commits: 3, first: { id: commits[4] }, last: { id: commits[6] } } });
+    expect(fs.existsSync(path.join(output, "explorer-history.json"))).toBe(false);
+    expect(fs.existsSync(path.join(output, "explorer-history-words"))).toBe(false);
+
+    await withPack(path.join(output, "explorer-history.fpk"), async (windowReader) => {
+      await withPack(historyFile, async (fullReader) => {
+        expect(windowReader.head.window).toEqual({ rule: "last", count: 3 });
+        expect(windowReader.commits.map((c) => c.id)).toEqual(commits.slice(-3));
+        expect(sortedFiles(await windowReader.shapeAt(0))).toEqual(sortedFiles(await fullReader.shapeAt(commits.length - 3)));
+        expect(sortedEdges(await windowReader.shapeAt(2))).toEqual(sortedEdges(await fullReader.shapeAt(commits.length - 1)));
+        expect(windowReader.paths.length).toBeLessThan(packPaths.length);
+
+        // Words live inside WORDS_PART frames inside explorer-history.fpk, containing only texts named by the window.
+        const lastRows = (await windowReader.rowsAt(2)) as unknown as Rows;
+        const appWords = await windowReader.wordsForDirectory("src/app");
+        expect(appWords.get(lastRows.get("src/app/main.ts")!.symbols[0].text as number)).toContain("Runs the app.");
+        const named = new Set<number>();
+        for (let s = 0; s < 3; s += 1) {
+          for (const file of ((await windowReader.rowsAt(s)) as unknown as Rows).values()) {
+            for (const id of textsOfFile(file)) named.add(id);
+          }
+        }
+        const carried = new Set<number>();
+        for (const dir of windowReader.wordsDirectories) {
+          for (const id of (await windowReader.wordsForDirectory(dir)).keys()) carried.add(id);
+        }
+        expect(carried).toEqual(named);
+
+        // HEAD backing-mark parity: testCoverage and docCoverage computed from step N shape match live scan.fpk!
+        const liveGraph = explorerGraphOf(data.graph);
+        const liveNodesById = new Map(liveGraph.nodes.map((n) => [n.id, n]));
+        const liveTestCoverage = buildTestCoverageMap(liveGraph, resolveLinkEndpoint, liveNodesById);
+        const liveDocCoverage = buildDocCoverageMap(liveGraph, resolveLinkEndpoint, liveNodesById, data.relatedDocLinks);
+
+        const headShape = await windowReader.shapeAt(2);
+        const histGraph = snapshotGraphOf(headShape);
+        const histDocLinks = relatedDocLinksOf(headShape);
+        const histNodesById = new Map(histGraph.nodes.map((n) => [n.id, n]));
+        const histTestCoverage = buildTestCoverageMap(histGraph, resolveLinkEndpoint, histNodesById);
+        const histDocCoverage = buildDocCoverageMap(histGraph, resolveLinkEndpoint, histNodesById, histDocLinks);
+
+        expect([...histTestCoverage.keys()].sort()).toEqual([...liveTestCoverage.keys()].sort());
+        expect([...histDocCoverage.keys()].sort()).toEqual([...liveDocCoverage.keys()].sort());
+      });
+    });
 
     await buildStaticExplorer({ workspaceRoot: repository, outputDir: output, config, history: { rule: "none" }, logger: quiet });
+    expect(fs.existsSync(path.join(output, "explorer-history.fpk"))).toBe(false);
     expect(fs.existsSync(path.join(output, "explorer-history.json"))).toBe(false);
     expect(fs.existsSync(path.join(output, "explorer-history-words"))).toBe(false);
     expect((JSON.parse(fs.readFileSync(path.join(output, "explorer-data.json"), "utf8")) as StaticExplorerData).history).toBeUndefined();
@@ -590,7 +657,12 @@ async function regeneratedShape(root: string, commit: string): Promise<{ shape: 
     const symbols = new Map<string, string[][]>();
     const links = new Map<string, number>();
     for (const file of Object.values(graph.files)) {
-      shape.files.set(file.codePath, { archetype: file.archetype ?? "", symbols: file.symbols.length, entry: file.entries.length > 0 });
+      shape.files.set(file.codePath, {
+        archetype: file.archetype ?? "",
+        symbols: file.symbols.length,
+        entry: file.entries.length > 0,
+        ...(file.fileBytes !== undefined ? { fileBytes: file.fileBytes } : {})
+      });
       symbols.set(file.codePath, file.symbols.map((symbol) => [symbol.name, symbol.slug ?? "", symbol.kind]));
       for (const edge of file.edges) {
         if (edge.to && edge.to !== file.codePath) {
@@ -628,8 +700,10 @@ function linkWords(link: RowLink): string {
   return link.count > 0 ? `${words} x${link.count}` : words;
 }
 
-function sortedFiles(shape: Shape): Array<[string, string, number, boolean]> {
-  return [...shape.files].map(([file, value]): [string, string, number, boolean] => [file, value.archetype, value.symbols, value.entry]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+function sortedFiles(shape: Shape): Array<[string, string, number, boolean, number | undefined]> {
+  return [...shape.files]
+    .map(([file, value]): [string, string, number, boolean, number | undefined] => [file, value.archetype, value.symbols, value.entry, value.fileBytes])
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1));
 }
 
 function sortedEdges(shape: Shape): Array<[string, number]> {

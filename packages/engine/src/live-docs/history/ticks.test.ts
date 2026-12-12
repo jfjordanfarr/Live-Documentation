@@ -81,6 +81,18 @@ describe("ticksFor", () => {
     expect(ticksFor(builder.finish(), { files: [], directories: ["engine"] })).toEqual({ major: [2, 3], minor: [1] });
   });
 
+  it("keeps a body-only fileBytes change as a minor tick, never promoting it to major", () => {
+    const withBytes = (bytes: number): Shape => ({
+      files: new Map([["src/controller.ts", { archetype: "implementation", symbols: 3, entry: false, fileBytes: bytes }]]),
+      edges: new Map(),
+      docLinks: new Set()
+    });
+    const builder = new SequenceBuilder(HEAD, commit(0), withBytes(185_000));
+    builder.add(commit(1), withBytes(105_000), { renamed: [], modified: ["src/controller.ts"] });
+    const seq = builder.finish();
+    expect(ticksFor(seq, { files: ["src/controller.ts"], directories: [] })).toEqual({ major: [], minor: [1] });
+  });
+
   it("makes every step a major tick when nothing is pinned", () => {
     expect(ticksFor(history(), { files: [], directories: [] })).toEqual({ major: [1, 2, 3, 4, 5, 6], minor: [] });
   });

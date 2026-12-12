@@ -46,6 +46,9 @@ export function deriveChange(before: Shape, after: Shape, version: VersionChange
     if (previous.entry !== file.entry) {
       change.entries.push([path, file.entry]);
     }
+    if (previous.fileBytes !== file.fileBytes) {
+      change.bytesChanged.push([path, file.fileBytes ?? null]);
+    }
   }
   for (const path of moved.files.keys()) {
     if (!after.files.has(path)) {
@@ -127,6 +130,7 @@ function sorted(change: ShapeChange): ShapeChange {
   change.resized.sort(byPath);
   change.rekinded.sort(byPath);
   change.entries.sort(byPath);
+  change.bytesChanged.sort(byPath);
   change.edgesAdded.sort(byEnds);
   change.edgesRemoved.sort(byEnds);
   change.edgesChanged.sort(byEnds);

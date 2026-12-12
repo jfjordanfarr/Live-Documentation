@@ -3,11 +3,12 @@
  *
  * @remarks
  * A shape is what the sequence knows of a change: every file with its
- * archetype, its symbol count and its entry mark, every directed edge
- * between two files with its count, and every link from a file's authored
- * words to a document that stood at the change (since 2026-10-20). A change of shape is one step's delta
- * named by path rather than by id; the codec turns one into the other. The
- * functions here are pure and never change a shape they are given.
+ * archetype, its symbol count, its entry mark and its source byte length,
+ * every directed edge between two files with its count, and every link from a
+ * file's authored words to a document that stood at the change (since
+ * 2026-10-20). A change of shape is one step's delta named by path; the binary
+ * history pack encodes it into chunked frames. The functions here are pure and
+ * never change a shape they are given.
  *
  * @module
  */
@@ -21,6 +22,8 @@ export interface FileShape {
   symbols: number;
   /** Whether its doc carries an Entry line. */
   entry: boolean;
+  /** LF-normalized UTF-8 source byte length when recorded. */
+  fileBytes?: number;
 }
 
 /** The shape of the graph at one change. */
@@ -36,7 +39,7 @@ export interface Shape {
   docLinks: Set<string>;
 }
 
-/** What one step does to a shape, by path; see `StepDelta` for the order it is applied in. */
+/** What one step does to a shape, by path, applied in canonical order (renames, removals, births, property edits, additions). */
 export interface ShapeChange {
   born: Array<[path: string, file: FileShape]>;
   dead: string[];
@@ -44,6 +47,8 @@ export interface ShapeChange {
   resized: Array<[path: string, symbols: number]>;
   rekinded: Array<[path: string, archetype: string]>;
   entries: Array<[path: string, entry: boolean]>;
+  /** Surviving files whose source byte length changed (`null` clears a previously recorded byte length). */
+  bytesChanged: Array<[path: string, fileBytes: number | null]>;
   edgesAdded: Array<[from: string, to: string, count: number]>;
   edgesRemoved: Array<[from: string, to: string]>;
   edgesChanged: Array<[from: string, to: string, count: number]>;
@@ -62,6 +67,7 @@ export function emptyChange(): ShapeChange {
     resized: [],
     rekinded: [],
     entries: [],
+    bytesChanged: [],
     edgesAdded: [],
     edgesRemoved: [],
     edgesChanged: [],
@@ -95,7 +101,12 @@ export function shapeOfSummary(summary: CommitSummary): Shape {
   const files = new Map<string, FileShape>();
   const edges = new Map<string, number>();
   for (const file of summary.files) {
-    files.set(file.path, { archetype: file.archetype, symbols: file.symbols.length, entry: file.entries.length > 0 });
+    files.set(file.path, {
+      archetype: file.archetype,
+      symbols: file.symbols.length,
+      entry: file.entries.length > 0,
+      ...(file.fileBytes !== undefined ? { fileBytes: file.fileBytes } : {})
+    });
     const counts = new Map<string, number>();
     const count = (to: string | undefined): void => {
       if (to !== undefined && to !== file.path) {
@@ -173,6 +184,19 @@ export function applyChange(shape: Shape, change: ShapeChange): Shape {
   for (const [path, entry] of change.entries) {
     update(path, { entry });
   }
+  for (const [path, fileBytes] of change.bytesChanged) {
+    const file = files.get(path);
+    if (!file) {
+      throw new Error(`a step changes ${path}, which the shape does not hold`);
+    }
+    if (fileBytes === null) {
+      const next: FileShape = { ...file };
+      delete next.fileBytes;
+      files.set(path, next);
+    } else {
+      files.set(path, { ...file, fileBytes });
+    }
+  }
   for (const [from, to, count] of [...change.edgesAdded, ...change.edgesChanged]) {
     edges.set(edgeKey(from, to), count);
   }
@@ -197,7 +221,12 @@ export function shapeDifferences(expected: Shape, actual: Shape, limit = 5): str
     const other = actual.files.get(path);
     if (!other) {
       say(`${path} is missing`);
-    } else if (other.archetype !== file.archetype || other.symbols !== file.symbols || other.entry !== file.entry) {
+    } else if (
+      other.archetype !== file.archetype ||
+      other.symbols !== file.symbols ||
+      other.entry !== file.entry ||
+      other.fileBytes !== file.fileBytes
+    ) {
       say(`${path} is ${describe(other)} where ${describe(file)} was expected`);
     }
   }
@@ -231,5 +260,5 @@ export function shapeDifferences(expected: Shape, actual: Shape, limit = 5): str
 }
 
 function describe(file: FileShape): string {
-  return `${file.archetype} with ${file.symbols} symbols${file.entry ? ", an entry" : ""}`;
+  return `${file.archetype} with ${file.symbols} symbols${file.entry ? ", an entry" : ""}${file.fileBytes !== undefined ? `, ${file.fileBytes} B` : ""}`;
 }

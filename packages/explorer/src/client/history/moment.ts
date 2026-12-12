@@ -14,6 +14,7 @@ import type { CommitInfo } from "@live-documentation/engine/live-docs/history/fo
 
 import type { RelatedDocLink } from "../../shared/staticExplorerData";
 import type { ExplorerGraphPayload } from "../../shared/types";
+import type { DocCoverageMap, TestCoverageMap } from "../types";
 
 /** One step of the history as the view draws it. */
 export interface HistoryMoment extends HistoryChanges {
@@ -21,6 +22,10 @@ export interface HistoryMoment extends HistoryChanges {
   graph: ExplorerGraphPayload;
   /** The documents the step's files linked to then, by their paths at the step: the moment's Related Docs. */
   relatedDocLinks: RelatedDocLink[];
+  /** Files backed by tests at this historical moment, derived from the moment's own edges. */
+  testCoverage: TestCoverageMap;
+  /** Files backed by hand-authored documentation at this historical moment, derived from the moment's own edges and docLinks. */
+  docCoverage: DocCoverageMap;
   /** A file of today's bundle, by its path, as it stands at the step; undefined when it does not stand there. */
   fileAt(todayPath: string): string | undefined;
   /** A directory of today, by its path, as it stands at the step, whether or not a file stands under it there. */

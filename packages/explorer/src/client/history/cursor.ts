@@ -17,22 +17,23 @@
  */
 
 import { directoryRenames } from "@live-documentation/engine/live-docs/history/directories";
-import type { HistorySequence } from "@live-documentation/engine/live-docs/history/format";
 import { followChanges } from "@live-documentation/engine/live-docs/history/queries";
-import { changeAt, seek } from "@live-documentation/engine/live-docs/history/sequence";
+import { changeAt, commitCount, seek, type TimelineInput } from "@live-documentation/engine/live-docs/history/sequence";
 import { applyChange, type Shape, type ShapeChange } from "@live-documentation/engine/live-docs/history/shape";
 
 import type { Renames } from "./rekey";
 
-/** A cursor over a sequence: where it stands and the shape there. */
+/** A cursor over a timeline: where it stands and the shape there. */
 export class HistoryCursor {
   private current: number;
   private currentShape: Shape;
+  private readonly lastStep: number;
 
   constructor(
-    private readonly sequence: HistorySequence,
-    step: number = sequence.steps.length
+    private readonly sequence: TimelineInput,
+    step: number = commitCount(sequence) - 1
   ) {
+    this.lastStep = commitCount(sequence) - 1;
     this.current = step;
     this.currentShape = seek(sequence, step);
   }
@@ -49,7 +50,7 @@ export class HistoryCursor {
 
   /** The last step of the sequence. */
   get last(): number {
-    return this.sequence.steps.length;
+    return this.lastStep;
   }
 
   /**

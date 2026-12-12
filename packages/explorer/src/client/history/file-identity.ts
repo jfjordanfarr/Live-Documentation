@@ -4,8 +4,7 @@
  * a later file at the same path is distinct. The engine's lifetime-aware walk is the authority; these helpers add no
  * source facts to the sequence. Introduced for the November 1 review's unsearchable GraphStore files.
  */
-import type { HistorySequence } from "@live-documentation/engine/live-docs/history/format";
-import { changeAt, commitAt, seek } from "@live-documentation/engine/live-docs/history/sequence";
+import { changeAt, commitAt, commitCount, seek, type TimelineInput } from "@live-documentation/engine/live-docs/history/sequence";
 import { followPath, type FollowedPath } from "@live-documentation/engine/live-docs/history/ticks";
 
 import type { ExplorerNodePayload } from "../../shared/types";
@@ -15,28 +14,30 @@ import { snapshotGraphOf } from "./snapshot";
 const PREFIX = "history:";
 
 /** The known moment and path a portable historical file names; malformed or foreign references are absent. */
-export function historicalOrigin(sequence: HistorySequence, id: string): { path: string; step: number } | null {
+export function historicalOrigin(sequence: TimelineInput, id: string): { path: string; step: number } | null {
   if (!id.startsWith(PREFIX)) return null;
   try {
     const value: unknown = JSON.parse(id.slice(PREFIX.length));
     if (!Array.isArray(value) || value.length !== 2 || !value.every(part => typeof part === "string" && part.length > 0)) return null;
     const [commit, path] = value as [string, string];
-    const step = sequence.base.commit.id === commit ? 0 : sequence.steps.findIndex(entry => entry.commit.id === commit) + 1;
-    if (step === 0 && sequence.base.commit.id !== commit) return null;
-    return { path, step };
+    const total = commitCount(sequence);
+    for (let step = 0; step < total; step += 1) {
+      if (commitAt(sequence, step).id === commit) return { path, step };
+    }
+    return null;
   } catch { return null; }
 }
 
 /** Follow either an ordinary current-file id or a portable historical identity to the requested moment. */
-export function referenceAt(sequence: HistorySequence, id: string, step: number): FollowedPath {
+export function referenceAt(sequence: TimelineInput, id: string, step: number): FollowedPath {
   const origin = historicalOrigin(sequence, id);
   if (id.startsWith(PREFIX) && !origin) return { path: null, step };
-  return followPath(sequence, origin?.path ?? id, origin?.step ?? sequence.steps.length, step);
+  return followPath(sequence, origin?.path ?? id, origin?.step ?? commitCount(sequence) - 1, step);
 }
 
 /** A file selected at a moment, as a stable id suitable for pins, inspection, paths and sharing. */
-export function referenceFor(sequence: HistorySequence, path: string, step: number, todayHas: (path: string) => boolean): string {
-  const today = followPath(sequence, path, step, sequence.steps.length);
+export function referenceFor(sequence: TimelineInput, path: string, step: number, todayHas: (path: string) => boolean): string {
+  const today = followPath(sequence, path, step, commitCount(sequence) - 1);
   if (today.path !== null && todayHas(today.path)) return today.path;
   const beginning = followPath(sequence, path, step, 0);
   const birth = beginning.path === null ? beginning.step : 0;
@@ -46,7 +47,7 @@ export function referenceFor(sequence: HistorySequence, path: string, step: numb
 }
 
 /** Validate and recover a historical selection from canonical snapshot facts, never from its untrusted address alone. */
-export function historicalNode(sequence: HistorySequence, id: string): ExplorerNodePayload | undefined {
+export function historicalNode(sequence: TimelineInput, id: string): ExplorerNodePayload | undefined {
   const origin = historicalOrigin(sequence, id);
   if (!origin) return undefined;
   const graph = snapshotGraphOf(seek(sequence, origin.step));
@@ -55,9 +56,10 @@ export function historicalNode(sequence: HistorySequence, id: string): ExplorerN
 }
 
 /** Directory names actually containing source files somewhere in the sequence; citation targets do not create folders. */
-export function historicalDirectories(sequence: HistorySequence): Set<string> {
-  const files = new Set(sequence.base.files.map(([path]) => sequence.paths[path]));
-  for (let step = 1; step <= sequence.steps.length; step++) {
+export function historicalDirectories(sequence: TimelineInput): Set<string> {
+  const files = new Set(seek(sequence, 0).files.keys());
+  const last = commitCount(sequence) - 1;
+  for (let step = 1; step <= last; step++) {
     const change = changeAt(sequence, step);
     for (const [path] of change.born) files.add(path);
     for (const [, path] of change.renamed) files.add(path);

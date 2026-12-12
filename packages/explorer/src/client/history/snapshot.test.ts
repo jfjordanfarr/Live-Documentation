@@ -69,4 +69,31 @@ describe("snapshotGraphOf", () => {
     // The reciprocal edges merge into one counted pair, as today's references do.
     expect(spatial.links.find((link) => link.kind !== "containment" && link.source === "src/a.ts" && link.target === "src/b.ts")?.count).toBe(3);
   });
+
+  it("propagates fileBytes so 3D envelope sizing tracks file growth and shrinkage across commits", () => {
+    const small: Shape = {
+      files: new Map([
+        ["src/a.ts", { archetype: "implementation", symbols: 4, entry: true, fileBytes: 2_000 }],
+        ["src/b.ts", { archetype: "implementation", symbols: 4, entry: false, fileBytes: 2_000 }]
+      ]),
+      edges: new Map(),
+      docLinks: new Set()
+    };
+    const big: Shape = {
+      files: new Map([
+        ["src/a.ts", { archetype: "implementation", symbols: 4, entry: true, fileBytes: 185_000 }],
+        ["src/b.ts", { archetype: "implementation", symbols: 4, entry: false, fileBytes: 2_000 }]
+      ]),
+      edges: new Map(),
+      docLinks: new Set()
+    };
+    const tuning = getDefaultTuning().forceGraph;
+    const smallSpatial = spatialGraphOf(snapshotGraphOf(small), () => true, [], "flow");
+    const bigSpatial = spatialGraphOf(snapshotGraphOf(big), () => true, [], "flow");
+    const aSmall = smallSpatial.nodes.find((node) => node.id === "src/a.ts")!;
+    const aBig = bigSpatial.nodes.find((node) => node.id === "src/a.ts")!;
+    expect(aSmall.fileBytes).toBe(2_000);
+    expect(aBig.fileBytes).toBe(185_000);
+    expect(spatialNodeValue(aBig, tuning)).toBeGreaterThan(spatialNodeValue(aSmall, tuning));
+  });
 });

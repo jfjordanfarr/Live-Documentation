@@ -54,7 +54,7 @@ const twoFiles = graphOf(
 describe("summarizeGraph", () => {
   it("keeps each file's rows in the doc's order, each type reference and dependency line with what it resolved to", () => {
     const { summary } = summarizeGraph(twoFiles, "lens", "abc");
-    expect(summary.format).toBe("live-docs-history-summary/4");
+    expect(summary.format).toBe("live-docs-history-summary/5");
     expect(summary.files.map((file) => file.path)).toEqual(["src/a.ts", "src/b.ts"]);
     const [a, b] = summary.files;
     expect(a.entries).toEqual([{ reason: "declared" }, { reason: "command", command: "make-a", declarer: "package.json" }]);
@@ -136,6 +136,17 @@ describe("summarizeGraph", () => {
     const graph = graphOf(doc("src/a.ts", { citedBy: [{ label: "docs/C#.md", link: "../../../docs/C%23.md" }, { label: "docs/50%41off.md", link: "../../../docs/50%2541off.md" }, { label: "notes/a`b.md", link: "../../../notes/a%60b.md" }] }));
     const { summary } = summarizeGraph(graph, "lens", "abc");
     expect(summary.files[0].citedBy).toEqual(["docs/C#.md", "docs/50%41off.md", "notes/a`b.md"]);
+  });
+
+  it("preserves LF-normalized fileBytes on SummaryFile and FileShape", () => {
+    const graph = graphOf(doc("src/a.ts", { symbols: [] }), doc("src/b.ts", { symbols: [] }));
+    graph.files["src/a.ts"].fileBytes = 185_432;
+    const { summary } = summarizeGraph(graph, "lens", "abc");
+    expect(summary.files.find((f) => f.path === "src/a.ts")?.fileBytes).toBe(185_432);
+    expect(summary.files.find((f) => f.path === "src/b.ts")?.fileBytes).toBeUndefined();
+    const shape = shapeOfSummary(summary);
+    expect(shape.files.get("src/a.ts")?.fileBytes).toBe(185_432);
+    expect(shape.files.get("src/b.ts")?.fileBytes).toBeUndefined();
   });
 
   it("refuses a doc without an archetype, which only a generator bug writes", () => {

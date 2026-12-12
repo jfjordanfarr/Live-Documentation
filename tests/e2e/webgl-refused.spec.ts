@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_NAV_KEY, PERSISTED_NAV_VERSION, PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
 import { WEBGL_REFUSED } from "../../packages/explorer/src/client/views/webgl-support";
+import { commitsOf } from "./history-fixture";
 import { localMapSettled } from "./still-picture";
 
 /**
@@ -187,10 +188,9 @@ test("Back or Forward to an entry that differs from the place shown only by nami
 test("a 3D link to a moment of the history shows that moment in 2D", async ({ page }) => {
   const faults = watchFaults(page);
   const base = "/samples/history/";
-  const data = await (await page.request.get(`${base}explorer-data.json`)).json() as { history: { file: string } };
-  const sequence = await (await page.request.get(`${base}${data.history.file}`)).json() as { steps: Array<{ commit: { id: string } }> };
+  const commits = await commitsOf(page, base);
   // The scripted history's second step, where src/core has become src/engine; its main file stands at every step.
-  const commit = sequence.steps[1].commit.id;
+  const commit = commits[2].id;
   const file = "src/app/main.ts";
   await page.goto(`${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "3d", selectedNodeId: file, commit,
     pinSet: { entries: [{ nodeId: file, symbol: "*" }] }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true } })}`);

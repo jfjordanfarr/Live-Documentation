@@ -22,6 +22,8 @@ function resolveImport(from: string, specifier: string): string | undefined {
     base = path.posix.join(path.posix.dirname(from), specifier);
   } else if (specifier === "@live-documentation/stored-form") {
     base = "packages/stored-form/src/storedForm";
+  } else if (specifier === "@live-documentation/stored-form/history") {
+    base = "packages/stored-form/src/historyPack";
   } else {
     const aliased = /^@live-documentation\/(engine|generator|explorer)\/(.+)$/u.exec(specifier);
     if (!aliased) return undefined;
@@ -323,9 +325,11 @@ describe("the lens's key", () => {
   });
 
   it("finds an import the summarizing process would make of a module the key leaves out", () => {
-    // The check above must be able to fail: the sequence's codec, reached from the sequence, is a module the key leaves out.
-    expect(keysTheLens("packages/engine/src/live-docs/history/codec.ts")).toBe(false);
-    expect(runtimeClosure(["packages/engine/src/live-docs/history/sequence.ts"]).reached).toContain("packages/engine/src/live-docs/history/codec.ts");
+    // The check above must be able to fail: shape.ts, reached from the sequence, is a module the key leaves out.
+    expect(keysTheLens("packages/engine/src/live-docs/history/shape.ts")).toBe(false);
+    expect(keysTheLens("packages/stored-form/src/historyPack.ts")).toBe(false);
+    expect(keysTheLens("packages/stored-form/src/framing.ts")).toBe(true);
+    expect(runtimeClosure(["packages/engine/src/live-docs/history/sequence.ts"]).reached).toContain("packages/engine/src/live-docs/history/shape.ts");
   });
 
   it("leaves out the tests and the history modules that decide nothing of a summary, and keeps every other file of the two packages", () => {

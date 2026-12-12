@@ -68,6 +68,8 @@ export interface ScrubberState {
   details: boolean;
   /** A word beside the track: the history loading, or a commit the address names that the history lacks. */
   notice: string | null;
+  /** True while the history pack is still opening; slider values are withheld and keystrokes queued until ready. */
+  loading?: boolean;
 }
 
 /** What the scrubber tells. */
@@ -339,26 +341,42 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
   }, { passive: false });
 
   // The keys: a step, a mark, an end, a zoom. A step or a mark may pass an end of the range, which slides to hold it;
-  // Home and End go to the range's ends; plus and minus zoom about the step shown.
-  track.addEventListener("keydown", event => {
-    if (!current) return;
+  // Home and End go to the range's ends; plus and minus zoom about the step shown. Keys pressed while the history pack
+  // is still opening queue cleanly and replay the moment commits arrive so early keyboard intent is never dropped.
+  const queuedKeys: string[] = [];
+  let drainingKeys = false;
+  const applyNavigationKey = (key: string): boolean => {
+    if (!current || current.loading || current.commits.length === 0) return false;
     const { step, steps, range: [first, last], model } = current;
     let next: number;
-    switch (event.key) {
+    switch (key) {
       case "ArrowLeft": case "ArrowDown": next = Math.max(0, step - 1); break;
       case "ArrowRight": case "ArrowUp": next = Math.min(steps, step + 1); break;
       case "PageDown": next = nextStop(model, step, -1); break;
       case "PageUp": next = nextStop(model, step, 1); break;
       case "Home": next = first; break;
       case "End": next = last; break;
-      case "+": case "=": event.preventDefault(); zoomAbout(step, 1 / KEY_ZOOM, model.positions[step]); return;
-      case "-": case "_": event.preventDefault(); zoomAbout(step, KEY_ZOOM, model.positions[step]); return;
-      default: return;
+      case "+": case "=": zoomAbout(step, 1 / KEY_ZOOM, model.positions[step]); return true;
+      case "-": case "_": zoomAbout(step, KEY_ZOOM, model.positions[step]); return true;
+      default: return false;
     }
-    event.preventDefault();
-    if (next === step) return;
-    if (event.key === "Home" || event.key === "End") options.onRest(next);
+    if (next === step) return true;
+    if (key === "Home" || key === "End") options.onRest(next);
     else options.onMove(next);
+    return true;
+  };
+  const isTrackNavKey = (key: string): boolean =>
+    key === "ArrowLeft" || key === "ArrowDown" || key === "ArrowRight" || key === "ArrowUp" ||
+    key === "PageDown" || key === "PageUp" || key === "Home" || key === "End" ||
+    key === "+" || key === "=" || key === "-" || key === "_";
+  track.addEventListener("keydown", event => {
+    if (!current || !isTrackNavKey(event.key)) return;
+    if (current.loading) {
+      event.preventDefault();
+      queuedKeys.push(event.key);
+      return;
+    }
+    if (applyNavigationKey(event.key)) event.preventDefault();
   });
 
   // The pointer: the steps crossed are coalesced into one call per frame; the release is the rest.
@@ -518,10 +536,19 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
     element,
     sync(state) {
       current = state;
+      const ready = !state.loading && state.commits.length > 0;
+      element.setAttribute("aria-busy", state.loading ? "true" : "false");
       drawModel(state);
-      track.setAttribute("aria-valuemin", String(state.range[0]));
-      track.setAttribute("aria-valuemax", String(state.range[1]));
-      track.setAttribute("aria-valuenow", String(state.step));
+      if (ready) {
+        track.removeAttribute("aria-disabled");
+        track.setAttribute("aria-valuemin", String(state.range[0]));
+        track.setAttribute("aria-valuemax", String(state.range[1]));
+        track.setAttribute("aria-valuenow", String(state.step));
+      } else {
+        track.setAttribute("aria-disabled", "true");
+        track.removeAttribute("aria-valuemax");
+        track.removeAttribute("aria-valuenow");
+      }
       track.setAttribute("aria-valuetext", state.valueText);
       // The step outside the range a zoom left: no thumb on the track, and its mark at the nearer end.
       const outside = state.step < state.range[0] ? "before" : state.step > state.range[1] ? "after" : null;
@@ -556,10 +583,28 @@ export function createScrubber(options: ScrubberOptions): Scrubber {
       details.setAttribute("aria-pressed", String(state.details));
       authors.hidden = !state.authors.carried;
       authors.setAttribute("aria-pressed", String(state.authors.shown));
+      if (!state.loading && state.commits.length === 0) {
+        queuedKeys.length = 0;
+      } else if (ready && queuedKeys.length > 0 && !drainingKeys) {
+        drainingKeys = true;
+        // Drain on a microtask so the outer refresh() finishes syncing the step panel before replayed keys move the step.
+        queueMicrotask(() => {
+          try {
+            while (queuedKeys.length > 0 && current && !current.loading && current.commits.length > 0) {
+              applyNavigationKey(queuedKeys.shift()!);
+            }
+          } finally {
+            drainingKeys = false;
+          }
+        });
+      }
     },
     hide(hidden) {
       element.hidden = hidden;
-      if (hidden) closeFinder();
+      if (hidden) {
+        queuedKeys.length = 0;
+        closeFinder();
+      }
       if (!hidden && current) {
         // Drawn while hidden, the ruler could not be measured; draw it again now that it has a width.
         drawn = "";

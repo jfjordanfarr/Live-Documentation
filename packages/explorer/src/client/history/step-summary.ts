@@ -16,8 +16,8 @@
  * @module step-summary
  */
 
-import type { CommitInfo, HistorySequence } from "@live-documentation/engine/live-docs/history/format";
-import { changeAt, commitAt, seek } from "@live-documentation/engine/live-docs/history/sequence";
+import type { CommitInfo } from "@live-documentation/engine/live-docs/history/format";
+import { changeAt, commitAt, commitCount, seek, type TimelineInput } from "@live-documentation/engine/live-docs/history/sequence";
 import { edgeKey, type FileShape, type Shape } from "@live-documentation/engine/live-docs/history/shape";
 import { followPath } from "@live-documentation/engine/live-docs/history/ticks";
 
@@ -115,8 +115,8 @@ export function countWords(counts: StepCounts): string {
  * The summary of a step, given the shape at that step (so that the caller's
  * cursor is not seeked again) and whether a path stands in today's bundle.
  */
-export function stepSummary(sequence: HistorySequence, step: number, shape: Shape, todayHas: (path: string) => boolean): StepSummary {
-  const last = sequence.steps.length;
+export function stepSummary(sequence: TimelineInput, step: number, shape: Shape, todayHas: (path: string) => boolean): StepSummary {
+  const last = commitCount(sequence) - 1;
   const commit = commitAt(sequence, step);
   const change = changeAt(sequence, step);
   const fate = (path: string, at: number): FileToday => {

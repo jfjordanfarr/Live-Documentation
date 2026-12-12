@@ -19,7 +19,8 @@
       "@live-documentation/engine/*": ["./packages/engine/src/*"],
       "@live-documentation/explorer/*": ["./packages/explorer/src/*"],
       "@live-documentation/generator/*": ["./packages/generator/src/*"],
-      "@live-documentation/stored-form": ["./packages/stored-form/src/storedForm.ts"]
+      "@live-documentation/stored-form": ["./packages/stored-form/src/storedForm.ts"],
+      "@live-documentation/stored-form/history": ["./packages/stored-form/src/historyPack.ts"]
     }
   },
   "references": [

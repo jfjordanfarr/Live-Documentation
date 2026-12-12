@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { decodeRows, decodeRowsChange, encodeRows, encodeRowsChange, newInterners } from "./codec";
 import { applyRowsChange, deriveRowsChange, emptyFileRows, linksOf, rowsAgainstShape, rowsDifferences, rowsOfSummary, type FileRows, type Rows, type RowSymbol } from "./rows";
 import { edgeKey, emptyChange, type ShapeChange } from "./shape";
-import type { CommitSummary } from "./summary";
+import { HISTORY_SUMMARY_FORMAT, type CommitSummary } from "./summary";
 
 function symbol(slug: string, fields: Partial<RowSymbol> = {}): RowSymbol {
   return { name: slug, slug, kind: "function", flags: [], references: [], ...fields };
@@ -18,13 +17,10 @@ function shapeChange(fields: Partial<ShapeChange> = {}): ShapeChange {
   return { ...emptyChange(), ...fields };
 }
 
-/** Derives the change, applies it, and holds the result to `after`; encodes and decodes the change on the way, as a reader would. */
+/** Derives the change, applies it, and holds the result to `after`. */
 function roundTrip(before: Rows, after: Rows, change: ShapeChange = shapeChange()): ReturnType<typeof deriveRowsChange> {
   const rows = deriveRowsChange(before, after, change);
-  const interners = newInterners();
-  const delta = encodeRowsChange(rows, interners);
-  const read = decodeRowsChange(JSON.parse(JSON.stringify(delta)), { paths: interners.paths.values, archetypes: [], names: interners.names.values });
-  expect(rowsDifferences(after, applyRowsChange(before, change, read))).toEqual([]);
+  expect(rowsDifferences(after, applyRowsChange(before, change, rows))).toEqual([]);
   return rows;
 }
 
@@ -133,33 +129,6 @@ describe("the rows' change", () => {
   });
 });
 
-describe("the rows as tuples", () => {
-  it("reads back every field it writes, its defaults left out", () => {
-    const rows: Rows = new Map([
-      [
-        "a.ts",
-        file({
-          authored: 4,
-          entries: [{ reason: "command", command: "go", declarer: "package.json" }],
-          symbols: [
-            symbol("make", { name: "make (function)", flags: ["default"], text: 0, references: [{ role: "parameter", parameter: "p", type: "P", array: true, promise: true, to: "b.ts", toSymbol: "p" }, { role: "returns", type: "string" }] }),
-            symbol("bare")
-          ],
-          dependencies: [{ label: "node:fs", kind: "import", symbols: ["readFile"] }, { label: "b", kind: "re-export", typeOnly: true, basis: "contract", to: "b.ts", toSymbol: "p" }],
-          reExports: [{ name: "P", slug: "p", from: "b.ts", fromLabel: "b", flags: ["type-only"] }, { name: "Q" }],
-          citedBy: ["docs/plan.md"]
-        })
-      ],
-      ["b.ts", file({ authored: "unread" })],
-      ["c.ts", file()]
-    ]);
-    const interners = newInterners();
-    const tuples = encodeRows(rows, interners);
-    expect(tuples.find((tuple) => interners.paths.values[tuple[0]] === "c.ts")).toHaveLength(1);
-    expect(rowsDifferences(rows, decodeRows(tuples, { paths: interners.paths.values, archetypes: [], names: interners.names.values }))).toEqual([]);
-  });
-});
-
 describe("the links between rows", () => {
   const rows: Rows = new Map([
     [
@@ -195,7 +164,7 @@ describe("the links between rows", () => {
 describe("rowsOfSummary", () => {
   it("names each text by the id given its hash, and keeps the unread and the absent apart", () => {
     const summary: CommitSummary = {
-      format: "live-docs-history-summary/4",
+      format: HISTORY_SUMMARY_FORMAT,
       lens: "l",
       commit: "c",
       docLinks: [],

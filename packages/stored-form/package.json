@@ -25,6 +25,16 @@
         "default": "./dist/cjs/storedForm.js"
       }
     },
+    "./history": {
+      "import": {
+        "types": "./dist/historyPack.d.ts",
+        "default": "./dist/historyPack.js"
+      },
+      "require": {
+        "types": "./dist/cjs/historyPack.d.ts",
+        "default": "./dist/cjs/historyPack.js"
+      }
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

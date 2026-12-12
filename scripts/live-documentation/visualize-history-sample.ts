@@ -112,7 +112,7 @@ async function buildSample(
         const logger = { log: () => undefined, error: (message: string) => console.error(message) };
         for (const output of outputs) {
             const built = await buildStaticExplorer({ workspaceRoot: repository, outputDir: path.resolve(output.dir), config, history: output.history, prebuiltAssets, logger });
-            console.log(`Built ${output.label}: ${commits.length} commits, ${run.sequence.steps.length} steps, ${built.stats.historyCommits ?? 0} carried, ${built.stats.fileCount} files today, at ${path.resolve(output.dir)}`);
+            console.log(`Built ${output.label}: ${commits.length} commits, ${run.head.commits - 1} steps, ${built.stats.historyCommits ?? 0} carried, ${built.stats.fileCount} files today, at ${path.resolve(output.dir)}`);
         }
     } finally {
         fs.rmSync(repository, { recursive: true, force: true });

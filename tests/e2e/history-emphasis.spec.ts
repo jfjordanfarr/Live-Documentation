@@ -6,6 +6,7 @@ import type { SpatialDrawEntry } from "../../packages/explorer/src/client/views/
 import { DRAWN_FILES } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { veilShape } from "../integration/live-docs/scripted-repository";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { commitsOf } from "./history-fixture";
 
 /**
  * While a moment of the history is shown, the files the step changed stand out in the 3D picture (the owner's ask of
@@ -16,23 +17,19 @@ import { observeGraph, renderedNodes } from "./force-graph-observation";
  */
 test.use({ viewport: { width: 1400, height: 900 } });
 
-interface Sequence { base: { commit: { id: string; subject: string } }; steps: Array<{ commit: { id: string; subject: string } }> }
-
-/** The commit of the step with this subject, or of the step `after` steps on from it, read from the bundle's history file. */
+/** The commit of the step with this subject, or of the step `after` steps on from it, read from the bundle's history pack. */
 async function commitWith(page: Page, subject: string, sample = "history", after = 0): Promise<string> {
-  const data = await (await page.request.get(`/samples/${sample}/explorer-data.json`)).json() as { history: { file: string } };
-  const sequence = await (await page.request.get(`/samples/${sample}/${data.history.file}`)).json() as Sequence;
-  const at = sequence.steps.findIndex(entry => entry.commit.subject === subject);
-  expect(at, `the sample has a step "${subject}"`).toBeGreaterThanOrEqual(0);
-  expect(sequence.steps[at + after], `the sample has a step ${after} on from "${subject}"`).toBeDefined();
-  return sequence.steps[at + after].commit.id;
+  const commits = await commitsOf(page, `/samples/${sample}/`);
+  const at = commits.findIndex((entry, idx) => idx > 0 && entry.subject === subject);
+  expect(at, `the sample has a step "${subject}"`).toBeGreaterThan(0);
+  expect(commits[at + after], `the sample has a step ${after} on from "${subject}"`).toBeDefined();
+  return commits[at + after].id;
 }
 
 /** The commit of the sample's last step. */
 async function lastCommit(page: Page): Promise<string> {
-  const data = await (await page.request.get("/samples/history/explorer-data.json")).json() as { history: { file: string } };
-  const sequence = await (await page.request.get(`/samples/history/${data.history.file}`)).json() as Sequence;
-  return sequence.steps[sequence.steps.length - 1].commit.id;
+  const commits = await commitsOf(page, "/samples/history/");
+  return commits[commits.length - 1].id;
 }
 
 /** The sample in 3D at a step, or today with no commit. */

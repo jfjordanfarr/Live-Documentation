@@ -55,6 +55,8 @@ export interface SourcesViewConfig {
   onViewBundledDoc?: (docPath: string) => void;
   /** The history the bundle carries, when it carries one; the panel says so, or names the command that computes it. */
   history?: BundledHistory;
+  /** Optional handler to attach a local `history.fpk` companion directly via `File.slice` (works on `file://`). */
+  onAttachHistory?: (file: File) => Promise<void>;
   /**
    * True when the scanning page itself scanned the folder these facts come from, or opened a copy it saved: nobody at
    * that page can run a command, and a scan in a page reads no version history, so the panel names no command.
@@ -226,22 +228,25 @@ export const HISTORY_COMMAND = "npm run live-documentation:history";
  * The row that says what the bundle carries of its history: how much and from when to when; or, when none was
  * computed, the command that computes it beside a copy of it, as the entry points' field offers its declaration.
  */
-function historyRow(history: BundledHistory | undefined, scannedInPage = false): string {
+function historyRow(history: BundledHistory | undefined, scannedInPage = false, canAttach = false): string {
+  const attachControls = canAttach
+    ? `<button type="button" id="sources-open-history-btn" class="action-btn sources-open-history">Open history (.fpk)</button><input type="file" id="sources-open-history-input" accept=".fpk" hidden><span id="sources-open-history-status" class="sources-copy-status" aria-live="polite"></span>`
+    : "";
   if (!history && scannedInPage) {
     // A scan made in the scanning page has no version-control port (`FileHost.git` is absent in a page), so it reads
     // the folder's files and never their history; and nobody at the page can run the command that would compute one.
-    return `<div class="sources-row" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none: a scan made in this page reads the folder's files, not its version history</span></div>`;
+    return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none: a scan made in this page reads the folder's files, not its version history</span>${attachControls}</div>`;
   }
   if (!history) {
-    return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none computed; <code class="sources-command">${HISTORY_COMMAND}</code> computes it, then rebuild the bundle</span><button type="button" class="action-btn sources-copy" data-copy="${escapeHtml(HISTORY_COMMAND)}">Copy</button><span class="sources-copy-status" aria-live="polite"></span></div>`;
+    return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none computed; <code class="sources-command">${HISTORY_COMMAND}</code> computes it, then rebuild the bundle</span><button type="button" class="action-btn sources-copy" data-copy="${escapeHtml(HISTORY_COMMAND)}">Copy</button><span class="sources-copy-status" aria-live="polite"></span>${attachControls}</div>`;
   }
   const { head } = history;
   const window = head.window ? (head.window.rule === "last" ? `, the last ${Number(head.window.count)}` : `, since ${escapeHtml(head.window.since)}`) : "";
   const truncated = head.source.shallow ? "; the clone is shallow" : "";
-  return `<div class="sources-row" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(plural(head.commits, "commit"))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span></div>`;
+  return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(plural(head.commits, "commit"))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span>${attachControls}</div>`;
 }
 
-function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, history: BundledHistory | undefined, scannedInPage = false, leftOut: SourcesViewConfig["leftOut"] = []): string {
+function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, history: BundledHistory | undefined, scannedInPage = false, leftOut: SourcesViewConfig["leftOut"] = [], canAttachHistory = false): string {
   const { shape } = facts;
   const archetypes = shape.byArchetype.map(entry => `${entry.name} ${entry.count.toLocaleString()}`).join(", ");
   // No row where no file carries a time, as the detail panel shows none: a scan made in a page writes no per-file time
@@ -272,7 +277,7 @@ function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, hist
   }).join("")}
       ${shape.leftOut.connections === 0 ? "" : `<div class="sources-row" data-row="left-out"><span class="sources-row-label">Left out</span><span class="sources-row-value">${escapeHtml(`${leftOutWords(shape.leftOut.connections)}, from ${plural(shape.leftOut.files, "file")}`)}</span></div>`}
       ${generated === undefined ? "" : `<div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>`}
-      ${historyRow(history, scannedInPage)}
+      ${historyRow(history, scannedInPage, canAttachHistory)}
       <h3><span class="sources-title">By directory</span></h3>
       <ul class="sources-counts">${directories}</ul>
       <h3><span class="sources-title">By extension</span></h3>
@@ -610,7 +615,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   container.innerHTML = `
     <div class="sources-header"><h1>Knowledge Center</h1></div>
     ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
-    ${renderShape(facts, config.perspective, config.history, config.scannedInPage, config.leftOut)}
+    ${renderShape(facts, config.perspective, config.history, config.scannedInPage, config.leftOut, Boolean(config.onAttachHistory))}
     ${renderUse(facts)}
     ${renderEntries(config)}
     ${renderUnreachable(config)}
@@ -651,6 +656,28 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   container.querySelectorAll<HTMLButtonElement>(".sources-copy").forEach(button => {
     button.addEventListener("click", () => copyLine(button.dataset.copy ?? "", button.nextElementSibling as HTMLElement | null));
   });
+
+  if (config.onAttachHistory) {
+    const onAttachHistory = config.onAttachHistory;
+    const openHistoryBtn = container.querySelector<HTMLButtonElement>("#sources-open-history-btn");
+    const openHistoryInput = container.querySelector<HTMLInputElement>("#sources-open-history-input");
+    const openHistoryStatus = container.querySelector<HTMLElement>("#sources-open-history-status");
+    openHistoryBtn?.addEventListener("click", () => {
+      if (!openHistoryInput) return;
+      openHistoryInput.value = "";
+      openHistoryInput.click();
+    });
+    openHistoryInput?.addEventListener("change", () => {
+      const file = openHistoryInput.files?.[0];
+      if (!file) return;
+      if (openHistoryStatus) openHistoryStatus.textContent = "Opening…";
+      void onAttachHistory(file).catch((error: unknown) => {
+        if (openHistoryStatus) {
+          openHistoryStatus.textContent = error instanceof Error ? error.message : String(error);
+        }
+      });
+    });
+  }
 
   container.querySelector<HTMLButtonElement>("#download-btn")?.addEventListener("click", () => {
     const bundleType = container.querySelector<HTMLSelectElement>("#export-bundle-type")?.value as DownloadBundleType | undefined;

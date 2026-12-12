@@ -28,7 +28,7 @@ const docLinks: RelatedDocLink[] = [
 const tests = buildTestCoverageMap(graph, resolveLinkEndpoint, new Map(nodes.map(each => [each.id, each])));
 const docs = buildDocCoverageMap(docLinks);
 const facts = (id: string) => backingFacts(id, nodes.find(each => each.id === id)!.archetype, tests, docs);
-const today = (wrappersOff = false): BackingScene => ({ wrappersOff, past: false });
+const scene = (wrappersOff = false): BackingScene => ({ wrappersOff });
 
 describe("the backing a sphere's marks state", () => {
   it("reads the 2D cards' facts: a test file is never test-backed and a document never documented", () => {
@@ -47,7 +47,7 @@ describe("the backing a sphere's marks state", () => {
     const kindsShown = (showTests: boolean, showDocs: boolean) => nodes.filter(each =>
       each.archetype === "test" ? showTests : each.archetype === "related-doc" ? showDocs : true);
     const marksOf = (shown: readonly ExplorerNodePayload[]) =>
-      Object.fromEntries(shown.map(each => [each.id, sphereBacking(facts(each.id), today())]));
+      Object.fromEntries(shown.map(each => [each.id, sphereBacking(facts(each.id), scene())]));
     const all = marksOf(nodes);
     for (const showTests of [true, false]) for (const showDocs of [true, false]) {
       const shown = kindsShown(showTests, showDocs);
@@ -59,29 +59,24 @@ describe("the backing a sphere's marks state", () => {
 
 describe("the marks a sphere wears", () => {
   it("uses the documentation's rim and the tests' ring, both for a file with both", () => {
-    expect(sphereBacking(facts("both.ts"), today())).toEqual({ rim: true, rings: ["tests"] });
-    expect(sphereBacking(facts("tested.ts"), today())).toEqual({ rim: false, rings: ["tests"] });
-    expect(sphereBacking(facts("documented.ts"), today())).toEqual({ rim: true, rings: [] });
-    expect(sphereBacking(facts("plain.ts"), today())).toBe(NO_BACKING);
+    expect(sphereBacking(facts("both.ts"), scene())).toEqual({ rim: true, rings: ["tests"] });
+    expect(sphereBacking(facts("tested.ts"), scene())).toEqual({ rim: false, rings: ["tests"] });
+    expect(sphereBacking(facts("documented.ts"), scene())).toEqual({ rim: true, rings: [] });
+    expect(sphereBacking(facts("plain.ts"), scene())).toBe(NO_BACKING);
     expect(backingRingCode(["tests"])).toBe(1);
     expect(backingRingCode([])).toBe(0);
   });
 
   it("with Group Wrappers Off, where a ring means more, wears no ring of backing while keeping the documentation rim", () => {
-    expect(sphereBacking(facts("both.ts"), today(true))).toEqual({ rim: true, rings: [] });
-    expect(sphereBacking(facts("tested.ts"), today(true))).toBe(NO_BACKING);
-    expect(sphereBacking(facts("documented.ts"), today(true))).toEqual({ rim: true, rings: [] });
+    expect(sphereBacking(facts("both.ts"), scene(true))).toEqual({ rim: true, rings: [] });
+    expect(sphereBacking(facts("tested.ts"), scene(true))).toBe(NO_BACKING);
+    expect(sphereBacking(facts("documented.ts"), scene(true))).toEqual({ rim: true, rings: [] });
   });
 
-  it("at a moment of the history before today wears none", () => {
-    for (const wrappersOff of [false, true]) {
-      for (const id of ["both.ts", "tested.ts", "documented.ts"]) expect(sphereBacking(facts(id), { wrappersOff, past: true })).toBe(NO_BACKING);
-    }
-  });
-
-  it("gives the sphere's edge to the history's rim at today's step, and keeps its ring", () => {
-    expect(sphereBacking(facts("both.ts"), today(), true)).toEqual({ rim: false, rings: ["tests"] });
-    expect(sphereBacking(facts("documented.ts"), today(), true)).toEqual({ rim: false, rings: [] });
+  it("gives the sphere's edge to the history's change rim at any step, while keeping its test-backed ring", () => {
+    expect(sphereBacking(facts("both.ts"), scene(), true)).toEqual({ rim: false, rings: ["tests"] });
+    expect(sphereBacking(facts("documented.ts"), scene(), true)).toEqual({ rim: false, rings: [] });
+    expect(sphereBacking(facts("tested.ts"), scene(), true)).toEqual({ rim: false, rings: ["tests"] });
   });
 });
 
@@ -122,9 +117,9 @@ describe("a mark's weight on screen: a mark never outweighs what it marks", () =
 
 describe("the key", () => {
   it("names the marks the picture's spheres wear", () => {
-    const of = (wrappersOff = false) => legendBacking(["both.ts", "tested.ts", "documented.ts", "plain.ts"].map(id => sphereBacking(facts(id), today(wrappersOff))));
+    const of = (wrappersOff = false) => legendBacking(["both.ts", "tested.ts", "documented.ts", "plain.ts"].map(id => sphereBacking(facts(id), scene(wrappersOff))));
     expect(of()).toEqual({ tested: true, documented: "rim" });
     expect(of(true)).toEqual({ tested: false, documented: "rim" });
-    expect(legendBacking([sphereBacking(facts("plain.ts"), today())])).toEqual({ tested: false, documented: null });
+    expect(legendBacking([sphereBacking(facts("plain.ts"), scene())])).toEqual({ tested: false, documented: null });
   });
 });

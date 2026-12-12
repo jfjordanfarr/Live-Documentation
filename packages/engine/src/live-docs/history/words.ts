@@ -1,66 +1,33 @@
 /**
- * The history's third rung: the words of each day, the texts the rows name by
- * id, kept beside the sequence in a store of their own that a reader fetches
- * a part of at a time.
+ * The history's third rung: grouping each day's authored blocks and symbol
+ * descriptions by directory so `history.fpk` stores each directory's prose in
+ * its own lazily fetched `WORDS_PART` frame.
  *
  * @remarks
- * The rows (`rows.ts`) name a file's authored block and each symbol's
- * description by the id of its text, or say that a doc stood whose words
- * today's reader cannot read, or that none stood. The texts themselves would
- * multiply the sequence's size several times over (the probe of 2026-11-18
- * measured 1.5 to 2.7 MB gzipped inline against 0.7 MB stored once), and a
- * page needs them only when a card shows words at a past moment. So each
- * distinct text is written once, in the part of the store for the directory
- * of the file that first names it there, and the parts are ordered by path
- * and then by step, so that the successive versions of one file's words lie
- * side by side and compress against each other. A reader asks for the part
- * of the directory whose words it shows, `<folder>/<index>.json` by the
- * index of the directory in {@link WordsHead.directories}.
- *
- * Nothing here reads a file: the history command reads the texts from the
- * lens's text store and the static builder from the store beside the
- * sequence, and both hand this module what they read.
+ * Rows (`rows.ts`) name each file's authored block and each symbol's
+ * description by integer text id, `"unread"`, or `"none"`. Grouping texts by
+ * the directory of the file that names them — ordered by path and then by step
+ * so successive revisions of one file sit side by side and compress tightly
+ * under raw deflate — lets both the Explorer and the CLI fetch prose for only
+ * the directory currently inspected while keeping all three rungs inside one
+ * `history.fpk` companion file.
  *
  * @module
  */
 
-import type { HistorySequence } from "./format";
+import type { PackWordsDirectory } from "@live-documentation/stored-form/history";
+
+import type { HistorySequence, HistorySequenceStep } from "./format";
 import { applyRowsChange, type AuthoredWords, type FileRows, type Rows } from "./rows";
 import { changeAt, momentAt, rowsChangeAt } from "./sequence";
 
-/** The version of the format of a part of the words store. */
-export const WORDS_FORMAT = "live-docs-history-words/1";
-
-/** The folder beside the sequence's file that holds the words store of the history command. */
-export const WORDS_DIRECTORY = "history-words";
-
-/** What a sequence says of the words store beside it. */
-export interface WordsHead {
-  /** The folder of the store, relative to the folder of the sequence's file. */
-  folder: string;
-  /** The directory of each part, by the part's index: a part `<index>.json` holds the texts of files in that directory, `""` the top level. */
-  directories: string[];
-  /** How many distinct texts the store holds. */
-  texts: number;
-}
-
-/** One part of the words store: the texts first named by the files of one directory, in path order and then step order. */
-export interface WordsPart {
-  format: typeof WORDS_FORMAT;
-  directory: string;
-  /** Each text's id, as the rows name it. */
-  ids: number[];
-  /** The texts, in the order of `ids`. */
-  texts: string[];
-}
-
-/** The directory whose part of the store holds the words of a file: its own folder, `""` at the top level. */
+/** The directory whose `WORDS_PART` frame holds the prose of a file: its own folder, `""` at the top level. */
 export function wordsDirectory(path: string): string {
   const slash = path.lastIndexOf("/");
   return slash < 0 ? "" : path.slice(0, slash);
 }
 
-/** Every text a file's rows name: its authored words' and its symbols' descriptions'. */
+/** Every text id a file's rows name: its authored words' and its symbols' descriptions'. */
 export function textsOfFile(file: FileRows): number[] {
   const ids = typeof file.authored === "number" ? [file.authored] : [];
   for (const symbol of file.symbols) {
@@ -74,7 +41,6 @@ export function textsOfFile(file: FileRows): number[] {
  * ordered by the path that names it and then by the step, so that one file's versions lie together.
  */
 export function textReferences(sequence: HistorySequence): Map<string, number[]> {
-  // Each text's first naming in each directory, as [path, step, order of naming].
   const first = new Map<string, Map<number, [path: string, step: number, order: number]>>();
   let order = 0;
   const name = (path: string, step: number, id: number): void => {
@@ -106,6 +72,45 @@ export function textReferences(sequence: HistorySequence): Map<string, number[]>
       if (symbol.text !== undefined) name(path, step, symbol.text);
     }
   }
+  return orderedByDirectory(first);
+}
+
+/**
+ * Text ids newly named by each directory across an appended run of steps (`baseRows` is the rows state immediately
+ * before `steps[0]`). Only directories referenced by `steps` appear in the returned map so untouched `WORDS_PART`
+ * frames stay at their existing byte offsets during `appendHistoryPack`.
+ */
+export function appendedTextReferences(baseRows: Rows, steps: readonly HistorySequenceStep[]): Map<string, number[]> {
+  const first = new Map<string, Map<number, [path: string, step: number, order: number]>>();
+  let order = 0;
+  const name = (path: string, step: number, id: number): void => {
+    const directory = wordsDirectory(path);
+    let ids = first.get(directory);
+    if (!ids) {
+      ids = new Map();
+      first.set(directory, ids);
+    }
+    if (!ids.has(id)) ids.set(id, [path, step, order++]);
+  };
+  let rows: Rows = new Map(baseRows);
+  for (let i = 0; i < steps.length; i += 1) {
+    const { shapeDelta, rowsDelta } = steps[i];
+    rows = applyRowsChange(rows, shapeDelta, rowsDelta);
+    for (const [from, to] of shapeDelta.renamed) {
+      const file = wordsDirectory(from) === wordsDirectory(to) ? undefined : rows.get(to);
+      if (file) for (const id of textsOfFile(file)) name(to, i + 1, id);
+    }
+    for (const [path, words] of rowsDelta.authored) {
+      if (typeof words === "number") name(path, i + 1, words);
+    }
+    for (const [path, , symbol] of [...rowsDelta.symbolsChanged, ...rowsDelta.symbolsBorn]) {
+      if (symbol.text !== undefined) name(path, i + 1, symbol.text);
+    }
+  }
+  return orderedByDirectory(first);
+}
+
+function orderedByDirectory(first: Map<string, Map<number, [path: string, step: number, order: number]>>): Map<string, number[]> {
   const references = new Map<string, number[]>();
   for (const directory of [...first.keys()].sort(compare)) {
     const ids = first.get(directory)!;
@@ -117,26 +122,18 @@ export function textReferences(sequence: HistorySequence): Map<string, number[]>
   return references;
 }
 
-/**
- * The words store of a sequence: its head and its parts, each text read by `textOf`.
- *
- * @param folder - The store's folder, relative to the folder of the sequence's file.
- */
-export function wordsStore(sequence: HistorySequence, folder: string, textOf: (id: number) => string): { head: WordsHead; parts: WordsPart[] } {
+/** Builds sorted `WORDS_PART` directory payloads for `writeHistoryPack`. */
+export function wordsDirectoriesOf(sequence: HistorySequence, textOf: (id: number) => string): PackWordsDirectory[] {
   const references = textReferences(sequence);
-  const directories = [...references.keys()];
-  const parts = directories.map((directory): WordsPart => {
-    const ids = references.get(directory)!;
-    return { format: WORDS_FORMAT, directory, ids, texts: ids.map(textOf) };
-  });
-  const distinct = new Set(parts.flatMap((part) => part.ids));
-  return { head: { folder, directories, texts: distinct.size }, parts };
-}
-
-/** The file name of a directory's part of the store, under the store's folder; undefined when no file of that directory has words. */
-export function wordsPartFile(head: WordsHead, path: string): string | undefined {
-  const index = head.directories.indexOf(wordsDirectory(path));
-  return index < 0 ? undefined : `${index}.json`;
+  const parts: PackWordsDirectory[] = [];
+  for (const [directory, ids] of references) {
+    if (ids.length === 0) continue;
+    parts.push({
+      directory,
+      entries: ids.map((id): [number, string] => [id, textOf(id)])
+    });
+  }
+  return parts;
 }
 
 /** A file's words at a moment, by text id: its authored block, and each symbol's description, by the symbol's anchor. */
@@ -147,7 +144,7 @@ export interface WordsOfFile {
   descriptions?: Array<{ slug: string; name: string; text: number }>;
 }
 
-/** What a file's words were at a moment, by text id, without the texts, which a part of the store holds. */
+/** What a file's words were at a moment, by text id, without the texts themselves. */
 export function wordsOfFile(rows: Rows, codePath: string): WordsOfFile {
   const file = rows.get(codePath);
   if (!file) return { codePath, exists: false };
@@ -157,12 +154,6 @@ export function wordsOfFile(rows: Rows, codePath: string): WordsOfFile {
     authored: file.authored,
     descriptions: file.symbols.filter((symbol) => symbol.text !== undefined).map((symbol) => ({ slug: symbol.slug, name: symbol.name, text: symbol.text! }))
   };
-}
-
-/** The text of an id in a part of the store. */
-export function textInPart(part: WordsPart, id: number): string | undefined {
-  const index = part.ids.indexOf(id);
-  return index < 0 ? undefined : part.texts[index];
 }
 
 function compare(a: string, b: string): number {

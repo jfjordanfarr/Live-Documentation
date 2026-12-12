@@ -84,6 +84,33 @@ describe("deriveChange", () => {
     expect(change.touched).toEqual(["b.ts"]);
   });
 
+  it("records fileBytes changes in bytesChanged without turning a body-only edit out of touched", () => {
+    const before: Shape = {
+      files: new Map([
+        ["src/controller.ts", { archetype: "implementation", symbols: 3, entry: false, fileBytes: 185_000 }],
+        ["src/clean.ts", { archetype: "implementation", symbols: 1, entry: false, fileBytes: 2_000 }]
+      ]),
+      edges: new Map(),
+      docLinks: new Set()
+    };
+    const after: Shape = {
+      files: new Map([
+        ["src/controller.ts", { archetype: "implementation", symbols: 3, entry: false, fileBytes: 105_000 }],
+        ["src/clean.ts", { archetype: "implementation", symbols: 1, entry: false }]
+      ]),
+      edges: new Map(),
+      docLinks: new Set()
+    };
+    const change = deriveChange(before, after, { renamed: [], modified: ["src/controller.ts"] });
+    expect(change.bytesChanged).toEqual([
+      ["src/clean.ts", null],
+      ["src/controller.ts", 105_000]
+    ]);
+    // A body-only byte change stays a minor touch (never promoted to a major structural tick).
+    expect(change.touched).toEqual(["src/controller.ts"]);
+    expect(shapeDifferences(after, applyChange(before, change))).toEqual([]);
+  });
+
   it("derives the directories renamed whole from the renames it believes", () => {
     const before = shape({ "core/a.ts": ["implementation", 1], "core/b.ts": ["implementation", 1] });
     const after = shape({ "engine/a.ts": ["implementation", 1], "engine/b.ts": ["implementation", 1] });

@@ -14,7 +14,7 @@ import { attachGlobalErrorHandler } from "./errors";
 import { mountExplorerBundle } from "./index";
 import { mergeExplorerSearchParams } from "./persistence/view-code";
 import { createScannerController, type LiveDocsScannerHandle, type OpenExplorerPayload } from "./scanner-ui";
-import { readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
+import { readEmbeddedHistory, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
 import { SCAN_WORKER_ELEMENT_ID, verifiedWorkerScript, vouchForBlocks } from "./worker-block";
 
 interface WindowWithScanner extends Window {
@@ -87,7 +87,11 @@ function withAbortSignal(
  * Manages clean Explorer mounting and same-tab remounting (for `+ Add Folder` multi-folder World Map transitions),
  * tearing down prior DOM mutations, WebGL contexts, and `window`/`document` listeners before mounting a merged scan.
  */
-function createExplorerMounter(shell: HTMLElement, pristineRoot: HTMLElement): (payload: OpenExplorerPayload) => void {
+function createExplorerMounter(
+  shell: HTMLElement,
+  pristineRoot: HTMLElement,
+  embeddedHistory: ReturnType<typeof readEmbeddedHistory>
+): (payload: OpenExplorerPayload) => void {
   let mounted = false;
   let mountAbort: AbortController | null = null;
   let disposeMounted: (() => void) | null = null;
@@ -170,8 +174,14 @@ function createExplorerMounter(shell: HTMLElement, pristineRoot: HTMLElement): (
     }) as typeof document.addEventListener;
 
     try {
-      disposeMounted = mountExplorerBundle(payload.data, {
+      const attachEmbeddedHistory =
+        embeddedHistory !== null && payload.meta.source === "saved" && !(payload.meta.folders && payload.meta.folders.length >= 2);
+      const data = attachEmbeddedHistory && embeddedHistory.head && !payload.data.history
+        ? { ...payload.data, history: { file: "embedded:history.fpk", head: embeddedHistory.head, embedded: true as const } }
+        : payload.data;
+      disposeMounted = mountExplorerBundle(data, {
         scan: { bytes: payload.bytes, meta: payload.meta },
+        ...(attachEmbeddedHistory ? { historySource: embeddedHistory.source } : {}),
         onNewScan: resetForNewScan,
         freshNavigation: true
       });
@@ -204,7 +214,8 @@ async function bootScannerPage(pristineRoot: HTMLElement, workerScript: () => Pr
     vouchForBlocks(SCAN_BLOCK_HASHES);
   }
 
-  const mountExplorer = createExplorerMounter(shell, pristineRoot);
+  const embeddedHistory = readEmbeddedHistory(document);
+  const mountExplorer = createExplorerMounter(shell, pristineRoot, embeddedHistory);
   const controller = createScannerController({
     shell,
     pristineRoot,

@@ -22,21 +22,22 @@ import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readEstateGraph, readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
-import { HISTORY_DIRECTORY, HISTORY_FILE, HISTORY_FORMAT, type HistorySequence } from "@live-documentation/engine/live-docs/history/format";
-import { headOf } from "@live-documentation/engine/live-docs/history/sequence";
-import { windowOf, type HistorySelection } from "@live-documentation/engine/live-docs/history/window";
-import { wordsStore, type WordsPart } from "@live-documentation/engine/live-docs/history/words";
+import { HISTORY_DIRECTORY, HISTORY_FILE, type HistoryHead } from "@live-documentation/engine/live-docs/history/format";
+import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
+import { firstStepForWindow, type HistorySelection } from "@live-documentation/engine/live-docs/history/window";
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
+import { memoryByteRangeSource, openHistoryPack, windowHistoryPack } from "@live-documentation/stored-form/history";
 
 import type { ExplorerAssets } from "./buildAssets";
 import { bundleRelatedDocs } from "./bundledMarkdownScanner";
 import type { StaticExplorerData } from "./staticExplorerData";
 
-/** The name of the history file the bundle carries beside `explorer-data.json`. */
-const BUNDLED_HISTORY_FILE = "explorer-history.json";
+/** The name of the binary history companion the bundle carries beside `explorer-data.json`. */
+const BUNDLED_HISTORY_FILE = "explorer-history.fpk";
 
-/** The folder of the words of the steps the bundle carries, beside its history file, fetched a directory at a time (2026-11-19). */
-const BUNDLED_WORDS_DIRECTORY = "explorer-history-words";
+/** Retired legacy JSON history filenames cleaned up on every build. */
+const LEGACY_HISTORY_FILE = "explorer-history.json";
+const LEGACY_WORDS_DIRECTORY = "explorer-history-words";
 
 /** How much of the history an export carries: none of it, or the part a selection names. */
 export type ExportedHistory = { rule: "none" } | HistorySelection;
@@ -68,7 +69,7 @@ export interface BuildStaticExplorerOptions {
     boardPath?: string;
 
     /**
-     * How much of `<root>/history/history.json` to carry, by the exporter's
+     * How much of `<root>/history/history.fpk` to carry, by the exporter's
      * choice: by default all of it when the history command has written one,
      * and none otherwise.
      */
@@ -204,18 +205,18 @@ export async function buildStaticExplorer(
         staticData.blankScannerHref = blankScannerHref;
     }
 
-    let carried: HistorySequence | undefined;
+    let carried: HistoryHead | undefined;
     if (workspaceRoot) {
         carried = await writeHistory(workspaceRoot, config, outputDir, history, logger);
     } else {
         if (history !== undefined && history.rule !== "none") {
             throw new Error("Cannot export history without a workspaceRoot.");
         }
-        await fs.rm(path.join(outputDir, BUNDLED_WORDS_DIRECTORY), { recursive: true, force: true });
+        await pruneLegacyBundledHistory(outputDir);
         await fs.rm(path.join(outputDir, BUNDLED_HISTORY_FILE), { force: true });
     }
     if (carried) {
-        staticData.history = { file: BUNDLED_HISTORY_FILE, head: headOf(carried) };
+        staticData.history = { file: BUNDLED_HISTORY_FILE, head: carried };
     }
 
     const dataFile = path.join(outputDir, "explorer-data.json");
@@ -256,15 +257,21 @@ export async function buildStaticExplorer(
             edgeCount,
             bundledMarkdownCount,
             bundleSizeBytes: bundleSize,
-            ...(carried ? { historyCommits: carried.steps.length + 1 } : {})
+            ...(carried ? { historyCommits: carried.commits } : {})
         }
     };
 }
 
+/** Removes retired legacy `explorer-history.json` and `explorer-history-words/` artifacts. */
+async function pruneLegacyBundledHistory(outputDir: string): Promise<void> {
+    await fs.rm(path.join(outputDir, LEGACY_WORDS_DIRECTORY), { recursive: true, force: true });
+    await fs.rm(path.join(outputDir, LEGACY_HISTORY_FILE), { force: true });
+}
+
 /**
- * Writes the part of the history the export carries beside the data, a
- * window re-based on its first commit, and returns it; removes a history an
- * earlier build left when this one carries none.
+ * Writes the part of `<root>/history/history.fpk` the export carries beside `explorer-data.json` as
+ * `explorer-history.fpk` (copied verbatim for `all`, or re-based via `windowHistoryPack` for a window), and removes
+ * stale history files when this build carries none.
  */
 async function writeHistory(
     workspaceRoot: string,
@@ -272,59 +279,45 @@ async function writeHistory(
     outputDir: string,
     asked: ExportedHistory | undefined,
     logger: Pick<Console, "log" | "error">
-): Promise<HistorySequence | undefined> {
+): Promise<HistoryHead | undefined> {
     const target = path.join(outputDir, BUNDLED_HISTORY_FILE);
     const source = path.join(workspaceRoot, config.root, HISTORY_DIRECTORY, HISTORY_FILE);
-    const text = await fs.readFile(source, "utf8").catch((error: NodeJS.ErrnoException) => {
-        if (error.code === "ENOENT") {
-            return undefined;
-        }
+    await pruneLegacyBundledHistory(outputDir);
+
+    const hasSource = await fs.access(source).then(() => true, (error: NodeJS.ErrnoException) => {
+        if (error.code === "ENOENT") return false;
         throw error;
     });
-    const selection: ExportedHistory = asked ?? (text === undefined ? { rule: "none" } : { rule: "all" });
-    const wordsTarget = path.join(outputDir, BUNDLED_WORDS_DIRECTORY);
-    await fs.rm(wordsTarget, { recursive: true, force: true });
+    const selection: ExportedHistory = asked ?? (hasSource ? { rule: "all" } : { rule: "none" });
     if (selection.rule === "none") {
         await fs.rm(target, { force: true });
         return undefined;
     }
     const where = path.relative(workspaceRoot, source).split(path.sep).join("/");
-    if (text === undefined) {
+    if (!hasSource) {
         throw new Error(`the export asks for history, and there is none at ${where}; run \`npm run live-documentation:history\` first`);
     }
-    const parsed = JSON.parse(text) as { format?: unknown };
-    if (parsed.format !== HISTORY_FORMAT) {
-        throw new Error(`${where} is written in ${String(parsed.format)}, and this builder reads ${HISTORY_FORMAT}; run \`npm run live-documentation:history\` again`);
-    }
-    const sequence = parsed as HistorySequence;
-    const window = windowOf(sequence, selection);
-    if (sequence.words) {
-        // The words of the steps the export carries, each text once, from the store the history command wrote beside its sequence.
-        const texts = new Map<number, string>();
-        const sourceWords = path.join(path.dirname(source), sequence.words.folder);
-        for (const index of sequence.words.directories.keys()) {
-            const part = JSON.parse(await fs.readFile(path.join(sourceWords, `${index}.json`), "utf8")) as WordsPart;
-            part.ids.forEach((id, at) => texts.set(id, part.texts[at]));
+
+    return withNodeHistoryPack(source, async (reader) => {
+        if (selection.rule === "all") {
+            await fs.copyFile(source, target);
+            const stat = await fs.stat(target);
+            logger.log(`Wrote ${target} (${reader.head.commits} commits, ${formatBytes(stat.size)})`);
+            return reader.head as unknown as HistoryHead;
         }
-        const { head, parts } = wordsStore(window, BUNDLED_WORDS_DIRECTORY, (id) => {
-            const words = texts.get(id);
-            if (words === undefined) throw new Error(`the history names the text ${id}, which its words store at ${sourceWords} lacks; run \`npm run live-documentation:history\` again`);
-            return words;
-        });
-        await fs.mkdir(wordsTarget, { recursive: true });
-        let bytes = 0;
-        for (const [index, part] of parts.entries()) {
-            const partJson = JSON.stringify(part);
-            bytes += partJson.length;
-            await fs.writeFile(path.join(wordsTarget, `${index}.json`), partJson, "utf-8");
+        const startStep = firstStepForWindow(reader.commits, selection);
+        const windowed = await windowHistoryPack(reader, startStep, selection);
+        if (!windowed.ok) {
+            throw new Error(`Cannot window ${where}: ${windowed.reason}`);
         }
-        window.words = head;
-        logger.log(`Wrote ${wordsTarget} (${head.texts} texts in ${parts.length} parts, ${formatBytes(bytes)})`);
-    }
-    const json = JSON.stringify(window);
-    await fs.writeFile(target, json, "utf-8");
-    logger.log(`Wrote ${target} (${window.steps.length + 1} commits, ${formatBytes(json.length)})`);
-    return window;
+        await fs.writeFile(target, windowed.value);
+        const reopened = await openHistoryPack(memoryByteRangeSource(windowed.value));
+        if (!reopened.ok) {
+            throw new Error(`Windowed ${target} failed verification: ${reopened.reason}`);
+        }
+        logger.log(`Wrote ${target} (${reopened.value.head.commits} commits, ${formatBytes(windowed.value.byteLength)})`);
+        return reopened.value.head as unknown as HistoryHead;
+    });
 }
 
 /** The workspace's graph, or, with a board, the graph of the estate its things name, one scan or several. */

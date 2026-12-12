@@ -18,8 +18,9 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
 import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
-import type { HistoryLens } from "../../../packages/engine/src/live-docs/history/format";
+import { HISTORY_FILE, type HistoryLens } from "../../../packages/engine/src/live-docs/history/format";
 import { summarizedConfiguration } from "../../../packages/engine/src/live-docs/history/lens";
+import { withNodeHistoryPack } from "../../../packages/engine/src/live-docs/history/nodeSource";
 import { READING_DEPTH } from "../../../packages/engine/src/live-docs/processMark";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { regenerate, Scratch, summarizingEnvironment, summarizingFlags, type Worker } from "../../../packages/generator/src/history/regenerate";
@@ -161,8 +162,8 @@ describe.concurrent("the history without workers kept and with them, over one re
     const folders = lensFolders(workspace);
     expect(folders).toHaveLength(2);
     const keptLens = folders.find((lens) => lens !== fresh)!;
-    const sequence = JSON.parse(fs.readFileSync(path.join(workspace, ".mdmd", "history", "history.json"), "utf8")) as { lens: HistoryLens };
-    expect([sequence.lens.key, sequence.lens.keepWorkers]).toEqual([keptLens, true]);
+    const lensInfo = await withNodeHistoryPack(path.join(workspace, ".mdmd", "history", HISTORY_FILE), async (reader) => reader.head.lens as unknown as HistoryLens);
+    expect([lensInfo.key, lensInfo.keepWorkers]).toEqual([keptLens, true]);
     expectSameButTheLens({ lens: keptLens, files: cacheOf(workspace, keptLens) }, { lens: fresh, files: cacheOf(workspace, fresh) });
     expect([...cacheOf(workspace, fresh).keys()].filter((file) => file.endsWith(".json.gz"))).toHaveLength(commits.length);
   }, 300_000);
