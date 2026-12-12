@@ -1,3 +1,4 @@
+/** Check that projection keeps each reference on its own row and counts each fact once. */
 import { describe, expect, it } from "vitest";
 
 import { parseLiveDoc, renderLiveDoc, type LiveDoc } from "../../../engine/src/live-docs/document";
@@ -82,6 +83,32 @@ describe("the stats' reference total", () => {
       { source: "c", target: "b", kind: "dependency", referenceCount: 1 }
     ])).toBe(5);
     expect(documentedReferences([])).toBe(0);
+  });
+
+  it("keeps two named clients of the same listener distinct from a file-level dependency", () => {
+    const endpoint = (name: string) => ({
+      name, slug: "symbol-" + name.toLowerCase(), kind: "endpoint", flags: [], sections: [], references: []
+    });
+    const graph = deriveLiveDocGraph([
+      doc("client.config", { symbols: ["CookieSession", "AllowCookies", "Staging"].map(endpoint) }),
+      doc("server.config", { symbols: [endpoint("Listener")] })
+    ], location);
+    const to = "server.config";
+    const link = { kind: "import", basis: "configuration", label: "Listener", to, toSymbol: "symbol-listener" } as const;
+    graph.files["client.config"].edges.push(
+      { ...link, from: "symbol-cookiesession" },
+      { ...link, from: "symbol-allowcookies" },
+      link,
+      { kind: "import", basis: "configuration", from: "symbol-staging", label: "other" }
+    );
+    const { nodes, links, stats } = explorerGraphOf(graph);
+    expect(links.map(edge => [edge.sourceSymbol, edge.targetSymbol, edge.referenceCount])).toEqual([
+      ["CookieSession", "Listener", 1], ["AllowCookies", "Listener", 1], [undefined, "Listener", 1]
+    ]);
+    expect(nodes.find(node => node.id === "client.config")!.missingDependencies).toEqual([
+      expect.objectContaining({ sourceSymbol: "Staging", label: "other" })
+    ]);
+    expect(stats.references).toBe(3);
   });
 
   it("does not interpret an already resolved symbol heading as another symbol's anchor", () => {
