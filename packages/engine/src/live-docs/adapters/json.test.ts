@@ -1,3 +1,4 @@
+/** Verify JSON references, manifest entries and compiler configuration reads, including failures on disk. */
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -69,7 +70,7 @@ describe("JSON Adapter", () => {
     setDiskFallback({
       ...previous,
       readFileBytes: (file) =>
-        file === failing && fs.existsSync(`${failing}.fail`)
+        path.resolve(file) === failing && fs.existsSync(`${failing}.fail`)
           ? Promise.reject(Object.assign(new Error(`EMFILE: too many open files, open '${failing}'`), { code: "EMFILE", syscall: "open", errno: -24 }))
           : previous.readFileBytes(file)
     });

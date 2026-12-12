@@ -24,17 +24,15 @@
  * @module
  */
 
-import ts from "typescript";
-
 import { compareText } from "../../tooling/compareText";
 import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
-import { readSourceReading, readSourceText, type SourceReads, throwIfMachineFailure } from "../../tooling/sourceText";
-import { type ListedFiles, pathKind } from "../../tooling/workspaceProbes";
+import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from "../core";
 import type { DeclaredEntry } from "../coreTypes";
 import { isToolingFile } from "../openings";
-import { jsonChildren, markProcess, nestingBeyondDepth, READING_DEPTH, TREE_DEPTH } from "../processMark";
+import { jsonChildren, markProcess, nestingBeyondDepth, TREE_DEPTH } from "../processMark";
+import { compilerOptions } from "../tsConfig";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
 import { ManifestDependencies, manifestContext, packageSymbols, stringOf, tableOf, type ManifestContext } from "./manifest";
 
@@ -385,7 +383,7 @@ function shellCommands(line: string): ShellWord[][] {
 
 /** Maps a path a manifest names, relative to the manifest, to the workspace source file it stands for, through the tsconfig beside the manifest. */
 async function sourceMapper(directory: string, workspaceRoot: string, fileIndex: WorkspaceFileIndex): Promise<(candidate: string) => string | undefined> {
-  const compiled = await compilerPaths(directory, fileIndex);
+  const options = await compilerOptions(directory, workspaceRoot, fileIndex);
   const inIndex = (absolute: string): string | undefined => {
     const relative = normalizeWorkspacePath(path.relative(workspaceRoot, absolute));
     return fileIndex.has(relative) ? relative : undefined;
@@ -396,10 +394,10 @@ async function sourceMapper(directory: string, workspaceRoot: string, fileIndex:
     const absolute = path.resolve(directory, normalized);
     const direct = inIndex(absolute);
     if (direct) return direct;
-    if (!compiled) return undefined;
-    const relative = path.relative(compiled.outDir, absolute);
+    if (!options?.outDir) return undefined;
+    const relative = path.relative(options.outDir, absolute);
     if (relative.startsWith("..") || path.isAbsolute(relative)) return undefined;
-    for (const root of compiled.rootDirs) {
+    for (const root of options.rootDir ? [options.rootDir] : [directory, path.join(directory, "src")]) {
       const built = path.join(root, relative);
       for (const source of sourcesOf(built)) {
         const found = inIndex(source);
@@ -416,86 +414,6 @@ function sourcesOf(built: string): string[] {
   const base = built.slice(0, built.length - extension.length);
   const sources: Record<string, string[]> = { ".js": [".ts", ".tsx"], ".mjs": [".mts"], ".cjs": [".cts"], ".jsx": [".tsx"] };
   return [built, ...(sources[extension] ?? []).map((candidate) => `${base}${candidate}`)];
-}
-
-/**
- * Where the tsconfig beside a manifest writes its output and reads its sources, as absolute paths; absent without a
- * tsconfig or an outDir.
- *
- * @remarks
- * TypeScript reads the tsconfig, and each one it extends, through the host it is handed, and turns whatever that host
- * throws into a diagnostic; its own host, `ts.sys`, reads every failure as no file. So the host here reads by the one
- * rule of the readers, keeps a failure of the machine's (`throwIfMachineFailure`), and throws it once TypeScript has
- * read: a tsconfig that could not be read for a cause of the machine's never reads as one with no paths (since
- * 2026-11-20). The files the tsconfig includes are not listed, since only its options are read.
- *
- * TypeScript asks its host for a file's text and must be answered at once, where a run's reads (`readSourceText`'s
- * `reads`, through the host that runs the engine, which in a page waits on the browser) take their time. So the files
- * TypeScript asks for are read ahead: it is asked to read the configuration with what has been read so far, every file
- * it asked for and was not given is then read through the run's reads, and it is asked again, until it asks for no file
- * not yet read. Each round reads at least one more file, so the rounds end; a tsconfig that extends one other takes
- * three, and TypeScript's own reading of what it was given is the same as before (since 2026-11-22: until then the host
- * read the disk with Node's `readFileSync`, which a page has not, and a second time beside the run's read of the file).
- */
-async function compilerPaths(directory: string, reads: (SourceReads & ListedFiles) | undefined): Promise<{ outDir: string; rootDirs: string[] } | undefined> {
-  const tsconfig = path.join(directory, "tsconfig.json");
-  /** Each file TypeScript asked for and was read ahead: its text, or nothing where there is no such file or no text. */
-  const given = new Map<string, string | undefined>();
-  for (;;) {
-    const failures: unknown[] = [];
-    const kept = <T>(call: () => T, otherwise: T): T => {
-      try {
-        return call();
-      } catch (error) {
-        failures.push(error);
-        return otherwise;
-      }
-    };
-    const wanted = new Set<string>();
-    const host: ts.ParseConfigHost = {
-      // The scan reads names as they are written, whatever machine it runs on. Until 2026-11-21 this asked TypeScript's
-      // host on Node (`ts.sys`), whose answer differs between Windows and Linux for the same folder, which a repository's
-      // history must not, and which is undefined where TypeScript runs without Node, as in a page, where the read threw.
-      useCaseSensitiveFileNames: true,
-      readDirectory: () => [],
-      // Asked of the run's listing (2026-11-22): what TypeScript may read is what the scan keeps.
-      fileExists: (file) => kept(() => pathKind(file, reads) === "file", false),
-      readFile: (file) => {
-        if (!given.has(file)) wanted.add(file);
-        return given.get(file);
-      }
-    };
-    const read = ts.readConfigFile(tsconfig, (file) => host.readFile(file));
-    failures.forEach(throwIfMachineFailure);
-    let options: ts.CompilerOptions | undefined;
-    if (!read.error && read.config) {
-      // TypeScript's reader of JSON recurses as its parser does: measured once it has read, as after a parse of a module.
-      nestingBeyondDepth(read.config as unknown, jsonChildren, READING_DEPTH);
-      options = ts.parseJsonConfigFileContent(read.config, host, directory, undefined, tsconfig).options;
-      failures.forEach(throwIfMachineFailure);
-    }
-    if (wanted.size === 0) {
-      if (!options?.outDir) return undefined;
-      const rootDirs = options.rootDir ? [options.rootDir] : [directory, path.join(directory, "src")];
-      return { outDir: path.resolve(directory, options.outDir), rootDirs: rootDirs.map((root) => path.resolve(directory, root)) };
-    }
-    for (const file of wanted) {
-      // A file the listing does not hold is no file TypeScript may read, and the host is not asked for it (2026-11-22).
-      if (pathKind(file, reads) !== "file") {
-        given.set(file, undefined);
-        continue;
-      }
-      try {
-        const reading = await readSourceReading(file, reads);
-        given.set(file, reading.encoding === "unread" ? undefined : reading.text);
-      } catch (error) {
-        // A failure of the machine's is thrown, as TypeScript would have been handed it and it thrown once TypeScript had
-        // read; any other is no such file, which TypeScript is handed as one it could not read.
-        throwIfMachineFailure(error);
-        given.set(file, undefined);
-      }
-    }
-  }
 }
 
 // ============================================================================

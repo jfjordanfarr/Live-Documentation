@@ -1,6 +1,6 @@
 # Integration Testing
 
-_Current as of 2026-12-07._
+_Current as of 2026-12-12._
 
 Integration suites run the real generator, stored-form sink, page-scan bundle, and CLI over copied fixture workspaces without touching VS Code APIs (the Electron harness was retired on 2026-09-27). They live under `tests/integration/live-docs/` and `tests/page-scan/` and run as the `integration` Vitest project (`npm run test:integration`).
 
@@ -29,6 +29,7 @@ Integration suites run the real generator, stored-form sink, page-scan bundle, a
 | `powershell-oracle.test.ts`, `powershell-judged.test.ts` | PowerShell adapter against `pwsh` AST (`powershell-ast.json`, empty miss register) and hand-judged script-to-script wires |
 | `sql-generation.test.ts`, `sql-oracle.test.ts`, `sqlite-oracle.test.ts` | T-SQL, PL/SQL, PostgreSQL, and SQLite parsing/linking against independent SQL parser oracles |
 | `classic-scripts-oracle.test.ts`, `package-modules.oracle.test.ts` | Classic browser `<script>` chains and `package.json` module resolution against real oracles |
+| `typescript-paths.oracle.test.ts` | TypeScript checker bindings for the browser and Node history readers, and fresh links after changing only inherited paths or the package's module type |
 | `include-dirs.test.ts` | C/C++ quoted `#include` resolution against `scip-clang` under `-I` flags |
 | `polyglot-fixtures.test.ts`, `rosettaParity.test.ts` | Multi-language symbol/doc/edge smoke tests and 9-language Rosetta topology parity (regression alarm, not correctness oracle) |
 | `designers.test.ts`, `manifests.test.ts`, `type-only-names.test.ts`, `prototype-names.test.ts`, `kept-name-kinds.test.ts`, `reading-depth.test.ts`, `jsdoc-depth-workers.test.ts` | `.xsd`/`.dbml`/`.edmx` designers, manifest readers, TypeScript type-only imports, JS prototypes, `Unread Lines` / `Left Unlinked`, and depth limits |

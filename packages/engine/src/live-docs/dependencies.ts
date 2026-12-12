@@ -25,6 +25,7 @@ import type {
 } from "./coreTypes";
 import { displayDependencyKey, getNodeLocation } from "./coreUtils";
 import { inferScriptKind, collectExportedSymbols } from "./symbolExtraction";
+import { resolveConfiguredModule } from "./tsConfig";
 import { typeScriptBeyondDepth } from "./typeScriptDepth";
 
 // ============================================================================
@@ -34,6 +35,8 @@ import { typeScriptBeyondDepth } from "./typeScriptDepth";
 /** Pure per-file TypeScript/JavaScript import or export dependency before workspace specifier resolution. */
 export interface RawTsDependency {
   specifier: string;
+  /** Only what the syntax fixes. A static import usually takes its mode from the project at resolution time. */
+  mode?: ts.ResolutionMode;
   symbols: string[];
   kind: "import" | "export";
   isTypeOnly?: boolean;
@@ -60,6 +63,7 @@ export function collectRawDependencies(sourceFile: ts.SourceFile): RawTsDependen
         : undefined;
       raw.push({
         specifier,
+        ...(statement.attributes ? { mode: ts.getModeForUsageLocation(sourceFile, statement.moduleSpecifier, {}) } : {}),
         symbols,
         kind: "import",
         ...(isTypeOnly !== undefined ? { isTypeOnly } : {}),
@@ -96,6 +100,7 @@ export function collectRawDependencies(sourceFile: ts.SourceFile): RawTsDependen
       );
       raw.push({
         specifier,
+        ...(statement.attributes ? { mode: ts.getModeForUsageLocation(sourceFile, statement.moduleSpecifier, {}) } : {}),
         symbols,
         kind: "export",
         isTypeOnly: exportIsTypeOnly,
@@ -110,6 +115,7 @@ export function collectRawDependencies(sourceFile: ts.SourceFile): RawTsDependen
   for (const call of dynamicImports(sourceFile)) {
     raw.push({
       specifier: call.specifier.text,
+      mode: ts.ModuleKind.ESNext,
       symbols: [],
       kind: "import",
       location: getNodeLocation(call.node, sourceFile)
@@ -126,11 +132,11 @@ export async function resolveTsDependencies(
   rawDependencies: readonly RawTsDependency[],
   absolutePath: string,
   workspaceRoot: string,
-  files?: ListedFiles
+  files?: ListedFiles & SourceReads
 ): Promise<DependencyEntry[]> {
   const entries: DependencyEntry[] = [];
   for (const raw of rawDependencies) {
-    const resolvedPath = await resolveDependency(raw.specifier, absolutePath, workspaceRoot, files);
+    const resolvedPath = await resolveDependency(raw.specifier, absolutePath, workspaceRoot, files, raw.mode);
     entries.push({
       specifier: raw.specifier,
       resolvedPath,
@@ -169,7 +175,7 @@ export async function collectDependencies(params: {
   sourceFile: ts.SourceFile;
   absolutePath: string;
   workspaceRoot: string;
-  files?: ListedFiles;
+  files?: ListedFiles & SourceReads;
 }): Promise<DependencyEntry[]> {
   return resolveTsDependencies(
     collectRawDependencies(params.sourceFile),
@@ -332,119 +338,20 @@ function mergeSymbolTargets(
 // Dependency Resolution
 // ============================================================================
 
-/**
- * Resolves a relative module specifier to a workspace-relative file path.
- *
- * @param specifier - Module specifier as written in the source file (for example, "./utils").
- * @param fromFile - Absolute path to the file containing the specifier.
- * @param workspaceRoot - Workspace root used to convert to a relative path.
- *
- * @see collectDependencies
- *
- * @returns The normalised relative path when resolution succeeds, otherwise `undefined`.
- */
-export function resolveDependency(
+/** Link relative imports by filename and bare imports through the project's compiler options. */
+export async function resolveDependency(
   specifier: string,
   fromFile: string,
   workspaceRoot: string,
-  files?: ListedFiles
+  files?: ListedFiles & SourceReads,
+  mode?: ts.ResolutionMode
 ): Promise<string | undefined> {
-  // Answered at once from the run's listing (or the disk, for no run) since 2026-11-22; kept a promise for its callers.
-  return Promise.resolve(resolvedDependency(specifier, fromFile, workspaceRoot, files));
-}
-
-/**
- * A specifier's file among those the scan keeps: what the scan leaves out is never read, so an import of one is
- * labelled as the kept file wrote it (2026-11-22, root's ruling, measured first to move no fact of real code).
- */
-function resolvedDependency(specifier: string, fromFile: string, workspaceRoot: string, files: ListedFiles | undefined): string | undefined {
   if (!specifier.startsWith(".")) {
-    return resolveWorkspaceAlias(specifier, workspaceRoot, files);
+    return resolveConfiguredModule(specifier, fromFile, workspaceRoot, files, mode);
   }
-
-  const base = path.resolve(path.dirname(fromFile), specifier);
-  const resolved = resolveWithExtensions(base, files);
-  if (!resolved) {
-    return undefined;
-  }
-
-  return normalizeWorkspacePath(path.relative(workspaceRoot, resolved));
+  const resolved = resolveWithExtensions(path.resolve(path.dirname(fromFile), specifier), files);
+  return resolved ? normalizeWorkspacePath(path.relative(workspaceRoot, resolved)) : undefined;
 }
-
-function resolveWorkspaceAlias(
-  specifier: string,
-  workspaceRoot: string,
-  files?: ListedFiles
-): string | undefined {
-  const prefix = "@live-documentation/";
-  if (!specifier.startsWith(prefix)) {
-    if (specifier.startsWith("@/")) {
-      const remainder = specifier.slice(2);
-      return resolveAliasCandidates(workspaceRoot, [path.resolve(workspaceRoot, "src", remainder)], files);
-    }
-
-    if (specifier.startsWith("~/")) {
-      const remainder = specifier.slice(2);
-      return resolveAliasCandidates(workspaceRoot, [path.resolve(workspaceRoot, "src", remainder)], files);
-    }
-
-    const aliasMatch = specifier.match(/^@([^/]+)\/?(.*)$/);
-    if (aliasMatch) {
-      const [, aliasName, rawRemainder] = aliasMatch;
-      const remainder = rawRemainder ?? "";
-      const candidates: string[] = [];
-      candidates.push(path.resolve(workspaceRoot, "packages", aliasName, "src", remainder));
-      candidates.push(path.resolve(workspaceRoot, "src", aliasName, remainder));
-      if (remainder) {
-        candidates.push(path.resolve(workspaceRoot, "src", remainder));
-      }
-
-      const resolved = resolveAliasCandidates(workspaceRoot, candidates, files);
-      if (resolved) {
-        return resolved;
-      }
-    }
-
-    if (specifier.startsWith("src/")) {
-      return resolveAliasCandidates(workspaceRoot, [path.resolve(workspaceRoot, specifier)], files);
-    }
-
-    return undefined;
-  }
-
-  const remainder = specifier.slice(prefix.length);
-  if (!remainder) {
-    return undefined;
-  }
-
-  const segments = remainder.split("/");
-  const packageName = segments.shift();
-  if (!packageName) {
-    return undefined;
-  }
-
-  const candidateBase = path.resolve(workspaceRoot, "packages", packageName, "src", ...segments);
-  const matched = resolveWithExtensions(candidateBase, files);
-  if (!matched) {
-    return undefined;
-  }
-  return normalizeWorkspacePath(path.relative(workspaceRoot, matched));
-}
-
-function resolveAliasCandidates(
-  workspaceRoot: string,
-  candidates: string[],
-  files?: ListedFiles
-): string | undefined {
-  for (const candidate of candidates) {
-    const matched = resolveWithExtensions(candidate, files);
-    if (matched) {
-      return normalizeWorkspacePath(path.relative(workspaceRoot, matched));
-    }
-  }
-  return undefined;
-}
-
 
 function candidatePathsFor(basePath: string): string[] {
   const attempts: string[] = [];

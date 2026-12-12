@@ -75,7 +75,7 @@ describe("TypeScript paths from a picked folder", () => {
       "app/tsconfig.json": '{ "extends": "../config/base" }',
       "config/base.json": JSON.stringify({ compilerOptions: {
         baseUrl: "../src",
-        paths: { "pkg/*": ["fallback/*"], "pkg/main/*": ["missing/*", "real/*"], "pkg/main/one": ["exact.ts"] }
+        paths: { "pkg/*": ["fallback/*"], "pkg/main/*": ["missing/*", "real/*"], "pkg/main/one": ["exact.ts"], "bad": [null] }
       } }),
       "src/exact.ts": "",
       "src/real/two.ts": "",
@@ -97,6 +97,7 @@ describe("TypeScript paths from a picked folder", () => {
     expect(await resolve("pkg/main/two.js")).toBe("src/real/two.ts");
     expect(await resolve("tool")).toBe("src/tool.ts");
     expect(await resolve("Tool")).toBeUndefined();
+    expect(await resolve("bad")).toBeUndefined();
     expect(asked).toEqual(new Set(["app/tsconfig.json", "config/base.json"]));
   });
 

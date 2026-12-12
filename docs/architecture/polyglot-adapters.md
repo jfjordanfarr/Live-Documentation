@@ -1,6 +1,6 @@
 # Polyglot Language Adapters
 
-_Current as of 2026-12-09. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
+_Current as of 2026-12-12. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
 
 ## Purpose
 
@@ -12,7 +12,7 @@ Every file in a scan is read **at most once** through `FileHost` (`WorkspaceFile
 
 | Adapter | Module(s) | Extensions / Files | Parsing & Extraction |
 | --- | --- | --- | --- |
-| **TypeScript / JavaScript** | `core.ts`, `heuristics/routes.ts`, `heuristics/dom.ts` | `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs` | TypeScript compiler API; full AST, JSDoc, re-exports, dynamic `import()`, script HTTP route calls, DOM links |
+| **TypeScript / JavaScript** | `tsFileFacts.ts`, `dependencies.ts`, `tsConfig.ts`, `heuristics/routes.ts`, `heuristics/dom.ts` | `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` | TypeScript compiler API, JSDoc, imports, re-exports, literal `import()`, script HTTP route calls, DOM links |
 | **C#** | `csharp.ts`, `csharp.dependencies.ts`, `csharp.minimalApis.ts`, `csharp.xmldoc.ts` | `.cs` | `web-tree-sitter`; compiler-order type/inheritance/alias resolution, XML docs & compiler-verified `cref` doc references, config/WCF/reflection/Hangfire links, Web API / MVC / Minimal API / SignalR endpoints, LINQ to SQL & EF attributes, SQL string & bare stored-procedure bindings |
 | **ASP.NET Markup & Services** | `aspnet.ts` | `.aspx`, `.ascx`, `.master`, `.cshtml`, `.razor`, `.asmx`, `.svc` | Code-behind (`CodeBehind` / `CodeFile`), `<script src>` (`~/` from project root or ASP.NET Core `wwwroot`), element IDs, ASMX `[WebService]` bindings, `.svc` `Service=` / `Factory=` WCF host resolution, comment stripping |
 | **.NET Config** | `dotnetConfig.ts` | `.config` | `appSettings` keys, connection strings, EF `.edmx` metadata links, WCF service/client endpoints (including IIS empty-address bindings), `packages.config` |
@@ -29,6 +29,12 @@ Every file in a scan is read **at most once** through `FileHost` (`WorkspaceFile
 | **HTML / CSS / JSON** | `html.ts`, `css.ts`, `json.ts` | `.html`, `.htm`, `.css`, `.json` | Asset/script references & element IDs (comment-guarded), `@import` / `url()`, JSON key paths (`:`), `package.json` manifest & entries |
 | **Markdown** | `markdown.ts` | `.md`, `.markdown` | CommonMark (`markdownLinks.ts`, `githubSlugger.ts`); headings as public symbols, opening prose as file description, section prose as symbol summaries, and relative links resolved to workspace files, assets, and `#anchor` targets |
 | **Package Manifests** | `manifest.ts`, `cargo.ts`, `pyproject.ts`, `gomod.ts`, `pom.xml` (`pom.ts`) | `Cargo.toml`, `pyproject.toml`, `go.mod`, `pom.xml` | Workspace & external dependency declarations as Live Docs |
+
+## Script imports
+
+For a bare import such as `@app/model`, the scanner asks TypeScript to resolve the name if the nearest visible `tsconfig.json` supplies `paths` or `baseUrl`. TypeScript follows `extends` and chooses between exact names, wildcards and ordered alternatives. The same reader supplies compiler options to the package manifest adapter. Only files kept in the scan can answer these queries. A later scan resolves imports again even when it reuses a source file's cached syntax.
+
+The scanner does not infer aliases from common folder names or run bundler configuration. A project selected only through a custom build command may differ from the nearest visible configuration. Relative imports still use the scanner's filename and index-file rules.
 
 ## Program Entry Points, Test Classification, and Author Doc References
 
