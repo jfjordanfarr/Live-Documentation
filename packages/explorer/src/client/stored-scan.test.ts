@@ -10,6 +10,8 @@ import { ExplorerRefusal } from "./errors";
 import {
   base64ToBytes,
   bytesToBase64,
+  HISTORY_ELEMENT_ID,
+  HISTORY_HEAD_ELEMENT_ID,
   hydrateStoredScan,
   mergeStoredScans,
   READ_ONLY_SHARE_ATTR,
@@ -413,6 +415,33 @@ describe("hydrateStoredScan", () => {
 });
 
 describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
+  it("keeps history only on copies of the original scan, even when another saved scan has the same display name", async () => {
+    const first = await writeScan(makeSampleScan());
+    const next = await writeScan({ ...makeSampleScan(), files: [] });
+    if (!first.ok || !next.ok) throw new Error("Could not make two scans");
+    const meta = { folderName: "app", source: "saved" as const };
+    const doc = createMiniDocument("run()", bytesToBase64(first.value), JSON.stringify(meta));
+    for (const id of [HISTORY_ELEMENT_ID, HISTORY_HEAD_ELEMENT_ID]) {
+      const block = doc.createElement("script");
+      block.id = id;
+      block.textContent = "original history";
+      doc.documentElement.querySelector("body")!.append(block);
+    }
+    const pristine = doc.documentElement as unknown as HTMLElement;
+    for (const save of [
+      (bytes: Uint8Array) => serializeSelfContainedHtml(pristine, { bytes, meta }),
+      (bytes: Uint8Array) => serializeReadOnlyShareHtml(pristine, bytes, meta)
+    ]) {
+      const copy = save(first.value.slice());
+      const replacement = save(next.value);
+      expect(copy).toContain(`id="${HISTORY_ELEMENT_ID}"`);
+      expect(copy).toContain(`id="${HISTORY_HEAD_ELEMENT_ID}"`);
+      expect(replacement).not.toContain("original history");
+      expect(replacement).toContain(bytesToBase64(next.value));
+    }
+    expect(serializeSelfContainedHtml(pristine, null)).not.toContain("original history");
+  });
+
   it("returns null when #live-docs-stored-scan is empty and parses bytes + metadata when populated", () => {
     const emptyDoc = createMiniDocument("console.log('ok');");
     expect(readEmbeddedScan(emptyDoc as unknown as Document)).toBeNull();
