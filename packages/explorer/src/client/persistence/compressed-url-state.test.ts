@@ -52,10 +52,13 @@ describe("snapshotToPayload", () => {
     ]);
   });
 
-
-
-
-
+  it("shares explicit card rows independently of pins, descriptions and layout settings", () => {
+    const expandedCards = new Map([["b.ts", "all"], ["a.ts", "connected"]] as const);
+    const snapshot = { ...DEFAULT_SNAPSHOT, expandedCards };
+    expect(snapshotToPayload(snapshot)).toEqual({ v: 3, r: [["a.ts", "connected"], ["b.ts", "all"]] });
+    expect(decompressSnapshot(compressSnapshot(snapshot))).toEqual(snapshot);
+    expect(snapshotToPayload({ ...snapshot, expandedCards: new Map() })).toEqual({ v: 3 });
+  });
 
   it("includes filters as a clean 5-tuple in sidebar order when any switch is unchecked", () => {
     const snap: UrlStateSnapshot = {
@@ -104,6 +107,17 @@ describe("snapshotToPayload", () => {
 // ─── payloadToSnapshot ─────────────────────────────────────────────
 
 describe("payloadToSnapshot", () => {
+  it("drops invalid row levels and stale files without changing the subject or retaining any files", () => {
+    const r = [null, 1, "all", {}, [3, "all"], ["", "connected"], ["a.ts", "collapsed"], ["a.ts", 1],
+      ["b.ts", "all", "extra"], ["c.ts", "connected"], ["gone.ts", "all"]];
+    const snapshot = payloadToSnapshot({ v: 3, n: "a.ts", r: r as never });
+    expect(snapshot.expandedCards).toEqual(new Map([["c.ts", "connected"], ["gone.ts", "all"]]));
+    const scrubbed = scrubSnapshot(snapshot, new Map([["a.ts", {}], ["c.ts", {}]]));
+    expect(snapshotToPayload(scrubbed)).toEqual({ v: 3, n: "a.ts", r: [["c.ts", "connected"]] });
+    expect(scrubSnapshot(snapshot, new Map()).expandedCards).toBeUndefined();
+    expect(payloadToSnapshot({ v: 3, r: true as never }).expandedCards).toBeUndefined();
+  });
+
   it("returns all-checked defaults for minimal payload", () => {
     const snap = payloadToSnapshot({ v: 3 });
     expect(snap.view).toBe("map");

@@ -18,6 +18,7 @@ import type { PathHop } from "../../pathfind";
 import type { ReaderLinkContext } from "../../reader-links";
 import type { DirectoryLayout, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
 import type { LocalMapState, PathResult, StateStore } from "./state";
+import type { StoredExpansionLevel } from "./unconnected-symbols";
 
 /**
  * Dependency-injection options for constructing a Local Map view.
@@ -33,6 +34,9 @@ import type { LocalMapState, PathResult, StateStore } from "./state";
  */
 export interface LocalViewOptions {
   state: ExplorerState;
+  /** Explicit symbol disclosures travel with the map but never retain a file. */
+  expandedCards: Map<string, StoredExpansionLevel>;
+  onExpansionChange: () => void;
   /** Shared exploration actions are owned by the application; this view supplies only their 2D presentation. */
   onPressPin: (nodeId: string, symbol: string) => void;
   onUnpinNode: (nodeId: string) => void;

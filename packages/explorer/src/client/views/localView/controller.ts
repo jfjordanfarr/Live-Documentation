@@ -160,7 +160,7 @@ export class LocalViewController implements LocalViewApi {
   /** The directory whose handle's cell a pin is being pressed from, until the pin is captured ({@link pinFromHandle}). */
   private pinHeldDirectory: string | null = null;
   /** Cards whose hidden symbols the person has explicitly disclosed (`"connected"` = L1, `"all"` = L2; absent = collapsed L0). */
-  readonly expandedCards = new Map<string, StoredExpansionLevel>();
+  get expandedCards(): Map<string, StoredExpansionLevel> { return this.options.expandedCards; }
   /** The card under the pointer or holding the keyboard's focus while opened directories stand in flow order; null otherwise. */
   private flowHover: string | null = null;
   /** Explicit 2D arrangement chosen in-session (toolbar or Tuning), or preserved across folder open/close (2026-12-05). */
@@ -984,6 +984,13 @@ export class LocalViewController implements LocalViewApi {
     const changedSubject = !!id && !!this.lastCenteredNodeId && id !== this.lastCenteredNodeId;
     const anchor = id && !this.renderedPath && !this.runtime.mapAnimationTarget ? this.getSubjectAnchor(id) : null;
     this.drawScene();
+    // Only the current 2D map can tell which cards remain. Hidden views owe a render, and historical
+    // files carry counts without symbol rows. Keep today's choices until the actual cards return.
+    if (this.expandedCards.size && !this.moment && !this.options.state.historyCommit) {
+      const before = this.expandedCards.size;
+      for (const id of this.expandedCards.keys()) if (!this.branches?.rows.has(id)) this.expandedCards.delete(id);
+      if (before !== this.expandedCards.size) this.options.onExpansionChange();
+    }
     if (this.restoreExplorationCamera && this.explorationCamera) {
       cancelAnimationFrame(this.runtime.mapAnimationFrame);
       this.runtime.mapAnimationTarget = null;
@@ -1759,13 +1766,10 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /**
-   * Expand or fold a card's hidden symbol rows in place (`"collapsed"` L0, `"connected"` L1, or `"all"` L2; boolean
-   * accepted for legacy callers): keeps the current camera scale and anchors the card's title where the person pressed
-   * the disclosure, without letting `render()` treat the taller card as a fresh arrival fit, and returns keyboard
-   * focus to the matching disclosure control (preferring the inverse transition back to the previous level).
+   * Expand or fold symbol rows in place. Hold the title at the current scale and return keyboard
+   * focus to the control that reverses the choice.
    */
-  toggleCardExpansion(nodeId: string, target: CardExpansionLevel | boolean): void {
-    const resolved: CardExpansionLevel = typeof target === "boolean" ? (target ? "all" : "collapsed") : target;
+  toggleCardExpansion(nodeId: string, target: CardExpansionLevel): void {
     const previous: CardExpansionLevel = this.expandedCards.get(nodeId) ?? "collapsed";
     this.endArrivalByHand();
     this.lastInteracted = nodeId;
@@ -1782,10 +1786,11 @@ export class LocalViewController implements LocalViewApi {
       [`${card} [data-disclosure-target="${previous}"]`, `${card} [data-symbol-disclosure]`],
       ".local-file-name"
     );
-    if (resolved === "collapsed") this.expandedCards.delete(nodeId);
-    else this.expandedCards.set(nodeId, resolved);
+    if (target === "collapsed") this.expandedCards.delete(nodeId);
+    else this.expandedCards.set(nodeId, target);
     this.render();
     frame.afterRender();
+    this.options.onExpansionChange();
     if (!this.stage?.move) this.readingHold = false;
   }
 

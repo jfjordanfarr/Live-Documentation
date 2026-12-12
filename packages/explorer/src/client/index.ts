@@ -351,6 +351,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   state.showAuthors = initialExploration.authors;
   state.inspection = initialExploration.inspection ?? null;
   state.reading = initialExploration.reading;
+  const expandedCards = new Map(initialExploration.expandedCards);
   state.discovery = initialExploration.discovery ?? (state.inspection?.presentation === "reading" ? null : state.inspection?.kind === "file" ? { kind: "file", nodeId: state.inspection.nodeId }
     : state.inspection?.kind === "directory" ? state.inspection : null);
 
@@ -508,6 +509,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const todayNode = (node: ExplorerNodePayload): ExplorerNodePayload => shownMoment ? nodesById.get(todayFile(node.id)) ?? node : node;
   const localView = createLocalView({
     state,
+    expandedCards,
+    onExpansionChange: () => persistExploration(),
     readingLinks: { files, nodesById, bundledMarkdown },
     referencesFor: link => references.forLink(link, pathReference),
     onOpenReference: line => openReference(line),
@@ -2578,6 +2581,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     state.inspection = exploration.inspection ?? null;
     state.showDescriptions = nextShowDescriptions;
     state.reading = exploration.reading;
+    expandedCards.clear();
+    for (const [id, level] of exploration.expandedCards ?? []) expandedCards.set(id, level);
     state.discovery = exploration.discovery ?? (state.inspection?.presentation === "reading" ? null : state.inspection?.kind === "file" ? { kind: "file", nodeId: state.inspection.nodeId }
       : state.inspection?.kind === "directory" ? state.inspection : null);
     state.tuning = nextTuning;
@@ -3012,6 +3017,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       inspection: state.inspection,
       ...(state.showDescriptions === false ? { descriptions: false } : {}),
       reading: state.reading,
+      expandedCards,
       discovery: state.discovery ?? null
     };
   }

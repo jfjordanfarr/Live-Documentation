@@ -22,6 +22,7 @@ import { filePathOf } from "../graph-helpers";
 import { readLayoutSettings, type LayoutSettings } from "../layout-presets";
 import { readReadingChoices, scrubReadingChoices, type ReadingChoice } from "../reading-state";
 import type { DirectoryLayout, DiscoveryTarget, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "../types";
+import type { StoredExpansionLevel } from "../views/localView/unconnected-symbols";
 import type { PinSet } from "../views/pin-state";
 import { serializePins, deserializePins, EMPTY_PIN_SET, INTERNAL_SYMBOL } from "../views/pin-state";
 import { reconcileRetained } from "../views/retained-state";
@@ -121,6 +122,8 @@ export interface CompressedPayload {
   b?: boolean;
   /** Deliberate reading choices, independent of pins: file, optional exact symbol, open/folded. Hover is never stored. */
   u?: ReadingChoice[];
+  /** Symbol rows explicitly revealed on 2D cards, independent of descriptions and layout settings. */
+  r?: Array<[string, StoredExpansionLevel]>;
   /** Whether inline card descriptions are shown by default (2026-12-10); omitted when shown (`true`), `false` when folded globally. */
   D?: false;
   /** Directories whose 3D bubbles are popped open (2026-12-01); omitted when none. */
@@ -175,6 +178,8 @@ export interface UrlStateSnapshot {
   authors: boolean;
   /** Explicit on-map reading choices; absent on older addresses. */
   reading?: readonly ReadingChoice[];
+  /** A card starts folded unless the sender chose Connected or All. */
+  expandedCards?: ReadonlyMap<string, StoredExpansionLevel>;
   /** Whether inline card descriptions are shown by default (`true` when absent, `false` when folded globally). */
   descriptions?: boolean;
   /** Directories whose 3D bubbles are popped open; absent when none. */
@@ -281,6 +286,7 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   if (snapshot.commit) payload.h = snapshot.commit;
   if (snapshot.authors) payload.b = true;
   if (snapshot.reading?.length) payload.u = readReadingChoices(snapshot.reading);
+  if (snapshot.expandedCards?.size) payload.r = [...snapshot.expandedCards].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   if (snapshot.descriptions === false) payload.D = false;
   if (snapshot.poppedDirectories && snapshot.poppedDirectories.size > 0) {
     payload.k = [...snapshot.poppedDirectories].sort();
@@ -350,6 +356,12 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
     ? payload.k.filter((entry): entry is string => typeof entry === "string") : [];
   const poppedDirectories = poppedList.length > 0 ? new Set(poppedList) : undefined;
   const connectedList = Array.isArray(payload.m) ? payload.m.filter((entry): entry is string => typeof entry === "string") : [];
+  const expandedCards = new Map<string, StoredExpansionLevel>();
+  if (Array.isArray(payload.r)) for (const entry of payload.r) {
+    if (!Array.isArray(entry) || entry.length !== 2) continue;
+    const [id, level] = entry;
+    if (typeof id === "string" && id && (level === "connected" || level === "all")) expandedCards.set(id, level);
+  }
   const worldMap = readWorldMap(payload.wm);
   const step = payload.j;
   const pathStep = step && Number.isSafeInteger(step.i) && step.i >= 0 && typeof step.n === "string" && step.n
@@ -365,6 +377,7 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
     ...(layout ? { layout } : {}),
     ...(discovery ? { discovery } : {}),
     ...(payload.u !== undefined ? { reading: readReadingChoices(payload.u) } : {}),
+    ...(expandedCards.size ? { expandedCards } : {}),
     ...(payload.D === false ? { descriptions: false } : {}),
     ...(poppedDirectories ? { poppedDirectories } : {}),
     destination: readDestination(payload.x),
@@ -537,11 +550,13 @@ export function scrubSnapshot(
 
   // Directories shown for their joined files: keep only those with a live node under them.
   const openConnected = new Set([...snapshot.openConnected ?? []].filter(dir => nodePaths.some(p => p.startsWith(dir === "" ? "" : `${dir}/`))));
-  const { poppedDirectories: _droppedPopped, openConnected: _droppedConnected, ...restSnapshot } = snapshot;
+  const { poppedDirectories: _droppedPopped, openConnected: _droppedConnected, expandedCards: requested, ...restSnapshot } = snapshot;
+  const expandedCards = new Map([...requested ?? []].filter(([id]) => nodesById.has(id)));
   void _droppedPopped;
   void _droppedConnected;
   return {
     ...(openConnected.size ? { openConnected } : {}),
+    ...(expandedCards.size ? { expandedCards } : {}),
     ...restSnapshot,
     openDirectories,
     pinSet,
