@@ -1,0 +1,84 @@
+/** A colleague comparing what a payment stores and what posting returns needs the same card rows on arrival. */
+import { expect, test, type Page } from "@playwright/test";
+
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { localMapStill } from "./still-picture";
+
+const directory = "PaymentService/Data";
+const folded = compressSnapshot({ ...DEFAULT_SNAPSHOT, localLayout: "flow", openDirectories: new Set([directory]) });
+const folder = `/samples/estate/?s=${folded}`;
+const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${directory}/${file}.cs"]`);
+
+test.use({ viewport: { width: 1440, height: 900 } });
+
+async function show(page: Page, file: string, level: "connected" | "all" | "collapsed"): Promise<void> {
+  await localMapStill(page);
+  await card(page, file).locator(`[data-disclosure-target="${level}"]`).click();
+  await localMapStill(page);
+}
+
+async function symbols(page: Page, file: string): Promise<string[]> {
+  await card(page, file).waitFor();
+  await localMapStill(page);
+  return card(page, file).locator(".symbol-row:not(.internals-row):visible").evaluateAll(rows =>
+    rows.map(row => row.getAttribute("data-symbol")!).sort()
+  );
+}
+
+async function paste(page: Page, code: string): Promise<void> {
+  await page.locator("#share-view-btn").click();
+  await page.getByLabel("Open shared view").fill(code);
+  await page.getByLabel("Open shared view").press("Enter");
+  await expect(page.locator(".share-popover")).toBeHidden();
+}
+
+test("both opened cards travel without layout settings, and an address omitting those choices folds them", async ({ page }) => {
+  await page.goto(folder);
+  await card(page, "Payment").waitFor();
+  const historyLength = await page.evaluate(() => history.length);
+  await show(page, "Payment", "all");
+  await show(page, "PostPaymentRow", "all");
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+
+  // The two classes in the estate fixture. Only the second carries a balance.
+  const compare = async () => {
+    expect(await symbols(page, "Payment")).toEqual(["AccountNumber", "Amount", "Payment", "PaymentId", "PostedAt", "Status"]);
+    expect(await symbols(page, "PostPaymentRow")).toEqual(["AccountBalance", "PaymentId", "PostPaymentRow", "Status"]);
+    expect(await symbols(page, "PaymentsContext")).toEqual([]);
+  };
+  await compare();
+  await page.locator("#share-view-btn").click();
+  await page.getByLabel("Include layout settings").uncheck();
+  const link = await page.getByLabel("Share link", { exact: true }).inputValue();
+  const code = await page.getByLabel("View code", { exact: true }).inputValue();
+  await page.goto(link);
+  await compare();
+  await paste(page, `ld:${folded}`);
+  expect(await symbols(page, "Payment")).toEqual([]);
+  expect(await symbols(page, "PostPaymentRow")).toEqual([]);
+  await paste(page, code);
+  await compare();
+  await show(page, "PostPaymentRow", "collapsed");
+  await page.reload();
+  expect(await symbols(page, "Payment")).toContain("PostedAt");
+  expect(await symbols(page, "PostPaymentRow")).toEqual([]);
+});
+
+test("Connected survives reopening in 3D and returning to the card, even after Back", async ({ page }) => {
+  await page.goto(folder);
+  await card(page, "Payment").waitFor();
+  await show(page, "Payment", "connected");
+  expect(await symbols(page, "Payment")).toEqual(["Payment"]);
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(page.locator("#view-graph.active")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#view-graph.active")).toBeVisible();
+  await page.getByRole("button", { name: "2D", exact: true }).click();
+  await expect(page.locator("#view-map.active")).toBeVisible();
+  await expect(page.locator(".perspective-transition")).toHaveCount(0);
+  expect(await symbols(page, "Payment")).toEqual(["Payment"]);
+  await page.getByRole("button", { name: `Close ${directory}`, exact: true }).click();
+  await expect(card(page, "Payment")).toHaveCount(0);
+  await page.goBack();
+  expect(await symbols(page, "Payment")).toEqual(["Payment"]);
+});
