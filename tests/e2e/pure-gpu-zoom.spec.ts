@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { TEST_BACKED_RING_PAD } from "../../packages/explorer/src/client/views/localView/layout-measure";
 import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/pin-state";
 import {
   cardLayoutHygiene,
@@ -142,6 +143,15 @@ test("closing-link arrival, Fit, Reset, Paper palette, and 2D Structure satisfy 
   await page.locator(`.node-card[data-id="${HEAD_CHECK}"]`).waitFor();
   await localMapSettled(page);
   await localMapStill(page);
+
+  // A ring at the edge of the frame must fit, without reserving extra room for a stroke painted inside it.
+  const insets = await page.locator("#map-container .node-card.file-pinned.test-backed").evaluateAll(cards =>
+    [...new Set(cards.flatMap(card => {
+      const ring = getComputedStyle(card, "::before");
+      return [ring.left, ring.top, ring.right, ring.bottom];
+    }))]
+  );
+  expect(insets, "the camera reserves the CSS test ring inset on all four sides").toEqual([`${-TEST_BACKED_RING_PAD}px`]);
 
   // 1. Multi-pin Arrival
   expect((await safeAreaViolations(page, "#map-container .node-card.file-pinned")).violations, "arrival safe-area").toEqual([]);
