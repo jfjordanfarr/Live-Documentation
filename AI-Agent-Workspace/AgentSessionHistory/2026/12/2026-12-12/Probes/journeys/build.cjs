@@ -54,9 +54,13 @@ async function build(){
       const stages=['room','cells','rim']
       if(variant==='time') replace('views/semantic-travel.ts','area,resolve,440);','area,resolve,1000);')
       else if(variant!=='first'){
-        if(!stages.includes(variant)) throw Error('Choose first, time, room, cells or rim')
-        for(const stage of stages.slice(0,stages.indexOf(variant)+1))
+        const base=['depth','flat'].includes(variant)?'cells':variant
+        if(!stages.includes(base)) throw Error('Choose first, time, room, cells, rim, flat or depth')
+        for(const stage of stages.slice(0,stages.indexOf(base)+1))
           execFileSync('patch',['-p1','-i',join(__dirname,'motion',stage+'.patch')],{cwd})
+        if(variant==='flat') replace('views/semantic-travel.ts','area,resolve,1000,','area,resolve,1600,')
+        if(variant==='depth') for(const part of ['plane','bearing'])
+          execFileSync('patch',['-p1','-i',join(__dirname,'depth',part+'.patch')],{cwd})
       }
     }
     fs.copyFileSync(join(__dirname,'../cells/form.mjs'),join(cwd,"packages/explorer/src/client/views/form.js"))

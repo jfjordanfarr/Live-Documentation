@@ -1,0 +1,145 @@
+camera	selected	id	card title x	card title y	sphere x	sphere y	radius	in frame	label
+as-is	Portal/Scripts/portal.js	Portal/App_Code/Globals.cs			967	269	22	1	1
+as-is	Portal/Scripts/portal.js	Portal/Controllers/PaymentsController.cs	554	145	634	158	11	1	1
+as-is	Portal/Scripts/portal.js	Portal/Models/PaymentRequestModel.cs			542	86	9	1	1
+as-is	Portal/Scripts/portal.js	Portal/Models/PaymentResultModel.cs			423	-172	16	0	0
+as-is	Portal/Scripts/portal.js	Portal/Pages/Default.aspx			731	299	8	1	1
+as-is	Portal/Scripts/portal.js	Portal/Pages/Default.aspx.cs			919	415	9	1	1
+as-is	Portal/Scripts/portal.js	Portal/Pages/Default.aspx.designer.cs			989	483	10	0	1
+as-is	Portal/Scripts/portal.js	Portal/Portal.csproj			1267	-130	9	0	0
+as-is	Portal/Scripts/portal.js	Portal/Scripts/portal.js	169	120	683	245	9	1	1
+as-is	Portal/Scripts/portal.js	Portal/Services/GatewayClient.cs	940	242	450	-48	14	0	0
+as-is	Portal/Scripts/portal.js	Portal/Web.config			1553	243	42	0	0
+as-is	Portal/Services/GatewayClient.cs	Portal/App_Code/Globals.cs			775	211	5	1	1
+as-is	Portal/Services/GatewayClient.cs	Portal/Controllers/PaymentsController.cs	298	66	682	330	8	1	1
+as-is	Portal/Services/GatewayClient.cs	Portal/Models/PaymentRequestModel.cs			635	377	10	1	1
+as-is	Portal/Services/GatewayClient.cs	Portal/Models/PaymentResultModel.cs			793	87	14	1	1
+as-is	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx			641	409	5	1	1
+as-is	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx.cs			711	313	3	1	1
+as-is	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx.designer.cs			710	316	3	1	0
+as-is	Portal/Services/GatewayClient.cs	Portal/Portal.csproj			526	71	3	1	1
+as-is	Portal/Services/GatewayClient.cs	Portal/Scripts/portal.js	-88	41	641	402	7	1	0
+as-is	Portal/Services/GatewayClient.cs	Portal/Services/GatewayClient.cs	683	163	683	245	21	1	1
+as-is	Portal/Services/GatewayClient.cs	Portal/Web.config			812	154	4	1	1
+as-is	Gateway/Controllers/PaymentsController.cs	Gateway/Controllers/PaymentsController.cs	684	136	683	245	18	1	1
+as-is	Gateway/Controllers/PaymentsController.cs	Gateway/Gateway.csproj			517	257	5	1	1
+as-is	Gateway/Controllers/PaymentsController.cs	Gateway/GatewaySettings.cs						0	0
+as-is	Gateway/Controllers/PaymentsController.cs	Gateway/Wcf/HubProxy.cs	1069	233	436	-85	15	0	0
+as-is	Gateway/Controllers/PaymentsController.cs	Gateway/Web.config	1440	301				0	0
+as-is	Gateway/Web.config	Gateway/Controllers/PaymentsController.cs	-74	111	902	699	14	0	0
+as-is	Gateway/Web.config	Gateway/Gateway.csproj			499	916	9	0	0
+as-is	Gateway/Web.config	Gateway/GatewaySettings.cs			981	351	21	1	1
+as-is	Gateway/Web.config	Gateway/Wcf/HubProxy.cs	312	208	574	475	11	0	1
+as-is	Gateway/Web.config	Gateway/Web.config	683	276	683	245	17	1	1
+as-is	Hub/App.config	Hub/App.config	633	168	683	245	25	1	1
+as-is	Hub/App.config	Hub/Hub.csproj			763	205	4	1	1
+as-is	Hub/App.config	Hub/PaymentHub.cs			755	603	14	0	0
+as-is	Hub/App.config	Hub/ServiceRouting.cs			476	540	8	0	0
+wide	Portal/Scripts/portal.js	Portal/App_Code/Globals.cs			705	260	10	1	1
+wide	Portal/Scripts/portal.js	Portal/Controllers/PaymentsController.cs	554	145	651	190	7	1	1
+wide	Portal/Scripts/portal.js	Portal/Models/PaymentRequestModel.cs			621	145	5	1	1
+wide	Portal/Scripts/portal.js	Portal/Models/PaymentResultModel.cs			579	58	7	1	1
+wide	Portal/Scripts/portal.js	Portal/Pages/Default.aspx			709	288	6	1	1
+wide	Portal/Scripts/portal.js	Portal/Pages/Default.aspx.cs			767	372	7	1	1
+wide	Portal/Scripts/portal.js	Portal/Pages/Default.aspx.designer.cs			807	434	8	0	1
+wide	Portal/Scripts/portal.js	Portal/Portal.csproj			1093	70	8	1	1
+wide	Portal/Scripts/portal.js	Portal/Scripts/portal.js	169	120	683	245	7	1	1
+wide	Portal/Scripts/portal.js	Portal/Services/GatewayClient.cs	940	242	590	85	7	1	1
+wide	Portal/Scripts/portal.js	Portal/Web.config			713	251	11	1	1
+wide	Portal/Services/GatewayClient.cs	Portal/App_Code/Globals.cs			810	231	5	1	1
+wide	Portal/Services/GatewayClient.cs	Portal/Controllers/PaymentsController.cs	298	66	706	324	8	1	1
+wide	Portal/Services/GatewayClient.cs	Portal/Models/PaymentRequestModel.cs			657	345	9	1	1
+wide	Portal/Services/GatewayClient.cs	Portal/Models/PaymentResultModel.cs			776	139	11	1	1
+wide	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx			674	397	5	1	1
+wide	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx.cs			749	322	3	1	1
+wide	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx.designer.cs			751	326	4	1	0
+wide	Portal/Services/GatewayClient.cs	Portal/Portal.csproj			605	100	3	1	1
+wide	Portal/Services/GatewayClient.cs	Portal/Scripts/portal.js	-88	41	672	385	7	1	1
+wide	Portal/Services/GatewayClient.cs	Portal/Services/GatewayClient.cs	683	163	683	245	16	1	1
+wide	Portal/Services/GatewayClient.cs	Portal/Web.config			851	180	4	1	1
+wide	Gateway/Controllers/PaymentsController.cs	Gateway/Controllers/PaymentsController.cs	684	136	683	245	7	1	1
+wide	Gateway/Controllers/PaymentsController.cs	Gateway/Gateway.csproj			621	235	4	1	1
+wide	Gateway/Controllers/PaymentsController.cs	Gateway/GatewaySettings.cs			648	139	11	1	1
+wide	Gateway/Controllers/PaymentsController.cs	Gateway/Wcf/HubProxy.cs	1069	233	636	126	7	1	1
+wide	Gateway/Controllers/PaymentsController.cs	Gateway/Web.config	1440	301	601	59	9	1	1
+wide	Gateway/Web.config	Gateway/Controllers/PaymentsController.cs	-74	111	736	355	6	1	1
+wide	Gateway/Web.config	Gateway/Gateway.csproj			634	439	4	0	1
+wide	Gateway/Web.config	Gateway/GatewaySettings.cs			731	263	6	1	1
+wide	Gateway/Web.config	Gateway/Wcf/HubProxy.cs	312	208	658	312	5	1	1
+wide	Gateway/Web.config	Gateway/Web.config	683	276	683	245	5	1	1
+wide	Hub/App.config	Hub/App.config	633	168	683	245	12	1	1
+wide	Hub/App.config	Hub/Hub.csproj			747	219	4	1	1
+wide	Hub/App.config	Hub/PaymentHub.cs			721	427	10	0	1
+wide	Hub/App.config	Hub/ServiceRouting.cs			566	417	6	1	1
+aim	Portal/Scripts/portal.js	Portal/App_Code/Globals.cs			792	161	5	1	1
+aim	Portal/Scripts/portal.js	Portal/Controllers/PaymentsController.cs	554	145	698	205	6	1	1
+aim	Portal/Scripts/portal.js	Portal/Models/PaymentRequestModel.cs			659	203	6	1	1
+aim	Portal/Scripts/portal.js	Portal/Models/PaymentResultModel.cs			710	109	8	1	1
+aim	Portal/Scripts/portal.js	Portal/Pages/Default.aspx			689	258	5	1	1
+aim	Portal/Scripts/portal.js	Portal/Pages/Default.aspx.cs			755	225	4	1	0
+aim	Portal/Scripts/portal.js	Portal/Pages/Default.aspx.designer.cs			762	231	4	1	1
+aim	Portal/Scripts/portal.js	Portal/Portal.csproj			672	49	3	1	1
+aim	Portal/Scripts/portal.js	Portal/Scripts/portal.js	169	120	683	245	6	1	1
+aim	Portal/Scripts/portal.js	Portal/Services/GatewayClient.cs	940	242	661	153	9	1	1
+aim	Portal/Scripts/portal.js	Portal/Web.config			830	126	4	1	1
+aim	Portal/Services/GatewayClient.cs	Portal/App_Code/Globals.cs			640	221	5	1	1
+aim	Portal/Services/GatewayClient.cs	Portal/Controllers/PaymentsController.cs	298	66	614	333	8	1	1
+aim	Portal/Services/GatewayClient.cs	Portal/Models/PaymentRequestModel.cs			624	365	9	1	1
+aim	Portal/Services/GatewayClient.cs	Portal/Models/PaymentResultModel.cs			706	134	10	1	1
+aim	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx			562	433	6	0	1
+aim	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx.cs			594	327	4	1	1
+aim	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx.designer.cs			588	332	4	1	1
+aim	Portal/Services/GatewayClient.cs	Portal/Portal.csproj			314	106	4	1	1
+aim	Portal/Services/GatewayClient.cs	Portal/Scripts/portal.js	-88	41	574	417	8	1	0
+aim	Portal/Services/GatewayClient.cs	Portal/Services/GatewayClient.cs	683	163	683	245	15	1	1
+aim	Portal/Services/GatewayClient.cs	Portal/Web.config			657	170	4	1	1
+aim	Gateway/Controllers/PaymentsController.cs	Gateway/Controllers/PaymentsController.cs	684	136	683	245	7	1	1
+aim	Gateway/Controllers/PaymentsController.cs	Gateway/Gateway.csproj			710	223	4	1	1
+aim	Gateway/Controllers/PaymentsController.cs	Gateway/GatewaySettings.cs			652	129	9	1	1
+aim	Gateway/Controllers/PaymentsController.cs	Gateway/Wcf/HubProxy.cs	1069	233	743	138	7	1	1
+aim	Gateway/Controllers/PaymentsController.cs	Gateway/Web.config	1440	301	686	57	8	1	1
+aim	Gateway/Web.config	Gateway/Controllers/PaymentsController.cs	-74	111	736	355	6	1	1
+aim	Gateway/Web.config	Gateway/Gateway.csproj			634	439	4	0	1
+aim	Gateway/Web.config	Gateway/GatewaySettings.cs			731	263	6	1	1
+aim	Gateway/Web.config	Gateway/Wcf/HubProxy.cs	312	208	658	312	5	1	1
+aim	Gateway/Web.config	Gateway/Web.config	683	276	683	245	5	1	1
+aim	Hub/App.config	Hub/App.config	633	168	683	245	12	1	1
+aim	Hub/App.config	Hub/Hub.csproj			747	219	4	1	1
+aim	Hub/App.config	Hub/PaymentHub.cs			721	427	10	0	1
+aim	Hub/App.config	Hub/ServiceRouting.cs			566	417	6	1	1
+face	Portal/Scripts/portal.js	Portal/App_Code/Globals.cs			749	143	5	1	1
+face	Portal/Scripts/portal.js	Portal/Controllers/PaymentsController.cs	554	145	708	199	6	1	1
+face	Portal/Scripts/portal.js	Portal/Models/PaymentRequestModel.cs			703	203	6	1	0
+face	Portal/Scripts/portal.js	Portal/Models/PaymentResultModel.cs			758	98	7	1	1
+face	Portal/Scripts/portal.js	Portal/Pages/Default.aspx			676	259	5	1	1
+face	Portal/Scripts/portal.js	Portal/Pages/Default.aspx.cs			709	211	4	1	1
+face	Portal/Scripts/portal.js	Portal/Pages/Default.aspx.designer.cs			706	217	4	1	0
+face	Portal/Scripts/portal.js	Portal/Portal.csproj			577	49	4	1	1
+face	Portal/Scripts/portal.js	Portal/Scripts/portal.js	169	120	683	245	6	1	1
+face	Portal/Scripts/portal.js	Portal/Services/GatewayClient.cs	940	242	729	148	10	1	0
+face	Portal/Scripts/portal.js	Portal/Web.config			770	107	4	1	1
+face	Portal/Services/GatewayClient.cs	Portal/App_Code/Globals.cs			549	242	5	1	1
+face	Portal/Services/GatewayClient.cs	Portal/Controllers/PaymentsController.cs	298	66	593	326	7	1	1
+face	Portal/Services/GatewayClient.cs	Portal/Models/PaymentRequestModel.cs			642	330	7	1	1
+face	Portal/Services/GatewayClient.cs	Portal/Models/PaymentResultModel.cs			664	179	7	1	1
+face	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx			535	435	6	0	1
+face	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx.cs			512	348	4	1	1
+face	Portal/Services/GatewayClient.cs	Portal/Pages/Default.aspx.designer.cs			495	358	4	1	1
+face	Portal/Services/GatewayClient.cs	Portal/Portal.csproj			98	176	7	1	1
+face	Portal/Services/GatewayClient.cs	Portal/Scripts/portal.js	-88	41	562	407	7	1	1
+face	Portal/Services/GatewayClient.cs	Portal/Services/GatewayClient.cs	683	163	683	245	10	1	1
+face	Portal/Services/GatewayClient.cs	Portal/Web.config			549	196	4	1	1
+face	Gateway/Controllers/PaymentsController.cs	Gateway/Controllers/PaymentsController.cs	684	136	683	245	7	1	1
+face	Gateway/Controllers/PaymentsController.cs	Gateway/Gateway.csproj			759	245	4	1	1
+face	Gateway/Controllers/PaymentsController.cs	Gateway/GatewaySettings.cs			664	116	9	1	1
+face	Gateway/Controllers/PaymentsController.cs	Gateway/Wcf/HubProxy.cs	1069	233	797	166	7	1	1
+face	Gateway/Controllers/PaymentsController.cs	Gateway/Web.config	1440	301	734	58	9	1	1
+face	Gateway/Web.config	Gateway/Controllers/PaymentsController.cs	-74	111	724	338	5	1	1
+face	Gateway/Web.config	Gateway/Gateway.csproj			627	439	4	0	1
+face	Gateway/Web.config	Gateway/GatewaySettings.cs			727	258	5	1	1
+face	Gateway/Web.config	Gateway/Wcf/HubProxy.cs	312	208	643	311	5	1	1
+face	Gateway/Web.config	Gateway/Web.config	683	276	683	245	5	1	1
+face	Hub/App.config	Hub/App.config	633	168	683	245	12	1	1
+face	Hub/App.config	Hub/Hub.csproj			747	219	4	1	1
+face	Hub/App.config	Hub/PaymentHub.cs			721	427	10	0	1
+face	Hub/App.config	Hub/ServiceRouting.cs			566	417	6	1	1

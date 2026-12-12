@@ -6,6 +6,8 @@ For a close look, `dist/Passage/Scrub.html` replays four one-second passages cap
 
 ## Where did the dots go?
 
+Correction on December 12 after [Turn 47](../../../2026-12-12.1.record.md#turn-47) and [Turn 48](../../../2026-12-12.1.record.md#turn-48). Both `Walk.webm` and `Short.webm` show the full crossing **with all eight dots moving**. In the latter I had already zoomed out. The height test below explains where those files start when the dots are hidden. It cannot explain the owner’s experience of those two clips. [The matched recordings and a different approach](../depth/README.md) follow the controller and its connection at the same speed.
+
 [Turn 46](../../../2026-12-12.1.record.md#turn-46) challenged the claim that a reader could see all eight. In `dist/Passage/Cells.html`, choose **Where does a payment go?** Press the right chevron alongside the counter twice. At **3 / 23** look above `GatewayClient.cs`, one folder above `Portal/Services`. Press the same chevron again. The movement starts on departure from step 3, before the camera reaches World. The 3D button and the Isolate button take different actions. With reduced motion the journey skips this animation.
 
 [An ordinary visit](walk.cjs) to the same HTML from disk produced three quite different pictures. The route strip takes the same amount of space. The camera centres the card. In the shorter window that puts the heading above the top of the map. The [drawing](cells.patch) only matches a dot that has a visible starting position and a corresponding projected sphere. In the rightmost picture **none** of the eight get that motion. The three crops show 1280 × 800, 1440 × 735 and 1366 × 640, in that order.

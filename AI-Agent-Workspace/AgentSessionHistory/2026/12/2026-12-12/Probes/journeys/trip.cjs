@@ -12,7 +12,7 @@ async function run(){
  const browser=await chromium.launch(browserLaunchOptions())
  try {
   for(const width of widths.split(',').map(Number)){
-   const height=width<600?844:800
+   const height=width<600?844:Number(process.env.DESKTOP_HEIGHT)||800
    const p=await browser.newPage({viewport:{width,height},offline:true,hasTouch:width<600})
    p.on("pageerror",e=>{console.log(e);problems.push(e.message)})
    p.on("request",r=>{if(/^https?:/.test(r.url()))problems.push(r.url())})

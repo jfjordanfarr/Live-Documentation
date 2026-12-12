@@ -4,7 +4,7 @@ An offline experiment on the Payments scan for [Turns 31–40](../../2026-12-12.
 
 [Questions over the map](1280-start.jpg) · [Preview Portal](1280-preview-payment.jpg) · [Cross to Gateway](1280-cross-outside.jpg) · [See the source](1280-lines-7.jpg) · [One 2D picture](1280-isolate.jpg) · [History behind the choices](history.md)
 
-[What “membrane” means here](history.md#what-did-a-membrane-enclose) · [Follow the file and its folder into the room](motion/README.md) in the later trial with skins on.
+[What “membrane” means here](history.md#what-did-a-membrane-enclose) · [Follow the file and its folder into the room](motion/README.md) · [Watch the controller and its wire as the camera tilts](depth/README.md). The later trials start with skins on.
 
 ## Four ways in
 
