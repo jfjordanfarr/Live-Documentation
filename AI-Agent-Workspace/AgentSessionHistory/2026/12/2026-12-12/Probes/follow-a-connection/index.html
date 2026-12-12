@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Replay how the same set of files would move if card centres followed a projection of 3D Flow. -->
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can a 3D map unfold into cards?</title>
+<link rel="stylesheet" href="study.css">
+<script defer src="measurements.js"></script><script defer src="compare.js"></script><script defer src="study.js"></script>
+</head>
+<body>
+<main>
+<header><div><p>LIVE DOCUMENTATION &nbsp; / &nbsp; 12 DEC 2026 &nbsp; / &nbsp; LAYOUT STUDY</p>
+<h1>Can a 3D map unfold into cards?</h1></div>
+<label>Neighbourhood<select id="example"></select></label></header>
+<section class="controls" aria-label="Compare arrangements">
+<div id="modes" role="group" aria-label="Arrangement"></div>
+<div id="fit" aria-live="polite"></div>
+</section>
+<div id="field"><div id="plot"></div></div>
+<div id="key"><span>Used by the pin</span><span>Original pin</span><span>Uses the pin</span><b id="count"></b></div>
+<footer>
+<label>Follow a file<select id="track"></select></label>
+<div><strong id="note"></strong><span id="detail"></span></div>
+</footer>
+<details><summary>How to read this comparison</summary>
+<p>Choose a neighbourhood, pick a file, then change the arrangement. Each position comes from a captured Explorer view. A dark outline marks the followed file. The colours stay relative to the original pin. A split fill means references in both directions. Count a file the pin uses on its left and a file using the pin on its right by comparing centres. A two-way pair can satisfy only one direction. This tests the default 2D convention, which 3D does not promise. The circle view keeps the screen positions and dot sizes, with the followed file raised to the front. The rectangles show the space each actual card needs. A tiny rectangle can still be followed by choosing its path below. The file names on larger rectangles are guides.</p>
+<p>Spread apart keeps each file on the same side of every other file as in the camera view. It makes room between them on the axis where the files already look farthest apart relative to their sizes. By role moves providers left and consumers right, keeping the camera’s horizontal order within each group.</p>
+<p>Switch between 2D columns and Slide columns. The original pin stays still. Each other column slides up or down as a unit, trying to put its files as far above or below the pin as they were in the 3D camera. A tall column has little room to move.</p>
+<p>Each projection uses the best fit of 180 angles around the vertical axis. Between equally fitting opposite views the one with more directions in place wins. All cards shrink or grow together until they fit the same frame without overlap. The figure is relative to the card’s natural size. At 100% a card needs no shrinking. The 2D comparison fits the current card layout into that frame too. It can differ from the zoom you saw in the Explorer.</p>
+<p>These are optimistic limits. Projected cards may touch. Wires, group frames and controls need more room. The sliding rectangles help you track identity. They do not reproduce the Explorer’s motion or measure how easy a map is to read.</p>
+</details>
+</main></body></html>

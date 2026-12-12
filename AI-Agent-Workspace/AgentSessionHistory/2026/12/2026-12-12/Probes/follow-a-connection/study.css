@@ -1,0 +1,41 @@
+/* Retain one frame of reference between drawings. The dimensions are those of the measured canvas. */
+* { box-sizing: border-box }
+body { margin:0; background:#f6f6f1; color:#1f3238; font:15px/1.4 system-ui,sans-serif }
+main { max-width:1420px; margin:auto; padding:20px 3vw }
+header,footer,.controls,#modes { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between }
+header p { font:600 12px ui-monospace,monospace; letter-spacing:.1em; color:#526663; margin:0 0 6px }
+h1 { margin:0; font-size:clamp(22px,2.4vw,34px); letter-spacing:-.035em; line-height:1.13; font-weight:650 }
+label { display:grid; gap:4px; font-size:13px; font-weight:600; min-width:0 }
+select, button { color:inherit; font:500 14px system-ui,sans-serif; border:1px solid #becac5; background:white; border-radius:7px; padding:9px 12px; cursor:pointer }
+select { width:min(85vw,335px); text-overflow:ellipsis }
+button:focus-visible,select:focus-visible,summary:focus-visible { outline:3px solid #08685f; outline-offset:3px; z-index:10 }
+.controls { margin:18px 0 10px }
+#modes { gap:4px; justify-content:flex-start }
+#modes button:hover { background:#e0e9e4 }
+#modes button[aria-pressed=true] { background:#183a40; color:#fff; border-color:#183a40 }
+#fit { font-size:15px; font-weight:650; font-variant-numeric:tabular-nums }
+#field { background-color:#e7edea; background-image:radial-gradient(#c4d3cd 1px,transparent 1px); background-size:22px 22px; border:1px solid #bbc9c4; border-radius:12px; display:grid; place-items:center; overflow:hidden; padding:10px }
+#plot { width:min(100%,max(410px,calc((100vh - 375px)*1.51))); aspect-ratio:1178/780; position:relative; background:#fdfdfb; box-shadow:0 0 0 1px #d1dcd8; overflow:hidden }
+#plot button { position:absolute; display:grid; place-items:center; background:#c3d9d6; border:0; box-shadow:inset 0 0 0 1px #548283; color:#103d42; overflow:hidden; padding:0; font-size:13px; border-radius:3px; transform:translate(-50%,-50%); container-type:size; transition: width .65s, height .65s, left .65s, top .65s, border-radius .4s }
+#plot button[aria-pressed=true] { z-index:2; outline:3px solid #172c36; outline-offset:-3px }
+#plot button:hover { z-index:3; box-shadow:inset 0 0 0 2px #0c444b; background:#95b5af; color:#142a2a }
+#plot.dots button { border-radius:50% }
+#plot span { display:block; width:90cqw; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+@container (width < 80px) or (height < 24px) { #plot span { visibility:hidden } }
+footer { margin:12px 0 16px; justify-content:flex-start; gap:2vw }
+footer label { color:#172c36 }
+footer select { width:min(47vw,475px) }
+footer div { min-width:250px; flex:1 }
+footer span { display:block; color:#526663; font-size:14px }
+details { padding:12px 0; border-top:1px solid #c8d2cd; max-width:100% }
+summary { cursor:pointer; font-weight:550 }
+details p { max-width:80ch }
+@media (max-width:740px) { select,footer select { width:90vw } main { padding:12px 4vw } }
+@media (prefers-reduced-motion:reduce) { #plot button { transition:none } }
+#plot button[data-role="0"],#key span:nth-child(2)::before { color:white; background:#a23354; box-shadow:inset 0 0 0 1px #762441 }
+#plot button[data-role="2"],#key span:nth-child(3)::before { background:#f2d9ac; color:#5b3813; box-shadow:inset 0 0 0 1px #b8884e }
+#plot button[data-role="3"] { background:linear-gradient(110deg,#c3d9d6 50%,#f2d9ac 50%) }
+#plot button:focus-visible { outline:3px solid #1e59dc; outline-offset:-3px }
+#key { display:flex; gap:6px 18px; font-size:13px; flex-wrap:wrap; align-items:center; margin:8px 0 }
+#key span::before { display:inline-block; content:""; width:11px; height:11px; border-radius:3px; background:#c3d9d6; box-shadow:inset 0 0 0 1px #548283; margin-right:6px }
+#key b { margin-left:auto; font-variant-numeric:tabular-nums }

@@ -1,98 +1,61 @@
 # Live Documentation
 
-_Current as of 2026-12-10. This document states the product's identity, model, and north star. Active work and open design forks live in [direction.md](../AI-Agent-Workspace/Memory/direction.md); the chronological story of how it was built lives in [narrative.md](../AI-Agent-Workspace/Memory/narrative.md); detailed component designs live in `docs/architecture/`._
+**Live Documentation puts the explorer back in file explorer.** Point it at a folder and see how the files work together. Follow a connection until you understand it. Give someone else a view that lets them see what you saw.
 
-**Live Documentation turns a folder of source files into a map you can look at.**
-
-It exists so that a person can see how a system's pieces connect without holding the whole system in their head or drawing diagrams by hand: someone learning a codebase, an author checking a change's blast radius, a senior engineer tracing an estate of systems, a non-software stakeholder who wants to see what the software does, or an AI agent querying the same facts from the command line.
-
-Every scan writes one compact binary stored form (`<root>/scan.fpk`, derived and gitignored) recording what each file exposes and what it is wired to, with file descriptions read directly from top-level source comments and canonical Live Doc Markdown exported on demand (`live-documentation:export-markdown`). Everything the Explorer shows and every answer the CLI prints derives afresh from those canonical facts and nothing else, leaving zero committed churn in a repository.
-
-It is local-first and portable: it runs on your machine without calling a model or touching the network, reads your code as text without building or executing it, and produces a useful map on a cold, unannotated codebase.
-
-A system is a folder. A distributed system is a canvas of folders. The model is the same at every scale.
+Software can grow faster than anyone can keep it in their head. A hand-drawn diagram starts going stale the day someone draws it. A scan can keep up with the files. A person can explain why pieces of the business belong together, including the ones whose files we will never have. We need both.
 
 ## Who looks at it
 
-- **A non-software reader or stakeholder** receiving a map to see what a system does and how its parts connect, without reading source code.
-- **A developer** learning an unfamiliar codebase or returning to their own after time away.
-- **The author of a change**, asking what else it touches before editing.
-- **A senior engineer** reasoning about how several systems, services, and databases connect across an estate.
-- **An AI agent or CI/CD pipeline**, consuming the same graph facts headlessly through non-interactive CLI commands and structured JSON.
-
-People primarily use the browser Explorer; agents and pipelines primarily use the CLI. Both surfaces read the same engine and aim for full functional parity (tracked in [parity.md](parity.md)).
+A colleague wants to see where a payment goes. A developer needs to know which callers a change could break. Someone returning to a large project wants to recognize its shape again. An agent or a pipeline needs to ask the same questions from the command line. None should need to set up a project, run its code or annotate its files before getting a useful answer.
 
 ## One model at every scale
 
-| Scale  | Node                      | Exposes                                                 | Consumes                                                          |
-| ------ | ------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------- |
-| Symbol | a function, class, route  | —                                                       | the symbols it references                                         |
-| File   | a source file             | public symbols and symbol-attached openings             | imports, references, type usage, and external calls               |
-| Folder | a directory               | the sum of its files                                    | the sum of its files                                              |
-| System | a repository or app       | endpoints: routes, service contracts, stored procedures | remote endpoints: HTTP calls, service proxies, connection strings |
-| Zone   | cloud, on-prem, a network | —                                                       | —                                                                 |
+A thing offers something, another uses it, and the connection has a reason we can show. A file offers a function. A service offers an endpoint. A connection between two folders can be opened to see the files behind it. A network zone can group systems without claiming that they communicate.
 
-What holds at every scale is the model: a thing offers and consumes, and the map shows what connects to what. Two visual instincts sit under every scale: focusing on something fades what is unrelated to it, and wherever role colour is drawn (2D pins and wires, World Map doors and roads, and 3D hover/path highlights), one palette-chosen colour marks what offers and another marks what uses (blue and green in the default palette; no code assumes a fixed hue).
+Try the [payments estate](../tests/integration/programs/csharp/estate/board.md). The gateway and the hub sit in different places on the board. The client in [Web.config](../tests/integration/programs/csharp/estate/Gateway/Web.config) names an address that the service in [App.config](../tests/integration/programs/csharp/estate/Hub/App.config) offers. A person placed the two systems and declared a tunnel between their networks. The scanner matched the addresses. Neither source tells us that a payment travelled through the tunnel.
 
-## Scale is a design law, not a zoom slider
+That distinction should survive every step of the journey, all the way to the command line.
 
-Each scale is its own designed experience, complete on its own terms:
+## Moving through the map
 
-- **World Map** is the outside of an estate: systems as closed pieces on an isometric orthographic board (cubes for services, tiles for libraries, drums for databases, hollow dashed forms for imagined systems), with doors where they offer or use openings, wires between doors, tinted districts, and dependency beards beneath each piece. It supports both **Structure** and **Flow** arrangements, and entering a piece carries the reader down into the Local Map at matching scope.
-- **Local Map** is the inside of one system — its folders, files, and public symbols — offered in two perspectives with shared selection, pins, paths, and history:
-  - **2D Local Map:** file cards with symbol rows inside directory membranes. Providers sit left and consumers right by default, with a **Mirror** toggle (and automatic transient mirroring on consumer-origin paths) that swaps sides while keeping role colours. Both **Structure** (default: calm folder grid with a cue counting undrawn connections) and **Flow** (provider-to-consumer columns with bundled wires and Network Simplex placement) are available, including on pinned files. A shared 2D exploration can open on a single framed card and ease out to its neighbourhood.
-  - **3D Local Map:** files as kind-coloured spheres (and hollow rings for unsupported files) with neutral resting wires in a conservative physics field. Both **Structure** (default: directory hand and frosted-marble veiled membranes) and **Flow** (Leiden community clusters and connectivity springs) open at **0 hops** by default so large repositories stay legible and expand on demand.
-- **Knowledge Center** is the inventory, entry points, reachability walk (what entries reach, what only tests reach, what nothing reaches, and what is unsupported or unread), disconnected groups, unreferenced symbols, related documentation, and exports.
+**Open a folder.** The Local Map starts with the files as it finds them. Structure shows what contains what. Flow shows how things connect. In [3D](architecture/explorer-3d-local-map.md) you can turn a cluster to see what lies behind it, look inside a folder and recognize larger patterns. In [2D](architecture/explorer-2d-local-map.md) you can read file cards, pin a symbol and follow a wire to the exact row at the other end when the scan identifies it. Fade unrelated detail. Show where more is hidden.
 
-You move deliberately between scales and perspectives (`2D` / `3D`, `World Map` / `Local Map` / `Knowledge Center`); scrolling stays within the active representation and never surprises the reader with an unrequested perspective switch.
+**Make or open a board.** The [World Map](architecture/world-map.md) shows an estate from the outside. Its author chooses the systems, names, regions, positions and connections that matter to the story. The [board](architecture/boards.md) can include a database outside our reach or a service that is still a proposal. Wherever it points into a scan, the files supply evidence that can change as the software changes. The author should be able to keep the arrangement and revisit what needs confirming.
+
+**Follow something through.** Opening a file asks about its neighbourhood. Following a particular connection asks about both ends and what joins them. The test of the [Explorer](architecture/explorer-shell.md) is whether you can go from that gateway crossing to its evidence, switch perspective, and come back to the same crossing without searching again. Layouts can move to make room. Keep what the reader is following recognizable in motion. A turn of the wheel to read a name should never change perspective by surprise.
+
+**Check the limits.** The Knowledge Center lets you account for what was scanned, inspect entry points, see what they can reach, find disconnected groups and check what the readers could not understand. Unreached from these entries is different from unused. An unread file still belongs on the map.
 
 ## Where edges come from
 
-Within a folder, edges are observed from source: imports, references, type usage, markup-to-code-behind, configuration keys, and SQL references. Between systems there are three tiers, kept visually and structurally distinct:
+- **Observed in files.** Imports, references, markup, configuration and SQL give us evidence of dependencies. Some connections identify both symbols. Others identify only files. A file-level reference alone cannot tell us which function, setting or heading made it.
+- **Matched across systems.** An offered [opening](architecture/openings.md) can match a client by contract or configuration. Keep the basis of the match and the files behind it. A call with no known provider is worth seeing too.
+- **Declared by a person.** A board can say what the sources cannot. Keep authorship visible. A suggestion needs confirmation. A disagreement with a later scan is a reason to look again.
 
-1. **Observed from contracts.** A client calls `GET /payments/{id}` and a server declares that route; a proxy and a server implement the same service contract; a Minimal API or SignalR hub binds a route to a handler symbol.
-2. **Observed from configuration.** Base URLs, endpoint addresses, and connection strings in `web.config`, `appsettings.json`, and similar files matched to the systems that answer to them.
-3. **Declared.** A person writes an edge in a board file: a linked-server query, an external database, or a tunnel across network zones.
+These are claims about the evidence available. A build dependency, an address in configuration and traffic observed in a running system answer different questions. Live Documentation reads files as text and never builds or executes the software it maps.
 
-Every edge carries its evidence (where in source it was found) and its tier. Suggestions never become facts without acceptance.
+## Delivery
 
-## Delivery: one engine, two hosts
+[One analysis engine](architecture/engine-and-hosts.md) runs locally in the browser and in Node.js. No model, account or remote analysis service is required. It should work on a modest laptop, including in a place where the source must stay on that machine.
 
-The same pure analysis engine (`FileHost`) runs in both Node.js and the browser with zero Node shims:
-
-- **Single-file scanning page (`live-documentation-scanner.html`):** one self-contained HTML file that opens directly from disk (`file://`) with no server, lets a person pick or drop a folder, review and edit a one-list leave-out filter before reading file contents, scan locally in-browser into `.fpk`, explore the map immediately, and save either a filled portable copy or a fresh blank copy of itself.
-- **CLI and static site bundle (`dist/explorer/`):** non-interactive commands for agents, developers, and CI/CD pipelines (`generate`, `export-markdown`, `leave-out`, `inspect`, `lint`, `history`, `board`, `visualize`, `link`, `scanner`). Multi-file Explorer bundles are static files served over HTTP (no backend server; browsers block local `fetch()` over `file://`).
+- Open the single scanning page from disk. Pick or drop folders, review what to leave out before any file contents are read, and explore. Save a portable copy to pass on or a blank page for the next scan.
+- Use the [CLI](guides/cli-reference.md) to scan, inspect, check, compare, create a link or build a static Explorer site. A multi-file site needs only a static HTTP host. An editor can host the same Explorer.
+- Each scan has one [stored form](architecture/stored-form.md), `scan.fpk`. It carries the observed facts, including descriptions read from the files themselves. Markdown is an export. The board adds the author's choices. The browser and the CLI should be able to answer from the same evidence, with [gaps in parity](parity.md) made explicit.
 
 ## Snapshots
 
-Static Explorer bundles and portable `.fpk` scan files already capture a point-in-time snapshot that opens cleanly with no live access to the source folders. First-class multi-repo snapshot composition — stamping each World Map piece with its repository, commit, and scan timestamp, and combining live local folders with detached remote snapshots on one board — is part of the target design and remains open work (tracked in [World Map](architecture/world-map.md) and [Boards](architecture/boards.md)).
+Give a colleague a link or view code when they have the same map. Give them a filled, read-only copy when they need to take the map with them. A view tells the Explorer where to look. A snapshot carries the data to look at. Each copy should keep its own place, even when several are open side by side.
 
-## Correctness
-
-The map's edges are checked against independent oracles that share no mechanism with the analyzer: compiler and language-parser resolution (TypeScript, Roslyn/MSBuild for C#, ScriptDom for T-SQL, `node:sqlite` for SQLite, ANTLR for PL/SQL, PowerShell's parser, SCIP indexers for Python/Java/Go/Rust/C/C++), hand-verified fixtures for reflection and markup-to-code-behind, and a nine-language Rosetta parity suite. Known disagreements are held in explicit ledgers that fail CI when an unlisted miss appears or a listed miss closes silently. Files no reader handles (`unsupported`) and unreadable lines (`Unread Lines`) are reported honestly rather than guessed at or marked dead.
-
-## What it is not
-
-- **Not an LLM tool.** It calls no model and makes no network requests. Agents read its output like anyone else.
-- **Not a backend server.** Multi-file bundles are pure static sites served over HTTP, and the single-file scanner runs directly from `file://`.
-- **Not editor-bound.** An editor panel, if one ever returns, would host the same static Explorer with a watcher; nothing works only inside an IDE.
-- **Not a behavioural specification.** The map records interface, structure, and wiring, not runtime behaviour.
+An optional [history](architecture/change-over-time.md) companion, `history.fpk`, lets a reader move through the changes in a scanned repository. We can ask when a service began offering a route. Knowing who used it then would require evidence from the other side at that time. Today's board cannot supply yesterday's answer.
 
 ## Where this stands
 
-_Summary as of 2026-12-10. See [narrative.md](../AI-Agent-Workspace/Memory/narrative.md) for the chronological record and `docs/architecture/` for authoritative component specifications._
+The scanning page, CLI, boards, static snapshots and Local Map history are available today. The [language readers](architecture/polyglot-adapters.md) cover TypeScript and JavaScript, C#, Python, Java, Go, Rust, C and C++, Ruby, PowerShell and SQL, along with markup, configuration, manifests and Markdown. Coverage varies within a language. A dependency we cannot resolve locally can still be named. A use a reader missed leaves no wire at all.
 
-- **Engine and language readers:** One host-neutral engine (`FileHost`, zero stand-ins) with adapters across TypeScript/JavaScript, C#/ASP.NET/Web Forms/Razor/Minimal APIs/.NET config/solutions/projects/designers, SQL/T-SQL/SQLite/PL/SQL, PowerShell, Python, Java, Go, Rust, C/C++, Ruby, HTML/CSS/JSON, Markdown (`.md`/`.markdown` headings, descriptions, and CommonMark links as first-class files), and manifests. Symbol-attached openings and contracts (Third Way) model routes, WCF services, SignalR hubs, and Minimal APIs directly on the symbols that host them. See [Polyglot Adapters](architecture/polyglot-adapters.md) and [Openings](architecture/openings.md).
-- **Stored form and scanning page:** Compact binary `.fpk` format (`packages/stored-form`, layout version 2) is the sole live base substrate (`<root>/scan.fpk`, derived and gitignored), carrying direct canonical target paths, file byte sizes, and top-level source file descriptions, with canonical Markdown exported on demand (`live-documentation:export-markdown`). Shipped single-file scanning page (`live-documentation-scanner.html`) with pre-scan one-list leave-out (`leaveOut.ts`, `.gitignore`/`.tfignore` translation) and worker progress. See [Stored Form](architecture/stored-form.md) and [Engine and Hosts](architecture/engine-and-hosts.md).
-- **Explorer (World Map, 2D & 3D Local Map, Knowledge Center):** Seven selectable palettes under one semantic token table (`visual-foundations.md`); unified `Structure`/`Flow` across World Map, 2D, and 3D; 2D Network Simplex layout with performance-budget folding (`HUB_LIMIT = 48`), hip pins, doorway beams, tap descriptions, wire answers, and transient route mirroring; 3D direct Three.js renderer with conservative physics, Barnes-Hut gravity, frosted-marble veiled membranes (`DRAWN_FILES = 4096`), Leiden Flow communities, hollow unsupported spheres, and automatic 2D WebGL fallback; unified `Show Docs` and all five Display filters defaulting on; streamlined Tuning panel; 2D and 3D change-over-time playback (`live-docs-history/3`). See [Explorer Shell](architecture/explorer-shell.md), [2D Local Map](architecture/explorer-2d-local-map.md), [3D Local Map](architecture/explorer-3d-local-map.md), [World Map](architecture/world-map.md), and [Change over Time](architecture/change-over-time.md).
-- **CLI and verification:** Complete non-interactive CLI suite (`generate`, `export-markdown`, `leave-out`, `inspect` including `--reachable`, `--groups`, `--communities`, `--at`, `--between`, `lint`, `history`, `board`, `visualize`, `link`, `scanner`), verified by unit, integration, oracle, Playwright E2E, design-audit, real-repository proof, and Windows CI pipelines. See [CLI Reference](guides/cli-reference.md) and [Internal Tooling](internal-tooling.md).
+Independent navigation across local tabs, the provenance of detached scans on a combined board, and how a person records a confirmation for a particular date are still [open work](../AI-Agent-Workspace/Memory/direction.md#next).
 
-## The order of work
+## Correctness
 
-The foundational milestones from September–December 2026 — polyglot adapters with independent oracles, the unified 2D/3D Local Map, entry-point reachability, change-over-time playback, the World Map, the host-neutral `FileHost` engine, pre-scan leave-out, the single-file browser scanner, and cutting over to `<root>/scan.fpk` as the sole live substrate with on-demand Markdown export — are shipped on `main`.
+Check the readers against independent tools such as compilers, parsers and indexers, and against hand-verified examples where needed. Keep known disagreements visible and investigate when they change. Check the picture as well. If a line seems to join the wrong two things, the reader has learned something false even when the stored facts are right.
 
-Active priorities and open design forks are maintained in a single live queue in [direction.md](../AI-Agent-Workspace/Memory/direction.md#next), led by:
-
-1. **3D Local Map legibility and visual perception** (size encoding, lighting/shading and Paper contrast, emergent Flow topology).
-2. **Multi-repository World Map onboarding** (one-command or browser multi-folder board assembly, detached snapshot stamping, intellisense-assisted cross-piece wiring).
-3. **Breadth on real public repositories and Windows proof** (reader blind spots, Windows CI completion, standalone CLI packaging).
+The [design philosophy](design-philosophy.md) explains the trade-offs. [Internal tooling](internal-tooling.md) describes how to check them. The [project history](../AI-Agent-Workspace/Memory/narrative.md) tells how we got here.

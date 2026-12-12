@@ -1,6 +1,6 @@
 # Tracing Impact with Live Documentation
 
-_Current as of 2026-12-11; example outputs are illustrative snapshots, not current repository totals._
+_Updated 2026-12-12. Example outputs are snapshots._
 
 When you change a file, what else moves? Live Documentation answers with dependency pathfinding: the shortest chain between any two artifacts, every direct neighbour, or everything reachable from a file or from the system's entry points.
 
@@ -26,11 +26,13 @@ Without `--direction`, `inspect` searches `outbound` first and then `inbound`, t
 
 ### Symbol-level pathfinding
 
-Trace connections between specific public symbols using `path#Symbol` (or Windows-safe `path:Symbol`):
+Ask about specific public symbols with `path#Symbol` or `path:Symbol`.
 
 ```bash
 npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json
 ```
+
+**Check the first and last references before attributing a path to a symbol.** If a reference identifies only the starting file, the CLI can accept any starting symbol in that file. At the other end it can miss a real reference when the displayed name contains spaces or punctuation. In that case try the stored anchor, such as `#symbol-design-philosophy` for the heading “Design philosophy”.
 
 ### Direct neighbours (inbound or outbound)
 
@@ -89,8 +91,8 @@ Choose a file, symbol, or directory in the search bar to make it the newest pin,
 
 - **Shared report:** both 2D and 3D render a clickable hop strip above the map reading from your chosen start to your chosen destination, naming the relation between hops (`uses` or `is used by`). Each hop button and **Clear** are keyboard-accessible (`Tab`, `Enter`/`Space`); long routes scroll horizontally with fade indicators to keep the focused hop visible.
 - **Transient 2D route mirroring:** at rest, 2D places offerings on the left and consumers on the right. When you ask for a path starting from the consuming end, 2D **transiently mirrors** the canvas so the path reads left-to-right from your start card while keeping offering and using colours intact — without altering your saved Mirror preference. Clearing the destination restores your normal orientation.
-- **2D vs 3D detail:** 2D highlights symbol-level connections along the route; 3D highlights aggregated file-pair lines.
-- **Default search order:** without an explicit direction, the Explorer checks provider-to-consumer first and then consumer-to-provider, while the CLI checks `outbound` first and then `inbound`. Both run the same engine pathfinder (`packages/engine/src/live-docs/pathfind.ts`).
+- **What the route proves.** The Explorer searches between files, then marks any symbols you selected. A path can exist between two configuration files even if the setting you picked has no connection to the other file. Look at where the 2D wire actually ends. In 3D the line represents the file pair.
+- **Search order.** The Explorer checks provider-to-consumer first and then consumer-to-provider. The CLI defaults to the opposite order for files and uses a separate search when you supply a symbol.
 - **Persistence:** inspecting a hop, switching between 2D and 3D, reloading, or sharing a link preserves the active path. Visiting **World Map** or **Knowledge Center** hides the strip without discarding the question.
 
 ---
