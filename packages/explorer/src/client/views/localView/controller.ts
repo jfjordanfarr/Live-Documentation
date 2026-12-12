@@ -1437,7 +1437,7 @@ export class LocalViewController implements LocalViewApi {
     this.projectExitPortals(place);
   }
 
-  /** Projects `this.portalWires` onto the current frame borders while clearing visible `.map-cut-sign` pills. */
+  /** Keep the edge control for a wire's other end clear of its answer and the cut counts. */
   private projectExitPortals(knownPlace?: FramePlace): void {
     const place = knownPlace ?? this.framePlaceForFrame();
     const viewOrigin = (this.stage?.move || this.cameraMoving) && this.cachedViewOrigin
@@ -1451,7 +1451,8 @@ export class LocalViewController implements LocalViewApi {
     const originY = viewOrigin.top + place.top;
     const obstacles: PortalRect[] = [];
     if (!this.cameraMoving && !this.stage?.move) {
-      for (const sign of this.cutSigns.element.querySelectorAll<HTMLElement>(".map-cut-sign:not([hidden])")) {
+      const counts = this.cutSigns.element.querySelectorAll<HTMLElement>(".map-cut-sign:not([hidden])");
+      for (const sign of [this.wireAnswers.panel, ...counts]) {
         const rect = sign.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
           obstacles.push({
@@ -2164,6 +2165,18 @@ export class LocalViewController implements LocalViewApi {
       this.lastInteracted = directory;
       this.lastInteractedSymbol = null;
       this.focusRequest = selector;
+      // A search can open a folder larger than the frame on both axes. Its
+      // label is already the place to enter. Pan with the unfolding cards
+      // before they leave an empty view, then check the settled measurement.
+      const box = this.stage?.move?.to.boxes.get(`directory\0${directory}`);
+      if (box && element.classList.contains("local-directory-label")) {
+        const frame = this.frameRect();
+        const { horizontal, vertical } = framePadding(frame);
+        if (box.right - box.left > frame.width - 2 * horizontal && box.bottom - box.top > frame.height - 2 * vertical) {
+          const label = withTransformReset(this.container, origin => measureElementBounds(element, origin));
+          if (label) this.animateCamera({ x: horizontal - label.left, y: vertical - label.top, k: 1 });
+        }
+      }
       this.settleArrival();
     }
     else if (directory === "") this.fitMapToContent();
@@ -2207,7 +2220,7 @@ export class LocalViewController implements LocalViewApi {
     this.mapHasInitialFit = true;
     this.mapInitialTransform = { ...next };
     this.mapUserAdjusted = true;
-    this.animateCamera(next);
+    if (!sameCamera(this.runtime.mapAnimationTarget ?? this.mapTransform, next)) this.animateCamera(next);
   }
 
   /** Zooms the map in by 20%. */

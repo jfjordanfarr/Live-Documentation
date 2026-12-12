@@ -79,12 +79,40 @@ export function scenePose(scene: Scene): Pose {
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-const sameColumns = (a: readonly SceneSegment[], b: readonly SceneSegment[]): boolean =>
-  a.length === b.length && a.every((segment, i) => segment.column === b[i].column);
+/**
+ * Match columns in order from the corner carrying the folder name, even when
+ * their ranks change. The camera anchors that name on the very first frame.
+ * Grow or fold surplus columns at the far edge, keeping each gutter joined.
+ */
+function tweenSegments(from: SceneSegment[], to: SceneSegment[], t: number): SceneSegment[] {
+  if (t === 0) return from;
+  const at = (segments: SceneSegment[], i: number): SceneSegment => {
+    if (i < segments.length) return segments[i];
+    const last = segments[segments.length - 1];
+    return { ...last, left: last.right };
+  };
+  return (to.length >= from.length ? to : from).map(({ column }, i) => {
+    const a = at(from, i), b = at(to, i);
+    return {
+      column, left: lerp(a.left, b.left, t), right: lerp(a.right, b.right, t),
+      top: lerp(a.top, b.top, t), bottom: lerp(a.bottom, b.bottom, t)
+    };
+  });
+}
 
 /** A membrane that closed, as the box it becomes: the box starts from the membrane's rectangle. */
 const membraneAsBox = (membrane: PosedBox | undefined): Pick<PosedItem, "left" | "top" | "width" | "height"> | undefined =>
   membrane && { left: membrane.left, top: membrane.top, width: membrane.right - membrane.left, height: membrane.bottom - membrane.top };
+
+/** A new file under the label rides that corner when its folder spreads into more columns. */
+function enteringCard(item: PosedItem, from: Pose, to: Pose): PosedItem | undefined {
+  const start = from.boxes.get(item.host);
+  const end = to.boxes.get(item.host);
+  if (start?.kind !== "directory" || !end || start.segments.length >= end.segments.length) return;
+  const a = start.segments[0], b = end.segments[0];
+  if (item.left < b.left || item.left + item.width > b.right) return;
+  return { ...item, left: item.left + a.left - b.left, top: item.top + a.top - b.top };
+}
 
 /** A closed box that opened, as the membrane it becomes: the membrane starts from the box's rectangle, every segment at it. */
 const boxAsMembrane = (membrane: PosedBox, box: PosedItem | undefined): PosedBox | undefined =>
@@ -96,10 +124,9 @@ const boxAsMembrane = (membrane: PosedBox, box: PosedItem | undefined): PosedBox
 /**
  * The picture `t` of the way from one pose to the next, for every element of
  * the next: an element the previous pose also had moves along the straight
- * line between its two places, its membrane's segments with it when it spans
- * the same columns in both, else standing at once where it will be; an
- * element new to the picture stands at its place throughout. A directory
- * that opened is the exception: its membrane grows from the rectangle of the
+ * line between its two places, its membrane's segments with it. An element
+ * new to the picture stands at its place unless it rides a growing folder's
+ * leading column. An opening directory grows from the rectangle of the
  * closed box that stood for it, and one that closed shrinks to its box from
  * the membrane's (the owner's picture of a directory opening in place,
  * 2026-10-08). Elements only the previous pose had are not in the result;
@@ -110,7 +137,7 @@ export function tweenPose(from: Pose | null, to: Pose, t: number): Pose {
   if (!from || t >= 1) return to;
   const items = new Map<string, PosedItem>();
   for (const [id, item] of to.items) {
-    const was = from.items.get(id) ?? membraneAsBox(from.boxes.get(`directory\0${id}`));
+    const was = from.items.get(id) ?? membraneAsBox(from.boxes.get(`directory\0${id}`)) ?? enteringCard(item, from, to);
     items.set(id, was ? { ...item, left: lerp(was.left, item.left, t), top: lerp(was.top, item.top, t), width: lerp(was.width, item.width, t) } : item);
   }
   const boxes = new Map<string, PosedBox>();
@@ -120,13 +147,7 @@ export function tweenPose(from: Pose | null, to: Pose, t: number): Pose {
     boxes.set(key, {
       ...box,
       left: lerp(was.left, box.left, t), top: lerp(was.top, box.top, t), right: lerp(was.right, box.right, t), bottom: lerp(was.bottom, box.bottom, t),
-      segments: sameColumns(was.segments, box.segments)
-        ? box.segments.map((segment, i) => ({
-          column: segment.column,
-          left: lerp(was.segments[i].left, segment.left, t), right: lerp(was.segments[i].right, segment.right, t),
-          top: lerp(was.segments[i].top, segment.top, t), bottom: lerp(was.segments[i].bottom, segment.bottom, t)
-        }))
-        : box.segments
+      segments: tweenSegments(was.segments, box.segments, t)
     });
   }
   return { items, boxes, pictureWidth: lerp(from.pictureWidth, to.pictureWidth, t), pictureHeight: lerp(from.pictureHeight, to.pictureHeight, t) };

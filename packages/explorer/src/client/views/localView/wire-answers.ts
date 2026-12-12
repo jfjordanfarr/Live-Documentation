@@ -355,12 +355,8 @@ export class WireAnswers {
     }
   }
 
-  /**
-   * Stands the panel beside the point where its words were asked for, by the World Map's rule for a panel beside its
-   * subject (`panelBeside`): of the sides of that point, the one that covers least of the cards, the wire's own two
-   * cards counted four times, so that the panel does not hide the names it speaks of. The side is chosen when the words
-   * first show and kept while the picture moves, inside the view.
-   */
+  /** Keep the point on the wire clear first, then the two file titles, then as much of the cards as possible.
+   * Keep the chosen side while the picture moves. */
   private place(anchor: Anchor): void {
     const shown = this.shown;
     const rect = this.host.layer()?.getBoundingClientRect();
@@ -375,16 +371,21 @@ export class WireAnswers {
     const size = { width: this.panel.offsetWidth, height: this.panel.offsetHeight };
     if (!shown.offset) {
       const ends = new Set([shown.band.dataset.sourceId, shown.band.dataset.targetId]);
-      const avoid: Avoid[] = [...this.host.container.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed, .local-directory-joined")].flatMap(element => {
+      const avoid: Avoid[] = [];
+      const inView = (box: DOMRect) => ({ left: box.left - view.left, top: box.top - view.top, right: box.right - view.left, bottom: box.bottom - view.top });
+      for (const element of this.host.container.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed, .local-directory-joined")) {
         const box = element.getBoundingClientRect();
-        if (box.width <= 0 || box.height <= 0 || box.right < view.left || box.left > view.right || box.bottom < view.top || box.top > view.bottom) return [];
+        if (box.width <= 0 || box.height <= 0 || box.right < view.left || box.left > view.right || box.bottom < view.top || box.top > view.bottom) continue;
+        const endpoint = ends.has(element.dataset.id);
+        const title = endpoint && element.querySelector(".node-title");
+        if (title) avoid.push({ box: inView(title.getBoundingClientRect()), weight: 1, priority: true });
         const weight = element.classList.contains("local-directory-joined")
           ? 4
           : element.classList.contains("local-directory-closed")
             ? 2
-            : ends.has(element.dataset.id) ? 4 : 1;
-        return [{ box: { left: box.left - view.left, top: box.top - view.top, right: box.right - view.left, bottom: box.bottom - view.top }, weight }];
-      });
+            : endpoint ? 4 : 1;
+        avoid.push({ box: inView(box), weight });
+      }
       const at = panelBeside({ left: x - 6, top: y - 6, right: x + 6, bottom: y + 6 }, size, room, avoid);
       shown.offset = { x: at.left - x, y: at.top - y };
     }

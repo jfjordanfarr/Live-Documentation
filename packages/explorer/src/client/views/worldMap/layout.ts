@@ -500,6 +500,8 @@ export function spanWithin(polygon: Point2[], top: number, bottom: number): [num
 export interface Avoid {
   box: ScreenBox;
   weight: number;
+  /** Keep this clear after the subject but before comparing the area covered elsewhere. */
+  priority?: boolean;
 }
 
 /**
@@ -507,7 +509,7 @@ export interface Avoid {
  * it. It tries the right of the subject, then the left, below and above, level
  * with the subject's top or left edge, then the same four sides level with its
  * bottom or right edge, each held inside the room it has, and takes the first
- * that covers the subject least, then what it is asked to avoid least. Before
+ * that covers the subject least, then priority areas, then other obstacles. Before
  * 2026-11-12 the pinned panel stood at the pointer, on the piece it explained.
  */
 export function panelBeside(subject: ScreenBox, size: { width: number; height: number }, room: ScreenBox, avoid: Avoid[] = [], gap = 14): { left: number; top: number } {
@@ -538,13 +540,19 @@ export function panelBeside(subject: ScreenBox, size: { width: number; height: n
     hold(room.left, room.top),
     hold(room.right - size.width, room.top)
   ];
-  let best = { at: candidates[0], own: Number.POSITIVE_INFINITY, others: Number.POSITIVE_INFINITY };
+  let best = { at: candidates[0], own: Infinity, priority: Infinity, others: Infinity };
   for (const at of candidates) {
     const box = { left: at.left, top: at.top, right: at.left + size.width, bottom: at.top + size.height };
     const own = overlap(box, subject);
-    const others = avoid.reduce((sum, item) => sum + item.weight * overlap(box, item.box), 0);
-    if (own < best.own || (own === best.own && others < best.others)) {
-      best = { at, own, others };
+    let priority = 0, others = 0;
+    for (const item of avoid) {
+      const cost = item.weight * overlap(box, item.box);
+      if (item.priority) priority += cost;
+      else others += cost;
+    }
+    const difference = own - best.own || priority - best.priority || others - best.others;
+    if (difference < 0) {
+      best = { at, own, priority, others };
     }
   }
   return best.at;
