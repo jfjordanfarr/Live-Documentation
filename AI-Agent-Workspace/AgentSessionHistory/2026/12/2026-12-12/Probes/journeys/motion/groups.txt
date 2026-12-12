@@ -1,0 +1,41 @@
+Estate 4fbea9112af01b937ed991ee04092e4617ed38d923544c03f4362737b9723d62 38 files
+30 in largest connected component. 5 communities. 2 of 8 folders with multiple direct members split across communities.
+5 communities span multiple direct parents.
+Portal 11 files. 3 cards on path. 10+1 in internal components. 2 communities touched.
+    Portal/App_Code/Globals.cs Portal/App_Code/Globals.cs
+  * Portal/Controllers/PaymentsController.cs Portal/Services/GatewayClient.cs
+    Portal/Models/PaymentRequestModel.cs Portal/Services/GatewayClient.cs
+    Portal/Models/PaymentResultModel.cs Portal/Services/GatewayClient.cs
+    Portal/Pages/Default.aspx Portal/Services/GatewayClient.cs
+    Portal/Pages/Default.aspx.cs Portal/App_Code/Globals.cs
+    Portal/Pages/Default.aspx.designer.cs Portal/App_Code/Globals.cs
+    Portal/Portal.csproj outside main
+  * Portal/Scripts/portal.js Portal/Services/GatewayClient.cs
+  * Portal/Services/GatewayClient.cs Portal/Services/GatewayClient.cs
+    Portal/Web.config Portal/App_Code/Globals.cs
+Gateway 5 files. 3 cards on path. 4+1 in internal components. 3 communities touched.
+  * Gateway/Controllers/PaymentsController.cs Portal/Services/GatewayClient.cs
+    Gateway/Gateway.csproj outside main
+    Gateway/GatewaySettings.cs Gateway/Web.config
+  * Gateway/Wcf/HubProxy.cs Hub/PaymentHub.cs
+  * Gateway/Web.config Gateway/Web.config
+Hub 4 files. 1 cards on path. 3+1 in internal components. 2 communities touched.
+  * Hub/App.config Gateway/Web.config
+    Hub/Hub.csproj outside main
+    Hub/PaymentHub.cs Hub/PaymentHub.cs
+    Hub/ServiceRouting.cs Hub/PaymentHub.cs
+PaymentService 6 files. 3 cards on path. 5+1 in internal components. 1 communities touched.
+  * PaymentService/App.config PaymentService/Data/PaymentsContext.cs
+    PaymentService/Data/Payment.cs PaymentService/Data/PaymentsContext.cs
+  * PaymentService/Data/PaymentsContext.cs PaymentService/Data/PaymentsContext.cs
+    PaymentService/Data/PostPaymentRow.cs PaymentService/Data/PaymentsContext.cs
+  * PaymentService/PaymentService.cs PaymentService/Data/PaymentsContext.cs
+    PaymentService/PaymentService.csproj outside main
+Database/SqlServer 2 files. 1 cards on path. 2 in internal components. 1 communities touched.
+    Database/SqlServer/dbo.Payment.sql PaymentService/Data/PaymentsContext.cs
+  * Database/SqlServer/dbo.usp_PostPayment.sql PaymentService/Data/PaymentsContext.cs
+Database/Oracle 1 files. 1 cards on path. 1 in internal components. 1 communities touched.
+  * Database/Oracle/CENTRAL.ACCOUNT.sql PaymentService/Data/PaymentsContext.cs
+Repository b8ca4e529a364193e30d71c863977d79f542dc747f967a8bcf1d9a9436a3454f 1995 files
+1101 in largest connected component. 8 communities. 34 of 61 folders with multiple direct members split across communities.
+8 communities span multiple direct parents.

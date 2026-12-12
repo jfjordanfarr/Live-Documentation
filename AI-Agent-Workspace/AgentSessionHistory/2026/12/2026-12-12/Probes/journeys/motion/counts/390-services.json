@@ -1,0 +1,82 @@
+[
+  {
+    "frame": 27,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 37.32375556716648,
+    "clientRadius": 24.926108738481048,
+    "r": 7.3368604519703995,
+    "centreInside": true
+  },
+  {
+    "frame": 27,
+    "file": "Portal/Pages/Default.aspx",
+    "separation": 29.720353403631254,
+    "clientRadius": 24.926108738481048,
+    "r": 4.966050919291031,
+    "centreInside": true
+  },
+  {
+    "frame": 28,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 35.93804295203509,
+    "clientRadius": 24.926108738481048,
+    "r": 7.675372731422403,
+    "centreInside": true
+  },
+  {
+    "frame": 28,
+    "file": "Portal/Pages/Default.aspx",
+    "separation": 41.84577096914611,
+    "clientRadius": 24.926108738481048,
+    "r": 5.0640532491645525,
+    "centreInside": false
+  },
+  {
+    "frame": 29,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 42.86624760588966,
+    "clientRadius": 24.926108738481048,
+    "r": 8.016522597624242,
+    "centreInside": false
+  },
+  {
+    "frame": 226,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 40.572554288125765,
+    "clientRadius": 24.926108738481048,
+    "r": 7.93110325173629,
+    "centreInside": true
+  },
+  {
+    "frame": 227,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 35.383534054835735,
+    "clientRadius": 24.926108738481048,
+    "r": 7.5904149632156726,
+    "centreInside": true
+  },
+  {
+    "frame": 227,
+    "file": "Portal/Pages/Default.aspx",
+    "separation": 38.26180413904192,
+    "clientRadius": 24.926108738481048,
+    "r": 5.039457216079453,
+    "centreInside": true
+  },
+  {
+    "frame": 228,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 39.14741548183011,
+    "clientRadius": 24.926108738481048,
+    "r": 7.25289177879486,
+    "centreInside": true
+  },
+  {
+    "frame": 228,
+    "file": "Portal/Pages/Default.aspx",
+    "separation": 28.10266120676414,
+    "clientRadius": 24.926108738481048,
+    "r": 4.941741238056092,
+    "centreInside": true
+  }
+]

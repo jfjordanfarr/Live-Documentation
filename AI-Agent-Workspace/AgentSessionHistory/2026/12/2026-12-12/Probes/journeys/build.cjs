@@ -41,6 +41,24 @@ async function build(){
     fs.mkdirSync(cwd)
     execFileSync('tar',['-xf','-'],{cwd,input:archive})
     execFileSync('patch',['-p1','-i',join(__dirname,'journey.patch')],{cwd})
+    // The motion comparisons open with the same skins. Keep the original brief reproducible too.
+    const variant=process.argv[3]
+    if(variant){
+      const replace=(file,before,after)=>{
+        const path=join(cwd,'packages/explorer/src/client',file)
+        const text=fs.readFileSync(path,'utf8')
+        if(text.split(before).length!==2) throw Error('Expected one matching line in '+file)
+        fs.writeFileSync(path,text.replace(before,after))
+      }
+      replace('panels/frame.ts','skins.checked = false;', 'document.body.classList.add("travel-skins");')
+      const stages=['room','cells','rim']
+      if(variant==='time') replace('views/semantic-travel.ts','area,resolve,440);','area,resolve,1000);')
+      else if(variant!=='first'){
+        if(!stages.includes(variant)) throw Error('Choose first, time, room, cells or rim')
+        for(const stage of stages.slice(0,stages.indexOf(variant)+1))
+          execFileSync('patch',['-p1','-i',join(__dirname,'motion',stage+'.patch')],{cwd})
+      }
+    }
     fs.copyFileSync(join(__dirname,'../cells/form.mjs'),join(cwd,"packages/explorer/src/client/views/form.js"))
     excerpts(temp)
     fs.copyFileSync(join(__dirname,'check.json'),join(temp,'check.json'))

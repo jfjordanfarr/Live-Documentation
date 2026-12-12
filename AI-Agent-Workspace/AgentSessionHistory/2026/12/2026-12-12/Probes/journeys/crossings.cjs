@@ -27,16 +27,16 @@ async function run(){
     const time=new Time(p,await p.context().newCDPSession(p))
     await time.freeze()
     const click=sel=>p.evaluate(sel=>document.querySelector(sel).click(),sel)
-    if(mode==="skins")await click("#show-skins")
+    if(await p.isChecked("#show-skins") !== (mode==="skins"))await click("#show-skins")
     await click('#brief a[href$="#payment"]')
-    await time.move(3200)
+    await time.move(3840)
     const next=()=>click('[data-step="1"]')
     let frame=0
     const rows=[]
     for(let n=2;n<=21;n++){
       if(n!==4&&n!==21){
         await next()
-        for(let i=0;i<13;i++){
+        for(let i=0;i<20;i++){
           await time.move(400)
           if(await p.evaluate(()=>!document.body.dataset.journey))break
         }
@@ -44,9 +44,9 @@ async function run(){
         continue
       }
       assert.equal(await p.locator(".pathfind-step-counter").innerText(),(n-1)+" / 23")
-      for(let sample=-5;sample<180;sample++){
+      for(let sample=-5;sample<240;sample++){
         if(sample===0)await next()
-        const row=await p.evaluate(()=>{
+        const row=await p.evaluate(track=>{
           const t=document.body.dataset.journey,room=document.getElementById('travel-room')
           const m=document.getElementById('travel-marker')
           const door=document.querySelector('[data-door="offers:gateway:POST api/payments"] .w-door')
@@ -62,12 +62,24 @@ async function run(){
           const both=!!actual&&t==="look"
           const delta=both?Math.hypot(...pos(key).map((x,i)=>x-pos(room)[i])):null
           const stage=t||"rest"
+          const detail={}
+          if(track) {
+            const layer=document.querySelector(".perspective-transition")
+            if(layer){
+              const title=[...layer.querySelectorAll("[data-node-id]")].find(l=>l.dataset.nodeId===room.dataset.file)
+              if(title) detail.name=pos(title)
+              detail.fold=+Number(layer.dataset.wireFold).toFixed(4)
+            }
+            const live=room.querySelector('.force-graph-label[data-lit="true"]')
+            if(!room.hidden && live && (layer || t==="departure" || t==="arrival")) detail.roomName=pos(live)
+          }
           return {stage,file:room.hidden?undefined:room.dataset.file,role:actual,
+            ...detail,
             ...(room.dataset.skin==="true" && !room.hidden ? {film:+room.dataset.film} : {}),
             thumbnail:room.hasAttribute("data-thumbnail"),radius:actual?Math.round(radius):undefined,
             scale:actual?+k.toFixed(3):undefined,offset:both?+delta.toFixed(2):undefined,
             mark:m.hidden?undefined:pos(m),step:parseInt(document.querySelector(".pathfind-step-counter").innerText)}
-        })
+        },process.argv.includes("--track"))
         rows.push({frame,trip:n,ms:sample*32,...row})
         await p.screenshot({type:"jpeg",quality:90,path:join(folder,String(frame++).padStart(4,"0")+".jpg")})
         if(sample>8 && rows.slice(-8).every(r=>r.stage==='rest'))break

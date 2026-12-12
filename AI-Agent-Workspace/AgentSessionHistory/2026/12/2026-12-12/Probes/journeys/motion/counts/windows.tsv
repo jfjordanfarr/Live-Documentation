@@ -1,0 +1,8 @@
+viewport	top_map	min_centre_y	max_centre_y	entry	leaving_Portal	entering_Gateway	zoom_clicks
+1280x800	151	197	207	8	8	0	0
+1366x640-drag	151	290	300	8	8	0	0
+1366x640-zoom	151	192	198	8	8	0	2
+1366x640	151	117	127	8	0	0	0
+1440x735	151	165	175	8	8	0	0
+1920x1080	151	237	247	8	8	1	0
+390x844	206	218	228	0	8	0	0

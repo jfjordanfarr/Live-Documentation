@@ -37,6 +37,45 @@ The owner describes [bioinformatics and publication in Neuron](../../../../../20
 
 Two examples here. **Gestalt proximity** makes the eye group a label with the nearest object, even when the label fits. Compare the [early phone picture](phone-before.jpg) and [revised phone picture](phone-after.jpg). **Redundant encoding** lets the same supplier be found by its square as well as its hue. [The earlier colour trial](../colour-roles/README.md) explains why we tried the opposite first. Neither requires guessing how an unseen alternative would look.
 
+## What did a membrane enclose?
+
+The [December 10 correction](../../../2026-12-10/2026-12-10.1.record.md#L975) is a good place to start a search. “What we now enjoy as the 2D local map **is** the Membrane Map realized.” Earlier on that same day the owner had approved the retirement of another convention with *Membrane* in its name. Looking for the word *retired* would give two very different answers.
+
+| Search clue | What was being described |
+| --- | --- |
+| MDMD, layers, coherence | A way to write down what software should do, from vision to a file |
+| Parent, sister, piercing, Circuit Board | A directory and the files or other directories it contains |
+| Barrel, public surface | A hypothesis that an entry point could stand for its directory on the boundary |
+| Membrane Map, Force Graph | Two ways to explore, whose names and responsibilities changed |
+| Ring, pop, wrapper, veil, frost | How to see what a 3D group contains before opening it |
+| Loose, Linked, waist | Which parts of the space between the displayed files a surface covers |
+
+### The name that went away and the idea that stayed
+
+The [four levels](../../../../../2025/10/2025-10-16/2025-10-16.md#L7) came first. The owner pasted the name [Membrane Design MarkDown](../../../../../2025/10/2025-10-19/2025-10-19.md#L2688) into the record and described [one implementation document per file](../../../../../2025/10/2025-10-20/2025-10-20.md#L1768). On December 10, 2026, they [explained the purpose for earlier agents](../../../2026-12-10/2026-12-10.1.record.md#L491) and [approved retiring the convention](../../../2026-12-10/2026-12-10.1.record.md#L612). See `085f6facb`.
+
+The visual idea came from a [misreading on March 22](../../../../03/2026-03-22/2026-03-22.1.md#L242). A neighbouring folder sat beside the one being read. The owner had expected a parent to *surround* it. In [the next example](../../../../03/2026-03-22/2026-03-22.1.md#L344) wires pierced intervening folders and the first shared ancestor enclosed both files. This gave the Circuit Board's folder browsing and the Local Map's symbol wiring a way to coexist. Copilot [proposed the name](../../../../03/2026-03-22/2026-03-22.1.md#L703). The owner embraced it, [asked for motion to stay oriented](../../../../03/2026-03-26/2026-03-26.1.md#L516) and [made it the opening view](../../../../03/2026-03-31/2026-03-31.1.md#L1421).
+
+One appealing proposal failed. [Copilot equated the folder boundary and the barrel file](../../../../03/2026-03-22/2026-03-22.1.md#L455) that re-exports things from it. The owner asked about [two such files](../../../../03/2026-03-22/2026-03-22.1.md#L541) and [namespaces spanning folders](../../../../03/2026-03-22/2026-03-22.1.md#L712). In September [80 of 95 incoming wires bypassed the example barrel](../../../../09/2026-09-27/2026-09-27.1.md#L1020). The [unused code went](../../../../../../../docs/architecture/membrane-map.md#L34). A line passing through a boundary need not use a particular entry point.
+
+The direction of the merger reversed. On [September 29](../../../../09/2026-09-27/2026-09-27.1.md#L2467) the plan was to improve Membrane Map until it could take Local Map's name. The owner [learned more from a single Local Map image and more from interacting with Membrane Map](../../../../09/2026-09-29/2026-09-29.2.md#L1164). On [October 2](../../../../10/2026-10-02/2026-10-02.1.record.md#L487) they proposed bringing the multi-hop layout into the existing Local Map. [October 3](../../../../10/2026-10-03/2026-10-03.2.record.md#L139) anticipated the new name. [October 12](../../../../10/2026-10-12/2026-10-12.1.record.md#L315) retired the separate views. [October 23](../../../../10/2026-10-23/2026-10-23.1.record.md#L275) calls the old name legacy. On December 10, `351207a39` corrected the [origin note](../../../../../../../docs/architecture/membrane-map.md#L3) after the owner challenged an account that missed the success of the merger.
+
+### When folder and group diverge
+
+On [October 2](../../../../10/2026-10-02/2026-10-02.1.record.md#L1085) the owner had already pointed out that one directory could appear in several clusters. [October 3](../../../../10/2026-10-03/2026-10-03.1.record.md#L103) gives a precise sequence for a change of perspective. As a file opens into a card, draw its immediate folder first, then its ancestors. On the way out, release the outermost first. In a [second conversation the same day](../../../../10/2026-10-03/2026-10-03.2.record.md#L121), the owner proposed representing folders in 3D directly, with membership links to their contents. The [Structure and Flow layouts](../../../../../../../docs/architecture/explorer-3d-local-map.md#L23) now let the reader ask different questions about those files. [How far up to go](../../../../10/2026-10-13/2026-10-13.1.record.md#L1079) remained open. The [two-system close-up](../../../../10/2026-10-09/2026-10-09.1.record.md#L622) could have separate roots in one picture.
+
+On October 6, [rounder outlines](../../../../10/2026-10-06/2026-10-06.1.record.md#L390) led to [wanting to feel the strain of competing constraints](../../../../10/2026-10-06/2026-10-06.1.record.md#L891). In the [November 4 request](../../../../11/2026-11-03/2026-11-03.1.record.md#L1046) the thing to wrap was the actual group that would emerge on clicking. [November 6](../../../../11/2026-11-06/2026-11-06.1.record.md#L255) rejected an early mesh because what came out looked too different. The idea then travelled back into 2D. A [closed folder should invite opening](../../../../11/2026-11-13/2026-11-13.1.record.md#L832). [Cells won that comparison](../../../../11/2026-11-15/2026-11-15.1.record.md#L231) partly because they would be recognizable in both perspectives.
+
+[November 16](../../../../11/2026-11-16/2026-11-16.1.record.md#L1429) and [November 27](../../../../11/2026-11-27/2026-11-27.1.record.md#L795) show the cost of an ambiguous mark. A ring could suggest more files to open or a file backed by tests. Today the [ring for more](../../../../../../../packages/explorer/src/client/views/forceGraphWrappers.ts#L33) is an alternative when wrappers are off. Backing marks describe a file. A [veiled body](../../../../../../../docs/architecture/explorer-3d-local-map.md#L39) stands in for files whose individual cells the renderer has left out. In the UI [Evenness](../../../../../../../packages/explorer/src/shared/template.html#L181) and [Simplicity](../../../../../../../packages/explorer/src/shared/template.html#L211) concern 2D outlines. [Frost](../../../../../../../packages/explorer/src/shared/template.html#L480) concerns the 3D veil.
+
+### What to call this experiment
+
+Keep **3D group skins** for the [Payments trial](README.md#what-is-inside-before-i-enter). A system chooses the files. Linked draws over those files and their internal pairs. Gateway.csproj can stand apart inside Gateway because its reference leads out to Contracts. Conversely [five groups can look like two](../cells/README.md#three-things-to-try) when they are packed closely. A surface alone cannot establish membership.
+
+The common design principle is [Gestalt common region](../../../../../../../docs/design-system/visual-foundations.md#L775). We tend to group things enclosed together. That makes a false enclosure particularly persuasive. For the [change of perspective](motion/README.md), follow the named file while the sets around it change. [The November 18 wish](../../../../11/2026-11-18/2026-11-18.1.record.md#L1876) to see membranes “form and break and re-form” with each hop leaves room for exactly that change.
+
+For [Turn 44](../../2026-12-12.1.record.md#turn-44) the historian searched 179 session records, finding the singular or plural in 67 across all speakers. The count includes quotations and agent prose. Root checked the linked passages, current code, design guidance and the two December commits. This is a history of the meanings we could substantiate.
+
 ## Search trail
 
 The historian searched earlier owner prompts, followed reversals and returned candidate passages. Root checked selected passages and later code. This list contains 45 spellings of “holistic” or “holistically” on 43 lines across 30 session dates through Turn 34. It is a set of leads, including self-quotation, with no claim of a complete word census. The January 27 italic spelling is easy to miss with a word boundary before an underscore.

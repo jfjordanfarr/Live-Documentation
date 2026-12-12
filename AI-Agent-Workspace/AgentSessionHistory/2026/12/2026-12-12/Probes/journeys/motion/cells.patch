@@ -1,0 +1,122 @@
+--- old/packages/explorer/src/client/views/localView/card-factory.ts
++++ new/packages/explorer/src/client/views/localView/card-factory.ts
+@@ -1007,27 +1007,33 @@
+  * name on hover; and the veils. A cell that fades under a veil, or stands for what the room left out, names no file.
+  * A handle's marks (`marked`) carry no words in the drawing: their buttons over it say the names.
+  */
+-function fieldMarkup(field: CellField, width: number, height: number, marked = false): string {
++function fieldMarkup(field: CellField, width: number, height: number, directory?: string): string {
++  const marked = directory !== undefined;
+   const id = `local-cells-veil-${veils += 1}`;
+   const ends = field.veils.filter(veil => veil.of === "field");
+   // Two masks: the cells fade under every veil, the skins' outlines only under the field's own end.
+   const cellsMask = field.veils.length ? ` mask="url(#${id}-cells)"` : "", skinsMask = ends.length ? ` mask="url(#${id}-skins)"` : "";
+   // A handle's line marks each of its own marks by its place among them, the skins first, so that its press can light it.
+   const mark = (order: number | undefined): string => (order === undefined ? "" : ` data-mark="${order}"`);
+-  const circle = (c: Cell, order?: number): string => {
++  const circle = (c: Cell, prefix: string, order?: number): string => {
+     // The kind's colour is the stylesheet's (local.css), from the palette, so that a palette chosen later re-colours the
+     // cell; so is the marble's far tint, mixed there from the two shares the cell carries (2026-11-17).
+     const shares = c.marble ? ` style="--offers-share: ${c.marble.offers.toFixed(4)}; --uses-share: ${c.marble.uses.toFixed(4)}"` : "";
+     const at = `cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${c.r}" data-kind="${cellKind(c.kind)}"${c.joined ? " data-joined" : ""}${shares}${mark(order)}`;
+     if (!c.name) return `<circle class="local-cell" ${at}/>`;
+-    return marked ? `<circle class="local-cell local-cell--named" ${at}/>` : `<circle class="local-cell local-cell--named" ${at}><title>${escapeText(c.name)}</title></circle>`;
++    const file = escapeText(prefix + c.name).replaceAll('"', "&quot;");
++    return marked ? `<circle class="local-cell local-cell--named" data-cell-file="${file}" ${at}/>` : `<circle class="local-cell local-cell--named" ${at}><title>${escapeText(c.name)}</title></circle>`;
+   };
+-  const cells = (list: readonly Cell[], from?: number): string =>
+-    (list.length ? `<g${cellsMask}>${list.map((c, index) => circle(c, from === undefined ? undefined : from + index)).join("")}</g>` : "");
++  const cells = (list: readonly Cell[], prefix: string, from?: number): string =>
++    (list.length ? `<g${cellsMask}>${list.map((c, index) => circle(c, prefix, from === undefined ? undefined : from + index)).join("")}</g>` : "");
+   const drop = ` transform="translate(0 ${NEST_TAB.drop})"`;
+-  const nest = (skin: Skin, order?: number): string => `<g class="local-cell-nest"${mark(order)}>${marked ? "" : `<title>${escapeText(skin.name)}: ${countsOf(skin.total, skin.directories)}</title>`}`
+-    + `${skinPath(skin, skinsMask)}<g${drop}>${skin.skins.map(inner => nest(inner)).join("")}${cells(skin.cells)}</g></g>`;
+-  const parts = `${field.skins.map((skin, index) => nest(skin, marked ? index : undefined)).join("")}${cells(field.cells, marked ? field.skins.length : undefined)}`;
++  const nest = (skin: Skin, parent: string, order?: number): string => {
++    const prefix = parent + skin.name + "/";
++    return `<g class="local-cell-nest"${mark(order)}>${marked ? "" : `<title>${escapeText(skin.name)}: ${countsOf(skin.total, skin.directories)}</title>`}`
++      + `${skinPath(skin, skinsMask)}<g${drop}>${skin.skins.map(inner => nest(inner, prefix)).join("")}${cells(skin.cells, prefix)}</g></g>`;
++  };
++  const prefix = directory ? directory + "/" : "";
++  const parts = `${field.skins.map((skin, index) => nest(skin, prefix, marked ? index : undefined)).join("")}${cells(field.cells, prefix, marked ? field.skins.length : undefined)}`;
+   if (!field.veils.length) return `<g>${parts}</g>`;
+   const frame = `maskUnits="userSpaceOnUse" x="-4" y="-4" width="${(width + 8).toFixed(2)}" height="${(height + 8).toFixed(2)}"><rect x="-4" y="-4" width="${(width + 8).toFixed(2)}" height="${(height + 8).toFixed(2)}" fill="${MASK_KEEP}"/>`;
+   const gradient = (veil: Rect, index: number): string => `<linearGradient id="${id}-${index}" x1="${veil.x.toFixed(2)}" x2="${(veil.x + veil.w).toFixed(2)}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${MASK_KEEP}"/><stop offset="1" stop-color="${MASK_FADE}"/></linearGradient>`;
+@@ -1420,7 +1426,7 @@
+     svg.setAttribute("width", width.toFixed(2));
+     svg.setAttribute("height", height.toFixed(2));
+     svg.setAttribute("viewBox", `0 0 ${width.toFixed(2)} ${height.toFixed(2)}`);
+-    svg.innerHTML = field.cells.length || field.skins.length ? fieldMarkup(field, width, height, true) : "";
++    svg.innerHTML = field.cells.length || field.skins.length ? fieldMarkup(field, width, height, directory) : "";
+     trigger.hidden = !bounds;
+     if (!bounds) {
+       if (activeCellsPicker?.trigger === trigger) activeCellsPicker.close(false);
+--- old/packages/explorer/src/client/views/semantic-travel.ts
++++ new/packages/explorer/src/client/views/semantic-travel.ts
+@@ -142,7 +142,7 @@
+     const label = room?.holder.querySelector<HTMLElement>('.force-graph-label[data-lit="true"]');
+     const title = map.querySelector<HTMLElement>('.node-card[data-id="'+CSS.escape(file)+'"] .local-file-name-text');
+     await new Promise<void>(resolve => {
+-      const stop = animatePerspective(capture.scene,projection,toGraph,file,area,resolve,1000,{ label, title });
++      const stop = animatePerspective(capture.scene,projection,toGraph,file,area,resolve,1000,{ label, title, map });
+       signal.addEventListener("abort",()=>{stop();resolve()},{once:true});
+     });
+     signal.throwIfAborted();
+--- old/packages/explorer/src/client/views/perspectiveTransition.ts
++++ new/packages/explorer/src/client/views/perspectiveTransition.ts
+@@ -217,7 +217,7 @@
+ export function animatePerspective(
+   scene: LocalScene, graph: ForceScene, toGraph: boolean, focusId: string,
+   viewport: DOMRect, onFinish: () => void, duration = 1400,
+-  room?: { label?: HTMLElement | null; title?: HTMLElement | null }
++  room?: { label?: HTMLElement | null; title?: HTMLElement | null; map: HTMLElement }
+ ): () => void {
+   const { cards, wires, directories } = scene;
+   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !cards.length && !directories.length) { onFinish(); return () => {}; }
+@@ -269,6 +269,19 @@
+   const local = new Map(cards.map(card => [card.file.id, card]));
+   const correspondences = perspectiveCorrespondences([...local.keys()], new Set(projected.keys()), graph.directoryRepresentatives);
+   const localForFile = new Map([...correspondences].map(([localId, graphId]) => [graphId, local.get(localId)!]));
++  // The folder already draws some of the other room files at 8 px. Unnamed dots and dots
++  // outside the frame have no visible counterpart. Leave those on the ordinary fade.
++  const cells = new Map<string, { x:number; y:number; radius:number; depth:number }>();
++  if (room) for (const dot of room.map.querySelectorAll<SVGCircleElement>(".local-handle-cells [data-cell-file]")) {
++    const id = dot.dataset.cellFile!;
++    if (!projected.has(id) || localForFile.has(id)) continue;
++    const b = dot.getBoundingClientRect();
++    if (!b.width || !meets(b, viewport)) continue;
++    const band = dot.closest<HTMLElement>(".local-directory-band");
++    const depth = directories.find(d => d.directory === band?.dataset.directory)?.depth ?? 0;
++    cells.set(id, { x:b.left+b.width/2, y:b.top+b.height/2, radius:b.width/2, depth });
++  }
++  if (room) layer.dataset.fromCells = JSON.stringify([...cells.keys()]);
+   const pairKey = (a: string, b: string): string => JSON.stringify([a, b].sort());
+   const pairs = new Map<string, WireSnapshot[]>();
+   for (const wire of wires) {
+@@ -317,9 +330,14 @@
+     for (const directory of directories) directory.clone.style.opacity = String(directoryOpacity(progress, directory.depth, levels));
+     layer.style.backgroundColor = room ? palette.ground.surface : mix(palette.ground.surface, palette.scene.ground, background);
+     const positions = new Map<string, SceneFile>();
++    const spread = transitionEase((progress-.22)/.72);
+     for (const file of graph.files) {
+       const card = localForFile.get(file.id);
+-      positions.set(file.id, card ? { ...file, x: card.file.x + (file.x - card.file.x) * move, y: card.file.y + (file.y - card.file.y) * move } : file);
++      const cell = cells.get(file.id);
++      const start = cell ?? card?.file;
++      const along = cell ? spread : move;
++      positions.set(file.id, start ? { ...file, x: start.x + (file.x - start.x) * along, y: start.y + (file.y - start.y) * along,
++        radius: cell ? cell.radius + (file.radius-cell.radius)*along : file.radius } : file);
+     }
+     context.clearRect(0, 0, viewport.width, viewport.height);
+     layer.dataset.wireFold = String(fold);
+@@ -357,7 +375,9 @@
+     }
+     for (const file of positions.values()) {
+       if (file.body) continue;
+-      context.globalAlpha = localForFile.has(file.id) ? fold : background;
++      const cell = cells.get(file.id);
++      context.globalAlpha = cell ? (.21 + .79*spread)*(1-directoryOpacity(progress,cell.depth,levels))
++        : localForFile.has(file.id) ? fold : background;
+       context.fillStyle = file.color;
+       const radius = Math.max(.5, Math.min(80, file.radius)), x = file.x - viewport.left, y = file.y - viewport.top;
+       context.beginPath(); context.arc(x, y, radius, 0, 2 * Math.PI); context.fill();

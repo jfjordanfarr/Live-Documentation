@@ -1,0 +1,249 @@
+{
+  "coverage": [
+    {
+      "piece": "portal",
+      "files": 11,
+      "cards": 3,
+      "cells": 8
+    },
+    {
+      "piece": "gateway",
+      "files": 5,
+      "cards": 3,
+      "cells": 2
+    },
+    {
+      "piece": "hub",
+      "files": 4,
+      "cards": 1,
+      "cells": 3
+    },
+    {
+      "piece": "payments",
+      "files": 6,
+      "cards": 3,
+      "cells": 3
+    },
+    {
+      "piece": "sqlserver",
+      "files": 2,
+      "cards": 1,
+      "cells": 1
+    },
+    {
+      "piece": "oracle",
+      "files": 1,
+      "cards": 1,
+      "cells": 0
+    }
+  ],
+  "cards": [
+    {
+      "id": "Database/Oracle/CENTRAL.ACCOUNT.sql",
+      "x": 4350,
+      "y": 751.890625,
+      "seen": false
+    },
+    {
+      "id": "Database/SqlServer/dbo.usp_PostPayment.sql",
+      "x": 3946.5,
+      "y": 701.890625,
+      "seen": false
+    },
+    {
+      "id": "Gateway/Controllers/PaymentsController.cs",
+      "x": 1025.5,
+      "y": 414.890625,
+      "seen": true
+    },
+    {
+      "id": "Gateway/Wcf/HubProxy.cs",
+      "x": 1411,
+      "y": 511.890625,
+      "seen": false
+    },
+    {
+      "id": "Gateway/Web.config",
+      "x": 1782,
+      "y": 579.890625,
+      "seen": false
+    },
+    {
+      "id": "Hub/App.config",
+      "x": 2202,
+      "y": 545.890625,
+      "seen": false
+    },
+    {
+      "id": "PaymentService/Data/PaymentsContext.cs",
+      "x": 3535.5,
+      "y": 682.890625,
+      "seen": false
+    },
+    {
+      "id": "PaymentService/PaymentService.cs",
+      "x": 3150,
+      "y": 545.890625,
+      "seen": false
+    },
+    {
+      "id": "PaymentService/App.config",
+      "x": 2707,
+      "y": 545.890625,
+      "seen": false
+    },
+    {
+      "id": "Portal/Controllers/PaymentsController.cs",
+      "x": 254.5,
+      "y": 296.890625,
+      "seen": true
+    },
+    {
+      "id": "Portal/Scripts/portal.js",
+      "x": -131,
+      "y": 271.890625,
+      "seen": false
+    },
+    {
+      "id": "Portal/Services/GatewayClient.cs",
+      "x": 640,
+      "y": 393.890625,
+      "seen": true
+    }
+  ],
+  "cells": [
+    {
+      "id": "Database/SqlServer/dbo.Payment.sql",
+      "x": 4071,
+      "y": 641.130615234375,
+      "seen": false
+    },
+    {
+      "id": "Gateway/Gateway.csproj",
+      "x": 1894,
+      "y": 341.130615234375,
+      "seen": false
+    },
+    {
+      "id": "Gateway/GatewaySettings.cs",
+      "x": 1888.5,
+      "y": 350.650634765625,
+      "seen": false
+    },
+    {
+      "id": "Hub/Hub.csproj",
+      "x": 2376,
+      "y": 485.130615234375,
+      "seen": false
+    },
+    {
+      "id": "Hub/PaymentHub.cs",
+      "x": 2370.5,
+      "y": 494.650634765625,
+      "seen": false
+    },
+    {
+      "id": "Hub/ServiceRouting.cs",
+      "x": 2365,
+      "y": 485.130615234375,
+      "seen": false
+    },
+    {
+      "id": "PaymentService/PaymentService.csproj",
+      "x": 3675,
+      "y": 545.130615234375,
+      "seen": false
+    },
+    {
+      "id": "PaymentService/Data/Payment.cs",
+      "x": 3662,
+      "y": 622.130615234375,
+      "seen": false
+    },
+    {
+      "id": "PaymentService/Data/PostPaymentRow.cs",
+      "x": 3656.5,
+      "y": 631.650634765625,
+      "seen": false
+    },
+    {
+      "id": "Portal/App_Code/Globals.cs",
+      "x": 762.5,
+      "y": 202.890625,
+      "seen": true
+    },
+    {
+      "id": "Portal/Models/PaymentRequestModel.cs",
+      "x": 745.5,
+      "y": 202.890625,
+      "seen": true
+    },
+    {
+      "id": "Portal/Models/PaymentResultModel.cs",
+      "x": 734.5,
+      "y": 202.890625,
+      "seen": true
+    },
+    {
+      "id": "Portal/Pages/Default.aspx",
+      "x": 717.5,
+      "y": 202.890625,
+      "seen": true
+    },
+    {
+      "id": "Portal/Pages/Default.aspx.cs",
+      "x": 706.5,
+      "y": 202.890625,
+      "seen": true
+    },
+    {
+      "id": "Portal/Pages/Default.aspx.designer.cs",
+      "x": 695.5,
+      "y": 202.890625,
+      "seen": true
+    },
+    {
+      "id": "Portal/Portal.csproj",
+      "x": 681,
+      "y": 197.130615234375,
+      "seen": true
+    },
+    {
+      "id": "Portal/Web.config",
+      "x": 675.5,
+      "y": 206.650634765625,
+      "seen": true
+    }
+  ],
+  "expected": [
+    "Database/Oracle/CENTRAL.ACCOUNT.sql",
+    "Database/SqlServer/dbo.Payment.sql",
+    "Database/SqlServer/dbo.usp_PostPayment.sql",
+    "Gateway/Controllers/PaymentsController.cs",
+    "Gateway/Gateway.csproj",
+    "Gateway/GatewaySettings.cs",
+    "Gateway/Wcf/HubProxy.cs",
+    "Gateway/Web.config",
+    "Hub/App.config",
+    "Hub/Hub.csproj",
+    "Hub/PaymentHub.cs",
+    "Hub/ServiceRouting.cs",
+    "PaymentService/App.config",
+    "PaymentService/Data/Payment.cs",
+    "PaymentService/Data/PaymentsContext.cs",
+    "PaymentService/Data/PostPaymentRow.cs",
+    "PaymentService/PaymentService.cs",
+    "PaymentService/PaymentService.csproj",
+    "Portal/App_Code/Globals.cs",
+    "Portal/Controllers/PaymentsController.cs",
+    "Portal/Models/PaymentRequestModel.cs",
+    "Portal/Models/PaymentResultModel.cs",
+    "Portal/Pages/Default.aspx",
+    "Portal/Pages/Default.aspx.cs",
+    "Portal/Pages/Default.aspx.designer.cs",
+    "Portal/Portal.csproj",
+    "Portal/Scripts/portal.js",
+    "Portal/Services/GatewayClient.cs",
+    "Portal/Web.config"
+  ]
+}

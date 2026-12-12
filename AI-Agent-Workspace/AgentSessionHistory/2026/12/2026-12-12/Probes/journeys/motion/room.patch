@@ -1,0 +1,148 @@
+--- old/packages/explorer/src/client/views/perspectiveTransition.ts
++++ new/packages/explorer/src/client/views/perspectiveTransition.ts
+@@ -12,7 +12,7 @@
+ import { backingGap, backingLine, backingStrength, type SphereBacking } from "./forceGraphBackingMarks";
+ import { directoryNodeId } from "./forceGraphData";
+ import type { SceneBody } from "./perspectiveBodies";
+-import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tokenLabelPresence, type TransitionPoint } from "./perspectiveGeometry";
++import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tokenLabelPresence, transitionEase, type TransitionPoint } from "./perspectiveGeometry";
+ 
+ /** Screen-space correspondence between native cards and native force positions. */
+ export interface SceneFile {
+@@ -63,6 +63,7 @@
+   x: number;
+   y: number;
+   scale: number;
++  mirrored: boolean;
+ }
+ 
+ /** Native reading geometry, captured before the view is hidden or its camera changes. */
+@@ -150,6 +151,8 @@
+   });
+   const wiresDone = performance.now();
+   performance.measure("live-docs:capture-wires", { start: cardsDone, end: wiresDone });
++  // The label carries a counter-reflection. The frozen shell needs the layout's reflection too.
++  const mirrored = !!root.querySelector('#map-viewport[data-reads="usesFirst"]');
+   const directories = [...root.querySelectorAll<HTMLElement>(".local-directory-band")].map(band => {
+     const rect = band.getBoundingClientRect();
+     // A band is drawn only inside its own box, so one outside the frame stands in the layer as an empty box of its
+@@ -168,7 +171,7 @@
+     // The box stands at once; its copies are made in the slices with the cards' (2026-11-21: made at once, the 22
+     // shells of graph.ts's picture held the 3D press for 325 to 383 ms of its 600 to 690).
+     const snapshot: DirectorySnapshot = { directory: band.dataset.directory ?? "", depth, clone: document.createElement("div"),
+-      x: rect.left, y: rect.top, scale: rect.width / band.offsetWidth };
++      x: mirrored ? rect.right : rect.left, y: rect.top, scale: rect.width / band.offsetWidth, mirrored };
+     Object.assign(snapshot.clone.style, box);
+     if (moving && (parts.own || parts.shape || parts.label)) {
+       copies.push({ steps: shellCopySteps(band, parts, seen, catalog), done: copy => { Object.assign(copy.style, box); snapshot.clone = copy; } });
+@@ -213,7 +216,8 @@
+  */
+ export function animatePerspective(
+   scene: LocalScene, graph: ForceScene, toGraph: boolean, focusId: string,
+-  viewport: DOMRect, onFinish: () => void, duration = 1400
++  viewport: DOMRect, onFinish: () => void, duration = 1400,
++  room?: { label?: HTMLElement | null; title?: HTMLElement | null }
+ ): () => void {
+   const { cards, wires, directories } = scene;
+   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !cards.length && !directories.length) { onFinish(); return () => {}; }
+@@ -227,7 +231,8 @@
+     const { clone } = directory;
+     clone.dataset.transitionDirectory = directory.directory;
+     clone.dataset.depth = String(directory.depth);
+-    Object.assign(clone.style, { left: `${directory.x - viewport.left}px`, top: `${directory.y - viewport.top}px`, transform: `scale(${directory.scale})` });
++    const s = directory.scale;
++    Object.assign(clone.style, { left: `${directory.x - viewport.left}px`, top: `${directory.y - viewport.top}px`, transform: `scale(${directory.mirrored ? -s : s},${s})` });
+     layer.append(clone);
+   }
+   const bodyPaths = new Map(graph.files.flatMap(file => {
+@@ -282,22 +287,35 @@
+       Object.assign(card.clone.style, { width: `${card.width}px`, height: `${card.height}px`, boxSizing: "border-box", margin: "0", transition: "none" });
+       wrapper.append(card.clone); layer.append(wrapper);
+     }
+-    const label = document.createElement("div");
+-    label.className = "perspective-file-name";
++    // The selected name has two measured endpoints. Keep one piece of text between them even
++    // when the virtual token is at the centre of the header but the name sits at one side.
++    const carried = card.file.id === focusId && projected.has(focusId) && room?.label && room.title &&
++      room.label.style.visibility === "visible" && card.clone ? {
++        from: room.title.getBoundingClientRect(), to: room.label.getBoundingClientRect(),
++        name: card.clone.querySelector<HTMLElement>("[data-transition-title]"),
++        tag: room.label.cloneNode(true) as HTMLElement
++      } : undefined;
++    const label = carried?.tag ?? document.createElement("div");
++    if (!carried) label.className = "perspective-file-name";
++    else Object.assign(label.style, { backgroundColor: palette.scene.labelGround, borderColor: palette.state.selected });
+     label.dataset.nodeId = card.file.id;
+     label.textContent = card.file.name;
+     layer.append(label);
+-    return { card, wrapper, label };
++    return { card, wrapper, label, carried };
+   });
+   document.body.append(layer);
+   let frameId = 0;
+   const start = performance.now();
+   const frame = (now: number): void => {
+     const elapsed = Math.min(1, (now - start) / duration);
+-    const progress = toGraph ? elapsed : 1 - elapsed;
++    const position = toGraph ? elapsed : 1 - elapsed;
++    const progress = room ? Math.min(1, position/.8) : position;
++    // At .94 every token is at the corresponding file in the real, already lit chamber.
++    // Exchange the two drawings there without doubling the moving bodies or cutting to black.
++    if (room) layer.style.opacity = String(1-transitionEase((position-.752)/.248));
+     const { fold, move, background } = perspectivePhases(progress);
+     for (const directory of directories) directory.clone.style.opacity = String(directoryOpacity(progress, directory.depth, levels));
+-    layer.style.backgroundColor = mix(palette.ground.surface, palette.scene.ground, background);
++    layer.style.backgroundColor = room ? palette.ground.surface : mix(palette.ground.surface, palette.scene.ground, background);
+     const positions = new Map<string, SceneFile>();
+     for (const file of graph.files) {
+       const card = localForFile.get(file.id);
+@@ -381,7 +399,7 @@
+       context.restore();
+     }
+     context.globalAlpha = 1;
+-    for (const { card, wrapper, label } of ghosts) {
++    for (const { card, wrapper, label, carried } of ghosts) {
+       const counterpart = projected.get(correspondences.get(card.file.id) ?? "");
+       const destination = counterpart ?? card.file;
+       const x = card.file.x + (destination.x - card.file.x) * move - viewport.left;
+@@ -395,6 +413,18 @@
+         wrapper.style.transform = `scale(${card.scale * shrink})`;
+         wrapper.style.opacity = String(1 - fold);
+       }
++      if (carried) {
++        const { from, to, name } = carried;
++        if (name) name.style.visibility = fold ? "hidden" : "";
++        label.style.visibility = fold ? "visible" : "hidden";
++        const dx = (from.left+from.width/2-card.file.x)*(1-fold)+(to.left+to.width/2-destination.x)*fold;
++        const dy = (from.top+from.height/2-card.file.y)*(1-fold)+(to.top+to.height/2-destination.y)*fold;
++        const scale = card.scale*(1-fold)+fold;
++        label.style.transform = `translate(${x+dx}px,${y+dy}px) translate(-50%,-50%) scale(${scale})`;
++        label.style.fontWeight = String(700-300*fold);
++        label.style.padding = `${2+fold}px ${2+4*fold}px`;
++        continue;
++      }
+       label.style.left = `${x}px`; label.style.top = `${y + destination.radius + 10}px`;
+       label.style.opacity = String(counterpart ? tokenLabelPresence(fold) * (card.file.id === focusId ? 1 : 1 - background) : 0);
+     }
+@@ -952,6 +982,7 @@
+     }
+   }
+   if (declarations.length > 0) copy.style.cssText = declarations.join("");
++  if (root.classList.contains("local-file-name-text")) copy.dataset.transitionTitle = "";
+   if (root instanceof HTMLCanvasElement && copy instanceof HTMLCanvasElement) copy.getContext("2d")?.drawImage(root, 0, 0);
+   yield;
+   if (beforePseudo) copy.append(buildPseudoCopy(beforePseudo, catalog, ownValues));
+--- old/packages/explorer/src/client/views/semantic-travel.ts
++++ new/packages/explorer/src/client/views/semantic-travel.ts
+@@ -139,8 +139,10 @@
+     const projection = visit.project();
+     phase("fold");
+     if (room) room.holder.style.visibility = "";
++    const label = room?.holder.querySelector<HTMLElement>('.force-graph-label[data-lit="true"]');
++    const title = map.querySelector<HTMLElement>('.node-card[data-id="'+CSS.escape(file)+'"] .local-file-name-text');
+     await new Promise<void>(resolve => {
+-      const stop = animatePerspective(capture.scene,projection,toGraph,file,area,resolve,440);
++      const stop = animatePerspective(capture.scene,projection,toGraph,file,area,resolve,1000,{ label, title });
+       signal.addEventListener("abort",()=>{stop();resolve()},{once:true});
+     });
+     signal.throwIfAborted();

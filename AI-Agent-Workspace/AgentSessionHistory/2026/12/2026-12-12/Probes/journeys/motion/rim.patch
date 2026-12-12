@@ -1,0 +1,103 @@
+--- old/packages/explorer/src/client/views/semantic-travel.ts
++++ new/packages/explorer/src/client/views/semantic-travel.ts
+@@ -142,7 +142,7 @@
+     const label = room?.holder.querySelector<HTMLElement>('.force-graph-label[data-lit="true"]');
+     const title = map.querySelector<HTMLElement>('.node-card[data-id="'+CSS.escape(file)+'"] .local-file-name-text');
+     await new Promise<void>(resolve => {
+-      const stop = animatePerspective(capture.scene,projection,toGraph,file,area,resolve,1000,{ label, title, map });
++      const stop = animatePerspective(capture.scene,projection,toGraph,file,area,resolve,1000,{ label, title, map, nodes:graph.nodes });
+       signal.addEventListener("abort",()=>{stop();resolve()},{once:true});
+     });
+     signal.throwIfAborted();
+--- old/packages/explorer/src/client/views/perspectiveTransition.ts
++++ new/packages/explorer/src/client/views/perspectiveTransition.ts
+@@ -11,7 +11,7 @@
+ import { activePalette, mix, rgba, whenPaletteChanges } from "../palette";
+ import { backingGap, backingLine, backingStrength, type SphereBacking } from "./forceGraphBackingMarks";
+ import { directoryNodeId } from "./forceGraphData";
+-import type { SceneBody } from "./perspectiveBodies";
++import { outline, type SceneBody } from "./perspectiveBodies";
+ import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tokenLabelPresence, transitionEase, type TransitionPoint } from "./perspectiveGeometry";
+ 
+ /** Screen-space correspondence between native cards and native force positions. */
+@@ -217,7 +217,7 @@
+ export function animatePerspective(
+   scene: LocalScene, graph: ForceScene, toGraph: boolean, focusId: string,
+   viewport: DOMRect, onFinish: () => void, duration = 1400,
+-  room?: { label?: HTMLElement | null; title?: HTMLElement | null; map: HTMLElement }
++  room?: { label?: HTMLElement | null; title?: HTMLElement | null; map: HTMLElement; nodes: readonly {id:string;codeRelativePath:string}[] }
+ ): () => void {
+   const { cards, wires, directories } = scene;
+   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !cards.length && !directories.length) { onFinish(); return () => {}; }
+@@ -282,6 +282,24 @@
+     cells.set(id, { x:b.left+b.width/2, y:b.top+b.height/2, radius:b.width/2, depth });
+   }
+   if (room) layer.dataset.fromCells = JSON.stringify([...cells.keys()]);
++  if (room) layer.dataset.projectedIds = JSON.stringify([...projected.keys()]);
++  // Carry the largest real enclosing folder whose files all have both ends in this drawing.
++  // A board piece can stop at a subfolder, and a close camera can leave files behind it.
++  let rim: {ids:Set<string>; start:TransitionPoint[]; depth:number} | undefined;
++  if (room) for (const {directory,depth} of [...directories].sort((a,b)=>a.depth-b.depth)) {
++    const prefix = directory+"/";
++    if (!directory || !focusId.startsWith(prefix)) continue;
++    const ids = new Set(room.nodes.filter(n=>n.codeRelativePath.startsWith(prefix)).map(n=>n.id));
++    if (!ids.has(focusId) || [...ids].some(id=>!projected.has(id) || !(cells.has(id)||localForFile.has(id)))) continue;
++    const shape = room.map.querySelector<SVGPathElement>('.local-membrane-shape[data-directory="'+CSS.escape(directory)+'"]');
++    const matrix = shape?.getScreenCTM();
++    const points = pathOutline(shape?.getAttribute("d")?.replace(/z\s*$/i,"") ?? "");
++    if (!matrix || !points?.length) continue;
++    const start = points.map(p=>new DOMPoint(p.x,p.y).matrixTransform(matrix));
++    rim = {ids, depth, start:sampleOutline([...start,start[0]],192)};
++    layer.dataset.folderRims=directory;
++    break;
++  }
+   const pairKey = (a: string, b: string): string => JSON.stringify([a, b].sort());
+   const pairs = new Map<string, WireSnapshot[]>();
+   for (const wire of wires) {
+@@ -340,6 +358,35 @@
+         radius: cell ? cell.radius + (file.radius-cell.radius)*along : file.radius } : file);
+     }
+     context.clearRect(0, 0, viewport.width, viewport.height);
++    if (rim) {
++      // Draw the shrinking folder and its children as one bag. Every moving file
++      // can push its edge outward, including the dots leaving the header.
++      const centre = positions.get(focusId)!;
++      const points = rim.start.map(p=>({x:p.x+(centre.x-p.x)*fold, y:p.y+(centre.y-p.y)*fold}));
++      for (const id of rim.ids) {
++        const {x,y,radius}=positions.get(id)!;
++        for(let i=0;i<32;i++){
++          const angle=i*Math.PI/16, r=Math.min(radius,80)+16*fold;
++          points.push({x:x+r*Math.cos(angle),y:y+r*Math.sin(angle)});
++        }
++      }
++      const path = new Path2D();
++      for (const p of outline(points)) path.lineTo(p.x-viewport.left,p.y-viewport.top);
++      path.closePath();
++      context.save();
++      context.globalAlpha = 1-directoryOpacity(progress,rim.depth,levels);
++      for(const f of positions.values()) if(!rim.ids.has(f.id)){
++        const x=(f.x-viewport.left)*devicePixelRatio,y=(f.y-viewport.top)*devicePixelRatio;
++        context.lineWidth=2*(Math.min(80,f.radius)+1);
++        if(context.isPointInPath(path,x,y)||context.isPointInStroke(path,x,y)) context.globalAlpha=0;
++      }
++      context.fillStyle=rgba(palette.ground.sheen,.012+.035*fold);
++      context.strokeStyle=mix(palette.line.membrane,palette.state.selected,.42*fold);
++      context.lineWidth=1+.7*fold;
++      context.fill(path);
++      context.stroke(path);
++      context.restore();
++    }
+     layer.dataset.wireFold = String(fold);
+     for (const group of pairs.values()) {
+       if (fold === 1) continue;
+--- old/packages/explorer/src/client/views/perspectiveBodies.ts
++++ new/packages/explorer/src/client/views/perspectiveBodies.ts
+@@ -68,7 +68,7 @@
+ type ClipPoint = [number, number, number, number];
+ 
+ /** The convex silhouette of already projected geometry; this places no graph object. */
+-function outline(points: TransitionPoint[]): TransitionPoint[] {
++export function outline(points: TransitionPoint[]): TransitionPoint[] {
+   const sorted = points.sort((a, b) => a.x - b.x || a.y - b.y)
+     .filter((point, index, all) => !index || point.x !== all[index - 1].x || point.y !== all[index - 1].y);
+   if (sorted.length < 3) return [];

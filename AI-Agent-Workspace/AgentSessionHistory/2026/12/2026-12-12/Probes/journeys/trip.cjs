@@ -23,6 +23,7 @@ async function run(){
    try {
     p.on('console',e=>{if(e.text().includes('Guided trip interrupted'))problems.push(e.text())})
     await p.emulateMedia({reducedMotion:mode==='reduce'?'reduce':'no-preference'})
+    if(process.argv.includes('--rims'))await p.addInitScript(require('./motion/observe.cjs'))
     await p.addInitScript(()=>{
       window.frames=[]
       document.addEventListener('brief-step',e=>window.visit=e.detail)
@@ -109,10 +110,10 @@ async function run(){
       assert.equal(row.step,(n+1)+' / 23')
       assert.equal(row.returning,n>=12)
       if(n===0){
-        if(mode==="skins"){
+        if(await p.locator('#show-skins').isChecked() !== (mode==="skins")){
           await press(p.locator('[aria-controls=frame-key]'))
           await press(p.locator('#show-skins'))
-          assert(await p.locator('#show-skins').isChecked())
+          assert.equal(await p.locator('#show-skins').isChecked(),mode==="skins")
           await p.keyboard.press("Escape")
         }
       }
@@ -170,6 +171,21 @@ async function run(){
     await press(sel('hub'))
     await waitForRest()
     await shot("symbol")
+    if(process.argv.includes('--rims')){
+      const frames=await p.evaluate(()=>window.framesOfFold)
+      const proofs=frames.filter(r=>r.folder && r.opacity>.01)
+      const misses=[]
+      for(const row of proofs){
+        assert.equal(row.spheres.length,row.ids.length)
+        row.spheres.forEach((s,i)=>{
+          if(s.inside!==row.ids[i].startsWith(row.folder+'/'))misses.push([row.file,row.folder,row.ids[i],s.inside])
+        })
+      }
+      fs.writeFileSync(join(folder,width+'-rims.json'),JSON.stringify(frames))
+      console.log(width,frames.length,proofs.length,proofs.reduce((a,b)=>a+b.ids.length,0),[...new Set(proofs.map(r=>r.folder))],misses.length)
+      assert(proofs.some(r=>r.folder==="Portal"))
+      assert.deepEqual(misses.slice(0,4),[])
+    }
    } catch(e) {await shot("error");throw e} finally {await p.close()}
   }
   assert.deepEqual(problems,[])

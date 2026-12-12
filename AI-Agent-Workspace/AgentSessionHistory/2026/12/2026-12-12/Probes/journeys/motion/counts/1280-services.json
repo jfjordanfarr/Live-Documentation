@@ -1,0 +1,114 @@
+[
+  {
+    "frame": 27,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 37.90333370571499,
+    "clientRadius": 25.229144681155844,
+    "r": 7.397207373439024,
+    "centreInside": true
+  },
+  {
+    "frame": 27,
+    "file": "Portal/Pages/Default.aspx",
+    "separation": 24.50164102967324,
+    "clientRadius": 25.229144681155844,
+    "r": 4.997575030541801,
+    "centreInside": true
+  },
+  {
+    "frame": 28,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 31.042525267614057,
+    "clientRadius": 25.229144681155844,
+    "r": 7.741841627195404,
+    "centreInside": true
+  },
+  {
+    "frame": 28,
+    "file": "Portal/Pages/Default.aspx",
+    "separation": 32.428223061280214,
+    "clientRadius": 25.229144681155844,
+    "r": 5.098775366118826,
+    "centreInside": true
+  },
+  {
+    "frame": 29,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 33.7367373961647,
+    "clientRadius": 25.229144681155844,
+    "r": 8.089161168300055,
+    "centreInside": true
+  },
+  {
+    "frame": 30,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 43.430294453296376,
+    "clientRadius": 25.229144681155844,
+    "r": 8.437017766874366,
+    "centreInside": false
+  },
+  {
+    "frame": 224,
+    "file": "Portal/Pages/Default.aspx.designer.cs",
+    "separation": 45.009038329364856,
+    "clientRadius": 25.229144681155844,
+    "r": 4.019600895532101,
+    "centreInside": false
+  },
+  {
+    "frame": 225,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 40.613651333406644,
+    "clientRadius": 25.229144681155844,
+    "r": 8.350120749414495,
+    "centreInside": true
+  },
+  {
+    "frame": 226,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 32.21610193698108,
+    "clientRadius": 25.229144681155844,
+    "r": 8.00219701865648,
+    "centreInside": true
+  },
+  {
+    "frame": 226,
+    "file": "Portal/Pages/Default.aspx",
+    "separation": 43.120023797830655,
+    "clientRadius": 25.229144681155844,
+    "r": 5.1752275837900665,
+    "centreInside": false
+  },
+  {
+    "frame": 227,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 31.91071681764135,
+    "clientRadius": 25.229144681155844,
+    "r": 7.655347402837775,
+    "centreInside": true
+  },
+  {
+    "frame": 227,
+    "file": "Portal/Pages/Default.aspx",
+    "separation": 29.480723412184254,
+    "clientRadius": 25.229144681155844,
+    "r": 5.073376716869485,
+    "centreInside": true
+  },
+  {
+    "frame": 228,
+    "file": "Portal/Models/PaymentRequestModel.cs",
+    "separation": 40.80163926303881,
+    "clientRadius": 25.229144681155844,
+    "r": 7.311720131836999,
+    "centreInside": true
+  },
+  {
+    "frame": 228,
+    "file": "Portal/Pages/Default.aspx",
+    "separation": 24.656705652036067,
+    "clientRadius": 25.229144681155844,
+    "r": 4.972472077357715,
+    "centreInside": true
+  }
+]
