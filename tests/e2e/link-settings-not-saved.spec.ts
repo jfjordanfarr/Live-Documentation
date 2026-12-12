@@ -58,6 +58,42 @@ const display = (page: Page) => page.evaluate(() => {
 const tuningHeading = (page: Page) => page.locator(".sidebar-details > summary");
 const lever = (page: Page, name: string) => page.locator(`#tuning-${name}`);
 
+test("a code without layout settings uses the reader’s choices on arrival, paste and return", async ({ browser, baseURL }) => {
+  const { page, close } = await reader(browser, baseURL);
+  const subject = "packages/engine/src/live-docs/pathfind.ts";
+  const plain = linkTo({ selectedNodeId: subject, layout: undefined });
+  const paste = async (link: string) => {
+    await page.locator("#share-view-btn").click();
+    await page.locator('[data-section="open-shared"] input').fill(`ld:${link.slice("/?s=".length)}`);
+    await page.locator('.share-popover-section--open button[type="submit"]').click();
+  };
+  const check = async (file: string, column: number, band: number) => {
+    await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", file);
+    await expect(lever(page, "column-gap")).toHaveValue(String(column));
+    await expect(lever(page, "band-gap")).toHaveValue(String(band));
+    expect(await saved(page)).toEqual(OWN);
+  };
+  try {
+    await opened(page, plain);
+    await check(subject, 140, 28);
+    await opened(page, linkTo());
+    await check(FILE, 60, 40);
+    await paste(plain);
+    await check(subject, 140, 28);
+    await page.goBack();
+    await check(FILE, 60, 40);
+    await page.goForward();
+    await check(subject, 140, 28);
+    await page.goBack();
+    await check(FILE, 60, 40);
+    await paste(linkTo({ selectedNodeId: subject, layout: { localMap: { itemGap: 40 } } }));
+    await check(subject, 140, 28);
+    await expect(lever(page, "item-gap")).toHaveValue("40");
+  } finally {
+    await close();
+  }
+});
+
 /** The reader's own settings with `change` made: what is to be saved after one act of theirs. */
 const ownWith = (change: { filters?: object; localMap?: object }): PersistedUi => ({
   ...OWN,
