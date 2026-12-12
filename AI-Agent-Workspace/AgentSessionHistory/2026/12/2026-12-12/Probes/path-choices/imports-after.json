@@ -1,0 +1,11 @@
+{
+  "typescript": "5.9.3",
+  "scanFiles": 1995,
+  "projects": 6,
+  "distinctFileAndNamePairs": 580,
+  "outcomes": {
+    "target linked": 580
+  },
+  "affectedFiles": 0,
+  "byName": {}
+}

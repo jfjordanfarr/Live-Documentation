@@ -39,7 +39,7 @@ Start each run from the file alone in 3D Flow. Open **Connected group**, wait fo
 
 ### Repeating the comparison
 
-The private builds used the existing 1,985-file repository data from `8f71b3acb` (SHA-256 of `explorer-data.json` was `846766d1ebc4b0ee88b5be9456afa14f5ed118d446347e865f0762ea37c203b8`). Counts and positions can change with a new scan. [The script](settle.cjs) uses the current client sources and an already built Explorer in `dist/explorer`. Run from the repository root.
+The private builds used the existing 1,985-file repository data from `8f71b3acb` (SHA-256 of `explorer-data.json` was `846766d1ebc4b0ee88b5be9456afa14f5ed118d446347e865f0762ea37c203b8`). Counts and positions can change with a new scan. [The script](settle.cjs) takes the two files under comparison from the saved build at `3c1d3492b`, the rest of the client from the working tree and an already built Explorer in `dist/explorer`. Run from the repository root.
 
 ```bash
 study=AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-12/Probes/seeing-families/settling

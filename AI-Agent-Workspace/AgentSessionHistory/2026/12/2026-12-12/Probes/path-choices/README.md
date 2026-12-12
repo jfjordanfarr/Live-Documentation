@@ -93,6 +93,8 @@ Of [200 reachable destinations](branches.json) from the client entry, 144 have a
 
 The [seven-tree comparison](trees.txt) covers the old guessed prefixes in packages, scripts and tests, including literal dynamic imports. Run [snapshots.cjs](snapshots.cjs) with the listed Git revisions as arguments after building each resolver. Compare the maps by source and specifier. [delta.cjs](delta.cjs) takes the before and after scan files in order.
 
+On the 1,995-file scan at `dc4e10905`, all [580 package-name and file pairs](imports-after.json) have a link to the target TypeScript found. The [branch count](branches-after.json) now finds 203 reachable destinations, 147 with at least one alternative and 31 where a single extra filename is ambiguous. The same example through reference.ts still applies. The five offline trials keep the earlier scan so the old and new arrangements can be compared on the same files.
+
 ## Reproduce
 
 Use the [six examples](../offline/README.md) at the original revision for the same data. The script extracts that revision’s code to a temporary directory, applies the patch there, embeds the saved scans and [openings](opening.json), and removes the directory. Run from the repository root on Linux with dependencies installed.

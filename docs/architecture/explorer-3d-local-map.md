@@ -48,7 +48,8 @@ All 3D motion runs through one pure, headless-reproducible engine (`forceGraphPh
 - **Adaptive arrival pacing & visible-shift drawing (`forceGraphLayout.ts`, `forceGraphShown.ts`):**
   - After a user action, physics takes up to half of each frame (capped at `500 ms`, targeting `>= 15 fps`) until spheres approach rest (`ARRIVED_PACE`), then drops back to `10 ms/frame` — yielding immediately during camera orbits or drags.
   - While a user drags a sphere, connected files release their anchor tether and swing live (`HAND_TICKS = 8`), settling smoothly from where released.
-  - Opening or closing a group or directory bubble reuses the Display filters’ cache of settled positions. A new group unfolds freely before its files take hold. The simulation can run up to 150 ms ahead, then the files glide towards those positions over 16 ticks and finish settling on screen. Returning to a cached arrangement restores the exact positions. Display filters still hold files already in view more firmly.
+  - Opening or closing a group or directory bubble reuses the Display filters’ cache of settled positions. **Connected group** unfolds freely. When a single folder opens, a temporary tether keeps its neighbours near their previous positions while the new files spread out. At the first slowdown the simulation releases that tether so the arrangement can settle under the chosen forces. Display filters keep the stronger tether.
+  - The simulation can run up to 150 ms ahead of the drawing. The files then glide towards those positions over 16 ticks and finish settling on screen. The temporary tether can also release during this last stage. Returning to a cached arrangement restores the exact positions.
   - Frames redraw only when at least one projected sphere shifts by `>= 0.25 px` (`VISIBLE_SHIFT_PX`), plus one final draw at rest, saving software-WebGL frames during long tails.
 
 ## 5. Camera, 2D↔3D Transitions, and WebGL Resilience

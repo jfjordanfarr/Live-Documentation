@@ -1,0 +1,27 @@
+{
+  "files": 1995,
+  "start": "packages/explorer/src/client/index.ts",
+  "reachable": 203,
+  "withChoice": 147,
+  "single": 50,
+  "ambiguous": 31,
+  "example": {
+    "path": [
+      "packages/explorer/src/client/index.ts",
+      "packages/engine/src/live-docs/boardGraph.ts",
+      "packages/engine/src/config/liveDocumentationConfig.ts"
+    ],
+    "alternatives": [
+      [
+        "packages/explorer/src/client/index.ts",
+        "packages/explorer/src/client/reference.ts",
+        "packages/engine/src/live-docs/boardGraph.ts"
+      ],
+      [
+        "packages/explorer/src/client/index.ts",
+        "packages/explorer/src/client/reference.ts",
+        "packages/engine/src/config/liveDocumentationConfig.ts"
+      ]
+    ]
+  }
+}

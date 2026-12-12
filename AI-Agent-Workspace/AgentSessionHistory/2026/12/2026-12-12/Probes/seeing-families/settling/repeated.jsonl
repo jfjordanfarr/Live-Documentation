@@ -1,0 +1,3 @@
+{"file":"tests/integration/programs/rosetta-manifest.json","variant":"stiff","from":"0.02","to":"0.021","start":2,"open":102,"links":258,"outside":0,"ms":3104,"median":62.17,"max":155.89}
+{"file":"tests/integration/programs/rosetta-manifest.json","variant":"ordinary","from":"0.02","to":"0.021","start":2,"open":102,"links":258,"outside":0,"ms":2582,"median":28.95,"max":93.55}
+{"file":"tests/integration/programs/rosetta-manifest.json","variant":"group","from":"0.02","to":"0.021","start":2,"open":102,"links":258,"outside":0,"ms":2600,"median":1.45,"max":11.85}

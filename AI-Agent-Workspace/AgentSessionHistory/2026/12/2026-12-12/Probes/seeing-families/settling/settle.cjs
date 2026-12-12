@@ -2,6 +2,7 @@
 const fs = require("node:fs");
 const { resolve, join } = require("node:path");
 const { createHash } = require("node:crypto");
+const { execFileSync } = require("node:child_process");
 const [action, output, which] = process.argv.slice(2);
 const variants = ["stiff", "ordinary", "group"];
 const rosetta = "tests/integration/programs/rosetta-manifest.json";
@@ -15,6 +16,11 @@ async function build() {
   const hash = createHash("sha256").update(fs.readFileSync(source + "/explorer-data.json")).digest("hex");
   console.log({ hash });
   const original = "changingExtent ? null : filterStayingIds, { steps }";
+  // Ordinary folder opening later changed both files and removed the experimental hold option.
+  const measured = name => execFileSync("git", ["show", "3c1d3492b:packages/explorer/src/client/views/" + name], {encoding:"utf8"});
+  const layout = measured("forceGraphLayout.ts");
+  const view = measured("forceGraphView.ts");
+  if (view.split(original).length !== 2) throw Error("Expected one change of group to compare");
   await withExplorerAssets(async ({ outDir }) => {
     for (const variant of variants) {
       const site = join(output, variant);
@@ -23,19 +29,15 @@ async function build() {
         if (fs.existsSync(source + "/" + file)) fs.copyFileSync(source + "/" + file, join(site, file));
       }
       fs.cpSync(outDir, join(site, "static"), {recursive: true});
-      if (variant === "group") continue;
-      const change = variant === "stiff" ? "filterStayingIds, { steps }"
+      const change = variant === "group" ? original : variant === "stiff" ? "filterStayingIds, { steps }"
         : "filterStayingIds, { steps, stayingTether: 0.02 }";
       await require("esbuild").build({
         entryPoints: [client + "/index.ts"], outfile: join(site, "static/index.js"),
         bundle: true, target: "es2022", minify: true, format: "iife", sourcemap: true,
         define: { LAYOUT_WORKER_SCRIPT: JSON.stringify(await bundleLayoutWorkerScript()) },
         plugins: [{name: "tether", setup(api) {
-          api.onLoad({filter: /forceGraphView\.ts$/}, ({path}) => {
-            const text = fs.readFileSync(path, "utf8");
-            if (text.split(original).length !== 2) throw Error("Expected one change of group to compare");
-            return {loader: "ts", contents: text.replace(original, change)};
-          });
+          api.onLoad({filter: /forceGraphLayout\.ts$/}, () => ({loader: "ts", contents: layout}));
+          api.onLoad({filter: /forceGraphView\.ts$/}, () => ({loader: "ts", contents: view.replace(original, change)}));
         }}]
       });
     }
