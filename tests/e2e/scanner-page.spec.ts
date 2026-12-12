@@ -6,7 +6,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { copyFixture } from "../../scripts/oracle/fixture";
-import { dropFolder } from "./scanner-drop";
+import { dropFolder, SCANNER_HTML } from "./scanner-drop";
 
 /**
  * End-to-end regressions for the self-contained single-file scanning HTML page
@@ -18,12 +18,11 @@ import { dropFolder } from "./scanner-drop";
  * - Scanning runs in-browser with the owner's plain progress wording (`Listing Files...`, `Reading File Text...`,
  *   `Saving...`), emits verified `@live-documentation/stored-form` bytes, and hydrates the full 2D & 3D Explorer.
  * - Self-saved Filled HTML and Blank Scanner HTML preserve the exact same executable script SHA-256 CSP hash and
- *   reopen cleanly on fresh `file://` tabs with honest provenance (`Scanned locally` -> `Opened from a saved file`).
+ *   reopen cleanly on fresh `file://` tabs with honest provenance (`Scanned locally` -> `Saved scan`).
  * - A tampered `.fpk` binary is refused honestly without crashing.
  */
 
 const REPO = path.resolve(__dirname, "..", "..");
-const SCANNER_HTML = path.join(REPO, "dist", "scanner", "live-documentation-scanner.html");
 const ESTATE_FIXTURE = path.join(REPO, "tests", "integration", "programs", "csharp", "estate");
 
 interface ScannerHandle {
@@ -110,7 +109,9 @@ test.describe("self-contained scanning page on file://", () => {
       await expect(page.locator("#scanner-add-folder-btn")).toBeVisible();
       await page.locator("#scanner-save-copy-btn").click();
       await expect(page.locator("#scanner-save-dialog")).toBeVisible();
-      await expect(page.locator("#scanner-save-trust")).toContainText("never full source code");
+      await expect(page.locator("#scanner-save-trust")).toHaveText(
+        "A saved scan holds paths, symbol names, comments and links. Saving it as HTML also keeps any included board and history. Everything happens on your machine."
+      );
       await expect(page.locator("#scanner-save-share-html")).toBeVisible();
       await expect(page.locator("#scanner-save-filled-html")).toBeVisible();
       await expect(page.locator("#scanner-save-blank-html")).toBeVisible();
@@ -131,7 +132,7 @@ test.describe("self-contained scanning page on file://", () => {
 
       const filledCsp = await page2.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
       expect(filledCsp).toBe(initialCsp);
-      await expect(page2.locator("#scanner-provenance-chip")).toHaveText("Opened from a saved file — facts verified");
+      await expect(page2.locator("#scanner-provenance-chip")).toHaveText("Saved scan");
       await expect(page2.locator("#stats-line")).toHaveText(scannedStats);
 
       // Verify 3D WebGL view also mounts cleanly on file://.
@@ -255,7 +256,7 @@ test.describe("self-contained scanning page on file://", () => {
 
       expect(await sharePage.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content")).toBe(initialCsp);
       expect(await sharePage.evaluate(() => document.body.dataset.readOnlyShare)).toBe("true");
-      await expect(sharePage.locator("#scanner-provenance-chip")).toHaveText("Read-only snapshot — facts verified");
+      await expect(sharePage.locator("#scanner-provenance-chip")).toHaveText("Read-only snapshot");
       await expect(sharePage.locator("#scanner-save-copy-btn")).toHaveCount(0);
       await expect(sharePage.locator("#scanner-add-folder-btn")).toHaveCount(0);
       await expect(sharePage.locator("#scanner-new-scan-btn")).toHaveCount(0);

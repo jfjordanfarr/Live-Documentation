@@ -20,6 +20,7 @@ import { doorLandedOn, symbolDoors, type Board, type BoardIssue, type Door, type
 import type { EstateGraph } from "./estateGraph";
 import type { EdgeBasis, GraphEdge, GraphFile, LiveDocGraph } from "./graph";
 import { MANIFEST_KINDS } from "./openings";
+import { under } from "./pathfind";
 
 // ============================================================================
 // The model
@@ -60,10 +61,14 @@ export interface Wire {
   to: string;
   door?: WireDoor;
   basis: WireBasis;
+  /** At least one end of each reference here belongs to tests or a contained sample. */
+  incidental?: true;
   /** How many file-level edges the wire stands for; one for a declared connection. */
   edges: number;
   /** The file-level edges behind the wire; empty for a declared connection. */
   lines: WireLine[];
+  /** A dependency explicitly declared by the author. */
+  dependency?: true;
   /** The technology a declared connection names. */
   over?: string;
 }
@@ -95,19 +100,25 @@ export interface ServedDoor extends Door {
   file?: string;
 }
 
-/** A thing of the board with what the graph says about it. */
-export interface BoardThing {
-  thing: Thing;
-  /** The workspace-relative folder `From` resolved to, when it stays inside the workspace. */
-  folder?: string;
-  /** The files of the graph under that folder, minus those under a thing nested inside it, sorted. */
-  files: string[];
-  /** The doors the docs say the thing serves, each with its file, then the doors it declares, without repeats. */
+/** Findings from the files, separated by their role in the system. */
+export interface BoardEvidence {
+  /** The doors the docs say the thing serves, each with its file, including the board declarations on the exterior. */
   doors: ServedDoor[];
   /** What its manifests name that nothing in the workspace answers to, without repeats. */
   standsOn: StandsOn[];
   /** What its files name under a basis that nothing on the board serves, one ghost per name and basis. */
   ghosts: Ghost[];
+}
+
+/** A thing of the board with what the graph says about it. */
+export interface BoardThing extends BoardEvidence {
+  thing: Thing;
+  /** The workspace-relative folder `From` resolved to, when it stays inside the workspace. */
+  folder?: string;
+  /** The files of the graph under that folder, minus those under a thing nested inside it, sorted. */
+  files: string[];
+  /** Evidence inside tests and samples. Files stay available for exploration and keep all actual references. */
+  incidental?: BoardEvidence;
 }
 
 /** A board joined to the graph. */
@@ -127,9 +138,10 @@ export interface BoardGraph {
  *
  * @param board - The parsed board.
  * @param graph - The graph derived from the workspace's docs.
- * @param boardPath - Workspace-relative path of the board file, with forward slashes; `From` paths resolve against its folder.
+ * @param boardPath - Workspace-relative path of the board file, with forward slashes. `From` paths resolve against its folder.
+ * @param sampleRoots - Folders of examples. A piece in an example describes that example as a system in its own right.
  */
-export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: string): BoardGraph {
+export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: string, sampleRoots: readonly string[] = []): BoardGraph {
   const issues: BoardIssue[] = [];
 
   const things: BoardThing[] = board.things.map((thing) => {
@@ -148,8 +160,9 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
   // A file belongs to the thing with the longest folder that contains it, so a thing nested inside another keeps its own files.
   const owners = things.filter((entry) => entry.folder !== undefined).sort((a, b) => b.folder!.length - a.folder!.length);
   const ownerOf = new Map<string, BoardThing>();
+  const incidental = new Set<string>();
   for (const codePath of Object.keys(graph.files)) {
-    const owner = owners.find((entry) => codePath === entry.folder || codePath.startsWith(`${entry.folder}/`));
+    const owner = owners.find((entry) => under(codePath, entry.folder!));
     if (owner) {
       owner.files.push(codePath);
       ownerOf.set(codePath, owner);
@@ -158,44 +171,22 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
   for (const entry of things) {
     entry.files.sort();
     if (entry.folder !== undefined && entry.files.length === 0) {
-      issues.push({ message: `${entry.thing.name} has no docs under ${entry.folder}` });
+      issues.push({ message: `${entry.thing.name} has no docs under ${entry.folder || "."}` });
     }
-    const seenDoors = new Set<string>();
-    const addDoor = (door: ServedDoor): void => {
-      const key = `${door.kind}\u0000${door.name}`;
-      if (!seenDoors.has(key)) {
-        seenDoors.add(key);
-        entry.doors.push(door);
-      }
-    };
-    const seenLabels = new Set<string>();
-    const ghosts = new Map<string, Ghost>();
+    const samples = sampleRoots.filter(root => root !== "." && !under(entry.folder ?? "", root));
+    const inside: string[] = [], outside: string[] = [];
     for (const codePath of entry.files) {
-      const file = graph.files[codePath];
-      for (const door of doorsOf(file)) {
-        addDoor({ ...door, file: codePath });
-      }
-      const manifest = file.symbols.some((symbol) => MANIFEST_KINDS.has(symbol.kind));
-      for (const edge of file.edges) {
-        if (edge.to !== undefined || (edge.kind !== "import" && edge.kind !== "re-export")) {
-          continue;
-        }
-        if (edge.basis !== undefined) {
-          const key = `${edge.basis}\u0000${edge.label}\u0000${edge.opening ?? ""}`;
-          const ghost = ghosts.get(key) ?? { label: edge.label, basis: edge.basis, ...(edge.opening ? { opening: edge.opening } : {}), files: [] };
-          if (!ghost.files.includes(codePath)) {
-            ghost.files.push(codePath);
-          }
-          ghosts.set(key, ghost);
-        } else if (manifest && !edge.unresolved && !seenLabels.has(edge.label)) {
-          seenLabels.add(edge.label);
-          entry.standsOn.push({ label: edge.label, manifest: codePath });
-        }
+      if (graph.files[codePath].archetype === "test" || samples.some(root => under(codePath, root))) {
+        inside.push(codePath);
+        incidental.add(codePath);
+      } else {
+        outside.push(codePath);
       }
     }
-    entry.ghosts = [...ghosts.values()].sort((a, b) => compare(a.basis, b.basis) || compare(a.label, b.label) || compare(a.opening ?? "", b.opening ?? ""));
-    for (const door of entry.thing.serves) {
-      addDoor(door);
+    Object.assign(entry, evidence(outside, graph, entry.thing.serves));
+    if (inside.length) {
+      const found = evidence(inside, graph);
+      if (found.doors.length || found.ghosts.length || found.standsOn.length) entry.incidental = found;
     }
   }
 
@@ -213,16 +204,17 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
         if (!target || target === entry) {
           continue;
         }
-        const door = edge.toSymbol ? doorNamed(graph.files[edge.to], edge.toSymbol, edge.label, target.doors) : undefined;
+        const door = edge.toSymbol && !incidental.has(edge.to) ? doorNamed(graph.files[edge.to], edge.toSymbol, edge.label, target.doors) : undefined;
         const basis: WireBasis = edge.basis ?? "source";
-        const key = wireKey(entry.thing.name, target.thing.name, door, basis);
+        const example = incidental.has(codePath) || incidental.has(edge.to);
+        const key = wireKey(entry.thing.name, target.thing.name, door, basis, example);
         const line = wireLine(codePath, edge)!;
         const wire = wires.get(key);
         if (wire) {
           wire.edges += 1;
           wire.lines.push(line);
         } else {
-          wires.set(key, { from: entry.thing.name, to: target.thing.name, ...(door ? { door } : {}), basis, edges: 1, lines: [line] });
+          wires.set(key, { from: entry.thing.name, to: target.thing.name, ...(door ? { door } : {}), ...(example ? { incidental: true } : {}), basis, edges: 1, lines: [line] });
         }
       }
     }
@@ -241,7 +233,8 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
     if (connection.over !== undefined) {
       wire.over = connection.over;
     }
-    wires.set(wireKey(connection.from, connection.to, door, "declared"), wire);
+    if (connection.dependency) wire.dependency = true;
+    wires.set(wireKey(connection.from, connection.to, door, wire.dependency ? "dependency" : "declared"), wire);
   }
 
   // A name the join of several scans left to none, two or more files of other scans serving it: said, as a reader says
@@ -251,6 +244,48 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
   }
 
   return { things, wires: [...wires.values()].sort(compareWires), issues };
+}
+
+/** The same scan evidence can describe a system or its examples. Only the former supplies its outside face. */
+function evidence(files: readonly string[], graph: LiveDocGraph, declarations?: readonly Door[]): BoardEvidence {
+  const doors: ServedDoor[] = [];
+  const standsOn: StandsOn[] = [];
+  const seenDoors = new Set<string>();
+  const addDoor = (door: ServedDoor): void => {
+    const key = `${door.kind}\u0000${door.name}`;
+    if (!declarations || !seenDoors.has(key)) {
+      seenDoors.add(key);
+      doors.push(door);
+    }
+  };
+  const seenLabels = new Set<string>();
+  const ghosts = new Map<string, Ghost>();
+  for (const codePath of files) {
+    const file = graph.files[codePath];
+    for (const door of doorsOf(file)) {
+      addDoor({ ...door, file: codePath });
+    }
+    const manifest = file.symbols.some((symbol) => MANIFEST_KINDS.has(symbol.kind));
+    for (const edge of file.edges) {
+      if (edge.to !== undefined || (edge.kind !== "import" && edge.kind !== "re-export")) {
+        continue;
+      }
+      if (edge.basis !== undefined) {
+        const key = `${edge.basis}\u0000${edge.label}\u0000${edge.opening ?? ""}`;
+        const ghost = ghosts.get(key) ?? { label: edge.label, basis: edge.basis, ...(edge.opening ? { opening: edge.opening } : {}), files: [] };
+        if (!ghost.files.includes(codePath)) {
+          ghost.files.push(codePath);
+        }
+        ghosts.set(key, ghost);
+      } else if (manifest && !edge.unresolved && !seenLabels.has(edge.label)) {
+        seenLabels.add(edge.label);
+        standsOn.push({ label: edge.label, manifest: codePath });
+      }
+    }
+  }
+  for (const door of declarations ?? []) addDoor(door);
+  const sorted = [...ghosts.values()].sort((a, b) => compare(a.basis, b.basis) || compare(a.label, b.label) || compare(a.opening ?? "", b.opening ?? ""));
+  return { doors, standsOn, ghosts: sorted };
 }
 
 /**
@@ -281,12 +316,12 @@ function doorNamed(file: GraphFile, slug: string, label: string, served: readonl
   return contract ? { name: contract.name, kind: contract.kind } : undefined;
 }
 
-function wireKey(from: string, to: string, door: WireDoor | undefined, basis: WireBasis): string {
-  return [from, to, door?.kind ?? "", door?.name ?? "", basis].join("\u0000");
+function wireKey(from: string, to: string, door: WireDoor | undefined, basis: WireBasis | "dependency", example = false): string {
+  return [from, to, door?.kind ?? "", door?.name ?? "", basis, example].join("\u0000");
 }
 
 function compareWires(a: Wire, b: Wire): number {
-  return compare(a.from, b.from) || compare(a.to, b.to) || compare(a.door?.name ?? "", b.door?.name ?? "") || compare(a.basis, b.basis);
+  return compare(a.from, b.from) || compare(a.to, b.to) || compare(a.door?.name ?? "", b.door?.name ?? "") || compare(a.basis, b.basis) || Number(!!a.incidental) - Number(!!b.incidental) || Number(!!a.dependency) - Number(!!b.dependency);
 }
 
 function compare(a: string, b: string): number {

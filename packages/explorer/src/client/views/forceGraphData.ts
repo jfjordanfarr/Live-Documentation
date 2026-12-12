@@ -158,14 +158,17 @@ export type LabelledNode = Pick<SpatialGraphNode, "id" | "name" | "codeRelativeP
  * or, when another node in the picture has that name, the shortest ending of its path that no other node's path ends
  * with, up to its whole path. The names and every path ending are counted once, so that naming the T3 bundle's 21,720
  * files costs a tenth of a second where asking every file about every other cost seventeen (measured 2026-10-27).
+ * For a directory landmark, shorten a long path to its distinguishing folder and filename when still unambiguous.
  */
-export function labelNamesOf(nodes: readonly LabelledNode[]): Map<string, string> {
+export function labelNamesOf(nodes: readonly LabelledNode[], landmarks?: ReadonlySet<string>): Map<string, string> {
   const names = new Map<string, number>(), endings = new Map<string, number>();
+  const short = landmarks?.size ? new Map<string, number>() : null;
   const count = (map: Map<string, number>, key: string): void => { map.set(key, (map.get(key) ?? 0) + 1); };
   for (const node of nodes) {
     count(names, node.name);
     const parts = node.codeRelativePath.split("/");
     for (let length = 1; length <= parts.length; length++) count(endings, parts.slice(-length).join("/"));
+    if (short) for (const folder of parts.slice(0, -2)) count(short, `${folder}/…/${parts.at(-1)}`);
   }
   return new Map(nodes.map(node => {
     if (node.directoryPath !== undefined) return [node.id, node.directoryPath || "Scan root"];
@@ -174,7 +177,12 @@ export function labelNamesOf(nodes: readonly LabelledNode[]): Map<string, string
       const parts = node.codeRelativePath.split("/");
       for (let length = 2; length <= parts.length; length++) {
         name = parts.slice(-length).join("/");
-        if ((endings.get(name) ?? 0) <= 1) break;
+        if ((endings.get(name) ?? 0) > 1) continue;
+        if (length >= 4 && short && landmarks?.has(node.id)) {
+          const candidate = `${parts.at(-length)}/…/${parts.at(-1)}`;
+          if (short.get(candidate) === 1) name = candidate;
+        }
+        break;
       }
     }
     return [node.id, name];

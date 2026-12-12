@@ -40,7 +40,8 @@ export interface WayDownFiles {
  * through (looked at 2026-11-22; the picture is kept with the trial's evidence).
  */
 function wiresOf(model: Pick<WorldModel, "roads">, thing: string): WorldRoad[] {
-  const touching = model.roads.filter((road) => (road.from === thing) !== (road.to === thing) && road.lines.length > 0);
+  // A wire involving tests or samples can be followed directly, but cannot speak for its host.
+  const touching = model.roads.filter((road) => !road.incidental && (road.from === thing) !== (road.to === thing) && road.lines.length > 0);
   const calls = touching.filter((road) => road.kind === "call");
   return calls.length > 0 ? calls : touching;
 }

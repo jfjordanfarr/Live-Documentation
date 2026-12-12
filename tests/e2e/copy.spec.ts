@@ -202,6 +202,24 @@ test("on the estate's World Map, Ctrl+C on a thing copies its folder, and on a r
   expect(await copyAt(page, ground!)).toBe("ON-PREM");
 });
 
+test("Ctrl+C on the board book, the repository and the scanner download copies the path, root and full address", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/?view=world");
+  const book = page.getByRole("button", { name: "Read Browser scanner" });
+  await book.hover();
+  await page.keyboard.press("Control+C");
+  expect(await clipboard(page)).toBe("board.md");
+  await page.locator('.w-label[data-piece="live-documentation"]').hover();
+  await page.keyboard.press("Control+C");
+  expect(await clipboard(page)).toBe(".");
+  const address = "https://jfjordanfarr.github.io/Live-Documentation/live-documentation-scanner.html";
+  const door = page.locator(`.w-door-group[data-piece="github-pages"][data-copy-name="${address}"] .w-door`);
+  await door.hover();
+  await page.keyboard.press("Control+C");
+  expect(await clipboard(page)).toBe(address);
+  await expect(page.locator("#view-world.active")).toBeVisible();
+});
+
 const SCANNER_HTML = path.resolve(__dirname, "..", "..", "dist", "scanner", "live-documentation-scanner.html");
 const ESTATE_FIXTURE = path.resolve(__dirname, "..", "integration", "programs", "csharp", "estate");
 

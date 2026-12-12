@@ -30,7 +30,7 @@ import { memoryByteRangeSource, openHistoryPack, windowHistoryPack } from "@live
 
 import type { ExplorerAssets } from "./buildAssets";
 import { bundleRelatedDocs } from "./bundledMarkdownScanner";
-import type { StaticExplorerData } from "./staticExplorerData";
+import { portablePath, type BundledBoard, type StaticExplorerData } from "./staticExplorerData";
 
 /** The name of the binary history companion the bundle carries beside `explorer-data.json`. */
 const BUNDLED_HISTORY_FILE = "explorer-history.fpk";
@@ -68,6 +68,9 @@ export interface BuildStaticExplorerOptions {
      */
     boardPath?: string;
 
+    /** Base for a separately supplied board when a stored scan has no workspace to read documents from. */
+    boardRoot?: string;
+
     /**
      * How much of `<root>/history/history.fpk` to carry, by the exporter's
      * choice: by default all of it when the history command has written one,
@@ -90,6 +93,16 @@ export interface BuildStaticExplorerOptions {
 
     /** Logger for progress output. */
     logger?: Pick<Console, "log" | "error">;
+}
+
+/** Keep the board's relative address intact. Each From path starts at the board's own directory. */
+export async function readBundledBoard(boardPath: string, root: string): Promise<BundledBoard> {
+    const absolute = path.resolve(root, boardPath);
+    const relative = path.relative(root, absolute).split(path.sep).join("/");
+    if (!portablePath(relative)) {
+        throw new Error(`Board "${boardPath}" is outside the workspace or has no portable relative path. Use --workspace to name the folder containing the board and its files.`);
+    }
+    return { path: relative, text: await fs.readFile(absolute, "utf8") };
 }
 
 /** Outcome of {@link buildStaticExplorer}, including file paths and size statistics. */
@@ -140,14 +153,11 @@ export async function buildStaticExplorer(
 
     let board: StaticExplorerData["board"];
     if (boardPath) {
-        if (!workspaceRoot && !path.isAbsolute(boardPath)) {
+        const root = options.boardRoot ?? workspaceRoot;
+        if (!root && !path.isAbsolute(boardPath)) {
             throw new Error(`Cannot resolve relative board path "${boardPath}" without a workspaceRoot.`);
         }
-        const absolute = workspaceRoot ? path.resolve(workspaceRoot, boardPath) : path.resolve(boardPath);
-        const relative = workspaceRoot
-            ? path.relative(workspaceRoot, absolute).split(path.sep).join("/")
-            : path.basename(absolute);
-        board = { path: relative, text: await fs.readFile(absolute, "utf8") };
+        board = await readBundledBoard(boardPath, root ?? path.dirname(boardPath));
     }
 
     let graph: LiveDocGraph;

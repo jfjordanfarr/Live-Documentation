@@ -24,7 +24,7 @@
 import { partitionCommunities, type CommunityEdgeInput, type CommunityOptions } from "@live-documentation/engine/live-docs/communities";
 
 import { isDocumentArchetypeLike } from "../graph-helpers";
-import type { GroupWrappers, SpatialLayout } from "../types";
+import type { ExplorerState, GroupWrappers, SpatialLayout } from "../types";
 import type { SpatialLink, SpatialNode } from "./forceGraphLayout";
 import { under } from "./localView/directory-state";
 
@@ -33,6 +33,16 @@ export interface StartableNode extends SpatialNode {
   directoryPath?: string;
   archetype?: string;
   codeRelativePath?: string;
+}
+
+/** A request to see whole connected groups needs a place to start, outside a path or the whole scan. */
+export function canExpandConnected(state: Pick<ExplorerState, "view" | "perspective" | "spatialLayout" | "destination" | "pins"
+  | "selectedNode" | "openDirectories" | "discovery" | "inspection">): boolean {
+  if (state.view !== "map" || state.perspective !== "3d" || state.spatialLayout !== "flow"
+    || state.destination || state.openDirectories?.has("")) return false;
+  const discovery = state.discovery === undefined ? state.inspection : state.discovery;
+  return Boolean(state.selectedNode || state.pins?.entries.length || state.openDirectories?.size
+    || discovery?.kind === "file" || (discovery?.kind === "directory" && discovery.directory));
 }
 
 /** Resolve a directory in the pruned containment tree, including an ancestor collapsed into its only descendant hub. */
@@ -147,7 +157,8 @@ export function connectedNeighbours<N extends SpatialNode>(nodes: readonly N[], 
  * reaches from what is shown, a hop at a time, up to `hops` hops. A sphere reached by two routes has the nearer hop.
  * Attention that is not among the nodes is ignored, as the reveal ignores it. With `hops` zero only the attention set is
  * shown. The counts beyond say, for each shown sphere, how many of its connected spheres the picture leaves out: the
- * frontier's "more here".
+ * frontier's "more here". With `"connected"` the question is about the entire connected group of each starting
+ * file, like opening a directory whole. Every reached file stands at hop zero, without any frontier or other islands.
  *
  * `question` says that the attention is what a person asked about (pins, a subject, a directory, a path) rather than a
  * layout's start. A start's seeds stand for their groups, each named by its size and wrapped whole; a file asked about
@@ -155,18 +166,22 @@ export function connectedNeighbours<N extends SpatialNode>(nodes: readonly N[], 
  * is (a trial, 2026-11-27), never the bubble of its whole group. At one hop or more a seed asked about always shows its
  * neighbours, so the flag changes nothing there.
  */
-export function spatialScope<N extends SpatialNode>(nodes: readonly N[], links: readonly SpatialLink<N>[], attention: ReadonlySet<string>, hops: number,
+export function spatialScope<N extends SpatialNode>(nodes: readonly N[], links: readonly SpatialLink<N>[], attention: ReadonlySet<string>, hops: number | "connected",
   pulls: (link: SpatialLink<N>) => boolean, { question = false }: { question?: boolean } = {}): SpatialScope {
-  if (!Number.isInteger(hops) || hops < 0) throw new Error("A picture shows a whole, nonnegative number of hops.");
+  if (hops !== "connected" && (!Number.isInteger(hops) || hops < 0)) throw new Error("A picture shows a whole, nonnegative number of hops.");
   const beside = connectedNeighbours(nodes, links, pulls);
   const result = new Map<string, number>();
   let frontier: string[] = [];
   for (const node of nodes) if (attention.has(node.id)) { result.set(node.id, 0); frontier.push(node.id); }
-  for (let hop = 1; hop <= hops && frontier.length; hop++) {
+  for (let hop = 1; frontier.length && (hops === "connected" || hop <= hops); hop++) {
     const next: string[] = [];
-    for (const id of frontier) for (const neighbour of beside.get(id)!) if (!result.has(neighbour)) { result.set(neighbour, hop); next.push(neighbour); }
+    for (const id of frontier) for (const neighbour of beside.get(id)!) if (!result.has(neighbour)) {
+      result.set(neighbour, hops === "connected" ? 0 : hop);
+      next.push(neighbour);
+    }
     frontier = next;
   }
+  if (hops === "connected") return { hops: result, beside, groups: new Map(), groupFiles: new Map(), hidden: [], beyond: new Map() };
   // Every group the hops do not reach stands in the picture by its seed, one past the last hop, so that no island is
   // ever out of reach of a click; a group of which only its seed is shown, reached or asked about, is named by its size
   // in files. A group that holds directory hubs is a containment tree, whose handle is its top hub, the root when it

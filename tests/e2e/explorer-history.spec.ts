@@ -78,13 +78,33 @@ test.describe("Back and Forward", () => {
     await expect(page.getByRole("button", { name: `Close ${FIXTURE_SUBDIR}`, exact: true })).toHaveCount(0);
   });
 
+  test("the board's author can point to the files behind the drawing and the reader can come back", async ({ page }) => {
+    await page.goto("/");
+    const book = page.getByRole("button", { name: "Read Browser scanner" });
+    await book.click();
+    const reader = page.locator("#detail-panel");
+    const source = reader.getByRole("link", { name: "scanner builder" });
+    await expect(source).toBeVisible();
+    expect(currentSnapshot(page).inspection).toMatchObject({ kind: "bundled-doc", path: "board.md" });
+    await page.reload();
+    await expect(source).toBeVisible();
+    await source.click();
+    await expect(reader).toContainText("scannerBuilder.ts");
+    await page.goBack();
+    await expect(source).toBeVisible();
+    await page.goBack();
+    await expect(reader).toBeHidden();
+    await expect(book).toBeVisible();
+  });
+
   test("a thing opened from the World Map is a step back to the board, and Forward opens it again", async ({ page }) => {
     await page.goto("/");
     await page.waitForFunction(() => window.__worldMap?.ready === true);
-    await page.evaluate(() => window.__worldMap!.pin("piece", "engine"));
-    await page.locator("#view-world .world-evidence a[data-open='engine']").click();
-    const engine = page.locator('#view-map .local-directory-label[data-directory="packages/engine"]');
-    await expect(engine).toHaveCount(1);
+    await page.evaluate(() => window.__worldMap!.pin("piece", "live-documentation"));
+    await page.locator("#view-world .world-evidence a[data-open='live-documentation']").click();
+    const readme = page.locator('#view-map .node-card[data-id="README.md"]');
+    await expect(readme).toBeVisible();
+    expect(currentSnapshot(page).openDirectories.size).toBe(0);
 
     await page.goBack();
     await expect(page.locator("#view-world.active")).toHaveCount(1);
@@ -92,6 +112,7 @@ test.describe("Back and Forward", () => {
 
     await page.goForward();
     await expect(page.locator("#view-map.active")).toHaveCount(1);
-    await expect(engine).toHaveCount(1);
+    await expect(readme).toBeVisible();
+    expect(currentSnapshot(page).openDirectories.size).toBe(0);
   });
 });

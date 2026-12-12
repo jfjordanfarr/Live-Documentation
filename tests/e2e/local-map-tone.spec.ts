@@ -195,7 +195,7 @@ test("each sample of the 2D legend is drawn as the mark it names", async ({ page
       if (!element) throw new Error(`Nothing matches ${selector}`);
       return getComputedStyle(element, pseudo);
     };
-    const box = (declared: CSSStyleDeclaration) => ({ background: declared.backgroundColor, border: declared.borderTopColor, width: declared.width, height: declared.height, shadow: declared.boxShadow });
+    const box = (declared: CSSStyleDeclaration) => ({ background: declared.backgroundColor, border: declared.borderTopColor, radius: declared.borderRadius, width: declared.width, height: declared.height, shadow: declared.boxShadow });
     const stops = [...document.querySelectorAll("#map-connections linearGradient")[0].querySelectorAll("stop")].map(stop => getComputedStyle(stop).stopColor);
     const wire = style("#map-connections path.connection-path:not(.bundle-run):not(.back-route)");
     // The sample is one wire (2026-11-16; until then a row for each end): its two ends are its gradient's first and last colours.
@@ -216,11 +216,13 @@ test("each sample of the 2D legend is drawn as the mark it names", async ({ page
   expect.soft(read.sample.opacity, "the wire, at a wire's own opacity").toBe(read.wire.opacity);
   expect.soft(read.sample.glow !== "none", "the wire glows only if a wire does").toBe(read.wire.glows);
   expect.soft(Math.abs(read.sample.height - read.wire.width), "the wire is as thick as a wire, to half a pixel").toBeLessThanOrEqual(0.5);
-  for (const end of ["offers", "uses"] as const) expect.soft(read.dotSamples[end], `the ${end} dot`).toEqual(read.dots[end]);
+  for (const end of ["offers", "uses"] as const) expect.soft(read.dotSamples[end], `the ${end} port`).toEqual(read.dots[end]);
+  expect(read.dots.offers.radius).toBe("0px");
+  expect(read.dots.uses.radius).toBe("50%");
   // Backing Marks' default (2026-11-27): the tests' ring round a card whose border is a card's, and the documentation's
   // edge on a card with no ring.
-  expect.soft(backing.cardSample, "a test-backed card: the card in its own border, inside the green ring").toEqual(backing.card);
-  expect.soft(backing.docSample, "a documented card: the card in its purple edge, and no ring").toEqual(backing.docCard);
+  expect.soft(backing.cardSample, "a test-backed card: the card in its own border, inside the test ring").toEqual(backing.card);
+  expect.soft(backing.docSample, "a documented card: the card in its documentation edge, and no ring").toEqual(backing.docCard);
   expect.soft(backing.docSample.ringBorder, "a documented card wears no ring").toBe("none");
   expect.soft(backing.docSample.border, "the documented edge is not the tests' ring's colour").not.toBe(backing.cardSample.ringBorder);
 });

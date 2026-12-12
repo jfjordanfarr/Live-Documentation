@@ -1,6 +1,6 @@
 /**
  * The place an Explorer address names, as a key two addresses can be compared by: the view, the file in focus, the
- * folders open in the Local Map, its representation and 3D layout, the end of a path asked for, and the evidence open
+ * folders open in the Local Map, its representation, 3D layout and connected group, the end of a path asked for, and the evidence open
  * in the reader. Pins, pan, zoom and filters are left out; they change what a place shows, not where the person is.
  */
 
@@ -27,5 +27,5 @@ export function placeOf(search: string): string {
   if (inspection?.presentation === "reading") reader.push("reading");
   const discovery = snapshot?.discovery;
   const discovered = discovery?.kind === "file" ? ["file", discovery.nodeId] : discovery?.kind === "directory" ? ["directory", discovery.directory] : [];
-  return JSON.stringify([view, view === "map" ? navigation.perspective : null, view === "map" ? navigation.spatialLayout : null, node, folders, path, reader, discovered]);
+  return JSON.stringify([view, view === "map" ? navigation.perspective : null, view === "map" ? navigation.spatialLayout : null, node, folders, path, reader, discovered, !!snapshot?.connectedGroup]);
 }

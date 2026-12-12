@@ -704,6 +704,8 @@ export interface ExplorerState {
   perspective: LocalMapPerspective;
   /** The 3D Local Map's layout, remembered like the perspective and carried by shared links. */
   spatialLayout: SpatialLayout;
+  /** Expand each connected group containing a subject in 3D Flow, keeping pins and folder choices intact. */
+  connectedGroup?: boolean;
   selectedNode: ExplorerNodePayload | null;
   inspection: InspectionTarget | null;
   discovery?: DiscoveryTarget | null;

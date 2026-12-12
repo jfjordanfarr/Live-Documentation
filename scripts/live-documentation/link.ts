@@ -85,6 +85,7 @@ function usage(): string {
     `  --3d                     The 3D Local Map (default: 2D, as a fresh page opens).\n` +
     `  --layout <layout>        structure (by folder) or flow (by the connections among the files), in 2D or 3D\n` +
     `                           (default: structure in 3D or for opened 2D folders; flow for pinned files or paths in 2D).\n` +
+    `  --connected            With --3d --layout flow, include indirect neighbours of your files or folders.\n` +
     `  --pop <directory>        With --3d --layout flow: pop a directory bubble open (. for the scan root).\n` +
     `                           Repeat for more.\n` +
     `  --code <shown|hidden>    Show Code (default: shown).\n` +
@@ -100,7 +101,7 @@ function usage(): string {
     `                           (default: none, so the path and query alone, /?s=...).\n` +
     `  --json                   Print { kind: "link", address, state }, the state as the page reads it back from the\n` +
     `                           address: perspective, layout, subject, pins (oldest first, as { file, symbol? } or\n` +
-    `                           { directory }), destination, popped (when any 3D bubble is popped) and display.\n` +
+    `                           { directory }), destination, optional popped and connectedGroup, and display.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-documentation.config.json; else the current directory).\n` +
     `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +

@@ -1047,7 +1047,6 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 .scanner-bar-provenance .scanner-icon {
     width: 14px;
     height: 14px;
-    color: var(--role-uses);
 }
 
 .scanner-bar-actions-stack {

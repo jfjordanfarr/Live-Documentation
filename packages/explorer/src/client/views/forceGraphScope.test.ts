@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { getDefaultTuning } from "../persistence/local-storage";
 import { linkPulls, type SpatialLink } from "./forceGraphLayout";
-import { communityShellId, componentLandmarks, componentMembers, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, discoveredDirectoryMembers, emergentCommunities, isCommunityShellId, spatialScope, startHops, startOf, structureSeeds, subCommunityShellId, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
+import { canExpandConnected, communityShellId, componentLandmarks, componentMembers, connectedNeighbours, directoryHubOf, directoryMembersWithinHops, discoveredDirectoryMembers, emergentCommunities, isCommunityShellId, spatialScope, startHops, startOf, structureSeeds, subCommunityShellId, withoutUnreachedSeeds, type StartableNode } from "./forceGraphScope";
 
 const node = (id: string, more: Partial<StartableNode> = {}): StartableNode => ({ id, publicSymbols: [], ...more });
 const link = (source: string, target: string, kind = "dependency"): SpatialLink<StartableNode> => ({ source, target, count: 1, kind });
@@ -15,6 +15,30 @@ const chain = ["a", "b", "c", "d", "e", "f", "g"].map(id => node(id));
 const chainLinks = [link("a", "b"), link("b", "c"), link("c", "d"), link("d", "e"), link("c", "f")];
 
 describe("the horizon's scope (a trial, 2026-11-18)", () => {
+  it("offers the connected group on a local Flow question, outside Whole and path views", () => {
+    const state = { view: "map", perspective: "3d", spatialLayout: "flow", selectedNode: null, inspection: null } as const;
+    const pin = { ...state, pins: { entries: [{ nodeId: "a", symbol: "*" }] } };
+    expect(canExpandConnected(state)).toBe(false);
+    expect(canExpandConnected(pin)).toBe(true);
+    expect(canExpandConnected({ ...state, openDirectories: new Set(["src"]) })).toBe(true);
+    expect(canExpandConnected({ ...state, discovery: { kind: "file", nodeId: "a" } })).toBe(true);
+    expect(canExpandConnected({ ...pin, openDirectories: new Set([""]) })).toBe(false);
+    expect(canExpandConnected({ ...pin, destination: { kind: "file", nodeId: "c" } })).toBe(false);
+    expect(canExpandConnected({ ...pin, spatialLayout: "structure" })).toBe(false);
+    expect(canExpandConnected({ ...pin, perspective: "2d" })).toBe(false);
+  });
+
+  it("exposes whole connected groups through the shown graph, with no other groups or frontier", () => {
+    const graph = [...chain, node("x"), node("y")], links = [...chainLinks, link("x", "y"), link("y", "g", "containment")];
+    const scope = spatialScope(graph, links, new Set(["d", "y", "absent"]), "connected", flow);
+    expect(scope.hops).toEqual(new Map(["a", "b", "c", "d", "e", "f", "x", "y"].map(id => [id, 0])));
+    expect(scope.groups.size + scope.groupFiles.size + scope.hidden.length + scope.beyond.size).toBe(0);
+    // With c hidden there is no way from d to a or f. An absent pin cannot seed a different component.
+    expect(spatialScope(graph.filter(n => n.id !== "c"), links, new Set(["d"]), "connected", flow).hops)
+      .toEqual(new Map([["d", 0], ["e", 0]]));
+    expect(spatialScope(graph, links, new Set(["absent"]), "connected", flow).hops.size).toBe(0);
+  });
+
   it("leaves out the seeds of the groups the hops do not reach, and keeps everything else", () => {
     // Asked about a, one hop: b shown, the island g and the pair x-y stand by their seeds one past the hops.
     const graph = [...chain, node("x"), node("y")], links = [...chainLinks, link("x", "y")];

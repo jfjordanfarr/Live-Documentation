@@ -48,11 +48,16 @@ import { evaluateLargeFolderWarning, readBrowserHeapLimit, type DuplicateCopyGro
 import { UNSUPPORTED_COUNT, UNSUPPORTED_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
 import { answerFrom, type ScanRequest, type WorkerNews } from "./scan-worker";
 import {
+  HISTORY_ELEMENT_ID,
+  HISTORY_HEAD_ELEMENT_ID,
   hydrateStoredScan,
   mergeStoredScans,
+  SCAN_META_ELEMENT_ID,
   serializeReadOnlyShareHtml,
   serializeSelfContainedHtml,
-  type EmbeddedScanMeta
+  STORED_SCAN_ELEMENT_ID,
+  type EmbeddedScanMeta,
+  type ScanForCopy
 } from "./stored-scan";
 import { checkedBlock, grammarBlockKey, grammarBlockSelector, SCAN_WORKER_ELEMENT_ID, unpackedBlock } from "./worker-block";
 
@@ -64,7 +69,7 @@ import { checkedBlock, grammarBlockKey, grammarBlockSelector, SCAN_WORKER_ELEMEN
 export type ScannerUiState = "welcome" | "leave-out" | "scanning" | "opening" | "explorer" | "error";
 
 /** Result passed when the scanning page hands off a verified scan to the Explorer. */
-export interface OpenExplorerPayload {
+export interface OpenExplorerPayload extends ScanForCopy {
   /**
    * The leave-out list's text, held in memory in the session that scanned, so that "Save Leave-Out List" is offered
    * where the person made the list. Never embedded in a saved copy: a pattern names what was left out (2026-12-03).
@@ -72,10 +77,6 @@ export interface OpenExplorerPayload {
   leaveOutList?: string;
   /** Hydrated Explorer bundle derived via `graphOf(readScan(bytes))`. */
   data: StaticExplorerData;
-  /** Verified stored-form `.fpk` bytes. */
-  bytes: Uint8Array;
-  /** Scan metadata (folder name, timestamp, leave-out list, provenance). */
-  meta: EmbeddedScanMeta;
 }
 
 /** Diagnostic handle exposed on `window.__liveDocsScanner` for browser verification. */
@@ -120,8 +121,8 @@ export interface ScannerController {
   showReadOnlyError: (errorMessage: string) => void;
   /** Renders the Opening Saved Scan screen (Trust Moment 3). */
   showOpeningSavedScan: () => void;
-  /** Hydrates `.fpk` bytes (showing Trust Moment 3 while verifying) and opens Explorer. */
-  openFromFpkBytes: (bytes: Uint8Array, meta?: EmbeddedScanMeta) => Promise<void>;
+  /** Start on the scan that came with this page. */
+  openEmbeddedScan: (scan: { bytes: Uint8Array; meta: EmbeddedScanMeta }) => Promise<void>;
   /** Mounts the Explorer sidebar Scan Bar & Save Copy modal for an active scan. */
   attachExplorerBar: (payload: OpenExplorerPayload) => void;
   /** Diagnostic handle suitable for attaching to `window.__liveDocsScanner`. */
@@ -181,7 +182,7 @@ interface WindowWithScannerApi extends Window {
 }
 
 // ============================================================================
-// Constants, trust copy (owner words), starting lists, and SVG icons
+// Constants, scan and sharing messages, starting lists, and SVG icons
 // ============================================================================
 
 const WORKSPACE_ROOT = "/ws";
@@ -196,10 +197,10 @@ const TRUST_LOCAL = "Everything happening now is happening on your machine.";
 const TRUST_READ_ONLY = "Your code is read as text, never built or run.";
 const TRUST_OPENING_SAVED = "Opening saved scan on your machine...";
 const TRUST_SAVE_COPY =
-  "A saved copy holds file paths, symbol names, documentation comments, and links \u2014 never full source code. Everything happens on your machine.";
-const PROVENANCE_SAVED = "Opened from a saved file \u2014 facts verified";
+  "A saved scan holds paths, symbol names, comments and links. Saving it as HTML also keeps any included board and history. Everything happens on your machine.";
+const PROVENANCE_SAVED = "Saved scan";
 const PROVENANCE_SCANNED = "Scanned locally";
-const PROVENANCE_READ_ONLY = "Read-only snapshot \u2014 facts verified";
+const PROVENANCE_READ_ONLY = "Read-only snapshot";
 
 /**
  * GitHub's CC0 Visual Studio `.gitignore` starting list, offered as an opt-in prefill for .NET / Visual Studio
@@ -1204,17 +1205,19 @@ function formatApproxSize(bytes: number): string {
   return `~${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const pristineBaseSizeCache = new WeakMap<HTMLElement, { workbenchBaseBytes: number; shareBaseBytes: number }>();
+const pristineBaseSizeCache = new WeakMap<HTMLElement, { workbenchBaseBytes: number; shareBaseBytes: number; embeddedBytes: number }>();
 
 /**
  * Estimates the final UTF-8 byte sizes of Lightweight Share HTML vs. Portable Workbench HTML directly from the
  * pristine DOM root and active `.fpk` payload, caching the immutable base DOM lengths once per `pristineRoot` so
  * repeat `Save Copy` clicks never re-serialize ~6 MB of DOM.
  */
-function estimateCopySizes(pristineRoot: HTMLElement, scanBytes: Uint8Array): { shareBytes: number; workbenchBytes: number } {
+function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy): { shareBytes: number; workbenchBytes: number } {
   let cached = pristineBaseSizeCache.get(pristineRoot);
   if (!cached) {
-    const existingDataLen = pristineRoot.querySelector("#live-docs-stored-scan")?.textContent?.length ?? 0;
+    const blockSize = (id: string): number => pristineRoot.querySelector(`#${id}`)?.textContent?.length ?? 0;
+    const existingDataLen = blockSize(STORED_SCAN_ELEMENT_ID);
+    const embeddedBytes = blockSize(SCAN_META_ELEMENT_ID) + blockSize(HISTORY_ELEMENT_ID) + blockSize(HISTORY_HEAD_ELEMENT_ID);
     const workerLen = (pristineRoot.querySelector(`#${SCAN_WORKER_ELEMENT_ID}`)?.textContent?.length ?? 0) + 75;
     let grammarsLen = 0;
     for (const node of pristineRoot.querySelectorAll("script[data-grammar]")) {
@@ -1222,14 +1225,11 @@ function estimateCopySizes(pristineRoot: HTMLElement, scanBytes: Uint8Array): { 
     }
     const workbenchBaseBytes = Math.max(0, pristineRoot.outerHTML.length - existingDataLen);
     const shareBaseBytes = Math.max(0, workbenchBaseBytes - workerLen - grammarsLen);
-    cached = { workbenchBaseBytes, shareBaseBytes };
+    cached = { workbenchBaseBytes, shareBaseBytes, embeddedBytes };
     pristineBaseSizeCache.set(pristineRoot, cached);
   }
-  const b64Len = Math.ceil(scanBytes.byteLength / 3) * 4;
-  return {
-    workbenchBytes: Math.max(b64Len, cached.workbenchBaseBytes + b64Len),
-    shareBytes: Math.max(b64Len, cached.shareBaseBytes + b64Len)
-  };
+  const change = Math.ceil(scan.bytes.byteLength / 3) * 4 - (scan.fromPage ? 0 : cached.embeddedBytes);
+  return { workbenchBytes: cached.workbenchBaseBytes + change, shareBytes: cached.shareBaseBytes + change };
 }
 
 /** Maximum time to wait for `DataTransferItem.getAsFileSystemHandle()` before falling back to `webkitGetAsEntry()`. */
@@ -1299,8 +1299,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
   let uiState: ScannerUiState = "welcome";
   let dropGeneration = 0;
-  let lastScanBytes: Uint8Array | null = null;
-  let lastScanMeta: EmbeddedScanMeta | null = null;
+  let lastScan: ScanForCopy | null = null;
   let activeAdapter: FolderAdapter | null = null;
   let activeSession: LeaveOutSession | null = null;
   let pendingMergeBase: { bytes: Uint8Array; meta: EmbeddedScanMeta } | null = null;
@@ -1356,10 +1355,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
   addFolderInput.addEventListener("change", () => {
     const files = addFolderInput.files;
-    if (files && files.length > 0 && lastScanBytes && lastScanMeta) {
+    if (files && files.length > 0 && lastScan) {
       const chosen = Array.from(files);
       addFolderInput.value = "";
-      handleChosenFolderFiles(chosen, { bytes: lastScanBytes, meta: lastScanMeta });
+      handleChosenFolderFiles(chosen, lastScan);
     } else {
       addFolderInput.value = "";
     }
@@ -1402,8 +1401,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   }
 
   async function pickAdditionalFolder(): Promise<void> {
-    if (!lastScanBytes || !lastScanMeta) return;
-    const mergeBase = { bytes: lastScanBytes, meta: lastScanMeta };
+    if (!lastScan) return;
+    const mergeBase = lastScan;
     if (typeof win.showDirectoryPicker === "function") {
       try {
         const dirHandle = await win.showDirectoryPicker({ mode: "read" });
@@ -3386,8 +3385,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   // --------------------------------------------------------------------------
 
   function openExplorerWith(payload: OpenExplorerPayload): void {
-    lastScanBytes = payload.bytes;
-    lastScanMeta = payload.meta;
+    const { bytes, meta, fromPage } = payload;
+    lastScan = { bytes, meta, fromPage };
     document.body.dataset.scannerMode = "explorer";
     shell.hidden = true;
     onOpenExplorer(payload);
@@ -3395,7 +3394,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     setState("explorer");
   }
 
-  async function openFromFpkBytes(bytes: Uint8Array, meta: EmbeddedScanMeta = {}): Promise<void> {
+  async function openFromFpkBytes(bytes: Uint8Array, meta: EmbeddedScanMeta = {}, fromPage = false): Promise<void> {
     const openingUi = showOpeningSavedScan();
     await yieldFrame();
     const { data, scan } = await hydrateStoredScan(bytes, {
@@ -3408,7 +3407,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       ...meta,
       ...(isReadOnlyMode || meta.readOnly ? { readOnly: true } : {})
     };
-    openExplorerWith({ data, bytes, meta: mergedMeta });
+    openExplorerWith({ data, bytes, meta: mergedMeta, fromPage });
   }
 
   function openSaveCopyModal(payload: OpenExplorerPayload, opener: HTMLElement): void {
@@ -3421,7 +3420,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     const statusEl = el("p", { id: "scanner-save-status", class: "scanner-modal-status", role: "status", "aria-live": "polite" });
     const slug = safeFileSlug(payload.meta.folderName);
-    const sizes = estimateCopySizes(pristineRoot, payload.bytes);
+    const sizes = estimateCopySizes(pristineRoot, payload);
 
     const positionPopover = (): void => {
       const margin = 12;
@@ -3516,10 +3515,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       "Lightweight Share (.html)",
       `Read-only snapshot for SharePoint or Teams \u2014 no scanner or grammars (${formatApproxSize(sizes.shareBytes)} \u00b7 ${slug}-share.html)`,
       () => {
-        const html = serializeReadOnlyShareHtml(pristineRoot, payload.bytes, {
-          ...payload.meta,
-          source: "saved"
-        });
+        const html = serializeReadOnlyShareHtml(pristineRoot, payload);
         const fileName = `${slug}-share.html`;
         triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), fileName);
         statusEl.textContent = `Saved ${fileName}`;
@@ -3533,10 +3529,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       "Portable Workbench (.html)",
       `Full self-contained copy with built-in scanner \u2014 can add folders or save blank copies (${formatApproxSize(sizes.workbenchBytes)} \u00b7 ${slug}-live-documentation.html)`,
       () => {
-        const html = serializeSelfContainedHtml(pristineRoot, {
-          bytes: payload.bytes,
-          meta: { ...payload.meta, source: "saved" }
-        });
+        const html = serializeSelfContainedHtml(pristineRoot, payload);
         const fileName = `${slug}-live-documentation.html`;
         triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), fileName);
         statusEl.textContent = `Saved ${fileName}`;
@@ -3650,7 +3643,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           class: "scanner-bar-provenance",
           "data-provenance": "read-only"
         },
-        svgIcon("shieldCheck"),
+        svgIcon("file"),
         el("span", { text: PROVENANCE_READ_ONLY })
       );
 
@@ -3730,7 +3723,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         class: "scanner-bar-provenance",
         "data-provenance": isSaved ? "saved" : "scanned"
       },
-      svgIcon(isSaved ? "shieldCheck" : "shield"),
+      svgIcon(isSaved ? "file" : "shield"),
       el("span", { text: isSaved ? PROVENANCE_SAVED : PROVENANCE_SCANNED })
     );
 
@@ -3764,23 +3757,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
   const handle: LiveDocsScannerHandle = {
     state: uiState,
-    getLastScanBytes: () => lastScanBytes,
-    getLastScanMeta: () => lastScanMeta,
+    getLastScanBytes: () => lastScan?.bytes ?? null,
+    getLastScanMeta: () => lastScan?.meta ?? null,
     openFromFpkBytes,
-    serializeFilledHtml: () => {
-      if (!lastScanBytes || !lastScanMeta) return null;
-      return serializeSelfContainedHtml(pristineRoot, {
-        bytes: lastScanBytes,
-        meta: { ...lastScanMeta, source: "saved" }
-      });
-    },
-    serializeReadOnlyShareHtml: () => {
-      if (!lastScanBytes || !lastScanMeta) return null;
-      return serializeReadOnlyShareHtml(pristineRoot, lastScanBytes, {
-        ...lastScanMeta,
-        source: "saved"
-      });
-    },
+    serializeFilledHtml: () => lastScan && serializeSelfContainedHtml(pristineRoot, lastScan),
+    serializeReadOnlyShareHtml: () => lastScan && serializeReadOnlyShareHtml(pristineRoot, lastScan),
     serializeBlankHtml: () => {
       if (isReadOnlyMode) {
         throw new Error("Cannot create a blank scanner copy from a read-only share snapshot.");
@@ -3795,7 +3776,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     showWelcome,
     showReadOnlyError,
     showOpeningSavedScan,
-    openFromFpkBytes,
+    // A merged scan recreates its own board from its folder names.
+    openEmbeddedScan: ({ bytes, meta }) => openFromFpkBytes(bytes, { ...meta, source: "saved" }, (meta.folders?.length ?? 0) < 2),
     attachExplorerBar,
     handle
   };

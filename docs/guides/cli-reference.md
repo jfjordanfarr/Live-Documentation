@@ -278,12 +278,12 @@ npm run -s live-documentation:board -- --json
 ```
 
 - Reads `[<board.md>]` or the configured `board` (`board.md` in this repo). Accepts `--workspace <path>`, `--config <file>`, and `--files` (lists up to 20 files per system and 20 file edges per wire).
-- `--json` prints `boardPath`, `title`, `scans`, `things`, `wires` and `issues`. Each thing lists all its files. Each wire carries its direction, basis and complete `lines` list. A line records both paths, kind, label and any known symbol anchors, parameter or type-only flag. A declared wire has no scanned lines.
+- `--json` prints `boardPath`, `title`, `scans`, `things`, `wires` and `issues`. Each thing lists all its files. Each wire carries its direction, basis and complete `lines` list. A line records both paths, kind, label and any known symbol anchors, parameter or type-only flag. A declared wire has no scanned lines. A declared `depends on` also has `dependency: true`. On a host system, `incidental` contains the openings, unresolved names and dependencies found in tests or configured samples. A wire involving those files has `incidental: true`. A piece rooted inside a sample describes that sample in its own right.
 - Syntax or lint faults exit `1`. Missing external scans or unserved declared doors appear under `Wanting` in text or `issues` in JSON and exit `0`. See [Boards](../architecture/boards.md).
 
 ### `live-documentation:scanner`
 
-Builds the single self-contained HTML scanning page that runs directly from `file://` with zero server and nine inlined tree-sitter grammars.
+Builds the single self-contained HTML scanning page that runs directly from `file://` with zero server and an embedded Tree-sitter runtime and eight language grammars.
 
 ```bash
 # Build a blank scanning page (default: dist/scanner/live-documentation-scanner.html)
@@ -297,6 +297,7 @@ npm run live-documentation:scanner -- --embed scan.fpk --name my-project --outpu
 | --- | --- |
 | `-o, --output <file>` | Output HTML path (default: `dist/scanner/live-documentation-scanner.html`) |
 | `--embed <file.fpk>` | Verify and embed a stored-form scan so the file opens directly on the Explorer |
+| `--read-only` | With `--embed`, omit the scanner worker and grammars for a smaller snapshot |
 | `--name <folderName>` | Display name for the embedded scan (defaults to the `.fpk` basename) |
 
 ### `live-documentation:visualize`
@@ -307,6 +308,7 @@ Builds a self-contained static Explorer site bundle (served over HTTP), or a sin
 npm run live-documentation:visualize -- --output ./public --pretty
 npm run live-documentation:visualize -- --workspace <folder>
 npm run live-documentation:visualize -- --from-stored-form scan.fpk --single-file dist/my-map.html
+npm run live-documentation:visualize -- --workspace . --from-stored-form .live-documentation/scan.fpk --board board.md --single-file dist/Live-Documentation.html --read-only
 npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 ```
 
@@ -315,16 +317,19 @@ npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 | `--workspace <path>` | Folder whose `<root>/scan.fpk` to read |
 | `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` |
 | `--single-file <file.html>` | Write a single self-contained HTML Explorer that opens from `file://` (requires `--from-stored-form`; supports `--history` to embed a lazy base64 `history.fpk`; cannot be combined with `--no-scanner`) |
+| `--read-only` | With `--single-file`, omit the scanner worker and grammars |
 | `-o, --output <dir>` | Output directory for multi-file site builds (default: `dist/explorer/`) |
 | `--config <file>` | Configuration override |
-| `--board <file>` | World Map board override (the bundle opens on World Map when set) |
-| `--history <none\|all\|since <date>\|last <n>>` | History slice to include (default: `all` when generated history exists) |
+| `--board <file>` | Include this board and open on World Map. Paths start at the workspace, or the invocation directory for a stored scan without `--workspace`. A site built from a workspace uses its configured board by default. A single file includes a board only when explicitly requested |
+| `--history <none\|all\|since <date>\|last <n>>` | History to include. A site includes all available history by default. A single file includes none by default |
 | `--no-scanner` | Omit `live-documentation-scanner.html` beside `index.html` |
 | `-p, --pretty` | Pretty-print exported JSON data |
 
+With `--from-stored-form`, give `--workspace` or `--config` to identify configured sample folders. The scan alone has no list of those folders. A single file includes the requested board text, including its notes. Check what you are sharing. It does not gather the contents of linked documents from disk.
+
 ### `live-documentation:link`
 
-Prints a verified Explorer share URL (`/?s=…`) using the Explorer's own state encoder. Refuses unknown files, directories, symbols, or conflicting options on `stderr` with exit `1`. Palette and Mirror state are viewer-local and never encoded in links.
+Prints an Explorer share URL (`/?s=…`) using the Explorer's own state encoder. Refuses unknown files, directories, symbols, or conflicting options on `stderr` with exit `1`. Palette and Mirror state are viewer-local and never encoded in links.
 
 ```bash
 npm run -s live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766
@@ -332,6 +337,7 @@ npm run live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts#
 npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --3d --docs hidden
 npm run live-documentation:link -- --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --json
 npm run -s live-documentation:link -- --from-stored-form scan.fpk --pin src/app.ts --3d --layout flow
+npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts --3d --layout flow --connected
 ```
 
 | Flag | Description |
@@ -344,6 +350,7 @@ npm run -s live-documentation:link -- --from-stored-form scan.fpk --pin src/app.
 | `--to <path[#symbol]>` | Path destination from the last `--pin` or `--open`. Name a different endpoint. The link carries the question even if the scan can establish only a file path |
 | `--3d` | Open in 3D Local Map (default: 2D) |
 | `--layout <structure\|flow>` | Layout mode (`structure` default in 3D and for opened 2D directories; `flow` default for pinned 2D files without an opened directory; `structure` cannot combine with `--to` in 2D; legacy `connections` links still decode) |
+| `--connected` | With `--3d --layout flow`, follow connections in both directions from the selected file, pins and opened folders to show their entire connected groups. Incompatible with `--to` and `--open .` |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |
 | `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |
 | `--tests <shown\|hidden>` | Show or hide test files (default: `shown`) |

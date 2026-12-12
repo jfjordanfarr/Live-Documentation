@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlace, clearDock, corners, coveredArea, dockScale, drawOrder, groundCurve, hitPieceFootprint, inRect, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
+import { autoPlace, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, groundCurve, hitPieceFootprint, inRect, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
 import { REST_ELEVATION, TOP_DOWN, bezierAt, pointInPolygon, project, ring, type Point2 } from "./projection";
 
 describe("solids and placement", () => {
@@ -232,6 +232,20 @@ describe("a label's moves", () => {
     expect(moves.slice(0, 5)).toEqual([[0, 0], [0, -0.25], [0, 0.25], [-14, 0], [-14, -0.25]]);
     expect(moves).toHaveLength(15);
     expect(moves[moves.length - 1]).toEqual([-28, 0.5]);
+  });
+});
+
+describe("placing the name of a door", () => {
+  const portal = { x: 392, y: 229, piece: "portal" };
+  const gateway = { x: 465, y: 240, piece: "gateway" };
+  const ports = [portal, gateway, { ...gateway, y: 218 }];
+
+  it("rejects a label straddling two systems even when its nearest edge is slightly closer to its own door", () => {
+    expect(doorLabelGap({ left: 347, right: 454, top: 265, bottom: 279 }, gateway, ports)).toBe(Infinity);
+  });
+
+  it("accepts a route next to a second door of the same system", () => {
+    expect(doorLabelGap({ left: 462, right: 570, top: 293, bottom: 307 }, gateway, ports)).toBe(53);
   });
 });
 

@@ -1,6 +1,6 @@
 # Boards
 
-_Current as of 2026-12-10. Audience: contributors. Defines the board markdown file grammar, lint rules, and how `boardGraph.ts` and `estateGraph.ts` join a board to scanned graphs. For the World Map UI, sky theme, and multi-repository onboarding, see [World Map](world-map.md)._
+_Current as of 2026-12-12. Audience: contributors. Defines the board markdown file grammar, lint rules, and how `boardGraph.ts` and `estateGraph.ts` join a board to scanned graphs. For the World Map UI, sky theme, and multi-repository onboarding, see [World Map](world-map.md)._
 
 ## Purpose
 
@@ -9,11 +9,11 @@ Describe the board text: what a person declares about an estate in one small mar
 ## The model
 
 - **A board is a markdown file** with a title, a Metadata block (`Layer: 3`), an Authored block, and strict sections that `board.ts` renders and parses with round-trip fidelity. Because people edit the strict sections directly, they carry no `LIVE-DOC` markers and lint validates their structure instead of refusing hand edits.
-- **Two nouns.** A piece (`Thing`) is a system with a folder of docs, a database, a region holding other pieces, or an imagined system not yet built. A connection is a wire declared between two pieces. Three optional fields carry the structural distinctions: `Holds` (region containment), `Serves` (promised doors whether or not a scan finds them), and `From` (source folder, absent on imagined pieces).
+- A `Thing` is a piece or a region holding other pieces (`Holds`). `Serves` lists declared doors. `From` gives the folder to explore. A piece that has no folder in this scan might be an external service, a device or a proposal.
 - **Every name is an identity.** Pieces are named once in backticks, and every other line refers to them by name, so moving a folder edits one `From` line.
 - **A kind is any word**, mapped through the Legend to a solid shape for leaf pieces (`cube`, `tile`, `drum`, `figure`, `sheet`, or `cloud`) or a tint for regions (`blue`, `orange`, `green`, `grey`, `violet`, or `rose`). Built-in defaults cover manifest kinds (`web`, `service`, `program` → `cube`; `library` → `tile`) plus `database`, `person`, `cloud`, and `on-prem`; Legend lines override or add mappings, and the World Map's key displays the active legend.
 - **Layout is positions only**, two decimal numbers per piece in board units, written by hand or exported via "Save board". Regions need no coordinates; they wrap what they hold.
-- **Imagined pieces and promised doors.** A piece without `From` draws hollow with dashed edges and its kind underneath, filling in once a `From` folder arrives. A declared door that nothing calls draws dashed with an outward stub, mirroring a ghost. Join diagnostics are counted beside the board title and listed in the board's info panel, matching `live-documentation:board`.
+- **Evidence.** Pieces without `From` have dashed outlines. Declared connections are dashed. An unmatched declared door has a short outward stub. The board counts problems beside the book or title and lists them in its info panel. `live-documentation:board -- --json` returns the issues and full evidence, including each reference.
 
 ## The grammar
 
@@ -23,6 +23,7 @@ Describe the board text: what a person declares about an estate in one small mar
 | Authored | `### Purpose`, `### Notes`, prose | What the board is for and what a reader must know. |
 | Things | `` #### `name` `` then `- Kind:`, `- From:`, `- Serves:`, `- Holds:` in order | Name of letters, digits, `_`, `-`; kind of the same characters; path in backticks; doors as `` `name` (kind) ``; held names in backticks. Every field is optional. |
 | Connections | `` - `a` to `b` `` or `` - `a` to `b.door` ``, optionally `` over `technology` `` | Declared wire (`basis: "declared"`). The first dot splits piece name from door name. |
+| Connections | `` - `a` depends on `b` ``, optionally `` over `technology` `` | Declared dependency between pieces, drawn on the ground. It cannot join regions or name a door. |
 | Legend | `` - `kind` as word `` | Built-in shape or tint name. Omitted when empty. |
 | Layout | `` - `name` at x, y `` | Two board-unit coordinates. Omitted when empty. |
 
@@ -38,9 +39,10 @@ A workspace's board comes from `board` in `.live-documentation.config.json` unle
 
 `boardGraph.ts` joins a parsed board to the graph derived from the workspace's docs:
 
-- **Files.** A doc belongs to the piece whose `From` folder contains it, deepest folder winning. `From` paths resolve relative to the board's directory.
-- **Doors (`symbolDoors`).** A piece serves every opening exposed by its files — both standalone opening symbols (`route`, `address`, `service-contract`, `procedure`, `table`, `view`, `sql-function`) and real code symbols carrying Third Way `- Opening:` annotations (`symbolDoors` in `board.ts`, landed 2026-12-06; see [Openings](openings.md)) — followed by any extra doors promised in `Serves`, without duplicates.
-- **Wires.** File-to-file edges crossing between pieces group by target door and observation basis, with edge counts and backing file pairs preserved for `way-down.ts` entry. Declared connections become wires with `basis: "declared"` and their `over` label.
+- **Files.** The deepest matching `From` folder owns the file. Paths resolve relative to the board. ``- From: `.` `` means the directory containing the board, including the scan root when the board lives there.
+- **Doors (`symbolDoors`).** A piece serves the openings exposed by its files outside tests and contained samples — both standalone opening symbols (`route`, `address`, `service-contract`, `procedure`, `table`, `view`, `sql-function`) and real code symbols carrying Third Way `- Opening:` annotations (`symbolDoors` in `board.ts`, landed 2026-12-06; see [Openings](openings.md)) — followed by any extra doors promised in `Serves`, without duplicates.
+- **Tests and samples.** The board keeps evidence from test files and configured sample folders in a separate `incidental` field. A sample's doors, unresolved names and dependencies remain inspectable without attributing them to its host. A board piece whose folder is itself in a configured sample treats that sample as its own system. Test files still count as tests.
+- **Wires.** Group crossing references by the pieces, target door and basis. Separate references with a test or sample at either end, even when they share endpoints with another wire. Each retains its files and any known symbol rows, parameter and type-only information. Author-supplied wires have `basis: "declared"` and optionally `over`. A declared dependency also has `dependency: true`.
 - **Standing on and ghosts.** External packages named by manifests with no matching piece appear under what a piece stands on. Calls with an opening basis whose target nothing on the board serves become ghosts (one per name and basis, carrying calling files).
 - **Kinds.** A board's explicit `Kind` always wins; manifest kinds only fill in when `Kind` is omitted.
 
@@ -51,7 +53,7 @@ A workspace's board comes from `board` in `.live-documentation.config.json` unle
 ## Measured against
 
 - **Estate sample (`tests/integration/programs/csharp/estate/board.md`):** nine pieces (two regions) and one declared IPsec tunnel. `tests/integration/live-docs/board.test.ts` verifies that all hand-verified remote edges resolve to observed wires between the right pieces across routes, addresses, stored procedures, and tables, alongside shared-library code edges and the declared tunnel.
-- **This repository (`board.md`):** checked on every integration run by `board.test.ts` and printable via `npm run live-documentation:board`.
+- **This repository.** [The board](../../board.md) treats the checkout as a single system. The author describes how the scanning page reaches a browser and what it needs locally. The eight grammars and Tree-sitter runtime illustrate dependencies. The initial download illustrates a connection. The tests check file ownership and that the payment sample's services stay inside the example.
 
 ## Not covered
 

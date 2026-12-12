@@ -28,6 +28,30 @@ describe("spatial names", () => {
     expect(placed.get("context")).toEqual({ x: 65, y: 45, width: 110, height: 28, side: 1 });
   });
 
+  it("lets moving files pass behind a subject, then clears them without jumping across it", () => {
+    // The Rosetta manifest after a turn towards the TypeScript group. One file blocks the name below,
+    // another blocks both above and right. At mouse-up the only clear cardinal position is on the left.
+    const subject = { ...label("manifest", 0), x: 400, y: 300, width: 150, height: 28, radius: 7 };
+    const files = [{ id: "main", x: 417, y: 334, radius: 2, priority: 5 }, { id: "edges", x: 433, y: 289, radius: 4, priority: 5 }];
+    const previous = new Map([[subject.id, 0]]);
+    const place = (hold: boolean, travel?: number) => placeSpatialLabels([subject], { width: 800, height: 600 },
+      [], previous, files, { hold, travel, pixels: 11 }).get(subject.id)!;
+    let box = place(true);
+    expect(box.side).toBe(0);
+    for (let i = 0; i < 14; i++) {
+      const next = place(false, box.travel);
+      expect(next.side).toBe(3);
+      expect(Math.hypot(next.x - box.x, next.y - box.y)).toBeLessThanOrEqual(11.01);
+      const dx = Math.max(0, next.x - subject.x, subject.x - next.x - next.width);
+      const dy = Math.max(0, next.y - subject.y, subject.y - next.y - next.height);
+      expect(Math.hypot(dx, dy)).toBeGreaterThan(subject.radius + 6);
+      previous.set(subject.id, next.side);
+      box = next;
+    }
+    expect(box).toEqual({ x: 236, y: 286, width: 150, height: 28, side: 3 });
+    expect(place(false)).toEqual(box);
+  });
+
   it("moves around a panel, keeps a usable side on the next frame and never clips a name at the viewport edge", () => {
     const item = label("a");
     const viewport = { width: 240, height: 160 };

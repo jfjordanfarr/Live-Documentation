@@ -64,7 +64,7 @@ export interface SteppedCapture {
 }
 
 /** Both of the page's clocks, moved together a frame at a time once frozen. */
-class Time {
+export class Time {
   constructor(private readonly page: Page, private readonly cdp: CDPSession) {}
 
   /** Stops both clocks where they stand. */

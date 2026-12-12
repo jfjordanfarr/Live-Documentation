@@ -71,6 +71,38 @@ export interface BundledBoard {
     text: string;
 }
 
+/** A path in the workspace, without an absolute location or parent traversal. */
+export function portablePath(value: unknown): value is string {
+    return typeof value === "string" && !/^[a-z]:|\\/iu.test(value)
+        && value.split("/").every(part => part !== "" && part !== "." && part !== "..");
+}
+
+/** Escape JSON inside a non-executable HTML script, including a board quoting a closing script tag. */
+export function escapeJsonForScript(value: unknown): string {
+    return JSON.stringify(value)
+        .replace(/</gu, "\\u003c")
+        .replace(/\u2028/gu, "\\u2028")
+        .replace(/\u2029/gu, "\\u2029");
+}
+
+/** The builder and browser write the same portable metadata beside the stored scan in a single-file page. */
+export interface EmbeddedScanMeta extends Pick<StaticExplorerData, "board" | "sampleRoots"> {
+    /** Display name of the scanned folder or joined folders. */
+    folderName?: string;
+    /** Ordered folder names for a merged scan whose board is synthesized on opening. */
+    folders?: string[];
+    /** A lightweight share without the scan worker or grammars. */
+    readOnly?: boolean;
+    /** ISO timestamp when the scan was performed. */
+    scannedAt?: string;
+    /** Whether the leave-out list matched names without regard to case. */
+    ignoreCase?: boolean;
+    /** Scanner identity from the stored-form head. */
+    scanner?: string;
+    /** Scanned in this session or opened from a saved file. */
+    source?: "scanned" | "saved";
+}
+
 /**
  * A node in the bundled markdown directory tree.
  */

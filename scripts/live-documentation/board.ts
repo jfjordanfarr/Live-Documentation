@@ -111,7 +111,7 @@ export function renderBoardReport(boardPath: string, title: string, scans: strin
   for (const entry of derived.things) {
     const kind = entry.thing.kind ? ` (${entry.thing.kind})` : "";
     const holds = entry.thing.holds.length ? `  holds ${entry.thing.holds.join(", ")}` : "";
-    const source = entry.folder !== undefined ? `  from ${entry.folder}: ${entry.files.length} file${entry.files.length === 1 ? "" : "s"}` : entry.thing.from ? `  from ${entry.thing.from}` : holds ? "" : "  imagined";
+    const source = entry.folder !== undefined ? `  from ${entry.folder || "."}: ${entry.files.length} file${entry.files.length === 1 ? "" : "s"}` : entry.thing.from ? `  from ${entry.thing.from}` : holds ? "" : "  no folder in this scan";
     lines.push(`  ${entry.thing.name}${kind}${source}${holds}`);
     for (const door of entry.doors) {
       lines.push(`    serves ${door.name} (${door.kind})`);
@@ -121,6 +121,12 @@ export function renderBoardReport(boardPath: string, title: string, scans: strin
     }
     for (const ghost of entry.ghosts) {
       lines.push(`    ghost ${ghost.label} (${[ghost.basis, ...(ghost.opening ? [ghost.opening] : [])].join(", ")}) from ${ghost.files.join(", ")}`);
+    }
+    if (entry.incidental) {
+      const { doors, ghosts, standsOn } = entry.incidental;
+      lines.push(`    in tests and samples: ${doors.length} openings, ${ghosts.length} unresolved names, ${standsOn.length} dependencies`);
+      if (files) listed(lines, [...doors.map(d => `${d.name} (${d.kind}) in ${d.file}`),
+        ...ghosts.map(g => `${g.label} in ${g.files.join(", ")}`), ...standsOn.map(s => `${s.label} in ${s.manifest}`)]);
     }
     if (files && entry.files.length) {
       lines.push(`    files (${entry.files.length}):`);
@@ -132,7 +138,7 @@ export function renderBoardReport(boardPath: string, title: string, scans: strin
     const door = wire.door ? `  ${wire.door.name}${wire.door.kind ? ` (${wire.door.kind})` : ""}` : "";
     const over = wire.over ? `  over ${wire.over}` : "";
     const count = wire.edges > 1 ? `  x${wire.edges}` : "";
-    lines.push(`  ${wire.from} -> ${wire.to}${door}${over}  [${wire.basis}]${count}`);
+    lines.push(`  ${wire.from} ${wire.dependency ? "depends on" : "->"} ${wire.to}${door}${over}  [${wire.basis}]${wire.incidental ? " [tests or samples]" : ""}${count}`);
     if (files && wire.lines.length) {
       listed(lines, wire.lines.map((line) => `${line.from} uses ${line.to} (${line.label})`).sort());
     }
@@ -186,7 +192,7 @@ async function main(): Promise<void> {
   }
 
   const reading = await readEstateGraph({ workspaceRoot, config, board, boardPath });
-  const derived = deriveBoardGraph(board, reading.graph, boardPath);
+  const derived = deriveBoardGraph(board, reading.graph, boardPath, config.sampleRoots);
   if (args.json) {
     const issues = [...reading.issues.map(message => ({ message })), ...derived.issues];
     console.log(JSON.stringify({ boardPath, title: board.title, scans: reading.scans, ...derived, issues }));

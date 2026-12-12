@@ -77,9 +77,47 @@ test.describe("World Map design audit", () => {
     await page.evaluate(() => window.__worldMap!.unpin());
   });
 
+  test("on a phone, a piece name can change the pin with every other name clear of the dock", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openWorldMap(page);
+    const names = page.locator(".w-label .w-name");
+    await page.locator('.w-label[data-piece="browser"] .w-name').click();
+    const panel = page.locator(".world-evidence.pinned");
+    await expect(panel.locator(".h")).toHaveText(/^browser/u);
+    expect(await panel.evaluate(el => el.scrollHeight - el.clientHeight)).toBe(0);
+    const floor = (await panel.boundingBox())!.y;
+    for (const name of await names.all()) {
+      const box = (await name.boundingBox())!;
+      expect(box.y + box.height).toBeLessThan(floor);
+    }
+    await page.locator('.w-label[data-piece="live-documentation"] .w-name').click();
+    await expect(panel.locator(".h")).toHaveText(/^live-documentation/u);
+  });
+
+  test("from above the two routes still read as Gateway's, including when pressed", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openWorldMap(page, "/samples/estate/?view=world");
+    await page.evaluate(() => {
+      window.__worldMap!.pin("piece", "gateway");
+      return window.__worldMap!.tilt();
+    });
+    const gateway = (await page.locator('.w-piece[data-piece="gateway"]').boundingBox())!;
+    const portal = (await page.locator('.w-piece[data-piece="portal"]').boundingBox())!;
+    const labels = page.locator('.w-doorlabel[data-door-label^="offers:gateway:"]:visible');
+    await expect(labels).toHaveCount(2);
+    for (const label of await labels.all()) {
+      const box = (await label.boundingBox())!;
+      expect(box.x).toBeGreaterThan(portal.x + portal.width);
+      expect(box.x).toBeLessThan(gateway.x + gateway.width);
+    }
+    const get = labels.filter({ hasText: "GET" });
+    await get.click();
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "door", id: "offers:gateway:GET api/payments/{paymentId}" });
+  });
+
   test("a thing opened into the Local Map: no two words collide and nothing is cut off", async ({ page }) => {
     await openWorldMap(page);
-    const overlaps = overlapsAmong(await openThing(page, "engine"));
+    const overlaps = overlapsAmong(await openThing(page, "live-documentation"));
     const cut = await truncations(page, LOCAL_TEXT);
     expect([...overlaps, ...cut], describeFaults(overlaps, cut)).toEqual([]);
   });
@@ -120,7 +158,7 @@ test.describe("World Map labels clear the pieces", () => {
   }
 
   for (const board of boards) {
-    for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }] as const) {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 390, height: 844 }] as const) {
       test(`${board.name} at ${viewport.width}x${viewport.height}: no label overlaps HUD controls or another label`, async ({ page }) => {
         await page.setViewportSize(viewport);
         await openWorldMap(page, board.address);

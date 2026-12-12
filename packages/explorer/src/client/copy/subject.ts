@@ -72,11 +72,13 @@ export function copyCommands(subject: CopySubject): CopyCommand[] {
  * What one element's marks say it stands for, or `undefined` when it is not a thing and the walk goes on to its parent.
  * The marks are the page's own: a panel's `data-copy-*`, a link's or a row's `data-node-id` (with `data-symbol`), a 2D
  * card's `data-id`, a hidden cell's `data-kind` and `data-path`, a directory's `data-directory`, and the World Map's
- * pieces, regions and links. A World Map door, wire, crossing or shared token is a thing that copies nothing, so the
- * walk stops there rather than copy the piece it hangs on.
+ * pieces, regions and links. A named address or connection can supply its own text. Otherwise stop at the
+ * door or wire so the gesture never copies the thing behind it.
  */
 export function subjectOfMarks(marks: Marks): MarkedSubject | undefined {
   const attribute = (name: string): string | null => marks.attribute(name);
+  const name = attribute("data-copy-name");
+  if (name) return { kind: "subject", subject: { kind: "named", name } };
   const copyFile = attribute("data-copy-file");
   if (copyFile !== null) {
     const symbol = attribute("data-copy-symbol");

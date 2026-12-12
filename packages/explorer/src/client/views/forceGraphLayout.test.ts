@@ -863,6 +863,30 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
   const snapshotPos = (nodes: readonly SpatialNode[]): Map<string, { x: number; y: number; z: number }> =>
     new Map(nodes.map(n => [n.id, { x: n.x!, y: n.y!, z: n.z! }]));
 
+  it("opens a group by gliding to the freely settled positions, even when its files arrive in pieces", () => {
+    const run = (mode: "hold" | "unfold" | "glide") => {
+      const nodes = files.map((n, i) => ({ ...n, x: 4 * i, y: i % 2, z: 0 }));
+      const sim = forceSimulation(nodes.slice(0, 1), 3).stop();
+      const motion = motionForce<SpatialNode>({ tuning: () => tuning, layout: () => "flow", links: () => links,
+        strength: () => 1, readyToAnchor: () => sim.nodes().length === nodes.length });
+      sim.force("motion", motion);
+      if (mode === "glide") {
+        motion.wakeFilterToggle(null);
+        sim.tick();
+        expect(nodes[0].x).toBe(0);
+      } else motion.wake(mode);
+      sim.nodes(nodes);
+      let ticks = 0;
+      while (!motion.still && ticks < 600) { sim.tick(); ticks++; }
+      expect(motion.still).toBe(true);
+      return { ticks, positions: placesOf(nodes) };
+    };
+    const glide = run("glide");
+    expect(glide.ticks).toBe(FILTER_RETURN_STEPS);
+    expect(glide.positions).toEqual(run("unfold").positions);
+    expect(glide.positions).not.toEqual(run("hold").positions);
+  });
+
   it("eliminates the staying-sphere earthquake on Show Tests OFF, returns with zero drift on OFF -> ON, reveals new kinds without freeze-then-explode, and preserves Swings drag", () => {
     const { hub, impls, tests, docs, linksFor, onIds, offIds, settledOn } = typesScene();
     const median = (values: number[]): number => {

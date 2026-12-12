@@ -69,6 +69,7 @@ import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedHistory, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
 import { fileAllowedByFilters, type DirectoryLayout, type DiscoveryTarget, type ExplorerState, type InspectionTarget, type LocalMapPerspective, type PathDestination, type SpatialLayout, type ViewName } from "./types";
 import type { ChamberShape } from "./views/forceGraphLighting";
+import { canExpandConnected } from "./views/forceGraphScope";
 import { createForceGraphView, formatDoorTooltipParts, type WorldDoorExitTarget } from "./views/forceGraphView";
 import { createLocalView } from "./views/localView";
 import { closeDirectory as closeOpenedDirectory, openDirectory as addOpenedDirectory, under, type OpenDirectories } from "./views/localView/directory-state";
@@ -789,8 +790,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const held = heldOf(thing.wireFiles ?? [], 0);
     landWayDown(
       held.files,
-      [thing.folder],
-      thing.wireFiles ? { directory: thing.folder } : null,
+      // An empty folder already spans this scan. Retaining it as an open directory would switch on
+      // Whole and tear open every folder in 3D before the reader has chosen a single file.
+      thing.folder ? [thing.folder] : [],
+      thing.wireFiles && thing.folder ? { directory: thing.folder } : null,
       leftWords(held.files.length, held.total, `${thing.name}'s wires`),
       thing.worldLayout ?? worldMapView.layout()
     );
@@ -850,11 +853,17 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     runPath();
   };
 
+  // The authored board can differ from a Markdown file at the same path, e.g. with a separately supplied scan.
+  const boardPath = bundle.board?.path;
   const worldMapView = createWorldMapView({
     root: requireElement("world-root"),
     graph: bundle.graph,
     board: bundle.board,
+    sampleRoots: bundle.sampleRoots,
     scannedInPage,
+    onReadBoard: boardPath && bundledMarkdown?.[boardPath] === bundle.board?.text
+      ? () => openInspection({ kind: "bundled-doc", path: boardPath })
+      : undefined,
     initialState: initialExploration.worldMap,
     onStateChange: () => {
       if (state.view === "world") persistExploration();
@@ -880,14 +889,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const thingOfFolder = (folder: string): string | undefined => worldMapView.things.find(thing => thing.folder === folder)?.name;
   worldShapeLookup = (directory: string): ChamberShape | undefined => {
     const normalized = directory.replace(/^\/+|\/+$/gu, "");
-    if (!normalized) return undefined;
     const toChamberShape = (shape: string): ChamberShape =>
       shape === "drum" ? "drum" : shape === "tile" || shape === "sheet" ? "tile" : "cube";
     let best: { folder: string; shape: ChamberShape } | undefined;
     for (const thing of worldMapView.things) {
       const folder = thing.folder.replace(/^\/+|\/+$/gu, "");
-      if (!folder) continue;
-      if (normalized === folder || normalized.startsWith(`${folder}/`)) {
+      if (under(normalized, folder)) {
         if (!best || folder.length > best.folder.length) {
           best = { folder, shape: toChamberShape(thing.shape) };
         }
@@ -940,12 +947,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     // 2. Longest folder prefix match from doorway files against World Map pieces.
     const matchPieceForPath = (rawPath: string): string | null => {
       const clean = rawPath.replace(/^\/+|\/+$/gu, "");
-      if (!clean) return null;
       let best: { folder: string; name: string } | undefined;
       for (const thing of worldMapView.things) {
         const folder = thing.folder.replace(/^\/+|\/+$/gu, "");
-        if (!folder) continue;
-        if (clean === folder || clean.startsWith(`${folder}/`)) {
+        if (under(clean, folder)) {
           if (!best || folder.length > best.folder.length) best = { folder, name: thing.name };
         }
       }
@@ -1060,6 +1065,14 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // "surprisingly unuseful"): the scan root opened, which in 3D is every file and in 2D the root's own level around the
   // retained branches, or released, which is what was asked about. The one state the address already carries.
   const wholeButton = iconButton("Whole", '<circle cx="12" cy="12" r="9"/><g fill="currentColor" stroke="none"><circle cx="9" cy="9.5" r="1.3"/><circle cx="14.5" cy="8" r="1.3"/><circle cx="15" cy="13.5" r="1.3"/><circle cx="9.5" cy="15" r="1.3"/><circle cx="12" cy="12" r="1.3"/></g>');
+  const connectedButton = iconButton("Connected group", '<path d="m6 7 4.5 4m3 2 4.5 4m-4.5-6 4.5-4M6 17l4.5-4"/><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/>');
+  connectedButton.addEventListener("click", () => {
+    if (!canExpandConnected(state)) return;
+    historyControl.pause();
+    state.connectedGroup = !state.connectedGroup;
+    forceGraphView.render();
+    persistExploration();
+  });
   const nothingAsked = (): boolean => !state.pins?.entries.length && !state.selectedNode && !state.openDirectories?.size && !state.discovery && !localView.getActivePath();
   // The scan trial (2026-11-22, Tuning's Scan Growth, off by default): opening the 3D map with nothing asked about plays
   // a scan over it, today's finished graph arriving file by file in a scan's rhythm, so that the owner can judge a map
@@ -1210,7 +1223,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     element.append(...buttons);
     return element;
   };
-  perspectiveControls.append(group(fitButton, mirrorButton, descriptionsButton), group(wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
+  perspectiveControls.append(group(fitButton, mirrorButton, descriptionsButton), group(connectedButton, wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
     group(directoryStructureButton, directoryFlowButton), group(spatialStructureButton, spatialFlowButton), group(historyButton));
   requireElement("main").append(perspectiveControls);
   frame = createFrame({
@@ -1785,7 +1798,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       ?? ([...(state.openDirectories ?? [])].map(path => (shownMoment?.directoryAt(path) ?? path) || "Scan root").join(", ") || discoveredPath || "Scan root"));
     perspectiveControls.hidden = state.view !== "map";
     frame?.sync();
-    for (const button of [fitButton, wholeButton, keyButton, tuningButton, mapButton, graphButton, directoryStructureButton, directoryFlowButton, spatialStructureButton, spatialFlowButton, historyButton]) button.disabled = changingPerspective;
+    for (const button of [fitButton, connectedButton, wholeButton, keyButton, tuningButton, mapButton, graphButton, directoryStructureButton, directoryFlowButton, spatialStructureButton, spatialFlowButton, historyButton]) button.disabled = changingPerspective;
     const mirrored = isMirrored(effectiveReads(state));
     mirrorButton.hidden = state.perspective !== "2d";
     mirrorButton.disabled = changingPerspective;
@@ -1866,6 +1879,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     else spatialFlowButton.removeAttribute("aria-description");
     spatialStructureButton.title = STRUCTURE_WORDS;
     const whole = state.openDirectories?.has("") ?? false;
+    const available = canExpandConnected(state);
+    connectedButton.hidden = state.perspective !== "3d" || !isFlow3D;
+    connectedButton.disabled = changingPerspective || !available;
+    connectedButton.setAttribute("aria-pressed", String(available && !!state.connectedGroup));
+    connectedButton.title = !available
+      ? whole ? "Close Whole to expand a connected group" : state.destination ? "Close the path to expand a connected group" : "Choose a file or folder to expand its connected group"
+      : state.connectedGroup ? "Return to the neighbourhood" : "Show all files connected to your selection, including indirect links";
     wholeButton.setAttribute("aria-pressed", String(whole));
     wholeButton.title = whole ? "Whole picture on: every file is shown; press to return to what you asked about"
       : state.perspective === "3d" ? "Show the whole picture: every file, the other groups and the lone files included" : "Show the whole picture: the scan root around what you asked about";
@@ -2382,6 +2402,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // Set initial sidebar active state based on parsed URL/config
   setActiveView(state.view, state.perspective);
 
+  state.connectedGroup = initialExploration.connectedGroup && canExpandConnected(state);
+
   // Render initial view
   // Resolve a shared path before drawing, so loading it never paints an unrelated neighborhood first.
   if (state.destination || pathReference) {
@@ -2581,6 +2603,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       setContextName(contextName, node.codeRelativePath);
     }
     state.destination = exploration.destination;
+    state.connectedGroup = exploration.connectedGroup && canExpandConnected(state);
     pathReference = exploration.reference;
     if (pathReference && view !== "world") worldMapView.applyUrlState(exploration.worldMap);
     state.reachFrom = exploration.reachFrom;
@@ -2975,6 +2998,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       pinSet: state.pins ?? EMPTY_PIN_SET,
       openDirectories: state.openDirectories ?? new Set(),
       ...(poppedDirectories && poppedDirectories.size > 0 ? { poppedDirectories } : {}),
+      ...(state.connectedGroup && canExpandConnected(state) ? { connectedGroup: true } : {}),
       ...(state.openConnected?.size ? { openConnected: state.openConnected } : {}),
       retentionOrder: state.retentionOrder,
       filters: state.filters,
@@ -2993,6 +3017,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   /** Keep independent branches and explicitly open evidence in the portable snapshot. */
   function persistExploration(leavingPath = false): void {
     if (leavingPath) leavePath();
+    if (state.connectedGroup && !canExpandConnected(state)) state.connectedGroup = false;
     syncPerspectiveControls();
     syncInspectionActions();
     schedulePersistNav();

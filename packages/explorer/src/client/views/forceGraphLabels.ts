@@ -85,15 +85,42 @@ function labelCandidatesOf(label: SpatialLabel): Array<{ x: number; y: number }>
   ];
 }
 
+/** The chosen side stays the destination while the subject's name travels round its sphere. */
+type PlacedLabel = LabelBox & { side: number; travel?: number };
+
+/**
+ * Go the shorter way round the subject, never straight across it. The label centre follows a rectangle enlarged
+ * by the sphere's clearance. Round its corners back onto the sphere where both edges of the text stand clear.
+ * Measure progress as a fraction of the perimeter so that zooming preserves the side we're passing.
+ */
+function moveName(label: SpatialLabel, destination: PlacedLabel, from: number, travel: number | undefined, pixels: number): PlacedLabel {
+  const gap = label.radius + 7, w = label.width / 2, h = label.height / 2;
+  const a = w + gap, b = h + gap, quarter = a + b, perimeter = 4 * quarter;
+  // Distances from bottom centre towards the right, in labelCandidatesOf order.
+  const at = [0, 2 * quarter, quarter, 3 * quarter, a, perimeter - a, 2 * quarter - a, 2 * quarter + a];
+  const start = travel === undefined ? at[from] : travel * perimeter;
+  const delta = (at[destination.side] - start + 1.5 * perimeter) % perimeter - perimeter / 2;
+  if (Math.abs(delta) <= pixels) return destination;
+  const t = (start + Math.sign(delta) * pixels + perimeter) % perimeter;
+  const x = Math.min(a, Math.max(-a, t < a ? t : t > perimeter - a ? t - perimeter : 2 * quarter - t));
+  const y = Math.min(b, Math.max(-b, Math.abs(t - 2 * quarter) - quarter));
+  const dx = Math.max(0, Math.abs(x) - w), dy = Math.max(0, Math.abs(y) - h);
+  const excess = 1 - gap / Math.hypot(dx, dy);
+  return { ...destination, travel: t / perimeter,
+    x: label.x - w + x - Math.sign(x) * dx * excess,
+    y: label.y - h + y - Math.sign(y) * dy * excess };
+}
+
 /** Place names near their spheres, keeping text readable and leaving crowded names for a closer view. */
 export function placeSpatialLabels(
   labels: readonly SpatialLabel[],
   viewport: { width: number; height: number },
   obstacles: readonly LabelBox[],
   previous: ReadonlyMap<string, number>,
-  bodies: readonly SpatialLabelBody[] = labels
-): Map<string, LabelBox & { side: number }> {
-  const placed = new Map<string, LabelBox & { side: number }>();
+  bodies: readonly SpatialLabelBody[] = labels,
+  focus?: { hold: boolean; travel?: number; pixels: number }
+): Map<string, PlacedLabel> {
+  const placed = new Map<string, PlacedLabel>();
   const occupied = [...obstacles];
   const gap = 10;
   const overlaps = (a: LabelBox, b: LabelBox): boolean => a.x < b.x + b.width + gap && a.x + a.width + gap > b.x
@@ -140,19 +167,27 @@ export function placeSpatialLabels(
     // clickable directory shells or neighbour spheres beneath them when open space exists (2026-12-01).
     // Pass 2: only when no side clears all bodies, fall back to the priority rule so an important label can still
     // claim space over lower-priority bodies without covering an equal or more important body.
-    let chosen: (LabelBox & { side: number }) | null = null;
+    let chosen: PlacedLabel | null = null;
     for (const ignoreLowerPriority of [false, true]) {
       for (const side of sides) {
         const box = { ...candidates[side], width, height, side };
         if (!fitsViewport(box)) continue;
         if (occupied.some(other => overlaps(box, other))) continue;
-        if (hitsBody(box, ignoreLowerPriority)) continue;
+        // A sphere crossing the subject in motion must not flip its name to the opposite side for a frame.
+        // Background bodies may pass behind that one name. Resolve all clearances again when motion stops.
+        const hold = focus?.hold === true && label.priority === 0 && side === remembered;
+        if (hitsBody(box, ignoreLowerPriority || hold)) continue;
         chosen = box;
         break;
       }
       if (chosen) break;
     }
     if (chosen) {
+      if (focus && label.priority === 0 && remembered !== undefined && remembered < ordinary && chosen.side < ordinary
+        && (remembered !== chosen.side || focus.travel !== undefined) && candidates[0].x === label.x - width / 2) {
+        const next = moveName(label, chosen, remembered, focus.travel, focus.pixels);
+        if (fitsViewport(next) && !occupied.some(other => overlaps(next, other))) chosen = next;
+      }
       placed.set(label.id, chosen);
       occupied.push(chosen);
     }

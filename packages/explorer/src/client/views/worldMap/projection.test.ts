@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { REST_ELEVATION, TOP_DOWN, bezierAt, cuboidFaces, depthOf, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, pointInPolygon, project, shade, squaredAzimuth, toScreen, unproject, zoomAt } from "./projection";
+import { REST_ELEVATION, TOP_DOWN, bezierAt, cuboidFaces, depthOf, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, shade, squaredAzimuth, toScreen, unproject, zoomAt } from "./projection";
 
 const pivot = { x: 700, y: 450 };
 
@@ -39,6 +39,20 @@ describe("the camera", () => {
       expect(sx).toBeLessThanOrEqual(1551);
       expect(sy).toBeGreaterThanOrEqual(49);
       expect(sy).toBeLessThanOrEqual(851);
+    }
+  });
+
+  it("keeps the board centre on the straight route to its new position throughout a fitted tilt", () => {
+    const from = { theta: 0, phi: REST_ELEVATION };
+    const to = lookDown(from);
+    const start = { x: 80, y: 160, k: 0.75 };
+    const end = { x: 220, y: -40, k: 0.42 };
+    const a = toScreen(start, project(from, pivot, pivot.x, pivot.y));
+    const b = toScreen(end, project(to, pivot, pivot.x, pivot.y));
+    for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
+      const { camera, screen } = orbitFrame(pivot, from, to, start, end, progress);
+      const p = toScreen(screen!, project(camera, pivot, pivot.x, pivot.y));
+      for (const i of [0, 1]) expect(p[i]).toBeCloseTo(a[i] + (b[i] - a[i]) * progress, 8);
     }
   });
 

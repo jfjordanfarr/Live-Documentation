@@ -35,6 +35,8 @@ export interface LinkRequest {
   layout?: SpatialLayout;
   /** Directories whose 3D bubbles are popped open (`--pop`), in the Flow layout. */
   popped?: readonly string[];
+  /** Include indirect neighbours of the selection in 3D Flow. */
+  connectedGroup?: true;
   /** Directories whose files joined to the pins are shown, not the whole directory (`--open-connected`, the hub trial). */
   openConnected?: readonly string[];
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol` or a directory. */
@@ -90,6 +92,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--subject": parsed.subject = once(parsed.subject, current, optionValue(args, ++index, current)); break;
       case "--to": parsed.to = once(parsed.to, current, optionValue(args, ++index, current)); break;
       case "--base": parsed.base = once(parsed.base, current, optionValue(args, ++index, current)); break;
+      case "--connected": parsed.connectedGroup = true; break;
       case "--3d": parsed.threeD = true; break;
       case "--layout": {
         const value = optionValue(args, ++index, current).toLowerCase();
@@ -212,6 +215,9 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
   const fresh = getDefaultTuning();
   const cold = getDefaultFilters();
   const openDirectories = new Set(items.flatMap(item => item.kind === "directory" ? [item.directory] : []));
+  if (request.connectedGroup && (spatialLayout !== "flow" || destination || openDirectories.has(""))) {
+    throw new UsageError("--connected requires --3d --layout flow with a file or folder, without --open . or --to.");
+  }
   const defaultLocalLayout: DirectoryLayout = destination ? "flow" : openDirectories.size > 0 ? "structure" : "flow";
   const localLayout: DirectoryLayout | undefined = request.threeD ? undefined : (request.layout ?? defaultLocalLayout);
   return {
@@ -224,6 +230,7 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     pinSet: { entries: pins },
     openDirectories,
     ...(poppedDirs.size > 0 ? { poppedDirectories: poppedDirs } : {}),
+    ...(request.connectedGroup ? { connectedGroup: true } : {}),
     ...(connectedDirs.size > 0 ? { openConnected: connectedDirs } : {}),
     retentionOrder: items.map(retainedKey),
     // Every switch is written, so that the link opens with them as asked whatever the visitor's own say.
@@ -333,6 +340,7 @@ export interface LinkState {
   destination: { file: string; symbol?: string } | { directory: string } | null;
   /** The 3D bubbles popped open, in path order; omitted when none. */
   popped?: string[];
+  connectedGroup?: true;
   /** The directories whose connected files are shown (Open Connected, the hub trial), in path order; omitted when none. */
   openConnected?: string[];
   /** The Display switches. */
@@ -359,6 +367,7 @@ export function stateOf(address: string): LinkState {
     pins,
     destination,
     ...(popped ? { popped } : {}),
+    ...(snapshot.connectedGroup ? { connectedGroup: true } : {}),
     ...(snapshot.openConnected?.size ? { openConnected: [...snapshot.openConnected].sort() } : {}),
     display: {
       code: snapshot.filters.showCode !== false,

@@ -224,6 +224,18 @@ describe("snapshotOf", () => {
     expect(read.perspective).toBe("3d");
   });
 
+  it("can expand a 3D Flow selection to its connected group", () => {
+    const args = ["--3d", "--layout", "flow", "--connected"];
+    expect(state(...args, "--pin", "src/a.ts").connectedGroup).toBe(true);
+    expect(state(...args, "--subject", "src/a.ts").connectedGroup).toBe(true);
+    expect(state(...args, "--open", "lib").connectedGroup).toBe(true);
+    expect(state("--3d", "--layout", "flow", "--pin", "src/a.ts")).not.toHaveProperty("connectedGroup");
+    expect(() => state("--pin", "src/a.ts", "--connected")).toThrow("--connected");
+    expect(() => state("--pin", "src/a.ts", "--3d", "--connected")).toThrow("--connected");
+    expect(() => state(...args, "--open", ".")).toThrow("--connected");
+    expect(() => state(...args, "--pin", "src/a.ts", "--to", "src/b.ts")).toThrow("--connected");
+  });
+
   it("pops 3D directory bubbles with repeatable --pop, validates against the Live Doc graph, and refuses invalid combinations (2026-12-01)", () => {
     expect(parseLinkArgs(["--3d", "--pin", "src/a.ts", "--pop", "lib", "--pop", "src"]).popped).toEqual(["lib", "src"]);
     expect(() => parseLinkArgs(["--3d", "--pin", "src/a.ts", "--pop"])).toThrow("--pop takes a value.");

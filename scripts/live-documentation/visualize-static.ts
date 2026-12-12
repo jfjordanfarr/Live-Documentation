@@ -34,13 +34,13 @@ import {
     DEFAULT_LIVE_DOCUMENTATION_CONFIG,
     normalizeLiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
-import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { HISTORY_DIRECTORY, HISTORY_FILE } from "@live-documentation/engine/live-docs/history/format";
 import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
 import { firstStepForWindow } from "@live-documentation/engine/live-docs/history/window";
+import { under } from "@live-documentation/engine/live-docs/pathfind";
 import { buildScannerHtml, type BuildScannerHtmlResult } from "@live-documentation/explorer/shared/scannerBuilder";
-import { buildStaticExplorer, type ExportedHistory } from "@live-documentation/explorer/shared/staticBuilder";
-import { graphOf } from "@live-documentation/stored-form";
+import { buildStaticExplorer, readBundledBoard, type ExportedHistory } from "@live-documentation/explorer/shared/staticBuilder";
+import { graphOf, graphViewOf } from "@live-documentation/stored-form";
 import { memoryByteRangeSource, openHistoryPack, windowHistoryPack, type HistoryPackHead } from "@live-documentation/stored-form/history";
 
 import { invocationFolder, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
@@ -132,15 +132,16 @@ function usage(): string {
         "  --config <file>            The configuration (default: the workspace's .live-documentation.config.json",
         "                             when it has one, else the shipped defaults).",
         "  -o, --output <dir>         Where to write the site (default: dist/explorer in this checkout).",
-        "  --board <file>             A board to draw the World Map from, relative to the workspace; the",
-        "                             Explorer then opens on it (default: the configuration's \"board\", if any).",
-        "  --history <rule>           How much of the history to carry: none, all, since <date> or last <n>",
-        "                             (default: all of it when live-documentation:history has written one).",
+        "  --board <file>             Open on this board, relative to the workspace. A site uses the configured",
+        "                             board by default. A single file includes a board only with --board.",
+        "                             With --from-stored-form, use --workspace or --config for sample folders.",
+        "  --history <rule>           Carry none, all, since <date> or last <n>. A single file defaults to none.",
+        "                             A site defaults to all available workspace history.",
         "  --no-scanner               Omit the blank single-file scanner HTML beside index.html.",
         "  -p, --pretty               Indent the JSON data, for reading it.",
         "  -h, --help                 Print this help.",
         "",
-        "The site must be served: a page opened as a file cannot load its data. For example:",
+        "Open a single file directly. To serve a multi-file site, run for example",
         "  npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1"
     ].join("\n");
 }
@@ -180,16 +181,16 @@ async function main(): Promise<void> {
 
     if (options.fromStoredForm !== undefined) {
         const { storedFormPath, rawBytes, scan } = await readStoredFormFile(options.fromStoredForm);
+        const { workspaceRoot: resolvedWorkspaceRoot, config } = await configForStoredForm(scan.head, options);
         if (options.singleFile !== undefined) {
             const outputFile = typedPath(options.singleFile);
+            const board = options.boardPath === undefined ? undefined : await readBundledBoard(options.boardPath, resolvedWorkspaceRoot);
+            // Only name sample folders actually represented in the scan. Other rules can name private omissions.
+            const paths = config.sampleRoots.length ? graphViewOf(scan).paths : [];
+            const sampleRoots = config.sampleRoots.filter(root => paths.some(file => under(file, root)));
             let embedHistory: { bytes: Uint8Array; head: HistoryPackHead } | undefined;
             if (options.history !== undefined && options.history.rule !== "none") {
-                const graphForConfig = graphOf(scan) as unknown as LiveDocGraph;
-                const { workspaceRoot: resolvedRoot, config: resolvedConfig } = await configForStoredForm(graphForConfig, {
-                    workspace: options.workspace,
-                    configPath: options.configPath
-                });
-                const historyPath = path.join(resolvedRoot, resolvedConfig.root, HISTORY_DIRECTORY, HISTORY_FILE);
+                const historyPath = path.join(resolvedWorkspaceRoot, config.root, HISTORY_DIRECTORY, HISTORY_FILE);
                 const selection = options.history;
                 embedHistory = await withNodeHistoryPack(historyPath, async (reader) => {
                     if (selection.rule === "all") {
@@ -214,6 +215,8 @@ async function main(): Promise<void> {
                         scannedAt: new Date().toISOString(),
                         scanner: scan.head.scanner,
                         source: "saved",
+                        ...(board ? { board } : {}),
+                        ...(sampleRoots.length ? { sampleRoots } : {}),
                         ...(options.readOnly ? { readOnly: true } : {})
                     }
                 },
@@ -222,15 +225,8 @@ async function main(): Promise<void> {
             console.log(`Wrote self-contained Explorer HTML: ${built.outputFile} (${formatBytes(built.sizeBytes)}${embedHistory ? `, ${embedHistory.head.commits} history commits` : ""})`);
             return;
         }
-        const graph = graphOf(scan) as unknown as LiveDocGraph;
-        const { workspaceRoot: resolvedWorkspaceRoot, config } = await configForStoredForm(graph, {
-            workspace: options.workspace,
-            configPath: options.configPath
-        });
+        const graph = graphOf(scan);
         const workspaceRoot = options.workspace !== undefined ? resolvedWorkspaceRoot : undefined;
-        const boardPath = options.boardPath !== undefined && workspaceRoot === undefined
-            ? typedPath(options.boardPath)
-            : options.boardPath;
 
         console.log("Building static explorer bundle...");
         console.log(`  Stored form: ${storedFormPath}`);
@@ -247,7 +243,8 @@ async function main(): Promise<void> {
                 outputDir,
                 config,
                 prettyPrint: options.prettyPrint,
-                boardPath,
+                boardPath: options.boardPath,
+                boardRoot: resolvedWorkspaceRoot,
                 history: options.history,
                 blankScannerHref: includeScanner ? BLANK_SCANNER_HREF : undefined
             }),

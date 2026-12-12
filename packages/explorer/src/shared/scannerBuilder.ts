@@ -38,6 +38,7 @@ import type { HistoryPackHead } from "@live-documentation/stored-form/history";
 
 import { DEFAULT_PALETTE, PALETTES, paletteStylesheet } from "../client/palette";
 import { bundleLayoutWorkerScript } from "./buildAssets";
+import { escapeJsonForScript, type EmbeddedScanMeta } from "./staticExplorerData";
 
 /** The id of the block carrying the scan's worker script, as the page's script reads it (`SCAN_WORKER_ELEMENT_ID`, `client/worker-block.ts`). */
 const SCAN_WORKER_ELEMENT_ID = "live-docs-scan-worker";
@@ -48,30 +49,12 @@ const WORKER_BLOCK = "worker";
 /** Namespace prefix for WebAssembly grammar blocks (`GRAMMAR_BLOCK_PREFIX`, `client/worker-block.ts`). */
 const GRAMMAR_BLOCK_PREFIX = "grammar:";
 
-/** Metadata embedded alongside a stored-form scan inside `#live-docs-scan-meta`. */
-export interface ScannerEmbeddedMeta {
-  /** Display name of the scanned folder (or joined folder names for multi-folder scans). */
-  folderName?: string;
-  /** Ordered root folder names when this scan combines multiple folders into one World Map. */
-  folders?: string[];
-  /** True when built or saved as a lightweight read-only share snapshot without scanner worker or grammars. */
-  readOnly?: boolean;
-  /** ISO timestamp when the scan was performed. */
-  scannedAt?: string;
-  /** Whether the leave-out list matched names without case. */
-  ignoreCase?: boolean;
-  /** Scanner identity recorded in the stored-form head. */
-  scanner?: string;
-  /** Provenance label: `"scanned"` or `"saved"`. */
-  source?: "scanned" | "saved";
-}
-
 /** Options controlling {@link buildScannerHtml}. */
 export interface BuildScannerHtmlOptions {
   /** Path of the output `.html` file to write. */
   outputFile: string;
   /** Optional stored-form `.fpk` bytes and metadata to embed directly (pre-filled single-file HTML). */
-  embedScan?: { bytes: Uint8Array; meta: ScannerEmbeddedMeta };
+  embedScan?: { bytes: Uint8Array; meta: EmbeddedScanMeta };
   /** Optional binary `history.fpk` companion and head metadata to embed lazily inside `#live-docs-history`. */
   embedHistory?: { bytes: Uint8Array; head: HistoryPackHead };
   /**
@@ -150,13 +133,6 @@ function escapeHtmlText(text: string): string {
     .replace(/</gu, "&lt;")
     .replace(/>/gu, "&gt;")
     .replace(/"/gu, "&quot;");
-}
-
-function escapeJsonForScript(value: unknown): string {
-  return JSON.stringify(value)
-    .replace(/</gu, "\\u003c")
-    .replace(/\u2028/gu, "\\u2028")
-    .replace(/\u2029/gu, "\\u2029");
 }
 
 /**
@@ -320,12 +296,35 @@ async function buildGrammarBlocks(): Promise<{ html: string; count: number; hash
   return { html: entries.map((entry) => entry.tag).join("\n"), count: entries.length, hashes };
 }
 
+/** The non-executable data blocks for a blank or filled scanner, independent of the application bundle. */
+export function scannerDataBlocks(
+  { embedScan, embedHistory, readOnly }: Pick<BuildScannerHtmlOptions, "embedScan" | "embedHistory" | "readOnly">
+): string[] {
+  const embeddedScanBase64 = embedScan ? Buffer.from(embedScan.bytes).toString("base64") : "";
+  const embeddedMetaJson = embedScan
+    ? escapeJsonForScript({ source: "saved", ...embedScan.meta, ...(readOnly ? { readOnly: true } : {}) })
+    : "";
+  const embeddedHistoryBase64 = embedHistory ? Buffer.from(embedHistory.bytes).toString("base64") : "";
+  const embeddedHistoryHeadJson = embedHistory ? escapeJsonForScript(embedHistory.head) : "";
+  const lines = [
+    `  <script id="live-docs-stored-scan" type="application/octet-stream">${embeddedScanBase64}</script>`,
+    `  <script id="live-docs-scan-meta" type="application/json">${embeddedMetaJson}</script>`
+  ];
+  if (embedHistory) {
+    lines.push(
+      `  <script id="live-docs-history" type="application/octet-stream">${embeddedHistoryBase64}</script>`,
+      `  <script id="live-docs-history-head" type="application/json">${embeddedHistoryHeadJson}</script>`
+    );
+  }
+  return lines;
+}
+
 /**
  * Builds the single self-contained HTML scanning page (or lightweight read-only share snapshot when `readOnly` is true)
  * and writes it to `options.outputFile`.
  */
 export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promise<BuildScannerHtmlResult> {
-  const { outputFile, embedScan, embedHistory, readOnly = false, minify = true, logger } = options;
+  const { outputFile, embedScan, readOnly = false, minify = true, logger } = options;
   if (readOnly && !embedScan) {
     throw new Error("buildScannerHtml: readOnly requires embedScan.");
   }
@@ -391,12 +390,6 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
   const scriptHash = createHash("sha256").update(script, "utf8").digest("base64");
   const csp = scannerCspForHash(scriptHash, readOnly);
 
-  const embeddedScanBase64 = embedScan ? Buffer.from(embedScan.bytes).toString("base64") : "";
-  const embeddedMetaJson = embedScan
-    ? escapeJsonForScript({ source: "saved", ...embedScan.meta, ...(readOnly ? { readOnly: true } : {}) })
-    : "";
-  const embeddedHistoryBase64 = embedHistory ? Buffer.from(embedHistory.bytes).toString("base64") : "";
-  const embeddedHistoryHeadJson = embedHistory ? escapeJsonForScript(embedHistory.head) : "";
   const title = embedScan?.meta.folderName
     ? `${embedScan.meta.folderName} \u2014 Live Documentation`
     : "Live Documentation";
@@ -418,15 +411,8 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
     `<body ${bodyAttrs}>`,
     "  <div id=\"scanner-shell\" class=\"scanner-shell\"></div>",
     explorerBody,
-    `  <script id="live-docs-stored-scan" type="application/octet-stream">${embeddedScanBase64}</script>`,
-    `  <script id="live-docs-scan-meta" type="application/json">${embeddedMetaJson}</script>`
+    ...scannerDataBlocks(options)
   ];
-  if (embedHistory) {
-    lines.push(
-      `  <script id="live-docs-history" type="application/octet-stream">${embeddedHistoryBase64}</script>`,
-      `  <script id="live-docs-history-head" type="application/json">${embeddedHistoryHeadJson}</script>`
-    );
-  }
   if (!readOnly) {
     lines.push(grammarsHtml);
     lines.push(`  <script id="${SCAN_WORKER_ELEMENT_ID}" type="application/octet-stream">${packedWorker}</script>`);

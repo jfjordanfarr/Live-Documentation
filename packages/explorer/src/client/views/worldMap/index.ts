@@ -20,6 +20,10 @@ export interface WorldMapViewOptions {
   root: HTMLElement;
   graph: LiveDocGraph;
   board?: { path: string; text: string };
+  /** Examples kept inside their parent system, with their own openings. */
+  sampleRoots?: readonly string[];
+  /** Opens the board author’s description and declarations in the reader. */
+  onReadBoard?: () => void;
   /** Opens a file of the graph in the Local Map, from a link in a pinned panel. */
   onOpenFile?: (file: string) => void;
   /** Shows one selected file reference and both of its known ends together in the Local Map. */
@@ -80,7 +84,7 @@ export interface WorldMapView {
 
 /** Creates the World Map over the bundle's board, or a note saying the bundle has none. */
 export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
-  const { root, graph, board, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, onStateChange } = options;
+  const { root, graph, board, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, onStateChange } = options;
   if (!board) {
     return noBoard(
       root,
@@ -100,7 +104,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   if (faults.length) {
     return noBoard(root, `The board at <code>${escape(board.path)}</code> has faults: ${faults.map((fault) => escape(fault.message)).join("; ")}`);
   }
-  const model = buildWorldModel(parsed, deriveBoardGraph(parsed, graph, board.path), graph);
+  const model = buildWorldModel(parsed, deriveBoardGraph(parsed, graph, board.path, options.sampleRoots), graph);
   const drawnDoorKeys = new Set(
     model.roads
       .filter((road) => road.kind === "call" && road.door?.name)
@@ -131,7 +135,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   let pendingState: WorldMapUrlState | undefined = initialState;
   const render = (): void => {
     if (!controller) {
-      controller = new WorldMapController({ root, board: parsed, boardPath: board.path, model, graph, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, onStateChange });
+      controller = new WorldMapController({ root, board: parsed, boardPath: board.path, model, graph, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, onStateChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
     }
     if (!rendered) {
@@ -150,7 +154,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       controller = null;
       rendered = false;
     },
-    things: model.pieces.flatMap((piece) => (piece.folder ? [{ name: piece.name, folder: piece.folder, shape: piece.shape }] : [])),
+    things: model.pieces.flatMap((piece) => (piece.folder !== undefined ? [{ name: piece.name, folder: piece.folder, shape: piece.shape }] : [])),
     doors,
     markReference: (line) => { pendingReference = line; },
     focusExternal: (target) => {

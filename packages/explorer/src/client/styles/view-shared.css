@@ -170,7 +170,6 @@
 .symbol-anchor {
     width: 12px;
     height: 12px;
-    border-radius: 50%;
     background: rgba(var(--second-values-offers-pin-rgb), 0.35);
     position: relative;
     z-index: 30;
@@ -212,9 +211,10 @@
     right: -6px;
 }
 
-/* A row's dots, and the legend's samples of them, which are drawn by these same declarations. */
+/* The square offers and the circle uses, including after Mirror. The key shares the same shapes. */
 .symbol-anchor.inbound,
 .legend-symbol--inbound {
+    border-radius: 50%;
     background: rgba(var(--second-values-uses-pin-rgb), 0.4);
     border: 1px solid rgba(var(--second-values-uses-pin-rgb), 0.55);
     box-shadow: 0 0 6px var(--uses-pin-glow);
@@ -222,6 +222,7 @@
 
 .symbol-anchor.outbound,
 .legend-symbol--outbound {
+    border-radius: 0;
     background: rgba(var(--second-values-offers-pin-rgb), 0.4);
     border: 1px solid rgba(var(--second-values-offers-pin-rgb), 0.6);
     box-shadow: 0 0 6px var(--offers-pin-glow);
@@ -320,8 +321,8 @@ body.zoom-controls-active #controls {
    a test-backed card as a small card inside its halo, both in the card's own colours. Each sample takes the 20 px
    column the 3D legend's samples take.
    Since 2026-11-16 the two roles are one drawing, where they were four rows: a wire as the picture draws one, from
-   the offering end's colour to the using end's, between an offering dot and a using dot, with the roles' two words at
-   its ends, in the order the picture runs: what offers stands on the left of what uses it. */
+   the offering end's colour to the using end's, between an offering square and a using circle. Mirror reverses the
+   roles in the key and on the map together. */
 .legend-row {
     display: flex;
     align-items: center;
@@ -354,7 +355,6 @@ body.zoom-controls-active #controls {
 .legend-symbol {
     width: 12px;
     height: 12px;
-    border-radius: 50%;
 }
 
 /* A reference read at either scale. The small wire is on the last line of each row even for a long address. */
@@ -406,11 +406,10 @@ body.zoom-controls-active #controls {
     top: -3px;
     width: 8px;
     height: 8px;
-    border-radius: 50%;
 }
 
 .reference-pair-wire::before { left: 0; background: var(--role-offers); }
-.reference-pair-wire::after { right: 0; background: var(--role-uses); }
+.reference-pair-wire::after { right: 0; border-radius: 50%; background: var(--role-uses); }
 .reference-pair[data-uses-first] .reference-pair-wire { scale: -1 1; }
 
 .reference-pair-detail {

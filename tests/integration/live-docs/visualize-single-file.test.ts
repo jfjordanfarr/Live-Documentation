@@ -12,7 +12,7 @@ const script = path.join(repo, "scripts/live-documentation/visualize-static.ts")
 const board = [
   "# A supplied board", "", "## Metadata", "- Layer: 3", "", "## Authored", "### Purpose",
   "Read [more](../private.md). <!-- </script> -->", "", "## Declared", "", "### Things", "",
-  "#### `service`", "- From: `../src`", "", "### Connections", "_No connections declared_"
+  "#### `service`", "- From: `../src`", "", "### Connections", "_No connections declared_", ""
 ].join("\n");
 let root: string;
 let scan: Uint8Array;

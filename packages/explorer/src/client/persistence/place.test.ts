@@ -45,6 +45,14 @@ describe("placeOf", () => {
     expect(at({ kind: "file", nodeId: "src/b.ts" })).toBe(placeOf(exploration({ ...base, inspection: { kind: "file", nodeId: "src/b.ts" }, pinSet: addPin(DEFAULT_SNAPSHOT.pinSet, "src/b.ts", "*") })));
   });
 
+  it("returns to the neighbourhood with Back after expanding a connected group in 3D Flow", () => {
+    const base = { view: "map", selectedNodeId: "a.ts", perspective: "3d", spatialLayout: "flow" } as const;
+    const expanded = { ...base, connectedGroup: true };
+    expect(placeOf(exploration(expanded))).not.toBe(placeOf(exploration(base)));
+    expect(exploration({ ...expanded, perspective: "2d" })).toBe(exploration({ ...base, perspective: "2d" }));
+    expect(exploration({ ...expanded, spatialLayout: "structure" })).toBe(exploration({ ...base, spatialLayout: "structure" }));
+  });
+
   it("keeps explicit representation changes in history within the Local Map", () => {
     expect(placeOf("?view=local&mode=2d&node=a.ts")).not.toBe(placeOf("?view=local&mode=3d&node=a.ts"));
     expect(placeOf("?view=force&node=a.ts")).toBe(placeOf("?view=local&mode=3d&node=a.ts"));

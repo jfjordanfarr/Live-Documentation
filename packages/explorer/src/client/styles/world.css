@@ -90,7 +90,7 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* An imagined thing: hollow, its edges dashed by the renderer, until a folder fills it. */
+/* No folder in this scan. The outlined piece may be outside the scan or still planned. */
 .world .w-piece.imagined .w-face {
   stroke-width: 1.2;
 }
@@ -125,10 +125,11 @@
 }
 
 /* A wire drawn by the author shares the two role colours. Its broken stroke stays still. */
-.world .w-road.declared {
+.world .w-road.declared,
+.world .w-stand.declared {
   stroke-dasharray: 6 6;
   stroke-width: 2;
-  stroke-opacity: 0.62;
+  stroke-opacity: 1;
 }
 
 .world .w-stand {
@@ -139,6 +140,10 @@
   stroke-dasharray: 2 5;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+}
+
+.world .w-stand.incidental {
+  stroke-dasharray: 2 5 9 5;
 }
 
 .world .w-road-hit {
@@ -229,15 +234,19 @@
   stroke: var(--w-uses);
 }
 
-.world .w-door.ghost,
-.world .w-door.declared {
+.world .w-door.ghost {
   stroke-dasharray: 3 2.5;
+}
+
+/* Break each 10px side at its middle so the corners still read as an offering. */
+.world .w-door.declared {
+  stroke-dasharray: 6 4;
+  stroke-dashoffset: 3;
 }
 
 .world .w-stub {
   fill: none;
   stroke: var(--w-uses);
-  stroke-opacity: 0.7;
   stroke-width: 1.5;
   stroke-dasharray: 4 4;
   vector-effect: non-scaling-stroke;
@@ -322,6 +331,11 @@
   stroke: var(--w-halo);
   stroke-width: 3px;
   stroke-linejoin: round;
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+
+.world text.w-tag.dim {
   pointer-events: none;
 }
 
@@ -364,6 +378,12 @@
   font-weight: 500;
   font-size: 11px;
   fill: var(--w-warm);
+}
+
+.world text.w-tag.caption {
+  fill: var(--w-text);
+  stroke: var(--w-board);
+  stroke-width: 6px;
 }
 
 .world .dim {
@@ -457,7 +477,10 @@
   pointer-events: auto;
   font-size: 13px;
   color: var(--w-muted);
-  padding-top: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
 .world-crumbs b {
@@ -497,6 +520,7 @@
   border-left: 1px solid var(--w-line);
 }
 
+.world-crumbs button,
 .world-tools button {
   display: inline-flex;
   align-items: center;
@@ -525,6 +549,7 @@
   cursor: pointer;
 }
 
+.world-crumbs button:hover,
 .world-tools button:hover {
   border-color: var(--w-muted);
 }
@@ -552,6 +577,7 @@
   pointer-events: none;
 }
 
+.world-crumbs button:focus-visible,
 .world-tools button:focus-visible,
 .world-help-btn:focus-visible,
 .world-evidence:focus-visible {
@@ -660,6 +686,10 @@
   margin: 0 3px 0 1px;
 }
 
+.world-help i.offers {
+  border-radius: 0;
+}
+
 .world-help kbd {
   font: 11px ui-monospace, Consolas, monospace;
   background: var(--w-bg);
@@ -748,6 +778,11 @@
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  /* The last line covers the bottom shadow as it scrolls into view. */
+  background:
+    linear-gradient(transparent, var(--w-panel) 60%) bottom / 100% 28px no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--w-text) 20%, transparent)) bottom / 100% 12px no-repeat scroll,
+    var(--w-panel);
   padding-top: 0;
 }
 
@@ -811,9 +846,53 @@
   }
 }
 
-@media (max-width: 500px) {
+@media (max-width: 550px) {
+  .world-hud {
+    left: 6px;
+    right: 6px;
+    top: 12px;
+    gap: 4px;
+  }
+
+  .world-tools {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+
+  .world-tool-group:nth-child(3) {
+    border: 0;
+    padding-left: 0;
+    margin-left: 0;
+  }
+
+  .world .w-label text.w-name {
+    font-size: 12px;
+  }
+
+  .world .w-label text.w-sub {
+    display: none;
+  }
+
+  .world-evidence.pinned {
+    left: 8px;
+    bottom: 8px;
+    max-height: 33%;
+    width: calc(100% - 54px);
+    max-width: calc(100% - 54px);
+    padding-inline: 9px;
+  }
+
   .world-evidence .relations {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 2px 5px;
+  }
+
+  .world .world-evidence .wire-link {
+    padding-inline: 0;
+  }
+
+  .world .world-evidence .wire-link svg {
+    width: 14px;
   }
 
   .world-evidence .relation .k {

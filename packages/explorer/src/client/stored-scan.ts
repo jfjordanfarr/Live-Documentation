@@ -35,7 +35,7 @@ import {
 import { base64ByteRangeSource, type ByteRangeSource } from "@live-documentation/stored-form/history";
 
 import { explorerGraphInTurns, STEPS_A_FILE } from "../shared/graph";
-import type { BundledBoard, StaticExplorerData } from "../shared/staticExplorerData";
+import { escapeJsonForScript, portablePath, type BundledBoard, type EmbeddedScanMeta, type StaticExplorerData } from "../shared/staticExplorerData";
 import { ExplorerRefusal } from "./errors";
 import { SCAN_WORKER_ELEMENT_ID } from "./worker-block";
 
@@ -64,23 +64,7 @@ function pageTurn(): Promise<void> {
   });
 }
 
-/** Metadata stored alongside an embedded stored-form scan in `#live-docs-scan-meta`. */
-export interface EmbeddedScanMeta {
-  /** Display name of the scanned root folder (or joined root names for multi-folder scans). */
-  folderName?: string;
-  /** Ordered root folder names when this scan combines multiple folders into one World Map. */
-  folders?: string[];
-  /** True when saved as a lightweight read-only share HTML snapshot without the scan worker or WASM grammars. */
-  readOnly?: boolean;
-  /** ISO timestamp when the scan was performed. */
-  scannedAt?: string;
-  /** Whether the leave-out list matched names without regard to case. */
-  ignoreCase?: boolean;
-  /** Scanner identity recorded in the stored-form head. */
-  scanner?: string;
-  /** Provenance: freshly scanned in this session or opened from a saved file on disk. */
-  source?: "scanned" | "saved";
-}
+export type { EmbeddedScanMeta };
 
 /** DOM id of the non-executable data block holding base64-encoded stored-form bytes. */
 export const STORED_SCAN_ELEMENT_ID = "live-docs-stored-scan";
@@ -577,6 +561,14 @@ function parseEmbeddedMeta(raw: string | null | undefined): EmbeddedScanMeta {
       const folders = record.folders.filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0);
       if (folders.length > 0) meta.folders = folders;
     }
+    if (record.board && typeof record.board === "object") {
+      const { path, text } = record.board as Partial<BundledBoard>;
+      if (portablePath(path) && typeof text === "string") meta.board = { path, text };
+    }
+    if (Array.isArray(record.sampleRoots)) {
+      const roots = record.sampleRoots.filter(portablePath);
+      if (roots.length) meta.sampleRoots = roots;
+    }
     if (typeof record.readOnly === "boolean") meta.readOnly = record.readOnly;
     if (typeof record.scannedAt === "string") meta.scannedAt = record.scannedAt;
     // A copy saved before 2026-12-03 carries the leave-out list's text as `leaveOutList`: it is ignored, and never
@@ -632,16 +624,6 @@ export function readEmbeddedScan(doc: Document = document): { bytes: Uint8Array;
   return { bytes, meta };
 }
 
-/** Serializes JSON safely for placement inside an HTML `<script type="application/json">` element. */
-function escapeJsonForScriptTag(value: unknown): string {
-  // Replacing `<` with `\u003c` is valid RFC 8259 JSON inside strings and prevents `</script`, `<script`, and HTML
-  // comment openers from ever affecting the HTML5 script tokenizer without putting a raw opener token in this script.
-  return JSON.stringify(value)
-    .replace(/</gu, "\\u003c")
-    .replace(/\u2028/gu, "\\u2028")
-    .replace(/\u2029/gu, "\\u2029");
-}
-
 /** Ensures `#live-docs-stored-scan` and `#live-docs-scan-meta` exist on a cloned root and returns them alongside `<body>`. */
 function ensureScanBlocks(clone: HTMLElement): { body: HTMLElement; dataEl: HTMLElement; metaEl: HTMLElement } {
   const doc = clone.ownerDocument;
@@ -666,80 +648,48 @@ function ensureScanBlocks(clone: HTMLElement): { body: HTMLElement; dataEl: HTML
   return { body, dataEl, metaEl };
 }
 
-/**
- * Produces a complete self-contained Portable Workbench HTML document from the startup pristine root clone: populates
- * `#live-docs-stored-scan` and `#live-docs-scan-meta` when saving a filled copy, or clears both when saving a blank
- * scanner copy. Because the executable `<script>` text is never touched, every saved copy keeps the exact same SHA-256
- * CSP hash.
- */
-export function serializeSelfContainedHtml(
-  pristineRoot: HTMLElement,
-  payload: { bytes: Uint8Array; meta: EmbeddedScanMeta } | null
-): string {
-  const clone = pristineRoot.cloneNode(true) as HTMLElement;
-  const { body, dataEl, metaEl } = ensureScanBlocks(clone);
-  if (typeof body.removeAttribute === "function") {
-    body.removeAttribute(READ_ONLY_SHARE_ATTR);
-  }
+/** Only the scan opened with the page can carry that page's board, sample folders and history. */
+export interface ScanForCopy {
+  bytes: Uint8Array;
+  meta: EmbeddedScanMeta;
+  /** Set at startup only. A newly chosen .fpk can have the same name and even the same bytes. */
+  fromPage?: boolean;
+}
 
-  const titleEl = clone.querySelector("title");
-  if (payload) {
-    const cleanMeta: EmbeddedScanMeta = { ...payload.meta };
-    delete cleanMeta.readOnly;
-    dataEl.textContent = bytesToBase64(payload.bytes);
-    metaEl.textContent = escapeJsonForScriptTag(cleanMeta);
-    if (titleEl && cleanMeta.folderName) {
-      titleEl.textContent = `${cleanMeta.folderName} \u2014 Live Documentation`;
-    }
-  } else {
-    dataEl.textContent = "";
-    metaEl.textContent = "";
+function fillCopy(clone: HTMLElement, scan: ScanForCopy | null, readOnly: boolean): string {
+  const { body, dataEl, metaEl } = ensureScanBlocks(clone);
+  const meta: EmbeddedScanMeta | undefined = scan ? { ...scan.meta, source: "saved" } : undefined;
+  if (!scan?.fromPage) {
     clone.querySelector(`#${HISTORY_ELEMENT_ID}`)?.remove();
     clone.querySelector(`#${HISTORY_HEAD_ELEMENT_ID}`)?.remove();
-    if (titleEl) {
-      titleEl.textContent = "Live Documentation";
+    if (meta) {
+      delete meta.board;
+      delete meta.sampleRoots;
     }
   }
-
+  if (readOnly && meta) {
+    meta.readOnly = true;
+    body.setAttribute(READ_ONLY_SHARE_ATTR, "true");
+  } else {
+    if (meta) delete meta.readOnly;
+    body.removeAttribute(READ_ONLY_SHARE_ATTR);
+  }
+  dataEl.textContent = scan ? bytesToBase64(scan.bytes) : "";
+  metaEl.textContent = meta ? escapeJsonForScript(meta) : "";
+  const titleEl = clone.querySelector("title");
+  if (titleEl) titleEl.textContent = meta?.folderName ? `${meta.folderName} \u2014 Live Documentation` : "Live Documentation";
   return `<!DOCTYPE html>\n${clone.outerHTML}`;
 }
 
-/**
- * Produces a lightweight Read-Only Share HTML snapshot (~2.3 MB) from the startup pristine root clone for sharing
- * static architecture maps on SharePoint or Teams.
- *
- * @remarks
- * Removes `#live-docs-scan-worker` and every `<script data-grammar="...">` block (cutting ~3.5 MB), marks `<body>`
- * with `data-read-only-share="true"`, and embeds the `.fpk` payload with `{ ...meta, readOnly: true, source: "saved" }`.
- * Because the executable `<script>` text is untouched, the saved file keeps the exact same SHA-256 CSP hash with zero
- * server rebuild.
- */
-export function serializeReadOnlyShareHtml(
-  pristineRoot: HTMLElement,
-  bytes: Uint8Array,
-  meta: EmbeddedScanMeta
-): string {
+/** Save this scan or make a blank scanner. The pristine executable script keeps its original CSP hash. */
+export function serializeSelfContainedHtml(pristineRoot: HTMLElement, scan: ScanForCopy | null): string {
+  return fillCopy(pristineRoot.cloneNode(true) as HTMLElement, scan, false);
+}
+
+/** Save a lightweight share with the same executable script and no scan worker or grammar blocks. */
+export function serializeReadOnlyShareHtml(pristineRoot: HTMLElement, scan: ScanForCopy): string {
   const clone = pristineRoot.cloneNode(true) as HTMLElement;
   clone.querySelector(`#${SCAN_WORKER_ELEMENT_ID}`)?.remove();
-  for (const grammarEl of Array.from(clone.querySelectorAll("script[data-grammar]"))) {
-    grammarEl.remove();
-  }
-
-  const { body, dataEl, metaEl } = ensureScanBlocks(clone);
-  body.setAttribute(READ_ONLY_SHARE_ATTR, "true");
-
-  const shareMeta: EmbeddedScanMeta = {
-    ...meta,
-    source: "saved",
-    readOnly: true
-  };
-  dataEl.textContent = bytesToBase64(bytes);
-  metaEl.textContent = escapeJsonForScriptTag(shareMeta);
-
-  const titleEl = clone.querySelector("title");
-  if (titleEl && shareMeta.folderName) {
-    titleEl.textContent = `${shareMeta.folderName} \u2014 Live Documentation`;
-  }
-
-  return `<!DOCTYPE html>\n${clone.outerHTML}`;
+  for (const grammarEl of Array.from(clone.querySelectorAll("script[data-grammar]"))) grammarEl.remove();
+  return fillCopy(clone, scan, true);
 }

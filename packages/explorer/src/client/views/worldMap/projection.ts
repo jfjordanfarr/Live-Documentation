@@ -107,6 +107,26 @@ export function fitScreen(camera: Camera, pivot: Pivot, corners: Point2[], viewp
   return { k, x: viewport.width / 2 - (k * (minX + maxX)) / 2, y: viewport.height / 2 - (k * (minY + maxY)) / 2 };
 }
 
+/** Interpolate the board centre's position on screen. Its projection changes nonlinearly with elevation. */
+export function orbitFrame(
+  pivot: Pivot,
+  from: Camera,
+  to: Camera,
+  start: Screen,
+  end: Screen | null,
+  progress: number
+): { camera: Camera; screen?: Screen } {
+  const between = (a: number, b: number): number => a + progress * (b - a);
+  const camera = { theta: between(from.theta, to.theta), phi: between(from.phi, to.phi) };
+  if (!end) return { camera };
+  const centre = (view: Camera): Point2 => project(view, pivot, pivot.x, pivot.y);
+  const a = toScreen(start, centre(from));
+  const b = toScreen(end, centre(to));
+  const [x, y] = centre(camera);
+  const k = between(start.k, end.k);
+  return { camera, screen: { k, x: between(a[0], b[0]) - k * x, y: between(a[1], b[1]) - k * y } };
+}
+
 /** The pan and zoom after zooming by a factor about a screen point, within limits. */
 export function zoomAt(screen: Screen, factor: number, px: number, py: number, min = 0.2, max = 12): Screen {
   const k = Math.max(min, Math.min(max, screen.k * factor));

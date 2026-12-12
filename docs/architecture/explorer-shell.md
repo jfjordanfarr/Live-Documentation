@@ -40,7 +40,8 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 | `i` | Open evidence reader target (`{ n, s? }`, `{ m, a? }`, or `{ d }`, plus `{ r?: true }` for reading dialog) |
 | `g` | Last discovered file or directory (independent of reader open state) |
 | `p` | Pin entries (`{ n, s, h? }[]`) |
-| `d` | Opened directories in the Local Map |
+| `d` | Opened directories in the Local Map. An explicit empty path selects Whole. Entering the scan root from the board leaves Whole off. |
+| `cg` | Connected group in 3D Flow. Expand indirect neighbours of a chosen file or folder. Incompatible with Whole or a path. |
 | `o` | Oldest-first interleaved retention order across pins and opened directories |
 | `y` | 3D layout (`"structure"` or `"flow"`; omitted means legacy `"flow"`, explicit `"structure"` written for Structure) |
 | `z` | 2D active layout (`"structure"` or `"flow"`; omitted on pre-Dec-6 links) |
@@ -48,7 +49,7 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 | `k` | Popped 3D Flow directory/community shells (settable via `live-documentation:link --pop`) |
 | `m` | 2D closed folders explicitly unfolded via hub-folding pills |
 | `x` | Path destination (`{ n, s? }` or `{ d }`, starting from the newest pin) |
-| `ref` | One World Map reference between those endpoints, resolved against the recipient's board and scan before display |
+| `ref` | A chosen reference between two files, checked against the recipient's scan, including parameter, kind and any known symbol rows. A board is optional. |
 | `j` | A chosen step in the order asked, by zero-based position `i`, file `n` and optional row `s` |
 | `a` | Knowledge Center `"Reachable from"` target |
 | `h`, `b` | Historical commit SHA (`h`) and author-display toggle (`b`) |
@@ -79,6 +80,7 @@ One top search bar (`search/search-bar.ts`, `search/search-field.ts`, `search/gr
 
 ## 4. Evidence Reader and Knowledge Center
 
+- **Board book.** When the bundled document matches the displayed board, the book opens that Markdown in the reader. The board text travels as an ordinary reader target. The book copies its path. Use Ctrl+C over a named address to copy the complete address. A text selection or focused input keeps native copy.
 - **Evidence reader (`detailPanel.ts`, `reader-links.ts`, `reader-sections.ts`, `markdown.ts`):** displays authored `Purpose` / file description, a unified scrollable **Public Symbols** section (structured entries with kind, non-circular `L<line>` badge, openings/contracts, linked parameter/return signatures, and full Markdown descriptions; compact rows/wrapped chips folded past 32 for bare undescribed runs; collapsible `Jump to symbol · N` index for `>= 8` symbols; in-place `.is-inspected` highlight and scroll-to-symbol instead of a duplicate top block), navigable **Re-Exports** (`file.reExports`), dependencies (including italic dashed `Left Unlinked` reasons), dependents, authored `Notes`, and related/citing Markdown. Raw HTML in docs renders strictly as text; external URLs open only on user click; internal doc links navigate inside the reader with its own Back/Forward stack without moving the map. On narrow (`<= 760 px`) or short (`<= 480 px`) viewports, or when opened as the reading dialog, the reader runs as a modal dialog trapping Tab and setting the map `inert`. Footer provides `Download Markdown`.
 - **Knowledge Center (`panels/sources-facts.ts`, `panels/sources-view.ts`, `download.ts`):** computes all facts purely from the graph index (inventory counts, entry points by reason, entry reachability, unreachable files, **Unsupported** files with extension reasons, **Partly read** and **Not read** files, disconnected groups, unreferenced symbols, and related Markdown tree). Includes an interactive **Reachable from** query and local `blob:` downloads (JSON facts, flattened Markdown, or ZIP archive).
 
@@ -113,7 +115,8 @@ The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, a
 ## 6. Bundle Delivery and Content Security Policy
 
 - **Multi-file static site (`shared/staticBuilder.ts`, `shared/staticExplorerData.ts`):** `live-documentation:visualize` writes `index.html`, `explorer-data.json`, `static/{index.js,styles.css}`, optional history payloads, and a blank `live-documentation-scanner.html`. Served over HTTP; opening `index.html` over `file://` triggers a clear one-sentence `role="alert"` refusal (`errors.ts`). Hosted Blank Copy controls navigate to the scanner in the same tab (with `Back to Explorer` return) while keeping one-click `.html` download intact.
-- **Single-file scanner, multi-folder World Map & Dual `Save Copy` (`shared/scannerBuilder.ts`, `client/scanner-entry.ts`, `client/scanner-ui.ts`, `client/stored-scan.ts`, `client/scan-worker.ts`):** embeds the Explorer, host-neutral `FileHost` engine, and nine tree-sitter grammars into one Portable Workbench HTML file that runs directly from `file://` with zero server (see [Engine and Hosts](engine-and-hosts.md)). Supports same-tab `+ Add Folder` scanning that merges scans into one canonical `.fpk` (linking cross-folder openings via `estateGraph.ts`) and synthesizes a live World Map board, plus dual `Save Copy` output: **Lightweight Share (.html)** (read-only snapshot stripping the scan worker and 9 WASM grammars, cutting ~3.5 MB while preserving the exact SHA-256 CSP hash, also available via `build-scanner --read-only` / `visualize --single-file --read-only`) alongside **Portable Workbench (.html)**, **Blank Copy (.html)**, and **Stored Scan (.fpk)**.
+- **Single-file scanner, multi-folder World Map & Dual `Save Copy` (`shared/scannerBuilder.ts`, `client/scanner-entry.ts`, `client/scanner-ui.ts`, `client/stored-scan.ts`, `client/scan-worker.ts`):** embeds the Explorer, host-neutral `FileHost` engine, the Tree-sitter runtime and eight language grammars into one Portable Workbench HTML file that runs directly from `file://` with zero server (see [Engine and Hosts](engine-and-hosts.md)). Supports same-tab `+ Add Folder` scanning that merges scans into one canonical `.fpk` (linking cross-folder openings via `estateGraph.ts`) and synthesizes a live World Map board, plus dual `Save Copy` output: **Lightweight Share (.html)** (read-only snapshot stripping the scan worker and nine WebAssembly payloads, cutting ~3.5 MB while preserving the exact SHA-256 CSP hash, also available via `build-scanner --read-only` / `visualize --single-file --read-only`) alongside **Portable Workbench (.html)**, **Blank Copy (.html)**, and **Stored Scan (.fpk)**.
+- **Board in an offline copy.** A single-file export includes a board only on explicit request. The embedded metadata carries its workspace-relative path and text. Sample folders come from an explicit workspace or configuration and must contain files in this scan. Saving another copy of the same scan preserves its board and history. Replacing the scan or making a blank copy drops both.
 - **Strict CSP (`shared/template.html`):** `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'`. No inline event handlers; `?data=` and history URLs must be same-origin; enforced across every bundle by `tests/e2e/no-network.spec.ts`.
 
 ## 7. Key Shell Modules

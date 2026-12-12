@@ -110,6 +110,15 @@ it("names files that share a name by the shortest ending of their paths that tel
   expect(labels(file("index.ts"), file("lib/index.ts"), file("lib/deep/index.ts"))).toEqual(["index.ts", "lib/index.ts", "deep/index.ts"]);
 });
 
+it("shortens a folder landmark only when the two ends still identify the file in the whole picture", () => {
+  const nodes = ["c", "cpp", "go"].map(language => file(`programs/${language}/rosetta/expected/compiler-edges.json`));
+  const landmarks = new Set(nodes.slice(0, 2).map(n => n.id));
+  const names = labelNamesOf([...nodes, file("tools/c/tests/compiler-edges.json")], landmarks);
+  expect(names.get(nodes[0].id)).toBe("c/rosetta/expected/compiler-edges.json");
+  expect(names.get(nodes[1].id)).toBe("cpp/…/compiler-edges.json");
+  expect(names.get(nodes[2].id)).toBe("go/rosetta/expected/compiler-edges.json");
+});
+
 it("names a directory hub by its path and the scan root by name, counting hubs among the names a file must differ from", () => {
   expect(labels(hub(""), hub("src/views"), file("src/views/map.ts"))).toEqual(["Scan root", "src/views", "map.ts"]);
   expect(labels(hub("docs/notes"), file("docs/notes"), file("other/docs/notes"))).toEqual(["docs/notes", "docs/notes", "other/docs/notes"]);

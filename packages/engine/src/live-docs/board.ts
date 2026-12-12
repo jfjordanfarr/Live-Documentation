@@ -47,7 +47,7 @@ export interface Thing {
   name: string;
   /** Any word, drawn through the legend. */
   kind?: string;
-  /** A folder, live or a snapshot, as a plain path relative to the board. Absent on an imagined thing. */
+  /** A folder, live or a snapshot, as a plain path relative to the board. Absent when no folder represents this thing in the scan. */
   from?: string;
   /** Doors the thing promises, whether or not a scan finds them. */
   serves: Door[];
@@ -65,6 +65,8 @@ export interface Door {
 export interface Connection {
   from: string;
   to: string;
+  /** A dependency beneath the piece, separate from its exchanges through doors. */
+  dependency?: true;
   /** An opening the target serves or declares. */
   door?: string;
   /** The technology, when the door does not say it. */
@@ -143,7 +145,7 @@ const SERVES_LINE = /^- Serves: (.+)$/u;
 const SERVES_ITEM = /^`([^`]+)` \(([A-Za-z-]+)\)$/u;
 const HOLDS_LINE = /^- Holds: (.+)$/u;
 const HOLDS_ITEM = new RegExp(`^\`(${NAME})\`$`, "u");
-const CONNECTION_LINE = new RegExp(`^- \`(${NAME})\` to \`(${NAME})(?:\\.([^\`]+))?\`(?: over \`([^\`]+)\`)?$`, "u");
+const CONNECTION_LINE = new RegExp(`^- \`(${NAME})\` (to|depends on) \`(${NAME})(?:\\.([^\`]+))?\`(?: over \`([^\`]+)\`)?$`, "u");
 const LEGEND_LINE = new RegExp(`^- \`(${NAME})\` as ([a-z]+)$`, "u");
 const NUMBER = "-?\\d+(?:\\.\\d+)?";
 const PLACEMENT_LINE = new RegExp(`^- \`(${NAME})\` at (${NUMBER}), (${NUMBER})$`, "u");
@@ -186,7 +188,7 @@ export function renderBoard(board: Board): string {
 
 function renderConnection(connection: Connection): string {
   const target = connection.door ? `${connection.to}.${connection.door}` : connection.to;
-  return `- \`${connection.from}\` to \`${target}\`${connection.over ? ` over \`${connection.over}\`` : ""}`;
+  return `- \`${connection.from}\` ${connection.dependency ? "depends on" : "to"} \`${target}\`${connection.over ? ` over \`${connection.over}\`` : ""}`;
 }
 
 // ============================================================================
@@ -314,13 +316,11 @@ function parseConnection(line: string, lineNumber: number): Connection {
   if (!match) {
     throw new LiveDocSyntaxError(lineNumber, `unexpected connection line ${JSON.stringify(line)}`);
   }
-  const connection: Connection = { from: match[1], to: match[2] };
-  if (match[3]) {
-    connection.door = match[3];
-  }
-  if (match[4]) {
-    connection.over = match[4];
-  }
+  const [, from, verb, to, door, over] = match;
+  const connection: Connection = { from, to };
+  if (verb === "depends on") connection.dependency = true;
+  if (door) connection.door = door;
+  if (over) connection.over = over;
   return connection;
 }
 
@@ -404,6 +404,15 @@ export function lintBoard(board: Board): BoardIssue[] {
   for (const connection of board.connections) {
     declared(connection.from, "a connection");
     declared(connection.to, "a connection");
+    if (connection.dependency) {
+      const label = `${connection.from} depends on ${connection.to}`;
+      if (holds.has(connection.from) || holds.has(connection.to)) {
+        issues.push({ message: `${label}: a dependency joins two pieces` });
+      }
+      if (connection.door) {
+        issues.push({ message: `${label}: a dependency cannot name a door` });
+      }
+    }
     if (connection.from === connection.to) {
       issues.push({ message: `${connection.from} connects to itself` });
     }

@@ -89,8 +89,7 @@ function withAbortSignal(
  */
 function createExplorerMounter(
   shell: HTMLElement,
-  pristineRoot: HTMLElement,
-  embeddedHistory: ReturnType<typeof readEmbeddedHistory>
+  pristineRoot: HTMLElement
 ): (payload: OpenExplorerPayload) => void {
   let mounted = false;
   let mountAbort: AbortController | null = null;
@@ -174,14 +173,17 @@ function createExplorerMounter(
     }) as typeof document.addEventListener;
 
     try {
-      const attachEmbeddedHistory =
-        embeddedHistory !== null && payload.meta.source === "saved" && !(payload.meta.folders && payload.meta.folders.length >= 2);
-      const data = attachEmbeddedHistory && embeddedHistory.head && !payload.data.history
-        ? { ...payload.data, history: { file: "embedded:history.fpk", head: embeddedHistory.head, embedded: true as const } }
-        : payload.data;
+      const { data, meta, fromPage } = payload;
+      const history = fromPage ? readEmbeddedHistory(document) : null;
+      if (history?.head) data.history = { file: "embedded:history.fpk", head: history.head, embedded: true };
+      if (fromPage && meta.sampleRoots) data.sampleRoots = meta.sampleRoots;
+      if (fromPage && meta.board) {
+        data.board = meta.board;
+        data.bundledMarkdown = { [meta.board.path]: meta.board.text };
+      }
       disposeMounted = mountExplorerBundle(data, {
-        scan: { bytes: payload.bytes, meta: payload.meta },
-        ...(attachEmbeddedHistory ? { historySource: embeddedHistory.source } : {}),
+        scan: { bytes: payload.bytes, meta },
+        ...(history ? { historySource: history.source } : {}),
         onNewScan: resetForNewScan,
         freshNavigation: true
       });
@@ -214,8 +216,7 @@ async function bootScannerPage(pristineRoot: HTMLElement, workerScript: () => Pr
     vouchForBlocks(SCAN_BLOCK_HASHES);
   }
 
-  const embeddedHistory = readEmbeddedHistory(document);
-  const mountExplorer = createExplorerMounter(shell, pristineRoot, embeddedHistory);
+  const mountExplorer = createExplorerMounter(shell, pristineRoot);
   const controller = createScannerController({
     shell,
     pristineRoot,
@@ -237,11 +238,7 @@ async function bootScannerPage(pristineRoot: HTMLElement, workerScript: () => Pr
       return;
     }
     try {
-      await controller.openFromFpkBytes(embedded.bytes, {
-        ...embedded.meta,
-        source: "saved",
-        readOnly: true
-      });
+      await controller.openEmbeddedScan(embedded);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       controller.showReadOnlyError(message);
@@ -272,10 +269,7 @@ async function bootScannerPage(pristineRoot: HTMLElement, workerScript: () => Pr
 
   if (embedded) {
     try {
-      await controller.openFromFpkBytes(embedded.bytes, {
-        ...embedded.meta,
-        source: "saved"
-      });
+      await controller.openEmbeddedScan(embedded);
       return;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

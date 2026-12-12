@@ -933,12 +933,11 @@ export interface MotionForce<N extends SpatialNode> extends Force<N> {
   /** Ease again from where the spheres stand, held there or unfolding first; held unless said. */
   wake(start?: MotionStart): void;
   /**
-   * Ease a pure Display filter toggle to an uncached filter state: the motion holds `stayingIds` with a firmer
-   * mass-scaled tether, critically damped, while newly revealed spheres settle freely, and once the whole has entered
-   * runs ahead of the drawing until it is still or `FILTER_AHEAD_MS` have passed; the spheres then glide there over
-   * `steps` ticks, as `wakeFilterReturn` glides to a cached arrangement, and what is left plays on screen (2026-12-02).
+   * Glide to a new arrangement. Display switches hold `stayingIds` with a firmer mass-scaled tether. When opening
+   * or closing a group, pass null to let the new shape unfold freely before anchoring it. Both run ahead of the
+   * drawing until still or `FILTER_AHEAD_MS` have passed, glide there over `steps` ticks, then finish on screen.
    */
-  wakeFilterToggle(stayingIds: ReadonlySet<string>, options?: { stayingTether?: number; steps?: number }): void;
+  wakeFilterToggle(stayingIds: ReadonlySet<string> | null, options?: { stayingTether?: number; steps?: number }): void;
   /**
    * Smoothly glide spheres back to a cached equilibrium pose for this `(scopeKey, filterKey)` over `steps` ticks,
    * delivering exact round-trip return; cancelled immediately if a hand drags a sphere.
@@ -1064,7 +1063,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   const restartAhead = (): void => {
     if (!ahead) return;
     ahead = { from: null, steps: ahead.steps, ticks: 0, rested: false, startedAt: ahead.startedAt };
-    quiet = 0; begin = "hold"; settled = false; settledHold = 0;
+    quiet = 0; begin = filterTether ? "hold" : "unfold"; settled = false; settledHold = 0;
   };
   /**
    * How a Display switch holds the spheres: each staying sphere by a tether of `stayingTether` times its mass, with the
@@ -1383,9 +1382,9 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   Object.assign(force, {
     initialize: (next: N[]): void => { keep(); motion = null; nodes = next; pace = Infinity; arrived = true; settled = false; settledHold = 0; returnGlide = null; restartAhead(); source.onNodes?.(next); },
     wake: (start: MotionStart = "hold"): void => { pace = Infinity; still = false; quiet = 0; begin = start; settled = false; settledHold = 0; filterTether = null; ahead = null; pendingReturn = null; returnGlide = null; },
-    wakeFilterToggle: (stayingIds: ReadonlySet<string>, { stayingTether = FILTER_STAYING_TETHER, steps = FILTER_RETURN_STEPS }: { stayingTether?: number; steps?: number } = {}): void => {
-      still = false; quiet = 0; begin = "hold"; settled = false; settledHold = 0;
-      filterTether = { stayingIds: new Set(stayingIds), stayingTether };
+    wakeFilterToggle: (stayingIds: ReadonlySet<string> | null, { stayingTether = FILTER_STAYING_TETHER, steps = FILTER_RETURN_STEPS }: { stayingTether?: number; steps?: number } = {}): void => {
+      still = false; quiet = 0; begin = stayingIds ? "hold" : "unfold"; settled = false; settledHold = 0;
+      filterTether = stayingIds ? { stayingIds: new Set(stayingIds), stayingTether } : null;
       ahead = { from: null, steps: Math.max(1, Math.round(steps)), ticks: 0, rested: false };
       pendingReturn = null; returnGlide = null;
     },

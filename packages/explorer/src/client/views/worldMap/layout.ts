@@ -194,17 +194,17 @@ export type RoadCurve = [Point3, Point3, Point3, Point3];
 
 /**
  * Keep a clear ground connection straight. Bend past intervening stations so a direct dependency doesn't look
- * like a chain. A pair that uses each other departs on opposite sides. Weight a station by how close it is to
+ * like a chain. A pair that uses each other departs on opposite sides. Give parallel links their own bend. Weight a station by how close it is to
  * the open segment so moving a piece changes the bend continuously. Both controls stay inside the board.
  */
-export function groundCurve(from: Point2, to: Point2, bounds: Rect, stations: Iterable<Point2> = [], reciprocal = false): RoadCurve {
+export function groundCurve(from: Point2, to: Point2, bounds: Rect, stations: Iterable<Point2> = [], reciprocal = false, parallel = 0): RoadCurve {
   const [x, y] = from;
   const dx = to[0] - x;
   const dy = to[1] - y;
   const length = Math.hypot(dx, dy) || 1;
   const nx = dy / length;
   const ny = -dx / length;
-  let bend = reciprocal ? UNIT * 0.7 : 0;
+  let bend = UNIT * 0.7 * (Number(reciprocal) + parallel);
   for (const [px, py] of stations) {
     const along = (py - y) * nx - (px - x) * ny;
     const across = Math.abs((px - x) * nx + (py - y) * ny);
@@ -389,6 +389,24 @@ export interface ScreenBox {
   top: number;
   right: number;
   bottom: number;
+}
+
+/** A door and its owner, projected into the same screen coordinates as the text. */
+interface Port {
+  x: number;
+  y: number;
+  piece: string;
+}
+
+/** Require one line of separation from a different system's doors. A label near the wrong end reverses the roles. */
+export function doorLabelGap(box: ScreenBox, door: Port, ports: Port[]): number {
+  const distance = (p: Port): number => Math.hypot(
+    Math.max(box.left - p.x, 0, p.x - box.right),
+    Math.max(box.top - p.y, 0, p.y - box.bottom)
+  );
+  const gap = distance(door);
+  const line = box.bottom - box.top;
+  return ports.some(p => p.piece !== door.piece && distance(p) < gap + line) ? Infinity : gap;
 }
 
 /**

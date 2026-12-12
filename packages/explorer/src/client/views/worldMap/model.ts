@@ -9,7 +9,7 @@
  */
 
 import { legendFor, SHAPES, TINTS, type Board } from "@live-documentation/engine/live-docs/board";
-import type { BoardGraph, Ghost, ServedDoor, StandsOn, WireBasis, WireDoor, WireLine } from "@live-documentation/engine/live-docs/boardGraph";
+import type { BoardGraph, BoardThing, WireBasis, WireDoor, WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import type { Shape } from "./layout";
@@ -19,21 +19,13 @@ import type { Point2 } from "./projection";
 export type Tint = "blue" | "orange" | "green" | "grey" | "violet" | "rose";
 
 /** A thing drawn as a solid on the board. */
-export interface WorldPiece {
+export interface WorldPiece extends Pick<BoardThing, "folder" | "files" | "doors" | "standsOn" | "ghosts" | "incidental"> {
   name: string;
   kind?: string;
   shape: Shape;
   /** The region that holds it, when one does. */
   region?: string;
-  folder?: string;
-  /** The files of its docs, sorted. */
-  files: string[];
   symbols: number;
-  doors: ServedDoor[];
-  /** What its manifests name outside the workspace. */
-  standsOn: StandsOn[];
-  /** What its files name that nothing on the board serves, such as a route, an address or a database object, named with its basis. */
-  ghosts: Ghost[];
   /** No From clause. The board can describe a plan or an existing system outside this scan. */
   imagined: boolean;
 }
@@ -60,6 +52,8 @@ export interface WorldRoad {
   kind: "call" | "stands";
   door?: WireDoor;
   basis: WireBasis;
+  /** All the references on this wire involve tests or samples inside a containing piece. */
+  incidental?: true;
   count: number;
   lines: WireLine[];
   over?: string;
@@ -146,6 +140,7 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
         doors: entry.doors,
         standsOn: entry.standsOn,
         ghosts: entry.ghosts,
+        incidental: entry.incidental,
         imagined: entry.thing.from === undefined
       };
     });
@@ -157,8 +152,13 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
     const fromPiece = pieceNames.has(wire.from);
     const toPiece = pieceNames.has(wire.to);
     if (fromPiece && toPiece) {
-      const kind = wire.door || wire.basis !== "source" ? "call" : "stands";
-      roads.push({ id: `${wire.from}>${wire.to}:${wire.door?.name ?? ""}:${wire.basis}`, from: wire.from, to: wire.to, kind, door: wire.door, basis: wire.basis, count: wire.edges, lines: wire.lines, over: wire.over });
+      const kind = wire.dependency || wire.incidental || (!wire.door && wire.basis === "source") ? "stands" : "call";
+      const basis = wire.dependency ? "dependency" : wire.basis;
+      const id = `${wire.from}>${wire.to}:${wire.door?.name ?? ""}:${basis}${wire.incidental ? ":incidental" : ""}`;
+      roads.push({
+        id, from: wire.from, to: wire.to, kind, door: wire.door, basis: wire.basis,
+        incidental: wire.incidental, count: wire.edges, lines: wire.lines, over: wire.over
+      });
     } else if (isRegion.has(wire.from) && isRegion.has(wire.to)) {
       crossings.push({ id: `${wire.from}>${wire.to}`, from: wire.from, to: wire.to, over: wire.over });
     } else {

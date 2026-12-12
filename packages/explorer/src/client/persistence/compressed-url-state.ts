@@ -101,13 +101,15 @@ export interface CompressedPayload {
    * link written before then omits it for Flow; a link to Structure says so.
    */
   y?: SpatialLayout;
+  /** Whole connected groups from the subjects of a 3D Flow map. */
+  cg?: true;
   /** The 2D Local Map's active layout (`"structure"` or `"flow"`); omitted by older links, which fall back to the recipient's preference. */
   z?: DirectoryLayout;
   /** Shared packing and spatial encoding settings, including advanced edits. */
   l?: LayoutSettings;
   /** The end of the path asked for (2026-10-14): a file `n` with perhaps one symbol `s`, or a directory `d`. The start is the newest pin. */
   x?: { n: string; s?: string } | { d: string };
-  /** Identity of the specific board reference requested between the two path endpoints. */
+  /** Identity of the specific reference requested between the two path endpoints. */
   ref?: string;
   /** The step chosen on a path, in the order asked. Check its file and row on reopening. */
   j?: { i: number; n: string; s?: string };
@@ -145,6 +147,7 @@ export interface UrlStateSnapshot {
   perspective: LocalMapPerspective;
   /** The 3D Local Map's layout, remembered and shared like the perspective. */
   spatialLayout: SpatialLayout;
+  connectedGroup?: boolean;
   /** The 2D Local Map's active layout (`"structure"` or `"flow"`), carried by shared links; absent on older links. */
   localLayout?: DirectoryLayout;
   selectedNodeId: string | null;
@@ -232,6 +235,7 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
     payload.w = snapshot.view;
   }
   if (snapshot.perspective !== DEFAULT_SNAPSHOT.perspective) payload.q = snapshot.perspective;
+  if (snapshot.connectedGroup && snapshot.view === "map" && snapshot.perspective === "3d" && snapshot.spatialLayout === "flow") payload.cg = true;
   if (snapshot.spatialLayout !== DEFAULT_SNAPSHOT.spatialLayout) payload.y = snapshot.spatialLayout;
   if (snapshot.localLayout === "structure" || snapshot.localLayout === "flow") payload.z = snapshot.localLayout;
   if (snapshot.selectedNodeId) {
@@ -352,6 +356,7 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
     && (step.s === undefined || typeof step.s === "string")
     ? { index: step.i, nodeId: step.n, ...(step.s ? { symbol: step.s } : {}) } : undefined;
   return {
+    ...(payload.cg === true && view === "map" && perspective === "3d" && spatialLayout === "flow" ? { connectedGroup: true } : {}),
     ...(connectedList.length > 0 ? { openConnected: new Set(connectedList) } : {}),
     ...(worldMap ? { worldMap } : {}),
     view, perspective, spatialLayout, selectedNodeId, inspection: readInspection(payload.i), pinSet, openDirectories, filters,

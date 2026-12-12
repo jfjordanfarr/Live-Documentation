@@ -1,11 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { outlines, textOverShapes, type TextBox } from "./design-audit";
+import { usePackageBoard } from "./package-board";
 import { framesDuring, recordFrames, sweepThrough } from "./pointer-frames";
 import { currentSnapshot } from "./search-bar";
 
 /**
- * The World Map, over this repository's own board.
+ * The World Map over this repository, the payments sample and a dense layout exercise.
  *
  * The bundle under test is built with `npm run live-documentation:visualize`, which
  * carries `board.md`. These specs drive the view through
@@ -13,8 +14,8 @@ import { currentSnapshot } from "./search-bar";
  * what a person can do, not pixels.
  */
 
-async function openWorldMap(page: Page): Promise<void> {
-  await page.goto("/?view=world");
+async function openWorldMap(page: Page, path = "/"): Promise<void> {
+  await page.goto(`${path}?view=world`);
   await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
   await page.evaluate(() => {
     window.__worldMap!.instant(true);
@@ -44,31 +45,102 @@ test.describe("World Map", () => {
   test("opens on the board and draws its things, regions and wires", async ({ page }) => {
     await openWorldMap(page);
     const pieces = await page.evaluate(() => window.__worldMap!.pieces());
-    expect(pieces).toContain("engine");
-    expect(pieces).toContain("scripts");
+    expect(pieces).toContain("live-documentation");
+    expect(pieces).toContain("browser");
     expect(await page.locator("#view-world .w-piece").count()).toBe(pieces.length);
     expect(await page.locator("#view-world .w-region").count()).toBeGreaterThan(0);
     expect(await page.locator("#view-world .w-road-group").count()).toBeGreaterThan(0);
-    await expect(page.locator("#view-world .world-crumbs")).toContainText("Live Documentation");
+    const read = page.getByRole("button", { name: "Read Browser scanner" });
+    await expect(read).toHaveAttribute("data-doc-path", "board.md");
+    await read.focus();
+    await expect(page.locator("#view-world [role=tooltip]")).toContainText("7 things, 2 regions");
     await expect(page.locator("#view-world .world-crumbs")).not.toContainText("wanting");
   });
 
-  test("draws an imagined thing hollow, with its kind under its name and no word for its state", async ({ page }) => {
+  test("the name, its wire caption and the region label select what they name", async ({ page }) => {
     await openWorldMap(page);
-    // The board imagines the package, the action, the panel, the three workflows, the site and the registry.
-    await expect(page.locator("#view-world .w-piece.imagined")).toHaveCount(8);
-    const faces = page.locator('#view-world .w-piece[data-piece="live-documentation"] .w-face.imagined');
+    const name = page.locator('.w-label[data-piece="browser"] .w-name');
+    const caption = page.locator('.w-tag.caption[data-tag-road^="browser>github-pages:"]');
+    await expect(caption).toBeHidden();
+    await name.click();
+    const pinned = () => page.evaluate(() => window.__worldMap!.state().pinned);
+    expect(await pinned()).toEqual({ kind: "piece", id: "browser" });
+    await expect(caption).toHaveText("initial HTML download");
+    await expect(caption).toHaveAttribute("data-copy-name", /live-documentation-scanner\.html$/u);
+    const id = await caption.getAttribute("data-tag-road");
+    await caption.click();
+    expect(await pinned()).toEqual({ kind: "road", id });
+    await page.locator('.w-zone[data-region="LOCAL"]').click();
+    expect(await pinned()).toEqual({ kind: "region", id: "LOCAL" });
+  });
+
+  test("a still wire and its key keep both roles distinguishable without hue", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openWorldMap(page);
+    await expect(page.locator('.w-door-group[data-piece="browser"] circle.w-door.uses')).toHaveCount(2);
+    await expect(page.locator('.w-door-group[data-piece="github-pages"] rect.w-door.offers')).toHaveCount(2);
+    await expect(page.locator(".w-road.declared").first()).toHaveCSS("stroke-opacity", "1");
+    await page.locator(".world-help-btn").click();
+    const keys = page.locator(".world-help i");
+    await expect(keys.first()).toHaveCSS("border-radius", "0px");
+    await expect(keys.last()).toHaveCSS("border-radius", "50%");
+  });
+
+  test("draws systems outside the scan hollow and the scanned root as a solid", async ({ page }) => {
+    await openWorldMap(page);
+    const faces = page.locator('#view-world .w-piece[data-piece="browser"] .w-face.imagined');
     expect(await faces.count()).toBeGreaterThan(0);
     await expect(faces.first()).toHaveAttribute("fill-opacity", "0.08");
     await expect(faces.first()).toHaveAttribute("stroke-dasharray", "5 4");
-    await expect(page.locator('#view-world .w-piece[data-piece="engine"] .w-face.imagined')).toHaveCount(0);
-    await expect(page.locator('#view-world .w-label[data-piece="live-documentation"] text.w-sub')).toHaveText("package");
-    await expect(page.locator('#view-world .w-label[data-piece="engine"] text.w-sub')).toHaveText(/^library · \d+ files$/u);
+    await expect(page.locator('#view-world .w-piece[data-piece="live-documentation"] .w-face.imagined')).toHaveCount(0);
+    await expect(page.locator('#view-world .w-label[data-piece="browser"] text.w-sub')).toHaveText("local-scanner");
+    await expect(page.locator('#view-world .w-label[data-piece="live-documentation"] text.w-sub')).toHaveText(/^repository · \d+ files$/u);
+    await page.evaluate(() => window.__worldMap!.pin("piece", "browser"));
+    await expect(page.locator("#view-world .world-evidence")).toContainText("No folder in this scan");
+  });
+
+  test("shows bundled dependencies on the ground without inventing service calls or files", async ({ page }) => {
+    await openWorldMap(page);
+    const road = page.locator('[data-road="browser>web-tree-sitter::dependency"]');
+    await expect(road.locator(".w-stand.declared")).toBeVisible();
+    await expect(road.locator(".w-flow")).toHaveCount(0);
+    await expect(page.locator('.w-door-group[data-piece="web-tree-sitter"]')).toHaveCount(0);
+    await page.evaluate(() => window.__worldMap!.pin("piece", "browser"));
+    const panel = page.locator("#view-world .world-evidence");
+    await panel.getByRole("button", { name: /^Show browser depends on web-tree-sitter /u }).press("Enter");
+    await expect(panel).toContainText("browser depends on web-tree-sitter");
+    await expect(panel).toContainText("declared on the board");
+    await expect(panel).toContainText("bundled");
+    await expect(panel.locator("a[data-open-road], .follow")).toHaveCount(0);
+  });
+
+  test("the repository opens at the scan root", async ({ page }) => {
+    await openWorldMap(page);
     await page.evaluate(() => window.__worldMap!.pin("piece", "live-documentation"));
-    await expect(page.locator("#view-world .world-evidence")).toContainText("imagined: no folder yet");
+    await page.locator('.world-evidence a[data-open="live-documentation"]').click();
+    await expect(page.locator("#view-map.active")).toBeVisible();
+    await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
+    await expect(page.locator('#view-map .node-card[data-id="README.md"]')).toHaveCount(1);
+  });
+
+  test("the sample routes can be explored without the repository offering a payment service", async ({ page }) => {
+    await openWorldMap(page);
+    await page.evaluate(() => window.__worldMap!.pin("piece", "live-documentation"));
+    const panel = page.locator("#view-world .world-evidence");
+    const samples = panel.locator("details.incidental");
+    await expect(samples.locator("summary")).toHaveText(/In tests and samples · \d+ openings/u);
+    await expect(panel).not.toContainText("POST api/payments");
+    await expect(page.locator('.w-door-group[data-piece="live-documentation"] .w-door.ghost')).toHaveCount(0);
+    await samples.locator("summary").click();
+    const file = "tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs";
+    const post = samples.locator(`.door-symbol[data-open-served-file="${file}"][data-open-served-symbol-name="Post"]`);
+    await post.click();
+    await expect(page.locator("#view-map.active")).toBeVisible();
+    await expect.poll(() => currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: file, symbol: "Post" }]);
   });
 
   test("draws a door the board declares even when nothing on the board uses it, dashed with a stub, and says so when pinned", async ({ page }) => {
+    await usePackageBoard(page);
     await openWorldMap(page);
     const key = "offers:pages:https://jfjordanfarr.github.io/Live-Documentation/";
     expect(await page.evaluate(() => window.__worldMap!.doors())).toContain(key);
@@ -85,6 +157,7 @@ test.describe("World Map", () => {
 
   test("choosing a ring names that door even on a crowded piece", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
+    await usePackageBoard(page);
     await openWorldMap(page);
     const missing = await page.evaluate(() => {
       const board = window.__worldMap!;
@@ -98,12 +171,12 @@ test.describe("World Map", () => {
     expect(missing).toEqual([]);
   });
 
-  test("entering an imagined thing pins it and says there is nothing inside, instead of staying silent", async ({ page }) => {
+  test("entering a thing with no folder pins it without guessing whether it exists", async ({ page }) => {
     await openWorldMap(page);
-    await page.evaluate(() => window.__worldMap!.enter("pages"));
-    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "pages" });
+    await page.evaluate(() => window.__worldMap!.enter("browser"));
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "browser" });
     await expect(page.locator("#view-map.active")).toHaveCount(0);
-    await expect(page.locator("#view-world .world-evidence")).toContainText("nothing inside to open");
+    await expect(page.locator("#view-world .world-evidence")).toContainText("No folder in this scan");
   });
 
   test("counts what the join found wanting in the crumbs and lists it in the help, as the board command prints it", async ({ page }) => {
@@ -111,7 +184,7 @@ test.describe("World Map", () => {
     await page.route("**/explorer-data.json", async (route) => {
       const response = await route.fetch();
       const data = await response.json() as { board: { text: string } };
-      data.board.text = data.board.text.replace("### Connections\n", "### Connections\n- `pages-workflow` to `pages.https://nowhere.example/` over `a mistake`\n");
+      data.board.text = data.board.text.replace("### Connections\n", "### Connections\n- `browser` to `github-pages.https://nowhere.example/` over `a mistake`\n");
       await route.fulfill({ response, json: data });
     });
     await openWorldMap(page);
@@ -120,30 +193,30 @@ test.describe("World Map", () => {
     await crumbs.locator(".w-wanting").click();
     const list = page.locator("#view-world .world-help .w-wanting-list");
     await expect(list).toBeVisible();
-    await expect(list).toContainText("pages-workflow to pages.https://nowhere.example/: pages serves no such door");
+    await expect(list).toContainText("browser to github-pages.https://nowhere.example/: github-pages serves no such door");
   });
 
   test("shows a thing's facts on hover and pins them on click", async ({ page }) => {
     await openWorldMap(page);
-    await page.evaluate(() => window.__worldMap!.hover("piece", "engine"));
+    await page.evaluate(() => window.__worldMap!.hover("piece", "live-documentation"));
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toBeVisible();
-    await expect(evidence).toContainText("engine");
+    await expect(evidence).toContainText("live-documentation");
     await expect(evidence).toContainText("files");
-    await page.evaluate(() => window.__worldMap!.pin("piece", "scripts"));
+    await page.evaluate(() => window.__worldMap!.pin("piece", "browser"));
     await expect(evidence).toHaveClass(/pinned/);
-    await expect(evidence).toContainText("scripts");
+    await expect(evidence).toContainText("browser");
     await page.evaluate(() => window.__worldMap!.unpin());
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
   });
 
   test("shows how a wire is known", async ({ page }) => {
-    await openWorldMap(page);
-    const road = await page.evaluate(() => window.__worldMap!.roads().find((id) => id.startsWith("scripts>engine")));
+    await openWorldMap(page, "/samples/estate/");
+    const road = await page.evaluate(() => window.__worldMap!.roads().find((id) => id.startsWith("gateway>contracts")));
     expect(road).toBeDefined();
     await page.evaluate((id) => window.__worldMap!.hover("road", id), road!);
     const evidence = page.locator("#view-world .world-evidence");
-    await expect(evidence).toContainText("scripts uses engine");
+    await expect(evidence).toContainText("gateway uses contracts");
     await expect(evidence).toContainText("from source");
     await expect(evidence).toContainText("references");
     await expect(evidence).not.toContainText(/\bcall/u);
@@ -151,10 +224,11 @@ test.describe("World Map", () => {
 
   test("a direct dependency and the chain beneath it can each be selected without moving any piece", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
+    await usePackageBoard(page);
     await openWorldMap(page);
     const before = await page.evaluate(() => window.__worldMap!.state().positions);
     // The three picks from the walkthrough. Every one used to select an unrelated Tests dependency.
-    for (const id of ["explorer>engine::source", "explorer>generator::source", "generator>engine::source"]) {
+    for (const id of ["explorer>engine::source", "explorer>generator::source", "generator>engine::source", "explorer>engine::source:incidental"]) {
       await page.evaluate(() => {
         window.__worldMap!.fit();
         window.__worldMap!.pin("piece", "explorer");
@@ -173,6 +247,7 @@ test.describe("World Map", () => {
 
   test("looking down, the dock leaves the dependency visible and keeps the top row in view", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
+    await usePackageBoard(page);
     await openWorldMap(page);
     await page.evaluate(() => window.__worldMap!.tilt());
     await page.evaluate(() => window.__worldMap!.pin("piece", "explorer"));
@@ -193,6 +268,7 @@ test.describe("World Map", () => {
   });
 
   test("the keyboard reaches a hidden dependency, distinguishes declarations and returns to the piece", async ({ page }) => {
+    await usePackageBoard(page);
     await openWorldMap(page);
     const panel = page.locator("#view-world .world-evidence");
     const stop = page.locator('[data-focus="explorer"]');
@@ -213,6 +289,13 @@ test.describe("World Map", () => {
     await page.keyboard.press("Escape");
     await expect(stop).toBeFocused();
     await page.keyboard.press("Enter");
+    await panel.locator("details.incidental summary").press("Enter");
+    await panel.getByRole("button", { name: /^Show tests or samples · explorer → engine /u }).press("Enter");
+    await expect(panel).toContainText("Tests or samples · explorer → engine");
+    await expect(panel.locator("[data-open-reference]").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(stop).toBeFocused();
+    await page.keyboard.press("Enter");
     await panel.getByRole("button", { name: /^Show live-documentation → explorer /u }).press("Enter");
     await expect(panel).toContainText("declared on the board");
     await expect(panel).toContainText("import");
@@ -224,15 +307,15 @@ test.describe("World Map", () => {
 
   test("pins a thing on a click, and the pinned panel links its files to the Local Map", async ({ page }) => {
     await openWorldMap(page);
-    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("engine"));
+    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("live-documentation"));
     await page.mouse.click(sx, sy);
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
-    await expect(evidence).toContainText("engine");
-    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "engine" });
+    await expect(evidence).toContainText("live-documentation");
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "live-documentation" });
     // The files are folded behind their count, last in the panel (2026-11-12); unfolded, each is a link.
     await evidence.locator("details.files summary").click();
-    const link = evidence.locator("details.files a[data-file]").first();
+    const link = evidence.locator('details.files a[data-file^="packages/engine/"]').first();
     await expect(link).toHaveAttribute("href", /view=local&node=/);
     const file = await link.getAttribute("data-file");
     expect(file).toMatch(/^packages\/engine\//u);
@@ -244,6 +327,7 @@ test.describe("World Map", () => {
   // A newcomer clicked explorer and got 213 file names first, "called by" and "open explorer" ten panel-heights down,
   // the close button scrolled away, and the panel over the piece it explained (2026-11-12, the first visit's finding 7).
   test("a pinned piece's panel says what it is and who it talks to, then the way inside, with its files folded behind their count", async ({ page }) => {
+    await usePackageBoard(page);
     await openWorldMap(page);
     const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("explorer"));
     await page.mouse.click(sx, sy);
@@ -263,14 +347,14 @@ test.describe("World Map", () => {
 
   test("the pinned panel's close control stays in sight however far its files are scrolled", async ({ page }) => {
     await openWorldMap(page);
-    await page.evaluate(() => window.__worldMap!.pin("piece", "explorer"));
+    await page.evaluate(() => window.__worldMap!.pin("piece", "live-documentation"));
     const evidence = page.locator("#view-world .world-evidence");
     await evidence.locator("details.files summary").click({ timeout: 5_000 });
     const scrolled = await evidence.evaluate((panel) => {
       panel.scrollTop = panel.scrollHeight;
       return panel.scrollTop;
     });
-    expect(scrolled, "explorer's files are longer than the panel").toBeGreaterThan(100);
+    expect(scrolled, "the root's files are longer than the panel").toBeGreaterThan(100);
     const close = evidence.getByRole("button", { name: "Close", exact: true });
     await expect(close).toBeInViewport({ ratio: 1 });
     const closeBox = (await close.boundingBox())!;
@@ -283,7 +367,7 @@ test.describe("World Map", () => {
 
   test("the pinned panel stands beside its piece, never on it, and inside the view, folded and unfolded", async ({ page }) => {
     await openWorldMap(page);
-    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("explorer"));
+    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("live-documentation"));
     await page.mouse.click(sx, sy);
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
@@ -294,9 +378,9 @@ test.describe("World Map", () => {
       const box = (await evidence.boundingBox())!;
       const view = (await page.locator("#view-world").boundingBox())!;
       const panel: TextBox = { text: "the pinned panel", tag: "div", x: box.x, y: box.y, w: box.width, h: box.height };
-      const own = (await outlines(page, "#view-world .w-piece .w-face", "data-piece")).filter((outline) => outline.owner === "explorer");
+      const own = (await outlines(page, "#view-world .w-piece .w-face", "data-piece")).filter((outline) => outline.owner === "live-documentation");
       expect(own.length).toBeGreaterThan(0);
-      expect(textOverShapes([panel], own), `${state}: the panel covers explorer`).toEqual([]);
+      expect(textOverShapes([panel], own), `${state}: the panel covers the root`).toEqual([]);
       expect(box.x, `${state}: inside the view`).toBeGreaterThanOrEqual(view.x);
       expect(box.y).toBeGreaterThanOrEqual(view.y);
       expect(box.x + box.width).toBeLessThanOrEqual(view.x + view.width);
@@ -343,26 +427,26 @@ test.describe("World Map", () => {
       const [x, y] = await page.evaluate((piece) => window.__worldMap!.screenPointOf(piece), name);
       return { x, y };
     };
-    const [engine, scripts, explorer] = [await point("engine"), await point("scripts"), await point("explorer")];
+    const [repository, browser, input] = [await point("live-documentation"), await point("browser"), await point("selected-folder")];
     const box = (await page.locator("#view-world svg.world-svg").boundingBox())!;
     const empty = { x: box.x + 8, y: box.y + box.height - 8 };
     await page.mouse.move(empty.x, empty.y);
     // A sweep through three pieces at an ordinary pace, about a thousand pixels a second, never stopping.
-    const sweep = await framesDuring(page, () => sweepThrough(page, [empty, engine, scripts, explorer, empty]));
+    const sweep = await framesDuring(page, () => sweepThrough(page, [empty, repository, browser, input, empty]));
     expect(sweep.length, "frames drawn during the sweep").toBeGreaterThan(5);
     expect(sweep.filter((frame) => frame.peek), "frames with a peek during the sweep").toEqual([]);
     expect(sweep.filter((frame) => frame.dimmed > 0), "frames with the rest faded during the sweep").toEqual([]);
     expect(sweep.filter((frame) => frame.doorWords > 0), "frames with door names during the sweep").toEqual([]);
     // A rest on a piece: nothing before the dwell, the peek, the fade and its door names after it.
     const rest = await framesDuring(page, async () => {
-      await page.mouse.move(engine.x, engine.y);
+      await page.mouse.move(repository.x, repository.y);
       await expect(page.locator("#view-world .world-evidence")).toBeVisible();
     });
     const firstPeek = rest.find((frame) => frame.peek)!;
     // In order, not by the clock: frames were drawn with the pointer on the piece and no peek before the peek came.
     expect(rest.indexOf(firstPeek), "the peek waits for the rest").toBeGreaterThan(1);
     expect(rest.filter((frame) => frame.t < firstPeek.t && frame.dimmed > 0)).toEqual([]);
-    await expect(page.locator("#view-world .world-evidence")).toContainText("engine");
+    await expect(page.locator("#view-world .world-evidence")).toContainText("live-documentation");
     expect(await page.locator("#view-world .dim-soft").count(), "the rest faded once rested on").toBeGreaterThan(0);
     // Moving off ends it at once: within the frame that follows the move.
     const off = await framesDuring(page, async () => {
@@ -382,18 +466,18 @@ test.describe("World Map", () => {
     await page.keyboard.press("Tab");
     await expect(page.locator(`#view-world [data-focus="${first}"]`)).toBeFocused();
     expect(await page.evaluate(() => getComputedStyle(document.querySelector("#view-world .world-evidence")!).display), "peeked on the frame of the focus").toBe("block");
-    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("scripts"));
+    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("browser"));
     await page.mouse.click(sx, sy);
-    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "scripts" });
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "browser" });
   });
 
   // Every blind tester met a box named "payments" that opened PaymentService/ and said so nowhere until opened (2026-11-19).
   test("a piece says which folder it opens, in the scan's words, in its name and in its peek", async ({ page }) => {
     await openWorldMap(page);
-    await expect(page.locator('#view-world [data-focus="engine"]')).toHaveAttribute("aria-label", /^engine, library, opens packages\/engine, \d+ files$/u);
-    await expect(page.locator('#view-world [data-focus="live-documentation"]')).toHaveAttribute("aria-label", "live-documentation, package, imagined, nothing inside yet");
-    await page.evaluate(() => window.__worldMap!.hover("piece", "engine"));
-    await expect(page.locator("#view-world .world-evidence")).toContainText("packages/engine");
+    await expect(page.locator('#view-world [data-focus="live-documentation"]')).toHaveAttribute("aria-label", /^live-documentation, repository, opens the scan root, \d+ files$/u);
+    await expect(page.locator('#view-world [data-focus="browser"]')).toHaveAttribute("aria-label", "browser, local-scanner, no folder in this scan");
+    await page.evaluate(() => window.__worldMap!.hover("piece", "live-documentation"));
+    await expect(page.locator("#view-world .world-evidence")).toContainText("Scan root");
   });
 
   // By keyboard a newcomer could rotate the first screen but not read or enter any piece on it (2026-11-12).
@@ -467,38 +551,38 @@ test.describe("World Map", () => {
     await openWorldMap(page);
     const reset = page.getByRole("button", { name: "Reset layout", exact: true });
     const at = (name: string): Promise<[number, number]> => page.evaluate((piece) => window.__worldMap!.state().positions[piece], name);
-    const rest = await at("engine");
+    const rest = await at("live-documentation");
     await expect(reset, "nothing moved, nothing to put back").toHaveAttribute("aria-pressed", "false");
-    await page.evaluate(() => window.__worldMap!.move("engine", 12.5, 9));
+    await page.evaluate(() => window.__worldMap!.move("live-documentation", 12.5, 9));
     await reset.click();
-    expect(await at("engine"), "reset").toEqual(rest);
+    expect(await at("live-documentation"), "reset").toEqual(rest);
     await expect(reset).toHaveAttribute("aria-pressed", "true");
     await expect(reset).toHaveAttribute("title", "Put things back where you had them (R)");
     await reset.click();
-    expect(await at("engine"), "put back").toEqual([12.5, 9]);
+    expect(await at("live-documentation"), "put back").toEqual([12.5, 9]);
     await expect(reset).toHaveAttribute("aria-pressed", "false");
     await expect(reset).toHaveAttribute("title", "Reset layout (R)");
     // The key does the same, from the board.
     await page.keyboard.press("r");
-    expect(await at("engine")).toEqual(rest);
+    expect(await at("live-documentation")).toEqual(rest);
     await page.keyboard.press("r");
-    expect(await at("engine")).toEqual([12.5, 9]);
+    expect(await at("live-documentation")).toEqual([12.5, 9]);
     // Put back is what the page keeps.
     await page.reload();
     await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
-    expect(await at("engine")).toEqual([12.5, 9]);
+    expect(await at("live-documentation")).toEqual([12.5, 9]);
     // Once a piece is moved after a reset, what the reset discarded is gone, and the control resets again.
     await page.evaluate(() => window.__worldMap!.instant(true));
     await reset.click();
     await expect(reset).toHaveAttribute("aria-pressed", "true");
-    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("scripts"));
+    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("browser"));
     await page.mouse.move(sx, sy);
     await page.mouse.down();
     await page.mouse.move(sx + 60, sy + 30, { steps: 6 });
     await page.mouse.up();
     await expect(reset).toHaveAttribute("aria-pressed", "false");
     await reset.click();
-    expect(await at("engine"), "the second reset resets; the first one's positions are gone").toEqual(rest);
+    expect(await at("live-documentation"), "the second reset resets; the first one's positions are gone").toEqual(rest);
   });
 
   // WCAG 2.2, 2.3.3 Animation from Interactions: the product honours reduced motion everywhere but the World Map's camera.
@@ -620,11 +704,11 @@ test.describe("World Map", () => {
   });
 
   test("a name in the pinned panel pins the thing it names, and a click on the board lets go", async ({ page }) => {
-    await openWorldMap(page);
-    await page.evaluate(() => window.__worldMap!.pin("piece", "scripts"));
+    await openWorldMap(page, "/samples/estate/");
+    await page.evaluate(() => window.__worldMap!.pin("piece", "gateway"));
     const evidence = page.locator("#view-world .world-evidence");
-    await evidence.locator("a[data-pin-id='engine']").first().click();
-    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "engine" });
+    await evidence.locator("a[data-pin-id='contracts']").first().click();
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "contracts" });
     await expect(evidence).toContainText("used by");
     const box = (await page.locator("#view-world svg.world-svg").boundingBox())!;
     await page.mouse.click(box.x + 8, box.y + box.height - 8);
@@ -808,17 +892,17 @@ test.describe("World Map", () => {
 
   test("keeps a moved thing where it was put and writes it into the board text", async ({ page }) => {
     await openWorldMap(page);
-    const before = await page.evaluate(() => window.__worldMap!.state().positions.engine);
-    await page.evaluate(() => window.__worldMap!.move("engine", 12.5, 9));
-    const after = await page.evaluate(() => window.__worldMap!.state().positions.engine);
+    const before = await page.evaluate(() => window.__worldMap!.state().positions["live-documentation"]);
+    await page.evaluate(() => window.__worldMap!.move("live-documentation", 12.5, 9));
+    const after = await page.evaluate(() => window.__worldMap!.state().positions["live-documentation"]);
     expect(after).toEqual([12.5, 9]);
     expect(after).not.toEqual(before);
     const text = await page.evaluate(() => window.__worldMap!.boardText());
-    expect(text).toContain("- `engine` at 12.5, 9");
+    expect(text).toContain("- `live-documentation` at 12.5, 9");
     expect(text).toContain("## Layout");
     await page.reload();
     await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
-    expect(await page.evaluate(() => window.__worldMap!.state().positions.engine)).toEqual([12.5, 9]);
+    expect(await page.evaluate(() => window.__worldMap!.state().positions["live-documentation"])).toEqual([12.5, 9]);
   });
 
   test("turns and looks down without anything on the board changing size", async ({ page }) => {
@@ -836,12 +920,12 @@ test.describe("World Map", () => {
   });
 
   test("opens a thing from its pinned panel into the Local Map, focused on its folder, and navigation leads back to the board", async ({ page }) => {
-    await openWorldMap(page);
-    await page.evaluate(() => window.__worldMap!.pin("piece", "engine"));
-    await page.locator("#view-world .world-evidence a[data-open='engine']").click();
+    await openWorldMap(page, "/samples/estate/");
+    await page.evaluate(() => window.__worldMap!.pin("piece", "gateway"));
+    await page.locator("#view-world .world-evidence a[data-open='gateway']").click();
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await expect(page.locator('.nav-item.active[data-view="map"]')).toHaveCount(1);
-    await expect(page.locator('#view-map .local-directory-label[data-directory="packages/engine"]')).toHaveCount(1);
+    await expect(page.locator('#view-map .local-directory-label[data-directory="Gateway"]')).toHaveCount(1);
     await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
     await page.locator('.nav-item[data-view="world"]').click();
     await expect(page.locator("#view-world.active")).toHaveCount(1);
@@ -849,9 +933,9 @@ test.describe("World Map", () => {
   });
 
   test("wheeling into a thing opens it, and the board is ready for the next look when you come back", async ({ page }) => {
-    await openWorldMap(page);
+    await openWorldMap(page, "/samples/estate/");
     const box0 = (await page.locator("#view-world svg.world-svg").boundingBox())!;
-    const lid = await page.evaluate(() => window.__worldMap!.lidCorners("scripts"));
+    const lid = await page.evaluate(() => window.__worldMap!.lidCorners("gateway"));
     const sx = box0.x + lid.reduce((sum, p) => sum + p[0], 0) / 4;
     const sy = box0.y + lid.reduce((sum, p) => sum + p[1], 0) / 4;
     await page.mouse.move(sx, sy);
@@ -859,31 +943,31 @@ test.describe("World Map", () => {
       await page.mouse.wheel(0, -120);
     }
     await expect(page.locator("#view-map.active")).toHaveCount(1);
-    await expect(page.locator('#view-map .local-directory-label[data-directory="scripts"]')).toContainText("scripts");
+    await expect(page.locator('#view-map .local-directory-label[data-directory="Gateway"]')).toContainText("Gateway");
     await page.locator('.nav-item[data-view="world"]').click();
     await expect(page.locator("#view-world.active")).toHaveCount(1);
-    const after = await page.evaluate(() => window.__worldMap!.lidCorners("scripts"));
+    const after = await page.evaluate(() => window.__worldMap!.lidCorners("gateway"));
     const xs = after.map((p) => p[0]);
     expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(box0.width * 0.5);
   });
 
   test("a double-click opens a thing too", async ({ page }) => {
-    await openWorldMap(page);
-    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("generator"));
+    await openWorldMap(page, "/samples/estate/");
+    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("gateway"));
     await page.mouse.dblclick(sx, sy);
     await expect(page.locator("#view-map.active")).toHaveCount(1);
-    await expect(page.locator('#view-map .local-directory-label[data-directory="packages/generator"]')).toContainText("generator");
+    await expect(page.locator('#view-map .local-directory-label[data-directory="Gateway"]')).toContainText("Gateway");
   });
 
   test("drags a thing with the pointer", async ({ page }) => {
     await openWorldMap(page);
-    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("scripts"));
-    const before = await page.evaluate(() => window.__worldMap!.state().positions.scripts);
+    const [sx, sy] = await page.evaluate(() => window.__worldMap!.screenPointOf("browser"));
+    const before = await page.evaluate(() => window.__worldMap!.state().positions.browser);
     await page.mouse.move(sx, sy);
     await page.mouse.down();
     await page.mouse.move(sx + 60, sy + 30, { steps: 6 });
     await page.mouse.up();
-    const after = await page.evaluate(() => window.__worldMap!.state().positions.scripts);
+    const after = await page.evaluate(() => window.__worldMap!.state().positions.browser);
     expect(after).not.toEqual(before);
   });
 });

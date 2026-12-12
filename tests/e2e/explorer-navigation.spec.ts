@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { compressToEncodedURIComponent } from "lz-string";
 
 import { PERSISTED_NAV_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
+import { usePackageBoard } from "./package-board";
 import { currentSnapshot, pathAddress } from "./search-bar";
 import { localMapStill } from "./still-picture";
 
@@ -80,7 +81,24 @@ test("old view links migrate, including compressed folders, pins and stale ident
   await expect(page.getByRole("button", { name: `Release explorerGraphOf in ${PROVIDER}`, exact: true })).toBeVisible();
 });
 
+test("entering a board's scan root shows its folders without asking for Whole", async ({ page }) => {
+  await page.goto("/?view=world&mode=3d");
+  await page.waitForFunction(() => window.__worldMap?.ready);
+  await page.evaluate(() => window.__worldMap!.pin("piece", "live-documentation"));
+  await page.locator(".world-evidence a[data-open=live-documentation]").click();
+  await ready(page, "3d");
+  await expect(page.getByRole("button", { name: "Whole", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: /^tests · \d/u })).toBeVisible();
+  expect(currentSnapshot(page).openDirectories.size).toBe(0);
+  await page.reload();
+  await ready(page, "3d");
+  await expect(page.getByRole("button", { name: /^tests · \d/u })).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#view-world.active")).toBeVisible();
+});
+
 test("World Map folder entry retains 3D, and its shared link restores the folder without a selected file", async ({ page, browser }) => {
+  await usePackageBoard(page);
   await page.goto(`/?view=world&mode=3d`);
   await page.waitForFunction(() => window.__worldMap?.ready);
   await page.evaluate(() => window.__worldMap!.pin("piece", "engine"));
@@ -98,6 +116,7 @@ test("World Map folder entry retains 3D, and its shared link restores the folder
   const context = await browser.newContext();
   try {
     const recipient = await context.newPage();
+    await usePackageBoard(recipient);
     await recipient.goto(shared);
     await ready(recipient, "3d");
     await expect(recipient.locator("#graph-svg")).toHaveAttribute("data-directory-scope", JSON.stringify(["packages/engine"]));

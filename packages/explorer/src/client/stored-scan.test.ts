@@ -20,7 +20,8 @@ import {
   serializeReadOnlyShareHtml,
   serializeSelfContainedHtml,
   STORED_SCAN_ELEMENT_ID,
-  type EmbeddedScanMeta
+  type EmbeddedScanMeta,
+  type ScanForCopy
 } from "./stored-scan";
 import { SCAN_WORKER_ELEMENT_ID } from "./worker-block";
 
@@ -415,11 +416,15 @@ describe("hydrateStoredScan", () => {
 });
 
 describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
-  it("keeps history only on copies of the original scan, even when another saved scan has the same display name", async () => {
+  it("keeps the board and history only on copies of the opening scan, even when the file is chosen again", async () => {
     const first = await writeScan(makeSampleScan());
     const next = await writeScan({ ...makeSampleScan(), files: [] });
     if (!first.ok || !next.ok) throw new Error("Could not make two scans");
-    const meta = { folderName: "app", source: "saved" as const };
+    const meta = {
+      folderName: "app", source: "saved" as const,
+      board: { path: "maps/board.md", text: "Original <!-- </script> -->" },
+      sampleRoots: ["src"]
+    };
     const doc = createMiniDocument("run()", bytesToBase64(first.value), JSON.stringify(meta));
     for (const id of [HISTORY_ELEMENT_ID, HISTORY_HEAD_ELEMENT_ID]) {
       const block = doc.createElement("script");
@@ -428,18 +433,25 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
       doc.documentElement.querySelector("body")!.append(block);
     }
     const pristine = doc.documentElement as unknown as HTMLElement;
-    for (const save of [
-      (bytes: Uint8Array) => serializeSelfContainedHtml(pristine, { bytes, meta }),
-      (bytes: Uint8Array) => serializeReadOnlyShareHtml(pristine, bytes, meta)
-    ]) {
-      const copy = save(first.value.slice());
-      const replacement = save(next.value);
+    for (const save of [serializeSelfContainedHtml, serializeReadOnlyShareHtml]) {
+      const original: ScanForCopy = { bytes: first.value, meta, fromPage: true };
+      const copy = save(pristine, original);
       expect(copy).toContain(`id="${HISTORY_ELEMENT_ID}"`);
       expect(copy).toContain(`id="${HISTORY_HEAD_ELEMENT_ID}"`);
-      expect(replacement).not.toContain("original history");
-      expect(replacement).toContain(bytesToBase64(next.value));
+      const json = /id="live-docs-scan-meta"[^>]*>([^<]*)</u.exec(copy)?.[1];
+      expect(JSON.parse(json!)).toMatchObject(meta);
+      for (const bytes of [next.value, first.value.slice()]) {
+        const replacement = save(pristine, { bytes, meta });
+        expect(replacement).not.toContain("original history");
+        expect(replacement).not.toContain("maps/board.md");
+        expect(replacement).not.toContain("sampleRoots");
+        expect(replacement).toContain(bytesToBase64(bytes));
+      }
     }
-    expect(serializeSelfContainedHtml(pristine, null)).not.toContain("original history");
+    const blank = serializeSelfContainedHtml(pristine, null);
+    expect(blank).not.toContain("original history");
+    expect(blank).not.toContain("maps/board.md");
+    expect(blank).not.toContain("sampleRoots");
   });
 
   it("returns null when #live-docs-stored-scan is empty and parses bytes + metadata when populated", () => {
@@ -449,6 +461,8 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
     const payload = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 1, 2, 3, 4]);
     const meta: EmbeddedScanMeta = {
       folderName: "demo-repo",
+      board: { path: "maps/board.md", text: "# Delivery" },
+      sampleRoots: ["examples"],
       scannedAt: "2026-11-25T06:00:00.000Z",
       ignoreCase: true,
       scanner: "live-documentation 0.0.0",
@@ -459,7 +473,7 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
     const filledDoc = createMiniDocument(
       "console.log('ok');",
       bytesToBase64(payload),
-      JSON.stringify({ ...meta, leaveOutList: "clients/Acme/\n" })
+      JSON.stringify({ ...meta, sampleRoots: ["examples", "/host/private", "../secret", "C:/private"], leaveOutList: "clients/Acme/\n" })
     );
     const read = readEmbeddedScan(filledDoc as unknown as Document);
     expect(read).not.toBeNull();
@@ -545,7 +559,7 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
     };
 
     const workbenchHtml = serializeSelfContainedHtml(pristineRoot, { bytes: written.value, meta: { ...meta, source: "saved" } });
-    const shareHtml = serializeReadOnlyShareHtml(pristineRoot, written.value, meta);
+    const shareHtml = serializeReadOnlyShareHtml(pristineRoot, { bytes: written.value, meta });
 
     // Workbench retains worker + grammar blocks; Read-Only Share removes them all.
     expect(workbenchHtml).toContain(`id="${SCAN_WORKER_ELEMENT_ID}"`);

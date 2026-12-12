@@ -160,6 +160,44 @@ async function findClickableAperturePoint(page: Page): Promise<{ x: number; y: n
   });
 }
 
+test("a board declaring the root as a database keeps its drum in the overview and Whole", async ({ page }) => {
+  await page.route("**/explorer-data.json", async route => {
+    const response = await route.fetch();
+    const data = await response.json() as { board: { text: string } };
+    data.board.text = `# Storage
+
+## Metadata
+- Layer: 3
+
+## Authored
+### Purpose
+One database split across several folders.
+
+## Declared
+
+### Things
+
+#### \`storage\`
+- Kind: database
+- From: \`.\`
+
+### Connections
+_No connections declared_
+`;
+    await route.fulfill({ response, json: data });
+  });
+  await observeGraph(page);
+  await page.goto("/samples/estate/?view=local&mode=3d");
+  const shape = () => page.evaluate(() => (window as unknown as ChamberSceneWindow).renderedGraph!.scene.userData.spatialChamber!.getState().shape);
+  await waitSpatialAtRest(page);
+  expect(await shape()).toBe("drum");
+  const whole = page.getByRole("button", { name: "Whole", exact: true });
+  await whole.click();
+  await expect(whole).toHaveAttribute("aria-pressed", "true");
+  await waitSpatialAtRest(page);
+  expect(await shape()).toBe("drum");
+});
+
 test("under-floor orbit lets the reader look upward past the horizon up to 125 degrees while staying strictly upright", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", err => errors.push(String(err)));

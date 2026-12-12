@@ -1,9 +1,11 @@
+/** Verify what survives a trip from the board to its files and back. */
 import { test, expect, type Browser, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { WayDown } from "../../packages/explorer/src/client/types";
 import { WAY_DOWN_CARDS } from "../../packages/explorer/src/client/views/worldMap/way-down";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
+import { usePackageBoard } from "./package-board";
 import { choose, currentSnapshot } from "./search-bar";
 import { LOCAL_MAP, localMapStill } from "./still-picture";
 
@@ -23,7 +25,7 @@ import { LOCAL_MAP, localMapStill } from "./still-picture";
 const ESTATE = "/samples/estate/index.html?view=world";
 const LOCAL_TEXT = [...LOCAL_MAP.text, "#controls .control-btn"];
 
-async function visit(browser: Browser, wayDown: WayDown, site = ESTATE): Promise<{ page: Page; close: () => Promise<void> }> {
+async function visit(browser: Browser, wayDown: WayDown, packages = false): Promise<{ page: Page; close: () => Promise<void> }> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   // Written at every load, over the suite's own seed, which says nothing of Way Down: written only where no value
   // stood, the lever stayed at its default and every case of the trial failed (the first run of this file).
@@ -31,7 +33,8 @@ async function visit(browser: Browser, wayDown: WayDown, site = ESTATE): Promise
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { searchStarts: 0, wayDown } } })
   });
   const page = await context.newPage();
-  await page.goto(site);
+  if (packages) await usePackageBoard(page);
+  await page.goto(packages ? "/?view=world" : ESTATE);
   await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
   await page.evaluate(() => window.__worldMap!.instant(true));
   return { page, close: () => context.close() };
@@ -125,8 +128,8 @@ test.describe("The way down from the World Map", () => {
     await close();
   });
 
-  test("on this repository's board, a declared wire offers no way down, and a wire of many files pins a few and says how many", async ({ browser }) => {
-    const { page, close } = await visit(browser, "question", "/?view=world");
+  test("on a board of packages, a declared wire offers no way down, and a wire of many files pins a few and says how many", async ({ browser }) => {
+    const { page, close } = await visit(browser, "question", true);
     // A wire the board only declares has no file behind it.
     await page.evaluate(() => window.__worldMap!.pin("road", "live-documentation>engine::declared"));
     await expect(evidence(page)).toHaveClass(/pinned/);

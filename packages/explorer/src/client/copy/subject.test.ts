@@ -105,6 +105,8 @@ describe("subjectOfMarks, what an element stands for", () => {
     expect(subjectOfMarks(marks({ "data-region": "On premises" }))).toEqual({ kind: "subject", subject: { kind: "named", name: "On premises" } });
     expect(subjectOfMarks(marks({ "data-pin-kind": "piece", "data-pin-id": "hub" }))).toEqual({ kind: "piece", name: "hub" });
     expect(subjectOfMarks(marks({ "data-file": "src/Hub.cs" }))).toEqual({ kind: "subject", subject: { kind: "file", path: "src/Hub.cs" } });
+    expect(subjectOfMarks(marks({ "data-door": "offers:hub:x", "data-copy-name": "https://example.test/api", "data-piece": "hub" })))
+      .toEqual({ kind: "subject", subject: { kind: "named", name: "https://example.test/api" } });
     expect(subjectOfMarks(marks({ "data-door": "offers:hub:x", "data-piece": "hub" }))).toEqual({ kind: "none" });
     expect(subjectOfMarks(marks({ "data-road": "hub>contracts::source" }))).toEqual({ kind: "none" });
     expect(subjectOfMarks(marks({ "data-piece": "hub" }, ["w-doorlabel"]))).toEqual({ kind: "none" });
