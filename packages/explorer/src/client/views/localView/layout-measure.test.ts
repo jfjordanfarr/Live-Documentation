@@ -234,6 +234,30 @@ describe("layout-measure", () => {
       expect(computePathFitTransform(bounds(0, 0, 4000, 200), frame).k).toBe(1);
     });
 
+    it("keeps the arrival with its predecessor in either reading direction, even when three cannot fit", () => {
+      // At step nine in Payments the 402px App.config to the left is lost even at 1:1 if the arrival is centred.
+      const view = { width: 1019, height: 568 };
+      for (const sign of [1, -1]) {
+        const card = (left: number, width: number): Bounds => bounds(sign === 1 ? left : -left - width, 460, width, 268);
+        const active = card(3293, 232), previous = card(2765, 402), next = card(3664, 261);
+        const transform = computePathFitTransform(card(0, 4746), view, active, [previous, next]);
+        expect(transform.k).toBe(1);
+        for (const item of [previous, active]) {
+          expect(item.left + transform.x).toBeGreaterThanOrEqual(20);
+          expect(item.right + transform.x).toBeLessThanOrEqual(view.width - 20);
+        }
+      }
+    });
+
+    it("holds one card on a phone without letting an offscreen neighbour pull it away", () => {
+      const view = { width: 390, height: 568 };
+      const here = bounds(1430, 550, 356, 181);
+      const { x, y, k } = computePathFitTransform(bounds(0, 0, 4100, 900), view, here, [bounds(960, 80, 260, 200)]);
+      expect(k).toBe(1);
+      expect(x + here.left + here.width / 2).toBeCloseTo(view.width / 2);
+      expect(y + here.top + here.height / 2).toBeCloseTo(view.height / 2);
+    });
+
     it("holds the first card whole inside the frame when a tall path places it near the bottom", () => {
       // Mirrors the 12-file estate route at 1280x800: tall middle columns leave the first card near the bottom of content.
       const tight = { width: 1030, height: 560 };
