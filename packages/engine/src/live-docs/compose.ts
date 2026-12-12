@@ -649,21 +649,33 @@ export function composeDependencies(args: {
     return [];
   }
 
-  const slugIndex = buildSymbolSlugIndex(args.headings);
+  const slugIndex = args.symbolIndex ? undefined : buildSymbolSlugIndex(args.headings);
+  // A source must be an actual heading in this file. Alias matching and deriving a slug from
+  // its spelling would lose both kind and the suffix that distinguishes collisions.
+  const sources = new Map<string, string | undefined>();
+  if (args.analysis.dependencies.some(dependency => dependency.fromSymbol)) {
+    for (const { symbol, slug } of args.headings) {
+      const key = `${symbol.kind}\u0000${symbol.name}`;
+      sources.set(key, sources.has(key) ? undefined : slug);
+    }
+  }
   const grouped = new Map<
     string,
-    { entry: DependencyEntry; entries: DependencyEntry[]; symbols: Set<string>; targets: Record<string, string> }
+    { from?: string; entry: DependencyEntry; entries: DependencyEntry[]; symbols: Set<string>; targets: Record<string, string> }
   >();
 
   for (const [index, dependency] of args.analysis.dependencies.entries()) {
+    const source = dependency.fromSymbol;
+    const from = source && sources.get(`${source.kind}\u0000${source.name}`);
     // A separator that sorts before every character keeps `a` before `a/b`, as it was before the basis joined the key.
     // A dependency put in place of a left-out path (`leftOutPaths.ts`) is a line of its own, after every named line, so
     // that the lines count the file's connections to files left out and their order shows nothing of the paths.
     const key = dependency.leftOut && !dependency.resolvedPath
       ? `￿${String(index).padStart(8, "0")}`
-      : `${displayDependencyKey(dependency)}\u0000${dependency.basis ?? ""}${dependency.opening && !dependency.resolvedPath ? `\u0000${dependency.opening}` : ""}`;
+      : `${displayDependencyKey(dependency)}\u0000${dependency.basis ?? ""}\u0000${dependency.opening ?? ""}\u0000${from ?? ""}`;
     const bucket =
       grouped.get(key) ?? {
+        from,
         entry: dependency,
         entries: [],
         symbols: new Set<string>(),
@@ -688,6 +700,7 @@ export function composeDependencies(args: {
   for (const key of keys) {
     const bucket = grouped.get(key)!;
     const dependency = bucket.entry;
+    const source = bucket.from ? { from: bucket.from } : {};
     // Type-only by a written `type`, each name's own or its statement's (2026-11-22): a line of one name is type-only
     // when every statement of the group that brings the name types it, and a line of the whole module when every
     // statement of the group brings only types. Before, the group's first statement's modifier stood for every line.
@@ -709,18 +722,18 @@ export function composeDependencies(args: {
       const symbols = Array.from(bucket.symbols).sort();
 
       if (symbols.length === 0) {
-        dependencies.push({ label: moduleLabel, to: dependency.resolvedPath, qualifiers });
+        dependencies.push({ label: moduleLabel, ...source, to: dependency.resolvedPath, qualifiers });
         continue;
       }
 
       for (const symbolName of symbols) {
         const anchorName = bucket.targets[symbolName] ?? symbolName;
-        const workspaceSlug = resolveSymbolSlugFromIndex(anchorName, dependency.resolvedPath, args.symbolIndex);
-        // With a workspace index, only an anchor actually published by the target is known.
-        // Standalone composition retains its historical best-effort slug.
-        const slug = args.symbolIndex
-          ? workspaceSlug
-          : resolveSymbolSlug(anchorName, slugIndex) ?? createSymbolSlug(anchorName);
+        // A named opening must be of the requested kind on the target, even if a local heading has the same name.
+        const slug = dependency.opening
+          ? args.symbolIndex?.get(anchorName)?.find(location => location.sourcePath === dependency.resolvedPath && location.kind === dependency.opening)?.anchor
+          : slugIndex
+            ? resolveSymbolSlug(anchorName, slugIndex) ?? createSymbolSlug(anchorName)
+            : resolveSymbolSlugFromIndex(anchorName, dependency.resolvedPath, args.symbolIndex);
         // Avoid redundancy like "Reader.Reader" when the symbol is named like its module (common in Java)
         const label =
           symbolName.toLowerCase() === moduleLabel.toLowerCase()
@@ -728,6 +741,7 @@ export function composeDependencies(args: {
             : `${moduleLabel}.${symbolName}`;
         dependencies.push({
           label,
+          ...source,
           to: dependency.resolvedPath,
           ...(slug ? { toSymbol: slug } : {}),
           qualifiers: nameQualifiers(symbolName)
@@ -737,7 +751,7 @@ export function composeDependencies(args: {
     }
 
     const externalSymbols = Array.from(bucket.symbols).sort();
-    const external: StoredDependency = { label: dependency.specifier, qualifiers };
+    const external: StoredDependency = { label: dependency.specifier, ...source, qualifiers };
     if (externalSymbols.length > 0) {
       external.symbols = externalSymbols;
     }

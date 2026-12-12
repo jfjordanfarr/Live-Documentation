@@ -158,6 +158,10 @@ export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDo
         ...(dependency.symbols !== undefined ? { symbols: [...dependency.symbols] } : {}),
         qualifiers: [...dependency.qualifiers]
       };
+      if (dependency.from) {
+        edge.from = dependency.from.slug;
+        dep.from = dependency.from.slug;
+      }
       if (dependency.link) {
         const { target, inCorpus } = resolveLink(docPath, dependency.link);
         if (target) {

@@ -385,6 +385,8 @@ export type DependencyBasis = "contract" | "configuration";
 export interface DependencyEntry {
   specifier: string;
   resolvedPath?: string;
+  /** A declaration in this file that explicitly names the dependency. Composition looks up its actual heading. */
+  fromSymbol?: Pick<PublicSymbolEntry, "kind" | "name">;
   symbols: string[];
   kind: "import" | "export" | "require";
   /** Every name the statement brings is a type by a written `type`, the statement's own or each name's: `import type { A }`, `import { type A, type B }`. */
@@ -401,8 +403,8 @@ export interface DependencyEntry {
   /** How the dependency was observed, when not from source. */
   basis?: DependencyBasis;
   /**
-   * For a name kept without a link, the kind of opening it names (`KEPT_NAME_KINDS` in `openings.ts`): written after the
-   * basis on the doc's line, so that a join of several scans matches it only against doors of that kind.
+   * The kind of opening this reference names. It distinguishes a listener from an identically named setting.
+   * For a name kept without a link, the doc records the kind so a join matches only openings of that kind.
    */
   opening?: string;
   /**

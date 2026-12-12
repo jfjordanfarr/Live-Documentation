@@ -8,7 +8,7 @@ import { runInNewContext } from "node:vm";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { bytesOfText, createWriter, graphOf, graphViewOf, inflationBound, MAX_SECTION, openScan, readScan, scanOfText, SIGNATURE, textOf, textOfScan, writeScan, type Scan, type ScanHead, type StoredFile, type StoredSymbol } from "../src/storedForm";
+import { bytesOfText, createWriter, graphOf, graphViewOf, inflationBound, LAYOUT_VERSION, MAX_SECTION, openScan, readScan, scanOfText, SIGNATURE, textOf, textOfScan, writeScan, type Scan, type ScanHead, type StoredFile, type StoredSymbol } from "../src/storedForm";
 import { everyFact, seededScan } from "./testScans";
 
 const head: ScanHead = { root: ".live-documentation", scanner: "review", leftOut: [] };
@@ -139,15 +139,16 @@ describe("the review: a reader's cost is bounded by the file it is handed", () =
   it(
     "the whole read inflates every frame at once before it checks anything, so a file the quick open refuses in milliseconds costs the whole read seconds and hundreds of megabytes",
     async () => {
-      // 10,000 frames of records, each declaring 256 files in one byte: the paths' count (2,560,000 in one byte) is
-      // refused by both readers, the quick open before any record is inflated.
-      const frames: Frame[] = [{ kind: 1, count: 0, raw: new Uint8Array([3, 0, 1, 0x73, 0]) }];
-      for (let i = 0; i < 10_000; i += 1) frames.push({ kind: 3, count: 256, raw: new Uint8Array([0]) });
+      // Give each record its six-byte minimum so both readers reach the impossible paths count.
+      // The quick open refuses 2,560,000 paths in one byte before inflating any of the 10,000 frames.
+      const frames: Frame[] = [{ kind: 1, count: 0, raw: new Uint8Array([LAYOUT_VERSION, 0, 1, 0x73, 0]) }];
+      for (let i = 0; i < 10_000; i += 1) frames.push({ kind: 3, count: 256, raw: new Uint8Array(256 * 6) });
       frames.push({ kind: 4, count: 2_560_000, raw: new Uint8Array([0]) }, { kind: 5, count: 2_560_000, raw: new Uint8Array([0]) }, { kind: 6, count: 0, raw: new Uint8Array(32) });
       const bytes = framed(frames);
       const quick = await timed(() => openScan(bytes));
       const whole = await timed(() => readScan(bytes));
-      expect(quick.value.ok || whole.value.ok).toBe(false);
+      expect(quick.value).toMatchObject({ ok: false, reason: expect.stringContaining("the paths claim") });
+      expect(whole.value).toMatchObject({ ok: false, reason: expect.stringContaining("the paths claim") });
       expect(whole.ms, `quick open refused in ${quick.ms.toFixed(0)} ms, the whole read in ${whole.ms.toFixed(0)} ms`).toBeLessThan(10 * quick.ms + 500);
     },
     120_000
@@ -263,10 +264,10 @@ describe("the review: what the specification says against what it accepts", () =
     expect((await readScan(framed(frames.map((f, i) => (i === 1 ? { ...f, raw: backslashStrings } : i === 3 ? { ...f, raw: backslashPaths } : f))))).ok).toBe(false);
   });
 
-  it("what a person reads and what the graph draws agree: v3 stores direct canonical target paths and refuses legacy link fields or undefined mark bits", async () => {
+  it("what a person reads and what the graph draws agree: the scan stores direct canonical target paths and refuses legacy link fields or undefined mark bits", async () => {
     const b = "src/b.ts";
     const c = "src/c.ts";
-    // Even if an untyped caller attaches a lying legacy `link` pointing elsewhere, v3 stores only `to`/`toSymbol`.
+    // Even if an untyped caller attaches a lying legacy `link` pointing elsewhere, only `to`/`toSymbol` name the target.
     const scan: Scan = {
       head,
       files: [
@@ -296,13 +297,13 @@ describe("the review: what the specification says against what it accepts", () =
     expect(graph.files["src/a.ts"].documentation?.[0]).toEqual({ label: "Widget", to: b, toSymbol: "widget" });
     expect(graph.files[c].inbound).toEqual([]);
     expect(graph.files[c].documentedBy).toBeUndefined();
-    // Crafting binary bytes that set an undefined mark bit (bit 3 = 0b1000) or toSymbol without to (bit 1 without bit 0) is refused.
+    // Crafting binary bytes that set an undefined mark bit (bit 4 = 0b10000) or toSymbol without to (bit 1 without bit 0) is refused.
     const baseFrames = framesOf(await bytesOf({ head, files: [file("a", { dependencies: [{ label: "x", to: "b", qualifiers: [] }] })] }));
     const depRecord = Buffer.from(baseFrames[2].raw);
-    // Record layout (v3): path(0), fileMark(0), entries(0), authored(1), symbols(0), deps(1), label(2), depMark(1), to(3), qualifiers(0)
+    // Record layout: path(0), fileMark(0), entries(0), authored(1), symbols(0), deps(1), label(2), depMark(1), to(3), qualifiers(0)
     const depMarkIndex = 7;
     expect(depRecord[depMarkIndex]).toBe(1);
-    depRecord[depMarkIndex] = 0b1001; // to + undefined bit 3
+    depRecord[depMarkIndex] = 0b10001; // to + undefined bit 4
     const badBinary = await readScan(framed(baseFrames.map((f, i) => (i === 2 ? { ...f, raw: depRecord } : f))));
     expect(badBinary.ok ? "read" : badBinary.reason).toMatch(/a dependency sets a mark the layout does not define/u);
     const badAnchorOnly = Buffer.from(baseFrames[2].raw);

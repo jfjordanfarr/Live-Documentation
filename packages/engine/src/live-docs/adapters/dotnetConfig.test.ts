@@ -58,7 +58,8 @@ describe("dotnetConfigAdapter", () => {
     expect(result?.dependencies).toEqual([
       { specifier: "Hub/IPaymentHub.cs", resolvedPath: "Hub/IPaymentHub.cs", symbols: ["IPaymentHub"], kind: "import" },
       { specifier: "Hub/PaymentHub.cs",  resolvedPath: "Hub/PaymentHub.cs",  symbols: ["PaymentHub"],  kind: "import" },
-      { specifier: "net.tcp://payments:8732/PaymentService", symbols: [], kind: "import", basis: "configuration" }
+      { specifier: "net.tcp://payments:8732/PaymentService", symbols: [], kind: "import", basis: "configuration",
+        fromSymbol: { kind: "endpoint", name: "PaymentService.Consumer.Production" } }
     ]);
   });
 
@@ -75,7 +76,8 @@ describe("dotnetConfigAdapter", () => {
     const result = await dotnetConfigAdapter.analyze({ absolutePath: configPath, workspaceRoot, symbolIndex });
 
     expect(result?.dependencies).toEqual([
-      { specifier: "PaymentService/App.config", resolvedPath: "PaymentService/App.config", symbols: ["net.tcp://payments:8732/PaymentService"], kind: "import", basis: "configuration" }
+      { specifier: "PaymentService/App.config", resolvedPath: "PaymentService/App.config", symbols: ["net.tcp://payments:8732/PaymentService"], kind: "import", basis: "configuration",
+        fromSymbol: { kind: "endpoint", name: "PaymentService.Consumer.Production" }, opening: "address" }
     ]);
   });
 

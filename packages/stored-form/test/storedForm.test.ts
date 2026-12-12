@@ -56,6 +56,29 @@ describe("the stored form", () => {
     expect(read.ok && { head: read.value.head, files: read.value.files }).toEqual(scan);
   });
 
+  it("keeps the source row of a dependency with and without a listener, and refuses version 3", async () => {
+    const scan = everyFact();
+    scan.files[0].dependencies = [
+      { label: "Widget", from: "main", to: "src/b.ts", toSymbol: "widget", qualifiers: [] },
+      { label: "missing", from: "main", qualifiers: [] }
+    ];
+    const bytes = await bytesOf(scan);
+    const text = textOfScan(scan);
+    expect(text).toContain('["src/a.ts","dependency",{"label":"Widget","from":"main","to":"src/b.ts","toSymbol":"widget","qualifiers":[]}]');
+    const restored = await bytesOfText(text);
+    expect(restored.ok && Buffer.from(restored.value)).toEqual(Buffer.from(bytes));
+    const read = await readScan(bytes);
+    if (!read.ok) throw new Error(read.reason);
+    expect(graphOf(read.value).files["src/a.ts"].edges.filter((edge) => edge.kind === "import")).toEqual([
+      { kind: "import", label: "Widget", from: "main", to: "src/b.ts", toSymbol: "widget" },
+      { kind: "import", label: "missing", from: "main" }
+    ]);
+    const frames = framesOf(bytes);
+    frames[0].raw[0] = 3;
+    expect(await refusal(await framed(frames))).toContain("the layout's version is 3");
+    expect(scanOfText(text.replace('"fact-pack",4', '"fact-pack",3')).ok).toBe(false);
+  });
+
   it("round-trips attached symbol openings and contracts through binary, text, and graphViewOf, and decodes older symbols without those bits", async () => {
     const base = everyFact();
     // 1. Backwards compatibility: an older scan whose symbols carry no openings/contracts (mark bits 2 & 3 unset) decodes identically.
@@ -557,8 +580,8 @@ describe("every check proved by its own refusal", () => {
     const zeroLine = oneFileFrames(["a", "", "f", "fn"], [0, 0, 0, 1, 1, 2, 0b10, 3, 0, 0, 0, 0, 0, 0]);
     expect(await refusal(await framed(zeroLine)), "sourceLine 0").toMatch(/^the facts of "a": a source line must be at least 1$/u);
 
-    // Undefined mark bits: bit 3 (0b1000) on dependency/doc/re-export, bit 4 (0b10000) on type
-    const depUndef = oneFileFrames(["a", ""], [0, 0, 0, 1, 0, 1, 0, 0b1000, 0]);
+    // Undefined mark bits: bit 3 on doc/re-export, bit 4 on dependency/type.
+    const depUndef = oneFileFrames(["a", ""], [0, 0, 0, 1, 0, 1, 0, 0b10000, 0]);
     expect(await refusal(await framed(depUndef)), "dep undefined bit").toMatch(/^the facts of "a": a dependency sets a mark the layout does not define$/u);
     const typeUndef = oneFileFrames(["a", "", "f", "fn"], [0, 0, 0, 1, 1, 2, 0, 3, 0, 1, 0, 1, 0, 0b10000, 0, 0, 0]);
     expect(await refusal(await framed(typeUndef)), "type undefined bit").toMatch(/^the facts of "a": a type sets a mark the layout does not define$/u);
@@ -647,6 +670,10 @@ describe("every check proved by its own refusal", () => {
       expect(scanOfText(textOfScan(withAnchor)).ok, `anchor text ${code}`).toBe(false);
       const anchorFrames = oneFileFrames(["a", "", "b", "b.ts", badAnchor], [0, 0, 0, 1, 0, 1, 2, 0b11, 3, 4, 0]);
       expect(await refusal(await framed(anchorFrames)), `anchor binary ${code}`).toMatch(/holds a control character, a #, or a bidirectional control/u);
+      const badSource = { head, files: [emptyFile("a", { dependencies: [{ label: "b", from: badAnchor, qualifiers: [] }] })] };
+      expect(scanOfText(textOfScan(badSource)).ok, `source anchor text ${code}`).toBe(false);
+      const sourceFrames = oneFileFrames(["a", "", "b", badAnchor], [0, 0, 0, 1, 0, 1, 2, 0b1000, 3, 0]);
+      expect(await refusal(await framed(sourceFrames)), `source anchor binary ${code}`).toMatch(/holds a control character, a #, or a bidirectional control/u);
       expect((await writeScan({ head, files: [emptyFile("a", { entries: [{ reason: "program", symbol: { name: "main", slug: badAnchor } }] })] })).ok, `entry slug ${code}`).toBe(false);
       expect((await writeScan({ head, files: [emptyFile("a", { reExports: [{ name: "R", from: { label: "b", to: "b.ts", toSymbol: badAnchor }, flags: [] }] })] })).ok, `reExport toSymbol ${code}`).toBe(false);
       // Root field (writer + binary)

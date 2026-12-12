@@ -146,9 +146,11 @@ export interface StoredDocumentation {
   toSymbol?: string;
 }
 
-/** One dependency line: a label, and for a workspace file its canonical target path and optional anchor slug. */
+/** One dependency line, with source and target anchors where the scan identified them. */
 export interface StoredDependency {
   label: string;
+  /** Slug of the symbol in this file that names the dependency, even when the target is outside the scan. */
+  from?: string;
   to?: string;
   toSymbol?: string;
   symbols?: string[];
@@ -215,7 +217,7 @@ export interface Scan {
 export const SIGNATURE = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** The layout's version, written in the head; a reader refuses any other. */
-export const LAYOUT_VERSION = 3;
+export const LAYOUT_VERSION = 4;
 
 /** Files per section of records. */
 export const CHUNK = 256;
@@ -415,7 +417,8 @@ function walkSymbol(c: Codec, s: StoredSymbol | undefined): StoredSymbol {
 
 function walkDependency(c: Codec, d: StoredDependency | undefined): StoredDependency {
   const dependency: StoredDependency = { label: c.str(d?.label, `a dependency`), qualifiers: [] };
-  const bits = c.bits(d && (targetBits(d) | (+(d.symbols !== undefined) << 2)), 0b111, `a dependency`);
+  const bits = c.bits(d && (targetBits(d) | (+(d.symbols !== undefined) << 2) | (+(d.from !== undefined) << 3)), 0b1111, `a dependency`);
+  if (bits & 8) dependency.from = c.anchor(d?.from, `a dependency's source symbol`);
   walkTarget(c, bits, d, dependency, `a dependency`);
   if (bits & 4) dependency.symbols = c.list(d?.symbols, `a dependency's symbols`, (x) => c.str(x, `a dependency's symbol`));
   dependency.qualifiers = c.list(d?.qualifiers, `a dependency's qualifiers`, (x) => c.str(x, `a qualifier`));
@@ -1414,7 +1417,7 @@ function* fileLineMakers(f: StoredFile): Generator<{ least: number; make: () => 
   yield { least: pathBytes + utf8Length(f.authored), make: () => line([p, "authored", f.authored]) };
   for (const e of f.entries) yield { least: names((c) => walkEntry(c, e)), make: () => line([p, "entry", entryText(e)]) };
   for (const sym of f.symbols) yield { least: names((c) => walkSymbol(c, sym)), make: () => line([p, "symbol", symbolText(sym)]) };
-  for (const d of f.dependencies) yield { least: names((c) => walkDependency(c, d)), make: () => line([p, "dependency", { label: d.label, to: d.to, toSymbol: d.toSymbol, symbols: d.symbols, qualifiers: d.qualifiers }]) };
+  for (const d of f.dependencies) yield { least: names((c) => walkDependency(c, d)), make: () => line([p, "dependency", { label: d.label, from: d.from, to: d.to, toSymbol: d.toSymbol, symbols: d.symbols, qualifiers: d.qualifiers }]) };
   const cited = f.citedBy;
   if (cited) yield { least: names((c) => cited.forEach((x) => c.str(x, ""))), make: () => line([p, "cited-by", cited]) };
   const reExports = f.reExports;
@@ -1903,6 +1906,7 @@ function graphFileOf(f: StoredFile, index: Map<string, number>, paths: readonly 
   const dependencies: StoredDependency[] = [];
   for (const d of f.dependencies) {
     const edge: GraphEdge = { kind: d.qualifiers.includes("re-export") ? "re-export" : "import", label: d.label };
+    if (d.from !== undefined) edge.from = d.from;
     if (d.to !== undefined) {
       if (index.has(d.to)) {
         edge.to = d.to;
@@ -1919,6 +1923,7 @@ function graphFileOf(f: StoredFile, index: Map<string, number>, paths: readonly 
     edges.push(edge);
     dependencies.push({
       label: d.label,
+      ...(d.from !== undefined ? { from: d.from } : {}),
       ...(d.to !== undefined ? { to: d.to } : {}),
       ...(d.toSymbol !== undefined ? { toSymbol: d.toSymbol } : {}),
       ...(d.symbols !== undefined ? { symbols: d.symbols } : {}),

@@ -1,8 +1,8 @@
 # The Stored Form of a Scan's Facts
 
-_Current specification as of 2026-12-11 (layout version 3). Implemented in `packages/stored-form/src/storedForm.ts` and used in production as the sole live scan substrate (`<root>/scan.fpk`, derived and gitignored) by `live-documentation:generate` (`storedFormSink.ts`), `live-documentation:export-markdown`, `live-documentation:lint`, `live-documentation:inspect`, `live-documentation:link`, `live-documentation:board`, `live-documentation:visualize`, `live-documentation:scanner`, the single-file browser scanning page (`live-documentation-scanner.html`), and `proof:real-repositories`. Format names, magic bytes, extension (`.fpk`), and text header remain provisional until a 1.0 release._
+_Current specification as of 2026-12-12 (layout version 4). Implemented in `packages/stored-form/src/storedForm.ts` and used in production as the sole live scan substrate (`<root>/scan.fpk`, derived and gitignored) by `live-documentation:generate` (`storedFormSink.ts`), `live-documentation:export-markdown`, `live-documentation:lint`, `live-documentation:inspect`, `live-documentation:link`, `live-documentation:board`, `live-documentation:visualize`, `live-documentation:scanner`, the single-file browser scanning page (`live-documentation-scanner.html`), and `proof:real-repositories`. Format names, magic bytes, extension (`.fpk`), and text header remain provisional until a 1.0 release._
 
-_Written so an independent reader can be implemented from this specification alone. **Blind readings and adversarial reviews:** two blind readings (Python and Go) ran on 2026-11-22 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-second-reader/README.md)); a third blind reading (Python and Java, agreeing on `2,560 / 2,570` comparisons) and a second independent adversarial review ran on 2026-12-03 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md)). Layout version 2 (2026-12-08) replaced relative Markdown links on dependencies, type references, and documentation references with canonical target paths (`to`, optional `toSymbol`), per-`add` `MAX_SECTION` rollback, and streaming `writeTextLines`. Layout version 3 (2026-12-10) completed canonicalization by retiring mirror-era layout metadata (`baseLayer`, `extension`, `file.layer`, and relative display-link strings) so every reference field stores canonical workspace-relative paths, anchor slugs, and one-based source line numbers directly. Where the reference module and this text disagree, this text is authoritative. Sentences marked **Provenance** provide non-normative pointers to the reference implementation. Research benchmarks: [2026-11-21 stored-form research](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Research/stored-form/README.md) and [module measurements](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-module/README.md)._
+_Written so an independent reader can be implemented from this specification alone. **Blind readings and adversarial reviews:** two blind readings (Python and Go) ran on 2026-11-22 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-second-reader/README.md)); a third blind reading (Python and Java, agreeing on `2,560 / 2,570` comparisons) and a second independent adversarial review ran on 2026-12-03 ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-03/Probes/stored-form-third-reading/README.md)). Layout version 2 (2026-12-08) replaced relative Markdown links on dependencies, type references, and documentation references with canonical target paths (`to`, optional `toSymbol`), per-`add` `MAX_SECTION` rollback, and streaming `writeTextLines`. Layout version 3 (2026-12-10) completed canonicalization by retiring mirror-era layout metadata (`baseLayer`, `extension`, `file.layer`, and relative display-link strings) so every reference field stores canonical workspace-relative paths, anchor slugs, and one-based source line numbers directly. Layout version 4 records the optional source symbol on a dependency line, including one that has no target in this scan. Where the reference module and this text disagree, this text is authoritative. Sentences marked **Provenance** provide non-normative pointers to the reference implementation. Research benchmarks: [2026-11-21 stored-form research](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Research/stored-form/README.md) and [module measurements](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/stored-form-module/README.md)._
 
 ## 1. What it is
 
@@ -66,7 +66,7 @@ The **Unicode bidirectional controls** refused below are the twelve characters U
   - does not begin with `file:` in any mix of ASCII case;
   - holds no U+0000 and no Unicode bidirectional control;
   - has no segment, between slashes, that is empty, `.` or `..`.
-- An **anchor** (`slug` on symbols, entries, and re-exports; `toSymbol` on targets) is a symbol anchor slug. An anchor:
+- An **anchor** (`slug` on symbols, entries, and re-exports, `from` on dependencies, `toSymbol` on targets) is a symbol anchor slug. An anchor:
   - is not empty (`""` is refused);
   - holds no ASCII C0 control (U+0000 to U+001F), no DEL (U+007F), no `#` (U+0023), and no Unicode bidirectional control;
   - when used as `toSymbol`, is allowed only when its enclosing target path (`to`) is present.
@@ -164,13 +164,13 @@ A mebibyte (MiB) is 1,048,576 bytes.
 ### 4.1 The head
 
 ```
-version:u8 (= 3)  root:text  scanner:text
+version:u8 (= 4)  root:text  scanner:text
 leftOut:count × ( reason:text  number:varint  detail:text )
 ```
 
 - `root` is a folder (section 2.4): the workspace-relative derived-output directory (default `.live-documentation`), or empty (`""`) for browser or portable scans with no on-disk workspace root.
 - The head's strings (`root`, `scanner`, and each left-out `reason` and `detail`) are stored directly as `text`, outside the string table (section 4.2); they may repeat each other or any string in the table.
-- A reader refuses a version other than `3`.
+- A reader refuses a version other than `4`.
 - Document-path layout (`--extension`) and cross-platform export-path collision refusal belong to on-demand Markdown export (`packages/engine/src/live-docs/export.ts`, section 9), not to `.fpk` itself.
 
 ### 4.2 Strings
@@ -223,8 +223,8 @@ section    = title:sid  list(line:sid)
 docReference = name:sid  docMark  [element:sid]  target
              docMark bit 0 `to`; bit 1 `toSymbol` (only with bit 0); bit 2 the element (defined mask 0b111)
 
-dependency = label:sid  depMark  target  [list(symbol:sid)]  list(qualifier:sid)
-             depMark bit 0 `to`; bit 1 `toSymbol` (only with bit 0); bit 2 the symbols list (defined mask 0b111)
+dependency = label:sid  depMark  [from:sid]  target  [list(symbol:sid)]  list(qualifier:sid)
+             depMark bit 0 `to`; bit 1 `toSymbol` (only with bit 0); bit 2 the symbols list, bit 3 `from` (defined mask 0b1111)
 target     = [to:sid]  [toSymbol:sid]
              bit 0 `to` (a path); bit 1 `toSymbol` (an anchor, refused without bit 0)
 reExport   = name:sid  reMark  [slug:sid]  [fromLabel:sid fromTo:sid [fromToSymbol:sid]]  list(flag:sid)
@@ -236,7 +236,8 @@ leftUnlinked = reason:sid  list(name:sid)
 ```
 
 - The records' paths are in strict path order across all records sections. No path repeats.
-- `path`, `to`, `declarer`, each `citedBy` item, and `fromTo` are paths (section 2.4); `slug`, `symbolSlug`, `toSymbol`, and `fromToSymbol` are anchors (section 2.4). `sourceLine` is a one-based line number (`>= 1`; `0` is refused).
+- `path`, `to`, `declarer`, each `citedBy` item, and `fromTo` are paths (section 2.4); `slug`, `symbolSlug`, `from`, `toSymbol`, and `fromToSymbol` are anchors (section 2.4). `sourceLine` is a one-based line number (`>= 1`; `0` is refused).
+- A dependency’s optional `from` is the anchor of the symbol in the current file that names this dependency. It is independent of both target fields. For example, a named client endpoint in a configuration file can specify an address even when its listener is outside the scan. Two clients can name the same address, giving two dependency lines but just one wire to each listening file.
 - The words of the enumerations, which the text form writes:
   - an entry's `reason`: 0 `program`, 1 `command`, 2 `module`, 3 `opening`, 4 `tooling`, 5 `declared`;
   - a reference's `role`: 0 `Returns`, 1 `Extends`, 2 `Implements`, 3 `Constraints`, 4 `Parameters`, with their capital letters.
@@ -307,6 +308,7 @@ The graph is what the facts say about connection. A reader that gives one gives 
   - **`to`, when the target path is the path of a file of the scan**: that path. Then also `toSymbol`, the non-empty anchor, when present. `toSymbol` is never present without `to`, and is never the empty string. A target naming the file itself still carries `to` (and `toSymbol`, when present) on the edge, though the file's own path is left out of `outbound`.
   - **`unresolved: true`**, when the stored dependency or type carried a target path `to` that does not match any file of the scan (a dangling target).
   - For any type (a parameter's types included), `from`: the symbol's slug, when it has one. For a parameter's type, also `parameter`: the parameter's name.
+  - For a dependency, copy `from` when present, even if no target resolves.
   - For a dependency, `typeOnly` (true) when one of its qualifiers is exactly `type-only`. And `basis`: the first of its qualifiers, in their order, that is exactly `contract` or `configuration`, when there is one. For a dependency without `to`, `opening`: the first qualifier in `KEPT_NAME_KINDS`, when there is one.
   - A field the rules do not give is absent.
 - **Per-file graph lists:** `edges`, `outbound` and `inbound` are always present on every file in the graph (as empty lists when a file has none). **Outbound** is the set of every edge's `to` other than the file's own path, each once, in path order (section 2.3). **Inbound** is turned around from outbound, as in section 4.5, in path order.
@@ -419,7 +421,7 @@ The finished file is byte for byte the one an unstopped write gives, with the sa
 One fact a line. The text is UTF-8 with no byte-order mark (a leading `EF BB BF` is refused, not stripped), and decoded strictly as section 2.2 decodes a string. Every line ends with LF (U+000A), the last one included, and no line holds a CR. Each line is one JSON value (RFC 8259) written in exactly one way, given in section 8.1. Members whose value is absent are left out of objects. In the layout, an absent value and an empty list are kept apart, and the text keeps them apart the same way: a missing line, or a line holding `[]`.
 
 ```
-[null,"format","fact-pack",3]                        provisional name; the layout's version
+[null,"format","fact-pack",4]                        provisional name; the layout's version
 [null,"root",root]
 [null,"scanner",scanner]
 [null,"left-out",reason,number,detail]               one a line, in the head's order
@@ -432,7 +434,7 @@ then for each file, in path order:
     a reference is {"role","types"} or {"role":"Parameters","parameters":[{"name","types"}]}
     a type is {"name","to","toSymbol","array","promise"}; a section is {"title","body"}
     a documentation reference is {"name","element","to","toSymbol"}
-[path,"dependency",{"label","to","toSymbol","symbols","qualifiers"}]           each dependency
+[path,"dependency",{"label","from","to","toSymbol","symbols","qualifiers"}]           each dependency
 [path,"cited-by",[path,…]]                            present when the record's mark says so
 [path,"re-exports",[{"name","slug","from":{"label","to","toSymbol"},"flags"},…]]              likewise
 [path,"unread-lines",[[from,to],…]]                  present when the record's mark bit 4 says so
@@ -447,7 +449,7 @@ then for each file, in path order:
 - `generatedAt` is `null` in single-substrate `.fpk` scans (both CLI and browser), and carries a timestamp only when read from a historical pre-cutover Markdown Live Doc. So it is never the clock of a reading, and one folder scanned twice gives the same bytes (2026-12-03).
 
 **The lines, in their one order.** The order is required, and any other order is refused. Every head line (`format`, `root`, `scanner`, `left-out`) and the `end` line must have `null` as its first array element:
-1. the `format` line, which must be exactly `[null,"format","fact-pack",3]` (any other format name or version is refused);
+1. the `format` line, which must be exactly `[null,"format","fact-pack",4]` (any other format name or version is refused);
 2. the `root` line;
 3. the `scanner` line;
 4. every `left-out` line, in the head's order;
@@ -483,7 +485,7 @@ A line of any other kind, or a line after the end, is refused.
 - **Present by a mark:**
   - an entry's `symbol` (with `slug` by its own bit), `command` and `declarer`;
   - a symbol's `slug`, `sourceLine`, `openings` and `contracts`;
-  - a dependency's `symbols`, a different fact from `[]`;
+  - a dependency's `from` and `symbols` (absent symbols and `[]` are different facts);
   - a re-export's `slug` and `from` (with `toSymbol` by its own bit);
   - `to` and `toSymbol` (only with `to`) wherever `target` stands;
   - `element`, `array` and `promise`.
@@ -499,7 +501,7 @@ The enumerations are written as section 4.3's words.
 **A valid text** is one written in the one form whose facts a writer can store. That second part means every check this specification makes on the facts themselves:
 - paths, anchors, and folders, including no empty anchors, no `\` in paths, no U+0000, and no Unicode bidirectional controls (section 2.4);
 - strict path order with no path repeated;
-- the format name and version (`3`);
+- the format name and version (`4`);
 - every enumeration's word;
 - numbers from 0 to 2^32 − 1 (with `sourceLine >= 1`), except `file-bytes` which is from 0 to 2^53 − 1;
 - the marks' constraints (`toSymbol` only with `to`; an entry's symbol slug only with its symbol; a re-export's `from.toSymbol` only with `from`; a file's unread-whole bit only with its unread runs);
@@ -615,8 +617,9 @@ Measured on DNN Platform (`10,776` files) and 5× DNN (`53,880` files):
 9. **Pre-1.0 closing doors:** signature bytes (`FPK`), file extension (`.fpk`), sorting rules, hash choice, and vendor-neutral format name are provisional until 1.0.
 10. **Ecosystem alignment:** compare shape against SCIP and measure across diverse real repositories before freezing 1.0.
 
-### Second adversarial review, Layout v2 Cutover, and Layout v3 Canonicalization
+### Reviews and layout changes
 - **Second adversarial review (2026-12-03, `storedForm.review2.test.ts`):** broke two guarantees twice by distinct mechanisms — bounded reader cost per input byte, and single-map determinism across readers — leaving 9 expected-failure tests under the stop-mending rule.
 - **Layout version 2 (2026-12-08, Slice A1) and single-substrate cutover (2026-12-09):** replaced relative Markdown link strings and v1's link-parsing rule on dependencies, type references, and documentation references with direct canonical target paths (`to`, optional `toSymbol`), enforced `MAX_SECTION` per `add()` with full string-table rollback, and added streaming `writeTextLines` plus a runtime-safe string ceiling on `textOf` — resolving all 9 remaining review-2 findings (zero `it.fails` remaining). On 2026-12-09, `.fpk` graduated to the sole live base substrate (`<root>/scan.fpk`, derived and gitignored) with Markdown exported on demand via `live-docs:export-markdown`.
 - **Layout version 3 (2026-12-10, `baseLayer` retirement):** retired mirror-era head layout fields (`baseLayer`, `extension`), `file.layer`, and the last relative display-link fields (`entry.symbol.link`, `entry.declarer.link`, `symbol.source.path`, `citedBy[].link`, `reExport.from.link`), replacing them with canonical `root`, `entry.symbol.slug`, `entry.declarer`, `symbol.sourceLine`, `citedBy: string[]`, and `reExport.from: { label, to, toSymbol? }`. Moved Markdown export path validation and relative-link derivation (`docPathOf`, `docLinkOf`, `checkExportPaths`) out of `@live-documentation/stored-form` into `@live-documentation/engine/live-docs/export`.
-- **Shared framing & companion `history.fpk` (2026-12-12):** factored the zero-dependency binary framing, LEB128 varints, strict UTF-8 decoding, Web Crypto SHA-256, raw-deflate streaming inflation bounds, and path/anchor/folder validators into `packages/stored-form/src/framing.ts`, shared by `storedForm.ts` (`scan.fpk`) and the append-only chunked binary history companion `packages/stored-form/src/historyPack.ts` (`history.fpk`, exported as `@live-documentation/stored-form/history`; see [Change over Time](change-over-time.md)). All 14 findings from a zero-context blind independent adversarial review of `historyPack.ts` (pre-inflate `INDEX` bound & SHA-256 check, `MAX_HISTORY_CHUNK_STEPS = 1024`, writer global inflation bound, canonical lens & prototype guards, duplicate-slug/reserved-bit/canonicality refusals) are enforced and covered by regression tests in `packages/stored-form/test/historyPack.test.ts`.
+- **Layout version 4 (2026-12-12)** adds the optional source anchor `from` to a dependency. Regenerate older scans from the source files. The reader refuses earlier layouts.
+- **Shared framing & companion `history.fpk` (2026-12-12):** factored the zero-dependency binary framing, LEB128 varints, strict UTF-8 decoding, Web Crypto SHA-256, raw-deflate streaming inflation bounds, and path/anchor/folder validators into `packages/stored-form/src/framing.ts`, shared by `storedForm.ts` (`scan.fpk`) and the append-only chunked binary history companion `packages/stored-form/src/historyPack.ts` (`history.fpk`, exported as `@live-documentation/stored-form/history`; see [Change over Time](change-over-time.md)). Layout 2 of the companion stores a dependency’s optional source anchor in its row, including when the target is outside the scan. All 14 findings from a zero-context blind independent adversarial review of `historyPack.ts` (pre-inflate `INDEX` bound & SHA-256 check, `MAX_HISTORY_CHUNK_STEPS = 1024`, writer global inflation bound, canonical lens & prototype guards, duplicate-slug/reserved-bit/canonicality refusals) are enforced and covered by regression tests in `packages/stored-form/test/historyPack.test.ts`.

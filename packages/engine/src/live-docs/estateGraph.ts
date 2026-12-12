@@ -98,6 +98,13 @@ export interface CrossScanIndex {
   projects: CrossScanTarget[];
 }
 
+/** De-duplicate the same landing while keeping different clients of one address, in both join paths. */
+export function landingKey(dep: { label: string; from?: string; to?: string; toSymbol?: string }, target?: CrossScanTarget): string {
+  const to = target ? target.file : dep.to;
+  const slug = target ? target.slug : dep.toSymbol;
+  return `${to ?? ""}\u0000${slug ?? ""}\u0000${dep.from ?? ""}\u0000${dep.label}`;
+}
+
 /** Indexes every door and .NET project symbol published by `files` so cross-scan edges can be matched in one pass. */
 export function indexCrossScanTargets(files: Iterable<CrossScanFileLike>, scanOf: ReadonlyMap<string, number>): CrossScanIndex {
   const doors: CrossScanTarget[] = [];
@@ -278,7 +285,7 @@ export function deriveEstateGraph(scans: EstateScan[], config: Pick<LiveDocument
     // projects in other scans; package manifests of other ecosystems (`package.json`, `Cargo.toml`, `pyproject.toml`)
     // never link across ecosystems to a `.csproj`.
     const dotnetProject = file.symbols.some((symbol) => PROJECT_KINDS.has(symbol.kind));
-    const landed = new Set(file.edges.map((edge) => `${edge.to ?? ""}\u0000${edge.toSymbol ?? ""}\u0000${edge.label}`));
+    const landed = new Set(file.edges.map(edge => landingKey(edge)));
     const additions: GraphEdge[] = [];
     for (const edge of file.edges) {
       if (edge.kind !== "import" && edge.kind !== "re-export") continue;
@@ -306,7 +313,7 @@ export function deriveEstateGraph(scans: EstateScan[], config: Pick<LiveDocument
       delete baseEdge.to;
       delete baseEdge.toSymbol;
       for (const target of targets) {
-        const key = `${target.file}\u0000${target.slug ?? ""}\u0000${edge.label}`;
+        const key = landingKey(edge, target);
         if (landed.has(key)) {
           continue;
         }

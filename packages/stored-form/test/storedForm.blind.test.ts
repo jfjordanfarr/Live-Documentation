@@ -6,7 +6,7 @@
 import { deflateRawSync, deflateSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { createWriter, READ_AHEAD, readScan, scanOfText, SIGNATURE, textOfScan, writeScan, type Scan } from "../src/storedForm";
+import { createWriter, LAYOUT_VERSION, READ_AHEAD, readScan, scanOfText, SIGNATURE, textOfScan, writeScan, type Scan } from "../src/storedForm";
 import { everyFact } from "./testScans";
 
 interface Frame {
@@ -50,7 +50,7 @@ const text = (s: string): Uint8Array => {
   const b = Buffer.from(s);
   return Buffer.concat([Buffer.from([b.length]), b]);
 };
-const head = (root: string, version = 3): Uint8Array => Buffer.concat([Buffer.from([version]), text(root), text("s"), Buffer.from([0])]);
+const head = (root: string, version = LAYOUT_VERSION): Uint8Array => Buffer.concat([Buffer.from([version]), text(root), text("s"), Buffer.from([0])]);
 const paths = (entries: [number, string][]): Uint8Array => Buffer.concat(entries.map(([shared, rest]) => Buffer.concat([Buffer.from([shared]), text(rest)])));
 
 async function base(): Promise<Frame[]> {
@@ -77,7 +77,7 @@ describe("refusals the blind readers made", () => {
     ["wires-n0-with-first", (f) => change(f, 5, () => ({ raw: Buffer.from([1, 1, 1, 0, 0, 2]) })), /the wires has 1 bytes after its last fact/u],
     ["wires-self", (f) => change(f, 5, () => ({ raw: Buffer.from([1, 0, 1, 0, 0]) })), /a wire of file 0 names file 0/u],
     ["head-version-2", (f) => change(f, 1, (h) => ({ raw: Buffer.concat([Buffer.from([2]), h.raw.subarray(1)]) })), /version is 2/u],
-    ["head-version-4", (f) => change(f, 1, (h) => ({ raw: Buffer.concat([Buffer.from([4]), h.raw.subarray(1)]) })), /version is 4/u],
+    ["head-version-5", (f) => change(f, 1, (h) => ({ raw: Buffer.concat([Buffer.from([5]), h.raw.subarray(1)]) })), /version is 5/u],
     ["head-count-1", (f) => change(f, 1, () => ({ count: 1 })), /the first section is not the head/u],
     ["kind-7", (f) => [...f.slice(0, at(f, 4)), { kind: 7, count: 0, raw: new Uint8Array(0) }, ...f.slice(at(f, 4))], /a section of kind 7/u],
     ["strings-count-0", (f) => [...f.slice(0, at(f, 2)), { kind: 2, count: 0, raw: new Uint8Array(0) }, ...f.slice(at(f, 2))], /a section of no strings/u],

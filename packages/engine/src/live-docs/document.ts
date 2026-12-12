@@ -9,8 +9,7 @@
  * `renderLiveDoc(parseLiveDoc(text))` equals `text` for every doc this version
  * of the generator writes. A doc written before 2026-11-19 can hold a form it no
  * longer writes, which the reader refuses or in two cases reads as another
- * value; `live-documentation:generate` rewrites it. That property is what lets the markdown serve as the store that
- * every other consumer reads.
+ * value. Markdown is now exported on demand from the scan.
  *
  * It holds for whatever a repository can hand the generator. Every name, path
  * and link a doc takes from a source file is written by one rule,
@@ -149,6 +148,8 @@ export interface DocSection {
 export interface Dependency {
   /** The label: a module, a `module.symbol`, or an external specifier. */
   label: string;
+  /** The local heading that names this dependency, linked by its own anchor. */
+  from?: { name: string; slug: string };
   /** The link target, relative to the doc, when the dependency is a workspace file. */
   link?: string;
   /** For an external dependency, the symbols taken from it. */
@@ -730,12 +731,13 @@ function renderType(type: TypeRef): string {
 }
 
 function renderDependency(dependency: Dependency): string {
+  const source = dependency.from ? `${linked(dependency.from.name, `#${dependency.from.slug}`)} → ` : "";
   const qualifier = dependency.qualifiers.length ? ` (${dependency.qualifiers.join(", ")})` : "";
   if (dependency.link) {
-    return `- ${linked(dependency.label, dependency.link)}${qualifier}`;
+    return `- ${source}${linked(dependency.label, dependency.link)}${qualifier}`;
   }
   const symbols = dependency.symbols?.length ? ` - ${dependency.symbols.map(name).join(", ")}` : "";
-  return `- ${name(dependency.label)}${symbols}${qualifier}`;
+  return `- ${source}${name(dependency.label)}${symbols}${qualifier}`;
 }
 
 function renderCitedBy(entry: CitedBy): string {
@@ -1390,7 +1392,15 @@ function parseDependency(line: string, lineNumber: number): Dependency {
   const cursor = new Cursor(line);
   let dependency: Dependency | undefined;
   if (cursor.skip("- ")) {
-    const link = cursor.linked();
+    let link = cursor.linked();
+    let from: Dependency["from"];
+    if (link && cursor.skip(" → ")) {
+      if (!link.link.startsWith("#") || link.link.length === 1) {
+        throw new LiveDocSyntaxError(lineNumber, "a dependency source must name a local symbol");
+      }
+      from = { name: link.name, slug: link.link.slice(1) };
+      link = cursor.linked();
+    }
     const label = link ? link.name : cursor.value(NAME);
     let symbols: string[] | undefined;
     if (label !== undefined && !link && cursor.skip(" - ")) {
@@ -1402,6 +1412,7 @@ function parseDependency(line: string, lineNumber: number): Dependency {
     const qualifiers = label === undefined || symbols?.length === 0 ? undefined : cursor.words();
     if (label !== undefined && qualifiers !== undefined) {
       dependency = link ? { label, link: link.link, qualifiers } : { label, qualifiers, ...(symbols ? { symbols } : {}) };
+      if (from) dependency.from = from;
     }
   }
   if (!dependency || !cursor.done()) {

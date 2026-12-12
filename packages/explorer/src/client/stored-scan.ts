@@ -13,7 +13,7 @@
 
 import { renderBoard, type Board, type Thing } from "@live-documentation/engine/live-docs/board";
 import { deriveBoardGraph, type BoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
-import { indexCrossScanTargets, matchCrossScanTargets, type CrossScanFileLike } from "@live-documentation/engine/live-docs/estateGraph";
+import { indexCrossScanTargets, landingKey, matchCrossScanTargets, type CrossScanFileLike } from "@live-documentation/engine/live-docs/estateGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import { PROJECT_KINDS } from "@live-documentation/engine/live-docs/openings";
@@ -273,7 +273,7 @@ function linkCrossFolderDependencies(files: StoredFile[], scanOf: ReadonlyMap<st
   for (const file of files) {
     const scan = scanOf.get(file.codePath)!;
     const dotnetProject = file.symbols.some((symbol) => PROJECT_KINDS.has(symbol.kind));
-    const landed = new Set(file.dependencies.map((dep) => `${dep.to ?? ""}\u0000${dep.toSymbol ?? ""}\u0000${dep.label}`));
+    const landed = new Set(file.dependencies.map(dep => landingKey(dep)));
     const additions: StoredDependency[] = [];
 
     for (const dep of file.dependencies) {
@@ -296,7 +296,7 @@ function linkCrossFolderDependencies(files: StoredFile[], scanOf: ReadonlyMap<st
       );
 
       for (const target of targets) {
-        const key = `${target.file}\u0000${target.slug ?? ""}\u0000${dep.label}`;
+        const key = landingKey(dep, target);
         if (landed.has(key)) continue;
         landed.add(key);
         if (dep.to === undefined) {
@@ -308,6 +308,7 @@ function linkCrossFolderDependencies(files: StoredFile[], scanOf: ReadonlyMap<st
           // already home-linked route call) never leaks onto subsequent targets that carry no symbol slug.
           additions.push({
             label: dep.label,
+            ...(dep.from !== undefined ? { from: dep.from } : {}),
             to: target.file,
             ...(target.slug !== undefined ? { toSymbol: target.slug } : {}),
             ...(dep.symbols ? { symbols: [...dep.symbols] } : {}),

@@ -271,11 +271,14 @@ function mapStoredEntry(entry: StoredEntry, location: ExportLocation, fromCodePa
   return out;
 }
 
-function mapStoredDependency(dependency: StoredDependency, location: ExportLocation, fromCodePath: string): Dependency {
+function mapStoredDependency(dependency: StoredDependency, location: ExportLocation, fromCodePath: string, names?: ReadonlyMap<string | undefined, string>): Dependency {
   const out: Dependency = {
     label: dependency.label,
     qualifiers: [...dependency.qualifiers]
   };
+  if (dependency.from !== undefined) {
+    out.from = { name: names?.get(dependency.from) ?? dependency.from, slug: dependency.from };
+  }
   if (dependency.to !== undefined) {
     out.link = docLinkOf(location, fromCodePath, dependency.to, dependency.toSymbol, false);
   }
@@ -310,13 +313,15 @@ function mapStoredReExport(reExport: StoredReExport, location: ExportLocation, f
  * {@link docLinkOf} and {@link workspaceLinkOf}.
  */
 export function storedFileToLiveDoc(file: StoredFile | GraphFile, location: ExportLocation = { root: "", extension: ".md" }): LiveDoc {
+  const symbols = file.symbols.map((symbol) => mapStoredSymbol(symbol, location, file.codePath));
+  const names = file.dependencies.some(dep => dep.from) ? new Map(symbols.map(symbol => [symbol.slug, symbol.name])) : undefined;
   const doc: LiveDoc = {
     codePath: file.codePath,
     layer: 4,
     entries: file.entries.map((entry) => mapStoredEntry(entry, location, file.codePath)),
     authored: file.authored,
-    symbols: file.symbols.map((symbol) => mapStoredSymbol(symbol, location, file.codePath)),
-    dependencies: file.dependencies.map((dependency) => mapStoredDependency(dependency, location, file.codePath))
+    symbols,
+    dependencies: file.dependencies.map((dependency) => mapStoredDependency(dependency, location, file.codePath, names))
   };
 
   if (file.archetype !== undefined) doc.archetype = file.archetype;

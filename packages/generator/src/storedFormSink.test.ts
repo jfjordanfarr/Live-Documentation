@@ -29,7 +29,7 @@ const HEAD: ScanHead = {
 };
 
 describe("createStoredFormCollector", () => {
-  it("streams rich canonical StoredFile facts faithfully into .fpk v3 and derives the graph", async () => {
+  it("streams rich canonical StoredFile facts faithfully into .fpk and derives the graph", async () => {
     const fileA: StoredFile = {
       codePath: "src/a.ts",
       archetype: "implementation",
@@ -151,7 +151,7 @@ describe("createStoredFormCollector", () => {
     ]);
   });
 
-  it("round-trips special filenames and self-references identically through .fpk v3", async () => {
+  it("round-trips special filenames and self-references identically through .fpk", async () => {
     const specialPath = "src/R&D/plan (draft) #2? 100% é.ts";
     const fileA: StoredFile = {
       codePath: "src/a.ts",
@@ -280,7 +280,7 @@ describe("createStoredFormCollector", () => {
     ]);
   });
 
-  it("preserves distinct toSymbol anchors for duplicate Markdown headings through compose and .fpk v3", async () => {
+  it("preserves distinct toSymbol anchors for duplicate Markdown headings through compose and .fpk", async () => {
     const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "stored-form-md-"));
     try {
       await fs.mkdir(path.join(tmpRoot, "docs"), { recursive: true });

@@ -85,16 +85,18 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     const seen    = new Set<string>();
     const publish = (name: string, kind: string, line: number) => {
       const key = `${kind}:${name}`;
-      if (seen.has(key)) return;
+      if (seen.has(key)) return false;
       seen.add(key);
       symbols.push({ name, kind, location: { line, character: 1 } });
+      return true;
     };
 
     const serviceSymbols  = new Map<XmlElement, PublicSymbolEntry>();
     const hostedContracts = new Map<XmlElement, Set<string>>();
     const serviceNames    = new Set<string>();
     const contractNames   = new Set<string>();
-    const clientAddresses = new Set<string>();
+    const clients = new Map<string, Set<string | undefined>>();
+    const repeatedNames = new Set<string>();
     const models          = new Map<string, EntityModelName>();
     const packages: DependencyEntry[] = [];
     // Collect `<baseAddresses>` per `<service>` first so `<endpoint>` before `<host>` and multi-scheme hosts resolve cleanly.
@@ -138,8 +140,16 @@ export const dotnetConfigAdapter: LanguageAdapter = {
           const binding  = attribute(element, "binding");
           if (contract && under("system.serviceModel")) contractNames.add(contract);
           if (under("client")) {
-            if (name) publish(name, "endpoint", element.line);
-            if (address && /^[a-z][a-z0-9+.-]*:\/\//iu.test(address)) clientAddresses.add(address);
+            // publish coalesces repeated headings. They cannot identify a particular client declaration.
+            if (name && !publish(name, "endpoint", element.line)) repeatedNames.add(name);
+            if (address && /^[a-z][a-z0-9+.-]*:\/\//iu.test(address)) {
+              const parent = element.parent;
+              const client = parent?.name === "client" && parent.prefix === undefined
+                && (parent === root || (parent.parent?.name === "system.serviceModel" && parent.parent.prefix === undefined));
+              const names = clients.get(address) ?? new Set<string | undefined>();
+              names.add(client && name?.trim() ? name : undefined);
+              clients.set(address, names);
+            }
           } else if (under("service")) {
             const service = xmlAncestor(element, "service");
             const listening = address !== undefined
@@ -216,7 +226,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
       .sort(([left], [right]) => compareText(left, right))
       .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const }));
 
-    dependencies.push(...listenersOf(clientAddresses, thisFile, symbolIndex));
+    dependencies.push(...listenersOf(clients, repeatedNames, thisFile, symbolIndex));
     const modelsRead = await entityModelsOf([...models.values()], thisFile, workspaceRoot, fileIndex);
     dependencies.push(...modelsRead.dependencies);
     dependencies.push(...packages.sort((left, right) => compareText(left.specifier, right.specifier)));
@@ -340,27 +350,21 @@ async function entityModelsOf(models: EntityModelName[], thisFile: string, works
   return { dependencies, notices };
 }
 
-/** One dependency per file that listens on an address a client endpoint points at, and one external entry per address nothing listens on. */
-function listenersOf(addresses: Set<string>, thisFile: string, symbolIndex: WorkspaceSymbolIndex | undefined): DependencyEntry[] {
-  const byFile = new Map<string, Set<string>>();
-  const unresolved: string[] = [];
-  for (const address of Array.from(addresses).sort()) {
+/** Keep the client beside its address, even if only a later join of scans can find the listener. */
+function listenersOf(clients: Map<string, Set<string | undefined>>, repeated: Set<string>, thisFile: string, symbolIndex: WorkspaceSymbolIndex | undefined): DependencyEntry[] {
+  const dependencies: DependencyEntry[] = [];
+  for (const [address, names] of clients) {
     const listeners = (symbolIndex?.get(address) ?? []).filter((location) => location.kind === ADDRESS_KIND && location.sourcePath !== thisFile);
-    if (listeners.length === 0) {
-      unresolved.push(address);
-      continue;
+    const sources = new Set([...names].map(name => name && !repeated.has(name) ? name : undefined));
+    for (const name of sources) {
+      const source = name ? { fromSymbol: { name, kind: "endpoint" } } : {};
+      if (listeners.length === 0) {
+        dependencies.push({ specifier: address, symbols: [], kind: "import", basis: "configuration", ...source });
+      }
+      for (const { sourcePath } of listeners) {
+        dependencies.push({ specifier: sourcePath, resolvedPath: sourcePath, symbols: [address], kind: "import", basis: "configuration", opening: ADDRESS_KIND, ...source });
+      }
     }
-    for (const listener of listeners) {
-      const names = byFile.get(listener.sourcePath) ?? new Set<string>();
-      names.add(address);
-      byFile.set(listener.sourcePath, names);
-    }
-  }
-  const dependencies: DependencyEntry[] = Array.from(byFile.entries())
-    .sort(([left], [right]) => compareText(left, right))
-    .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const, basis: "configuration" as const }));
-  for (const address of unresolved) {
-    dependencies.push({ specifier: address, symbols: [], kind: "import", basis: "configuration" });
   }
   return dependencies;
 }
