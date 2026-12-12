@@ -3173,7 +3173,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         // cached when it was last at rest, or to the one the motion finds ahead of the drawing (2026-12-02).
         const steps = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : FILTER_RETURN_STEPS;
         if (filterCachedPose) motion.wakeFilterReturn(filterCachedPose, steps);
-        else motion.wakeFilterToggle(changingExtent ? null : filterStayingIds, { steps });
+        else motion.wakeFilterToggle(groupChanged ? null : filterStayingIds, { steps, releaseAtCalm: extentChanged });
         simulationRunning = true;
         requireElement("graph-svg").setAttribute("aria-busy", "true");
         return;

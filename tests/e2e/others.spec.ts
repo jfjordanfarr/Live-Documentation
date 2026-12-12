@@ -208,8 +208,10 @@ test("a sphere inside a popped group can wrap that group again from its own menu
     "Contracts/IPaymentService.cs", "Contracts/PaymentQuery.cs", "Contracts/PaymentRequest.cs", "Contracts/PaymentResult.cs"
   ]));
   const frame = (await page.locator("#graph-svg canvas").boundingBox())!;
-  const clipped = nodes.filter(({ x, y, screenRadius }) =>
-    Math.min(x - frame.x, frame.x + frame.width - x, y - frame.y, frame.y + frame.height - y) < screenRadius);
+  const clipped = nodes.filter(({ x, y, depth, screenRadius }) => {
+    const clearance = Math.min(x - frame.x, frame.x + frame.width - x, y - frame.y, frame.y + frame.height - y);
+    return !(Math.abs(depth) < 1 && screenRadius > 0 && clearance >= screenRadius);
+  });
   expect(clipped.map(node => node.id), "the map should contain every sphere out to its rim").toEqual([]);
   // A sphere the pop released offers the wrap in its menu, opened by the right press on it. Its name may give way to
   // another's, so the case aims at the largest such sphere the picture draws.

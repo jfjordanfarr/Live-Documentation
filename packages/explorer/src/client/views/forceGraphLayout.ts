@@ -821,7 +821,7 @@ export function shellMass(files: number | undefined): number {
  */
 export type MotionStart = "hold" | "unfold";
 
-/** Staying-sphere tether strength (scaled by mass) during an uncached pure Display filter toggle (2026-12-01). */
+/** Mass-scaled tether for files that stay in view through a Display change or while a directory opens or closes. */
 export const FILTER_STAYING_TETHER = 1.5;
 /**
  * The damping ratio of a staying sphere during a Display switch (2026-12-02): one, critical, so that it comes to its
@@ -933,11 +933,11 @@ export interface MotionForce<N extends SpatialNode> extends Force<N> {
   /** Ease again from where the spheres stand, held there or unfolding first; held unless said. */
   wake(start?: MotionStart): void;
   /**
-   * Glide to a new arrangement. Display switches hold `stayingIds` with a firmer mass-scaled tether. When opening
-   * or closing a group, pass null to let the new shape unfold freely before anchoring it. Both run ahead of the
-   * drawing until still or `FILTER_AHEAD_MS` have passed, glide there over `steps` ticks, then finish on screen.
+   * Glide to a new arrangement. Display switches hold `stayingIds` with a firmer mass-scaled tether. Directory
+   * bubbles release that hold once the new files slow down. Connected group starts free (null). All run ahead of
+   * the drawing until still or `FILTER_AHEAD_MS` have passed, glide there over `steps` ticks, then finish on screen.
    */
-  wakeFilterToggle(stayingIds: ReadonlySet<string> | null, options?: { stayingTether?: number; steps?: number }): void;
+  wakeFilterToggle(stayingIds: ReadonlySet<string> | null, options?: { releaseAtCalm?: boolean; steps?: number }): void;
   /**
    * Smoothly glide spheres back to a cached equilibrium pose for this `(scopeKey, filterKey)` over `steps` ticks,
    * delivering exact round-trip return; cancelled immediately if a hand drags a sphere.
@@ -1044,8 +1044,8 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   /** Whether a piece has been applied since the last call: its first call is one evaluation at most, as it always was. */
   let arrived = false;
   let begin: MotionStart | null = "unfold";
-  /** Active pure Display filter toggle state: firmer per-sphere tether for staying spheres. */
-  let filterTether: { stayingIds: ReadonlySet<string>; stayingTether: number } | null = null;
+  /** A directory borrows the Display hold only until the new arrangement takes shape. */
+  let filterTether: { stayingIds: ReadonlySet<string>; releaseAtCalm: boolean } | null = null;
   /**
    * The motion running ahead of the drawing for a Display switch: where the spheres were drawn when it began (none
    * until its first call), the glide's length, its ticks, whether it has been still for `QUIET_TICKS`, and when its
@@ -1066,15 +1066,15 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     quiet = 0; begin = filterTether ? "hold" : "unfold"; settled = false; settledHold = 0;
   };
   /**
-   * How a Display switch holds the spheres: each staying sphere by a tether of `stayingTether` times its mass, with the
+   * How a Display switch holds the spheres: each staying sphere by a tether of `FILTER_STAYING_TETHER` times its mass, with the
    * drag that damps critically, at the source's strength, the pulls that hold it, its tether and its springs together
    * (`dampingDrag`), never less than the motion's own; every other sphere by the field's own tether and the motion's own
    * drag. Damped the same way, the newcomers crowded the staying spheres for longer: in the whole repository's picture,
    * Show Tests on, a staying sphere went 16.9 px beyond where it came to rest against 7.9 px, and the motion took 19 s to
    * be still ahead of the drawing; and their own drag is what leaves their arrangement at rest the forces' own.
    */
-  const filterHold = (field: SpatialField, hold: { stayingIds: ReadonlySet<string>; stayingTether: number }): { tethers: Float64Array; drags: Float64Array } => {
-    const baseTether = field.settings.tether, perMass = Math.max(baseTether, hold.stayingTether), strength = source.strength();
+  const filterHold = (field: SpatialField, stayingIds: ReadonlySet<string>): { tethers: Float64Array; drags: Float64Array } => {
+    const baseTether = field.settings.tether, perMass = Math.max(baseTether, FILTER_STAYING_TETHER), strength = source.strength();
     const springs = new Float64Array(nodes.length);
     for (const spring of field.springs) { springs[spring.a] += spring.strength; springs[spring.b] += spring.strength; }
     for (const edge of field.polarity?.directedEdges ?? []) {
@@ -1084,7 +1084,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     const tethers = new Float64Array(nodes.length), drags = new Float64Array(nodes.length);
     for (let i = 0; i < nodes.length; i++) {
       const mass = field.mass?.[i] ?? 1;
-      const staying = hold.stayingIds.has(nodes[i].id);
+      const staying = stayingIds.has(nodes[i].id);
       tethers[i] = staying ? perMass * mass : baseTether;
       drags[i] = staying ? Math.max(MOTION.drag, dampingDrag(perMass + springs[i] / mass, strength)) : MOTION.drag;
     }
@@ -1123,7 +1123,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     builtFor = nodes.map(node => node.id);
     let perSphere: Float64Array | undefined, drags: Float64Array | undefined;
     if (holding && filterTether) {
-      ({ tethers: perSphere, drags } = filterHold(field, filterTether));
+      ({ tethers: perSphere, drags } = filterHold(field, filterTether.stayingIds));
       for (let i = 0; i < nodes.length; i++) perSphere[i] += settledHold;
     }
     const next = new SpatialMotion(field, positions, MOTION, velocity, anchor, field.settings.tether + settledHold, perSphere, drags);
@@ -1185,7 +1185,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
       } else {
         const stayingIds = new Set(nodes.filter(node => Number.isFinite(node.x)).map(node => node.id));
         begin = "hold";
-        filterTether = { stayingIds, stayingTether: FILTER_STAYING_TETHER };
+        filterTether = { stayingIds, releaseAtCalm: false };
         ahead = { from: null, steps, ticks: 0, rested: false };
       }
     }
@@ -1210,7 +1210,7 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     if (begin) {
       holding = begin === "hold";
       if (holding && filterTether) {
-        const { tethers, drags } = filterHold(motion.field, filterTether);
+        const { tethers, drags } = filterHold(motion.field, filterTether.stayingIds);
         motion.anchorWithTethers(tethers, drags);
         motion.velocity.fill(0);
       } else if (holding) motion.anchorHere();
@@ -1313,6 +1313,15 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
     const diagonal = diagonalOf(x, motion!.field.radii);
     pace = diagonal > 0 ? tick.moveMax / diagonal : 0;
     const entered = source.readyToAnchor?.() ?? true, calm = tick.moveMax <= UNFOLDED_FRACTION * diagonal;
+    // A directory's neighbours guide the opening. Let the field find its own balance from there, or the
+    // next tiny change to a force can send them across the screen. This can happen before or after the glide.
+    if (filterTether?.releaseAtCalm && entered && calm) {
+      filterTether = null;
+      holding = false;
+      motion!.velocity.fill(0);
+      motion!.release();
+      return;
+    }
     if (!holding && entered && calm) {
       motion!.anchorHere();
       holding = true;
@@ -1382,9 +1391,9 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
   Object.assign(force, {
     initialize: (next: N[]): void => { keep(); motion = null; nodes = next; pace = Infinity; arrived = true; settled = false; settledHold = 0; returnGlide = null; restartAhead(); source.onNodes?.(next); },
     wake: (start: MotionStart = "hold"): void => { pace = Infinity; still = false; quiet = 0; begin = start; settled = false; settledHold = 0; filterTether = null; ahead = null; pendingReturn = null; returnGlide = null; },
-    wakeFilterToggle: (stayingIds: ReadonlySet<string> | null, { stayingTether = FILTER_STAYING_TETHER, steps = FILTER_RETURN_STEPS }: { stayingTether?: number; steps?: number } = {}): void => {
+    wakeFilterToggle: (stayingIds: ReadonlySet<string> | null, { releaseAtCalm = false, steps = FILTER_RETURN_STEPS }: { releaseAtCalm?: boolean; steps?: number } = {}): void => {
       still = false; quiet = 0; begin = stayingIds ? "hold" : "unfold"; settled = false; settledHold = 0;
-      filterTether = stayingIds ? { stayingIds: new Set(stayingIds), stayingTether } : null;
+      filterTether = stayingIds ? { stayingIds: new Set(stayingIds), releaseAtCalm } : null;
       ahead = { from: null, steps: Math.max(1, Math.round(steps)), ticks: 0, rested: false };
       pendingReturn = null; returnGlide = null;
     },
