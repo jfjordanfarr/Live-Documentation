@@ -81,6 +81,9 @@ function usage(): string {
     `  --subject <path>       The map's subject (default: the newest pinned file). A subject alone is not pinned.\n` +
     `  --to <path>[#Symbol]     The end of a path from the newest pin or opened directory: a file, a symbol or a\n` +
     `                           directory.\n` +
+    `  --step <n>               With --to, open at step n of the path. The start is 1.\n` +
+    `  --show-symbols <connected|all> <file>  Expand connected rows or all rows when this 2D card is shown.\n` +
+    `                           Repeat for other cards. Use --pin to put a file on the map.\n` +
     `How it is drawn:\n` +
     `  --3d                     The 3D Local Map (default: 2D, as a fresh page opens).\n` +
     `  --layout <layout>        structure (by folder) or flow (by the connections among the files), in 2D or 3D\n` +
@@ -101,7 +104,8 @@ function usage(): string {
     `                           (default: none, so the path and query alone, /?s=...).\n` +
     `  --json                   Print { kind: "link", address, state }, the state as the page reads it back from the\n` +
     `                           address: perspective, layout, subject, pins (oldest first, as { file, symbol? } or\n` +
-    `                           { directory }), destination, optional popped and connectedGroup, and display.\n` +
+    `                           { directory }), destination and display. Includes step, expandedCards, popped,\n` +
+    `                           connectedGroup and openConnected when requested.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-documentation.config.json; else the current directory).\n` +
     `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +

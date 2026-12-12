@@ -11,11 +11,13 @@
  */
 import type { LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { routeBetween, under, type PathEnd } from "@live-documentation/engine/live-docs/pathfind";
 
 import { layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultFilters, getDefaultTuning } from "../../../packages/explorer/src/client/persistence/local-storage";
 import type { DirectoryLayout, PathDestination, SpatialLayout } from "../../../packages/explorer/src/client/types";
+import type { StoredExpansionLevel } from "../../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { retainedItems, retainedKey, type RetainedItem } from "../../../packages/explorer/src/client/views/retained-state";
 import { optionValue, UsageError } from "../cli";
 import { parseSymbolReference, resolveEnd, resolvePathEnd, symbolOf } from "../inspect/resolve";
@@ -43,6 +45,10 @@ export interface LinkRequest {
   openConnected?: readonly string[];
   /** The end of a path from the newest pin or opened directory: a file, `file#Symbol` or a directory. */
   to?: string;
+  /** A position in the path report, counting its start as 1. */
+  step?: number;
+  /** Expand rows on cards the 2D map draws, without adding pins. */
+  showSymbols?: Array<{ file: string; level: StoredExpansionLevel }>;
   /** The Display switches; each not given is as a fresh page has it. */
   display: { code?: Shown; tests?: Shown; assets?: Shown; docs?: Shown; unsupported?: Shown };
 }
@@ -93,6 +99,23 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
       case "--open-connected": openConnected.push(optionValue(args, ++index, current)); break;
       case "--subject": parsed.subject = once(parsed.subject, current, optionValue(args, ++index, current)); break;
       case "--to": parsed.to = once(parsed.to, current, optionValue(args, ++index, current)); break;
+      case "--step": {
+        const raw = optionValue(args, ++index, current);
+        const step = Number(raw);
+        if (!/^\d+$/u.test(raw) || !Number.isSafeInteger(step) || step < 1) {
+          throw new UsageError("--step takes a positive integer. The path starts at 1.");
+        }
+        parsed.step = once(parsed.step, current, step);
+        break;
+      }
+      case "--show-symbols": {
+        const level = optionValue(args, ++index, current);
+        if (level !== "connected" && level !== "all") {
+          throw new UsageError("--show-symbols takes connected or all followed by a file.");
+        }
+        (parsed.showSymbols ??= []).push({ level, file: optionValue(args, ++index, current) });
+        break;
+      }
       case "--base": parsed.base = once(parsed.base, current, optionValue(args, ++index, current)); break;
       case "--connected": parsed.connectedGroup = true; break;
       case "--without-tuning": parsed.withoutTuning = true; break;
@@ -146,6 +169,9 @@ function once<T>(previous: T | undefined, flag: string, value: T): T {
 export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): UrlStateSnapshot {
   if (request.to !== undefined && request.retained.length === 0) {
     throw new UsageError("--to names the end of a path from the newest pin; give --pin or --open for its start.");
+  }
+  if (request.step !== undefined && request.to === undefined) {
+    throw new UsageError("--step requires a path. Give its destination with --to.");
   }
   if (request.retained.length === 0 && request.subject === undefined) {
     throw new UsageError("Name what the link shows: --pin a file or file#Symbol, --open a directory, or --subject a file.");
@@ -203,15 +229,30 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     connectedDirs.add(dir);
   }
 
-  const subject = request.subject === undefined ? pins.at(-1)?.nodeId ?? null : subjectOf(request.subject, graph, workspaceRoot, config);
+  const subject = request.subject === undefined ? pins.at(-1)?.nodeId ?? null : fileOf("--subject", request.subject, graph, workspaceRoot, config);
+  const expandedCards = new Map<string, StoredExpansionLevel>();
+  for (const { file, level } of request.showSymbols ?? []) {
+    const id = fileOf("--show-symbols", file, graph, workspaceRoot, config);
+    if (expandedCards.has(id)) throw new UsageError(`--show-symbols names ${file} twice. Choose one level for that card.`);
+    expandedCards.set(id, level);
+  }
 
   let destination: PathDestination | null = null;
+  let pathStep: UrlStateSnapshot["pathStep"];
   if (request.to !== undefined) {
     const start = items.at(-1)!;
     destination = destinationOf(request.to, graph, workspaceRoot, config);
     if (start.kind === "directory" ? destination.kind === "directory" && destination.directory === start.directory
       : destination.kind === "file" && destination.nodeId === start.pin.nodeId && (destination.symbol ?? "*") === start.pin.symbol) {
       throw new UsageError(`--to ${request.to} is the newest pin, where the path starts, so the path would have one end; name another end.`);
+    }
+    if (request.step !== undefined) {
+      const { steps } = routeBetween(graph, pathEnd(start, graph), pathEnd(destination, graph));
+      if (!steps.length) throw new UsageError("There is no path to step through between these endpoints.");
+      const index = request.step - 1;
+      const step = steps[index];
+      if (!step) throw new UsageError(`This path has ${steps.length} steps. Give --step 1 through ${steps.length}.`);
+      pathStep = { index, nodeId: step.codePath, symbol: step.symbol };
     }
   }
 
@@ -234,6 +275,8 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     ...(poppedDirs.size > 0 ? { poppedDirectories: poppedDirs } : {}),
     ...(request.connectedGroup ? { connectedGroup: true } : {}),
     ...(connectedDirs.size > 0 ? { openConnected: connectedDirs } : {}),
+    ...(expandedCards.size ? { expandedCards } : {}),
+    ...(pathStep ? { pathStep } : {}),
     retentionOrder: items.map(retainedKey),
     // Every switch is written, so that the link opens with them as asked whatever the visitor's own say.
     filters: {
@@ -247,6 +290,13 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     ...(request.withoutTuning ? {} : { layout: layoutSettingsOf(getDefaultTuning()) }),
     destination
   };
+}
+
+/** Keep directory members in scan order, as the map does, so ties start at the same file. */
+function pathEnd(item: RetainedItem | PathDestination, graph: LiveDocGraph): PathEnd {
+  if (item.kind === "directory") return { files: Object.keys(graph.files).filter(id => under(id, item.directory)) };
+  const { nodeId, symbol } = item.kind === "pin" ? item.pin : item;
+  return { codePath: nodeId, symbol: symbol === "*" ? undefined : symbol };
 }
 
 /** A pin as typed: a file the docs hold, whole, or one of the symbols it exposes. */
@@ -275,14 +325,15 @@ function directoryOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, 
   return end.directory;
 }
 
-/** The subject as typed: a file the docs hold. */
-function subjectOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): string {
+/** A file the scan holds, for a subject or a choice about its rows. */
+function fileOf(flag: string, typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): string {
   const reference = parseSymbolReference(typed);
   const end = resolveEnd(reference.path, workspaceRoot, config, graph);
   if (!end) {
     throw notHeld(reference.path);
   }
   if (end.directory !== undefined || reference.symbol !== undefined) {
+    if (flag === "--show-symbols") throw new UsageError("--show-symbols names a file. Use its path without a symbol.");
     throw new UsageError(`--subject names a file; ${end.directory !== undefined ? `open the directory with --open ${reference.path}` : `pin the symbol with --pin ${typed}`}.`);
   }
   return end.label;
@@ -338,6 +389,9 @@ export interface LinkState {
   pins: Array<{ file: string; symbol?: string } | { directory: string }>;
   /** The end of the path asked from the newest pin, or null. */
   destination: { file: string; symbol?: string } | { directory: string } | null;
+  /** The requested step, from 1, and the file and row the recipient will check there. */
+  step?: { number: number; file: string; symbol?: string };
+  expandedCards?: Record<string, StoredExpansionLevel>;
   /** The 3D bubbles popped open, in path order; omitted when none. */
   popped?: string[];
   connectedGroup?: true;
@@ -358,6 +412,7 @@ export function stateOf(address: string): LinkState {
   const destination = snapshot.destination?.kind === "directory" ? { directory: snapshot.destination.directory }
     : snapshot.destination ? { file: snapshot.destination.nodeId, ...(snapshot.destination.symbol ? { symbol: snapshot.destination.symbol } : {}) } : null;
   const popped = threeD && snapshot.poppedDirectories?.size ? [...snapshot.poppedDirectories].sort() : undefined;
+  const step = snapshot.pathStep;
   const localLayout: DirectoryLayout = snapshot.localLayout ?? snapshot.layout?.localMap?.directoryLayout
     ?? (snapshot.destination ? "flow" : snapshot.openDirectories.size > 0 ? "structure" : "flow");
   return {
@@ -366,6 +421,8 @@ export function stateOf(address: string): LinkState {
     subject: snapshot.selectedNodeId,
     pins,
     destination,
+    ...(step ? { step: { number: step.index + 1, file: step.nodeId, ...(step.symbol ? { symbol: step.symbol } : {}) } } : {}),
+    ...(snapshot.expandedCards ? { expandedCards: Object.fromEntries(snapshot.expandedCards) } : {}),
     ...(popped ? { popped } : {}),
     ...(snapshot.connectedGroup ? { connectedGroup: true } : {}),
     ...(snapshot.openConnected?.size ? { openConnected: [...snapshot.openConnected].sort() } : {}),

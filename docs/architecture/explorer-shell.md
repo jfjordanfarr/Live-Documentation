@@ -50,7 +50,8 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 | `m` | 2D closed folders explicitly unfolded via hub-folding pills |
 | `x` | Path destination (`{ n, s? }` or `{ d }`, starting from the newest pin) |
 | `ref` | A chosen reference between two files, checked against the recipient's scan, including parameter, kind and any known symbol rows. A board is optional. |
-| `j` | A chosen step in the order asked, by zero-based position `i`, file `n` and optional row `s` |
+| `j` | A chosen step in the order asked, by zero-based position `i`, file `n` and optional row `s`. The counter and `link --step` count from 1. |
+| `r` | Rows the sender opened on 2D cards, in sorted `[file, "connected" or "all"]` pairs. Retain these choices through 3D. A choice alone never pins a file. |
 | `a` | Knowledge Center `"Reachable from"` target |
 | `h`, `b` | Historical commit SHA (`h`) and author-display toggle (`b`) |
 | `u` | Deliberate card reading-disclosure overrides (open/folded descriptions) |

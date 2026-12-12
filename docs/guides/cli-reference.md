@@ -335,7 +335,8 @@ Prints an Explorer share URL (`/?s=…`) using the Explorer's own state encoder.
 npm run -s live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766
 npm run live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared
 npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --3d --docs hidden
-npm run live-documentation:link -- --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --json
+npm run live-documentation:link -- --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --step 2 --json
+npm run -s live-documentation:link -- --open packages/stored-form/src --show-symbols all packages/stored-form/src/historyPack.ts
 npm run -s live-documentation:link -- --from-stored-form scan.fpk --pin src/app.ts --3d --layout flow --without-tuning
 npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts --3d --layout flow --connected
 ```
@@ -348,6 +349,8 @@ npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.
 | `--open-connected <directory>` | Show a directory's files connected to the pins rather than the whole directory (repeatable) |
 | `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |
 | `--to <path[#symbol]>` | Path destination from the last `--pin` or `--open`. Name a different endpoint. The link carries the question even if the scan can establish only a file path |
+| `--step <n>` | With `--to`, start at a particular step. Count from 1 in the order asked. The command checks the path and position. The Explorer opens at the start if that file or symbol no longer matches that step |
+| `--show-symbols <connected\|all> <file>` | Show connected rows or all rows when this file’s card appears in 2D. Repeat for other files. A link opening in 3D retains the choice for 2D. Use `--pin` to bring a file onto the map |
 | `--3d` | Open in 3D Local Map (default: 2D) |
 | `--layout <structure\|flow>` | Layout mode (`structure` default in 3D and for opened 2D directories; `flow` default for pinned 2D files without an opened directory; `structure` cannot combine with `--to` in 2D; legacy `connections` links still decode) |
 | `--without-tuning` | Let the recipient use their saved layout settings. By default the link includes a fresh page’s settings. Both forms keep Structure or Flow, pins, opened folders, path and Display switches |

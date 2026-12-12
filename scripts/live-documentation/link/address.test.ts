@@ -224,6 +224,40 @@ describe("snapshotOf", () => {
     expect(read.perspective).toBe("3d");
   });
 
+  it("counts a step from the newest pin or opened directory, in the order asked", () => {
+    const args = ["--open", "src", "--pin", "lib/d.ts", "--to", "src/a.ts"];
+    const second = state(...args, "--step", "2", "--without-tuning");
+    expect(second.step).toEqual({ number: 2, file: "src/b.ts" });
+    expect(second.subject).toBe("lib/d.ts");
+    expect(state(...args).step).toBeUndefined();
+    expect(state("--3d", "--open", "lib", "--to", "src/a.ts", "--step", "3").step).toEqual({ number: 3, file: "src/a.ts" });
+    expect(state("--pin", "src/a.ts", "--to", "lib", "--step", "3").step).toEqual({ number: 3, file: "lib/d.ts" });
+  });
+
+  it("refuses a step without a path, past the end or with no such number", () => {
+    const args = ["--pin", "lib/d.ts", "--to", "src/a.ts"];
+    expect(refusal("--pin", "lib/d.ts", "--step", "2")).toContain("--to");
+    expect(refusal("--pin", "lib/d.ts", "--to", "src/quiet.ts", "--step", "1")).toContain("no path");
+    expect(refusal(...args, "--step", "4")).toContain("3 steps");
+    for (const invalid of ["0", "1.5", "apple", "9007199254740992"]) {
+      expect(refusal(...args, "--step", invalid)).toContain("positive integer");
+    }
+    expect(refusal(...args, "--step", "2", "--step", "1")).toContain("twice");
+  });
+
+  it("expands rows on the named cards without pinning another file", () => {
+    const args = ["--pin", "src/b.ts", "--show-symbols", "connected", "src/b.ts", "--show-symbols", "all", "SRC\\A.ts"];
+    expect(state(...args, "--without-tuning")).toMatchObject({
+      pins: [{ file: "src/b.ts" }], expandedCards: { "src/a.ts": "all", "src/b.ts": "connected" }
+    });
+    expect(state(...args, "--3d").expandedCards).toEqual(state(...args).expandedCards);
+    expect(refusal(...args, "--show-symbols", "connected", "src/a.ts")).toContain("twice");
+    expect(refusal(...args, "--show-symbols", "some", "lib/d.ts")).toContain("connected or all");
+    expect(refusal(...args, "--show-symbols", "all", "src")).toContain("file");
+    expect(refusal(...args, "--show-symbols", "all", "lib/d.ts#delta")).toContain("file");
+    expect(refusal(...args, "--show-symbols", "all", "src/absent.ts")).toContain("no file");
+  });
+
   it.each([
     ["--layout", "flow", "--open-connected", "src", "--to", "src/a.ts#alpha"],
     ["--3d", "--layout", "flow", "--pop", "src", "--connected"]

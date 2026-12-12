@@ -12,7 +12,7 @@ import { localMapSettled } from "./still-picture";
  * them: "Link loaded without the pin set though"). For each state of the table the command is run as a process over
  * this repository's Live Docs, the address it prints is opened in a fresh browser context on the bundle built from the
  * same docs, and, once the map is at rest, the page is read for what it shows: the pin tray's rows and count, the
- * subject, the perspective, the 3D layout, the Hops control, the Display switches and the destination. Each must be
+ * subject, the perspective, the layout, the Display switches and the destination. Each must be
  * what the table asks, written here by hand and not taken from the command, and the command's own `--json` must say
  * the same. One more case states a fact of today's plain form, `?view=local&node=<path>`: it opens the file as the
  * subject with no pin, so that a change to that form is a deliberate one.
@@ -24,6 +24,7 @@ const SRC = "tests/integration/programs/typescript/rosetta/src";
 const MAIN = `${SRC}/main.ts`;
 const PROCESSOR = `${SRC}/processor.ts`;
 const TYPES = `${SRC}/types.ts`;
+const ESTATE = "tests/integration/programs/csharp/estate";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -34,6 +35,8 @@ interface Shown {
   subject: string | null;
   pins: Array<{ file: string; symbol?: string } | { directory: string }>;
   destination: { file: string; symbol?: string } | { directory: string } | null;
+  step?: { number: number; file: string; symbol?: string };
+  expandedCards?: Record<string, string>;
   display: { code: boolean; tests: boolean; assets: boolean; docs: boolean; unsupported: boolean };
 }
 
@@ -146,6 +149,43 @@ for (const { name, args, expected } of STATES) {
   });
 }
 
+const hub = "Hub/PaymentHub.cs#PaymentHub";
+const contract = "Contracts/IPaymentHub.cs#IPaymentHub";
+for (const [start, from, to, step, file, symbol] of [
+  ["--pin", "Portal/Scripts/portal.js", "Database/Oracle/CENTRAL.ACCOUNT.sql", 8, "PaymentService/App.config"],
+  ["--open", "Portal", "PaymentService", 2, "Gateway/Controllers/PaymentsController.cs"],
+  ["--pin", hub, contract, 2, "Contracts/IPaymentHub.cs", "IPaymentHub"],
+  ["--pin", contract, hub, 2, "Hub/PaymentHub.cs", "PaymentHub"]
+] as const) {
+  test(`--step ${step} from ${from} selects the requested visit in the order asked`, async ({ page }) => {
+    const answer = link([start, `${ESTATE}/${from}`, "--to", `${ESTATE}/${to}`, "--step", String(step), "--without-tuning"]);
+    await page.goto(answer.address);
+    await atRest(page);
+    const active = page.locator(".pathfind-path-hop").nth(step - 1);
+    await expect(active).toHaveAttribute("aria-current", "step");
+    await expect(active).toHaveAttribute("data-copy-file", `${ESTATE}/${file}`);
+    if (symbol) await expect(active).toHaveAttribute("data-copy-symbol", symbol);
+    expect(answer.state.step).toEqual({ number: step, file: `${ESTATE}/${file}`, symbol });
+  });
+}
+
+test("a link that starts in 3D keeps both choices of rows for the 2D cards", async ({ page }) => {
+  test.setTimeout(180_000);
+  const directory = `${ESTATE}/PaymentService/Data`;
+  const payment = `${directory}/Payment.cs`;
+  const posted = `${directory}/PostPaymentRow.cs`;
+  const answer = link(["--open", directory, "--3d", "--layout", "flow", "--show-symbols", "all", posted, "--show-symbols", "connected", payment]);
+  await page.goto(answer.address);
+  await expect(page.locator("#view-graph.active")).toBeVisible();
+  await page.getByRole("button", { name: "2D", exact: true }).click();
+  await atRest(page);
+  const rows = (file: string) => page.locator(`.node-card[data-id="${file}"] .symbol-row:not(.internals-row):visible`)
+    .evaluateAll(elements => elements.map(row => row.getAttribute("data-symbol")).sort());
+  expect(await rows(payment)).toEqual(["Payment"]);
+  expect(await rows(posted)).toEqual(["AccountBalance", "PaymentId", "PostPaymentRow", "Status"]);
+  expect(answer.state.expandedCards).toEqual({ [payment]: "connected", [posted]: "all" });
+});
+
 test("the plain address with a file opens it as the subject with no pin, today's form", async ({ page }) => {
   await page.goto(`/?view=local&node=${encodeURIComponent(MAIN)}`);
   await atRest(page);
@@ -156,11 +196,8 @@ test("the plain address with a file opens it as the subject with no pin, today's
 });
 
 /**
- * A visitor whose own Tuning differs from a fresh page's (Hops 2, Group Wrappers Off, Backing Marks Rings) sees what a
- * command-made link says, not what they saved: the link names every layout setting, as an address the page writes
- * does (root's ruling of 2026-11-29). The link governs that visit only: a plain address opened after it shows the
- * visitor's own settings again, and the stored tuning is byte for byte what was seeded. The tuning is seeded as the
- * suite's configuration seeds it, in the context's storage state, once.
+ * By default, a link sends a fresh page's layout settings. The recipient's preferences still govern the next plain
+ * address or a link made with --without-tuning. Seed the context once and check the saved bytes after both visits.
  */
 test("a link the command prints opens as it says for a visitor whose own Tuning differs, and leaves their Tuning as it was", async ({ browser, baseURL }) => {
   test.setTimeout(180_000);
@@ -173,6 +210,11 @@ test("a link the command prints opens as it says for a visitor whose own Tuning 
     await atRest(page);
     await expect(page.locator("#tuning-force-group-wrappers"), "the link's Skin wrappers, not the visitor's Off").toHaveValue("skin");
     await expect(page.locator("#tuning-arrival"), "the link's default arrival, not the visitor's Reading").toHaveValue("then-neighbours");
+
+    await page.goto(link(["--pin", MAIN, "--3d", "--layout", "flow", "--without-tuning"]).address);
+    await atRest(page);
+    await expect(page.locator("#tuning-force-group-wrappers")).toHaveValue("off");
+    await expect(page.locator("#tuning-arrival")).toHaveValue("reading");
 
     await page.goto(`/?view=local&mode=3d&node=${encodeURIComponent(MAIN)}`);
     await atRest(page);
