@@ -28,27 +28,56 @@ function attribute(element: XmlElement, name: string): string | undefined {
   return undefined;
 }
 
-/** The URI scheme a WCF standard binding uses, for choosing among multiple `<baseAddresses>` on one service host. */
-function bindingScheme(binding: string | undefined): string | undefined {
-  const lower = binding?.toLowerCase() ?? "";
-  if (lower.includes("tcp")) return "net.tcp:";
-  if (lower.includes("namedpipe")) return "net.pipe:";
-  if (lower.includes("msmq")) return "net.msmq:";
-  if (lower.includes("http") || lower.includes("mexhttp")) return "http:";
-  return undefined;
+/** Follow a .NET configuration section's exact path, ignoring prefixed elements. */
+function section(parent: XmlElement, ...names: string[]): XmlElement[] {
+  let here = [parent];
+  for (const name of names) here = here.flatMap(element => element.children.filter(child => child.prefix === undefined && child.name === name));
+  return here;
 }
 
-/** Chooses the base address matching an endpoint's binding scheme when a host declares several, else the sole base address. */
-function baseAddressFor(bases: string[], binding: string | undefined): string | undefined {
-  if (bases.length === 0) return undefined;
-  if (bases.length === 1) return bases[0];
-  const wanted = bindingScheme(binding);
-  if (wanted) {
-    const matched = bases.find((base) => base.toLowerCase().startsWith(wanted) || (wanted === "http:" && base.toLowerCase().startsWith("https:")));
-    if (matched) return matched;
+const TRANSPORT_SCHEMES = new Map([
+  ["httpTransport", "http"], ["httpsTransport", "https"], ["tcpTransport", "net.tcp"],
+  ["namedPipeTransport", "net.pipe"], ["msmqTransport", "net.msmq"]
+]);
+
+/** The configuration's name is arbitrary. Only a unique binding with one transport establishes the scheme. */
+function customSchemes(model: XmlElement): Map<string, string | undefined> {
+  const named = new Map<string, string | undefined>();
+  for (const binding of section(model, "bindings", "customBinding", "binding")) {
+    const name = attribute(binding, "name") ?? "";
+    const transports = binding.children.filter(child => child.prefix === undefined && child.name.endsWith("Transport"));
+    named.set(name, !named.has(name) && transports.length === 1 ? TRANSPORT_SCHEMES.get(transports[0].name) : undefined);
   }
-  return bases[0];
+  return named;
 }
+
+/** Never let declaration order choose between two addresses, even when their schemes agree. */
+function baseAddressFor(bases: string[], endpoint: XmlElement, custom?: ReadonlyMap<string, string | undefined>): string | undefined {
+  if (bases.length === 0) return undefined;
+  const binding = attribute(endpoint, "binding");
+  let schemes: string[];
+  switch (binding) {
+    case "customBinding": {
+      const scheme = custom?.get(attribute(endpoint, "bindingConfiguration") ?? "");
+      if (!scheme) return undefined;
+      schemes = [scheme];
+      break;
+    }
+    case "netTcpBinding": case "mexTcpBinding": case "netTcpContextBinding": schemes = ["net.tcp"]; break;
+    case "netNamedPipeBinding": case "mexNamedPipeBinding": schemes = ["net.pipe"]; break;
+    case "netMsmqBinding": case "msmqIntegrationBinding": schemes = ["net.msmq"]; break;
+    case "mexHttpBinding": schemes = ["http"]; break;
+    case "basicHttpsBinding": case "netHttpsBinding": case "mexHttpsBinding": schemes = ["https"]; break;
+    case "basicHttpBinding": case "netHttpBinding": case "basicHttpContextBinding":
+    case "webHttpBinding": case "wsHttpBinding":
+    case "wsHttpContextBinding": case "wsDualHttpBinding": case "wsFederationHttpBinding":
+    case "ws2007HttpBinding": case "ws2007FederationHttpBinding": schemes = ["http", "https"]; break;
+    default: return undefined;
+  }
+  const matched = bases.filter(base => schemes.some(scheme => base.toLowerCase().startsWith(`${scheme}://`)));
+  return matched.length === 1 ? matched[0] : undefined;
+}
+
 function absoluteAddress(address: string, base: string | undefined): string | undefined {
   if (/^[a-z][a-z0-9+.-]*:\/\//iu.test(address)) {
     return address;
@@ -99,14 +128,17 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     const repeatedNames = new Set<string>();
     const models          = new Map<string, EntityModelName>();
     const packages: DependencyEntry[] = [];
-    // Collect `<baseAddresses>` per `<service>` first so `<endpoint>` before `<host>` and multi-scheme hosts resolve cleanly.
+    // Bindings and bases can follow the endpoints that name them. Keep them local to their section and host.
     const serviceBases = new Map<XmlElement, string[]>();
+    const bindings = new Map<XmlElement, Map<string, string | undefined>>();
+    const notices: SourceNotice[] = [];
     for (const element of elements) {
-      if (element.prefix !== undefined || element.name !== "add") continue;
-      if (xmlAncestor(element, "baseAddresses") === undefined) continue;
-      const base = attribute(element, "baseAddress");
-      const service = xmlAncestor(element, "service");
-      if (base && service) serviceBases.set(service, [...(serviceBases.get(service) ?? []), base]);
+      if (element.prefix !== undefined) continue;
+      if (element.name === "system.serviceModel") bindings.set(element, customSchemes(element));
+      if (element.name === "service") {
+        const bases = section(element, "host", "baseAddresses", "add").map(item => attribute(item, "baseAddress"));
+        serviceBases.set(element, bases.filter((base): base is string => Boolean(base)));
+      }
     }
 
     for (const element of elements) {
@@ -137,7 +169,6 @@ export const dotnetConfigAdapter: LanguageAdapter = {
           const name     = attribute(element, "name");
           const address  = attribute(element, "address");
           const contract = attribute(element, "contract");
-          const binding  = attribute(element, "binding");
           if (contract && under("system.serviceModel")) contractNames.add(contract);
           if (under("client")) {
             // publish coalesces repeated headings. They cannot identify a particular client declaration.
@@ -150,14 +181,22 @@ export const dotnetConfigAdapter: LanguageAdapter = {
               names.add(client && name?.trim() ? name : undefined);
               clients.set(address, names);
             }
-          } else if (under("service")) {
+          } else {
             const service = xmlAncestor(element, "service");
+            if (!service) break;
+            const bases = serviceBases.get(service) ?? [];
+            const model = xmlAncestor(element, "system.serviceModel");
             const listening = address !== undefined
-              ? absoluteAddress(address, baseAddressFor(service ? (serviceBases.get(service) ?? []) : [], binding))
+              ? absoluteAddress(address, baseAddressFor(bases, element, model && bindings.get(model)))
               : undefined;
             if (listening) {
               publish(listening, ADDRESS_KIND, element.line);
-            } else if (service && contract && !/^(?:System\.ServiceModel\.Description\.)?IMetadataExchange$/u.test(contract.trim())) {
+            } else if (bases.length > 0) {
+              if (address !== undefined) notices.push({
+                reason: "WCF endpoints without a unique matching host address, left unlinked",
+                subject: address || name || attribute(element, "bindingConfiguration") || `line ${element.line}`
+              });
+            } else if (contract && !/^(?:System\.ServiceModel\.Description\.)?IMetadataExchange$/u.test(contract.trim())) {
               // IIS-hosted WCF services use a relative or empty address (`address=""`) with no `<baseAddresses>`: the
               // host base URI comes from the `.svc` / virtual directory, so attach the served contract directly as an
               // opening on the `<service>` symbol (skipping WCF's built-in `IMetadataExchange` mex endpoint).
@@ -185,7 +224,6 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     // declaration of its own project, else of the projects its output holds, where WCF loads it; one only another
     // project declares, or several, is said, not drawn.
     const byFile = new Map<string, Set<string>>();
-    const typeNotices: SourceNotice[] = [];
     const noticedKeys = new Set<string>();
     const resolveConfigTypes = async (names: Iterable<string>, role: "service" | "contract") => {
       for (const typeName of names) {
@@ -194,7 +232,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
           const key = `${reason}\u0000${typeName}`;
           if (!noticedKeys.has(key)) {
             noticedKeys.add(key);
-            typeNotices.push({ reason, subject: typeName });
+            notices.push({ reason, subject: typeName });
           }
         }
         for (const target of targets) {
@@ -232,7 +270,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     dependencies.push(...packages.sort((left, right) => compareText(left.specifier, right.specifier)));
 
     symbols.sort((left, right) => left.location!.line - right.location!.line || compareText(left.name, right.name));
-    const notices = [...typeNotices, ...modelsRead.notices];
+    notices.push(...modelsRead.notices);
     return { symbols, dependencies, ...(notices.length > 0 ? { notices } : {}) };
   }
 };
