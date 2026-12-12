@@ -7,6 +7,12 @@ import { localMapStill } from "./still-picture";
 
 const directory = "PaymentService/Data";
 const folded = compressSnapshot({ ...DEFAULT_SNAPSHOT, localLayout: "flow", openDirectories: new Set([directory]) });
+const both = compressSnapshot({
+  ...DEFAULT_SNAPSHOT,
+  localLayout: "flow",
+  openDirectories: new Set([directory]),
+  expandedCards: new Map([[`${directory}/Payment.cs`, "all"], [`${directory}/PostPaymentRow.cs`, "all"]])
+});
 const folder = `/samples/estate/?s=${folded}`;
 const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${directory}/${file}.cs"]`);
 
@@ -87,12 +93,6 @@ test("Connected survives reopening in 3D and returning to the card, even after B
 
 test("the two file names and every revealed field fit above the controls on open and paste", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const both = compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    localLayout: "flow",
-    openDirectories: new Set([directory]),
-    expandedCards: new Map([[`${directory}/Payment.cs`, "all"], [`${directory}/PostPaymentRow.cs`, "all"]])
-  });
   const check = async (how: string) => {
     await card(page, "Payment").locator('.symbol-row[data-symbol="PostedAt"]').waitFor();
     await localMapStill(page);
@@ -114,4 +114,29 @@ test("the two file names and every revealed field fit above the controls on open
   await localMapStill(page);
   await paste(page, `ld:${both}`);
   await check("paste");
+});
+
+test("a shared comparison under a still pointer waits for movement, even inside the same row", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/samples/estate/?s=${both}`);
+  const map = page.locator("#map-container");
+  const row = card(page, "PostPaymentRow").locator('.symbol-row[data-symbol="PostPaymentRow"] .symbol-label');
+  await row.waitFor();
+  await localMapStill(page);
+  const box = (await row.boundingBox())!;
+  const x = Math.floor(box.x + box.width / 2), y = Math.floor(box.y + box.height / 2);
+  // A real navigation leaves the pointer in place while cards move under it.
+  await page.mouse.move(x, y);
+  await page.reload();
+  await row.waitFor();
+  await localMapStill(page);
+  expect(await row.evaluate(el => el.matches(":hover"))).toBe(true);
+  await expect(map).not.toHaveClass(/flow-hover|symbol-hover-active/u);
+  await page.mouse.move(x + 1, y);
+  await expect(map).toHaveClass(/flow-hover/u);
+  await expect(map).toHaveClass(/symbol-hover-active/u);
+  await expect(card(page, "PostPaymentRow")).toHaveClass(/flow-lit/u);
+  await expect(card(page, "Payment")).not.toHaveClass(/flow-lit/u);
+  await page.mouse.move(10, 10);
+  await expect(map).not.toHaveClass(/flow-hover|symbol-hover-active/u);
 });
