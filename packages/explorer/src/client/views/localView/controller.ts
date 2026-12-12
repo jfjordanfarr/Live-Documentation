@@ -243,6 +243,7 @@ export class LocalViewController implements LocalViewApi {
     attachReading: (card, node) => this.moment ? undefined : this.reading?.attach(card, node)
   };
   private renderedPath = false;
+  private pathFramePending = false;
   private directoryArrivalPending = false;
   /** A fresh subject's arrival, owed by the next framing of its card (camera-intent.ts): set when the subject changes. */
   private arrivalPending = false;
@@ -302,6 +303,7 @@ export class LocalViewController implements LocalViewApi {
   private followEase = 0;
   /** Any input of the person's on the map ends an arrival, or the following camera's ease, where it stands. */
   private readonly endArrivalByHand = (): void => {
+    this.pathFramePending = false;
     this.arrivalPending = false;
     this.arrivalFocus = false;
     this.cancelArrival();
@@ -754,7 +756,8 @@ export class LocalViewController implements LocalViewApi {
         const centered = !!target;
         this.configureReadingFrame(frame);
         refreshReadingGeometry(this, this.stage, () => this.reading!.updatePresentation());
-        if (centered && selector) { this.focusRequest = selector; this.settleArrival(); }
+        if (this.getActivePath() && !this.mapUserAdjusted) this.fitMapToPath();
+        else if (centered && selector) { this.focusRequest = selector; this.settleArrival(); }
       }
     }
   }
@@ -1483,7 +1486,7 @@ export class LocalViewController implements LocalViewApi {
     this.endArrivalByHand();
     this.setFollowing(false);
     this.exitPortals.clear();
-    if (this.getActivePath()) this.options.onPathPortal?.(portal.partnerId);
+    if (this.getActivePath() && this.options.onPathPortal(portal.partnerId)) return;
     const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(portal.partnerId)}"]`);
     let bounds = portal.partnerBounds;
     if (card) {
@@ -1800,6 +1803,10 @@ export class LocalViewController implements LocalViewApi {
   settleArrival(): void {
     this.moveFramePlace = null;
     if (this.stage?.move || !this.isShown()) return;
+    if (this.pathFramePending) {
+      this.fitMapToPath();
+      return;
+    }
     if (this.fitWholePending) {
       this.fitWholePending = false;
       this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
@@ -2110,6 +2117,7 @@ export class LocalViewController implements LocalViewApi {
       };
     }
     if (previous !== path) this.wireAnswers.close();
+    this.pathFramePending = false;
     this.restoreExplorationCamera = !!previous && !path;
     this.localMapState.update(s => setActivePathAction(s, path));
     
@@ -2309,6 +2317,8 @@ export class LocalViewController implements LocalViewApi {
     // from the state wanted, so there is nothing more to do.
     if (this.mirrorMotion) return;
     if (layer.hasAttribute(READS_ATTRIBUTE) === mirrored) return;
+    // A turn needs the settled position of the marked step, even when the two presses come together.
+    if (this.getActivePath() && this.runtime.mapAnimationTarget) return;
     const root = this.isShown() ? this.contentRoot : null;
     if (!root) { writeReads(layer, reads); return; }
     const frame = this.frameRect(), rootRect = root.getBoundingClientRect();
@@ -2317,14 +2327,7 @@ export class LocalViewController implements LocalViewApi {
       ?? root.querySelector<HTMLElement>(".node-card.local-focus")
       ?? (newest ? root.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(newest)}"]`) : null);
     const path = this.getActivePath();
-    const inFrame = (card: HTMLElement | null): HTMLElement | null => {
-      if (!card) return null;
-      const rect = card.getBoundingClientRect();
-      return rect.width > 0 && rect.right > frame.left && rect.left < frame.left + frame.width ? card : null;
-    };
-    const pathStartId = path ? (!mirrored ? path.nodeIds[path.nodeIds.length - 1] : path.nodeIds[0]) : undefined;
-    const pathStart = pathStartId ? root.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(pathStartId)}"]`) : null;
-    const held = path ? (inFrame(candidate) ?? inFrame(pathStart)) : candidate;
+    const held = path ? root.querySelector<HTMLElement>('[aria-current="step"]')?.closest<HTMLElement>(".node-card") ?? null : candidate;
     const heldRect = held?.getBoundingClientRect();
     const holdAt = heldRect ? heldRect.left + heldRect.width / 2 : frame.left + frame.width / 2;
     // The layout's own edge on the page: the root's box lies to its right as laid out and to its left mirrored.
@@ -2332,11 +2335,14 @@ export class LocalViewController implements LocalViewApi {
     const scale = this.mapTransform.k || 1;
     const axis = mirrorAxis(holdAt, rootEdge, this.mapTransform, !mirrored);
     const rootEdgeInLayer = (rootEdge - this.container.getBoundingClientRect().left) / scale;
+    // A path reflects the visible pair across the frame. The marked card stays legible through the turn.
+    const reflectAt = path ? mirrorAxis(frame.left + frame.width / 2, rootEdge, this.mapTransform, !mirrored) : axis;
     const rawTargetX = mirrored ? axis.mirroredX : axis.laidOutX;
+    const reflectedX = mirrored ? reflectAt.mirroredX : reflectAt.laidOutX;
     const currentBounds = this.measureLayoutExtents()?.content ?? null;
     const targetX = currentBounds
-      ? clampMirrorX(rawTargetX, reflectedSpan(currentBounds, rootEdgeInLayer), scale, frame)
-      : rawTargetX;
+      ? clampMirrorX(reflectedX, reflectedSpan(currentBounds, rootEdgeInLayer), scale, frame)
+      : reflectedX;
     const glide = targetX - rawTargetX;
     const cameraAcross = (x: number): void => {
       const shift = x - this.mapTransform.x;
@@ -2368,6 +2374,7 @@ export class LocalViewController implements LocalViewApi {
         this.updateMapTransform();
         this.drawConnections();
         this.syncFarZoomOverlay();
+        if (this.pathFramePending) this.fitMapToPath();
       },
       done: () => { this.mirrorMotion = null; }
     });
@@ -2807,6 +2814,7 @@ export class LocalViewController implements LocalViewApi {
         this.wireAnswers.follow();
       } else {
         delete this.container.dataset.camera;
+        if (this.getActivePath()) this.applyReads();
         this.moveFramePlace = null;
         this.cachedViewOrigin = null;
         this.bandWaits = true;
@@ -3728,49 +3736,41 @@ export class LocalViewController implements LocalViewApi {
     this.fitMap((extents, frame) => computeFitTransform(extents, frame, this.branches ? { minScale: 1 } : undefined));
   }
 
-  /**
-   * Frames a drawn path: reading size, its visual first file held whole inside
-   * the frame (with its immediate directory label when their union fits), at
-   * the left edge when the path is wider than the frame and centred when it fits.
-   */
+  /** One frame for opening, stepping, sharing and returning, in the order shown in the strip. */
   fitMapToPath(): void {
-    // A path owns its arrival at reading scale: cancel any pending exploration pull-back so it cannot zoom the path out later.
     this.cancelArrival();
+    this.mapUserAdjusted = false;
+    this.fitWholePending = false;
     this.arrivalPending = false;
     this.arrivalFocus = false;
     this.linesArrival = null;
     this.stepNewcomer = null;
+    this.focusRequest = null;
     this.readingFrameTarget = null;
-    this.fitMap((extents, frame) => {
-      const path = this.getActivePath();
-      const firstId = path
-        ? (isMirrored(effectiveReads(this.options.state)) ? path.nodeIds[path.nodeIds.length - 1] : path.nodeIds[0])
-        : null;
-      const firstCard = firstId ? this.measurePathStartBounds(firstId, frame) : null;
-      return computePathFitTransform(extents.content, frame, firstCard);
-    });
-  }
-
-  /**
-   * Measures the visual first card of a drawn path in unscaled container coordinates,
-   * including its immediate enclosing directory label when their combined height fits
-   * inside the frame's vertical paddings.
-   */
-  private measurePathStartBounds(nodeId: string, frame: Frame): Bounds | null {
-    const card = this.contentRoot?.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(nodeId)}"]`) ?? null;
-    if (!card) return null;
-    return withTransformReset(this.container, containerRect => {
-      const cardBounds = measureElementBounds(card, containerRect);
-      if (!cardBounds) return null;
-      const band = card.closest<HTMLElement>(".local-directory-band");
-      const label = band?.querySelector<HTMLElement>(":scope > .local-directory-label") ?? null;
-      if (label) {
-        const combined = measureElementsBounds([label, card], containerRect);
-        const { vertical } = framePadding(frame);
-        if (combined && combined.height + vertical * 2 <= frame.height) return combined;
+    const { hops, index } = this.options.pathStep();
+    const hop = hops[index];
+    const cardAt = (i: number): HTMLElement | null => hops[i]
+      ? this.contentRoot?.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(hops[i].nodeId)}"]`) ?? null : null;
+    const card = cardAt(index);
+    const row = card && hop.symbol ? card.querySelector<HTMLElement>(`.symbol-row[data-symbol="${CSS.escape(hop.symbol)}"] .symbol-label`) : null;
+    this.contentRoot?.querySelector('[aria-current="step"]')?.removeAttribute("aria-current");
+    (row ?? card?.querySelector(".local-file-name"))?.setAttribute("aria-current", "step");
+    this.pathFramePending = !!(this.mirrorMotion?.holdsWires || this.stage?.move);
+    if (this.pathFramePending) return;
+    this.fitMap((extents, frame) => withTransformReset(this.container, origin => {
+      let target = measureElementBounds(card, origin);
+      const label = card?.closest(".local-directory-band")?.querySelector<HTMLElement>(":scope > .local-directory-label") ?? null;
+      const top = measureElementBounds(label, origin)?.top;
+      const room = frame.height - 2 * framePadding(frame).vertical;
+      if (target && top !== undefined && target.bottom - top <= room) {
+        target = { ...target, top, height: target.bottom - top };
+      } else if (target && row && target.height > room) {
+        const name = measureElementBounds(row, origin);
+        if (name && name.bottom - target.top > room) target = { ...target, top: name.top, bottom: name.bottom, height: name.height };
       }
-      return cardBounds;
-    });
+      const near = [index - 1, index + 1].flatMap(i => measureElementBounds(cardAt(i), origin) ?? []);
+      return computePathFitTransform(extents.content, frame, target, near);
+    }));
   }
 
   /**
@@ -3794,7 +3794,15 @@ export class LocalViewController implements LocalViewApi {
 
     applyContainerDimensions(this.container, this.overlay, extents.content);
     const next = target(extents, frame);
-    this.animateCamera(next);
+    if (!this.getActivePath()) this.animateCamera(next);
+    else if (this.renderedPath) this.easeFollowing(next, frame);
+    else {
+      // A new path replaces the previous scene. Draw its first frame at the chosen step.
+      cancelAnimationFrame(this.runtime.mapAnimationFrame);
+      this.runtime.mapAnimationTarget = null;
+      this.mapTransform = next;
+      this.updateMapTransform();
+    }
     this.mapHasInitialFit = true;
     this.mapInitialTransform = { ...next };
     this.scheduleConnectionRedraw();

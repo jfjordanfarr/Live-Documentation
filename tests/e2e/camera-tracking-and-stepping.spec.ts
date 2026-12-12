@@ -92,6 +92,87 @@ test("2D path stepper frames each hop cleanly, keeps closed Reader closed, and s
   await expect(reader).toContainText(hop2Id);
 });
 
+test("a step keeps its incoming wire at reading size on return, Mirror and a shared view beside the reader", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const start = "Portal/Scripts/portal.js";
+  const hub = "Hub/App.config", config = "PaymentService/App.config", service = "PaymentService/PaymentService.cs";
+  await page.goto(pathAddress(BASE, start, { kind: "file", nodeId: "Database/Oracle/CENTRAL.ACCOUNT.sql" }, start, {
+    pathStep: { index: 7, nodeId: config }
+  }));
+  const next = page.getByRole("button", { name: "Next hop in path" });
+  const previous = page.getByRole("button", { name: "Previous hop in path" });
+  const mirror = page.getByRole("button", { name: "Mirror the map" });
+  const current = page.locator('.node-card:has([aria-current="step"])');
+  const check = async (here: string, before?: string): Promise<void> => {
+    await expect(current).toHaveAttribute("data-id", here);
+    await localMapStill(page);
+    expect((await mapTransform(page)).k).toBe(1);
+    const visible = await page.evaluate(() => {
+      const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const view = rect("#view-map"), top = rect("#path-report").bottom;
+      const bottom = Math.min(rect(".perspective-controls").top, rect("#controls").top);
+      const right = document.querySelector("#detail-panel.visible")?.getBoundingClientRect().left ?? view.right;
+      return [...document.querySelectorAll<HTMLElement>(".node-card")].filter(el => {
+        const card = el.getBoundingClientRect();
+        return card.left >= view.left && card.right <= right && card.top >= top && card.bottom <= bottom;
+      }).map(el => el.dataset.id);
+    });
+    expect(visible).toEqual(expect.arrayContaining(before ? [before, here] : [here]));
+  };
+  await check(config, hub);
+  const entrance = await mapTransform(page);
+  await next.click();
+  await check(service, config);
+  await previous.click();
+  await check(config, hub);
+  expect(await mapTransform(page)).toEqual(entrance);
+  // Turn before the camera has arrived, then step while it is turning back.
+  await next.click();
+  await mirror.click();
+  await check(service, config);
+  await expect(page.locator("#map-viewport")).not.toHaveAttribute("data-reads", "usesFirst");
+  await mirror.click();
+  await previous.click();
+  await check(config, hub);
+
+  await page.locator(".pathfind-path-hop.is-active-hop").click();
+  await expect(page.locator("#detail-panel")).toContainText(config);
+  await check(config);
+  const beside = await mapTransform(page);
+  await page.reload();
+  await check(config);
+  expect(await mapTransform(page)).toEqual(beside);
+  await next.click();
+  await check(service);
+  await page.goBack();
+  await check(config, hub);
+  await page.goForward();
+  await expect(page.locator("#detail-panel")).toContainText(service);
+  await check(service);
+});
+
+test.describe("a step on a narrow map", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test("tap through the edge to the named row, read it and come back", async ({ page }) => {
+    const address = "net.tcp://hub.onprem.example:8731/PaymentHub";
+    await page.goto(pathAddress(BASE, "Gateway/Web.config", { kind: "file", nodeId: "Hub/App.config", symbol: address }));
+    await localMapStill(page);
+    const here = page.locator('.node-card [aria-current="step"]');
+    await expect(here).toHaveText("Web.config");
+    await page.locator('.map-exit-portal[data-partner-id="Hub/App.config"]').tap();
+    await localMapStill(page);
+    await expect(here).toHaveText(address);
+    expect((await mapTransform(page)).k).toBe(1);
+    await here.tap();
+    await expect(page.locator("#detail-panel.visible")).toContainText(address);
+    await page.locator("#detail-close").tap();
+    await page.locator('.map-exit-portal[data-partner-id="Gateway/Web.config"]').tap();
+    await localMapStill(page);
+    await expect(here).toHaveText("Web.config");
+    await expect(page.locator(".pathfind-step-counter")).toHaveText("1 / 2");
+  });
+});
+
 test("2D canvas keyboard pans, zooms, fits, and steps paths when focused, and never hijacks search inputs (WCAG 2.1.4)", async ({ page }) => {
   await page.goto(pathAddress(BASE, DEPENDENT, { kind: "file", nodeId: DEPENDENCY }));
   await expect(page.locator("#view-map")).toHaveClass(/has-path/u);

@@ -368,49 +368,34 @@ function keepVisible(centred: number, lowest: number, highest: number): number {
 }
 
 /**
- * The camera for a drawn path: reading size, centred horizontally when the whole
- * path fits and otherwise with its first file at the left edge. Vertically,
- * centred on the whole path when it fits inside the frame's paddings; otherwise
- * centred on the first file (with its immediate directory label when that union
- * fits), clamped to the path's vertical extent so no dead void opens outside
- * the content while the first file stays whole inside the frame (or aligned at
- * the top padding when the first file itself is taller than the frame).
+ * Keep a path at reading size. Centre the current visit within the picture, then
+ * slide only as far as needed to include the preceding card and, where possible,
+ * the next. Test the two axes separately so a tall card can still share a wire.
  */
 export function computePathFitTransform(
   content: Bounds,
   frame: Frame,
-  firstCard?: Bounds | null
+  active?: Bounds | null,
+  neighbours: readonly Bounds[] = []
 ): MapTransform {
-  const scale = 1;
-  const { horizontal: horizontalPadding, vertical: verticalPadding } = framePadding(frame);
-  const fitsX = content.width * scale + horizontalPadding * 2 <= frame.width;
-  const x = fitsX
-    ? frame.width / 2 - (content.left + content.width / 2) * scale
-    : horizontalPadding - content.left * scale;
-
-  const fitsY = content.height * scale + verticalPadding * 2 <= frame.height;
-  let y: number;
-  if (fitsY) {
-    y = frame.height / 2 - (content.top + content.height / 2) * scale;
-  } else if (firstCard) {
-    const firstFitsY = firstCard.height * scale + verticalPadding * 2 <= frame.height;
-    if (firstFitsY) {
-      const centered = frame.height / 2 - (firstCard.top + firstCard.height / 2) * scale;
-      const lowest = frame.height - verticalPadding - content.bottom * scale;
-      const highest = verticalPadding - content.top * scale;
-      const clamped = clamp(centered, Math.min(lowest, highest), Math.max(lowest, highest));
-      // Guarantee the first card stays wholly inside [verticalPadding, frame.height - verticalPadding]
-      // even if a caller passes a card box that extends past content's bounds.
-      const cardMinY = verticalPadding - firstCard.top * scale;
-      const cardMaxY = frame.height - verticalPadding - firstCard.bottom * scale;
-      y = clamp(clamped, Math.min(cardMinY, cardMaxY), Math.max(cardMinY, cardMaxY));
-    } else {
-      y = verticalPadding - firstCard.top * scale;
+  const { horizontal, vertical } = framePadding(frame);
+  const axis = (others: readonly Bounds[], size: number, pad: number, start: "left" | "top", end: "right" | "bottom"): number => {
+    const room = size - 2 * pad;
+    if (content[end] - content[start] <= room) return (size - content[start] - content[end]) / 2;
+    if (!active) return start === "left" ? pad - content.left : (size - content.top - content.bottom) / 2;
+    let low = active[start], high = active[end];
+    if (high - low > room) return pad - low;
+    const center = (size - low - high) / 2;
+    for (const card of others) {
+      const a = Math.min(low, card[start]), b = Math.max(high, card[end]);
+      if (b - a <= room) { low = a; high = b; }
     }
-  } else {
-    y = frame.height / 2 - (content.top + content.height / 2) * scale;
-  }
-  return { x, y, k: scale };
+    const inside = clamp(center, size - pad - content[end], pad - content[start]);
+    return clamp(inside, pad - low, size - pad - high);
+  };
+  const x = axis(neighbours, frame.width, horizontal, "left", "right");
+  const visible = neighbours.filter(card => x + card.left >= 0 && x + card.right <= frame.width);
+  return { x, y: axis(visible, frame.height, vertical, "top", "bottom"), k: 1 };
 }
 
 /**

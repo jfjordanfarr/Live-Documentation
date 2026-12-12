@@ -252,7 +252,7 @@ describe("layout-measure", () => {
     it("holds one card on a phone without letting an offscreen neighbour pull it away", () => {
       const view = { width: 390, height: 568 };
       const here = bounds(1430, 550, 356, 181);
-      const { x, y, k } = computePathFitTransform(bounds(0, 0, 4100, 900), view, here, [bounds(960, 80, 260, 200)]);
+      const { x, y, k } = computePathFitTransform(bounds(0, 0, 4100, 1000), view, here, [bounds(960, 270, 260, 200)]);
       expect(k).toBe(1);
       expect(x + here.left + here.width / 2).toBeCloseTo(view.width / 2);
       expect(y + here.top + here.height / 2).toBeCloseTo(view.height / 2);

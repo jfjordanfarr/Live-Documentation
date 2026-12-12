@@ -14,6 +14,7 @@ import type {
   ExplorerNodePayload
 } from "../../../shared/types";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
+import type { PathHop } from "../../pathfind";
 import type { ReaderLinkContext } from "../../reader-links";
 import type { DirectoryLayout, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
 import type { LocalMapState, PathResult, StateStore } from "./state";
@@ -55,8 +56,10 @@ export interface LocalViewOptions {
   onRefiningChange?: (refining: boolean) => void;
   /** Step along an active FROM/TO path from keyboard or gamepad input (`-1` = previous hop, `1` = next hop). */
   onStepPath?: (delta: -1 | 1) => void;
-  /** Follow an off-screen file on a path, keeping the step counter and an open reader in sync. */
-  onPathPortal?: (nodeId: string) => void;
+  /** Visits in the order asked, independent of the layout and of Mirror. */
+  pathStep: () => { hops: readonly PathHop[]; index: number };
+  /** True when the shell could select and frame an unambiguous visit. */
+  onPathPortal: (nodeId: string) => boolean;
   /** Ask for the current scan's references only when someone asks a wire. */
   referencesFor?: (link: Pick<LocalEdge, "sourceId" | "targetId" | "sourceSymbol" | "targetSymbol">) => readonly WireLine[];
   onOpenReference?: (line: WireLine) => void;
@@ -135,7 +138,7 @@ export interface LocalViewApi {
   highlightSelection(): void;
   zoomIn(): void;
   zoomOut(): void;
-  /** Return to reading size, framed as on arrival: the subject or the newest pin, a path from its start, or the picture's start. */
+  /** Return to reading size, framed as on arrival: the subject or the newest pin, a path at its current step, or the picture's start. */
   resetZoom(): void;
   /** Frame everything the map shows, at reading scale or smaller; a person's press only (2026-11-12). */
   fitWhole(): void;
@@ -159,6 +162,7 @@ export interface LocalViewApi {
   
   /** Gets the current active path, or null if in exploration mode. */
   getActivePath(): PathResult | null;
+  fitMapToPath(): void;
 
   /** Effective 2D arrangement (`"structure"` or `"flow"`) for the current scope. */
   getEffectiveLayout(): DirectoryLayout;

@@ -560,10 +560,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       syncPerspectiveControls();
     },
     onStepPath: delta => stepActivePath(delta),
+    pathStep: () => ({ hops: activePathHops, index: activePathHopIndex }),
     onPathPortal: nodeId => {
       // A return to the same file can stand for two different rows. Only select an unambiguous visit.
       const index = activePathHops.findIndex(hop => hop.nodeId === nodeId);
-      if (index >= 0 && !activePathHops.some((hop, i) => i !== index && hop.nodeId === nodeId)) selectPathHop(index);
+      if (index < 0 || activePathHops.some((hop, i) => i !== index && hop.nodeId === nodeId)) return false;
+      selectPathHop(index);
+      return true;
     },
     // A Zoom button that can do no more says so: disabled, which a reader of the page is told (2026-11-06).
     onFollowing: () => syncPerspectiveControls(),
@@ -1316,10 +1319,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     },
     onClearDestination: () => { leavePath(); persistExploration(); },
     // A hop is inspected at the moment that supplies the path, even when the file is gone today.
-    onHopClick: (_node, index) => {
-      framePathHop(index);
-      selectPathHop(index, true);
-    },
+    onHopClick: (_node, index) => selectPathHop(index, true),
     onStepPath: delta => stepActivePath(delta),
     onOpenSharedView: applySharedCode
   });
@@ -2116,7 +2116,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
           // Back in 2D, the subject was held where its sphere stood through the motion; the picture now slides into
           // the frame where it fits, one motion the eye can follow (the owner's choice, 2026-10-30).
           // In 3D, release the 2D screen anchor and smoothly frame the subject and its neighborhood in the viewport.
-          if (chosenHop()) framePathHop(activePathHopIndex);
+          if (chosenHop() || (perspective === "2d" && activePathHops.length)) framePathHop();
           else if (perspective === "2d") localView.settleIntoFrame();
           else if (perspective === "3d") forceGraphView.settleIntoFrame();
           const pending = pendingPerspective; pendingPerspective = null; pending?.();
@@ -2210,12 +2210,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     return hop && todayFile(hop.nodeId) === pathStep.nodeId && hop.symbol === pathStep.symbol ? hop : undefined;
   }
 
-  /** Smoothly frame the given hop index on whichever Local Map perspective is active (2D or 3D). */
-  function framePathHop(index: number): void {
-    const hop = activePathHops[index];
+  /** Smoothly frame the current visit on whichever Local Map perspective is active (2D or 3D). */
+  function framePathHop(): void {
+    const hop = activePathHops[activePathHopIndex];
     if (!hop || state.view !== "map") return;
     if (state.perspective === "2d") {
-      localView.focusNode(hop.node.id, hop.symbol);
+      localView.fitMapToPath();
     } else if (state.perspective === "3d") {
       const today = shownMoment ? shownMoment.fileReference(hop.node.id) : hop.node.id;
       forceGraphView.focusNode(today ?? hop.node.id);
@@ -2227,14 +2227,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (!activePathHops.length) return;
     const next = Math.max(0, Math.min(activePathHops.length - 1, activePathHopIndex + delta));
     if (next === activePathHopIndex && activePathHops.length > 1) {
-      framePathHop(next);
+      framePathHop();
       return;
     }
-    framePathHop(next);
     selectPathHop(next);
   }
 
-  /** A step button and an edge button each own their camera motion. Both move the same marker. */
+  /** Open any requested evidence before framing the step in the space the reader leaves. */
   function selectPathHop(next: number, inspect = false): void {
     const hop = activePathHops[next];
     if (!hop) return;
@@ -2249,6 +2248,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       if (reader && !inspect) joinRestOfTask();
       focusSidebar(node, hop.symbol);
     } else persistExploration();
+    framePathHop();
   }
 
   /** What the report's tooltip says of a path between two things of the board: it is a shortest connection, not a request's route. */
@@ -2332,7 +2332,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
         toSymbol: drawn[drawn.length - 1].symbol
       });
 
-      if (draw) {
+      if (draw && !restoringPath) {
         renderCurrentView();
         highlightSelectedCards();
       }
@@ -2413,8 +2413,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // An address that names a commit opens the 3D picture on that moment, before the first drawing.
   if (state.historyCommit && state.view === "map") void historyControl.showCommit(state.historyCommit);
   watchLocalKinds();
-  renderCurrentView();
-  renderInspection();
+  renderRestoredView();
 
   if (focusNode) {
     setTimeout(highlightSelectedCards, 100);
@@ -2617,7 +2616,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       try { runPath(); } finally { restoringPath = false; }
     }
     localView.setEffectiveLayout(nextLocalLayout);
-    renderCurrentView();
+    renderRestoredView();
     if (view === "world" && bundle.board) {
       worldMapView.applyUrlState(exploration.worldMap);
     }
@@ -2627,7 +2626,14 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     else historyControl.leave();
     schedulePersistNav();
     highlightSelectedCards();
-    renderInspection();
+  }
+
+  /** The restored step needs the room beside the reader on its very first frame. */
+  function renderRestoredView(): void {
+    const path = state.view === "map" && state.perspective === "2d" && localView.getActivePath();
+    if (path) renderInspection();
+    renderCurrentView();
+    if (!path) renderInspection();
   }
 
   /** Shows the place the address names, after Back or Forward; the history turns any write it makes into a rewrite of that entry. */
@@ -3065,14 +3071,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
     if (state.perspective === "2d") localView.show();
     else forceGraphView.render();
-    if (reason === "change" && chosenHop()) {
-      if (state.perspective === "2d") framePathHop(activePathHopIndex);
-      else {
-        const requested = pathStep;
-        void forceGraphView.whenReady().then(() => {
-          if (pathStep === requested && chosenHop() && state.perspective === "3d") framePathHop(activePathHopIndex);
-        });
-      }
+    if (reason === "change" && state.perspective === "3d" && chosenHop()) {
+      const requested = pathStep;
+      void forceGraphView.whenReady().then(() => {
+        if (pathStep === requested && chosenHop() && state.perspective === "3d") framePathHop();
+      });
     }
     syncPerspectiveControls();
   }

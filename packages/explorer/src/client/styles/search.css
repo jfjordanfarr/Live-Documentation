@@ -503,6 +503,14 @@
     flex-wrap: nowrap;
 }
 
+.path-mode [aria-current="step"] :is(.local-file-name-text, .symbol-label-text) {
+    border-radius: 2px;
+    background: var(--selected-subtle);
+    box-shadow: 0 0 0 2px var(--selected-subtle);
+    outline: 1px solid var(--state-selected);
+    outline-offset: 2px;
+}
+
 .pathfind-path-hop.is-active-hop {
     border-color: var(--state-selected);
     background: var(--selected-subtle);
