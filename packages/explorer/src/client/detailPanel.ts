@@ -7,7 +7,7 @@
  */
 import { symbolName, type LeftUnlinked } from "@live-documentation/engine/live-docs/document";
 import { renderStoredFileMarkdown } from "@live-documentation/engine/live-docs/export";
-import type { GraphFile, GraphSymbol } from "@live-documentation/engine/live-docs/graph";
+import type { GraphEdge, GraphFile, GraphSymbol } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { GitHubSlugger, slugText } from "@live-documentation/engine/tooling/githubSlugger";
 import { readMarkdownLinks } from "@live-documentation/engine/tooling/markdownLinks";
@@ -22,6 +22,7 @@ import { leftOutWords, parseErrorDetailText, UNREAD_LINES_LABEL, unsupportedReas
 import { canonicalRefHtml, createReaderLinkHandler, fileInspection, headingSlugsOf, readerLink, type ReaderLinkContext } from "./reader-links";
 import { authoredSections, isPlaceholderNotes, isPlaceholderPurpose, readerOrder, type AuthoredSection } from "./reader-sections";
 import type { InspectionTarget } from "./types";
+import { seamsOf } from "./views/localView/word-seams";
 import { INTERNAL_SYMBOL } from "./views/pin-state";
 
 /** A reader control whose meaning and state belong to the application. */
@@ -599,7 +600,7 @@ function formatSymbolLine(block: Pick<GraphSymbol, "sourceLine">, codePath?: str
 export function symbolBlockHtml(
   block: GraphSymbol,
   linkHandler: (href: string, text: string) => string,
-  options?: { nodeId?: string; codePath?: string; links?: ReaderLinkContext }
+  options?: { nodeId?: string; codePath?: string; links?: ReaderLinkContext; addresses?: readonly GraphEdge[] }
 ): string {
   const code = (name: string): string => `<code>${escapeHtml(name)}</code>`;
   const type = (ref: StoredType): string => {
@@ -647,11 +648,21 @@ export function symbolBlockHtml(
     ? `<dl class="reader-symbol-facts">${facts.map(fact => `<div class="reader-symbol-fact${fact.kindClass ?? ""}"><dt>${escapeHtml(fact.label)}</dt><dd>${fact.value}</dd></div>`).join("")}</dl>`
     : "";
 
-  const sectionParts = block.sections.map(section => {
-    const bodyHtml = renderMarkdown(section.body.join("\n"), { linkHandler });
-    if (section.title === "Summary") return bodyHtml;
-    return `<h5 class="reader-symbol-subheading">${escapeHtml(section.title)}</h5>\n${bodyHtml}`;
+  const { links, addresses = [] } = options ?? {};
+  const sectionParts = addresses.map(edge => {
+    const target = edge.to ? links?.nodesById.get(edge.to) : undefined;
+    const match = target && links && fileInspection(target, edge.toSymbol, links);
+    const address = `<code>${seamsOf(match?.symbol ?? edge.label).map(escapeHtml).join("<wbr>")}</code>`;
+    const value = match
+      ? readerLink(match, address + (addresses.length > 1 ? ` · ${escapeHtml(match.nodeId)}` : ""))
+      : `${address}<br><span class="reader-symbol-binding-kind">No match in this scan</span>`;
+    return `<p>${value}</p>`;
   });
+  for (const section of block.sections) {
+    const bodyHtml = renderMarkdown(section.body.join("\n"), { linkHandler });
+    if (section.title !== "Summary") sectionParts.push(`<h5 class="reader-symbol-subheading">${escapeHtml(section.title)}</h5>`);
+    sectionParts.push(bodyHtml);
+  }
   const bodyHtml = sectionParts.length > 0 ? `<div class="reader-symbol-body">${sectionParts.join("\n")}</div>` : "";
   return [headHtml, factsHtml, bodyHtml].filter(Boolean).join("\n");
 }
@@ -664,10 +675,18 @@ function renderPublicSymbolsSection(
   links: ReaderLinkContext,
   inspectedSymbol?: string
 ): string {
-  const detailedCount = symbols.filter(block => !isBareSymbol(block)).length;
+  // Read the graph after joining scans. An unmatched address still belongs to its client.
+  const addresses = new Map<string, GraphEdge[]>();
+  for (const edge of links.files[node.id]?.edges ?? []) {
+    if (edge.basis !== "configuration" || !edge.from) continue;
+    const group = addresses.get(edge.from) ?? [];
+    group.push(edge);
+    addresses.set(edge.from, group);
+  }
+  const bare = (block: GraphSymbol) => isBareSymbol(block) && !(block.slug && addresses.has(block.slug));
   const parts: string[] = [];
 
-  if (symbols.length >= SYMBOL_INDEX_THRESHOLD && detailedCount > 0) {
+  if (symbols.length >= SYMBOL_INDEX_THRESHOLD && symbols.some(block => !bare(block))) {
     const jumpPills = symbols.map(block => {
       const inspected = block.name === inspectedSymbol;
       return `<a href="#" class="node-link symbol-badge${inspected ? " is-inspected" : ""}" data-node-id="${escapeHtml(node.id)}" data-symbol="${escapeHtml(block.name)}"${inspected ? ' aria-current="true"' : ""}>${escapeHtml(block.name)}</a>`;
@@ -723,7 +742,7 @@ function renderPublicSymbolsSection(
   };
 
   for (const block of symbols) {
-    if (isBareSymbol(block)) {
+    if (bare(block)) {
       bareRun.push(block);
       continue;
     }
@@ -731,7 +750,8 @@ function renderPublicSymbolsSection(
     const inspected = block.name === inspectedSymbol;
     listItems.push(
       `<article class="reader-symbol-entry reader-prose${inspected ? " is-inspected" : ""}" data-reader-symbol="${escapeHtml(block.name)}" data-node-id="${escapeHtml(node.id)}" data-symbol="${escapeHtml(block.name)}"${inspected ? ' aria-current="true"' : ""}>`
-      + symbolBlockHtml(block, linkHandler, { nodeId: node.id, codePath: node.codeRelativePath, links })
+      + symbolBlockHtml(block, linkHandler, { nodeId: node.id, codePath: node.codeRelativePath, links,
+        addresses: block.slug ? addresses.get(block.slug) : undefined })
       + `</article>`
     );
   }
@@ -1052,7 +1072,7 @@ function renderHistoricalDetails(selection: ExplorerNodePayload, moment: History
     if (target === path) dependents.push(endpoint(source, count));
   }
   return `<nav class="reader-jumps" aria-label="Sections" hidden></nav>` + renderNodeMetadata(node)
-    + sectionHtml("Public Symbols", `${Number(node.symbolCount ?? 0)} · names are not carried in this history`, "symbols")
+    + sectionHtml("Public Symbols", `${Number(node.symbolCount ?? 0)} · names are not shown in this view`, "symbols")
     + (dependencies.length ? sectionHtml("Dependencies", `<div class="dep-list">${dependencies.join("")}</div>`, "dependencies") : "")
     + (dependents.length ? sectionHtml("Dependents", `<div class="dep-list">${dependents.join("")}</div>`, "dependents") : "");
 }

@@ -83,6 +83,31 @@ test("the payment listener is named by Production alone, including after sharing
   await checkWire(page, production, service);
 });
 
+test("a reader can compare both client addresses and follow only the one this scan serves", async ({ page }) => {
+  const live = "net.tcp://payments.onprem.example:8732/PaymentService";
+  const other = "net.tcp://payments-staging.onprem.example:8732/PaymentService";
+  const staging = "PaymentService.Consumer.Staging";
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(pathAddress(estate, hub, { kind: "file", nodeId: "PaymentService/App.config" }, hub, {
+    expandedCards: new Map([[hub, "all"]]), inspection: { kind: "file", nodeId: hub, symbol: staging }
+  }));
+  const panel = page.locator("#detail-panel.visible");
+  const selected = panel.locator(`[data-reader-symbol="${staging}"].is-inspected`);
+  const production = panel.locator('[data-reader-symbol="PaymentService.Consumer.Production"] .reader-symbol-body a');
+  await expect(selected.locator(".reader-symbol-body code")).toHaveText(other);
+  await expect(selected).toContainText("No match in this scan");
+  await expect(selected.locator(".reader-symbol-body a")).toHaveCount(0);
+  await expect(production).toHaveText(live);
+  for (const item of [production, selected.locator(".reader-symbol-body")]) {
+    await expect(item).toBeInViewport({ ratio: 1 });
+  }
+  await production.click();
+  await expect(panel.locator(".is-inspected")).toContainText(live);
+  expect(currentSnapshot(page).inspection).toMatchObject({ nodeId: "PaymentService/App.config", symbol: live });
+  await page.goBack();
+  await expect(selected).toContainText(other);
+});
+
 test("the parameter and the import share a 3D line and remain distinct on a colleague's 2D map", async ({ page, browser }) => {
   test.setTimeout(90_000);
   await follow(page, contracts, /PaymentsController\.cs .*parameter request .*PaymentRequest\.cs/u);
