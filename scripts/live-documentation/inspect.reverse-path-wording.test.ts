@@ -53,7 +53,7 @@ describe("the reverse search's answer when it finds no path", () => {
 
 // Read the two .config files themselves. Gateway's client names the hub's served
 // address. Gateway.Environment is an app setting, staging a different client
-// endpoint in the hub. The scan records no source row for the address.
+// endpoint in the hub. Neither declares the address on the PaymentHub client.
 describe("the estate's named paths", () => {
   const gateway = "Gateway/Web.config";
   const hub = "Hub/App.config";
@@ -65,13 +65,14 @@ describe("the estate's named paths", () => {
 
   it("locates the same address by its displayed name or anchor, whichever way the question runs", () => {
     const target = `${hub}#${address}`;
-    const byName = query(gateway, target);
+    const client = gateway + "#PaymentHub";
+    const byName = query(client, target);
     expect(byName).toMatchObject({ status: 0, kind: "symbol-path", direction: "outbound",
-      hops: [{ from: { codePath: gateway }, to: { codePath: hub, symbol: address } }] });
-    expect(query(gateway, `${hub}#symbol-nettcphubonpremexample8731paymenthub`).hops).toEqual(byName.hops);
-    expect(query(target, gateway)).toMatchObject({ status: 0, kind: "symbol-path", direction: "inbound",
+      hops: [{ from: { codePath: gateway, symbol: "PaymentHub" }, to: { codePath: hub, symbol: address } }] });
+    expect(query(client, `${hub}#symbol-nettcphubonpremexample8731paymenthub`).hops).toEqual(byName.hops);
+    expect(query(target, client)).toMatchObject({ status: 0, kind: "symbol-path", direction: "inbound",
       hops: [{ from: byName.hops[0].to, to: byName.hops[0].from }] });
-    expect(query(target, gateway, "--direction", "outbound")).toMatchObject({ status: 1, kind: "symbol-not-found" });
+    expect(query(target, client, "--direction", "outbound")).toMatchObject({ status: 1, kind: "symbol-not-found" });
   }, 60_000);
 
   it("keeps a file route separate from the setting or staging row it cannot prove", () => {

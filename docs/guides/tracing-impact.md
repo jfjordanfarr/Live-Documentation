@@ -38,6 +38,8 @@ The first succeeds. The scan identifies `options` as a parameter on `generateLiv
 
 The second exits 1. The file imports `analyzeSourceFile`, but the reference says nothing about which function uses it. The JSON gives you the import under `filePath` and lists `"from"` under `unproved`. A longer chain also needs evidence at every handoff. If one reference arrives at a row and the next leaves a different row, the two references alone cannot establish a path through those symbols.
 
+For example, the [Payments hub](../../tests/integration/programs/csharp/estate/Hub/App.config#L12) names two WCF clients. Only `PaymentService.Consumer.Production` lists the address in [the payment service](../../tests/integration/programs/csharp/estate/PaymentService/App.config). You can follow that wire in either direction. Staging names a different address with no matching listener in this scan. The hub also offers its own address. A path through the file cannot tell you which client a running hub chooses.
+
 ### Direct neighbours (inbound or outbound)
 
 ```bash
@@ -97,7 +99,7 @@ Both 2D and 3D tell the story from your start, using the words **uses** or **is 
 
 - **Follow a reference.** In 2D, look for the wire on its actual rows. At an end with only file evidence the wire meets Internals. In 3D several references between the same files can share a line. Return to 2D for individual rows.
 - **Check the claim.** If you see **File path only**, the search fields still tell you what you asked. The steps show only what the scan supports. A commit in history can show which files were joined at the time.
-- **Send a step.** Use the arrows beside the counter to move along the path. Select a step to read its evidence. Share the link or View Code to bring a colleague to that step. When you followed a World Map reference, they can also return to that connection. If the reference is missing from their scan, the map says so.
+- **Send a step.** Use the arrows beside the counter to move along the path. Select a step to read its evidence. Open any extra symbol rows you want the recipient to see. Share the link or View Code. Clear **Include layout settings** for a shorter code that still carries the step and those rows. If you followed a World Map reference, your colleague can also return to that connection. If the reference is missing from their scan, the map says so.
 
 ---
 

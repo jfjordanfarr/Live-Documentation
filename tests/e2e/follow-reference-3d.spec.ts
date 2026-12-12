@@ -36,7 +36,7 @@ async function checkWire(page: Page, from: string, to: string): Promise<void> {
 test("a configuration reference opens just its two files, can expand beyond them and survives Back", async ({ page }) => {
   await follow(page, crossing, /Show Web\.config .*App\.config/u);
   await expect(page.locator("#pathfind-status")).toHaveText("From configuration");
-  await checkWire(page, "", address);
+  await checkWire(page, "PaymentHub", address);
   const cards = page.locator("#map-container .node-card");
   await expect(cards).toHaveCount(2);
   const snapshot = currentSnapshot(page);
@@ -48,10 +48,39 @@ test("a configuration reference opens just its two files, can expand beyond them
   expect(currentSnapshot(page).reference).toBeUndefined();
   await page.goBack();
   await expect(page.locator("#view-map")).toHaveClass(/has-path/u);
-  await checkWire(page, "", address);
+  await checkWire(page, "PaymentHub", address);
   await page.goBack();
   await expect(panel(page)).toHaveAttribute("data-pin", "road:" + crossing);
   await expect(panel(page)).toBeVisible();
+});
+
+test("the payment listener is named by Production alone, including after sharing and on return to the board", async ({ page, browser }) => {
+  const payment = "PaymentService/App.config";
+  const service = "net.tcp://payments.onprem.example:8732/PaymentService";
+  const production = "PaymentService.Consumer.Production";
+  const staging = "PaymentService.Consumer.Staging";
+  const wire = `hub>payments:${service}:configuration`;
+  await follow(page, wire, /Show App\.config .*PaymentService\.Consumer\.Production .*App\.config/u);
+  await checkWire(page, production, service);
+  expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: hub, symbol: production }]);
+  const colleague = await browser.newPage();
+  try {
+    await colleague.goto(page.url());
+    await checkWire(colleague, production, service);
+    await colleague.locator('.nav-item[data-view="world"]').click();
+    await expect(panel(colleague)).toHaveAttribute("data-pin", "road:" + wire);
+    await expect(panel(colleague)).toContainText(production);
+    await expect(panel(colleague).locator('[data-open-reference][aria-current="true"]'))
+      .toHaveAccessibleName(`Show App.config · ${production} → App.config · ${service} in Local Map`);
+  } finally {
+    await colleague.close();
+  }
+  await page.goto(pathAddress(estate, hub, { kind: "file", nodeId: payment, symbol: service }, hub, {
+    pinSet: { entries: [{ nodeId: hub, symbol: staging }] }
+  }));
+  await expect(page.locator("#pathfind-status")).toHaveText("File path only · Start row unconfirmed");
+  await expect(page.locator("#pathfind-path")).not.toContainText(staging);
+  await checkWire(page, production, service);
 });
 
 test("the parameter and the import share a 3D line and remain distinct on a colleague's 2D map", async ({ page, browser }) => {
@@ -104,7 +133,7 @@ test("the return control clears the address and follows the step on a narrow sha
     await colleague.locator("#share-view-btn").click();
     await colleague.locator('.share-popover [data-section="open-shared"] input').fill(code);
     await colleague.locator(".share-popover .share-popover-section--open button[type='submit']").click();
-    await checkWire(colleague, "", address);
+    await checkWire(colleague, "PaymentHub", address);
     await localMapStill(colleague);
     const control = (partner: string) => colleague.locator(`.map-exit-portal[data-partner-id="${partner}"]`);
     await control(hub).tap();
@@ -124,7 +153,7 @@ test("the return control clears the address and follows the step on a narrow sha
     await expect(strip).toContainText(address);
     await expect(strip).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".symbol-doorway .symbol-label-text").filter({ hasText: address })).toBeInViewport({ ratio: 1 });
-    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: gateway, symbol: "*" }]);
+    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: gateway, symbol: "PaymentHub" }]);
     // The arriving camera centres App.config. The other file is still in frame, near the left edge.
     await page.getByRole("button", { name: "3D", exact: true }).click();
     const frame = page.locator("#graph-svg");
@@ -174,7 +203,7 @@ test("Next changes the shared step without adding a Back press even when the rea
   // A valid index with a different file or row after a rescan is no longer the step the sender chose.
   await page.goto(estate + "?s=" + compressSnapshot({ ...end, pathStep: { index: 1, nodeId: hub, symbol: "gone" } }));
   await expect(page.locator(".pathfind-step-counter")).toHaveText("1 / 2");
-  await checkWire(page, "", address);
+  await checkWire(page, "PaymentHub", address);
 });
 
 test("a missing selection cannot turn into a different reference or a label supplied by the URL", async ({ page }) => {
@@ -194,13 +223,13 @@ test("the address is evidence for neither staging nor the gateway environment", 
   await expect(page.locator("#pathfind-status")).toHaveText("File path only · End row unconfirmed");
   await expect(page.locator("#search-destination")).toHaveValue(staging);
   await expect(page.locator("#pathfind-path")).not.toContainText(staging);
-  await checkWire(page, "", address);
+  await checkWire(page, "PaymentHub", address);
   await page.goto(pathAddress(estate, gateway, { kind: "file", nodeId: hub, symbol: address }, gateway, {
     pinSet: { entries: [{ nodeId: gateway, symbol: "Gateway.Environment" }] }
   }));
   await expect(page.locator("#pathfind-status")).toHaveText("File path only · Start row unconfirmed");
   await expect(page.locator("#pathfind-path")).not.toContainText("Gateway.Environment");
-  await checkWire(page, "", address);
+  await checkWire(page, "PaymentHub", address);
 });
 
 test("a path at a commit uses that commit's files, including through a rename, and claims no reference rows", async ({ page }) => {

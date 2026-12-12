@@ -10,7 +10,7 @@
  */
 import { isDocumentArchetype } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { unreadLinesWords } from "@live-documentation/engine/live-docs/document";
-import { fileAt, type GraphEdge, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { OPENING_KINDS, SQL_OBJECT_KINDS } from "@live-documentation/engine/live-docs/openings";
 
 import type {
@@ -160,8 +160,6 @@ export function hasExternalRuntimeDoorway(
     return runtimeEntriesOf(node.entries).length > 0;
 }
 
-const isReference = (edge: GraphEdge): boolean => edge.kind !== "import" && edge.kind !== "re-export";
-
 /**
  * Projects the graph into the Explorer's node-and-link payload. A payload made for the same graph by
  * {@link explorerGraphInTurns} is taken, once, in its place.
@@ -226,7 +224,8 @@ function* explorerGraphSteps(graph: LiveDocGraph): Generator<void, ExplorerGraph
         names.set(file.codePath, new Map(file.symbols.map(symbol => [symbol.slug, symbol.name])));
         yield;
     }
-    const nameOfAnchor = (file: string, anchor: string | undefined): string | undefined => names.get(file)?.get(anchor) ?? anchor;
+    const nameOfAnchor = (file: string, anchor: string | undefined): string | undefined =>
+        anchor === undefined ? undefined : names.get(file)?.get(anchor) ?? anchor;
 
     const addLink = (
         source: string,
@@ -251,52 +250,34 @@ function* explorerGraphSteps(graph: LiveDocGraph): Generator<void, ExplorerGraph
 
     const nodes: ExplorerNodePayload[] = [];
     for (const file of files) {
-        const nameOfSlug = names.get(file.codePath)!;
         const dependencies: ExplorerDependencyReference[] = [];
+        const sourceIsDocument = isDocumentArchetype(file);
+        for (const { kind, from, to, toSymbol, label } of file.edges) {
+            const role = kind === "import" || kind === "re-export" ? undefined : ROLE_OF_KIND[kind];
+            if (role && (!to || to === file.codePath)) continue;
+            const sourceSymbol = nameOfAnchor(file.codePath, from);
+            const reference: ExplorerDependencyReference = {
+                targetId: to,
+                targetSymbol: toSymbol,
+                sourceSymbol,
+                label: role ? `${role}: ${label}` : label,
+                raw: role ? `${sourceSymbol ?? ""} ${role} ${label}` : label,
+                resolved: to !== undefined,
+                kind: kind === "extends" || kind === "implements" ? kind : "dependency"
+            };
+            dependencies.push(reference);
 
-        for (const edge of file.edges) {
-            if (!isReference(edge)) {
-                dependencies.push({
-                    targetId: edge.to,
-                    targetSymbol: edge.toSymbol,
-                    label: edge.label,
-                    raw: edge.label,
-                    resolved: edge.to !== undefined,
-                    kind: "dependency"
-                });
-            } else if (edge.to && edge.to !== file.codePath) {
-                const role = ROLE_OF_KIND[edge.kind as keyof typeof ROLE_OF_KIND];
-                const sourceSymbol = nameOfSlug.get(edge.from) ?? edge.from ?? "";
-                dependencies.push({
-                    targetId: edge.to,
-                    targetSymbol: edge.toSymbol,
-                    sourceSymbol,
-                    label: `${role}: ${edge.label}`,
-                    raw: `${sourceSymbol} ${role} ${edge.label}`,
-                    resolved: true,
-                    kind: edge.kind === "extends" || edge.kind === "implements" ? edge.kind : "dependency"
-                });
-            }
+            // Signature types get their links in the next pass. A named source alone
+            // doesn't imply a signature (a client endpoint can name its own address).
+            if (!to || (role && reference.kind === "dependency")) continue;
+            const targetIsDocument = isDocumentArchetype(fileAt(graph.files, to));
+            const linkKind = targetIsDocument ? "related-doc" : sourceIsDocument ? "cited-by" : reference.kind;
+            addLink(file.codePath, to, linkKind, sourceSymbol, nameOfAnchor(to, toSymbol));
         }
 
         // A dependency line with no target inside the scan: a package, a builtin, or a file the scan does not hold.
         const missingDependencies = dependencies.filter(reference => !reference.resolved);
         dependenciesOutsideScan += missingDependencies.length;
-
-        const sourceIsDocument = isDocumentArchetype(file);
-        for (const reference of dependencies) {
-            // Signature references remain available in the dependency list, but
-            // become links only in the type-reference pass below. Emitting both
-            // made a single documented fact count twice in the 3D overview.
-            const signature = reference.sourceSymbol !== undefined;
-            if (reference.resolved && reference.targetId && (!signature || reference.kind === "extends" || reference.kind === "implements")) {
-                const targetIsDocument = isDocumentArchetype(fileAt(graph.files, reference.targetId));
-                const linkKind: ExplorerLinkPayload["kind"] = sourceIsDocument
-                    ? (targetIsDocument ? "related-doc" : "cited-by")
-                    : (targetIsDocument ? "related-doc" : reference.kind);
-                addLink(file.codePath, reference.targetId, linkKind, reference.sourceSymbol, nameOfAnchor(reference.targetId, reference.targetSymbol));
-            }
-        }
 
         const entries = entriesOf(file);
         nodes.push({

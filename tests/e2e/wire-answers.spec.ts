@@ -741,14 +741,14 @@ test.describe("Wire Answers", () => {
   test("the narrowest phone keeps the complete configuration address and Follow above its toolbar", async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width: 320, height: 844 }, hasTouch: true });
     await fittedFile(page, "Gateway/Web.config", ESTATE);
-    const band = page.locator('.wire-band:not(.run-band)[aria-label*="Web.config uses App.config"]');
+    const band = page.locator('.wire-band:not(.run-band)[aria-label*="Web.config · PaymentHub uses App.config"]');
     const point = await band.evaluate((line: SVGPathElement) => {
       const middle = line.getPointAtLength(line.getTotalLength() / 2).matrixTransform(line.getScreenCTM()!);
       return { x: middle.x, y: middle.y };
     });
     await page.touchscreen.tap(point.x, point.y);
     const panel = page.locator(".wire-answer");
-    await expect(panel.locator(".reference-pair-row")).toHaveText(["net.tcp://hub.onprem.example:8731/PaymentHub", "Internals"]);
+    await expect(panel.locator(".reference-pair-row")).toHaveText(["net.tcp://hub.onprem.example:8731/PaymentHub", "PaymentHub"]);
     await expect(panel.locator(".reference-pair-end > span")).toHaveText(["App.config", "Web.config"]);
     const box = (await panel.boundingBox())!;
     expect(box.y + box.height).toBeLessThan((await page.locator(".perspective-controls:visible").boundingBox())!.y);
