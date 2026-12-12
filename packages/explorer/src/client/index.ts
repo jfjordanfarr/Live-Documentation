@@ -2618,6 +2618,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
     localView.setEffectiveLayout(nextLocalLayout);
     renderRestoredView();
+    // A pasted folder can replace folded cards in place, even when the old camera was moved by hand.
+    if (localView.isShown() && expandedCards.size && !node && !state.pins.entries.length && !localView.getActivePath()) {
+      localView.resetZoom();
+    }
     if (view === "world" && bundle.board) {
       worldMapView.applyUrlState(exploration.worldMap);
     }

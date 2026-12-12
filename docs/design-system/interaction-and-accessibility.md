@@ -202,7 +202,7 @@ Where each is held: the 2D press, hold and menu in `views/localView/controller.t
 - Status: holds in 3D (the renderer) and the World Map (`views/worldMap/controller.ts`). Checked by nothing named.
 
 **The picture moves on intent, and at most once after it arrives on its own.**
-- Rule: zoom never changes a card's box; a pin keeps the acted-on row under the pointer; the continuing layout search may move a drawn picture once to a cheaper one.
+- Zoom keeps each card’s box intact. A pin keeps the chosen row under the pointer. When framing the 2D map at reading size, align the destination to device pixels and leave animations and gestures free to move by fractions of a pixel. The continuing layout search may move a drawn picture once to a cheaper one.
 - Why: owner, 2026-11-05 ("I really would prefer that the cards don't _themselves_ resize when we zoom out") and 2026-11-16 ("I see the quick initial rearrangement and... no problem!").
 - Checked by: `tests/e2e/zoom-looks.spec.ts`, `local-map-row-motion.spec.ts`.
 - Status: holds.
@@ -700,7 +700,7 @@ All browser storage is `localStorage`, every read and write inside `try`, so a b
 
 **Share the exploration. Leave the appearance to the recipient.**
 - **Share view** — **Include layout settings** starts checked each time Share opens. Uncheck it to let the recipient use their own layout settings. This affects both copy fields and leaves the page address and Back unchanged. The CLI offers the same choice with `--without-tuning`.
-- **Card rows** — Revealing or folding symbols updates the current address in place. Links and View codes carry the explicit Connected or All choice (`r`) even when layout settings are omitted. Opening a different view replaces these choices. A choice never pins a file or opens a folder. See `tests/e2e/shared-rows-3d.spec.ts`.
+- **Card rows** — Revealing or folding symbols updates the current address in place. Links and View codes carry the explicit Connected or All choice (`r`) even when layout settings are omitted. Opening a different view replaces these choices. A choice never pins a file or opens a folder. When a shared folder has no other focus, keep the revealed fields in view wherever they fit at reading size. See `tests/e2e/shared-rows-3d.spec.ts`.
 - **Step or place** — Stepping updates the current address in place, including an already open reader. A new reference or opening the reader adds a place. Back returns to the previous place in one press, however many steps someone took.
 - **3D Flow** — Opening or folding Connected group changes place. The address records the choice (`cg`), so Back and Forward can restore it. A recipient’s map determines which files connect. The command uses `--3d --layout flow --connected` with a file or folder. Opening an individual bubble (`--pop`) is independent.
 - **On arrival** — Recompute the route and check the saved position, file and row together. If the step has changed, start at the beginning. If the selected reference has disappeared, report it missing. A nearby line cannot stand in for it. The same rules apply to a View Code. Checked by `tests/e2e/follow-reference-3d.spec.ts`.

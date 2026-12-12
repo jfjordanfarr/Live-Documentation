@@ -25,3 +25,23 @@ Count the first 35 layout pixels across the full card width below the report and
 The [16 ms samples](step-motion.csv) use the [stepped browser clock](../../../../../../../scripts/motion-sheet/stepped-clock.ts). At 1280 px width the trip and return each took 480 ms, at 390 px each took 592 ms. Scale held at 1. The camera travelled in one direction each time, at most 48 px horizontally per sample on desktop and 32 px on the phone. At desktop width at least one whole title stayed on screen throughout. On the phone each direction had 14 samples with neither title whole.
 
 The [browser tests](../../../../../../../tests/e2e/camera-tracking-and-stepping.spec.ts) also turn during a step and step during a turn. When the reader is open, the step uses the space beside it. The first trial measured before the reader appeared, leaving the right half of the selected card underneath it on reload and Forward.
+
+## Reading at rest
+
+Compare [the first crop](pixels/before.png) to [an aligned stop](pixels/round.png) at actual size. The type and the active mark around `branch-renderer.ts` both looked soft at a 100% zoom. The trials used the same card without changing its size. In Chromium, changing the transform from translate3d to [translate](pixels/flat.png) kept the camera’s fractional offset. Rounding the [screen origin](pixels/screen.png) left the layer at −84.1875 CSS px vertically. Rounding the camera’s translation itself to device pixels gave the clearest result on this display.
+
+In the [replay](pixels.cjs), step 4 of the worker path opens at 1280 × 800. Press Next, then Previous. Interrupt a second Next with Previous after 112 ms. Apply six horizontal wheel events of 0.2 px each, then eight vertical events of −1 px. At each density both builds panned 1.2 CSS px and zoomed to 1.01207. The path returned to the same position before the wheel events.
+
+| Device pixels per CSS pixel | Before | Aligned | Largest position difference | Largest difference in travel per 16 ms |
+| ---: | --- | --- | ---: | ---: |
+| 1 | [Crop](pixels/base-1.png) | [Crop](pixels/after-1.png) | 0.471 | 0.090 |
+| 1.25 | [Crop](pixels/base-1.25.png) | [Crop](pixels/after-1.25.png) | 0.300 | 0.026 |
+| 1.5 | [Crop](pixels/base-1.5.png) | [Crop](pixels/after-1.5.png) | 0.426 | 0.030 |
+| 2 | [Crop](pixels/base-2.png) | [Crop](pixels/after-2.png) | 0.400 | 0.060 |
+
+Values are approximate device pixels on the axis with the largest difference, read from Chromium’s computed transform over 169 samples per run. The improvement is most obvious at 1. It is harder to see in the higher density crops. Run from the repository root on each build after `npm run e2e:bundles`, first with `base` at `eae420cec`, then with `after` at the camera change. Keep both sets of samples in the same output folder. The original comparison used an isolated edit of the camera on the same scan. The product build reproduced its 676 transform samples exactly.
+
+```bash
+study=AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-12/Probes/arrival
+node scripts/browser-lane.mjs --label pixels --max-seconds 300 -- node --import tsx "$study/pixels.cjs" AI-Agent-Workspace/tmp/pixels base
+```

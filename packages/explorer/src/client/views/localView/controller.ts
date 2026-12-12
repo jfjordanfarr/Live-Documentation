@@ -173,8 +173,8 @@ export class LocalViewController implements LocalViewApi {
   private portalWires: readonly FocusedWireEndpoint[] = [];
   /** Source currently feeding off-screen exit portals ("none" at rest for O(1) camera-frame cost). */
   private portalSource: "none" | "path" | "hover" = "none";
-  /** Whether a Fit requested during an in-flight layout move (e.g. Flow <-> Structure) owes a final exact-bounds verification on settle. */
-  private fitWholePending = false;
+  /** Which frame to measure once the moving cards reach their destinations. A camera gesture cancels it. */
+  private pendingFit: "whole" | "content" | null = null;
   /** Screen-space far-zoom HUD (pin pills, hover filename pill, monotonic collision-culled directory handles). */
   private readonly farZoomOverlay: FarZoomOverlay;
   /** Cached count of nodes sharing each case-insensitive bare filename across the graph, for test badge disambiguation. */
@@ -1812,9 +1812,11 @@ export class LocalViewController implements LocalViewApi {
       this.fitMapToPath();
       return;
     }
-    if (this.fitWholePending) {
-      this.fitWholePending = false;
-      this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
+    if (this.pendingFit) {
+      const fit = this.pendingFit;
+      this.pendingFit = null;
+      if (fit === "content") this.fitMapToContent();
+      else this.fitMap((extents, frame) => wholeTransform(extents.content, frame, this.readingReferenceScale));
       this.sayCut();
       return;
     }
@@ -2240,7 +2242,7 @@ export class LocalViewController implements LocalViewApi {
   zoomIn(): void {
     this.endArrivalByHand();
     this.setFollowing(false);
-    this.fitWholePending = false;
+    this.pendingFit = null;
     this.readingFrameTarget = null;
     this.focusRequest = null;
     zoomByFactorFn(this.runtime, 1.2, () => this.updateMapTransform());
@@ -2250,7 +2252,7 @@ export class LocalViewController implements LocalViewApi {
   zoomOut(): void {
     this.endArrivalByHand();
     this.setFollowing(false);
-    this.fitWholePending = false;
+    this.pendingFit = null;
     this.readingFrameTarget = null;
     this.focusRequest = null;
     zoomByFactorFn(this.runtime, 1 / 1.2, () => this.updateMapTransform());
@@ -2399,7 +2401,7 @@ export class LocalViewController implements LocalViewApi {
     }
     const move = this.stage?.move;
     if (move) {
-      this.fitWholePending = true;
+      this.pendingFit = "whole";
       const frame = this.frameRect();
       const pad = TEST_BACKED_RING_PAD;
       const dest: Bounds = {
@@ -2805,10 +2807,7 @@ export class LocalViewController implements LocalViewApi {
     this.watchCamera();
   }
 
-  /**
-   * Says on the container whether the camera moves (`data-camera="moving"`, absent at rest) and promotes the map's
-   * viewport to a GPU compositor layer while moving, then re-rasterizes crisp vectors once the camera rests.
-   */
+  /** Mark motion on the container. The viewport keeps its compositor layer at rest to avoid gaps on the next move. */
   private watchCamera(): void {
     const runtime = this.runtime;
     const moving = runtime.isDragging || this.pinch !== null || runtime.mapInertiaFrame !== 0 || runtime.mapAnimationTarget !== null || (this.arrival !== null && !this.arrival.waiting);
@@ -3176,7 +3175,7 @@ export class LocalViewController implements LocalViewApi {
     const distinctPinned = new Set(this.pins.entries.map(entry => entry.nodeId));
     const subjectInPins = !this.subject || distinctPinned.has(this.subject.id);
     if (distinctPinned.size > 1 && subjectInPins && !this.lastInteractedSymbol) {
-      const pinnedBounds = this.measurePinnedCardsBounds(distinctPinned);
+      const pinnedBounds = this.measureCardsBounds(distinctPinned, 2);
       const neighboursEnd = arrivalEndFrame(content, card, frame, reading.k, this.askedOf(subject));
       if (pinnedBounds && !boundsInsideFrame(pinnedBounds, neighboursEnd, frame)) {
         this.cancelArrival();
@@ -3656,13 +3655,13 @@ export class LocalViewController implements LocalViewApi {
   }
 
   /** Union bounding box of every rendered card in `nodeIds`, in unscaled container coordinates. */
-  private measurePinnedCardsBounds(nodeIds: ReadonlySet<string>): Bounds | null {
+  private measureCardsBounds(nodeIds: Iterable<string>, minimum = 1): Bounds | null {
     const cards: HTMLElement[] = [];
     for (const id of nodeIds) {
       const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(id)}"]`);
       if (card) cards.push(card);
     }
-    if (cards.length < 2) return null;
+    if (cards.length < minimum) return null;
     return withTransformReset(this.container, origin => measureElementsBounds(cards, origin));
   }
 
@@ -3698,7 +3697,7 @@ export class LocalViewController implements LocalViewApi {
     if (this.portalSource === "none") this.exitPortals.clear();
     this.stepNewcomer = null;
     this.workerRefiningStep = null;
-    this.fitWholePending = false;
+    this.pendingFit = null;
     this.directoryArrivalPending = false;
     this.focusRequest = null;
     this.readingFrameTarget = null;
@@ -3738,14 +3737,25 @@ export class LocalViewController implements LocalViewApi {
     // Directory and path-free root arrivals still frame their disclosed contents.
     this.arrivalPending = false;
     this.readingAsked = false;
-    this.fitMap((extents, frame) => computeFitTransform(extents, frame, this.branches ? { minScale: 1 } : undefined));
+    const revealed = this.expandedCards.size && !this.moment;
+    if (revealed && this.stage?.move) {
+      this.pendingFit = "content";
+      return;
+    }
+    this.fitMap((extents, frame) => {
+      const next = computeFitTransform(extents, frame, this.branches ? { minScale: 1 } : undefined);
+      const cards = revealed && this.measureCardsBounds(this.expandedCards.keys());
+      return cards && !boundsInsideFrame(cards, next, frame)
+        ? computePathFitTransform(extents.content, frame, cards)
+        : next;
+    });
   }
 
   /** One frame for opening, stepping, sharing and returning, in the order shown in the strip. */
   fitMapToPath(): void {
     this.cancelArrival();
     this.mapUserAdjusted = false;
-    this.fitWholePending = false;
+    this.pendingFit = null;
     this.arrivalPending = false;
     this.arrivalFocus = false;
     this.linesArrival = null;
@@ -3799,6 +3809,12 @@ export class LocalViewController implements LocalViewApi {
 
     applyContainerDimensions(this.container, this.overlay, extents.content);
     const next = target(extents, frame);
+    // At reading size a fractional stop softens the text. Leave all intermediate frames and gestures continuous.
+    if (next.k === 1) {
+      const ratio = window.devicePixelRatio;
+      next.x = Math.round(next.x * ratio) / ratio;
+      next.y = Math.round(next.y * ratio) / ratio;
+    }
     if (!this.getActivePath()) this.animateCamera(next);
     else if (this.renderedPath) this.easeFollowing(next, frame);
     else {
