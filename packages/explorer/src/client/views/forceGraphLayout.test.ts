@@ -1,3 +1,4 @@
+/** Check how the 3D map places files and how the picture moves when its membership or forces change. */
 import { forceLink, forceSimulation } from "d3-force-3d";
 import { describe, expect, it, vi } from "vitest";
 
@@ -863,7 +864,7 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
   const snapshotPos = (nodes: readonly SpatialNode[]): Map<string, { x: number; y: number; z: number }> =>
     new Map(nodes.map(n => [n.id, { x: n.x!, y: n.y!, z: n.z! }]));
 
-  it("opens a group by gliding to the freely settled positions, even when its files arrive in pieces", () => {
+  it("opens Connected group by gliding to the freely settled positions, even when its files arrive in pieces", () => {
     const run = (mode: "hold" | "unfold" | "glide") => {
       const nodes = files.map((n, i) => ({ ...n, x: 4 * i, y: i % 2, z: 0 }));
       const sim = forceSimulation(nodes.slice(0, 1), 3).stop();
@@ -885,6 +886,44 @@ describe("pure Display filter toggle motion cure (2026-12-01)", () => {
     expect(glide.ticks).toBe(FILTER_RETURN_STEPS);
     expect(glide.positions).toEqual(run("unfold").positions);
     expect(glide.positions).not.toEqual(run("hold").positions);
+  });
+
+  it("holds neighbours while a directory opens, then lets go even when the glide starts before they calm", () => {
+    // A stretched spring with no other pull must return to its own length once the temporary hold ends.
+    const spring = { source: "a", target: "b", count: 1, rest: 80 };
+    const run = (releaseAtCalm: boolean) => {
+      const nodes = [{ ...node("a", 1), x: -100, y: 0, z: 0 }, { ...node("b", 1), x: 100, y: 0, z: 0 }];
+      const sim = forceSimulation(nodes, 3).stop();
+      let clock = 0;
+      const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += 0.01));
+      try {
+        const force = motionForce<SpatialNode>({
+          tuning: () => ({ ...tuning, gravity: 0, charge: 0, tether: 0, settleHold: 0 }),
+          layout: () => "flow", links: () => [spring], strength: () => 1, budget: () => 1e-9
+        });
+        sim.force("motion", force);
+        const options = { steps: 1, releaseAtCalm };
+        force.wakeFilterToggle(new Set(["a", "b"]), options);
+        sim.tick(3);
+        expect(separation(nodes)).toBe(200);
+        clock += FILTER_AHEAD_MS;
+        sim.tick();
+        const first = separation(nodes);
+        expect(first).toBeLessThan(200);
+        expect(force.still).toBe(false);
+        for (let i = 0; i < 1000 && !force.still; i++) sim.tick();
+        expect(force.still).toBe(true);
+        return { first, final: separation(nodes) };
+      } finally {
+        now.mockRestore();
+      }
+    };
+    const display = run(false), directory = run(true);
+    expect(directory.first).toBe(display.first);
+    // Each end keeps half the extension times the spring strength in balance with its own tether.
+    const extension = (200 - spring.rest) * FILTER_STAYING_TETHER / (FILTER_STAYING_TETHER + tuning.linkStrength);
+    expect(display.final).toBeCloseTo(spring.rest + extension, 1);
+    expect(directory.final).toBeCloseTo(spring.rest, 1);
   });
 
   it("eliminates the staying-sphere earthquake on Show Tests OFF, returns with zero drift on OFF -> ON, reveals new kinds without freeze-then-explode, and preserves Swings drag", () => {
