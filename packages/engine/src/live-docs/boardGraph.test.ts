@@ -1,3 +1,4 @@
+/** Verify what a board may infer from the documents behind its pieces and what remains declared. */
 import { describe, expect, it } from "vitest";
 
 import type { Board } from "./board";
@@ -96,12 +97,12 @@ describe("deriveBoardGraph", () => {
 
   it("implies one wire per pair of things, door and basis, keeping the edges behind it, and adds the declared connections", () => {
     expect(derived.wires).toEqual([
-      { from: "A", to: "Q", basis: "source", edges: 1, lines: [{ from: "a/a.csproj", to: "a/inner/q.ts", label: "q" }] },
-      { from: "B", to: "A", basis: "source", edges: 2, lines: [{ from: "b/y.ts", to: "a/x.ts", label: "x.helper" }, { from: "b/z.ts", to: "a/x.ts", label: "x" }] },
+      { from: "A", to: "Q", basis: "source", edges: 1, lines: [{ from: "a/a.csproj", to: "a/inner/q.ts", kind: "import", label: "q" }] },
+      { from: "B", to: "A", basis: "source", edges: 2, lines: [{ from: "b/y.ts", to: "a/x.ts", kind: "import", label: "x.helper", toSymbol: "symbol-helper" }, { from: "b/z.ts", to: "a/x.ts", kind: "import", label: "x" }] },
       { from: "B", to: "A", door: { name: "GET api/none" }, basis: "declared", edges: 1, lines: [], over: "HTTPS" },
-      { from: "B", to: "A", door: { name: "POST api/x", kind: "route" }, basis: "contract", edges: 1, lines: [{ from: "b/y.ts", to: "a/x.ts", label: "x.POST api/x" }] },
+      { from: "B", to: "A", door: { name: "POST api/x", kind: "route" }, basis: "contract", edges: 1, lines: [{ from: "b/y.ts", to: "a/x.ts", kind: "import", label: "x.POST api/x", toSymbol: "symbol-post-apix" }] },
       { from: "B", to: "D", door: { name: "usp_Do", kind: "procedure" }, basis: "declared", edges: 1, lines: [] },
-      { from: "Q", to: "A", basis: "source", edges: 1, lines: [{ from: "a/inner/q.ts", to: "a/x.ts", label: "x" }] }
+      { from: "Q", to: "A", basis: "source", edges: 1, lines: [{ from: "a/inner/q.ts", to: "a/x.ts", kind: "import", label: "x" }] }
     ]);
   });
 

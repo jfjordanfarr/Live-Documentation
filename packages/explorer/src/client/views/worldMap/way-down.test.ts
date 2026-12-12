@@ -1,3 +1,4 @@
+/** Check what survives entry from a board into a folder, a doorway or the files behind a wire. */
 import { describe, expect, it } from "vitest";
 
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
@@ -15,7 +16,7 @@ import {
 
 /** A wire as the board's join gives it: who calls or stands on whom, and the file-level edges behind it, caller first. */
 function road(from: string, to: string, kind: WorldRoad["kind"], lines: Array<[string, string]>): WorldRoad {
-  return { id: `${from}>${to}:${kind}`, from, to, kind, basis: kind === "call" ? "contract" : "source", count: lines.length, lines: lines.map(([a, b]) => ({ from: a, to: b, label: "" })) };
+  return { id: `${from}>${to}:${kind}`, from, to, kind, basis: kind === "call" ? "contract" : "source", count: lines.length, lines: lines.map(([a, b]) => ({ from: a, to: b, kind: "import", label: "" })) };
 }
 
 // The estate's hub as the join reads it: called by the gateway and calling the payment service through one
@@ -228,7 +229,7 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
           door: { name: "POST api/payments", kind: "route" },
           basis: "contract" as const,
           count: 1,
-          lines: [{ from: caller.codePath, to: controller.codePath, label: "PaymentsController.POST api/payments" }]
+          lines: [{ from: caller.codePath, to: controller.codePath, kind: "import" as const, label: "PaymentsController.POST api/payments" }]
         }
       ]
     };

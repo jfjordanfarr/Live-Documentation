@@ -18,7 +18,7 @@
 import { isDocumentArchetype } from "../config/liveDocumentationConfig";
 import { doorLandedOn, symbolDoors, type Board, type BoardIssue, type Door, type Thing } from "./board";
 import type { EstateGraph } from "./estateGraph";
-import type { EdgeBasis, GraphFile, LiveDocGraph } from "./graph";
+import type { EdgeBasis, GraphEdge, GraphFile, LiveDocGraph } from "./graph";
 import { MANIFEST_KINDS } from "./openings";
 
 // ============================================================================
@@ -34,12 +34,12 @@ export interface WireDoor {
   kind?: string;
 }
 
-/** One file-level edge behind a wire: the evidence a hover shows. */
-export interface WireLine {
+/** One reference behind a wire. File paths and symbol anchors must remain distinct at both ends. */
+export interface WireLine extends Pick<GraphEdge, "kind" | "label" | "toSymbol" | "parameter" | "typeOnly"> {
   from: string;
   to: string;
-  /** The dependency label as the doc writes it. */
-  label: string;
+  /** Only present when the source identifies which row uses the target. */
+  fromSymbol?: string;
 }
 
 /** One wire between two things. */
@@ -204,7 +204,11 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
         const door = edge.toSymbol ? doorNamed(graph.files[edge.to], edge.toSymbol, edge.label, target.doors) : undefined;
         const basis: WireBasis = edge.basis ?? "source";
         const key = wireKey(entry.thing.name, target.thing.name, door, basis);
-        const line: WireLine = { from: codePath, to: edge.to, label: edge.label };
+        const line: WireLine = { from: codePath, to: edge.to, label: edge.label, kind: edge.kind };
+        if (edge.from !== undefined) line.fromSymbol = edge.from;
+        if (edge.toSymbol !== undefined) line.toSymbol = edge.toSymbol;
+        if (edge.parameter !== undefined) line.parameter = edge.parameter;
+        if (edge.typeOnly) line.typeOnly = true;
         const wire = wires.get(key);
         if (wire) {
           wire.edges += 1;
