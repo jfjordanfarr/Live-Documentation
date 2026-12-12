@@ -6,11 +6,13 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_AUTHORED_BLOCK, type LiveDoc } from "@live-documentation/engine/live-docs/document";
 import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { rowsOfSummary } from "@live-documentation/engine/live-docs/history/rows";
+import { linksOf, rowsOfSummary } from "@live-documentation/engine/live-docs/history/rows";
 import { Interner } from "@live-documentation/engine/live-docs/history/sequence";
 import { shapeOfSummary } from "@live-documentation/engine/live-docs/history/shape";
 import { summarizeGraph } from "@live-documentation/engine/live-docs/history/summary";
+import { graphOf, readScan } from "@live-documentation/stored-form";
 
+import { generateLiveDocs } from "../generator";
 import { formatBytes, holdLock, nextPoolRecord, poolSize, UNMEASURED_PEAK_MEMORY, usableMachine } from "./computeHistory";
 import { headDifferences, leftOutAtHead, type ReplayedMoment } from "./headCheck";
 
@@ -37,6 +39,35 @@ describe("the check at the head", () => {
 
   it("finds nothing where the replayed moment matches the current scan, field by field, its links read from its edges", () => {
     expect(headDifferences(replayed, scanGraph, textOf)).toEqual([]);
+  });
+
+  it("remembers which Hub client names each address, even when the service is absent", async () => {
+    const result = await generateLiveDocs({
+      workspaceRoot: path.resolve(__dirname, "../../../../tests/integration/programs/csharp/estate"),
+      storedFormPath: false,
+      cache: false,
+      logger: { info() {}, warn() {}, error() {} }
+    });
+    const decoded = await readScan(result.storedFormBytes);
+    if (!decoded.ok) throw new Error(decoded.reason);
+    const graph = graphOf(decoded.value);
+    const { summary, texts } = summarizeGraph(graph, "lens", "head", new Map(), new Map());
+    const names = new Interner();
+    const rows = rowsOfSummary(summary, hash => names.id(hash));
+    const moment = { shape: shapeOfSummary(summary), rows };
+    const text = (id: number) => texts.get(names.values[id])!;
+    const hub = "Hub/App.config";
+    const service = "PaymentService/App.config";
+    const staging = rows.get(hub)!.dependencies.find(line => line.label === "net.tcp://payments-staging.onprem.example:8732/PaymentService")!;
+    expect(staging.from).toBe("symbol-paymentserviceconsumerstaging");
+    expect(staging.to).toBeUndefined();
+    expect(linksOf(rows, new Set([hub])).filter(link => link.to === service)).toEqual([{
+      from: hub, fromSymbol: "symbol-paymentserviceconsumerproduction", to: service,
+      toSymbol: "symbol-nettcppaymentsonpremexample8732paymentservice", kind: "import", count: 1
+    }]);
+    expect(headDifferences(moment, graph, text)).toEqual([]);
+    delete staging.from;
+    expect(headDifferences(moment, graph, text)).toEqual([expect.stringContaining("the dependencies of Hub/App.config differ")]);
   });
 
   it("finds a symbol, a line, a link or a word the replay lost", () => {

@@ -159,6 +159,16 @@ describe("the links between rows", () => {
     expect(rowsAgainstShape(rows, { files, edges: new Map([[edgeKey("app.ts", "w.ts"), 3]]) })[0]).toContain("counts 3 in the shape and 4 in the rows");
     expect(rowsAgainstShape(rows, { files: new Map([...files, ["x.ts", { symbols: 0, entry: false }]]), edges: new Map([[edgeKey("app.ts", "w.ts"), 4]]) })[0]).toContain("x.ts has a shape and no rows");
   });
+
+  it("keeps two clients of the same address distinct", () => {
+    const address = { label: "service", kind: "import" as const, to: "app.config", toSymbol: "address" };
+    const clients = ["allowcookies", "cookiesession"];
+    const dependencies = clients.map(from => ({ ...address, from }));
+    const rows: Rows = new Map([["web.config", file({ dependencies, symbols: clients.map(slug => symbol(slug)) })]]);
+    expect(linksOf(rows)).toEqual(clients.map(fromSymbol => ({
+      from: "web.config", fromSymbol, to: "app.config", toSymbol: "address", kind: "import", count: 1
+    })));
+  });
 });
 
 describe("rowsOfSummary", () => {

@@ -484,8 +484,9 @@ test("a deleted file can be found, read and shared in its own lifetime, and rema
   await page.getByRole("button", { name: "More actions for legacy.ts", exact: true }).click();
   await page.getByRole("menuitem", { name: "Inspect legacy.ts", exact: true }).click();
   await expect(page.locator("#detail-title")).toHaveText("legacy.ts");
-  await expect(page.locator("#detail-panel")).toContainText("Historical text is not bundled");
-  await expect(page.locator("#detail-panel")).toContainText("names are not carried in this history");
+  const note = `Structure at ${commits[3].date.slice(0, 10)}, commit ${commits[3].id.slice(0, 8)}.`;
+  await expect(page.locator("#detail-panel .detail-note")).toHaveText(note);
+  await expect(page.locator("#detail-panel")).toContainText("names are not shown in this view");
   await expect(page.locator("#detail-panel")).toContainText("src/app/main.ts");
   const shared = page.url();
   const fresh = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -495,6 +496,7 @@ test("a deleted file can be found, read and shared in its own lifetime, and rema
     await settled(reopened);
     await expect(track(reopened)).toHaveAttribute("aria-valuenow", "3");
     await expect(reopened.locator("#detail-title")).toHaveText("legacy.ts");
+    await expect(reopened.locator("#detail-panel .detail-note")).toHaveText(note);
     expect(decompressSnapshot(new URL(reopened.url()).searchParams.get("s") ?? "").pinSet.entries[0].nodeId).toBe(id);
   } finally { await fresh.close(); }
   await page.getByRole("button", { name: "Close details", exact: true }).click();

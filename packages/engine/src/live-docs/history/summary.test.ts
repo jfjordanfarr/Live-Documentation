@@ -54,7 +54,7 @@ const twoFiles = graphOf(
 describe("summarizeGraph", () => {
   it("keeps each file's rows in the doc's order, each type reference and dependency line with what it resolved to", () => {
     const { summary } = summarizeGraph(twoFiles, "lens", "abc");
-    expect(summary.format).toBe("live-docs-history-summary/5");
+    expect(summary.format).toBe("live-docs-history-summary/6");
     expect(summary.files.map((file) => file.path)).toEqual(["src/a.ts", "src/b.ts"]);
     const [a, b] = summary.files;
     expect(a.entries).toEqual([{ reason: "declared" }, { reason: "command", command: "make-a", declarer: "package.json" }]);

@@ -314,6 +314,8 @@ describe("historyPack: write, read, fileBytes, rows, and lazy words", () => {
 
   it("handles 600 steps across 3 chunks (CHUNK_STEPS=256), including boundary step 256 delta, seek, and rows", async () => {
     const input = syntheticMultiChunkInput(600);
+    const dependency = input.base.rows.get("src/main.ts")!.dependencies[0];
+    input.steps[255].rowsDelta.dependencyLines.push(["src/main.ts", [0], [[0, { ...dependency, from: "main" }]]]);
     const written = await writeHistoryPack(input);
     expect(written.ok).toBe(true);
     if (!written.ok) return;
@@ -358,10 +360,15 @@ describe("historyPack: write, read, fileBytes, rows, and lazy words", () => {
     const rows256 = await reader.rowsAt(256);
     expect(rows256.get("src/boundary.ts")?.authored).toBe(1);
     expect(reader.stats().rowsChunksLoaded).toBe(1);
+    expect(rows256.get("src/main.ts")?.dependencies).toEqual([{ ...dependency, from: "main" }]);
+    expect((await reader.rowsAt(255)).get("src/main.ts")?.dependencies).toEqual([dependency]);
+    expect((await reader.rowsAt(600)).get("src/main.ts")?.dependencies).toEqual([{ ...dependency, from: "main" }]);
   });
 
   it("supports pure append-only continuation preserving prefix bytes verbatim and re-using untouched words frames", async () => {
     const full = sampleInput();
+    const external = full.base.rows.get("src/app/main.ts")!.dependencies[1];
+    external.from = "main";
     const initial = await writeHistoryPack({
       ...full,
       source: { ...full.source, head: full.steps[0].commit.id },
@@ -407,6 +414,7 @@ describe("historyPack: write, read, fileBytes, rows, and lazy words", () => {
 
     expect((await reader.shapeAt(2)).files.get("lib/extra.ts")?.fileBytes).toBe(980);
     expect((await reader.rowsAt(2)).get("lib/extra.ts")?.authored).toBe(5);
+    expect((await reader.rowsAt(2)).get("src/app/main.ts")?.dependencies[1]).toEqual(external);
     expect((await reader.wordsForDirectory("src/app")).get(3)).toBe("Runs the app (updated).");
     expect((await reader.wordsForDirectory("lib")).get(5)).toBe("Extra helpers.");
     expect(footerHashHex(reader.footer)).toBe(footerHashHex(appended.value.footer));
@@ -520,10 +528,14 @@ describe("historyPack: untrusted bytes & security refusals", () => {
     badSig[0] ^= 0xff;
     expect((await openHistoryPack(memoryByteRangeSource(badSig))).ok).toBe(false);
 
-    // Wrong header version
-    const badVer = valid.slice();
-    badVer[8] = 99;
-    expect((await openHistoryPack(memoryByteRangeSource(badVer))).ok).toBe(false);
+    // Both ends reject the earlier file without source anchors and unknown future versions.
+    for (const offset of [8, valid.length - HISTORY_FOOTER_BYTES + 8]) {
+      for (const version of [1, 99]) {
+        const badVer = valid.slice();
+        badVer[offset] = version;
+        expect((await openHistoryPack(memoryByteRangeSource(badVer))).ok).toBe(false);
+      }
+    }
 
     // Bad footer signature
     const badFooterSig = valid.slice();
@@ -550,6 +562,10 @@ describe("historyPack: untrusted bytes & security refusals", () => {
   });
 
   it("refuses hostile paths, lone surrogates, and prototype-pollution lens keys on write", async () => {
+    const malformed = sampleInput();
+    malformed.base.rows.get("src/app/main.ts")!.dependencies[1].from = "bad#anchor";
+    const refused = await writeHistoryPack(malformed);
+    expect(refused).toMatchObject({ ok: false, reason: expect.stringContaining("dependency source symbol") });
     const base = sampleInput();
     // Path traversal
     const badPathInput: HistoryPackInput = {
@@ -799,7 +815,9 @@ describe("historyPack: untrusted bytes & security refusals", () => {
   });
 
   it("refuses reserved fileMark bits, reserved symbolMark bits, trailing frame bytes, and overlapping INDEX frames", async () => {
-    const written = await writeHistoryPack(sampleInput());
+    const sample = sampleInput();
+    sample.base.rows.get("src/app/main.ts")!.dependencies[0].from = "source-anchor";
+    const written = await writeHistoryPack(sample);
     expect(written.ok).toBe(true);
     if (!written.ok) return;
     const baseBytes = written.value;
@@ -1021,6 +1039,15 @@ describe("historyPack: untrusted bytes & security refusals", () => {
 
     // 8. Reserved symbolMark & fileRowsMark bits inside ROWS_CHUNK -> refused on rowsAt(0)
     const rowsOff = opened0.value.index.rowsChunks[0].frame.offset;
+    const badSource = rebuildWithFrame(4, rowsOff, raw => {
+      const at = Buffer.from(raw).indexOf("source-anchor");
+      expect(at).toBeGreaterThan(0);
+      raw[at] = 0x23; // '#'
+      return raw;
+    });
+    const badSourceReader = await openHistoryPack(memoryByteRangeSource(badSource));
+    expect(badSourceReader.ok).toBe(true);
+    if (badSourceReader.ok) await expect(badSourceReader.value.rowsAt(0)).rejects.toThrow(/dependency source symbol/u);
     const badFileRowsMark = rebuildWithFrame(4, rowsOff, (raw) => {
       // Locate first file entry after startStep, endStep, names[] table, fileCount:
       // Walk startStep, endStep, nameCount + names[], fileCount, pathId -> next byte is fileRowsMark!
@@ -1210,10 +1237,10 @@ describe("historyPack: untrusted bytes & security refusals", () => {
           const depMarkPos = pos;
           const depMark = readVar();
           if (d === 0 && target === "dep") {
-            raw[depMarkPos] = depMark | 0x40;
-            return raw;
+            return Buffer.concat([raw.subarray(0, depMarkPos), Buffer.from(encodeVarint(depMark | 0x80)), raw.subarray(pos)]);
           }
           if (depMark & 0x04) pos += 1; // basis
+          if (depMark & 0x40) readVar(); // from
           if (depMark & 0x08) readVar(); // to
           if (depMark & 0x10) readVar(); // toSymbol
           if (depMark & 0x20) {
