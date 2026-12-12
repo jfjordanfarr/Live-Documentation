@@ -25,6 +25,28 @@ async function mapTransform(page: Page): Promise<{ x: number; y: number; k: numb
   });
 }
 
+test.describe("2D reading size at double pixel density", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+
+  test("the path comes to rest on physical pixels, including on return", async ({ page }) => {
+    const client = "packages/explorer/src/client/";
+    const start = client + "index.ts";
+    const local = client + "views/localView/";
+    await page.goto(pathAddress("/", start, { kind: "file", nodeId: local + "layout-worker.ts" }, start,
+      { localLayout: "flow", pathStep: { index: 3, nodeId: local + "branch-renderer.ts" } }));
+    await expect(page.locator('.node-card [aria-current="step"]')).toHaveText("branch-renderer.ts");
+    await localMapStill(page);
+    const before = await mapTransform(page);
+    expect(before.k).toBe(1);
+    for (const n of [before.x, before.y]) expect(n * 2).toBeCloseTo(Math.round(n * 2), 1);
+    await page.getByRole("button", { name: "Next hop in path" }).click();
+    await localMapStill(page);
+    await page.getByRole("button", { name: "Previous hop in path" }).click();
+    await localMapStill(page);
+    expect(await mapTransform(page)).toEqual(before);
+  });
+});
+
 async function cameraSnapshot(page: Page): Promise<{ x: number; y: number; z: number } | null> {
   return page.evaluate(() => {
     const g = (window as unknown as { renderedGraph?: { camera: { position: { x: number; y: number; z: number } } } }).renderedGraph;

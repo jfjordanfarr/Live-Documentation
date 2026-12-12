@@ -2,6 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { currentSnapshot } from "./search-bar";
 import { localMapStill } from "./still-picture";
 
 const directory = "PaymentService/Data";
@@ -79,6 +80,38 @@ test("Connected survives reopening in 3D and returning to the card, even after B
   expect(await symbols(page, "Payment")).toEqual(["Payment"]);
   await page.getByRole("button", { name: `Close ${directory}`, exact: true }).click();
   await expect(card(page, "Payment")).toHaveCount(0);
+  expect(currentSnapshot(page).expandedCards?.size ?? 0).toBe(0);
   await page.goBack();
   expect(await symbols(page, "Payment")).toEqual(["Payment"]);
+});
+
+test("the two file names and every revealed field fit above the controls on open and paste", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const both = compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    localLayout: "flow",
+    openDirectories: new Set([directory]),
+    expandedCards: new Map([[`${directory}/Payment.cs`, "all"], [`${directory}/PostPaymentRow.cs`, "all"]])
+  });
+  const check = async (how: string) => {
+    await card(page, "Payment").locator('.symbol-row[data-symbol="PostedAt"]').waitFor();
+    await localMapStill(page);
+    const hidden = await page.evaluate(() => {
+      const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const bottom = Math.min(rect(".perspective-controls").top, rect("#controls").top);
+      const top = rect("#view-map").top;
+      return [...document.querySelectorAll(".node-card .local-file-name, .symbol-row .symbol-label")].filter(label => {
+        const r = label.getBoundingClientRect();
+        return r.height && (r.top < top || r.bottom > bottom);
+      }).map(label => label.textContent);
+    });
+    expect.soft(hidden, how).toEqual([]);
+  };
+  await page.goto(`/samples/estate/?s=${both}`);
+  await check("open");
+  await page.goto(folder);
+  await card(page, "Payment").waitFor();
+  await localMapStill(page);
+  await paste(page, `ld:${both}`);
+  await check("paste");
 });
