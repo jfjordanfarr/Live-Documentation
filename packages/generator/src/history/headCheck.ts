@@ -197,6 +197,7 @@ function wordsOfFile(
     .filter((line) => !(bundleExcludedDocs.size > 0 && line.to !== undefined && bundleExcludedDocs.has(line.to)))
     .map((line) => [
       line.label,
+      line.from ?? "",
       line.qualifiers.includes("re-export") ? "re-export" : "import",
       line.qualifiers.includes("type-only"),
       line.qualifiers.find((qualifier) => qualifier === "contract" || qualifier === "configuration") ?? "",
@@ -236,7 +237,7 @@ function wordsOfRows(path: string, rows: FileRows, shape: Shape, textOf: (id: nu
     fileBytes: JSON.stringify(shape.files.get(path)?.fileBytes ?? null),
     entries: JSON.stringify(rows.entries.map((entry) => [entry.reason, entry.symbol ?? "", entry.command ?? "", entry.declarer ?? ""])),
     symbols: JSON.stringify(symbols),
-    dependencies: JSON.stringify(rows.dependencies.map((line) => [line.label, line.kind, line.typeOnly === true, line.basis ?? "", line.symbols ?? []])),
+    dependencies: JSON.stringify(rows.dependencies.map((line) => [line.label, line.from ?? "", line.kind, line.typeOnly === true, line.basis ?? "", line.symbols ?? []])),
     reExports: JSON.stringify(rows.reExports.map((entry) => [entry.name, entry.slug ?? "", entry.from ?? "", entry.fromLabel ?? "", [...(entry.flags ?? [])]])),
     citedBy: JSON.stringify(rows.citedBy),
     authored: typeof rows.authored === "number" ? JSON.stringify(textOf(rows.authored)) : rows.authored

@@ -8,10 +8,8 @@
  * The walk and the changes between two changes answer from the shape:
  * files, their archetypes, symbol counts and entry marks, the edges between
  * them with their counts, and the documents their authored words linked to.
- * Since format 3 (2026-11-19) a file's rows at a change and the links between
- * two files or two symbols answer from the rows, what a 2D card of that day
- * drew (`rows.ts`), so that whatever the page can show of a moment a command
- * can print.
+ * One file's details and the links between two files or two symbols come
+ * from the recorded rows (`rows.ts`).
  *
  * @module
  */
@@ -184,8 +182,7 @@ export function symbolNamed(file: FileRows, name: string): RowSymbol | undefined
 
 /**
  * The links at a moment from one end to another, in both directions: from a file or a symbol of it to a file or a
- * symbol of it, each end's symbol given by anchor. A link from a dependency line has no symbol at its source, so an end
- * with a symbol is reached only by type references.
+ * symbol of it. Each named end must match the recorded anchor of the reference or dependency.
  */
 export function linksBetween(rows: Rows, one: LinkEnd, other: LinkEnd): RowLink[] {
   const touches = (link: RowLink, from: LinkEnd, to: LinkEnd): boolean =>

@@ -2777,7 +2777,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
         : null;
     const structural = target.kind === "directory" || target.kind === "file" && !Object.hasOwn(files, target.nodeId);
     detailPanel.setNote(structural
-      ? `Structure at ${moment}${absence ? `: ${absence}` : ""}.${target.kind === "file" ? " Historical text is not bundled." : ""}`
+      ? `Structure at ${moment}${absence ? `: ${absence}` : ""}.`
       : `Today's version. The picture shows ${moment}${absence ? `: ${absence}` : ""}.`);
   }
 

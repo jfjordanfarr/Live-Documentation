@@ -3,9 +3,9 @@
  * by path, and what a step does to them.
  *
  * @remarks
- * The first rung, `shape.ts`, is what the 3D map draws at a moment: files,
- * their counts and the wires between them. The second is what a 2D card
- * draws: each public symbol in the doc's order with its kind, flags and type
+ * Both maps use `shape.ts` to draw a historical moment from its files,
+ * their counts and the wires between them. A closer look with `inspect --at`
+ * gives each public symbol in the doc's order with its kind, flags and type
  * references, each dependency line, entry, re-exported anchor and citing
  * document, and the words of the day by the id of their text (the third
  * rung's store holds the texts themselves). The links between rows, from a
@@ -365,7 +365,7 @@ export function rowsDifferences(expected: Rows, actual: Rows, limit = 5): string
 /** One link between rows: from a symbol of a file, or from the file's dependency lines, to a file or a symbol of it. */
 export interface RowLink {
   from: string;
-  /** The anchor of the symbol whose type reference makes the link; absent for a dependency line. */
+  /** The source symbol of a type reference or a dependency, when known. */
   fromSymbol?: string;
   to: string;
   /** The anchor of the symbol the link names on its target, when it names one. */
@@ -392,7 +392,13 @@ export function linksOf(rows: Rows, from?: ReadonlySet<string>): RowLink[] {
   for (const [path, file] of rows) {
     if (from !== undefined && !from.has(path)) continue;
     for (const line of file.dependencies) {
-      if (line.to !== undefined) add({ from: path, to: line.to, ...(line.toSymbol !== undefined ? { toSymbol: line.toSymbol } : {}), kind: line.kind });
+      if (line.to !== undefined) add({
+        from: path,
+        ...(line.from !== undefined ? { fromSymbol: line.from } : {}),
+        to: line.to,
+        ...(line.toSymbol !== undefined ? { toSymbol: line.toSymbol } : {}),
+        kind: line.kind
+      });
     }
     for (const symbol of file.symbols) {
       for (const reference of symbol.references) {

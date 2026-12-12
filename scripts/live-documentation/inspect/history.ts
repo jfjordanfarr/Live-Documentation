@@ -27,7 +27,7 @@ import { wordsDirectory, wordsOfFile } from "@live-documentation/engine/live-doc
 import { reachability } from "@live-documentation/engine/live-docs/pathfind";
 import type { HistoryPackReader } from "@live-documentation/stored-form/history";
 
-const SHAPE_ALONE = "from the shape alone: files, their wires, entry marks and linked documents; the symbols and the docs' words of that day are not in the history";
+const SHAPE_ALONE = "from the shape alone: files, their wires, entry marks and linked documents";
 const ROWS = "from the rows that day's docs listed: symbols, their type references, dependency lines and the links they make; the docs' words are not printed";
 
 /** A question the history cannot answer as asked, said plainly. */
@@ -128,7 +128,8 @@ export async function emitFileAt(reader: HistoryPackReader, step: number, named:
     console.log(`Dependencies: ${count(own.dependencies.length, "line")}`);
     for (const line of own.dependencies) {
       const marks = [line.kind === "re-export" ? "re-export" : "", line.typeOnly ? "type-only" : "", line.basis ?? ""].filter(Boolean);
-      console.log(`  ${line.label}${marks.length > 0 ? ` (${marks.join(", ")})` : ""}${line.to ? ` -> ${end(line.to, line.toSymbol)}` : ""}${line.symbols ? `: ${line.symbols.join(", ")}` : ""}`);
+      const source = line.from ? `#${line.from} ` : "";
+      console.log(`  ${source}${line.label}${marks.length > 0 ? ` (${marks.join(", ")})` : ""}${line.to ? ` -> ${end(line.to, line.toSymbol)}` : ""}${line.symbols ? `: ${line.symbols.join(", ")}` : ""}`);
     }
     if (own.reExports.length > 0) {
       console.log(`Re-exports: ${count(own.reExports.length, "anchor")}`);

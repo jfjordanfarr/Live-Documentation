@@ -66,7 +66,7 @@ const SCAN_SIGNATURE = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 0x0d, 0x0a, 0x1a,
 export const HISTORY_FOOTER_SIGNATURE = new Uint8Array([0x89, 0x48, 0x45, 0x4e, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** Current binary layout version; a reader refuses any other. */
-export const HISTORY_PACK_VERSION = 1;
+export const HISTORY_PACK_VERSION = 2;
 
 /** Fixed leading header length: 8-byte signature + 4-byte little-endian version. */
 export const HISTORY_HEADER_BYTES = 12;
@@ -90,7 +90,7 @@ const FRAME_INDEX = 6;
 const FLAG_RAW = 0;
 const FLAG_DEFLATE_RAW = 1;
 
-// Reserved bit masks — bits outside these masks are reserved for future format revisions and refused in v1.
+// The reader refuses bits outside these masks.
 const FILE_MARK_ENTRY = 1 << 0;
 const FILE_MARK_BYTES = 1 << 1;
 const FILE_MARK_KNOWN = FILE_MARK_ENTRY | FILE_MARK_BYTES;
@@ -134,8 +134,9 @@ const DEP_MARK_BASIS = 1 << 2;
 const DEP_MARK_TO = 1 << 3;
 const DEP_MARK_TO_SYMBOL = 1 << 4;
 const DEP_MARK_SYMBOLS = 1 << 5;
+const DEP_MARK_FROM = 1 << 6;
 const DEP_MARK_KNOWN =
-  DEP_MARK_REEXPORT | DEP_MARK_TYPE_ONLY | DEP_MARK_BASIS | DEP_MARK_TO | DEP_MARK_TO_SYMBOL | DEP_MARK_SYMBOLS;
+  DEP_MARK_REEXPORT | DEP_MARK_TYPE_ONLY | DEP_MARK_BASIS | DEP_MARK_TO | DEP_MARK_TO_SYMBOL | DEP_MARK_SYMBOLS | DEP_MARK_FROM;
 
 const ENTRY_MARK_SYMBOL = 1 << 0;
 const ENTRY_MARK_COMMAND = 1 << 1;
@@ -285,6 +286,8 @@ export interface PackDependencyRow {
   kind: "import" | "re-export";
   typeOnly?: true;
   basis?: PackEdgeBasis;
+  /** Slug in the containing file, independent of whether the target is in the scan. */
+  from?: string;
   symbols?: string[];
   to?: string;
   toSymbol?: string;
@@ -1809,6 +1812,7 @@ function writeDependencyRow(out: Out, dep: PackDependencyRow, pathTable: TableBu
     (dep.kind === "re-export" ? DEP_MARK_REEXPORT : 0) |
     (dep.typeOnly === true ? DEP_MARK_TYPE_ONLY : 0) |
     (dep.basis !== undefined ? DEP_MARK_BASIS : 0) |
+    (dep.from !== undefined ? DEP_MARK_FROM : 0) |
     (dep.to !== undefined ? DEP_MARK_TO : 0) |
     (dep.toSymbol !== undefined ? DEP_MARK_TO_SYMBOL : 0) |
     (hasSymbols ? DEP_MARK_SYMBOLS : 0);
@@ -1819,6 +1823,7 @@ function writeDependencyRow(out: Out, dep: PackDependencyRow, pathTable: TableBu
     if (basisIdx < 0) refuse(`unknown dependency basis ${JSON.stringify(dep.basis)}`);
     out.byte(basisIdx);
   }
+  if (dep.from !== undefined) out.varint(nameTable.idOf(checkAnchor(dep.from, "a dependency source symbol")));
   if (dep.to !== undefined) out.varint(pathTable.idOf(checkPath(dep.to, "a dependency target")));
   if (dep.toSymbol !== undefined) out.varint(nameTable.idOf(checkAnchor(dep.toSymbol, "a dependency target symbol")));
   if (hasSymbols) {
@@ -1839,6 +1844,7 @@ function readDependencyRow(input: In, paths: readonly string[], names: readonly 
     if (basisIdx >= EDGE_BASES.length) refuse(`unknown dependency basis code ${basisIdx}`);
     dep.basis = EDGE_BASES[basisIdx];
   }
+  if (mark & DEP_MARK_FROM) dep.from = checkAnchor(readNameId(input, names, "dependency source symbol", tracker), "dependency source symbol");
   if (mark & DEP_MARK_TO) dep.to = readPathId(input, paths, "dependency target");
   if (mark & DEP_MARK_TO_SYMBOL) dep.toSymbol = checkAnchor(readNameId(input, names, "dependency target symbol", tracker), "dependency target symbol");
   if (mark & DEP_MARK_SYMBOLS) {

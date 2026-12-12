@@ -31,9 +31,8 @@ import { createHash } from "node:crypto";
 import type { DocSection } from "../document";
 import { fileAt, type EdgeBasis, type GraphEdge, type LiveDocGraph } from "../graph";
 
-/** The version of the format of one change's summary in the cache. */
-// 5 since 2026-12-12: each file carries its LF-normalized source byte length (`fileBytes`) for truthful historical 3D node sizing.
-export const HISTORY_SUMMARY_FORMAT = "live-docs-history-summary/5";
+/** Format 6 keeps the source symbol of a dependency even when the target is outside the scan. */
+export const HISTORY_SUMMARY_FORMAT = "live-docs-history-summary/6";
 
 /** How a type reference stands in its symbol's signature, by the graph's name for the edge it makes. */
 export type ReferenceRole = "returns" | "parameter" | "extends" | "implements" | "constraint";
@@ -75,6 +74,8 @@ export interface DependencyRow {
   kind: "import" | "re-export";
   typeOnly?: true;
   basis?: EdgeBasis;
+  /** Slug of the symbol in this file that makes the reference, when known. */
+  from?: string;
   /** For an external dependency, the symbols taken from it. */
   symbols?: string[];
   /** The file it resolved to, when it names one that stood at the change. */
@@ -249,6 +250,7 @@ export function summarizeGraph(
         kind: edge.kind,
         ...(edge.typeOnly ? { typeOnly: true as const } : {}),
         ...(edge.basis ? { basis: edge.basis } : {}),
+        ...(edge.from !== undefined ? { from: edge.from } : {}),
         ...(taken && taken.length > 0 ? { symbols: [...taken] } : {}),
         ...target(edge)
       };
