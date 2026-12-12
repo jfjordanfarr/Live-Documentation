@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { emptyGitConfigFile } from "../live-docs/history/git";
 import { fromGitignores, leaveOut, type IgnoreFileText } from "./leaveOut";
 
 /**
@@ -22,7 +23,7 @@ interface Tree {
 }
 
 const git = (cwd: string, args: string[], input?: string, ignoreCase = false) => spawnSync("git", ["-c", "core.excludesFile=", "-c", `core.ignorecase=${ignoreCase}`, ...args], {
-  cwd, input, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: os.devNull, HOME: cwd }
+  cwd, input, encoding: "utf8", env: { ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: emptyGitConfigFile(), HOME: cwd }
 });
 
 /** Whether this disk tells apart two names that differ in case alone, as Linux's do and Windows' and macOS's do not. */
@@ -57,7 +58,8 @@ function listing(root: string): Array<{ path: string; folder: boolean }> {
 function bothWords(tree: Tree, ignoreCase: boolean): { git: string[]; ours: string[]; differences: string[]; setApart: string[] } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "leave-out-git-"));
   try {
-    expect(git(root, ["init", "-q", "."]).status).toBe(0);
+    const initialized = git(root, ["init", "-q", "."]);
+    expect(initialized.status, initialized.stderr).toBe(0);
     for (const file of tree.files) {
       const at = path.join(root, file);
       if (file.endsWith("/")) fs.mkdirSync(at, { recursive: true });
