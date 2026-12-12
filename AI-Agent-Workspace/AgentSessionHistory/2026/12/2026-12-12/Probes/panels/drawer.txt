@@ -1,0 +1,7 @@
+drawer PaymentService/PaymentService.cs 8 1 0 PaymentService/PaymentService.cs 8
+drawer PaymentService/App.config 7 1 0 PaymentService/App.config 7
+drawer Hub/App.config 6 1 0 Hub/App.config 6
+card Hub/App.config 6 0 1 Hub/App.config 6
+card PaymentService/App.config 7 0 1 PaymentService/App.config 7
+card Hub/App.config 6 0 1 Hub/App.config 6
+closed undefined 5 0 0 undefined 5

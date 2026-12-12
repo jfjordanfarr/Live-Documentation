@@ -1,0 +1,25 @@
+browser-lane: waiting behind read-pairs, one-drawer
+browser-lane: test-packet holds the lane (waited 61.2 s, cap 300 s)
+1280 0
+1280 1
+1280 2
+1280 3
+1280 7
+1280 4
+address { x: 377, y: 591.578125, width: 342, height: 77.875 } controls at 736
+1280 5
+1280 6
+390 0
+390 1
+390 2
+390 3
+390 7
+390 4
+address { x: 24, y: 578.765625, width: 342, height: 77.875 } controls at 732
+390 5
+390 6
+320 4
+address { x: 23, y: 564.796875, width: 274, height: 74.875 } controls at 684
+320 5
+320 6
+browser-lane: released after 92.7 s, exit 0

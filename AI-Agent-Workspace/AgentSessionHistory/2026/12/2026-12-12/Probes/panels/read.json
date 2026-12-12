@@ -1,0 +1,5234 @@
+{
+ "320x800": {
+  "errors": [],
+  "direct": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     16,
+     243.5625,
+     288,
+     429.75,
+     1
+    ],
+    "listener": [
+     430,
+     243.5625,
+     288,
+     189.0625,
+     0
+    ],
+    "staging": [
+     53,
+     477.265625,
+     172,
+     25.28125,
+     1
+    ],
+    "prod": [
+     53,
+     304.0625,
+     172,
+     25.28125,
+     1
+    ],
+    "row": [
+     467,
+     304.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "inspect": [
+     30,
+     564.796875,
+     260,
+     24,
+     1
+    ],
+    "link": [
+     30,
+     530.546875,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     29,
+     256.5625,
+     262,
+     20,
+     1
+    ],
+    "unmatched": [
+     30,
+     588.796875,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     29,
+     647.671875,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     29,
+     420.625,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "next": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     -398,
+     357.5625,
+     288,
+     429.75,
+     0
+    ],
+    "listener": [
+     16,
+     357.5625,
+     288,
+     189.0625,
+     1
+    ],
+    "staging": [
+     -361,
+     591.265625,
+     172,
+     25.28125,
+     0
+    ],
+    "prod": [
+     -361,
+     418.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "row": [
+     53,
+     418.0625,
+     172,
+     25.28125,
+     1
+    ],
+    "inspect": [
+     -384,
+     678.796875,
+     260,
+     24,
+     0
+    ],
+    "link": [
+     -384,
+     644.546875,
+     179.953125,
+     31.625,
+     0
+    ],
+    "title": [
+     -385,
+     370.5625,
+     262,
+     20,
+     0
+    ],
+    "unmatched": [
+     -384,
+     702.796875,
+     203.828125,
+     31.625,
+     0
+    ],
+    "more": [
+     -385,
+     761.671875,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -385,
+     534.625,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "Next hop in path",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config"
+   }
+  },
+  "afterPair": {
+   "count": "9 / 12",
+   "boxes": {
+    "source": [
+     -784,
+     318.5625,
+     288,
+     295.625,
+     0
+    ],
+    "listener": [
+     -370,
+     318.5625,
+     288,
+     189.0625,
+     0
+    ],
+    "staging": [
+     -747,
+     552.265625,
+     172,
+     25.28125,
+     0
+    ],
+    "prod": [
+     -747,
+     379.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "row": [
+     -333,
+     379.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "title": [
+     -771,
+     331.5625,
+     262,
+     20,
+     0
+    ],
+    "more": [
+     -771,
+     588.546875,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -771,
+     495.625,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Next hop in path",
+   "step": {
+    "index": 8,
+    "nodeId": "PaymentService/PaymentService.cs"
+   },
+   "target": null
+  },
+  "beforePair": {
+   "count": "6 / 12",
+   "boxes": {
+    "source": [
+     402,
+     472.5625,
+     288,
+     295.625,
+     0
+    ],
+    "listener": [
+     816,
+     472.5625,
+     288,
+     189.0625,
+     0
+    ],
+    "staging": [
+     439,
+     706.265625,
+     172,
+     25.28125,
+     0
+    ],
+    "prod": [
+     439,
+     533.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "row": [
+     853,
+     533.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "title": [
+     415,
+     485.5625,
+     262,
+     20,
+     0
+    ],
+    "more": [
+     415,
+     742.546875,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     415,
+     649.625,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Previous hop in path",
+   "step": {
+    "index": 5,
+    "nodeId": "Gateway/Web.config"
+   },
+   "target": null
+  },
+  "base": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     -398,
+     357.5625,
+     288,
+     295.625,
+     0
+    ],
+    "listener": [
+     16,
+     357.5625,
+     288,
+     189.0625,
+     1
+    ],
+    "staging": [
+     -361,
+     591.265625,
+     172,
+     25.28125,
+     0
+    ],
+    "prod": [
+     -361,
+     418.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "row": [
+     53,
+     418.0625,
+     172,
+     25.28125,
+     1
+    ],
+    "title": [
+     -385,
+     370.5625,
+     262,
+     20,
+     0
+    ],
+    "more": [
+     -385,
+     627.546875,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -385,
+     534.625,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": null
+  },
+  "source": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     16,
+     334.5625,
+     288,
+     295.625,
+     1
+    ],
+    "listener": [
+     430,
+     334.5625,
+     288,
+     189.0625,
+     0
+    ],
+    "staging": [
+     53,
+     568.265625,
+     172,
+     25.28125,
+     1
+    ],
+    "prod": [
+     53,
+     395.0625,
+     172,
+     25.28125,
+     1
+    ],
+    "row": [
+     467,
+     395.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "title": [
+     29,
+     347.5625,
+     262,
+     20,
+     1
+    ],
+    "more": [
+     29,
+     604.546875,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     29,
+     511.625,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Previous hop in path",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": null
+  },
+  "open": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     16,
+     243.5625,
+     288,
+     429.75,
+     1
+    ],
+    "listener": [
+     430,
+     243.5625,
+     288,
+     189.0625,
+     0
+    ],
+    "staging": [
+     53,
+     477.265625,
+     172,
+     25.28125,
+     1
+    ],
+    "prod": [
+     53,
+     304.0625,
+     172,
+     25.28125,
+     1
+    ],
+    "row": [
+     467,
+     304.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "inspect": [
+     30,
+     564.796875,
+     260,
+     24,
+     1
+    ],
+    "link": [
+     30,
+     530.546875,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     29,
+     256.5625,
+     262,
+     20,
+     1
+    ],
+    "unmatched": [
+     30,
+     588.796875,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     29,
+     647.671875,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     29,
+     420.625,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "PaymentService.Consumer.Staging in App.config",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "motion": {
+   "frames": 58,
+   "missing": 0,
+   "dx": 0,
+   "dy": 91,
+   "relativeProd": 0,
+   "relativeStaging": 0.00006103515625
+  },
+  "listener": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     -398,
+     357.5625,
+     288,
+     429.75,
+     0
+    ],
+    "listener": [
+     16,
+     357.5625,
+     288,
+     189.0625,
+     1
+    ],
+    "staging": [
+     -361,
+     591.265625,
+     172,
+     25.28125,
+     0
+    ],
+    "prod": [
+     -361,
+     418.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "row": [
+     53,
+     418.0625,
+     172,
+     25.28125,
+     1
+    ],
+    "inspect": [
+     -384,
+     678.796875,
+     260,
+     24,
+     0
+    ],
+    "link": [
+     -384,
+     644.546875,
+     179.953125,
+     31.625,
+     0
+    ],
+    "title": [
+     -385,
+     370.5625,
+     262,
+     20,
+     0
+    ],
+    "unmatched": [
+     -384,
+     702.796875,
+     203.828125,
+     31.625,
+     0
+    ],
+    "more": [
+     -385,
+     761.671875,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -385,
+     534.625,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "node-link",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config",
+    "symbol": "net.tcp://payments.onprem.example:8732/PaymentService"
+   }
+  },
+  "back": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     16,
+     243.5625,
+     288,
+     429.75,
+     1
+    ],
+    "listener": [
+     430,
+     243.5625,
+     288,
+     189.0625,
+     0
+    ],
+    "staging": [
+     53,
+     477.265625,
+     172,
+     25.28125,
+     1
+    ],
+    "prod": [
+     53,
+     304.0625,
+     172,
+     25.28125,
+     1
+    ],
+    "row": [
+     467,
+     304.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "inspect": [
+     30,
+     564.796875,
+     260,
+     24,
+     1
+    ],
+    "link": [
+     30,
+     530.546875,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     29,
+     256.5625,
+     262,
+     20,
+     1
+    ],
+    "unmatched": [
+     30,
+     588.796875,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     29,
+     647.671875,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     29,
+     420.625,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "forward": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     -398,
+     357.5625,
+     288,
+     429.75,
+     0
+    ],
+    "listener": [
+     16,
+     357.5625,
+     288,
+     189.0625,
+     1
+    ],
+    "staging": [
+     -361,
+     591.265625,
+     172,
+     25.28125,
+     0
+    ],
+    "prod": [
+     -361,
+     418.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "row": [
+     53,
+     418.0625,
+     172,
+     25.28125,
+     1
+    ],
+    "inspect": [
+     -384,
+     678.796875,
+     260,
+     24,
+     0
+    ],
+    "link": [
+     -384,
+     644.546875,
+     179.953125,
+     31.625,
+     0
+    ],
+    "title": [
+     -385,
+     370.5625,
+     262,
+     20,
+     0
+    ],
+    "unmatched": [
+     -384,
+     702.796875,
+     203.828125,
+     31.625,
+     0
+    ],
+    "more": [
+     -385,
+     761.671875,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -385,
+     534.625,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config",
+    "symbol": "net.tcp://payments.onprem.example:8732/PaymentService"
+   }
+  },
+  "share": {
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   },
+   "layout": false,
+   "href": "Estate.html?s=N4IgbiBcDMA0IHsoG0TIDogA4EsB2msmACggE4AuAhgDYD0AygMZk5YUDOdW51NAdACsOhTACpMAXRCT4ATyggOFMgFcmFVWQCmIeAC9FAMxoIA7npB5FpSrUYs2nbr1pCOlnFFDXIIABKqAEZ0AIJYWPxMCHhGOADmlh5%2BxFRyALbaeBQM2mRgOEza-ADCMRyqmWT8DNTx%2BIkAvvCJkD6KgSHhkdGxCSDN2CjtKa70zKzsXDx2AsJJimIDsiAAHt5WigAiVNRBVBzadADyZFRMNEclAKIAcgAqAEqhADL8oSUlxwCqD-wcAEcaAN4IINl5IAA2eC%2BALBMIRKIxOJNeBkFCoToInrI-rwWjAySSRpAA",
+   "linkBox": {
+    "x": 30,
+    "y": 530.546875,
+    "width": 179.953125,
+    "height": 31.625
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "count": "7 / 12"
+  },
+  "reader": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     16,
+     334.5625,
+     288,
+     295.625,
+     0
+    ],
+    "listener": [
+     430,
+     334.5625,
+     288,
+     189.0625,
+     0
+    ],
+    "staging": [
+     53,
+     568.265625,
+     172,
+     25.28125,
+     0
+    ],
+    "prod": [
+     53,
+     395.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "row": [
+     467,
+     395.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "title": [
+     29,
+     347.5625,
+     262,
+     20,
+     0
+    ],
+    "more": [
+     29,
+     604.546875,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "close": [
+     8,
+     8,
+     304,
+     784,
+     1
+    ],
+    "fold": [
+     29,
+     511.625,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     0
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     0
+    ]
+   },
+   "texts": [],
+   "active": "Close details",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging",
+    "presentation": "reading"
+   }
+  },
+  "fromReader": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     16,
+     243.5625,
+     288,
+     429.75,
+     1
+    ],
+    "listener": [
+     430,
+     243.5625,
+     288,
+     189.0625,
+     0
+    ],
+    "staging": [
+     53,
+     477.265625,
+     172,
+     25.28125,
+     1
+    ],
+    "prod": [
+     53,
+     304.0625,
+     172,
+     25.28125,
+     1
+    ],
+    "row": [
+     467,
+     304.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "inspect": [
+     30,
+     564.796875,
+     260,
+     24,
+     1
+    ],
+    "link": [
+     30,
+     530.546875,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     29,
+     256.5625,
+     262,
+     20,
+     1
+    ],
+    "unmatched": [
+     30,
+     588.796875,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     29,
+     647.671875,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     29,
+     420.625,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "Open PaymentService.Consumer.Staging in Reader",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "closed": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     16,
+     334.5625,
+     288,
+     295.625,
+     1
+    ],
+    "listener": [
+     430,
+     334.5625,
+     288,
+     189.0625,
+     0
+    ],
+    "staging": [
+     53,
+     568.265625,
+     172,
+     25.28125,
+     1
+    ],
+    "prod": [
+     53,
+     395.0625,
+     172,
+     25.28125,
+     1
+    ],
+    "row": [
+     467,
+     395.0625,
+     172,
+     25.28125,
+     0
+    ],
+    "title": [
+     29,
+     347.5625,
+     262,
+     20,
+     1
+    ],
+    "more": [
+     29,
+     604.546875,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     29,
+     511.625,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     180.5625,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     180.5625,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": null
+  }
+ },
+ "1280x800": {
+  "errors": [],
+  "direct": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     370,
+     269.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     852,
+     269.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     407,
+     496.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     407,
+     331.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     889,
+     331.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     384,
+     591.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     384,
+     554.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     383,
+     282.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     384,
+     615.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     383,
+     677.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     383,
+     437.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "next": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     26,
+     282.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     508,
+     282.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     63,
+     509.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     63,
+     344.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     545,
+     344.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     40,
+     604.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     40,
+     567.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     39,
+     295.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     40,
+     628.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     39,
+     690.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     39,
+     450.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "Next hop in path",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config"
+   }
+  },
+  "afterPair": {
+   "count": "9 / 12",
+   "boxes": {
+    "source": [
+     -456,
+     320.1875,
+     356,
+     286.78125,
+     0
+    ],
+    "listener": [
+     26,
+     320.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     -419,
+     547.5,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     -419,
+     382.859375,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     63,
+     382.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "title": [
+     -443,
+     333.1875,
+     330,
+     20,
+     0
+    ],
+    "more": [
+     -443,
+     581.328125,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -443,
+     488.6875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Next hop in path",
+   "step": {
+    "index": 8,
+    "nodeId": "PaymentService/PaymentService.cs"
+   },
+   "target": null
+  },
+  "beforePair": {
+   "count": "6 / 12",
+   "boxes": {
+    "source": [
+     882,
+     429.1875,
+     356,
+     286.78125,
+     1
+    ],
+    "listener": [
+     1364,
+     429.1875,
+     402,
+     180.78125,
+     0
+    ],
+    "staging": [
+     919,
+     656.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     919,
+     491.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     1401,
+     491.859375,
+     286,
+     12.640625,
+     0
+    ],
+    "title": [
+     895,
+     442.1875,
+     330,
+     20,
+     1
+    ],
+    "more": [
+     895,
+     690.328125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     895,
+     597.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Previous hop in path",
+   "step": {
+    "index": 5,
+    "nodeId": "Gateway/Web.config"
+   },
+   "target": null
+  },
+  "base": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     26,
+     354.1875,
+     356,
+     286.78125,
+     1
+    ],
+    "listener": [
+     508,
+     354.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     63,
+     581.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     63,
+     416.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     545,
+     416.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "title": [
+     39,
+     367.1875,
+     330,
+     20,
+     1
+    ],
+    "more": [
+     39,
+     615.328125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     39,
+     522.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": null
+  },
+  "source": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     462,
+     331.1875,
+     356,
+     286.78125,
+     1
+    ],
+    "listener": [
+     944,
+     331.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     499,
+     558.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     499,
+     393.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     981,
+     393.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "title": [
+     475,
+     344.1875,
+     330,
+     20,
+     1
+    ],
+    "more": [
+     475,
+     592.328125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     475,
+     499.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Previous hop in path",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": null
+  },
+  "open": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     370,
+     269.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     852,
+     269.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     407,
+     496.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     407,
+     331.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     889,
+     331.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     384,
+     591.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     384,
+     554.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     383,
+     282.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     384,
+     615.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     383,
+     677.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     383,
+     437.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "PaymentService.Consumer.Staging in App.config",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "motion": {
+   "frames": 60,
+   "missing": 0,
+   "dx": 92,
+   "dy": 62,
+   "relativeProd": 0,
+   "relativeStaging": 0.000030517578125
+  },
+  "listener": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     26,
+     282.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     508,
+     282.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     63,
+     509.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     63,
+     344.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     545,
+     344.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     40,
+     604.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     40,
+     567.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     39,
+     295.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     40,
+     628.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     39,
+     690.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     39,
+     450.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "node-link",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config",
+    "symbol": "net.tcp://payments.onprem.example:8732/PaymentService"
+   }
+  },
+  "back": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     370,
+     269.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     852,
+     269.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     407,
+     496.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     407,
+     331.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     889,
+     331.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     384,
+     591.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     384,
+     554.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     383,
+     282.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     384,
+     615.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     383,
+     677.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     383,
+     437.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "forward": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     26,
+     282.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     508,
+     282.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     63,
+     509.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     63,
+     344.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     545,
+     344.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     40,
+     604.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     40,
+     567.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     39,
+     295.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     40,
+     628.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     39,
+     690.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     39,
+     450.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config",
+    "symbol": "net.tcp://payments.onprem.example:8732/PaymentService"
+   }
+  },
+  "share": {
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   },
+   "layout": false,
+   "href": "Estate.html?s=N4IgbiBcDMA0IHsoG0TIDogA4EsB2msmACggE4AuAhgDYD0AygMZk5YUDOdW51NAdACsOhTACpMAXRCT4ATyggOFMgFcmFVWQCmIeAC9FAMxoIA7npB5FpSrUYs2nbr1pCOlnFFDXIIABKqAEZ0AIJYWPxMCHhGOADmlh5%2BxFRyALbaeBQM2mRgOEza-ADCMRyqmWT8DNTx%2BIkAvvCJkD6KgSHhkdGxCSDN2CjtKa70zKzsXDx2AsJJimIDsiAAHt5WigAiVNRBVBzadADyZFRMNEclAKIAcgAqAEqhADL8oSUlxwCqD-wcAEcaAN4IINl5IAA2eC%2BALBMIRKIxOJNeBkFCoToInrI-rwWjAySSRpAA",
+   "linkBox": {
+    "x": 384,
+    "y": 554.328125,
+    "width": 179.953125,
+    "height": 31.625
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "count": "7 / 12"
+  },
+  "reader": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     462,
+     331.1875,
+     356,
+     286.78125,
+     0
+    ],
+    "listener": [
+     944,
+     331.1875,
+     402,
+     180.78125,
+     0
+    ],
+    "staging": [
+     499,
+     558.5,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     499,
+     393.859375,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     981,
+     393.859375,
+     286,
+     12.640625,
+     0
+    ],
+    "title": [
+     475,
+     344.1875,
+     330,
+     20,
+     0
+    ],
+    "more": [
+     475,
+     592.328125,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "close": [
+     260,
+     24,
+     760,
+     752,
+     1
+    ],
+    "fold": [
+     475,
+     499.6875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     0
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     0
+    ]
+   },
+   "texts": [],
+   "active": "Close details",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging",
+    "presentation": "reading"
+   }
+  },
+  "fromReader": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     370,
+     269.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     852,
+     269.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     407,
+     496.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     407,
+     331.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     889,
+     331.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     384,
+     591.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     384,
+     554.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     383,
+     282.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     384,
+     615.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     383,
+     677.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     383,
+     437.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "Open PaymentService.Consumer.Staging in Reader",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "closed": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     462,
+     331.1875,
+     356,
+     286.78125,
+     1
+    ],
+    "listener": [
+     944,
+     331.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     499,
+     558.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     499,
+     393.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     981,
+     393.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "title": [
+     475,
+     344.1875,
+     330,
+     20,
+     1
+    ],
+    "more": [
+     475,
+     592.328125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     475,
+     499.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": null
+  }
+ },
+ "390x844": {
+  "errors": [],
+  "direct": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     17,
+     256.375,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     499,
+     252.375,
+     358,
+     189.0625,
+     0
+    ],
+    "staging": [
+     54,
+     483.6875,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     54,
+     319.046875,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     536,
+     312.875,
+     242,
+     25.28125,
+     0
+    ],
+    "inspect": [
+     31,
+     578.765625,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     31,
+     541.515625,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     30,
+     269.375,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     31,
+     602.765625,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     30,
+     664.640625,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     30,
+     424.875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "next": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     -466,
+     374.375,
+     356,
+     433.90625,
+     0
+    ],
+    "listener": [
+     16,
+     370.375,
+     358,
+     189.0625,
+     1
+    ],
+    "staging": [
+     -429,
+     601.6875,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     -429,
+     437.046875,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     53,
+     430.875,
+     242,
+     25.28125,
+     1
+    ],
+    "inspect": [
+     -452,
+     696.765625,
+     328,
+     24,
+     0
+    ],
+    "link": [
+     -452,
+     659.515625,
+     179.953125,
+     31.625,
+     0
+    ],
+    "title": [
+     -453,
+     387.375,
+     330,
+     20,
+     0
+    ],
+    "unmatched": [
+     -452,
+     720.765625,
+     203.828125,
+     31.625,
+     0
+    ],
+    "more": [
+     -453,
+     782.640625,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -453,
+     542.875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "Next hop in path",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config"
+   }
+  },
+  "afterPair": {
+   "count": "9 / 12",
+   "boxes": {
+    "source": [
+     -887,
+     334.375,
+     356,
+     286.78125,
+     0
+    ],
+    "listener": [
+     -405,
+     330.375,
+     358,
+     189.0625,
+     0
+    ],
+    "staging": [
+     -850,
+     561.6875,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     -850,
+     397.046875,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     -368,
+     390.875,
+     242,
+     25.28125,
+     0
+    ],
+    "title": [
+     -874,
+     347.375,
+     330,
+     20,
+     0
+    ],
+    "more": [
+     -874,
+     595.515625,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -874,
+     502.875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Next hop in path",
+   "step": {
+    "index": 8,
+    "nodeId": "PaymentService/PaymentService.cs"
+   },
+   "target": null
+  },
+  "beforePair": {
+   "count": "6 / 12",
+   "boxes": {
+    "source": [
+     437,
+     488.375,
+     356,
+     286.78125,
+     0
+    ],
+    "listener": [
+     919,
+     484.375,
+     358,
+     189.0625,
+     0
+    ],
+    "staging": [
+     474,
+     715.6875,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     474,
+     551.046875,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     956,
+     544.875,
+     242,
+     25.28125,
+     0
+    ],
+    "title": [
+     450,
+     501.375,
+     330,
+     20,
+     0
+    ],
+    "more": [
+     450,
+     749.515625,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     450,
+     656.875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Previous hop in path",
+   "step": {
+    "index": 5,
+    "nodeId": "Gateway/Web.config"
+   },
+   "target": null
+  },
+  "base": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     -466,
+     374.375,
+     356,
+     286.78125,
+     0
+    ],
+    "listener": [
+     16,
+     370.375,
+     358,
+     189.0625,
+     1
+    ],
+    "staging": [
+     -429,
+     601.6875,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     -429,
+     437.046875,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     53,
+     430.875,
+     242,
+     25.28125,
+     1
+    ],
+    "title": [
+     -453,
+     387.375,
+     330,
+     20,
+     0
+    ],
+    "more": [
+     -453,
+     635.515625,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -453,
+     542.875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": null
+  },
+  "source": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     17,
+     351.375,
+     356,
+     286.78125,
+     1
+    ],
+    "listener": [
+     499,
+     347.375,
+     358,
+     189.0625,
+     0
+    ],
+    "staging": [
+     54,
+     578.6875,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     54,
+     414.046875,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     536,
+     407.875,
+     242,
+     25.28125,
+     0
+    ],
+    "title": [
+     30,
+     364.375,
+     330,
+     20,
+     1
+    ],
+    "more": [
+     30,
+     612.515625,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     30,
+     519.875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Previous hop in path",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": null
+  },
+  "open": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     17,
+     256.375,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     499,
+     252.375,
+     358,
+     189.0625,
+     0
+    ],
+    "staging": [
+     54,
+     483.6875,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     54,
+     319.046875,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     536,
+     312.875,
+     242,
+     25.28125,
+     0
+    ],
+    "inspect": [
+     31,
+     578.765625,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     31,
+     541.515625,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     30,
+     269.375,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     31,
+     602.765625,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     30,
+     664.640625,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     30,
+     424.875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "PaymentService.Consumer.Staging in App.config",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "motion": {
+   "frames": 59,
+   "missing": 0,
+   "dx": 0,
+   "dy": 95,
+   "relativeProd": 0,
+   "relativeStaging": 0.00006103515625
+  },
+  "listener": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     -466,
+     374.375,
+     356,
+     433.90625,
+     0
+    ],
+    "listener": [
+     16,
+     370.375,
+     358,
+     189.0625,
+     1
+    ],
+    "staging": [
+     -429,
+     601.6875,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     -429,
+     437.046875,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     53,
+     430.875,
+     242,
+     25.28125,
+     1
+    ],
+    "inspect": [
+     -452,
+     696.765625,
+     328,
+     24,
+     0
+    ],
+    "link": [
+     -452,
+     659.515625,
+     179.953125,
+     31.625,
+     0
+    ],
+    "title": [
+     -453,
+     387.375,
+     330,
+     20,
+     0
+    ],
+    "unmatched": [
+     -452,
+     720.765625,
+     203.828125,
+     31.625,
+     0
+    ],
+    "more": [
+     -453,
+     782.640625,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -453,
+     542.875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "node-link",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config",
+    "symbol": "net.tcp://payments.onprem.example:8732/PaymentService"
+   }
+  },
+  "back": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     17,
+     256.375,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     499,
+     252.375,
+     358,
+     189.0625,
+     0
+    ],
+    "staging": [
+     54,
+     483.6875,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     54,
+     319.046875,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     536,
+     312.875,
+     242,
+     25.28125,
+     0
+    ],
+    "inspect": [
+     31,
+     578.765625,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     31,
+     541.515625,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     30,
+     269.375,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     31,
+     602.765625,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     30,
+     664.640625,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     30,
+     424.875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "forward": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     -466,
+     374.375,
+     356,
+     433.90625,
+     0
+    ],
+    "listener": [
+     16,
+     370.375,
+     358,
+     189.0625,
+     1
+    ],
+    "staging": [
+     -429,
+     601.6875,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     -429,
+     437.046875,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     53,
+     430.875,
+     242,
+     25.28125,
+     1
+    ],
+    "inspect": [
+     -452,
+     696.765625,
+     328,
+     24,
+     0
+    ],
+    "link": [
+     -452,
+     659.515625,
+     179.953125,
+     31.625,
+     0
+    ],
+    "title": [
+     -453,
+     387.375,
+     330,
+     20,
+     0
+    ],
+    "unmatched": [
+     -452,
+     720.765625,
+     203.828125,
+     31.625,
+     0
+    ],
+    "more": [
+     -453,
+     782.640625,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -453,
+     542.875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config",
+    "symbol": "net.tcp://payments.onprem.example:8732/PaymentService"
+   }
+  },
+  "share": {
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   },
+   "layout": false,
+   "href": "Estate.html?s=N4IgbiBcDMA0IHsoG0TIDogA4EsB2msmACggE4AuAhgDYD0AygMZk5YUDOdW51NAdACsOhTACpMAXRCT4ATyggOFMgFcmFVWQCmIeAC9FAMxoIA7npB5FpSrUYs2nbr1pCOlnFFDXIIABKqAEZ0AIJYWPxMCHhGOADmlh5%2BxFRyALbaeBQM2mRgOEza-ADCMRyqmWT8DNTx%2BIkAvvCJkD6KgSHhkdGxCSDN2CjtKa70zKzsXDx2AsJJimIDsiAAHt5WigAiVNRBVBzadADyZFRMNEclAKIAcgAqAEqhADL8oSUlxwCqD-wcAEcaAN4IINl5IAA2eC%2BALBMIRKIxOJNeBkFCoToInrI-rwWjAySSRpAA",
+   "linkBox": {
+    "x": 31,
+    "y": 541.515625,
+    "width": 179.953125,
+    "height": 31.625
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "count": "7 / 12"
+  },
+  "reader": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     17,
+     351.375,
+     356,
+     286.78125,
+     0
+    ],
+    "listener": [
+     499,
+     347.375,
+     358,
+     189.0625,
+     0
+    ],
+    "staging": [
+     54,
+     578.6875,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     54,
+     414.046875,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     536,
+     407.875,
+     242,
+     25.28125,
+     0
+    ],
+    "title": [
+     30,
+     364.375,
+     330,
+     20,
+     0
+    ],
+    "more": [
+     30,
+     612.515625,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "close": [
+     8,
+     8,
+     374,
+     828,
+     1
+    ],
+    "fold": [
+     30,
+     519.875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     0
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     0
+    ]
+   },
+   "texts": [],
+   "active": "Close details",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging",
+    "presentation": "reading"
+   }
+  },
+  "fromReader": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     17,
+     256.375,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     499,
+     252.375,
+     358,
+     189.0625,
+     0
+    ],
+    "staging": [
+     54,
+     483.6875,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     54,
+     319.046875,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     536,
+     312.875,
+     242,
+     25.28125,
+     0
+    ],
+    "inspect": [
+     31,
+     578.765625,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     31,
+     541.515625,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     30,
+     269.375,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     31,
+     602.765625,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     30,
+     664.640625,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     30,
+     424.875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "Open PaymentService.Consumer.Staging in Reader",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "closed": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     17,
+     351.375,
+     356,
+     286.78125,
+     1
+    ],
+    "listener": [
+     499,
+     347.375,
+     358,
+     189.0625,
+     0
+    ],
+    "staging": [
+     54,
+     578.6875,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     54,
+     414.046875,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     536,
+     407.875,
+     242,
+     25.28125,
+     0
+    ],
+    "title": [
+     30,
+     364.375,
+     330,
+     20,
+     1
+    ],
+    "more": [
+     30,
+     612.515625,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     30,
+     519.875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     80,
+     161.875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     6,
+     161.875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": null
+  }
+ },
+ "1440x900": {
+  "errors": [],
+  "direct": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     527,
+     366.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     1009,
+     366.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     564,
+     593.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     564,
+     428.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     1046,
+     428.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     541,
+     688.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     541,
+     651.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     540,
+     379.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     541,
+     712.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     540,
+     774.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     540,
+     534.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "next": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     37,
+     379.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     519,
+     379.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     74,
+     606.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     74,
+     441.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     556,
+     441.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     51,
+     701.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     51,
+     664.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     50,
+     392.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     51,
+     725.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     50,
+     787.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     50,
+     547.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "Next hop in path",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config"
+   }
+  },
+  "afterPair": {
+   "count": "9 / 12",
+   "boxes": {
+    "source": [
+     -406,
+     417.1875,
+     356,
+     286.78125,
+     0
+    ],
+    "listener": [
+     76,
+     417.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     -369,
+     644.5,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     -369,
+     479.859375,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     113,
+     479.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "title": [
+     -393,
+     430.1875,
+     330,
+     20,
+     0
+    ],
+    "more": [
+     -393,
+     678.328125,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "fold": [
+     -393,
+     585.6875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Next hop in path",
+   "step": {
+    "index": 8,
+    "nodeId": "PaymentService/PaymentService.cs"
+   },
+   "target": null
+  },
+  "beforePair": {
+   "count": "6 / 12",
+   "boxes": {
+    "source": [
+     962,
+     518.1875,
+     356,
+     286.78125,
+     1
+    ],
+    "listener": [
+     1444,
+     518.1875,
+     402,
+     180.78125,
+     0
+    ],
+    "staging": [
+     999,
+     745.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     999,
+     580.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     1481,
+     580.859375,
+     286,
+     12.640625,
+     0
+    ],
+    "title": [
+     975,
+     531.1875,
+     330,
+     20,
+     1
+    ],
+    "more": [
+     975,
+     779.328125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     975,
+     686.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Previous hop in path",
+   "step": {
+    "index": 5,
+    "nodeId": "Gateway/Web.config"
+   },
+   "target": null
+  },
+  "base": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     37,
+     417.1875,
+     356,
+     286.78125,
+     1
+    ],
+    "listener": [
+     519,
+     417.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     74,
+     644.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     74,
+     479.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     556,
+     479.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "title": [
+     50,
+     430.1875,
+     330,
+     20,
+     1
+    ],
+    "more": [
+     50,
+     678.328125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     50,
+     585.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": null
+  },
+  "source": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     527,
+     417.1875,
+     356,
+     286.78125,
+     1
+    ],
+    "listener": [
+     1009,
+     417.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     564,
+     644.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     564,
+     479.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     1046,
+     479.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "title": [
+     540,
+     430.1875,
+     330,
+     20,
+     1
+    ],
+    "more": [
+     540,
+     678.328125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     540,
+     585.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "Previous hop in path",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": null
+  },
+  "open": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     527,
+     366.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     1009,
+     366.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     564,
+     593.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     564,
+     428.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     1046,
+     428.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     541,
+     688.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     541,
+     651.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     540,
+     379.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     541,
+     712.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     540,
+     774.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     540,
+     534.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "PaymentService.Consumer.Staging in App.config",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "motion": {
+   "frames": 60,
+   "missing": 0,
+   "dx": 0,
+   "dy": 51,
+   "relativeProd": 0,
+   "relativeStaging": 0.00006103515625
+  },
+  "listener": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     37,
+     379.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     519,
+     379.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     74,
+     606.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     74,
+     441.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     556,
+     441.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     51,
+     701.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     51,
+     664.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     50,
+     392.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     51,
+     725.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     50,
+     787.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     50,
+     547.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "node-link",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config",
+    "symbol": "net.tcp://payments.onprem.example:8732/PaymentService"
+   }
+  },
+  "back": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     527,
+     366.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     1009,
+     366.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     564,
+     593.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     564,
+     428.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     1046,
+     428.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     541,
+     688.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     541,
+     651.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     540,
+     379.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     541,
+     712.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     540,
+     774.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     540,
+     534.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "forward": {
+   "count": "8 / 12",
+   "boxes": {
+    "source": [
+     37,
+     379.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     519,
+     379.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     74,
+     606.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     74,
+     441.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     556,
+     441.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     51,
+     701.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     51,
+     664.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     50,
+     392.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     51,
+     725.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     50,
+     787.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     50,
+     547.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 7,
+    "nodeId": "PaymentService/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "PaymentService/App.config",
+    "symbol": "net.tcp://payments.onprem.example:8732/PaymentService"
+   }
+  },
+  "share": {
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   },
+   "layout": false,
+   "href": "Estate.html?s=N4IgbiBcDMA0IHsoG0TIDogA4EsB2msmACggE4AuAhgDYD0AygMZk5YUDOdW51NAdACsOhTACpMAXRCT4ATyggOFMgFcmFVWQCmIeAC9FAMxoIA7npB5FpSrUYs2nbr1pCOlnFFDXIIABKqAEZ0AIJYWPxMCHhGOADmlh5%2BxFRyALbaeBQM2mRgOEza-ADCMRyqmWT8DNTx%2BIkAvvCJkD6KgSHhkdGxCSDN2CjtKa70zKzsXDx2AsJJimIDsiAAHt5WigAiVNRBVBzadADyZFRMNEclAKIAcgAqAEqhADL8oSUlxwCqD-wcAEcaAN4IINl5IAA2eC%2BALBMIRKIxOJNeBkFCoToInrI-rwWjAySSRpAA",
+   "linkBox": {
+    "x": 541,
+    "y": 651.328125,
+    "width": 179.953125,
+    "height": 31.625
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "count": "7 / 12"
+  },
+  "reader": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     527,
+     417.1875,
+     356,
+     286.78125,
+     0
+    ],
+    "listener": [
+     1009,
+     417.1875,
+     402,
+     180.78125,
+     0
+    ],
+    "staging": [
+     564,
+     644.5,
+     240,
+     12.640625,
+     0
+    ],
+    "prod": [
+     564,
+     479.859375,
+     240,
+     12.640625,
+     0
+    ],
+    "row": [
+     1046,
+     479.859375,
+     286,
+     12.640625,
+     0
+    ],
+    "title": [
+     540,
+     430.1875,
+     330,
+     20,
+     0
+    ],
+    "more": [
+     540,
+     678.328125,
+     101.3125,
+     12.640625,
+     0
+    ],
+    "close": [
+     340,
+     24,
+     760,
+     852,
+     1
+    ],
+    "fold": [
+     540,
+     585.6875,
+     88.609375,
+     12.640625,
+     0
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     0
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     0
+    ]
+   },
+   "texts": [],
+   "active": "Close details",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging",
+    "presentation": "reading"
+   }
+  },
+  "fromReader": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     527,
+     366.1875,
+     356,
+     433.90625,
+     1
+    ],
+    "listener": [
+     1009,
+     366.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     564,
+     593.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     564,
+     428.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     1046,
+     428.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "inspect": [
+     541,
+     688.578125,
+     328,
+     24,
+     1
+    ],
+    "link": [
+     541,
+     651.328125,
+     179.953125,
+     31.625,
+     1
+    ],
+    "title": [
+     540,
+     379.1875,
+     330,
+     20,
+     1
+    ],
+    "unmatched": [
+     541,
+     712.578125,
+     203.828125,
+     31.625,
+     1
+    ],
+    "more": [
+     540,
+     774.453125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     540,
+     534.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [
+    "net.tcp://payments.onprem.example:8732/PaymentService",
+    "net.tcp://payments-staging.onprem.example:8732/PaymentService"
+   ],
+   "active": "Open PaymentService.Consumer.Staging in Reader",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": {
+    "kind": "file",
+    "nodeId": "Hub/App.config",
+    "symbol": "PaymentService.Consumer.Staging"
+   }
+  },
+  "closed": {
+   "count": "7 / 12",
+   "boxes": {
+    "source": [
+     527,
+     417.1875,
+     356,
+     286.78125,
+     1
+    ],
+    "listener": [
+     1009,
+     417.1875,
+     402,
+     180.78125,
+     1
+    ],
+    "staging": [
+     564,
+     644.5,
+     240,
+     12.640625,
+     1
+    ],
+    "prod": [
+     564,
+     479.859375,
+     240,
+     12.640625,
+     1
+    ],
+    "row": [
+     1046,
+     479.859375,
+     286,
+     12.640625,
+     1
+    ],
+    "title": [
+     540,
+     430.1875,
+     330,
+     20,
+     1
+    ],
+    "more": [
+     540,
+     678.328125,
+     101.3125,
+     12.640625,
+     1
+    ],
+    "fold": [
+     540,
+     585.6875,
+     88.609375,
+     12.640625,
+     1
+    ],
+    "next": [
+     94,
+     106.6875,
+     32,
+     32,
+     1
+    ],
+    "prev": [
+     16,
+     106.6875,
+     32,
+     32,
+     1
+    ]
+   },
+   "texts": [],
+   "active": "local-map-active zoom-controls-active",
+   "step": {
+    "index": 6,
+    "nodeId": "Hub/App.config"
+   },
+   "target": null
+  }
+ }
+}

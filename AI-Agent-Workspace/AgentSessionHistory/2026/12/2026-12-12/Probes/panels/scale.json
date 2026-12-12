@@ -1,0 +1,62 @@
+[
+  {
+    "width": 1280,
+    "name": "local",
+    "map": "view-map",
+    "hop": "7 / 12",
+    "evidence": true,
+    "drawer": false,
+    "visible": true,
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "name": "graph",
+    "map": "view-graph",
+    "hop": "7 / 12",
+    "evidence": false,
+    "drawer": false,
+    "visible": true,
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "name": "return",
+    "map": "view-map",
+    "hop": "7 / 12",
+    "evidence": true,
+    "drawer": false,
+    "visible": true,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "name": "local",
+    "map": "view-map",
+    "hop": "7 / 12",
+    "evidence": true,
+    "drawer": false,
+    "visible": true,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "name": "graph",
+    "map": "view-graph",
+    "hop": "7 / 12",
+    "evidence": false,
+    "drawer": false,
+    "visible": true,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "name": "return",
+    "map": "view-map",
+    "hop": "7 / 12",
+    "evidence": true,
+    "drawer": false,
+    "visible": true,
+    "errors": []
+  }
+]

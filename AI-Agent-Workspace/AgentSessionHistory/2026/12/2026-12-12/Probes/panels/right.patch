@@ -1,0 +1,473 @@
+--- a/packages/explorer/src/client/index.ts
++++ b/packages/explorer/src/client/index.ts
+@@ -72,6 +72,7 @@
+ import { canExpandConnected } from "./views/forceGraphScope";
+ import { createForceGraphView, formatDoorTooltipParts, type WorldDoorExitTarget } from "./views/forceGraphView";
+ import { createLocalView } from "./views/localView";
++import { addressesOnPath, type CardEvidence, type CardLinks } from "./views/localView/card-evidence";
+ import { closeDirectory as closeOpenedDirectory, openDirectory as addOpenedDirectory, under, type OpenDirectories } from "./views/localView/directory-state";
+ import { effectiveReads, isMirrored } from "./views/localView/reading-direction";
+ import { BACKWARD_STRENGTHS, backwardStrength, type BackwardStrength } from "./views/localView/returning-connections";
+@@ -404,7 +405,8 @@
+   let inspectionOpener: HTMLElement | null = null;
+   const readerRoom = window.matchMedia("(max-width: 760px), (max-height: 480px)");
+   const readingDialog = (): boolean => state.inspection?.presentation === "reading";
+-  const readerIsModal = (): boolean => !!state.inspection && (readerRoom.matches || readingDialog());
++  let onCard: CardEvidence | null = null;
++  const readerIsModal = (): boolean => !!state.inspection && !onCard && (readerRoom.matches || readingDialog());
+   const readerBackdrop = document.createElement("div");
+   readerBackdrop.className = "reading-dialog-backdrop";
+   readerBackdrop.hidden = true;
+@@ -458,7 +460,7 @@
+   let localRefiningFlow = false;
+   /** Today's graph as the scan trial has it so far, while it plays: the counts are then of the files arrived, not of a scan not yet done. */
+   let scanGraph: ExplorerGraphPayload | null = null;
+-  /** Filtered-count suffix for 2D Local Map whenever any Display filter is unchecked, matching 3D's phrasing. */
++  /** Filtered-count suffix for 2D Local Map whenever any Display filter is unchecked. */
+   const localFilteredSummary = (): string => {
+     const f = state.filters;
+     if (f.showCode !== false && f.showTests && f.showAssets && f.showDocs !== false && f.showUnsupported !== false) {
+@@ -483,10 +485,10 @@
+     const totalDocs = projected.nodes.filter(isDoc).length;
+     const n = (count: number): string => count.toLocaleString("en-US");
+     if (allowedNonDoc === 0 && showDocs && allowedDocs > 0) {
+-      return ` · ${n(allowedDocs)} of ${n(totalDocs)} ${totalDocs === 1 ? "document" : "documents"} shown`;
++      return ` · ${n(allowedDocs)} of ${n(totalDocs)} ${totalDocs === 1 ? "document" : "documents"} included`;
+     }
+     const allowedScanned = base.nodes.filter(allowed).length;
+-    return ` · ${n(allowedScanned)} of ${n(base.nodes.length)} files shown`;
++    return ` · ${n(allowedScanned)} of ${n(base.nodes.length)} files included`;
+   };
+   const syncStatsLine = (): void => {
+     const counts = statsLineOf((shownMoment?.graph ?? scanGraph ?? graphData).stats);
+@@ -507,11 +509,30 @@
+   /** A file the 2D map draws, by its name at the moment shown, as the identity the shell keeps: today's, or its own reference. */
+   const todayFile = (id: string): string => shownMoment ? shownMoment.fileReference(id) : id;
+   const todayNode = (node: ExplorerNodePayload): ExplorerNodePayload => shownMoment ? nodesById.get(todayFile(node.id)) ?? node : node;
++  const readingLinks: CardLinks = {
++    files, nodesById, bundledMarkdown,
++    onCard: {
++      active: () => onCard,
++      read: target => {
++        if (!onPath(target)) return false;
++        if (onCard?.target.nodeId === target.nodeId && onCard.target.symbol === target.symbol) closeInspection();
++        else openInspection(target);
++        return true;
++      },
++      follow: target => {
++        if (!onPath(target)) { openInspection({ ...target, presentation: "reading" }); return; }
++        const index = activePathHops.findIndex(hop => hop.nodeId === target.nodeId);
++        if (index >= 0 && !activePathHops.some((hop, i) => i !== index && hop.nodeId === target.nodeId)) markHop(index);
++        openInspection(target);
++        framePathHop();
++      }
++    }
++  };
+   const localView = createLocalView({
+     state,
+     expandedCards,
+     onExpansionChange: () => persistExploration(),
+-    readingLinks: { files, nodesById, bundledMarkdown },
++    readingLinks,
+     referencesFor: link => references.forLink(link, pathReference),
+     onOpenReference: line => openReference(line),
+     onReadingChange: changeReading,
+@@ -2231,20 +2252,33 @@
+     selectPathHop(next);
+   }
+ 
+-  /** Open any requested evidence before framing the step in the space the reader leaves. */
+-  function selectPathHop(next: number, inspect = false): void {
++  function markHop(next: number): void {
+     const hop = activePathHops[next];
+     if (!hop) return;
+     const nodeId = todayFile(hop.nodeId);
+     pathStep = { index: next, nodeId, ...(hop.symbol ? { symbol: hop.symbol } : {}) };
+     activePathHopIndex = next;
+     searchBar.setActiveHop(next);
++  }
++
++  /** Open any requested evidence before framing the step in the space the reader leaves. */
++  function selectPathHop(next: number, inspect = false): void {
++    const hop = activePathHops[next];
++    if (!hop) return;
++    const nodeId = todayFile(hop.nodeId);
++    markHop(next);
+     // Opening evidence is a new place. Once open, the reader follows Next without adding a Back press per row.
+-    const reader = document.querySelector("#detail-panel.visible");
++    if (!inspect && onCard && !onCard.rows.has(nodeId)) {
++      // Leaving the comparison returns to ordinary stepping, with no automatic reader.
++      joinRestOfTask();
++      closeInspection();
++      return;
++    }
++    const reader = onCard ?? document.querySelector("#detail-panel.visible");
+     const node = (inspect || reader) && nodesById.get(nodeId);
+     if (node) {
+       if (reader && !inspect) joinRestOfTask();
+-      focusSidebar(node, hop.symbol);
++      focusSidebar(node, hop.symbol, !!reader && !onCard);
+     } else persistExploration();
+     framePathHop();
+   }
+@@ -2673,12 +2707,12 @@
+     }
+   }
+ 
+-  function focusSidebar(node: ExplorerNodePayload, symbol?: string): void {
++  function focusSidebar(node: ExplorerNodePayload, symbol?: string, keepDrawer = false): void {
+     if (node.archetype === "related-doc") {
+       showBundledDocInDetailPanel(node.codePath);
+       return;
+     }
+-    openInspection({ kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}) });
++    openInspection({ kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}) }, keepDrawer);
+   }
+ 
+   function handleNodeClick(node: ExplorerNodePayload): void {
+@@ -2697,7 +2731,32 @@
+     persistExploration();
+   }
+ 
+-  function renderInspection(): void {
++  function onPath(target?: InspectionTarget | null): CardEvidence | null {
++    if (shownMoment || state.historyCommit || !localView.isShown()) return null;
++    return addressesOnPath(readingLinks, localView.getActivePath()?.nodeIds ?? [], target);
++  }
++
++  /** Keep the ordinary reading choice on the map when this path carries its named endpoints. */
++  function syncOnCard(): void {
++    const previous = onCard;
++    onCard = onPath(state.inspection);
++    const item = (onCard ?? previous)?.target;
++    if (!item || !localView.isShown() || !document.querySelector("#map-container .node-card")) return;
++    const held = localView.captureReadingChange(item.nodeId, item.symbol, "name");
++    if (!localView.tryRefreshReading()) {
++      localView.render();
++      held.afterRender();
++    }
++    if (localView.getActivePath()) framePathHop();
++  }
++
++  function renderInspection(keepDrawer = false): void {
++    const opener = document.activeElement;
++    if (!keepDrawer) syncOnCard();
++    if (onCard) {
++      if (requireElement("detail-panel").classList.contains("visible")) hideInspection();
++      return;
++    }
+     const target = state.inspection;
+     if (!target) {
+       hideInspection();
+@@ -2705,9 +2764,9 @@
+     }
+     const panel = requireElement("detail-panel");
+     const heldFocus = panel.contains(document.activeElement);
+-    if (!panel.classList.contains("visible") && document.activeElement instanceof HTMLElement
+-      && document.activeElement !== document.body && !panel.contains(document.activeElement)) {
+-      inspectionOpener = document.activeElement;
++    if (!panel.classList.contains("visible") && opener instanceof HTMLElement
++      && opener !== document.body && !panel.contains(opener)) {
++      inspectionOpener = opener;
+     }
+     pinTray.close();
+     if (target.kind === "file") {
+@@ -2805,7 +2864,7 @@
+   }
+ 
+   /** Evidence keeps the selected subject and pins; its discovery survives Close and its target stays outside the reader. */
+-  function openInspection(target: InspectionTarget): void {
++  function openInspection(target: InspectionTarget, keepDrawer = false): void {
+     const validated = scrubSnapshot({ ...readUrlState(), inspection: target }, nodesById, bundledMarkdown, directory => historyControl.hasDirectory(directory)).inspection;
+     if (!validated) return;
+     historyControl.pause();
+@@ -2814,7 +2873,7 @@
+       state.discovery = validated.kind === "file" ? { kind: "file", nodeId: validated.nodeId } : validated;
+     }
+     itemMenu.close();
+-    renderInspection();
++    renderInspection(keepDrawer);
+     if (state.view === "map" && state.perspective === "3d" && !readingDialog()) {
+       // The step panel gives way when, with the reader open, the picture's room would be narrower than 320 px, or, the
+       // picture framed below the panel, narrower than the panel itself, which would then reach under the reader. Compact
+@@ -2873,6 +2932,7 @@
+   function closeInspection(persist = true): void {
+     const wasOpen = !!state.inspection;
+     state.inspection = null;
++    syncOnCard();
+     hideInspection();
+     if (wasOpen && state.view === "map" && state.perspective === "3d") forceGraphView.render();
+     if (persist && wasOpen) persistExploration();
+--- a/packages/explorer/src/client/detailPanel.ts
++++ b/packages/explorer/src/client/detailPanel.ts
+@@ -649,7 +649,19 @@
+     : "";
+ 
+   const { links, addresses = [] } = options ?? {};
+-  const sectionParts = addresses.map(edge => {
++  const sectionParts = addressParagraphs(addresses, links);
++  for (const section of block.sections) {
++    const bodyHtml = renderMarkdown(section.body.join("\n"), { linkHandler });
++    if (section.title !== "Summary") sectionParts.push(`<h5 class="reader-symbol-subheading">${escapeHtml(section.title)}</h5>`);
++    sectionParts.push(bodyHtml);
++  }
++  const bodyHtml = sectionParts.length > 0 ? `<div class="reader-symbol-body">${sectionParts.join("\n")}</div>` : "";
++  return [headHtml, factsHtml, bodyHtml].filter(Boolean).join("\n");
++}
++
++/** Display the same configuration facts on a 2D card and in the complete reader. */
++export function addressParagraphs(addresses: readonly GraphEdge[], links?: ReaderLinkContext): string[] {
++  return addresses.map(edge => {
+     const target = edge.to ? links?.nodesById.get(edge.to) : undefined;
+     const match = target && links && fileInspection(target, edge.toSymbol, links);
+     const address = `<code>${seamsOf(match?.symbol ?? edge.label).map(escapeHtml).join("<wbr>")}</code>`;
+@@ -658,13 +670,6 @@
+       : `${address}<br><span class="reader-symbol-binding-kind">No match in this scan</span>`;
+     return `<p>${value}</p>`;
+   });
+-  for (const section of block.sections) {
+-    const bodyHtml = renderMarkdown(section.body.join("\n"), { linkHandler });
+-    if (section.title !== "Summary") sectionParts.push(`<h5 class="reader-symbol-subheading">${escapeHtml(section.title)}</h5>`);
+-    sectionParts.push(bodyHtml);
+-  }
+-  const bodyHtml = sectionParts.length > 0 ? `<div class="reader-symbol-body">${sectionParts.join("\n")}</div>` : "";
+-  return [headHtml, factsHtml, bodyHtml].filter(Boolean).join("\n");
+ }
+ 
+ /** Renders the full `Public Symbols` section: optional collapsible jump index, structured symbol blocks, and compact bare-symbol runs. */
+--- a/packages/explorer/src/client/views/localView/controller.ts
++++ b/packages/explorer/src/client/views/localView/controller.ts
+@@ -3821,7 +3821,9 @@
+         const name = measureElementBounds(row, origin);
+         if (name && name.bottom - target.top > room) target = { ...target, top: name.top, bottom: name.bottom, height: name.height };
+       }
+-      const near = [index - 1, index + 1].flatMap(i => measureElementBounds(cardAt(i), origin) ?? []);
++      const order = [index - 1, index + 1];
++      if (card?.hasAttribute("data-evidence") && cardAt(index + 1)?.hasAttribute("data-evidence")) order.reverse();
++      const near = order.flatMap(i => measureElementBounds(cardAt(i), origin) ?? []);
+       return computePathFitTransform(extents.content, frame, target, near);
+     }));
+   }
+--- a/packages/explorer/src/client/views/localView/card-reading.ts
++++ b/packages/explorer/src/client/views/localView/card-reading.ts
+@@ -18,10 +18,11 @@
+ import { escapeHtml } from "../../graph-helpers";
+ import { renderMarkdown } from "../../markdown";
+ import { createItemMenu } from "../../panels/item-menu";
+-import { canonicalRefHtml, createReaderLinkHandler, type ReaderLinkContext } from "../../reader-links";
++import { canonicalRefHtml, createReaderLinkHandler } from "../../reader-links";
+ import { authoredSections, isPlaceholderPurpose } from "../../reader-sections";
+ import { descriptionIsOpen, type ReadingChoice } from "../../reading-state";
+ import type { InspectionTarget } from "../../types";
++import { showCardEvidence, type CardLinks } from "./card-evidence";
+ import { drawClosedSkins } from "./card-factory";
+ import type { LocalEdge, ReadingControl } from "./types";
+ 
+@@ -30,7 +31,7 @@
+ 
+ /** Canonical text, application-owned choices and the actions a card's text can lead to. */
+ export interface CardReadingOptions {
+-  links: ReaderLinkContext;
++  links: CardLinks;
+   choices(): readonly ReadingChoice[];
+   /** Scene-wide default for inline card descriptions (`state.showDescriptions !== false`). */
+   defaultOpen(): boolean;
+@@ -150,6 +151,7 @@
+         return true;
+       }
+       if (symbol === undefined ? !model.purpose && !model.symbols.size && !model.hasSymbolDocs : !model.symbols.has(symbol)) return false;
++      if (this.options.links.onCard?.read({ kind: "file", nodeId, symbol })) return true;
+       this.openReader(model.node, symbol);
+       return true;
+     }
+@@ -366,6 +368,7 @@
+     for (const [, name] of model.names) {
+       name.removeAttribute("aria-expanded");
+     }
++    showCardEvidence(model.card, model.node.id, this.options.links, name => this.openReader(model.node, name));
+   }
+ 
+   /** Whether a symbol's row is short: its description is not shown (none written or folded). */
+@@ -379,6 +382,7 @@
+    */
+   rowsChange(): boolean {
+     for (const model of this.cards.values()) {
++      if (model.card.hasAttribute("data-evidence") !== !!this.options.links.onCard?.active()?.rows.has(model.node.id)) return true;
+       if (model.purpose && (model.purpose.element.dataset.readingOpen !== "false") !== this.held(model.node.id)) return true;
+       for (const [name, block] of model.symbols) {
+         const row = block.element.closest(".symbol-row");
+--- /dev/null
++++ b/packages/explorer/src/client/views/localView/card-evidence.ts
+@@ -0,0 +1,109 @@
++/** Study opening a configuration on a path, with the addresses on the rows that declare them. */
++import type { GraphEdge } from "@live-documentation/engine/live-docs/graph";
++import { addressParagraphs } from "../../detailPanel";
++import type { ReaderLinkContext } from "../../reader-links";
++import type { InspectionTarget } from "../../types";
++
++type FileTarget = Extract<InspectionTarget, { kind: "file" }>;
++
++export interface CardEvidence {
++  target: FileTarget;
++  rows: Map<string, Map<string, GraphEdge[]>>;
++}
++
++export interface CardLinks extends ReaderLinkContext {
++  onCard?: {
++    active(): CardEvidence | null;
++    read(target: FileTarget): boolean;
++    follow(target: FileTarget): void;
++  };
++}
++
++/** Keep the address comparison open on the way to the matching listener. */
++export function addressesOnPath(links: ReaderLinkContext, ids: readonly string[], target?: InspectionTarget | null): CardEvidence | null {
++  if (target?.kind !== "file" || target.presentation || !ids.includes(target.nodeId)) return null;
++  const rows = new Map<string, Map<string, GraphEdge[]>>();
++  const hasClients = links.files[target.nodeId]?.edges.some(edge => edge.basis === "configuration" && edge.from);
++  for (const id of ids) {
++    const file = links.files[id];
++    const addresses = file?.edges.filter(edge => edge.basis === "configuration" && edge.from) ?? [];
++    const clients = new Map<string, GraphEdge[]>();
++    for (const edge of addresses) {
++      const symbol = file.symbols.find(item => item.slug === edge.from);
++      if (!symbol) continue;
++      clients.set(symbol.name, [...clients.get(symbol.name) ?? [], edge]);
++    }
++    const listeners = addresses.filter(edge => edge.to && ids.includes(edge.to)).flatMap(edge => {
++      const address = links.files[edge.to!]?.symbols.find(item => item.slug === edge.toSymbol);
++      return address ? [{ id: edge.to!, name: address.name }] : [];
++    });
++    if (id === target.nodeId && (!target.symbol || clients.has(target.symbol))
++      || listeners.some(listener => listener.id === target.nodeId && (target.symbol ? listener.name === target.symbol : !hasClients))) {
++      if (clients.size) rows.set(id, clients);
++      for (const listener of listeners) {
++        const group = rows.get(listener.id) ?? new Map<string, GraphEdge[]>();
++        group.set(listener.name, []);
++        rows.set(listener.id, group);
++      }
++    }
++  }
++  return rows.has(target.nodeId) ? { target, rows } : null;
++}
++
++/** The name opens and closes the comparison. Its line button opens the whole reader. */
++export function showCardEvidence(card: HTMLElement, id: string, links: CardLinks, open: (name: string) => void): void {
++  const evidence = links.onCard?.active();
++  const rows = evidence?.rows.get(id);
++  if (!rows && !card.hasAttribute("data-evidence")) return;
++  card.toggleAttribute("data-evidence", !!rows);
++  let footer = card.querySelector<HTMLElement>(".local-evidence");
++  if (!rows) {
++    footer?.remove();
++    for (const row of card.querySelectorAll("[data-reading]")) row.removeAttribute("data-reading");
++    return;
++  }
++  const selected = evidence?.target.nodeId === id;
++  if (!footer) {
++    footer = document.createElement("section");
++    footer.className = "local-evidence";
++    footer.setAttribute("aria-label", "Configuration addresses in " + id);
++    const symbols = links.files[id].symbols;
++    for (const [name, addresses] of rows) {
++      if (!addresses.length) continue;
++      const block = document.createElement("div");
++      block.dataset.addressFor = name;
++      const line = symbols.find(item => item.name === name)?.sourceLine;
++      const read = document.createElement("button");
++      read.type = "button";
++      read.title = "Open " + name + " in Reader";
++      read.setAttribute("aria-label", read.title);
++      const label = document.createElement("span");
++      label.textContent = name;
++      read.appendChild(label);
++      if (line) read.append("L" + line);
++      read.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5M6.5 5H11v4.5"/></svg>');
++      read.addEventListener("click", () => open(name));
++      block.innerHTML = addressParagraphs(addresses, links).join("");
++      block.prepend(read);
++      footer.append(block);
++    }
++    if (footer.childElementCount) card.insertBefore(footer, card.querySelector(":scope > [data-outside]"));
++    footer.addEventListener("click", event => {
++      event.stopPropagation();
++      const link = (event.target as Element).closest<HTMLAnchorElement>("a[data-node-id]");
++      if (!link) return;
++      event.preventDefault();
++      if (!getSelection()?.isCollapsed) return;
++      links.onCard?.follow({ kind: "file", nodeId: link.dataset.nodeId!, symbol: link.dataset.symbol });
++    });
++  }
++  for (const row of card.querySelectorAll<HTMLElement>(".symbol-row[data-symbol]")) {
++    const symbol = row.dataset.symbol!;
++    const active = selected && rows.has(symbol) && (!evidence?.target.symbol || evidence.target.symbol === symbol);
++    row.toggleAttribute("data-reading", active);
++    if (rows.has(symbol)) row.querySelector(".symbol-label")?.setAttribute("aria-expanded", String(active));
++  }
++  for (const block of footer.children) {
++    block.toggleAttribute("data-reading", selected && (!evidence?.target.symbol || evidence.target.symbol === block.getAttribute("data-address-for")));
++  }
++}
+--- a/packages/explorer/src/client/styles/reading.css
++++ b/packages/explorer/src/client/styles/reading.css
+@@ -188,3 +188,60 @@
+     #detail-panel.reading-dialog { inset: 8px; max-height: calc(100dvh - 16px); }
+     #detail-panel.reading-dialog .detail-scroll { padding: 16px; }
+ }
++
++/* In this trial the file grows at its foot. The named rows stay in the same order and place. */
++.local-evidence {
++    contain: inline-size;
++    min-width: 0;
++    margin: 5px -6px 0;
++    padding: 2px 0 0;
++    border-top: 1px solid var(--line-interactive);
++    color: var(--text-card-prose);
++    font-size: 13px;
++    line-height: 1.28;
++    cursor: text;
++}
++.local-evidence > div { padding: 0 7px 4px; border-radius: 3px; }
++.local-evidence p { margin: 0; overflow-wrap: anywhere; text-wrap: balance; }
++.local-evidence a { color: var(--link-prose); }
++.local-evidence code { font: inherit; }
++.local-evidence .reader-symbol-binding-kind { font-size: 12px; color: var(--text-panel-muted); }
++.local-evidence button {
++    width: 100%;
++    color: var(--text-panel-muted);
++    border-radius: 4px;
++    background: transparent;
++    display: flex;
++    align-items: center;
++    text-align: left;
++    font-size: 12px;
++    gap: 2px;
++    border: none;
++    min-height: 24px;
++    cursor: pointer;
++    padding: 0;
++}
++.local-evidence button > span { flex:1; color: var(--text-normal); font-weight: 600; overflow-wrap: anywhere; }
++.local-evidence button:is(:hover,:focus-visible) > span { color: var(--link-prose); text-decoration: underline; }
++.local-evidence :is(a, button):focus-visible { outline: 2px solid var(--state-selected); outline-offset: 2px; }
++.local-evidence [data-reading] { background: var(--selected-muted); box-shadow: inset 2px 0 var(--state-selected); }
++#map-container .node-card[data-evidence] .symbol-row[data-reading] .symbol-label-text {
++    color: var(--text-normal);
++    text-decoration: underline;
++    text-underline-offset: 3px;
++}
++@media (max-width: 480px) {
++    #view-map:has(.local-evidence) .map-exit-portal:is([data-edge="right"], [data-edge="left"]) {
++        width: 24px;
++        min-height: 36px;
++        padding: 0;
++        justify-content: center;
++    }
++    #view-map:has(.local-evidence) .map-exit-portal[data-edge="left"] { left: 1px !important; }
++    #view-map:has(.local-evidence) .map-exit-portal[data-edge="right"] { left: calc(100% - 1px) !important; }
++    #view-map:has(.local-evidence) .map-exit-portal:is([data-edge="right"], [data-edge="left"]) :not(.map-exit-portal__chevron, path) { display: none; }
++}
++@media (max-width: 360px) {
++    .local-evidence { margin-top: 0; padding-top: 0; }
++    .local-evidence > div { padding-bottom: 1px; }
++}
