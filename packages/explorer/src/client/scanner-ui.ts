@@ -103,6 +103,8 @@ export interface ScannerControllerOptions {
   shell: HTMLElement;
   /** Pristine clone of `document.documentElement` captured before any runtime DOM mutation. */
   pristineRoot: HTMLElement;
+  /** Remember this document's patterns and case setting together across folder choices. */
+  leaveOutKey: string | null;
   /** The scan's worker script, carried in the page and checked against its build (`worker-block.ts`); refused in words otherwise. */
   workerScript: () => Promise<string>;
   /** True when booted as a lightweight read-only share snapshot without scanning chrome or worker blocks. */
@@ -187,8 +189,6 @@ interface WindowWithScannerApi extends Window {
 
 const WORKSPACE_ROOT = "/ws";
 const SCANNER_IDENTITY = "live-documentation 0.0.0";
-const LEAVE_OUT_LIST_STORAGE_KEY = "live-docs-scanner:leave-out-list";
-const LEAVE_OUT_CASE_STORAGE_KEY = "live-docs-scanner:leave-out-ignore-case";
 const VISUAL_STUDIO_HEADING = "Visual Studio's list (GitHub, CC0)";
 const PROPOSED_HEADING = "What the folders hold";
 const PAGE_SIZE = 50;
@@ -493,20 +493,24 @@ function breakableText(tag: "code" | "span", className: string, text: string): H
   return node;
 }
 
-function loadRememberedList(): { list: string; ignoreCase: boolean } {
+function loadRememberedList(key: string | null): { list: string; ignoreCase: boolean } {
   try {
-    const list = window.localStorage.getItem(LEAVE_OUT_LIST_STORAGE_KEY) ?? "";
-    const rawCase = window.localStorage.getItem(LEAVE_OUT_CASE_STORAGE_KEY);
-    return { list, ignoreCase: rawCase === null ? true : rawCase === "true" };
+    const raw = key && window.localStorage.getItem(key);
+    const saved = raw && JSON.parse(raw) as { list?: unknown; ignoreCase?: unknown };
+    if (saved && typeof saved.list === "string" && typeof saved.ignoreCase === "boolean") {
+      return { list: saved.list, ignoreCase: saved.ignoreCase };
+    }
   } catch {
-    return { list: "", ignoreCase: true };
+    // Invalid or unavailable storage starts with an empty list.
   }
+  return { list: "", ignoreCase: true };
 }
 
-function saveRememberedList(list: string, ignoreCase: boolean): void {
+function saveRememberedList(key: string | null, list: string, ignoreCase: boolean): void {
+  if (!key) return;
   try {
-    window.localStorage.setItem(LEAVE_OUT_LIST_STORAGE_KEY, list);
-    window.localStorage.setItem(LEAVE_OUT_CASE_STORAGE_KEY, String(ignoreCase));
+    if (!list && ignoreCase) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify({ list, ignoreCase }));
   } catch {
     // Opaque origins may forbid localStorage; leave-out still works for this session.
   }
@@ -1825,7 +1829,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     shell.hidden = false;
     setState("leave-out");
 
-    const remembered = loadRememberedList();
+    const remembered = loadRememberedList(options.leaveOutKey);
     const session = createLeaveOutSession({
       source: adapter.source,
       list: remembered.list,
@@ -2140,7 +2144,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       const current = session.getState().list;
       if (textarea.value !== current) {
         session.setList(textarea.value);
-        saveRememberedList(textarea.value, session.getState().ignoreCase);
+        saveRememberedList(options.leaveOutKey, textarea.value, session.getState().ignoreCase);
       }
     };
 
@@ -2163,7 +2167,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     const evaluateAndRender = async (): Promise<void> => {
       const snap = session.getState();
-      saveRememberedList(snap.list, snap.ignoreCase);
+      saveRememberedList(options.leaveOutKey, snap.list, snap.ignoreCase);
       walking = { list: snap.list, ignoreCase: snap.ignoreCase };
       let partShown = false;
       let evaluation: LeaveOutEvaluation;

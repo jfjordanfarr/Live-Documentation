@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { PERSISTED_NAV_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
+import { PERSISTED_NAV_PREFIX } from "../../packages/explorer/src/client/persistence/local-storage";
 import { copyFixture } from "../../scripts/oracle/fixture";
 import { SCANNER_HTML } from "./scanner-drop";
 import { currentSnapshot } from "./search-bar";
@@ -100,7 +100,7 @@ test("standalone copies honour incoming places and leave the hosted navigation k
   await expect(page.locator("#view-sources.active")).toBeVisible();
   // Navigation away flushes pending writes. A bare opening still starts on the board.
   await world(page, workbench);
-  expect(await page.evaluate(key => localStorage.getItem(key), PERSISTED_NAV_KEY)).toBeNull();
+  expect(await page.evaluate(prefix => Object.keys(localStorage).filter(key => key.startsWith(prefix)), PERSISTED_NAV_PREFIX)).toEqual([]);
 });
 
 async function excludeConfig(page: Page): Promise<void> {

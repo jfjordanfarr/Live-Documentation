@@ -160,6 +160,7 @@ export interface WorldMapOptions {
   root: HTMLElement;
   board: Board;
   boardPath: string;
+  storageKey: string | null;
   model: WorldModel;
   graph: LiveDocGraph;
   /** Opens the board author’s description and declarations in the reader. */
@@ -276,6 +277,7 @@ export class WorldMapController {
   private readonly root: HTMLElement;
   private readonly board: Board;
   private readonly boardPath: string;
+  private readonly storageKey: string | null;
   private readonly model: WorldModel;
   private readonly graph: LiveDocGraph;
   private readonly onOpenFile?: (file: string) => void;
@@ -360,6 +362,7 @@ export class WorldMapController {
     this.root = options.root;
     this.board = options.board;
     this.boardPath = options.boardPath;
+    this.storageKey = options.storageKey;
     this.model = options.model;
     this.graph = options.graph;
     this.onOpenFile = options.onOpenFile;
@@ -522,12 +525,9 @@ export class WorldMapController {
     return positions;
   }
 
-  private get storageKey(): string {
-    return `live-docs.world.${this.boardPath}`;
-  }
-
   private loadPositions(): Map<string, Point2> {
     const positions = new Map(this.restPositions);
+    if (!this.storageKey) return positions;
     try {
       const stored = JSON.parse(window.localStorage.getItem(`${this.storageKey}.positions`) ?? "null") as Record<string, Point2> | null;
       if (stored) {
@@ -544,6 +544,7 @@ export class WorldMapController {
   }
 
   private savePositions(): void {
+    if (!this.storageKey) return;
     try {
       const units: Record<string, Point2> = {};
       for (const [name, pixels] of this.positions) {
@@ -3038,7 +3039,7 @@ export class WorldMapController {
     this.layout = layout;
     this.world.dataset.layout = layout;
     try {
-      window.localStorage.setItem(`${this.storageKey}.layout`, layout);
+      if (this.storageKey) window.localStorage.setItem(`${this.storageKey}.layout`, layout);
     } catch {
       // Storage may be unavailable; the choice lives for the page.
     }
@@ -3049,7 +3050,7 @@ export class WorldMapController {
 
   private restoreLayout(): void {
     try {
-      const stored = window.localStorage.getItem(`${this.storageKey}.layout`);
+      const stored = this.storageKey && window.localStorage.getItem(`${this.storageKey}.layout`);
       if (stored === "structure" || stored === "flow") {
         this.layout = stored;
       }

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { PERSISTED_NAV_KEY, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { persistedNavKey, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { backwardStrength } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { askEveryCard, AT_READING_SIZE, EVERY_CARD, localMapStill, localRetainUrl } from "./still-picture";
@@ -175,7 +175,7 @@ test("the lit 3D button pressed with Structure chosen opens Flow, chosen and rem
   const flow = page.getByRole("button", { name: "Flow", exact: true });
   const structure = page.getByRole("button", { name: "Structure", exact: true });
   const address = () => decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-  const savedLayout = (): Promise<unknown> => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "{}").spatialLayout, PERSISTED_NAV_KEY);
+  const savedLayout = (): Promise<unknown> => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "{}").spatialLayout, persistedNavKey("/samples/estate/explorer-data.json"));
   // A 2D link as the link command writes one: the 3D choice it carries is Structure, a fresh page's.
   const linked = (file: string): string => `/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d",
     spatialLayout: "structure", selectedNodeId: file, pinSet: { entries: [{ nodeId: file, symbol: "*" }] }, retentionOrder: [file] })}`;

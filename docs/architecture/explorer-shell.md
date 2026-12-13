@@ -1,6 +1,6 @@
 # Explorer Shell, State, Search, and Bundle
 
-_Current as of 2026-12-12. Canonical specification for the Explorer's application shell: bootstrap, URL and View Code sharing, browser state, Knowledge Center, Search and Path bar, Evidence reader, Display filters, surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), and [Change over Time](change-over-time.md). Visual and interaction rules live in [the Design System](../design-system/design-system.md)._
+_Current as of 2026-12-13. Canonical specification for the Explorer's application shell: bootstrap, URL and View Code sharing, browser state, Knowledge Center, Search and Path bar, Evidence reader, Display filters, surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), and [Change over Time](change-over-time.md). Visual and interaction rules live in [the Design System](../design-system/design-system.md)._
 
 ## 1. Views, Navigation, and Bootstrap
 
@@ -11,8 +11,8 @@ The Explorer renders three peer views inside `#main` (`packages/explorer/src/sha
 3. **Local Map** (`view = "map"`): file- and symbol-level exploration in **2D** or **3D**, with shared pins, subject, path, filters, and history.
 
 **Landing resolution (`client/bootstrap/landing.ts`, `entry-heuristics.ts`):**
-- An explicit URL state (`?s=` or legacy `?view=`) takes precedence over everything.
-- Otherwise a remembered browser place (`live-docs-explorer:nav:v1`) restores when its targets still exist in the bundle.
+- An explicit URL state (`?s=`, `#s=` or legacy `?view=`) takes precedence over everything.
+- The hosted Explorer otherwise restores its remembered place when the targets still exist in the bundle. A standalone scanner, saved workbench or read-only HTML file opens fresh without reading or writing that place.
 - On a fresh visit with no saved place: bundles carrying a board open on **World Map**; others open on **Local Map** using the Live Docs' `Entry` declarations (`landing.ts`, ignoring `sampleRoots`), falling back to filename heuristics (`entry-heuristics.ts`) or the workspace root.
 
 **Sidebar vs. Bare frame (`panels/frame.ts`, `panels/frame-crumbs.ts`):**
@@ -24,9 +24,13 @@ The Explorer renders three peer views inside `#main` (`packages/explorer/src/sha
 ### Viewer-local storage (`persistence/local-storage.ts`)
 Stored inside guarded `try/catch` blocks so blocked storage degrades cleanly to defaults:
 - `live-docs-explorer:ui:v2`: Display filters, scene-wide `showDescriptions`, and Tuning levers that differ from shipped defaults, plus viewer-only preferences (`palette`, `marbles`, `frame`, 2D `reads` mirror preference).
-- `live-docs-explorer:nav:v1`: active view, 2D/3D perspective, 3D and 2D layout mode, subject, opened directories, evidence reader target, discovery target, and reading choices.
+- `live-docs-explorer:nav:v1:<data path>` holds the hosted Explorer's active view, 2D/3D perspective, 3D layout, subject, opened directories, evidence reader target, discovery target and reading choices.
 - `live-docs.world.theme`: World Map sky (`"light"` or `"dark"`, synced to `html[data-world-sky]`).
-- `<board key>.positions`: manual piece coordinates on the World Map.
+- `<board key>.positions` and `.layout` hold manual piece coordinates and Structure or Flow on the World Map. A newly scanned board, including one extended with Add Folder, keeps these in the tab until closed or replaced.
+
+**Hosted bundles** use the resolved pathname of the data file. Opening a sample directly or pointing the site's Explorer at it with `?data=` returns to the same place. The board key combines that pathname with the board's own path. Two bundles served from the same data pathname at different times share a place.
+
+**Standalone copies** (`persistence/storage-scope.ts`) use a digest of the page address without query or fragment, the saved root names in order and any authored board's path and text. Changing source files under those roots preserves the layout. Changing the path, root names, root order or authored board starts fresh. Order matters when two names simplify alike and the second piece gets a suffix. Replacing a page in place with those same identifiers is indistinguishable from an update. Add Folder and New Scan remember the exclusion list and case setting together under the opening document's key (`.leave-out`). Viewer preferences including the sky remain shared wherever the browser shares storage.
 
 ### Compressed URL state (`persistence/compressed-url-state.ts`, schema `v: 3`)
 Everything needed to reproduce an exploration travels in a single `lz-string` compressed `?s=` query parameter (`CURRENT_VERSION = 3`). Omitted fields take defaults:
@@ -126,4 +130,4 @@ The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, a
 - **Bootstrap & Core:** `client/index.ts`, `client/types.ts`, `client/dom.ts`, `client/errors.ts`, `client/announce.ts`, `client/palette.ts`, `client/layout-presets.ts`, `client/graph-helpers.ts`, `client/pathfind.ts`, `client/reference.ts`, `client/bootstrap/{index,landing,entry-heuristics}.ts`.
 - **Copy-paste (`Ctrl+C` without selecting):** `client/copy/{subject,keyboard,clipboard}.ts`.
 - **Search & Reader:** `client/search/{graph-search,search-field,search-bar,path-hops}.ts`, `client/detailPanel.ts`, `client/reader-links.ts`, `client/reader-sections.ts`, `client/markdown.ts`, `client/reading-state.ts`.
-- **Panels & Persistence:** `client/panels/{sources-facts,sources-view,share-popover,tuning,tuning-changes,tuning-levers,tuning-reset,frame,frame-crumbs,pin-tray,item-menu,icon-button,spatial-legend,stats-line}.ts`, `client/persistence/{compressed-url-state,view-code,local-storage,own-settings,place,history,navigation,url-state}.ts`, `client/download.ts`.
+- **Panels & Persistence:** `client/panels/{sources-facts,sources-view,share-popover,tuning,tuning-changes,tuning-levers,tuning-reset,frame,frame-crumbs,pin-tray,item-menu,icon-button,spatial-legend,stats-line}.ts`, `client/persistence/{compressed-url-state,view-code,local-storage,storage-scope,own-settings,place,history,navigation,url-state}.ts`, `client/download.ts`.

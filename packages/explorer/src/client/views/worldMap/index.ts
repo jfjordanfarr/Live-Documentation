@@ -20,6 +20,8 @@ export interface WorldMapViewOptions {
   root: HTMLElement;
   graph: LiveDocGraph;
   board?: { path: string; text: string };
+  /** A saved board's local key. A temporary board keeps its layout in its controller. */
+  storageKey: string | null;
   /** Examples kept inside their parent system, with their own openings. */
   sampleRoots?: readonly string[];
   /** Opens the board author’s description and declarations in the reader. */
@@ -135,7 +137,8 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   let pendingState: WorldMapUrlState | undefined = initialState;
   const render = (): void => {
     if (!controller) {
-      controller = new WorldMapController({ root, board: parsed, boardPath: board.path, model, graph, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, onStateChange });
+      controller = new WorldMapController({ root, board: parsed, boardPath: board.path, storageKey: options.storageKey,
+        model, graph, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, onStateChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
     }
     if (!rendered) {

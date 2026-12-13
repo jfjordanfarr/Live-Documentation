@@ -1,3 +1,4 @@
+/** Protect viewer preferences and the active subject when restoring a place from browser storage. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { InspectionTarget } from "../types";
@@ -8,7 +9,7 @@ import {
   changedFromDefaults,
   createPersistNavScheduler,
   createPersistUiScheduler,
-  PERSISTED_NAV_KEY,
+  persistedNavKey,
   readPersistedNav,
   getDefaultFilters,
   getDefaultTuning,
@@ -348,6 +349,7 @@ describe("saving only what a person changed (2026-10-22)", () => {
 });
 
 describe("remembered map subject and reader evidence", () => {
+  const key = persistedNavKey("/explorer-data.json");
   const saved = new Map<string, string>();
 
   beforeEach(() => {
@@ -371,7 +373,7 @@ describe("remembered map subject and reader evidence", () => {
 
   it("saves and restores an independently inspected symbol, then remembers closing it", () => {
     let inspection: InspectionTarget | null = { kind: "file", nodeId: "src/b.ts", symbol: "run" };
-    const scheduler = createPersistNavScheduler(() => ({
+    const scheduler = createPersistNavScheduler(key, () => ({
       view: "map",
       perspective: "3d",
       spatialLayout: "structure",
@@ -381,15 +383,15 @@ describe("remembered map subject and reader evidence", () => {
     }));
     scheduler.schedule();
     scheduler.flush();
-    expect(readPersistedNav()).toMatchObject({
+    expect(readPersistedNav(key)).toMatchObject({
       nodeId: "src/a.ts",
       inspection: { kind: "file", nodeId: "src/b.ts", symbol: "run" }
     });
     inspection = null;
     scheduler.schedule();
     vi.advanceTimersByTime(150);
-    expect(JSON.parse(saved.get(PERSISTED_NAV_KEY)!)).toMatchObject({ nodeId: "src/a.ts", inspection: null });
-    expect(readPersistedNav()?.inspection).toBeNull();
+    expect(JSON.parse(saved.get(key)!)).toMatchObject({ nodeId: "src/a.ts", inspection: null });
+    expect(readPersistedNav(key)?.inspection).toBeNull();
     // A pending final choice survives immediate navigation; flushing twice never writes stale state afterward.
     inspection = { kind: "file", nodeId: "src/c.ts" };
     scheduler.schedule();
@@ -397,20 +399,20 @@ describe("remembered map subject and reader evidence", () => {
     inspection = null;
     scheduler.flush();
     vi.advanceTimersByTime(150);
-    expect(readPersistedNav()?.inspection).toEqual({ kind: "file", nodeId: "src/c.ts" });
+    expect(readPersistedNav(key)?.inspection).toEqual({ kind: "file", nodeId: "src/c.ts" });
   });
 
   it("reads a place saved in the 3D layout called Connections until 2026-12-04 as Flow, and Structure as itself", () => {
-    saved.set(PERSISTED_NAV_KEY, JSON.stringify({ version: 1, perspective: "3d", spatialLayout: "connections" }));
-    expect(readPersistedNav()?.spatialLayout).toBe("flow");
-    saved.set(PERSISTED_NAV_KEY, JSON.stringify({ version: 1, perspective: "3d", spatialLayout: "structure" }));
-    expect(readPersistedNav()?.spatialLayout).toBe("structure");
+    saved.set(key, JSON.stringify({ version: 1, perspective: "3d", spatialLayout: "connections" }));
+    expect(readPersistedNav(key)?.spatialLayout).toBe("flow");
+    saved.set(key, JSON.stringify({ version: 1, perspective: "3d", spatialLayout: "structure" }));
+    expect(readPersistedNav(key)?.spatialLayout).toBe("structure");
   });
 
   it("reads old places with the reader closed and keeps valid navigation when the evidence shape is invalid", () => {
     for (const inspection of [undefined, null, 7, [], { kind: "file", nodeId: "" }, { kind: "directory", directory: 1 }, { kind: "bundled-doc", path: false }]) {
-      saved.set(PERSISTED_NAV_KEY, JSON.stringify({ version: 1, view: "map", nodeId: "src/a.ts", inspection }));
-      expect(readPersistedNav()).toMatchObject({ nodeId: "src/a.ts", inspection: null });
+      saved.set(key, JSON.stringify({ version: 1, view: "map", nodeId: "src/a.ts", inspection }));
+      expect(readPersistedNav(key)).toMatchObject({ nodeId: "src/a.ts", inspection: null });
     }
   });
 
@@ -420,16 +422,16 @@ describe("remembered map subject and reader evidence", () => {
       { kind: "directory", directory: "" } as const,
       { kind: "bundled-doc", path: "docs/guide.notes", fragment: "turn-24" } as const
     ]) {
-      saved.set(PERSISTED_NAV_KEY, JSON.stringify({ version: 1, nodeId: "src/a.ts", inspection }));
-      const remembered = readPersistedNav()!;
+      saved.set(key, JSON.stringify({ version: 1, nodeId: "src/a.ts", inspection }));
+      const remembered = readPersistedNav(key)!;
       expect(remembered.inspection).toEqual(inspection);
       const live = scrubSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: remembered.nodeId ?? null, inspection: remembered.inspection },
         nodes, { "docs/guide.notes": "" });
       expect(live.inspection).toEqual(inspection);
       expect(live.selectedNodeId).toBe("src/a.ts");
     }
-    saved.set(PERSISTED_NAV_KEY, JSON.stringify({ version: 1, nodeId: "src/a.ts", inspection: { kind: "file", nodeId: "removed.ts" } }));
-    const remembered = readPersistedNav()!;
+    saved.set(key, JSON.stringify({ version: 1, nodeId: "src/a.ts", inspection: { kind: "file", nodeId: "removed.ts" } }));
+    const remembered = readPersistedNav(key)!;
     expect(scrubSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: remembered.nodeId ?? null, inspection: remembered.inspection }, nodes))
       .toMatchObject({ selectedNodeId: "src/a.ts", inspection: null });
   });

@@ -396,12 +396,14 @@ export const applyPersistedUi = (
 // Persisted Navigation State (view + node selection)
 // ─────────────────────────────────────────────────────────────────────────
 
-/** localStorage key for persisted navigation state (active view + map subject). */
-export const PERSISTED_NAV_KEY = "live-docs-explorer:nav:v1";
+/** Prefix shared by hosted navigation records. */
+export const PERSISTED_NAV_PREFIX = "live-docs-explorer:nav:v1";
+/** The hosted Explorer remembers one place per data file, however the page reached it. */
+export const persistedNavKey = (dataPath: string): string => `${PERSISTED_NAV_PREFIX}:${dataPath}`;
 /** Schema version tag embedded in persisted navigation payloads. */
 export const PERSISTED_NAV_VERSION = 1 as const;
 
-/** Shape of the versioned navigation state written to localStorage under {@link PERSISTED_NAV_KEY}. */
+/** Shape of the versioned navigation state written to localStorage under {@link persistedNavKey}. */
 export type PersistedNavV1 = {
   version: typeof PERSISTED_NAV_VERSION;
   view?: ViewName;
@@ -455,19 +457,19 @@ function readPersistedDiscovery(value: unknown): DiscoveryTarget | null {
  * {@link PERSISTED_NAV_VERSION}. Only known view names are accepted; unknown
  * values are silently discarded.
  */
-export const readPersistedNav = (): PersistedNavV1 | null => {
+export const readPersistedNav = (key: string): PersistedNavV1 | null => {
   try {
-    const raw = window.localStorage.getItem(PERSISTED_NAV_KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) {
       return null;
     }
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) {
-      window.localStorage.removeItem(PERSISTED_NAV_KEY);
+      window.localStorage.removeItem(key);
       return null;
     }
     if (parsed.version !== PERSISTED_NAV_VERSION) {
-      window.localStorage.removeItem(PERSISTED_NAV_KEY);
+      window.localStorage.removeItem(key);
       return null;
     }
 
@@ -496,7 +498,7 @@ export const readPersistedNav = (): PersistedNavV1 | null => {
     };
   } catch {
     try {
-      window.localStorage.removeItem(PERSISTED_NAV_KEY);
+      window.localStorage.removeItem(key);
     } catch {
       // ignore
     }
@@ -591,6 +593,7 @@ export const createPersistUiScheduler = (
  * Inspecting a different file never replaces the remembered subject.
  */
 export const createPersistNavScheduler = (
+  key: string,
   getState: () => { view: ViewName; perspective: LocalMapPerspective; spatialLayout: SpatialLayout; openDirectories: ReadonlySet<string>; selectedNodeId: string | null; inspection: InspectionTarget | null; discovery?: DiscoveryTarget | null; reading?: readonly ReadingChoice[] }
 ): PersistNavScheduler => delayedWrite(() => {
   try {
@@ -606,7 +609,7 @@ export const createPersistNavScheduler = (
       ...(state.discovery !== undefined ? { discovery: readPersistedDiscovery(state.discovery) } : {}),
       ...(state.reading !== undefined ? { reading: readReadingChoices(state.reading) } : {})
     };
-    window.localStorage.setItem(PERSISTED_NAV_KEY, JSON.stringify(payload));
+    window.localStorage.setItem(key, JSON.stringify(payload));
   } catch {
     // Storage may be unavailable or blocked.
   }

@@ -2,7 +2,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { compressToEncodedURIComponent } from "lz-string";
 
-import { PERSISTED_NAV_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
+import { persistedNavKey } from "../../packages/explorer/src/client/persistence/local-storage";
 import { usePackageBoard } from "./package-board";
 import { currentSnapshot, pathAddress } from "./search-bar";
 import { localMapStill } from "./still-picture";
@@ -61,6 +61,12 @@ test("two boards named board.md keep separate places on one site, including alia
     await page.goto(`${alias}${separator}${query}`);
     await expect(page.locator("#view-sources.active")).toBeVisible();
   }
+  await page.getByRole("button", { name: "World Map", exact: true }).click();
+  await expect.poll(() => currentSnapshot(page).view).toBe("world");
+  const address = page.url();
+  expect(new URL(address).searchParams.get("data")).toBe("./samples/estate/explorer-data.json");
+  await page.goto("about:blank");
+  expect(await board(address)).toMatchObject(moved);
 });
 
 test("3D survives navigation, reload, a fresh shared-link recipient and a return without a URL", async ({ page, browser }) => {
@@ -76,7 +82,7 @@ test("3D survives navigation, reload, a fresh shared-link recipient and a return
   await ready(page, "3d");
   await expect(page.locator("#pathfind-status")).toContainText("Path found: 2 files");
   await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
-  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).perspective, PERSISTED_NAV_KEY)).toBe("3d");
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).perspective, persistedNavKey("/explorer-data.json"))).toBe("3d");
   await page.reload();
   await expect(page.locator("#view-sources.active")).toBeVisible();
   await page.goto("/");

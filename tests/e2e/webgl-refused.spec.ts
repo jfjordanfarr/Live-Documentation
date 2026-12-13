@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { PERSISTED_NAV_KEY, PERSISTED_NAV_VERSION, PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
+import { persistedNavKey, PERSISTED_NAV_VERSION, PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
 import { WEBGL_REFUSED } from "../../packages/explorer/src/client/views/webgl-support";
 import { commitsOf } from "./history-fixture";
 import { localMapSettled } from "./still-picture";
@@ -33,14 +33,14 @@ function watchFaults(page: Page): string[] {
 }
 
 /** The remembered navigation as a person who last chose 3D left it, written once before the page first reads it. */
-async function rememberThreeD(page: Page, nodeId?: string): Promise<void> {
+async function rememberThreeD(page: Page, base: string, nodeId?: string): Promise<void> {
   await page.addInitScript(({ key, value }) => {
     if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, value);
-  }, { key: PERSISTED_NAV_KEY, value: JSON.stringify({ version: PERSISTED_NAV_VERSION, view: "map", perspective: "3d", ...(nodeId ? { nodeId } : {}) }) });
+  }, { key: persistedNavKey(`${base}explorer-data.json`), value: JSON.stringify({ version: PERSISTED_NAV_VERSION, view: "map", perspective: "3d", ...(nodeId ? { nodeId } : {}) }) });
 }
 
 async function rememberedNav(page: Page): Promise<{ perspective?: string; nodeId?: string | null } | null> {
-  return page.evaluate(key => JSON.parse(window.localStorage.getItem(key) ?? "null"), PERSISTED_NAV_KEY);
+  return page.evaluate(key => JSON.parse(window.localStorage.getItem(key) ?? "null"), persistedNavKey(new URL("explorer-data.json", page.url()).pathname));
 }
 
 const threeD = (page: Page) => page.getByRole("button", { name: "3D", exact: true });
@@ -82,7 +82,7 @@ for (const subject of SUBJECTS) {
   test(`a link to the 3D map shows its subject in 2D, and the 3D control says why: ${subject.name}`, async ({ page }) => {
     test.setTimeout(subject.base === "/" ? 90_000 : 30_000);
     const faults = watchFaults(page);
-    await rememberThreeD(page);
+    await rememberThreeD(page, subject.base);
     await page.goto(`${subject.base}?view=local&mode=3d&node=${encodeURIComponent(subject.file)}`);
     await expectTwoDOf(page, subject.file, faults);
     await expectThreeDRefused(page);
@@ -143,7 +143,7 @@ test("Tuning's 3D layout is not offered and says why, and its stored settings ar
 test("the remembered choice of 3D opens its subject in 2D and is still remembered", async ({ page }) => {
   const subject = SUBJECTS[0];
   const faults = watchFaults(page);
-  await rememberThreeD(page, subject.file);
+  await rememberThreeD(page, subject.base, subject.file);
   await page.goto(subject.base);
   await expectTwoDOf(page, subject.file, faults);
   await expectThreeDRefused(page);

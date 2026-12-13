@@ -690,14 +690,7 @@ The full phone and touch review remains open. It includes in-map targets, what g
 
 ### 10.3 What is saved in the browser
 
-All browser storage is `localStorage`, every read and write inside `try`, so a blocked store degrades to defaults.
-
-| Key | Holds | Source |
-| --- | --- | --- |
-| `live-docs-explorer:ui:v2` | the filters and Tuning settings that differ from the defaults (the palette among them) | `persistence/local-storage.ts:28`, `:559-571` |
-| `live-docs-explorer:nav:v1` | view, 2D or 3D, 3D layout, opened directories, subject, reader target, discovery, reading choices | `persistence/local-storage.ts:392`, `:577-596` |
-| `<board key>.positions` | where a person moved the World Map's pieces | `views/worldMap/controller.ts:372-392` |
-| `live-docs.world.theme` | the World Map's light or dark | `views/worldMap/controller.ts:1939-1949` |
+Filters, Tuning and the sky belong to the viewer. Piece positions and Structure or Flow belong to each board. A hosted map remembers the reader’s place for that data file. Each standalone copy opens fresh unless given a view, and remembers its own exclusions. If browser storage is blocked, start with defaults. See [Explorer storage and sharing](../architecture/explorer-shell.md#2-persistence-shared-links-s-and-viewer-isolation).
 
 ### 10.4 What a shared link carries
 

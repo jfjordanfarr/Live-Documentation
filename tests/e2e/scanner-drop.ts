@@ -2,6 +2,8 @@ import { expect, type Page } from "@playwright/test";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { scannerStorageScope } from "../../packages/explorer/src/client/persistence/storage-scope";
+
 /**
  * The scanning page as built by `npm run live-documentation:scanner` (and so by `npm run e2e:bundles`), or a copy of the page
  * kept elsewhere that `LIVE_DOCUMENTATION_SCANNER_HTML` names: a page as it was before a mend, to see a case fail on it.
@@ -9,17 +11,13 @@ import { pathToFileURL } from "node:url";
 export const SCANNER_HTML = process.env.LIVE_DOCUMENTATION_SCANNER_HTML ?? path.join(path.resolve(__dirname, "..", ".."), "dist", "scanner", "live-documentation-scanner.html");
 
 /**
- * Plain JavaScript run before the page's own script: a remembered leave-out list, names matched without case, and
- * every folder listing asked of the dropped folder's handles made to wait `waitMs` before it answers, counted in
+ * Plain JavaScript run before the page's own script. Every folder listing asked of the dropped folder's
+ * handles waits `waitMs` before it answers, counted in
  * `window.__listings`. The wait stands in for a slow disk and a slow machine, so that a case can act on the leave-out
  * screen while its walk still goes.
  */
-export function slowedListings(list: string, waitMs: number): string {
+function slowedListings(waitMs: number): string {
   return `(() => {
-  try {
-    localStorage.setItem("live-docs-scanner:leave-out-list", ${JSON.stringify(list)});
-    localStorage.setItem("live-docs-scanner:leave-out-ignore-case", "true");
-  } catch {}
   const proto = window.FileSystemDirectoryHandle && FileSystemDirectoryHandle.prototype;
   if (!proto) return;
   const original = proto.entries;
@@ -40,11 +38,17 @@ export function slowedListings(list: string, waitMs: number): string {
 })();`;
 }
 
-/** Opens the scanning page from disk with {@link slowedListings} installed, and waits for its drop zone. */
+/** Opens the page from disk with {@link slowedListings} installed and a remembered list before the first drop. */
 export async function openSlowed(page: Page, list: string, waitMs: number): Promise<void> {
-  await page.addInitScript({ content: slowedListings(list, waitMs) });
-  await page.goto(pathToFileURL(SCANNER_HTML).href);
+  const url = pathToFileURL(SCANNER_HTML);
+  await page.addInitScript({ content: slowedListings(waitMs) });
+  await page.goto(url.href);
   await expect(page.locator("#scanner-drop-zone")).toBeVisible();
+  const scope = await scannerStorageScope(url);
+  if (!scope) throw new Error("Missing storage scope for the scanning page");
+  await page.evaluate(({ scope, list }) => {
+    localStorage.setItem(`${scope}.leave-out`, JSON.stringify({ list, ignoreCase: true }));
+  }, { scope, list });
 }
 
 /**

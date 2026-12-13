@@ -58,6 +58,7 @@ import {
 } from "./persistence";
 import { compressSnapshot, decompressSnapshot, readUrlState, resolveSharedLocalLayout, scrubSnapshot, writeUrlState, type UrlStateSnapshot } from "./persistence/compressed-url-state";
 import { canGoBack, canGoForward, joinRestOfTask, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
+import { persistedNavKey, type PersistedNavV1 } from "./persistence/local-storage";
 import { createOwnSettings } from "./persistence/own-settings";
 import { placeOf } from "./persistence/place";
 import type { InitialUrlState } from "./persistence/url-state";
@@ -66,7 +67,7 @@ import { chooseReading, releaseReading } from "./reading-state";
 import { referenceIndex, referenceKey, referenceRowName } from "./reference";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
-import { hydrateStoredScan, readEmbeddedHistory, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
+import { hydrateStoredScan, readEmbeddedHistory, readEmbeddedScan } from "./stored-scan";
 import { fileAllowedByFilters, type DirectoryLayout, type DiscoveryTarget, type ExplorerState, type InspectionTarget, type LocalMapPerspective, type PathDestination, type SpatialLayout, type ViewName } from "./types";
 import type { ChamberShape } from "./views/forceGraphLighting";
 import { canExpandConnected } from "./views/forceGraphScope";
@@ -89,16 +90,13 @@ import { readStoredWorldTheme, syncWorldSky } from "./views/worldMap/controller"
 // document (`scan-worker.ts`, 2026-12-04): there this module only declares.
 if (typeof document !== "undefined") attachGlobalErrorHandler();
 
-/** Options for mounting an already-loaded Explorer bundle (for example from the single-file scanning page). */
-export interface MountExplorerOptions {
-  /** Stored-form bytes and metadata accompanying a hydrated scan. */
-  scan?: { bytes: Uint8Array; meta: EmbeddedScanMeta };
+/** A saved board remembers moves. A temporary board keeps moves in its own view. */
+interface MountExplorerOptions {
+  boardStorageKey: string | null;
+  /** Only a hosted bundle restores a place and may need history ready before the first view. */
+  hosted?: { key: string; saved: PersistedNavV1 | null; history?: HistoryPackReader };
   /** Optional random-access source for an embedded or locally attached `history.fpk` companion. */
   historySource?: ByteRangeSource;
-  /** Callback invoked when the reader asks to start a new scan. */
-  onNewScan?: () => void;
-  /** When true, ignores remembered localStorage navigation from earlier sessions so a fresh scan opens cleanly. */
-  freshNavigation?: boolean;
 }
 
 if (typeof document !== "undefined" && document.body?.dataset.scannerPage !== "true") {
@@ -106,29 +104,19 @@ if (typeof document !== "undefined" && document.body?.dataset.scannerPage !== "t
 }
 
 /**
- * Mounts the Explorer over an already-loaded bundle without fetching from the network.
+ * Opens the scanner's bundle at the supplied address, or fresh when opened from disk.
  * Returns a teardown callback that detaches lifecycle listeners, timers, popovers, and mounted views.
  */
-export function mountExplorerBundle(bundle: StaticExplorerData, options?: MountExplorerOptions): () => void {
+export function mountExplorerBundle(bundle: StaticExplorerData, options: MountExplorerOptions): () => void {
   try {
     let snapshot = readUrlState();
     const navigation = parseInitialState();
     if (navigation.hasUrlState) {
       snapshot = { ...snapshot, openDirectories: navigation.openDirectories };
-    } else if (!options?.freshNavigation) {
-      const saved = readPersistedNav();
-      snapshot = {
-        ...snapshot,
-        selectedNodeId: saved?.nodeId ?? null,
-        inspection: saved?.inspection,
-        discovery: saved?.discovery,
-        reading: saved?.reading,
-        openDirectories: new Set(saved?.openDirectories ?? [])
-      };
     }
     document.getElementById("explorer-loading")?.remove();
     document.getElementById("explorer-refusal")?.remove();
-    return startExplorer(bundle, snapshot, undefined, options);
+    return startExplorer(bundle, snapshot, options);
   } catch (error) {
     document.getElementById("explorer-loading")?.remove();
     reportFatalExplorerError(error);
@@ -142,13 +130,16 @@ export function mountExplorerBundle(bundle: StaticExplorerData, options?: MountE
 async function bootstrapExplorer(): Promise<void> {
   try {
     const bundle = await loadExplorerData();
+    // An address can point to a sample through ?data=. Use the same place as a direct visit to it.
+    const dataPath = dataUrl().pathname;
+    const key = persistedNavKey(dataPath);
+    const saved = readPersistedNav(key);
     // An address that names a commit of the history opens on it: the sequence is fetched before the first picture is
     // drawn, so that the page draws that moment once rather than today and then the moment.
     let snapshot = readUrlState();
     const navigation = parseInitialState();
     if (navigation.hasUrlState) snapshot = { ...snapshot, openDirectories: navigation.openDirectories };
     else {
-      const saved = readPersistedNav();
       snapshot = { ...snapshot, selectedNodeId: saved?.nodeId ?? null, inspection: saved?.inspection,
         discovery: saved?.discovery, reading: saved?.reading, openDirectories: new Set(saved?.openDirectories ?? []) };
     }
@@ -166,7 +157,11 @@ async function bootstrapExplorer(): Promise<void> {
     }
     // The loading sign goes before the first view draws, or before a refusal takes its place.
     document.getElementById("explorer-loading")?.remove();
-    startExplorer(effectiveBundle, snapshot, history, embeddedHistory ? { historySource: embeddedHistory.source } : undefined);
+    startExplorer(effectiveBundle, snapshot, {
+      hosted: { key, saved, history },
+      historySource: embeddedHistory?.source,
+      boardStorageKey: bundle.board ? `live-docs.world.${JSON.stringify([dataPath, bundle.board.path])}` : null
+    });
   } catch (error) {
     document.getElementById("explorer-loading")?.remove();
     reportFatalExplorerError(error);
@@ -242,7 +237,7 @@ async function loadExplorerData(): Promise<StaticExplorerData> {
   return bundle as StaticExplorerData;
 }
 
-function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnapshot, preloadedHistory?: HistoryPackReader, mountOptions?: MountExplorerOptions): () => void {
+function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnapshot, mountOptions: MountExplorerOptions): () => void {
   const lifecycle = new AbortController();
   const cleanups: Array<() => void> = [];
   const graphData = explorerGraphOf(bundle.graph);
@@ -266,7 +261,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   let ownShowDescriptions: boolean = persistedUi?.showDescriptions ?? true;
   const initialUi = applyPersistedUi(defaults, persistedUi);
 
-  const savedNav = mountOptions?.freshNavigation ? null : readPersistedNav();
+  const { hosted } = mountOptions;
+  const scannedInPage = !hosted;
+  const savedNav = hosted?.saved;
   const persistedNav = initialState.hasUrlState ? null : savedNav;
   // Whether this browser draws the 3D map (2026-11-21, views/webgl-support.ts): where it does not, every request for 3D
   // shows its subject in 2D, and the 3D control and Tuning's 3D layout say why. The browser is asked only when 3D is
@@ -318,7 +315,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   for (const docNode of projectRelatedDocuments(graphData, relatedDocLinks).nodes) {
     if (!nodesById.has(docNode.id)) nodesById.set(docNode.id, docNode);
   }
-  const preloadedTimeline = preloadedHistory ? timelineOfReader(preloadedHistory) : undefined;
+  const preloadedTimeline = hosted?.history ? timelineOfReader(hosted.history) : undefined;
   const historyDirectories = preloadedTimeline ? historicalDirectories(preloadedTimeline) : new Set<string>();
   if (preloadedTimeline) for (const id of selectedFileIds(initialSnapshot)) {
     const node = historicalNode(preloadedTimeline, id);
@@ -355,7 +352,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   state.discovery = initialExploration.discovery ?? (state.inspection?.presentation === "reading" ? null : state.inspection?.kind === "file" ? { kind: "file", nodeId: state.inspection.nodeId }
     : state.inspection?.kind === "directory" ? state.inspection : null);
 
-  const persistNav = createPersistNavScheduler(() => ({
+  const persistNav = hosted ? createPersistNavScheduler(hosted.key, () => ({
     view: state.view,
     // A browser that cannot draw 3D leaves the choice remembered before for the browser that can.
     // A person whom a lost drawing moved to 2D chose 3D, and is remembered in it (2026-12-04).
@@ -366,9 +363,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     inspection: state.inspection,
     reading: state.reading,
     discovery: state.discovery
-  }));
-  const schedulePersistNav = persistNav.schedule;
-  window.addEventListener("pagehide", () => { persistUi.flush(); persistNav.flush(); }, { signal: lifecycle.signal });
+  })) : null;
+  const schedulePersistNav = (): void => persistNav?.schedule();
+  window.addEventListener("pagehide", () => { persistUi.flush(); persistNav?.flush(); }, { signal: lifecycle.signal });
 
   const detailPanel = createDetailPanel(nodesById, {
     files,
@@ -420,7 +417,6 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     syncSidebarToggle();
   }, { signal: lifecycle.signal });
   syncSidebarToggle();
-  const scannedInPage = mountOptions?.scan !== undefined || document.body?.dataset.scannerPage === "true";
   const blankScannerHref = !scannedInPage && (window.location.protocol === "http:" || window.location.protocol === "https:")
     ? resolveBlankScannerHref(bundle.blankScannerHref, dataUrl(), window.location.origin)
     : undefined;
@@ -666,8 +662,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     parent: requireElement("views"),
     room: requireElement("main"),
     bundled: activeHistory,
-    preloaded: preloadedHistory,
-    load: () => mountOptions?.historySource
+    preloaded: hosted?.history,
+    load: () => mountOptions.historySource
       ? openHistoryFromSource(mountOptions.historySource, activeHistory?.file ?? "embedded history")
       : loadHistory(activeHistory!.file),
     nodesById,
@@ -865,6 +861,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     root: requireElement("world-root"),
     graph: bundle.graph,
     board: bundle.board,
+    storageKey: mountOptions.boardStorageKey,
     sampleRoots: bundle.sampleRoots,
     scannedInPage,
     onReadBoard: boardPath && bundledMarkdown?.[boardPath] === bundle.board?.text

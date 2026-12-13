@@ -12,6 +12,7 @@
 
 import { attachGlobalErrorHandler } from "./errors";
 import { mountExplorerBundle } from "./index";
+import { scannerStorageScope } from "./persistence/storage-scope";
 import { mergeExplorerSearchParams } from "./persistence/view-code";
 import { createScannerController, type LiveDocsScannerHandle, type OpenExplorerPayload } from "./scanner-ui";
 import { readEmbeddedHistory, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
@@ -89,7 +90,8 @@ function withAbortSignal(
  */
 function createExplorerMounter(
   shell: HTMLElement,
-  pristineRoot: HTMLElement
+  pristineRoot: HTMLElement,
+  boardStorageKey: string | null
 ): (payload: OpenExplorerPayload) => void {
   let mounted = false;
   let mountAbort: AbortController | null = null;
@@ -182,10 +184,10 @@ function createExplorerMounter(
         data.bundledMarkdown = { [meta.board.path]: meta.board.text };
       }
       disposeMounted = mountExplorerBundle(data, {
-        scan: { bytes: payload.bytes, meta },
-        ...(history ? { historySource: history.source } : {}),
-        onNewScan: resetForNewScan,
-        freshNavigation: true
+        // A newly scanned or extended board lives only in this tab. A saved multi-folder board is
+        // reconstructed from its folders, so it too is durable even though it carries no board text.
+        boardStorageKey: meta.source === "saved" ? boardStorageKey : null,
+        historySource: history?.source
       });
     } finally {
       window.addEventListener = origWinAdd;
@@ -216,10 +218,12 @@ async function bootScannerPage(pristineRoot: HTMLElement, workerScript: () => Pr
     vouchForBlocks(SCAN_BLOCK_HASHES);
   }
 
-  const mountExplorer = createExplorerMounter(shell, pristineRoot);
+  const scope = await scannerStorageScope(new URL(window.location.href), embedded?.meta);
+  const mountExplorer = createExplorerMounter(shell, pristineRoot, embedded ? scope : null);
   const controller = createScannerController({
     shell,
     pristineRoot,
+    leaveOutKey: scope && `${scope}.leave-out`,
     workerScript,
     readOnly,
     onOpenExplorer: mountExplorer,
