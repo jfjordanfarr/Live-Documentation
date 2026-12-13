@@ -1,18 +1,9 @@
+/** Check when the search for a better card order starts, replaces a picture and stops (2026-10-07, Turns 15–17). */
 import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { FIVE_ESTATE } from "./scopes";
 import { AT_READING_SIZE, localMapSettled, localRetainUrl, panIntoView } from "./still-picture";
-
-/**
- * The continuing search: after the first picture is painted, the order step
- * keeps trying seeded starts in the page's idle moments and moves the picture
- * to one that beats the shown picture by more than the churn it costs; it
- * stops at a cap or after a run of starts without an adoption, and starts
- * afresh when the picture changes (the owner's plan and stopping rule,
- * 2026-10-07, Turns 15 to 17). The page says what the search has done on the
- * picture's root; no text announces it.
- */
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
@@ -82,11 +73,24 @@ test("a change of pins starts the search afresh, from the seed after the first p
   expect(found).not.toBeNull();
   const pin = page.locator(`#map-container .node-card[data-id="${found!.id}"] .symbol-row[data-symbol="${found!.symbol}"] .local-symbol-pin`);
   await panIntoView(page, pin);
+  // The worker can finish all four starts before Playwright gets control back from the click.
+  const restart = await page.locator("#map-container").evaluateHandle(map => {
+    let first: Pick<SearchReading, "status" | "tried" | "next"> | undefined;
+    const observer = new MutationObserver(() => {
+      const data = map.querySelector<HTMLElement>(".local-placed")?.dataset;
+      if (data?.searchStatus !== "running") return;
+      first = { status: data.searchStatus, tried: Number(data.searchTried), next: Number(data.searchNext) };
+      observer.disconnect();
+    });
+    map.addEventListener("click", () => observer.observe(map, {
+      subtree: true, attributeFilter: ["data-search-status", "data-search-tried"]
+    }), { capture: true, once: true });
+    return () => { observer.disconnect(); return first; };
+  });
   await pin.click();
-  const fresh = await readSearch(page);
-  expect(fresh.tried, "the new picture's search has only begun").toBeLessThan(4);
-  expect(fresh.next).toBeGreaterThanOrEqual(1);
   await localMapSettled(page, 45_000);
+  expect(await restart.evaluate(read => read())).toEqual({ status: "running", tried: 0, next: 1 });
+  await restart.dispose();
   const again = await readSearch(page);
   // Four starts and a patience of four: the search ends capped, or settled when none of the four was adopted.
   expect(["capped", "settled"]).toContain(again.status);

@@ -1,0 +1,5 @@
+dom 1797121411648 642990 ms {0: 2795, 1: 385, 2: 187, 3: 779, 4: 7443, 5: 46966, 6: 584435}
+   layout-lab.spec.ts 103 73941 ms 33 overlaps [(44686, 'layout-lab.spec.ts', 27), (39465, 'layout-lab.spec.ts', 171), (23056, 'local-map-directories.spec.ts', 269), (21632, 'local-map-directories.spec.ts', 269)]
+   local-map-search.spec.ts 65 14813 ms 18 overlaps [(7838, 'local-map-overview.spec.ts', 45), (6675, 'local-map-selection.spec.ts', 277), (6185, 'local-map-selection.spec.ts', 146), (5798, 'local-map-row-motion.spec.ts', 15)]
+webgl 1797122055852 943017 ms {0: 2922, 1: 63096, 2: 3868, 3: 19916, 4: 853215}
+alone 1797123000180 244187 ms {0: 3323, 1: 240864}
