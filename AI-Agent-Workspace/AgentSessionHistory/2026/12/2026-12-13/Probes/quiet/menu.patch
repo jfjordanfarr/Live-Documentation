@@ -1,0 +1,169 @@
+--- a/packages/explorer/src/client/brief.ts
++++ b/packages/explorer/src/client/brief.ts
+@@ -9,3 +9,3 @@
+ type Guide = {
+-  preview: (fileId:string|null)=>void;
++  preview: (files:string[],via?:Record<string,string>,fit?:boolean)=>void;
+   open: (view:UrlStateSnapshot, trip?:Trip)=>Promise<void>;
+@@ -29,4 +29,4 @@
+   ["payment","Where does a payment go?","Portal to Oracle and back",at(portal,oracle),{roundTrip:true, via}],
+-  ["balance","Where does the balance come from?","SQL Server to Oracle and back",at(sql,oracle),{roundTrip:true}],
+-  ["hub","Which service gets the request?","Hub · Production",{
++  ["balance","Where’s the balance from?","SQL Server to Oracle and back",at(sql,oracle),{roundTrip:true}],
++  ["hub","Which service answers?","Hub · Production",{
+     ...at(hub,undefined,"PaymentService.Consumer.Production"),expandedCards:new Map([[hub,"all"]])
+@@ -100,3 +100,7 @@
+     const q = questions.find(q=>q[0]===id);
+-    api.preview(q?.[3].selectedNodeId ?? null);
++    const start=q?.[3].selectedNodeId;
++    const stop=q?.[3].destination;
++    const end=stop?.kind==="file" ? stop.nodeId : start;
++    const ids=notes.map(note=>note.id);
++    api.preview(start && end ? ids.slice(ids.indexOf(start),ids.indexOf(end)+1) : [],q?.[4]?.via);
+     for(const a of dialog.querySelectorAll("a")) a.classList.toggle("preview",a.hash==="#"+id);
+@@ -108,3 +112,11 @@
+     dialog.showModal();
++    frame();
+   };
++  // Fit once for the list. Only a change in available space can move this camera.
++  const frame=()=>{
++    if(dialog.open) api.preview([],undefined,true);
++  };
++  const size=new ResizeObserver(frame);
++  size.observe(dialog);
++  size.observe(document.getElementById("view-world")!);
+   reopen.onclick = offer;
+@@ -112,3 +124,13 @@
+   dialog.oncancel = ()=>show("");
+-  dialog.addEventListener("keydown",e=>e.stopPropagation());
++  dialog.addEventListener("keydown",e=>{
++    e.stopPropagation();
++    if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
++    e.preventDefault();
++    const links=Array.from(dialog.querySelectorAll("a"));
++    const at=links.findIndex(a=>a===document.activeElement);
++    const next=at<0 ? (e.key==="ArrowDown"?0:links.length-1) :
++      Math.max(0,Math.min(links.length-1,at+(e.key==="ArrowDown"?1:-1)));
++    links[next].focus();
++    show(links[next].hash.slice(1));
++  });
+   dialog.addEventListener("pointerleave",()=>show(""));
+@@ -130,3 +152,3 @@
+       e.preventDefault();
+-      preview = "";
++      show("");
+       dialog.dataset.preview = "";
+@@ -188,3 +210,3 @@
+   }
+-  return ()=>{abort.abort();observer.disconnect();dialog.remove();reopen.remove();line.remove();evidence.remove()};
++  return ()=>{abort.abort();size.disconnect();observer.disconnect();dialog.remove();reopen.remove();line.remove();evidence.remove()};
+ }
+--- a/packages/explorer/src/client/input/gamepad.ts
++++ b/packages/explorer/src/client/input/gamepad.ts
+@@ -128,9 +128,10 @@
+
+-    if (actions.isActive() && document.visibilityState !== "hidden") {
++    const menu=document.querySelector<HTMLDialogElement>("#brief[open]");
++    if ((menu || actions.isActive()) && document.visibilityState !== "hidden") {
+       for (const pad of pads) {
+         const sticks = sampleGamepadSticks(pad.axes);
+-        if (sticks.leftX !== 0 || sticks.leftY !== 0) {
++        if (!menu && (sticks.leftX !== 0 || sticks.leftY !== 0)) {
+           actions.onLeftStick(sticks.leftX, sticks.leftY, dtSec);
+         }
+-        if (sticks.rightX !== 0 || sticks.rightY !== 0) {
++        if (!menu && (sticks.rightX !== 0 || sticks.rightY !== 0)) {
+           actions.onRightStick(sticks.rightX, sticks.rightY, dtSec);
+@@ -142,2 +143,10 @@
+         for (const btn of edges) {
++          if (menu) {
++            if (!menu.open) break;
++            if (btn === GAMEPAD_BUTTON.DPAD_DOWN || btn === GAMEPAD_BUTTON.DPAD_UP)
++              menu.dispatchEvent(new KeyboardEvent("keydown",{key:btn===GAMEPAD_BUTTON.DPAD_DOWN?"ArrowDown":"ArrowUp"}));
++            if (btn === GAMEPAD_BUTTON.A) menu.querySelector<HTMLElement>(":focus")?.click();
++            if (btn === GAMEPAD_BUTTON.B) menu.querySelector("button")?.click();
++            continue;
++          }
+           if (btn === GAMEPAD_BUTTON.LB) actions.onStepShoulder(-1);
+--- a/packages/explorer/src/client/styles/brief.css
++++ b/packages/explorer/src/client/styles/brief.css
+@@ -5,3 +5,3 @@
+   box-sizing:border-box;
+-  margin:auto auto clamp(16px,6vh,76px);
++  margin:auto auto auto 22px;
+   padding:22px 24px 14px;
+@@ -42,6 +42,17 @@
+ }
+-#brief:has(a.preview) {background:rgba(var(--ground-glass-rgb),.16);border-color:transparent;box-shadow:none}
++#brief:has(a.preview) {background:color-mix(in srgb,var(--ground-deep) 91%,transparent)}
+ #brief:has(a.preview)::backdrop {background:transparent}
+-#brief:has(a.preview)>:not(.preview) {opacity:.22}
+-#brief a.preview {background:var(--ground-deep);border-radius:6px;box-shadow:0 0 0 10px var(--ground-deep);border-color:transparent}
++#brief a.preview {background:var(--selected-subtle);border-radius:6px;box-shadow:0 0 0 6px var(--selected-subtle);border-color:transparent}
++#brief a.preview::after {color:var(--state-selected)}
++body:has(#brief[open]) #view-world :is(.world-hud,.world-help-btn,.world-evidence,.world-tools,.w-tag,.w-doorlabel,.w-flow) {display:none!important}
++#view-world[data-travel=preview] :is(.w-piece,.w-label,.w-door-group,.w-road-group) {visibility:visible;opacity:.14;transition:none}
++#view-world[data-travel=preview] .w-road-group.quiet:not(.dim) {opacity:.14}
++#view-world[data-travel=preview] :is(.w-piece,.w-label,.w-door-group,.w-road-group).on-route {opacity:1!important}
++@media(max-width:899px) {
++  #brief {margin:auto auto 10px;padding:10px 14px 7px;max-height:55dvh}
++  #brief p {margin:0 0 8px}
++  #brief a {padding:8px 0;font-size:15px}
++  #brief a small {margin-top:1px}
++  body:has(#brief[open]) #view-world :is(.w-sub,.w-zone) {display:none}
++}
+ #brief :focus-visible,#brief-caption:focus-visible {outline:2px solid var(--state-selected);outline-offset:4px}
+--- a/packages/explorer/src/client/views/semantic-travel.ts
++++ b/packages/explorer/src/client/views/semantic-travel.ts
+@@ -44,3 +44,2 @@
+   let baseline: Camera | undefined;
+-  let previewing: AbortController | undefined;
+   let journey: AbortController | undefined;
+@@ -72,3 +71,38 @@
+
+-  // Menu preview
++  function preview(files:string[],via:Record<string,string>={},fit=false) {
++    if (journey) return;
++    const api=board.api!;
++    if (fit) {
++      const menu=document.getElementById("brief")!.getBoundingClientRect();
++      const area=world.getBoundingClientRect();
++      const beside=matchMedia("(min-width:900px)").matches;
++      const left=beside?menu.right-area.left+20:0;
++      const w=area.width-left, h=beside?area.height:menu.top-area.top;
++      const from=api.camera();
++      const boxes=Array.from(world.querySelectorAll(".w-piece"),n=>n.getBoundingClientRect());
++      const x=Math.min(...boxes.map(r=>r.left)),y=Math.min(...boxes.map(r=>r.top));
++      const dx=Math.max(...boxes.map(r=>r.right))-x,dy=Math.max(...boxes.map(r=>r.bottom))-y;
++      if(!dx||!dy)return;
++      const k=Math.max(.1,from.k*Math.min((w-104)/dx,(h-116)/dy));
++      api.placeCamera({x:left+w/2-(x+dx/2-area.left-from.x)*k/from.k,
++        y:h/2-16-(y+dy/2-area.top-from.y)*k/from.k,k});
++      return;
++    }
++    world.querySelectorAll(".on-route").forEach(n=>n.classList.remove("on-route"));
++    const first=piece(files[0]);
++    if(!first){
++      api.hover(null);
++      delete world.dataset.travel;
++      return;
++    }
++    world.dataset.travel="preview";
++    api.hover("piece",first.name);
++    // Name the stops from the brief. Highlight only wires that the scan can identify for these files.
++    const names=new Set(files.map(id=>piece(id)?.name));
++    const links=new Set(files.slice(1).map((to,i)=>road(files[i],to,via)?.id).filter(Boolean));
++    for(const el of world.querySelectorAll<SVGElement>(".w-piece,.w-label,.w-door-group,.w-road-group")){
++      if(el.dataset.piece ? names.has(el.dataset.piece) : el.dataset.road && links.has(el.dataset.road))
++        el.classList.add("on-route");
++    }
++  }
+
+@@ -107,3 +141,2 @@
+   function cancel(land=true) {
+-    previewing?.abort();
+     if (!journey && !baseline) return;
+@@ -241,3 +274,2 @@
+     }
+-    previewing?.abort();
+     const route = from && src ? road(from,to,via) : undefined;

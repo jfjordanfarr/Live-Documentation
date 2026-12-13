@@ -1,0 +1,192 @@
+--- a/packages/explorer/src/client/views/glass.ts
++++ b/packages/explorer/src/client/views/glass.ts
+@@ -41,4 +41,4 @@
+   const finishes=new Map<Finish,HTMLButtonElement>();
+-  let finish:Finish="cut";
+-  for(const [id,name] of [["solid","Solid"],["windows","Panes"],["frost","Frost"],["cut","Cutaway"],["all","Clear"]] as const){
++  let finish:Finish="focus";
++  for(const [id,name] of [["focus","Focus"],["solid","Solid"],["windows","Panes"],["frost","Frost"],["cut","Cutaway"],["all","Clear"]] as const){
+     const b=button(name,name,()=>{
+@@ -48,2 +48,3 @@
+     },choices);
++    if(id==="focus")b.title="Frost the board and clear the chosen system";
+     b.setAttribute("aria-pressed",String(finish===id));
+@@ -158,3 +159,5 @@
+       const host=group.querySelector("foreignObject");
+-      const mode=finish==="cut"&&name!==selected?"solid":finish;
++      // Frost across the board. Only clear the glass when we enter or deliberately frame a system.
++      const focused=name===selected && (!!world.dataset.inside || !bar.hidden && !!target || !!state.pinned);
++      const mode=finish==="focus" ? (focused?"cut":"frost") : finish==="cut"&&name!==selected?"solid":finish;
+       if(mode==="solid"){host?.remove();continue;}
+@@ -187,2 +190,3 @@
+       panel.setAttribute("width",String(w));panel.setAttribute("height",String(h));
++      panel.dataset.rays=JSON.stringify(entry.bag.rays);
+       panel.dataset.points=JSON.stringify(entry.bag.points);
+--- a/packages/explorer/src/client/views/interior.ts
++++ b/packages/explorer/src/client/views/interior.ts
+@@ -6,3 +6,4 @@
+ import {spatialNodeRadius} from "./forceGraphLayout";
+-import {hasExternalDoorway} from "./forceGraphLighting";
++import {computeChamberBounds,clusterDoorwayLoci,computeChamberApertures} from "./forceGraphChamber";
++import {hasExternalDoorway,spatialLightRig} from "./forceGraphLighting";
+ import {placePiece, silhouette} from "./worldMap/layout";
+@@ -79,2 +80,21 @@
+   const {centre,scale,headroom}=inside(piece,room.nodes,tuning);
++  // Project the actual wall openings of the live room, including any group sharing a shaft.
++  const shape=piece.shape==="drum"?"drum":piece.shape==="tile"?"tile":"cube";
++  const bodies=room.nodes.map(n=>({x:n.x!,y:n.y!,z:n.z!,radius:spatialNodeRadius(n,tuning),opacity:1,
++    fileId:n.id,doorway:hasExternalDoorway(room.source.get(n.id),{roomShape:shape})}));
++  const bounds=computeChamberBounds(bodies,shape)!;
++  const clusters=clusterDoorwayLoci(bodies.filter(n=>n.doorway),bounds);
++  const lighting=spatialLightRig(palette,sun?"sun":"moon");
++  const windows=computeChamberApertures(clusters,bounds,"terrarium",lighting.directionalPosition);
++  const projected=([x,y,z]:readonly number[])=>xy([(x-centre.x)*scale,(z-centre.z)*scale,(y-centre.y)*scale*headroom]);
++  const rays=windows.map(({anchor,target,fileIds,width,height})=>{
++    const [u,v]=projected(anchor), [x,y]=projected(target);
++    const r=Math.max(1.2,width*scale/2), h=height*scale;
++    const beam=context.createLinearGradient(u,v,x,y);
++    beam.addColorStop(0,rgba(sky.beam,.64));
++    beam.addColorStop(1,rgba(sky.wash,.14));
++    context.fillStyle=beam; context.fill(polygon([[u-r,v],[u+r,v],[x+r*1.65,y],[x-r*1.65,y]]));
++    context.fillStyle=sky.beam;context.fillRect(u-r,v-h*.5,2*r,h);
++    return {fileIds,u,v,x,y,anchor,target};
++  });
+   const points=room.nodes.map(n=>{
+@@ -89,10 +109,2 @@
+     context.fillStyle=rgba(palette.ground.shade,.46);context.fill();
+-    if(lit){
+-      const [u,v]=xy([pos[0],pos[1],-box.z0]);
+-      const beam=context.createLinearGradient(u,v,x,y);
+-      beam.addColorStop(0,rgba(sky.beam,.54));
+-      beam.addColorStop(1,rgba(sky.wash,.09));
+-      context.fillStyle=beam; context.fill(polygon([[u-r,v],[u+r,v],[x+r*1.4,y],[x-r*1.4,y]]));
+-      context.fillStyle=sky.beam;context.fillRect(u-r,v-0.65,r*2,1.3);
+-    }
+     return {id:n.id,x,y,r,depth:depthOf(camera,origin,...pos),lit,style};
+@@ -146,6 +158,6 @@
+   face.scale(.888,.888);face.stroke(outline);
+-  return {image:face.canvas,clip,points:points.map(({id,x,y})=>({id,x,y})),groups:bags.length};
++  return {image:face.canvas,clip,rays,points:points.map(({id,x,y})=>({id,x,y})),groups:bags.length};
+ }
+
+-export type Finish="solid"|"windows"|"frost"|"cut"|"all";
++export type Finish="focus"|"solid"|"windows"|"frost"|"cut"|"all";
+ export function print(bag:ReturnType<typeof bake>,finish:Finish,ports:{x:number,y:number,round:boolean}[]){
+--- a/packages/explorer/src/client/views/travel-room.ts
++++ b/packages/explorer/src/client/views/travel-room.ts
+@@ -90,2 +90,3 @@
+     const doors = Number.isInteger(override) && override >= 0 ? override : openings;
++    renderer.setWorldSky(board.state().theme==="light"?"sun":"moon");
+     const { ambient, ground } = renderer.setRoomLighting(doors);
+@@ -104,2 +105,3 @@
+     const apertures = renderer.chamberApertures();
++    holder.dataset.rays=JSON.stringify(apertures.map(({anchor,target,fileIds})=>({anchor,target,fileIds})));
+     holder.dataset.litFiles = JSON.stringify(apertures.flatMap(a=>a.fileIds).sort());
+@@ -205,2 +207,4 @@
+       }
++      // Look out through the walls to the actual board. At reading distance the cards fill the view.
++      renderer.renderer().setClearAlpha(smooth(Math.min(1,t*1.5)));
+       renderer.cameraPosition(eye, aimAt);
+--- a/packages/explorer/src/client/styles/journey.css
++++ b/packages/explorer/src/client/styles/journey.css
+@@ -16,3 +16,3 @@
+   overflow:clip;
+-  background:var(--scene-ground);
++  background:transparent;
+   pointer-events:none;
+@@ -20,2 +20,7 @@
+ }
++#threshold-wire {position:absolute;inset:0;width:100%;height:100%;z-index:4}
++#travel-room::before {
++  content:"";position:absolute;inset:0;z-index:-1;
++  background:var(--back,transparent);clip-path:var(--block,none);
++}
+ #travel-room .force-graph-label { transition:none; }
+@@ -50,2 +55,3 @@
+   position:absolute; inset:calc(50% - var(--radius)); z-index:5;
++  opacity:var(--edge);
+   border:var(--stroke) solid var(--rim);
+--- a/packages/explorer/src/client/views/semantic-travel.ts
++++ b/packages/explorer/src/client/views/semantic-travel.ts
+@@ -120,2 +120,4 @@
+       room.holder.style.opacity = "";
++      room.holder.querySelector("#threshold-wire")?.remove();
++      room.holder.style.removeProperty("--back");
+       room.holder.style.transform = "";
+@@ -202,2 +204,26 @@
+     shell.style.visibility="";
++    // Replace only this piece under the live files. Leave the actual board visible
++    // behind the chamber's transparent walls, including the far end of this connection.
++    const hull=world.querySelector<SVGPolygonElement>('.w-focus[data-focus="'+CSS.escape(p.name)+'"] polygon')!;
++    const screen=hull.getScreenCTM()!;
++    const points=Array.from(hull.points,v=>v.matrixTransform(screen));
++    const radius=Math.max(...points.map(v=>Math.hypot(v.x-area.left-w/2,v.y-area.top-h/2)));
++    const edge=points.map(v=>(v.x-area.left)+"px "+(v.y-area.top)+"px").join(",");
++    shell.style.setProperty("--block","polygon("+edge+")");
++    shell.style.setProperty("--back",shell.dataset.ground!);
++    // The selected path runs over the near wall. Keep that same stroke and its endpoint
++    // on the glass until the camera passes it, even where the wall hides other connections.
++    const ink=world.querySelector<SVGPathElement>(".travelling-wire");
++    const pane=document.createElementNS("http://www.w3.org/2000/svg","svg");
++    if(ink && port && door) {
++      pane.id="threshold-wire";
++      for(const node of [ink,port]){
++        const copy=node.cloneNode(false) as SVGElement;
++        const m=(node as SVGGraphicsElement).getScreenCTM()!, style=getComputedStyle(node);
++        copy.setAttribute("transform","matrix("+[m.a,m.b,m.c,m.d,m.e-area.left,m.f-area.top].join(" ")+")");
++        Object.assign(copy.style,{stroke:style.stroke,fill:style.fill,strokeWidth:style.strokeWidth,vectorEffect:"non-scaling-stroke"});
++        pane.append(copy);
++      }
++      shell.append(pane);
++    }
+     let captured=false;
+@@ -206,5 +232,8 @@
+       const a=ease(Math.min(1,f/.28));
++      const approach=ease(Math.max(0,(f-.28)/.72));
+       if(door){
+         const x=(door[0]-area.left-w/2)*(1-a), y=(door[1]-area.top-h/2)*(1-a);
+-        const size=mix(5,Math.hypot(w,h)/2,a);
++        const size=mix(5,mix(radius,Math.hypot(w,h)/2,approach),a);
++        shell.style.setProperty("--edge",String(1-ease(Math.min(1,f/.38))));
++        pane.style.opacity=String(1-ease(Math.min(1,approach*2)));
+         shell.style.setProperty("--radius",size+"px");
+@@ -219,3 +248,5 @@
+     },signal);
++    pane.remove();
+     delete shell.dataset.role;
++    shell.style.removeProperty("--back");
+     shell.style.clipPath="none";
+@@ -239,8 +270,2 @@
+     if (route) api.hover("road",route.id);
+-    // Follow the actual stroke even where the projection would normally put a building in front of it.
+-    const trace = wire?.parentElement?.querySelector(".w-road,.w-stand")?.cloneNode(true) as SVGPathElement | undefined;
+-    if (trace) {
+-      trace.classList.add("travelling-wire");
+-      world.querySelector(".w-layer-doors")!.prepend(trace);
+-    }
+     const length = wire?.getTotalLength();
+@@ -275,2 +300,10 @@
+     const route = from && src ? road(from,to,via) : undefined;
++    const wire = route && world.querySelector<SVGPathElement>('[data-road="'+CSS.escape(route.id)+'"] .w-road-hit');
++    if (route) api.hover("road",route.id);
++    // Follow the actual stroke even where the projection would normally put a building in front of it.
++    const trace = wire?.parentElement?.querySelector(".w-road,.w-stand")?.cloneNode(true) as SVGPathElement | undefined;
++    if (trace) {
++      trace.classList.add("travelling-wire");
++      world.querySelector(".w-layer-doors")!.prepend(trace);
++    }
+     const key = (p:WorldPiece) => route?.kind !== "call" ? undefined :
+--- a/packages/explorer/src/client/styles/brief.css
++++ b/packages/explorer/src/client/styles/brief.css
+@@ -168,3 +168,3 @@
+   #glass-bar {width:calc(100% - 12px);max-width:380px}
+-  #glass-bar :is(button,select) {padding-inline:3px}
++  #glass-bar :is(button,select) {padding-inline:2px;font-size:13px}
+ }
+--- a/packages/explorer/src/client/brief.ts
++++ b/packages/explorer/src/client/brief.ts
+@@ -27,3 +27,3 @@
+ const questions: [string,string,string,UrlStateSnapshot,Trip?][] = [
+-  ["glass","What’s inside Gateway?","Turn the room · change the glass · go inside",at(gateway)],
++  ["glass","What’s inside Gateway?","Turn the room · change the glass",at(gateway)],
+   ["payment","Where does a payment go?","Portal to Oracle and back",at(portal,oracle),{roundTrip:true, via}],

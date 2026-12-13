@@ -1,0 +1,47 @@
+width	visit	file	returning	rooms	ms	departure	arrival	label_in_view
+1366	1	Portal/Scripts/portal.js	False	portal	4879			True
+1366	2	Portal/Controllers/PaymentsController.cs	False		0			True
+1366	3	Portal/Services/GatewayClient.cs	False		0			True
+1366	4	Gateway/Controllers/PaymentsController.cs	False	portal>gateway	9038	uses:portal:gateway	offers:gateway:POST api/payments	True
+1366	5	Gateway/Wcf/HubProxy.cs	False		0			True
+1366	6	Gateway/Web.config	False		0			True
+1366	7	Hub/App.config	False	gateway>hub	9230	uses:gateway:hub	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	True
+1366	8	PaymentService/App.config	False	hub>payments	9113	uses:hub:payments	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	True
+1366	9	PaymentService/PaymentService.cs	False		0			True
+1366	10	PaymentService/Data/PaymentsContext.cs	False		0			True
+1366	11	Database/SqlServer/dbo.usp_PostPayment.sql	False	payments>sqlserver	8921	uses:payments:sqlserver	offers:sqlserver:dbo.usp_PostPayment	True
+1366	12	Database/Oracle/CENTRAL.ACCOUNT.sql	False	sqlserver>oracle	8788	uses:sqlserver:oracle	offers:oracle:CENTRAL.ACCOUNT	True
+1366	13	Database/SqlServer/dbo.usp_PostPayment.sql	True	oracle>sqlserver	8788	offers:oracle:CENTRAL.ACCOUNT	uses:sqlserver:oracle	True
+1366	14	PaymentService/Data/PaymentsContext.cs	True	sqlserver>payments	8870	offers:sqlserver:dbo.usp_PostPayment	uses:payments:sqlserver	True
+1366	15	PaymentService/PaymentService.cs	True		0			True
+1366	16	PaymentService/App.config	True		0			True
+1366	17	Hub/App.config	True	payments>hub	9127	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	uses:hub:payments	True
+1366	18	Gateway/Web.config	True	hub>gateway	9185	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	uses:gateway:hub	True
+1366	19	Gateway/Wcf/HubProxy.cs	True		0			True
+1366	20	Gateway/Controllers/PaymentsController.cs	True		0			True
+1366	21	Portal/Services/GatewayClient.cs	True	gateway>portal	9017	offers:gateway:POST api/payments	uses:portal:gateway	True
+1366	22	Portal/Controllers/PaymentsController.cs	True		0			True
+1366	23	Portal/Scripts/portal.js	True		0			True
+390	1	Portal/Scripts/portal.js	False	portal	4736			True
+390	2	Portal/Controllers/PaymentsController.cs	False		0			True
+390	3	Portal/Services/GatewayClient.cs	False		0			True
+390	4	Gateway/Controllers/PaymentsController.cs	False	portal>gateway	8758	uses:portal:gateway	offers:gateway:POST api/payments	True
+390	5	Gateway/Wcf/HubProxy.cs	False		0			True
+390	6	Gateway/Web.config	False		0			True
+390	7	Hub/App.config	False	gateway>hub	8684	uses:gateway:hub	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	True
+390	8	PaymentService/App.config	False	hub>payments	8717	uses:hub:payments	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	True
+390	9	PaymentService/PaymentService.cs	False		0			True
+390	10	PaymentService/Data/PaymentsContext.cs	False		0			True
+390	11	Database/SqlServer/dbo.usp_PostPayment.sql	False	payments>sqlserver	8736	uses:payments:sqlserver	offers:sqlserver:dbo.usp_PostPayment	True
+390	12	Database/Oracle/CENTRAL.ACCOUNT.sql	False	sqlserver>oracle	8557	uses:sqlserver:oracle	offers:oracle:CENTRAL.ACCOUNT	True
+390	13	Database/SqlServer/dbo.usp_PostPayment.sql	True	oracle>sqlserver	8727	offers:oracle:CENTRAL.ACCOUNT	uses:sqlserver:oracle	True
+390	14	PaymentService/Data/PaymentsContext.cs	True	sqlserver>payments	8731	offers:sqlserver:dbo.usp_PostPayment	uses:payments:sqlserver	True
+390	15	PaymentService/PaymentService.cs	True		0			True
+390	16	PaymentService/App.config	True		0			True
+390	17	Hub/App.config	True	payments>hub	8733	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	uses:hub:payments	True
+390	18	Gateway/Web.config	True	hub>gateway	8713	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	uses:gateway:hub	True
+390	19	Gateway/Wcf/HubProxy.cs	True		0			True
+390	20	Gateway/Controllers/PaymentsController.cs	True		0			True
+390	21	Portal/Services/GatewayClient.cs	True	gateway>portal	8697	offers:gateway:POST api/payments	uses:portal:gateway	True
+390	22	Portal/Controllers/PaymentsController.cs	True		0			True
+390	23	Portal/Scripts/portal.js	True		0			True

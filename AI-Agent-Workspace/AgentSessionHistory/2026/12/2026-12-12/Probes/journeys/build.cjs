@@ -28,7 +28,7 @@ function excerpts(temp) {
   more(0,"reply",["Portal/Models/PaymentResultModel.cs",4,8])
   fs.writeFileSync(join(temp,'source/packages/explorer/src/client/excerpts.json'),JSON.stringify(notes,null,2))
 }
-async function build(){
+async function build(revise){
   fs.mkdirSync('AI-Agent-Workspace/tmp',{recursive:true})
   const temp=fs.mkdtempSync(resolve('AI-Agent-Workspace/tmp/brief-'))
   const outputFile=resolve(process.argv[2]||"dist/Journeys/Start.html")
@@ -91,6 +91,7 @@ async function build(){
     }
     fs.copyFileSync(join(__dirname,'../cells/form.mjs'),join(cwd,"packages/explorer/src/client/views/form.js"))
     excerpts(temp)
+    revise?.(cwd)
     fs.copyFileSync(join(__dirname,'check.json'),join(temp,'check.json'))
     execFileSync(process.execPath,['node_modules/typescript/bin/tsc','-p',join(temp,'check.json'),'--pretty','false'],{stdio:'inherit'})
     const {buildScannerHtml}=require(join(cwd,'packages/explorer/src/shared/scannerBuilder.ts'))
@@ -106,5 +107,5 @@ function savedScan(file){
   delete meta.readOnly
   return {bytes:Buffer.from(block("stored-scan"),"base64"),meta}
 }
-module.exports={savedScan}
+module.exports={savedScan,build}
 if(require.main===module)build().catch(e=>{console.error(e);process.exitCode=1})
