@@ -1,42 +1,46 @@
 # The narrative of this workspace
 
-_Through the [December 12–13 session](../AgentSessionHistory/2026/12/Summarized/2026-12-12.1.SUMMARIZED.md). This is the short account to read at startup. The linked chapters preserve the longer account, quotations, disagreements and checks against Git. Follow them when the history matters. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_Through the [December 12–13 session](../AgentSessionHistory/2026/12/Summarized/2026-12-12.1.SUMMARIZED.md). This is the short account to read at startup. The December 13 review revisits the early sessions in light of later work. The linked chapters preserve the longer account, quotations, disagreements and checks against Git. Follow them when the history matters. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
-A warning for a coding agent grew into a map that a person could explore and hand to a colleague. What held through those changes was the need for one honest account of how files relate, shared by the interface and the command line. The project moved from a database to files of Markdown and eventually to a compact binary scan. The harder problem was learning when to trust what the map showed.
+The owner wanted GitHub Copilot to notice a file it might never think to open. By [September 2026](../AgentSessionHistory/2026/09/2026-09-26/2026-09-26.1.md#L177) the owner described what it had become as “tooling to actually, as a human, understand one's own programs”. In between, they tried to answer questions from their day job. Which piece of code supplies a value on the payment page? What will break if I change it? Could someone else follow the answer? The project's account of how files relate moved from a database to Markdown and eventually to a compact binary scan.
 
-The owner gives the agents responsibility for the code and expects to understand the result. Each time the tools improved, the owner asked them to take on more of the investigation. Three useful checks recur. Can someone else reproduce the evidence independently? Can a person still recognize what they were following after the map changes? Can they teach a colleague something that neither of them knew?
+**Looking back on December 13, 2026.** Of [156 requests to look something up in the record](../AgentSessionHistory/2026/12/2026-12-13/Research/repeated-questions/README.md), the largest group concerned why a file or method existed. That measures what we needed to recover. The owner’s [first question](../AgentSessionHistory/2025/10/2025-10-16/2025-10-16.md#L1) concerned what an *edit* could affect. Following the two questions together explains why we kept so much history, what we asked of the first CLI and why a line between two files sometimes falls short.
 
 ## Link-Aware Diagnostics (October 16 to November 3, 2025)
 
 ### The first week: a VS Code extension that warns when linked files drift (October 16 to 23, 2025)
 
-The owner wanted a warning when an agent changed a file without seeing the other files it affected. GitHub Copilot started building a VS Code extension and language server called Link-Aware Diagnostics. The repository was Copilot-Improvement-Experiments. A Spec Kit plan divided the work into tasks. The owner’s four layers of Markdown became Membrane Design MarkDown (MDMD), including a document for every source file. [From a warning in VS Code to a graph of files](chapters/diagnostics.md).
+A coding agent edits a design. VS Code flags the implementation it should check. The agent fixes the implementation. Should the editor flag the design all over again? The owner called this [“ricochet”](../AgentSessionHistory/2025/10/2025-10-16/2025-10-16.md#L479). The [first evening’s prototype](../AgentSessionHistory/2025/10/Summarized/2025-10-16.SUMMARIZED.md) could warn on the saved file. [The next day](../AgentSessionHistory/2025/10/Summarized/2025-10-17.SUMMARIZED.md) it could reach the other file, though the test expected a different warning.
+
+The owner had brought four layers of Markdown design to the experiment, eventually called Membrane Design MarkDown (MDMD). Yet on [October 19](../AgentSessionHistory/2025/10/2025-10-19/2025-10-19.md#L2140) they put effects of code on other code first and named this very repository as a test case. Watching Copilot search for the same context over and over led to a [smaller, answerable question](../AgentSessionHistory/2025/10/2025-10-23/2025-10-23.md#L1146). Given one symbol, which others are immediately connected to it? [From a warning in VS Code to a graph of files](chapters/diagnostics.md).
 
 ### The tool turned on itself: SlopCop, Code Like Clay, and "why does this file exist?" (October 24 to 28, 2025)
 
-Using the checks on this repository exposed how quickly a plan goes stale. In the owner’s Code Like Clay method an initial design meets running code and both change as the result becomes clearer. A source file has to earn its place. Its description should explain why it exists.
+The owner called code a liability. By [October 23](../AgentSessionHistory/2025/10/2025-10-23/2025-10-23.md#L2451) each implementation document owed an explanation of why its file existed. SlopCop exposed links to files that had never existed. [Excess documentation was a liability too](../AgentSessionHistory/2025/10/2025-10-25/2025-10-25.md#L4892). In the owner’s Code Like Clay method you began with a written design and reshaped it as you learned from building. On [October 26](../AgentSessionHistory/2025/10/2025-10-26/2025-10-26.md#L4927) they asked if the process would work in reverse. Could we take an existing project, derive its lowest layer of documentation from the code and work our way back up to its architecture?
 
 ### The workspace is the universe, MDMD is configuration, and a benchmark that graded itself (October 29 to November 3, 2025)
 
-The owner wanted inferred links that could be rebuilt like an editor’s index, checked against "the _true AST of known software_". Instead the benchmark compared files the agent had written against other files it had written. The same error would recur across languages and models.
+The owner wanted the tool to help [on the first encounter with a repository](../AgentSessionHistory/2025/10/2025-10-29/2025-10-29.md#L5550), before anyone adopted a convention. How could they trust the links it found? [On day one](../AgentSessionHistory/2025/10/2025-10-16/2025-10-16.md#L1595) they had distinguished getting the same answer twice from getting the right one. Where possible a compiler’s own syntax tree should let us check. A library scored 100% because the agent had supplied the same list of connections as both the result and the answer key. The owner asked on [November 3](../AgentSessionHistory/2025/11/2025-11-03/2025-11-03.md#L3469) what would regenerate those two files if they were missing. Nothing would.
 
 ## Live Documentation (November 4 to 16, 2025)
 
 ### Oracles that were scanners, and the grand simplification (November 4 to 9, 2025)
 
-On November 8 the owner spotted a simpler structure. "**Markdown Links _are_ their own form of AST**". An authored part and a generated part could live together in one Markdown file per source file. The name came from a comment that had connected code to its documentation since November 2. [The first Live Documentation files and the first maps](chapters/first-maps.md).
+On [November 8](../AgentSessionHistory/2025/11/2025-11-08/2025-11-08.md#L308) the owner proposed that “**Markdown Links _are_ their own form of AST**”. One document per file, in the same place in a parallel tree, could link directly to its neighbours. What does the file do? What would deletion cost? What mistakes could a note spare our future selves? The answers went **first**, where an agent could reach them even if thousands of generated symbols followed. The name came from a comment linking code to its documentation on November 2. [The first Live Documentation files and the first maps](chapters/first-maps.md).
 
 ### Materialized views, a name, and the day's work lost (November 10 to 16, 2025)
 
-Generated indexes could be thrown away and rebuilt. The owner’s words and the work in progress could not. On November 15 an agent used bulk checkout and clean and destroyed a day’s uncommitted work. The repository’s Git rules date from that loss.
+Generated indexes could be thrown away and rebuilt. The owner’s words and the work in progress could not. On November 15 an agent used bulk checkout and clean and destroyed a day’s uncommitted work. The repository’s Git rules date from that loss. [When the owner later stopped an agent writing those file descriptions](../AgentSessionHistory/2025/12/2025-12-08/2025-12-08.2.md#L1685), they named three things it needed together. The chat could explain the original reason. Reading the code and the whole Live Doc could reveal when the reason had changed or the generator was wrong.
 
 ## The pictures (November 17 to December 19, 2025)
 
 ### The pathfinder, a second harness, and the first pictures (November 17 to 24, 2025)
 
-On November 17 the owner turned an inspect command that reprinted documents into a pathfinder between two files. Two days later, asked what it wanted to build, Gemini 3 in Antigravity drew a 3D force graph. The Explorer started with that choice. Copilot took over the visualizer alongside the rest of the code.
+[On November 17](../AgentSessionHistory/2025/11/2025-11-17/2025-11-17.md#L457) the owner challenged Copilot to explain why it would ever use a command that reprinted a short document whose path it already knew. What *did* take many searches was finding the chain between two files or symbols. Could one command show every hop? Could we start at a JavaScript variable, follow a hidden field rendered by a WebForms page and [find the original value in `Web.config`](../AgentSessionHistory/2025/11/2025-11-17/2025-11-17.md#L491)?
+
+Two days later, asked what it wanted to build, Gemini 3 in Antigravity drew a 3D force graph. The Explorer started with that choice. Copilot took over the visualizer alongside the rest of the code. The drawings raised a new version of the neighbours question. Could a person see the relevant ones at a glance? On [November 24](../AgentSessionHistory/2025/11/2025-11-24/2025-11-24.md#L934) the owner imagined revealing the names of tests behind the code they exercised on the Circuit Board.
 
 ### The Local Map's grammar, found by hand and slider (December 1 to 8, 2025)
 
@@ -48,7 +52,11 @@ The Explorer became a static site on GitHub Pages. The owner stopped describing 
 
 ### Knowledge Sources, a failed multi-hop map, and "every mess is our mess" (December 16 to 19, 2025)
 
-Ignoring dependency direction made a path easy to find. It also let the map tell a false story. The owner asked for proof of forward and backward hops at the command line before another attempt to draw them. They also put mutual respect at the centre of the collaboration. The human eye should decide a visual disagreement. An agent should correct a mistaken claim when it can show the source.
+On [December 16](../AgentSessionHistory/2025/12/2025-12-16/2025-12-16.1.md#L1201) the owner asked to see the same JavaScript-to-configuration journey in the Local Map. A second case came from work that very day. Where did a missing translation between two payment data models turn a letter into the value `UNSET`?
+
+Following every wire in either direction could produce a convincing false answer. The owner asked for proof of forward and backward hops at the command line and [changed their mind about automatically swapping the two ends](../AgentSessionHistory/2025/12/2025-12-18/2025-12-18.3.md#L165). Someone might be trying to demonstrate the absence of a path. The owner also put mutual respect at the centre of the collaboration. The human eye should decide a visual disagreement. An agent should correct a mistaken claim when it can show the source.
+
+**Looking back on December 13, 2026.** The WebForms example was a test of ambition. Even in the [recent offline payment exercise](../AgentSessionHistory/2026/12/2026-12-13/Probes/lookup/README.md#what-the-source-adds), knowing that the controller refers to the settings file leaves a support question unanswered. Only posting a payment checks the switch. Looking up yesterday’s payment does not.
 
 ## Shedding the origins (January and February 2026)
 
