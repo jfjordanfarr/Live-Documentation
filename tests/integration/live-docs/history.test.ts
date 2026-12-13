@@ -42,7 +42,12 @@ import { buildRepository, git, MODEL, SCRIPT, SCRIPTED_CONFIG as CONFIG } from "
 const codeIdentity = vi.hoisted(() => ({ value: undefined as string | undefined }));
 vi.mock("../../../packages/generator/src/history/generatorIdentity", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../packages/generator/src/history/generatorIdentity")>();
-  return { ...actual, sequenceCodeIdentity: async () => codeIdentity.value ?? (await actual.sequenceCodeIdentity()) };
+  return {
+    ...actual,
+    // The damage tests compare entire packs. Keep the first CLI run's recorded revision even if this checkout advances.
+    generatorIdentity: async () => ({ ...(await actual.generatorIdentity()), commit: packHead.lens.generator.commit }),
+    sequenceCodeIdentity: async () => codeIdentity.value ?? (await actual.sequenceCodeIdentity())
+  };
 });
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
