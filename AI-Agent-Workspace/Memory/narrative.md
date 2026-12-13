@@ -16,7 +16,9 @@ A coding agent edits a design. VS Code flags the implementation. The agent fixes
 
 Testing it took a human at a second window. [The owner tried clicking, reloading and waiting](../AgentSessionHistory/2025/10/2025-10-19/2025-10-19.md#L853), then carried the logs back to Copilot. Could the software run on its own codebase, where both could inspect the answer? Once the sample worked, [the owner changed the order of work](../AgentSessionHistory/2025/10/2025-10-19/2025-10-19.md#L2140). Establish what code depends on other code before asking which documents it affects.
 
-The next day Copilot searched for the design, found nothing and kept coding. [The owner stopped it](../AgentSessionHistory/2025/10/2025-10-20/2025-10-20.md#L1690). The first pages of Membrane Design MarkDown (MDMD) followed. The same concern about having to reconstruct a feature by searching gave the team a [smaller question](../AgentSessionHistory/2025/10/2025-10-23/2025-10-23.md#L1146) to ask the tool. Given one symbol, which others are nearby? [From a warning in VS Code to a graph of files](chapters/diagnostics.md).
+The next day Copilot searched for the design, found nothing and kept coding. [The owner stopped it](../AgentSessionHistory/2025/10/2025-10-20/2025-10-20.md#L1690). The first pages of Membrane Design MarkDown (MDMD) followed. By [October 21](../AgentSessionHistory/2025/10/2025-10-21/2025-10-21.md#L1854) the owner wanted to trace the design down from their own requests and up from the code to find where the two disagreed.
+
+MDMD itself mixed prose and code. [Why divide the world into those two kinds of file?](../AgentSessionHistory/2025/10/2025-10-22/2025-10-22.md#L2461) If almost any text could matter, the reader would need a way to narrow the search. The owner proposed a [smaller question](../AgentSessionHistory/2025/10/2025-10-23/2025-10-23.md#L1146) to ask the tool. Given one symbol, which others are nearby? [From a warning in VS Code to a graph of files](chapters/diagnostics.md).
 
 ### The tool turned on itself: SlopCop, Code Like Clay, and "why does this file exist?" (October 24 to 28, 2025)
 
