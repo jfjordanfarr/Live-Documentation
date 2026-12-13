@@ -6,6 +6,7 @@ const {join}=require("node:path")
 const assert=require("node:assert/strict")
 const [out,runs]=process.argv.slice(2)
 async function study(){
+  const grouped=[["scan","method-property pairs","by caller name only","by calling file only","file-property pairs with multiple callers","methods in those groups"]]
   const totals=[["scan","occurrences","distinct method-property pairs","both names","edge to file","edge to type","edge to property","both ends"]]
   const rows=[["scan","from","line","method","use","to","at","class","property","both names","edge to file","edge to type","edge to property","both ends"]]
   for(const name of ["post","get","eshop-modernizing","subtext"]){
@@ -34,10 +35,21 @@ async function study(){
       rows.push([name,from,line,caller,use,to,at,type,property,...checks.map(Number)])
     }
     const part=rows.filter(row=>row[0]===name)
-    const pairsSeen=new Set(part.map(([_,from,line,method,use,to,at,type,property])=>JSON.stringify([from,line,method,to,at,type,property])))
-    totals.push([name,part.length,pairsSeen.size,...[9,10,11,12,13].map(k=>part.reduce((sum,row)=>sum+row[k],0))])
+    const callers=new Map()
+    const sameName=new Set()
+    for(const [,from,line,method,,to,at,type,property] of part){
+      const key=JSON.stringify([from,to,at,type,property])
+      if(!callers.has(key))callers.set(key,new Set())
+      callers.get(key).add(JSON.stringify([line,method]))
+      sameName.add(JSON.stringify([key,method]))
+    }
+    const sizes=Array.from(callers.values(),set=>set.size)
+    const distinct=sizes.reduce((a,b)=>a+b,0)
+    const shared=sizes.filter(n=>n>1)
+    grouped.push([name,distinct,sameName.size,callers.size,shared.length,shared.reduce((a,b)=>a+b,0)])
+    totals.push([name,part.length,distinct,...[9,10,11,12,13].map(k=>part.reduce((sum,row)=>sum+row[k],0))])
   }
-  for(const [name,table] of [["references",rows],["counts",totals],["payment",rows.filter(r=>!["subtext","eshop-modernizing"].includes(r[0]))]]){
+  for(const [name,table] of [["references",rows],["grouped",grouped],["counts",totals],["payment",rows.filter(r=>!["subtext","eshop-modernizing"].includes(r[0]))]]){
     writeFileSync(join(out,name+".tsv"),table.map(row=>row.join("\t")).join("\n")+"\n")
   }
   console.table(totals)

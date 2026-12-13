@@ -8,7 +8,7 @@ The [controlled pair](contrast.cjs) puts four blank lines in Get and exchanges t
 
 **Both fresh scans produced the same 5,677 bytes.** SHA-256 in this run was `033c8945ffc76a910d6ac0c3c290761c1d0f25b502005f4935e62bb571e0cafb`. Compare the two outputs of one run. In an initial trial without the blank lines, the stored forms differed. The line number for Get moved from 28 to 24. The Explorer graphs still matched.
 
-The [C# dependency collector](../../../../../../../packages/engine/src/live-docs/adapters/csharp.dependencies.ts#L239) groups type names by destination file. Here it connects the controller to Globals. The [Explorer projection](../../../../../../../packages/explorer/src/shared/graph.ts#L230) already accepts names at both ends of a link. No choice of highlighting can distinguish two questions that give it identical input.
+The [member access walk](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2171) gives the [name collector](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L2059) a chain and its scope. That scope describes enclosing types and type parameters. It has no field for the calling method. The [resolver](../../../../../../../packages/engine/src/live-docs/adapters/csharp.ts#L3811) then groups type names by destination file. Here it connects the controller to Globals. The [Explorer projection](../../../../../../../packages/explorer/src/shared/graph.ts#L230) already accepts names at both ends of a link. No choice of highlighting can distinguish two questions that give it identical input.
 
 ## Does it happen elsewhere?
 
@@ -21,6 +21,12 @@ The [C# dependency collector](../../../../../../../packages/engine/src/live-docs
 | Subtext | 871 | 447 | 378 | 276 | 447 | 218 | 0 |
 
 For 188 of the 472 occurrences outside the estate at least one of the names was absent from the corresponding file’s public symbol list. The [owner’s early C# question](../../../../../2025/10/2025-10-27/2025-10-27.md#L6098) includes protected and internal members. Discovering a use, identifying its endpoints and deciding how to show a non-public member are separate problems. Matching a name alone can overcount when there are overloads. The file link may even be due to another reference. This is a sample of bound reads. It does not estimate accuracy across C#.
+
+### What would be lost by keeping just the name?
+
+In eShop at the revision below, `eShopModernizedMVCSolution/src/eShopModernizedMVC/Controllers/CatalogController.cs` reads `CatalogConfiguration.UseAzureStorage` on lines 58, 92, 115 and 141. The four methods start on 53, 71, 98 and 124. The first two are overloads of Create. The other two are overloads of Edit. In Gateway, Get and Post each read **both** Workload and Environment.
+
+Across eShop and Subtext, the [same measurements grouped three ways](grouped.tsv) give 403 distinct method-to-property pairs, 391 if only the method name within a file is known and 317 if only the file is known. The property end keeps its identity throughout. Use the declaration that owns the occurrence as the starting point. A change to the later drawing or the last grouping alone would leave the caller unknown. The existing early grouping saves memory across large scans. Measure that cost before expanding what survives the first pass.
 
 ### What the compiler can judge
 
@@ -41,6 +47,7 @@ node "$study/measure.cjs" "$out" "eshop-modernizing=$repos/eshop-modernizing" "s
 node --import tsx "$study/compare.cjs" "$out" "$repos/runs"
 diff "$study/payment.tsv" "$out/payment.tsv"
 diff "$study/counts.tsv" "$out/counts.tsv"
+diff "$study/grouped.tsv" "$out/grouped.tsv"
 ```
 
 The detailed occurrence list stays in `$out/references.tsv`. Revisit the pair when testing any reader change. It should then differ for the right reason, with no new edge attributed to the other method.
