@@ -26,7 +26,7 @@ import {
 import { easeInOutCubic } from "./branch-motion";
 import { cancelFlowRefinement as stopFlowRefinement, createStage, dropStage, isRefiningFlow as stageIsRefiningFlow, pauseStageSearch, refreshReadingGeometry, refreshReadingPresentation, renderBranches, resumeStageSearch, type BranchStage } from "./branch-renderer";
 import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
-import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
+import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, comparisonFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
 import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires } from "./connections";
@@ -42,7 +42,7 @@ import {
   type FocusedWireEndpoint,
   type PortalRect
 } from "./exit-portals";
-import { FarZoomOverlay } from "./far-zoom-overlay";
+import { FarZoomOverlay, PIN_PILL_THRESHOLD } from "./far-zoom-overlay";
 import {
   computeLayoutExtents,
   computeFitTransform,
@@ -263,7 +263,8 @@ export class LocalViewController implements LocalViewApi {
   /** The subject whose arrival has come to rest on its neighbours, so that a later framing of it rests there too. */
   private arrivedSubject: string | null = null;
   /** Pins framed together on opening this scene. A later refinement must not anchor just one of them. */
-  private arrivalPins: ReadonlySet<string> | null = null;
+  private arrivalPins: { files: ReadonlySet<string> } | { rows: Frame; targets: FramingTarget[] } | null = null;
+  private outsideFrame: readonly string[] = [];
   /** Return to Reading Size was pressed: the next framing of the subject is at reading size, whatever Tuning's Arrival. */
   private readingAsked = false;
   /**
@@ -325,7 +326,6 @@ export class LocalViewController implements LocalViewApi {
   };
   /** The requested identity is measured after its layout move, never from a transient pose. */
   private focusRequest: string | null = null;
-  private restoreExplorationCamera = false;
   private explorationCamera: { transform: MapTransform; initial: MapTransform | null; userAdjusted: boolean; layerTop: number } | null = null;
   /**
    * The moment of the history the picture shows, or null for today (2026-11-19, the history in 2D, its first rung):
@@ -582,14 +582,12 @@ export class LocalViewController implements LocalViewApi {
   };
 
   private readonly handleWheel = (event: WheelEvent): void => {
-    this.setFollowing(false);
-    this.readingFrameTarget = null;
-    this.directoryArrivalPending = false;
-    this.focusRequest = null;
     const { state } = this.options;
     if ((state.view !== "map" || state.perspective !== "2d")) {
       return;
     }
+    this.beginCameraGesture();
+    this.setFollowing(false);
     handleWheelFn(this.runtime, event, () => this.updateMapTransform());
     this.watchCamera();
   };
@@ -762,6 +760,7 @@ export class LocalViewController implements LocalViewApi {
         this.configureReadingFrame(frame);
         refreshReadingGeometry(this, this.stage, () => this.reading!.updatePresentation());
         if (this.getActivePath() && !this.mapUserAdjusted) this.fitMapToPath();
+        else if (this.arrivalPins && "rows" in this.arrivalPins) this.settleArrival();
         else if (centered && selector) { this.focusRequest = selector; this.settleArrival(); }
       }
     }
@@ -895,8 +894,9 @@ export class LocalViewController implements LocalViewApi {
   /** Pan the 2D viewport by `(dx, dy)` screen pixels (keyboard / gamepad navigation). */
   panBy(dx: number, dy: number): void {
     if (!this.isShown() || (!dx && !dy)) return;
+    this.beginCameraGesture();
+    this.setFollowing(false);
     this.cancelInertia();
-    this.cancelArrival();
     this.runtime.mapUserAdjusted = true;
     this.mapTransform = { ...this.mapTransform, x: this.mapTransform.x + dx, y: this.mapTransform.y + dy };
     this.updateMapTransform();
@@ -907,8 +907,9 @@ export class LocalViewController implements LocalViewApi {
   /** Zoom the 2D viewport by `factor` around the unobstructed frame center (keyboard / gamepad navigation). */
   zoomByFactor(factor: number): void {
     if (!this.isShown() || !(factor > 0) || factor === 1) return;
+    this.beginCameraGesture();
+    this.setFollowing(false);
     this.cancelInertia();
-    this.cancelArrival();
     this.runtime.mapUserAdjusted = true;
     const frame = this.frameRect();
     const viewRect = this.viewport.getBoundingClientRect();
@@ -968,6 +969,17 @@ export class LocalViewController implements LocalViewApi {
     this.stage = null;
   }
 
+  /** A shared place replaces the old scene. Neither a path's borrowed camera nor a familiar card is an anchor. */
+  prepareArrival(): void {
+    this.beginCameraGesture();
+    this.dropStage();
+    this.explorationCamera = null;
+    this.renderedPath = false;
+    this.followDirectory = null;
+    this.readingAsked = false;
+    this.mapUserAdjusted = false;
+  }
+
   /**
    * Triggers a full re-render of the Local Map view, while the map is the view shown;
    * otherwise the render is owed and {@link show} runs it when the map is shown again.
@@ -987,7 +999,7 @@ export class LocalViewController implements LocalViewApi {
     const id = this.subject?.id;
     const path = this.localMapState.getState().activePath;
     const changedSubject = !!id && !!this.lastCenteredNodeId && id !== this.lastCenteredNodeId;
-    const anchor = id && !this.renderedPath && !this.runtime.mapAnimationTarget ? this.getSubjectAnchor(id) : null;
+    const anchor = id && this.stage && !this.renderedPath && !this.runtime.mapAnimationTarget ? this.getSubjectAnchor(id) : null;
     this.drawScene();
     // Only the current 2D map can tell which cards remain. Hidden views owe a render, and historical
     // files carry counts without symbol rows. Keep today's choices until the actual cards return.
@@ -996,7 +1008,7 @@ export class LocalViewController implements LocalViewApi {
       for (const id of this.expandedCards.keys()) if (!this.branches?.rows.has(id)) this.expandedCards.delete(id);
       if (before !== this.expandedCards.size) this.options.onExpansionChange();
     }
-    if (this.restoreExplorationCamera && this.explorationCamera) {
+    if (!path && this.explorationCamera) {
       this.arrivalPins = null;
       cancelAnimationFrame(this.runtime.mapAnimationFrame);
       this.runtime.mapAnimationTarget = null;
@@ -1010,7 +1022,6 @@ export class LocalViewController implements LocalViewApi {
       this.updateMapTransform();
       this.drawConnections();
       if (this.stage) this.stage.preserveRestoredCamera = true;
-      this.restoreExplorationCamera = false;
       this.explorationCamera = null;
     } else if (id && changedSubject && !path && this.stage?.move) {
       // A returning subject can already exist as an offscreen neighbour. The native move holds its identity;
@@ -1031,6 +1042,7 @@ export class LocalViewController implements LocalViewApi {
   /** Draw every scope through the same branch stage while owning its camera and render lifecycle. */
   private drawScene(): void {
     this.arrivalPins = null;
+    this.sayLeftOut([]);
     const { state } = this.options, graphData = this.graph;
     const tuning = state.tuning.localMap;
     const frame = this.frameRect();
@@ -1047,6 +1059,7 @@ export class LocalViewController implements LocalViewApi {
     this.clearAnchors();
     const path = this.getActivePath();
     // A path borrows the view, not the exploration's camera or retained arrangement.
+    const opening = !this.stage;
     const keepStage = this.stage?.root.parentElement === this.container
       && this.stage.root.classList.contains("path-mode") === !!path;
     if (!keepStage) {
@@ -1067,7 +1080,7 @@ export class LocalViewController implements LocalViewApi {
       this.mapInitialTransform = null;
     }
     const centeredId = this.subject?.id ?? null;
-    if (centeredId !== this.lastCenteredNodeId) {
+    if (opening || centeredId !== this.lastCenteredNodeId) {
       // A fresh subject: its next framing is an arrival, which Tuning's Arrival frames (camera-intent.ts).
       this.cancelArrival();
       this.arrivalPending = centeredId !== null;
@@ -1122,7 +1135,7 @@ export class LocalViewController implements LocalViewApi {
       if (opened) this.cutStep = { step: { directory: initialDir }, cards: opened.cards };
     }
     if (path) this.fitMapToPath();
-    else if (!this.mapHasInitialFit) this.fitMapToContent();
+    else if (!this.mapHasInitialFit && !this.explorationCamera) this.fitMapToContent();
     else this.updateMapTransform();
     this.sayCut();
     this.scheduleConnectionRedraw();
@@ -1866,15 +1879,24 @@ export class LocalViewController implements LocalViewApi {
       if (this.reframePins()) return;
     }
     if (settle || step) this.settleIntoFrame(settle, step);
-    else if (this.arrivalPins && !this.mapUserAdjusted && !this.isDragging) {
-      // Keep the first view when the new arrangement still fits. Only pull back if a pin would be cut off.
-      const pins = this.measureCardsBounds(this.arrivalPins, 2);
+    else if (this.arrivalPins) {
+      const manual = this.mapUserAdjusted || this.isDragging;
       const camera = this.runtime.mapAnimationTarget ?? this.mapTransform;
       const frame = this.frameRect();
-      if (pins && !boundsInsideFrame(pins, camera, frame)) {
-        const next = multiPinArrivalFrame(pins, frame, camera.k);
+      let next: MapTransform | null = null;
+      if ("rows" in this.arrivalPins) {
+        const before = this.arrivalPins.rows;
+        const resized = before.width !== frame.width || before.height !== frame.height;
+        if (manual) this.arrivalPins = { rows: frame, targets: this.framingTargets() };
+        else next = this.frameComparison(frame, resized ? undefined : camera);
+        this.updateComparisonTray();
+      } else if (!manual) {
+        const pins = this.measureCardsBounds(this.arrivalPins.files, 2);
+        if (pins && !boundsInsideFrame(pins, camera, frame)) next = multiPinArrivalFrame(pins, frame, camera.k);
+      }
+      if (next && !sameCamera(camera, next)) {
         this.mapInitialTransform = next;
-        this.animateCamera(next);
+        this.easeFollowing(next, frame);
       }
     }
   }
@@ -1911,21 +1933,23 @@ export class LocalViewController implements LocalViewApi {
 
   /** Whether the camera follows the pins, said to whoever shows it on Fit when it changes. */
   private setFollowing(on: boolean): void {
+    if (!on && !this.arrivalPins) this.sayLeftOut([]);
     if (on === this.following) return;
     this.following = on;
-    if (!on) { this.cancelFollowEase(); this.sayLeftOut([]); }
+    if (!on) this.cancelFollowEase();
     this.options.onFollowing?.(on);
   }
 
-  /** What the following camera's frame leaves out, as last framed. */
+  /** Keep keys intact even when a path or symbol contains spaces. */
   framingLeftOut(): readonly string[] {
-    return this.container.dataset.framingLeftOut?.split(" ") ?? [];
+    return this.outsideFrame;
   }
 
   /** Say which targets the frame leaves out, on the map for whoever reads the page and to the pin tray when it changes. */
   private sayLeftOut(left: readonly string[]): void {
+    if (left.length === this.outsideFrame.length && left.every((key, i) => key === this.outsideFrame[i])) return;
+    this.outsideFrame = left;
     const said = left.join(" ");
-    if (said === (this.container.dataset.framingLeftOut ?? "")) return;
     if (said) this.container.dataset.framingLeftOut = said;
     else delete this.container.dataset.framingLeftOut;
     this.options.onFramingLeftOut?.();
@@ -1969,14 +1993,33 @@ export class LocalViewController implements LocalViewApi {
         }
         const row = card.querySelector<HTMLElement>(`.symbol-row[data-symbol="${CSS.escape(pin.symbol)}"]`);
         const title = card.querySelector<HTMLElement>(".node-title") ?? card;
-        const parts = [title, row].filter((element): element is HTMLElement => !!element && element.getClientRects().length > 0);
-        found.push({ key: `${pin.nodeId}#${pin.symbol}`, bounds: unionOf(parts.map(local))! });
+        const line = row?.getClientRects().length ? local(row) : undefined;
+        const name = local(title);
+        found.push({ key: `${pin.nodeId}#${pin.symbol}`, bounds: line ? unionOf([name, line])! : name, row: line });
       }
       return found;
     });
     const directory = this.followDirectory !== null ? this.newcomerOf({ directory: this.followDirectory }) : null;
     if (directory) targets.push({ key: `${this.followDirectory}/`, bounds: directory.bounds });
     return targets;
+  }
+
+  /** The names stop being readable where the map switches to floating file labels. */
+  private frameComparison(frame: Frame, previous?: MapTransform): MapTransform | null {
+    const targets = this.framingTargets();
+    const result = comparisonFrame(targets, frame, this.readingReferenceScale, PIN_PILL_THRESHOLD, previous);
+    if (!result) return null;
+    this.arrivalPins = { rows: frame, targets };
+    this.readingFrameTarget = null;
+    return result;
+  }
+
+  /** Positions stay in map units. Panning to another pin updates the tray without measuring the page again. */
+  private updateComparisonTray(): void {
+    if (!this.arrivalPins || !("rows" in this.arrivalPins)) return;
+    const { rows, targets } = this.arrivalPins;
+    const outside = targets.filter(item => !boundsInsideFrame(item.row ?? item.brief ?? item.bounds, this.mapTransform, rows));
+    this.sayLeftOut(outside.map(item => item.key));
   }
 
   /** The pinned set's signature: what changes it is the person's (a pin, a release, an opening, a new subject). */
@@ -2071,6 +2114,7 @@ export class LocalViewController implements LocalViewApi {
 
   /** A pin or opening leaves path mode without restoring the former exploration camera. */
   clearPathForExploration(): void {
+    this.explorationCamera = null;
     this.localMapState.update(s => ({ ...s, activePath: null }));
   }
 
@@ -2139,7 +2183,7 @@ export class LocalViewController implements LocalViewApi {
       // Nothing to leave: the person's own pins and camera stay as they are.
       return;
     }
-    if (path && !previous) {
+    if (path && !previous && this.stage && !this.renderedPath) {
       this.explorationCamera = {
         transform: { ...(this.runtime.mapAnimationTarget ?? this.mapTransform) },
         initial: this.mapInitialTransform ? { ...this.mapInitialTransform } : null,
@@ -2149,7 +2193,6 @@ export class LocalViewController implements LocalViewApi {
     }
     if (previous !== path) this.wireAnswers.close();
     this.pathFramePending = false;
-    this.restoreExplorationCamera = !!previous && !path;
     this.localMapState.update(s => setActivePathAction(s, path));
     
   }
@@ -2222,7 +2265,7 @@ export class LocalViewController implements LocalViewApi {
   }
 
   private focusElement(element: HTMLElement): void {
-    this.arrivalPins = null;
+    if (this.arrivalPins && "files" in this.arrivalPins) this.arrivalPins = null;
     const nodeId = element.closest<HTMLElement>(".node-card")?.dataset.id;
     const symbol = element.closest<HTMLElement>(".symbol-row")?.dataset.symbol;
     this.readingFrameTarget = nodeId ? { nodeId, ...(symbol ? { symbol } : {}) } : null;
@@ -2248,7 +2291,8 @@ export class LocalViewController implements LocalViewApi {
     let next = this.reading && element.classList.contains("node-card")
       ? cardReadingTransform(target, frame) : focusTransform(target, this.mapTransform, frame, entry);
     if (this.reading && nodeId) this.readingReferenceScale = next.k;
-    if (this.arrivalFocus && nodeId && element.classList.contains("node-card")) {
+    const arriving = this.arrivalFocus && nodeId && element.classList.contains("node-card");
+    if (arriving) {
       // The subject's arrival, owed since the move began: Tuning's Arrival frames it.
       this.arrivalFocus = false;
       const content = this.measureLayoutExtents()?.content;
@@ -2259,8 +2303,9 @@ export class LocalViewController implements LocalViewApi {
     }
     this.mapHasInitialFit = true;
     this.mapInitialTransform = { ...next };
-    this.mapUserAdjusted = true;
-    if (!sameCamera(this.runtime.mapAnimationTarget ?? this.mapTransform, next)) this.animateCamera(next);
+    this.mapUserAdjusted = !arriving || !this.arrivalPins;
+    if (this.arrivalPins && "rows" in this.arrivalPins) this.easeFollowing(next, frame);
+    else if (!sameCamera(this.runtime.mapAnimationTarget ?? this.mapTransform, next)) this.animateCamera(next);
   }
 
   /** Zooms the map in by 20%. */
@@ -2855,6 +2900,7 @@ export class LocalViewController implements LocalViewApi {
       this.cameraFrame = 0;
       this.watchCamera();
     });
+    if (!moving) this.updateComparisonTray();
   }
 
   /** Defer wire redraws until the browser completes its layout for the current frame. */
@@ -3199,13 +3245,21 @@ export class LocalViewController implements LocalViewApi {
     // ARRIVAL_FLOOR_RATIO or is clipped by subject centring, frame the union of all pinned cards directly.
     const distinctPinned = new Set(this.pins.entries.map(entry => entry.nodeId));
     const subjectInPins = !this.subject || distinctPinned.has(this.subject.id);
+    if (!this.moment && subjectInPins && !this.lastInteractedSymbol && this.pins.entries.length > 1
+      && this.pins.entries.some(pin => pin.symbol !== "*")) {
+      const comparison = this.frameComparison(frame);
+      if (comparison) {
+        this.cancelArrival();
+        return comparison;
+      }
+    }
     if (distinctPinned.size > 1 && subjectInPins && !this.lastInteractedSymbol) {
       const pinnedBounds = this.measureCardsBounds(distinctPinned, 2);
       const neighboursEnd = arrivalEndFrame(content, card, frame, reading.k, this.askedOf(subject));
       if (pinnedBounds && !boundsInsideFrame(pinnedBounds, neighboursEnd, frame)) {
         this.cancelArrival();
         this.arrivedSubject = subject;
-        this.arrivalPins = distinctPinned;
+        this.arrivalPins = { files: distinctPinned };
         this.readingFrameTarget = null;
         return multiPinArrivalFrame(pinnedBounds, frame, reading.k);
       }
@@ -3751,6 +3805,7 @@ export class LocalViewController implements LocalViewApi {
    */
   fitMapToContent(): void {
     this.arrivalPins = null;
+    this.sayLeftOut([]);
     const subject = this.subject?.id ?? this.pins.entries.at(-1)?.nodeId ?? [...this.readingFiles].at(-1);
     const card = subject ? this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(subject)}"]`) : null;
     if (this.reading && card) {
@@ -3853,10 +3908,11 @@ export class LocalViewController implements LocalViewApi {
       next.x = Math.round(next.x * ratio) / ratio;
       next.y = Math.round(next.y * ratio) / ratio;
     }
-    if (!this.getActivePath()) this.animateCamera(next);
-    else if (this.renderedPath) this.easeFollowing(next, frame);
+    const path = this.getActivePath();
+    if (!path && !(this.arrivalPins && "rows" in this.arrivalPins)) this.animateCamera(next);
+    else if (path ? this.renderedPath : this.mapHasInitialFit) this.easeFollowing(next, frame);
     else {
-      // A new path replaces the previous scene. Draw its first frame at the chosen step.
+      // A new path or comparison replaces the previous scene. Open straight on the chosen rows.
       cancelAnimationFrame(this.runtime.mapAnimationFrame);
       this.runtime.mapAnimationTarget = null;
       this.mapTransform = next;

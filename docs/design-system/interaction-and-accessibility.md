@@ -1,6 +1,6 @@
 # Interaction and Accessibility
 
-_Updated 2026-12-12. The original audit on 2026-11-18 used code at `4856acf3`. The guide records code and browser checks, known gaps and work still needing a screen reader or an axe-core pass. It makes no claim of WCAG conformance for the whole page._
+_Updated 2026-12-13. The original audit on 2026-11-18 used code at `4856acf3`. The guide records code and browser checks, known gaps and work still needing a screen reader or an axe-core pass. It makes no claim of WCAG conformance for the whole page._
 
 This half of the Explorer’s design system covers interaction, accessibility, portability and feedback. [Visual Foundations](visual-foundations.md) covers colour, type, shape, spacing, layering, iconography, motion curves and data encodings.
 
@@ -203,9 +203,10 @@ Where each is held: the 2D press, hold and menu in `views/localView/controller.t
 
 **The picture moves on intent, and at most once after it arrives on its own.**
 - Zoom keeps each card’s box intact. A pin keeps the chosen row under the pointer. When framing the 2D map at reading size, align the destination to device pixels and leave animations and gestures free to move by fractions of a pixel. The continuing layout search may move a drawn picture once to a cheaper one.
-- When a 2D view opens on a group of pinned files, a later layout improvement can rearrange the cards. Keep the camera still if the group still fits. Otherwise bring the group back into view unless the person has taken control.
+- Open a shared 2D comparison on the pinned rows at a readable size. If they cannot all fit, favour the newest and let the reader reach the others from the pin tray. The tray marks which pins are outside the frame as the reader moves between them.
+- When a later layout improvement rearranges pinned cards, keep the camera still if the group still fits. Otherwise bring the group back into view unless the person has taken control.
 - Why: owner, 2026-11-05 ("I really would prefer that the cards don't _themselves_ resize when we zoom out") and 2026-11-16 ("I see the quick initial rearrangement and... no problem!").
-- Checked by: `tests/e2e/zoom-looks.spec.ts`, `local-map-row-motion.spec.ts`, `pure-gpu-zoom.spec.ts`.
+- **Checked by** — `tests/e2e/zoom-looks.spec.ts`, `local-map-row-motion.spec.ts`, `pure-gpu-zoom.spec.ts` and `shared-comparison.spec.ts`.
 - Status: holds.
 
 **A step from inside the map frames what it brought into view** (*visual momentum*: each new view carries the eye from the last, so the person never has to search for what they just asked for).

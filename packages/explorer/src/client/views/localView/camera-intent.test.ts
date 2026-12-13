@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LAYOUT_RANGES } from "../../layout-presets";
 import { getDefaultTuning } from "../../persistence/local-storage";
 import { ARRIVAL_WAITS } from "../../types";
-import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, boundsInsideFrame, cutByEdge, cutPan, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
+import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, boundsInsideFrame, comparisonFrame, cutByEdge, cutPan, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
 import { framePadding, type Bounds } from "./layout-measure";
 import { STEP_RATIO } from "./zoom-limits";
 
@@ -386,6 +386,37 @@ describe("the frame that follows the pins (Framing, Follows Pins)", () => {
   it("depends on its inputs alone", () => {
     const targets = [target("a", box(-40, 12, 310, 170)), target("b", box(900, 300, 320, 240), true)];
     expect(pinsFrame(targets, frame, reading, floor)).toEqual(pinsFrame(targets.map(each => ({ ...each, bounds: { ...each.bounds } })), { ...frame }, reading, floor));
+  });
+});
+
+describe("a comparison of pinned rows", () => {
+  const upper = { key: "first", row: box(10, 1600, 240, 40), bounds: box(10, 0, 240, 1640) };
+  const lower = { key: "last", row: box(10, 1900, 240, 40), bounds: box(10, 0, 240, 1940) };
+
+  it("keeps two rows deep in one card together even where the title cannot fit", () => {
+    const camera = comparisonFrame([upper, lower], frame, 1.2, 0.85)!;
+    expect(camera.k).toBe(1.2);
+    expect(onScreen(upper.row, camera).top).toBeGreaterThan(0);
+    expect(onScreen(lower.row, camera).bottom).toBeLessThan(frame.height);
+  });
+
+  it("favours the newest row when the rows themselves are too far apart to read together", () => {
+    const far = { key: "far", bounds: box(3000, 0, 240, 400), row: box(3000, 360, 240, 40) };
+    for (const [first, last] of [[upper, far], [far, upper]]) {
+      const camera = comparisonFrame([first, last], frame, 1.2, 0.85)!;
+      expect(camera.k).toBeGreaterThanOrEqual(0.85);
+      expect(boundsInsideFrame(last.row, camera, frame)).toBe(true);
+      expect(boundsInsideFrame(first.row, camera, frame)).toBe(false);
+    }
+  });
+
+  it("leaves a settled view still while both rows fit, then recovers a clipped row without zooming in", () => {
+    const before = { x: 0, y: -1400, k: 1 };
+    expect(comparisonFrame([upper, lower], frame, 1.2, 0.85, before)).toEqual(before);
+    const moved = { ...lower, row: box(10, 2220, 240, 40), bounds: box(10, 0, 240, 2260) };
+    const after = comparisonFrame([upper, moved], frame, 1.2, 0.85, before)!;
+    expect(after.k).toBe(before.k);
+    expect(onScreen(moved.row, after).bottom).toBeLessThan(frame.height);
   });
 });
 

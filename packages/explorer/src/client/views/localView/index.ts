@@ -12,6 +12,7 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
   const controller = new LocalViewController(options);
   return {
     render: () => controller.render(),
+    prepareArrival: () => controller.prepareArrival(),
     setMoment: (moment, changes, settle) => controller.setMoment(moment, changes, settle),
     settle: () => controller.settle(),
     tryRefreshReading: () => controller.tryRefreshReading(),

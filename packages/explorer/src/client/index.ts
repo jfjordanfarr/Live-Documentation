@@ -1585,7 +1585,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const node = nodesById.get(item.pin.nodeId);
     if (!node) return;
     if (historyControl.absence(item)) historyControl.showFile(node.id);
-    if (state.perspective === "2d") localView.focusNode(node.id);
+    if (state.perspective === "2d") localView.focusNode(node.id, shownMoment || item.pin.symbol === "*" ? undefined : item.pin.symbol);
     else forceGraphView.focusNode(node.id);
     persistExploration();
   }
@@ -1935,7 +1935,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   function syncRetainedWords(): void {
     if (shownMoment && historicalSearch?.moment !== shownMoment) historicalSearch = { moment: shownMoment, index: searchIndexOf(shownMoment.graph.nodes) };
     searchBar.setIndex(shownMoment ? historicalSearch!.index : searchIndex);
-    // A pin the following camera's frame leaves out says so in the absence's own quiet words (Framing, 2026-11-19).
+    // A comparison or Follow pins can leave older items outside the frame.
     const outside = new Set(state.view === "map" && state.perspective === "2d" ? localView.framingLeftOut() : []);
     const outsideKey = (item: RetainedItem): string => item.kind === "directory" ? `${item.directory}/`
       : item.pin.symbol === "*" ? item.pin.nodeId : `${item.pin.nodeId}#${item.pin.symbol}`;
@@ -2617,11 +2617,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       try { runPath(); } finally { restoringPath = false; }
     }
     localView.setEffectiveLayout(nextLocalLayout);
+    // Opening another view code starts where its link would. Back and Forward can return to the camera
+    // borrowed by a path, but a folder with newly disclosed cards needs its own fit there too.
+    const disclosedFolder = expandedCards.size && !node && !state.pins.entries.length && !localView.getActivePath();
+    if (localView.isShown() && (options.expectedAddress === undefined || disclosedFolder)) localView.prepareArrival();
     renderRestoredView();
-    // A pasted folder can replace folded cards in place, even when the old camera was moved by hand.
-    if (localView.isShown() && expandedCards.size && !node && !state.pins.entries.length && !localView.getActivePath()) {
-      localView.resetZoom();
-    }
     if (view === "world" && bundle.board) {
       worldMapView.applyUrlState(exploration.worldMap);
     }

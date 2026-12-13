@@ -184,6 +184,8 @@ export interface FramingTarget<K = string> {
   key: K;
   bounds: Bounds;
   card?: boolean;
+  /** The requested row alone, when a comparison cannot also hold the file name. */
+  row?: Bounds;
   /**
    * What is held of it while it is not the newest of several targets framed together, where that is less than the whole:
    * a card's name line (the unpinned subject's, an older whole-file pin's), so that the newest is read and the older keep
@@ -222,6 +224,28 @@ export function pinsFrame<K>(targets: readonly FramingTarget<K>[], frame: Frame,
     if (fit >= floor * (1 - 1e-9)) return { transform: place(box, Math.min(fit, ceiling), frame), held: held.map(target => target.key), left };
   }
   return null;
+}
+
+/**
+ * A comparison asks for the rows themselves. Include their file names whenever that costs no row.
+ * Recheck a settled layout against the previous frame before moving a camera the reader has already seen.
+ */
+export function comparisonFrame<K>(
+  targets: readonly FramingTarget<K>[], frame: Frame, ceiling: number, floor: number, previous?: MapTransform
+): MapTransform | null {
+  const limit = previous?.k ?? ceiling;
+  const named = pinsFrame(targets, frame, limit, floor);
+  if (!named) return null;
+  const inside = (target: FramingTarget<K>, camera: MapTransform) =>
+    boundsInsideFrame(target.row ?? target.brief ?? target.bounds, camera, frame);
+  // A very tall file can fit at its title while the newest row itself would still be below the frame.
+  const clipped = !inside(targets[targets.length - 1], named.transform);
+  const rows = clipped || named.left.length
+    ? pinsFrame(targets.map(item => item.row ? { ...item, bounds: item.row } : item), frame, limit, floor)
+    : null;
+  const chosen = rows && (clipped || rows.left.length < named.left.length) ? rows : named;
+  const held = targets.slice(chosen.left.length);
+  return previous && held.every(item => inside(item, previous)) ? previous : chosen.transform;
 }
 
 /**

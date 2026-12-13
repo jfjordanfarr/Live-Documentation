@@ -518,7 +518,7 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .pin-tray button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
 .pin-tray button:disabled { cursor: default; opacity: .45; }
 .pin-tray .pin-tray-toggle { display: flex; gap: 7px; align-items: center; padding: 10px; border-color: var(--line-border); background: var(--ground-deep); }
-.pin-tray-panel { width: min(340px, calc(100vw - 40px)); max-height: min(60vh, 560px); overflow: auto; border: 1px solid var(--line-border); border-radius: 8px; background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.4); }
+.pin-tray-panel { width: min(340px, calc(100cqw - 36px)); max-height: min(60vh, 560px); overflow: auto; border: 1px solid var(--line-border); border-radius: 8px; background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.4); }
 .pin-tray-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; position: sticky; top: 0; z-index: 1; background: var(--ground-deep); border-bottom: 1px solid var(--line-border); }
 .pin-tray-header button { min-width: 28px; min-height: 28px; padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; }
 .pin-tray-list { margin: 0; padding: 4px; list-style: none; }

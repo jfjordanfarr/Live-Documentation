@@ -71,7 +71,7 @@ export interface LocalViewOptions {
   onZoomLimits?: (limits: { farthest: boolean; closest: boolean }) => void;
   /** Whether the camera follows the pins (Tuning's Framing, Follows Pins), said when it changes, for Fit's pressed state. */
   onFollowing?: (following: boolean) => void;
-  /** The pins the following camera's frame leaves out changed, for the pin tray's quiet sign. */
+  /** The set of pins left out of an automatic frame changed. */
   onFramingLeftOut?: () => void;
   testCoverage: TestCoverageMap;
   /** Map from source file path → linked/citing hand-authored documentation entries, for 2D Documented card halos (2026-11-25). */
@@ -108,6 +108,8 @@ export interface LocalExplorationFrame {
  */
 export interface LocalViewApi {
   render(): void;
+  /** Frame the next render as a newly opened map, even when it shares a subject with the previous one. */
+  prepareArrival(): void;
   /**
    * Show a moment of the history, or today (null), with the step's changes: while the thumb drags (`settle` false) only
    * the step's emphasis on the cards drawn, laying nothing out again; at rest the picture drawn at the moment.
@@ -152,7 +154,7 @@ export interface LocalViewApi {
   applyReads(): void;
   /** Whether the camera follows the pins, which only Tuning's Framing at Follows Pins acts on (2026-11-19). */
   isFollowing(): boolean;
-  /** What the following camera's frame leaves out: a file pin by its path, a symbol pin as `path#symbol`, a directory as `path/`. */
+  /** What the automatic frame leaves out, a file by its path, a symbol as `path#symbol`, a directory as `path/`. */
   framingLeftOut(): readonly string[];
   
   /** Observable state store for hover and explicit paths. */
