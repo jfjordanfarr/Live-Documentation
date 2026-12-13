@@ -4412,7 +4412,8 @@ export const csharpAdapter: LanguageAdapter = {
   extensions: [".cs"],
   async analyze({ absolutePath, workspaceRoot, fileIndex, symbolIndex }): Promise<SourceAnalysisResult | null> {
     beginRun(fileIndex);
-    const facts    = await fileFacts(absolutePath, workspaceRoot, fileIndex);
+    // Use the type table's spelling of the path. A second parse would make a partial class its own other half.
+    const facts    = await fileFacts(path.normalize(absolutePath), workspaceRoot, fileIndex);
     const table    = await typeTable(workspaceRoot, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
     const reach    = await projectReach(workspaceRoot, fileIndex);

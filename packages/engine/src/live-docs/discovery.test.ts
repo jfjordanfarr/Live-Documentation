@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeLiveDocumentationConfig, type LiveDocumentationConfigInput } from "../config/liveDocumentationConfig";
 import enginePath from "../tooling/enginePath";
 import { gitIgnores } from "../tooling/gitIgnored";
+import { NODE_GIT_HOST } from "../tooling/nodeGitHost";
+import { NODE_FILE_HOST } from "../tooling/nodeHost";
 import type { FileHost, FolderEntries } from "../tooling/workspaceFiles";
 import { buildWorkspaceIndexes, discoverDocuments, discoverTargetFiles, discoverWorkspaceTargetFiles, inWorkspaceOrder } from "./discovery";
 import { discoverWorkspaceTargetFilesWithHost } from "./discoveryCore";
@@ -946,16 +948,20 @@ describe("a folder that cannot be read", () => {
   });
 
   it("stops the scan where git's rule names a folder's contents and not the folder, and passes it over where the rule names the folder", async () => {
-    const root = await workspace({ "a.ts": "", "cache/x.ts": "" });
+    const root = await workspace({ "a.ts": "", ".gitignore": "cache/*\n" });
     git(root, "init", "-q");
-    await lock(root, "cache");
+    await fs.mkdir(path.join(root, "cache"));
     const listing = (): string => spawnSync("git", ["-C", root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], { encoding: "utf8" }).stdout;
-    await fs.writeFile(path.join(root, ".gitignore"), "cache/*\n");
-    // Git's own word: a rule for what is inside `cache/` never names the folder whole (`cache/`), so the scan cannot tell
-    // that every file in it would be left out. Stopping is right; until this round the message said its files would be kept.
+    // The Windows lock intercepts Node alone. Git can still see x.ts and report the whole folder ignored.
+    // Give the walk Git's own listing from before there was anything to see inside, as with mode 000 on POSIX.
+    expect(listing()).toBe("");
+    const unseen = gitIgnores(root);
+    expect(unseen?.folders).toEqual(new Set());
+    const host = process.platform === "win32" ? { ...NODE_FILE_HOST, git: { ...NODE_GIT_HOST, ignores: () => unseen } } : undefined;
+    await fs.writeFile(path.join(root, "cache", "x.ts"), "");
+    await lock(root, "cache");
     if (process.platform !== "win32") expect(listing()).toBe("");
-    else expect(listing()).not.toContain("cache/\0");
-    const stopped = await scanned(root).catch((error: unknown) => error);
+    const stopped = await discoverTargetFiles({ workspaceRoot: root, host, config: normalizeLiveDocumentationConfig({}), include: new Set(), changedOnly: false }).catch((error: unknown) => error);
     const expectedCache = enginePath.join(enginePath.resolve(root), "cache");
     expect(stopped).toMatchObject({ message: `cannot read the folder ${expectedCache} (EACCES: permission denied, scandir '${expectedCache}'), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (cache/), or name cache/** in the configuration's exclude.` });
     // The remedy the message names: a rule for the folder itself, which git names without reading it.

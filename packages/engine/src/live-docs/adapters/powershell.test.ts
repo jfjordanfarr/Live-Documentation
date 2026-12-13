@@ -3,6 +3,7 @@ import * as os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { decodeSourceText } from "../../tooling/sourceText";
 import { analyzePowerShellSource, powershellAdapter } from "./powershell";
 import { readTree, type SyntaxNode } from "./treeSitter";
 
@@ -323,17 +324,22 @@ describe("dependencies", () => {
   });
 
   it("finds a file as Windows finds it, without regard to case, and leaves a path that names several such files unresolved", async () => {
-    await write({ "lib/logging.ps1": "", "Modules/Tools/tools.psm1": "", "twins/Same.ps1": "", "twins/same.ps1": "" });
-    expect(await dependencies([
+    // A disk that folds case would store the twins as one file before the reader ever saw them.
+    const files = Object.assign(new Set(["lib/logging.ps1", "Modules/Tools/tools.psm1", "twins/Same.ps1", "twins/same.ps1"]), {
+      readingOf: async () => decodeSourceText(new Uint8Array())
+    });
+    const content = [
       ". .\\Lib\\Logging.ps1",
       "Import-Module $PSScriptRoot\\modules\\TOOLS",
       ". ./twins/SAME.ps1",
       ". ./twins/same.ps1"
-    ].join("\n"))).toEqual([
-      { specifier: "Modules/Tools/tools.psm1", resolvedPath: "Modules/Tools/tools.psm1" },
-      { specifier: "lib/logging.ps1", resolvedPath: "lib/logging.ps1" },
-      { specifier: "./twins/SAME.ps1" },
-      { specifier: "twins/same.ps1", resolvedPath: "twins/same.ps1" }
+    ].join("\n");
+    const analysis = await analyzePowerShellSource({ content, absolutePath: path.join(workspaceRoot, "script.ps1"), workspaceRoot, fileIndex: files });
+    expect(analysis.dependencies).toEqual([
+      { specifier: "Modules/Tools/tools.psm1", resolvedPath: "Modules/Tools/tools.psm1", symbols: [], kind: "import" },
+      { specifier: "lib/logging.ps1", resolvedPath: "lib/logging.ps1", symbols: [], kind: "import" },
+      { specifier: "./twins/SAME.ps1", resolvedPath: undefined, symbols: [], kind: "import" },
+      { specifier: "twins/same.ps1", resolvedPath: "twins/same.ps1", symbols: [], kind: "import" }
     ]);
   });
 

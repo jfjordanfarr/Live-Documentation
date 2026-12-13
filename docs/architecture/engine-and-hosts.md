@@ -146,7 +146,7 @@ What a listing cannot tell is now counted: a file git tracks beneath a rule that
 
 ### Each file is read once
 
-Today a file is read three to five times in one scan, and `go.mod` 30 times in one sample, once for each Go file below it. The reasons, in the code:
+Before the shared read, one scan read a file three to five times and one sample's `go.mod` 30 times. Several parts of the scan need the same text.
 
 - the index pass reads every file to learn its symbols;
 - the generator reads it to test whether it is binary, and again to note how its text was decoded;
@@ -154,7 +154,7 @@ Today a file is read three to five times in one scan, and `go.mod` 30 times in o
 - the Go reader reads `go.mod` in each folder above every Go file to find the module;
 - the C# reader reads every `.cs` file to build its table of types.
 
-Under the port, `read` keeps the bytes of a run so that every one of these asks once. A file's first reading also decides how its text is decoded, once, for everyone. *Built on 2026-11-22 (section 6, step 3):* what is kept is each file's reading, its text, and its first bytes for the binary test, not the bytes whole; `go.mod`'s thirty reads are one.
+The run keeps each file's decoded text and its first bytes for the binary test (section 6, step 3). The C# and Go readers use `enginePath.normalize` so the path handed in by a Windows host and the path built from the workspace listing share the same parsed file. Parsing twice could make a partial C# controller mistake its own route prefix for one declared on another part.
 
 ## 4. What cannot cross into a page
 
@@ -239,7 +239,7 @@ Where the road could fork:
 ## 8. Shipped Status and Remaining Unknowns
 
 - **Stored form (`packages/stored-form`):** shipped on `main` (2026-11-23), wired to the scanning page and CLI (`--stored-form`, `--from-stored-form`, `--single-file`, `live-documentation:scanner --embed`) on 2026-11-25, and graduated to the sole live base substrate (`<root>/scan.fpk`, derived and gitignored, with Markdown exported on demand via `live-documentation:export-markdown`) on 2026-12-09; see [Stored Form](stored-form.md) for the Layout v2 spec, 7-format benchmark, and IndexedDB resume proof.
-- **Standalone CLI packaging & Windows proof:** a standalone `live-documentation` CLI package outside this checkout remains unbuilt (see [Board Delivery Notes](../../board.md)); `.github/workflows/windows.yml` proves Chromium, Edge, and PowerShell 5.1 on hosted Windows runners, with 3 Windows unit tests, Edge 158 dropped-folder scans, Windows MSBuild `.csproj` evaluation, and Edge `--app` shortcut probing still open (see [Internal Tooling](../internal-tooling.md#proven-on-windows)).
+- A standalone `live-documentation` CLI package outside this checkout remains unbuilt (see [Board Delivery Notes](../../board.md)). The [Windows proof](../internal-tooling.md#proven-on-windows) records the hosted results for Chromium, Edge and PowerShell 5.1, the long-path limits and the remaining Windows checks.
 - **Enterprise browser policies & Windows Mark-of-the-Web:** Chromium enterprise policies (`DefaultFileSystemReadGuardSetting`, `AllowFileSelectionDialogs`) and Windows downloaded-HTML zone policies remain environment-specific unknowns outside CI.
 - **Explorer first-render slicing on giant scans:** while scanning runs in a worker and `.fpk` reading/graph projection slices in 50 ms turns (`stored-scan.ts`, `explorerGraphInTurns`), the initial Explorer DOM render on huge scans (~20k+ files) still runs as a single main-thread task (`1.5–2.3 s` on WebsitePanel trunk).
 - **In-browser `.git` history reader:** proven in [Probes/git-in-a-page](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/git-in-a-page/README.md) (~770-line pure-JS `.git` reader + ~200-line rename detector matching `git` identically across 11,130 eslint commits and 1,550 repo commits); not yet wired into production `packages/engine`.

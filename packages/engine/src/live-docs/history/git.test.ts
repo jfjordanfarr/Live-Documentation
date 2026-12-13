@@ -13,6 +13,7 @@ const OUT = "it is a symbolic link out of the tree, which the history does not f
 const NOWHERE = "it is a symbolic link to nothing the commit holds";
 const FOLDER = "it is a symbolic link to a folder, which the history does not follow: what is read through it reads as gone, an import through it is not resolved, and the check at the head of such a history fails";
 const DOCS_ROOT = "it is a symbolic link at or above the docs root, where the generator needs a folder, which the history does not follow";
+const NAME_COLLISION = { writtenAnew: "the disk left out an entry the listing did not, which a tree written anew settles by the tree's order: another entry already stands at its name on this disk, which takes the two names for one" };
 
 describe("parseMainline", () => {
   it("reads each record after rev-list's commit line, a subject with spaces and an author with a comma included", () => {
@@ -461,9 +462,7 @@ describe("a tree the writer must not follow out of its folder", () => {
     const kept = await folder();
     const { written } = await writeTreeAnew(path.join(repository, ".git"), before, kept, { platform: "linux", disk: foldingDisk(kept), docsRoot: ".mdmd" });
     // Kept, `readme.md` would stand where the tree written anew holds `README.md`: the tree is written anew instead.
-    expect(await bringTreeForward(path.join(repository, ".git"), after, kept, written, { platform: "linux", disk: foldingDisk(kept), docsRoot: ".mdmd" })).toEqual({
-      writtenAnew: "the disk left out an entry the listing did not, which a tree written anew settles by the tree's order: another entry already stands at its name on this disk, which takes the two names for one"
-    });
+    expect(await bringTreeForward(path.join(repository, ".git"), after, kept, written, { platform: "linux", disk: foldingDisk(kept), docsRoot: ".mdmd" })).toEqual(NAME_COLLISION);
     // On a disk that tells the two apart, as Linux's does, it is brought forward, and holds what is written anew.
     const real = await folder();
     const first = await writeTreeAnew(path.join(repository, ".git"), before, real, { platform: "linux", docsRoot: ".mdmd" });
@@ -641,22 +640,32 @@ describe("a tree the writer must not follow out of its folder", () => {
   });
 
   it("does not bring a tree forward on Windows where a name it leaves or makes holds ~ and a digit, which short names make depend on the order of writing", async () => {
-    // Finding 6 of the independent review of 2026-11-20, reasoned and not run on Windows: on a disk that makes 8.3 short
-    // names, `ABCDEFGHIJ.TXT` written first takes `ABCDEF~1.TXT`, and a literal `ABCDEF~1.TXT` is then refused; in a
-    // tree brought forward the long name may hold `~2`, and the literal is written. The platform is imitated by its seam.
+    // The platform switch controls the writer's rule. The disk can still create an 8.3 alias under either rule.
+    const longName = "abcdefghij.txt";
+    const shortName = "ABCDEF~1.TXT";
+    const probe = await folder();
+    await fs.writeFile(path.join(probe, longName), "a\n");
+    const aliases = await fs.readFile(path.join(probe, shortName), "utf8").then(
+      (text) => { expect(text).toBe("a\n"); return true; },
+      (error: NodeJS.ErrnoException) => { if (error.code !== "ENOENT") throw error; return false; }
+    );
+    // Git orders the uppercase literal first so a fresh tree holds both. Adding it after the long name can collide.
     const store = path.join(repository, ".git");
     const plain = blob("kept\n");
-    const without = commit(tree([["100644", "blob", blob("a\n"), "ABCDEFGHIJ.TXT"], ["100644", "blob", plain, "kept.txt"]]));
-    const holding = commit(tree([["100644", "blob", blob("b\n"), "ABCDEF~1.TXT"], ["100644", "blob", blob("a\n"), "ABCDEFGHIJ.TXT"], ["100644", "blob", plain, "kept.txt"]]));
+    const without = commit(tree([["100644", "blob", blob("a\n"), longName], ["100644", "blob", plain, "kept.txt"]]));
+    const holding = commit(tree([["100644", "blob", blob("b\n"), shortName], ["100644", "blob", blob("a\n"), longName], ["100644", "blob", plain, "kept.txt"]]));
     const SHORT = { writtenAnew: "a name holds ~ and a digit, which on Windows a short name may take or not by the order the names were made" };
     for (const [from, to, label] of [[without, holding, "makes"], [holding, without, "leaves"]] as const) {
       const windows = await folder();
       const first = await writeTreeAnew(store, from, windows, { platform: "win32", docsRoot: ".mdmd" });
+      expect(first.unwritten, label).toEqual([]);
       expect(await bringTreeForward(store, to, windows, first.written, { platform: "win32", docsRoot: ".mdmd" }), label).toEqual(SHORT);
-      // Elsewhere the same step is brought forward.
       const linux = await folder();
       const other = await writeTreeAnew(store, from, linux, { platform: "linux", docsRoot: ".mdmd" });
-      expect(await bringTreeForward(store, to, linux, other.written, { platform: "linux", docsRoot: ".mdmd" }), label).toMatchObject({ unwritten: [] });
+      expect(other.unwritten, label).toEqual([]);
+      const brought = await bringTreeForward(store, to, linux, other.written, { platform: "linux", docsRoot: ".mdmd" });
+      if (aliases && label === "makes") expect(brought, label).toEqual(NAME_COLLISION);
+      else expect(brought, label).toMatchObject({ unwritten: [] });
     }
   });
 

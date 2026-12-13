@@ -711,7 +711,7 @@ export const goAdapter: LanguageAdapter = {
   extensions: [".go"],
   async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
     beginRun(fileIndex);
-    const facts    = await fileFacts(absolutePath, workspaceRoot, fileIndex);
+    const facts    = await fileFacts(path.normalize(absolutePath), workspaceRoot, fileIndex);
     const table    = await packageTable(workspaceRoot, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
     const result: SourceAnalysisResult = {
