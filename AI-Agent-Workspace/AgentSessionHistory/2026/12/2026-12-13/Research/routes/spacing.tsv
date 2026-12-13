@@ -1,0 +1,9 @@
+scan	step	height	first	second	label gap	card top	paths on card
+before	0	209	Post	Get	43.50	238.37	7
+before	1	209	Post	Get	36.25	263.73	7
+before	2	209	Post	Get	30.21	284.86	7
+before	3	209	Post	Get	25.17	302.46	7
+after	0	209	Get	Post	43.50	238.37	10
+after	1	209	Get	Post	36.25	263.73	10
+after	2	209	Get	Post	30.21	284.86	10
+after	3	209	Get	Post	25.17	302.46	10
