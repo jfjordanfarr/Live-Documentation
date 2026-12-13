@@ -287,41 +287,53 @@ test("Terrarium wall doors hover with an Outside tooltip and click straight back
   expect(state.interactive).toBe(true);
   expect(state.apertureCount).toBeGreaterThan(0);
 
+  const hoverDoor = async (point: { x: number; y: number; index: number }) => {
+    await page.mouse.move(point.x, point.y);
+    await expect(page.locator("#graph-svg")).toHaveAttribute("data-pressable-node", "true");
+    await expect(page.locator("#graph-svg canvas")).toHaveCSS("cursor", "pointer");
+    const tooltip = page.locator(".spatial-door-tooltip");
+    await expect(tooltip).toBeVisible();
+    const primaryLine = tooltip.locator(".spatial-door-tooltip__primary");
+    await expect(primaryLine).toBeVisible();
+    await expect(primaryLine).toHaveText(/^Outside → .+/);
+    expect(await primaryLine.textContent(), "primary line omits raw protocol URI scheme").not.toMatch(/^[a-z]+:\/\//iu);
+    const hoveredIdx = await page.evaluate(() => (window as unknown as ChamberSceneWindow).renderedGraph!.scene.userData.spatialChamber!.getState().hoveredAperture);
+    expect(hoveredIdx).toBe(point.index);
+  };
+
   const hit = await findClickableAperturePoint(page);
   expect(hit, "at least one inward-facing Terrarium wall door is visible and unobstructed").not.toBeNull();
-
-  // Hovering the wall door highlights it, shows the hand cursor, and names the outside World Map destination.
   await page.mouse.move(hit!.x - 24, hit!.y - 18);
-  await page.mouse.move(hit!.x, hit!.y);
-  await page.waitForTimeout(250);
-
-  await expect(page.locator("#graph-svg")).toHaveAttribute("data-pressable-node", "true");
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector("#graph-svg canvas")!).cursor)).toBe("pointer");
-  const tooltip = page.locator(".spatial-door-tooltip");
-  await expect(tooltip).toBeVisible();
-  const primaryLine = tooltip.locator(".spatial-door-tooltip__primary");
-  await expect(primaryLine).toBeVisible();
-  await expect(primaryLine).toHaveText(/^Outside → .+/);
-  expect(await primaryLine.textContent(), "primary line omits raw protocol URI scheme").not.toMatch(/^[a-z]+:\/\//iu);
-  const hoveredIdx = await page.evaluate(() => (window as unknown as ChamberSceneWindow).renderedGraph!.scene.userData.spatialChamber!.getState().hoveredAperture);
-  expect(hoveredIdx).toBe(hit!.index);
+  await hoverDoor(hit!);
 
   // Dragging across a wall door orbits the camera without exiting to the World Map.
+  const beforeOrbit = await page.evaluate(() => (window as unknown as ChamberSceneWindow).renderedGraph!.camera.matrixWorld.elements);
   await page.mouse.down();
   await page.mouse.move(hit!.x + 48, hit!.y, { steps: 6 });
   await page.mouse.up();
-  await page.waitForTimeout(250);
-  await expect(page.locator("#view-map")).toBeVisible();
+  await expect(page.locator("#view-graph.active canvas")).toBeVisible();
+
+  // The layout stays settled while the camera coasts. A side door can move past the pointer in that time.
+  const afterOrbit = await page.evaluate(async () => {
+    const { matrixWorld } = (window as unknown as ChamberSceneWindow).renderedGraph!.camera;
+    const previous = matrixWorld.clone();
+    for (let still = 0; still < 2;) {
+      await new Promise<number>(resolve => requestAnimationFrame(resolve));
+      still = previous.equals(matrixWorld) ? still + 1 : 0;
+      previous.copy(matrixWorld);
+    }
+    return matrixWorld.elements;
+  });
+  expect(afterOrbit, "the drag orbits the camera").not.toEqual(beforeOrbit);
 
   // Re-locate an unobstructed visible wall door after the slight orbit and click cleanly to step outside.
   const hitAfterDrag = await findClickableAperturePoint(page);
   expect(hitAfterDrag, "an unobstructed wall door remains reachable after orbiting").not.toBeNull();
   await page.mouse.move(hitAfterDrag!.x - 10, hitAfterDrag!.y - 10);
-  await page.mouse.move(hitAfterDrag!.x, hitAfterDrag!.y);
-  await page.waitForTimeout(200);
+  await hoverDoor(hitAfterDrag!);
   await page.mouse.click(hitAfterDrag!.x, hitAfterDrag!.y);
 
-  await expect(page.locator("#view-world")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("#view-world.active")).toBeVisible({ timeout: 15_000 });
   await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 15_000 });
   await expect(page.locator("#view-world .world-evidence")).toHaveClass(/pinned/);
 
