@@ -1,0 +1,32 @@
+/* Give both films the same space. The controls stay put as the frames change. */
+:root {color-scheme:dark; font:16px/1.45 system-ui,sans-serif; background:#121417; color:#f0f2f5}
+* {box-sizing:border-box}
+body,h1,figure,p {margin:0}
+main {max-width:2048px;margin:auto;padding:clamp(12px,2.5vw,40px)}
+header,nav,.bar,.controls,footer {display:flex;align-items:center;gap:16px}
+header {justify-content:space-between;margin-bottom:24px}
+h1 {font-size:clamp(18px,2vw,26px)}
+a {color:#bfe2fe;text-underline-offset:4px}
+button,select {font:inherit;background:#202428;border:1px solid #494f58;border-radius:8px;color:inherit;padding:8px 16px;cursor:pointer}
+button:hover,a:hover {color:white;border-color:#bcd1e3}
+:focus-visible {outline:3px solid #98d2ff;outline-offset:3px}
+[aria-pressed=true],#play {background:#deebfa;color:#142130}
+.bar {flex-wrap:wrap;row-gap:8px}
+.bar p {color:#cad1d8}
+select {margin-left:auto}
+.pair {display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+figcaption {font-size:14px;color:#c2c9d1;margin-bottom:6px}
+video {display:block;width:100%;border-radius:8px;aspect-ratio:1366/640;background:#25282c}
+.controls input {width:100%;min-width:0;flex:1;accent-color:#bfe2fe;cursor:pointer;height:34px}
+#play {min-width:80px}
+output {min-width:6ch;text-align:right;font-variant-numeric:tabular-nums}
+footer {justify-content:center;margin-top:10px}
+@media(max-width:840px){
+  .pair {grid-template-columns:1fr;gap:10px;margin:8px 0}
+  header,nav,.bar,.controls,footer {gap:9px}
+  header {margin-bottom:12px;flex-wrap:wrap}
+  button,select {padding:6px 9px}
+  .bar p {order:3;width:100%;font-size:14px}
+  #play {min-width:60px}
+}
+@media(max-width:470px){nav,button,select,output{font-size:14px}}

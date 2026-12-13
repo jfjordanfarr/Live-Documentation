@@ -1,0 +1,7 @@
+01-gateway click 551 202
+02-get click 298 677
+03-back click 162 26
+04-close click 380 441
+05-reset click 1299 76
+06-fit click 1261 77
+07-blank click 1000 180

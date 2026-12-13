@@ -1,0 +1,346 @@
+--- a/packages/explorer/src/client/views/semantic-travel.ts
++++ b/packages/explorer/src/client/views/semantic-travel.ts
+@@ -5,2 +5,3 @@
+ import { foldInRoom } from "./fold-in-room";
++import { photograph, connection } from "./crossing";
+ import { glassBoard } from "./glass";
+@@ -44,2 +45,4 @@
+   let baseline: Camera | undefined;
++  let pair:Camera|undefined;
++  let strand:ReturnType<typeof connection>|undefined;
+   let journey: AbortController | undefined;
+@@ -58,2 +61,3 @@
+       move?.(u);
++      strand?.draw();
+     }, signal);
+@@ -118,6 +122,3 @@
+       room.holder.hidden = true;
+-      delete room.holder.dataset.role;
+       room.holder.style.opacity = "";
+-      room.holder.querySelector("#threshold-wire")?.remove();
+-      room.holder.style.removeProperty("--back");
+       room.holder.style.transform = "";
+@@ -125,3 +126,4 @@
+     marker.hidden = true;
+-    world.querySelector(".travelling-wire")?.remove();
++    pair=undefined;
++    strand?.dispose();strand=undefined;
+     api?.hover(null);
+@@ -131,3 +133,3 @@
+     delete world.dataset.entry;
+-    glass?.paint();
++    glass?.release();
+     // Release the held board with transitions off. Never flash the board over an arriving file.
+@@ -159,3 +161,3 @@
+     if(!motion()) return;
+-    const plane = foldInRoom(capture.scene,visit,map,file,area);
++    const plane = foldInRoom(capture.scene,visit,map,file,area,strand);
+     try { await tween(1600,t => plane.draw(toGraph?t:1-t,t),signal); }
+@@ -176,8 +178,18 @@
+     shell.style.visibility = "hidden";
+-    shell.style.clipPath = "none";
++
+     shell.hidden = false;
++    // The outside stays in the same projection while the room fills the view.
++    // Move its walls beyond the edges instead of enlarging an icon into a mask.
++    const zoom=(f:number)=>{
++      const factor=Math.pow(Math.max(2.5,Math.hypot(area.width,area.height)/(42*camera.k)),ease(f));
++      board.api!.placeCamera({k:camera.k*factor,
++        x:area.width/2+(camera.x-area.width/2)*factor,
++        y:area.height/2+(camera.y-area.height/2)*factor});
++    };
+     if (leaving) {
++      lens.reveal(p.name);
++      zoom(1);
+       view.draw(1);
+       await fold(file,true,area,view,signal);
+-      board.api!.placeCamera(camera);
++
+     }
+@@ -185,3 +197,2 @@
+     const api = board.api!;
+-    const w=area.width,h=area.height;
+     const port=key && world.querySelector<SVGElement>('[data-door="'+CSS.escape(key)+'"] .w-door');
+@@ -190,3 +201,3 @@
+       shell.style.visibility="hidden";
+-      await pan(leaving ? api.neighbourhood(p.name) : camera, direct ? 440 : port ? 510 : 360,signal);
++      await pan(leaving ? pair??api.neighbourhood(p.name) : camera, direct ? 440 : port ? 510 : 360,signal);
+     };
+@@ -195,63 +206,17 @@
+
+-    // Open at the selected port, across one room. The camera holds the board's projection
+-    // until the aperture has passed every file. No second miniature inside the first.
+-    const door=key && port ? api.doorPointOf(key) : null;
+-    const round=key?.startsWith("uses:") ?? false;
+-    if (door && port) {
+-      shell.dataset.role=round ? "uses" : "offers";
+-      shell.style.setProperty("--rim",getComputedStyle(port).stroke);
+-    }
++    lens.reveal(p.name);
+     shell.style.visibility="";
+-    // Replace only this piece under the live files. Leave the actual board visible
+-    // behind the chamber's transparent walls, including the far end of this connection.
+-    const hull=world.querySelector<SVGPolygonElement>('.w-focus[data-focus="'+CSS.escape(p.name)+'"] polygon')!;
+-    const screen=hull.getScreenCTM()!;
+-    const points=Array.from(hull.points,v=>v.matrixTransform(screen));
+-    const radius=Math.max(...points.map(v=>Math.hypot(v.x-area.left-w/2,v.y-area.top-h/2)));
+-    const edge=points.map(v=>(v.x-area.left)+"px "+(v.y-area.top)+"px").join(",");
+-    shell.style.setProperty("--block","polygon("+edge+")");
+-    shell.style.setProperty("--back",shell.dataset.ground!);
+-    // The selected path runs over the near wall. Keep that same stroke and its endpoint
+-    // on the glass until the camera passes it, even where the wall hides other connections.
+-    const ink=world.querySelector<SVGPathElement>(".travelling-wire");
+-    const pane=document.createElementNS("http://www.w3.org/2000/svg","svg");
+-    if(ink && port && door) {
+-      pane.id="threshold-wire";
+-      for(const node of [ink,port]){
+-        const copy=node.cloneNode(false) as SVGElement;
+-        const m=(node as SVGGraphicsElement).getScreenCTM()!, style=getComputedStyle(node);
+-        copy.setAttribute("transform","matrix("+[m.a,m.b,m.c,m.d,m.e-area.left,m.f-area.top].join(" ")+")");
+-        Object.assign(copy.style,{stroke:style.stroke,fill:style.fill,strokeWidth:style.strokeWidth,vectorEffect:"non-scaling-stroke"});
+-        pane.append(copy);
+-      }
+-      shell.append(pane);
+-    }
+-    let captured=false;
+     await tween(direct?1550:1350,t=>{
+       const f=leaving?1-t:t;
+-      const a=ease(Math.min(1,f/.28));
+-      const approach=ease(Math.max(0,(f-.28)/.72));
+-      if(door){
+-        const x=(door[0]-area.left-w/2)*(1-a), y=(door[1]-area.top-h/2)*(1-a);
+-        const size=mix(5,mix(radius,Math.hypot(w,h)/2,approach),a);
+-        shell.style.setProperty("--edge",String(1-ease(Math.min(1,f/.38))));
+-        pane.style.opacity=String(1-ease(Math.min(1,approach*2)));
+-        shell.style.setProperty("--radius",size+"px");
+-        shell.style.setProperty("--stroke",Math.min(3,1.8+size/48)+"px");
+-        shell.style.setProperty("--offset-x",x+"px");
+-        shell.style.setProperty("--offset-y",y+"px");
+-        shell.style.clipPath="inset("+[h/2+y-size,w/2-x-size,h/2-y-size,w/2+x-size].map(v=>v+"px").join(" ")+" round "+(round?size:0)+"px)";
+-      }else shell.style.opacity=String(a);
+-      // The same frame serves for the whole reveal. Only the boundary moves.
+-      if(f>.28||!captured)view.draw(f);
+-      captured=f<=.28;
++      zoom(f);
++      view.draw(f);
++      const point=view.project().files.find(n=>n.id===file)!;
++      strand?.draw({file,point});
+     },signal);
+-    pane.remove();
+-    delete shell.dataset.role;
+-    shell.style.removeProperty("--back");
+-    shell.style.clipPath="none";
+-    shell.style.opacity="";
+-    if (leaving) await look();
+-    if (!leaving) await fold(file,false,area,view,signal);
+-    shell.hidden = true;
++    if (leaving) {
++      shell.style.visibility="hidden";
++      lens.reveal();
++      await look();
++    } else await fold(file,false,area,view,signal);
++    shell.hidden=true;
+   }
+@@ -273,3 +238,3 @@
+     const bounds = world.getBoundingClientRect();
+-    await pan(api.neighbourhood(destination.name), 820, signal, t=>{
++    await pan(pair??api.neighbourhood(destination.name), pair?1350:820, signal, t=>{
+       if (!wire || !length) return;
+@@ -301,9 +266,21 @@
+     const wire = route && world.querySelector<SVGPathElement>('[data-road="'+CSS.escape(route.id)+'"] .w-road-hit');
+-    if (route) api.hover("road",route.id);
+-    // Follow the actual stroke even where the projection would normally put a building in front of it.
+-    const trace = wire?.parentElement?.querySelector(".w-road,.w-stand")?.cloneNode(true) as SVGPathElement | undefined;
+-    if (trace) {
+-      trace.classList.add("travelling-wire");
+-      world.querySelector(".w-layer-doors")!.prepend(trace);
+-    }
++    const prepare=()=>{
++      const lens=mount(), r=room??=createTravelRoom(tuning(),lens,api);
++      if(src&&from)photograph(lens,r,{piece:src,file:from});
++      photograph(lens,r,{piece:dst,file:to});
++      lens.reveal();
++      if(route?.kind==="call"&&wire&&src&&from){
++        // Hold both rooms still for the full span of the call. Ordinary board exploration
++        // continues to fit a system with its neighbours.
++        const [a,b]=[{piece:src,file:from},{piece:dst,file:to}];
++        const boxes=[src,dst].map(p=>world.querySelector<SVGPolygonElement>('.w-focus[data-focus="'+CSS.escape(p.name)+'"] polygon')!.getBoundingClientRect());
++        const area=world.getBoundingClientRect(), current=api.camera();
++        const x=Math.min(...boxes.map(r=>r.left)), y=Math.min(...boxes.map(r=>r.top));
++        const w=Math.max(...boxes.map(r=>r.right))-x, h=Math.max(...boxes.map(r=>r.bottom))-y;
++        const scale=Math.min((area.width-52)/w,(area.height-112)/h);
++        pair={k:current.k*scale,x:area.width/2-(x+w/2-area.left-current.x)*scale,
++          y:area.height/2-(y+h/2-area.top-current.y)*scale};
++        strand=src.name===route.to ? connection(world,wire,a,b) : connection(world,wire,b,a);
++      }
++    };
+     const key = (p:WorldPiece) => route?.kind !== "call" ? undefined :
+@@ -318,2 +295,3 @@
+         phase("still");
++        prepare();
+         await interior(src,from,true,key(src),signal);
+@@ -337,2 +315,3 @@
+       signal.throwIfAborted();
++      if(!src)prepare();
+       await outside(src,dst,route,signal);
+--- a/packages/explorer/src/client/views/glass.ts
++++ b/packages/explorer/src/client/views/glass.ts
+@@ -139,2 +139,22 @@
+   const layer=world.querySelector(".w-layer-blocks")!;
++  // During a crossing only the two rooms on the route need full-detail pictures.
++  const shots=new Map<string,{still:HTMLCanvasElement,wall:HTMLCanvasElement,points:{id:string,x:number,y:number}[]}>();
++  let live="";
++  function frame(name:string,source:HTMLCanvasElement,ground:string,points:{id:string,x:number,y:number}[]){
++    const entry=cache.get(name)!;
++    function sheet(files:boolean){
++      const canvas=document.createElement("canvas");
++      canvas.width=source.width;
++      canvas.height=source.height;
++      const c=canvas.getContext("2d")!;
++      c.translate(canvas.width/2,canvas.height/2);
++      c.scale(canvas.width/160,canvas.height/160);
++      entry.bag.clip(.96,c);
++      c.fillStyle=ground;
++      c.fillRect(-80,-80,160,160);
++      if(files)c.drawImage(source,-80,-80,160,160);
++      return canvas;
++    }
++    shots.set(name,{still:sheet(true),wall:sheet(false),points});
++  }
+   function paint(redrawn=false){
+@@ -162,3 +182,4 @@
+       const mode=finish==="focus" ? (focused?"cut":"frost") : finish==="cut"&&name!==selected?"solid":finish;
+-      if(mode==="solid"){host?.remove();continue;}
++      const shot=shots.get(name);
++      if(!shot&&mode==="solid"){host?.remove();continue;}
+       let entry=cache.get(name);
+@@ -183,3 +204,4 @@
+       }
+-      if(host?.firstElementChild===entry.surface)continue;
++      const canvas=shot ? live===name ? shot.wall : shot.still : entry.surface;
++      if(host?.firstElementChild===canvas)continue;
+       host?.remove();
+@@ -190,4 +212,5 @@
+       panel.setAttribute("width",String(w));panel.setAttribute("height",String(h));
++      if(shot)panel.dataset.live=name===live?"live":"still";
+       panel.dataset.rays=JSON.stringify(entry.bag.rays);
+-      panel.dataset.points=JSON.stringify(entry.bag.points);
++      panel.dataset.points=JSON.stringify(shot?.points??entry.bag.points);
+       panel.dataset.groups=String(entry.bag.groups);
+@@ -196,3 +219,3 @@
+       panel.dataset.openings=String(openings(piece));
+-      const canvas=entry.surface;
++
+       Object.assign(canvas.style,{display:"block",width:"160px",height:"160px",marginLeft:(w-160)/2+"px",marginTop:(h-160)/2+"px",pointerEvents:"none"});
+@@ -210,3 +233,5 @@
+   return {
+-    paint,openings,
++    paint,openings,frame,
++    reveal(name=""){live=name;paint();},
++    release(){live="";shots.clear();paint();},
+     mode:()=>lens.value==="level"?layout.value:lens.value,
+--- a/packages/explorer/src/client/views/fold-in-room.ts
++++ b/packages/explorer/src/client/views/fold-in-room.ts
+@@ -3,2 +3,3 @@
+ import { Matrix4, Quaternion, Vector3, type InstancedMesh } from "three";
++import type {connection} from "./crossing";
+ import { activePalette, rgba } from "../palette";
+@@ -14,3 +15,3 @@
+
+-export function foldInRoom(scene: LocalScene,visit:Visit,map:HTMLElement,file:string,area:DOMRect) {
++export function foldInRoom(scene: LocalScene,visit:Visit,map:HTMLElement,file:string,area:DOMRect,strand?:ReturnType<typeof connection>) {
+   const {renderer,nodes,labels,elements} = visit;
+@@ -186,2 +187,8 @@
+   };
++  // Multiple operations can share a pair of files. Use the currently disclosed row
++  // when choosing the 2D wire that will become the one line between the rooms.
++  const pair=scene.wires.filter(w=>w.provider===strand?.provider&&w.consumer===strand?.consumer);
++  const selected=map.querySelector("[data-trip-door]")?.getBoundingClientRect();
++  const exact=pair.filter(w=>selected && w.points[0].y>=selected.top && w.points[0].y<=selected.bottom);
++  const crossing=pair.length===1 ? pair[0] : exact.length===1 ? exact[0] : undefined;
+   function draw(t:number,elapsed:number) {
+@@ -218,2 +225,9 @@
+     ink.clearRect(0,0,width,height);
++    if(strand){
++      const live={file,point:visit.project().files.find(n=>n.id===file)!};
++      const a=crossing&&local.get(crossing.provider),b=crossing&&local.get(crossing.consumer);
++      const sample=crossing&&a&&b ? gatherWire(crossing.points,a.file,b.file,fold).map(p=>point(p).applyMatrix4(css)) : [positions.get(file)!];
++      const weight=crossing ? transitionEase((t-.35)/.54) : transitionEase((t-.52)/.37);
++      strand.draw(live,{sample,weight});
++    }
+     for(const wire of scene.wires) {
+@@ -263,3 +277,3 @@
+       if(weight>0) placed.push({x:p.x,y:p.y,w,h});
+-      tag.style.opacity=String(t?weight:0);
++      tag.style.opacity=String(t?weight*(strand&&id!==file ? 1-transitionEase((t-.58)/.34) : 1):0);
+       tag.style.fontWeight=String(700-300*fold);
+@@ -269,3 +283,3 @@
+       el.style.visibility=handoff.get(id)!;
+-      el.style.opacity=String(.45*transitionEase((t-.89)/.11));
++      el.style.opacity=String(strand?0:.45*transitionEase((t-.89)/.11));
+     }
+--- a/packages/explorer/src/client/views/travel-room.ts
++++ b/packages/explorer/src/client/views/travel-room.ts
+@@ -173,3 +173,3 @@
+     }
+-    const previous = new Map<string, number>();
++    const previous = new Map<string, number>([[file,1]]);
+     // Try the outward side of the neighbour first, keeping the join between them clear.
+@@ -191,3 +191,3 @@
+     function draw(progress: number) {
+-      const t = smooth(Math.max(0,(progress-.28)/.72));
++      const t = smooth(progress);
+       // At the threshold the live camera projects nearly parallel rays at the board scale.
+@@ -208,3 +208,3 @@
+       // Look out through the walls to the actual board. At reading distance the cards fill the view.
+-      renderer.renderer().setClearAlpha(smooth(Math.min(1,t*1.5)));
++      renderer.renderer().setClearAlpha(smooth(Math.max(0,(t-.45)/.55)));
+       renderer.cameraPosition(eye, aimAt);
+@@ -221,3 +221,3 @@
+       });
+-      const placed = placeSpatialLabels(bodies, area, [], previous);
++      const placed = placeSpatialLabels(bodies, area, [], previous,bodies,{hold:true,pixels:Infinity});
+       for (const [id, tag] of elements) {
+--- a/packages/explorer/src/client/styles/journey.css
++++ b/packages/explorer/src/client/styles/journey.css
+@@ -20,7 +20,5 @@
+ }
+-#threshold-wire {position:absolute;inset:0;width:100%;height:100%;z-index:4}
+-#travel-room::before {
+-  content:"";position:absolute;inset:0;z-index:-1;
+-  background:var(--back,transparent);clip-path:var(--block,none);
+-}
++#through {position:fixed;z-index:105;pointer-events:none;overflow:hidden;stroke-linejoin:round;stroke-linecap:round}
++#view-world[data-travel]:not([data-travel=preview]) .w-piece:has(foreignObject[data-live]) {opacity:1!important}
++#view-world:is([data-travel=arrival],[data-travel=departure],[data-travel=fold]) .w-door-group {opacity:0}
+ #travel-room .force-graph-label { transition:none; }
+@@ -48,15 +46,18 @@
+ body[data-journey] :is(.pin-tray,.perspective-controls,#controls) {visibility:hidden}
+-.world .travelling-wire {pointer-events:none;stroke-width:4}
+ .node-card .symbol-row[data-trip-door] .symbol-label-text {outline:1px solid var(--text-strong); outline-offset:2px; border-radius:2px}
+ .node-card:has([data-trip-door]) .symbol-doorway:not([data-trip-door]) {opacity:.45}
+-/* The frame travels with the actual selected door. Its colour comes from the World Map in the current palette. */
+-#travel-room[data-role]::after {
+-  content:"";
+-  position:absolute; inset:calc(50% - var(--radius)); z-index:5;
+-  opacity:var(--edge);
+-  border:var(--stroke) solid var(--rim);
+-  box-shadow:inset 0 0 0 1px var(--ground-surface);
+-  pointer-events:none;
+-}
+-#travel-room[data-role=uses]::after {border-radius:50%}
+ #view-world:is([data-travel=arrival],[data-travel=departure],[data-travel=look]) .w-doorlabel {visibility:hidden}
++
++body:has(#through) #view-world :is(.w-road-group,.w-door-group,.w-tag,.w-zone) {opacity:.14!important}
++body:has(#through) #view-world .w-doorlabel {visibility:hidden}
++body:has(#through) #view-world .w-piece:not(:has([data-live])) {opacity:.20!important}
++body:has(#through) #travel-marker {background:transparent;box-shadow:0 0 0 2px var(--ground-surface),0 0 0 5px var(--text-normal)}
++
++#through-names {position:fixed;overflow:hidden;pointer-events:none;z-index:106}
++#through-names .force-graph-label {border-color:var(--state-selected)}
++body:has(#through):is([data-journey=arrival],[data-journey=departure]) #travel-room .force-graph-label {opacity:0!important}
++
++@media (max-width:600px) {
++  body:has(#through) #view-world .w-label {visibility:hidden}
++  #through-names .force-graph-label::before {content:attr(data-room);display:block;text-align:center;font-weight:700}
++}

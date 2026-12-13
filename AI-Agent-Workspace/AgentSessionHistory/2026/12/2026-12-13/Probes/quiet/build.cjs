@@ -14,4 +14,15 @@ build(cwd=>{
   fs.writeFileSync(file,source)
   for(const name of ['menu',...(process.argv[3]==='glass'?['window']:[])])
     execFileSync('patch',['-p1','--fuzz=0','-i',join(__dirname,name+'.patch')],{cwd,stdio:'inherit'})
+  if(["through","explore","film"].includes(process.argv[4])){
+    const dir=join(__dirname,"../through")
+    fs.copyFileSync(join(dir,"crossing.ts"),join(cwd,"packages/explorer/src/client/views/crossing.ts"))
+    execFileSync("patch",["-p1","--fuzz=0","-i",join(dir,"room.patch")],{cwd,stdio:"inherit"})
+    if(process.argv[4]!=="film")
+      execFileSync("patch",["-p1","--fuzz=0","-i",join(dir,"pace.patch")],{cwd,stdio:"inherit"})
+    if(process.argv[4]==="explore"){
+      fs.copyFileSync(join(dir,"explore.ts"),join(cwd,"packages/explorer/src/client/views/explore.ts"))
+      execFileSync("patch",["-p1","--fuzz=0","-i",join(dir,"free.patch")],{cwd,stdio:"inherit"})
+    }
+  }
 }).catch(error=>{console.error(error);process.exitCode=1})

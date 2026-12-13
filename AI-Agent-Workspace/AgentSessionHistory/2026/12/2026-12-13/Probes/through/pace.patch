@@ -1,0 +1,17 @@
+--- a/packages/explorer/src/client/views/semantic-travel.ts
++++ b/packages/explorer/src/client/views/semantic-travel.ts
+@@ -162,3 +162,3 @@
+     const plane = foldInRoom(capture.scene,visit,map,file,area,strand);
+-    try { await tween(1600,t => plane.draw(toGraph?t:1-t,t),signal); }
++    try { await tween(950,t => plane.draw(toGraph?t:1-t,t),signal); }
+     finally { plane.restore(); }
+@@ -201,3 +201,3 @@
+       shell.style.visibility="hidden";
+-      await pan(leaving ? pair??api.neighbourhood(p.name) : camera, direct ? 440 : port ? 510 : 360,signal);
++      await pan(leaving ? pair??api.neighbourhood(p.name) : camera, direct ? 340 : port ? 360 : 300,signal);
+     };
+@@ -208,3 +208,3 @@
+     shell.style.visibility="";
+-    await tween(direct?1550:1350,t=>{
++    await tween(direct?1100:900,t=>{
+       const f=leaving?1-t:t;

@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Scrub the old and revised payment crossings at matching points in the journey. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Payments · Follow one connection</title>
+<link rel="stylesheet" href="compare.css">
+<script src="compare.js" defer></script>
+<main>
+  <header><h1>Payments</h1><nav><a href="Explore.html">Explore</a><a href="Start.html">Guide</a><a href="Branches.html">Branches</a><a href="Lookup/Start.html">Lookup</a></nav></header>
+  <section class="bar">
+    <div role="group" aria-label="Direction">
+      <button id="request" aria-pressed="false">Request</button>
+      <button id="reply" aria-pressed="true">Reply</button>
+    </div>
+    <p id="route">Gateway to Portal</p>
+    <select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select>
+  </section>
+  <div class="pair">
+    <figure><figcaption>Previous</figcaption><video muted playsinline preload="auto" aria-label="Previous crossing"></video></figure>
+    <figure><figcaption>Through both rooms</figcaption><video muted playsinline preload="auto" aria-label="Continuous connection"></video></figure>
+  </div>
+  <div class="controls">
+    <button id="play">Play</button>
+    <input type="range" aria-label="Position in both recordings" min="0" max="273" value="84" step="1">
+    <output>2.69 s</output>
+  </div>
+  <footer>
+    <button data-frame="84">Leaving</button>
+    <button data-frame="135">Both rooms</button>
+    <button data-frame="202">Entering</button>
+  </footer>
+  <p id="problem" role="alert" hidden>Unpack the whole folder before opening Compare.html.</p>
+</main>
+</html>

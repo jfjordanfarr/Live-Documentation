@@ -1,0 +1,66 @@
+--- a/packages/explorer/src/client/persistence/local-storage.ts
++++ b/packages/explorer/src/client/persistence/local-storage.ts
+@@ -82,3 +82,3 @@
+     directionMarks: DIRECTION_MARKS[0],
+-    wayDown: WAY_DOWNS[0],
++    wayDown: "question",
+     hubPins: HUB_PINS[0],
+--- a/packages/explorer/src/client/brief.ts
++++ b/packages/explorer/src/client/brief.ts
+@@ -203,3 +203,4 @@
+   if(!new URLSearchParams(location.search).get("s")&&!location.hash.includes("s=")){
+-    offer();
++    api.home();
++    document.getElementById("view-world")!.dispatchEvent(new Event("prepare-glass"));
+     const anchor = Array.from(dialog.querySelectorAll("a")).find(a=>a.hash===initial);
+@@ -207,3 +208,3 @@
+       history.replaceState(history.state,"",location.pathname);
+-      anchor.click();
++      offer();anchor.click();
+     }
+--- a/packages/explorer/src/client/views/glass.ts
++++ b/packages/explorer/src/client/views/glass.ts
+@@ -1,2 +1,3 @@
+ /** Compare the same settled rooms on the working board, without repainting during a pan or blocking any door. */
++import {explore} from "./explore";
+ import {activePalette} from "../palette";
+@@ -41,3 +42,3 @@
+   const finishes=new Map<Finish,HTMLButtonElement>();
+-  let finish:Finish="focus";
++  let finish:Finish="all";
+   for(const [id,name] of [["focus","Focus"],["solid","Solid"],["windows","Panes"],["frost","Frost"],["cut","Cutaway"],["all","Clear"]] as const){
+@@ -232,2 +233,3 @@
+   paint();
++  const stop=explore(board);
+   return {
+@@ -238,3 +240,3 @@
+     room:(piece:WorldPiece)=>field.room(piece),
+-    dispose(){abort.abort();observer.disconnect();cancelAnimationFrame(flight);bar.remove();cache.clear();}
++    dispose(){stop();abort.abort();observer.disconnect();cancelAnimationFrame(flight);bar.remove();cache.clear();}
+   };
+--- a/packages/explorer/src/client/styles/journey.css
++++ b/packages/explorer/src/client/styles/journey.css
+@@ -50,6 +50,6 @@
+
+-body:has(#through) #view-world :is(.w-road-group,.w-door-group,.w-tag,.w-zone) {opacity:.14!important}
+-body:has(#through) #view-world .w-doorlabel {visibility:hidden}
+-body:has(#through) #view-world .w-piece:not(:has([data-live])) {opacity:.20!important}
+-body:has(#through) #travel-marker {background:transparent;box-shadow:0 0 0 2px var(--ground-surface),0 0 0 5px var(--text-normal)}
++body:has(> #through) #view-world :is(.w-road-group,.w-door-group,.w-tag,.w-zone) {opacity:.14!important}
++body:has(> #through) #view-world .w-doorlabel {visibility:hidden}
++body:has(> #through) #view-world .w-piece:not(:has([data-live])) {opacity:.20!important}
++body:has(> #through) #travel-marker {background:transparent;box-shadow:0 0 0 2px var(--ground-surface),0 0 0 5px var(--text-normal)}
+
+@@ -57,7 +57,10 @@
+ #through-names .force-graph-label {border-color:var(--state-selected)}
+-body:has(#through):is([data-journey=arrival],[data-journey=departure]) #travel-room .force-graph-label {opacity:0!important}
++body:has(> #through):is([data-journey=arrival],[data-journey=departure]) #travel-room .force-graph-label {opacity:0!important}
+
+ @media (max-width:600px) {
+-  body:has(#through) #view-world .w-label {visibility:hidden}
++  body:has(> #through) #view-world .w-label {visibility:hidden}
+   #through-names .force-graph-label::before {content:attr(data-room);display:block;text-align:center;font-weight:700}
+ }
++
++#view-world:has(> #through) :is(.w-doorlabel,.w-flow){visibility:hidden}
++#view-world:has(> #through) .w-road-group {opacity:.17!important}

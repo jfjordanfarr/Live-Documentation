@@ -1,0 +1,47 @@
+width	stop	file	ms	first_door	last_door	fits
+1366	1	Portal/Scripts/portal.js	3897			1
+1366	2	Portal/Controllers/PaymentsController.cs	0			1
+1366	3	Portal/Services/GatewayClient.cs	0			1
+1366	4	Gateway/Controllers/PaymentsController.cs	7075	uses:portal:gateway	offers:gateway:POST api/payments	1
+1366	5	Gateway/Wcf/HubProxy.cs	0			1
+1366	6	Gateway/Web.config	0			1
+1366	7	Hub/App.config	7146	uses:gateway:hub	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	1
+1366	8	PaymentService/App.config	7077	uses:hub:payments	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	1
+1366	9	PaymentService/PaymentService.cs	0			1
+1366	10	PaymentService/Data/PaymentsContext.cs	0			1
+1366	11	Database/SqlServer/dbo.usp_PostPayment.sql	6845	uses:payments:sqlserver	offers:sqlserver:dbo.usp_PostPayment	1
+1366	12	Database/Oracle/CENTRAL.ACCOUNT.sql	6827	uses:sqlserver:oracle	offers:oracle:CENTRAL.ACCOUNT	1
+1366	13	Database/SqlServer/dbo.usp_PostPayment.sql	6801	offers:oracle:CENTRAL.ACCOUNT	uses:sqlserver:oracle	1
+1366	14	PaymentService/Data/PaymentsContext.cs	6855	offers:sqlserver:dbo.usp_PostPayment	uses:payments:sqlserver	1
+1366	15	PaymentService/PaymentService.cs	0			1
+1366	16	PaymentService/App.config	0			1
+1366	17	Hub/App.config	7113	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	uses:hub:payments	1
+1366	18	Gateway/Web.config	7070	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	uses:gateway:hub	1
+1366	19	Gateway/Wcf/HubProxy.cs	0			1
+1366	20	Gateway/Controllers/PaymentsController.cs	0			1
+1366	21	Portal/Services/GatewayClient.cs	6914	offers:gateway:POST api/payments	uses:portal:gateway	1
+1366	22	Portal/Controllers/PaymentsController.cs	0			1
+1366	23	Portal/Scripts/portal.js	0			1
+390	1	Portal/Scripts/portal.js	3675			1
+390	2	Portal/Controllers/PaymentsController.cs	0			1
+390	3	Portal/Services/GatewayClient.cs	0			1
+390	4	Gateway/Controllers/PaymentsController.cs	7014	uses:portal:gateway	offers:gateway:POST api/payments	1
+390	5	Gateway/Wcf/HubProxy.cs	0			1
+390	6	Gateway/Web.config	0			1
+390	7	Hub/App.config	6808	uses:gateway:hub	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	1
+390	8	PaymentService/App.config	6769	uses:hub:payments	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	1
+390	9	PaymentService/PaymentService.cs	0			1
+390	10	PaymentService/Data/PaymentsContext.cs	0			1
+390	11	Database/SqlServer/dbo.usp_PostPayment.sql	6734	uses:payments:sqlserver	offers:sqlserver:dbo.usp_PostPayment	1
+390	12	Database/Oracle/CENTRAL.ACCOUNT.sql	6668	uses:sqlserver:oracle	offers:oracle:CENTRAL.ACCOUNT	1
+390	13	Database/SqlServer/dbo.usp_PostPayment.sql	6664	offers:oracle:CENTRAL.ACCOUNT	uses:sqlserver:oracle	1
+390	14	PaymentService/Data/PaymentsContext.cs	6775	offers:sqlserver:dbo.usp_PostPayment	uses:payments:sqlserver	1
+390	15	PaymentService/PaymentService.cs	0			1
+390	16	PaymentService/App.config	0			1
+390	17	Hub/App.config	6834	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	uses:hub:payments	1
+390	18	Gateway/Web.config	6886	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	uses:gateway:hub	1
+390	19	Gateway/Wcf/HubProxy.cs	0			1
+390	20	Gateway/Controllers/PaymentsController.cs	0			1
+390	21	Portal/Services/GatewayClient.cs	6870	offers:gateway:POST api/payments	uses:portal:gateway	1
+390	22	Portal/Controllers/PaymentsController.cs	0			1
+390	23	Portal/Scripts/portal.js	0			1
