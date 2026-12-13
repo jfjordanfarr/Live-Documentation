@@ -54,6 +54,12 @@ for name in ("dom", "webgl", "alone"):
     times[0] += round(report["duration"]) - sum(times.values())
     assert sum(n*ms for n,ms in times.items()) == sum(t[1]-t[0] for t in steps)
     print(name, report["startTime"], round(report["duration"]), "ms", dict(sorted(times.items())))
+    # Identify the last file to finish and the interval after every other file finished.
+    if name != "alone":
+        finish, last = max((stop, file) for _, stop, file, _, _ in steps)
+        others = [stop for _, stop, file, _, _ in steps if file != last]
+        if others:
+            print("   Last file", last, "finished", finish - max(others), "ms after the others")
     for start, stop, file, line, result in steps:
         if result != "unexpected":
             continue

@@ -40,7 +40,25 @@ The [step timings](widths.tsv) come from the DOM report before the retry. The fi
 
 [The revised tests](../../../../../../../tests/e2e/layout-lab.spec.ts) take the original browser measurements once, saving a separate copy before the lab uses them. The second test still checks the prediction against a fresh page at the narrower width. Run it alone and it measures both widths. The one-minute limit holds either way.
 
-In the [six-worker repeat](paired.tsv) with the directory cases, the two tests made one visit each. All 29 cases passed in 91.5 seconds, including the narrower page in 37.8. Alone it passed in 26.9 seconds. The first attempt stopped with exit 143 after 27 passes. We have yet to measure the change across a whole gate.
+In the [six-worker repeat](paired.tsv) with the directory cases, the two tests made one visit each. All 29 cases passed in 91.5 seconds, including the narrower page in 37.8. Alone it passed in 26.9 seconds. The first attempt stopped with exit 143 after 27 passes.
+
+## The second full run on December 13
+
+The [timings per file](last.tsv) cover 986 passes. Seven more cases were skipped. The [width tests](last-widths.tsv) show one navigation apiece. The narrower page passed in 29.2 seconds under six workers with the same 60-second limit. The comparison no longer repeats that measurement. The two runs differed in other work and load too.
+
+| Successful steps | Seconds |
+|---|---:|
+| Non-browser repeat | 302.5 |
+| Build both browser bundles | 28.3 |
+| DOM | 560.6 |
+| WebGL and history | 833.5 |
+| Alone | 230.5 |
+| Lane overhead including startup | 2.7 |
+| Total | 1,958.1 |
+
+These steps sum to 32m38s. The real interval was 18:50:11 to 19:30:33 UTC, 40m22s including a failed run and investigation. The bundles built between non-browser runs. Only tests and records changed after bundling.
+
+The [last file in WebGL](last.txt) finished 59.8 seconds after every other file in that pass. Its [twelve picture tests](../../../../../../../tests/e2e/still-picture.spec.ts#L329) write a common report, so they run in order and took 126 seconds together. Try starting that file sooner and check that every row still appears exactly once. Even overlapping a full extra minute leaves another 98 seconds to find for a half-hour run.
 
 ## Can writing a research note change a history file?
 
@@ -49,6 +67,8 @@ The [damage test](../../../../../../../tests/integration/live-docs/history.test.
 The [repeat](revision.cjs) holds the inspected project and the generating code fixed. It supplies the generator with two successive revision IDs, differing only in the addition of the [C# research](../csharp-members/README.md). The command ran on the integration suite's scripted repository. Each damaged run substituted an unknown text hash and checked that the reader rejected the record. The probe also read back the generator revision through the history reader.
 
 [Six results](revision.tsv). Every rebuild with one revision yielded the same bytes. Switching revisions changed 3,151 bytes to 3,149. Switching back recovered the original digest. The revision identifies the build in the file, even when it changes nothing in the analysis. This reproduces a cause of precisely that failure. It cannot recover the original intermediate files.
+
+[The integration test](https://github.com/jfjordanfarr/Live-Documentation/commit/ffd50982c) now keeps the generator revision read from the first real CLI run for later in-process rebuilds. Other inputs remain live. All four byte comparisons remain. All 24 focused cases passed while the checkout advanced. The non-browser repeat passed all 392 files.
 
 To repeat, run `TSX_TSCONFIG_PATH="$PWD/tsconfig.base.json" node --import tsx "$study/revision.cjs"` with the study directory below. Compare within a run. The relevant inputs include this checkout’s generator and the version of its tools.
 
