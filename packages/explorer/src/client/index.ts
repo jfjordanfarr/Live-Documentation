@@ -1750,11 +1750,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       return;
     }
     if (line) worldMapView.markReference(line);
-    // A path between the folders of two things of the board, where the way down carries the question, is said for what
-    // it is, by the things' board names; an address opened cold says the same, since both ends are in it.
-    const from = carriesQuestion() && origin.kind === "directory" ? thingOfFolder(origin.directory) : undefined;
-    const to = from && destination.kind === "directory" ? thingOfFolder(destination.directory) : undefined;
-    showPathResult(result, ground, draw, from && to ? { from, to } : null, line);
+    showPathResult(result, ground, draw, origin, target, line);
   }
 
   /** What the Local Map is about, for the Bare frame's crumbs: the selected file, else the newest pin, else the discovery. */
@@ -2258,7 +2254,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
    * Clicking Mirror flips `state.pathReads` in place without mutating the viewer's
    * persisted exploration direction, and clearing the path restores it.
    */
-  const showPathResult = (result: PathfindResult, ground: PathGround, draw: boolean, things: { from: string; to: string } | null, line?: WireLine): void => {
+  const showPathResult = (result: PathfindResult, ground: PathGround, draw: boolean, origin: RetainedItem, target: RetainedItem, line?: WireLine): void => {
     // A question asked through the global bar opens the Local Map for every outcome. Restoring a saved place keeps
     // its chosen view, where the question is retained and the report stays hidden until the person returns to the map.
     if (!restoringPath && state.view !== "map") {
@@ -2304,7 +2300,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       // Write the status strip before rendering so #path-report has its final height before fitMapToPath measures the frame.
       // Between two things of the board (Tuning's Way Down, a trial of 2026-11-22) the report says what the route is, one
       // shortest connection, and its tooltip what it is not; the wording is the owner's to settle.
-      const found = things ? `One shortest connection between ${things.from} and ${things.to}: ${drawn.length} files` : `Path found: ${drawn.length} files`;
+      const from = carriesQuestion() && origin.kind === "directory" ? thingOfFolder(origin.directory) : undefined;
+      const to = from && target.kind === "directory" ? thingOfFolder(target.directory) : undefined;
+      const found = from && to ? `One shortest connection between ${from} and ${to}: ${drawn.length} files` : `Path found: ${drawn.length} files`;
       const limited = result.unproved.length > 0 || (!!pathReference && !!shownMoment);
       const reason = shownMoment ? "History omits reference rows"
         : result.unproved.length > 1 ? "The scan can’t confirm this pair of rows"
@@ -2317,14 +2315,21 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
         : result.repeatedFile ? `${drawn.length} steps · Repeated files share a card`
         : found;
       const report = searchBar.setStatus(`${reportText}${notDrawn}`, limited ? "" : "success", reportAt());
-      if (things) report.title = SHORTEST_CONNECTION_HELP;
+      if (from && to) report.title = SHORTEST_CONNECTION_HELP;
 
+      // Even on a file-only path, keep the question visible on each card. Only the proved rows below filter wires.
+      const cardRow = (hop: PathHop, end: RetainedItem): string | undefined => {
+        if (hop.symbol || !ground.graph || end.kind !== "pin") return hop.symbol;
+        const { symbol } = end.pin;
+        if (symbol === "*" || symbol === INTERNAL_SYMBOL) return undefined;
+        return hop.node.publicSymbols.filter(name => name === symbol).length === 1 ? symbol : undefined;
+      };
       localView.setActivePath({
         nodeIds,
         rows: drawn.map(hop => hop.symbol),
         exact: !!line,
-        fromSymbol: drawn[0].symbol,
-        toSymbol: drawn[drawn.length - 1].symbol
+        fromSymbol: cardRow(drawn[0], against ? target : origin),
+        toSymbol: cardRow(drawn[drawn.length - 1], against ? origin : target)
       });
 
       if (draw && !restoringPath) {

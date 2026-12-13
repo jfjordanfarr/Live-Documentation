@@ -11,15 +11,15 @@ export interface HoveredSymbol { nodeId: string; symbol: string }
 
 /** A directed FROM/TO path, kept separate from the exploration branches. */
 export interface PathResult {
-  /** A named question keeps the supported row at every step, in drawing order. */
+  /** Only rows supported by references constrain the wires at each step, in drawing order. */
   rows?: readonly (string | undefined)[];
   /** For an individual reference, an unnamed end is specifically file-level. */
   exact?: boolean;
   /** Ordered list of node IDs, provider first. */
   nodeIds: string[];
-  /** The symbol at the origin (FROM) */
+  /** Requested heading to reveal on the first card, even if its connection is unproved. */
   fromSymbol?: string;
-  /** The symbol at the destination (TO) */
+  /** Requested heading to reveal on the last card, in the same drawing order. */
   toSymbol?: string;
 }
 
