@@ -103,6 +103,20 @@ for (const [start, end, unproved] of [[lookup, enabled, "Start"], [enabled, look
   });
 }
 
+test("two unconfirmed rows remain visible without creating or suppressing a reference", async ({ page }) => {
+  await page.goto(pathAddress(estate, lookup.nodeId, { kind: "file", nodeId: enabled.nodeId, symbol: "PaymentsEnabledKey" },
+    lookup.nodeId, { pinSet: { entries: [lookup] } }));
+  await expect(page.locator("#pathfind-status")).toHaveText("File path only · The scan can’t confirm this pair of rows");
+  await expect(page.locator("#pathfind-path")).not.toContainText(/Get|PaymentsEnabledKey/u);
+  await localMapStill(page);
+  const pairs = await wires(page).evaluateAll(lines => lines.map(line =>
+    [line.getAttribute("data-source-symbol"), line.getAttribute("data-target-symbol")]));
+  expect(pairs.sort()).toEqual([["", "Globals"], ["Post", "PaymentsEnabled"]]);
+  for (const name of ["Get", "PaymentsEnabledKey"]) {
+    await expect(page.locator(`#map-container .symbol-row[data-symbol="${name}"] .symbol-label-text`)).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("a reader can compare both client addresses and follow only the one this scan serves", async ({ page }) => {
   const live = "net.tcp://payments.onprem.example:8732/PaymentService";
   const other = "net.tcp://payments-staging.onprem.example:8732/PaymentService";
