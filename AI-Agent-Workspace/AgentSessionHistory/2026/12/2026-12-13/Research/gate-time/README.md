@@ -42,6 +42,16 @@ The [step timings](widths.tsv) come from the DOM report before the retry. The fi
 
 In the [six-worker repeat](paired.tsv) with the directory cases, the two tests made one visit each. All 29 cases passed in 91.5 seconds, including the narrower page in 37.8. Alone it passed in 26.9 seconds. The first attempt stopped with exit 143 after 27 passes. We have yet to measure the change across a whole gate.
 
+## Can writing a research note change a history file?
+
+The [damage test](../../../../../../../tests/integration/live-docs/history.test.ts) lost its byte comparison in the next full run, at [line 422](https://github.com/jfjordanfarr/Live-Documentation/blob/352a1b528/tests/integration/live-docs/history.test.ts#L417-L422). It had just received the correct reason for rejecting the damaged record. The root committed research while the suite was running. The failing assertion did not save the two byte streams.
+
+The [repeat](revision.cjs) holds the inspected project and the generating code fixed. It supplies the generator with two successive revision IDs, differing only in the addition of the [C# research](../csharp-members/README.md). The command ran on the integration suite's scripted repository. Each damaged run substituted an unknown text hash and checked that the reader rejected the record. The probe also read back the generator revision through the history reader.
+
+[Six results](revision.tsv). Every rebuild with one revision yielded the same bytes. Switching revisions changed 3,151 bytes to 3,149. Switching back recovered the original digest. The revision identifies the build in the file, even when it changes nothing in the analysis. This reproduces a cause of precisely that failure. It cannot recover the original intermediate files.
+
+To repeat, run `TSX_TSCONFIG_PATH="$PWD/tsconfig.base.json" node --import tsx "$study/revision.cjs"` with the study directory below. Compare within a run. The relevant inputs include this checkout’s generator and the version of its tools.
+
 ## Repeat
 
 Run from the repository root with the [offline copy](../../Probes/quiet/README.md#reproduce). Collect the report immediately after a full three-pass run, before a retry overwrites one of the reports.
