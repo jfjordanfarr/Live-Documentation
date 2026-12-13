@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-DIGEST'; img-src data:; base-uri 'none'">
+<title>Openings and dependencies · World Map</title>
+<style>
+:root{color-scheme:dark;--ice:OFFERS;--base:BASE;font:15px/1.35 system-ui,sans-serif;color:#e8ecf3;background:#11151d}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,p{margin:0}
+h1{font-size:18px;font-weight:570}
+h2{font-size:19px;font-weight:560}
+button,select{cursor:pointer;color:inherit;font:inherit;border:1px solid #ffffff24;background:#222936;border-radius:8px;min-height:40px;padding:5px 12px;max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+button:hover,select:hover{background:#313b4c}
+button[aria-pressed=true]{background:#354557;box-shadow:0 0 0 1px #92bad04d inset;color:white}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+header,footer,#modes,#legend,nav,.pair{display:flex;gap:6px;align-items:center}
+header,footer{padding:10px 16px;justify-content:space-between;flex-wrap:wrap;gap:10px;background:#191f29}
+header{border-bottom:1px solid #ffffff19}
+footer{border-top:1px solid #ffffff19;font-size:14px}
+#legend{gap:18px}
+#legend span:before{content:"";width:8px;height:8px;margin-right:7px;display:inline-block;border:2px solid var(--ice)}
+#legend span+span:before{border:0;width:13px;height:8px;background:var(--base)}
+main{display:flex;flex:auto;min-height:0;position:relative}
+#stage{position:relative;flex:auto;overflow:hidden;min-width:0;touch-action:none;background:radial-gradient(ellipse 75% 100% at 52% 80%,#223951 0%,#141f31 59%,#0d1422 100%)}
+#stage canvas{position:absolute;inset:0;display:block}
+#stage .tag{position:absolute;transform:translate(-50%,-100%);padding:6px 10px;text-align:center;background:#101a27ce;border:1px solid #c5efff33;border-radius:9px;line-height:1.4;box-shadow:0 5px 15px #0b111e42}
+.tag b{display:block;font-weight:580}
+.tag i{font-size:14px;font-style:normal;color:var(--ice);font-variant-numeric:tabular-nums}
+.tag i + i{color:#d3b8f6;margin-left:10px}
+.tag i:before{content:"";display:inline-block;width:6px;height:6px;border:1px solid currentColor;margin-right:4px}
+.tag i + i:before{border:0;background:var(--base);width:10px}
+#stage .tag:hover{background:#32415b}
+#tools{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#tools button{font-size:19px;min-width:44px}#tools #reset{font-size:15px}
+#help{color:#b3c3d6}
+aside{min-width:0;width:min(350px,38%);padding:16px;background:#171e29;border-left:1px solid #ffffff20;overflow-y:auto}
+aside p,#detail{color:#bdcadd;font-size:14px;overflow-wrap:anywhere}
+aside nav{margin:12px 0}
+aside:not([hidden]){display:flex;flex-direction:column}
+aside>*{flex:none}
+aside select{width:100%;min-width:0}
+aside .pair button{min-width:40px;padding:5px;font-size:20px;flex:none}
+#entries{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}
+#detail{max-height:56px;overflow:auto}
+#sheet{flex:1}
+aside .pair{margin:7px 0}
+aside nav button{flex:1;padding:4px}
+#entries{padding-top:7px}
+#entries button{display:block;text-align:left;width:100%;border-color:transparent;min-height:38px;margin-bottom:3px;background:transparent;line-height:1.4;padding:6px;font-size:14px}
+#entries button:hover,#entries button[aria-pressed=true]{background-color:#30415a}
+#entries button[aria-pressed=true]{white-space:normal;overflow-wrap:anywhere}
+#entries small{display:block;font-size:14px;color:#c9dbef;margin-top:4px}
+#doors{color:var(--ice)}
+#libs{color:#d4b6ff}
+#reset{min-width:45px}
+@media(max-width:740px){
+ header,footer{padding:7px;gap:6px;font-size:14px}
+ h1,#help{display:none}
+ main{flex-direction:column}
+ header select{width:40%}
+ button,select{padding:4px 7px}
+ #legend{gap:10px}
+ #stage .tag{padding:4px;font-size:14px}
+ .tag i + i{margin-left:5px}
+ aside{width:100%;height:45%;padding:7px;border-top:1px solid #ffffff20}
+ aside nav,aside .pair{margin:3px 0}
+ aside h2{font-size:16px}
+ aside h2,aside #totals{display:inline-block}
+ #detail{max-height:38px}
+ #entries{min-height:79px}
+ #tools{bottom:7px}
+}
+@media(max-width:360px){#modes{gap:2px}#legend{gap:7px}header select{min-width:125px;width:46%}}
+</style></head>
+<body>
+<header><h1>World Map</h1><select id="piece" aria-label="System"><option value="-1">Three scans</option></select>
+<nav id="modes" aria-label="Wall proportions"><button id="wide" aria-pressed="true">Wide</button><button id="tall" aria-pressed="false">Tall</button></nav></header>
+<main>
+<div id="stage" aria-label="Three independent scans. Select a building, then a group of windows or dependencies.">
+<nav id="tools" aria-label="Camera"><button id="minus" aria-label="Zoom out" title="Zoom out">−</button><button id="reset" title="Frame view" aria-label="Frame view">Fit</button><button id="plus" aria-label="Zoom in" title="Zoom in">+</button></nav></div>
+<aside hidden><h2 id="name"></h2><p id="totals"></p>
+<nav aria-label="Examine"><button id="doors">Openings</button><button id="libs">Dependencies</button></nav>
+<select id="groups" aria-label="Group by kind and source"></select>
+<div class="pair"><button id="prev" aria-label="Previous group">‹</button><select id="sheet" aria-label="Group of up to sixteen"></select><button id="next" aria-label="Next group">›</button></div>
+<p id="detail"></p><div id="entries"></div>
+</aside></main>
+<footer><div id="legend"><span>Offered</span><span>Declared</span></div><span id="help">Select a building to inspect a group</span><button id="all">All scans</button></footer>
+<script>CLIENT</script>
+</body></html>
