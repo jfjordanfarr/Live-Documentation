@@ -1,0 +1,29 @@
+step	observed
+Chromium	"149.0.7827.55"
+A	{"meta":{"folderName":"Portal + Gateway","folders":["Portal","Gateway"],"scannedAt":"2026-12-13T18:43:24.024Z","ignoreCase":true,"scanner":"live-documentation 0.0.0","source":"scanned"},"sha256":"3a36f31a9dac6952da51d96077ad137b5c075ec8cdeca5f7c12add7700fd2adb"}
+Other	{"meta":{"folderName":"Portal + Hub","folders":["Portal","Hub"],"scannedAt":"2026-12-13T18:43:26.520Z","ignoreCase":true,"scanner":"live-documentation 0.0.0","source":"scanned"},"sha256":"f8f17b0865abf88f910fcff29cd8e1216a9f89572efaff4dbd3bdbe2b72c7c30"}
+Updated	{"meta":{"folderName":"Portal + Gateway","folders":["Portal","Gateway"],"scannedAt":"2026-12-13T18:43:28.825Z","ignoreCase":true,"scanner":"live-documentation 0.0.0","source":"scanned"},"sha256":"c6d4359cedea9030e519ebd24e2150e5af844c7e11d129e1a3973201c8fb4074"}
+untouched B	{"active":"view-world","remembered":null,"layout":"flow","positions":{"Portal":[1,1],"Gateway":[4,1]},"theme":"light","query":"?s=N4IgbiBcDMA0I"}
+untouched B adding Hub	{"list":"","ignoreCase":true,"totals":"4 files will be read\n· 0 files left out","leftOut":"Nothing is left out."}
+clean Hub scan	{"text":"20 files, 33 references, 15 dependencies outside the scan","roads":["Gateway>Hub:net.tcp://hub.onprem.example:8731/PaymentHub:configuration","Portal>Gateway:GET api/payments/{paymentId}:contract","Portal>Gateway:POST api/payments:contract"]}
+untouched replacement	{"active":"view-world","remembered":null,"layout":"flow","positions":{"Portal":[1,1],"Hub":[4,1]},"theme":"light","query":"?s=N4IgbiBcDMA0I"}
+A first open	{"active":"view-world","remembered":null,"layout":"flow","positions":{"Portal":[1,1],"Gateway":[4,1]},"theme":"light","query":"?s=N4IgbiBcDMA0I"}
+A dragged	{"active":"view-world","remembered":null,"layout":"structure","positions":{"Portal":[2.12,3.97],"Gateway":[4,1]},"theme":"dark","query":"?s=N4IgbiBcDMA0I"}
+A Sources	{"active":"view-sources","remembered":null,"layout":"structure","positions":{"Portal":[2.12,3.97],"Gateway":[4,1]},"theme":"dark","query":"?s=N4IgbiBcDMA0I"}
+stored keys	["live-docs-scanner:IU6vOpb9gU2OIh7ctTF4p49Hx0h6XVHu8ubK7hTvk3s=.layout","live-docs-scanner:IU6vOpb9gU2OIh7ctTF4p49Hx0h6XVHu8ubK7hTvk3s=.positions","live-docs.world.theme"]
+B first open	{"active":"view-world","remembered":null,"layout":"flow","positions":{"Portal":[1,1],"Gateway":[4,1]},"theme":"dark","query":"?s=N4IgbiBcDMA0I"}
+B after write delay	{"active":"view-world","remembered":null,"layout":"flow","positions":{"Portal":[1,1],"Gateway":[4,1]},"theme":"dark","query":"?s=N4IgbiBcDMA0I"}
+read-only first open	{"active":"view-world","remembered":null,"layout":"flow","positions":{"Portal":[1,1],"Gateway":[4,1]},"theme":"dark","query":"?s=N4IgbiBcDMA0I"}
+new tab at bare A	{"active":"view-world","remembered":null,"layout":"structure","positions":{"Portal":[2.12,3.97],"Gateway":[4,1]},"theme":"dark","query":"?s=N4IgbiBcDMA0I"}
+explicit B Sources	{"active":"view-sources","remembered":null,"query":"?s=N4IgbiBcDMA0I"}
+A query	{"active":"view-sources","remembered":null,"query":"?s=N4IgbiBcDMA0I"}
+A hash	{"active":"view-sources","remembered":null,"query":"?web=1&s=N4IgbiB"}
+A host query	{"active":"view-world","remembered":null,"layout":"structure","positions":{"Portal":[2.12,3.97],"Gateway":[4,1]},"theme":"dark","query":"?web=1&s=N4IgbiB"}
+A adding PaymentService	{"list":"App.config","ignoreCase":false,"totals":"5 files will be read\n· 1 file left out\n1 look like your own code","leftOut":"Your list\n.config 1\n1 look like your own code\n1 file\n1\nApp.config\n.config 1\n1 look like your own code\n1 file"}
+B adding Hub	{"list":"","ignoreCase":true,"totals":"4 files will be read\n· 0 files left out","leftOut":"Nothing is left out."}
+B Hub scan	{"text":"20 files, 33 references, 15 dependencies outside the scan","roads":["Gateway>Hub:net.tcp://hub.onprem.example:8731/PaymentHub:configuration","Portal>Gateway:GET api/payments/{paymentId}:contract","Portal>Gateway:POST api/payments:contract"]}
+rescan at A path	{"active":"view-world","remembered":null,"layout":"structure","positions":{"Portal":[2.12,3.97],"Gateway":[4,1]},"theme":"dark","query":"?s=N4IgbiBcDMA0I"}
+rescan adding PaymentService	{"list":"App.config","ignoreCase":false,"totals":"5 files will be read\n· 1 file left out\n1 look like your own code","leftOut":"Your list\n.config 1\n1 look like your own code\n1 file\n1\nApp.config\n.config 1\n1 look like your own code\n1 file"}
+replacement at A path	{"active":"view-world","remembered":null,"layout":"flow","positions":{"Portal":[1,1],"Hub":[4,1]},"theme":"dark","query":"?s=N4IgbiBcDMA0I"}
+replacement adding PaymentService	{"list":"","ignoreCase":true,"totals":"6 files will be read\n· 0 files left out","leftOut":"Nothing is left out."}
+Gateway evidence	"Gatewaything\nGateway\nuses\nHub\nnet.tcp://hub.onprem.example:8731/PaymentHub\nused by\nPortal\nGET api/payments/{paymentId}\nPortal\nPOST api/payments\noffers\nPOST api/payments · route · Post in Controllers/PaymentsController.cs\nGET api/payments/{paymentId} · route · Get in Controllers/PaymentsController.cs\n1 package, 3 references\nopen Gateway\n5 files · 16 symbols"

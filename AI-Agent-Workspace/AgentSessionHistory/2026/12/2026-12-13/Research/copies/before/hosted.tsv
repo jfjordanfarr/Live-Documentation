@@ -1,0 +1,10 @@
+step	observed
+estate fresh	{"active":"view-world","layout":"flow","portal":[1,1],"first":["portal",[1,1]],"data":null}
+estate by data	{"active":"view-world","layout":"structure","portal":[2,4],"first":["portal",[2,4]],"data":"./samples/estate/explorer-data.json"}
+site	{"active":"view-world","layout":"structure","first":["live-documentation",[3,4]],"data":null}
+estate after site edits	{"active":"view-world","layout":"flow","portal":[1,1],"first":["portal",[1,1]],"data":null}
+site after estate Sources	{"active":"view-sources","data":null}
+explicit estate World	{"active":"view-world","layout":"flow","portal":[1,1],"first":["portal",[1,1]],"data":"./samples/estate/explorer-data.json"}
+estate Sources via query	{"active":"view-sources","data":"./samples/estate/explorer-data.json"}
+explicit estate World again	{"active":"view-world","layout":"flow","portal":[1,1],"first":["portal",[1,1]],"data":"./samples/estate/explorer-data.json"}
+estate Sources via hash	{"active":"view-sources","data":"./samples/estate/explorer-data.json"}
