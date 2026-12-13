@@ -1,8 +1,10 @@
-/** Check what a person can still press after pointing at a control while the 2D map pulls back. */
+/** Check that controls stay reachable as the 2D map pulls back from reading size. */
 import { expect, test, type Locator, type Page } from "@playwright/test";
+
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 
-const service = '.node-card[data-id="PaymentService/PaymentService.cs"]';
+const file = "PaymentService/PaymentService.cs";
+const service = `.node-card[data-id="${file}"]`;
 const query = service + ' [aria-label="Inspect PaymentQuery"]';
 
 test.use({ viewport: { width: 1366, height: 720 } });
@@ -11,7 +13,6 @@ async function openDuringPullback(page: Page, arrivalWaits?: "never" | "pointed"
   // Stop between real animation frames. Waiting for a "stable" button before moving to it would skip the bug.
   await page.clock.install({ time: new Date("2026-12-13T12:00:00Z") });
   await page.clock.pauseAt(new Date("2026-12-13T12:01:00Z"));
-  const file = "PaymentService/PaymentService.cs";
   const address = arrivalWaits
     ? "s=" + compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: file, layout: { localMap: { arrivalWaits } } })
     : "view=local&node=" + file;
@@ -127,14 +128,19 @@ test("activating a focused badge with a gamepad keeps it beside the reader when 
   });
   await page.clock.runFor(800);
   await expect(page.locator("#detail-title")).toHaveText("PaymentQuery.cs");
+  await expect(badge).toBeInViewport();
   const at = await badge.boundingBox();
   await page.locator("#detail-close").focus();
   await page.clock.runFor(800);
   expect(await badge.boundingBox()).toEqual(at);
+  expect(await badge.evaluate(button => {
+    const box = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  }), "the reader does not cover the activated badge").toBe(true);
 });
 
 for (const mode of ["never", "pointed"] as const) {
-  test(`Arrival Waits ${mode} finishes even when focus reveals a card beyond the final frame`, async ({ page }) => {
+  test(`with Arrival Waits set to "${mode}", the pullback finishes even when focus reveals a card beyond the final frame`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openDuringPullback(page, mode);
     await expect(page.locator("#tuning-arrival-waits")).toHaveValue(mode);
@@ -145,6 +151,7 @@ for (const mode of ["never", "pointed"] as const) {
     await expect(button).toBeInViewport();
     await page.clock.runFor(800);
     await expect(button).toBeFocused();
+    await expect(button).toBeInViewport();
     expect(await page.locator("#map-container").getAttribute("data-arrival")).toBeNull();
   });
 }

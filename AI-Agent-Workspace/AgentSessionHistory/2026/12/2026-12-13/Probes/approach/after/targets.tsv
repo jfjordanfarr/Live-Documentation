@@ -1,0 +1,9 @@
+target	step	ms since pullback	centre x	centre y	width	under pointer	focused	reader
+badge	aim	64	860	464	20	Inspect PaymentQuery	—	Select a Node
+badge	wait	240	860	464	20	Inspect PaymentQuery	—	Select a Node
+badge	open	1040	860	464	20	Inspect PaymentQuery	Inspect PaymentQuery	PaymentQuery.cs
+name	aim	400	919	457	186	PaymentService/Data/PaymentsContext.cs	—	Select a Node
+name	wait	576	919	457	186	PaymentService/Data/PaymentsContext.cs	—	Select a Node
+name	open	1376	919	457	186	—	Close details	PaymentsContext.cs
+tab	aim	128	882	457	17	—	Inspect PaymentQuery	Select a Node
+tab	wait	1028	882	457	17	—	Inspect PaymentQuery	Select a Node

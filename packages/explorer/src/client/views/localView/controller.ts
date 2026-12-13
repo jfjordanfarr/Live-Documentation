@@ -117,6 +117,16 @@ function prefersReducedMotion(): boolean {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** A fresh subject rests at reading size. The pullback clock counts only frames spent moving. */
+interface Arrival {
+  subject: string;
+  restAt: number;
+  pointed: Element | null;
+  waiting: boolean;
+  ease: { start: MapTransform; end: MapTransform; elapsed: number; last: number } | null;
+  frame: number;
+}
+
 /** Coordinates the native Local Map, independent exploration pins and explicit FROM/TO paths. */
 export class LocalViewController implements LocalViewApi {
   /** Injected options including graph data, state, and navigation callbacks. */
@@ -252,14 +262,7 @@ export class LocalViewController implements LocalViewApi {
   private arrivalPending = false;
   /** The next framing of the subject's card, owed by a move, is the arrival's (fitMapToContent while the picture moves). */
   private arrivalFocus = false;
-  /**
-   * An arrival that rests on the subject at reading size and then eases back to the neighbours (Tuning's Arrival,
-   * "Reading, Then Neighbours"): its subject, the frame it rests on and when it came to rest (0 until the picture has
-   * settled), when its rest was over and the ease began (0 while it rests; Tuning's Arrival Rest and Arrival Waits),
-   * whether it has rested its time and now only waits for the person's pointer or focus to leave the card, the end it
-   * eases to, measured when the ease begins, and its animation frame.
-   */
-  private arrival: { subject: string; start: MapTransform | null; restAt: number; releasedAt: number; waiting: boolean; end: MapTransform | null; frame: number } | null = null;
+  private arrival: Arrival | null = null;
   /** The subject whose arrival has come to rest on its neighbours, so that a later framing of it rests there too. */
   private arrivedSubject: string | null = null;
   /** Pins framed together on opening this scene. A later refinement must not anchor just one of them. */
@@ -2932,6 +2935,11 @@ export class LocalViewController implements LocalViewApi {
     const x = shift(box.left, box.right, left, right), y = shift(box.top, box.bottom, top, bottom);
     if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) return false;
     this.mapTransform = { ...this.mapTransform, x: this.mapTransform.x + x, y: this.mapTransform.y + y };
+    // Only an arrival that waits for focus can resume from this position. Other modes keep their clock.
+    if (this.arrival?.ease && this.options.state.tuning.localMap.arrivalWaits === "attended") {
+      this.arrival.ease.start = this.mapTransform;
+      this.arrival.ease.elapsed = 0;
+    }
     return true;
   }
 
@@ -3297,51 +3305,50 @@ export class LocalViewController implements LocalViewApi {
   /** Rest on the subject at reading size until the picture has settled and the hold has passed, then ease to the neighbours. */
   private beginArrival(subject: string): void {
     this.cancelArrival();
-    const arrival = { subject, start: null as MapTransform | null, restAt: 0, releasedAt: 0, waiting: false, end: null as MapTransform | null, frame: 0 };
-    const moveAtStart = this.lastPointerMove;
+    const arrival: Arrival = { subject, restAt: 0, pointed: null, waiting: false, ease: null, frame: 0 };
     this.arrival = arrival;
     const tick = (now: number): void => {
       if (this.arrival !== arrival) return;
       if (!this.isShown()) { this.cancelArrival(); return; }
       const runtime = this.runtime;
+      if (!arrival.ease && (runtime.mapAnimationTarget || this.stage?.move || runtime.isDragging || runtime.mapInertiaFrame)) {
+        arrival.frame = requestAnimationFrame(tick);
+        return;
+      }
       if (!arrival.restAt) {
-        if (runtime.mapAnimationTarget || this.stage?.move || runtime.isDragging || runtime.mapInertiaFrame) {
-          arrival.frame = requestAnimationFrame(tick);
-          return;
-        }
         arrival.restAt = now;
-        arrival.start = { ...this.mapTransform };
         this.sayArrival();
       }
-      if (!arrival.releasedAt) {
-        const { arrivalWaits, arrivalRest } = this.options.state.tuning.localMap;
-        const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(subject)}"]`);
-        const pointed = this.lastPointerMove !== moveAtStart && !!card?.matches(":hover");
-        const focus = document.activeElement;
-        const focused = !!card && !!focus && card.contains(focus) && focus.matches(":focus-visible");
-        if (arrivalRestStartsAgain(arrivalWaits, pointed)) arrival.restAt = now;
-        const restMs = arrivalRest * 1000;
+      const { arrivalWaits, arrivalRest } = this.options.state.tuning.localMap;
+      const pointed = !!arrival.pointed?.matches(":hover");
+      const focused = !!this.keyboardFocusTarget?.matches(":focus-visible");
+      if (!arrival.ease && arrivalRestStartsAgain(arrivalWaits, pointed)) arrival.restAt = now;
+      const restMs = arrival.ease ? 0 : arrivalRest * 1000;
+      if (!arrivalReleased(arrivalWaits, now - arrival.restAt, restMs, pointed || focused)) {
+        if (arrival.ease) arrival.ease.last = now;
         const rested = now - arrival.restAt >= restMs;
-        if (!arrivalReleased(arrivalWaits, now - arrival.restAt, restMs, pointed || focused)) {
-          if (arrival.waiting !== rested) { arrival.waiting = rested; this.sayArrival(); }
-          arrival.frame = requestAnimationFrame(tick);
-          return;
-        }
-        if (runtime.mapAnimationTarget || this.stage?.move || runtime.isDragging || runtime.mapInertiaFrame) {
-          arrival.frame = requestAnimationFrame(tick);
-          return;
-        }
-        arrival.waiting = false;
+        if (arrival.waiting !== rested) { arrival.waiting = rested; this.sayArrival(); }
+        arrival.frame = requestAnimationFrame(tick);
+        return;
+      }
+      const starting = !arrival.ease || arrival.waiting;
+      if (!arrival.ease) {
+        const card = this.container.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(subject)}"]`);
         const content = this.measureLayoutExtents()?.content;
         if (!card || !content) { this.cancelArrival(); return; }
         const bounds = withTransformReset(this.container, origin => measureElementBounds(card, origin));
         if (!bounds) { this.cancelArrival(); return; }
-        arrival.end = arrivalEndFrame(content, bounds, this.frameRect(), this.readingReferenceScale, this.askedOf(subject));
-        arrival.start = { ...this.mapTransform };
-        arrival.releasedAt = now;
+        const end = arrivalEndFrame(content, bounds, this.frameRect(), this.readingReferenceScale, this.askedOf(subject));
+        arrival.ease = { start: { ...this.mapTransform }, end, elapsed: 0, last: now };
+      }
+      if (starting) {
+        arrival.waiting = false;
         this.sayArrival();
       }
-      const pose = arrivalPose(arrival.start!, arrival.end ?? arrival.start!, now - arrival.releasedAt, this.frameRect());
+      const ease = arrival.ease;
+      ease.elapsed += now - ease.last;
+      ease.last = now;
+      const pose = arrivalPose(ease.start, ease.end, ease.elapsed, this.frameRect());
       if (pose.phase !== "hold") {
         this.mapTransform = pose.transform;
         this.updateMapTransform();
@@ -3363,14 +3370,14 @@ export class LocalViewController implements LocalViewApi {
     this.sayArrival();
   }
 
-  /** Whether an arrival's pull-back ease is actively moving the camera (pauses background search adoption until it lands). */
+  /** Hold layout refinement until the pullback lands, including while the reader pauses it on a control. */
   isArrivalEasing(): boolean {
-    return !!this.arrival?.releasedAt;
+    return !!this.arrival?.ease;
   }
 
   private sayArrival(): void {
     const arrival = this.arrival;
-    const says = !arrival ? null : arrival.releasedAt ? "easing" : arrival.waiting ? "waiting" : arrival.restAt ? "resting" : "settling";
+    const says = !arrival ? null : arrival.waiting ? "waiting" : arrival.ease ? "easing" : arrival.restAt ? "resting" : "settling";
     if (says) this.container.dataset.arrival = says;
     else delete this.container.dataset.arrival;
     this.watchCamera();
@@ -3462,6 +3469,8 @@ export class LocalViewController implements LocalViewApi {
       if (press?.held) event.preventDefault();
     };
     const click = (event: MouseEvent): void => {
+      // A gamepad or assistive control can activate the focused command without a preceding press event.
+      if (event.detail === 0 && this.arrival) this.endArrivalByHand();
       const suppress = event.detail !== 0 && (multiPointerGesture || (press && (press.cancelled || press.held)));
       clearTimer();
       press = null;
@@ -3631,6 +3640,12 @@ export class LocalViewController implements LocalViewApi {
       const previous = this.lastPointerMove;
       if (previous?.x === event.clientX && previous.y === event.clientY) return;
       this.lastPointerMove = this.pointerAt;
+      // Only the pointer can choose a target. A moving card can pass under a stationary pointer.
+      if (this.arrival && event.target instanceof Element) {
+        const card = event.target.closest<HTMLElement>(".node-card");
+        this.arrival.pointed = card?.dataset.id === this.arrival.subject ? card
+          : card && this.options.state.tuning.localMap.arrivalWaits === "attended" ? event.target.closest("button:enabled, a[href]") : null;
+      }
       // On opening a link the card and row may already have received their enter events. The first
       // real movement can stay inside both, so give it the same response as moving in from outside.
       if (!previous && event.target instanceof Element && this.container.contains(event.target)) {
@@ -3642,7 +3657,9 @@ export class LocalViewController implements LocalViewApi {
     this.viewport.addEventListener("pointermove", trackPointer, { capture: true, passive: true });
     this.viewport.addEventListener("pointerover", trackPointer, { capture: true, passive: true });
     this.viewport.addEventListener("pointerleave", event => {
-      if (event.pointerType !== "touch") this.pointerAt = null;
+      if (event.pointerType === "touch") return;
+      this.pointerAt = null;
+      if (this.arrival) this.arrival.pointed = null;
     });
     this.viewport.addEventListener("keydown", () => {
       this.lastPointerType = "keyboard";

@@ -44,7 +44,7 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-arrival":                   "How a new subject is framed: reading size and then its neighbours; reading size; or its neighbours.",
   "tuning-direction-marks":           "Arrows on each 2D wire: along, from what is offered to what uses it; against, the other way, a trial, not our rule.",
   "tuning-way-down":                  "What a way down from the World Map brings: a thing's folder alone, or the files that carry what was asked there.",
-  "tuning-arrival-waits":             "Whether easing out to the neighbours waits while your pointer or the keyboard's focus is on the card you arrived at.",
+  "tuning-arrival-waits":             "When pointing at or focusing the subject or a neighbour's controls pauses the pullback.",
   "tuning-arrival-rest":              "The least time, in seconds, an arrival stays at reading size before it eases out to the neighbours.",
   "tuning-step":                      "What a step inside the map frames: the start of what it opened, all of it, or all of it with what its lines reach.",
   "tuning-framing":                   "Who frames the camera: you, or the camera following the pins, newest first, until you pan or zoom; Fit resumes it.",

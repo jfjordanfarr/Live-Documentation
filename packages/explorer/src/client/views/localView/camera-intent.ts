@@ -35,12 +35,9 @@ export const ARRIVAL_REST_S = 1.5;
 export const ARRIVAL_EASE_MS = 700;
 
 /**
- * Whether an arrival's rest at reading size is over and its pull-back may begin (Tuning's Arrival Waits): `rested` is how
- * long the picture has stood settled, `rest` the least it stays (both in milliseconds), and `attended` whether a pointer
- * brought to the subject's card stands on it or the keyboard's focus is inside it. Under "attended" the pull-back begins
- * at the first moment the rest has passed and the card is not attended: at once when the pointer or the focus leaves a
- * card it stayed on past the rest, and at the rest's end where neither was ever there. Under "never" and "pointed" it
- * begins when the rest has passed; "pointed" starts the rest again while pointed at ({@link arrivalRestStartsAgain}).
+ * Whether the pullback may begin or continue. Both times are in milliseconds. Once the minimum rest has passed,
+ * "attended" still waits while the reader points at or focuses the subject or a neighbouring card's control.
+ * "Never" and "pointed" use the clock alone. The latter restarts it at reading size ({@link arrivalRestStartsAgain}).
  */
 export function arrivalReleased(waits: ArrivalWait, rested: number, rest: number, attended: boolean): boolean {
   return rested >= rest && !(waits === "attended" && attended);
@@ -149,8 +146,8 @@ export function holdAsked(camera: MapTransform, asked: readonly Bounds[], frame:
 export type ArrivalPhase = "hold" | "ease" | "done";
 
 /**
- * The camera of an arrival that eases back to the neighbours, `elapsed` milliseconds after its rest at reading size
- * (`start`) was over ({@link arrivalReleased}; negative while it rests): eased in and out to `end` over
+ * The camera of an arrival after `elapsed` milliseconds of motion, excluding pauses
+ * ({@link arrivalReleased}, negative while it rests at `start`), eased in and out to `end` over
  * {@link ARRIVAL_EASE_MS}. The scale is eased in its logarithm, so that the zoom reads as even; the point under the
  * frame's middle travels in a straight line between the two frames' middles.
  */
