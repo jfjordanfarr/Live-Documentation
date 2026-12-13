@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { NODE_FILE_HOST } from "../../tooling/nodeHost";
 import { workspaceReads } from "../../tooling/workspaceFiles";
+import { workspaceListing } from "../../tooling/workspaceListing";
 import { goAdapter } from "./go";
 
 /**
@@ -24,28 +25,26 @@ const FILES = [
 ];
 
 describe("the Go reader's walk up to its go.mod", () => {
-  it("asks the host for each path once in a run, a path with no file among them", async () => {
+  it.each([
+    { name: "native",  paths: path,       root: SAMPLE },
+    { name: "Windows", paths: path.win32, root: "C:\\work\\depot" }
+  ])("asks the host for each file once and no absent files with $name paths", async ({ paths, root }) => {
     const asked = new Map<string, number>();
-    const count = (file: string): void => {
-      const relative = path.relative(SAMPLE, file).split(path.sep).join("/");
+    // Count at the host, where either spelling of a Windows path names the same file.
+    const onDisk = (file: string): string => {
+      const relative = paths.relative(root, file).split(paths.sep).join("/");
       asked.set(relative, (asked.get(relative) ?? 0) + 1);
+      return path.join(SAMPLE, relative);
     };
     const reads = workspaceReads({
-      read: (file) => {
-        count(file);
-        return NODE_FILE_HOST.read(file);
-      },
-      head: (file, bytes) => {
-        count(file);
-        return NODE_FILE_HOST.head(file, bytes);
-      }
+      read: (file) => NODE_FILE_HOST.read(onDisk(file)),
+      head: (file, bytes) => NODE_FILE_HOST.head(onDisk(file), bytes)
     }, { bytes: 512, isBinary: () => false });
-    const fileIndex = Object.assign(new Set(FILES), reads);
+    // Keep the native probe on disk. The virtual drive answers from the same listing as a scan.
+    const fileIndex = Object.assign(new Set(FILES), reads, root === SAMPLE ? {} : workspaceListing(root, FILES));
     for (const file of FILES.filter((each) => each.endsWith(".go"))) {
-      await goAdapter.analyze({ absolutePath: path.join(SAMPLE, file), workspaceRoot: SAMPLE, fileIndex });
+      await goAdapter.analyze({ absolutePath: paths.join(root, file), workspaceRoot: root, fileIndex });
     }
-    const askedMoreThanOnce = Object.fromEntries([...asked].filter(([, times]) => times > 1));
-    // Seen 2026-11-22: { "report/go.mod": 4, "stock/go.mod": 4, "store/go.mod": 3, ... } over this one pass.
-    expect(askedMoreThanOnce).toEqual({});
+    expect(Object.fromEntries(asked)).toEqual(Object.fromEntries(FILES.map((file) => [file, 1])));
   });
 });
