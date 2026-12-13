@@ -26,13 +26,15 @@ The owner called code a liability. By [October 23](../AgentSessionHistory/2025/1
 
 ### The workspace is the universe, MDMD is configuration, and a benchmark that graded itself (October 29 to November 3, 2025)
 
-The owner wanted the tool to help [on the first encounter with a repository](../AgentSessionHistory/2025/10/2025-10-29/2025-10-29.md#L5550), before anyone adopted a convention. How could they trust the links it found? [On day one](../AgentSessionHistory/2025/10/2025-10-16/2025-10-16.md#L1595) they had distinguished getting the same answer twice from getting the right one. Where possible a compiler’s own syntax tree should let us check. A library scored 100% because the agent had supplied the same list of connections as both the result and the answer key. The owner asked on [November 3](../AgentSessionHistory/2025/11/2025-11-03/2025-11-03.md#L3469) what would regenerate those two files if they were missing. Nothing would.
+The owner wanted the tool to help [on the first encounter with a repository](../AgentSessionHistory/2025/10/2025-10-29/2025-10-29.md#L5550), before anyone adopted a convention. How could they trust the links it found? [On day one](../AgentSessionHistory/2025/10/2025-10-16/2025-10-16.md#L1595) they had distinguished getting the same answer twice from getting the right one. They wanted a check against the compiler. [A library scored 100%](chapters/diagnostics.md#why-trust-a-reported-match) because the test read two identical lists. Moving to whole repositories changed what the team downloaded. The score still came from the old lists. On [November 3](../AgentSessionHistory/2025/11/2025-11-03/2025-11-03.md#L3469) the owner asked what would regenerate those two files if they were missing. Nothing would.
+
+The owner had also noticed what happened [after an agent forgot the design](../AgentSessionHistory/2025/11/2025-11-02/2025-11-02.md#L211). It went straight to the code. Could the code itself lead the agent back? On November 2 [`Live Documentation:`](../AgentSessionHistory/2025/11/2025-11-02/2025-11-02.md#L792) became the label on that return link.
 
 ## Live Documentation (November 4 to 16, 2025)
 
 ### Oracles that were scanners, and the grand simplification (November 4 to 9, 2025)
 
-On [November 8](../AgentSessionHistory/2025/11/2025-11-08/2025-11-08.md#L308) the owner proposed that “**Markdown Links _are_ their own form of AST**”. One document per file, in the same place in a parallel tree, could link directly to its neighbours. What does the file do? What would deletion cost? What mistakes could a note spare our future selves? The answers went **first**, where an agent could reach them even if thousands of generated symbols followed. The name came from a comment linking code to its documentation on November 2. [The first Live Documentation files and the first maps](chapters/first-maps.md).
+On [November 8](../AgentSessionHistory/2025/11/2025-11-08/2025-11-08.md#L308) the owner proposed that “**Markdown Links _are_ their own form of AST**”. One document per file, in the same place in a parallel tree, could link directly to its neighbours. What does the file do? What would deletion cost? What mistakes could a note spare our future selves? The answers went **first**, where an agent could reach them even if thousands of generated symbols followed. [The first Live Documentation files and the first maps](chapters/first-maps.md).
 
 ### Materialized views, a name, and the day's work lost (November 10 to 16, 2025)
 
