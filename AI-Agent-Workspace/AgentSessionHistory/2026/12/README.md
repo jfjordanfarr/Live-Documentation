@@ -83,3 +83,5 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 ## December 13, session 1 — Codex
 
 - [Maintained root record](2026-12-13/2026-12-13.1.record.md). Open on `day/2026-12-13` from `cad47ed46`, shared by local `main` and `day/2026-12-12` at the start. Owner’s root label is GPT-6.3 Astra XHigh.
+- [Recurring requests to recover earlier conversations](2026-12-13/Research/repeated-questions/README.md) links 156 owner turns across 75 dev days.
+- [Can we look up yesterday’s payment?](2026-12-13/Probes/lookup/README.md) A reader’s reply from an offline Explorer, three pins and the effect of collapsing navigation before pasting.
