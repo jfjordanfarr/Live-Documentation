@@ -16,3 +16,6 @@ body[data-depth=loading]::after {content:"Opening the map…"}
 #depth-bar div small {font-size:14px;display:block;font-weight:400}
 #depth-bar div button[aria-pressed=true] {font-weight:bold}
 #depth-bar div button[aria-pressed=false] small {opacity:.84}
+.file-origin {position:absolute;display:flex;align-items:center;gap:4px;left:50%;top:0;transform:translate(-50%,-50%);height:22px;padding:0 8px 0 3px;border-radius:6px;background:var(--ground-surface);color:var(--text-strong);white-space:nowrap;font-size:14px;font-weight:600;border:1px solid color-mix(in srgb,currentColor 38%,transparent)}
+.file-origin img {width:30px;height:30px}
+.perspective-transition > .file-origin {left:0;top:0}

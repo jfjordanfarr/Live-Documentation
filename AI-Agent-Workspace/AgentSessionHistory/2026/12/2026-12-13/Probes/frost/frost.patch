@@ -106,11 +106,12 @@
        group.append(panel);
      }
    }
-@@ -233,7 +255,7 @@
+@@ -233,7 +255,8 @@
    paint();
    const stop=explore(board);
    return {
 -    paint,openings,frame,
++    thumbnail:(name:string)=>shots.get(name)?.frost.toDataURL("image/png"),
 +    paint,openings,frame,pieces,ready:(p:WorldPiece)=>shots.has(p.name),
      reveal(name=""){live=name;paint();},
      release(){live="";shots.clear();paint();},
@@ -238,7 +239,23 @@
  }
 --- a/packages/explorer/src/client/views/fold-in-room.ts
 +++ b/packages/explorer/src/client/views/fold-in-room.ts
-@@ -99,11 +99,11 @@
+@@ -78,6 +78,15 @@
+     const offset=f&&native.style.visibility==="visible"?middle(native.getBoundingClientRect()).sub(point(f)):undefined;
+     return [{c,wrapper,tag,from:middle(source.getBoundingClientRect()),offset,home}];
+   });
++  // Let the other rooms appear just before their files. Their names travel
++  // to the card edge where the same small system mark stays in the overview.
++  const outside=tags.flatMap(({c})=>{
++    const tab=map.querySelector<HTMLElement>('.node-card[data-id="'+CSS.escape(c.file.id)+'"] .file-origin');
++    if(!tab)return [];
++    const badge=tab.cloneNode(true) as HTMLElement;
++    layer.append(badge);
++    return [{c,badge}];
++  });
+   document.body.append(layer);
+   const priority=(id:string)=>id===file?0:visit.links.some(l=>
+     end(l.source)===file&&end(l.target)===id||end(l.target)===file&&end(l.source)===id)?1:2;
+@@ -99,11 +108,11 @@
    const finish=eye.position.clone(), q=eye.quaternion.clone();
    const centre=new Vector3().copy(renderer.controls().target);
    const distance=finish.distanceTo(centre);
@@ -252,7 +269,7 @@
    const view=q.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0),-tilt*Math.PI/180));
    const plane=new Matrix4().compose(centre,view,new Vector3(unit,-unit,unit)).multiply(new Matrix4().makeTranslation(-pivot.x,-pivot.y,0));
    const screen=new Matrix4().set(width/2,0,0,width/2, 0,-height/2,0,height/2, 0,0,1,0, 0,0,0,1);
-@@ -193,10 +193,10 @@
+@@ -193,10 +202,10 @@
    const crossing=pair.length===1 ? pair[0] : exact.length===1 ? exact[0] : undefined;
    function draw(t:number,elapsed:number) {
      const turn=transitionEase(t/.71);
@@ -266,7 +283,7 @@
      linked=transitionEase((t-.55)/.08);
      incoming=transitionEase((t-.62)/.28);
      eye.quaternion.slerpQuaternions(view,q,turn);
-@@ -220,6 +220,7 @@
+@@ -220,6 +229,7 @@
      }
      illuminate(transitionEase(t/.28)*(1-transitionEase((t-.87)/.12)),fold);
      shadows(transitionEase((t-.80)/.16));
@@ -274,7 +291,23 @@
      renderer.invalidateAppearance();
      renderer.draw(0);
      ink.clearRect(0,0,width,height);
-@@ -255,15 +256,18 @@
+@@ -230,6 +240,15 @@
+       const weight=crossing ? transitionEase((t-.35)/.54) : transitionEase((t-.52)/.37);
+       strand.draw(live,{sample,weight});
+     }
++    for(const {c,badge} of outside){
++      const pos=point(c.file).sub(new Vector3(c.offsetX-c.width*c.scale/2,c.offsetY,0)).applyMatrix4(css);
++      const open=transitionEase((t-.13)/.24);
++      const scale=mix(c.scale,Math.min(1.35,width/560),open);
++      const x=mix(pos.x,Math.max(65,Math.min(width-65,pos.x)),open);
++      const y=mix(pos.y,Math.max(65,Math.min(height-65,pos.y-8)),open);
++      badge.style.transform="translate("+x+"px,"+y+"px) translate(-50%,-50%) scale("+scale+")";
++      badge.style.opacity=String(1-transitionEase((t-.36)/.17));
++    }
+     for(const wire of scene.wires) {
+       const a=local.get(wire.provider),b=local.get(wire.consumer);
+       if(!a||!b)continue;
+@@ -255,15 +274,18 @@
        const {c,wrapper,tag}=item;
        const id=c.file.id;
        const shrink=1-fold;
@@ -299,7 +332,7 @@
        const {w,h}=sizes.get(tag)!;
        // Fit the name at the edge, revealing it only as its file enters.
        // Applying the inset on the first visible frame would jump a label.
-@@ -275,7 +279,7 @@
+@@ -275,7 +297,7 @@
        const clearance=Math.min(...placed.map(b=>Math.max(Math.abs(p.x-b.x)-(w+b.w)/2,Math.abs(p.y-b.y)-(h+b.h)/2)));
        const weight=edge*alpha*transitionEase((clearance-3)/mix(20,5,travel));
        if(weight>0) placed.push({x:p.x,y:p.y,w,h});
@@ -385,7 +418,7 @@
    const subject=cards.find(n=>n.dataset.id===file)!;
    viewport.style.setProperty("transform","none","important");
    const box=viewport.getBoundingClientRect(), rect=subject.getBoundingClientRect();
-@@ -52,20 +68,27 @@
+@@ -52,20 +68,44 @@
    const right=Math.max(...boxes.map(b=>b.right)),bottom=Math.max(...boxes.map(b=>b.bottom));
    const far=Math.min(.89,(w-36)/(right-x),(h-36)/(bottom-y));
    const near=Math.min(2.25,(w-24)/rect.width*1.5,(h-24)/rect.height*1.7);
@@ -408,6 +441,23 @@
    local(1);
    const capture=captureLocalScene(map,area);
    await capture.copied;
++  // The incoming cards belong to other systems. Keep the actual board silhouettes
++  // with the first file of each instead of inventing extra spheres inside this room.
++  for(const other of lens.pieces){
++    if(other===piece)continue;
++    const outside=cards.filter(c=>other.files.includes(c.dataset.id!))
++      .sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
++    if(!outside.length)continue;
++    const thumbnail=lens.thumbnail(other.name);
++    if(!thumbnail)continue;
++    const tab=document.createElement("span");
++    tab.className="file-origin";
++    const picture=document.createElement("img");
++    picture.alt="";picture.src=thumbnail;
++    tab.append(picture,other.name);
++    outside[0].append(tab);
++  }
++
 +  for(const c of capture.scene.cards){
 +    if(!colours.has(c.file.id))continue;
 +    c.file.y-=c.offsetY;
@@ -417,7 +467,7 @@
    let plane:ReturnType<typeof foldInRoom>|undefined;
    let shown=false;
    function reveal(on:boolean){
-@@ -83,6 +106,8 @@
+@@ -83,6 +123,8 @@
      reveal(!holder.hidden);
      if(z<=1){local(z);return;}
      if(z>=4){
@@ -426,7 +476,7 @@
        const t=z-4, k=centre.k*(home.k/centre.k)**t;
        const f=home.k===centre.k?t:(k-centre.k)/(home.k-centre.k);
        api.placeCamera({x:mix(centre.x,home.x,f),y:mix(centre.y,home.y,f),k});
-@@ -94,18 +119,18 @@
+@@ -94,18 +136,18 @@
      if(folding) {
        if(!plane){
          local(1);
@@ -448,7 +498,7 @@
    const title=document.createElement("header"), bar=document.createElement("nav"), group=document.createElement("div");
    const status=document.createElement("output"), rail=document.createElement("i");
    title.id="depth-title";bar.id="depth-bar";bar.ariaLabel="Map scale";
-@@ -113,42 +138,68 @@
+@@ -113,42 +155,68 @@
      const b=document.createElement("button"); b.textContent=text;b.title=hint;b.ariaLabel=hint;
      b.onclick=fn;parent.append(b);return b;
    }
@@ -512,7 +562,7 @@
    }
 +  // All views use one reversible path. Spend time where the branches
 +  // separate into rows, and where the light begins to pass through the glass.
-+  const pacing=(z:number)=>z+1.55*smooth(clamp((z-1.04)/.9))+.84*smooth(clamp(z-3));
++  const pacing=(z:number)=>z+1.08*smooth(clamp((z-1.03)/.43))+1.55*smooth(clamp((z-1.04)/.9))+.84*smooth(clamp(z-3));
 +  function position(t:number){
 +    if(!committed||t>=1)return mix(start,goal,t);
 +    const at=mix(pacing(start),pacing(goal),t);
@@ -532,7 +582,7 @@
      if(t<1)task=requestAnimationFrame(animate);
      else if(committed){committed=false;landed=now;update();}
    }
-@@ -162,7 +213,7 @@
+@@ -162,7 +230,7 @@
    function go(index:number){
      if(committed)return;
      clear();level=index;committed=true;
@@ -541,7 +591,7 @@
    }
    function back(){
      clearTimeout(release);pressure=0;
-@@ -178,7 +229,6 @@
+@@ -178,7 +246,6 @@
      const amount=Math.min(110,Math.abs(raw));
      if(edge===sign){
        // Count no overflow on arrival. Bound both a single wheel notch and a very fast burst.
@@ -549,7 +599,7 @@
        if(!stroke&&now-reached<185)return;
        const effort=stroke||gap>100?amount:Math.min(amount,Math.max(5,gap*1.8));
        pressure=clamp(pressure+effort/380);
-@@ -205,7 +255,7 @@
+@@ -205,7 +272,7 @@
      input(event.deltaY*(event.deltaMode===1?22:event.deltaMode===2?640:event.ctrlKey?5:1));
    },{signal,capture:true,passive:false});
    window.addEventListener("keydown",event=>{
@@ -558,7 +608,7 @@
      const key=event.key;
      if(["+","=","-","_"].includes(key)) input(key==="-"||key==="_"?100:-100,!event.repeat);
      else if(key==="Escape"&&edge)back();
-@@ -213,25 +263,103 @@
+@@ -213,25 +280,103 @@
      else return;
      event.preventDefault();event.stopImmediatePropagation();
    },{capture:true,signal});
@@ -588,7 +638,7 @@
 +    clearTimeout(resize);
 +    events.abort();cancelAnimationFrame(task);clear();
 +    plane?.restore();
-+    map.querySelectorAll(".file-orb").forEach(n=>n.remove());
++    map.querySelectorAll(".file-orb,.file-origin").forEach(n=>n.remove());
 +    for(const b of bar.querySelectorAll("button"))b.disabled=true;
 +    body.style.cursor="";
 +  }
