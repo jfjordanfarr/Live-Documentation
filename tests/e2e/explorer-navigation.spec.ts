@@ -241,6 +241,10 @@ test("a reveal by the browser scrolls nothing that clips a view, so no picture s
   // 8 and 43 px between the two readings below (2026-11-06), so the picture is read once it stands still.
   await localMapStill(page);
   const before = (await card.boundingBox())!;
+  // When Tuning is taller than the page, its descriptions must stay in the sidebar's scroll area.
+  await page.getByRole("button", { name: "Layout tuning" }).click();
+  await page.getByRole("button", { name: "Zoom Out", exact: true }).evaluate(button => button.scrollIntoView({ block: "start" }));
+  expect(await page.evaluate(() => window.scrollY), "revealing a toolbar control keeps the map in view").toBe(0);
   expect(await revealEverything(page, "#view-map")).toEqual([]);
   // A scroll moves the card by whole pixels; nothing else may move it now.
   const after = (await card.boundingBox())!;

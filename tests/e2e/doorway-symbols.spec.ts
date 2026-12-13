@@ -243,7 +243,7 @@ test("2D runtime entry doorways match 3D: CLI commands and program entries glow 
   }
 });
 
-test("doorway route badges stay visible and collision-free across Reading to Connections look without changing card height", async ({ page }) => {
+test("doorway route badges stay visible, ordered and collision-free as the card zooms out", async ({ page }) => {
   const gateway = "Gateway/Controllers/PaymentsController.cs";
   await openAtReading(page, {
     selectedNodeId: gateway,
@@ -251,16 +251,7 @@ test("doorway route badges stay visible and collision-free across Reading to Con
   }, { palette: "graphiteVivid", worldTheme: "light" });
 
   const card = page.locator(`.node-card[data-id="${gateway}"]`);
-  const readingHeight = await card.evaluate(el => (el as HTMLElement).offsetHeight);
-
-  // Zoom out 3 steps under Pure-GPU zoom: doorway badges remain visible and collision-free with unchanged card height.
-  const zoomOut = page.getByRole("button", { name: "Zoom Out", exact: true });
-  for (let i = 0; i < 3; i += 1) {
-    await zoomOut.click();
-    await localMapSettled(page);
-  }
-
-  const connections = await card.evaluate(el => {
+  const measure = () => card.evaluate(el => {
     const cardEl = el as HTMLElement;
     const rows = ["Post", "Get"].map(sym => {
       const row = cardEl.querySelector<HTMLElement>(`.symbol-row[data-symbol="${sym}"]`)!;
@@ -275,6 +266,8 @@ test("doorway route badges stay visible and collision-free across Reading to Con
         sym,
         text: badgeEl.querySelector(".symbol-doorway-badge__label")?.textContent ?? "",
         visible: badgeStyle.visibility === "visible" && Number(badgeStyle.opacity) > 0.9,
+        inView: badge.top >= 0 && badge.bottom <= innerHeight && badge.left >= 0 && badge.right <= innerWidth
+          && badgeEl.contains(document.elementFromPoint(badge.left + badge.width / 2, badge.top + badge.height / 2)),
         badgeTop: badge.top,
         badgeBottom: badge.bottom,
         badgeLeft: badge.left,
@@ -287,19 +280,35 @@ test("doorway route badges stay visible and collision-free across Reading to Con
         outDotLeft: outDot.left
       };
     });
-    return { height: cardEl.offsetHeight, rows };
+    rows.sort((a, b) => a.badgeTop - b.badgeTop);
+    return { height: cardEl.offsetHeight, screenHeight: cardEl.getBoundingClientRect().height, rows };
   });
 
-  expect(connections.height, "card box height is invariant between Reading and Connections look").toBe(readingHeight);
-  for (const row of connections.rows) {
-    expect(row.visible, `${row.sym} doorway badge stays visible in Connections look`).toBe(true);
-    const stackedClear = row.badgeTop >= row.labelBottom - 1 && row.badgeTop >= row.moreBottom - 1;
-    const inlineClear = row.badgeLeft >= row.labelRight - 1 && row.badgeRight <= row.moreLeft + 1;
-    expect(stackedClear || inlineClear, `${row.sym} badge clears both held symbol label and More button`).toBe(true);
-    expect(row.badgeLeft, `${row.sym} badge clears inbound port dot`).toBeGreaterThan(row.inDotRight);
-    expect(row.outDotLeft, `${row.sym} badge clears outbound port dot`).toBeGreaterThan(row.badgeRight);
+  // Layout may put either route first to reduce wire crossings. Zoom changes only the scale.
+  const zoomOut = page.getByRole("button", { name: "Zoom Out", exact: true });
+  const reading = await measure();
+  let current = reading;
+  for (let step = 0; step <= 3; step += 1) {
+    if (step > 0) {
+      await zoomOut.click();
+      await localMapSettled(page);
+      const previousHeight = current.screenHeight;
+      current = await measure();
+      expect(current.screenHeight, "each press zooms out").toBeLessThan(previousHeight);
+    }
+    expect(current.height, "zoom preserves card box height").toBe(reading.height);
+    for (const row of current.rows) {
+      expect(row.text).toBe(row.sym === "Post" ? "POST api/payments" : "GET api/payments/{paymentId}");
+      expect(row.visible, `${row.sym} doorway badge stays visible`).toBe(true);
+      expect(row.inView, `${row.sym} badge stays in the window and reachable at step ${step}`).toBe(true);
+      const stackedClear = row.badgeTop >= row.labelBottom - 1 && row.badgeTop >= row.moreBottom - 1;
+      const inlineClear = row.badgeLeft >= row.labelRight - 1 && row.badgeRight <= row.moreLeft + 1;
+      expect(stackedClear || inlineClear, `${row.sym} badge clears both held symbol label and More button`).toBe(true);
+      expect(row.badgeLeft, `${row.sym} badge clears inbound port dot`).toBeGreaterThan(row.inDotRight);
+      expect(row.outDotLeft, `${row.sym} badge clears outbound port dot`).toBeGreaterThan(row.badgeRight);
+    }
+    const [upper, lower] = current.rows;
+    expect(upper.sym, "route order stays fixed").toBe(reading.rows[0].sym);
+    expect(lower.badgeTop, "a clear gap between the two routes").toBeGreaterThan(upper.badgeBottom + 4);
   }
-  expect(connections.rows[0].text).toBe("POST api/payments");
-  expect(connections.rows[1].text).toBe("GET api/payments/{paymentId}");
-  expect(connections.rows[1].badgeTop, "Post doorway badge stays above Get row").toBeGreaterThan(connections.rows[0].badgeBottom + 4);
 });
