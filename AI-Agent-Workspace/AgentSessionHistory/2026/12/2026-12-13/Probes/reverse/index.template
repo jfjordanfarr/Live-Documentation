@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-ground="dark">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-SCRIPT_HASH'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Behind a card · Explorer</title>
+<style>
+STYLES
+* { box-sizing:border-box; }
+body { display:block; overflow:auto; height:auto; }
+main { max-width:1300px; height:100svh; margin:auto; display:flex; flex-direction:column; gap:12px; padding:18px min(3vw,34px); }
+header,.key,.controls,.choices { display:flex; align-items:center; justify-content:space-between; }
+.trail { font-size:13px; color:var(--text-panel-muted); }
+h1 { font-size:clamp(20px,3.1vw,32px); margin:4px 0; letter-spacing:-.03em; }
+.key { gap:8px; color:var(--text-secondary); font-size:14px; }
+.key::before,.key::after { content:""; width:12px; height:12px; background:var(--role-offers); }
+.key::after { border-radius:50%; background:var(--role-uses); }
+.key b { width:36px; height:2px; background:linear-gradient(90deg,var(--role-offers),var(--role-uses)); }
+#stage { border-radius:14px; overflow:hidden; border:1px solid var(--line-interactive); flex:1; min-height:min(52vw,390px); position:relative; }
+canvas { display:block; width:100%; height:100%; position:absolute; inset:0; }
+.controls { justify-content:center; gap:20px; }
+.choices { background:var(--ground-deep); padding:4px; border-radius:11px; gap:4px; }
+button { border:1px solid transparent; border-radius:8px; background:transparent; color:var(--text-normal); font:inherit; padding:0 16px; height:42px; cursor:pointer; }
+button[aria-pressed=true] { background:var(--state-selected); color:var(--text-on-selected); }
+button:hover { border-color:var(--line-hover); }
+button:focus-visible,input:focus-visible { outline:2px solid var(--state-selected); outline-offset:2px; }
+input { margin:0; width:clamp(120px,25%,250px); accent-color:var(--state-selected); cursor:pointer; height:36px; }
+p { font-size:15px; margin:0; min-height:18px; color:var(--text-secondary); text-align:center; }
+@media(max-width:699px) {
+  main { gap:7px; padding:9px 5px; }
+  header { padding:0 6px; }
+  .trail { display:none; }
+  .key { font-size:12px; gap:5px; }
+  .key b { width:20px; }
+  .controls { flex-direction:column; gap:0; }
+  button { padding:0 min(3vw,18px); font-size:14px; }
+  input { width:75%; }
+  #stage { min-height:510px; }
+  p { font-size:14px; min-height:34px; }
+}
+</style>
+<body>
+<main>
+  <header>
+    <div><div class="trail">Explorer &nbsp;›&nbsp; Local Map</div><h1>Behind a card</h1></div>
+    <div class="key">Offers <b></b> Uses</div>
+  </header>
+  <div id="stage">
+    <canvas role="img" aria-label="A connection between two rows of forceGraphLighting.ts. Two other connections join forceGraphChamber.ts."></canvas>
+  </div>
+  <div class="controls">
+    <div class="choices" role="group" aria-label="Inspect forceGraphLighting.ts">
+      <button id="front" aria-pressed="true">Front</button>
+      <button id="turn" aria-pressed="false">Turn over</button>
+      <button id="lift" aria-pressed="false">Lift cover</button>
+    </div>
+    <input type="range" min="0" max="100" step="1" value="0" aria-label="Inspect the turn">
+  </div>
+  <p aria-live="polite" id="status">Which row uses WorldSky?</p>
+</main>
+<script>SCRIPT_HERE</script>
+</body>
+</html>
