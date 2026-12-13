@@ -1588,6 +1588,7 @@
 
 /* Sidebar Details (collapsible) */
 .sidebar-details {
+    position: relative; /* Keep the hidden count and control descriptions inside the sidebar's scroll area. */
     padding: 0;
 }
 
