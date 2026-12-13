@@ -1,0 +1,47 @@
+width	step	leg	file	headerFits	rooms	firstDoor	lastDoor	firstPx	lastPx	ms
+1366	1	out	Portal/Scripts/portal.js	true	portal					4787
+1366	2	out	Portal/Controllers/PaymentsController.cs	true						0
+1366	3	out	Portal/Services/GatewayClient.cs	true						0
+1366	4	out	Gateway/Controllers/PaymentsController.cs	true	portal>gateway	uses:portal:gateway	offers:gateway:POST api/payments	0	0	8936
+1366	5	out	Gateway/Wcf/HubProxy.cs	true						0
+1366	6	out	Gateway/Web.config	true						0
+1366	7	out	Hub/App.config	true	gateway>hub	uses:gateway:hub	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	0	0	9071
+1366	8	out	PaymentService/App.config	true	hub>payments	uses:hub:payments	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	0	0	9018
+1366	9	out	PaymentService/PaymentService.cs	true						0
+1366	10	out	PaymentService/Data/PaymentsContext.cs	true						0
+1366	11	out	Database/SqlServer/dbo.usp_PostPayment.sql	true	payments>sqlserver	uses:payments:sqlserver	offers:sqlserver:dbo.usp_PostPayment	0	0	8787
+1366	12	out	Database/Oracle/CENTRAL.ACCOUNT.sql	true	sqlserver>oracle	uses:sqlserver:oracle	offers:oracle:CENTRAL.ACCOUNT	0	0	8702
+1366	13	reply	Database/SqlServer/dbo.usp_PostPayment.sql	true	oracle>sqlserver	offers:oracle:CENTRAL.ACCOUNT	uses:sqlserver:oracle	0	0	8721
+1366	14	reply	PaymentService/Data/PaymentsContext.cs	true	sqlserver>payments	offers:sqlserver:dbo.usp_PostPayment	uses:payments:sqlserver	0	0	8750
+1366	15	reply	PaymentService/PaymentService.cs	true						0
+1366	16	reply	PaymentService/App.config	true						0
+1366	17	reply	Hub/App.config	true	payments>hub	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	uses:hub:payments	0	0	8972
+1366	18	reply	Gateway/Web.config	true	hub>gateway	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	uses:gateway:hub	0	0	9053
+1366	19	reply	Gateway/Wcf/HubProxy.cs	true						0
+1366	20	reply	Gateway/Controllers/PaymentsController.cs	true						0
+1366	21	reply	Portal/Services/GatewayClient.cs	true	gateway>portal	offers:gateway:POST api/payments	uses:portal:gateway	0	0	8894
+1366	22	reply	Portal/Controllers/PaymentsController.cs	true						0
+1366	23	reply	Portal/Scripts/portal.js	true						0
+390	1	out	Portal/Scripts/portal.js	true	portal					4621
+390	2	out	Portal/Controllers/PaymentsController.cs	true						0
+390	3	out	Portal/Services/GatewayClient.cs	true						0
+390	4	out	Gateway/Controllers/PaymentsController.cs	true	portal>gateway	uses:portal:gateway	offers:gateway:POST api/payments	0	0	8753
+390	5	out	Gateway/Wcf/HubProxy.cs	true						0
+390	6	out	Gateway/Web.config	true						0
+390	7	out	Hub/App.config	true	gateway>hub	uses:gateway:hub	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	0	0	8640
+390	8	out	PaymentService/App.config	true	hub>payments	uses:hub:payments	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	0	0	8623
+390	9	out	PaymentService/PaymentService.cs	true						0
+390	10	out	PaymentService/Data/PaymentsContext.cs	true						0
+390	11	out	Database/SqlServer/dbo.usp_PostPayment.sql	true	payments>sqlserver	uses:payments:sqlserver	offers:sqlserver:dbo.usp_PostPayment	0	0	8656
+390	12	out	Database/Oracle/CENTRAL.ACCOUNT.sql	true	sqlserver>oracle	uses:sqlserver:oracle	offers:oracle:CENTRAL.ACCOUNT	0	0	8506
+390	13	reply	Database/SqlServer/dbo.usp_PostPayment.sql	true	oracle>sqlserver	offers:oracle:CENTRAL.ACCOUNT	uses:sqlserver:oracle	0	0	8523
+390	14	reply	PaymentService/Data/PaymentsContext.cs	true	sqlserver>payments	offers:sqlserver:dbo.usp_PostPayment	uses:payments:sqlserver	0	0	8588
+390	15	reply	PaymentService/PaymentService.cs	true						0
+390	16	reply	PaymentService/App.config	true						0
+390	17	reply	Hub/App.config	true	payments>hub	offers:payments:net.tcp://payments.onprem.example:8732/PaymentService	uses:hub:payments	0	0	8573
+390	18	reply	Gateway/Web.config	true	hub>gateway	offers:hub:net.tcp://hub.onprem.example:8731/PaymentHub	uses:gateway:hub	0	0	8557
+390	19	reply	Gateway/Wcf/HubProxy.cs	true						0
+390	20	reply	Gateway/Controllers/PaymentsController.cs	true						0
+390	21	reply	Portal/Services/GatewayClient.cs	true	gateway>portal	offers:gateway:POST api/payments	uses:portal:gateway	0	0	8657
+390	22	reply	Portal/Controllers/PaymentsController.cs	true						0
+390	23	reply	Portal/Scripts/portal.js	true						0

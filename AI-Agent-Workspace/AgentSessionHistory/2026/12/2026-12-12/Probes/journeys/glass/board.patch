@@ -1,0 +1,456 @@
+--- a/packages/explorer/src/client/brief.ts
++++ b/packages/explorer/src/client/brief.ts
+@@ -26,4 +26,5 @@
+ const via = {[front]:"POST api/payments",[gateway]:"POST api/payments"};
+ const questions: [string,string,string,UrlStateSnapshot,Trip?][] = [
++  ["glass","What’s inside Gateway?","Turn the room · change the glass · go inside",at(gateway)],
+   ["payment","Where does a payment go?","Portal to Oracle and back",at(portal,oracle),{roundTrip:true, via}],
+   ["balance","Where does the balance come from?","SQL Server to Oracle and back",at(sql,oracle),{roundTrip:true}],
+@@ -103,4 +104,5 @@
+   const offer = () => {
+     api.home();
++    document.getElementById("view-world")!.dispatchEvent(new Event("prepare-glass"));
+     dialog.querySelectorAll(".preview").forEach(el=>el.classList.remove("preview"));
+     dialog.showModal();
+@@ -132,4 +134,11 @@
+       expand(false);
+       line.hidden = true;
++      if(id==="glass"){
++        api.home();
++        document.getElementById("view-world")!.dispatchEvent(new CustomEvent("glass",{detail:
++          (file:string,next?:string)=>api.open(at(file,next))
++        }));
++        return;
++      }
+       await api.open(view,trip);
+     };
+--- a/packages/explorer/src/client/views/semantic-travel.ts
++++ b/packages/explorer/src/client/views/semantic-travel.ts
+@@ -4,4 +4,5 @@
+ import { captureLocalScene } from "./perspectiveTransition";
+ import { foldInRoom } from "./fold-in-room";
++import { glassBoard } from "./glass";
+ import { createTravelRoom } from "./travel-room";
+ import type { WorldMapView } from "./worldMap";
+@@ -38,4 +39,7 @@
+   };
+   let room: ReturnType<typeof createTravelRoom> | undefined;
++  let glass:ReturnType<typeof glassBoard>;
++  const mount=()=>glass??=glassBoard(board,graph,tuning,()=>{room?.dispose();room=undefined;});
++  world.addEventListener("prepare-glass",mount);
+   let baseline: Camera | undefined;
+   let previewing: AbortController | undefined;
+@@ -57,9 +61,9 @@
+   }
+ 
+-  function centred(p:WorldPiece, key?:string, preview=false) {
++  function centred(p:WorldPiece, preview=false) {
+     const api = board.api!, src = api.camera();
+     const bounds = world.getBoundingClientRect();
+-    const xy = (key && api.doorPointOf(key)) || api.screenPointOf(p.name);
+-    let k = Math.max(src.k, Math.min(bounds.width,bounds.height)/80);
++    const xy = api.screenPointOf(p.name);
++    let k = world.dataset.entry===p.name ? src.k : Math.min(bounds.width,bounds.height)/154;
+     const x = bounds.width/2;
+     let y = bounds.height/2;
+@@ -84,5 +88,6 @@
+     world.dataset.travel = "preview";
+     if (p) api.hover("piece",p.name); else api.hover(null);
+-    const camera = p ? centred(p, undefined, true) : baseline;
++    mount().paint();
++    const camera = p ? centred(p, true) : baseline;
+     const done = () => {
+       if (!p) {
+@@ -105,5 +110,4 @@
+     if (room) {
+       room.holder.hidden = true;
+-      room.holder.removeAttribute("data-thumbnail");
+       delete room.holder.dataset.role;
+       room.holder.style.opacity = "";
+@@ -115,4 +119,7 @@
+     if (restore) api?.placeCamera(restore);
+     world.removeAttribute("data-travel");
++    delete world.dataset.inside;
++    delete world.dataset.entry;
++    glass?.paint();
+     // Release the held board with transitions off. Never flash the board over an arriving file.
+     document.body.dataset.journey = "still";
+@@ -151,80 +158,62 @@
+   async function interior(p:WorldPiece, file:string, leaving:boolean, key:string|undefined, signal:AbortSignal) {
+     const area = world.getBoundingClientRect();
+-    const r = room ??= createTravelRoom(graph,model,tuning());
+-    const view = r.visit(p,file,area,key?.startsWith("uses:") ?? false);
++    world.dataset.inside=p.name;
++    const lens=mount();
++    lens.paint();
++    const r = room ??= createTravelRoom(tuning(),lens,board.api!);
++    const direct=world.dataset.entry===p.name;
++    const camera=centred(p);
++    const view = r.visit(p,file,area,camera.k);
+     const shell = r.holder;
+-    const camera = centred(p,key);
++    shell.style.visibility = "hidden";
++    shell.style.clipPath = "none";
++    shell.hidden = false;
+     if (leaving) {
+-      shell.style.clipPath = "none";
+-      shell.style.visibility = "hidden";
+-      shell.hidden = false;
+       view.draw(1);
+       await fold(file,true,area,view,signal);
+       board.api!.placeCamera(camera);
+-    } else {
+-      shell.style.visibility = "";
+-      shell.style.clipPath = "inset(50%)";
+-      shell.hidden = false;
+-    }
+-    // The world door is a view into the room. Move a single first frame with the projection.
+-    const port = key && world.querySelector<SVGElement>('[data-door="'+CSS.escape(key)+'"] .w-door');
+-    const w = area.width, h = area.height;
+-    const round = key?.startsWith("uses:") ?? false;
+-    const peek = Math.min(48, Math.min(w,h)*.1);
+-    const zoom = peek/(Math.min(w,h)*.46);
+-    if (port) {
+-      shell.dataset.role = round ? "uses" : "offers";
+-      shell.style.setProperty("--rim",getComputedStyle(port).stroke);
+-    }
+-    function frame(radius:number, scale:number, dx=0,dy=0) {
+-      const a = radius/scale;
+-      shell.style.transform = "translate("+dx+"px,"+dy+"px) scale("+scale+")";
+-      shell.style.setProperty("--radius",a+"px");
+-      shell.style.setProperty("--stroke",Math.min(3,1.8+radius/48)/scale+"px");
+-      shell.style.clipPath = "inset("+(h/2-a)+"px "+(w/2-a)+"px round "+(round ? a : 0)+"px)";
+     }
++
++    const api = board.api!;
++    const w=area.width,h=area.height;
++    const port=key && world.querySelector<SVGElement>('[data-door="'+CSS.escape(key)+'"] .w-door');
+     const look = async () => {
+       phase("look");
+-      const api = board.api!;
+-      const dst = leaving ? api.neighbourhood(p.name) : camera;
+-      if (!port || !key) return pan(dst,360,signal);
+-      view.draw(0,0);
+-      await pan(dst,510,signal,t=>{
+-        const pt = api.doorPointOf(key)!;
+-        const radius = mix(5,peek,leaving ? 1-t : t);
+-        frame(radius,zoom,pt[0]-area.left-w/2,pt[1]-area.top-h/2);
+-      });
++      shell.style.visibility="hidden";
++      await pan(leaving ? api.neighbourhood(p.name) : camera, direct ? 440 : port ? 510 : 360,signal);
+     };
+     if (!leaving) await look();
+     phase(leaving ? "departure" : "arrival");
+-    const nativeAt = .74 * (()=>{
+-      const ratio = Math.log(1/zoom)/Math.log(Math.hypot(w,h)/2/peek);
+-      // Invert smoothstep so the first full-resolution drawing uses the identical camera.
+-      return .5-Math.sin(Math.asin(1-2*ratio)/3);
+-    })();
+-    await tween(820,t=>{
+-      const f = leaving ? 1-t : t;
+-      const entrance = ease(Math.min(1,f/.74));
+-      // Fill the small side before enlarging the aperture beyond the native canvas.
+-      const size = peek*(Math.hypot(w,h)/2/peek)**entrance;
+-      const scale = Math.min(1,size*zoom/peek);
+-      if (port) frame(size,scale);
+-      else {
+-        shell.style.clipPath = "none";
+-        shell.style.opacity = String(entrance);
+-      }
+-      // Keep names at reading size. The pre-rendered frame suffices until real cells need to move.
+-      if (scale === 1 || !port) {
+-        const progress = port ? .28 + .72 * Math.max(0,(f-nativeAt)/(1-nativeAt)) : f;
+-        view.draw(progress,port ? size : Infinity,round);
+-      }
+-      else if (leaving && !shell.hasAttribute("data-thumbnail")) view.draw(0,0);
+-      shell.toggleAttribute("data-thumbnail",scale<1);
++
++    // Open at the selected port, across one room. The camera holds the board's projection
++    // until the aperture has passed every file. No second miniature inside the first.
++    const door=key && port ? api.doorPointOf(key) : null;
++    const round=key?.startsWith("uses:") ?? false;
++    if (door && port) {
++      shell.dataset.role=round ? "uses" : "offers";
++      shell.style.setProperty("--rim",getComputedStyle(port).stroke);
++    }
++    shell.style.visibility="";
++    let captured=false;
++    await tween(direct?1550:1350,t=>{
++      const f=leaving?1-t:t;
++      const a=ease(Math.min(1,f/.28));
++      if(door){
++        const x=(door[0]-area.left-w/2)*(1-a), y=(door[1]-area.top-h/2)*(1-a);
++        const size=mix(5,Math.hypot(w,h)/2,a);
++        shell.style.setProperty("--radius",size+"px");
++        shell.style.setProperty("--stroke",Math.min(3,1.8+size/48)+"px");
++        shell.style.setProperty("--offset-x",x+"px");
++        shell.style.setProperty("--offset-y",y+"px");
++        shell.style.clipPath="inset("+[h/2+y-size,w/2-x-size,h/2-y-size,w/2+x-size].map(v=>v+"px").join(" ")+" round "+(round?size:0)+"px)";
++      }else shell.style.opacity=String(a);
++      // The same frame serves for the whole reveal. Only the boundary moves.
++      if(f>.28||!captured)view.draw(f);
++      captured=f<=.28;
+     },signal);
+-    if (leaving) await look();
+-    shell.removeAttribute("data-thumbnail");
+     delete shell.dataset.role;
+-    shell.style.opacity = "";
+-    shell.style.transform = "";
++    shell.style.clipPath="none";
++    shell.style.opacity="";
++    if (leaving) await look();
+     if (!leaving) await fold(file,false,area,view,signal);
+     shell.hidden = true;
+@@ -235,6 +224,8 @@
+     phase("outside");
+     const first = source ?? destination;
++    world.dataset.inside=first.name;
++    mount().paint();
+     api.hover("piece",first.name);
+-    if (!source) await pan(api.neighbourhood(first.name), 360, signal);
++    if (!source && !world.dataset.entry) await pan(api.neighbourhood(first.name), 360, signal);
+     await tween(140,()=>{},signal);
+     if (!source) return;
+@@ -252,4 +243,6 @@
+     await pan(api.neighbourhood(destination.name), 820, signal, t=>{
+       if (!wire || !length) return;
++      const visible=t<.5?source:destination;
++      if(world.dataset.inside!==visible.name){world.dataset.inside=visible.name;glass.paint();}
+       const point = wire.getPointAtLength((reverse ? 1-t : t)*length).matrixTransform(wire.getScreenCTM()!);
+       marker.style.transform = "translate("+(point.x-bounds.left)+"px,"+(point.y-bounds.top)+"px)";
+@@ -258,4 +251,6 @@
+       marker.hidden = false;
+     });
++    world.dataset.inside=destination.name;
++    glass.paint();
+     api.hover("piece",destination.name);
+     await tween(225,()=>{},signal);
+@@ -287,6 +282,19 @@
+       }
+       phase("outside");
+-      await land();
+-      await afterPaint();
++      // The path strip reduces the viewport before the flight. Hold the room at its visible
++      // position across that resize, then ease to the new centre once the cards are ready.
++      const hold = world.dataset.entry===dst.name ? api.screenPointOf(dst.name) : undefined;
++      const stay = ()=>{
++        if(!hold||signal.aborted)return;
++        const pos=api.screenPointOf(dst.name), camera=api.camera();
++        api.placeCamera({...camera,x:camera.x+hold[0]-pos[0],y:camera.y+hold[1]-pos[1]});
++      };
++      const observer=hold ? new ResizeObserver(stay) : undefined;
++      observer?.observe(world);
++      try {
++        await land();
++        stay();
++        await afterPaint();
++      } finally { observer?.disconnect(); }
+       signal.throwIfAborted();
+       await outside(src,dst,route,signal);
+@@ -307,5 +315,5 @@
+   return {
+     preview, travel, cancel, moving:()=>!!journey,
+-    dispose() { cancel(false); marker.remove(); room?.dispose(); document.removeEventListener("keydown",esc,true); }
++    dispose() { world.removeEventListener("prepare-glass",mount);glass?.dispose();cancel(false); marker.remove(); room?.dispose(); document.removeEventListener("keydown",esc,true); }
+   };
+ }
+--- a/packages/explorer/src/client/views/travel-room.ts
++++ b/packages/explorer/src/client/views/travel-room.ts
+@@ -2,18 +2,18 @@
+ import { Mesh, Vector3 } from "three";
+ import { membrane, skinMaterial } from "./form";
+-import type { ExplorerGraphPayload } from "../../shared/types";
++import type { glassBoard } from "./glass";
++import { inside, rightOf } from "./field";
++import { aim, radians, wrap } from "./angle";
++import type { WorldMapApi } from "./worldMap/controller";
+ import { activePalette, rgba } from "../palette";
+ import type { ForceGraphTuning } from "../types";
+ import { spatialNodeStyle } from "./forceGraphAppearance";
+ import { frameCameraSpheres, spatialRestCameraPosition } from "./forceGraphCamera";
+-import { computeChamberApertures, type SpatialChamber } from "./forceGraphChamber";
+-import { spatialLightRig } from "./forceGraphLighting";
+-import { spatialGraphOf } from "./forceGraphData";
+ import { placeSpatialLabels } from "./forceGraphLabels";
+-import { easeSpatialLayout, spatialNodeRadius, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
++import { spatialNodeRadius, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+ import { SpatialRenderer } from "./forceGraphRenderer";
+ import { spatialSizeScale } from "./forceGraphSizing";
+ import type { ForceScene } from "./perspectiveTransition";
+-import type { WorldModel, WorldPiece } from "./worldMap/model";
++import type { WorldPiece } from "./worldMap/model";
+ 
+ const point = (node: SpatialNode) => new Vector3(node.x!, node.y!, node.z!);
+@@ -22,6 +22,5 @@
+ 
+ /** A single WebGL context serves both sides of every crossing, including the trip back. */
+-export function createTravelRoom(graph: ExplorerGraphPayload, model: WorldModel, tuning: ForceGraphTuning) {
+-  const roads = model.roads.filter(r => r.kind === "call" && r.lines.length);
++export function createTravelRoom(tuning: ForceGraphTuning,glass:ReturnType<typeof glassBoard>,board:WorldMapApi) {
+   const holder = document.createElement("div");
+   holder.id = "travel-room";
+@@ -48,5 +47,4 @@
+   holder.append(labels);
+   document.body.append(holder);
+-  const cache = new Map<string, ReturnType<typeof easeSpatialLayout>>();
+   // Cache the same skin on both trips through a system. It dissolves as the files take over.
+   const skins = new Map<string, Mesh>();
+@@ -74,11 +72,6 @@
+     return mesh;
+   }
+-  function visit(piece: WorldPiece, file: string, area: DOMRect, using: boolean) {
+-    let room = cache.get(piece.name);
+-    if (!room) {
+-      const data = spatialGraphOf(graph, node => piece.files.includes(node.id));
+-      room = easeSpatialLayout(data.nodes, data.links, tuning, "flow", { maxTicks: 1000 });
+-      cache.set(piece.name, room);
+-    }
++  function visit(piece: WorldPiece, file: string, area: DOMRect, scaleAtBoard:number) {
++    const room = glass.room(piece);
+     const { nodes, links } = room;
+     const skin = skinOf(piece,nodes,links);
+@@ -91,6 +84,7 @@
+     holder.dataset.file = file;
+     // The same matched openings the board draws: one per offered name and one per system used.
+-    const openings = new Set(roads.flatMap(r => r.from === piece.name ? ["uses:" + r.to] :
+-      r.to === piece.name ? ["offers:" + (r.door?.name ?? "from " + r.from)] : [])).size;
++    const openings = glass.openings(piece);
++    holder.dataset.mode=glass.mode();
++    delete holder.dataset.threshold;
+     const override = Number(holder.dataset.overrideDoors);
+     const doors = Number.isInteger(override) && override >= 0 ? override : openings;
+@@ -103,42 +97,15 @@
+     renderer.setChamberShape(piece.shape === "drum" || piece.shape === "tile" ? piece.shape : "cube");
+     const lens = renderer.camera();
++    lens.up.set(0,1,0);
+     lens.fov = 66;
+     lens.updateProjectionMatrix();
+     renderer.cameraPosition(spatialRestCameraPosition(), { x:0, y:0, z:0 });
+     renderer.draw(0);
+-    // Only the ordinary Local Map's runtime entries catch the light. For the other
+-    // end of a call use the same wall geometry to aim the camera, without adding
+-    // a permanent beam to the caller. This is still a round opening on the board.
+     const apertures = renderer.chamberApertures();
+     holder.dataset.litFiles = JSON.stringify(apertures.flatMap(a=>a.fileIds).sort());
+-    const { bounds, style } = (renderer.world.userData.spatialChamber as SpatialChamber).getState();
+-    const opening = (using && bounds ? computeChamberApertures([
+-      {x:nodeAt.x,y:nodeAt.y,z:nodeAt.z,radius:radius(fileNode),count:1,opacity:1,fileIds:[file]}
+-    ],bounds,style,spatialLightRig(activePalette(), renderer.worldSky()).directionalPosition)[0] :
+-      apertures.find(a => a.fileIds.includes(file)));
+-    const centre = frameCameraSpheres(renderer.camera(), nodes.map(n => ({ center:point(n), radius:radius(n) })), area, 48)!;
+-    // The camera travels along the actual sightline from the wall opening to this file.
+-    // Enter a file without a wall opening through its system's ordinary overhead view.
+-    const bearing = opening ? new Vector3(...opening.anchor).sub(nodeAt) : new Vector3().copy(centre.camera).sub(nodeAt);
+-    holder.dataset.aperture = String(!!opening);
+-    const entrance = bearing.length();
+-    bearing.normalize();
+-    renderer.cameraPosition(nodeAt.clone().add(bearing), nodeAt);
+-    const wide = frameCameraSpheres(lens, nodes.map(n => ({ center:point(n), radius:radius(n) })), area, 44, nodeAt)!;
+-    const overview = nodeAt.distanceTo(wide.camera);
+-    let start = opening ? Math.max(overview * 1.14, entrance * 1.2) : overview*1.15;
+-    if (skin && opening) {
+-      // A window is smaller than the viewport. Fit the entire shape inside the round opening,
+-      // keeping the selected file on the sightline for both cameras.
+-      const slope = .83*Math.min(width/height,1)*Math.tan(lens.fov*Math.PI/360);
+-      const vertices = skin.geometry.getAttribute("position");
+-      const v = new Vector3();
+-      for (let i=0;i<vertices.count;i++) {
+-        v.fromBufferAttribute(vertices,i).multiplyScalar(skin.scale.x).add(skin.position).sub(nodeAt);
+-        const towards = v.dot(bearing);
+-        start = Math.max(start,towards+v.addScaledVector(bearing,-towards).length()/slope);
+-      }
+-    }
+-    // Keep the sightline through the opening. At the cards, turn just far enough
++    const {theta,phi}=board.state();
++    const worldAngle=theta+Math.PI/4;
++    const bearing=new Vector3(Math.sin(worldAngle)*Math.cos(phi),Math.sin(phi),Math.cos(worldAngle)*Math.cos(phi));
++    // At the cards, turn just far enough
+     // for the closest other path card in this room to stay on its side of the file.
+     const title = (id:string) => document.querySelector<HTMLElement>(
+@@ -152,5 +119,5 @@
+       if (!other) return [];
+       const offset=other.left+other.width/2-selected.left-selected.width/2;
+-      return Math.abs(offset)>1 ? [{node,offset}] : [];
++      return Math.abs(offset)>1 ? [{node,offset,dy:other.top+other.height/2-selected.top-selected.height/2}] : [];
+     }).sort((a,b)=>Math.abs(a.offset)-Math.abs(b.offset));
+     const neighbour = peers[0];
+@@ -163,9 +130,33 @@
+     }
+     const upright=new Vector3(0,1,0);
+-    const towards=(t:number)=>bearing.clone().applyAxisAngle(upright,t*turn);
++    const yaw=Math.atan2(bearing.x,bearing.z);
++    const elevation=Math.asin(Math.max(-1,Math.min(1,bearing.y)));
++    const points=peers.map(({node,offset,dy})=>{
++      const {x,y,z}=point(node).sub(nodeAt);
++      return {x,y,z,dx:offset,dy};
++    });
++    let pose={yaw:yaw+turn,elevation,bank:0};
++    if(points.length&&glass.mode()==="bank"){
++      // Mirror with the displayed cards. The field itself never moves to follow the lens.
++      const sign=points.reduce((s,p)=>s+Math.sign(p.dx*p.y),0)>0?-1:1;
++      const right=rightOf(room.direction,0).multiplyScalar(sign);
++      pose={yaw:Math.atan2(-right.z,right.x),elevation:0,bank:sign*65*radians};
++    }else if(points.length&&glass.mode()==="match"){
++      pose=aim(points,{yaw,elevation,bank:0});
++    }
++    const arc=wrap(pose.yaw-yaw);
++    holder.dataset.bearing=JSON.stringify({turn:arc/radians,bank:pose.bank/radians});
++    const towards=(t:number)=>{
++      const angle=yaw+t*arc, altitude=elevation+(pose.elevation-elevation)*t;
++      const eye=new Vector3(Math.sin(angle)*Math.cos(altitude),Math.sin(altitude),Math.cos(angle)*Math.cos(altitude));
++      lens.up.copy(upright).applyAxisAngle(eye,-t*pose.bank);
++      return eye;
++    };
+     const group=nodes.map(n=>({center:point(n),radius:radius(n)}));
+     renderer.cameraPosition(nodeAt.clone().add(towards(1)),nodeAt);
+     const finish=nodeAt.distanceTo(frameCameraSpheres(lens,group,area,44,nodeAt)!.camera);
+-    start=Math.max(start,finish*1.1);
++    const fit=inside(piece,nodes,tuning);
++    const initialScale=fit.scale*scaleAtBoard;
++    const initialDistance=height/(2*initialScale*Math.tan(1.5*radians));
+     const elements = new Map<string, HTMLSpanElement>();
+     labels.replaceChildren();
+@@ -196,8 +187,15 @@
+       return { files, links:links.map(l => ({ source:end(l.source), target:end(l.target) })) };
+     }
+-    function draw(progress: number, openingRadius = Infinity, round = false) {
++    function draw(progress: number) {
+       const t = smooth(Math.max(0,(progress-.28)/.72));
+-      const distance = start * (finish/start)**t;
+-      const eye = nodeAt.clone().addScaledVector(towards(t), distance);
++      // At the threshold the live camera projects nearly parallel rays at the board scale.
++      // Vary focal length and distance together so the cells neither vanish nor surge forward.
++      const aimAt=nodeAt.clone().lerp(fit.centre,1-t);
++      const distance=initialDistance*(finish/initialDistance)**t;
++      const finalScale=height/(2*finish*Math.tan(33*radians));
++      const scale=initialScale*(finalScale/initialScale)**t;
++      lens.fov=2*Math.atan(height/(2*distance*scale))/radians;
++      lens.updateProjectionMatrix();
++      const eye = aimAt.clone().addScaledVector(towards(t), distance);
+       if (skin) {
+         const alpha = .95*(1-smooth(Math.min(1,t*1.6)));
+@@ -206,8 +204,11 @@
+         holder.dataset.film = alpha.toFixed(3);
+       }
+-      renderer.cameraPosition(eye, nodeAt);
++      renderer.cameraPosition(eye, aimAt);
+       renderer.draw(0);
+       holder.dataset.travel = progress.toFixed(3);
+-      labels.hidden = openingRadius <= 0;
++      if(t===0 && !holder.hasAttribute("data-threshold"))
++        holder.dataset.threshold=JSON.stringify(project().files.map(({id,x,y})=>({id,x,y})));
++      labels.hidden = t === 0;
++      labels.style.opacity=String(smooth(Math.min(1,t*7)));
+       if (labels.hidden) return;
+       const bodies = project().files.map(f => {
+@@ -220,10 +221,4 @@
+         tag.style.visibility = box ? "visible" : "hidden";
+         if (box) {
+-          // Reveal a name only once its far corner fits within the moving edge of the opening.
+-          const x = Math.abs(box.x+(tag.offsetWidth-width)/2) + tag.offsetWidth/2;
+-          const y = Math.abs(box.y+(tag.offsetHeight-height)/2) + tag.offsetHeight/2;
+-          const gap = openingRadius - (round ? Math.hypot(x,y) : Math.max(x,y));
+-          const fade = smooth(Math.max(0, Math.min(1, (gap-5)/22)));
+-          tag.style.filter = fade < 1 ? "opacity("+fade+")" : "";
+           tag.style.transform = "translate("+box.x+"px,"+box.y+"px)";
+           previous.set(id, box.side);

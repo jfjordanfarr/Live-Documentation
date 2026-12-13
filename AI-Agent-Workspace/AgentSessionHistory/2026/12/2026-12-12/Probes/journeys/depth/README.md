@@ -2,6 +2,8 @@
 
 Open `dist/Depth/Start.html` from disk. Choose **Where does a payment go?** and press **›** twice. On a desktop at **3 / 23**, `GatewayClient.cs` has a `PaymentsController.cs` on each side. Follow the connection on its left when you press **›** again. That controller belongs to Portal. The other belongs to Gateway and comes into focus after the World crossing. Press **‹** at 4 to go back. For the source example of the reply, advance from **20 / 23**. As in [the original walkthrough](../README.md), the tour follows an authored reading of the code. No traffic was recorded.
 
+[The Explorer and the lighting comparison](light.md) follow the owner’s response. This page preserves the original experiment.
+
 ## What the recordings actually show
 
 [Turn 47](../../../2026-12-12.1.record.md#turn-47) corrected a bad comparison. Both recordings I offered showed the full journey, including all eight moving dots. I zoomed out twice **before** pressing Next in the short window. In [Turn 48](../../../2026-12-12.1.record.md#turn-48) the owner questioned whether even a true difference at that scale would help anyone understand the transition.

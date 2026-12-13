@@ -1,0 +1,25 @@
+/* Study controls stay over free board space. The map's own ports keep their full hit areas. */
+#glass-bar:not([hidden]){
+  position:absolute;z-index:5;bottom:12px;left:50%;transform:translateX(-50%);
+  display:grid;gap:4px;padding:5px;border-radius:13px;
+  max-width:calc(100% - 16px);background:var(--ground-deep);
+  box-shadow:0 4px 18px rgba(var(--ground-shade-rgb),.26);
+  border:1px solid var(--line-interactive);box-sizing:border-box;
+}
+#glass-bar div {display:flex;gap:3px;justify-content:space-between}
+#glass-bar label{display:flex;align-items:center;gap:6px;flex:1;font-size:14px;padding-inline:4px;color:var(--text-strong)}
+#glass-bar :is(button,select) {
+  font:inherit;font-size:14px;min-width:34px;min-height:36px;color:var(--text-strong);border-radius:8px;
+  flex:auto;cursor:pointer;padding:4px 9px;border:1px solid transparent;background:var(--ground-surface)
+}
+#glass-bar button[aria-pressed=true],#glass-bar :is(button,select):hover {border-color:var(--line-interactive);background:var(--selected-subtle)}
+#glass-bar button[aria-pressed=true] {border-color:var(--state-selected);color:var(--state-selected)}
+#glass-bar :focus-visible {outline:2px solid var(--text-strong)}
+#glass-bar button:disabled {opacity:.55}
+#view-world[data-glass] .world-evidence:not(.pinned) {visibility:hidden}
+#view-world[data-glass] .world-evidence.pinned {max-height:calc(100% - 195px)}
+@media(max-width:430px){
+  #glass-bar {width:calc(100% - 12px);max-width:380px}
+  #glass-bar :is(button,select) {padding-inline:3px}
+}
+#travel-room[data-role]::after {transform:translate(var(--offset-x),var(--offset-y))}

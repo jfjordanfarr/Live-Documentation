@@ -1,0 +1,16 @@
+width	file	boardX	boardY	roomX	roomY	pixels
+1366	Gateway/Controllers/PaymentsController.cs	697.87	363.88	697.84	363.96	0.08
+1366	Gateway/Gateway.csproj	724.33	544.09	724.27	543.92	0.18
+1366	Gateway/GatewaySettings.cs	641.74	418.7	641.73	418.68	0.02
+1366	Gateway/Wcf/HubProxy.cs	708.66	428.39	708.72	428.33	0.07
+1366	Gateway/Web.config	642.44	458.01	642.41	458	0.03
+320	Gateway/Controllers/PaymentsController.cs	185.88	504.81	185.93	504.78	0.06
+320	Gateway/Gateway.csproj	158.72	555.84	158.71	555.71	0.13
+320	Gateway/GatewaySettings.cs	151.55	497.75	151.52	497.74	0.02
+320	Gateway/Wcf/HubProxy.cs	162.19	533.68	162.17	533.7	0.03
+320	Gateway/Web.config	141.75	508.36	141.74	508.37	0.02
+390	Gateway/Controllers/PaymentsController.cs	226.55	494.47	226.62	494.43	0.09
+390	Gateway/Gateway.csproj	193.44	556.65	193.43	556.47	0.18
+390	Gateway/GatewaySettings.cs	184.7	485.86	184.67	485.85	0.03
+390	Gateway/Wcf/HubProxy.cs	197.67	529.65	197.65	529.68	0.04
+390	Gateway/Web.config	172.75	498.79	172.75	498.81	0.02

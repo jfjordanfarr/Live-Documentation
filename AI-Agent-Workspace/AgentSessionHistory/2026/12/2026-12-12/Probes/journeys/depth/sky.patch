@@ -1,0 +1,153 @@
+diff -uNr a/packages/explorer/src/client/views/fold-in-room.ts b/packages/explorer/src/client/views/fold-in-room.ts
+--- a/packages/explorer/src/client/views/fold-in-room.ts
++++ b/packages/explorer/src/client/views/fold-in-room.ts
+@@ -111,6 +111,65 @@
+     const to=new Vector3(n.x!,n.y!,n.z!);
+     return {n,to,from:origin?origin.clone().applyMatrix4(plane):to};
+   });
++  // The room and its windows stay still while the cards move. Steer the real
++  // volume of light to the moving entry, then to its row as the card opens.
++  const shafts=renderer.world.getObjectByName("Spatial chamber shafts") as InstancedMesh;
++  const attributes=shafts.geometry.getAttribute("aShaftParams");
++  const sky=palette.doorway[renderer.worldSky()];
++  const rays=renderer.chamberApertures().map((ap,i)=>{
++    const anchor=new Vector3(...ap.anchor), settled=new Matrix4();
++    shafts.getMatrixAt(i,settled);
++    const files=tracks.filter(({n})=>ap.fileIds.includes(n.id));
++    const targets=files.map(({n})=>{
++      const card=tags.find(g=>g.c.file.id===n.id);
++      if(!card)return {n};
++      // Average only visible, genuinely exposed rows. A controller can serve
++      // more than one. The selected path alone never turns a row into an entry.
++      const root=map.querySelector<HTMLElement>('.node-card[data-id="'+CSS.escape(n.id)+'"]');
++      const rows=Array.from(root?.querySelectorAll(".symbol-doorway-badge,.card-doorway-badge")??[])
++        .map(r=>r.getBoundingClientRect()).filter(r=>r.width&&r.height);
++      if(!rows.length)return {n};
++      const spot=rows.reduce((sum,b)=>sum.add(middle(b)),new Vector3()).divideScalar(rows.length);
++      const delta=spot.clone().sub(point(card.c.file));
++      const face=card.c.clone!;
++      const original=face.style.backgroundImage;
++      const x=(delta.x+card.c.offsetX)/card.c.scale, y=(delta.y+card.c.offsetY)/card.c.scale;
++      // Keep the light behind the text. A wash above it would lower the contrast.
++      const pool=(weight:number)=>{
++        const image="radial-gradient(ellipse 68% 55% at "+x+"px "+y+"px,"+
++          rgba(sky.beam,.36*weight)+","+rgba(sky.wash,.13*weight)+" 60%,transparent)";
++        face.style.backgroundImage=weight ? image+(original&&original!=="none"?","+original:"") : original;
++      };
++      return {n,delta:spot.applyMatrix4(plane).sub(point(card.c.file).applyMatrix4(plane)),pool};
++    });
++    const alpha=attributes.getZ(i);
++    return {anchor,targets,alpha,settled};
++  });
++  const up=new Vector3(0,1,0);
++  function illuminate(weight:number,fold:number) {
++    rays.forEach(({anchor,targets,alpha,settled},i)=>{
++      // A shared aperture follows the group. Restore the chamber's original
++      // weighted centre as it settles and when interrupted.
++      const target=new Vector3();
++      for(const {n,delta,pool} of targets) {
++        target.add(new Vector3(n.x!,n.y!,n.z!));
++        if(delta)target.addScaledVector(delta,1-fold);
++        pool?.(weight);
++      }
++      const direction=target.divideScalar(targets.length||1).sub(anchor);
++      const len=direction.length();
++      if(weight>0&&len>0&&targets.length){
++        const end=up.clone().applyMatrix4(settled).sub(anchor);
++        direction.lerpVectors(end,direction,weight);
++        const scale=new Vector3(1,direction.length(),1);
++        const rotation=new Quaternion().setFromUnitVectors(up,direction.normalize());
++        shafts.setMatrixAt(i,new Matrix4().compose(anchor,rotation,scale));
++      } else shafts.setMatrixAt(i,settled);
++      attributes.setZ(i,alpha*(1+2*weight));
++    });
++    shafts.instanceMatrix.needsUpdate=true;
++    attributes.needsUpdate=true;
++  }
+   const style=renderer.folding(true);
+   const old={...style};
+   const handoff=new Map([...elements].map(([id,el])=>[id,el.style.visibility]));
+@@ -152,6 +211,7 @@
+       n.x=p.x;n.y=p.y;n.z=p.z;
+       positions.set(n.id,p.applyMatrix4(camera));
+     }
++    illuminate(transitionEase(t/.28)*(1-transitionEase((t-.87)/.12)),fold);
+     shadows(transitionEase((t-.80)/.16));
+     renderer.invalidateAppearance();
+     renderer.draw(0);
+@@ -216,6 +276,7 @@
+     for(const [id,el] of elements){el.style.visibility=handoff.get(id)!;el.style.opacity="";}
+     labels.style.visibility="";
+     eye.quaternion.copy(q);eye.position.copy(finish);eye.updateMatrixWorld();
++    illuminate(0,1);
+     shadows(1);
+     Object.assign(renderer.folding(false),old);
+     renderer.invalidateAppearance();
+diff -uNr a/packages/explorer/src/client/views/semantic-travel.ts b/packages/explorer/src/client/views/semantic-travel.ts
+--- a/packages/explorer/src/client/views/semantic-travel.ts
++++ b/packages/explorer/src/client/views/semantic-travel.ts
+@@ -151,7 +151,7 @@
+   async function interior(p:WorldPiece, file:string, leaving:boolean, key:string|undefined, signal:AbortSignal) {
+     const area = world.getBoundingClientRect();
+     const r = room ??= createTravelRoom(graph,model,tuning());
+-    const view = r.visit(p,file,area);
++    const view = r.visit(p,file,area,key?.startsWith("uses:") ?? false);
+     const shell = r.holder;
+     const camera = centred(p,key);
+     if (leaving) {
+diff -uNr a/packages/explorer/src/client/views/travel-room.ts b/packages/explorer/src/client/views/travel-room.ts
+--- a/packages/explorer/src/client/views/travel-room.ts
++++ b/packages/explorer/src/client/views/travel-room.ts
+@@ -6,6 +6,8 @@
+ import type { ForceGraphTuning } from "../types";
+ import { spatialNodeStyle } from "./forceGraphAppearance";
+ import { frameCameraSpheres, spatialRestCameraPosition } from "./forceGraphCamera";
++import { computeChamberApertures, type SpatialChamber } from "./forceGraphChamber";
++import { spatialLightRig } from "./forceGraphLighting";
+ import { spatialGraphOf } from "./forceGraphData";
+ import { placeSpatialLabels } from "./forceGraphLabels";
+ import { easeSpatialLayout, spatialNodeRadius, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+@@ -21,7 +23,6 @@
+ /** A single WebGL context serves both sides of every crossing, including the trip back. */
+ export function createTravelRoom(graph: ExplorerGraphPayload, model: WorldModel, tuning: ForceGraphTuning) {
+   const roads = model.roads.filter(r => r.kind === "call" && r.lines.length);
+-  const doorway = new Set(roads.flatMap(r => r.lines.flatMap(line => [line.from, line.to])));
+   const holder = document.createElement("div");
+   holder.id = "travel-room";
+   holder.inert = true;
+@@ -31,7 +32,7 @@
+   let focus = "";
+   const renderer = new SpatialRenderer<SpatialNode, SpatialLink>(holder, {
+     style: {
+-      radius, nodeColor: color, doorway: n => doorway.has(n.id),
++      radius, nodeColor: color,
+       hollow: n => Boolean(spatialNodeStyle(n.archetype).hollow),
+       fogExempt: n => n.id === focus,
+       linkVisible: () => true, arrowLength: () => 0, ring: () => null,
+@@ -72,7 +73,7 @@
+     skins.set(piece.name,mesh);
+     return mesh;
+   }
+-  function visit(piece: WorldPiece, file: string, area: DOMRect) {
++  function visit(piece: WorldPiece, file: string, area: DOMRect, using: boolean) {
+     let room = cache.get(piece.name);
+     if (!room) {
+       const data = spatialGraphOf(graph, node => piece.files.includes(node.id));
+@@ -105,7 +106,16 @@
+     lens.updateProjectionMatrix();
+     renderer.cameraPosition(spatialRestCameraPosition(), { x:0, y:0, z:0 });
+     renderer.draw(0);
+-    const opening = renderer.chamberApertures().find(a => a.fileIds.includes(file));
++    // Only the ordinary Local Map's runtime entries catch the light. For the other
++    // end of a call use the same wall geometry to aim the camera, without adding
++    // a permanent beam to the caller. This is still a round opening on the board.
++    const apertures = renderer.chamberApertures();
++    holder.dataset.litFiles = JSON.stringify(apertures.flatMap(a=>a.fileIds).sort());
++    const { bounds, style } = (renderer.world.userData.spatialChamber as SpatialChamber).getState();
++    const opening = (using && bounds ? computeChamberApertures([
++      {x:nodeAt.x,y:nodeAt.y,z:nodeAt.z,radius:radius(fileNode),count:1,opacity:1,fileIds:[file]}
++    ],bounds,style,spatialLightRig(activePalette(), renderer.worldSky()).directionalPosition)[0] :
++      apertures.find(a => a.fileIds.includes(file)));
+     const centre = frameCameraSpheres(renderer.camera(), nodes.map(n => ({ center:point(n), radius:radius(n) })), area, 48)!;
+     // The camera travels along the actual sightline from the wall opening to this file.
+     // Enter a file without a wall opening through its system's ordinary overhead view.

@@ -54,13 +54,39 @@ async function build(){
       const stages=['room','cells','rim']
       if(variant==='time') replace('views/semantic-travel.ts','area,resolve,440);','area,resolve,1000);')
       else if(variant!=='first'){
-        const base=['depth','flat'].includes(variant)?'cells':variant
-        if(!stages.includes(base)) throw Error('Choose first, time, room, cells, rim, flat or depth')
+        const glass=variant==='glass'
+        const sky=glass||variant==='sun'||variant==='moon'
+        const base=sky||variant==='depth'||variant==='flat'?'cells':variant
+        if(!stages.includes(base)) throw Error('Choose first, time, room, cells, rim, flat, depth, sun, moon or glass')
         for(const stage of stages.slice(0,stages.indexOf(base)+1))
           execFileSync('patch',['-p1','-i',join(__dirname,'motion',stage+'.patch')],{cwd})
         if(variant==='flat') replace('views/semantic-travel.ts','area,resolve,1000,','area,resolve,1600,')
-        if(variant==='depth') for(const part of ['plane','bearing'])
-          execFileSync('patch',['-p1','-i',join(__dirname,'depth',part+'.patch')],{cwd})
+        if(variant==='depth'||sky){
+          for(const part of sky?['plane','bearing','sky']:['plane','bearing'])
+            execFileSync('patch',['-p1','-i',join(__dirname,'depth',part+'.patch')],{cwd})
+          // Paired offline openings. Neither changes the reader's saved sky.
+          if(glass){
+            const client=join(cwd,'packages/explorer/src/client')
+            const study=join(__dirname,'glass')
+            execFileSync('patch',['-p1','-i',join(study,'board.patch')],{cwd})
+            for(const file of ['field.ts','glass.ts','interior.ts','angle.ts'])fs.copyFileSync(join(study,file),join(client,'views',file))
+            fs.appendFileSync(join(client,'styles/brief.css'),'\n'+fs.readFileSync(join(study,'glass.css'),'utf8'))
+            // Test the existing buoyancy term on disconnected files in the study alone.
+            replace('views/forceGraphPolarity.ts','export interface FlowPolaritySettings {',
+              'export interface FlowPolaritySettings {\n  singles?: boolean;')
+            replace('views/forceGraphLayout.ts','{ componentBuoyancyStiffness: 1.4',
+              '{ singles: !!ps.singles, componentBuoyancyStiffness: 1.4')
+            replace('views/forceGraphPhysics.ts','  componentBuoyancyStiffness?: number;',
+              '  singles?: boolean;\n  componentBuoyancyStiffness?: number;')
+            replace('views/forceGraphPhysics.ts','if (group.length < 2) continue;\n          let wSum = 0;',
+              'if (group.length < 2 && !polarity.singles) continue;\n          let wSum = 0;')
+            if(process.argv[4]==='measure'){
+              execFileSync(process.execPath,['--import','tsx',join(study,'measure.cjs'),cwd],{stdio:'inherit'})
+              return
+            }
+          }else if(sky) replace('views/worldMap/controller.ts','const stored = window.localStorage.getItem(WORLD_THEME_STORAGE_KEY);',
+            'const stored: string = "'+(variant==='sun'?'light':'dark')+'";')
+        }
       }
     }
     fs.copyFileSync(join(__dirname,'../cells/form.mjs'),join(cwd,"packages/explorer/src/client/views/form.js"))
@@ -68,14 +94,17 @@ async function build(){
     fs.copyFileSync(join(__dirname,'check.json'),join(temp,'check.json'))
     execFileSync(process.execPath,['node_modules/typescript/bin/tsc','-p',join(temp,'check.json'),'--pretty','false'],{stdio:'inherit'})
     const {buildScannerHtml}=require(join(cwd,'packages/explorer/src/shared/scannerBuilder.ts'))
-    const source=fs.readFileSync("dist/Branches/Estate.html","utf8")
-    const block = name=>source.match(new RegExp('id="live-docs-'+name+'"[^>]*>([^<]+)'))[1]
-    const meta = JSON.parse(block("scan-meta"))
-    delete meta.source
-    delete meta.readOnly
-    const bytes=Buffer.from(block("stored-scan"),"base64")
-    await buildScannerHtml({outputFile,readOnly:true,embedScan:{bytes,meta}})
+    await buildScannerHtml({outputFile,readOnly:true,embedScan:savedScan("dist/Branches/Estate.html")})
     console.log(outputFile)
   }finally{fs.rmSync(temp,{recursive:true})}
 }
-build().catch(e=>{console.error(e);process.exitCode=1})
+function savedScan(file){
+  const source=fs.readFileSync(file,"utf8")
+  const block=name=>source.match(new RegExp('id="live-docs-'+name+'"[^>]*>([^<]+)'))[1]
+  const meta=JSON.parse(block("scan-meta"))
+  delete meta.source
+  delete meta.readOnly
+  return {bytes:Buffer.from(block("stored-scan"),"base64"),meta}
+}
+module.exports={savedScan}
+if(require.main===module)build().catch(e=>{console.error(e);process.exitCode=1})
