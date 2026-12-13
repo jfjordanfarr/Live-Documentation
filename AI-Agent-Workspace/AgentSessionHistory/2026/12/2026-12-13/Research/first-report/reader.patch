@@ -1,0 +1,21 @@
+--- report-precision.ts
++++ compare.ts
+@@ -270,2 +270,5 @@
+-    const [firstToken] = remainder.split(/\s+/);
+-    if (!firstToken) {
++    const link = remainder.match(/^\[[^\]]+\]\(([^#)]+)\.mdmd\.md(?:#[^)]*)?\)/);
++    if (link) {
++      const source = path.resolve(docDir, link[1]);
++      const mirror = path.resolve(workspaceRoot, ".live-documentation/source");
++      dependencies.add(normalizeWorkspacePath(path.relative(mirror, source)));
+@@ -274,7 +277,3 @@
+-
+-    if (firstToken.startsWith(".")) {
+-      const candidate = path.resolve(docDir, firstToken);
+-      dependencies.add(normalizeWorkspacePath(path.relative(workspaceRoot, candidate)));
+-    } else {
+-      dependencies.add(firstToken);
+-    }
++    const specifier = remainder.match(/^`([^`]+)`/);
++    if (!specifier) throw new Error(remainder);
++    dependencies.add(specifier[1]);
