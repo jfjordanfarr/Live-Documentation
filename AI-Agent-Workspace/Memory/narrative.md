@@ -1,6 +1,6 @@
 # The narrative of this workspace
 
-_Through the open [December 12 session](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4). This is the short account to read at startup. The linked chapters preserve the longer account, quotations, disagreements and checks against Git. Follow them when the history matters. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_Through the [December 12–13 session](../AgentSessionHistory/2026/12/Summarized/2026-12-12.1.SUMMARIZED.md). This is the short account to read at startup. The linked chapters preserve the longer account, quotations, disagreements and checks against Git. Follow them when the history matters. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
@@ -154,11 +154,11 @@ The CLI and the standalone scanning page came to share one engine. Testing again
 
 [The map, commands and exports came to share one scan](chapters/one-scan.md). Short descriptions went into source comments. Exporting Markdown on demand freed the scanner to follow links between the project’s own documents and assets. Removing 1,978 generated files also removed the prospect of a duplicate galaxy of documents in 3D. The old naming convention eventually went too. Watching the browser in slow motion showed zoom working backwards at the edges of the three card sizes. Continuous zoom replaced them.
 
-### What can a colleague learn from one link? (December 12, 2026, in progress)
+### What can a colleague learn from one link? (December 12 to 13, 2026)
 
-After the [change of harness](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4), a fresh reader could follow a Payments connection but the wire and the selected row disagreed. A [shared pathfinder](../AgentSessionHistory/2026/12/2026-12-12/Probes/follow-reference/README.md) now distinguishes what a file reference proves from what it says about a particular symbol. The owner found [Grid disorienting](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-14) even though visitors had extracted correct counts. The [package board](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-21) had an even older problem. It taught an October proposal as if it described today’s deployment.
+A visitor followed a payment and found a wire that contradicted its label. The Explorer and CLI came to share a pathfinder. A recipient could send back the exact reference they had found. Even then the [owner caught the board](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-21) teaching an October proposal as the current system. The replacement shows how a scanner reaches a computer and runs locally.
 
-The owner [learned from the six offline examples](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-25) and wanted more for a colleague. [One reader sent back a view](../AgentSessionHistory/2026/12/2026-12-12/Probes/path-choices/README.md) that distinguishes two clients with the same port but different hosts. Finding that difference led to changes in what the scan remembered and what the wire could show. [Questions about the side panels](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-31) grew into a trial of travelling out through a system’s door and into the next, with a separate still view of the journey. These are experiments.
+The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-25) taught the owner something. They wanted a colleague to follow a payment through several systems and back. Two files named `PaymentsController.cs` made a test of the journey. Which one stays with the client as the cards tilt into a room? [The tilt reached the Explorer](chapters/one-scan.md#following-a-payment). The guided round trip and the view through the walls remained studies.
 
 ## Harnesses and models
 
@@ -178,7 +178,7 @@ Most transcripts name no model; this table gives only what they say. A model's n
 | 2026-12-01 to 12-02 | Antigravity | Gemini 4 Neon (XHigh) root; 3 search-less blind Neon playtesters + 3 parallel Neon builders |
 | 2026-12-02 to 12-04 (Turn 1) | Claude Code | Fable 5.2 root; parallel Opus 5.5 worktree builders & independent reviewers (stopped ~20:53 UTC Dec 4 on weekly 429 limit) |
 | 2026-12-04 (Turns 2–4) to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; parallel Neon (`inherit`) worktree/persistent dev-day builders & read-only researchers; Dec 6 `/swarm` blind icon census on Claude Opus 5.5 High & Sonnet 5.5 High; Dec 10–11 eyes-only mouse/video playtests via `agy` (`gemini-4-neon-low`..`xhigh`) |
-| 2026-12-12 | Antigravity, then Codex from [Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4) | Gemini 4 Neon, then GPT-6.3 Astra per the owner’s handoff. Root, builder and project historian with independent visitors. |
+| 2026-12-12 to 12-13 | Antigravity, then Codex from [Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4) | Gemini 4 Neon, then GPT-6.3 Astra per the owner’s handoff. Root, builder and project historian with independent visitors. |
 
 ## Where the rules came from
 

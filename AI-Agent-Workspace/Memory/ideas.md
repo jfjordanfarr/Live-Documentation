@@ -1,6 +1,6 @@
 # Ideas and observations without a home yet
 
-_December 12, 2026. Unchosen ideas, who asked for them, and why others were set aside. Earlier quotations are the owner’s unless stated otherwise. Check [the vision](../../docs/vision.md), [decisions](../../docs/architecture/architectural-decisions.md) and [direction](direction.md) for what was adopted. See [the owner](owner.md) and [the narrative](narrative.md) for context._
+_December 13, 2026. Unchosen ideas, who asked for them, and why others were set aside. Earlier quotations are the owner’s unless stated otherwise. Check [the vision](../../docs/vision.md), [decisions](../../docs/architecture/architectural-decisions.md) and [direction](direction.md) for what was adopted. See [the owner](owner.md) and [the narrative](narrative.md) for context._
 
 ## Asked for or loved by the owner
 
@@ -26,7 +26,7 @@ _December 12, 2026. Unchosen ideas, who asked for them, and why others were set 
 
 ### The 3D Local Map
 
-[Continuous movement between perspectives](evidence/map-ideas.md#the-3d-local-map) might preserve a view’s bearing, move a file wire into its symbol curves, or align a window with the next system. Other open questions include exploration during scanning, the threshold for picking tiny spheres, how a folder should open in 2D, and how much the groups should change when file types change.
+[Moving between perspectives](evidence/map-ideas.md#the-3d-local-map) now includes a wired tilt in the Explorer. Could the same window admit light, reveal the neighbouring system and help you stay oriented as you pass through it? The owner proposed [building the view up from pictures of smaller groups](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-50). [Glass](../AgentSessionHistory/2026/12/2026-12-12/Probes/journeys/glass/README.md) tried two levels. Try deeper nesting where individual files are already too small to point at. Keep the parallax that reveals one file behind another when turning. Compare the [shared membrane idea](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-45) where folders and communities disagree. Other open ideas include exploration during scanning, picking tiny spheres and opening a folder in 2D.
 
 ### Colour and the key
 
@@ -44,7 +44,7 @@ _December 12, 2026. Unchosen ideas, who asked for them, and why others were set 
 
 - **Security guarantees shown during long local work** (2026-11-21, [Turns 11–12](../AgentSessionHistory/2026/11/2026-11-21/2026-11-21.1.record.md#turn-11)). *"the text shown as it's doing that work should be the text of our security guarantees"* — kept plain and non-corny (*"everything happening now is happening on _your_ machine"*, never counting `"0 bytes sent"`), alongside plain progress labels (`Listing Files...`, `Reading File Text...`, `Saving...`) and placed at genuine trust moments (before folder pick, blank screen, save/share, opening another person's file).
 - **Optional "presentation mode" links** (2026-11-16, [Turn 3](../AgentSessionHistory/2026/11/2026-11-16/2026-11-16.1.record.md#turn-3)). Links do not carry sender palette by default; an explicit opt-in *"presentation mode"* link could temporarily apply sender styling for that visit only without touching local saved settings.
-- **Guided unfolding explanations & timed cross-perspective tours** (2026-11-04, [Turn 15 of Nov 3](../AgentSessionHistory/2026/11/2026-11-03/2026-11-03.1.record.md#turn-15--november-4)). Shareable walkthroughs starting at a prescribed viewport and stepping across 2D outward learning and 3D inward learning (without reinstating accidental scroll-zoom view switching).
+- **A guided trip and a picture to keep.** [November 4](../AgentSessionHistory/2026/11/2026-11-03/2026-11-03.1.record.md#turn-15--november-4) and [December 12](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-31). Preview the first subject behind the questions. Next can take a colleague out through one system’s door and into another, then follow the reply. Let the same colleague see the route across systems on one still 2D map. The [Payments trial](../AgentSessionHistory/2026/12/2026-12-12/Probes/journeys/README.md) has an authored itinerary. How might a sender choose and share a detour when even one extra filename [leaves several routes](../AgentSessionHistory/2026/12/2026-12-12/Probes/path-choices/README.md)?
 - **Scoped JSON export of what is on screen** (2026-10-03, [Turn 3](../AgentSessionHistory/2026/10/2026-10-03/2026-10-03.2.record.md#turn-3)). "Easier than that: just have a JSON export button in the UI." / "Passing that JSON to your agent/pasting it into chat somewhere seems totally in line." Knowledge Center already exports panel facts as JSON; exporting the currently pinned/visible subgraph on screen remains open.
 - **Self-perpetuating single-file artifact** (2026-09-28; 2026-10-03). Inspired by Jonathan Blow shipping engine tooling inside games and TiddlyWiki: *"the system contained the means to perpetuate itself."* Partially built (the blank scanner and saved single-file `.html` maps); still unbuilt: saving live authored board edits back into a new self-contained copy from inside the map.
 - **Configurable sharing / security trimming & locked read-only shared bundles** (2026-09-28; 2026-10-09 [Turn 11 of Oct 8](../AgentSessionHistory/2026/10/2026-10-08/2026-10-08.1.record.md#turn-11)). Choosing what a shared artifact exposes (*"Local map only and no world map? Avoid printing endpoints?"*) or locking a shared bundle so *"it can't take in new... live... stuff?"* — explicitly deferred until security trimming becomes a real problem.
@@ -82,6 +82,8 @@ _December 12, 2026. Unchosen ideas, who asked for them, and why others were set 
 - **`Copy name`/`Copy path` in `More` and 3D motion sheets** (2026-11-30 to 12-01). Add `Copy name`/`Copy path` to a card's `More` menu (owner copies names because *"it saves me tons of typo grief"*). Extend `npm run motion:sheet` to 3D transitions.
 
 ### 3D Local Map, Colour, History & World Map
+
+- **Set aside** in [Cells](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-43) temporarily removes one file and its wires from a calculation while everything else stays still. It tests a hunch about connectivity. Closing a card or unpinning must still respect the remaining selections.
 
 - **Open 3D folder as a drawn dish/plate** (2026-12-02). Drawing a visible translucent dish beneath a plate of open folder members so they read as one group without radial spokes.
 - **Deterministic cluster colouring & direct 2D key updates** (Feb / Nov 2026). Colouring 3D spheres by cluster; updating the 2D key directly from the 2D map instead of a DOM observer (`spatial-legend.ts`).

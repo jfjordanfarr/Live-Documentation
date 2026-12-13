@@ -1,6 +1,6 @@
 # The owner
 
-_December 12, 2026. How to work with the person who owns this repository. Quotations are the owner’s unless otherwise attributed. Use [direction](direction.md) for decisions and open questions, [ideas](ideas.md) for proposals and [the narrative](narrative.md) for the history._
+_December 13, 2026. How to work with the person who owns this repository. Quotations are the owner’s unless otherwise attributed. Use [direction](direction.md) for decisions and open questions, [ideas](ideas.md) for proposals and [the narrative](narrative.md) for the history._
 
 ## Who they are
 
@@ -67,7 +67,9 @@ The owner reads each reply. They want to learn the reasoning behind design choic
 
 Show matched, working alternatives in the actual scene, including the motion between them. A marked-up screenshot specifies the exact case. Check Windows font metrics as well as the Linux browser. If a server is unreachable, provide pictures in the chat and a portable version. Explain the cost and removal steps before asking the owner to install anything.
 
-The [Grid correction](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-14) matters. A model visitor could extract the numbers and still miss the human experience of losing one’s place. Give visitors ordinary work without revealing the test. Record actions and frames, check what they teach against the source, and test the view they send back. The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-25) taught the owner something. They [asked for more](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-26) to help explain a complex system to a colleague.
+[Give a visitor real work](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-15) without revealing what is being tested. Record what they did, count the steps to the discovery separately from the steps to explain it, and reopen their answer. Check the source. Model visitors found the counts in [Grid](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-14). The owner lost their bearings. The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-25) taught the owner something. Their standard for a colleague goes further. Can the recipient discover something else and [send a useful view back](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-29)?
+
+[“You try too.”](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-46) Replay the exact clicks in the supplied copy, including at short window heights. Show both alternatives at normal speed before slowing them down. The first two videos had the same dots moving in both. The [owner’s correction](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-48) went further. Even a real difference can be too small to matter. Two controllers have the same name. Can you follow the right one and its wire as the whole scene turns?
 
 ### Sessions, memory, git and verification
 
