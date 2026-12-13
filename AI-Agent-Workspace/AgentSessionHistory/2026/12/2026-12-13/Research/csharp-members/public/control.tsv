@@ -1,0 +1,5 @@
+file	receiver	kind	member	static
+OtherReader.cs	Config	Property	Options.Config.Active	False
+Outer.cs	Defaults	NamedType	Features.Config.Active	True
+Reader.cs	Config	NamedType	Features.Config.Active	True
+Same.cs	Defaults	None	unbound	–

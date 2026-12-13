@@ -1,0 +1,20 @@
+scan	file	old target	binding	lines	other possible targets
+appleseed	Master/Appleseed/WebSites/Appleseed/DesktopModules/CommunityModules/ComponentModule/ComponentModuleEdit.aspx.cs	Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs	type	95	–
+appleseed	Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Newsletter/BlacklistEdit.aspx.cs	Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs	type	128	–
+bitwarden-whole	src/Core/Billing/Pricing/IPricingClient.cs	src/Core/Billing/Models/StaticStore/Plan.cs	type	7	–
+dnn-platform	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/CssEditorController.cs	DNN Platform/Library/Entities/Portals/PortalSettings.cs	type	41,80,144	–
+dnn-platform	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsPerformanceController.cs	DNN Platform/Library/Entities/Portals/PortalSettings.cs	type	67,70,112,133,155	–
+dnn-platform	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsSmtpAdminController.cs	DNN Platform/Library/Entities/Portals/PortalSettings.cs	type	60,77,100,175,228	–
+dnn-platform	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsSmtpHostController.cs	DNN Platform/Library/Entities/Portals/PortalSettings.cs	type	59,88,112,274	–
+mojoportal	Web/Admin/ManageUsers.aspx.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	881	mojoPortal.Web.Framework/SmtpSettings.cs
+mojoportal	Web/Admin/SiteSettings.aspx.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	1410,1419	mojoPortal.Web.Framework/SmtpSettings.cs
+mojoportal	Web/Components/NotifyAdminUserRegisteredHandler.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	53	mojoPortal.Web.Framework/SmtpSettings.cs
+mojoportal	Web/Components/SiteUtils.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	1015,1028,1030,1036,1087	mojoPortal.Web.Framework/SmtpSettings.cs
+mojoportal	Web/Components/WorkflowHelper.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	32,105,160,218	mojoPortal.Web.Framework/SmtpSettings.cs
+mojoportal	Web/Controls/CommentSystems/Controls/CommentEditor.ascx.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	305	mojoPortal.Web.Framework/SmtpSettings.cs
+mojoportal	Web/Secure/RecoverPassword.aspx.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	178	mojoPortal.Web.Framework/SmtpSettings.cs
+mojoportal	Web/eletter/LetterEdit.aspx.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	326,332	mojoPortal.Web.Framework/SmtpSettings.cs
+mojoportal	mojoPortal.Features.UI/Blog/Components/BlogNotification.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	15	mojoPortal.Web.Framework/SmtpSettings.cs
+mojoportal	mojoPortal.Features.UI/ContactForm/ContactForm.ascx.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	143	mojoPortal.Web.Framework/SmtpSettings.cs
+mojoportal	mojoPortal.Features.UI/Forums/Components/ForumConfiguration.cs	mojoPortal.Web.Framework/SmtpSettings.cs	ambiguous	345,349	Web/Components/SMTP/SmtpSettings.cs
+mojoportal	mojoPortal.Features.UI/Forums/Components/ForumNotification.cs	Web/Components/SMTP/SmtpSettings.cs	ambiguous	192	mojoPortal.Web.Framework/SmtpSettings.cs
