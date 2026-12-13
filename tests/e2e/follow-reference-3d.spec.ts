@@ -83,6 +83,26 @@ test("the payment listener is named by Production alone, including after sharing
   await checkWire(page, production, service);
 });
 
+const lookup = { nodeId: "Portal/Controllers/PaymentsController.cs", symbol: "Get" };
+const enabled = { nodeId: "Portal/App_Code/Globals.cs", symbol: "PaymentsEnabled" };
+for (const [start, end, unproved] of [[lookup, enabled, "Start"], [enabled, lookup, "End"]] as const) {
+  test(`a shared question from ${start.symbol} to ${end.symbol} keeps Get in sight beside the wire from Post`, async ({ page }) => {
+    await page.goto(pathAddress(estate, start.nodeId, { kind: "file", ...end }, start.nodeId, {
+      pinSet: { entries: [start] }
+    }));
+    await expect(page.locator("#pathfind-status")).toHaveText(`File path only · ${unproved} row unconfirmed`);
+    await expect(page.locator("#pathfind-path")).not.toContainText("Get");
+    await checkWire(page, "Post", "PaymentsEnabled");
+    await localMapStill(page);
+    const cards = page.locator("#map-container .node-card");
+    for (const symbol of ["Get", "Post", "PaymentsEnabled"]) {
+      await expect(cards.locator(`.symbol-row[data-symbol="${symbol}"] .symbol-label-text`)).toBeInViewport({ ratio: 1 });
+    }
+    await expect(cards.locator(".symbol-row:visible")).toHaveCount(3);
+    expect(currentSnapshot(page).pinSet.entries).toEqual([start]);
+  });
+}
+
 test("a reader can compare both client addresses and follow only the one this scan serves", async ({ page }) => {
   const live = "net.tcp://payments.onprem.example:8732/PaymentService";
   const other = "net.tcp://payments-staging.onprem.example:8732/PaymentService";
