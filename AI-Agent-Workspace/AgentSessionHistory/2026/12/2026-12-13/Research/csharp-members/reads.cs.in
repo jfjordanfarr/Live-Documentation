@@ -1,0 +1,20 @@
+// Observe only a direct use of a static getter in the body of an ordinary named method.
+// Keep the line at each end and at the occurrence, before file-level grouping discards them.
+foreach (var access in tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>())
+{
+    if (model.GetSymbolInfo(access.Expression).Symbol is not INamedTypeSymbol) continue;
+    if (model.GetSymbolInfo(access).Symbol is not IPropertySymbol { IsStatic: true, GetMethod: not null } property) continue;
+    if (model.GetOperation(access) is not Microsoft.CodeAnalysis.Operations.IPropertyReferenceOperation read) continue;
+    if (model.GetEnclosingSymbol(access.SpanStart) is not IMethodSymbol { MethodKind: MethodKind.Ordinary } method) continue;
+    if (access.FirstAncestorOrSelf<MethodDeclarationSyntax>() is not { } declaration ||
+        !(declaration.Body?.Span.Contains(access.Span) == true || declaration.ExpressionBody?.Span.Contains(access.Span) == true)) continue;
+    if (access.Ancestors().Any(n => n is AssignmentExpressionSyntax a && a.Left.Span.Contains(access.Span)
+        || n is InvocationExpressionSyntax call && call.Expression.ToString() == "nameof")) continue;
+    if (property.OriginalDefinition.Locations is not [{ IsInSource: true } target] || target.SourceTree == tree) continue;
+    var line = declaration.Identifier.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+    var use = access.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+    var to = Rel(target.SourceTree!.FilePath);
+    var at = target.GetLineSpan().StartLinePosition.Line + 1;
+    Console.WriteLine(JsonSerializer.Serialize(new { from, line, caller = method.Name, use,
+        to, at, type = property.ContainingType.Name, property = read.Property.Name }));
+}

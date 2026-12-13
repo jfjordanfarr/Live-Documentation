@@ -1,0 +1,15 @@
+scan	from	line	method	use	to	at	class	property	both names	edge to file	edge to type	edge to property	both ends
+post	Gateway/Controllers/PaymentsController.cs	15	Post	17	Gateway/GatewaySettings.cs	11	GatewaySettings	Workload	1	1	1	0	0
+post	Gateway/Controllers/PaymentsController.cs	15	Post	18	Gateway/GatewaySettings.cs	12	GatewaySettings	Environment	1	1	1	0	0
+post	Gateway/Controllers/PaymentsController.cs	24	Get	29	Gateway/GatewaySettings.cs	11	GatewaySettings	Workload	1	1	1	0	0
+post	Gateway/Controllers/PaymentsController.cs	24	Get	30	Gateway/GatewaySettings.cs	12	GatewaySettings	Environment	1	1	1	0	0
+post	Portal/Controllers/PaymentsController.cs	16	Post	18	Portal/App_Code/Globals.cs	15	Globals	PaymentsEnabled	1	1	1	0	0
+post	Portal/Pages/Default.aspx.cs	12	Page_Load	14	Portal/App_Code/Globals.cs	15	Globals	PaymentsEnabled	1	1	1	0	0
+post	Portal/Pages/Default.aspx.cs	12	Page_Load	15	Portal/App_Code/Globals.cs	14	Globals	GatewayBaseUrl	1	1	1	0	0
+get	Gateway/Controllers/PaymentsController.cs	15	Post	17	Gateway/GatewaySettings.cs	11	GatewaySettings	Workload	1	1	1	0	0
+get	Gateway/Controllers/PaymentsController.cs	15	Post	18	Gateway/GatewaySettings.cs	12	GatewaySettings	Environment	1	1	1	0	0
+get	Gateway/Controllers/PaymentsController.cs	24	Get	29	Gateway/GatewaySettings.cs	11	GatewaySettings	Workload	1	1	1	0	0
+get	Gateway/Controllers/PaymentsController.cs	24	Get	30	Gateway/GatewaySettings.cs	12	GatewaySettings	Environment	1	1	1	0	0
+get	Portal/Controllers/PaymentsController.cs	28	Get	30	Portal/App_Code/Globals.cs	15	Globals	PaymentsEnabled	1	1	1	0	0
+get	Portal/Pages/Default.aspx.cs	12	Page_Load	14	Portal/App_Code/Globals.cs	15	Globals	PaymentsEnabled	1	1	1	0	0
+get	Portal/Pages/Default.aspx.cs	12	Page_Load	15	Portal/App_Code/Globals.cs	14	Globals	GatewayBaseUrl	1	1	1	0	0

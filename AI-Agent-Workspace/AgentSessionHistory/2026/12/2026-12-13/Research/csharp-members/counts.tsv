@@ -1,0 +1,5 @@
+scan	occurrences	distinct method-property pairs	both names	edge to file	edge to type	edge to property	both ends
+post	7	7	7	7	7	0	0
+get	7	7	7	7	7	0	0
+eshop-modernizing	25	25	8	25	19	0	0
+subtext	447	378	276	447	218	0	0
