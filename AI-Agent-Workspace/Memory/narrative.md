@@ -176,7 +176,7 @@ Most transcripts name no model; this table gives only what they say. A model's n
 
 | When | Harness | Models & subagents (as transcripts record) |
 | --- | --- | --- |
-| 2025-10-16 to 2026-04-01 | GitHub Copilot Chat (VS Code; Windows → Linux devcontainer 2026-02-03) | Haiku 4.5 (10-17); GPT-5 Codex / 5.1-Codex (10-24 to 12-02); Opus 4.5 (12-04 to 12-19); GPT-5.2 (12-11); Gemini 3 Flash (12-18); GPT 5.3-Codex → Opus 4.6 (02-15); unnamed in Jan & Mar |
+| 2025-10-16 to 2026-04-01 | GitHub Copilot Chat (VS Code; Windows → Linux devcontainer 2026-02-03) | [Haiku 4.5 prompt (10-17)](../AgentSessionHistory/2025/10/2025-10-17/2025-10-17.md#L81); GPT-5 Codex / 5.1-Codex (10-24 to 12-02); Opus 4.5 (12-04 to 12-19); GPT-5.2 (12-11); Gemini 3 Flash (12-18); GPT 5.3-Codex → Opus 4.6 (02-15); unnamed in Jan & Mar |
 | 2025-11-19 to 11-20 | Antigravity (beside Copilot) | Gemini 3 ("Gemini 3 Pro"); captures hold owner turns + action stubs only |
 | Dec 2025 to Mar 2026 | Browser / NotebookLM | Gemini 3 rewrote Oct–Dec 1 summaries & kept Journey; NotebookLM (Gemini 2.5 Flash) outside critic |
 | 2026-09-26 to 10-28 (Claude sessions) | Claude Code (VS Code, devcontainer) | Opus 5.5 & Fable 5.1 roots (Opus 5.5 XHigh wrote initial narrative & Oct 20–21); Opus 5.5 builders |
