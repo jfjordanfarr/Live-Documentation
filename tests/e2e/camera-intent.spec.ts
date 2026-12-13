@@ -350,7 +350,7 @@ test("the default arrival rests at reading size for the rest, then eases smoothl
   await context.close();
 });
 
-test("the default arrival waits while the pointer is on the card it arrived at, at rest and at reading size, and eases back as soon as the pointer leaves", async ({ browser }) => {
+test("the default arrival waits on the subject and a neighbour’s pin at reading size, then eases back as soon as the pointer leaves", async ({ browser }) => {
   test.setTimeout(120_000);
   const { context, page } = await visitLogged(browser, `${ESTATE}?view=local&node=${encodeURIComponent(PAYMENTS)}`, {});
   await expect.poll(() => arrivalOf(page), { timeout: 5_000, intervals: [20] }).toBe("resting");
@@ -365,7 +365,18 @@ test("the default arrival waits while the pointer is on the card it arrived at, 
   await page.waitForTimeout(ARRIVAL_REST_S * 2000);
   expect(await arrivalOf(page)).toBe("waiting");
   expect((await cameraOf(page)).k, "still at reading size").toBeCloseTo(readingK, 6);
-  // The pointer leaves the card for the empty map at the view's foot: the ease begins at once, with no second rest.
+  // Even before pullback, a neighbour's pin in view is a target the reader can aim for.
+  const neighbour = page.getByRole("button", { name: "Pin Payment.cs", exact: true });
+  const at = (await neighbour.boundingBox())!;
+  expect(await neighbour.evaluate(pin => {
+    const box = pin.getBoundingClientRect();
+    return pin.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  }), "the pin is visible before aiming").toBe(true);
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.waitForTimeout(300);
+  expect(await neighbour.evaluate(name => name.matches(":hover"))).toBe(true);
+  expect(await neighbour.boundingBox()).toEqual(at);
+  // The pointer leaves for the empty map at the view's foot. The ease begins at once, with no second rest.
   const left = await page.evaluate(() => performance.now());
   await page.mouse.move(2, 890, { steps: 4 });
   await expect.poll(() => firstBelow(page, readingK, left), { timeout: 5_000, intervals: [20] }).not.toBeNull();
@@ -377,7 +388,7 @@ test("the default arrival waits while the pointer is on the card it arrived at, 
   await context.close();
 });
 
-test("the keyboard's focus holds the default arrival as the pointer does: inside the card it waits, a Tab within the card keeps it, and it eases back when the focus leaves", async ({ browser }) => {
+test("the default arrival waits through Tab on the subject and its neighbour, then eases back when focus leaves the cards", async ({ browser }) => {
   test.setTimeout(120_000);
   const { context, page } = await visitLogged(browser, `${ESTATE}?view=local&node=${encodeURIComponent(PAYMENTS)}`, {});
   await expect.poll(() => arrivalOf(page), { timeout: 5_000, intervals: [20] }).toBe("resting");
@@ -395,11 +406,20 @@ test("the keyboard's focus holds the default arrival as the pointer does: inside
   expect(await inCard(), "the next stop is in the same card").toBe(true);
   await page.waitForTimeout(300);
   expect(await arrivalOf(page), "a Tab inside the card neither ends the arrival nor lets it go").toBe("waiting");
-  // Back out of the card, a stop at a time: the pull-back begins when the focus has left it.
-  const left = await page.evaluate(() => performance.now());
+  // Back out of the subject. Shift+Tab lands on the neighbouring Payment.cs card's connections button.
   for (let presses = 0; presses < 6 && await inCard(); presses += 1) await page.keyboard.press("Shift+Tab");
   expect(await inCard(), "the focus left the card").toBe(false);
+  const neighbour = page.locator(card("PaymentService/Data/Payment.cs")).getByRole("button", { name: "+1 connection outside this view" });
+  await expect(neighbour).toBeFocused();
+  const at = await neighbour.boundingBox();
+  await page.waitForTimeout(300);
+  await expect(neighbour).toBeFocused();
+  expect(await neighbour.boundingBox()).toEqual(at);
+  expect(await arrivalOf(page)).toBe("waiting");
+  const left = await page.evaluate(() => performance.now());
+  await page.locator("#view-map").focus();
   await expect.poll(() => firstBelow(page, readingK, left), { timeout: 5_000, intervals: [20] }).not.toBeNull();
+  expect((await firstBelow(page, readingK, left))! - left).toBeLessThan(500);
   await still(page);
   expect((await cameraOf(page)).k).toBeLessThan(readingK);
   await context.close();
