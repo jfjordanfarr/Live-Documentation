@@ -2,7 +2,7 @@
 
 [The owner](../../2026-12-13.1.record.md#turn-17) wondered whether large systems needed more room for windows and more space underneath for dependencies. The [spacing test](../windows/README.md#light-and-spacing) counted frames on one wall. This comparison asks how much of the space a real scan would use.
 
-On the first board [a request for equal width and height](../../../../../2025/11/2025-11-21/2025-11-21.md#L2318) gave way to [a request for more room than the viewport could fit](../../../../../2025/11/2025-11-21/2025-11-21.md#L2829). The owner wanted to leave space for connections and keep detail at the point of interest. Neither shape claim alone captures that.
+On the first board [a request for equal width and height](../../../../../2025/11/2025-11-21/2025-11-21.md#L2318) was followed by [a request for more room than the viewport could fit](../../../../../2025/11/2025-11-21/2025-11-21.md#L2829). The owner wanted to leave space for connections and keep detail at the point of interest. On November 24 the owner [still wanted a roughly square arrangement](../../../../../2025/11/2025-11-24/2025-11-24.md#L404) and [asked that resizing leave it alone](../../../../../2025/11/2025-11-24/2025-11-24.md#L2185). The two needs can coexist. Only the camera reframes on resize in this study.
 
 The [counts](counts.tsv) use the [same 20 inputs](../../Research/gate-time/readers.md) as the Linux reader run. The [comparison](census.cjs) puts each scan on its own board as a single piece. These are separate projects, some covering different parts of the same repository. We have no evidence they form an estate together. There are no wires between them.
 
