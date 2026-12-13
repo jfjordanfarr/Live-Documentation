@@ -1,0 +1,11 @@
+view	status	strip	before	after	wires
+get	File path only · Start row unconfirmed	PaymentsController.cs uses Globals.cs PaymentsEnabled	PaymentsEnabled Post	PaymentsEnabled Post Get	Post=>PaymentsEnabled
+mirror	File path only · Start row unconfirmed	PaymentsController.cs uses Globals.cs PaymentsEnabled	PaymentsEnabled Post	PaymentsEnabled Post Get	Post=>PaymentsEnabled
+clear			__internals__ Globals PaymentResultModel PaymentRequestModel Get Post __internals__ GatewayClient (class)	__internals__ Globals PaymentResultModel PaymentRequestModel Get Post __internals__ GatewayClient (class)	=> =>Globals =>PaymentRequestModel =>PaymentResultModel =>GatewayClient (class) =>Get =>Post Post=>PaymentRequestModel
+reverse	File path only · End row unconfirmed	Globals.cs PaymentsEnabled is used by PaymentsController.cs	PaymentsEnabled Post	PaymentsEnabled Post Get	Post=>PaymentsEnabled
+post	Path found: 2 files	PaymentsController.cs Post uses Globals.cs PaymentsEnabled	PaymentsEnabled Post	PaymentsEnabled Post	Post=>PaymentsEnabled
+pair	File path only · The scan can’t confirm this pair of rows	PaymentsController.cs uses Globals.cs	PaymentsEnabled Globals Post __internals__	PaymentsEnabled Globals PaymentsEnabledKey Post Get __internals__	=>Globals Post=>PaymentsEnabled
+stale	File path only · End row unconfirmed	Globals.cs PaymentsEnabled is used by PaymentsController.cs	PaymentsEnabled Post	PaymentsEnabled Post	Post=>PaymentsEnabled
+staging	File path only · End row unconfirmed	Web.config uses App.config	PaymentHub net.tcp://hub.onprem.example:8731/PaymentHub	PaymentHub net.tcp://hub.onprem.example:8731/PaymentHub PaymentService.Consumer.Staging	PaymentHub=>net.tcp://hub.onprem.example:8731/PaymentHub
+environment	File path only · Start row unconfirmed	Web.config uses App.config net.tcp://hub.onprem.example:8731/PaymentHub	PaymentHub net.tcp://hub.onprem.example:8731/PaymentHub	PaymentHub Gateway.Environment net.tcp://hub.onprem.example:8731/PaymentHub	PaymentHub=>net.tcp://hub.onprem.example:8731/PaymentHub
+staging-reverse	File path only · Start row unconfirmed	App.config is used by Web.config PaymentHub	PaymentHub net.tcp://hub.onprem.example:8731/PaymentHub	PaymentHub net.tcp://hub.onprem.example:8731/PaymentHub PaymentService.Consumer.Staging	PaymentHub=>net.tcp://hub.onprem.example:8731/PaymentHub

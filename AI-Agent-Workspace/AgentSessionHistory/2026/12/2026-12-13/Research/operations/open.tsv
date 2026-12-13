@@ -1,0 +1,7 @@
+question	width	wire	names	overlaps	cuts	cards	empty	midword
+absent	1366	Post → PaymentsEnabled	5	0	0	2	0	0
+full	1366	Post → PaymentsEnabled	8	0	0	2	0	0
+page	1366	Page_Load → PaymentsEnabled	5	0	0	2	0	0
+absent	390	Post → PaymentsEnabled	5	0	0	2	0	0
+full	390	Post → PaymentsEnabled	8	0	0	2	0	0
+page	390	Page_Load → PaymentsEnabled	5	0	0	2	0	0

@@ -1,0 +1,5 @@
+scan	oracle distinct pairs	mapped pairs	reader distinct pairs	in both	oracle only	reader only	lost file pairs	new file pairs	public caller pairs	protected caller pairs	internal caller pairs	private caller pairs	occurrences	occurrences with exact pair
+post	7	7	7	7	0	0	0	0	5	2	0	0	7	7
+get	7	7	7	7	0	0	0	0	5	2	0	0	7	7
+eshop-modernizing	25	12	12	12	13	0	0	0	6	6	0	13	25	12
+subtext	378	251	251	251	127	0	0	0	169	81	1	127	447	301
