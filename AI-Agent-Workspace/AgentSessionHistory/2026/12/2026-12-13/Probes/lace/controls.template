@@ -1,0 +1,6 @@
+<nav id="lace" aria-label="Self-connections">
+ <button id="opaque" aria-pressed="false">Opaque</button>
+ <button id="veil" aria-pressed="true">Through</button>
+ <button id="sides" aria-pressed="false">Edges</button>
+ <input type="range" min="0" max="100" value="36" step="1" aria-label="See through the card" title="See through the card">
+</nav>

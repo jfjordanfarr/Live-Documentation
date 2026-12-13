@@ -1,0 +1,16 @@
+/* Only the laces are seen through this surface. External wires stay outside it. */
+#lace{display:flex;align-items:center;justify-content:center;gap:6px;min-height:49px;padding:3px 7px;flex:none;color:var(--text-strong);border-bottom:1px solid var(--line-interactive);background:var(--ground-page)}
+#lace button{padding:6px 12px;min-height:38px;line-height:1;font-size:14px;font-weight:500;color:inherit;border:1px solid transparent;border-radius:7px;background:transparent;cursor:pointer}
+#lace button:is(:hover,:focus-visible){border-color:var(--line-hover)}
+#lace button[aria-pressed=true]{background:var(--ground-control);border-color:var(--line-interactive)}
+#lace input{min-width:56px;width:136px;accent-color:var(--text-secondary);padding:0;margin:0 4px;height:38px}
+@media (max-width:620px){#lace{gap:2px;padding-inline:3px}#lace button{padding-inline:6px}#lace input{max-width:24vw}}
+.node-card:has(> .inner-cords){isolation:isolate}
+.node-card > .inner-cords{pointer-events:none;position:absolute;z-index:-1;inset:0;overflow:visible;max-width:none;transition:opacity .22s}
+.inner-cords path{fill:none;stroke-linecap:round;stroke-width:2.6;opacity:var(--show-through,.36);transition:opacity .19s}
+.node-card[data-follow-lace] .inner-cords path{opacity:calc(var(--show-through,.36)*.13)}
+.node-card[data-follow-lace] .inner-cords path.followed{opacity:min(1,calc(var(--show-through,.36)*2));stroke-width:2.8}
+.node-card:has(> .inner-cords) .symbol-label-text{text-shadow:0 0 1px var(--ground-card),0 0 2px var(--ground-card),0 0 2px var(--ground-card),0 0 3px var(--ground-card),0 0 4px var(--ground-card),0 0 6px var(--ground-card)}
+#map-container[data-veil=sides] .node-card:not([data-follow-lace]) .inner-cords{mask-image:linear-gradient(to right,black 0%,black 9%,transparent 41%,transparent 59%,black 91%,black 100%)}
+#map-container[data-veil=opaque] .inner-cords{opacity:0}
+@media(prefers-reduced-motion:reduce){.inner-cords,.inner-cords path{transition:none!important}}
