@@ -385,8 +385,8 @@ export type DependencyBasis = "contract" | "configuration";
 export interface DependencyEntry {
   specifier: string;
   resolvedPath?: string;
-  /** A declaration in this file that explicitly names the dependency. Composition looks up its actual heading. */
-  fromSymbol?: Pick<PublicSymbolEntry, "kind" | "name">;
+  /** A declaration in this file that names the dependency. Its position distinguishes overloads, even on one line. */
+  fromSymbol?: Pick<PublicSymbolEntry, "kind" | "name" | "location">;
   symbols: string[];
   kind: "import" | "export" | "require";
   /** Every name the statement brings is a type by a written `type`, the statement's own or each name's: `import type { A }`, `import { type A, type B }`. */

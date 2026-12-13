@@ -1,6 +1,6 @@
 # Polyglot Language Adapters
 
-_Current as of 2026-12-12. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
+_Current as of 2026-12-13. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
 
 ## Purpose
 
@@ -35,6 +35,14 @@ Every file in a scan is read **at most once** through `FileHost` (`WorkspaceFile
 For a bare import such as `@app/model`, the scanner asks TypeScript to resolve the name if the nearest visible `tsconfig.json` supplies `paths` or `baseUrl`. TypeScript follows `extends` and chooses between exact names, wildcards and ordered alternatives. The same reader supplies compiler options to the package manifest adapter. Only files kept in the scan can answer these queries. A later scan resolves imports again even when it reuses a source file's cached syntax.
 
 The scanner does not infer aliases from common folder names or run bundler configuration. A project selected only through a custom build command may differ from the nearest visible configuration. Relative imports still use the scanner's filename and index-file rules.
+
+## Which C# method reads a setting?
+
+In the [estate controller](../../tests/integration/programs/csharp/estate/Portal/Controllers/PaymentsController.cs), `Post` reads `Globals.PaymentsEnabled`. `Get` has no such read. A field initializer independently names `Globals`, so the scan keeps that class reference too. [Page_Load](../../tests/integration/programs/csharp/estate/Portal/Pages/Default.aspx.cs) also reads the switch. A line shows a reference written in the method body. It cannot establish which branches run.
+
+The C# reader can connect a method with a symbol row to a readable static property declared on a type in another file. The method's declaration position distinguishes overloads. The receiver must resolve to one type declaration and the property to one heading in that file. Repeated reads in the same method give one line. Assignment targets, `nameof`, nested functions and lambdas give no such line. A variable hiding the type, competing imports or a missing heading can also prevent a match.
+
+The [compiler comparison](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/Research/csharp-members/README.md) found 403 distinct method and property pairs across eShop and Subtext. The scan connects 263 of them. The other 140 start in private methods, which have no row. [Regression cases](../../tests/integration/live-docs/csharp-members.test.ts) move the check between methods and read the resulting stored forms.
 
 ## Program Entry Points, Test Classification, and Author Doc References
 

@@ -115,15 +115,18 @@ class Reader {
   fs.writeFileSync(path.join(root, "Global.cs"), "namespace Local { class Read { public bool Global() => global::Alpha.Config.Flag; } }");
   fs.writeFileSync(path.join(root, "Masked.cs"), `namespace One { using C = Alpha.Config; class Mask { public bool A() => C.Flag; } }
 namespace Two { using C = Beta.Config; class Mask { public bool B() => C.Flag; } }`);
-  const { between } = await scan();
+  const cold = await scan(true);
+  const { between, bytes, hits } = await scan(true);
+  expect(hits).toBeGreaterThanOrEqual(7);
+  expect(bytes).toEqual(cold.bytes);
   // HasType names Config. Roslyn binds a property only for Qualified here.
   expect(between("Reader.cs", "Alpha.cs")).toEqual([[undefined, "Config"], ["Qualified", "Flag"]]);
   expect(between("Reader.cs", "Beta.cs")).toEqual([]);
   expect(between("Global.cs", "Alpha.cs")).toEqual([["Global", "Flag"]]);
   expect(between("Global.cs", "Local.Alpha.cs")).toEqual([]);
-  // Either resolve a namespace's own alias or decline. A file-wide lookup picked the last alias for both.
-  expect(between("Masked.cs", "Beta.cs")).not.toContainEqual(["A", "Flag"]);
-  expect(between("Masked.cs", "Alpha.cs")).not.toContainEqual(["B", "Flag"]);
+  // A file-wide lookup picked the last alias for both.
+  expect(between("Masked.cs", "Alpha.cs")).toEqual([["A", "Flag"]]);
+  expect(between("Masked.cs", "Beta.cs")).toEqual([["B", "Flag"]]);
 });
 
 it("reads properties named like members of the scanner's own JavaScript objects", async () => {

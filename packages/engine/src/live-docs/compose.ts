@@ -653,20 +653,27 @@ export function composeDependencies(args: {
   // A source must be an actual heading in this file. Alias matching and deriving a slug from
   // its spelling would lose both kind and the suffix that distinguishes collisions.
   const sources = new Map<string, string | undefined>();
+  const sourceKey = ({ kind, name, location }: NonNullable<DependencyEntry["fromSymbol"]>): string =>
+    JSON.stringify([kind, name, location?.line, location?.character]);
   if (args.analysis.dependencies.some(dependency => dependency.fromSymbol)) {
     for (const { symbol, slug } of args.headings) {
-      const key = `${symbol.kind}\u0000${symbol.name}`;
-      sources.set(key, sources.has(key) ? undefined : slug);
+      // Some readers know the declaration's position. Others can name only a unique heading of this kind.
+      const named = sourceKey({ kind: symbol.kind, name: symbol.name });
+      sources.set(named, sources.has(named) ? undefined : slug);
+      if (symbol.location) {
+        const exact = sourceKey(symbol);
+        sources.set(exact, sources.has(exact) ? undefined : slug);
+      }
     }
   }
   const grouped = new Map<
     string,
-    { from?: string; entry: DependencyEntry; entries: DependencyEntry[]; symbols: Set<string>; targets: Record<string, string> }
+    { from?: string; entry: DependencyEntry; entries: DependencyEntry[]; targets: Map<string, string> }
   >();
 
   for (const [index, dependency] of args.analysis.dependencies.entries()) {
     const source = dependency.fromSymbol;
-    const from = source && sources.get(`${source.kind}\u0000${source.name}`);
+    const from = source && sources.get(sourceKey(source));
     // A separator that sorts before every character keeps `a` before `a/b`, as it was before the basis joined the key.
     // A dependency put in place of a left-out path (`leftOutPaths.ts`) is a line of its own, after every named line, so
     // that the lines count the file's connections to files left out and their order shows nothing of the paths.
@@ -678,18 +685,14 @@ export function composeDependencies(args: {
         from,
         entry: dependency,
         entries: [],
-        symbols: new Set<string>(),
-        targets: {}
+        targets: new Map<string, string>()
       };
     bucket.entries.push(dependency);
     for (const symbol of dependency.symbols) {
-      bucket.symbols.add(symbol);
-      const targetName = dependency.symbolTargets?.[symbol];
-      if (targetName) {
-        bucket.targets[symbol] = targetName;
-      } else if (!bucket.targets[symbol]) {
-        bucket.targets[symbol] = symbol;
-      }
+      // Source names such as `constructor` and `toString` are ordinary keys, never inherited targets.
+      const aliases = dependency.symbolTargets;
+      const alias = aliases && Object.hasOwn(aliases, symbol) && aliases[symbol];
+      if (alias || !bucket.targets.has(symbol)) bucket.targets.set(symbol, alias || symbol);
     }
     grouped.set(key, bucket);
   }
@@ -719,7 +722,7 @@ export function composeDependencies(args: {
 
     if (dependency.resolvedPath) {
       const moduleLabel = toModuleLabel(dependency.resolvedPath);
-      const symbols = Array.from(bucket.symbols).sort();
+      const symbols = Array.from(bucket.targets.keys()).sort();
 
       if (symbols.length === 0) {
         dependencies.push({ label: moduleLabel, ...source, to: dependency.resolvedPath, qualifiers });
@@ -727,7 +730,7 @@ export function composeDependencies(args: {
       }
 
       for (const symbolName of symbols) {
-        const anchorName = bucket.targets[symbolName] ?? symbolName;
+        const anchorName = bucket.targets.get(symbolName)!;
         // A named opening must be of the requested kind on the target, even if a local heading has the same name.
         const slug = dependency.opening
           ? args.symbolIndex?.get(anchorName)?.find(location => location.sourcePath === dependency.resolvedPath && location.kind === dependency.opening)?.anchor
@@ -750,7 +753,7 @@ export function composeDependencies(args: {
       continue;
     }
 
-    const externalSymbols = Array.from(bucket.symbols).sort();
+    const externalSymbols = Array.from(bucket.targets.keys()).sort();
     const external: StoredDependency = { label: dependency.specifier, ...source, qualifiers };
     if (externalSymbols.length > 0) {
       external.symbols = externalSymbols;

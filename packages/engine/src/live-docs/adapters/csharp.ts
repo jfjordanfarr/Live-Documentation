@@ -19,7 +19,9 @@
  * directives; and among the declarations of a name, the one with as many type
  * parameters as the use writes type arguments. Only what the file's project
  * can see is linked (`dotnetProjects`). Members of a
- * partial class that live in a peer file count as well. Configuration keys,
+ * partial class that live in a peer file count as well. A direct read of a
+ * static property in a published method links the method to the property
+ * when both declarations can be identified. Configuration keys,
  * reflection targets and Hangfire jobs are handled by `csharp.dependencies`.
  *
  * Openings are the file's business too. A controller's route attributes become
@@ -135,6 +137,8 @@ import { joinedSpans, rangesOf, readTree, unreadLines, writtenOver, type SyntaxN
 
 interface Scope {
   namespace:      string;
+  /** A using alias belongs to this namespace block and its enclosed scopes. Innermost first. */
+  aliases?:       Array<{ name: string; namespace: string; chain: string[]; arities?: number[] }>;
   /** Qualified names of the enclosing types, innermost first. */
   enclosingTypes: string[];
   /** Whether the innermost enclosing type is partial. */
@@ -152,6 +156,8 @@ interface DeclaredMember {
   typeReferences?: TypeReference[];
   /** Shown among the file's symbols: a public, protected or internal member, or any of an interface. An enum's members are held, for a documentation reference to find, and not shown. */
   published:       boolean;
+  /** A readable static property, with the getter's visibility. */
+  staticGetter?:   "public" | "internal";
   /** A method's or constructor's parameter types as written, which tell one overload a documentation reference names from another. */
   parameterTypes?: string[];
   /** A generic method's type parameters' names, in order. */
@@ -248,6 +254,12 @@ interface DeclaredType {
   docScope:        Scope;
 }
 
+/** Only the symbol survives extraction. The locals tell when a value may shadow a type in this particular method. */
+interface ReadingMethod {
+  symbol: NonNullable<DependencyEntry["fromSymbol"]>;
+  locals?: Set<string>;
+}
+
 /** A dotted name used somewhere in the file, with the scope it was used from. */
 interface NameUse {
   chain: string[];
@@ -259,6 +271,10 @@ interface NameUse {
    * looks the name up among the variables in scope before any type.
    */
   value?: true;
+  /** A member access starting with `global::` is independent of all enclosing types, aliases and usings. */
+  global?: true;
+  /** Published methods reading this chain directly. Resolution still visits the chain only once. */
+  readers?: ReadingMethod["symbol"][];
 }
 
 /** The parents in which an identifier is a type's name and nothing else (`List<T>`, `T[]`, `T?`, `: Base`, `where T : U`). */
@@ -323,11 +339,13 @@ function isMemberNamePlace(node: SyntaxNode): boolean {
   }
 }
 
-/** True when a dotted member access starts with an alias qualifier (`global::Status.Ok`), which can never bind to a local variable. */
-function startsWithAliasQualifier(node: SyntaxNode): boolean {
+/** A dotted member access may start with an alias qualifier (`global::Status.Ok`). */
+function aliasQualifier(node: SyntaxNode): string | undefined {
   let current: SyntaxNode | null = node;
-  while (current?.type === "member_access_expression") current = current.childForFieldName("expression");
-  return current?.type === "alias_qualified_name";
+  while (current?.type === "member_access_expression" || current?.type === "qualified_name") {
+    current = current.childForFieldName(current.type === "qualified_name" ? "qualifier" : "expression");
+  }
+  return current?.type === "alias_qualified_name" ? fieldText(current, "alias") : undefined;
 }
 
 /** True when a property pattern's `subpattern` matches directly against `this` (`this is { PeerProp: 42 }`). */
@@ -377,13 +395,18 @@ interface DeclaredVariable {
  * each with the written type and enclosing namespace when every declaration agrees, `undefined` otherwise (`var`, none
  * written, several).
  */
-function fileVariables(root: SyntaxNode): Map<string, DeclaredVariable> {
+function fileVariables(root: SyntaxNode, locals: Map<number, Set<string>>, outside: Set<string>): Map<string, DeclaredVariable> {
   const variables = new Map<string, DeclaredVariable>();
+  // A parameter or local can hide a type within its own method, never within a neighbouring overload.
+  // This table is needed only during extraction. The whole-file check still applies to ordinary type links.
+  let method = outside;
   // The type a declaration writes, whole as written (`Other.Status`, `List<T>`); the "Color Color" exception holds only
   // where it is the variable's own name unqualified AND every declaration of the name lies in the same namespace as the
   // use (reviews of 2026-12-04 and 2026-12-05).
   const declare = (name: string | undefined, type: SyntaxNode | null | undefined, namespace: string): void => {
     if (!name) return;
+    name = name.replace(/^@/u, "");
+    method.add(name);
     const written = type && type.text !== "var" ? type.text.replace(/\s+/gu, "") : undefined;
     const existing = variables.get(name);
     if (!existing) {
@@ -451,6 +474,8 @@ function fileVariables(root: SyntaxNode): Map<string, DeclaredVariable> {
       default:
         if (node.type === "lambda_expression" && node.childForFieldName("parameters")?.type === "identifier") declare(node.childForFieldName("parameters")!.text, null, innerNamespace);
     }
+    const outerMethod = method;
+    if (node.type === "method_declaration") locals.set(node.startIndex, (method = new Set()));
     let currentNamespace = innerNamespace;
     for (const child of node.namedChildren) {
       if (child.type === "file_scoped_namespace_declaration") {
@@ -458,6 +483,7 @@ function fileVariables(root: SyntaxNode): Map<string, DeclaredVariable> {
       }
       visit(child, currentNamespace);
     }
+    method = outerMethod;
   };
   visit(root, "");
   return variables;
@@ -492,8 +518,6 @@ interface FileFacts {
   usingsIn:       Map<string, string[]>;
   /** The `global using` directives of the other files of this file's project, set for resolution only. */
   projectUsings?: string[];
-  /** Each `using` alias's target: its identifiers and the type arguments each writes (`Lib.Helper` 0 and 0, `Lib.Helper<int>` 0 and 1). */
-  aliases:        Map<string, { chain: string[]; arities?: number[] }>;
   namespaces:     Set<string>;
   types:          DeclaredType[];
   nameUses:       NameUse[];
@@ -1286,7 +1310,7 @@ function routeContext(type: DeclaredType, facts: FileFacts, seen: FileFacts, thi
   const parts = type.partial
     ? (table.byQualifiedName.get(type.qualifiedName) ?? []).filter((record) => record.type.partial && table.reach.projectOf(record.file) === project).map((record) => record.type)
     : [];
-  const opened = new Set(containersOf(type.docScope, seen, table, narrow).flatMap((container) => { const framework = ROUTE_FRAMEWORKS.get(container); return framework ? [framework] : []; }));
+  const opened = new Set(containersOf(type.docScope, seen, table, narrow).flat().flatMap((container) => { const framework = ROUTE_FRAMEWORKS.get(container); return framework ? [framework] : []; }));
   const bases = controllerBaseChain({ file: thisFile, type }, table).map((baseRecord) => ({
     type: baseRecord.type,
     context: () => {
@@ -1319,7 +1343,7 @@ function routeContext(type: DeclaredType, facts: FileFacts, seen: FileFacts, thi
       // An attribute of the project's own, by the name as written, is no framework's (the fourth review of 2026-12-04:
       // a `RouteAttribute` of the controller's namespace beat the file's `using System.Web.Http`).
       // An alias of the file is read first, as C# prefers it to a namespace's member.
-      const alias = facts.aliases.get(written[0]) ?? (written.length === 1 ? facts.aliases.get(`${written[0]}Attribute`) : undefined);
+      const alias = type.docScope.aliases?.find(a => a.name === written[0] || (written.length === 1 && a.name === `${written[0]}Attribute`));
       const expanded = alias ? [...alias.chain, ...written.slice(1)] : written;
       const last = expanded[expanded.length - 1];
       for (const spelling of last.endsWith("Attribute") ? [last] : [last, `${last}Attribute`]) {
@@ -1527,12 +1551,24 @@ function constraintReferences(clause: SyntaxNode): TypeReference[] {
   return references;
 }
 
+/** Only getters visible outside the declaring class, including expression-bodied properties. */
+function staticGetter(node: SyntaxNode, modifiers: Set<string>): DeclaredMember["staticGetter"] {
+  if (node.type !== "property_declaration" || !modifiers.has("static") || node.hasError) return undefined;
+  const getter = node.childForFieldName("accessors")?.namedChildren.find(accessor => fieldText(accessor, "name") === "get");
+  if (!getter && node.childForFieldName("value")?.type !== "arrow_expression_clause") return undefined;
+  const restricted = getter && modifiersOf(getter);
+  const access = restricted?.size ? restricted : modifiers;
+  if (access.has("public")) return "public";
+  return access.has("internal") && !access.has("private") ? "internal" : undefined;
+}
+
 class FileExtractor {
+  private readonly locals = new Map<number, Set<string>>();
+  private readonly outside = new Set<string>();
   readonly facts: FileFacts = {
     usings:         [],
     globalUsings:   [],
     usingsIn:       new Map(),
-    aliases:        new Map(),
     namespaces:     new Set(),
     types:          [],
     nameUses:       [],
@@ -1554,6 +1590,7 @@ class FileExtractor {
   };
 
   extract(root: SyntaxNode): FileFacts {
+    this.facts.variables = fileVariables(root, this.locals, this.outside);
     let scope: Scope = { namespace: "", enclosingTypes: [], partial: false };
     for (const child of sectionedChildren(root)) {
       if (child.type === "file_scoped_namespace_declaration") {
@@ -1573,7 +1610,7 @@ class FileExtractor {
       return;
     }
     if (node.type === "namespace_declaration") {
-      const inner: Scope = { namespace: joinNames(scope.namespace, fieldText(node, "name")), enclosingTypes: [], partial: false };
+      const inner: Scope = { ...scope, namespace: joinNames(scope.namespace, fieldText(node, "name")) };
       this.facts.namespaces.add(inner.namespace);
       const body = node.childForFieldName("body");
       for (const child of body ? sectionedChildren(body) : []) {
@@ -1594,7 +1631,10 @@ class FileExtractor {
     if (alias) {
       const target = targets.find((candidate) => !candidate.equals(alias)) ?? null;
       const chain  = identifierChain(target);
-      if (chain) this.facts.aliases.set(alias.text, { chain, arities: arityChain(target) ?? undefined });
+      if (chain) {
+        const namespace = target && aliasQualifier(target) === "global" ? "" : scope.namespace;
+        scope.aliases = [{ name: alias.text, namespace, chain, arities: arityChain(target) ?? undefined }, ...(scope.aliases ?? [])];
+      }
       return;
     }
     if (node.children.some((child) => child.type === "static")) {
@@ -1704,7 +1744,7 @@ class FileExtractor {
     };
     const typeParams = [...(scope.typeParameters ?? []), ...declared.typeParameters];
     const inner: Scope = {
-      namespace: scope.namespace,
+      ...scope,
       enclosingTypes: [qualifiedName, ...scope.enclosingTypes],
       partial: declared.partial,
       ...(typeParams.length > 0 ? { typeParameters: typeParams } : {})
@@ -1735,7 +1775,7 @@ class FileExtractor {
         if (table) this.facts.tableUses.push({ parts: [{ literal: schema ? `${schema}.${table}` : table }], scope: inner });
         // A type's attribute is bound where the type is declared, not inside it.
         else if (mapped) this.facts.tableUses.push({ parts: [{ literal: mapped.name }], scope, kinds: LINQ_TABLE_KINDS, linqAttribute: mapped.written });
-      } else if (this.aliasedName(attribute) === "Table") {
+      } else if (this.aliasedName(attribute, scope) === "Table") {
         const mapped = this.linqToSqlName(attribute);
         if (mapped) this.facts.tableUses.push({ parts: [{ literal: mapped.name }], scope, kinds: LINQ_TABLE_KINDS, linqAttribute: mapped.written });
       }
@@ -1824,7 +1864,7 @@ class FileExtractor {
         ];
         if (nameNode && published) this.recordRoutes(node, nameNode, owner, modifiers);
         for (const attribute of attributesOf(node)) {
-          const mapped = attribute.name === "Function" || this.aliasedName(attribute) === "Function" ? this.linqToSqlName(attribute) : undefined;
+          const mapped = attribute.name === "Function" || this.aliasedName(attribute, scope) === "Function" ? this.linqToSqlName(attribute) : undefined;
           const composable = attribute.named.get("IsComposable")?.text.replace(/[\s()]/gu, "") === "true";
           if (mapped) this.facts.tableUses.push({ parts: [{ literal: mapped.name }], scope, kinds: composable ? LINQ_FUNCTION_KINDS : LINQ_PROCEDURE_KINDS, linqAttribute: mapped.written });
         }
@@ -1848,8 +1888,10 @@ class FileExtractor {
       }
     }
 
+    const getter = staticGetter(node, modifiers);
+    let reader: ReadingMethod | undefined;
     for (const nameNode of names) {
-      owner.members.push({
+      const member: DeclaredMember = {
         name:           nameNode.text,
         kind,
         line:           nameNode.startPosition.row + 1,
@@ -1857,26 +1899,33 @@ class FileExtractor {
         documentation,
         typeReferences: typeReferences.length > 0 ? typeReferences : undefined,
         published,
+        ...(getter ? { staticGetter: getter } : {}),
         ...(parameterTypes ? { parameterTypes } : {}),
         ...(typeParameters.length > 0 ? { typeParameters } : {}),
         docScope:       scope
-      });
+      };
+      owner.members.push(member);
+      if (published && kind === "method") {
+        const { name, line, character } = member;
+        reader = { symbol: { name, kind, location: { line, character } }, locals: this.locals.get(node.startIndex) };
+      }
     }
 
     const memberScope = typeParameters.length > 0
       ? { ...scope, typeParameters: [...(scope.typeParameters ?? []), ...typeParameters] }
       : scope;
+    const body = reader && node.childForFieldName("body");
     for (const child of node.namedChildren) {
       if (child.type === "modifier") continue;
-      this.visitExpression(child, memberScope);
+      this.visitExpression(child, memberScope, body?.equals(child) ? reader : undefined);
     }
   }
 
   /**
    * The name an attribute written as a `using` alias of a type stands for (`using Tbl = …TableAttribute;`), `Attribute` off.
    */
-  private aliasedName(attribute: DeclaredAttribute): string | undefined {
-    const chain = this.facts.aliases.get(attribute.name)?.chain;
+  private aliasedName(attribute: DeclaredAttribute, scope: Scope): string | undefined {
+    const chain = scope.aliases?.find(a => a.name === attribute.name)?.chain;
     return chain ? chain[chain.length - 1].replace(/Attribute$/u, "") : undefined;
   }
 
@@ -2057,32 +2106,41 @@ class FileExtractor {
   }
 
   /**
-   * A name used in a scope, kept once: the same name written again in the same scope resolves to the same types, and
-   * what is drawn from a file's uses is a set in the order first met (`toDependencies`), so a repeat adds nothing. Every
+   * Keep direct reads apart from bare type uses. Each chain is stored once per scope and use, with a shared
+   * reference to each distinct caller. A method's reads are visited together, so only the last can repeat. Every
    * file's uses are kept from the first pass to the second, and on WebsitePanel's trunk a file wrote each name in its
    * scope 2.7 times over, 64 MB of uses that drew nothing, and each identifier as a string of its own, 26,054 names
    * held 659,579 times (2026-12-04, `AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`).
    */
-  private recordNameUse(chain: string[], scope: Scope, arities?: number[] | null, value = false): void {
+  private readonly usesByScope = new Map<Scope, Map<string, NameUse>>();
+  private usesIn(scope: Scope): Map<string, NameUse> {
+    let uses = this.usesByScope.get(scope);
+    if (!uses) this.usesByScope.set(scope, (uses = new Map<string, NameUse>()));
+    return uses;
+  }
+
+  private recordNameUse(chain: string[], scope: Scope, arities?: number[] | null, value = false, reader?: DependencyEntry["fromSymbol"], global = false): void {
     const kept = arities && arities.length === chain.length ? arities : undefined;
-    if (!this.firstUse(scope, `${chain.join(".")}\u0000${kept?.join(",") ?? ""}\u0000${value ? "v" : ""}`)) return;
-    const names = chain.map(internedName);
-    this.facts.nameUses.push({ chain: names, scope, ...(kept ? { arities: kept } : {}), ...(value ? { value: true as const } : {}) });
-    if (scope.partial) this.recordPeerMemberUse(names[0], scope);
+    const key = `${chain.join(".")}\u0000${kept?.join(",") ?? ""}\u0000${value ? "v" : ""}${reader ? "r" : ""}${global ? "g" : ""}`;
+    const uses = this.usesIn(scope);
+    let use = uses.get(key);
+    if (!use) {
+      use = { chain: chain.map(internedName), scope, ...(kept ? { arities: kept } : {}), ...(value ? { value: true } : {}), ...(global ? { global: true } : {}) };
+      uses.set(key, use);
+      this.facts.nameUses.push(use);
+      if (scope.partial && !global) this.recordPeerMemberUse(use.chain[0], scope);
+    }
+    if (reader && use.readers?.at(-1) !== reader) (use.readers ??= []).push(reader);
   }
 
   /** An identifier used inside a partial type, which a peer half may declare, kept once in its scope as a name use is. */
   private recordPeerMemberUse(member: string, scope: Scope): void {
-    if (this.firstUse(scope, `\u0001${member}`)) this.facts.peerMemberUses.push({ chain: [internedName(member)], scope });
-  }
-
-  private readonly usesByScope = new Map<Scope, Set<string>>();
-  private firstUse(scope: Scope, key: string): boolean {
-    let keys = this.usesByScope.get(scope);
-    if (!keys) this.usesByScope.set(scope, (keys = new Set()));
-    if (keys.has(key)) return false;
-    keys.add(key);
-    return true;
+    const uses = this.usesIn(scope);
+    const key = `\u0001${member}`;
+    if (uses.has(key)) return;
+    const use = { chain: [internedName(member)], scope };
+    uses.set(key, use);
+    this.facts.peerMemberUses.push(use);
   }
 
   /** Visits the type arguments of every generic name in a dotted name, `A<B>.C<D>` as much as `C<D>`. */
@@ -2114,17 +2172,17 @@ class FileExtractor {
   }
 
   /** The operands of a concatenation read whole: each is walked for the names it may hold, but no string of it is read again. */
-  private visitConcatenated(node: SyntaxNode, scope: Scope): void {
+  private visitConcatenated(node: SyntaxNode, scope: Scope, method?: ReadingMethod): void {
     for (const child of node.namedChildren) {
       if (child.type === "string_literal" || child.type === "verbatim_string_literal" || child.type === "raw_string_literal") continue;
-      if ((child.type === "binary_expression" || child.type === "parenthesized_expression") && stringParts(child)) this.visitConcatenated(child, scope);
-      else if (child.type === "interpolated_string_expression") for (const part of child.namedChildren.filter((candidate) => candidate.type === "interpolation")) this.visitExpression(part, scope);
-      else this.visitExpression(child, scope);
+      if ((child.type === "binary_expression" || child.type === "parenthesized_expression") && stringParts(child)) this.visitConcatenated(child, scope, method);
+      else if (child.type === "interpolated_string_expression") for (const part of child.namedChildren.filter((candidate) => candidate.type === "interpolation")) this.visitExpression(part, scope, method);
+      else this.visitExpression(child, scope, method);
     }
   }
 
   /** Walks everything below a declaration, recording each name that may refer to a type. */
-  private visitExpression(node: SyntaxNode, scope: Scope): void {
+  private visitExpression(node: SyntaxNode, scope: Scope, reader?: ReadingMethod): void {
     if (node.type === "string_literal" || node.type === "verbatim_string_literal") {
       const parts = stringParts(node);
       if (parts) this.recordStringUse(parts, scope);
@@ -2133,6 +2191,20 @@ class FileExtractor {
     if (LITERAL_NODES.has(node.type)) return;
 
     switch (node.type) {
+      // These can still name types. A write or a name is no read, and a nested function owns its own body.
+      case "local_function_statement":
+      case "anonymous_method_expression":
+      case "ERROR":
+        reader = undefined;
+        break;
+      case "argument":
+        if (reader && node.children.some(child => child.type === "out" || child.type === "ref")) reader = undefined;
+        break;
+      case "assignment_expression": {
+        const left = node.childForFieldName("left");
+        for (const child of node.namedChildren) this.visitExpression(child, scope, left?.equals(child) ? undefined : reader);
+        return;
+      }
       case "binary_expression":
       case "interpolated_string_expression": {
         const parts = stringParts(node);
@@ -2140,13 +2212,14 @@ class FileExtractor {
         // A concatenation is read once, whole, with its holes: its strings are not read again one by one, which would
         // read a name a hole touches (`"EXEC usp_Report" + period`) as whole.
         if (parts && node.type === "binary_expression") {
-          this.visitConcatenated(node, scope);
+          this.visitConcatenated(node, scope, reader);
           return;
         }
         break;
       }
       case "invocation_expression": {
         const callee   = node.childForFieldName("function") ?? node.namedChildren[0];
+        if (callee?.type === "identifier" && callee.text === "nameof") reader = undefined;
         const nameNode = callee?.type === "member_access_expression" ? callee.childForFieldName("name") : callee;
         const name     = nameNode?.type === "generic_name" ? identifierChain(nameNode)?.[0] : nameNode?.type === "identifier" ? nameNode.text : undefined;
         const method   = name === undefined ? undefined : HTTP_CLIENT_METHODS.get(name);
@@ -2183,9 +2256,13 @@ class FileExtractor {
         if (chain) {
           // A member access stands where a value does (`site.Version`), except inside `x is Model.Order` or after
           // `global::` (`global::Status.Ok`), neither of which can ever bind to a local variable.
-          const isTypeContext = (node.parent?.type === "constant_pattern" && node.parent.parent?.type === "is_pattern_expression")
-            || startsWithAliasQualifier(node);
-          this.recordNameUse(chain, scope, arityChain(node), !isTypeContext);
+          const pattern = node.parent?.type === "constant_pattern";
+          const qualifier = aliasQualifier(node);
+          const global = qualifier === "global";
+          const value = !qualifier && !(pattern && node.parent?.parent?.type === "is_pattern_expression");
+          const visible = global || (!qualifier && !reader?.locals?.has(chain[0]) && !this.outside.has(chain[0]));
+          const source = reader && visible && !pattern && !node.hasError ? reader.symbol : undefined;
+          this.recordNameUse(chain, scope, arityChain(node), value, source, global);
           this.visitChainGenericArguments(node, scope);
           return;
         } else if (isThis(expression)) {
@@ -2193,7 +2270,7 @@ class FileExtractor {
           const member = identifierChain(nameNode)?.[0];
           if (member && scope.partial) this.recordPeerMemberUse(member, scope);
         } else if (expression) {
-          this.visitExpression(expression, scope);
+          this.visitExpression(expression, scope, reader);
         }
         if (nameNode?.type === "generic_name") this.visitGenericArguments(nameNode, scope);
         return;
@@ -2255,7 +2332,7 @@ class FileExtractor {
         const left = node.childForFieldName("left");
         for (const child of node.namedChildren) {
           if (left && child.equals(left) && left.type === "identifier") continue;
-          this.visitExpression(child, scope);
+          this.visitExpression(child, scope, reader);
         }
         return;
       }
@@ -2264,7 +2341,7 @@ class FileExtractor {
     }
 
     for (const child of node.namedChildren) {
-      this.visitExpression(child, scope);
+      this.visitExpression(child, scope, reader);
     }
   }
 
@@ -2642,11 +2719,8 @@ interface PackedTypeReference {
   written?: { chain: string[]; arities?: number[] };
 }
 
-interface PackedNameUse {
-  chain:    string[];
+interface PackedNameUse extends Omit<NameUse, "scope"> {
   scope:    number;
-  arities?: number[];
-  value?:   true;
 }
 
 interface PackedStringUse {
@@ -2668,16 +2742,8 @@ interface PackedTableUse extends PackedStringUse {
   linqAttribute?: string[];
 }
 
-interface PackedDeclaredMember {
-  name:            string;
-  kind:            string;
-  line:            number;
-  character:       number;
-  documentation?:  SymbolDocumentation;
+interface PackedDeclaredMember extends Omit<DeclaredMember, "typeReferences" | "docScope"> {
   typeReferences?: PackedTypeReference[];
-  published:       boolean;
-  parameterTypes?: string[];
-  typeParameters?: string[];
   docScope:        number;
 }
 
@@ -2693,7 +2759,6 @@ interface PackedCSharpFacts {
   usings:            string[];
   globalUsings:      string[];
   usingsIn:          Array<[string, string[]]>;
-  aliases:           Array<[string, { chain: string[]; arities?: number[] }]>;
   namespaces:        string[];
   types:             PackedDeclaredType[];
   nameUses:          PackedNameUse[];
@@ -2732,22 +2797,10 @@ const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
       const written = writtenTypeNames.get(ref);
       return written ? { ref, written } : { ref };
     };
-    const packNameUse = (use: NameUse): PackedNameUse => ({
-      chain: use.chain,
-      scope: packScope(use.scope),
-      ...(use.arities !== undefined ? { arities: use.arities } : {}),
-      ...(use.value !== undefined ? { value: use.value } : {})
-    });
+    const packNameUse = (use: NameUse): PackedNameUse => ({ ...use, scope: packScope(use.scope) });
     const packMember = (member: DeclaredMember): PackedDeclaredMember => ({
-      name: member.name,
-      kind: member.kind,
-      line: member.line,
-      character: member.character,
-      ...(member.documentation !== undefined ? { documentation: member.documentation } : {}),
-      ...(member.typeReferences !== undefined ? { typeReferences: member.typeReferences.map(packTypeRef) } : {}),
-      published: member.published,
-      ...(member.parameterTypes !== undefined ? { parameterTypes: member.parameterTypes } : {}),
-      ...(member.typeParameters !== undefined ? { typeParameters: member.typeParameters } : {}),
+      ...member,
+      typeReferences: member.typeReferences?.map(packTypeRef),
       docScope: packScope(member.docScope)
     });
     const packType = (type: DeclaredType): PackedDeclaredType => ({
@@ -2788,7 +2841,6 @@ const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
       usings: facts.usings,
       globalUsings: facts.globalUsings,
       usingsIn: Array.from(facts.usingsIn.entries()),
-      aliases: Array.from(facts.aliases.entries()),
       namespaces: Array.from(facts.namespaces),
       types,
       nameUses,
@@ -2823,22 +2875,10 @@ const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
       if (entry.written) writtenTypeNames.set(ref, entry.written);
       return ref;
     };
-    const unpackNameUse = (use: PackedNameUse): NameUse => ({
-      chain: use.chain,
-      scope: unpackScope(use.scope),
-      ...(use.arities !== undefined ? { arities: use.arities } : {}),
-      ...(use.value !== undefined ? { value: use.value } : {})
-    });
+    const unpackNameUse = (use: PackedNameUse): NameUse => ({ ...use, scope: unpackScope(use.scope) });
     const unpackMember = (member: PackedDeclaredMember): DeclaredMember => ({
-      name: member.name,
-      kind: member.kind,
-      line: member.line,
-      character: member.character,
-      ...(member.documentation !== undefined ? { documentation: member.documentation } : {}),
-      ...(member.typeReferences !== undefined ? { typeReferences: member.typeReferences.map(unpackTypeRef) } : {}),
-      published: member.published,
-      ...(member.parameterTypes !== undefined ? { parameterTypes: member.parameterTypes } : {}),
-      ...(member.typeParameters !== undefined ? { typeParameters: member.typeParameters } : {}),
+      ...member,
+      typeReferences: member.typeReferences?.map(unpackTypeRef),
       docScope: unpackScope(member.docScope)
     });
     const unpackType = (type: PackedDeclaredType): DeclaredType => ({
@@ -2853,7 +2893,6 @@ const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
       usings: packed.usings,
       globalUsings: packed.globalUsings,
       usingsIn: new Map(packed.usingsIn),
-      aliases: new Map(packed.aliases),
       namespaces: new Set(packed.namespaces),
       types: packed.types.map(unpackType),
       nameUses: packed.nameUses.map(unpackNameUse),
@@ -2914,7 +2953,7 @@ async function fileFacts(absolutePath: string, workspaceRoot: string, fileIndex:
       const places = procedureNamePlaces(root);
       grammarUnread = unreadLines(root);
       const dynamic = extractDynamicFacts(writtenOver(readable.text, rangesOf(root)));
-      return { ...new FileExtractor().extract(root), dynamic, unreadLines: joinedSpans(grammarUnread, readable.unread), procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root), variables: fileVariables(root), httpClients: httpClientNames(root), endpoints: readEndpointFacts(root) };
+      return { ...new FileExtractor().extract(root), dynamic, unreadLines: joinedSpans(grammarUnread, readable.unread), procedureNames: places.names, procedureCommands: places.commands, constantStrings: places.constants, declarations: declarationCounts(root), httpClients: httpClientNames(root), endpoints: readEndpointFacts(root) };
     });
     let facts = await read();
     // A conditional section the grammar could not read a line of is read again in one branch.
@@ -3100,6 +3139,7 @@ type Narrow = (records: TypeRecord[]) => TypeRecord[] | undefined;
 /** Why a type name has no link although the workspace declares it. */
 export const TYPE_NAME_REASONS = {
   ambiguous: "type names several projects in reach declare, left unlinked",
+  usings:    "type names several imported namespaces declare, left unlinked",
   outside:   "type names declared only outside the project's reach, left unlinked"
 } as const;
 
@@ -3112,8 +3152,7 @@ export const VARIABLE_OR_TYPE_REASON = "names that may be the file's variable or
 
 /** What a search for a name met on the way: declarations it could not see, or an ambiguity where it stopped. */
 interface SearchOutcome {
-  outside?:   boolean;
-  ambiguous?: boolean;
+  reason?: string;
 }
 
 /**
@@ -3298,21 +3337,24 @@ function usingTarget(opened: string, namespace: string, table: TypeTable): strin
   return opened;
 }
 
-const containersCache = new WeakMap<Scope, { projectUsings: string[] | undefined; table: TypeTable; containers: string[] }>();
-function containersOf(scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow): string[] {
+const containersCache = new WeakMap<Scope, { projectUsings: string[] | undefined; table: TypeTable; containers: string[][] }>();
+/** Each tier is searched as a unit. Two namespaces opened by neighbouring using directives have equal priority. */
+function containersOf(scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow): string[][] {
   let cached = containersCache.get(scope);
   if (!cached || cached.projectUsings !== facts.projectUsings || cached.table !== table) {
-    const containers: string[] = [];
+    const containers: string[][] = [];
     for (const type of scope.enclosingTypes) {
-      containers.push(type);
+      containers.push([type]);
       for (const inherited of inheritedTypes(narrow(table.byQualifiedName.get(type) ?? []) ?? [], table)) {
-        if (!containers.includes(inherited)) containers.push(inherited);
+        containers.push([inherited]);
       }
     }
-    for (const namespace of namespaceChain(scope.namespace).filter(Boolean)) {
-      containers.push(namespace, ...(facts.usingsIn.get(namespace) ?? []).map((opened) => usingTarget(opened, namespace, table)));
+    for (const namespace of namespaceChain(scope.namespace)) {
+      containers.push([namespace]);
+      const imports = (facts.usingsIn.get(namespace) ?? []).map((opened) => usingTarget(opened, namespace, table));
+      if (!namespace && facts.projectUsings) imports.push(...facts.projectUsings);
+      if (imports.length) containers.push([...new Set(imports)]);
     }
-    containers.push("", ...(facts.usingsIn.get("") ?? []), ...(facts.projectUsings ?? []));
     cached = { projectUsings: facts.projectUsings, table, containers };
     containersCache.set(scope, cached);
   }
@@ -3343,38 +3385,49 @@ function withProjectUsings(facts: FileFacts, thisFile: string, table: TypeTable,
   return extra.length === 0 ? facts : { ...facts, projectUsings: [...new Set(extra)] };
 }
 
-/** Resolves a dotted name from a scope: exact, then relative to each container the compiler would search. */
-function resolveSegments(segments: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow, arity: number | undefined, outcome?: SearchOutcome): TypeRecord[] | undefined {
+/** A use in code starts at its scope. A using alias starts at its declaring namespace and global:: at the root. */
+function resolveSegments(segments: string[], scope: Scope | string, facts: FileFacts, table: TypeTable, narrow: Narrow, arity: number | undefined, outcome?: SearchOutcome): TypeRecord[] | undefined {
   if (!table.lastSegments.has(segments[segments.length - 1])) return undefined;
   const dotted = segments.join(".");
-  for (const container of containersOf(scope, facts, table, narrow)) {
-    const records  = table.byQualifiedName.get(joinNames(container, dotted));
-    const matching = records && arity !== undefined ? records.filter((record) => record.type.arity === arity) : records;
-    const seen     = matching && matching.length > 0 ? narrow(matching) : undefined;
-    if (matching && matching.length > 0 && !seen && outcome) outcome.outside = true;
-    if (seen) {
-      if (seen.length === 0 && outcome) outcome.ambiguous = true;
-      return seen;
+  const tiers = typeof scope === "string" ? namespaceChain(scope).map(name => [name]) : containersOf(scope, facts, table, narrow);
+  for (const tier of tiers) {
+    let selected: TypeRecord[] | undefined;
+    for (const container of tier) {
+      const records = table.byQualifiedName.get(joinNames(container, dotted));
+      if (!records) continue;
+      const matching = arity === undefined ? records : records.filter(record => record.type.arity === arity);
+      if (!matching.length) continue;
+      const seen = narrow(matching);
+      if (!seen) {
+        if (outcome) outcome.reason = TYPE_NAME_REASONS.outside;
+        continue;
+      }
+      if (selected || !seen.length) {
+        if (outcome) outcome.reason = selected ? TYPE_NAME_REASONS.usings : TYPE_NAME_REASONS.ambiguous;
+        return [];
+      }
+      selected = seen;
     }
+    if (selected) return selected;
   }
   return undefined;
 }
 
 /** Resolves the longest prefix of a name chain that names a type the file can see. */
-function resolveChain(chain: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow, arities?: number[], outcome?: SearchOutcome): TypeRecord[] {
-  return resolvePrefix(chain, scope, facts, table, narrow, arities, outcome)?.records ?? [];
+function resolveChain(chain: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow, arities?: number[]): TypeRecord[] {
+  return resolvePrefix(chain, scope, facts, table, narrow, arities)?.records ?? [];
 }
 
 /** {@link resolveChain}, and the segments after the prefix that names the type: what a member access names in it. */
-function resolvePrefix(chain: string[], scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow, arities?: number[], outcome?: SearchOutcome): { records: TypeRecord[]; rest: string[] } | undefined {
-  const alias    = facts.aliases.get(chain[0]);
+function resolvePrefix(chain: string[], scope: Scope | string, facts: FileFacts, table: TypeTable, narrow: Narrow, arities?: number[], outcome?: SearchOutcome): { records: TypeRecord[]; rest: string[] } | undefined {
+  const alias    = typeof scope === "string" ? undefined : scope.aliases?.find(a => a.name === chain[0]);
   const expanded = alias ? [...alias.chain, ...chain.slice(1)] : chain;
   // An alias stands for its target as written, type arguments and all: `using H = Lib.Helper;` names the type with none.
   const counts: Array<number | undefined> | undefined = alias
     ? [...(alias.arities ?? alias.chain.map(() => undefined)), ...(arities?.slice(1) ?? chain.slice(1).map(() => undefined))]
     : arities;
   for (let length = expanded.length; length >= 1; length -= 1) {
-    const records = resolveSegments(expanded.slice(0, length), scope, facts, table, narrow, counts?.[length - 1], outcome);
+    const records = resolveSegments(expanded.slice(0, length), alias?.namespace ?? scope, facts, table, narrow, counts?.[length - 1], outcome);
     if (records) return { records, rest: expanded.slice(length) };
   }
   return undefined;
@@ -3789,6 +3842,33 @@ function isWorkspaceNamespace(namespace: string, table: TypeTable): boolean {
   return table.namespacePrefixes.has(namespace);
 }
 
+/**
+ * For `Flags.Enabled.ToString()` the first segment after the type is the property. A member of a base
+ * class or peer part can hide a receiver even when this file declares no such variable. In that case
+ * neither the type nor the property is justified.
+ */
+function staticProperty(
+  use: NameUse, receiver: TypeRecord, rest: string[], table: TypeTable, narrow: Narrow, thisFile: string, index: WorkspaceSymbolIndex
+): string | undefined | null {
+  const name = rest[0];
+  if (!name || use.arities?.[use.chain.length - rest.length]) return undefined;
+  const property = membersByName(receiver.type).get(name);
+  if (!property?.staticGetter) return undefined;
+  if (property.staticGetter === "internal" && table.reach.projectOf(receiver.file) !== table.reach.projectOf(thisFile)) return undefined;
+  // The index is by name. Never let a same-file namesake take this property's wire.
+  const targets = index.get(name)?.filter(target => target.sourcePath === receiver.file);
+  if (targets?.length !== 1 || targets[0].kind !== "property" || targets[0].line !== property.line) return undefined;
+  if (use.value) {
+    const partsOf = (type: string) => narrow(table.byQualifiedName.get(type) ?? []) ?? [];
+    const hides = (record: TypeRecord) => membersByName(record.type).has(use.chain[0]) || membersByName(record.type).has(`@${use.chain[0]}`);
+    for (const enclosing of use.scope.enclosingTypes) {
+      const parts = partsOf(enclosing);
+      if (parts.some(hides) || inheritedTypes(parts, table).some(base => partsOf(base).some(hides))) return null;
+    }
+  }
+  return name;
+}
+
 function toDependencies(
   facts: FileFacts,
   thisFile: string,
@@ -3801,6 +3881,7 @@ function toDependencies(
   const narrow   = narrowFor(thisFile, reach);
   const seen     = withProjectUsings(facts, thisFile, table, reach);
   const noticed  = new Map<string, SourceNotice>();
+  const reads: DependencyEntry[] = [];
   const byTarget = new Map<string, Set<string>>();
   const link = (file: string, symbol?: string) => {
     const symbols = byTarget.get(file) ?? new Set<string>();
@@ -3810,9 +3891,22 @@ function toDependencies(
 
   for (const use of facts.nameUses) {
     // An enclosing generic type parameter shadows any workspace type of the same name.
-    if (use.scope.typeParameters?.includes(use.chain[0])) continue;
+    if (!use.global && use.scope.typeParameters?.includes(use.chain[0])) continue;
     const outcome: SearchOutcome = {};
-    const records = resolveChain(use.chain, use.scope, seen, table, narrow, use.arities, outcome);
+    const found = resolvePrefix(use.chain, use.global ? "" : use.scope, seen, table, narrow, use.arities, outcome);
+    const records = found?.records ?? [];
+    if (symbolIndex && use.readers && found && records.length === 1 && records[0].file !== thisFile) {
+      const property = staticProperty(use, records[0], found.rest, table, narrow, thisFile, symbolIndex);
+      if (property === null) {
+        noticed.set(`${VARIABLE_OR_TYPE_REASON}\u0000${use.chain.join(".")}`, { reason: VARIABLE_OR_TYPE_REASON, subject: use.chain.join(".") });
+        continue;
+      }
+      if (property) {
+        const file = records[0].file;
+        for (const fromSymbol of use.readers) reads.push({ specifier: file, resolvedPath: file, symbols: [property], kind: "import", fromSymbol });
+        continue;
+      }
+    }
     // A name written where a value may stand, which the file also declares as a variable or method, may be either: C#
     // takes the variable/method where one is in scope, which the reader does not work out. It is said and not drawn,
     // unless every declaration of the variable writes the type's own unqualified name (`Status Status`) in the same
@@ -3822,8 +3916,8 @@ function toDependencies(
       if (records.length > 0) noticed.set(`${VARIABLE_OR_TYPE_REASON}\u0000${use.chain.join(".")}`, { reason: VARIABLE_OR_TYPE_REASON, subject: use.chain.join(".") });
       continue;
     }
-    if (records.length === 0 && (outcome.ambiguous || outcome.outside)) {
-      const reason = outcome.ambiguous ? TYPE_NAME_REASONS.ambiguous : TYPE_NAME_REASONS.outside;
+    if (records.length === 0 && outcome.reason) {
+      const reason = outcome.reason;
       // The generator names the file before each subject, so the subject is the name as written.
       noticed.set(`${reason}\u0000${use.chain.join(".")}`, { reason, subject: use.chain.join(".") });
     }
@@ -3892,6 +3986,7 @@ function toDependencies(
     .sort(([left], [right]) => compareText(left, right))
     .map(([file, symbols]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(symbols).sort(), kind: "import" as const }));
 
+  for (const read of reads) dependencies.push(read);
   dependencies.push(...contractDependencies(seen, thisFile, table, narrow, fileIndex, symbolIndex, noticed));
   // A service contract's line to a file the file's other contracts already reach is one line, its names together.
   const contracts = serviceContractDependencies(facts, thisFile, symbolIndex, solutions);
@@ -3932,10 +4027,10 @@ function isLinqToSqlAttribute(written: string[], scope: Scope, facts: FileFacts,
   const last = written[written.length - 1];
   const spellings = last.endsWith("Attribute") ? [last] : [last, `${last}Attribute`];
   for (const spelling of spellings) if (resolveSegments([...written.slice(0, -1), spelling], scope, facts, table, narrow, undefined)) return false;
-  const alias = facts.aliases.get(written[0]);
+  const alias = scope.aliases?.find(a => a.name === written[0]);
   const expanded = alias ? [...alias.chain, ...written.slice(1)] : written;
   if (expanded.length > 1) return expanded.length === LINQ_TO_SQL_MAPPING.length + 1 && LINQ_TO_SQL_MAPPING.every((part, index) => expanded[index] === part);
-  return containersOf(scope, facts, table, narrow).includes(LINQ_TO_SQL_MAPPING.join("."));
+  return containersOf(scope, facts, table, narrow).some(tier => tier.includes(LINQ_TO_SQL_MAPPING.join(".")));
 }
 
 function contractDependencies(
