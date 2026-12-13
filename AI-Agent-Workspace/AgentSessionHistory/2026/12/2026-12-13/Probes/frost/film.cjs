@@ -6,7 +6,8 @@ const {mkdirSync,writeFileSync}=require("node:fs")
 const assert=require("node:assert/strict")
 const {browserLaunchOptions}=require(resolve("tests/e2e/browser-launch.ts"))
 const [dir,stride="40",study="Frost"]=process.argv.slice(2)
-const windows=study==="Windows"
+const following=study==="Follow"
+const windows=study==="Windows"||following
 const interval=+stride
 const shots=resolve(dir)
 mkdirSync(shots,{recursive:true})
@@ -21,7 +22,7 @@ const viewport={width:1160,height:728}
     page.on("request",r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
     page.on("console",m=>{if(m.type()==="error")errors.push(m.text())})
     await page.clock.install()
-    await page.goto(pathToFileURL(resolve("dist",study,"Start.html")).href)
+    await page.goto(pathToFileURL(resolve("dist",following?"Windows":study,following?"Follow.html":"Start.html")).href)
     await page.waitForSelector('body[data-depth="World"]')
     await page.clock.pauseAt((await page.evaluate(()=>Date.now()))+550)
     let index=0
@@ -44,7 +45,16 @@ const viewport={width:1160,height:728}
       }
       throw Error("unfinished move")
     }
+    async function follow(method){
+      const choice=page.locator("#call select")
+      const index=(await choice.locator("option").allTextContents()).findIndex(s=>s.startsWith(method+" "))
+      assert.ok(index>0)
+      await choice.selectOption({index})
+      await page.clock.fastForward(90)
+      await take(1150)
+    }
     await take(850)
+    if(following)await follow("GET")
     if(windows){
       await page.locator("#depth-title button").first().evaluate(b=>b.click())
       for(let ms=0;ms<=1500;ms+=interval){
@@ -72,6 +82,7 @@ const viewport={width:1160,height:728}
     }
     await page.mouse.up()
     await change(0,1200)
+    if(following)await follow("POST")
     await change(1,650)
     await change(2,900)
     assert.deepEqual(errors,[])

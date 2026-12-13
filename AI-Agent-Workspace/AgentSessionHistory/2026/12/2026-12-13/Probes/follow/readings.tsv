@@ -1,0 +1,31 @@
+width	stage	level	file	roads	paths	rows	rail width	menu width
+1280	home	5.0000	Gateway/Controllers/PaymentsController.cs	0	0		678	418
+1280	look	5.0000	Gateway/Controllers/PaymentsController.cs	1	1	Get	678	410
+1280	window	3.5300	Gateway/Controllers/PaymentsController.cs	1	1	Get	678	410
+1280	room	2.5000	Gateway/Controllers/PaymentsController.cs	1	1	Get	678	410
+1280	get	0.3500	Gateway/Controllers/PaymentsController.cs	1	1	Get	678	410
+1280	post	0.3500	Gateway/Controllers/PaymentsController.cs	1	1	Post	678	410
+1280	portal	3.5300	Portal/Services/GatewayClient.cs	1	1	Post	678	410
+1280	client	2.5000	Portal/Services/GatewayClient.cs	1	1	Post	678	410
+1280	client-card	0.3500	Portal/Services/GatewayClient.cs	1	1	Post	678	410
+1280	clear	0.3500	Portal/Services/GatewayClient.cs	0	0		678	418
+390	home	5.0000	Gateway/Controllers/PaymentsController.cs	0	0		390	382
+390	look	5.0000	Gateway/Controllers/PaymentsController.cs	1	1	Get	390	197
+390	window	3.5300	Gateway/Controllers/PaymentsController.cs	1	1	Get	390	197
+390	room	2.5000	Gateway/Controllers/PaymentsController.cs	1	1	Get	390	197
+390	get	0.3500	Gateway/Controllers/PaymentsController.cs	1	1	Get	390	197
+390	post	0.3500	Gateway/Controllers/PaymentsController.cs	1	1	Post	390	197
+390	portal	3.5300	Portal/Services/GatewayClient.cs	1	1	Post	390	197
+390	client	2.5000	Portal/Services/GatewayClient.cs	1	1	Post	390	197
+390	client-card	0.3500	Portal/Services/GatewayClient.cs	1	1	Post	390	197
+390	clear	0.3500	Portal/Services/GatewayClient.cs	0	0		390	382
+320	home	5.0000	Gateway/Controllers/PaymentsController.cs	0	0		320	312
+320	look	5.0000	Gateway/Controllers/PaymentsController.cs	1	1	Get	320	127
+320	window	3.5300	Gateway/Controllers/PaymentsController.cs	1	1	Get	320	127
+320	room	2.5000	Gateway/Controllers/PaymentsController.cs	1	1	Get	320	127
+320	get	0.3500	Gateway/Controllers/PaymentsController.cs	1	1	Get	320	127
+320	post	0.3500	Gateway/Controllers/PaymentsController.cs	1	1	Post	320	127
+320	portal	3.5300	Portal/Services/GatewayClient.cs	1	1	Post	320	127
+320	client	2.5000	Portal/Services/GatewayClient.cs	1	1	Post	320	127
+320	client-card	0.3500	Portal/Services/GatewayClient.cs	1	1	Post	320	127
+320	clear	0.3500	Portal/Services/GatewayClient.cs	0	0		320	312

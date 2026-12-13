@@ -26,6 +26,7 @@ build(cwd=>{
       if(process.argv[5]==="zoom")require("../zoom/install.cjs")(cwd)
       if(process.argv[5]==="frost")require("../frost/install.cjs")(cwd)
       if(process.argv[5]==="windows")require("../windows/install.cjs")(cwd)
+      if(process.argv[5]==="follow")require("../follow/install.cjs")(cwd)
     }
   }
 }).catch(error=>{console.error(error);process.exitCode=1})

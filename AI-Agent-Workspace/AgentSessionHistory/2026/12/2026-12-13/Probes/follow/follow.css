@@ -1,0 +1,31 @@
+/* A single chosen connection is available at either scale. Keep room names attached to their roles. */
+body[data-depth] #views {inset:106px 0 66px!important}
+#call {display:flex;align-items:center;justify-content:center;gap:7px;position:fixed;inset:57px 0 auto;z-index:1000;height:48px;padding:0 8px;border-bottom:1px solid #80808045;background:var(--ground-surface);font:15px system-ui;color:var(--text-strong)}
+#call :is(button,select){box-sizing:border-box;font:inherit;border:1px solid #80808075;background:var(--ground-surface);border-radius:8px;color:inherit;min-width:0;height:41px;padding:0 9px;cursor:pointer}
+#call select{max-width:min(42vw,420px);text-overflow:ellipsis}
+#call button{text-transform:capitalize;flex-shrink:0}
+#call :is(button,select):hover,#call button[aria-pressed=true]{background:color-mix(in srgb,var(--ground-surface),var(--text-strong) 13%)}
+#call button[data-role]::before{content:"";display:inline-block;width:9px;height:9px;margin:0 7px 0 0;border:2px solid var(--offers)}
+#call button[data-role=uses]::before{border-radius:100%;border-color:var(--uses)}
+#call button:last-child{font-size:21px;min-width:40px}
+#call button[hidden]{display:none}
+@media(max-width:540px){
+  #call{font-size:14px;gap:3px;padding:0 3px}
+  #call :is(button,select){padding:0 3px}
+  #call select{max-width:none}
+  #call button[data-role]::before{width:7px;height:7px;margin-right:3px}
+  #call button:last-child{min-width:30px}
+}
+#view-world[data-follow] .w-road-group:not(.held){opacity:.18!important}
+#view-world[data-follow] .w-road-group.held{opacity:1!important}
+#view-world[data-follow] .held path.w-road{stroke-width:3.2px}
+#view-world[data-follow][data-travel=departure] .w-road-group {opacity:0!important;visibility:hidden!important;transition:none!important}
+#view-map.following .connection-path:not(.held){opacity:.17!important}
+#view-map.following .connection-path.held{stroke-width:3px!important;opacity:1!important}
+#view-map .symbol-row.called .symbol-label-text{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+/* Keep enough vertical space for both file cards and their wire. */
+@media(min-width:1120px){
+ body[data-depth] #views {inset:58px 0 66px!important}
+ #depth-title {right:53%;gap:6px;padding:0 8px}
+ #call {inset:0 0 auto 47%;height:57px;box-sizing:border-box}
+}

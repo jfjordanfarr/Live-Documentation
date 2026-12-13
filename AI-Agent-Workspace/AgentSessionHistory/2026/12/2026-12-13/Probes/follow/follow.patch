@@ -1,0 +1,386 @@
+--- a/packages/explorer/src/client/views/worldMap/controller.ts
++++ b/packages/explorer/src/client/views/worldMap/controller.ts
+@@ -867,6 +867,9 @@
+       this.layers.doors.append(group);
+       const line=svgElement("path", { class: declared ? "w-road declared" : "w-road", d, stroke: this.gradient(id, a, z) }, group);
+       if (!declared) {
++        line.dataset.trip=JSON.stringify(road.lines.map((ref,i)=>describe(road,referenceKey(ref),
++          curve.map(([x,y,z])=>[x,y,z]),consumerDoor.key,providerDoor.key,
++          {from:referenceRowName(this.graph,ref.from,ref.fromSymbol),to:referenceRowName(this.graph,ref.to,ref.toSymbol)},i)));
+         line.dataset.branch=consumerDoor.key;
+         line.dataset.curve=JSON.stringify(curve.map(p=>project(this.camera,this.pivot,...p)));
+       }
+@@ -3523,4 +3526,5 @@
+ }
+
+
++import { describe } from "../thread";
+ import { panes, branches } from "../panes";
+--- a/packages/explorer/src/client/views/travel-room.ts
++++ b/packages/explorer/src/client/views/travel-room.ts
+@@ -1,5 +1,6 @@
+ /** Show a board piece's own files in the native 3D Local Map chamber on the way to and from a path step. */
+ import { solidFor } from "./worldMap/layout";
++import {cable,type Trip} from "./thread";
+ import { enclosure } from "./shell";
+ import { Mesh, Vector3 } from "three";
+ import { membrane, skinMaterial } from "./form";
+@@ -45,6 +46,7 @@
+   });
+   renderer.setActive(false);
+   renderer.setChamberStyle("off");
++  let route:ReturnType<typeof cable>|undefined;
+   let exterior:ReturnType<typeof enclosure>|undefined;
+   const labels = document.createElement("div");
+   holder.append(labels);
+@@ -75,6 +77,7 @@
+     return mesh;
+   }
+   function visit(piece: WorldPiece, file: string, area: DOMRect, scaleAtBoard:number) {
++    route?.dispose(); route=undefined;
+     exterior?.dispose();
+     const room = glass.room(piece);
+     const { nodes, links } = room;
+@@ -176,6 +179,15 @@
+     const shell=exterior=enclosure(piece,ports,1/fit.scale,fit.centre,renderer.worldSky()==="sun",nodes);
+     renderer.world.add(shell.shell);
+     let port=ports.find(o=>o.files.includes(file))??ports[0];
++    function follow(trip?:Trip){
++      route?.dispose();route=undefined;
++      const contact=trip?.ends.find(e=>e.system===piece.name);
++      const target=nodes.find(n=>n.id===contact?.file);
++      const opening=ports.find(p=>p.key===contact?.port);
++      if(!trip||!contact||!target||!opening)return;
++      port=opening;
++      route=cable(shell.shell,trip,contact,opening,target,lens,area);
++    }
+     const initialScale=fit.scale*scaleAtBoard;
+     const initialDistance=height/(2*initialScale*Math.tan(.12*radians));
+     const elements = new Map<string, HTMLSpanElement>();
+@@ -248,6 +260,8 @@
+       // Look out through the walls to the actual board. At reading distance the cards fill the view.
+       renderer.renderer().setClearAlpha(smooth(Math.max(0,(t-.45)/.55)));
+       renderer.cameraPosition(eye, aimAt);
++      lens.updateMatrixWorld();
++      route?.draw(progress);
+       renderer.draw(0);
+       holder.dataset.travel = progress.toFixed(3);
+       if(t===0 && !holder.hasAttribute("data-threshold"))
+@@ -269,7 +283,7 @@
+         }
+       }
+     }
+-    return { draw, skin, shell, ports, port:()=>port, select:(key:string)=>{port=ports.find(o=>o.key===key)??port;}, colour:color, surface, project, renderer, nodes, links, labels, elements, radius };
++    return { draw, follow, drawCable:(weight:number)=>route?.draw(1,weight), skin, shell, ports, port:()=>port, select:(key:string)=>{port=ports.find(o=>o.key===key)??port;}, colour:color, surface, project, renderer, nodes, links, labels, elements, radius };
+   }
+   return { holder, visit, dispose() { for (const skin of skins.values()) skin.geometry.dispose(); exterior?.dispose(); film.dispose(); renderer.dispose(); holder.remove(); } };
+ }
+--- a/packages/explorer/src/client/views/depth.ts
++++ b/packages/explorer/src/client/views/depth.ts
+@@ -1,4 +1,6 @@
+ /** Pick a room or file, then explore its connections by pushing through either limit or selecting a scale. */
++import {activePalette} from "../palette";
++import {caption,markRoute,trips,type Contact,type Trip} from "./thread";
+ import {captureLocalScene} from "./perspectiveTransition";
+ import {foldInRoom} from "./fold-in-room";
+ import {photograph} from "./crossing";
+@@ -70,15 +72,31 @@
+   const right=Math.max(...boxes.map(b=>b.right)),bottom=Math.max(...boxes.map(b=>b.bottom));
+   const far=Math.min(.89,(w-36)/(right-x),(h-36)/(bottom-y));
+   const near=Math.min(2.25,(w-24)/rect.width*1.5,(h-24)/rect.height*1.7);
+-  const sight=Math.min(1.04,(w-32)/rect.width,(h-32)/rect.height);
++  const reading=Math.min(1.04,(w-32)/rect.width,(h-32)/rect.height);
++  let active:Trip|undefined;
++  const subjects=new Map(cards.map(c=>[c.dataset.id,c.getBoundingClientRect()]));
++  // Leave the pair in the same place if only the chosen method changes.
++  // On a small screen keep the selected file readable and use the two ends to switch.
++  function pair(){
++    if(!active)return;
++    const [a,b]=active.ends.map(e=>subjects.get(e.file));
++    if(!a||!b)return;
++    const x=Math.min(a.left,b.left),right=Math.max(a.right,b.right);
++    const y=Math.min(a.top,b.top)-18,bottom=Math.max(a.bottom,b.bottom);
++    const scale=Math.min(reading,(w-56)/(right-x),(h-22)/(bottom-y));
++    if(scale<Math.min(.88,reading))return;
++    return {scale,x:(x+right)/2,y:(y+bottom)/2};
++  }
+   const target=subject.querySelector(".node-title")!.getBoundingClientRect();
+   let panX=0,panY=0;
+   function local(t:number){
++    const shared=pair();
++    const sight=shared?.scale??reading;
+     const k=t<rest[0]?near*(sight/near)**(t/rest[0]):sight*(far/sight)**((t-rest[0])/(1-rest[0]));
+     const u=smooth(clamp((t-rest[0])/(1-rest[0])));
+-    const a=mix(rect.left+rect.width/2,(x+right)/2,
++    const a=shared?mix(mix(rect.left+rect.width/2,shared.x,clamp(t/rest[0])),(x+right)/2,u):mix(rect.left+rect.width/2,(x+right)/2,
+       u+(1-u)*clamp((w-840)/2200)*clamp(t/rest[0]));
+-    const b=mix(mix(target.top+target.height/2,rect.top+rect.height/2,clamp(t/rest[0])),(y+bottom)/2,u);
++    const b=mix(mix(target.top+target.height/2,shared?.y??(rect.top+rect.height/2),clamp(t/rest[0])),(y+bottom)/2,u);
+     viewport.style.setProperty("transform","translate3d("+(area.left+w/2+panX*(1-u)-box.left-(a-box.left)*k)+"px,"+
+       (area.top+h/2+panY*(1-u)-box.top-(b-box.top)*k)+"px,0) scale("+k+")","important");
+   }
+@@ -138,7 +156,8 @@
+       return;
+     }
+     const f=clamp(4-z);
+-    const factor=1+.5*smooth(f);
++    // A nearby building must leave with its end of the cord still attached.
++    const factor=active?1+1.04*smooth(clamp(f/.42)):1+.5*smooth(f);
+     api.placeCamera({k:centre.k*factor,x:w/2+(centre.x-w/2)*factor,y:h/2+(centre.y-h/2)*factor});
+     if(folding) {
+       if(!plane){
+@@ -173,14 +192,15 @@
+     title.append(select);
+     return select;
+   }
+-  const systems=pick("System",lens.pieces.map(p=>p.name),piece.name,n=>enter(lens.pieces.find(p=>p.name===n)!));
+-  const names=pick("File",piece.files,file,v=>choose(piece,v,0));
++  const systems=pick("System",lens.pieces.map(p=>p.name),piece.name,n=>{hold();enter(lens.pieces.find(p=>p.name===n)!)});
++  const names=pick("File",piece.files,file,v=>{hold();choose(piece,v,0)});
+   const peek=button(title,"Window","Look through an opening · drag to change the angle",()=>{
+     if(committed)return;
++    if(active&&!active.ends.some(e=>e.file===file)&&!peeking){inspect(active.ends.find(e=>e.system===piece.name)??active.ends[1]);return;}
+     clear();peeking=!peeking;if(peeking)swivel=rise=0;
+     move(peeking?3.53:rest[level],1460);update();
+   });
+-  const ports=pick("Opening",visit.ports.map(p=>p.key),visit.port()?.key??"",key=>{visit.select(key);swivel=rise=0;render();});
++  const ports=pick("Opening",visit.ports.map(p=>p.key),visit.port()?.key??"",key=>{hold();visit.select(key);swivel=rise=0;render();});
+   for(const [i,p] of visit.ports.entries()){
+     const name=p.key.split(":").slice(2).join(":");
+     ports.options[i].text=(p.role==="offers"?"□ ":"○ ")+name;
+@@ -206,7 +226,85 @@
+   document.getElementById("depth-title")?.remove();
+   document.getElementById("depth-bar")?.remove();
+   body.append(title,bar);
++  const list=trips(world);
++  const railBox=document.createElement("nav");
++  railBox.id="call";railBox.ariaLabel="Follow a connection";
++  railBox.style.setProperty("--uses",activePalette().role.uses);
++  railBox.style.setProperty("--offers",activePalette().role.offers);
++  const picker=document.createElement("select");
++  picker.ariaLabel="Choose a connection";
++  picker.add(new Option("Follow a connection",""));
++  for(const t of list.choices){
++    const [a,b]=t.ends;
++    const repeated=list.choices.some(c=>c!==t&&c.name===t.name);
++    const option=new Option(t.name+(repeated?" · "+caption(a):""),t.key);
++    option.title=caption(a)+" → "+caption(b);
++    picker.add(option);
++  }
++  let pending:Contact|undefined;
++  const source=button(railBox,"","Look inside the caller",()=>active&&inspect(active.ends[0]));
++  railBox.append(picker);
++  const dest=button(railBox,"","Look inside the provider",()=>active&&inspect(active.ends[1]));
++  const close=button(railBox,"×","Clear the connection",()=>{hold();render();picker.focus();});
++  document.getElementById("call")?.remove();
++  body.append(railBox);
++  function allChoices(){
++    for(const o of picker.options)o.hidden=false;
++    picker.options[0].text="Follow a connection";
++  }
++  function hold(t?:Trip) {
++    allChoices();
++    active=t;list.mark(t);visit.follow(t);
++    const count=markRoute(map,t);
++    picker.value=t?.key??"";
++    railBox.dataset.paths=String(count);
++    railBox.dataset.active=String(!!t);
++    for(const [i,b] of [source,dest].entries()) {
++      const end=t?.ends[i];
++      b.hidden=!end;
++      if(!end)continue;
++      b.dataset.role=end.role;
++      b.textContent=end.system;
++      b.title=b.ariaLabel=(i?"Offers · ":"Uses · ")+caption(end);
++    }
++    close.hidden=!t;
++    if(t) {
++      const end=t.ends.find(e=>e.system===piece.name);
++      if(end)ports.value=end.port;
++      picker.title=t.name+" · "+t.ends.map(caption).join(" → ");
++    }else picker.title="Follow a connection";
++    update();
++  }
++  function inspect(end:Contact) {
++    if(committed)return;
++    if(level!==2||peeking){
++      if(end.file===file&&!peeking){go(2);return;}
++      if(peeking&&visit.port()?.key===end.port){go(1);return;}
++      pending=end;go(2);return;
++    }
++    const target=lens.pieces.find(p=>p.name===end.system)!;
++    if(file===end.file){
++      visit.select(end.port);ports.value=end.port;peek.click();
++    }else void choose(target,end.file,2,end.port);
++  }
++  function trace(t:Trip) {
++    hold(t);
++    const local=t.ends.find(e=>e.system===piece.name);
++    if(level!==2||peeking){
++      if(!local){go(2);return;}
++      if(local.file!==file){void choose(piece,local.file,level,undefined,true);return;}
++    }
++    render();
++  }
++  picker.onchange=()=>{
++    const trip=list.choices.find(t=>t.key===picker.value);
++    if(trip)trace(trip);else {hold();render();}
++  };
+   function update(){
++    source.disabled=dest.disabled=picker.disabled=close.disabled=committed;
++    for(const [i,b] of [source,dest].entries()){
++      b.ariaPressed=String((peeking||level!==2)&&active?.ends[i].system===piece.name);
++    }
+     peek.hidden=level!==2||!visit.ports.length;
+     peek.ariaPressed=String(peeking);
+     ports.hidden=!peeking||visit.ports.length<2;
+@@ -246,7 +344,10 @@
+     const t=duration?clamp((now-since)/duration):1;
+     z=position(smooth(t));render();
+     if(t<1)task=requestAnimationFrame(animate);
+-    else if(committed){committed=false;landed=now;update();}
++    else if(committed){
++      committed=false;landed=now;update();
++      if(pending){const end=pending;pending=undefined;inspect(end);}
++    }
+   }
+   function move(value:number,ms:number){
+     start=z;goal=value;duration=reduced()?0:ms;since=performance.now();
+@@ -259,6 +360,10 @@
+     if(committed)return;
+     // When a window names several destinations, keep the one already in
+     // hand. Otherwise take the first named file and keep the window in view.
++    if(index!==2&&level===2&&active&&!active.ends.some(e=>e.file===file)){
++      const target=active.ends.find(e=>e.system===piece.name)??active.ends[1];
++      void choose(lens.pieces.find(p=>p.name===target.system)!,target.file,index);return;
++    }
+     const files=visit.port()?.files;
+     if(peeking&&index!==2&&files?.length&&!files.includes(file)){
+       void choose(piece,files[0],index);return;
+@@ -343,7 +448,7 @@
+     for(const b of bar.querySelectorAll("button"))b.disabled=true;
+     body.style.cursor="";
+   }
+-  async function choose(p:WorldPiece,id:string,next:number,windowKey?:string){
++  async function choose(p:WorldPiece,id:string,next:number,windowKey?:string,keep=false){
+     if(committed)return;
+     if(id===file){go(next);return;}
+     committed=true;update();
+@@ -353,7 +458,7 @@
+     await open(id);
+     await frame();
+     await frame();
+-    await installDepth(board,lens,room,p,id,centred,open,here,next,p===piece?spin:0,p===piece?tilt:0,windowKey?{position:rest[2],pane:windowKey,peeking:false,rise:0,swivel:0}:peeking&&p===piece?current():undefined);
++    await installDepth(board,lens,room,p,id,centred,open,here,next,p===piece?spin:0,p===piece?tilt:0,windowKey?{position:rest[2],pane:windowKey,peeking:false,rise:0,swivel:0}:(peeking||keep)&&p===piece?current():undefined);
+     if(windowKey)document.querySelector<HTMLButtonElement>("#depth-title button")!.click();
+   }
+   const contains=(el:Element,x:number,y:number)=>{
+@@ -374,29 +479,47 @@
+       const first=openings[0];
+       if(first&&first.d<first.port.span*.42*first.k){
+         return ()=>{
++          const route=active?.ends.some(e=>e.port===first.port.key)?active:undefined;
++          const options=list.choices.filter(t=>t.ends.some(e=>e.port===first.port.key));
++          if(!route&&options.length>1){
++            hold();
++            picker.options[0].text=options.length+" connections · "+first.name;
++            for(const o of picker.options)if(o.value)o.hidden=!options.some(c=>c.key===o.value);
++            picker.focus();
++            picker.addEventListener("blur",allChoices,{once:true});
++            try{picker.showPicker()}catch{/* The focused select still works from a keyboard. */}
++            return;
++          }
++          const trip=route??options[0];
++          if(trip){hold(trip);inspect(trip.ends.find(e=>e.port===first.port.key)!);return;}
+           const other=lens.pieces.find(p=>p.name===first.name)!;
+           const id=first.port.files[0];
+           if(other!==piece||id!==file){void choose(other,id,2,first.port.key);return;}
+           visit.select(first.port.key);ports.value=first.port.key;peek.click();
+         };
+       }
++      const route=list.closest(x,y);
++      if(route)return ()=>trace(route);
+       const label=[...world.querySelectorAll<SVGElement>(".w-label")].find(el=>contains(el,x,y));
+       const shape=[...world.querySelectorAll<SVGPolygonElement>(".w-focus polygon")].find(el=>{
+         const matrix=el.getScreenCTM();
+         return matrix&&el.isPointInFill(new DOMPoint(x,y).matrixTransform(matrix.inverse()));
+       });
+       const p=lens.pieces.find(p=>p.name===(label?.dataset.piece??shape?.parentElement?.dataset.focus));
+-      if(p)return ()=>enter(p);
++      if(p)return ()=>{
++        const end=active?.ends.find(e=>e.system===p.name);
++        if(end)inspect(end);else {hold();enter(p);}
++      };
+     }
+     if(level===1){
+       const label=[...visit.elements].find(([,el])=>el.style.visibility==="visible"&&contains(el,x,y));
+       const closest=visit.project().files.map(f=>({id:f.id,d:Math.hypot(x-f.x,y-f.y)-Math.max(15,f.radius)})).sort((a,b)=>a.d-b.d)[0];
+       const id=label?.[0]??(closest?.d<=0?closest.id:null);
+-      if(id)return ()=>choose(piece,id,0);
++      if(id)return ()=>{if(!active?.ends.some(e=>e.file===id))hold();choose(piece,id,0);};
+     }
+     if(level===0){
+       const id=cards.find(c=>contains(c,x,y))?.dataset.id;
+-      if(id&&colours.has(id)&&id!==file)return ()=>choose(piece,id,0);
++      if(id&&colours.has(id)&&id!==file)return ()=>{hold();choose(piece,id,0);};
+     }
+   }
+   let drag:{x:number,y:number,a:number,b:number,moved:boolean}|undefined;
+@@ -432,6 +555,6 @@
+   };
+   window.addEventListener("resize",rebuild,{signal});
+   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",rebuild,{signal});
+-  update();render();
++  hold(list.carried);render();
+   if(advance!==level)go(advance);
+ }
+--- a/packages/explorer/src/client/views/perspectiveTransition.ts
++++ b/packages/explorer/src/client/views/perspectiveTransition.ts
+@@ -49,6 +49,7 @@
+ }
+
+ interface WireSnapshot {
++  path?:SVGElement;
+   provider: string;
+   consumer: string;
+   points: TransitionPoint[];
+@@ -145,7 +146,7 @@
+     const local = outline ? sampleOutline(outline, steps)
+       : Array.from({ length: steps + 1 }, (_, i) => path.getPointAtLength(length * i / steps));
+     const points = local.map(point => ({ x: matrix.a * point.x + matrix.c * point.y + matrix.e, y: matrix.b * point.x + matrix.d * point.y + matrix.f }));
+-    return [{ provider: path.dataset.targetId, consumer: path.dataset.sourceId, points,
++    return [{ path, provider: path.dataset.targetId, consumer: path.dataset.sourceId, points,
+       opacity: Number(style.opacity) * Number(path.tagName === "polygon" ? style.fillOpacity : style.strokeOpacity),
+       width: parseFloat(style.strokeWidth) * Math.hypot(matrix.a, matrix.b) }];
+   });
+--- a/packages/explorer/src/client/views/fold-in-room.ts
++++ b/packages/explorer/src/client/views/fold-in-room.ts
+@@ -177,6 +177,7 @@
+       positions.set(n.id,p.applyMatrix4(camera));
+     }
+     visit.shell.expose(1,transitionEase((t-.24)/.5));
++    visit.drawCable(transitionEase((t-.24)/.45));
+     visit.shell.background(1-transitionEase((t-.19)/.51));
+     shadows(transitionEase((t-.80)/.16));
+     const handover=transitionEase((t-.04)/.11);
+@@ -206,7 +207,8 @@
+       const a=local.get(wire.provider),b=local.get(wire.consumer);
+       if(!a||!b)continue;
+       const inRoom=members.has(a.file.id)&&members.has(b.file.id);
+-      const opacity=inRoom ? 1-linked : 1-away;
++      const held=wire.path?.classList.contains("held");
++      const opacity=held?1-transitionEase((t-.32)/.35):inRoom ? 1-linked : 1-away;
+       if(opacity<=0)continue;
+       const points=gatherWire(wire.points,a.file,b.file,fold).map(p=>point(p).applyMatrix4(css));
+       const first=points[0],last=points[points.length-1];
+@@ -214,8 +216,8 @@
+       tint.addColorStop(0,palette.role.offers);
+       tint.addColorStop(1,palette.role.uses);
+       ink.strokeStyle=tint;
+-      ink.globalAlpha=opacity*wire.opacity;
+-      ink.lineWidth=mix(wire.width,2,turn);
++      ink.globalAlpha=opacity*(held?1:wire.opacity*(map.classList.contains("following")?.23:1));
++      ink.lineWidth=held?3:mix(wire.width,2,turn);
+       ink.beginPath();
+       for(const p of points)ink.lineTo(p.x,p.y);
+       ink.stroke();

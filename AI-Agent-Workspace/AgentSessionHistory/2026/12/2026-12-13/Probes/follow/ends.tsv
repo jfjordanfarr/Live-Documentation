@@ -1,0 +1,15 @@
+name	side	file	matches	caller	caller row	provider	provider row	cards in view	wire in view
+net.tcp://hub.onprem.example:8731/PaymentHub	uses	Gateway/Web.config	1	Gateway/Web.config	PaymentHub	Hub/App.config	net.tcp://hub.onprem.example:8731/PaymentHub	2	true
+net.tcp://hub.onprem.example:8731/PaymentHub	offers	Hub/App.config	1	Gateway/Web.config	PaymentHub	Hub/App.config	net.tcp://hub.onprem.example:8731/PaymentHub	2	true
+net.tcp://payments.onprem.example:8732/PaymentService	uses	Hub/App.config	1	Hub/App.config	PaymentService.Consumer.Production	PaymentService/App.config	net.tcp://payments.onprem.example:8732/PaymentService	2	true
+net.tcp://payments.onprem.example:8732/PaymentService	offers	PaymentService/App.config	1	Hub/App.config	PaymentService.Consumer.Production	PaymentService/App.config	net.tcp://payments.onprem.example:8732/PaymentService	2	true
+dbo.Payment	uses	PaymentService/Data/Payment.cs	1	PaymentService/Data/Payment.cs		Database/SqlServer/dbo.Payment.sql	dbo.Payment	2	true
+dbo.Payment	offers	Database/SqlServer/dbo.Payment.sql	1	PaymentService/Data/Payment.cs		Database/SqlServer/dbo.Payment.sql	dbo.Payment	2	true
+dbo.usp_PostPayment	uses	PaymentService/Data/PaymentsContext.cs	1	PaymentService/Data/PaymentsContext.cs		Database/SqlServer/dbo.usp_PostPayment.sql	dbo.usp_PostPayment	2	true
+dbo.usp_PostPayment	offers	Database/SqlServer/dbo.usp_PostPayment.sql	1	PaymentService/Data/PaymentsContext.cs		Database/SqlServer/dbo.usp_PostPayment.sql	dbo.usp_PostPayment	2	true
+GET api/payments/{paymentId}	uses	Portal/Services/GatewayClient.cs	1	Portal/Services/GatewayClient.cs		Gateway/Controllers/PaymentsController.cs	Get	2	true
+GET api/payments/{paymentId}	offers	Gateway/Controllers/PaymentsController.cs	1	Portal/Services/GatewayClient.cs		Gateway/Controllers/PaymentsController.cs	Get	2	true
+POST api/payments	uses	Portal/Services/GatewayClient.cs	1	Portal/Services/GatewayClient.cs		Gateway/Controllers/PaymentsController.cs	Post	2	true
+POST api/payments	offers	Gateway/Controllers/PaymentsController.cs	1	Portal/Services/GatewayClient.cs		Gateway/Controllers/PaymentsController.cs	Post	2	true
+CENTRAL.ACCOUNT	uses	Database/SqlServer/dbo.usp_PostPayment.sql	1	Database/SqlServer/dbo.usp_PostPayment.sql		Database/Oracle/CENTRAL.ACCOUNT.sql	CENTRAL.ACCOUNT	2	true
+CENTRAL.ACCOUNT	offers	Database/Oracle/CENTRAL.ACCOUNT.sql	1	Database/SqlServer/dbo.usp_PostPayment.sql		Database/Oracle/CENTRAL.ACCOUNT.sql	CENTRAL.ACCOUNT	2	true
