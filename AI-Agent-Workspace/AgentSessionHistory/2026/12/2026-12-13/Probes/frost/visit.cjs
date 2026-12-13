@@ -5,12 +5,12 @@ const {pathToFileURL}=require("node:url")
 const {mkdirSync,writeFileSync}=require("node:fs")
 const assert=require("node:assert/strict")
 const {browserLaunchOptions}=require(resolve("tests/e2e/browser-launch.ts"))
-const [dir,width="1280",height="760"]=process.argv.slice(2)
+const [dir,width="1280",height="760",study="Frost"]=process.argv.slice(2)
 const shots=resolve(dir)
 mkdirSync(shots,{recursive:true})
 
 function measure(){
-  const id=document.querySelector("#depth-title select:last-of-type").value
+  const id=document.querySelector("#depth-title select[aria-label=File]").value
   const cards=[...document.querySelectorAll("#map-container .node-card")]
   const subject=cards.find(c=>c.dataset.id===id)?.getBoundingClientRect()
   const wires=[...document.querySelectorAll("#map-connections path.connection-path[data-source-id][data-target-id]:not(.self-loop)")]
@@ -42,7 +42,7 @@ function measure(){
       await page.waitForFunction(n=>document.body.dataset.depth===n&&document.body.dataset.busy==="false"&&!!document.querySelector("#depth-title"),n,{timeout:6500})
       await page.waitForTimeout(90)
     }
-    await page.goto(pathToFileURL(resolve("dist/Frost/Start.html")).href)
+    await page.goto(pathToFileURL(resolve("dist",study,"Start.html")).href)
     await land("World")
     await take("world")
     const systems=page.locator("#depth-title select").first(),files=page.locator("#depth-title select").last()

@@ -25,6 +25,7 @@ build(cwd=>{
       execFileSync("patch",["-p1","--fuzz=0","-i",join(dir,"free.patch")],{cwd,stdio:"inherit"})
       if(process.argv[5]==="zoom")require("../zoom/install.cjs")(cwd)
       if(process.argv[5]==="frost")require("../frost/install.cjs")(cwd)
+      if(process.argv[5]==="windows")require("../windows/install.cjs")(cwd)
     }
   }
 }).catch(error=>{console.error(error);process.exitCode=1})

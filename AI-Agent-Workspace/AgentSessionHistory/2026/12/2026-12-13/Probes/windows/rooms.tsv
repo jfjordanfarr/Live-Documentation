@@ -1,0 +1,15 @@
+sky	room	openings	ambient	targets	polygons min	polygons max	outlines
+sun	portal	1	1.3823	1	9100	15084	1
+sun	gateway	3	1.9352	3	7324	13712	1
+sun	contracts	0	0.8294	0	6604	13064	1
+sun	hub	2	1.7141	2	6260	11600	1
+sun	payments	2	1.7141	3	5804	10096	1
+sun	sqlserver	3	1.9352	3	8756	21288	1
+sun	oracle	1	1.3823	1	1480	34712	1
+moon	portal	1	1.3823	1	-	-	-
+moon	gateway	3	1.9352	3	-	-	-
+moon	contracts	0	0.8294	0	-	-	-
+moon	hub	2	1.7141	2	-	-	-
+moon	payments	2	1.7141	3	-	-	-
+moon	sqlserver	3	1.9352	3	-	-	-
+moon	oracle	1	1.3823	1	-	-	-

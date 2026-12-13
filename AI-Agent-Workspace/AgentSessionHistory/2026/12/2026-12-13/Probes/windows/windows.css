@@ -1,0 +1,22 @@
+/* The room now owns its frame. The board continues to own the roads and names. */
+#view-world .w-piece:has(foreignObject[data-live]) > :not(foreignObject),
+#view-world .w-door-group[data-opening] .w-door,
+#view-world[data-travel=departure] .depth-subject {visibility:hidden!important}
+#view-world[data-travel=departure] .w-svg, #view-world[data-travel=departure] svg {opacity:var(--streets)}
+#depth-title button {border-color:color-mix(in srgb,currentColor 21%,transparent)}
+#depth-title select[hidden],#depth-title button[hidden] {display:none!important}
+#depth-title select {min-width:0}
+@media(max-width:600px) {
+  #depth-title button {padding:0 8px}
+  #depth-title select:first-child {max-width:27vw}
+  #depth-title select:nth-child(2) {max-width:48vw}
+}
+body.travel-skins .local-directory-band[data-depth="0"]:has(.file-orb) > .local-membrane > .local-membrane-shape {
+  stroke:#78b9e5; stroke-width:1.8px;fill:#65aeec17;
+}
+#view-world .w-layer-doors .w-road-group {opacity:var(--cables,1)!important}
+#view-world .w-road-group .w-road {stroke-width:2.4px}
+@media(max-width:600px) {
+  #depth-title select[aria-label=File] {max-width:47vw}
+  #depth-title select[aria-label=Opening] {max-width:52vw}
+}

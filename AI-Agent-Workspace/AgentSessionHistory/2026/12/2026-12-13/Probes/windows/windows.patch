@@ -1,0 +1,732 @@
+--- a/packages/explorer/src/client/views/worldMap/controller.ts
++++ b/packages/explorer/src/client/views/worldMap/controller.ts
+@@ -458,7 +458,7 @@
+     if (width < 550 && width < height) {
+       // Run the longer side down the page, turned slightly so sheets still show an edge.
+       const turn = this.bench.w >= this.bench.d ? 45 : -45;
+-      this.camera = { theta: (turn + 6) * Math.PI / 180, phi: 76 * Math.PI / 180 };
++      this.camera = { theta: (turn + 12) * Math.PI / 180, phi: 54 * Math.PI / 180 };
+     }
+     this.writeCrumbs(options.onReadBoard);
+     this.writeHelp();
+@@ -788,8 +788,11 @@
+       const placed = this.place(list[0].piece);
+       const along = list[0].wall === "E" || list[0].wall === "W" ? 1 : 0;
+       list.sort((a, b) => a.toward[along] - b.toward[along]);
++      const matched = list.filter(d => !d.ghost && !d.declared && d.roads.some(id => this.model.roads.find(r=>r.id===id)?.lines.length));
++      const windows = panes(placed,list[0].wall,matched,this.camera.theta);
++      const order=new Map(matched.map((door,i)=>[door,windows[i]]));
+       list.forEach((door, i) => {
+-        door.anchor = wallPoint(this.camera, placed, door.wall, door.toward, (i + 1) / (list.length + 1));
++        door.anchor = order.get(door) ?? wallPoint(this.camera, placed, door.wall, door.toward, (i + 1) / (list.length + 1));
+       });
+     }
+   }
+@@ -859,7 +862,14 @@
+       const d = this.pathOf(curve);
+       this.drawCrossing(group, road, curve, regionRects);
+       const declared = road.basis === "declared";
+-      svgElement("path", { class: declared ? "w-road declared" : "w-road", d, stroke: this.gradient(id, a, z) }, group);
++      // The old solid had a separate door mark over the wall. Carry each
++      // actual call all the way across the front to the recessed opening.
++      this.layers.doors.append(group);
++      const line=svgElement("path", { class: declared ? "w-road declared" : "w-road", d, stroke: this.gradient(id, a, z) }, group);
++      if (!declared) {
++        line.dataset.branch=consumerDoor.key;
++        line.dataset.curve=JSON.stringify(curve.map(p=>project(this.camera,this.pivot,...p)));
++      }
+       if (!declared) {
+         svgElement("path", { class: "w-flow", d }, group);
+       } else if (road.over) {
+@@ -890,6 +900,11 @@
+     for (const door of this.doors) {
+       const group = svgElement("g", { class: "w-door-group", "data-piece": door.piece, "data-door": door.key }, this.layers.doors);
+       const s = project(this.camera, this.pivot, door.anchor.p[0], door.anchor.p[1], door.anchor.p[2]);
++      if ("span" in door.anchor) {
++        const lines=door.roads.flatMap(id=>this.model.roads.find(r=>r.id===id)!.lines);
++        const files=[...new Set(lines.map(line=>door.role==="offers"?line.to:line.from))];
++        group.dataset.opening=JSON.stringify({...door.anchor,files,key:door.key,role:door.role});
++      }
+       if (door.ghost || door.declared) {
+         // The stub marks an unmatched reference or a declared door without a known user.
+         const far = project(this.camera, this.pivot, door.anchor.p[0] + door.anchor.out[0] * 34, door.anchor.p[1] + door.anchor.out[1] * 34, door.anchor.p[2]);
+@@ -1051,6 +1066,7 @@
+   }
+
+   private placeCamera(): void {
++    branches(Array.from(this.layers.doors.querySelectorAll<SVGPathElement>("path[data-branch]")), this.screen.k);
+     this.camGroup.setAttribute("transform", `translate(${this.screen.x} ${this.screen.y}) scale(${this.screen.k})`);
+     for (const node of this.svg.querySelectorAll<SVGElement>("[data-fixed]")) {
+       const [x, y] = (node.dataset.fixed ?? "0,0").split(",").map(Number);
+@@ -3506,3 +3522,5 @@
+   }
+ }
+
++
++import { panes, branches } from "../panes";
+--- a/packages/explorer/src/client/views/depth.ts
++++ b/packages/explorer/src/client/views/depth.ts
+@@ -12,12 +12,13 @@
+ const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
+ const smooth=(t:number)=>t*t*(3-2*t);
+ const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
++type Landing={position:number;pane?:string;swivel:number;rise:number;peeking:boolean};
+ const stops=["2D","3D","World"];
+ const rest=[.35,2.5,5];
+ const frame=()=>new Promise<void>(done=>requestAnimationFrame(()=>done()));
+
+ export async function installDepth(board:WorldMapView,lens:ReturnType<typeof glassBoard>,room:ReturnType<typeof createTravelRoom>,
+-   piece:WorldPiece,file:string,centred:(piece:WorldPiece)=>Camera, open:(id:string)=>Promise<void>, initial=2, advance=initial, spin=0, tilt=0) {
++   piece:WorldPiece,file:string,centred:(piece:WorldPiece)=>Camera, open:(id:string)=>Promise<void>, initial=2, advance=initial, spin=0, tilt=0, landing?:Landing) {
+   const api=board.api!, holder=room.holder;
+   const body=document.body, map=document.getElementById("view-map")!, world=document.getElementById("view-world")!;
+   const viewport=document.getElementById("map-viewport")!;
+@@ -25,7 +26,7 @@
+   world.dataset.travel="look";
+   world.dataset.inside=piece.name;
+   document.querySelector("main")!.inert=true;
+-  document.title=piece.name+" · Frost";
++  document.title=piece.name+" · Windows";
+   await document.fonts.ready;
+   // Let the path and its wires settle before taking a copy at the widest view.
+   await new Promise(done=>setTimeout(done,410));
+@@ -46,6 +47,7 @@
+   centre.k*=inset;
+   world.querySelector(".depth-subject")?.classList.remove("depth-subject");
+   world.querySelector('.w-focus[data-focus="'+CSS.escape(piece.name)+'"]')?.classList.add("depth-subject");
++  if(holder.dataset.sky!==(api.state().theme==="light"?"sun":"moon"))lens.release();
+   lens.paint();
+   for(const p of lens.pieces)if(!lens.ready(p))photograph(lens,room,{piece:p,file:p.files[0]});
+   lens.reveal();
+@@ -107,6 +109,9 @@
+   }
+
+   let plane:ReturnType<typeof foldInRoom>|undefined;
++  let peeking=landing?.peeking??false,swivel=landing?.swivel??0,rise=landing?.rise??0;
++  if(landing?.pane)visit.select(landing.pane);
++  const current=():Landing=>({position:z,pane:visit.port()?.key,swivel,rise,peeking});
+   let shown=false;
+   function reveal(on:boolean){
+     if(on!==shown)lens.reveal(on?piece.name:"");
+@@ -121,6 +126,8 @@
+     world.dataset.travel=body.dataset.journey;
+     holder.hidden=z<=1||z>=4;
+     reveal(!holder.hidden);
++    world.style.setProperty("--streets",String(smooth(clamp((z-3.61)/.39))));
++    world.style.setProperty("--cables",String(smooth(clamp((z-4)/.18))));
+     if(z<=1){local(z);return;}
+     if(z>=4){
+       const fader=smooth(clamp((z-4.02)/.58));
+@@ -131,7 +138,7 @@
+       return;
+     }
+     const f=clamp(4-z);
+-    const factor=Math.pow(Math.max(2.5,Math.hypot(w,h)/(42*centre.k)),smooth(f));
++    const factor=1+.5*smooth(f);
+     api.placeCamera({k:centre.k*factor,x:w/2+(centre.x-w/2)*factor,y:h/2+(centre.y-h/2)*factor});
+     if(folding) {
+       if(!plane){
+@@ -141,12 +148,12 @@
+       }
+       plane.draw(z-1,z-1);
+     }else {
+-      visit.draw(f,z<3?1.38*(.63/1.38)**(z-2):1-.37*smooth(f),spin,tilt);
+-      visit.labels.style.opacity=String(smooth(clamp((f-.22)/.3)));
++      visit.draw(f,z<3?1.38*(.63/1.38)**(z-2):1-.37*smooth(f),spin,tilt,swivel,rise);
++      visit.labels.style.opacity=String(smooth(clamp((f-.7)/.24)));
+     }
+   }
+
+-  let level=initial, z=rest[level], goal=z, start=z, since=0, duration=0, task=0;
++  let level=initial, z=landing?.position??rest[level], goal=z, start=z, since=0, duration=0, task=0;
+   let edge=0, pressure=0, reached=0, last=-Infinity, landed=0, committed=false, release=0;
+   const title=document.createElement("header"), bar=document.createElement("nav"), group=document.createElement("div");
+   const status=document.createElement("output"), rail=document.createElement("i");
+@@ -168,6 +175,22 @@
+   }
+   const systems=pick("System",lens.pieces.map(p=>p.name),piece.name,n=>enter(lens.pieces.find(p=>p.name===n)!));
+   const names=pick("File",piece.files,file,v=>choose(piece,v,0));
++  const peek=button(title,"Window","Look through an opening · drag to change the angle",()=>{
++    if(committed)return;
++    clear();peeking=!peeking;if(peeking)swivel=rise=0;
++    move(peeking?3.53:rest[level],1460);update();
++  });
++  const ports=pick("Opening",visit.ports.map(p=>p.key),visit.port()?.key??"",key=>{visit.select(key);swivel=rise=0;render();});
++  for(const [i,p] of visit.ports.entries()){
++    const name=p.key.split(":").slice(2).join(":");
++    ports.options[i].text=(p.role==="offers"?"□ ":"○ ")+name;
++  }
++  title.insertBefore(ports,names);
++  const sky=button(title,api.state().theme==="light"?"Moon":"Sun","Change daylight",()=>{
++    if(committed)return;
++    committed=true;update();
++    api.theme(api.state().theme==="light"?"dark":"light");rebuild();
++  });
+   button(bar,"+","Zoom in",()=>input(-100,true));
+   bar.append(group);
+   const buttons=stops.map((label,i)=>button(group,label,["2D Local Map","3D Local Map","World Map"][i],()=>go(i)));
+@@ -184,7 +207,12 @@
+   document.getElementById("depth-bar")?.remove();
+   body.append(title,bar);
+   function update(){
++    peek.hidden=level!==2||!visit.ports.length;
++    peek.ariaPressed=String(peeking);
++    ports.hidden=!peeking||visit.ports.length<2;
+     names.hidden=level===2;
++    systems.hidden=peeking&&!ports.hidden&&innerWidth<780;
++    sky.disabled=peek.disabled=ports.disabled=committed;
+     systems.disabled=names.disabled=committed;
+
+     buttons.forEach((b,i)=>b.ariaPressed=String(i===level));
+@@ -201,9 +229,9 @@
+   }
+   // All views use one reversible path. Spend time where the branches
+   // separate into rows, and where the light begins to pass through the glass.
+-  const pacing=(z:number)=>z+1.08*smooth(clamp((z-1.03)/.43))+1.55*smooth(clamp((z-1.04)/.9))+.84*smooth(clamp(z-3));
++  const pacing=(z:number)=>z+1.28*smooth(clamp((z-1.22)/.48))+1.55*smooth(clamp((z-1.04)/.9))+2.60*smooth(clamp((z-3.18)/.76))+1.16*smooth(clamp((z-2.95)/.36));
+   function position(t:number){
+-    if(!committed||t>=1)return mix(start,goal,t);
++    if((!committed&&!peeking)||t>=1)return mix(start,goal,t);
+     const at=mix(pacing(start),pacing(goal),t);
+     let low=0,high=5;
+     for(let i=0;i<20;i++){
+@@ -229,7 +257,13 @@
+   }
+   function go(index:number){
+     if(committed)return;
+-    clear();level=index;committed=true;
++    // When a window names several destinations, keep the one already in
++    // hand. Otherwise take the first named file and keep the window in view.
++    const files=visit.port()?.files;
++    if(peeking&&index!==2&&files?.length&&!files.includes(file)){
++      void choose(piece,files[0],index);return;
++    }
++    clear();peeking=false;level=index;committed=true;
+     move(rest[level],Math.max(300,Math.abs(pacing(rest[level])-pacing(z))*590));update();
+   }
+   function back(){
+@@ -238,6 +272,7 @@
+   }
+   function input(raw:number,stroke=false){
+     if(!raw)return;
++    if(peeking){go(raw<0?1:2);return;}
+     const now=performance.now(), sign=Math.sign(raw), gap=now-last;
+     last=now;
+     if(committed)return;
+@@ -275,6 +310,7 @@
+     if(event.target instanceof HTMLSelectElement||event.metaKey||event.ctrlKey||event.altKey)return;
+     const key=event.key;
+     if(["+","=","-","_"].includes(key)) input(key==="-"||key==="_"?100:-100,!event.repeat);
++    else if(key==="Escape"&&peeking)go(2);
+     else if(key==="Escape"&&edge)back();
+     else if(!["Enter"," ","Tab"].includes(key)){event.stopImmediatePropagation();return;}
+     else return;
+@@ -307,7 +343,7 @@
+     for(const b of bar.querySelectorAll("button"))b.disabled=true;
+     body.style.cursor="";
+   }
+-  async function choose(p:WorldPiece,id:string,next:number){
++  async function choose(p:WorldPiece,id:string,next:number,windowKey?:string){
+     if(committed)return;
+     if(id===file){go(next);return;}
+     committed=true;update();
+@@ -317,7 +353,8 @@
+     await open(id);
+     await frame();
+     await frame();
+-    await installDepth(board,lens,room,p,id,centred,open,here,next,p===piece?spin:0,p===piece?tilt:0);
++    await installDepth(board,lens,room,p,id,centred,open,here,next,p===piece?spin:0,p===piece?tilt:0,windowKey?{position:rest[2],pane:windowKey,peeking:false,rise:0,swivel:0}:peeking&&p===piece?current():undefined);
++    if(windowKey)document.querySelector<HTMLButtonElement>("#depth-title button")!.click();
+   }
+   const contains=(el:Element,x:number,y:number)=>{
+     const r=el.getBoundingClientRect();
+@@ -325,7 +362,24 @@
+   };
+   function hit(x:number,y:number){
+     if(committed||pressure||y<area.top||y>area.bottom)return;
++    if(peeking)return ()=>go(1);
+     if(level===2){
++      const openings=Array.from(world.querySelectorAll<SVGElement>("[data-opening]"),tag=>{
++        const port=JSON.parse(tag.dataset.opening!);
++        const [x0,y0]=tag.querySelector<SVGElement>(".w-door")!.dataset.fixed!.split(",").map(Number);
++        const k=api.camera();
++        const d=Math.hypot(x-area.left-k.x-x0*k.k,y-area.top-k.y-y0*k.k);
++        return {d,port,name:tag.dataset.piece,k:k.k};
++      }).sort((a,b)=>a.d-b.d);
++      const first=openings[0];
++      if(first&&first.d<first.port.span*.42*first.k){
++        return ()=>{
++          const other=lens.pieces.find(p=>p.name===first.name)!;
++          const id=first.port.files[0];
++          if(other!==piece||id!==file){void choose(other,id,2,first.port.key);return;}
++          visit.select(first.port.key);ports.value=first.port.key;peek.click();
++        };
++      }
+       const label=[...world.querySelectorAll<SVGElement>(".w-label")].find(el=>contains(el,x,y));
+       const shape=[...world.querySelectorAll<SVGPolygonElement>(".w-focus polygon")].find(el=>{
+         const matrix=el.getScreenCTM();
+@@ -349,13 +403,14 @@
+   window.addEventListener("pointerdown",e=>{
+     if(!e.isPrimary){drag=undefined;return;}
+     if(e.button||committed||e.clientY<area.top||e.clientY>area.bottom)return;
+-    drag={x:e.clientX,y:e.clientY,a:level?spin:panX,b:level?tilt:panY,moved:false};
++    drag={x:e.clientX,y:e.clientY,a:peeking?swivel:level?spin:panX,b:peeking?rise:level?tilt:panY,moved:false};
+   },{signal});
+   window.addEventListener("pointermove",e=>{
+-    if(!drag){body.style.cursor=hit(e.clientX,e.clientY)?"pointer":level!==2?"grab":"";return;}
++    if(!drag){body.style.cursor=peeking?"grab":hit(e.clientX,e.clientY)?"pointer":level!==2?"grab":"";return;}
+     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+     if(Math.hypot(dx,dy)<5&&!drag.moved)return;
+     drag.moved=true;
++    if(peeking){swivel=clamp(drag.a-dx/310,-1,1);rise=clamp(drag.b+dy/310,-.8,.8);render();return;}
+     if(level===2||committed||pressure)return;
+     body.style.cursor="grabbing";
+     if(level){spin=drag.a-dx/160;tilt=clamp(drag.b+dy/220,-1.55,.8);}
+@@ -372,7 +427,7 @@
+     clearTimeout(resize);
+     resize=window.setTimeout(()=>{
+       teardown();
+-      void installDepth(board,lens,room,piece,file,centred,open,level,level,spin,tilt);
++      void installDepth(board,lens,room,piece,file,centred,open,level,level,spin,tilt,committed||!pressure ? current():undefined);
+     },140);
+   };
+   window.addEventListener("resize",rebuild,{signal});
+--- a/packages/explorer/src/client/views/form.js
++++ b/packages/explorer/src/client/views/form.js
+@@ -113,13 +113,20 @@
+   return tree
+ }
+
+-function fitted({points,radii,pitch},tight,links){
+-  const n=72
++function fitted({points,radii,pitch,morph},tight,links){
++  const n=morph?92:72
+   const pad=pitch*(tight?.23:.47)
+   const neck=Math.max(.057,pitch*(tight?.19:.34))
+   const k=pitch*(tight?.37:.64)
+-  const edge=Math.max(...points.map((p,i)=>p.length()+radii[i]+pad))+k+.14
+-  const field=new MarchingCubes(n,undefined,false,false,80000)
++  const extent=Math.max(...points.map((p,i)=>morph && !morph.strength[i]?0:p.length()+radii[i]+pad))+k+.14
++  const edge=morph ? Math.max(1.05,extent) : extent
++  const field=morph?.scratch.field??new MarchingCubes(n,undefined,false,false,80000)
++  if(morph){
++    const cache=morph.scratch
++    cache.field=field
++    cache.dispose=()=>{field.geometry.dispose();field.material.dispose()}
++    field.reset()
++  }
+   const step=2*edge/n, values=field.field
+   values.fill(-100)
+   field.isolation=0
+@@ -143,14 +150,40 @@
+     }
+   }
+   const segments=links?links.map(({a,b})=>[points[a],points[b]]):scaffold(points)
+-  for(const [a,b] of segments)add(a,b,neck)
+-  points.forEach((p,i)=>add(p,p,radii[i]+pad))
++  if(!morph){
++    for(const [a,b] of segments)add(a,b,neck)
++    points.forEach((p,i)=>add(p,p,radii[i]+pad))
++  }else{
++    const {strength,progress,origin,sheet}=morph
++    for(const {a,b} of links){
++      const w=Math.min(strength[a],strength[b])
++      if(w>.01)add(points[a],points[b],neck*w-k*(1-w)*.75)
++    }
++    points.forEach((p,i)=>{
++      const w=strength[i]
++      if(w>.01)add(p,p,(radii[i]+pad)*w)
++    })
++    if(progress>0){
++      const thick=Math.max(2*step,neck*.6*(1-progress))
++      const min=Math.max(2,Math.floor((origin-thick+edge)/step))
++      const max=Math.min(n-2,Math.ceil((origin+thick+edge)/step))
++      for(let iy=2;iy<n-2;iy++)for(let ix=2;ix<n-2;ix++){
++        const d=sheet(ix*step-edge,iy*step-edge)
++        if(d < -step*2)continue
++        for(let iz=min;iz<=max;iz++){
++          const slot=ix+n*(iy+n*iz)
++          const z=Math.abs(iz*step-edge-origin)
++          const s=Math.min(d,thick-z)
++          values[slot]=Math.max(values[slot],s)
++        }
++      }
++    }
++  }
+   field.update()
+   if(!field.count||field.count>=field.positionArray.length/3)throw Error("Surface resolution exceeded")
+   const g=new BufferGeometry()
+   for(const type of ["position","normal"])g.setAttribute(type,new BufferAttribute(field.geometry.getAttribute(type).array.slice(0,field.count*3),3))
+-  field.geometry.dispose()
+-  field.material.dispose()
++  if(!morph){field.geometry.dispose();field.material.dispose()}
+   return g.scale(edge,edge,edge)
+ }
+
+--- a/packages/explorer/src/client/views/form.d.ts
++++ b/packages/explorer/src/client/views/form.d.ts
+@@ -1,4 +1,4 @@
+ /** The two surfaces from the standalone shape study used by this trial. */
+ import type { Vector3, BufferGeometry, ShaderMaterial } from "three";
+-export function membrane(state:{points:Vector3[],radii:number[],pitch:number}, shape:"linked", links:{a:number,b:number}[]):BufferGeometry;
++export function membrane(state:{points:Vector3[],radii:number[],pitch:number,morph?:{strength:number[];progress:number;origin:number;sheet:(x:number,y:number)=>number;scratch:object}}, shape:"linked", links:{a:number,b:number}[]):BufferGeometry;
+ export function skinMaterial(weight?:number):ShaderMaterial;
+--- a/packages/explorer/src/client/views/glass.ts
++++ b/packages/explorer/src/client/views/glass.ts
+@@ -1,4 +1,5 @@
+ /** Compare the same settled rooms on the working board, without repainting during a pan or blocking any door. */
++import type { Opening } from "./panes";
+ import {explore} from "./explore";
+ import {activePalette} from "../palette";
+ import type {ExplorerGraphPayload} from "../../shared/types";
+@@ -13,9 +14,9 @@
+   board.render();
+   const api=board.api!, model=board.model!;
+   const pieces=model.pieces.filter(p=>p.files.length&&!p.imagined);
+-  const roads=model.roads.filter(r=>r.kind==="call"&&r.lines.length);
+-  const openings=(piece:WorldPiece)=>new Set(roads.flatMap(r=>r.from===piece.name?["uses:"+r.to]:
+-    r.to===piece.name?["offers:"+(r.door?.name ?? "from "+r.from)]:[])).size;
++  const windows=(piece:WorldPiece):Opening[]=>Array.from(world.querySelectorAll<SVGGElement>(
++    '.w-door-group[data-piece="'+CSS.escape(piece.name)+'"][data-opening]'),group=>JSON.parse(group.dataset.opening!));
++  const openings=(piece:WorldPiece)=>windows(piece).length;
+   const bar=document.createElement("div");
+   bar.id="glass-bar"; bar.hidden=true;
+   const line=document.createElement("div");
+@@ -142,35 +143,11 @@
+   const shots=new Map<string,{still:HTMLCanvasElement,frost:HTMLCanvasElement,wall:HTMLCanvasElement,points:{id:string,x:number,y:number}[]}>();
+   let live="";
+   function frame(name:string,source:HTMLCanvasElement,ground:string,points:{id:string,x:number,y:number}[]){
+-    const entry=cache.get(name)!;
+-    function sheet(files:boolean){
+-      const canvas=document.createElement("canvas");
+-      canvas.width=source.width;
+-      canvas.height=source.height;
+-      const c=canvas.getContext("2d")!;
+-      c.translate(canvas.width/2,canvas.height/2);
+-      c.scale(canvas.width/160,canvas.height/160);
+-      entry.bag.clip(.96,c);
+-      c.fillStyle=ground;
+-      c.fillRect(-80,-80,160,160);
+-      if(files)c.drawImage(source,-80,-80,160,160);
+-      return canvas;
+-    }
+-    // Scatter the light from the *same* projection inside its silhouette.
+-    const still=sheet(true), frost=sheet(false), c=frost.getContext("2d")!;
+-    c.filter="blur("+(source.width*.014)+"px) brightness(130%) saturate(182%) contrast(126%)";
+-    c.drawImage(still,-80,-80,160,160);
+-    c.filter="none";
+-    const glow=c.createLinearGradient(-28,-60,23,52);
+-    glow.addColorStop(0,"#d4f1ff73");
+-    glow.addColorStop(.44,"#accfe73d");
+-    glow.addColorStop(.47,"#abd8f52d");
+-    glow.addColorStop(1,"#558ab233");
+-    // Reflections on the top and side walls keep the volume legible.
+-    entry.bag.glaze(c);
+-    c.fillStyle=glow;
+-    c.fillRect(-80,-80,160,160);
+-    shots.set(name,{still,frost,wall:sheet(false),points});
++    const still=document.createElement("canvas");
++    still.width=source.width; still.height=source.height;
++    still.getContext("2d")!.drawImage(source,0,0);
++    const wall=still.cloneNode() as HTMLCanvasElement;
++    shots.set(name,{still,frost:still,wall,points});
+   }
+   function paint(redrawn=false){
+     const state=api.state();
+@@ -236,13 +213,6 @@
+
+       Object.assign(canvas.style,{display:"block",width:"160px",height:"160px",marginLeft:(w-160)/2+"px",marginTop:(h-160)/2+"px",pointerEvents:"none"});
+       panel.append(canvas);
+-      if(shot&&canvas!==shot.wall){
+-        shot.frost.style.cssText=canvas.style.cssText;
+-        shot.frost.style.position="absolute";
+-        shot.frost.style.inset="0";
+-        shot.frost.classList.add("frost");
+-        panel.append(shot.frost);
+-      }
+       group.append(panel);
+     }
+   }
+@@ -256,7 +226,7 @@
+   const stop=explore(board);
+   return {
+     thumbnail:(name:string)=>shots.get(name)?.frost.toDataURL("image/png"),
+-    paint,openings,frame,pieces,ready:(p:WorldPiece)=>shots.has(p.name),
++    paint,openings,windows,frame,pieces,ready:(p:WorldPiece)=>shots.has(p.name),
+     reveal(name=""){live=name;paint();},
+     release(){live="";shots.clear();paint();},
+     mode:()=>lens.value==="level"?layout.value:lens.value,
+--- a/packages/explorer/src/client/views/travel-room.ts
++++ b/packages/explorer/src/client/views/travel-room.ts
+@@ -1,4 +1,6 @@
+ /** Show a board piece's own files in the native 3D Local Map chamber on the way to and from a path step. */
++import { solidFor } from "./worldMap/layout";
++import { enclosure } from "./shell";
+ import { Mesh, Vector3 } from "three";
+ import { membrane, skinMaterial } from "./form";
+ import type { glassBoard } from "./glass";
+@@ -42,7 +44,8 @@
+     linkLabel: () => "", onDrag() {}, onDragEnd() {}
+   });
+   renderer.setActive(false);
+-  renderer.setChamberStyle("terrarium");
++  renderer.setChamberStyle("off");
++  let exterior:ReturnType<typeof enclosure>|undefined;
+   const labels = document.createElement("div");
+   holder.append(labels);
+   document.body.append(holder);
+@@ -50,7 +53,7 @@
+   const skins = new Map<string, Mesh>();
+   const film = skinMaterial();
+   function skinOf(piece:WorldPiece,nodes:SpatialNode[],links:SpatialLink[]) {
+-    if (nodes.length<2 || !document.body.classList.contains("travel-skins")) return;
++    if (!nodes.length || !document.body.classList.contains("travel-skins")) return;
+     const seen = skins.get(piece.name);
+     if (seen) return seen;
+     const points = nodes.map(point);
+@@ -60,7 +63,7 @@
+     const radii = nodes.map(n=>radius(n)/size);
+     const nearest = points.map(p=>Math.min(...points.filter(q=>q!==p).map(q=>p.distanceTo(q)))).sort((a,b)=>a-b);
+     const typical = radii.slice().sort((a,b)=>a-b)[Math.floor(radii.length/2)];
+-    const pitch = Math.max(.21,Math.min(nearest[Math.floor(points.length/2)], typical*5.5));
++    const pitch = nodes.length===1 ? 1.24 : Math.max(.21,Math.min(nearest[Math.floor(points.length/2)], typical*5.5));
+     const ids = nodes.map(n=>n.id);
+     const pairs = links.map(l=>({a:ids.indexOf(end(l.source)),b:ids.indexOf(end(l.target))}));
+     const mesh = new Mesh(membrane({points,radii,pitch},"linked",pairs),film);
+@@ -72,6 +75,7 @@
+     return mesh;
+   }
+   function visit(piece: WorldPiece, file: string, area: DOMRect, scaleAtBoard:number) {
++    exterior?.dispose();
+     const room = glass.room(piece);
+     const { nodes, links } = room;
+     const skin = skinOf(piece,nodes,links);
+@@ -83,7 +87,7 @@
+     holder.dataset.system = piece.name;
+     holder.dataset.file = file;
+     // The same matched openings the board draws: one per offered name and one per system used.
+-    const openings = glass.openings(piece);
++    const ports=glass.windows(piece), openings=ports.length;
+     holder.dataset.mode=glass.mode();
+     delete holder.dataset.threshold;
+     const override = Number(holder.dataset.overrideDoors);
+@@ -102,9 +106,8 @@
+     lens.updateProjectionMatrix();
+     renderer.cameraPosition(spatialRestCameraPosition(), { x:0, y:0, z:0 });
+     renderer.draw(0);
+-    const apertures = renderer.chamberApertures();
+-    holder.dataset.rays=JSON.stringify(apertures.map(({anchor,target,fileIds})=>({anchor,target,fileIds})));
+-    holder.dataset.litFiles = JSON.stringify(apertures.flatMap(a=>a.fileIds).sort());
++    holder.dataset.rays=JSON.stringify(ports);
++    holder.dataset.litFiles=JSON.stringify(ports.flatMap(o=>o.files).sort());
+     const {theta,phi}=board.state();
+     const worldAngle=theta+Math.PI/4;
+     const bearing=new Vector3(Math.sin(worldAngle)*Math.cos(phi),Math.sin(phi),Math.cos(worldAngle)*Math.cos(phi));
+@@ -157,8 +160,24 @@
+     const group=nodes.map(n=>({center:point(n),radius:radius(n)}));
+     renderer.cameraPosition(nodeAt.clone().add(towards(1)),nodeAt);
+     const fit=inside(piece,nodes,tuning);
++    fit.scale*=.78*Math.min(1,Math.max(.07,fit.headroom*1.16));
++    // A padded surface can extend past the file radius, particularly
++    // when a drum holds just one file. Fit its actual vertices under the lid.
++    if(skin) {
++      const body=solidFor(piece.shape),pts=skin.geometry.getAttribute("position");
++      let extent=0;
++      for(let i=0;i<pts.count;i++){
++        const x=pts.getX(i),z=pts.getZ(i);
++        const side=body.r?Math.hypot(x,z)/body.r:2*Math.max(Math.abs(x)/body.w,Math.abs(z)/body.d);
++        extent=Math.max(extent,2*Math.abs(pts.getY(i))/body.h,side);
++      }
++      fit.scale=Math.min(fit.scale,.92/(skin.scale.x*extent));
++    }
++    const shell=exterior=enclosure(piece,ports,1/fit.scale,fit.centre,renderer.worldSky()==="sun",nodes);
++    renderer.world.add(shell.shell);
++    let port=ports.find(o=>o.files.includes(file))??ports[0];
+     const initialScale=fit.scale*scaleAtBoard;
+-    const initialDistance=height/(2*initialScale*Math.tan(1.5*radians));
++    const initialDistance=height/(2*initialScale*Math.tan(.12*radians));
+     const elements = new Map<string, HTMLSpanElement>();
+     labels.replaceChildren();
+     for (const node of nodes) {
+@@ -193,7 +212,7 @@
+       film.uniforms.weight.value=alpha;
+       holder.dataset.film=alpha.toFixed(3);
+     }
+-    function draw(progress: number, zoom=1, spin=0, tilt=0) {
++    function draw(progress: number, zoom=1, spin=0, tilt=0, swivel=0, rise=0) {
+       const t = smooth(progress);
+       // At the threshold the live camera projects nearly parallel rays at the board scale.
+       // Vary focal length and distance together so the cells neither vanish nor surge forward.
+@@ -201,12 +220,30 @@
+       const aimAt=fit.centre.clone().lerp(nodeAt,t*approach);
+       const far=Math.max(...group.map(g=>g.center.distanceTo(fit.centre)+g.radius));
+       const arcLength=far/Math.sin(Math.atan(Math.tan(33*radians)*Math.min(1,width/height)));
+-      const distance=initialDistance*(arcLength/initialDistance)**t/zoom;
++      const clamp=(x:number)=>Math.max(0,Math.min(1,x));
++      const phase=(a:number,b:number)=>smooth(clamp((progress-a)/(b-a)));
++      // The first half brings the camera square to the actual opening. Hold that
++      // bearing until the jamb is behind the eye, then follow the reader's orbit.
++      const entry=port?new Vector3(...port.centre):bearing.clone().multiplyScalar(40);
++      const outward=entry.clone().normalize();
++      const headOn=phase(.01,.43)-phase(.69,1);
++      const line=towards(phase(.69,1),spin,tilt).lerp(outward,headOn).normalize();
++      const turn=phase(.26,.47)-phase(.47,.565);
++      line.applyAxisAngle(upright,swivel*turn).setY(line.y+rise*turn).normalize();
++      const wall=entry.length()/fit.scale;
++      const mid=wall*.80;
++      const pull=phase(.31,.72), past=phase(.68,1);
++      const distance=(1/(1/initialDistance+(1/mid-1/initialDistance)*pull))*(arcLength/zoom/mid)**past;
+       const finalScale=height/(2*arcLength*Math.tan(33*radians));
+-      const scale=initialScale*(finalScale/initialScale)**t*zoom;
++      const close= Math.max(initialScale,height/(wall*1.76),Math.min(width,height)/(65/fit.scale));
++      const scale=initialScale*(close/initialScale)**phase(0,.6)*(finalScale*zoom/close)**phase(.6,1);
++      shell.glaze(1-phase(.08,.45));
++      shell.expose(port ? (distance<wall*.948||past>0?1:0) : phase(.25,.7));
++      lens.near=Math.max(.1,distance-wall*3.5);
++      lens.far=distance+wall*4;
+       lens.fov=2*Math.atan(height/(2*distance*scale))/radians;
+       lens.updateProjectionMatrix();
+-      const eye = aimAt.clone().addScaledVector(towards(t,spin,tilt), distance);
++      const eye=aimAt.clone().addScaledVector(line,distance);
+       surface(.98-.38*t*approach);
+       // Look out through the walls to the actual board. At reading distance the cards fill the view.
+       renderer.renderer().setClearAlpha(smooth(Math.max(0,(t-.45)/.55)));
+@@ -232,7 +269,7 @@
+         }
+       }
+     }
+-    return { draw, colour:color, surface, project, renderer, nodes, links, labels, elements, radius };
++    return { draw, skin, shell, ports, port:()=>port, select:(key:string)=>{port=ports.find(o=>o.key===key)??port;}, colour:color, surface, project, renderer, nodes, links, labels, elements, radius };
+   }
+-  return { holder, visit, dispose() { for (const skin of skins.values()) skin.geometry.dispose(); film.dispose(); renderer.dispose(); holder.remove(); } };
++  return { holder, visit, dispose() { for (const skin of skins.values()) skin.geometry.dispose(); exterior?.dispose(); film.dispose(); renderer.dispose(); holder.remove(); } };
+ }
+--- a/packages/explorer/src/client/views/fold-in-room.ts
++++ b/packages/explorer/src/client/views/fold-in-room.ts
+@@ -1,5 +1,6 @@
+ /** Pull the real camera back from the wired card plane. The lit files start
+  * on their own card or folder cell, then take their places inside this room. */
++import { foldingSkin } from "./skin";
+ import { Matrix4, Quaternion, Vector3, type InstancedMesh } from "three";
+ import type {connection} from "./crossing";
+ import { activePalette, rgba } from "../palette";
+@@ -121,65 +122,13 @@
+     const to=new Vector3(n.x!,n.y!,n.z!);
+     return {n,to,from:origin?origin.clone().applyMatrix4(plane):to};
+   });
+-  // The room and its windows stay still while the cards move. Steer the real
+-  // volume of light to the moving entry, then to its row as the card opens.
+-  const shafts=renderer.world.getObjectByName("Spatial chamber shafts") as InstancedMesh;
+-  const attributes=shafts.geometry.getAttribute("aShaftParams");
+-  const sky=palette.doorway[renderer.worldSky()];
+-  const rays=renderer.chamberApertures().map((ap,i)=>{
+-    const anchor=new Vector3(...ap.anchor), settled=new Matrix4();
+-    shafts.getMatrixAt(i,settled);
+-    const files=tracks.filter(({n})=>ap.fileIds.includes(n.id));
+-    const targets=files.map(({n})=>{
+-      const card=tags.find(g=>g.c.file.id===n.id);
+-      if(!card)return {n};
+-      // Average only visible, genuinely exposed rows. A controller can serve
+-      // more than one. The selected path alone never turns a row into an entry.
+-      const root=map.querySelector<HTMLElement>('.node-card[data-id="'+CSS.escape(n.id)+'"]');
+-      const rows=Array.from(root?.querySelectorAll(".symbol-doorway-badge,.card-doorway-badge")??[])
+-        .map(r=>r.getBoundingClientRect()).filter(r=>r.width&&r.height);
+-      if(!rows.length)return {n};
+-      const spot=rows.reduce((sum,b)=>sum.add(middle(b)),new Vector3()).divideScalar(rows.length);
+-      const delta=spot.clone().sub(point(card.c.file));
+-      const face=card.c.clone!;
+-      const original=face.style.backgroundImage;
+-      const x=(delta.x+card.c.offsetX)/card.c.scale, y=(delta.y+card.c.offsetY)/card.c.scale;
+-      // Keep the light behind the text. A wash above it would lower the contrast.
+-      const pool=(weight:number)=>{
+-        const image="radial-gradient(ellipse 68% 55% at "+x+"px "+y+"px,"+
+-          rgba(sky.beam,.36*weight)+","+rgba(sky.wash,.13*weight)+" 60%,transparent)";
+-        face.style.backgroundImage=weight ? image+(original&&original!=="none"?","+original:"") : original;
+-      };
+-      return {n,delta:spot.applyMatrix4(plane).sub(point(card.c.file).applyMatrix4(plane)),pool};
+-    });
+-    const alpha=attributes.getZ(i);
+-    return {anchor,targets,alpha,settled};
+-  });
+-  const up=new Vector3(0,1,0);
+-  function illuminate(weight:number,fold:number) {
+-    rays.forEach(({anchor,targets,alpha,settled},i)=>{
+-      // A shared aperture follows the group. Restore the chamber's original
+-      // weighted centre as it settles and when interrupted.
+-      const target=new Vector3();
+-      for(const {n,delta,pool} of targets) {
+-        target.add(new Vector3(n.x!,n.y!,n.z!));
+-        if(delta)target.addScaledVector(delta,1-fold);
+-        pool?.(weight);
+-      }
+-      const direction=target.divideScalar(targets.length||1).sub(anchor);
+-      const len=direction.length();
+-      if(weight>0&&len>0&&targets.length){
+-        const end=up.clone().applyMatrix4(settled).sub(anchor);
+-        direction.lerpVectors(end,direction,weight);
+-        const scale=new Vector3(1,direction.length(),1);
+-        const rotation=new Quaternion().setFromUnitVectors(up,direction.normalize());
+-        shafts.setMatrixAt(i,new Matrix4().compose(anchor,rotation,scale));
+-      } else shafts.setMatrixAt(i,settled);
+-      attributes.setZ(i,alpha*(1+2*weight));
+-    });
+-    shafts.instanceMatrix.needsUpdate=true;
+-    attributes.needsUpdate=true;
+-  }
++  const film=foldingSkin(visit,map,scene,plane,unit);
++  const shutters=film?.faces.flatMap(({band})=>{
++    const d=scene.directories.find(d=>d.directory===band.dataset.directory);
++    const path=d?.clone.querySelector<SVGElement>(".local-membrane-shape");
++    return path?[path]:[];
++  })??[];
++  layer.dataset.membranes=String(film?.faces.length??0);
+   const style=renderer.folding(true);
+   const old={...style};
+   const handoff=new Map([...elements].map(([id,el])=>[id,el.style.visibility]));
+@@ -207,7 +156,7 @@
+     const travel=transitionEase((t-.63)/.33);
+     rise=transitionEase((t-.31)/.25);
+     linked=transitionEase((t-.55)/.08);
+-    incoming=transitionEase((t-.62)/.28);
++    incoming=transitionEase((t-.74)/.19);
+     eye.quaternion.slerpQuaternions(view,q,turn);
+     eye.position.copy(shift).multiplyScalar(1-turn);
+     eye.position.z=mix(start,distance,turn);
+@@ -216,20 +165,24 @@
+     const camera=screen.clone().multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
+     const css=camera.clone().multiply(plane).multiplyScalar(1/start);
+     folders.style.transform=cards.style.transform="matrix3d("+css.elements.join(",")+")";
+-    layer.style.background=rgba(palette.ground.surface,1-transitionEase((t-.04)/.49));
++    layer.style.background=rgba(palette.ground.surface,1-transitionEase((t-.02)/.12));
+     layer.dataset.progress=String(elapsed);
+     layer.dataset.wireFold=String(fold);
+     layer.dataset.tilt=String(tilt*turn);
+-    for (const d of scene.directories)d.clone.style.opacity=String(directoryOpacity((t-.24)*.22/.33,d.depth,levels));
++    for (const d of scene.directories)d.clone.style.opacity=String(directoryOpacity((t-.18)*.22/.25,d.depth,levels));
+     const positions=new Map<string,Vector3>();
+     for(const {n,from,to} of tracks){
+       const p=from.clone().lerp(to,travel);
+       n.x=p.x;n.y=p.y;n.z=p.z;
+       positions.set(n.id,p.applyMatrix4(camera));
+     }
+-    illuminate(transitionEase(t/.28)*(1-transitionEase((t-.87)/.12)),fold);
++    visit.shell.expose(1,transitionEase((t-.24)/.5));
++    visit.shell.background(1-transitionEase((t-.19)/.51));
+     shadows(transitionEase((t-.80)/.16));
+-    visit.surface(.6*transitionEase((t-.8)/.18));
++    const handover=transitionEase((t-.04)/.11);
++    for(const path of shutters)path.style.opacity=String(1-handover);
++    layer.dataset.triangles=String(film?.draw(t)??0);
++    visit.surface(.6);
+     renderer.invalidateAppearance();
+     renderer.draw(0);
+     ink.clearRect(0,0,width,height);
+@@ -312,7 +265,7 @@
+     for(const [id,el] of elements){el.style.visibility=handoff.get(id)!;el.style.opacity="";}
+     labels.style.visibility="";
+     eye.quaternion.copy(q);eye.position.copy(finish);eye.updateMatrixWorld();
+-    illuminate(0,1);
++    film?.restore();visit.shell.expose(1);visit.shell.background(0);
+     shadows(1);
+     Object.assign(renderer.folding(false),old);
+     renderer.invalidateAppearance();
