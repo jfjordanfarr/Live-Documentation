@@ -1,0 +1,73 @@
+width	height	direction	use	expected	reached
+868	901	ltr	worldSkyFromDataset	1	1
+868	901	ltr	hasExternalDoorway	1	1
+868	901	ltr	spatialLightRig (function)	2	2
+868	901	ltr	computeClusterLights	1	1
+868	901	ltr	createSpatialLightingUniforms	1	1
+868	901	ltr	applySpatialLightingUniforms	3	3
+868	901	ltr	uploadClusterLights	1	1
+868	901	ltr	computeChamberBounds	1	1
+868	901	ltr	createSpatialChamber	1	1
+868	901	rtl	worldSkyFromDataset	1	1
+868	901	rtl	hasExternalDoorway	1	1
+868	901	rtl	spatialLightRig (function)	2	2
+868	901	rtl	computeClusterLights	1	1
+868	901	rtl	createSpatialLightingUniforms	1	1
+868	901	rtl	applySpatialLightingUniforms	3	3
+868	901	rtl	uploadClusterLights	1	1
+868	901	rtl	computeChamberBounds	1	1
+868	901	rtl	createSpatialChamber	1	1
+390	844	ltr	worldSkyFromDataset	1	1
+390	844	ltr	hasExternalDoorway	1	1
+390	844	ltr	spatialLightRig (function)	2	2
+390	844	ltr	computeClusterLights	1	1
+390	844	ltr	createSpatialLightingUniforms	1	1
+390	844	ltr	applySpatialLightingUniforms	3	3
+390	844	ltr	uploadClusterLights	1	1
+390	844	ltr	computeChamberBounds	1	1
+390	844	ltr	createSpatialChamber	1	1
+390	844	rtl	worldSkyFromDataset	1	1
+390	844	rtl	hasExternalDoorway	1	1
+390	844	rtl	spatialLightRig (function)	2	2
+390	844	rtl	computeClusterLights	1	1
+390	844	rtl	createSpatialLightingUniforms	1	1
+390	844	rtl	applySpatialLightingUniforms	3	3
+390	844	rtl	uploadClusterLights	1	1
+390	844	rtl	computeChamberBounds	1	1
+390	844	rtl	createSpatialChamber	1	1
+320	720	ltr	worldSkyFromDataset	1	1
+320	720	ltr	hasExternalDoorway	1	1
+320	720	ltr	spatialLightRig (function)	2	2
+320	720	ltr	computeClusterLights	1	1
+320	720	ltr	createSpatialLightingUniforms	1	1
+320	720	ltr	applySpatialLightingUniforms	3	3
+320	720	ltr	uploadClusterLights	1	1
+320	720	ltr	computeChamberBounds	1	1
+320	720	ltr	createSpatialChamber	1	1
+320	720	rtl	worldSkyFromDataset	1	1
+320	720	rtl	hasExternalDoorway	1	1
+320	720	rtl	spatialLightRig (function)	2	2
+320	720	rtl	computeClusterLights	1	1
+320	720	rtl	createSpatialLightingUniforms	1	1
+320	720	rtl	applySpatialLightingUniforms	3	3
+320	720	rtl	uploadClusterLights	1	1
+320	720	rtl	computeChamberBounds	1	1
+320	720	rtl	createSpatialChamber	1	1
+1366	640	ltr	worldSkyFromDataset	1	1
+1366	640	ltr	hasExternalDoorway	1	1
+1366	640	ltr	spatialLightRig (function)	2	2
+1366	640	ltr	computeClusterLights	1	1
+1366	640	ltr	createSpatialLightingUniforms	1	1
+1366	640	ltr	applySpatialLightingUniforms	3	3
+1366	640	ltr	uploadClusterLights	1	1
+1366	640	ltr	computeChamberBounds	1	1
+1366	640	ltr	createSpatialChamber	1	1
+1366	640	rtl	worldSkyFromDataset	1	1
+1366	640	rtl	hasExternalDoorway	1	1
+1366	640	rtl	spatialLightRig (function)	2	2
+1366	640	rtl	computeClusterLights	1	1
+1366	640	rtl	createSpatialLightingUniforms	1	1
+1366	640	rtl	applySpatialLightingUniforms	3	3
+1366	640	rtl	uploadClusterLights	1	1
+1366	640	rtl	computeChamberBounds	1	1
+1366	640	rtl	createSpatialChamber	1	1

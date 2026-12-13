@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-ground="dark" data-mirror="fade">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-SCRIPT_HASH'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Behind a card · Local Map</title>
+<style>
+PALETTE
+* { box-sizing:border-box; }
+body { display:block; overflow:auto; height:auto; font-size:15px; }
+main { max-width:1350px; margin:auto; height:100svh; display:flex; flex-direction:column; gap:14px; padding:20px clamp(12px,2.5vw,32px); }
+header, footer, .filter, .switch, .key, #mirror, #peek, .opening { display:flex; align-items:center; }
+header { justify-content:space-between; }
+.trail { color:var(--text-panel-muted); font-size:13px; }
+h1 { margin:3px 0 0; font-size:clamp(22px,3.3vw,32px); letter-spacing:-.035em; }
+.filter { color:var(--text-secondary); gap:12px; }
+.switch { background:var(--ground-deep); border-radius:11px; padding:4px; gap:2px; }
+button { cursor:pointer; color:var(--text-normal); background:var(--ground-raised); font:inherit; border:1px solid var(--line-interactive); border-radius:9px; padding:0 14px; height:42px; }
+.switch button { border-color:transparent; background:none; height:37px; }
+button[aria-pressed=true]:not(.row) { background:var(--state-selected); color:var(--text-on-selected); }
+button:not(.row):hover { border-color:var(--line-hover); }
+button:focus-visible,input:focus-visible { outline:2px solid var(--state-selected); outline-offset:2px; }
+footer { justify-content:center; gap:clamp(20px,6vw,82px); }
+#peek,#mirror { justify-content:center; gap:9px; }
+#mirror svg, #peek svg { width:20px; height:20px; stroke:currentColor; stroke-width:1.6px; fill:none; }
+#peek[aria-pressed=true] svg { scale:1 -1; }
+.opening { gap:16px; }
+input { accent-color:var(--state-selected); width:clamp(110px,18vw,225px); margin:0; cursor:pointer; height:36px; }
+.key { color:var(--text-secondary); gap:8px; font-size:14px; }
+.key::before,.key::after { content:""; width:12px; height:12px; background:var(--role-offers); }
+.key::after { background:var(--role-uses); border-radius:50%; }
+.key i { width:36px; height:2px; background:linear-gradient(90deg,var(--role-offers),var(--role-uses)); }
+[data-reads] .key { flex-direction:row-reverse; }
+[data-reads] .key i { scale:-1 1; }
+#stage {
+  border:1px solid var(--line-interactive); position:relative; flex:1; min-height:478px;
+  border-radius:15px; overflow:hidden;
+  background:radial-gradient(circle at center, var(--line-subtle) 1px, transparent 1.3px) center / 21px 21px,
+    radial-gradient(ellipse at 50% 42%,var(--ground-card),var(--ground-deep) 115%);
+}
+#board, #words, #peer, #peer-words, #frame, #frame > svg, #peer > svg { position:absolute; inset:0; }
+#board { pointer-events:none; }
+#frame > svg,#peer > svg { width:100%; height:100%; overflow:visible; }
+.sleeve, #rear,#neighbour,.lid { position:absolute; border-radius:9px; }
+#rear,#neighbour {
+  background:linear-gradient(150deg,var(--ground-card-hover),var(--ground-card) 46%,var(--ground-raised));
+  box-shadow:inset 0 0 0 1px var(--line-hover),0 0 0 2px var(--has-tests-border),
+    0 0 0 3px var(--has-tests-line), 0 6px 0 1px var(--line-border),5px 14px 18px rgba(var(--ground-shade-rgb),.52);
+}
+#rear::before {
+  content:""; position:absolute; inset:var(--top) 0 0; border-radius:0 0 8px 8px;
+  box-shadow:inset 0 7px 13px rgba(var(--ground-shade-rgb),.55);
+  background:repeating-linear-gradient(90deg,transparent 0 13px,rgba(var(--ground-sheen-rgb),.025) 13px 14px),
+    linear-gradient(150deg,var(--ground-deep),var(--ground-raised));
+}
+#neighbour::before { content:""; position:absolute; left:6%; right:6%; top:var(--top); border-top:1px solid var(--line-interactive); }
+.sleeve {
+  background:linear-gradient(to right,var(--line-interactive),var(--ground-card-hover));
+  box-shadow:inset -1px 0 var(--ground-deep),inset 1px 0 var(--line-hover);
+  transform-origin:left center;
+  border-radius:1px 0 0 6px;
+}
+.lid {
+  transform-origin:50% 0; border-radius:1px 1px 7px 7px;
+  box-shadow:inset 0 0 0 1px var(--line-hover), inset 0 -3px 0 var(--ground-page),0 2px 0 var(--ground-deep);
+  background:linear-gradient(90deg,var(--line-subtle),transparent 8% 92%,var(--line-subtle)),
+    repeating-linear-gradient(to bottom,transparent 0 calc(var(--pitch) - 1px),rgba(var(--ground-sheen-rgb),.037) calc(var(--pitch) - 1px) var(--pitch)),
+    linear-gradient(150deg,var(--ground-card-hover),var(--ground-card) 58%,var(--ground-raised));
+}
+.lid::before {
+  content:""; position:absolute; inset:0 0 auto; height:5px;
+  background:linear-gradient(transparent,var(--line-hover),var(--ground-card));
+  clip-path:polygon(8% 0,16% 0,16% 100%,84% 100%,84% 0,92% 0,92% 100%,8% 100%);
+}
+.lid::after { content:""; position:absolute; width:11%; left:44.5%; height:4px; bottom:7px; border-radius:4px; background:var(--line-hover); }
+.caption, .row { position:absolute; translate:-50% -50%; white-space:nowrap; text-align:center; overflow:hidden; text-overflow:ellipsis; }
+.caption { color:var(--text-card-file-name); font-size:clamp(16px,1.9vw,19px); font-weight:650; letter-spacing:-.018em; }
+.row { pointer-events:auto; color:var(--text-card-symbol-name); padding:0 4px; border:0; border-radius:5px; background:none; height:var(--pitch); }
+.row[aria-pressed=true] { background:var(--selected-subtle); }
+.row:focus-visible { outline:none; }
+.row:focus-visible::after { content:""; position:absolute; inset:50% 0 auto; translate:0 -50%; height:18px; border:2px solid var(--state-selected); border-radius:4px; }
+.row:enabled:hover { text-decoration:underline; text-underline-offset:3px; }
+#front g { opacity:var(--peer,1); }
+.quiet,#front g.quiet { opacity:calc(.17 * var(--peer,1)); }
+.row.quiet { opacity:.42; }
+#front polygon,.wire {opacity:.89}
+#status { margin:0; color:var(--text-secondary); text-align:center; min-height:20px; line-height:20px; overflow-wrap:anywhere; font-size:14px; }
+.veil { fill:none; stroke:var(--ground-deep); stroke-width:6; }
+.wire { fill:none; stroke-width:2.7; stroke-linecap:round; }
+.uses { fill:var(--role-uses); }
+.offers { fill:var(--role-offers); }
+.pin { pointer-events:all; cursor:pointer; }
+@media(max-width:975px) { .row { font-size:13px; } }
+@media(max-width:790px) {
+  main { padding:11px 7px; gap:9px; }
+  .trail { display:none; }
+  .filter { font-size:13px; gap:6px; }
+  .switch button { padding:0 8px; }
+  footer { gap:12px; }
+  #peek,#mirror { font-size:14px; padding:0 10px; gap:5px; }
+  .opening { gap:8px; }
+  .key { font-size:13px; gap:5px; }
+  .key i { width:21px; }
+  #status { min-height:54px; line-height:18px; font-size:13px; }
+}
+@media(max-width:704px) {
+  #stage { min-height:562px; }
+  .row { font-size:12px; }
+}
+@media(max-width:510px) {
+  .filter { flex-direction:column; gap:3px; }
+  .switch { padding:2px; }
+  .switch button { height:30px; }
+  header { padding:0 3px; }
+  .trail { display:block; font-size:12px; }
+  h1 { font-size:20px; }
+  .key { position:absolute; top:76px; left:50%; translate:-50%; }
+  #stage { margin-top:26px; }
+  input { width:min(22vw,100px); }
+  footer { gap:9px; }
+  #peek,#mirror { padding:0 8px; }
+}
+@media(max-height:700px) and (min-width:705px) {
+  .trail { display:none; }
+  main { gap:7px; padding-top:9px; padding-bottom:9px; }
+}
+@media(max-width:510px) and (max-height:800px) {
+  main { gap:5px; padding-top:5px; padding-bottom:5px; }
+  .trail { display:none; }
+  #stage { margin-top:19px; min-height:528px; }
+  .key { top:63px; }
+}
+</style>
+<body>
+<main>
+  <header>
+    <div><div class="trail">Explorer &nbsp;›&nbsp; Local Map</div><h1>Behind a card</h1></div>
+    <div class="filter">Self-references
+      <div class="switch" role="group" aria-label="Visible self-references">
+        <button id="one" aria-pressed="false">1 of 10</button>
+        <button id="all" aria-pressed="true">10 mapped</button>
+      </div>
+    </div>
+  </header>
+  <div id="stage">
+    <div id="board">
+      <div id="peer" aria-hidden="true">
+        <div id="neighbour"></div><svg id="peer-pins"></svg>
+      </div>
+      <div id="peer-words"></div>
+      <div id="frame" aria-hidden="true">
+        <div id="rear"></div>
+        <svg id="behind"></svg>
+        <div class="sleeve"></div><div class="sleeve"></div><div class="lid"></div>
+        <svg id="front"></svg>
+      </div>
+      <div id="words"></div>
+    </div>
+  </div>
+  <footer>
+    <div class="key">Offers<i></i>Uses</div>
+    <button id="mirror" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 5 L3 8 V16 L10 19 Z M14 5 L21 8 V16 L14 19 Z M12 1 V23"/></svg>
+      Mirror
+    </button>
+    <div class="opening">
+      <button id="peek" aria-pressed="false" title="Lift the face to follow the wires underneath.">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9 L12 3 L21 9 M3 16 L12 10 L21 16 M3 21 H21"/></svg>
+        Peek
+      </button>
+      <input type="range" min="0" max="100" value="0" aria-label="How far to lift the cover">
+    </div>
+  </footer>
+  <p id="status" aria-live="polite"></p>
+</main>
+<script>CLIENT</script>
+</body>
+</html>
