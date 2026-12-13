@@ -8,6 +8,6 @@ Each C# file is one case, and its summary comment says what the code truly does.
 - `App/Types/`: one file per attack on a signature's type link, with the types the cases name in files of their own, so that a link to the wrong file shows.
 - `Binary/`: two classic projects. `Site` reaches `Lib`'s own `SqlCommand` through `Lib.dll`, named by a hint path, not a project reference.
 - `Database/`: a script for every name a case could draw, so that a name read shows as a line to its script.
-- `expected/review-cases.json`: every case as data, with what the reader does at `4fd9fd166`. `tests/integration/live-docs/procedures-review-2.test.ts` makes each a test.
+- `expected/review-cases.json` keeps each case's original expectations. Its `today` field says whether the current reader meets them. `tests/integration/live-docs/procedures-review-2.test.ts` makes each a test.
 
 `App/Procedures/FormFeedDirective.cs`, `VerticalTabDirective.cs`, `NoBreakSpaceDirective.cs`, `LineSeparatorDirective.cs` and `ByteOrderMarkDirective.cs` hold characters an editor may not keep (a form feed, a vertical tab, a no-break space, a line separator, a byte-order mark). The record's `write-directives.mjs` writes them; edit them with care, or write them again with it.
