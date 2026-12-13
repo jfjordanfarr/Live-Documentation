@@ -1,6 +1,6 @@
 # The owner
 
-_December 13, 2026. How to work with the person who owns this repository. Quotations are the owner’s unless otherwise attributed. Use [direction](direction.md) for decisions and open questions, [ideas](ideas.md) for proposals and [the narrative](narrative.md) for the history._
+_December 13, 2026. How to work with the person who owns this repository. Quotations are the owner’s unless otherwise attributed. Use [direction](direction.md) for priorities and open questions, [ideas](ideas.md) for proposals and [the narrative](narrative.md) for the history._
 
 ## Who they are
 
