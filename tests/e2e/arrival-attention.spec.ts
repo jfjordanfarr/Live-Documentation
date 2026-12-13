@@ -1,22 +1,27 @@
 /** Check what a person can still press after pointing at a control while the 2D map pulls back. */
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 
 const service = '.node-card[data-id="PaymentService/PaymentService.cs"]';
 const query = service + ' [aria-label="Inspect PaymentQuery"]';
 
 test.use({ viewport: { width: 1366, height: 720 } });
 
-test.beforeEach(async ({ page }) => {
+async function openDuringPullback(page: Page, arrivalWaits?: "never" | "pointed") {
   // Stop between real animation frames. Waiting for a "stable" button before moving to it would skip the bug.
   await page.clock.install({ time: new Date("2026-12-13T12:00:00Z") });
   await page.clock.pauseAt(new Date("2026-12-13T12:01:00Z"));
-  await page.goto("/samples/estate/?view=local&node=PaymentService/PaymentService.cs");
+  const file = "PaymentService/PaymentService.cs";
+  const address = arrivalWaits
+    ? "s=" + compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: file, layout: { localMap: { arrivalWaits } } })
+    : "view=local&node=" + file;
+  await page.goto("/samples/estate/?" + address);
   await page.locator(query).waitFor();
   await expect.poll(async () => {
     await page.clock.runFor(32);
     return page.locator("#map-container").getAttribute("data-arrival");
   }, { intervals: [0] }).toBe("easing");
-});
+}
 
 async function pointAt(target: Locator) {
   const box = (await target.boundingBox())!;
@@ -28,6 +33,7 @@ async function pointAt(target: Locator) {
 }
 
 test("a press on the query badge still inspects PaymentQuery after the pullback has started", async ({ page }) => {
+  await openDuringPullback(page);
   await page.clock.runFor(64);
   await pointAt(page.locator(query));
   await page.clock.runFor(176);
@@ -39,6 +45,7 @@ test("a press on the query badge still inspects PaymentQuery after the pullback 
 });
 
 test("a visible neighbour’s name stays reachable, then leaving resumes the remaining journey", async ({ page }) => {
+  await openDuringPullback(page);
   await page.clock.runFor(400);
   const name = page.locator('.node-card[data-id="PaymentService/Data/PaymentsContext.cs"] .local-file-name');
   const hit = await pointAt(name);
@@ -57,6 +64,7 @@ test("a visible neighbour’s name stays reachable, then leaving resumes the rem
 });
 
 test("tabbing to Get’s query badge during pullback keeps the focused control in place", async ({ page }) => {
+  await openDuringPullback(page);
   await page.clock.runFor(128);
   await page.locator(service + ' [data-symbol="Get"] [aria-label="Inspect PaymentResult"]').focus();
   await page.keyboard.press("Tab");
@@ -72,6 +80,7 @@ test("tabbing to Get’s query badge during pullback keeps the focused control i
 });
 
 test("leaving a neighbour revealed by Shift+Tab pulls back from the position just shown", async ({ page }) => {
+  await openDuringPullback(page);
   await page.clock.runFor(128);
   await page.locator(service + " .local-file-name").focus();
   const button = page.locator('.node-card[data-id="PaymentService/App.config"]').getByRole("button", { name: "+1 connection outside this view" });
@@ -84,7 +93,7 @@ test("leaving a neighbour revealed by Shift+Tab pulls back from the position jus
   expect(await button.boundingBox()).toEqual(at);
   await page.locator("#view-map").focus();
   await page.clock.runFor(16);
-  // A stale starting position put the button a whole screen away in one frame.
+  // A stale starting position moved this button nearly 700 px in one frame.
   const next = (await button.boundingBox())!;
   expect(Math.abs(next.x - at.x)).toBeLessThan(at.width);
   await page.clock.runFor(800);
@@ -92,6 +101,7 @@ test("leaving a neighbour revealed by Shift+Tab pulls back from the position jus
 });
 
 test("a card passing under a still pointer does not stop the camera", async ({ page }) => {
+  await openDuringPullback(page);
   // Empty space near the right edge at reading size. The service card passes through it and finishes farther right.
   await page.mouse.move(1100, 240);
   const under = () => page.locator(service).evaluate(card => card.contains(document.elementFromPoint(1100, 240)));
@@ -102,3 +112,39 @@ test("a card passing under a still pointer does not stop the camera", async ({ p
   expect(await under()).toBe(false);
   expect(await page.locator("#map-container").getAttribute("data-arrival")).toBeNull();
 });
+
+test("activating a focused badge with a gamepad keeps it beside the reader when focus moves there", async ({ page }) => {
+  await openDuringPullback(page);
+  await page.clock.runFor(128);
+  const badge = page.locator(query);
+  await badge.focus();
+  await page.clock.runFor(96);
+  // Standard button zero (A) activates a focused control without a pointerdown or keydown.
+  await page.evaluate(() => {
+    const pad = { index: 0, connected: true, axes: [], buttons: [{ pressed: true }] };
+    Object.defineProperty(navigator, "getGamepads", { value: () => [pad] });
+    window.dispatchEvent(new Event("gamepadconnected"));
+  });
+  await page.clock.runFor(800);
+  await expect(page.locator("#detail-title")).toHaveText("PaymentQuery.cs");
+  const at = await badge.boundingBox();
+  await page.locator("#detail-close").focus();
+  await page.clock.runFor(800);
+  expect(await badge.boundingBox()).toEqual(at);
+});
+
+for (const mode of ["never", "pointed"] as const) {
+  test(`Arrival Waits ${mode} finishes even when focus reveals a card beyond the final frame`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDuringPullback(page, mode);
+    await expect(page.locator("#tuning-arrival-waits")).toHaveValue(mode);
+    await page.clock.runFor(128);
+    const button = page.locator('.node-card[data-id="Contracts/PaymentQuery.cs"] .local-file-name');
+    await expect(button).not.toBeInViewport();
+    await button.focus();
+    await expect(button).toBeInViewport();
+    await page.clock.runFor(800);
+    await expect(button).toBeFocused();
+    expect(await page.locator("#map-container").getAttribute("data-arrival")).toBeNull();
+  });
+}
