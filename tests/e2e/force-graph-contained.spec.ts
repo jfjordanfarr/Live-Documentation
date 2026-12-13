@@ -88,7 +88,7 @@ for (const native of [false, true]) {
       expect(probes.hole).toEqual(Array(9).fill(0));
       const label = layer.locator(`.perspective-file-name[data-node-id="${probes.seed}"]`);
       await expect(label).toHaveCount(1);
-      const painted = await layer.locator("canvas").evaluate((element, { probes, anchorError }) => {
+      const painted = await layer.locator(".perspective-files").evaluate((element, { probes, anchorError }) => {
         const canvas = element as HTMLCanvasElement, context = canvas.getContext("2d")!, frame = canvas.getBoundingClientRect();
         const label = document.querySelector<HTMLElement>(`.perspective-file-name[data-node-id="${probes.seed}"]`)!;
         const shift = { x: parseFloat(label.style.left) + frame.left - probes.body.x, y: parseFloat(label.style.top) + frame.top - probes.body.labelY };

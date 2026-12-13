@@ -32,6 +32,37 @@ export function transitionEase(value: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** The same lens for the map's surface and the space beyond it, in degrees. */
+export const LOCAL_FIELD_OF_VIEW = 50;
+
+/**
+ * Turn the 2D map away around the held title and pull back as it turns. A point lower on the map comes
+ * toward the eye. A point above the title recedes. Canvas routes and the HTML copies need the same division
+ * by depth, including when the title is off centre. Keep remote, unseen endpoints beyond the near plane
+ * from reappearing on the opposite side.
+ */
+export function tiltedMap(progress: number, pivot: TransitionPoint, height: number) {
+  const focal = Math.max(1, height) / (2 * Math.tan(LOCAL_FIELD_OF_VIEW * Math.PI / 360));
+  const turn = transitionEase(progress / .35);
+  const angle = 52 * Math.PI / 180 * turn;
+  const retreat = focal * .65 * transitionEase(progress / .52);
+  const sin = Math.sin(angle), cos = Math.cos(angle);
+  return {
+    /** Dot product of the upturned card normal with the room's light in camera coordinates (Y up). */
+    incidence(key: { y: number; z: number }): number {
+      return Math.max(0, key.y * sin + key.z * cos);
+    },
+    project(this: void, { x, y }: TransitionPoint): TransitionPoint {
+      const scale = focal / Math.max(focal * .1, focal + retreat - (y - pivot.y) * sin);
+      return { x: pivot.x + (x - pivot.x) * scale, y: pivot.y + (y - pivot.y) * cos * scale };
+    },
+    /** The copy has its transform origin at the pivot. */
+    transform(x: number, y: number): string {
+      return `perspective(${focal}px) translateZ(${-retreat}px) rotateX(${angle}rad) translate(${x - pivot.x}px, ${y - pivot.y}px)`;
+    }
+  };
+}
+
 /**
  * Opacity ramp for a travelling file-name pill during the card fold/unfold phase:
  * stays invisible while the 2D card itself is legible (`fold <= 0.55`, where card opacity >= 0.45)

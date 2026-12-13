@@ -64,6 +64,9 @@ export const DEFAULT_CHAMBER_STYLE: ChamberStyle = "terrarium";
 /** Default World Map room primitive when no board shape is active. */
 export const DEFAULT_CHAMBER_SHAPE: ChamberShape = "cube";
 
+/** The stationary surfaces alone, for a picture before files and their light and shadows arrive. */
+export const CHAMBER_WALLS_LAYER = 1;
+
 /** Maximum instanced analytical contact shadows drawn on the floor. */
 export const MAX_CHAMBER_SHADOWS = 256;
 
@@ -956,6 +959,7 @@ export function createSpatialChamber(
   });
 
   const shellMesh = configureChamberMesh(new Mesh(cuboidGeometry, shellMaterial), "Spatial chamber shell", 1);
+  shellMesh.layers.enable(CHAMBER_WALLS_LAYER);
   scene.add(shellMesh);
 
   // 2. Contact shadows mesh: instanced soft analytical Gaussian shadows clipped cleanly to floor footprint.
@@ -1098,6 +1102,7 @@ export function createSpatialChamber(
       }`
   });
   const apertureMesh = configureChamberMesh(new InstancedMesh(apertureGeometry, apertureMaterial, MAX_CHAMBER_APERTURES), "Spatial chamber apertures", 3);
+  apertureMesh.layers.enable(CHAMBER_WALLS_LAYER);
   apertureMesh.count = 0;
   apertureMesh.instanceMatrix.setUsage(DynamicDrawUsage);
   scene.add(apertureMesh);

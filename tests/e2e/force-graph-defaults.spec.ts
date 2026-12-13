@@ -174,7 +174,7 @@ test("Skin directory cards visibly travel to their real cell or sole file in bot
     const shift = { x: label.x - models.x, y: label.y - sourcePoints.get(models.id)!.labelY };
     const probes = models.files.map(file => ({ x: file.x + shift.x, y: file.y + shift.y, color: file.color }));
     const contour = models.boundary.reduce((best, point) => point.x > best.x ? point : best);
-    const painted = await layer.locator("canvas").evaluate((element, { probes, contour }) => {
+    const painted = await layer.locator(".perspective-files").evaluate((element, { probes, contour }) => {
       const canvas = element as HTMLCanvasElement;
       const context = canvas.getContext("2d")!, frame = canvas.getBoundingClientRect();
       const ratio = canvas.width / frame.width;
@@ -200,7 +200,7 @@ test("Skin directory cards visibly travel to their real cell or sole file in bot
       await atElapsed(0.85);
       await expect(layer).toHaveAttribute("data-file-pairs", "0");
       await expect(layer).toHaveAttribute("data-wire-fold", "0");
-      const transparent = await layer.locator("canvas").evaluate(element => {
+      const transparent = await layer.locator(".perspective-files").evaluate(element => {
         const canvas = element as HTMLCanvasElement;
         const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
         return pixels.every((value, index) => index % 4 !== 3 || value === 0);

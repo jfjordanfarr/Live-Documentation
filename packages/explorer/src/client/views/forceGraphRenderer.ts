@@ -15,12 +15,14 @@ import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
 import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type SpatialDrawLink, type SpatialDrawStyle, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
-import { createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
+import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type WorldSky } from "./forceGraphLighting";
 import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
+import { LOCAL_FIELD_OF_VIEW } from "./perspectiveGeometry";
+import type { SceneRoom } from "./perspectiveTransition";
 
 /** Mouse/touch motion within this CSS-pixel distance is still a click, shared with the view's press/hold handling. */
 export const SPATIAL_DRAG_SLOP = 6;
@@ -41,7 +43,7 @@ export interface SpatialRendererOptions<N, L> {
 /** A direct Three renderer with a bounded number of scene objects, irrespective of graph size. */
 export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>> {
   private readonly world = new Scene();
-  private readonly eye = new PerspectiveCamera(50, 1, .1, 125000);
+  private readonly eye = new PerspectiveCamera(LOCAL_FIELD_OF_VIEW, 1, .1, 125000);
   private readonly gpu = new WebGLRenderer({ antialias: true, alpha: true });
   private readonly orbit: OrbitControls;
   private readonly orbitStepper: OrbitStepper;
@@ -388,6 +390,30 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   /** Freeze selected submitted skins in CSS pixels without re-running layout or reading diagnostic metadata. */
   captureBodies(selected: ReadonlySet<string>): Map<string, SceneBody> {
     return projectSpatialBodies(this.buffers.captureBodies(selected), this.eye, this.viewWidth, this.viewHeight);
+  }
+
+  /**
+   * Two pictures at the frozen camera. The floor and openings can appear behind moving files. Their
+   * settled shadows, shafts and the native sphere lighting belong to the moment the files arrive.
+   * Draw directly, without advancing the orbit, layout or size policy, then leave the normal frame up.
+   */
+  captureRoom(frame: DOMRect): SceneRoom | undefined {
+    if (this.gpu.getContext().isContextLost() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const draw = (camera: PerspectiveCamera): HTMLCanvasElement => {
+      const source = this.gpu.domElement, picture = document.createElement("canvas");
+      picture.width = source.width;
+      picture.height = source.height;
+      this.gpu.render(this.world, camera);
+      picture.getContext("2d")!.drawImage(source, 0, 0);
+      return picture;
+    };
+    const walls = this.eye.clone();
+    walls.layers.set(CHAMBER_WALLS_LAYER);
+    return {
+      frame, walls: draw(walls), scene: draw(this.eye), sky: this.sky,
+      key: this.directional.position.clone().transformDirection(this.eye.matrixWorldInverse),
+      doors: new Map(this.buffers.collectChamberScene().doorways.flatMap(d => d.fileId ? [[d.fileId, d.opacity]] : []))
+    };
   }
 
   /** Read or set the canvas width in CSS pixels. */

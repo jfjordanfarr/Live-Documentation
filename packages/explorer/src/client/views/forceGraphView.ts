@@ -4208,7 +4208,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         radius: Math.abs(screenEdge.x - center.x), color: typeof colorForNode === "function" ? colorForNode(node) : activePalette().kind.other,
         ...(backing && (backing.rim || backing.rings.length) ? { backing } : null) }];
     });
-    return { files, directoryRepresentatives: new Map(directoryRepresentatives), links: instance.captureLinks().map(link => ({ source: resolveLinkEndpoint(link.source as string | { id: string }), target: resolveLinkEndpoint(link.target as string | { id: string }) }))
+    return { files, room: instance.captureRoom(rect), directoryRepresentatives: new Map(directoryRepresentatives), links: instance.captureLinks().map(link => ({ source: resolveLinkEndpoint(link.source as string | { id: string }), target: resolveLinkEndpoint(link.target as string | { id: string }) }))
       .filter(link => !shells.has(link.source) && !shells.has(link.target) && !communityShells.has(link.source) && !communityShells.has(link.target)) };
   }
 

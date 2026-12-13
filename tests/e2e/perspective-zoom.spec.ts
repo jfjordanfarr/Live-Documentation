@@ -5,6 +5,7 @@ import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGr
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { retainedKey } from "../../packages/explorer/src/client/views/retained-state";
+import { WORLD_THEME_STORAGE_KEY } from "../../packages/explorer/src/client/views/worldMap/controller";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { currentSnapshot, newestKey, pathAddress } from "./search-bar";
 import { loadGraph, localMapSettled, panIntoView } from "./still-picture";
@@ -362,8 +363,10 @@ test("zoomed-out 2D -> 3D transition mounts the frozen card copy with its title 
   }, { timeout: 10_000, message: "PaymentService.cs settles near the center of the 3D viewport rather than stranded in the top-right corner" }).toBe(true);
 });
 
-test("the wired map tilts as one plane on departure and return", async ({ page }) => {
+for (const sky of ["light", "dark"]) test(`the wired map tilts as one plane on departure and return under the ${sky} sky`, async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 640 });
+  await observeGraph(page);
+  await page.addInitScript(({ key, sky }) => localStorage.setItem(key, sky), { key: WORLD_THEME_STORAGE_KEY, sky });
   const from = "Portal/Controllers/PaymentsController.cs", client = "Portal/Services/GatewayClient.cs";
   const to = "Gateway/Controllers/PaymentsController.cs";
   await page.clock.install();
@@ -372,11 +375,23 @@ test("the wired map tilts as one plane on departure and return", async ({ page }
   const layer = page.locator(".perspective-transition[data-graph-files]");
   for (const direction of ["3D", "2D"]) {
     await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
+    const sphere = direction === "2D" ? (await renderedNodes(page)).find(node => node.id === client)! : null;
     await page.getByRole("button", { name: direction, exact: true }).evaluate(button => (button as HTMLElement).click());
     await expect.poll(async () => {
       await page.clock.runFor(16);
       return layer.count();
     }, { intervals: [0] }).toBe(1);
+    if (sphere) {
+      // The 2D toolbar shortens the drawing area. That must crop the bottom, never squash the room
+      // and send the sphere away from its native position on the first frame.
+      const peak = await layer.locator(".perspective-files").evaluate((canvas: HTMLCanvasElement, point) => {
+        const frame = canvas.getBoundingClientRect();
+        const x = Math.round((point.x - frame.left) * canvas.width / frame.width);
+        const y = Math.round((point.y - frame.top) * canvas.height / frame.height);
+        return Math.max(...canvas.getContext("2d")!.getImageData(x, y, 1, 1).data.slice(0, 3));
+      }, sphere);
+      expect(peak, "GatewayClient.cs stands where the 3D camera put it").toBeGreaterThan(120);
+    }
     // Stop in the card fold in both directions. Measure the real projected edges in the browser.
     const elapsed = Number(await layer.getAttribute("data-progress"));
     await page.clock.runFor(Math.round(((direction === "3D" ? .3 : .7) - elapsed) * 1400));
@@ -390,8 +405,15 @@ test("the wired map tilts as one plane on departure and return", async ({ page }
         return rect;
       };
       const top = edge("0"), bottom = edge("100%");
+      const beam = document.createElement("span");
+      beam.style.color = "var(--doorway-beam)";
+      wrapper.append(beam);
+      const expected = getComputedStyle(beam).color.match(/\d+/g)!.join(", ");
+      beam.remove();
       return {
         id: (wrapper.nextElementSibling as HTMLElement).dataset.nodeId,
+        name: Number(getComputedStyle(wrapper.nextElementSibling!).opacity),
+        lit: getComputedStyle(wrapper).boxShadow.includes(expected),
         alpha: Number(getComputedStyle(wrapper).opacity), near: bottom.width, far: top.width,
         shift: bottom.left + bottom.width / 2 - top.left - top.width / 2
       };
@@ -399,6 +421,8 @@ test("the wired map tilts as one plane on departure and return", async ({ page }
     for (const id of [from, client, to]) {
       const card = cards.find(item => item.id === id)!;
       expect(card.alpha).toBeGreaterThan(.65);
+      expect(card.name).toBeGreaterThan(.95);
+      expect(card.lit, "both controllers offer HTTP routes, the client consumes one").toBe(id !== client);
       expect(card.far).toBeGreaterThan(80);
       expect(card.near, id).toBeGreaterThan(1.05 * card.far);
     }

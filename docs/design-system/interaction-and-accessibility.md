@@ -468,6 +468,7 @@ Counted in the client source and the template on 2026-11-18: 236 `aria-` attribu
 *Transition*: animation between two states that shows where each thing went, so the eye need not search again.
 
 **Keep the subject recognisable as the view changes.** Move what persists from its old place to its new one, fade what leaves and bring new detail into view around a landmark.
+- When switching Local Map perspectives, turn the whole wired map together. Keep the selected file’s name upright as the card folds, carry the emphasis on a path through the moving file pairs and let the room appear behind them. A file that offers an external opening keeps the light of the active sky. Following a wire to a file does not by itself light that file.
 - Why: *object constancy*; the owner, 2026-09-30: "As modern models iterate with screenshots, they cannot feel the sudden hop from connection to connection which could otherwise be mediated with a great transition." ([Turn 16 of the September 30 record](../../AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-30/2026-09-30.2.record.md#turn-16)); AGENTS.md, "Orientation" and "Judge motion and whole journeys".
 - Where: `views/perspectiveTransition.ts` (2D to 3D and back), `views/localView/branch-renderer.ts` and `pan-zoom.ts` (2D moves), `views/forceGraphReveal.ts` (3D reveal).
 - Checked by: `tests/e2e/local-map-motion.spec.ts`, `perspective-zoom.spec.ts`, `local-map-row-motion.spec.ts`.

@@ -1,6 +1,35 @@
+import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tokenLabelPresence } from "./perspectiveGeometry";
+import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tiltedMap, tokenLabelPresence } from "./perspectiveGeometry";
+
+describe("one plane for cards and wires", () => {
+  const pivot = { x: 764, y: 285 }, height = 500;
+
+  it("starts flat, holds the title and projects both ends through the 3D lens", () => {
+    const camera = new PerspectiveCamera(50, 1, .1, 5000);
+    const distance = height * camera.projectionMatrix.elements[5] / 2;
+    const flat = tiltedMap(0, pivot, height), raised = tiltedMap(.52, pivot, height);
+    for (const point of [pivot, { x: 500, y: 150 }, { x: 1030, y: 430 }]) {
+      expect(flat.project(point)).toEqual(point);
+      const expected = new Vector3(point.x - pivot.x, pivot.y - point.y, 0);
+      expected.applyAxisAngle(new Vector3(1, 0, 0), -52 * Math.PI / 180);
+      expected.z -= 1.65 * distance;
+      expected.project(camera);
+      const actual = raised.project(point);
+      expect(actual.x).toBeCloseTo(pivot.x + expected.x * height / 2);
+      expect(actual.y).toBeCloseTo(pivot.y - expected.y * height / 2);
+    }
+    expect(raised.project({ x: 950, y: 8000 }).x).toBeGreaterThan(pivot.x);
+  });
+
+  it("turns toward overhead light and gets no direct light from behind", () => {
+    const flat = tiltedMap(0, pivot, height), raised = tiltedMap(.52, pivot, height);
+    expect(flat.incidence({ y: 1, z: 0 })).toBe(0);
+    expect(raised.incidence({ y: 1, z: 0 })).toBeCloseTo(.788);
+    expect(raised.incidence({ y: -1, z: 0 })).toBe(0);
+  });
+});
 
 describe("native perspective correspondence", () => {
   it("matches real cell hubs and single-file directory representatives without inventing absent destinations", () => {

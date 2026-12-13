@@ -12,7 +12,7 @@ import { activePalette, mix, rgba, whenPaletteChanges } from "../palette";
 import { backingGap, backingLine, backingStrength, type SphereBacking } from "./forceGraphBackingMarks";
 import { directoryNodeId } from "./forceGraphData";
 import type { SceneBody } from "./perspectiveBodies";
-import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tokenLabelPresence, type TransitionPoint } from "./perspectiveGeometry";
+import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, type TransitionPoint } from "./perspectiveGeometry";
 
 /** Screen-space correspondence between native cards and native force positions. */
 export interface SceneFile {
@@ -32,8 +32,19 @@ export interface SceneFile {
 export interface ForceScene {
   files: SceneFile[];
   links: { source: string; target: string }[];
+  room?: SceneRoom;
   /** A collapsed Structure directory whose real destination is its sole file, without duplicating the file node. */
   directoryRepresentatives?: ReadonlyMap<string, string>;
+}
+
+/** The same camera before and after the files arrive. Door opacities come from the submitted 3D drawing. */
+export interface SceneRoom {
+  frame: DOMRect;
+  walls: HTMLCanvasElement;
+  scene: HTMLCanvasElement;
+  sky: "sun" | "moon";
+  key: { x: number; y: number; z: number };
+  doors: ReadonlyMap<string, number>;
 }
 
 interface CardSnapshot {
@@ -51,6 +62,7 @@ interface CardSnapshot {
 interface WireSnapshot {
   provider: string;
   consumer: string;
+  path: boolean;
   points: TransitionPoint[];
   opacity: number;
   width: number;
@@ -63,6 +75,7 @@ interface DirectorySnapshot {
   x: number;
   y: number;
   scale: number;
+  mirrored: boolean;
 }
 
 /** Native reading geometry, captured before the view is hidden or its camera changes. */
@@ -110,8 +123,7 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     const title = card.querySelector<HTMLElement>(directory ? ".local-directory-closed__name" : ".node-title");
     if (!title) return [];
     const rect = card.getBoundingClientRect(), t = title.getBoundingClientRect();
-    // A card is drawn only inside its own box while it folds (it shrinks toward its title and has gone before its token
-    // moves), so a card outside the transition's frame is never seen and is not copied: its token travels all the same.
+    // Copy what the reader saw on the map. A card off screen can come into view as a named file on withdrawal.
     const x = t.left + t.width / 2, y = t.top + t.height / 2;
     const snapshot: CardSnapshot = { file: { id: directory ? directoryNodeId(card.dataset.directory!) : card.dataset.id!,
       name: title.textContent ?? "", x, y, radius: 5 },
@@ -144,12 +156,13 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     const local = outline ? sampleOutline(outline, steps)
       : Array.from({ length: steps + 1 }, (_, i) => path.getPointAtLength(length * i / steps));
     const points = local.map(point => ({ x: matrix.a * point.x + matrix.c * point.y + matrix.e, y: matrix.b * point.x + matrix.d * point.y + matrix.f }));
-    return [{ provider: path.dataset.targetId, consumer: path.dataset.sourceId, points,
+    return [{ provider: path.dataset.targetId, consumer: path.dataset.sourceId, path: path.dataset.pathWire === "true", points,
       opacity: Number(style.opacity) * Number(path.tagName === "polygon" ? style.fillOpacity : style.strokeOpacity),
       width: parseFloat(style.strokeWidth) * Math.hypot(matrix.a, matrix.b) }];
   });
   const wiresDone = performance.now();
   performance.measure("live-docs:capture-wires", { start: cardsDone, end: wiresDone });
+  const mirrored = !!root.querySelector('#map-viewport[data-reads="usesFirst"]');
   const directories = [...root.querySelectorAll<HTMLElement>(".local-directory-band")].map(band => {
     const rect = band.getBoundingClientRect();
     // A band is drawn only inside its own box, so one outside the frame stands in the layer as an empty box of its
@@ -168,7 +181,7 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     // The box stands at once; its copies are made in the slices with the cards' (2026-11-21: made at once, the 22
     // shells of graph.ts's picture held the 3D press for 325 to 383 ms of its 600 to 690).
     const snapshot: DirectorySnapshot = { directory: band.dataset.directory ?? "", depth, clone: document.createElement("div"),
-      x: rect.left, y: rect.top, scale: rect.width / band.offsetWidth };
+      x: mirrored ? rect.right : rect.left, y: rect.top, scale: rect.width / band.offsetWidth, mirrored };
     Object.assign(snapshot.clone.style, box);
     if (moving && (parts.own || parts.shape || parts.label)) {
       copies.push({ steps: shellCopySteps(band, parts, seen, catalog), done: copy => { Object.assign(copy.style, box); snapshot.clone = copy; } });
@@ -223,11 +236,25 @@ export function animatePerspective(
   layer.setAttribute("aria-hidden", "true");
   layer.inert = true;
   Object.assign(layer.style, { left: `${viewport.left}px`, top: `${viewport.top}px`, width: `${viewport.width}px`, height: `${viewport.height}px` });
+  const focus = cards.find(card => card.file.id === focusId)?.file;
+  const pivot = focus && meets({ left: focus.x, top: focus.y, right: focus.x, bottom: focus.y }, viewport)
+    ? focus : { x: viewport.left + viewport.width / 2, y: viewport.top + viewport.height / 2 };
+  const origin = { left: `${pivot.x - viewport.left}px`, top: `${pivot.y - viewport.top}px`, transformOrigin: "0 0" };
+  // The room is still behind the moving files. Keep its walls on their own layer so we never
+  // repaint them through every translucent mark. On return the toolbar clips the bottom of the
+  // room. Its original bounds keep the two drawings registered.
+  const { room } = graph;
+  if (room) {
+    const { left, top, width, height } = room.frame;
+    Object.assign(room.walls.style, { position: "absolute", left: `${left - viewport.left}px`, top: `${top - viewport.top}px`,
+      width: `${width}px`, height: `${height}px` });
+    layer.append(room.walls);
+  }
   for (const directory of directories) {
     const { clone } = directory;
     clone.dataset.transitionDirectory = directory.directory;
     clone.dataset.depth = String(directory.depth);
-    Object.assign(clone.style, { left: `${directory.x - viewport.left}px`, top: `${directory.y - viewport.top}px`, transform: `scale(${directory.scale})` });
+    Object.assign(clone.style, origin);
     layer.append(clone);
   }
   const bodyPaths = new Map(graph.files.flatMap(file => {
@@ -252,6 +279,7 @@ export function animatePerspective(
   }).sort((a, b) => a.pass - b.pass || a.order - b.order);
   const levels = 1 + Math.max(0, ...directories.map(directory => directory.depth));
   const canvas = document.createElement("canvas");
+  canvas.className = "perspective-files";
   canvas.width = Math.ceil(viewport.width * devicePixelRatio); canvas.height = Math.ceil(viewport.height * devicePixelRatio);
   Object.assign(canvas.style, { width: "100%", height: "100%", position: "absolute" });
   layer.append(canvas);
@@ -260,14 +288,22 @@ export function animatePerspective(
   // The layer goes from the 2D map's ground to the 3D map's as the background phase runs; the wires fold in the roles'
   // colours, and the files and skins in the 3D map's own.
   const palette = activePalette();
+  const light = room && palette.doorway[room.sky];
   const projected = new Map(graph.files.map(file => [file.id, file]));
   const local = new Map(cards.map(card => [card.file.id, card]));
   const correspondences = perspectiveCorrespondences([...local.keys()], new Set(projected.keys()), graph.directoryRepresentatives);
   const localForFile = new Map([...correspondences].map(([localId, graphId]) => [graphId, local.get(localId)!]));
   const pairKey = (a: string, b: string): string => JSON.stringify([a, b].sort());
   const pairs = new Map<string, WireSnapshot[]>();
+  const pathPairs = new Set<string>();
+  const landmarks = new Set([focusId]);
   for (const wire of wires) {
     const key = pairKey(wire.provider, wire.consumer);
+    if (wire.path) {
+      pathPairs.add(key);
+      if (wire.provider === focusId) landmarks.add(wire.consumer);
+      if (wire.consumer === focusId) landmarks.add(wire.provider);
+    }
     const group = pairs.get(key) ?? [];
     group.push(wire); pairs.set(key, group);
   }
@@ -278,7 +314,7 @@ export function animatePerspective(
     if (card.clone) {
       wrapper = document.createElement("div");
       wrapper.className = "perspective-card local-column center";
-      Object.assign(wrapper.style, { position: "absolute", width: `${card.width}px`, height: `${card.height}px`, transformOrigin: "0 0" });
+      Object.assign(wrapper.style, origin, { position: "absolute", width: `${card.width}px`, height: `${card.height}px` });
       Object.assign(card.clone.style, { width: `${card.width}px`, height: `${card.height}px`, boxSizing: "border-box", margin: "0", transition: "none" });
       wrapper.append(card.clone); layer.append(wrapper);
     }
@@ -286,37 +322,60 @@ export function animatePerspective(
     label.className = "perspective-file-name";
     label.dataset.nodeId = card.file.id;
     label.textContent = card.file.name;
+    const held = card.file.id === focusId;
+    const landmark = landmarks.has(card.file.id);
+    if (landmark) {
+      label.style.zIndex = held ? "2" : "1";
+      label.style.background = palette.scene.travellingName;
+      Object.assign(label.style, { maxWidth: "calc(100% - 8px)", overflow: "hidden", textOverflow: "ellipsis" });
+      if (held) label.style.outline = `1px solid ${palette.state.selected}`;
+    }
     layer.append(label);
-    return { card, wrapper, label };
+    const title = landmark && wrapper?.querySelector<HTMLElement>(".perspective-title");
+    return { card, wrapper, label, title, landmark, held };
   });
   document.body.append(layer);
   let frameId = 0;
+  const release = (): void => {
+    cancelAnimationFrame(frameId);
+    layer.remove();
+    canvas.width = 0;
+    if (room) room.walls.width = room.scene.width = 0;
+  };
   const start = performance.now();
   const frame = (now: number): void => {
     const elapsed = Math.min(1, (now - start) / 1400);
     const progress = toGraph ? elapsed : 1 - elapsed;
     const { fold, move, background } = perspectivePhases(progress);
-    for (const directory of directories) directory.clone.style.opacity = String(directoryOpacity(progress, directory.depth, levels));
+    const plane = tiltedMap(progress, pivot, viewport.height);
+    for (const { clone, x, y, scale, mirrored, depth } of directories) {
+      clone.style.opacity = String(directoryOpacity(progress, depth, levels));
+      clone.style.transform = `${plane.transform(x, y)} scale(${mirrored ? -scale : scale}, ${scale})`;
+    }
     layer.style.backgroundColor = mix(palette.ground.surface, palette.scene.ground, background);
     const positions = new Map<string, SceneFile>();
     for (const file of graph.files) {
       const card = localForFile.get(file.id);
-      positions.set(file.id, card ? { ...file, x: card.file.x + (file.x - card.file.x) * move, y: card.file.y + (file.y - card.file.y) * move } : file);
+      const point = card && plane.project(card.file);
+      positions.set(file.id, point ? { ...file, x: point.x + (file.x - point.x) * move, y: point.y + (file.y - point.y) * move } : file);
     }
     context.clearRect(0, 0, viewport.width, viewport.height);
+    if (room) room.walls.style.opacity = String(transitionEase((progress - .22) / .34));
     layer.dataset.wireFold = String(fold);
-    for (const group of pairs.values()) {
+    for (const [key, group] of pairs) {
       if (fold === 1) continue;
+      const path = pathPairs.has(key);
       for (const wire of group) {
-        const provider = positions.get(correspondences.get(wire.provider) ?? wire.provider) ?? local.get(wire.provider)?.file;
-        const consumer = positions.get(correspondences.get(wire.consumer) ?? wire.consumer) ?? local.get(wire.consumer)?.file;
+        const provider = local.get(wire.provider)?.file;
+        const consumer = local.get(wire.consumer)?.file;
         if (!provider || !consumer) continue;
-        const points = gatherWire(wire.points, provider, consumer, fold);
-        context.globalAlpha = wire.opacity * (1 - fold) + .32 / group.length * fold;
-        context.lineWidth = wire.width * (1 - fold) + fold;
+        const points = gatherWire(wire.points, provider, consumer, fold).map(plane.project);
+        context.globalAlpha = wire.opacity * (1 - fold) + (path ? 1 : .32) / group.length * fold;
+        context.lineWidth = wire.width * (1 - fold) + (path ? 2 : 1) * fold;
         const a = points[0], b = points[points.length - 1];
         const gradient = context.createLinearGradient(a.x - viewport.left, a.y - viewport.top, b.x - viewport.left, b.y - viewport.top);
-        gradient.addColorStop(0, palette.role.offers); gradient.addColorStop(1, palette.role.uses);
+        gradient.addColorStop(0, path ? mix(palette.role.offers, palette.scene.wire, fold) : palette.role.offers);
+        gradient.addColorStop(1, path ? mix(palette.role.uses, palette.scene.wire, fold) : palette.role.uses);
         context.strokeStyle = gradient;
         context.beginPath();
         points.forEach((point, i) => {
@@ -331,17 +390,28 @@ export function animatePerspective(
       const a = positions.get(link.source), b = positions.get(link.target);
       if (!a || !b) continue;
       const localA = localForFile.get(a.id), localB = localForFile.get(b.id);
-      const inside = !!localA && !!localB && pairs.has(pairKey(localA.file.id, localB.file.id));
+      const pair = localA && localB ? pairKey(localA.file.id, localB.file.id) : "";
+      const inside = pairs.has(pair);
       if (fold < 1 && inside) continue;
-      context.globalAlpha = inside ? .32 : background * .16;
-      context.strokeStyle = inside ? palette.role.offers : palette.scene.unmatchedWire;
+      const path = pathPairs.has(pair);
+      context.lineWidth = path ? 2 : 1;
+      context.globalAlpha = path ? 1 : inside ? .32 : background * .16;
+      context.strokeStyle = path ? palette.scene.wire : inside ? palette.role.offers : palette.scene.unmatchedWire;
       context.beginPath(); context.moveTo(a.x - viewport.left, a.y - viewport.top); context.lineTo(b.x - viewport.left, b.y - viewport.top); context.stroke();
     }
+    context.lineWidth = 1;
     for (const file of positions.values()) {
       if (file.body) continue;
       context.globalAlpha = localForFile.has(file.id) ? fold : background;
       context.fillStyle = file.color;
       const radius = Math.max(.5, Math.min(80, file.radius)), x = file.x - viewport.left, y = file.y - viewport.top;
+      const door = room?.doors.get(file.id);
+      if (room && light && door && door > .35) {
+        const gradient = context.createLinearGradient(x, y - radius, x, y + radius);
+        gradient.addColorStop(0, mix(light.beam, light.wash, .4));
+        gradient.addColorStop(.8, file.color);
+        context.fillStyle = gradient;
+      }
       context.beginPath(); context.arc(x, y, radius, 0, 2 * Math.PI); context.fill();
       // The token wears its sphere's backing marks as the sphere does (the trial of 2026-11-27): the documentation's rim on
       // its edge, its rings outside it, held in pixels at the weight and strength its size gives them.
@@ -380,30 +450,50 @@ export function animatePerspective(
       }
       context.restore();
     }
+    if (room && progress > .88) {
+      const { left, top, width, height } = room.frame;
+      context.globalAlpha = transitionEase((progress - .88) / .12);
+      context.drawImage(room.scene, left - viewport.left, top - viewport.top, width, height);
+    }
     context.globalAlpha = 1;
-    for (const { card, wrapper, label } of ghosts) {
-      const counterpart = projected.get(correspondences.get(card.file.id) ?? "");
+    for (const { card, wrapper, label, title, held, landmark } of ghosts) {
+      const counterpart = positions.get(correspondences.get(card.file.id) ?? "");
       const destination = counterpart ?? card.file;
-      const x = card.file.x + (destination.x - card.file.x) * move - viewport.left;
-      const y = card.file.y + (destination.y - card.file.y) * move - viewport.top;
       // A Structure folder travels to its cell hub or canonical sole file; an unmatched folder fades in/out;
       // showing only its name during the fold would leave unexplained floating text with no corresponding sphere.
       const shrink = counterpart ? 1 - fold : 1;
       if (wrapper) {
-        wrapper.style.left = `${x - card.offsetX * shrink}px`;
-        wrapper.style.top = `${y - card.offsetY * shrink}px`;
-        wrapper.style.transform = `scale(${card.scale * shrink})`;
+        const transform = plane.transform(card.file.x - card.offsetX * shrink, card.file.y - card.offsetY * shrink);
+        wrapper.style.transform = `${transform} scale(${card.scale * shrink})`;
         wrapper.style.opacity = String(1 - fold);
+        if (room && light && (room.doors.get(card.file.id) ?? 0) > .35) {
+          const beam = rgba(light.beam, .52 * plane.incidence(room.key) * transitionEase(progress / .3));
+          wrapper.style.boxShadow = `0 -6px 24px ${beam}`;
+        }
       }
-      label.style.left = `${x}px`; label.style.top = `${y + destination.radius + 10}px`;
-      label.style.opacity = String(counterpart ? tokenLabelPresence(fold) * (card.file.id === focusId ? 1 : 1 - background) : 0);
+      const x = destination.x - viewport.left;
+      label.style.left = `${x}px`;
+      const lift = destination.radius + 10;
+      label.style.top = `${destination.y - viewport.top + lift}px`;
+      // Hold a readable name over the shrinking title, then separate the two ends of the selected wire.
+      let presence = landmark ? transitionEase((progress - .14) / .08) : tokenLabelPresence(fold);
+      if (counterpart && landmark) {
+        const offset = (held ? fold : -fold) - 1;
+        // On a phone, let each name enter with its centre. Keep the whole name in bounds without a layout read.
+        const across = `clamp(${4 - x}px, -50%, ${viewport.width - x - 4}px - 100%)`;
+        label.style.transform = `translate(${across}, calc(${50 * offset}% + ${lift * offset}px))`;
+        presence *= transitionEase(Math.min(x, viewport.width - x) / 16);
+        if (title) title.style.opacity = String(1 - presence);
+      }
+      const fade = held ? 0 : landmark ? transitionEase((progress - .67) / .12) : background;
+      label.style.opacity = String(counterpart ? presence * (1 - fade) : 0);
     }
     layer.dataset.progress = String(elapsed);
     if (elapsed < 1) frameId = requestAnimationFrame(frame);
-    else { layer.remove(); onFinish(); }
+    else { release(); onFinish(); }
   };
   frame(start);
-  return () => { cancelAnimationFrame(frameId); layer.remove(); };
+  return release;
 }
 
 /**
@@ -952,6 +1042,7 @@ function* visualCopyStepsWithStyle(
     }
   }
   if (declarations.length > 0) copy.style.cssText = declarations.join("");
+  if (root.classList.contains("node-title")) copy.classList.add("perspective-title");
   if (root instanceof HTMLCanvasElement && copy instanceof HTMLCanvasElement) copy.getContext("2d")?.drawImage(root, 0, 0);
   yield;
   if (beforePseudo) copy.append(buildPseudoCopy(beforePseudo, catalog, ownValues));
