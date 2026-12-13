@@ -1,0 +1,18 @@
+/* The frost is a second exposure of the same wall. Clear it only on the way in. */
+body[data-depth=loading]::after {content:"Opening the map…"}
+#view-world .w-piece:has([data-live]) .frost {opacity:1}
+#view-world .w-piece:has([data-live]) .frost.focus-room {opacity:var(--frost,1)}
+#depth-title select {font:inherit;color:var(--text-strong);background:var(--ground-surface);height:42px;border-radius:9px;padding:0 10px;min-width:0;max-width:44vw;border:1px solid color-mix(in srgb,currentColor 20%,transparent);cursor:pointer}
+#depth-title select:first-child {text-transform:capitalize}
+#depth-title select option {font:inherit}
+.file-orb {position:absolute;top:-10px;left:calc(50% - 10px);width:20px;height:20px;display:block;border-radius:100%;background:radial-gradient(circle at 34% 29%,white 0, currentColor 38%, color-mix(in srgb,currentColor 45%,black) 86%);box-shadow:0 0 0 2px var(--ground-surface),0 1px 8px #0005}
+@media(max-width:800px) {
+ #depth-title {justify-content:center;gap:6px}
+ #depth-title select {padding:0 4px;max-width:62vw}
+ #depth-title select:first-child {max-width:33vw}
+}
+#travel-room .force-graph-label[data-context=true] {opacity:.84}
+#depth-bar div button {font-size:15px;line-height:18px;height:48px}
+#depth-bar div small {font-size:14px;display:block;font-weight:400}
+#depth-bar div button[aria-pressed=true] {font-weight:bold}
+#depth-bar div button[aria-pressed=false] small {opacity:.84}

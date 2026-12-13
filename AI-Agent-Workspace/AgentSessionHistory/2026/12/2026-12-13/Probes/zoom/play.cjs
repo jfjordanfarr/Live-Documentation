@@ -5,7 +5,7 @@ const {pathToFileURL}=require("node:url")
 const fs=require("node:fs")
 const assert=require("node:assert/strict")
 const {browserLaunchOptions}=require(resolve("tests/e2e/browser-launch.ts"))
-const [file,dir,mode="push"]=process.argv.slice(2)
+const [file,dir,mode="push",edition]=process.argv.slice(2)
 fs.mkdirSync(dir,{recursive:true})
 
 async function run(){
@@ -34,6 +34,18 @@ async function run(){
     }
     const roll=async(delta,ms=115)=>{await page.mouse.wheel(0,delta);await wait(ms)}
     await page.goto(pathToFileURL(resolve(file)).href)
+    if(edition==="frost"){
+      await landed("World")
+      const box=await page.locator('.w-focus[data-focus="gateway"] polygon').boundingBox()
+      const point=(x,y)=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)
+      await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+      await wait(350)
+      assert.deepEqual((await state()).slice(0,4),["World",0,0,5])
+      await point(box.x+box.width/2,box.y+box.height/2)
+      await landed("3D")
+      const label=await page.locator('#travel-room [data-lit=true]').boundingBox()
+      await point(label.x+label.width/2,label.y+label.height/2)
+    }
     await landed("2D")
     await page.mouse.move(viewport.width/2,viewport.height/2)
     const buttons=page.locator("#depth-bar div button")
@@ -50,7 +62,7 @@ async function run(){
         }
         await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]})
       }
-      await page.locator("#depth-title button").last().tap()
+      if(edition!=="frost")await page.locator("#depth-title button").last().tap()
       for(const [i,next] of ["3D","World","3D","2D"].entries()){
         const out=i<2
         await pinch(out);await wait(270)

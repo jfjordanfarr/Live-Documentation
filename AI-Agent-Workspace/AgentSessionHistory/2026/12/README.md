@@ -88,5 +88,6 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 - [Still previews, zoom and the shared view](2026-12-13/Probes/quiet/README.md) and [following one wire through both rooms](2026-12-13/Probes/through/README.md). Includes a board without a guide and matched films of the earlier cut and its replacement.
 - [Finding a payment without naming a system](2026-12-13/Probes/untold/README.md) and [zooming between three views](2026-12-13/Probes/zoom/README.md).
 - [Looking behind a file and underneath two](2026-12-13/Probes/tilt/README.md) and [what SQL scans preserve](2026-12-13/Research/sql-effects/README.md).
+- [From systems behind glass to files and their symbols](2026-12-13/Probes/frost/README.md) and [two ways to uncover a same-file reference](2026-12-13/Probes/reverse/README.md).
 - [Browser timings](2026-12-13/Research/gate-time/README.md) and [the public-repository checks](2026-12-13/Research/gate-time/readers.md).
 - [The historian’s review](2026-12-13/2026-12-13.1.record.md#turn-5) revisited [October 16](../../2025/10/Summarized/2025-10-16.SUMMARIZED.md), [17](../../2025/10/Summarized/2025-10-17.SUMMARIZED.md), [19](../../2025/10/Summarized/2025-10-19.SUMMARIZED.md) and [20](../../2025/10/Summarized/2025-10-20.SUMMARIZED.md), the first four dev days in 2025.

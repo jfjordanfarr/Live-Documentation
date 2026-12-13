@@ -1,0 +1,671 @@
+--- a/packages/explorer/src/client/index.ts
++++ b/packages/explorer/src/client/index.ts
+@@ -19,7 +19,7 @@
+ import { announce } from "./announce";
+ import { inferDefaultEntryNodeId } from "./bootstrap";
+ import { landingOf } from "./bootstrap/landing";
+-import { installBrief, preferItinerary } from "./brief";
++import { at, installBrief, preferItinerary } from "./brief";
+ import { semanticTravel } from "./views/semantic-travel";
+ import { showCopied, writeClipboard } from "./copy/clipboard";
+ import { installCopyByKeyboard } from "./copy/keyboard";
+@@ -2468,7 +2468,7 @@
+           if (options?.isolate) localView.fitWhole();
+         };
+         await apply();
+-        if (first) travel.depth(first);
++        if (first) travel.depth(first,id=>openShared(at(id)));
+       }
+     }));
+   }
+@@ -2608,6 +2608,7 @@
+     const exploration = scrubSnapshot({ ...requested, openDirectories: place.openDirectories }, nodesById, bundledMarkdown, directory => historyControl.hasDirectory(directory));
+     // Start from the reader’s settings, as on a fresh load. The previous address may have shown another sender’s.
+     const nextTuning = applyLayoutSettings(structuredClone(ownSettings.own().tuning), exploration.layout);
++    nextTuning.localMap.searchStarts=0;
+     const nextFilters = hasSnapshot
+       ? { ...state.filters, ...exploration.filters } : state.filters;
+     const nextShowDescriptions = hasSnapshot ? exploration.descriptions !== false : ownShowDescriptions;
+--- a/packages/explorer/src/client/brief.ts
++++ b/packages/explorer/src/client/brief.ts
+@@ -13,10 +13,10 @@
+   step: (delta:-1|1)=>void;
+ };
+
+-function at(file:string, to?:string, symbol="*"):UrlStateSnapshot {
++export function at(file:string, to?:string, symbol="*"):UrlStateSnapshot {
+   const pin = {nodeId:file, symbol};
+   return {
+-    ...DEFAULT_SNAPSHOT, selectedNodeId:file, pinSet:{entries:[pin]}, localLayout:"flow",
++    ...DEFAULT_SNAPSHOT, layout:{localMap:{arrival:"reading"}}, selectedNodeId:file, pinSet:{entries:[pin]}, localLayout:"flow",
+     destination:to?{kind:"file",nodeId:to}:null,
+     ...(to ? {pathStep:{index:0,nodeId:file}} : {})
+   };
+@@ -204,7 +204,7 @@
+     api.home();
+     document.getElementById("view-world")!.dispatchEvent(new Event("prepare-glass"));
+     const anchor = Array.from(dialog.querySelectorAll("a")).find(a=>a.hash===initial);
+-    if(!anchor) void api.open(at(gateway,tunnel),{isolate:true});
++    if(!anchor) void api.open(at(gateway));
+     if (anchor) {
+       history.replaceState(history.state,"",location.pathname);
+       offer();anchor.click();
+--- a/packages/explorer/src/client/views/glass.ts
++++ b/packages/explorer/src/client/views/glass.ts
+@@ -139,7 +139,7 @@
+   const svg="http://www.w3.org/2000/svg";
+   const layer=world.querySelector(".w-layer-blocks")!;
+   // During a crossing only the two rooms on the route need full-detail pictures.
+-  const shots=new Map<string,{still:HTMLCanvasElement,wall:HTMLCanvasElement,points:{id:string,x:number,y:number}[]}>();
++  const shots=new Map<string,{still:HTMLCanvasElement,frost:HTMLCanvasElement,wall:HTMLCanvasElement,points:{id:string,x:number,y:number}[]}>();
+   let live="";
+   function frame(name:string,source:HTMLCanvasElement,ground:string,points:{id:string,x:number,y:number}[]){
+     const entry=cache.get(name)!;
+@@ -156,7 +156,21 @@
+       if(files)c.drawImage(source,-80,-80,160,160);
+       return canvas;
+     }
+-    shots.set(name,{still:sheet(true),wall:sheet(false),points});
++    // Scatter the light from the *same* projection inside its silhouette.
++    const still=sheet(true), frost=sheet(false), c=frost.getContext("2d")!;
++    c.filter="blur("+(source.width*.014)+"px) brightness(130%) saturate(182%) contrast(126%)";
++    c.drawImage(still,-80,-80,160,160);
++    c.filter="none";
++    const glow=c.createLinearGradient(-28,-60,23,52);
++    glow.addColorStop(0,"#d4f1ff73");
++    glow.addColorStop(.44,"#accfe73d");
++    glow.addColorStop(.47,"#abd8f52d");
++    glow.addColorStop(1,"#558ab233");
++    // Reflections on the top and side walls keep the volume legible.
++    entry.bag.glaze(c);
++    c.fillStyle=glow;
++    c.fillRect(-80,-80,160,160);
++    shots.set(name,{still,frost,wall:sheet(false),points});
+   }
+   function paint(redrawn=false){
+     const state=api.state();
+@@ -182,6 +196,7 @@
+       const focused=name===selected && (!!world.dataset.inside || !bar.hidden && !!target || !!state.pinned);
+       const mode=finish==="focus" ? (focused?"cut":"frost") : finish==="cut"&&name!==selected?"solid":finish;
+       const shot=shots.get(name);
++      shot?.frost.classList.toggle("focus-room",name===selected);
+       if(!shot&&mode==="solid"){host?.remove();continue;}
+       let entry=cache.get(name);
+       if(!entry||entry.angle!==angle){
+@@ -221,6 +236,13 @@
+
+       Object.assign(canvas.style,{display:"block",width:"160px",height:"160px",marginLeft:(w-160)/2+"px",marginTop:(h-160)/2+"px",pointerEvents:"none"});
+       panel.append(canvas);
++      if(shot&&canvas!==shot.wall){
++        shot.frost.style.cssText=canvas.style.cssText;
++        shot.frost.style.position="absolute";
++        shot.frost.style.inset="0";
++        shot.frost.classList.add("frost");
++        panel.append(shot.frost);
++      }
+       group.append(panel);
+     }
+   }
+@@ -233,7 +255,7 @@
+   paint();
+   const stop=explore(board);
+   return {
+-    paint,openings,frame,
++    paint,openings,frame,pieces,ready:(p:WorldPiece)=>shots.has(p.name),
+     reveal(name=""){live=name;paint();},
+     release(){live="";shots.clear();paint();},
+     mode:()=>lens.value==="level"?layout.value:lens.value,
+--- a/packages/explorer/src/client/views/interior.ts
++++ b/packages/explorer/src/client/views/interior.ts
+@@ -156,7 +156,21 @@
+   face.drawImage(context.canvas,-80,-80,span,span);
+   face.strokeStyle=rgba(wall.faceLight,.56);face.lineWidth=1.1;
+   face.scale(.888,.888);face.stroke(outline);
+-  return {image:face.canvas,clip,rays,points:points.map(({id,x,y})=>({id,x,y})),groups:bags.length};
++  function glaze(c:CanvasRenderingContext2D){
++    c.lineWidth=1;
++    c.strokeStyle=rgba(wall.faceLight,.5);
++    if(box.form==="tank"){
++      c.fillStyle="rgba(224,246,255,.24)";
++      const lid=polygon(ring(0,0,box.r,box.z0+box.h).map(xy));
++      c.fill(lid);c.stroke(lid);
++    }else for(const f of cuboidFaces(camera,origin,box).filter(f=>depthOf(camera,origin,...f.normal)>0)){
++      const facet=polygon(f.points.map(xy));
++      c.fillStyle="rgba(216,240,255,"+(f.normal[2]?.31:f.normal[0]?.03:.12)+")";
++      c.fill(facet);
++      c.stroke(facet);
++    }
++  }
++  return {image:face.canvas,glaze,clip,rays,points:points.map(({id,x,y})=>({id,x,y})),groups:bags.length};
+ }
+
+ export type Finish="focus"|"solid"|"windows"|"frost"|"cut"|"all";
+--- a/packages/explorer/src/client/views/travel-room.ts
++++ b/packages/explorer/src/client/views/travel-room.ts
+@@ -8,7 +8,7 @@
+ import { activePalette, rgba } from "../palette";
+ import type { ForceGraphTuning } from "../types";
+ import { spatialNodeStyle } from "./forceGraphAppearance";
+-import { frameCameraSpheres, spatialRestCameraPosition } from "./forceGraphCamera";
++import { spatialRestCameraPosition } from "./forceGraphCamera";
+ import { placeSpatialLabels } from "./forceGraphLabels";
+ import { spatialNodeRadius, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+ import { SpatialRenderer } from "./forceGraphRenderer";
+@@ -46,7 +46,7 @@
+   const labels = document.createElement("div");
+   holder.append(labels);
+   document.body.append(holder);
+-  // Cache the same skin on both trips through a system. It dissolves as the files take over.
++  // Cache the same skin on both trips through a system. Keep its outline visible while exploring the room.
+   const skins = new Map<string, Mesh>();
+   const film = skinMaterial();
+   function skinOf(piece:WorldPiece,nodes:SpatialNode[],links:SpatialLink[]) {
+@@ -60,7 +60,7 @@
+     const radii = nodes.map(n=>radius(n)/size);
+     const nearest = points.map(p=>Math.min(...points.filter(q=>q!==p).map(q=>p.distanceTo(q)))).sort((a,b)=>a-b);
+     const typical = radii.slice().sort((a,b)=>a-b)[Math.floor(radii.length/2)];
+-    const pitch = Math.min(nearest[Math.floor(points.length/2)], typical*4);
++    const pitch = Math.max(.21,Math.min(nearest[Math.floor(points.length/2)], typical*5.5));
+     const ids = nodes.map(n=>n.id);
+     const pairs = links.map(l=>({a:ids.indexOf(end(l.source)),b:ids.indexOf(end(l.target))}));
+     const mesh = new Mesh(membrane({points,radii,pitch},"linked",pairs),film);
+@@ -148,15 +148,14 @@
+     }
+     const arc=wrap(pose.yaw-yaw);
+     holder.dataset.bearing=JSON.stringify({turn:arc/radians,bank:pose.bank/radians});
+-    const towards=(t:number)=>{
+-      const angle=yaw+t*arc, altitude=elevation+(pose.elevation-elevation)*t;
++    const towards=(t:number,spin=0,tilt=0)=>{
++      const angle=yaw+t*spin, altitude=Math.max(-1.32,Math.min(1.32,elevation+t*tilt));
+       const eye=new Vector3(Math.sin(angle)*Math.cos(altitude),Math.sin(altitude),Math.cos(angle)*Math.cos(altitude));
+-      lens.up.copy(upright).applyAxisAngle(eye,-t*pose.bank);
++      lens.up.copy(upright).applyAxisAngle(eye,0);
+       return eye;
+     };
+     const group=nodes.map(n=>({center:point(n),radius:radius(n)}));
+     renderer.cameraPosition(nodeAt.clone().add(towards(1)),nodeAt);
+-    const finish=nodeAt.distanceTo(frameCameraSpheres(lens,group,area,44,nodeAt)!.camera);
+     const fit=inside(piece,nodes,tuning);
+     const initialScale=fit.scale*scaleAtBoard;
+     const initialDistance=height/(2*initialScale*Math.tan(1.5*radians));
+@@ -188,23 +187,27 @@
+       });
+       return { files, links:links.map(l => ({ source:end(l.source), target:end(l.target) })) };
+     }
+-    function draw(progress: number, zoom=1) {
++    function surface(alpha:number) {
++      if(!skin){holder.dataset.film="0.000";return;}
++      skin.visible=alpha>0;
++      film.uniforms.weight.value=alpha;
++      holder.dataset.film=alpha.toFixed(3);
++    }
++    function draw(progress: number, zoom=1, spin=0, tilt=0) {
+       const t = smooth(progress);
+       // At the threshold the live camera projects nearly parallel rays at the board scale.
+       // Vary focal length and distance together so the cells neither vanish nor surge forward.
+-      const aimAt=nodeAt.clone().lerp(fit.centre,1-t);
+-      const distance=initialDistance*(finish/initialDistance)**t/zoom;
+-      const finalScale=height/(2*finish*Math.tan(33*radians));
++      const approach=smooth(Math.min(1,Math.max(0,(zoom-.94)/.44)));
++      const aimAt=fit.centre.clone().lerp(nodeAt,t*approach);
++      const far=Math.max(...group.map(g=>g.center.distanceTo(fit.centre)+g.radius));
++      const arcLength=far/Math.sin(Math.atan(Math.tan(33*radians)*Math.min(1,width/height)));
++      const distance=initialDistance*(arcLength/initialDistance)**t/zoom;
++      const finalScale=height/(2*arcLength*Math.tan(33*radians));
+       const scale=initialScale*(finalScale/initialScale)**t*zoom;
+       lens.fov=2*Math.atan(height/(2*distance*scale))/radians;
+       lens.updateProjectionMatrix();
+-      const eye = aimAt.clone().addScaledVector(towards(t), distance);
+-      if (skin) {
+-        const alpha = .95*(1-smooth(Math.min(1,t*1.6)));
+-        skin.visible = alpha>0;
+-        film.uniforms.weight.value = alpha;
+-        holder.dataset.film = alpha.toFixed(3);
+-      }
++      const eye = aimAt.clone().addScaledVector(towards(t,spin,tilt), distance);
++      surface(.98-.38*t*approach);
+       // Look out through the walls to the actual board. At reading distance the cards fill the view.
+       renderer.renderer().setClearAlpha(smooth(Math.max(0,(t-.45)/.55)));
+       renderer.cameraPosition(eye, aimAt);
+@@ -229,7 +232,7 @@
+         }
+       }
+     }
+-    return { draw, project, renderer, nodes, links, labels, elements, radius };
++    return { draw, colour:color, surface, project, renderer, nodes, links, labels, elements, radius };
+   }
+   return { holder, visit, dispose() { for (const skin of skins.values()) skin.geometry.dispose(); film.dispose(); renderer.dispose(); holder.remove(); } };
+ }
+--- a/packages/explorer/src/client/views/fold-in-room.ts
++++ b/packages/explorer/src/client/views/fold-in-room.ts
+@@ -99,11 +99,11 @@
+   const finish=eye.position.clone(), q=eye.quaternion.clone();
+   const centre=new Vector3().copy(renderer.controls().target);
+   const distance=finish.distanceTo(centre);
+-  const start=Math.max(.29,Math.min(.53,width/1360))*distance;
++  const start=Math.max(.53,Math.min(.8,width/1360))*distance;
+   const unit=2*start/(height*eye.projectionMatrix.elements[5]);
+   const pivot=origins.get(file)??middle(area);
+   const shift=middle(area).sub(pivot).multiply(new Vector3(unit,-unit,0));
+-  const tilt=Number(document.documentElement.dataset.tilt??52);
++  const tilt=20;
+   const view=q.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(1,0,0),-tilt*Math.PI/180));
+   const plane=new Matrix4().compose(centre,view,new Vector3(unit,-unit,unit)).multiply(new Matrix4().makeTranslation(-pivot.x,-pivot.y,0));
+   const screen=new Matrix4().set(width/2,0,0,width/2, 0,-height/2,0,height/2, 0,0,1,0, 0,0,0,1);
+@@ -193,10 +193,10 @@
+   const crossing=pair.length===1 ? pair[0] : exact.length===1 ? exact[0] : undefined;
+   function draw(t:number,elapsed:number) {
+     const turn=transitionEase(t/.71);
+-    const fold=transitionEase((t-.31)/.32);
+-    const away=transitionEase((t-.24)/.25);
++    const fold=transitionEase((t-.17)/.46);
++    const away=transitionEase((t-.1)/.23);
+     const travel=transitionEase((t-.63)/.33);
+-    rise=transitionEase((t-.37)/.25);
++    rise=transitionEase((t-.31)/.25);
+     linked=transitionEase((t-.55)/.08);
+     incoming=transitionEase((t-.62)/.28);
+     eye.quaternion.slerpQuaternions(view,q,turn);
+@@ -220,6 +220,7 @@
+     }
+     illuminate(transitionEase(t/.28)*(1-transitionEase((t-.87)/.12)),fold);
+     shadows(transitionEase((t-.80)/.16));
++    visit.surface(.6*transitionEase((t-.8)/.18));
+     renderer.invalidateAppearance();
+     renderer.draw(0);
+     ink.clearRect(0,0,width,height);
+@@ -255,15 +256,18 @@
+       const {c,wrapper,tag}=item;
+       const id=c.file.id;
+       const shrink=1-fold;
+-      wrapper.style.transform="scale("+shrink+") translate("+(-c.offsetX)+"px,"+(-c.offsetY)+"px) scale("+c.scale+")";
+-      wrapper.style.opacity=String(members.has(id)?shrink:1-away);
++      wrapper.style.transform="scale("+(1-.67*fold)+","+shrink+") translate("+(-c.offsetX)+"px,"+(-c.offsetY)+"px) scale("+c.scale+")";
++      wrapper.style.opacity=String(members.has(id)?1-transitionEase((fold-.58)/.42):1-away);
+       if(!tag)continue;
+-      const {from,home,offset}=item;
+-      home.style.visibility=t?"hidden":"";
+-      const p=from.clone().applyMatrix4(css);
++      const {home,offset}=item;
++      // Keep the name above the sphere as the file opens. Hand the text to
++      // the real heading without dragging it across the sphere or its pins.
++      const spoken=transitionEase((t-.25)/.16);
++      home.style.opacity=String(1-spoken);
++      const p=positions.get(id)!.clone().add(new Vector3(0,-27,0));
+       const at=positions.get(id)!;
+       const anchor=at.clone().add(offset??new Vector3(0,27,0));
+-      p.lerp(anchor,fold);
++      p.lerp(anchor,transitionEase((t-.61)/.28));
+       const {w,h}=sizes.get(tag)!;
+       // Fit the name at the edge, revealing it only as its file enters.
+       // Applying the inset on the first visible frame would jump a label.
+@@ -275,7 +279,7 @@
+       const clearance=Math.min(...placed.map(b=>Math.max(Math.abs(p.x-b.x)-(w+b.w)/2,Math.abs(p.y-b.y)-(h+b.h)/2)));
+       const weight=edge*alpha*transitionEase((clearance-3)/mix(20,5,travel));
+       if(weight>0) placed.push({x:p.x,y:p.y,w,h});
+-      tag.style.opacity=String(t?weight*(strand&&id!==file ? 1-transitionEase((t-.58)/.34) : 1):0);
++      tag.style.opacity=String(t?spoken*weight*(strand&&id!==file ? 1-transitionEase((t-.58)/.34) : 1):0);
+       tag.style.fontWeight=String(700-300*fold);
+       tag.style.transform="translate("+p.x+"px,"+p.y+"px) translate(-50%,-50%)";
+     }
+--- a/packages/explorer/src/client/views/semantic-travel.ts
++++ b/packages/explorer/src/client/views/semantic-travel.ts
+@@ -331,9 +331,9 @@
+   };
+   document.addEventListener("keydown",esc,true);
+   return {
+-    depth(file:string){
++    depth(file:string,open:(id:string)=>Promise<void>){
+       const lens=mount(), r=room??=createTravelRoom(tuning(),lens,board.api!);
+-      installDepth(board,lens,r,piece(file)!,file,centred);
++      installDepth(board,lens,r,piece(file)!,file,centred,open);
+     },
+     preview, travel, cancel, moving:()=>!!journey,
+     dispose() { world.removeEventListener("prepare-glass",mount);glass?.dispose();cancel(false); marker.remove(); room?.dispose(); document.removeEventListener("keydown",esc,true); }
+--- a/packages/explorer/src/client/views/depth.ts
++++ b/packages/explorer/src/client/views/depth.ts
+@@ -1,4 +1,4 @@
+-/** Compare sustained pressure with a fresh stroke at each end of the same three camera ranges. */
++/** Pick a room or file, then explore its connections by pushing through either limit or selecting a scale. */
+ import {captureLocalScene} from "./perspectiveTransition";
+ import {foldInRoom} from "./fold-in-room";
+ import {photograph} from "./crossing";
+@@ -17,33 +17,49 @@
+ const frame=()=>new Promise<void>(done=>requestAnimationFrame(()=>done()));
+
+ export async function installDepth(board:WorldMapView,lens:ReturnType<typeof glassBoard>,room:ReturnType<typeof createTravelRoom>,
+-   piece:WorldPiece,file:string,centred:(piece:WorldPiece)=>Camera, initial=0, waiting=false) {
++   piece:WorldPiece,file:string,centred:(piece:WorldPiece)=>Camera, open:(id:string)=>Promise<void>, initial=2, advance=initial, spin=0, tilt=0) {
+   const api=board.api!, holder=room.holder;
+   const body=document.body, map=document.getElementById("view-map")!, world=document.getElementById("view-world")!;
+   const viewport=document.getElementById("map-viewport")!;
+-  body.dataset.journey="still";
++  if(!body.dataset.journey)body.dataset.journey="look";
+   world.dataset.travel="look";
+   world.dataset.inside=piece.name;
+   document.querySelector("main")!.inert=true;
+-  document.title="Gateway · semantic zoom";
++  document.title=piece.name+" · Frost";
+   await document.fonts.ready;
+   // Let the path and its wires settle before taking a copy at the widest view.
+-  if(body.dataset.depth==="loading")await new Promise(done=>setTimeout(done,600));
++  await new Promise(done=>setTimeout(done,410));
+   await frame();
+   const area=world.getBoundingClientRect(), {width:w,height:h}=area;
+   api.fit();
+   const home=api.camera(), centre=centred(piece);
++  // Keep the rooms at arm’s length, spending the empty border of the board.
++  const overall=world.querySelector(".w-layer-blocks")!.getBoundingClientRect();
++  const grow=clamp(Math.min((w-74)/overall.width,(h-126)/overall.height),1,1.34);
++  home.x=w/2+(home.x+area.left-overall.left-overall.width/2)*grow;
++  home.y=h/2-6+(home.y+area.top-overall.top-overall.height/2)*grow;
++  home.k*=grow;
+   // Reserve room for the piece name as the board takes over.
+   const inset=Math.min(1,(h-56)/h);
+   centre.x=w/2+(centre.x-w/2)*inset;
+   centre.y=h/2+(centre.y-h/2)*inset;
+   centre.k*=inset;
++  world.querySelector(".depth-subject")?.classList.remove("depth-subject");
+   world.querySelector('.w-focus[data-focus="'+CSS.escape(piece.name)+'"]')?.classList.add("depth-subject");
+   lens.paint();
+-  photograph(lens,room,{piece,file});
++  for(const p of lens.pieces)if(!lens.ready(p))photograph(lens,room,{piece:p,file:p.files[0]});
+   lens.reveal();
+   const visit=room.visit(piece,file,area,centre.k);
+   const cards=[...map.querySelectorAll<HTMLElement>(".node-card")];
++  const colours=new Map(visit.nodes.map(n=>[n.id,visit.colour(n)]));
++  for(const card of cards){
++    const tone=colours.get(card.dataset.id!);
++    if(!tone)continue;
++    const orb=document.createElement("span");
++    orb.className="file-orb";
++    orb.style.color=tone;
++    card.append(orb);
++  }
+   const subject=cards.find(n=>n.dataset.id===file)!;
+   viewport.style.setProperty("transform","none","important");
+   const box=viewport.getBoundingClientRect(), rect=subject.getBoundingClientRect();
+@@ -52,20 +68,27 @@
+   const right=Math.max(...boxes.map(b=>b.right)),bottom=Math.max(...boxes.map(b=>b.bottom));
+   const far=Math.min(.89,(w-36)/(right-x),(h-36)/(bottom-y));
+   const near=Math.min(2.25,(w-24)/rect.width*1.5,(h-24)/rect.height*1.7);
+-  const sight=Math.min(1.1,(w-32)/rect.width,(h-32)/rect.height);
++  const sight=Math.min(1.04,(w-32)/rect.width,(h-32)/rect.height);
+   const target=subject.querySelector(".node-title")!.getBoundingClientRect();
++  let panX=0,panY=0;
+   function local(t:number){
+     const k=t<rest[0]?near*(sight/near)**(t/rest[0]):sight*(far/sight)**((t-rest[0])/(1-rest[0]));
+     const u=smooth(clamp((t-rest[0])/(1-rest[0])));
+     const a=mix(rect.left+rect.width/2,(x+right)/2,
+-      u+(1-u)*clamp((w-480)/1120)*clamp(t/rest[0]));
++      u+(1-u)*clamp((w-840)/2200)*clamp(t/rest[0]));
+     const b=mix(mix(target.top+target.height/2,rect.top+rect.height/2,clamp(t/rest[0])),(y+bottom)/2,u);
+-    viewport.style.setProperty("transform","translate3d("+(area.left+w/2-box.left-(a-box.left)*k)+"px,"+
+-      (area.top+h/2-box.top-(b-box.top)*k)+"px,0) scale("+k+")","important");
++    viewport.style.setProperty("transform","translate3d("+(area.left+w/2+panX*(1-u)-box.left-(a-box.left)*k)+"px,"+
++      (area.top+h/2+panY*(1-u)-box.top-(b-box.top)*k)+"px,0) scale("+k+")","important");
+   }
+   local(1);
+   const capture=captureLocalScene(map,area);
+   await capture.copied;
++  for(const c of capture.scene.cards){
++    if(!colours.has(c.file.id))continue;
++    c.file.y-=c.offsetY;
++    c.offsetY=0;
++  }
++
+   let plane:ReturnType<typeof foldInRoom>|undefined;
+   let shown=false;
+   function reveal(on:boolean){
+@@ -83,6 +106,8 @@
+     reveal(!holder.hidden);
+     if(z<=1){local(z);return;}
+     if(z>=4){
++      const fader=smooth(clamp((z-4.02)/.58));
++      world.style.setProperty("--frost",String(fader));
+       const t=z-4, k=centre.k*(home.k/centre.k)**t;
+       const f=home.k===centre.k?t:(k-centre.k)/(home.k-centre.k);
+       api.placeCamera({x:mix(centre.x,home.x,f),y:mix(centre.y,home.y,f),k});
+@@ -94,18 +119,18 @@
+     if(folding) {
+       if(!plane){
+         local(1);
+-        visit.draw(1,1.38);
++        visit.draw(1,1.38,spin,tilt);
+         plane=foldInRoom(capture.scene,visit,map,file,area);
+       }
+       plane.draw(z-1,z-1);
+     }else {
+-      visit.draw(f,z<3?1.38*(.63/1.38)**(z-2):1-.37*smooth(f));
++      visit.draw(f,z<3?1.38*(.63/1.38)**(z-2):1-.37*smooth(f),spin,tilt);
+       visit.labels.style.opacity=String(smooth(clamp((f-.22)/.3)));
+     }
+   }
+
+   let level=initial, z=rest[level], goal=z, start=z, since=0, duration=0, task=0;
+-  let pause=waiting, edge=0, pressure=0, reached=0, last=-Infinity, landed=0, committed=false, release=0;
++  let edge=0, pressure=0, reached=0, last=-Infinity, landed=0, committed=false, release=0;
+   const title=document.createElement("header"), bar=document.createElement("nav"), group=document.createElement("div");
+   const status=document.createElement("output"), rail=document.createElement("i");
+   title.id="depth-title";bar.id="depth-bar";bar.ariaLabel="Map scale";
+@@ -113,42 +138,68 @@
+     const b=document.createElement("button"); b.textContent=text;b.title=hint;b.ariaLabel=hint;
+     b.onclick=fn;parent.append(b);return b;
+   }
+-  const name=document.createElement("strong"), scope=document.createElement("span"),modes=document.createElement("div");
+-  name.textContent=file.split("/").pop()!;
+-  scope.textContent=piece.name+"   /";
+-  title.append(scope,name,modes);
+-  const options=["Push","Pause"].map((label,i)=>button(modes,label,i?"Pause and scroll again":"Keep scrolling against resistance",()=>{
+-    if(committed)return;
+-    pause=!!i;
+-    if(edge)back();
+-    update();
+-  }));
++
++  function pick(label:string,values:string[],value:string,change:(v:string)=>void){
++    const select=document.createElement("select");
++    select.ariaLabel=label;
++    select.title=value;
++    for(const v of values)select.add(new Option(v.split("/").pop()!,v));
++    select.value=value;
++    select.onchange=()=>change(select.value);
++    title.append(select);
++    return select;
++  }
++  const systems=pick("System",lens.pieces.map(p=>p.name),piece.name,n=>enter(lens.pieces.find(p=>p.name===n)!));
++  const names=pick("File",piece.files,file,v=>choose(piece,v,0));
+   button(bar,"+","Zoom in",()=>input(-100,true));
+   bar.append(group);
+   const buttons=stops.map((label,i)=>button(group,label,["2D Local Map","3D Local Map","World Map"][i],()=>go(i)));
++  buttons.forEach((b,i)=>{
++    const unit=document.createElement("small");
++    unit.textContent=["Symbols","Files","Systems"][i];
++    b.append(unit);b.ariaLabel+=" · "+unit.textContent;
++  });
+   group.append(rail);
+   bar.append(status);
+   button(bar,"−","Zoom out",()=>input(100,true));
++  // Keep the controls in place until the next subject is ready.
++  document.getElementById("depth-title")?.remove();
++  document.getElementById("depth-bar")?.remove();
+   body.append(title,bar);
+   function update(){
+-    options.forEach((b,i)=>b.ariaPressed=String(i===Number(pause)));
++    names.hidden=level===2;
++    systems.disabled=names.disabled=committed;
++
+     buttons.forEach((b,i)=>b.ariaPressed=String(i===level));
+     const direction=edge===1?"out":"in";
+     const target=stops[level+edge];
+-    const message=!edge || committed ? "" : pressure ?
+-      "Keep zooming "+direction+" · "+target: (pause?"Pause, then zoom ":"Keep zooming ")+direction+" · "+target;
++    const message=!edge || committed ? "" : "Keep zooming "+direction+" · "+target;
+     if(status.textContent!==message)status.textContent=message;
+-    Object.assign(body.dataset,{depth:stops[level],edge:String(edge),pressure:pressure.toFixed(3),busy:String(committed),mode:pause?"pause":"push"});
++    Object.assign(body.dataset,{depth:stops[level],edge:String(edge),pressure:pressure.toFixed(3),busy:String(committed),mode:"push"});
+   }
+   function render(){
+     draw(z);
+     body.dataset.position=z.toFixed(4);
+     rail.style.width=(100*z/5)+"%";
+   }
++  // All views use one reversible path. Spend time where the branches
++  // separate into rows, and where the light begins to pass through the glass.
++  const pacing=(z:number)=>z+1.55*smooth(clamp((z-1.04)/.9))+.84*smooth(clamp(z-3));
++  function position(t:number){
++    if(!committed||t>=1)return mix(start,goal,t);
++    const at=mix(pacing(start),pacing(goal),t);
++    let low=0,high=5;
++    for(let i=0;i<20;i++){
++      const mid=(low+high)/2;
++      if(pacing(mid)<at)low=mid;
++      else high=mid;
++    }
++    return (low+high)/2;
++  }
+   function animate(now:number){
+     task=0;
+     const t=duration?clamp((now-since)/duration):1;
+-    z=mix(start,goal,smooth(t));render();
++    z=position(smooth(t));render();
+     if(t<1)task=requestAnimationFrame(animate);
+     else if(committed){committed=false;landed=now;update();}
+   }
+@@ -162,7 +213,7 @@
+   function go(index:number){
+     if(committed)return;
+     clear();level=index;committed=true;
+-    move(rest[level],Math.max(300,Math.abs(rest[level]-z)*565));update();
++    move(rest[level],Math.max(300,Math.abs(pacing(rest[level])-pacing(z))*590));update();
+   }
+   function back(){
+     clearTimeout(release);pressure=0;
+@@ -178,7 +229,6 @@
+     const amount=Math.min(110,Math.abs(raw));
+     if(edge===sign){
+       // Count no overflow on arrival. Bound both a single wheel notch and a very fast burst.
+-      if(pause&&!stroke&&!pressure&&gap<175)return;
+       if(!stroke&&now-reached<185)return;
+       const effort=stroke||gap>100?amount:Math.min(amount,Math.max(5,gap*1.8));
+       pressure=clamp(pressure+effort/380);
+@@ -205,7 +255,7 @@
+     input(event.deltaY*(event.deltaMode===1?22:event.deltaMode===2?640:event.ctrlKey?5:1));
+   },{signal,capture:true,passive:false});
+   window.addEventListener("keydown",event=>{
+-    if(event.metaKey||event.ctrlKey||event.altKey)return;
++    if(event.target instanceof HTMLSelectElement||event.metaKey||event.ctrlKey||event.altKey)return;
+     const key=event.key;
+     if(["+","=","-","_"].includes(key)) input(key==="-"||key==="_"?100:-100,!event.repeat);
+     else if(key==="Escape"&&edge)back();
+@@ -213,25 +263,103 @@
+     else return;
+     event.preventDefault();event.stopImmediatePropagation();
+   },{capture:true,signal});
+-  let span=0;
++  // Unlike a wheel, a pinch has an unambiguous beginning and end.
++  // Reaching the stop spends this pinch. Start another to push through.
++  let span=0,pinchEdge=0;
+   const size=(e:TouchEvent)=>e.touches.length===2?Math.hypot(e.touches[1].clientX-e.touches[0].clientX,e.touches[1].clientY-e.touches[0].clientY):0;
+-  window.addEventListener("touchstart",e=>{span=size(e);if(span)last=-Infinity;},{passive:true,signal});
++  window.addEventListener("touchstart",e=>{span=size(e);if(span){last=-Infinity;pinchEdge=edge;}},{passive:true,signal});
+   window.addEventListener("touchmove",e=>{
+     const next=size(e);
+-    if(next&&span){e.preventDefault();input(Math.log(span/next)*600);}
++    if(next&&span){
++      e.preventDefault();
++      const amount=Math.log(span/next)*600;
++      if(!edge||pinchEdge===edge||Math.sign(amount)!==edge)input(amount);
++      if(!edge)pinchEdge=0;
++    }
+     span=next;
+   },{passive:false,signal});
++  function enter(p:WorldPiece){
++    const ids=lens.room(p).pairs;
++    choose(p,p===piece?file:ids[0]?.[0]??p.files[0],1);
++  }
++  function teardown(){
++    clearTimeout(resize);
++    events.abort();cancelAnimationFrame(task);clear();
++    plane?.restore();
++    map.querySelectorAll(".file-orb").forEach(n=>n.remove());
++    for(const b of bar.querySelectorAll("button"))b.disabled=true;
++    body.style.cursor="";
++  }
++  async function choose(p:WorldPiece,id:string,next:number){
++    if(committed)return;
++    if(id===file){go(next);return;}
++    committed=true;update();
++    const here=p===piece?level:2;
++    teardown();
++    viewport.style.removeProperty("transform");
++    await open(id);
++    await frame();
++    await frame();
++    await installDepth(board,lens,room,p,id,centred,open,here,next,p===piece?spin:0,p===piece?tilt:0);
++  }
++  const contains=(el:Element,x:number,y:number)=>{
++    const r=el.getBoundingClientRect();
++    return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;
++  };
++  function hit(x:number,y:number){
++    if(committed||pressure||y<area.top||y>area.bottom)return;
++    if(level===2){
++      const label=[...world.querySelectorAll<SVGElement>(".w-label")].find(el=>contains(el,x,y));
++      const shape=[...world.querySelectorAll<SVGPolygonElement>(".w-focus polygon")].find(el=>{
++        const matrix=el.getScreenCTM();
++        return matrix&&el.isPointInFill(new DOMPoint(x,y).matrixTransform(matrix.inverse()));
++      });
++      const p=lens.pieces.find(p=>p.name===(label?.dataset.piece??shape?.parentElement?.dataset.focus));
++      if(p)return ()=>enter(p);
++    }
++    if(level===1){
++      const label=[...visit.elements].find(([,el])=>el.style.visibility==="visible"&&contains(el,x,y));
++      const closest=visit.project().files.map(f=>({id:f.id,d:Math.hypot(x-f.x,y-f.y)-Math.max(15,f.radius)})).sort((a,b)=>a.d-b.d)[0];
++      const id=label?.[0]??(closest?.d<=0?closest.id:null);
++      if(id)return ()=>choose(piece,id,0);
++    }
++    if(level===0){
++      const id=cards.find(c=>contains(c,x,y))?.dataset.id;
++      if(id&&colours.has(id)&&id!==file)return ()=>choose(piece,id,0);
++    }
++  }
++  let drag:{x:number,y:number,a:number,b:number,moved:boolean}|undefined;
++  window.addEventListener("pointerdown",e=>{
++    if(!e.isPrimary){drag=undefined;return;}
++    if(e.button||committed||e.clientY<area.top||e.clientY>area.bottom)return;
++    drag={x:e.clientX,y:e.clientY,a:level?spin:panX,b:level?tilt:panY,moved:false};
++  },{signal});
++  window.addEventListener("pointermove",e=>{
++    if(!drag){body.style.cursor=hit(e.clientX,e.clientY)?"pointer":level!==2?"grab":"";return;}
++    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
++    if(Math.hypot(dx,dy)<5&&!drag.moved)return;
++    drag.moved=true;
++    if(level===2||committed||pressure)return;
++    body.style.cursor="grabbing";
++    if(level){spin=drag.a-dx/160;tilt=clamp(drag.b+dy/220,-1.55,.8);}
++    else{panX=drag.a+dx;panY=drag.b+dy;}
++    render();
++  },{signal});
++  window.addEventListener("pointerup",e=>{
++    if(drag&&!drag.moved)hit(e.clientX,e.clientY)?.();
++    drag=undefined;body.style.cursor="";
++  },{signal});
++  window.addEventListener("pointercancel",()=>{drag=undefined;},{signal});
+   let resize=0;
+   const rebuild=()=>{
+     clearTimeout(resize);
+     resize=window.setTimeout(()=>{
+-      events.abort();cancelAnimationFrame(task);clear();
+-      plane?.restore();holder.hidden=true;
+-      title.remove();bar.remove();lens.release();
+-      void installDepth(board,lens,room,piece,file,centred,level,pause);
++      teardown();
++      void installDepth(board,lens,room,piece,file,centred,open,level,level,spin,tilt);
+     },140);
+   };
+   window.addEventListener("resize",rebuild,{signal});
+   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",rebuild,{signal});
+   update();render();
++  if(advance!==level)go(advance);
+ }
