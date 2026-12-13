@@ -71,6 +71,26 @@ test("tabbing to Get’s query badge during pullback keeps the focused control i
   expect(await page.locator("#map-container").getAttribute("data-arrival")).toBeNull();
 });
 
+test("leaving a neighbour revealed by Shift+Tab pulls back from the position just shown", async ({ page }) => {
+  await page.clock.runFor(128);
+  await page.locator(service + " .local-file-name").focus();
+  const button = page.locator('.node-card[data-id="PaymentService/App.config"]').getByRole("button", { name: "+1 connection outside this view" });
+  await expect(button).not.toBeInViewport();
+  await page.keyboard.press("Shift+Tab");
+  await expect(button).toBeFocused();
+  await expect(button).toBeInViewport();
+  const at = (await button.boundingBox())!;
+  await page.clock.runFor(900);
+  expect(await button.boundingBox()).toEqual(at);
+  await page.locator("#view-map").focus();
+  await page.clock.runFor(16);
+  // A stale starting position put the button a whole screen away in one frame.
+  const next = (await button.boundingBox())!;
+  expect(Math.abs(next.x - at.x)).toBeLessThan(at.width);
+  await page.clock.runFor(800);
+  expect(await page.locator("#map-container").getAttribute("data-arrival")).toBeNull();
+});
+
 test("a card passing under a still pointer does not stop the camera", async ({ page }) => {
   // Empty space near the right edge at reading size. The service card passes through it and finishes farther right.
   await page.mouse.move(1100, 240);
