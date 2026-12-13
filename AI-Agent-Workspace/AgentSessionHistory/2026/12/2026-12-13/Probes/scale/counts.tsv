@@ -1,0 +1,21 @@
+input	scan	files	served	manifest labels	unmatched	kinds
+bitwarden-whole	02f0b005684e1f06b96bd460d6409bf45608466132f6bddb7cd9e1b827636814	8810	1632	110	23	procedure=708 route=730 sql-function=8 sql-type=8 table=105 view=73
+websitepanel-trunk	a6ff79dad7fcddd756c1622eb1ebebeeba0e83d4ce76efc45e1c65a944792311	3965	542	55	65	procedure=373 service-contract=53 sql-function=24 table=88 view=4
+eshop-modernizing	06502490cb0b6f7e05f0de36ef55d5bd0d26cee32f64d8f937385c8b0abf23c7	1298	10	225	4	route=5 sequence=3 service-contract=2
+dnn-platform	acfb76379c1a1aff7f02dc1f0e15d6a15ff3a296852726bc803f438b1fc63755	10854	51	253	51	procedure=38 table=7 view=6
+subtext	a3d33867a62e0b02e527f42214e800258aae2fd60a733c6fa8a02c52ae91a745	2717	128	53	28	procedure=107 sql-function=1 table=20
+mojoportal	31734ebcff337b17a06068eb3f66980c6a6e9d8ffef8a19bbd780de33583ab28	7904	745	148	186	address=2 procedure=286 route=6 sequence=29 service-contract=1 sql-function=289 table=132
+wcf-samples	a4564ea65a85fdacd5a777612b90472dcda623ddba663df1ada16a37d269591e	4206	183	53	34	address=65 service-contract=118
+appleseed	6795531827602a7ed07d696f31c5f15a21e37664ba6d1d8f538cad5139b8f216	6625	570	121	196	procedure=434 service-contract=4 table=117 view=15
+blogengine	55d186bae84026d7b2712c3d3a5d4e9d3a3dca6ba7646bc58045fc1c278ff904	2248	72	53	19	table=72
+bugnet	848cd34adae7b6371324eb12d6fac3664ab61fbbe1b6d3d67b966573d38baa99	2700	457	76	54	procedure=360 service-contract=1 table=84 view=12
+news-articles	579a3e2572fb2febb7c8e5ae188aa5207b44f3744a0223b30007e13eab95da69	774	0	27	0	–
+utplsql	bf9818fbcaf2b453a4919f1532fcbfd48ecbf1aeca506ab81409d7e70e85a784	612	26	0	52	procedure=2 sequence=5 sql-function=1 sql-type=3 table=15
+bitwarden-sql	06a262725d26a6887c3cd4f85eed03abf0d4cc544adbfed38959a6f854e7fe2d	786	784	0	1	procedure=633 sql-function=3 sql-type=5 table=72 view=71
+al-go	104acd2292d65ba589806b8746cdfa01a0cdfba3804355ca104be7be5aaea0bd	505	0	1	0	–
+tsqlt	3da8892ed62429a0e59d3f0b6b7a7fc8eeea75110ae2bc2363602c9c503fe2d4	469	246	1	25	procedure=149 sql-function=69 sql-type=6 table=15 view=7
+dbatools	3be9990acf2022fb19cd8891af17c9981c67d2d40fc741e1948816bd4ee91db5	1995	17	1	23	procedure=4 sql-function=6 table=3 view=4
+azurestack-tools	3584383d127702b0fda15d2505e7647f850eeb1de7f24f62283cbfc3ee96fc54	313	0	0	0	–
+lazywinadmin-powershell	d043aa8839c72e31df7208cadd47abfc1db3d81b9a214cd32245056645f4cd05	178	0	0	0	–
+websitepanel-branches	58fcb1c5228496389e4aa5ec1c0aef0bec7272a3734aee286c236cf4b55038f2	12194	545	64	70	procedure=374 service-contract=55 sql-function=24 table=88 view=4
+websitepanel-svn	54a5c2891e029fd38792227a1daf5097471992ca32bfb575a1ef0b59f99b510e	45247	548	68	78	procedure=374 service-contract=58 sql-function=24 table=88 view=4
