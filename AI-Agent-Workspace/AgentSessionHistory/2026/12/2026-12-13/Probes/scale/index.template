@@ -50,8 +50,14 @@ aside nav button{flex:1;padding:4px}
 #entries{padding-top:7px}
 #entries button{display:block;text-align:left;width:100%;border-color:transparent;min-height:38px;margin-bottom:3px;background:transparent;line-height:1.4;padding:6px;font-size:14px}
 #entries button:hover,#entries button[aria-pressed=true]{background-color:#30415a}
+#entries button[data-related=true]{border-left:3px solid var(--ice)}
+#entries button[data-related=false]:not([aria-pressed=true]){color:#98a9b8}
+#calls{margin-bottom:7px;border-color:var(--ice)}
 #entries button[aria-pressed=true]{white-space:normal;overflow-wrap:anywhere}
 #entries small{display:block;font-size:14px;color:#c9dbef;margin-top:4px}
+#entries details{margin:0 0 8px 6px;font-size:14px;overflow-wrap:anywhere}
+#entries summary{cursor:pointer;padding:8px 0;color:#d4b6ff}
+#entries details small{padding:5px;border-left:1px solid #937fa1}
 #doors{color:var(--ice)}
 #libs{color:#d4b6ff}
 #reset{min-width:45px}
@@ -67,7 +73,8 @@ aside nav button{flex:1;padding:4px}
  aside{width:100%;height:45%;padding:7px;border-top:1px solid #ffffff20}
  aside nav,aside .pair{margin:3px 0}
  aside h2{font-size:16px}
- aside h2,aside #totals{display:inline-block}
+ aside h2{display:none}
+ aside:has(#calls:not([hidden])){height:max(47%,321px);max-height:65%}
  #detail{max-height:38px}
  #entries{min-height:79px}
  #tools{bottom:7px}
@@ -84,6 +91,7 @@ aside nav button{flex:1;padding:4px}
 <nav aria-label="Examine"><button id="doors">Openings</button><button id="libs">Dependencies</button></nav>
 <select id="groups" aria-label="Group by kind and source"></select>
 <div class="pair"><button id="prev" aria-label="Previous group">‹</button><select id="sheet" aria-label="Group of up to sixteen"></select><button id="next" aria-label="Next group">›</button></div>
+<select id="calls" hidden aria-label="Highlight procedures by calling file"></select>
 <p id="detail"></p><div id="entries"></div>
 </aside></main>
 <footer><div id="legend"><span>Offered</span><span>Declared</span></div><span id="help">Select a building to inspect a group</span><button id="all">All scans</button></footer>

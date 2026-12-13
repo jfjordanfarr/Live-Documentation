@@ -1,0 +1,4 @@
+input	distinct labels	first files	first groups	file + label pairs	all files	all groups	repeated labels	most frequent	files for it
+dnn-platform	253	48	52	1027	85	108	121	System.Web	50
+bitwarden-whole	110	25	27	133	29	31	20	Microsoft.EntityFrameworkCore.Design@[8.0.11]	4
+websitepanel-trunk	55	19	19	384	69	71	30	System	69

@@ -48,6 +48,18 @@ function partition(rows,base){
 }
 let selected=-1,active=null,marked=null,tall=false,k=1,width=1,height=1,zoom=1,pan=0,rise=0
 const tiles=[]
+const callers=$("#calls")
+const procedures=scans.flatMap(s=>s.doors.filter(row=>row.caller!==undefined))
+const matched=procedures.filter(row=>row.caller)
+callers.add(new Option("All procedures · "+procedures.length,""))
+callers.add(new Option("Either caller · "+matched.length,"both"))
+for(const file of new Set(matched.map(r=>r.caller))){
+ const count=matched.filter(row=>row.caller===file).length
+ callers.add(new Option(file.split("/").pop()+" · "+count,file))
+}
+callers.add(new Option("Neither caller · "+(procedures.length-matched.length),"neither"))
+const filtering=()=>!callers.hidden&&!!callers.value
+const related=r=>callers.value==="both"?!!r.caller:callers.value==="neither"?r.caller===null:r.caller===callers.value
 scans.forEach((sys,i)=>{
  sys.top=partition(sys.doors,false);sys.bottom=partition(sys.declared,true)
  sys.groups=[...sys.top,...sys.bottom]
@@ -106,16 +118,18 @@ function drawWall(){
    for(let col=0;col<low;col++)box(walls,x+col-(low-1)/2,-.21,-d*.49,.28,.51,d*.48,"#9d8bbb",light)
    for(const g of s.groups){
      const {x,y,z,base}=g
-     const dim=light*(selected>=0&&g.id===selected&&g!==active?.68:1)
+     const compare=filtering()&&g.id===selected
+     const dim=light*(selected>=0&&g.id===selected&&g!==active&&!compare?.68:1)
+     const shown=compare?g.rows.filter(related).length:g.rows.length
      const tone=base?BASE:OFFERS
      box(walls,x,y,z-.037,.935,.935,.12,base?"#413b57":"#22354c",dim)
      // Recessed lights. Split a grouped window into its own actual rows on approach.
-     box(glow,x,y,z+.026,.76,base?.46:.76,.012,tone,dim*(.22+.52*g.rows.length/16))
+     box(glow,x,y,z+.026,.76,base?.46:.76,.012,tone,dim*(shown?.22+.52*shown/16:.052))
      for(const [j,r] of g.rows.entries()){
        const a=x+((j%4)-1.5)*.215,b=y+(1.5-Math.floor(j/4))*.215
        const on=g===active&&r===marked
        box(shutters,a,b,z+.042,.21,.21,.035,base?"#706587":"#4e667a",dim)
-       box(windows,a,b,z+.06,.155,base?.083:.155,.018,tone,dim*(on?1:.9))
+       box(windows,a,b,z+.06,.155,base?.083:.155,.018,tone,dim*(compare&&!related(r)?.095:on?1:.9))
        if(on)for(const step of [-.1,.1]){
          box(marks,a+step,b,z+.088,.023,.216,.02,"#fff4be")
          box(marks,a,b+step,z+.088,.216,.023,.02,"#fff4be")
@@ -217,6 +231,8 @@ function update(){
  $("#piece").value=selected
  $("#help").textContent=active?"Select a group or zoom in to choose one entry":"Select a building to inspect a group"
  aside.hidden=!active
+ callers.hidden=active?.rows[0].caller===undefined
+ if(callers.hidden)callers.value=""
  if(active){
    const s=scans[selected]
    $("#name").textContent=s.title
@@ -244,22 +260,29 @@ function update(){
    $("#prev").disabled=ix===0
    $("#next").disabled=ix===list().length-1
    $("#detail").textContent=active.base?active.label:"From "+new Set(active.rows.map(r=>r.file)).size+" source file"+(new Set(active.rows.map(r=>r.file)).size===1?"":"s")
+   if(!callers.hidden)$("#detail").textContent=filtering()?active.rows.filter(related).length+" of "+active.rows.length+" highlighted here":"Compare the two calling files"
    items.replaceChildren()
    for(const r of active.rows){
      const b=document.createElement("button")
      b.textContent=r.name??r.label
      b.title=b.textContent+" · "+(r.file??r.manifest)
      button(b,r===marked)
+     if(filtering())b.dataset.related=String(related(r))
      if(r===marked){
        const p=document.createElement("small")
        p.textContent=r.file??r.manifest
        b.append(p)
+       if(r.caller!==undefined){
+         const call=document.createElement("small")
+         call.textContent=r.caller?"Called from "+r.caller:"No match in the two callers"
+         b.append(call)
+       }
      }
      b.onclick=()=>{
        const y=items.scrollTop
        marked=marked===r?null:r
        update();items.scrollTop=y
-       const entry=items.children[active.rows.indexOf(r)]
+       const entry=items.querySelectorAll("button")[active.rows.indexOf(r)]
        entry.focus({preventScroll:true})
        if(entry.offsetHeight>=items.clientHeight)items.scrollTop=entry.offsetTop-items.firstElementChild.offsetTop
        else entry.scrollIntoView({block:"nearest"})
@@ -267,6 +290,17 @@ function update(){
        pan=rise=0;change()
      }
      items.append(b)
+     if(r===marked&&r.others){
+       const paths=document.createElement("details"),summary=document.createElement("summary")
+       summary.textContent="Also declared in "+r.others.length+" other file"+(r.others.length===1?"":"s")
+       paths.append(summary)
+       for(const path of r.others){
+         const name=document.createElement("small")
+         name.textContent=path
+         paths.append(name)
+       }
+       items.append(paths)
+     }
    }
  }
  button($("#wide"),!tall);button($("#tall"),tall)
@@ -290,6 +324,12 @@ function scale(f){
  zoom=clamp(zoom*f,1,6);pan=rise=0;change()
 }
 $("#piece").onchange=e=>pick(+e.target.value)
+callers.onchange=()=>{
+ const y=items.scrollTop,offset=aside.scrollTop
+ update();items.scrollTop=y
+ aside.scrollTop=offset
+ paint()
+}
 $("#doors").onclick=()=>pick(selected,scans[selected].top[0])
 $("#libs").onclick=()=>pick(selected,scans[selected].bottom[0])
 $("#groups").onchange=e=>pick(selected,list().find(g=>g.label===e.target.value))
@@ -362,3 +402,8 @@ canvas.addEventListener("wheel",e=>{
 },{passive:false})
 addEventListener("resize",()=>change(true))
 layOut();update();change(true)
+if(location.hash==="#calls"){
+ const row=matched[0],i=scans.findIndex(s=>s.doors.includes(row))
+ callers.value="both"
+ pick(i,scans[i].top.find(g=>g.rows.includes(row)))
+}

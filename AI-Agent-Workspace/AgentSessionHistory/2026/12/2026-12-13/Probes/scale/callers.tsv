@@ -1,0 +1,21 @@
+width	caller	matched rows	total rows	group pixels	positions changed
+1240	both	199	373	51.58	0
+1240	DataProvider.cs	69	373	51.58	0
+1240	EcommerceProvider.cs	130	373	51.58	0
+1240	neither	174	373	51.58	0
+1240	all	373	373	51.58	0
+868	both	199	373	56.31	0
+868	DataProvider.cs	69	373	56.31	0
+868	EcommerceProvider.cs	130	373	56.31	0
+868	neither	174	373	56.31	0
+868	all	373	373	56.31	0
+390	both	199	373	26.98	0
+390	DataProvider.cs	69	373	26.98	0
+390	EcommerceProvider.cs	130	373	26.98	0
+390	neither	174	373	26.98	0
+390	all	373	373	26.98	0
+320	both	199	373	17.83	0
+320	DataProvider.cs	69	373	17.83	0
+320	EcommerceProvider.cs	130	373	17.83	0
+320	neither	174	373	17.83	0
+320	all	373	373	17.83	0
