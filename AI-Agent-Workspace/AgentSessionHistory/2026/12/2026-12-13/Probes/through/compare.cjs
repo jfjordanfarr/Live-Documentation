@@ -1,11 +1,17 @@
 // Open from disk, check the matched pause points, play both films, and repeat on a narrow screen.
 const { chromium }=require("playwright")
 const { resolve,join }=require("node:path")
-const { pathToFileURL }=require("node:url")
+const { pathToFileURL,fileURLToPath }=require("node:url")
+const { readFileSync, statSync }=require("node:fs")
 const { browserLaunchOptions }=require(resolve("tests/e2e/browser-launch.ts"))
 const assert=require("node:assert/strict")
 const [folder,out]=process.argv.slice(2)
 async function compare(){
+  // The source template gets its neighbours when the offline folder is assembled.
+  for(const file of ["Compare.html","compare.css","compare.js"]){
+    const source=resolve(__dirname,file==="Compare.html"?file+".in":file)
+    assert(readFileSync(source).equals(readFileSync(resolve(folder,file))),file)
+  }
   const browser=await chromium.launch(browserLaunchOptions())
   const errors=[]
   try{
@@ -25,6 +31,8 @@ async function compare(){
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       }
       await check(84,84)
+      const links=await p.locator('a[href],link[href],script[src],video[src]').evaluateAll(nodes=>nodes.map(el=>el.href||el.src))
+      for(const link of links)assert(statSync(fileURLToPath(link)).isFile(),link)
       await p.screenshot({path:join(out,width+"-compare.jpg"),quality:92,fullPage:true})
       await press('[data-frame="202"]')
       await check(186,202)

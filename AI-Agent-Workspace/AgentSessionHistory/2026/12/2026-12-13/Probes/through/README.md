@@ -62,7 +62,8 @@ dest=dist/Through
 mkdir -p "$dest/Previous" "$out/visitor"
 cp -r dist/Quiet/{Lookup,Branches.html,Depth.html,Journeys.html,Sun.html,Moon.html} "$dest/"
 cp dist/Quiet/{Request,Reply}.webm "$dest/Previous/"
-cp "$h"/{Compare.html,compare.css,compare.js} "$dest/"
+cp "$h/Compare.html.in" "$dest/Compare.html"
+cp "$h"/{compare.css,compare.js} "$dest/"
 node --import tsx "$p/build.cjs" "$out/Film.html" glass film
 node --import tsx "$p/build.cjs" "$dest/Start.html" glass through
 node --import tsx "$p/build.cjs" "$dest/Explore.html" glass explore
