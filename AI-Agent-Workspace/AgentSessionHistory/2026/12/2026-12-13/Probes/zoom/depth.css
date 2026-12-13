@@ -1,0 +1,38 @@
+/* Keep the subject and the three stops in the same places while the projection changes. */
+body[data-depth] :is(#sidebar,main > :not(#views),#brief,#brief-open,#map-hud,#controls,.perspective-controls,.pin-tray,#glass-bar) {display:none!important}
+body[data-depth] main,body[data-depth] #views {position:fixed!important;inset:0!important; margin:0!important; width:auto!important; height:auto!important;}
+body[data-depth] #views {inset:58px 0 66px!important; touch-action:none}
+body[data-depth] #map-viewport {transition:none!important;transform-origin:0 0!important}
+body[data-depth] #view-map {opacity:1!important;visibility:visible!important;content-visibility:visible!important}
+body[data-depth] #view-world {transition:none!important}
+body[data-depth=loading] #views {opacity:0}
+body[data-depth=loading]::after {content:"Opening Gateway…";position:fixed;inset:45% 0;text-align:center;color:var(--text-normal);font:16px system-ui}
+body[data-depth] {background:var(--ground-surface);touch-action:none;overscroll-behavior:none}
+#depth-title,#depth-bar {font:15px system-ui,sans-serif; z-index:1000; position:fixed; inset:0 0 auto;display:flex;align-items:center;justify-content:center;gap:12px;height:57px;background:var(--ground-surface);color:var(--text-normal);border-bottom:1px solid color-mix(in srgb,currentColor 17%,transparent)}
+#depth-title strong {color:var(--text-strong)}
+#depth-title span {opacity:.8}
+#depth-bar {inset:auto 0 0; height:65px; border:0; border-top:1px solid color-mix(in srgb,currentColor 17%,transparent)}
+#depth-bar button,#depth-title button {color:var(--text-normal);font:inherit;cursor:pointer;min-width:44px;height:42px;padding:0 12px; background:none;border:1px solid transparent;border-radius:8px}
+#depth-bar button:hover,#depth-title button:hover {background:color-mix(in srgb,currentColor 8%,transparent)}
+#depth-bar button[aria-pressed=true],#depth-title button[aria-pressed=true] {color:var(--state-selected);background:color-mix(in srgb,currentColor 9%,transparent);border-color:color-mix(in srgb,currentColor 45%,transparent)}
+#depth-bar button:first-child,#depth-bar button:last-child {font-size:22px}
+#depth-bar div {display:flex;gap:8px;position:relative;padding-bottom:5px}
+#depth-bar div button {width:102px}
+#depth-bar i {position:absolute;left:0;bottom:0;height:3px;border-radius:4px;background:var(--state-selected);pointer-events:none}
+#depth-title div {position:absolute;right:18px;display:flex}
+#depth-title div button {font-size:14px}
+#depth-bar output {position:absolute;bottom:76px;background:var(--ground-surface);padding:6px 14px;border-radius:22px;box-shadow:0 2px 14px #0002}
+#depth-bar output:empty {display:none}
+@media (max-width:800px){
+ #depth-title {justify-content:space-between;gap:0;padding:0 8px;font-size:14px}
+ #depth-title div {position:static}
+ #depth-title div button {padding:0 7px}
+ #depth-title span {display:none}
+ #depth-bar {gap:0;font-size:14px}
+ #depth-bar div {gap:1px}
+ #depth-bar div button {width:min(24vw,100px);padding:0}
+ #depth-bar output {font-size:14px}
+}
+body[data-depth] #view-map {height:100%!important;border:0!important}
+body[data-journey=look] .depth-subject .w-focus-ring {stroke:var(--w-offers);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+body[data-depth] .perspective-transition {pointer-events:none}

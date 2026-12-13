@@ -1,0 +1,12 @@
+Wait {"bounds":{"x":848.300048828125,"y":455.02301025390625,"width":17.39990234375,"height":20.29998779296875},"after":{"x":1281.00732421875,"y":286.5078430175781,"width":7.1878662109375,"height":8.385772705078125},"target":["PaymentService/Data/Payment.cs",null]}
+Point early {"bounds":{"x":848.300048828125,"y":455.02313232421875,"width":17.39990234375,"height":20.29998779296875},"after":{"x":846.9951171875,"y":453.5006408691406,"width":20.010009765625,"height":23.344970703125},"target":["PaymentService/PaymentService.cs","Inspect PaymentQuery"]}
+extra delay 0 ms before action 12
+before 514.7999877929688 229.72305297851562 336.4000244140625
+at-wheel 391.16534423828125 332.83953857421875 219.82330322265625
+after 656.1528930664062 325.4996337890625 117.95751953125
+last target ["PaymentService/PaymentService.cs","Get","type-badge type-badge-param type-badge-resolved clickable","Inspect PaymentQuery"]
+extra delay 3600 ms before action 12
+before 514.7999877929688 229.72305297851562 336.4000244140625
+at-wheel 391.16534423828125 332.83953857421875 219.82330322265625
+after 656.1528930664062 325.4996337890625 117.95751953125
+last target ["PaymentService/Data/Payment.cs",null,"node-card local-slot-card focus-node",null]

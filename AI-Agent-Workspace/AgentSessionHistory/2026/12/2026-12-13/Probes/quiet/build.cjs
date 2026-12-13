@@ -23,6 +23,7 @@ build(cwd=>{
     if(process.argv[4]==="explore"){
       fs.copyFileSync(join(dir,"explore.ts"),join(cwd,"packages/explorer/src/client/views/explore.ts"))
       execFileSync("patch",["-p1","--fuzz=0","-i",join(dir,"free.patch")],{cwd,stdio:"inherit"})
+      if(process.argv[5]==="zoom")require("../zoom/install.cjs")(cwd)
     }
   }
 }).catch(error=>{console.error(error);process.exitCode=1})

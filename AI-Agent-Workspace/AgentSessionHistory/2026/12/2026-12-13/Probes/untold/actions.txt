@@ -1,0 +1,13 @@
+00 start
+01 click 469 173
+02 click 277 496
+03 click 1084 447
+04 click 262 533
+05 click 1195 488
+06 click 1183 503
+07 click 255 519
+08 click 221 637
+09 wheel 963 317 0 415
+10 click 1045 258
+11 click 1147 259
+12 click 726 464

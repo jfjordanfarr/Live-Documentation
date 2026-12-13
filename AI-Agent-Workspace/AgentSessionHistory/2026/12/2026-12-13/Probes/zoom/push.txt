@@ -1,0 +1,18 @@
+start 2D 0 0 0.35 false
+fling 2D 0 0 0.6937 false
+october 2D 1 0.579 1.2853 false
+reverse 2D 0 0 0.8438 false
+stop-0 2D 1 0 1 false
+peek-0 2D 1 0.526 1.267 false
+arrive-0 3D 0 0 2.5 false
+stop-1 3D 1 0 3 false
+peek-1 3D 1 0.526 3.6463 false
+arrive-1 World 0 0 5 false
+stop-2 World -1 0 4 false
+peek-2 World -1 0.526 3.5758 false
+arrive-2 3D 0 0 2.5 false
+stop-3 3D -1 0 2 false
+peek-3 3D -1 0.526 1.4775 false
+arrive-3 2D 0 0 0.35 false
+sustained 3D 0 0 2.5 false
+push OK

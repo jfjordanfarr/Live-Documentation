@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-ground="dark">
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-SCRIPT_HASH'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Behind a card · Local Map</title>
+<style>STYLE_HERE</style>
+<body>
+<main>
+<header>
+  <div><div class="trail">Explorer <span>›</span> Local Map</div>
+  <h1>Behind a card</h1></div>
+  <div role="group" aria-label="Show behind the card" id="layers">
+    <button id="wire" aria-pressed="true">Wire</button>
+    <button id="tests" aria-pressed="false">Tests</button>
+    <button id="packages" aria-pressed="false">Packages</button>
+  </div>
+  <div class="key">
+    <span class="legend-symbol legend-symbol--outbound"></span> Offers
+    <svg width="44" height="2" aria-hidden="true"><defs><linearGradient id="across" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="44" y2="0"><stop class="offers"></stop><stop class="uses" offset="1"></stop></linearGradient></defs><path d="M0 1H44" stroke="url(#across)" stroke-width="2"></path></svg>
+    Uses <span class="legend-symbol legend-symbol--inbound"></span>
+  </div>
+</header>
+<div id="stage">
+  <div id="map-container">
+    <div id="base" hidden><span id="manifest"></span> <span>· package.json</span></div>
+    <div id="lighting" class="local-column center">
+      <section id="test" aria-label="Test file" hidden>
+        <strong id="test-name"></strong>
+        <div id="reference"><span>Imports</span><b id="imported"></b><small id="others"></small></div>
+      </section>
+      <section id="declaration" hidden>
+        <b id="package"></b><div>Declared range <strong id="range"></strong></div>
+      </section>
+      <div class="imports" hidden></div>
+    </div>
+    <div id="neighbour" class="local-column" data-position="right"><div class="imports" hidden></div></div>
+    <svg id="under" aria-hidden="true">
+      <defs><linearGradient id="around" gradientUnits="userSpaceOnUse"><stop class="uses"></stop><stop class="offers" offset="1"></stop></linearGradient></defs>
+      <path id="strand" stroke="url(#around)"></path>
+    </svg>
+    <svg id="over" aria-hidden="true">
+      <defs><linearGradient id="direct" gradientUnits="userSpaceOnUse"><stop class="offers"></stop><stop class="uses" offset="1"></stop></linearGradient></defs>
+      <path class="outside" stroke="url(#direct)"></path><path class="outside" stroke="url(#direct)"></path>
+      <polygon class="lace offers"></polygon><polygon class="lace uses"></polygon>
+    </svg>
+  </div>
+</div>
+<div class="controls">
+  <button id="tilt" aria-pressed="false">
+    <svg width="24" height="21" viewBox="0 0 24 21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 18 6 8h12l4 10H2Z"/><path d="M3 12V2h18v10" stroke-dasharray="2 2"/></svg>
+    <span>Look behind</span>
+  </button>
+  <input aria-label="Tilt forceGraphLighting.ts" type="range" min="0" max="100" step="1" value="0">
+</div>
+<p id="caption" aria-live="polite"></p>
+</main>
+<script>SCRIPT_HERE</script>
+</body>
+</html>

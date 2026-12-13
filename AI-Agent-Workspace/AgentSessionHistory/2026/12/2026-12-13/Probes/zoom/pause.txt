@@ -1,0 +1,5 @@
+start 2D 0 0 0.35 false
+coast 2D 1 0 1 false
+second 3D 0 0 2.5 false
+reduced 2D 1 0.526 1 false
+pause OK

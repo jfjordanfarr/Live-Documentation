@@ -1,0 +1,11 @@
+start 2D 0 0 0.35 false
+stop-0 2D 1 0 1 false
+arrive-0 3D 0 0 2.5 false
+stop-1 3D 1 0 3 false
+arrive-1 World 0 0 5 false
+stop-2 World -1 0 4 false
+arrive-2 3D 0 0 2.5 false
+stop-3 3D -1 0 2 false
+arrive-3 2D 0 0 0.35 false
+resize 3D 0 0 2.5 false
+touch OK
