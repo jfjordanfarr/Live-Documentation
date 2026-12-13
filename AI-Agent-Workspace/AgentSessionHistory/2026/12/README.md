@@ -89,5 +89,6 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 - [Finding a payment without naming a system](2026-12-13/Probes/untold/README.md) and [zooming between three views](2026-12-13/Probes/zoom/README.md).
 - [Looking behind a file and underneath two](2026-12-13/Probes/tilt/README.md) and [what SQL scans preserve](2026-12-13/Research/sql-effects/README.md).
 - [From systems behind glass to files and their symbols](2026-12-13/Probes/frost/README.md) and [two ways to uncover a same-file reference](2026-12-13/Probes/reverse/README.md).
+- [Pressing a control during automatic pullback](2026-12-13/Probes/approach/README.md), [which changes belong to which copy](2026-12-13/Research/copies/README.md) and [two C# controllers indistinguishable to the scanner](2026-12-13/Research/csharp-members/README.md).
 - [Browser timings](2026-12-13/Research/gate-time/README.md) and [the public-repository checks](2026-12-13/Research/gate-time/readers.md).
 - [The historian’s review](2026-12-13/2026-12-13.1.record.md#turn-5) revisited [October 16](../../2025/10/Summarized/2025-10-16.SUMMARIZED.md), [17](../../2025/10/Summarized/2025-10-17.SUMMARIZED.md), [19](../../2025/10/Summarized/2025-10-19.SUMMARIZED.md) and [20](../../2025/10/Summarized/2025-10-20.SUMMARIZED.md), the first four dev days in 2025.

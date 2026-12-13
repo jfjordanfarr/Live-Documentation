@@ -53,7 +53,7 @@ The owner sets the product vision. The agent owns the code, including the proble
 
 ### Design forks, pressure-testing and truth
 
-Pressure-test a design with a concrete scenario, including the weakest case. Check the owner’s original request and the next correction. An unresolved choice about what the product means deserves alternatives and a recommendation. A bug with a clear cause deserves a fix. Resist the urge to add a setting or special case for every symptom.
+Pressure-test a design with a concrete scenario, including the weakest case. Check the owner’s original request and the next correction. Bring alternatives and a recommendation when the choice changes what the product means. [Keep going on the independent work](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-14) while a design waits for the owner’s eye. Fix the bug you can reproduce. If a historical question interrupts a retrospective, [resume the review](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-13). Resist the urge to add a setting or special case for every symptom.
 
 [Opposing aims can be deliberate](../AgentSessionHistory/2026/12/2026-12-12/Research/haunt-and-want/README.md#when-the-owner-gives-us-opposing-aims). Vary each constraint and ask whether one rule would settle several concerns. On the owner’s work map, framing every direct neighbour kept the previous system in view automatically along a connected route. The owner [invited us to drop that rule](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-34) if it fails on smaller screens. Simplicity has to survive the real example.
 
