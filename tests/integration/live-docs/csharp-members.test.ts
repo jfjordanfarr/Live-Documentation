@@ -93,7 +93,46 @@ class Other { public bool Enabled { get; set; } }
   expect(between("Reader.cs", "Switch.cs").filter(([from]) => from)).toEqual([
     ["Again", "Enabled"], ["Read (method overload 1)", "Enabled"], ["Read (method overload 2)", "Locked"]
   ]);
-  expect(between("Inherited.cs", "Switch.cs").filter(([from]) => from)).toEqual([]);
+  expect(between("Inherited.cs", "Switch.cs")).toEqual([]);
+});
+
+it("never lets a namesake choose the destination of an ambiguous, qualified or hidden setting", async () => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "receiver-"));
+  for (const name of ["Alpha", "Beta", "Local.Alpha"]) {
+    fs.writeFileSync(path.join(root, name + ".cs"), `namespace ${name} { public class Config { public static bool Flag => true; } }`);
+  }
+  fs.writeFileSync(path.join(root, "Thing.cs"), "class Thing { public LocalConfig Config { get; set; } } class LocalConfig { public bool Flag { get; set; } }");
+  fs.writeFileSync(path.join(root, "Reader.cs"), `using Alpha;
+using Beta;
+class Reader {
+    public bool Ambiguous() => Config.Flag;
+    public bool Qualified() => Alpha.Config.Flag;
+    public bool Shadow(Thing @Alpha) => Alpha.Config.Flag;
+    public bool Pattern(object value) => value is Alpha.Config.Flag;
+    public bool HasType() => typeof(Alpha.Config) != null;
+}
+`);
+  fs.writeFileSync(path.join(root, "Global.cs"), "namespace Local { class Read { public bool Global() => global::Alpha.Config.Flag; } }");
+  fs.writeFileSync(path.join(root, "Masked.cs"), `namespace One { using C = Alpha.Config; class Mask { public bool A() => C.Flag; } }
+namespace Two { using C = Beta.Config; class Mask { public bool B() => C.Flag; } }`);
+  const { between } = await scan();
+  // HasType names Config. Roslyn binds a property only for Qualified here.
+  expect(between("Reader.cs", "Alpha.cs")).toEqual([[undefined, "Config"], ["Qualified", "Flag"]]);
+  expect(between("Reader.cs", "Beta.cs")).toEqual([]);
+  expect(between("Global.cs", "Alpha.cs")).toEqual([["Global", "Flag"]]);
+  expect(between("Global.cs", "Local.Alpha.cs")).toEqual([]);
+  // Either resolve a namespace's own alias or decline. A file-wide lookup picked the last alias for both.
+  expect(between("Masked.cs", "Beta.cs")).not.toContainEqual(["A", "Flag"]);
+  expect(between("Masked.cs", "Alpha.cs")).not.toContainEqual(["B", "Flag"]);
+});
+
+it("reads properties named like members of the scanner's own JavaScript objects", async () => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "names-"));
+  const names = ["__proto__", "constructor", "toString"];
+  fs.writeFileSync(path.join(root, "Odd.cs"), `class Odd { ${names.map(name => `public static bool ${name} => true;`).join(" ")} }`);
+  fs.writeFileSync(path.join(root, "OddUse.cs"), `class OddUse { public bool Read() => ${names.map(name => "Odd." + name).join(" && ")}; }`);
+  const { between } = await scan();
+  expect(between("OddUse.cs", "Odd.cs")).toEqual(names.map(name => ["Read", name]));
 });
 
 it("binds cached uses against the current declaration and keeps a type reference when a getter disappears", async () => {
