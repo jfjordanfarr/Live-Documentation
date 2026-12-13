@@ -1,3 +1,4 @@
+/** Verify that entering, sharing and reopening a map keep the intended subject and view. */
 import { test, expect, type Page } from "@playwright/test";
 import { compressToEncodedURIComponent } from "lz-string";
 
@@ -22,6 +23,44 @@ test("three navigable views, with a board as the fresh landing", async ({ page }
   await ready(page, "2d");
   expect(new URL(page.url()).searchParams.get("s"), "the Local Map is an explicit shared place rather than a bare board landing").toBeTruthy();
   expect(currentSnapshot(page).view).toBe("map");
+});
+
+test("two boards named board.md keep separate places on one site, including aliases through ?data=", async ({ page }) => {
+  const estate = "/samples/estate/";
+  const alias = "/?data=./samples/estate/explorer-data.json";
+  const board = async (url: string) => {
+    await page.goto(url);
+    await page.waitForFunction(() => window.__worldMap?.ready);
+    return page.evaluate(() => window.__worldMap!.state());
+  };
+  const initial = await board(estate);
+  expect(initial.positions.portal).toEqual([1, 1]);
+  await page.evaluate(() => {
+    window.__worldMap!.move("portal", 2, 4);
+    window.__worldMap!.layout("structure");
+    window.__worldMap!.theme("dark");
+  });
+  const moved = { layout: "structure", positions: { portal: [2, 4] } };
+  expect(await board(alias)).toMatchObject(moved);
+  expect.soft(await board("/")).toMatchObject({ layout: "flow", theme: "dark" });
+  await page.evaluate(() => {
+    window.__worldMap!.move("live-documentation", 4, 3);
+    window.__worldMap!.layout("flow");
+  });
+  expect.soft(await board(estate)).toMatchObject(moved);
+  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
+  await expect.poll(() => currentSnapshot(page).view).toBe("sources");
+  const query = new URL(page.url()).search.slice(1);
+  await page.goto("/");
+  await expect(page.locator("#view-world.active, #view-sources.active")).toBeVisible();
+  expect.soft(currentSnapshot(page).view).toBe("world");
+  await page.goto(alias);
+  await expect(page.locator("#view-sources.active")).toBeVisible();
+  for (const separator of ["&", "#"]) {
+    await board(`${alias}&view=world`);
+    await page.goto(`${alias}${separator}${query}`);
+    await expect(page.locator("#view-sources.active")).toBeVisible();
+  }
 });
 
 test("3D survives navigation, reload, a fresh shared-link recipient and a return without a URL", async ({ page, browser }) => {
