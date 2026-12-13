@@ -21,6 +21,27 @@ The [measurement](measure.py) reads Playwright’s three local HTML reports. The
 
 In the previous run the first pass kept all six workers busy for 584 of 643 seconds. The timed-out layout case overlapped 33 others over its lifetime. Two other layout measurements alone overlapped it for 44.7 and 39.5 seconds. A solo retry on the same bundle took 24.4 seconds. In the WebGL pass all four workers had cases for 853 of 943 seconds. One worker ran on its own for 63 seconds in total. The final single-worker pass took 244 seconds, including 73.1 in the [large all-cards comparison](../../../../../../../tests/e2e/local-map-branches.spec.ts#L331). The [three recently isolated layouts](../../../2026-12-12/2026-12-12.1.record.md#turn-29) deserve separate accounting. Moving a slow case out of contention can fix a deadline and still make the whole run longer.
 
+## December 13 on the same machine
+
+The [second table](current.tsv) and [simultaneous cases](current.txt) cover the unchanged three passes with the new product, four comparison cases and the corrected search observation. The [public repository scan](readers.md) was still running until 04:22 UTC, partway through WebGL. This comparison cannot isolate the cost of a code change.
+
+| Elapsed in seconds, before retries | December 12 | December 13 |
+|---|---:|---:|
+| DOM, 6 workers | 644.2 | 639.7 |
+| WebGL and history, 4 | 944.5 | 927.1 |
+| Alone, 1 | 245.1 | 234.3 |
+| Three passes | 1,833.8 | 1,801.1 |
+
+From starting the local checks to releasing the browser lane took 37m00s, including 379 seconds before bundles, 37 seconds building them and 1,804 in the lane. Of 979 browser cases, 971 passed, seven were inapplicable and one timed out. All four comparison cases and the search counter passed. The three isolated layouts took 33.1, 26.9 and 36.3 seconds, together 96.2 seconds of the 234.3. Redistributing all 96 seconds at no cost would still leave over five minutes to find to get under half an hour.
+
+### Two widths of the same cards
+
+The [step timings](widths.tsv) come from the DOM report before the retry. The five-file repository baseline took 25.7 seconds from navigation through the page evaluation. The width prediction test took the same picture again in 23.1 seconds. The narrower page started 36.2 seconds after the first navigation and the final measurement was still running at the 60-second limit. The case overlapped 33 others, including 40.8 and 37.6 seconds with two other layout cases. The unchanged test passed alone in 23.4 seconds on the same bundles. Both failures under load were before today's change to this test.
+
+[The revised tests](../../../../../../../tests/e2e/layout-lab.spec.ts) take the original browser measurements once, saving a separate copy before the lab uses them. The second test still checks the prediction against a fresh page at the narrower width. Run it alone and it measures both widths. The one-minute limit holds either way.
+
+In the [six-worker repeat](paired.tsv) with the directory cases, the two tests made one visit each. All 29 cases passed in 91.5 seconds, including the narrower page in 37.8. Alone it passed in 26.9 seconds. The first attempt stopped with exit 143 after 27 passes. We have yet to measure the change across a whole gate.
+
 ## Repeat
 
 Run from the repository root with the [offline copy](../../Probes/quiet/README.md#reproduce). Collect the report immediately after a full three-pass run, before a retry overwrites one of the reports.
@@ -34,4 +55,8 @@ for when in instant later; do
   node scripts/browser-lane.mjs --label watch --max-seconds 110 -- \
     node --import tsx "$study/watch.cjs" dist/Quiet/Lookup/Payments.html "$when" > "$out/$when.tsv"
 done
+LIVE_DOCUMENTATION_E2E_PASS=dom node scripts/browser-lane.mjs --label compare-widths --max-seconds 290 -- \
+  node node_modules/@playwright/test/cli.js test --config tests/e2e/playwright.config.ts \
+  tests/e2e/layout-lab.spec.ts tests/e2e/local-map-directories.spec.ts --workers 6
+python3 "$study/measure.py" "$out/paired"
 ```

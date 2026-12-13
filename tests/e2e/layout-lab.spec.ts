@@ -1,8 +1,9 @@
+/** Check the layout lab's card and placement predictions against actual Explorer pages. */
 import { expect, test, type Page } from "@playwright/test";
 
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
-import { captureFromPage } from "../../scripts/layout-lab/capture";
+import { captureFromPage, type Capture } from "../../scripts/layout-lab/capture";
 import { baselineConfig, driftOf, evaluate, layOut, type CycleSearch, type CycleTerms } from "../../scripts/layout-lab/evaluate";
 import { FOLDED_SCOPE, loadBundleGraph, type ScopeRun } from "../../scripts/layout-lab/scopes";
 import { DECK_SCOPES } from "./scopes";
@@ -24,33 +25,42 @@ import { askEveryCard, AT_READING_SIZE, arriveAtReadingSize, EVERY_CARD, localMa
 test.beforeEach(async ({ page }) => { await askEveryCard(page); });
 
 for (const run of DECK_SCOPES) {
-  test(`the layout lab reproduces the page to the pixel: ${run.bundle}, ${run.scopeName}`, async ({ page }) => {
-    // The repository's two scopes are pictures of 114 and 132 cards, and their work is the page drawing one (5 to 6 s),
-    // the capture (6 to 7 s) and the lab laying it out in this process (7 to 9 s): 19 to 22 s, measured stretch by
-    // stretch on 2026-11-22 at a one-minute load of 4 to 6, two thirds of the framework's half minute and more, which
-    // nobody chose for this work. A minute is their budget: the work three times over, a guard against a hang and
-    // not their measure. Until that day the capture alone took 21 to 22 s of it (a write and a read for every
-    // control and chip of every card), the chain ran out its half minute alone three times in three, and both
-    // scopes ran alone (`@alone`), the chain since 2026-11-18; with the capture mended and the budget stated neither
-    // earns the tag, by the rule in `playwright.config.ts`: at two workers, beside the still-picture deck's cases on
-    // the same picture, each passed twice (22 to 29 s as the runner counts them). The estate's two take seconds on
-    // the default. On 2026-11-30 the lab's part was found to be its scoring of the routed wires, which nothing here
-    // reads (11 to 12 s of a 12 s evaluation of the five files): the case lays out without it (`layOut`, about a
-    // second); before, it took 27.6 to 40.3 s beside a second worker.
-    if (run.bundle === "repository") test.setTimeout(60_000);
-    // The capture's subject is the picture at reading size, as the lab lays it out; it reads half a second after the
-    // wires stand, which since 2026-11-22 is during the shipped arrival's rest, with the easing to another look still
-    // to come under it. Held at reading size, as this file's other cases are; this is for what the capture reads and
-    // was not seen to change the case's time.
-    await arriveAtReadingSize(page, false, EVERY_CARD);
-    await page.setViewportSize({ width: 1600, height: 1000 });
-    await page.goto(localRetainUrl(run.base, run.scope));
-    const capture = await captureFromPage(page, run);
-    expect(capture.warnings, "Pretext lays out every text as the page does").toEqual([]);
-    const graph = await loadBundleGraph(run);
-    const baseline = layOut(capture, graph, run, baselineConfig());
-    expect(driftOf(capture, baseline), "the lab's baseline is the page").toEqual([]);
-    expect(baseline.scene.placement.cost).toBe(capture.truth.placementCost);
+  test.describe(() => {
+    // Keep each width pair on one worker. Each test has a fresh page and can run alone.
+    test.describe.configure({ mode: "default" });
+    test.use({ viewport: { width: 1600, height: 1000 } });
+    const checkNarrower = run === DECK_SCOPES[0] || run === DECK_SCOPES[3];
+    let original: Capture | undefined;
+    const measure = async (page: Page, cardMaxWidth?: number): Promise<Capture> => {
+      await arriveAtReadingSize(page, false, { ...EVERY_CARD, cardMaxWidth });
+      await page.goto(localRetainUrl(run.base, run.scope));
+      return captureFromPage(page, run);
+    };
+
+    test(`the layout lab reproduces the page to the pixel: ${run.bundle}, ${run.scopeName}`, async ({ page }) => {
+      // The repository scopes each draw and measure over a hundred cards.
+      if (run.bundle === "repository") test.setTimeout(60_000);
+      const capture = await measure(page);
+      expect(capture.warnings, "Pretext lays out every text as the page does").toEqual([]);
+      // Save only the browser measurements, before the lab uses them.
+      if (checkNarrower) original = structuredClone(capture);
+      const graph = await loadBundleGraph(run);
+      const baseline = layOut(capture, graph, run, baselineConfig());
+      expect(driftOf(capture, baseline), "the lab's baseline is the page").toEqual([]);
+      expect(baseline.scene.placement.cost).toBe(capture.truth.placementCost);
+    });
+
+    if (!checkNarrower) return;
+    test(`the captured reading text predicts a narrower card cap: ${run.bundle}`, async ({ page }) => {
+      test.setTimeout(60_000);
+      const capture = original ?? await measure(page);
+      const graph = await loadBundleGraph(run);
+      const config = { ...baselineConfig(), cardMaxWidth: 400 };
+      const predicted = layOut(capture, graph, run, config);
+      const narrower = await measure(page, config.cardMaxWidth);
+      expect(narrower.warnings).toEqual([]);
+      expect(driftOf(narrower, predicted), "the original text measurements predict the actual narrower page").toEqual([]);
+    });
   });
 
   test(`the page keeps the cheapest of the order step's starts: ${run.bundle}, ${run.scopeName}`, async ({ page }) => {
@@ -98,29 +108,6 @@ test("the layout lab reproduces the folded page to the pixel: shelf, its registr
   expect(driftOf(capture, baseline), "the lab's baseline is the page").toEqual([]);
   expect(baseline.scene.placement.cost).toBe(capture.truth.placementCost);
 });
-
-for (const run of [DECK_SCOPES[0], DECK_SCOPES[3]]) {
-  test(`the captured reading text predicts a narrower card cap: ${run.bundle}`, async ({ page }) => {
-    test.setTimeout(60_000);
-    await page.setViewportSize({ width: 1600, height: 1000 });
-    await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0 } } })
-    });
-    await page.goto(localRetainUrl(run.base, run.scope));
-    const capture = await captureFromPage(page, run);
-    const graph = await loadBundleGraph(run);
-    const config = { ...baselineConfig(), cardMaxWidth: 400 };
-    const predicted = layOut(capture, graph, run, config);
-    await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
-      key: PERSISTED_UI_KEY,
-      value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, ...EVERY_CARD, searchStarts: 0, cardMaxWidth: 400 } } })
-    });
-    await page.goto(localRetainUrl(run.base, run.scope));
-    const narrower = await captureFromPage(page, run);
-    expect(narrower.warnings).toEqual([]);
-    expect(driftOf(narrower, predicted), "the original text measurements predict the actual narrower page").toEqual([]);
-  });
-}
 
 /**
  * A picture's cycle trials twice over (2026-11-16): the lab's walk of a capture of its first draw, at the page's own

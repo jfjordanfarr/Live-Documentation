@@ -15,12 +15,26 @@ table = ["pass\tspec\tcount\tunexpected\tworker_ms\tlongest_ms\tline"]
 for name in ("dom", "webgl", "alone"):
     path = Path("reports/e2e-" + name) / "index.html"
     match = re.search(r"data:application/zip;base64,([a-zA-Z0-9+/=]+)", path.read_text())
-    report = json.loads(zipfile.ZipFile(io.BytesIO(base64.b64decode(match[1]))).read("report.json"))
+    archive = zipfile.ZipFile(io.BytesIO(base64.b64decode(match[1])))
+    report = json.loads(archive.read("report.json"))
     steps = []
     for spec in report["files"]:
         tests = [t for t in spec["tests"] if t["outcome"] != "skipped"]
         if not tests:
             continue
+        if name == "dom" and spec["fileName"] == "layout-lab.spec.ts":
+            # How much of the same scope did we measure twice before comparing two widths?
+            times = ["title\tstatus\tstep\tstarted\tduration_ms"]
+            for test in json.loads(archive.read(spec["fileId"] + ".json"))["tests"]:
+                if "repository" not in test["title"]:
+                    continue
+                for step in test["results"][0]["steps"]:
+                    label = step["title"].split(" ", 1)[0]
+                    if label == "Evaluate" and not step.get("location", {}).get("file","").endswith("capture.ts"):
+                        continue
+                    if label in ("Navigate", "Evaluate", "After"):
+                        times.append("\t".join(map(str,[test["title"],test["outcome"],label,step["startTime"],step["duration"]])))
+            (out/"widths.tsv").write_text("\n".join(times)+"\n")
         longest = max(tests, key=lambda t: t["duration"])
         elapsed = sum(t["duration"] for t in tests)
         count = sum(t["outcome"] == "unexpected" for t in tests)

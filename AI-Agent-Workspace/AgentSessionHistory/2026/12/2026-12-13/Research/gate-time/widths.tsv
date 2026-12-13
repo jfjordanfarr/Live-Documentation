@@ -1,0 +1,18 @@
+title	status	step	started	duration_ms
+the layout lab reproduces the page to the pixel: repository, five files	expected	Navigate	2026-12-13T04:06:41.269Z	965
+the layout lab reproduces the page to the pixel: repository, five files	expected	Evaluate	2026-12-13T04:06:59.398Z	7561
+the layout lab reproduces the page to the pixel: repository, five files	expected	After	2026-12-13T04:07:18.654Z	381
+the page keeps the cheapest of the order step's starts: repository, five files	expected	Navigate	2026-12-13T04:06:42.243Z	830
+the page keeps the cheapest of the order step's starts: repository, five files	expected	Navigate	2026-12-13T04:06:59.684Z	320
+the page keeps the cheapest of the order step's starts: repository, five files	expected	After	2026-12-13T04:07:05.847Z	596
+the layout lab reproduces the page to the pixel: repository, chain	expected	Navigate	2026-12-13T04:06:44.192Z	721
+the layout lab reproduces the page to the pixel: repository, chain	expected	Evaluate	2026-12-13T04:07:11.213Z	7198
+the layout lab reproduces the page to the pixel: repository, chain	expected	After	2026-12-13T04:07:42.643Z	261
+the page keeps the cheapest of the order step's starts: repository, chain	expected	Navigate	2026-12-13T04:06:46.480Z	752
+the page keeps the cheapest of the order step's starts: repository, chain	expected	Navigate	2026-12-13T04:07:14.925Z	390
+the page keeps the cheapest of the order step's starts: repository, chain	expected	After	2026-12-13T04:07:22.230Z	424
+the captured reading text predicts a narrower card cap: repository	unexpected	Navigate	2026-12-13T04:07:02.203Z	760
+the captured reading text predicts a narrower card cap: repository	unexpected	Evaluate	2026-12-13T04:07:18.843Z	6430
+the captured reading text predicts a narrower card cap: repository	unexpected	Navigate	2026-12-13T04:07:38.354Z	351
+the captured reading text predicts a narrower card cap: repository	unexpected	Evaluate	2026-12-13T04:07:56.263Z	9378
+the captured reading text predicts a narrower card cap: repository	unexpected	After	2026-12-13T04:08:03.831Z	7447
