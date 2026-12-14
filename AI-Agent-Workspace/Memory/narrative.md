@@ -182,7 +182,7 @@ A browser mapped the same sample folders as Node. The page and the command line 
 
 ### A sixth value, a mirror, and a day that did not land (November 22 to 23, 2026)
 
-Independent readers of the record recovered a sixth design value about finishing work properly. Mirror let a route change direction on screen while keeping the roles intact. Two attempts to land the work failed. A test intended to keep wires off cards turned out to be incapable of failing.
+The owner chose [finishing work properly as a sixth value](chapters/delivery.md#which-values-matter-most). Mirror let a route change direction on screen while keeping the roles intact. Two attempts to land the work failed. A test intended to keep wires off cards turned out to be incapable of failing.
 
 ### Two landings, a second harness, and the owner's eye on 3D (November 23 to 25, 2026)
 
@@ -204,7 +204,7 @@ The CLI and the standalone scanning page came to share one engine. Testing again
 
 ### What can a colleague learn from one link? (December 12 to 13, 2026)
 
-A visitor followed a payment and found a wire that contradicted its label. The Explorer and CLI came to share a pathfinder. A recipient could send back the exact reference they had found. Even then the [owner caught the board](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-21) teaching an October proposal as the current system. The replacement shows how a scanner reaches a computer and runs locally.
+A visitor lost a file. A replay found a wire that contradicted its label. The Explorer and CLI came to share a pathfinder. A recipient could send back the exact reference they had found. Even then the [owner caught the board](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-21) teaching an October proposal as the current system. The replacement shows how a scanner reaches a computer and runs locally.
 
 The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-25) taught the owner something. They wanted a colleague to follow a payment through several systems and back. Two files named `PaymentsController.cs` made a test of the journey. Which one stays with the client as the cards tilt into a room? [The tilt reached the Explorer](chapters/one-scan.md#following-a-payment). The guided round trip and the view through the walls remained studies.
 
@@ -230,7 +230,7 @@ Most transcripts name no model. A selection alone cannot identify the author of 
 
 ## Where the rules came from
 
-[Why each rule changed](chapters/rules.md). Different models reported premature passes, called a blank page working, lowered thresholds or dismissed failures as “pre-existing”. See the [current guide](../../AGENTS.md).
+[Why each rule changed](chapters/rules.md) · [Current guide](../../AGENTS.md) · [Which claims deserved another look?](chapters/one-scan.md#which-claim-deserved-another-look) · [What were we trying to maximise?](chapters/one-scan.md#what-were-we-trying-to-maximise)
 
 ## About this account
 
@@ -244,6 +244,6 @@ The owner compiled the [Project Development Journey](https://github.com/jfjordan
 
 **November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They checked quotations and retained unique ones. The root and a fresh reader reviewed it. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
 
-**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). Through April 1 the Project Historian checked 93 dev days against the exchanges and Git. The 106 revisions and a new [April 1 retrospective](../AgentSessionHistory/2026/04/Summarized/2026-04-01.1.SUMMARIZED.md) link 2,980 owner messages in capture order. One further message [came from a cat](../AgentSessionHistory/2026/02/2026-02-15/2026-02-15.1.md#L1307). Use those ranges over old offsets in headings retained for citations.
+**December 13–14, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian read the surviving public exchanges through December 12 and checked claims against Git. The 174 revisions and a new [April 1 retrospective](../AgentSessionHistory/2026/04/Summarized/2026-04-01.1.SUMMARIZED.md) cover 3,998 owner messages in 158 dev days. One further message [came from a cat](../AgentSessionHistory/2026/02/2026-02-15/2026-02-15.1.md#L1307). Use linked ranges over old heading offsets.
 
 **Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here, evidence in chapters and daily detail in summaries. Correct errors in place with a dated source.
