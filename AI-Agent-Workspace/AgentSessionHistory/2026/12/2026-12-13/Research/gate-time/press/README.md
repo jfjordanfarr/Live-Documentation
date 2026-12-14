@@ -28,3 +28,5 @@ TSX_TSCONFIG_PATH=./tsconfig.base.json node scripts/browser-lane.mjs --label see
 ```
 
 With the browser target included, all five tests passed on three repeats under four workers. The seed case took 17.8, 17.4 and 14.6 seconds. The timing and state assertions were unchanged.
+
+The [full repeat](repeat.tsv) on `a402c1b69` finished at 04:16 UTC on December 14. The first press case passed in 17.8 seconds. [Timing by group](repeat.txt) covers 525, 451 and 14 passes, with seven skips in the first group. The run took 34 minutes 14 seconds including the non-browser checks and bundles. The change was to the test's choice of a pressable target. The earlier failing point still opens the label.

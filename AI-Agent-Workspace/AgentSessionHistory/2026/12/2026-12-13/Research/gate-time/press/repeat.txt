@@ -1,0 +1,5 @@
+dom 1797220066263 596167 ms {0: 2491, 1: 605, 2: 124, 3: 667, 4: 6788, 5: 41918, 6: 543574}
+   Last file world-map.spec.ts finished 25581 ms after the others
+webgl 1797220663706 872524 ms {0: 2778, 1: 60762, 2: 3205, 3: 17250, 4: 788529}
+   Last file still-picture.spec.ts finished 60846 ms after the others
+alone 1797221537457 231509 ms {0: 2924, 1: 228585}
