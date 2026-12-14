@@ -31,6 +31,14 @@ OtherReader.cs	1	Active	Property	Options.Config.Active	False
 OtherReader.cs	1	Config	Property	OtherBase.Config	False
 Outer.cs	1	Active	Property	Features.Config.Active	True
 Outer.cs	1	Config	NamedType	Features.Config	False
+OuterAlias.cs	1	Config	NamedType	Custom.Config	False
+OuterAlias.cs	1	Config	None	unbound	–
+OuterAlias.cs	2	Active	Property	Custom.Config.Active	True
+OuterAlias.cs	2	Config	NamedType	Custom.Config	False
+PeerAlias.cs	2	Active	Property	Features.Config.Active	True
+PeerAlias.cs	2	Config	NamedType	Custom.Config	False
+PeerAlias.cs	2	Config	NamedType	Features.Config	False
+PeerAlias.cs	2	Config	None	unbound	–
 Qualified.cs	1	Active	None	unbound	–
 Qualified.cs	1	Config	None	unbound	–
 Reader.cs	1	Active	Property	Features.Config.Active	True

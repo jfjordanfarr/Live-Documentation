@@ -15,7 +15,9 @@ For every removed pair, [the compiler probe](bind.cjs) reports each matching ide
 
 [The first eight controls](control.cjs) separate the two failures from tempting overcorrections. [Roslyn](control.tsv) chooses the static property in Reader and Outer. The receiver in OtherReader is an instance property of a different Config, even though the simple type names match. The alias in Same cannot use a sibling import in the same scope. At `24ab26856` the scan drew none of the four connections to the static property. The two missing positive cases explain why restoring every old guess or recognising a repeated spelling would be wrong.
 
-The [expanded tests](../../../../../../../../tests/integration/live-docs/csharp-members.test.ts) supply the seventeen sample files directly. The compiler confirms all four static reads, including a repeated namespace and an enclosing block, plus the two different return types on IPricingClient. All three new tests failed on the first reader while the five existing tests passed.
+The [expanded tests](../../../../../../../../tests/integration/live-docs/csharp-members.test.ts) supply the twenty sample files directly. The first seventeen supply four expected static reads, including a repeated namespace and an enclosing block, plus the two different return types on IPricingClient. All three new tests failed on the first reader while the five existing tests passed.
+
+The last three files isolate a wrong guess in the first repair at `ce03b2f3a`. A child namespace names Config through a second alias. Define the Config alias in the outer scope and the static getter belongs to Custom.Config. Move it beside the second alias and only the ordinary outer import of Features is visible. The first repair attributed both to Features. [The compiler output](control.tsv) distinguishes them. The additional regression failed before the next change.
 
 ## Repeat
 

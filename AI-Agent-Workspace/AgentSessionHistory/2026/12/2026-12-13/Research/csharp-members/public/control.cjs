@@ -18,7 +18,7 @@ function visit(node){
  ts.forEachChild(node,visit)
 }
 visit(file)
-if(Object.keys(files).length!==17)throw Error("control inputs changed")
+if(Object.keys(files).length!==20)throw Error("control inputs changed")
 for(const [name,text] of Object.entries(files))fs.writeFileSync(join(folder,name),text+"\n")
 const tag="        var from = Rel(tree.FilePath);"
 const base=fs.readFileSync("scripts/oracle/csharp-compiler.cs","utf8")
@@ -33,5 +33,5 @@ const report=`
 const script=join(out,"control.cs")
 fs.writeFileSync(script,base.replace(tag,tag+report))
 const lines=execFileSync("dotnet",["run",script,"--",folder],{input:'{"references":{}}',encoding:"utf8"}).split("\n").filter(s=>s.includes(".cs\t"))
-if(lines.length!==38)throw Error("missing case")
+if(lines.length!==46)throw Error("missing case")
 console.log(["file\tline\tword\tkind or reason\tbound name\tstatic",...lines.sort()].join("\n"))
