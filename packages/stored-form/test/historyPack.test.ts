@@ -128,7 +128,7 @@ function sampleInput(): HistoryPackInput {
     renamed: [["src/core/util.ts", "src/engine/util.ts"]],
     directoriesRenamed: [["src/core", "src/engine"]],
     bytesChanged: [["src/app/main.ts", 1850]],
-    touched: ["src/app/main.ts"]
+    modified: ["src/app/main.ts"]
   };
   const step1Rows = {
     ...emptyPackRowsChange(),
@@ -142,7 +142,8 @@ function sampleInput(): HistoryPackInput {
     resized: [["src/engine/util.ts", 2]],
     bytesChanged: [["src/engine/util.ts", 760]],
     edgesAdded: [["src/app/main.ts", "lib/extra.ts", 4]],
-    docLinksRemoved: [["src/app/main.ts", "docs/guide.md"]]
+    docLinksRemoved: [["src/app/main.ts", "docs/guide.md"]],
+    modified: ["src/app/main.ts", "src/engine/util.ts"]
   };
   const step2Rows = {
     ...emptyPackRowsChange(),
@@ -214,7 +215,7 @@ function syntheticMultiChunkInput(totalSteps: number): HistoryPackInput {
     } else {
       // Bytes-only edit
       shapeDelta.bytesChanged.push(["src/main.ts", 100 + s * 10]);
-      shapeDelta.touched.push("src/main.ts");
+      shapeDelta.modified.push("src/main.ts");
     }
     steps.push({ commit: commit(s), shapeDelta, rowsDelta });
   }
@@ -276,8 +277,19 @@ describe("historyPack: write, read, fileBytes, rows, and lazy words", () => {
 
     const delta1 = await reader.changeAt(1);
     expect(delta1.bytesChanged).toEqual([["src/app/main.ts", 1850]]);
+    expect(delta1.modified).toEqual(["src/app/main.ts"]);
     expect(delta1.resized).toEqual([]);
     expect(delta1.directoriesRenamed).toEqual([["src/core", "src/engine"]]);
+
+    const delta2 = await reader.changeAt(2);
+    expect(delta2.modified).toEqual(["src/app/main.ts", "src/engine/util.ts"]);
+
+    // Older v2 packs are cleanly refused rather than silently misreading lossy `touched` arrays as `modified`.
+    const v2 = written.value.slice();
+    new DataView(v2.buffer).setUint32(8, HISTORY_PACK_VERSION - 1, true);
+    const oldOpen = await openHistoryPack(memoryByteRangeSource(v2));
+    expect(oldOpen.ok).toBe(false);
+    if (!oldOpen.ok) expect(oldOpen.reason).toContain(`history pack version is ${HISTORY_PACK_VERSION - 1}; this reader reads ${HISTORY_PACK_VERSION}`);
 
     const shape1 = await reader.shapeAt(1);
     expect(shape1.files.get("src/app/main.ts")?.fileBytes).toBe(1850);

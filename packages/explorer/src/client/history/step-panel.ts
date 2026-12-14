@@ -10,10 +10,11 @@
  *
  * Its "Show the whole step" button, always in the same place in its header,
  * opens a modal dialog with the whole subject, the meta, the base's note and
- * every group the step changed: the files created, deleted, renamed and
- * resized, the directories renamed whole, the wires that came, went and changed
- * their count, the documents linked and unlinked, and the files whose content
- * changed alone, each group folded with its count and open when it is short. A
+ * every group the step changed: the files created, deleted, renamed, resized,
+ * kind-changed, entry-changed and edited, the directories renamed whole, the
+ * wires that came, went and changed their count, the documents linked and
+ * unlinked, and unchanged affected neighbours, each group folded with its count
+ * and open when it is short. A
  * document is a button that reads today's version of it where the bundle
  * carries it, and says so where it does not. A file is a button that pins it at
  * the moment it exists, and says "gone since" where it is not in today's docs,
@@ -119,12 +120,15 @@ function groups(summary: StepSummary, hasDocument: (path: string) => boolean): s
     group("Renamed", summary.renamed.map(rename => `<span class="history-path">${escapeHtml(rename.from)}</span><span class="history-arrow">to</span>${fileWords(rename.file)}`)),
     group("Renamed whole", summary.directoriesRenamed.map(rename => `<span class="history-path">${escapeHtml(rename.from)}</span><span class="history-arrow">to</span><span class="history-path">${escapeHtml(rename.to)}</span>`)),
     group("Resized", summary.resized.map(resized => `${fileWords({ ...resized.file, symbols: resized.after })}<span class="history-shape">${Number(resized.before)} to ${Number(resized.after)}</span>`)),
+    group("Kind changed", summary.rekinded.map(rekinded => `${fileWords(rekinded.file)}<span class="history-shape">${escapeHtml(rekinded.before || "unknown")} to ${escapeHtml(rekinded.after || "unknown")}</span>`)),
+    group("Entry changed", summary.entries.map(entry => `${fileWords(entry.file)}<span class="history-shape">${entry.after ? "marked as entry" : "no longer an entry"}</span>`)),
+    group("Edited", summary.edited.map(fileWords)),
     group("Wires added", summary.edgesAdded.map(edge => edgeWords(edge, `<span class="history-shape">${plural(edge.count, "reference")}</span>`))),
     group("Wires removed", summary.edgesRemoved.map(edge => edgeWords(edge))),
     group("Wires changed", summary.edgesChanged.map(edge => edgeWords(edge, `<span class="history-shape">${Number(edge.before)} to ${Number(edge.count)}</span>`))),
     group("Documents linked", summary.docLinksAdded.map(link => docLinkWords(link, hasDocument))),
     group("Documents unlinked", summary.docLinksRemoved.map(link => docLinkWords(link, hasDocument))),
-    group("Content changed, shape kept", summary.touched.map(fileWords))
+    group("Affected neighbours", summary.affectedNeighbours.map(fileWords))
   ].join("");
 }
 

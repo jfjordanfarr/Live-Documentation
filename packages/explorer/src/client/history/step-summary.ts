@@ -18,7 +18,7 @@
 
 import type { CommitInfo } from "@live-documentation/engine/live-docs/history/format";
 import { changeAt, commitAt, commitCount, seek, type TimelineInput } from "@live-documentation/engine/live-docs/history/sequence";
-import { edgeKey, type FileShape, type Shape } from "@live-documentation/engine/live-docs/history/shape";
+import { edgeKey, stepFileRoles, type FileShape, type Shape } from "@live-documentation/engine/live-docs/history/shape";
 import { followPath } from "@live-documentation/engine/live-docs/history/ticks";
 
 /** Where a file of the step stands today: under a path the bundle holds, or gone, since a commit when the sequence saw it die. */
@@ -62,36 +62,62 @@ export interface StepSummary {
   renamed: Array<{ from: string; file: SummaryFile }>;
   directoriesRenamed: Array<{ from: string; to: string }>;
   resized: Array<{ file: SummaryFile; before: number; after: number }>;
+  rekinded: Array<{ file: SummaryFile; before: string; after: string }>;
+  entries: Array<{ file: SummaryFile; before: boolean; after: boolean }>;
+  /** Surviving directly edited files not already listed under created, renamed, resized, kind changed, or entry changed. */
+  edited: SummaryFile[];
   edgesAdded: SummaryEdge[];
   edgesRemoved: SummaryEdge[];
   edgesChanged: Array<SummaryEdge & { before: number }>;
   docLinksAdded: SummaryDocLink[];
   docLinksRemoved: SummaryDocLink[];
-  touched: SummaryFile[];
+  /** Unchanged surviving files whose wires or document links changed because of other edits in this step. */
+  affectedNeighbours: SummaryFile[];
 }
 
-/** How many things the step changed, the wires counted with the files. */
+/** Total rows across every group the dialog renders (drives empty-step check and panel/dialog redraw keys). */
 export const changeCount = (summary: StepSummary): number =>
-  summary.born.length + summary.dead.length + summary.renamed.length + summary.resized.length + summary.edgesAdded.length + summary.edgesRemoved.length + summary.edgesChanged.length
-  + summary.docLinksAdded.length + summary.docLinksRemoved.length + summary.touched.length;
+  summary.born.length
+  + summary.dead.length
+  + summary.renamed.length
+  + summary.resized.length
+  + summary.rekinded.length
+  + summary.entries.length
+  + summary.edited.length
+  + summary.edgesAdded.length
+  + summary.edgesRemoved.length
+  + summary.edgesChanged.length
+  + summary.docLinksAdded.length
+  + summary.docLinksRemoved.length
+  + summary.affectedNeighbours.length;
 
-/** What the compact step panel counts (2026-11-11): the files the step changed, each once, its wires, its document links and its whole-directory renames. */
+/** What the compact step panel counts: directly changed files (each once), unchanged affected neighbours, wires, document links, and whole-directory renames. */
 export interface StepCounts {
   files: number;
+  affectedNeighbours: number;
   wires: number;
   documentLinks: number;
   directoriesRenamed: number;
 }
 
 /**
- * The step's changes counted for the compact panel. A file is counted once however many groups name it, a file both
- * renamed and resized for instance, by its path at the step; a deleted file's path does not stand at the step (the
- * engine's `deriveChange`), so it never meets another's.
+ * The step's changes counted for the compact panel. A directly changed file is counted once however many groups name
+ * it (e.g., renamed and resized), by its path at the step; deleted paths never overlap surviving paths; unchanged
+ * neighbours whose wires or document links shifted are counted separately in `affectedNeighbours`.
  */
 export function stepCounts(summary: StepSummary): StepCounts {
-  const files = new Set([...summary.born, ...summary.dead, ...summary.renamed.map(rename => rename.file), ...summary.resized.map(resized => resized.file), ...summary.touched].map(file => file.path));
+  const files = new Set([
+    ...summary.born,
+    ...summary.dead,
+    ...summary.renamed.map(rename => rename.file),
+    ...summary.resized.map(resized => resized.file),
+    ...summary.rekinded.map(rekinded => rekinded.file),
+    ...summary.entries.map(entry => entry.file),
+    ...summary.edited
+  ].map(file => file.path));
   return {
     files: files.size,
+    affectedNeighbours: summary.affectedNeighbours.length,
     wires: summary.edgesAdded.length + summary.edgesRemoved.length + summary.edgesChanged.length,
     documentLinks: summary.docLinksAdded.length + summary.docLinksRemoved.length,
     directoriesRenamed: summary.directoriesRenamed.length
@@ -100,7 +126,7 @@ export function stepCounts(summary: StepSummary): StepCounts {
 
 const counted = (count: number, one: string, many: string): string => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
 
-/** The counts in one line, the nonzero ones only, as "Changed: 45 files, 36 wires, 3 document links"; empty when nothing is counted. */
+/** The counts in one line, the nonzero ones only, as "Changed: 45 files, 36 wires · 9 neighbours affected"; empty when nothing is counted. */
 export function countWords(counts: StepCounts): string {
   const parts = [
     counts.files ? counted(counts.files, "file", "files") : "",
@@ -108,7 +134,11 @@ export function countWords(counts: StepCounts): string {
     counts.documentLinks ? counted(counts.documentLinks, "document link", "document links") : "",
     counts.directoriesRenamed ? counted(counts.directoriesRenamed, "directory renamed whole", "directories renamed whole") : ""
   ].filter(Boolean);
-  return parts.length ? `Changed: ${parts.join(", ")}` : "";
+  const neighbours = counts.affectedNeighbours ? `${counted(counts.affectedNeighbours, "neighbour", "neighbours")} affected` : "";
+  if (!parts.length && !neighbours) return "";
+  if (!parts.length) return neighbours;
+  const headline = `Changed: ${parts.join(", ")}`;
+  return neighbours ? `${headline} · ${neighbours}` : headline;
 }
 
 /**
@@ -132,8 +162,23 @@ export function stepSummary(sequence: TimelineInput, step: number, shape: Shape,
     symbols: shapeOf?.symbols ?? 0,
     today: fate(path, at)
   });
-  const needsBefore = change.dead.length > 0 || change.edgesChanged.length > 0 || change.resized.length > 0;
+  const needsBefore =
+    change.dead.length > 0
+    || change.edgesChanged.length > 0
+    || change.resized.length > 0
+    || change.rekinded.length > 0
+    || change.entries.length > 0;
   const before = step > 0 && needsBefore ? seek(sequence, step - 1) : undefined;
+  const roles = step > 0 ? stepFileRoles(change) : null;
+  const alreadyNamed = new Set<string>([
+    ...change.born.map(([path]) => path),
+    ...change.renamed.map(([, to]) => to),
+    ...change.resized.map(([path]) => path),
+    ...change.rekinded.map(([path]) => path),
+    ...change.entries.map(([path]) => path)
+  ]);
+  const editedPaths = roles ? [...roles.directLive].filter(path => !alreadyNamed.has(path)).sort(compare) : [];
+  const neighbourPaths = roles ? [...roles.affectedNeighbours].sort(compare) : [];
   const edge = ([from, to, count]: readonly [string, string, number]): SummaryEdge => ({ from, to, count });
   return {
     step,
@@ -146,14 +191,21 @@ export function stepSummary(sequence: TimelineInput, step: number, shape: Shape,
     renamed: change.renamed.map(([from, to]) => ({ from, file: file(to, shape.files.get(to), step) })),
     directoriesRenamed: change.directoriesRenamed.map(([from, to]) => ({ from, to })),
     resized: change.resized.map(([path, after]) => ({ file: file(path, shape.files.get(path), step), before: resizedFrom(before, change.renamed, path), after })),
+    rekinded: change.rekinded.map(([path, after]) => ({ file: file(path, shape.files.get(path), step), before: before?.files.get(renamedBack(change.renamed, path))?.archetype ?? "", after })),
+    entries: change.entries.map(([path, after]) => ({ file: file(path, shape.files.get(path), step), before: before?.files.get(renamedBack(change.renamed, path))?.entry ?? false, after })),
+    edited: editedPaths.map((path) => file(path, shape.files.get(path), step)),
     edgesAdded: change.edgesAdded.map(edge),
     edgesRemoved: change.edgesRemoved.map(([from, to]) => ({ from, to, count: 0 })),
     edgesChanged: change.edgesChanged.map(([from, to, count]) => ({ from, to, count, before: before?.edges.get(edgeKey(renamedBack(change.renamed, from), renamedBack(change.renamed, to))) ?? 0 })),
     docLinksAdded: change.docLinksAdded.map(([from, doc]) => ({ file: file(from, shape.files.get(from), step), doc })),
     // A dead file's links went with it, and the file is named as it stood before the step.
     docLinksRemoved: change.docLinksRemoved.map(([from, doc]) => ({ file: change.dead.includes(from) ? file(from, before?.files.get(from), step - 1) : file(from, shape.files.get(from), step), doc })),
-    touched: change.touched.map((path) => file(path, shape.files.get(path), step))
+    affectedNeighbours: neighbourPaths.map((path) => file(path, shape.files.get(path), step))
   };
+}
+
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /** A resized file's count before the step, read under its path before the step's renames. */

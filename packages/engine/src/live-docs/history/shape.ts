@@ -55,7 +55,8 @@ export interface ShapeChange {
   docLinksAdded: Array<[from: string, doc: string]>;
   docLinksRemoved: Array<[from: string, doc: string]>;
   directoriesRenamed: Array<[from: string, to: string]>;
-  touched: string[];
+  /** Surviving mapped files whose content version control reported modified in place (excluding newly created and renamed files). */
+  modified: string[];
 }
 
 /** A change that changes nothing, to be filled in. */
@@ -74,8 +75,61 @@ export function emptyChange(): ShapeChange {
     docLinksAdded: [],
     docLinksRemoved: [],
     directoriesRenamed: [],
-    touched: []
+    modified: []
   };
+}
+
+/**
+ * How the files participating in a single step's delta divide between directly
+ * changed files and unchanged neighbours whose wiring shifted:
+ * - `directLive`: surviving files at this step that were created, renamed, resized,
+ *   rekinded, had their entry flag or byte size changed, or were modified in place by VCS.
+ * - `deleted`: files removed by this step (read at their paths before the step).
+ * - `affectedNeighbours`: unchanged surviving files connected to an added, removed,
+ *   or changed wire, or an added or removed document link.
+ * - `allLit`: `directLive ∪ affectedNeighbours` (every live file the map lights at this step).
+ */
+export interface StepFileRoles {
+  directLive: Set<string>;
+  deleted: Set<string>;
+  affectedNeighbours: Set<string>;
+  allLit: Set<string>;
+}
+
+/** Classifies a single step's files into directly changed live files, deletions, and unchanged affected neighbours. */
+export function stepFileRoles(change: ShapeChange): StepFileRoles {
+  const directLive = new Set<string>();
+  for (const [path] of change.born) directLive.add(path);
+  for (const [, to] of change.renamed) directLive.add(to);
+  for (const [path] of change.resized) directLive.add(path);
+  for (const [path] of change.rekinded) directLive.add(path);
+  for (const [path] of change.entries) directLive.add(path);
+  for (const [path] of change.bytesChanged) directLive.add(path);
+  for (const path of change.modified) directLive.add(path);
+
+  const deleted = new Set<string>(change.dead);
+  const affectedNeighbours = new Set<string>();
+  const noteNeighbour = (path: string): void => {
+    if (!directLive.has(path) && !deleted.has(path)) affectedNeighbours.add(path);
+  };
+  for (const [from, to] of change.edgesAdded) {
+    noteNeighbour(from);
+    noteNeighbour(to);
+  }
+  for (const [from, to] of change.edgesChanged) {
+    noteNeighbour(from);
+    noteNeighbour(to);
+  }
+  for (const [from, to] of change.edgesRemoved) {
+    noteNeighbour(from);
+    noteNeighbour(to);
+  }
+  for (const [from] of change.docLinksAdded) noteNeighbour(from);
+  for (const [from] of change.docLinksRemoved) noteNeighbour(from);
+
+  const allLit = new Set<string>(directLive);
+  for (const path of affectedNeighbours) allLit.add(path);
+  return { directLive, deleted, affectedNeighbours, allLit };
 }
 
 // A path never holds the NUL character, so it can join the two ends of an edge into one key.

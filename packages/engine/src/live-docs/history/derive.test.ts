@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { deriveChange } from "./derive";
-import { applyChange, edgeKey, shapeDifferences, type Shape } from "./shape";
+import { applyChange, edgeKey, shapeDifferences, stepFileRoles, type Shape } from "./shape";
 
 function shape(files: Record<string, [archetype: string, symbols: number, entry?: boolean]>, edges: Array<[string, string, number]> = [], docLinks: Array<[string, string]> = []): Shape {
   return {
@@ -28,8 +28,8 @@ describe("deriveChange", () => {
     expect(change.renamed).toEqual([["old.ts", "new.ts"]]);
     expect(change.docLinksAdded).toEqual([["a.ts", "docs/added.md"]]);
     expect(change.docLinksRemoved).toEqual([["a.ts", "docs/dropped.md"], ["gone.ts", "docs/kept.md"]]);
-    // A file whose doc links changed has changed shape; it is not a content-only touch.
-    expect(change.touched).toEqual([]);
+    // Preserves a.ts in modified even when its doc links also changed so consumers know a.ts was directly edited.
+    expect(change.modified).toEqual(["a.ts"]);
     expect(shapeDifferences(after, applyChange(before, change))).toEqual([]);
   });
 
@@ -63,7 +63,7 @@ describe("deriveChange", () => {
     expect(change.dead).toEqual([]);
     expect(change.edgesAdded).toEqual([]);
     expect(change.edgesRemoved).toEqual([]);
-    expect(change.touched).toEqual(["src/main.ts"]);
+    expect(change.modified).toEqual(["src/main.ts"]);
     expect(shapeDifferences(after, applyChange(before, change))).toEqual([]);
   });
 
@@ -76,15 +76,15 @@ describe("deriveChange", () => {
     expect(change.born.map(([path]) => path)).toEqual(["c.ts"]);
   });
 
-  it("calls touched only what changed in content and in nothing of its shape", () => {
-    const before = shape({ "a.ts": ["implementation", 1], "b.ts": ["implementation", 1], "c.ts": ["implementation", 1], "d.ts": ["implementation", 1] }, [["c.ts", "d.ts", 1]]);
-    const after = shape({ "a.ts": ["implementation", 2], "b.ts": ["implementation", 1], "c.ts": ["implementation", 1], "d.ts": ["implementation", 1] }, [["c.ts", "d.ts", 2]]);
-    const change = deriveChange(before, after, { renamed: [], modified: ["a.ts", "b.ts", "c.ts", "d.ts", "gone.ts"] });
-    // a.ts resized; c.ts and d.ts share a wire whose count changed; gone.ts is no file of the shape.
-    expect(change.touched).toEqual(["b.ts"]);
+  it("keeps all surviving VCS-modified mapped files in modified (excluding created, renamed, and unmapped files)", () => {
+    const before = shape({ "a.ts": ["implementation", 1], "b.ts": ["implementation", 1], "c.ts": ["implementation", 1], "d.ts": ["implementation", 1], "old.ts": ["implementation", 1] }, [["c.ts", "d.ts", 1]]);
+    const after = shape({ "a.ts": ["implementation", 2], "b.ts": ["implementation", 1], "c.ts": ["implementation", 1], "d.ts": ["implementation", 1], "moved.ts": ["implementation", 1], "born.ts": ["implementation", 1] }, [["c.ts", "d.ts", 2]]);
+    const change = deriveChange(before, after, { renamed: [["old.ts", "moved.ts"]], modified: ["a.ts", "b.ts", "c.ts", "d.ts", "moved.ts", "born.ts", "gone.ts"] });
+    // a.ts (resized) and c.ts/d.ts (wire count changed) stay in modified; moved.ts (renamed), born.ts (born), and gone.ts (unmapped) are excluded.
+    expect(change.modified).toEqual(["a.ts", "b.ts", "c.ts", "d.ts"]);
   });
 
-  it("records fileBytes changes in bytesChanged without turning a body-only edit out of touched", () => {
+  it("records fileBytes changes in bytesChanged while preserving modified for body-only and wire-bearing edits", () => {
     const before: Shape = {
       files: new Map([
         ["src/controller.ts", { archetype: "implementation", symbols: 3, entry: false, fileBytes: 185_000 }],
@@ -106,9 +106,49 @@ describe("deriveChange", () => {
       ["src/clean.ts", null],
       ["src/controller.ts", 105_000]
     ]);
-    // A body-only byte change stays a minor touch (never promoted to a major structural tick).
-    expect(change.touched).toEqual(["src/controller.ts"]);
+    expect(change.modified).toEqual(["src/controller.ts"]);
     expect(shapeDifferences(after, applyChange(before, change))).toEqual([]);
+  });
+
+  it("distinguishes same-byte edited files with a new wire from untouched files that lost a wire to a deleted target", () => {
+    const base: Shape = {
+      files: new Map([
+        ["a.ts", { archetype: "implementation", symbols: 1, entry: false, fileBytes: 100 }],
+        ["b.ts", { archetype: "implementation", symbols: 1, entry: false, fileBytes: 100 }],
+        ["c.ts", { archetype: "implementation", symbols: 1, entry: false, fileBytes: 100 }]
+      ]),
+      edges: new Map([[edgeKey("a.ts", "b.ts"), 1]]),
+      docLinks: new Set()
+    };
+    // Case 1: b.ts deleted, a.ts untouched -> b.ts deleted, a.ts is an affected neighbour (not directLive).
+    const afterDelete: Shape = {
+      files: new Map([
+        ["a.ts", { archetype: "implementation", symbols: 1, entry: false, fileBytes: 100 }],
+        ["c.ts", { archetype: "implementation", symbols: 1, entry: false, fileBytes: 100 }]
+      ]),
+      edges: new Map(),
+      docLinks: new Set()
+    };
+    const deleteRoles = stepFileRoles(deriveChange(base, afterDelete, { renamed: [], modified: [] }));
+    expect([...deleteRoles.directLive]).toEqual([]);
+    expect([...deleteRoles.deleted]).toEqual(["b.ts"]);
+    expect([...deleteRoles.affectedNeighbours]).toEqual(["a.ts"]);
+    expect([...deleteRoles.allLit]).toEqual(["a.ts"]);
+
+    // Case 2: a.ts edited at identical byte length to wire a.ts -> c.ts; c.ts untouched.
+    const afterEdit: Shape = {
+      files: new Map([
+        ["a.ts", { archetype: "implementation", symbols: 1, entry: false, fileBytes: 100 }],
+        ["c.ts", { archetype: "implementation", symbols: 1, entry: false, fileBytes: 100 }]
+      ]),
+      edges: new Map([[edgeKey("a.ts", "c.ts"), 1]]),
+      docLinks: new Set()
+    };
+    const editRoles = stepFileRoles(deriveChange(afterDelete, afterEdit, { renamed: [], modified: ["a.ts"] }));
+    expect([...editRoles.directLive]).toEqual(["a.ts"]);
+    expect([...editRoles.deleted]).toEqual([]);
+    expect([...editRoles.affectedNeighbours]).toEqual(["c.ts"]);
+    expect([...editRoles.allLit].sort()).toEqual(["a.ts", "c.ts"]);
   });
 
   it("derives the directories renamed whole from the renames it believes", () => {

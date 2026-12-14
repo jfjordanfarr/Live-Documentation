@@ -312,10 +312,15 @@ export async function emitBetween(reader: HistoryPackReader, from: number, to: n
   list("Renamed", changes.renamed.map((rename) => `${rename.from} -> ${rename.to}`), "file");
   list("Renamed whole", changes.directoriesRenamed.map((rename) => `${rename.from} -> ${rename.to}`), "directory", "directories");
   list("Resized", changes.resized.map((file) => `${file.codePath}  ${file.before} -> ${file.after} symbols`), "file");
+  list("Kind changed", changes.rekinded.map((file) => `${file.codePath}  ${file.before} -> ${file.after}`), "file");
+  list("Entry changed", changes.entries.map((file) => `${file.codePath}  ${file.after ? "marked as entry" : "no longer an entry"}`), "file");
+  list("Edited", changes.edited, "file");
   list("Wires added", changes.edgesAdded.map((edge) => `${edge.from} -> ${edge.to}`), "wire");
   list("Wires removed", changes.edgesRemoved.map((edge) => `${edge.from} -> ${edge.to}`), "wire");
+  list("Wires changed", changes.edgesChanged.map((edge) => `${edge.from} -> ${edge.to}  ${edge.before} -> ${edge.after}`), "wire");
   list("Documents linked", changes.docLinksAdded.map((link) => `${link.from} -> ${link.doc}`), "link");
   list("Documents unlinked", changes.docLinksRemoved.map((link) => `${link.from} -> ${link.doc}`), "link");
+  list("Affected neighbours", changes.affectedNeighbours, "file");
 }
 
 function where(reader: HistoryPackReader, step: number, commit: CommitInfo): string {

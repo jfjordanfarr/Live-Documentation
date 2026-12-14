@@ -191,13 +191,13 @@ test("the control opens a scrubber with one tick per step and the panel says wha
   await expect(page.locator(".history-readout code")).toHaveText(commits[last].id.slice(0, 8));
   await expect(page.locator(".history-truncated")).toBeHidden();
 
-  // The panel: the commit, and the one file whose content changed while its shape did not, counted; the dialog names it.
+  // The panel: the commit, and the one edited file counted; the dialog names it under Edited.
   await expect(panel(page).locator("h2")).toHaveText(commits[last].subject);
   await expect(panel(page).locator(".history-step-meta code")).toHaveText(commits[last].id.slice(0, 8));
   await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 1 file");
   await openStep(page);
-  await expect(group(page, "Content changed, shape kept").locator("summary .history-count")).toHaveText("1");
-  await expect(group(page, "Content changed, shape kept").locator("li button")).toHaveText("model.ts");
+  await expect(group(page, "Edited").locator("summary .history-count")).toHaveText("1");
+  await expect(group(page, "Edited").locator("li button")).toHaveText("model.ts");
   await expect(group(page, "Created")).toHaveCount(0);
   await audit(page, "the whole of today's step", DIALOG_TEXT, 4);
   await closeStep(page);
@@ -536,7 +536,7 @@ test("a moment draws the documents its files' authored words linked to then, the
   // The plan is written at step 3, and only now counts.
   await stepTo(page, 3);
   await expect.poll(documents).toEqual(["docs/design.md", "docs/later.md", "docs/old-notes.md"]);
-  await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 3 files, 2 wires, 1 document link");
+  await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 4 files, 2 wires, 1 document link");
   await openStep(page);
   const linked = group(page, "Documents linked").locator("li");
   await expect(linked).toHaveCount(1);

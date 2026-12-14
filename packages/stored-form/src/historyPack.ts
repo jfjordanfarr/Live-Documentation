@@ -66,7 +66,7 @@ const SCAN_SIGNATURE = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 0x0d, 0x0a, 0x1a,
 export const HISTORY_FOOTER_SIGNATURE = new Uint8Array([0x89, 0x48, 0x45, 0x4e, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** Current binary layout version; a reader refuses any other. */
-export const HISTORY_PACK_VERSION = 2;
+export const HISTORY_PACK_VERSION = 3;
 
 /** Fixed leading header length: 8-byte signature + 4-byte little-endian version. */
 export const HISTORY_HEADER_BYTES = 12;
@@ -256,7 +256,8 @@ export interface PackShapeChange {
   docLinksAdded: Array<[from: string, doc: string]>;
   docLinksRemoved: Array<[from: string, doc: string]>;
   directoriesRenamed: Array<[from: string, to: string]>;
-  touched: string[];
+  /** Surviving mapped files reported modified in place by version control (excluding newly born and renamed files). */
+  modified: string[];
 }
 
 /** One resolved or unresolved type reference on a symbol row. */
@@ -655,7 +656,7 @@ export function emptyPackShapeChange(): PackShapeChange {
     docLinksAdded: [],
     docLinksRemoved: [],
     directoriesRenamed: [],
-    touched: []
+    modified: []
   };
 }
 
@@ -1545,8 +1546,8 @@ function encodeShapeChunkPayload(
       out.text(validFrom);
       out.text(validTo);
     }
-    out.varint(delta.touched.length);
-    for (const p of delta.touched) out.varint(pathTable.idOf(checkPath(p, "a touched file")));
+    out.varint(delta.modified.length);
+    for (const p of delta.modified) out.varint(pathTable.idOf(checkPath(p, "a modified file")));
   }
   return out.done();
 }
@@ -1696,9 +1697,9 @@ function decodeShapeChunkPayload(
       if (from === to) refuse(`no-op directory rename on ${JSON.stringify(from)}`);
       directoriesRenamed.push([from, to]);
     }
-    const touchedCount = input.count(1);
-    const touched: string[] = [];
-    for (let i = 0; i < touchedCount; i += 1) touched.push(readPathId(input, paths, "touched file"));
+    const modifiedCount = input.count(1);
+    const modified: string[] = [];
+    for (let i = 0; i < modifiedCount; i += 1) modified.push(readPathId(input, paths, "modified file"));
     deltas.push({
       born,
       dead,
@@ -1713,7 +1714,7 @@ function decodeShapeChunkPayload(
       docLinksAdded,
       docLinksRemoved,
       directoriesRenamed,
-      touched
+      modified
     });
   }
   input.end();

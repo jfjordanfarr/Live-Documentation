@@ -16,6 +16,7 @@
 import type { ShapeTimeline } from "@live-documentation/engine/live-docs/history/format";
 import { stepsMatching } from "@live-documentation/engine/live-docs/history/queries";
 import { changeAt, commitAt, headOf, seek, timelineOfReader, type TimelineInput } from "@live-documentation/engine/live-docs/history/sequence";
+import { stepFileRoles } from "@live-documentation/engine/live-docs/history/shape";
 import { followPath, followPins, ticksFor, type Pins, type Ticks } from "@live-documentation/engine/live-docs/history/ticks";
 import type { HistoryPackReader } from "@live-documentation/stored-form/history";
 
@@ -317,26 +318,17 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
     const directories = new Map<string, string>();
     const known = followPins(history, { files: [], directories: context.pins.directories }, last, step);
     context.pins.directories.forEach((directory, index) => directories.set(directory, known.directories[index]));
-    // What the step changed, for the picture's emphasis (2026-10-31): the files born, renamed, resized, re-kinded, their
-    // entry, bytes, or content changed, and the files whose references came, went or changed, at both ends; and the pairs whose
-    // wire came or changed. The base changed nothing.
+    // What the step changed, for the picture's emphasis: directly changed surviving files (`changedFiles`),
+    // plus unchanged affected wire/doc-link neighbours (`changed` = `allLit`), deletions (`deletedFiles`),
+    // and pairs whose wire came or changed (`changedPairs`). The base changed nothing.
     const change = changeAt(history, step);
-    const changed = new Set<string>();
-    const changedFiles = new Set<string>();
+    const roles = step > 0 ? stepFileRoles(change) : null;
+    const changed = roles ? roles.allLit : new Set<string>();
+    const changedFiles = roles ? roles.directLive : new Set<string>();
+    const deletedFiles = roles ? roles.deleted : new Set<string>();
     const changedPairs = new Set<string>();
     if (step > 0) {
-      for (const [path] of change.born) changed.add(path);
-      for (const [, to] of change.renamed) changed.add(to);
-      for (const [path] of change.resized) changed.add(path);
-      for (const [path] of change.rekinded) changed.add(path);
-      for (const [path] of change.entries) changed.add(path);
-      for (const [path] of change.bytesChanged) changed.add(path);
-      for (const path of change.touched) changed.add(path);
-      for (const path of changed) changedFiles.add(path);
-      for (const [from] of [...change.edgesAdded, ...change.edgesChanged, ...change.edgesRemoved]) changedFiles.add(from);
-      for (const [from, to] of [...change.edgesAdded, ...change.edgesChanged]) { changed.add(from); changed.add(to); changedPairs.add(pairKey(from, to)); }
-      for (const [from, to] of change.edgesRemoved) { changed.add(from); changed.add(to); }
-      for (const [from] of [...change.docLinksAdded, ...change.docLinksRemoved]) { changed.add(from); changedFiles.add(from); }
+      for (const [from, to] of [...change.edgesAdded, ...change.edgesChanged]) changedPairs.add(pairKey(from, to));
     }
     const graph = snapshotGraphOf(shape);
     const relatedDocLinks = relatedDocLinksOf(shape);
@@ -352,7 +344,7 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
       docCoverage,
       changed,
       changedFiles,
-      deletedFiles: new Set(change.dead),
+      deletedFiles,
       changedPairs,
       fileAt(todayPath) {
         if (!files.has(todayPath)) {

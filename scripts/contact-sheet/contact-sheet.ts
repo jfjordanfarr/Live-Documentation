@@ -31,6 +31,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { withNodeHistoryPack } from "../../packages/engine/src/live-docs/history/nodeSource";
+import { stepFileRoles } from "../../packages/engine/src/live-docs/history/shape";
 import { customProperties, isPaletteName, PALETTES, type PaletteName } from "../../packages/explorer/src/client/palette";
 import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
@@ -167,8 +168,9 @@ async function readBundle(bundleDir: string): Promise<Bundle> {
       const start = Math.max(1, reader.stepCount - 99);
       let best: Bundle["historyCommit"];
       for (let step = start; step <= reader.stepCount; step += 1) {
-        const delta = await reader.shapeDeltaAt(step);
-        const touched = delta.touched.length;
+        const delta = await reader.changeAt(step);
+        const roles = stepFileRoles(delta);
+        const touched = roles.directLive.size + roles.deleted.size;
         const commit = reader.commits[step];
         if (!best || touched >= best.touched) best = { id: commit.id, subject: commit.subject, touched };
       }

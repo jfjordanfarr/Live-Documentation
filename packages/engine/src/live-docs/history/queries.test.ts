@@ -90,8 +90,57 @@ describe("changesBetween", () => {
 
   it("finds nothing between a step and itself, and refuses the later step first", () => {
     const same = changesBetween(sequence(), 1, 1);
-    expect([same.born, same.dead, same.renamed, same.resized, same.edgesAdded, same.edgesRemoved]).toEqual([[], [], [], [], [], []]);
+    expect([
+      same.born,
+      same.dead,
+      same.renamed,
+      same.resized,
+      same.rekinded,
+      same.entries,
+      same.edited,
+      same.edgesAdded,
+      same.edgesRemoved,
+      same.edgesChanged,
+      same.affectedNeighbours
+    ]).toEqual([[], [], [], [], [], [], [], [], [], [], []]);
     expect(() => changesBetween(sequence(), 2, 1)).toThrow(RangeError);
+  });
+
+  it("reports rekinded, entry changes, wire count changes, edited files, and affected neighbours across a span", () => {
+    const builder = new SequenceBuilder(
+      HEAD,
+      commit("c0"),
+      shape(
+        {
+          "a.ts": ["implementation", 1, false],
+          "b.ts": ["implementation", 1, false],
+          "c.ts": ["implementation", 1, false],
+          "d.ts": ["implementation", 1, false],
+          "gone.ts": ["implementation", 1, false]
+        },
+        [["a.ts", "b.ts", 1], ["c.ts", "gone.ts", 1]]
+      )
+    );
+    builder.add(
+      commit("c1"),
+      shape(
+        {
+          "a.ts": ["implementation", 1, true],
+          "b.ts": ["test", 1, false],
+          "c.ts": ["implementation", 1, false],
+          "d.ts": ["implementation", 1, false]
+        },
+        [["a.ts", "b.ts", 3]]
+      ),
+      { renamed: [], modified: ["a.ts", "d.ts"] }
+    );
+    const between = changesBetween(builder.finish(), 0, 1);
+    expect(between.rekinded).toEqual([{ codePath: "b.ts", before: "implementation", after: "test" }]);
+    expect(between.entries).toEqual([{ codePath: "a.ts", before: false, after: true }]);
+    expect(between.edgesChanged).toEqual([{ from: "a.ts", to: "b.ts", before: 1, after: 3 }]);
+    // a.ts is already listed under entries, so only d.ts appears in edited.
+    expect(between.edited).toEqual(["d.ts"]);
+    expect(between.affectedNeighbours).toEqual(["c.ts"]);
   });
 });
 

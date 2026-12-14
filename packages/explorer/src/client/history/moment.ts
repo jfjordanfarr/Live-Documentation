@@ -42,11 +42,11 @@ export interface HistoryMoment extends HistoryChanges {
 export interface HistoryChanges {
   step: number;
   /**
-   * The files the step changed, by their paths at the step (2026-10-31): born, renamed, resized, re-kinded, their entry
-   * changed, their content changed, and those whose references came, went or changed in count. Empty at the base.
+   * Every surviving file the map lights at this step (`changedFiles` plus unchanged affected neighbours
+   * whose references or document links came, went, or changed in count). Empty at the base.
    */
   changed: ReadonlySet<string>;
-  /** Files changed directly, rather than only the other endpoint of a changed reference; their names take priority. */
+  /** Surviving files changed directly by the step (created, renamed, resized, rekinded, entry/bytes changed, or VCS-modified); their names take priority. */
   changedFiles: ReadonlySet<string>;
   /** Paths removed by this step, read before it; retained for containment/change context, never drawn as live files. */
   deletedFiles: ReadonlySet<string>;

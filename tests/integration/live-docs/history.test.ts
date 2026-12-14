@@ -147,7 +147,7 @@ describe("the history command over a scripted repository", () => {
     });
   });
 
-  it("holds every step's renames and touched files to git's own diff between the two commits", async () => {
+  it("holds every step's renames and modified files to git's own diff between the two commits", async () => {
     await withPack(historyFile, async (reader) => {
       const timeline = timelineOfReader(reader);
       for (let step = 1; step < commits.length; step += 1) {
@@ -157,8 +157,8 @@ describe("the history command over a scripted repository", () => {
         const change = changeAt(timeline, step);
         const visible = git.renamed.filter(([from, to]) => before.files.has(from) && after.files.has(to));
         expect(change.renamed, `renames at step ${step}`).toEqual(visible);
-        for (const touched of change.touched) {
-          expect(git.modified, `touched at step ${step}`).toContain(touched);
+        for (const modified of change.modified) {
+          expect(git.modified, `modified at step ${step}`).toContain(modified);
         }
       }
     });
@@ -179,21 +179,23 @@ describe("the history command over a scripted repository", () => {
         ["src/core/model.ts", "src/engine/model.ts"],
         ["src/core/util.ts", "src/engine/util.ts"]
       ]);
-      expect(steps[1].touched).toEqual(["src/app/main.ts", "src/app/view.ts"]);
+      expect(steps[1].modified).toEqual(["src/app/main.ts", "src/app/view.ts"]);
       expect(steps[1].edgesAdded).toEqual([]);
       expect(steps[1].edgesRemoved).toEqual([]);
       expect(steps[2].renamed).toEqual([["src/app/view.ts", "src/app/screen.ts"]]);
-      expect(steps[2].touched).toEqual(["src/app/main.ts"]);
+      expect(steps[2].modified).toEqual(["src/app/main.ts"]);
       expect(steps[3].born.map(([file]) => file)).toEqual(["docs/later.md", "lib/huge.ts"]);
       expect(steps[3].dead).toEqual(["lib/big.ts"]);
       expect(steps[3].renamed).toEqual([]);
+      expect(steps[3].modified).toEqual(["src/app/main.ts"]);
       expect(steps[3].edgesAdded).toEqual([["src/app/main.ts", "lib/huge.ts", 1]]);
       expect(steps[3].edgesRemoved).toEqual([["src/app/main.ts", "lib/big.ts"]]);
       expect(steps[4].dead).toEqual(["docs/old-notes.md", "lib/legacy.ts"]);
+      expect(steps[4].modified).toEqual(["src/app/main.ts"]);
       expect(steps[4].edgesRemoved).toEqual([["src/app/main.ts", "lib/legacy.ts"]]);
       expect(steps[5].resized).toEqual([["src/engine/util.ts", 3]]);
-      expect(steps[5].touched).toEqual([]);
-      expect(steps[6].touched).toEqual(["src/engine/model.ts"]);
+      expect(steps[5].modified).toEqual(["src/engine/util.ts"]);
+      expect(steps[6].modified).toEqual(["src/engine/model.ts"]);
       expect(steps[6].resized).toEqual([]);
       expect(steps[6].bytesChanged.length).toBe(1);
       expect(steps[6].bytesChanged[0][0]).toBe("src/engine/model.ts");
@@ -217,8 +219,8 @@ describe("the history command over a scripted repository", () => {
       for (const step of [4, 5, 6]) expect(links(step), `step ${step}`).toEqual([`${main} -> docs/later.md`]);
       expect(changeAt(timeline, 3).docLinksAdded).toEqual([[main, "docs/later.md"]]);
       expect(changeAt(timeline, 4).docLinksRemoved).toEqual([["lib/legacy.ts", "docs/old-notes.md"], [main, "docs/design.md"]]);
-      // A doc link is a change of its file's shape, never a content-only touch.
-      expect(changeAt(timeline, 4).touched).toEqual([]);
+      // main.ts was edited in Git to drop the design link and legacy import, so it stays in modified.
+      expect(changeAt(timeline, 4).modified).toEqual([main]);
     });
   });
 
@@ -588,11 +590,16 @@ describe("inspect's history questions", () => {
         { from: "src/core/util.ts", to: "src/engine/util.ts" }
       ],
       resized: [{ codePath: "src/engine/util.ts", before: 2, after: 3 }],
+      rekinded: [],
+      entries: [],
+      edited: ["src/app/main.ts"],
       edgesAdded: [{ from: "src/app/main.ts", to: "lib/huge.ts" }],
       edgesRemoved: [
         { from: "src/app/main.ts", to: "lib/big.ts" },
         { from: "src/app/main.ts", to: "lib/legacy.ts" }
-      ]
+      ],
+      edgesChanged: [],
+      affectedNeighbours: []
     });
     expect(between).toMatchObject({
       docLinksAdded: [{ from: "src/app/main.ts", doc: "docs/later.md" }],

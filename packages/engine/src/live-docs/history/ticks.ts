@@ -76,7 +76,7 @@ export function ticksFor(sequence: TimelineInput, pins: Pins, at: number = commi
     const change = changes[step];
     if (shapeTouches(change, (path) => holdsPath(before, path), (path) => holdsPath(after, path))) {
       ticks.major.push(step);
-    } else if (change.touched.some((path) => holdsPath(after, path))) {
+    } else if (change.modified.some((path) => holdsPath(after, path))) {
       ticks.minor.push(step);
     }
   }

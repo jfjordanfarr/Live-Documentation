@@ -83,7 +83,7 @@ export function deriveChange(before: Shape, after: Shape, version: VersionChange
   }
 
   change.directoriesRenamed = directoryRenames(before.files.keys(), after.files.keys(), change.renamed);
-  change.touched = touchedOnly(change, after, version.modified);
+  change.modified = modifiedInPlace(change, after, version.modified);
   return sorted(change);
 }
 
@@ -106,18 +106,18 @@ function believedRenames(before: Shape, after: Shape, renamed: ReadonlyArray<rea
   return believed;
 }
 
-/** The files whose content changed while nothing of their shape did: no birth, rename, size, kind, entry mark, edge or doc link of theirs. */
-function touchedOnly(change: ShapeChange, after: Shape, modified: readonly string[]): string[] {
-  const shaped = new Set<string>([
+/**
+ * Surviving mapped files whose content version control reported modified in place
+ * (excluding newly created and renamed files). Preserves files that also changed
+ * wires, symbols, kind, entry mark, bytes, or doc links so consumers can distinguish
+ * directly edited files from unchanged affected neighbours.
+ */
+function modifiedInPlace(change: ShapeChange, after: Shape, modified: readonly string[]): string[] {
+  const createdOrRenamed = new Set<string>([
     ...change.born.map(([path]) => path),
-    ...change.renamed.map(([, to]) => to),
-    ...change.resized.map(([path]) => path),
-    ...change.rekinded.map(([path]) => path),
-    ...change.entries.map(([path]) => path),
-    ...[...change.edgesAdded, ...change.edgesRemoved, ...change.edgesChanged].flatMap(([from, to]) => [from, to]),
-    ...[...change.docLinksAdded, ...change.docLinksRemoved].map(([from]) => from)
+    ...change.renamed.map(([, to]) => to)
   ]);
-  return [...new Set(modified)].filter((path) => after.files.has(path) && !shaped.has(path));
+  return [...new Set(modified)].filter((path) => after.files.has(path) && !createdOrRenamed.has(path));
 }
 
 function sorted(change: ShapeChange): ShapeChange {
@@ -136,7 +136,7 @@ function sorted(change: ShapeChange): ShapeChange {
   change.edgesChanged.sort(byEnds);
   change.docLinksAdded.sort(byEnds);
   change.docLinksRemoved.sort(byEnds);
-  change.touched.sort(compare);
+  change.modified.sort(compare);
   return change;
 }
 

@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "../../packages/engine/src/config/liveDocumentationConfig";
 import type { CommitInfo, ShapeTimeline } from "../../packages/engine/src/live-docs/history/format";
 import { changeAt, packInputOfSequence, SequenceBuilder } from "../../packages/engine/src/live-docs/history/sequence";
-import type { Shape, ShapeChange } from "../../packages/engine/src/live-docs/history/shape";
+import { edgeKey, stepFileRoles, type Shape, type ShapeChange } from "../../packages/engine/src/live-docs/history/shape";
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import {
   HISTORY_CHUNK_STEPS,
@@ -93,20 +93,17 @@ async function panelBox(page: Page): Promise<{ panel: Box; client: number; scrol
   });
 }
 
-/** What a step changed, counted from the history pack's own delta: each file once, by its path. */
+/** What a step changed, counted from the history pack's own delta via `stepFileRoles`. */
 function expectedCounts(delta: ShapeChange): string {
-  const files = new Set([
-    ...delta.born.map(([p]) => p),
-    ...delta.dead,
-    ...delta.renamed.map(([, to]) => to),
-    ...delta.resized.map(([p]) => p),
-    ...delta.touched
-  ]).size;
+  const roles = stepFileRoles(delta);
+  const files = roles.directLive.size + roles.deleted.size;
+  const neighbours = roles.affectedNeighbours.size;
   const wires = delta.edgesAdded.length + delta.edgesRemoved.length + delta.edgesChanged.length;
   const links = delta.docLinksAdded.length + delta.docLinksRemoved.length;
   const directories = delta.directoriesRenamed.length;
   const words = (count: number, one: string, many: string) => count ? [`${count.toLocaleString("en-US")} ${count === 1 ? one : many}`] : [];
-  return `Changed: ${[...words(files, "file", "files"), ...words(wires, "wire", "wires"), ...words(links, "document link", "document links"), ...words(directories, "directory renamed whole", "directories renamed whole")].join(", ")}`;
+  const headline = `Changed: ${[...words(files, "file", "files"), ...words(wires, "wire", "wires"), ...words(links, "document link", "document links"), ...words(directories, "directory renamed whole", "directories renamed whole")].join(", ")}`;
+  return neighbours ? `${headline} · ${neighbours.toLocaleString("en-US")} ${neighbours === 1 ? "neighbour" : "neighbours"} affected` : headline;
 }
 
 for (const viewport of [{ width: 1400, height: 900 }, { width: 1280, height: 420 }]) {
@@ -130,7 +127,7 @@ for (const viewport of [{ width: 1400, height: 900 }, { width: 1280, height: 420
     await settled(page);
     await expect(panel(page).locator("h2")).toHaveText(commits[3].subject);
     await expect(panel(page).locator(".history-step-counts")).toHaveText(expectedCounts(changeAt(timeline, 3)));
-    await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 3 files, 2 wires, 1 document link");
+    await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 4 files, 2 wires, 1 document link");
     expect(await buttons(), "the panel's buttons stand where they stood").toEqual(placed);
     for (const box of [short, await panelBox(page)]) {
       expect(box.scroll, "nothing scrolls inside the compact panel").toBe(box.client);
@@ -346,8 +343,8 @@ test("this repository's own history bundle serves explorer-history.fpk and opens
   let bestStep = timeline.stepCount;
   let bestCount = -1;
   for (let s = 1; s <= timeline.stepCount; s += 1) {
-    const d = changeAt(timeline, s);
-    const total = d.born.length + d.dead.length + d.renamed.length + d.resized.length + d.touched.length;
+    const roles = stepFileRoles(changeAt(timeline, s));
+    const total = roles.directLive.size + roles.deleted.size;
     if (total > bestCount) {
       bestCount = total;
       bestStep = s;
@@ -467,6 +464,144 @@ test("a multi-chunk (>256 steps) binary history.fpk opens via lazy Range reads a
   await expect(track(page)).toHaveAttribute("aria-valuenow", "0");
   await page.keyboard.press("End");
   await expect(track(page)).toHaveAttribute("aria-valuenow", String(totalSteps));
+});
+
+test("step panel and dialog truthfully separate directly edited files, kind/entry changes, and unchanged affected neighbours", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const head = {
+    lens: {
+      key: "e2e-truthful-counts",
+      generator: { version: "1.0.0", code: "abc", commit: "c0", modified: null },
+      configuration: DEFAULT_LIVE_DOCUMENTATION_CONFIG
+    },
+    source: {
+      system: "git" as const,
+      root: ".",
+      branch: "main",
+      head: "c0004".padEnd(40, "0"),
+      shallow: false,
+      knowledgeBegins: "c0000".padEnd(40, "0"),
+      sampling: { rule: "every-commit" as const },
+      authors: false
+    }
+  };
+  const mkCommit = (i: number, subject: string): CommitInfo => ({
+    id: `c${String(i).padStart(4, "0")}`.padEnd(40, "0"),
+    parents: i === 0 ? [] : [`c${String(i - 1).padStart(4, "0")}`.padEnd(40, "0")],
+    date: `2026-02-0${i + 1}T12:00:00Z`,
+    subject
+  });
+  const shape0: Shape = {
+    files: new Map([
+      ["src/app/main.ts", { archetype: "implementation", symbols: 1, entry: true, fileBytes: 100 }],
+      ["src/engine/model.ts", { archetype: "implementation", symbols: 2, entry: false, fileBytes: 200 }],
+      ["src/engine/util.ts", { archetype: "implementation", symbols: 2, entry: false, fileBytes: 150 }]
+    ]),
+    edges: new Map([[edgeKey("src/app/main.ts", "src/engine/util.ts"), 1]]),
+    docLinks: new Set()
+  };
+  // Step 1: grow main.ts by 4 bytes and wire main.ts -> model.ts (model.ts untouched -> affected neighbour!)
+  const shape1: Shape = {
+    files: new Map([
+      ["src/app/main.ts", { archetype: "implementation", symbols: 1, entry: true, fileBytes: 104 }],
+      ["src/engine/model.ts", { archetype: "implementation", symbols: 2, entry: false, fileBytes: 200 }],
+      ["src/engine/util.ts", { archetype: "implementation", symbols: 2, entry: false, fileBytes: 150 }]
+    ]),
+    edges: new Map([
+      [edgeKey("src/app/main.ts", "src/engine/util.ts"), 1],
+      [edgeKey("src/app/main.ts", "src/engine/model.ts"), 1]
+    ]),
+    docLinks: new Set()
+  };
+  // Step 2: change only model.ts archetype (implementation -> test)
+  const shape2: Shape = {
+    files: new Map([
+      ["src/app/main.ts", { archetype: "implementation", symbols: 1, entry: true, fileBytes: 104 }],
+      ["src/engine/model.ts", { archetype: "test", symbols: 2, entry: false, fileBytes: 200 }],
+      ["src/engine/util.ts", { archetype: "implementation", symbols: 2, entry: false, fileBytes: 150 }]
+    ]),
+    edges: new Map(shape1.edges),
+    docLinks: new Set()
+  };
+  // Step 3: change only util.ts entry flag (false -> true)
+  const shape3: Shape = {
+    files: new Map([
+      ["src/app/main.ts", { archetype: "implementation", symbols: 1, entry: true, fileBytes: 104 }],
+      ["src/engine/model.ts", { archetype: "test", symbols: 2, entry: false, fileBytes: 200 }],
+      ["src/engine/util.ts", { archetype: "implementation", symbols: 2, entry: true, fileBytes: 150 }]
+    ]),
+    edges: new Map(shape2.edges),
+    docLinks: new Set()
+  };
+  // Step 4: delete util.ts without editing main.ts -> util.ts deleted, main.ts affected neighbour!
+  const shape4: Shape = {
+    files: new Map([
+      ["src/app/main.ts", { archetype: "implementation", symbols: 1, entry: true, fileBytes: 104 }],
+      ["src/engine/model.ts", { archetype: "test", symbols: 2, entry: false, fileBytes: 200 }]
+    ]),
+    edges: new Map([[edgeKey("src/app/main.ts", "src/engine/model.ts"), 1]]),
+    docLinks: new Set()
+  };
+
+  const builder = new SequenceBuilder(head, mkCommit(0, "Base"), shape0);
+  builder.add(mkCommit(1, "Wire main to model (+4 B)"), shape1, { renamed: [], modified: ["src/app/main.ts"] });
+  builder.add(mkCommit(2, "Reclassify model as test"), shape2, { renamed: [], modified: [] });
+  builder.add(mkCommit(3, "Mark util as entry"), shape3, { renamed: [], modified: [] });
+  builder.add(mkCommit(4, "Remove util without touching main"), shape4, { renamed: [], modified: [] });
+  const written = await writeHistoryPack(packInputOfSequence(builder.finish()));
+  if (!written.ok) throw new Error(written.reason);
+  const packBytes = written.value;
+  const opened = await openHistoryPack(memoryByteRangeSource(packBytes));
+  if (!opened.ok) throw new Error(opened.reason);
+
+  await page.route("**/samples/history/explorer-data.json", async route => {
+    const data = (await (await route.fetch()).json()) as { history?: unknown };
+    data.history = { file: "explorer-history.fpk", head: opened.value.head };
+    await route.fulfill({ json: data });
+  });
+  await page.route("**/samples/history/explorer-history.fpk", async route => {
+    await route.fulfill({ status: 200, contentType: "application/octet-stream", body: Buffer.from(packBytes) });
+  });
+
+  // Step 4 (initial end): deleted util.ts, untouched main.ts is an affected neighbour.
+  await page.goto(entry({ commit: opened.value.commits[4].id }));
+  await settled(page);
+  await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 1 file, 1 wire · 1 neighbour affected");
+  await more(page).click();
+  await expect(dialog(page).locator("summary > span:first-child")).toHaveText(["Deleted", "Wires removed", "Affected neighbours"]);
+  await expect(dialog(page).locator("details", { hasText: "Affected neighbours" }).locator("li button")).toHaveText("main.ts");
+  await page.keyboard.press("Escape");
+
+  // Step 3: entry-only change -> 1 file, Entry changed group, never "nothing the docs could see".
+  await track(page).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(track(page)).toHaveAttribute("aria-valuenow", "3");
+  await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 1 file");
+  await more(page).click();
+  await expect(dialog(page).locator("summary > span:first-child")).toHaveText(["Entry changed"]);
+  await expect(dialog(page)).toContainText("marked as entry");
+  await page.keyboard.press("Escape");
+
+  // Step 2: kind-only change -> 1 file, Kind changed group, never "nothing the docs could see".
+  await track(page).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(track(page)).toHaveAttribute("aria-valuenow", "2");
+  await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 1 file");
+  await more(page).click();
+  await expect(dialog(page).locator("summary > span:first-child")).toHaveText(["Kind changed"]);
+  await expect(dialog(page)).toContainText("implementation to test");
+  await page.keyboard.press("Escape");
+
+  // Step 1: +4B edit + wire main.ts -> model.ts -> 1 file, 1 wire, 1 neighbour affected!
+  await track(page).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(track(page)).toHaveAttribute("aria-valuenow", "1");
+  await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 1 file, 1 wire · 1 neighbour affected");
+  await more(page).click();
+  await expect(dialog(page).locator("summary > span:first-child")).toHaveText(["Edited", "Wires added", "Affected neighbours"]);
+  await expect(dialog(page).locator("details", { hasText: "Edited" }).locator("li button")).toHaveText("main.ts");
+  await expect(dialog(page).locator("details", { hasText: "Affected neighbours" }).locator("li button")).toHaveText("model.ts");
+  await page.keyboard.press("Escape");
 });
 
 test("the panel hides by its own button and comes back by the scrubber's toggle, the scrubber staying, and an opened history shows it again", async ({ page }) => {

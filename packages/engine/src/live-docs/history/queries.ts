@@ -204,14 +204,24 @@ export interface ChangesBetween {
   directoriesRenamed: Array<{ from: string; to: string }>;
   /** Files whose symbol count differs, by their later paths. */
   resized: Array<{ codePath: string; before: number; after: number }>;
+  /** Files whose archetype differs, by their later paths. */
+  rekinded: Array<{ codePath: string; before: string; after: string }>;
+  /** Files whose entry mark differs, by their later paths. */
+  entries: Array<{ codePath: string; before: boolean; after: boolean }>;
+  /** Surviving files modified in place across the span and not already listed under created, renamed, resized, kind changed, or entry changed. */
+  edited: string[];
   /** Edges at the later change that were not at the earlier one, followed through the renames, by their later paths. */
   edgesAdded: Array<{ from: string; to: string }>;
   /** Edges at the earlier change that are not at the later one, by their earlier paths. */
   edgesRemoved: Array<{ from: string; to: string }>;
+  /** Edges standing at both ends whose reference count changed, by their later paths. */
+  edgesChanged: Array<{ from: string; to: string; before: number; after: number }>;
   /** Links from a file's authored words to a document at the later change that were not at the earlier one, the file followed through the renames, by its later path. */
   docLinksAdded: Array<{ from: string; doc: string }>;
   /** Doc links at the earlier change that are not at the later one, by the file's earlier path. */
   docLinksRemoved: Array<{ from: string; doc: string }>;
+  /** Unchanged surviving files at the later change connected to an edge or document-link change across the span. */
+  affectedNeighbours: string[];
 }
 
 /**
@@ -228,34 +238,50 @@ export function changesBetween(sequence: TimelineInput, from: number, to: number
   for (let step = from + 1; step <= to; step += 1) {
     changes.push(changeAt(sequence, step));
   }
-  const { origins: origin, dead, born: bornSince } = followChanges(changes, before.files.keys());
+  const { origins: origin, dead, born: bornSince, modified: modifiedSince } = followChanges(changes, before.files.keys());
 
   const after = seek(sequence, to);
   const later = new Map<string, string>([...origin].map(([current, earlier]) => [earlier, current]));
   const renamed: ChangesBetween["renamed"] = [];
   const resized: ChangesBetween["resized"] = [];
+  const rekinded: ChangesBetween["rekinded"] = [];
+  const entries: ChangesBetween["entries"] = [];
   for (const [current, earlier] of origin) {
+    const fileBefore = before.files.get(earlier)!;
+    const fileAfter = after.files.get(current)!;
     if (current !== earlier) {
       renamed.push({ from: earlier, to: current });
     }
-    const symbolsBefore = before.files.get(earlier)!.symbols;
-    const symbolsAfter = after.files.get(current)!.symbols;
-    if (symbolsBefore !== symbolsAfter) {
-      resized.push({ codePath: current, before: symbolsBefore, after: symbolsAfter });
+    if (fileBefore.symbols !== fileAfter.symbols) {
+      resized.push({ codePath: current, before: fileBefore.symbols, after: fileAfter.symbols });
+    }
+    if (fileBefore.archetype !== fileAfter.archetype) {
+      rekinded.push({ codePath: current, before: fileBefore.archetype, after: fileAfter.archetype });
+    }
+    if (fileBefore.entry !== fileAfter.entry) {
+      entries.push({ codePath: current, before: fileBefore.entry, after: fileAfter.entry });
     }
   }
 
   const edgesRemoved: ChangesBetween["edgesRemoved"] = [];
+  const edgesChanged: ChangesBetween["edgesChanged"] = [];
   const followed = new Set<string>();
-  for (const key of before.edges.keys()) {
+  for (const [key, countBefore] of before.edges) {
     const [source, target] = edgeEnds(key);
     const laterSource = later.get(source);
     const laterTarget = later.get(target);
-    if (laterSource !== undefined && laterTarget !== undefined && after.edges.has(edgeKey(laterSource, laterTarget))) {
-      followed.add(edgeKey(laterSource, laterTarget));
-    } else {
-      edgesRemoved.push({ from: source, to: target });
+    if (laterSource !== undefined && laterTarget !== undefined) {
+      const laterKey = edgeKey(laterSource, laterTarget);
+      const countAfter = after.edges.get(laterKey);
+      if (countAfter !== undefined) {
+        followed.add(laterKey);
+        if (countAfter !== countBefore) {
+          edgesChanged.push({ from: laterSource, to: laterTarget, before: countBefore, after: countAfter });
+        }
+        continue;
+      }
     }
+    edgesRemoved.push({ from: source, to: target });
   }
   const edgesAdded = [...after.edges.keys()].filter((key) => !followed.has(key)).map((key) => {
     const [source, target] = edgeEnds(key);
@@ -278,6 +304,34 @@ export function changesBetween(sequence: TimelineInput, from: number, to: number
     return { from: source, doc };
   });
 
+  const alreadyNamed = new Set<string>([
+    ...bornSince,
+    ...renamed.map((rename) => rename.to),
+    ...resized.map((file) => file.codePath),
+    ...rekinded.map((file) => file.codePath),
+    ...entries.map((file) => file.codePath)
+  ]);
+  const edited = [...modifiedSince].filter((path) => after.files.has(path) && !alreadyNamed.has(path)).sort(compare);
+  const directLive = new Set<string>([...alreadyNamed, ...edited]);
+  const affected = new Set<string>();
+  const noteNeighbour = (path: string | undefined): void => {
+    if (path !== undefined && after.files.has(path) && !directLive.has(path)) affected.add(path);
+  };
+  for (const edge of edgesAdded) {
+    noteNeighbour(edge.from);
+    noteNeighbour(edge.to);
+  }
+  for (const edge of edgesChanged) {
+    noteNeighbour(edge.from);
+    noteNeighbour(edge.to);
+  }
+  for (const edge of edgesRemoved) {
+    noteNeighbour(later.get(edge.from));
+    noteNeighbour(later.get(edge.to));
+  }
+  for (const link of docLinksAdded) noteNeighbour(link.from);
+  for (const link of docLinksRemoved) noteNeighbour(later.get(link.from));
+
   const byPair = (a: { from: string; to: string }, b: { from: string; to: string }): number => compare(a.from, b.from) || compare(a.to, b.to);
   const byLink = (a: { from: string; doc: string }, b: { from: string; doc: string }): number => compare(a.from, b.from) || compare(a.doc, b.doc);
   return {
@@ -288,10 +342,15 @@ export function changesBetween(sequence: TimelineInput, from: number, to: number
     renamed: renamed.sort(byPair),
     directoriesRenamed: directoryRenames(before.files.keys(), after.files.keys(), renamed.map((rename) => [rename.from, rename.to])).map(([from, to]) => ({ from, to })),
     resized: resized.sort((a, b) => compare(a.codePath, b.codePath)),
+    rekinded: rekinded.sort((a, b) => compare(a.codePath, b.codePath)),
+    entries: entries.sort((a, b) => compare(a.codePath, b.codePath)),
+    edited,
     edgesAdded: edgesAdded.sort(byPair),
     edgesRemoved: edgesRemoved.sort(byPair),
+    edgesChanged: edgesChanged.sort(byPair),
     docLinksAdded: docLinksAdded.sort(byLink),
-    docLinksRemoved: docLinksRemoved.sort(byLink)
+    docLinksRemoved: docLinksRemoved.sort(byLink),
+    affectedNeighbours: [...affected].sort(compare)
   };
 }
 
@@ -303,6 +362,8 @@ export interface FollowedChanges {
   dead: string[];
   /** Files born between that stand after the last change, by their later paths. */
   born: Set<string>;
+  /** Surviving files that stood before the first change and were modified in place or changed in bytes along the run, by their later paths. */
+  modified: Set<string>;
 }
 
 /**
@@ -316,10 +377,13 @@ export function followChanges(changes: Iterable<ShapeChange>, standing: Iterable
   const origins = new Map<string, string>([...standing].map((path) => [path, path]));
   const dead: string[] = [];
   const born = new Set<string>();
+  const modified = new Set<string>();
   for (const change of changes) {
     const renamedOrigins = change.renamed.map(([old, current]): [string, string | undefined] => [current, origins.get(old)]);
+    const renamedModified = change.renamed.filter(([old]) => modified.has(old)).map(([, current]) => current);
     for (const [old, current] of change.renamed) {
       origins.delete(old);
+      modified.delete(old);
       if (born.delete(old)) {
         born.add(current);
       }
@@ -329,6 +393,9 @@ export function followChanges(changes: Iterable<ShapeChange>, standing: Iterable
         origins.set(current, earlier);
       }
     }
+    for (const current of renamedModified) {
+      modified.add(current);
+    }
     for (const path of change.dead) {
       const earlier = origins.get(path);
       if (earlier !== undefined) {
@@ -336,12 +403,19 @@ export function followChanges(changes: Iterable<ShapeChange>, standing: Iterable
         origins.delete(path);
       }
       born.delete(path);
+      modified.delete(path);
     }
     for (const [path] of change.born) {
       born.add(path);
     }
+    for (const path of change.modified) {
+      if (!born.has(path)) modified.add(path);
+    }
+    for (const [path] of change.bytesChanged) {
+      if (!born.has(path)) modified.add(path);
+    }
   }
-  return { origins, dead, born };
+  return { origins, dead, born, modified };
 }
 
 function compare(a: string, b: string): number {

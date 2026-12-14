@@ -3,12 +3,15 @@
  * files that differ by case alone named back, after the Windows and command-line probe of 2026-11-19 found `--at` with
  * `--from` taking a name only as spelled.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
-import type { Moment } from "@live-documentation/engine/live-docs/history/sequence";
+import { DEFAULT_LIVE_DOCUMENTATION_CONFIG, normalizeLiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import type { CommitInfo } from "@live-documentation/engine/live-docs/history/format";
+import { packInputOfSequence, SequenceBuilder, type Moment } from "@live-documentation/engine/live-docs/history/sequence";
+import { edgeKey, type Shape } from "@live-documentation/engine/live-docs/history/shape";
+import { memoryByteRangeSource, openHistoryPack, writeHistoryPack } from "@live-documentation/stored-form/history";
 
-import { codePathOf, count, fileNamedAt, HistoryRefusal } from "./history";
+import { codePathOf, count, emitBetween, fileNamedAt, HistoryRefusal } from "./history";
 
 /** A moment holding the files named; nothing else of a moment is read here. */
 function momentOf(...codePaths: string[]): Moment {
@@ -47,5 +50,74 @@ describe("count", () => {
     expect(count(0, "directory", "directories")).toBe("0 directories");
     expect(count(1, "directory", "directories")).toBe("1 directory");
     expect(count(2, "file")).toBe("2 files");
+  });
+});
+
+describe("emitBetween", () => {
+  it("prints kind, entry, edit, wire-count, and affected-neighbour groups in parity with the step panel", async () => {
+    const head = {
+      lens: {
+        key: "k",
+        generator: { version: "0.0.0", code: null, commit: null, modified: null },
+        configuration: DEFAULT_LIVE_DOCUMENTATION_CONFIG
+      },
+      source: {
+        system: "git" as const,
+        root: ".",
+        branch: "main",
+        head: "c1000000",
+        shallow: false,
+        knowledgeBegins: "c0000000",
+        sampling: { rule: "every-commit" as const },
+        authors: false
+      }
+    };
+    const commit = (id: string): CommitInfo => ({ id, parents: [], date: "2026-01-01T00:00:00Z", subject: id });
+    const shape0: Shape = {
+      files: new Map([
+        ["a.ts", { archetype: "implementation", symbols: 1, entry: false }],
+        ["b.ts", { archetype: "implementation", symbols: 1, entry: false }],
+        ["c.ts", { archetype: "implementation", symbols: 1, entry: false }],
+        ["d.ts", { archetype: "implementation", symbols: 1, entry: false }],
+        ["gone.ts", { archetype: "implementation", symbols: 1, entry: false }]
+      ]),
+      edges: new Map([
+        [edgeKey("a.ts", "b.ts"), 1],
+        [edgeKey("c.ts", "gone.ts"), 1]
+      ]),
+      docLinks: new Set()
+    };
+    const shape1: Shape = {
+      files: new Map([
+        ["a.ts", { archetype: "implementation", symbols: 1, entry: true }],
+        ["b.ts", { archetype: "test", symbols: 1, entry: false }],
+        ["c.ts", { archetype: "implementation", symbols: 1, entry: false }],
+        ["d.ts", { archetype: "implementation", symbols: 1, entry: false }]
+      ]),
+      edges: new Map([[edgeKey("a.ts", "b.ts"), 3]]),
+      docLinks: new Set()
+    };
+    const builder = new SequenceBuilder(head, commit("c0000000"), shape0);
+    builder.add(commit("c1000000"), shape1, { renamed: [], modified: ["a.ts", "d.ts"] });
+    const built = await writeHistoryPack(packInputOfSequence(builder.finish()));
+    if (!built.ok) throw new Error(built.reason);
+    const opened = await openHistoryPack(memoryByteRangeSource(built.value));
+    if (!opened.ok) throw new Error(opened.reason);
+
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, "log").mockImplementation((line: unknown) => {
+      lines.push(String(line));
+    });
+    try {
+      await emitBetween(opened.value, 0, 1, false);
+    } finally {
+      spy.mockRestore();
+    }
+    const output = lines.join("\n");
+    expect(output).toContain("Kind changed: 1 file\n  b.ts  implementation -> test");
+    expect(output).toContain("Entry changed: 1 file\n  a.ts  marked as entry");
+    expect(output).toContain("Edited: 1 file\n  d.ts");
+    expect(output).toContain("Wires changed: 1 wire\n  a.ts -> b.ts  1 -> 3");
+    expect(output).toContain("Affected neighbours: 1 file\n  c.ts");
   });
 });
