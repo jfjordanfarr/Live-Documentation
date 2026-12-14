@@ -25,12 +25,14 @@ const records=["dnn-platform","bitwarden-whole","websitepanel-trunk"].map((sourc
  }
  return input
 })
-const js=buildSync({entryPoints:[join(__dirname,"scene.js")],bundle:true,platform:"browser",minify:true,write:false,
+for(const [client,page,destination] of [["scene.js","index.template","Start.html"],["sky.js","sky.template","Sky.html"]]){
+const js=buildSync({entryPoints:[join(__dirname,client)],bundle:true,platform:"browser",minify:true,write:false,
   define:{DATA:JSON.stringify(records),OFFERS:JSON.stringify(TODAY.role.offers),BASE:JSON.stringify(TODAY.kind.document)}
 }).outputFiles[0].text.replace(/<\/script/gi,"<\\/script")
 const digest=createHash("sha256").update(js).digest("base64")
-const output=readFileSync(join(__dirname,"index.template"),"utf8").replace("DIGEST",digest).replace("OFFERS",TODAY.role.offers)
+const output=readFileSync(join(__dirname,page),"utf8").replace("DIGEST",digest).replace("OFFERS",TODAY.role.offers)
  .replace("BASE",TODAY.kind.document).replace("CLIENT",()=>js)
 mkdirSync("dist/Scale",{recursive:true})
-writeFileSync("dist/Scale/Start.html",output)
+writeFileSync(join("dist/Scale",destination),output)
 console.log(Buffer.byteLength(output))
+}

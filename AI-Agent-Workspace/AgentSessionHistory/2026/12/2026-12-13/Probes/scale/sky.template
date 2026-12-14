@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DIGEST'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Above and below · Three separate scans</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#121d29;color:#f3fbff;font:15px/1.35 system-ui,sans-serif}
+header,footer,nav,.sun{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+header,footer{padding:10px 14px;gap:8px 24px;justify-content:space-between}
+header small{display:block;font-size:14px;color:#b5cad8}strong{font-size:18px;font-weight:630;letter-spacing:-.02em}
+button,a{background:#1d3041;border:1px solid transparent;border-radius:7px;min-height:38px;display:inline-flex;align-items:center;color:inherit;font:inherit;cursor:pointer;padding:5px 12px;text-decoration:none}
+button:hover,a:hover{border-color:#a7e5eb}
+button[aria-pressed=true]{background:#d5eeff;color:#112531}
+:focus-visible{outline:3px solid #ffcc70;outline-offset:2px}
+main{position:relative;isolation:isolate;flex:1;overflow:hidden;background:linear-gradient(#4487bd,#b9e6f1 38%,#fff6d0 64%);min-height:140px}
+canvas{display:block;touch-action:none;cursor:grab;position:absolute;inset:0}
+canvas:active{cursor:grabbing}
+.n{position:absolute;left:0;top:0;display:flex;flex-direction:column;justify-content:center;box-shadow:0 3px 13px #263e553b;border-radius:10px;color:white;background:#142334ed;padding:6px 14px;min-height:51px;font-weight:600;white-space:nowrap}
+.n small{font-size:14px;font-weight:500;display:flex;gap:10px}
+.n b{font-weight:650}
+.above{color:OFFERS}.below{color:BASE}
+footer{justify-content:center;gap:8px 32px}
+.sun input{accent-color:#ffcf73;width:clamp(92px,12vw,220px);cursor:ew-resize}
+footer span{white-space:nowrap}
+
+#hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);color:#f8faff;white-space:nowrap;background:#142334db;border-radius:18px;padding:5px 12px;font-size:14px;pointer-events:none}
+@media(max-width:930px){header{justify-content:center}header>div{display:none}footer,header{gap:6px 14px;padding:7px}button,a{padding:5px 8px;font-size:14px}}
+@media(max-width:640px){header{padding:5px 3px;gap:4px}nav{gap:2px}button,a{min-height:36px;padding-inline:6px}footer{gap:5px 12px;font-size:14px}.n{font-size:14px;min-height:38px;padding-inline:7px}.n small{gap:4px}#hint{bottom:6px}footer .sun{width:100%}.sun input{width:58%}#key{width:100%;text-align:center}}
+@media(max-width:510px){.n{font-size:14px;min-height:38px;max-width:32%;padding:3px 2px}.n small{font-size:14px}.n span{text-overflow:ellipsis;max-width:100%;overflow:hidden}}
+</style>
+<header><div><strong>Above and below</strong><small>Three separate scans</small></div>
+<nav aria-label="Frame a project"><button data-i="-1">All</button></nav>
+<nav aria-label="Camera"><button id="high">Shadows</button><button id="low">Underneath</button><a href="Start.html" title="Inspect the names and source files">See names</a></nav></header>
+<main aria-label="Separate projects at the same height">
+<div id="hint">Drag to look around</div>
+</main>
+<footer>
+<div id="key"><span class="above">Offers above</span> &nbsp;·&nbsp; <span class="below">Declarations below</span></div>
+<nav aria-label="Count dependencies by"><button id="labels">Distinct labels</button><button id="pairs">By manifest</button></nav>
+<label class="sun">Sun <input id="sun" type="range" min="-100" max="100" value="-48" aria-label="Move the sun"></label>
+</footer>
+<script>CLIENT</script></html>

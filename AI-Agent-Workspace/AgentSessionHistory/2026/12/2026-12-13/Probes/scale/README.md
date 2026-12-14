@@ -59,6 +59,18 @@ Open `dist/Scale/Start.html#calls`. Keep the whole building in view while switch
 
 [The replay](callers.cjs) compared all 373 names across [five selections at four widths](callers.tsv). The first draft moved the rows by two pixels on the phone. The phone now omits the duplicate system title and gives the controls enough height. The canvas and visible row rectangles stayed fixed when changing caller in every recorded view. [The 320 px view](either-320.jpg) starts with grouped frames, so you still need to move closer to see all the separate panes.
 
+## What casts a shadow?
+
+The [owner’s response](../../2026-12-13.1.record.md#turn-18) to the two wall proportions was about how much empty space a large system can occupy. The [September proposal](../../../../09/2026-09-27/2026-09-27.1.md#L1639) put the dependency mass on the underside. Earlier [floor wiring](../../../../09/2026-09-27/2026-09-27.1.md#L2351) made it hard to tell whether a library belonged to that mass.
+
+In `dist/Scale/Sky.html` the ground shows where light falls. All three islands are at the same altitude. Nothing connects them. The terrain, distance between scans, materials and direction of the sun are for orientation. Shadows respond to the sunlight and the geometry. Shadow area measures neither project size nor risk.
+
+The [scene](sky.js) puts one small pane per offer around stepped drums, including the far side. Unlike [entering Gateway](../follow/README.md), the panes in this size comparison are solid markers. The underside starts with one pendant per distinct pair of manifest and label. Switch to **Distinct labels** to collapse repeated declarations. DNN goes from 1,027 to 253 without moving the island. WebsitePanel goes from 384 to 55. Counts include occluded pieces. A reader cannot count the separate panes at this scale. Select one scan and choose **See names** to open the corresponding offer list, or use **Underneath** first for the declarations. The list has one entry per label with other files inside it.
+
+In the [36 views](sky.tsv) on the [offline replay](sky-look.cjs), no two project labels overlapped and the page never overflowed horizontally. At four widths, selecting a project on the upper or lower side also opened the expected list in all twelve visits. The first pass had a worse fault than a colliding label. Fitting the three islands to a narrow screen put the camera below ground when looking up. The labels and counts still passed. Widening the field of view instead of moving backwards kept the [whole group in sight](under-390.jpg). A [narrow screen](first-320.jpg) opens on DNN. **All** fits all three, at the cost of much smaller features.
+
+In the [recording](sun.cjs), follow [the shadows](first-1366.jpg) across [the river](west-1366.jpg), then watch DNN switch from [every declaration](under-1366.jpg) to [one per label](fewer-1366.jpg) at 7.3 seconds. The switch is immediate. The sun moves across the scene during the first sweep. Tilting is a continuous drag, while the two camera buttons go directly to their destinations. From below the mass reads well. At a distance the many lit windows blend together. This is a comparison of scale. It does not yet let a visitor enter one of these systems through an opening.
+
 ## Repeat locally
 
 Use a built checkout with those saved public-project scans. The scan names in the table identify the inputs used. The three selected names must match when building the comparison.
@@ -67,11 +79,12 @@ Use a built checkout with those saved public-project scans. The scan names in th
 export TSX_TSCONFIG_PATH=./tsconfig.base.json
 p=AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/Probes/scale
 out=$(mktemp -d AI-Agent-Workspace/tmp/walls-XXXXXX)
-root="$HOME/.cache/live-documentation/real-repositories/runs"
+# The archived hashes here are from the morning reader. The local copy was saved before rescanning.
+cache="$HOME/.cache/live-documentation/real-repositories"
+root="$cache/dec13-original/runs"
 node --import tsx "$p/census.cjs" "$out" "$root"/*/scan.fpk > "$out/counts.tsv"
 diff <(sort "$p/counts.tsv") <(sort "$out/counts.tsv")
 # Also test a fresh four-file copy against the same partition
-cache="${root%/runs}"
 sample=$(mktemp -d)
 (cd "$cache/websitepanel-trunk/WebsitePanel/Trunk" && cp --parents Database/install_db.sql \
   Sources/WebsitePanel.Providers.DNS.PowerDNS/PowerDNS.cs \
@@ -82,6 +95,10 @@ diff "$p/matched.tsv" "$out/matched.tsv"
 node --import tsx "$p/manifests.cjs" "$root" "$out" > "$out/by-file.tsv"
 diff "$p/by-file.tsv" "$out/by-file.tsv"
 node --import tsx "$p/build.cjs" "$out"
+node scripts/browser-lane.mjs --label daylight --max-seconds 220 -- node --import tsx "$p/sky-look.cjs" "$out/sky"
+node scripts/browser-lane.mjs --label sky-film --max-seconds 260 -- node --import tsx "$p/sun.cjs" "$out/light"
+cat "$out/light/"*.jpg | ffmpeg -f image2pipe -c:v mjpeg -framerate 25 -i pipe:0 -an \
+  -c:v libvpx -b:v 3550k -deadline realtime -cpu-used 4 -threads 2 -pix_fmt yuv420p "$out/Sky.webm"
 node scripts/browser-lane.mjs --label wall-sources --max-seconds 150 -- node --import tsx "$p/sources.cjs" "$out" "$out/sources"
 node scripts/browser-lane.mjs --label wall-callers --max-seconds 150 -- node --import tsx "$p/callers.cjs" "$out" "$out/callers"
 node scripts/browser-lane.mjs --label walls --max-seconds 150 -- node --import tsx "$p/look.cjs" "$out/pics"

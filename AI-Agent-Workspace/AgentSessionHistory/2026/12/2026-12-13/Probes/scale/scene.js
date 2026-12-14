@@ -407,3 +407,11 @@ if(location.hash==="#calls"){
  callers.value="both"
  pick(i,scans[i].top.find(g=>g.rows.includes(row)))
 }
+// From the sky view, open the selected system on the side the reader was inspecting.
+const [name,side]=location.hash.slice(1).split("/")
+const chosen=scans.findIndex(s=>s.name===name)
+if(chosen>=0){
+ const s=scans[chosen]
+ pick(chosen,(side==="declared"?s.bottom:s.top)[0])
+ change(true)
+}
