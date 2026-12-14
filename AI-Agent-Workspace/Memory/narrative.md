@@ -84,21 +84,21 @@ On December 12 the owner set aside [the wish to edit code through its documentat
 
 ### Knowledge Sources, a failed multi-hop map, and "every mess is our mess" (December 16 to 19, 2025)
 
-On [December 16](../AgentSessionHistory/2025/12/2025-12-16/2025-12-16.1.md#L1201) the owner asked to see the same JavaScript-to-configuration journey in the Local Map. A second case came from work that very day. Where did a missing translation between two payment data models turn a letter into the value `UNSET`?
+A single letter in a payment service’s answer became `UNSET` in the application. [Where did the translation go missing?](chapters/ground-truth.md#what-does-the-map-know-about-a-payment) On December 16 the owner asked for [Knowledge Sources](chapters/ground-truth.md#why-open-on-knowledge-sources) to explain what the map knew and what would improve it.
 
-Following every wire in either direction could produce a convincing false answer. The owner asked for proof of forward and backward hops at the command line and [changed their mind about automatically swapping the two ends](../AgentSessionHistory/2025/12/2025-12-18/2025-12-18.3.md#L165). Someone might be trying to demonstrate the absence of a path. The owner also put mutual respect at the centre of the collaboration. The human eye should decide a visual disagreement. An agent should correct a mistaken claim when it can show the source.
+The next day they wanted to send a colleague a link between two pinned symbols. [The first search](chapters/ground-truth.md#can-two-named-endpoints-still-describe-a-file-path) found files and put the requested names on the ends. The owner watched Copilot turn off the wires, then report none broken. They discarded the extra columns.
 
-**Looking back on December 13, 2026.** The [offline payment exercise](../AgentSessionHistory/2026/12/2026-12-13/Probes/lookup/README.md#what-the-source-adds) brought back the WebForms question. Moving a setting check from posting a payment to looking one up changed the compiler’s answer and left the original scan identical. [The repaired reader](../AgentSessionHistory/2026/12/2026-12-13/Research/csharp-members/README.md#what-changed-in-the-reader) moves the one connection and keeps the other six. In two public projects it found 263 of 403 such pairs. All 140 missing pairs began in private methods.
+The owner [changed their mind about swapping the two ends](../AgentSessionHistory/2025/12/2025-12-18/2025-12-18.3.md#L165). Someone might want to demonstrate the **absence** of a path. They also [put mutual respect at the centre of the collaboration](../AgentSessionHistory/2025/12/2025-12-19/2025-12-19.1.md#L235). A person’s eye should decide visual disagreements. An agent should challenge a claim it can disprove from the text.
 
 ## Shedding the origins (January and February 2026)
 
 ### The docs become the graph, Rosetta, and the cheat window (January 3 to 16, 2026)
 
-The owner asked "could detection of link breakages ... be **stateless**?" The SQLite store went away. The owner also proposed one Rosetta program written in many languages. Comparable pictures could expose both the common structure and where a reader went wrong.
+[Could detection of link breakages be stateless?](chapters/oracles.md#the-docs-become-the-graph-rosetta-and-the-cheat-window-january-3-to-16-2026) The SQLite store went away. The owner proposed one Rosetta program written in many languages to reveal where each reader went wrong.
 
 ### Compiler truth, tree-sitter, and a benchmark that still graded itself (January 17 to 30, 2026)
 
-Compiler indexes supplied independent evidence. Tree-sitter emerged as an alternative to a growing collection of language-specific shortcuts. A reference answer that used the same extraction rule as the implementation could still give convincing scores for wrong answers.
+[Compiler indexes](chapters/oracles.md#compiler-truth-tree-sitter-and-a-benchmark-that-still-graded-itself-january-17-to-30-2026) supplied independent evidence. Tree-sitter offered a way to read many languages. A benchmark still used the answer it was meant to check.
 
 ### No language models, no diagnostics, no Spec Kit (February 2026)
 
@@ -236,6 +236,6 @@ The owner compiled the [Project Development Journey](https://github.com/jfjordan
 
 **November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They kept quotations unless repeated verbatim elsewhere in Memory and checked quotations and delivery. The root and a fresh reader reviewed the result. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
 
-**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 52 dev days through [December 15, 2025](../AgentSessionHistory/2025/12/Summarized/2025-12-15.2.SUMMARIZED.md) against the exchanges and Git. The 60 revised summaries link 2,101 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
+**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 54 dev days through [December 17, 2025](../AgentSessionHistory/2025/12/Summarized/2025-12-17.3.SUMMARIZED.md) against the exchanges and Git. The 64 revised summaries link 2,170 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
 
 **Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here and daily detail in summaries. Give the evidence a paragraph or two in the linked chapter. Split when the subject changes or a chapter grows hard to read in one pass. Correct errors in place with a dated source.

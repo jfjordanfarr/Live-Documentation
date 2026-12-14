@@ -1,6 +1,6 @@
 # The Membrane Map and the pause
 
-February to April 2026 · [Previous](ground-truth.md) · [The narrative](../narrative.md) · [Next](return.md)
+February to April 2026 · [Previous](oracles.md) · [The narrative](../narrative.md) · [Next](return.md)
 
 ### No language models, no diagnostics, no Spec Kit (February 2026)
 
