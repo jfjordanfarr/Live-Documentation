@@ -5,11 +5,13 @@ import { GRAPHITE_VIVID, groundKey, PALETTES, PAPER } from "../palette";
 import {
   CHAMBER_SHAPES,
   CHAMBER_STYLES,
+  chamberOpeningLight,
   chamberPaletteTokens,
   clusterDoorwayLoci,
   computeChamberApertures,
   computeChamberBounds,
   computeContactShadows,
+  countDistinctDoorways,
   createSpatialChamber,
   MAX_CHAMBER_APERTURES,
   MAX_CHAMBER_SHADOWS,
@@ -358,5 +360,74 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
 
     chamber.dispose();
     expect(scene.children).toHaveLength(0);
+  });
+
+  it("scales chamber interior ambient light by n / (n + 3) over distinct visible doorways before the 12-aperture cap with zero extra draw calls", () => {
+    expect(chamberOpeningLight(0)).toBe(0);
+    expect(chamberOpeningLight(-4)).toBe(0);
+    expect(chamberOpeningLight(1)).toBeCloseTo(0.25, 6);
+    expect(chamberOpeningLight(3)).toBeCloseTo(0.50, 6);
+    expect(chamberOpeningLight(9)).toBeCloseTo(0.75, 6);
+
+    // Deduplicates by fileId (or rounded coordinates when absent) and ignores hidden/non-finite points.
+    expect(countDistinctDoorways([
+      { x: 10, y: 20, z: 30, radius: 6, opacity: 0.94, fileId: "a.cs" },
+      { x: 12, y: 22, z: 31, radius: 6, opacity: 0.94, fileId: "a.cs" },
+      { x: 50, y: 20, z: 30, radius: 6, opacity: 0.005, fileId: "hidden.cs" },
+      { x: Number.NaN, y: 0, z: 0, radius: 6, opacity: 0.94, fileId: "nan.cs" },
+      { x: 70, y: 10, z: 5, radius: 6, opacity: 0.94 },
+      { x: 70.1, y: 10.1, z: 4.9, radius: 6, opacity: 0.94 },
+      { x: -40, y: 10, z: 5, radius: 6, opacity: 0.94, fileId: "b.cs" }
+    ])).toBe(3);
+
+    const scene = new Scene();
+    const chamber = createSpatialChamber(scene, "terrarium", "cube");
+    const shell = scene.getObjectByName("Spatial chamber shell") as Mesh;
+    const shellMat = shell.material as ShaderMaterial;
+
+    // 0-opening room (e.g. Contracts): openingCount = 0, openingLight = 0.
+    chamber.sync({ bodies: sampleBodies, doorways: [], dimmingActive: false });
+    expect(chamber.getState().openingCount).toBe(0);
+    expect(chamber.getState().openingLight).toBe(0);
+    expect(shellMat.uniforms.uOpeningLight.value).toBe(0);
+
+    // 3-opening room (e.g. Gateway): openingCount = 3, openingLight = 0.50.
+    chamber.sync({
+      bodies: sampleBodies,
+      doorways: [
+        { x: -60, y: 40, z: 0, radius: 8, opacity: 0.94, fileId: "Gateway/A.cs" },
+        { x: 0, y: 50, z: 30, radius: 8, opacity: 0.94, fileId: "Gateway/B.cs" },
+        { x: 60, y: 45, z: -20, radius: 8, opacity: 0.94, fileId: "Gateway/C.cs" }
+      ],
+      dimmingActive: false
+    });
+    expect(chamber.getState().openingCount).toBe(3);
+    expect(chamber.getState().openingLight).toBeCloseTo(0.5, 6);
+    expect(shellMat.uniforms.uOpeningLight.value).toBeCloseTo(0.5, 6);
+    expect(chamber.getState().drawCalls).toBeLessThanOrEqual(4);
+    expect(scene.children).toHaveLength(4);
+
+    // 27 distinct doorways: apertures cap at 12, while openingCount counts all 27 -> 27 / 30 = 0.90.
+    const many = Array.from({ length: 27 }, (_, i) => ({
+      x: (i % 9) * 30 - 120,
+      y: 40 + (i % 3) * 15,
+      z: Math.floor(i / 9) * 40 - 40,
+      radius: 6,
+      opacity: 0.94,
+      fileId: `svc/door-${i}.cs`
+    }));
+    chamber.sync({ bodies: sampleBodies, doorways: many, dimmingActive: false });
+    expect(chamber.getState().apertureCount).toBeLessThanOrEqual(MAX_CHAMBER_APERTURES);
+    expect(chamber.getState().openingCount).toBe(27);
+    expect(chamber.getState().openingLight).toBeCloseTo(27 / 30, 6);
+    expect(shellMat.uniforms.uOpeningLight.value).toBeCloseTo(27 / 30, 6);
+
+    // Turning chamber off resets openingCount/openingLight cleanly.
+    chamber.setStyle("off");
+    expect(chamber.getState().openingCount).toBe(0);
+    expect(chamber.getState().openingLight).toBe(0);
+    expect(shellMat.uniforms.uOpeningLight.value).toBe(0);
+
+    chamber.dispose();
   });
 });

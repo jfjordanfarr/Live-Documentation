@@ -13,12 +13,14 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 
 import { activePalette, groundKey, marblesDrawn, mix, rgba, unitChannels, type Palette } from "../palette";
+import type { SpatialLayout } from "../types";
 import { CHANGED_RIM_FRAGMENT, containedSpherePrimitive, ContainedSphereMaterial, HOLLOW_SPHERE_FRAGMENT } from "./containedSphere";
 import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBLE_VERTEX_PARS, spatialKindStyleIn, type Marble } from "./forceGraphAppearance";
 import { BACKING_GAP_LINES, BACKING_GLOW_LINES, backingLine, backingRingCode, backingStrength, NO_BACKING, type SphereBacking } from "./forceGraphBackingMarks";
 import type { ChamberBody, ChamberDoorwayPoint, ChamberSceneInput } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { applySpatialLightingUniforms, computeClusterLights, createSpatialLightingUniforms, hasExternalDoorway, SPATIAL_LIGHTING_FRAGMENT, SPATIAL_LIGHTING_FRAGMENT_PARS, SPATIAL_LIGHTING_VERTEX, SPATIAL_LIGHTING_VERTEX_PARS, uploadClusterLights, type ChamberShape, type ClusterBounceLight, type ClusterLightBody, type DoorwayCandidateNode, type WorldSky } from "./forceGraphLighting";
+import { collectMembraneGroups, type MembraneCollectLink, type MembraneCollectNode, type MembraneSceneInput } from "./forceGraphMembranes";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { hullExit, mergeWrappers, wrapperAt, type GroupWrappers, type VeiledBagContents, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
 import type { FrozenBodyMesh, FrozenBodyUnit, FrozenSpatialBody } from "./perspectiveBodies";
@@ -209,6 +211,12 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   let clusterLightsPending = false;
   let lastLightGround = false;
   let lastChamberSignature = "";
+  let membraneDataRevision = 0;
+  let lastMembraneEnabledNodes = 0;
+  let lastMembranePosHash = 0;
+  let lastMembraneRadHash = 0;
+  let lastMembraneFlowLinks = 0;
+  let lastMembraneFlowLinkHash = 0;
   let lastUnitDoorways: ChamberDoorwayPoint[] = [];
   let lastWrapperBodies: Array<ChamberBody & { seed: string }> = [];
   const paintSpheres = (): void => {
@@ -525,6 +533,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     bind(lines.entries, lineEnds); bind(arrows.entries, arrowEnds);
     appearanceDirty = true;
     lightRevision++;
+    membraneDataRevision++;
     lastLightComputeAt = -Infinity;
   };
   const depthOf = (x: number, y: number, z: number): number => {
@@ -578,12 +587,22 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     backing.visible.length = backing.unseen.length = 0;
     const eye = camera.position, changed = nodes.changed!;
     let nodePosHash = 0;
+    let membraneEnabledNodes = 0;
+    let membranePosHash = 0;
+    let membraneRadHash = 0;
     // Read each mutable layout position once. The far larger wire pass uses only contiguous numeric inputs.
     for (let i = 0; i < nodes.entries.length; i++) {
       const node = nodes.entries[i].data, p = i * 3, c = i * 4;
       const x = positions[p] = node.x ?? 0, y = positions[p + 1] = node.y ?? 0, z = positions[p + 2] = node.z ?? 0;
-      const r = drawnRadii[i] = nodes.appearance[i * 5 + 4] * (nodes.enabled[i] ? nodeScale : 1);
-      nodePosHash += Math.fround(x) * 1.13 + Math.fround(y) * 2.37 + Math.fround(z) * 3.71;
+      const baseRadius = nodes.appearance[i * 5 + 4];
+      const r = drawnRadii[i] = baseRadius * (nodes.enabled[i] ? nodeScale : 1);
+      const posTerm = Math.fround(x) * 1.13 + Math.fround(y) * 2.37 + Math.fround(z) * 3.71;
+      nodePosHash += posTerm;
+      if (nodes.enabled[i]) {
+        membraneEnabledNodes++;
+        membranePosHash += posTerm;
+        membraneRadHash += Math.fround(baseRadius) * (i + 1);
+      }
       endHulls[i] = wrapperLook === "off" ? undefined : wrapperHullOf(node.id);
       clipStart.set(x, y, z, 1).applyMatrix4(projection).toArray(clips, c);
       nodes.depths[i] = clipStart.z / clipStart.w;
@@ -639,8 +658,17 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       }
       return drawnRadii[index];
     };
+    let membraneFlowLinks = 0;
+    let membraneFlowLinkHash = 0;
     for (const i of lines.ordered) {
       const a = lineEnds[2 * i], b = lineEnds[2 * i + 1];
+      if (lines.enabled[i] && nodes.enabled[a] && nodes.enabled[b]) {
+        const kind = (lines.entries[i].data as { kind?: string }).kind;
+        if (kind !== "containment") {
+          membraneFlowLinks++;
+          membraneFlowLinkHash += (a + 1) * 31 + (b + 1) * 17;
+        }
+      }
       clipStart.fromArray(clips, a * 4); clipEnd.fromArray(clips, b * 4);
       // The wire runs from the drawn surface of one sphere to the other's (2026-10-30): it neither pierces its own
       // spheres nor is cut by them, and two spheres that touch or overlap have no wire between them to draw. A bubble's
@@ -712,6 +740,11 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     const material = lines.mesh.material as LineMaterial;
     material.resolution.copy(viewport); material.uniforms.spatialWidthScale.value = wireScale;
     updateWrappers(camera);
+    lastMembraneEnabledNodes = membraneEnabledNodes;
+    lastMembranePosHash = membranePosHash;
+    lastMembraneRadHash = membraneRadHash;
+    lastMembraneFlowLinks = membraneFlowLinks;
+    lastMembraneFlowLinkHash = membraneFlowLinkHash;
     lastChamberSignature = `${lightRevision}|${roomShape}|${nodes.entries.length}|${Math.fround(nodePosHash)}|${lastWrapperBodies.length}|${lastUnitDoorways.length}|${Math.fround(lastUnitPosHash)}`;
     syncClusterLights(nodePosHash);
   };
@@ -1069,6 +1102,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     placeOf: (seed: string) => Placed | undefined = () => undefined, unitsOf: (seed: string) => readonly SpatialWrapperUnit[] | undefined = () => undefined): void => {
     wrapperSeeds = seeds; wrapperHullOf = hullOf; wrapperLook = look; wrapperPlaceOf = placeOf; wrapperUnitsOf = unitsOf;
     lightRevision++;
+    membraneDataRevision++;
   };
   const styleWrappers = (style: SpatialWrapperStyle): void => { wrapperStyle = style; lightRevision++; };
   const setVeilFrost = (frost: number): void => {
@@ -1086,6 +1120,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     roomShape = shape;
     appearanceDirty = true;
     lightRevision++;
+    membraneDataRevision++;
     lastLightComputeAt = -Infinity;
   };
   const chamberSignature = (): string => lastChamberSignature;
@@ -1125,6 +1160,67 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       dimmingActive: dimmedCount > 0 && dimmedCount >= activeCount
     };
   };
+  const membraneGeometrySignature = (mode: SpatialLayout): string =>
+    mode === "flow"
+      ? `${membraneDataRevision}|${wrapperLook}|${wrapperSeeds.length}|${lastMembraneEnabledNodes}|${Math.fround(lastMembranePosHash)}|${Math.fround(lastMembraneRadHash)}|${lastMembraneFlowLinks}|${Math.fround(lastMembraneFlowLinkHash)}`
+      : `${membraneDataRevision}|${wrapperLook}|${wrapperSeeds.length}|${lastMembraneEnabledNodes}|${Math.fround(lastMembranePosHash)}|${Math.fround(lastMembraneRadHash)}`;
+
+  const collectMembraneScene = (
+    mode: SpatialLayout,
+    enabled: boolean,
+    loneNames: ReadonlySet<string>
+  ): MembraneSceneInput => {
+    if (!enabled) return { enabled: false, mode, groups: [] };
+    const collectNodes: MembraneCollectNode[] = [];
+    for (let i = 0; i < nodes.entries.length; i++) {
+      const data = nodes.entries[i].data as SpatialNode & {
+        codeRelativePath?: string;
+        directoryPath?: string;
+        shellFiles?: number;
+      };
+      const p = i * 3;
+      collectNodes.push({
+        id: data.id,
+        x: positions[p],
+        y: positions[p + 1],
+        z: positions[p + 2],
+        radius: nodes.appearance[i * 5 + 4],
+        codeRelativePath: data.codeRelativePath ?? data.id,
+        directoryPath: data.directoryPath,
+        shellFiles: data.shellFiles,
+        enabled: nodes.enabled[i] === 1
+      });
+    }
+    const collectLinks: MembraneCollectLink[] = [];
+    if (mode === "flow") {
+      for (let i = 0; i < lines.entries.length; i++) {
+        if (!lines.enabled[i]) continue;
+        const a = lineEnds[2 * i];
+        const b = lineEnds[2 * i + 1];
+        collectLinks.push({
+          sourceId: nodes.entries[a].data.id,
+          targetId: nodes.entries[b].data.id,
+          kind: (lines.entries[i].data as { kind?: string }).kind,
+          enabled: true
+        });
+      }
+    }
+    const groups = collectMembraneGroups({
+      mode,
+      nodes: collectNodes,
+      links: collectLinks,
+      wrappedSeeds: wrapperLook === "off" ? new Set() : new Set(wrapperSeeds),
+      loneNames
+    });
+    return { enabled: true, mode, groups };
+  };
+
+  const nodeAlphaOf = (id: string): number => {
+    const index = nodeIndex.get(id);
+    if (index === undefined || !nodes.enabled[index]) return 0;
+    return Math.min(1, nodes.appearance[index * 5 + 3] / 0.94);
+  };
+
   const setClusterLights = (lights: readonly ClusterBounceLight[] | null): void => {
     explicitClusterLights = lights ? lights.slice() : null;
     if (explicitClusterLights !== null) {
@@ -1135,7 +1231,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       uploadClusterLights(lightingUniforms, computedClusterLights, lastLightGround);
     }
   };
-  return { nodes, lines, arrows, rings, backing, wrappers, lightingUniforms, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, setVeilFrost, setWorldSky, setRoomShape, chamberSignature, collectChamberScene, setClusterLights, invalidateAppearance: (): void => { appearanceDirty = true; lightRevision++; lastLightComputeAt = -Infinity; },
+  return { nodes, lines, arrows, rings, backing, wrappers, lightingUniforms, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, setVeilFrost, setWorldSky, setRoomShape, chamberSignature, collectChamberScene, membraneGeometrySignature, collectMembraneScene, nodeAlphaOf, setClusterLights, invalidateAppearance: (): void => { appearanceDirty = true; lightRevision++; lastLightComputeAt = -Infinity; },
     /** The skins' colours again from the palette in force, and every accessor read again. */
     recolour: (): void => {
       paintSpheres(); compileMarbles();

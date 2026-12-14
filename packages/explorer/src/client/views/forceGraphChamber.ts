@@ -213,6 +213,10 @@ export interface SpatialChamberState {
   hoveredAperture: number;
   bounds: ChamberBounds | null;
   shadowCount: number;
+  /** Distinct visible exterior doorways counted before `clusterDoorwayLoci` caps apertures at 12. */
+  openingCount: number;
+  /** Monotonic opening-scaled interior ambient lift `openingCount / (openingCount + 3)` in `[0, 1)`. */
+  openingLight: number;
   apertureCount: number;
   shaftCount: number;
   drawCalls: number;
@@ -370,6 +374,32 @@ export function computeChamberBounds(bodies: readonly ChamberBody[], shape: Cham
     ceilingY: floorY + height,
     height
   };
+}
+
+/**
+ * Count distinct visible doorway loci (`opacity > 0.01`, finite coordinates) deduplicated by `fileId` (or rounded
+ * world coordinates when `fileId` is absent) before `clusterDoorwayLoci` caps rendered wall apertures at 12.
+ */
+export function countDistinctDoorways(doorways: readonly ChamberDoorwayPoint[]): number {
+  if (doorways.length === 0) return 0;
+  const seen = new Set<string>();
+  for (let i = 0; i < doorways.length; i++) {
+    const d = doorways[i];
+    if (!Number.isFinite(d.x) || !Number.isFinite(d.y) || !Number.isFinite(d.z)) continue;
+    if (!(d.opacity > 0.01)) continue;
+    const key = d.fileId ? `f:${d.fileId}` : `p:${Math.round(d.x)},${Math.round(d.y)},${Math.round(d.z)}`;
+    seen.add(key);
+  }
+  return seen.size;
+}
+
+/**
+ * Monotonic opening-scaled ambient light cue `n / (n + 3)`: 0 for a sealed room with no exterior openings (e.g.
+ * `Contracts`), 0.25 for 1 opening, 0.50 for 3 openings (e.g. `Gateway`), approaching 1 with diminishing returns.
+ */
+export function chamberOpeningLight(openingCount: number): number {
+  const n = Number.isFinite(openingCount) ? Math.max(0, Math.floor(openingCount)) : 0;
+  return n === 0 ? 0 : n / (n + 3);
 }
 
 /**
@@ -861,20 +891,25 @@ export function createSpatialChamber(
   let isInteractive = false;
   let hoveredIndex = -1;
   let shadowCount = 0;
+  let openingCount = 0;
+  let openingLight = 0;
   let apertureCount = 0;
   let shaftCount = 0;
 
   const cuboidGeometry = createOpenCuboidGeometry();
   const drumGeometry = createOpenDrumGeometry(48);
 
-  // 1. Shell material: calm Plinth-matte floor + BackSide Terrarium cutaway walls + antialiased architectural seams.
+  // 1. Shell material: calm Plinth-matte floor + BackSide Terrarium cutaway walls + antialiased architectural seams
+  //    + subtle opening-scaled interior ambient light (`uOpeningLight = n / (n + 3)`).
   const shellUniforms = {
     uIsDrum: { value: currentShape === "drum" ? 1 : 0 },
     uGroundLight: { value: 0 },
+    uOpeningLight: { value: 0 },
     uFloorColor: { value: new Color() },
     uWallColor: { value: new Color() },
     uWallLitColor: { value: new Color() },
     uSeamColor: { value: new Color() },
+    uApertureWashColor: { value: new Color() },
     uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() }
   };
   const shellMaterial = new ShaderMaterial({
@@ -897,10 +932,12 @@ export function createSpatialChamber(
     fragmentShader: `
       uniform float uIsDrum;
       uniform float uGroundLight;
+      uniform float uOpeningLight;
       uniform vec3 uFloorColor;
       uniform vec3 uWallColor;
       uniform vec3 uWallLitColor;
       uniform vec3 uSeamColor;
+      uniform vec3 uApertureWashColor;
       uniform vec3 uKeyLightDir;
       varying vec2 vUv;
       varying float vPart;
@@ -914,6 +951,11 @@ export function createSpatialChamber(
       void main() {
         // Because the mesh uses BackSide, inward-facing surface normal is the negation of outward geometry normal.
         vec3 inwardN = -normalize(vOutwardNormal);
+        // Opening-scaled sky-tinted ambient target: crisp luminous daylight on Paper (never yellow/muddy),
+        // and cool architectural luminance + subtle sky whisper on dark grounds (never brown over linear charcoal).
+        vec3 darkAmbient = uWallLitColor * 1.55 + uApertureWashColor * 0.018;
+        vec3 paperAmbient = mix(uWallLitColor, uApertureWashColor, 0.14);
+        vec3 skyAmbient = mix(darkAmbient, paperAmbient, uGroundLight);
 
         if (vPart < 0.5) {
           // Calm Plinth-matte floor slab (automatically culled via BackSide when looking up from beneath floorY).
@@ -931,6 +973,8 @@ export function createSpatialChamber(
           vec2 floorDir = (vUv - 0.5) * 2.0;
           float lightGrad = clamp(0.5 + 0.5 * dot(floorDir, normalize(uKeyLightDir.xz + vec2(0.0001))), 0.0, 1.0);
           vec3 floorCol = mix(uFloorColor, uWallLitColor, mix(0.16, 0.26, uGroundLight) * lightGrad);
+          float floorOpenLift = uOpeningLight * mix(0.14 + 0.16 * lightGrad, 0.08 + 0.09 * lightGrad, uGroundLight);
+          floorCol = mix(floorCol, skyAmbient, clamp(floorOpenLift, 0.0, 0.34));
           float floorAlpha = mix(0.90, 0.92, uGroundLight);
           float borderAlpha = border * mix(0.15, 0.26, uGroundLight);
           vec3 outCol = mix(floorCol, uSeamColor, clamp(borderAlpha / max(floorAlpha, 0.25), 0.0, 0.72));
@@ -944,6 +988,8 @@ export function createSpatialChamber(
         float h = clamp(vUv.y, 0.0, 1.0);
         float wallLight = clamp(0.5 + 0.5 * dot(inwardN, uKeyLightDir), 0.0, 1.0);
         vec3 wallCol = mix(uWallColor, uWallLitColor, wallLight * mix(0.90, 0.95, uGroundLight));
+        float wallOpenLift = uOpeningLight * mix(0.16 + 0.22 * h, 0.07 + 0.09 * h, uGroundLight) * (0.55 + 0.45 * wallLight);
+        wallCol = mix(wallCol, skyAmbient, clamp(wallOpenLift, 0.0, 0.34));
         float cornerSeam = uIsDrum > 0.5 ? 0.0 : hairline(min(vUv.x, 1.0 - vUv.x), 1.15);
         float baseSeam = hairline(h, 1.25);
         float topFade = 1.0 - smoothstep(0.80, 1.0, h);
@@ -1213,6 +1259,7 @@ export function createSpatialChamber(
     shellUniforms.uWallColor.value.set(tokens.wallColor);
     shellUniforms.uWallLitColor.value.set(tokens.wallLitColor);
     shellUniforms.uSeamColor.value.set(tokens.seamColor);
+    shellUniforms.uApertureWashColor.value.set(tokens.apertureWashColor);
     shellUniforms.uKeyLightDir.value.set(skyDir[0], skyDir[1], skyDir[2]).normalize();
 
     shadowUniforms.uShadowColor.value.set(tokens.shadowColor);
@@ -1246,13 +1293,18 @@ export function createSpatialChamber(
     if (!bounds) {
       currentApertures = [];
       clearHover();
-      shadowCount = apertureCount = shaftCount = 0;
+      shadowCount = openingCount = apertureCount = shaftCount = 0;
+      openingLight = 0;
+      shellUniforms.uOpeningLight.value = 0;
       shellMesh.visible = shadowMesh.visible = apertureMesh.visible = shaftMesh.visible = false;
       shadowMesh.count = apertureMesh.count = shaftMesh.count = 0;
       return;
     }
 
-    // 1. Place the BackSide cutaway shell.
+    // 1. Place the BackSide cutaway shell and scale interior ambient light by distinct visible openings (`n / (n + 3)`).
+    openingCount = countDistinctDoorways(lastInput.doorways);
+    openingLight = chamberOpeningLight(openingCount);
+    shellUniforms.uOpeningLight.value = openingLight;
     shellMesh.position.set(bounds.cx, bounds.floorY, bounds.cz);
     shellMesh.scale.set(bounds.halfW, bounds.height, bounds.halfD);
     shellMesh.updateMatrixWorld();
@@ -1453,6 +1505,8 @@ export function createSpatialChamber(
         hoveredAperture: hoveredIndex,
         bounds: currentBounds ? { ...currentBounds } : null,
         shadowCount,
+        openingCount,
+        openingLight,
         apertureCount,
         shaftCount,
         drawCalls

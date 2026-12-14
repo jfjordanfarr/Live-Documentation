@@ -11,6 +11,7 @@ import { AmbientLight, DirectionalLight, HemisphereLight, PerspectiveCamera, Pla
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import { activePalette } from "../palette";
+import type { SpatialLayout } from "../types";
 import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
 import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type SpatialDrawLink, type SpatialDrawStyle, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
@@ -18,6 +19,7 @@ import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatial
 import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type WorldSky } from "./forceGraphLighting";
+import { createSpatialMembranes, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
 import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
@@ -49,10 +51,21 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private readonly orbitStepper: OrbitStepper;
   private readonly buffers: ReturnType<typeof createSpatialBuffers<N, L>>;
   private readonly chamber: SpatialChamber;
+  private readonly membranes: SpatialMembranes;
   private chamberInteractive = false;
   private lastChamberSig = "";
   private lastChamberSyncAt = -Infinity;
   private chamberSyncPending = false;
+  private membraneMode: SpatialLayout = "structure";
+  private membraneEnabled = true;
+  private membraneGeomContextKey = "";
+  private membraneAlphaContextKey = "";
+  private membraneLoneNames: ReadonlySet<string> = new Set();
+  private membraneAskedHubs: ReadonlySet<string> = new Set();
+  private membraneDirectDeletedDirs: ReadonlySet<string> = new Set();
+  private lastMembraneSig = "";
+  private lastMembraneSyncAt = -Infinity;
+  private membraneSyncPending = false;
   private data: { nodes: N[]; links: L[] } = { nodes: [], links: [] };
   private readonly byId = new Map<string, N>();
   private readonly wrapper: HTMLDivElement;
@@ -87,6 +100,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.world.add(this.ambient, this.hemisphere, this.directional);
     this.buffers = createSpatialBuffers(this.world, options.style, this.gpu);
     this.chamber = createSpatialChamber(this.world);
+    this.membranes = createSpatialMembranes(this.world);
     this.sky = typeof document !== "undefined" ? worldSkyFromDataset(document.documentElement.dataset.worldSky) : "sun";
     this.paintGround();
     if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
@@ -104,11 +118,15 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       getState: (): SpatialChamberState => this.chamber.getState(),
       getApertures: (): readonly ChamberAperture[] => this.chamber.getApertures()
     };
+    this.world.userData.spatialMembranes = {
+      getState: (): SpatialMembranesState => this.membranes.getState()
+    };
     this.paint = { render: (): void => {
       const resistance = this.options.resistance();
       if (this.pendingData) { this.buffers.setData(this.data); this.pendingData = false; }
       this.buffers.update(this.eye, this.viewWidth, this.viewHeight, resistance.nodes, resistance.wires, this.orbit.target);
       this.syncChamber();
+      this.syncMembranes();
       this.gpu.render(this.world, this.eye);
     } };
     // The buffer's share of the canvas each way, while moving and slow (the While Moving trial): set before each frame's
@@ -124,8 +142,10 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     };
     drawSpatialGraphOnChange(this.eye, this.gpu, this.paint, () => {
       const resistance = this.options.resistance();
-      const pendingChamber = this.chamberSyncPending && (typeof performance === "undefined" || performance.now() - this.lastChamberSyncAt >= 90) ? 1 : 0;
-      return [this.revision, this.appearance, pendingChamber, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
+      const now = typeof performance === "undefined" ? Infinity : performance.now();
+      const pendingChamber = this.chamberSyncPending && now - this.lastChamberSyncAt >= 90 ? 1 : 0;
+      const pendingMembrane = this.membraneSyncPending && now - this.lastMembraneSyncAt >= 120 ? 1 : 0;
+      return [this.revision, this.appearance, pendingChamber, pendingMembrane, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
     }, undefined, beforeDraw);
     this.orbit = new OrbitControls(this.eye, this.gpu.domElement);
     // OrbitControls.connect() writes inline `cursor: auto`, which would override CSS `cursor: pointer` on pressable
@@ -296,6 +316,69 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.appearance++;
     return this;
   }
+  /** Update mode-symmetric electron-density membrane context without forcing geometry rebuilds on pure hover/History changes. */
+  setMembraneContext(context: {
+    layout: SpatialLayout;
+    enabled: boolean;
+    loneNames: ReadonlySet<string>;
+    askedHubIds: ReadonlySet<string>;
+    directDeletedDirs: ReadonlySet<string>;
+  }): this {
+    this.membraneMode = context.layout;
+    this.membraneEnabled = context.enabled;
+    this.membraneLoneNames = context.loneNames;
+    this.membraneAskedHubs = context.askedHubIds;
+    this.membraneDirectDeletedDirs = context.directDeletedDirs;
+    const nextGeomKey = `${context.layout}|${context.enabled ? 1 : 0}|${[...context.loneNames].sort().join(",")}`;
+    const nextAlphaKey = `${[...context.askedHubIds].sort().join(",")}|${[...context.directDeletedDirs].sort().join(",")}`;
+    if (nextGeomKey !== this.membraneGeomContextKey) {
+      this.membraneGeomContextKey = nextGeomKey;
+      this.lastMembraneSyncAt = -Infinity;
+      this.appearance++;
+    }
+    if (nextAlphaKey !== this.membraneAlphaContextKey) {
+      this.membraneAlphaContextKey = nextAlphaKey;
+      this.appearance++;
+    }
+    return this;
+  }
+  /** Sync electron-density membrane geometry ONLY when settled positions or membership change; alphas update in 0 ms. */
+  private syncMembranes(): void {
+    const sig = `${this.membraneGeomContextKey}|${this.buffers.membraneGeometrySignature(this.membraneMode)}`;
+    const now = typeof performance !== "undefined" ? performance.now() : 0;
+    let rebuild = false;
+    if (!this.membraneEnabled) {
+      if (sig !== this.lastMembraneSig) {
+        this.lastMembraneSig = sig;
+        this.membraneSyncPending = false;
+        this.lastMembraneSyncAt = now;
+        rebuild = true;
+      }
+    } else if (sig === this.lastMembraneSig) {
+      if (this.membraneSyncPending && now - this.lastMembraneSyncAt >= 120) {
+        this.membraneSyncPending = false;
+        this.lastMembraneSyncAt = now;
+        rebuild = true;
+      }
+    } else {
+      this.lastMembraneSig = sig;
+      if (now - this.lastMembraneSyncAt < 120) {
+        this.membraneSyncPending = true;
+      } else {
+        this.membraneSyncPending = false;
+        this.lastMembraneSyncAt = now;
+        rebuild = true;
+      }
+    }
+    if (rebuild) {
+      const collected = this.buffers.collectMembraneScene(this.membraneMode, this.membraneEnabled, this.membraneLoneNames);
+      this.membranes.syncGeometry(collected);
+    }
+    this.membranes.syncAlphas(
+      id => this.buffers.nodeAlphaOf(id),
+      (hubId, dir) => this.membraneAskedHubs.has(hubId) || this.membraneDirectDeletedDirs.has(dir)
+    );
+  }
   /** Sync chamber bounds, shadows, and doorway shafts ONLY when graph positions, appearance, or shape change (zero orbit cost). */
   private syncChamber(): void {
     const sig = this.buffers.chamberSignature();
@@ -332,6 +415,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.directional.position.set(rig.directionalPosition[0], rig.directionalPosition[1], rig.directionalPosition[2]);
     this.buffers.setWorldSky(this.sky);
     this.chamber.setPalette(palette, this.sky);
+    this.membranes.setPalette(palette, this.sky);
   }
   /** Read or replace the node colour accessor without changing layout. */
   nodeColor(): (node: N) => string;
@@ -513,6 +597,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.skyObserver?.disconnect();
     this.orbit.dispose();
     this.chamber.dispose();
+    this.membranes.dispose();
     this.buffers.dispose();
   }
 }

@@ -4519,12 +4519,37 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     else { styleWrappers(); pictureChanged(); }
   }
 
+  /** Sync mode-symmetric 3D electron-density membrane context without forcing geometry rebuilds on pure hover/History changes. */
+  function syncMembraneContext(): void {
+    const instance = forceGraphInstance;
+    if (!instance) return;
+    const askedHubIds = new Set<string>();
+    const considerHub = (id: string | null | undefined): void => {
+      if (id && nodeCache.get(id)?.directoryPath !== undefined) askedHubIds.add(id);
+    };
+    for (const id of askedAbout) considerHub(id);
+    considerHub(hoveredId);
+    considerHub(state.selectedNode?.id);
+    const directDeletedDirs = new Set<string>();
+    if (historyChanges) {
+      for (const path of historyChanges.deletedFiles) directDeletedDirs.add(parentDirectory(path));
+    }
+    instance.setMembraneContext({
+      layout: state.spatialLayout,
+      enabled: wrapping(),
+      loneNames: new Set(loneNames.keys()),
+      askedHubIds,
+      directDeletedDirs
+    });
+  }
+
   /**
    * Each wrapper's opacity, as its node's, a bursting one's growth and fading, the hovered or focused node's, for the rim,
    * and how each skin carries the step of the history shown.
    */
   function styleWrappers(): void {
     if (!forceGraphInstance) return;
+    syncMembraneContext();
     const now = performance.now(), reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const burst = (seed: string): number => { const at = bursts.get(seed); return at ? burstProgress(now - (at.started ?? now), BURST.duration, reduced) : 0; };
     forceGraphInstance.wrapperStyle({
@@ -4540,7 +4565,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /** Hand the renderer the wrappers drawn now, those bursting open among them, and restyle them and the key. */
   function refreshWrappers(): void {
     const instance = forceGraphInstance;
-    if (!instance || (!wrapping() && !wrappersHanded && !bursts.size)) return;
+    if (!instance) return;
+    syncMembraneContext();
+    if (!wrapping() && !wrappersHanded && !bursts.size) return;
     const look = wrapping() ? state.tuning.forceGraph.groupWrappers : "off";
     wrappersHanded = look !== "off";
     instance.wrappers([...wrapped.keys(), ...[...bursts.keys()].filter(id => !wrapped.has(id))], hullOf, look, id => bursts.get(id)?.place, unitsOf);

@@ -1,0 +1,380 @@
+import { Mesh, Raycaster, Scene, ShaderMaterial, Vector3 } from "three";
+import { describe, expect, it } from "vitest";
+
+import { GRAPHITE_VIVID, groundKey, PALETTES, PAPER } from "../palette";
+import {
+  buildMembraneGeometry,
+  collectMembraneGroups,
+  createSpatialMembranes,
+  MAX_MEMBRANE_GROUPS,
+  MAX_MEMBRANE_VERTICES,
+  membranePaletteTokens,
+  type MembraneCollectLink,
+  type MembraneCollectNode,
+  type MembraneGroup
+} from "./forceGraphMembranes";
+
+describe("3D electron-density membranes (2026-12-14)", () => {
+  it("extracts outward-wound Surface Nets triangles with outward analytic normals and full sphere containment", () => {
+    const dumbbell: MembraneGroup = {
+      id: "flow:dumbbell",
+      nodes: [
+        { id: "a", x: -24, y: 0, z: 0, radius: 7 },
+        { id: "b", x: 24, y: 0, z: 0, radius: 7 }
+      ],
+      edges: [{ a: 0, b: 1 }],
+      alphaMemberIds: ["a", "b"]
+    };
+
+    const built = buildMembraneGeometry([dumbbell], 28);
+    expect(built.ranges).toHaveLength(1);
+    const vCount = built.positions.length / 3;
+    const tCount = built.indices.length / 3;
+    expect(vCount).toBeGreaterThan(200);
+    expect(tCount).toBeGreaterThan(400);
+
+    // 1. Every analytic normal is unit length and points strictly outward from the dumbbell spine [-24..24, 0, 0].
+    for (let v = 0; v < vCount; v++) {
+      const px = built.positions[v * 3];
+      const py = built.positions[v * 3 + 1];
+      const pz = built.positions[v * 3 + 2];
+      const nx = built.normals[v * 3];
+      const ny = built.normals[v * 3 + 1];
+      const nz = built.normals[v * 3 + 2];
+      expect(Math.hypot(nx, ny, nz)).toBeCloseTo(1, 3);
+
+      const spineX = Math.max(-24, Math.min(24, px));
+      const outDot = (px - spineX) * nx + py * ny + pz * nz;
+      expect(outDot, `vertex ${v} analytic normal points outward`).toBeGreaterThan(0);
+
+      // 2. Every surface vertex clears both enclosed sphere radii (zero clipping into spheres).
+      expect(Math.hypot(px + 24, py, pz)).toBeGreaterThan(7);
+      expect(Math.hypot(px - 24, py, pz)).toBeGreaterThan(7);
+    }
+
+    // 3. Every triangle's geometric winding `(v1 - v0) x (v2 - v0)` matches outward analytic normals (`gl_FrontFacing` outward).
+    let outwardTriangles = 0;
+    for (let t = 0; t < tCount; t++) {
+      const i0 = built.indices[t * 3] * 3;
+      const i1 = built.indices[t * 3 + 1] * 3;
+      const i2 = built.indices[t * 3 + 2] * 3;
+      const e1x = built.positions[i1] - built.positions[i0];
+      const e1y = built.positions[i1 + 1] - built.positions[i0 + 1];
+      const e1z = built.positions[i1 + 2] - built.positions[i0 + 2];
+      const e2x = built.positions[i2] - built.positions[i0];
+      const e2y = built.positions[i2 + 1] - built.positions[i0 + 1];
+      const e2z = built.positions[i2 + 2] - built.positions[i0 + 2];
+      const fx = e1y * e2z - e1z * e2y;
+      const fy = e1z * e2x - e1x * e2z;
+      const fz = e1x * e2y - e1y * e2x;
+      const avgNx = built.normals[i0] + built.normals[i1] + built.normals[i2];
+      const avgNy = built.normals[i0 + 1] + built.normals[i1 + 1] + built.normals[i2 + 1];
+      const avgNz = built.normals[i0 + 2] + built.normals[i1 + 2] + built.normals[i2 + 2];
+      if (fx * avgNx + fy * avgNy + fz * avgNz > 0) outwardTriangles++;
+    }
+    expect(outwardTriangles).toBe(tCount);
+  });
+
+  it("keeps disconnected groups in strictly separate AABB meshes even when placed close together", () => {
+    const groupA: MembraneGroup = {
+      id: "flow:depot",
+      nodes: [
+        { id: "d1", x: -12, y: 0, z: 0, radius: 5 },
+        { id: "d2", x: -12, y: 18, z: 0, radius: 5 }
+      ],
+      edges: [{ a: 0, b: 1 }],
+      alphaMemberIds: ["d1", "d2"]
+    };
+    const groupB: MembraneGroup = {
+      id: "flow:rosetta",
+      nodes: [
+        { id: "r1", x: 12, y: 0, z: 0, radius: 5 },
+        { id: "r2", x: 12, y: 18, z: 0, radius: 5 }
+      ],
+      edges: [{ a: 0, b: 1 }],
+      alphaMemberIds: ["r1", "r2"]
+    };
+
+    const built = buildMembraneGeometry([groupA, groupB], 24);
+    expect(built.ranges).toHaveLength(2);
+    const [rA, rB] = built.ranges;
+
+    // Zero shared vertices or triangles across the two groups, and group indices stay strictly separated.
+    for (let i = rA.indexStart; i < rA.indexStart + rA.indexCount; i++) {
+      const v = built.indices[i];
+      expect(v).toBeGreaterThanOrEqual(rA.vertexStart);
+      expect(v).toBeLessThan(rA.vertexStart + rA.vertexCount);
+      expect(built.groups[v]).toBe(0);
+    }
+    for (let i = rB.indexStart; i < rB.indexStart + rB.indexCount; i++) {
+      const v = built.indices[i];
+      expect(v).toBeGreaterThanOrEqual(rB.vertexStart);
+      expect(v).toBeLessThan(rB.vertexStart + rB.vertexCount);
+      expect(built.groups[v]).toBe(1);
+    }
+  });
+
+  it("supports continuous primitive weights in [0, 1] for future History and morph transitions", () => {
+    const full = buildMembraneGeometry([{
+      id: "flow:w",
+      nodes: [
+        { id: "a", x: -26, y: 0, z: 0, radius: 6, weight: 1 },
+        { id: "b", x: 26, y: 0, z: 0, radius: 6, weight: 1 }
+      ],
+      edges: [{ a: 0, b: 1, weight: 1 }],
+      alphaMemberIds: ["a", "b"]
+    }], 24);
+
+    const budding = buildMembraneGeometry([{
+      id: "flow:w",
+      nodes: [
+        { id: "a", x: -26, y: 0, z: 0, radius: 6, weight: 1 },
+        { id: "b", x: 26, y: 0, z: 0, radius: 6, weight: 0.4 }
+      ],
+      edges: [{ a: 0, b: 1, weight: 0 }],
+      alphaMemberIds: ["a", "b"]
+    }], 24);
+
+    // Zero-weight bridge produces strictly fewer triangles/extent around the midpoint than full weight.
+    let fullNearMid = 0;
+    let buddingNearMid = 0;
+    for (let v = 0; v < full.positions.length; v += 3) {
+      if (Math.abs(full.positions[v]) < 5) fullNearMid++;
+    }
+    for (let v = 0; v < budding.positions.length; v += 3) {
+      if (Math.abs(budding.positions[v]) < 5) buddingNearMid++;
+    }
+    expect(fullNearMid).toBeGreaterThan(0);
+    expect(buddingNearMid).toBe(0);
+  });
+
+  it("extracts connected components in Flow while excluding singletons, containment links, and collapsed wrappers", () => {
+    const nodes: MembraneCollectNode[] = [
+      { id: "a.ts", x: 0, y: 0, z: 0, radius: 5, codeRelativePath: "src/a.ts", enabled: true },
+      { id: "b.ts", x: 20, y: 0, z: 0, radius: 5, codeRelativePath: "src/b.ts", enabled: true },
+      { id: "c.ts", x: 100, y: 0, z: 0, radius: 5, codeRelativePath: "other/c.ts", enabled: true },
+      { id: "d.ts", x: 120, y: 0, z: 0, radius: 5, codeRelativePath: "other/d.ts", enabled: true },
+      { id: "e.ts", x: 140, y: 0, z: 0, radius: 5, codeRelativePath: "other/e.ts", enabled: true },
+      { id: "solo.ts", x: -80, y: 0, z: 0, radius: 5, codeRelativePath: "solo.ts", enabled: true },
+      { id: "wrapped-seed.ts", x: 200, y: 0, z: 0, radius: 5, codeRelativePath: "w/seed.ts", enabled: true },
+      { id: "shell:lib", x: 240, y: 0, z: 0, radius: 18, codeRelativePath: "lib", shellFiles: 12, enabled: true }
+    ];
+    const links: MembraneCollectLink[] = [
+      { sourceId: "a.ts", targetId: "b.ts", kind: "import", enabled: true },
+      { sourceId: "c.ts", targetId: "d.ts", kind: "import", enabled: true },
+      { sourceId: "d.ts", targetId: "e.ts", kind: "import", enabled: true },
+      { sourceId: "b.ts", targetId: "c.ts", kind: "containment", enabled: true },
+      { sourceId: "a.ts", targetId: "wrapped-seed.ts", kind: "import", enabled: true },
+      { sourceId: "a.ts", targetId: "shell:lib", kind: "import", enabled: true }
+    ];
+
+    const groups = collectMembraneGroups({
+      mode: "flow",
+      nodes,
+      links,
+      wrappedSeeds: new Set(["wrapped-seed.ts"])
+    });
+
+    // Sorted by descending member count: {c,d,e} (3) before {a,b} (2); solo, wrapped-seed, and shell excluded.
+    expect(groups.map(g => g.nodes.map(n => n.id))).toEqual([
+      ["c.ts", "d.ts", "e.ts"],
+      ["a.ts", "b.ts"]
+    ]);
+    expect(groups[0].edges).toHaveLength(2);
+    expect(groups[1].edges).toHaveLength(1);
+  });
+
+  it("enforces Structure S1 direct-file ownership, excludes loneNames child files, and guards against ancestor-hub History dimming leakage", () => {
+    const nodes: MembraneCollectNode[] = [
+      // Root directory with 2 direct files (untouched in History, though root hub is ancestor-marked in changedNodes).
+      { id: "directory:", x: 0, y: 0, z: 0, radius: 6, codeRelativePath: "", directoryPath: "", enabled: true },
+      { id: "README.md", x: -20, y: 10, z: 0, radius: 5, codeRelativePath: "README.md", enabled: true },
+      { id: "package.json", x: 20, y: 10, z: 0, radius: 5, codeRelativePath: "package.json", enabled: true },
+      // Parent directory with 1 direct file + 1 single-file subfolder (`loneNames`) attached via containment -> MUST NOT wrap!
+      { id: "directory:mixed", x: 100, y: 0, z: 0, radius: 6, codeRelativePath: "mixed", directoryPath: "mixed", enabled: true },
+      { id: "mixed/direct.ts", x: 90, y: 15, z: 0, radius: 5, codeRelativePath: "mixed/direct.ts", enabled: true },
+      { id: "mixed/sub/only.ts", x: 115, y: 15, z: 0, radius: 5, codeRelativePath: "mixed/sub/only.ts", enabled: true },
+      // Open nested directory with 2 direct files (one changed).
+      { id: "directory:packages/app", x: -100, y: 40, z: 0, radius: 6, codeRelativePath: "packages/app", directoryPath: "packages/app", enabled: true },
+      { id: "packages/app/a.ts", x: -115, y: 55, z: 0, radius: 5, codeRelativePath: "packages/app/a.ts", enabled: true },
+      { id: "packages/app/b.ts", x: -85, y: 55, z: 0, radius: 5, codeRelativePath: "packages/app/b.ts", enabled: true }
+    ];
+    const links: MembraneCollectLink[] = [
+      { sourceId: "directory:mixed", targetId: "mixed/direct.ts", kind: "containment", enabled: true },
+      { sourceId: "directory:mixed", targetId: "mixed/sub/only.ts", kind: "containment", enabled: true }
+    ];
+
+    const groups = collectMembraneGroups({
+      mode: "structure",
+      nodes,
+      links,
+      wrappedSeeds: new Set(),
+      loneNames: new Set(["mixed/sub/only.ts"]),
+      askedHubIds: new Set(),
+      directDeletedDirs: new Set()
+    });
+
+    // `mixed` has only 1 direct file (`mixed/sub/only.ts` is in `mixed/sub`, NOT `mixed`, and is in loneNames) -> excluded!
+    expect(groups.map(g => g.id)).toEqual(["structure:", "structure:packages/app"]);
+    // Both groups include their hub in SDF geometry (`[hub, ...directFiles]`) for containment spoke bridging.
+    expect(groups[0].nodes.map(n => n.id)).toEqual(["directory:", "README.md", "package.json"]);
+    expect(groups[0].edges).toEqual([{ a: 0, b: 1, weight: 1 }, { a: 0, b: 2, weight: 1 }]);
+    // Ancestor-hub guard: root hub is NOT in alphaMemberIds unless explicitly asked/hovered or direct deletion parent!
+    expect(groups[0].alphaMemberIds).toEqual(["README.md", "package.json"]);
+
+    // Verify zero-rebuild alpha sync dims untouched root even when root hub itself carries alpha = 1.0!
+    const scene = new Scene();
+    const membranes = createSpatialMembranes(scene);
+    membranes.syncGeometry({ enabled: true, mode: "structure", groups });
+    const mesh = scene.getObjectByName("Spatial membranes") as Mesh;
+    const mat = mesh.material as ShaderMaterial;
+    const alphas = mat.uniforms.uGroupAlpha.value as Float32Array;
+
+    const changed = membranes.syncAlphas(id => {
+      if (id === "directory:" || id === "directory:packages/app" || id === "packages/app/a.ts") return 1.0;
+      return 0.2;
+    });
+    expect(changed).toBe(true);
+    // Second call with identical alphas reports no change (protects 0 redraws at rest!).
+    expect(membranes.syncAlphas(id => (id === "directory:" || id === "directory:packages/app" || id === "packages/app/a.ts") ? 1.0 : 0.2)).toBe(false);
+    // Root membrane dims cleanly to 0.20 (NOT dragged to >= 0.72 by `directory:` ancestor hub!).
+    expect(alphas[0]).toBeCloseTo(0.2, 3);
+    // `packages/app` has a changed file (`a.ts` at 1.0), so its membrane stays strong (`0.35 * 0.6 + 0.65 * 1.0 = 0.86`).
+    expect(alphas[1]).toBeCloseTo(0.86, 3);
+
+    // Explicit `directDeletedDirs` or `askedHubIds` on root DOES allow root hub to hold its membrane un-dimmed.
+    const withDeletion = collectMembraneGroups({
+      mode: "structure",
+      nodes,
+      links,
+      wrappedSeeds: new Set(),
+      loneNames: new Set(["mixed/sub/only.ts"]),
+      directDeletedDirs: new Set([""])
+    });
+    expect(withDeletion[0].alphaMemberIds).toContain("directory:");
+
+    membranes.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it("deterministically keeps the largest MAX_MEMBRANE_GROUPS groups and stays under MAX_MEMBRANE_VERTICES on a 500-node stress scene", () => {
+    // 30 disconnected groups of varying sizes (2..31) shuffled in reverse order.
+    const collectNodes: MembraneCollectNode[] = [];
+    const collectLinks: MembraneCollectLink[] = [];
+    for (let g = 0; g < 30; g++) {
+      const size = g + 2;
+      for (let i = 0; i < size; i++) {
+        const id = `g${String(g).padStart(2, "0")}/f${String(i).padStart(2, "0")}.ts`;
+        collectNodes.push({
+          id,
+          x: g * 140 + (i % 5) * 18,
+          y: Math.floor(i / 5) * 18,
+          z: (i % 3) * 14,
+          radius: 5,
+          codeRelativePath: id,
+          enabled: true
+        });
+        if (i > 0) {
+          collectLinks.push({
+            sourceId: `g${String(g).padStart(2, "0")}/f${String(i - 1).padStart(2, "0")}.ts`,
+            targetId: id,
+            kind: "import",
+            enabled: true
+          });
+        }
+      }
+    }
+
+    const forward = collectMembraneGroups({ mode: "flow", nodes: collectNodes, links: collectLinks, wrappedSeeds: new Set() });
+    const reversed = collectMembraneGroups({
+      mode: "flow",
+      nodes: collectNodes.slice().reverse(),
+      links: collectLinks.slice().reverse(),
+      wrappedSeeds: new Set()
+    });
+    expect(forward).toHaveLength(MAX_MEMBRANE_GROUPS);
+    expect(forward.map(g => g.id)).toEqual(reversed.map(g => g.id));
+    // Largest group (31 nodes) is first; smallest kept group has 8 nodes (groups 6..29).
+    expect(forward[0].nodes).toHaveLength(31);
+    expect(forward[MAX_MEMBRANE_GROUPS - 1].nodes).toHaveLength(8);
+
+    // Build all 24 groups (~468 nodes total) and enforce strict deterministic budget invariants plus runaway-hang guard.
+    const built = buildMembraneGeometry(forward);
+    expect(built.positions.length / 3).toBeLessThanOrEqual(MAX_MEMBRANE_VERTICES);
+    expect(built.ranges).toHaveLength(MAX_MEMBRANE_GROUPS);
+    expect(Number.isFinite(built.buildMs) && built.buildMs >= 0).toBe(true);
+    expect(built.buildMs).toBeLessThan(5_000);
+  });
+
+  it("maintains continuous Nyquist-safe capsule bridges even across a 1000-unit component span", () => {
+    const wide = buildMembraneGeometry([
+      {
+        id: "flow:wide",
+        nodes: [
+          { id: "a", x: -500, y: 0, z: 0, radius: 6, weight: 1 },
+          { id: "b", x: 500, y: 0, z: 0, radius: 6, weight: 1 }
+        ],
+        edges: [{ a: 0, b: 1, weight: 1 }],
+        alphaMemberIds: ["a", "b"]
+      }
+    ]);
+    let bridgeVerts = 0;
+    for (let i = 0; i < wide.positions.length; i += 3) {
+      if (Math.abs(wide.positions[i]) < 150) bridgeVerts++;
+    }
+    expect(bridgeVerts).toBeGreaterThan(20);
+  });
+
+  it("derives all colours strictly from active palettes and isolates its 1-draw-call mesh from raycasting", () => {
+    const hex = /^#[0-9a-f]{6}$/;
+    for (const [name, palette] of Object.entries(PALETTES)) {
+      const tokens = membranePaletteTokens(palette);
+      expect(tokens.lightGround, name).toBe(groundKey(palette) === "light");
+      expect(tokens.bodyColor, name).toMatch(hex);
+      expect(tokens.rimColor, name).toMatch(hex);
+      expect(tokens.specColor, name).toMatch(hex);
+    }
+    expect(membranePaletteTokens(PAPER).rimColor).not.toBe(membranePaletteTokens(GRAPHITE_VIVID).rimColor);
+
+    const scene = new Scene();
+    const membranes = createSpatialMembranes(scene);
+    expect(scene.children).toHaveLength(1);
+    const mesh = scene.getObjectByName("Spatial membranes") as Mesh;
+    expect(mesh.isMesh).toBe(true);
+    expect(mesh.renderOrder).toBe(12);
+    expect(mesh.userData.spatialBatch).toEqual({ kind: "membrane", entries: [] });
+    expect(membranes.getState()).toMatchObject({ visible: false, groupCount: 0, vertexCount: 0, triangleCount: 0, drawCalls: 0 });
+
+    membranes.syncGeometry({
+      enabled: true,
+      mode: "flow",
+      groups: [{
+        id: "flow:pair",
+        nodes: [
+          { id: "a", x: -16, y: 0, z: 0, radius: 5 },
+          { id: "b", x: 16, y: 0, z: 0, radius: 5 }
+        ],
+        edges: [{ a: 0, b: 1 }],
+        alphaMemberIds: ["a", "b"]
+      }]
+    });
+    const activeState = membranes.getState();
+    expect(activeState.visible).toBe(true);
+    expect(activeState.groupCount).toBe(1);
+    expect(activeState.vertexCount).toBeGreaterThan(100);
+    expect(activeState.triangleCount).toBeGreaterThan(200);
+    expect(activeState.drawCalls).toBe(1);
+
+    // Raycast is a strict no-op (spheres and wrappers always win picking).
+    const hits: unknown[] = [];
+    mesh.raycast(new Raycaster(new Vector3(0, 0, 200), new Vector3(0, 0, -1)), hits as never);
+    expect(hits).toEqual([]);
+
+    // Disabling (`GroupWrappers === "off"`) hides the mesh and drops drawCalls to 0.
+    membranes.syncGeometry({ enabled: false, mode: "flow", groups: [] });
+    expect(membranes.getState()).toMatchObject({ visible: false, groupCount: 0, drawCalls: 0 });
+
+    membranes.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+});
