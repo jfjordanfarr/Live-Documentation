@@ -1,6 +1,6 @@
 # The narrative of this workspace
 
-_Through the [December 13–14 session](../AgentSessionHistory/2026/12/Summarized/2026-12-13.1.SUMMARIZED.md). The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_Through the [December 14 session](../AgentSessionHistory/2026/12/Summarized/2026-12-14.1.SUMMARIZED.md). The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
@@ -208,6 +208,10 @@ A visitor lost a file. A wire contradicted its label. The Explorer and CLI came 
 
 The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-25) taught the owner something. [Tilting the cards](chapters/one-scan.md#following-a-payment) reached the Explorer. In a [December 13 study](chapters/one-scan.md#what-stayed-in-sight) the owner enjoyed following one wire as the room opened into cards. Making a card translucent failed to show them what lay behind it.
 
+### Electron density all the way down, and truthful checks (December 14, 2026)
+
+A three-way quorum—root, builder, and historian—closed strict oracle blind spots, fixed Windows Git teardown, made History’s edited and neighbour counts honest, and scoped SQL, WCF, and duplicate routes. Repurposing humble ingredients and 41 owner `permut*` passages reshaped [the simplicity value](../../docs/design-philosophy.md#as-simple-as-possible-and-no-simpler). The 3D Local Map went [all in on electron density](chapters/one-scan.md#electron-density-all-the-way-down): quiet weighted Flow clouds revealing wires on interaction, and bottom-up concave SDF imposters replacing convex hulls, spherical balloons, and 2D marble atlases.
+
 ## Harnesses and models
 
 Most transcripts name no model. A selection alone cannot identify the author of every reply.
@@ -220,13 +224,14 @@ Most transcripts name no model. A selection alone cannot identify the author of 
 | 2026-09-26 to 10-28 (Claude sessions) | Claude Code (VS Code, devcontainer) | Opus 5.5 & Fable 5.1 roots (Opus 5.5 XHigh wrote initial narrative & Oct 20–21); Opus 5.5 builders |
 | 2026-09-30 to 11-10 (Codex sessions) | Codex (VS Code, devcontainer) | GPT-6 Astra root (`gpt-6-sol` / GPT-6.1 Sol XHigh builders on Oct 19, Oct 23, Nov 1, Nov 4–5, Nov 8–10; unnamed Oct 29–30 & Nov 4–5) |
 | 2026-11-02 to 11-07 | Claude Code | Fable 5.1 root; Opus 5.5 High/XHigh builders (never Max) in isolated worktrees |
-| 2026-11-10 to 11-23 | Claude Code (from Turn 5 Nov 10; GPU container Nov 17; Linux disk Nov 18; Node 26 Nov 19) | Fable 5.2 root; Opus 5.5 High/XHigh builders & reviewers in worktrees, Fable High for eye-judged visual trials, headless Opus/Sonnet/Haiku blind testers (Nov 18, Nov 21–22) |
-| 2026-11-23 to 11-25 | Antigravity | Gemini 4 Neon (XHigh) root; Neon (`inherit`) builders & visual playtester; Nov 24 `/swarm` added Claude Opus 5.5 High reviewer & palette designer (switched to Neon High on quota) |
-| 2026-11-27 to 12-01 (Nov 27, 29, 30) | Claude Code | Fable 5.2 root; Opus 5.5 High/XHigh worktree builders; Nov 27 blind motion judges (Fable 5.2 + Opus 5.5); Nov 29 second Fable 5.2 + 25 Opus readers for fault-lines map |
-| 2026-12-01 to 12-02 | Antigravity | Gemini 4 Neon (XHigh) root; 3 search-less blind Neon playtesters + 3 parallel Neon builders |
-| 2026-12-02 to 12-04 (Turn 1) | Claude Code | Fable 5.2 root; parallel Opus 5.5 worktree builders & independent reviewers (stopped ~20:53 UTC Dec 4 on weekly 429 limit) |
-| 2026-12-04 (Turns 2–4) to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; parallel Neon (`inherit`) worktree/persistent dev-day builders & read-only researchers; Dec 6 `/swarm` blind icon census on Claude Opus 5.5 High & Sonnet 5.5 High; Dec 10–11 eyes-only mouse/video playtests via `agy` (`gemini-4-neon-low`..`xhigh`) |
-| 2026-12-12 to 12-14 | Antigravity, then Codex from [Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4) | Gemini 4 Neon, then GPT-6.3 Astra. The owner named GPT-6.3 Astra XHigh for the December 13 root. |
+| 2026-11-10 to 11-23 | Claude Code (GPU Nov 17; Linux disk Nov 18; Node 26 Nov 19) | Fable 5.2 root; Opus 5.5 worktree builders/reviewers, Fable High visual trials, headless Opus/Sonnet/Haiku blind testers (Nov 18, 21–22) |
+| 2026-11-23 to 11-25 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders & visual tester; Nov 24 `/swarm` Opus 5.5 High reviewer & palette designer (switched to Neon High on quota) |
+| 2026-11-27 to 12-01 (Nov 27, 29, 30) | Claude Code | Fable 5.2 root; Opus 5.5 worktree builders; Nov 27 motion judges (Fable 5.2 + Opus 5.5); Nov 29 second Fable 5.2 + 25 Opus fault-line readers |
+| 2026-12-01 to 12-02 | Antigravity | Gemini 4 Neon (XHigh) root; 3 search-less Neon playtesters + 3 parallel Neon builders |
+| 2026-12-02 to 12-04 (Turn 1) | Claude Code | Fable 5.2 root; Opus 5.5 worktree builders & reviewers (stopped ~20:53 UTC Dec 4 on weekly 429) |
+| 2026-12-04 (Turns 2–4) to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders & researchers; Dec 6 `/swarm` Opus/Sonnet 5.5 High icon census; Dec 10–11 eyes-only `agy` (`gemini-4-neon-low`..`xhigh`) |
+| 2026-12-12 to 12-14 | Antigravity → Codex from [Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4) | Gemini 4 Neon, then GPT-6.3 Astra (XHigh on Dec 13). |
+| 2026-12-14 | Antigravity | Gemini 4 Neon (XHigh) root; standing Builder & Historian in direct three-way quorum. |
 
 ## Where the rules came from
 
@@ -234,15 +239,15 @@ Most transcripts name no model. A selection alone cannot identify the author of 
 
 ## About this account
 
-**How it was made.** On October 16, 2026 seventeen Opus 5.5 readers split the year by date, checking Git and September–October exports. Some filtered long output. After line 5,640 of November 16, 2025 they read only conversation. The Claude Code root (Opus 5.5) checked quotations, wrote the story and added the end of October 16 the next day.
+**How it was made.** On October 16, 2026 seventeen Opus 5.5 readers split the year by date, checking Git and exports; after line 5,640 of November 16, 2025 they read conversation only. The Claude Code root (Opus 5.5) checked quotations and wrote the story.
 
-**Limits.** Copilot “Copy All” omits patches and most terminal output. [A refused command may appear to have run](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576). Antigravity’s November 2025 captures omit agent prose. September 2026’s Claude Code transcripts come from logs. In October agents began keeping a record alongside exports. No private reasoning was used.
+**Limits.** Copilot “Copy All” omits patches and most terminal output; [a refused command may appear to have run](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576). Antigravity’s November 2025 captures omit agent prose. September 2026’s Claude Code transcripts come from logs. From October, agents kept a record beside exports; no private reasoning was used.
 
 **What changed on review.** The intent census sometimes misdated or misattributed requests. Gemini 3 rewrote the October 16 to December 1 summaries outside the workspace on December 2, 2025. Many ranges missed by hundreds of lines. December 10, March 9 and March 27 summaries quoted words absent from the record. January 14 repeated the next day’s opening.
 
 The owner compiled the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md) with Gemini 3 from Git diffs, December 2025 to March 31, 2026. It called a benchmark that graded itself “mathematical proof”, misnamed MDMD, credited tools with the owner’s ideas and described files and guarantees that never existed. This narrative replaced it at startup and absorbed the history from [direction](direction.md). See also [the September 29 review](../AgentSessionHistory/2026/09/2026-09-29/Research/bearings/README.md).
 
-**November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They checked quotations and retained unique ones. The root and a fresh reader reviewed it. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
+**November 19, 2026.** Eight weeks took 36 chapters (214 of 344 KB) against 14 chapters for the prior year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors condensed them to eleven, preserving unique quotes; root and a fresh reader reviewed ([method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md), earlier account `013f3384`). [The reading test](../scripts/playtest/README.md#the-narrative-playtest) caught [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) in dates, branches, SQLite removal, and package names.
 
 **December 13–14, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian read the surviving public exchanges through December 12 and checked claims against Git. The 174 revisions and a new [April 1 retrospective](../AgentSessionHistory/2026/04/Summarized/2026-04-01.1.SUMMARIZED.md) cover 3,998 owner messages in 158 dev days. One further message [came from a cat](../AgentSessionHistory/2026/02/2026-02-15/2026-02-15.1.md#L1307). Use linked ranges over old heading offsets.
 
