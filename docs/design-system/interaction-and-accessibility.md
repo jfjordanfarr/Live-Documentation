@@ -1,6 +1,6 @@
 # Interaction and Accessibility
 
-_Updated 2026-12-13. The original audit on 2026-11-18 used code at `4856acf3`. The guide records code and browser checks, known gaps and work still needing a screen reader or an axe-core pass. It makes no claim of WCAG conformance for the whole page._
+_Updated 2026-12-14. The original audit on 2026-11-18 used code at `4856acf3`. The guide records code and browser checks, known gaps and work still needing a screen reader or an axe-core pass. It makes no claim of WCAG conformance for the whole page._
 
 This half of the Explorer’s design system covers interaction, accessibility, portability and feedback. [Visual Foundations](visual-foundations.md) covers colour, type, shape, spacing, layering, iconography, motion curves and data encodings.
 
@@ -32,7 +32,7 @@ Ten rules that everything below applies. Each is the owner's, made precise.
 | **At least two ways** | Anything a person can do, and above all any move between places, has at least two routes. | Owner, 2026-09-29: "expect there to almost always be _at least two_ ways to do anything in the program (a stance I'd most strictly apply to navigation". |
 | **Orientation is kept** (*object constancy*: a thing on screen stays recognisably the same thing through a change) | Following a connection, changing scale or perspective, opening evidence and coming back keep the subject recognisable and in place; a transition shows where things went. | Owner, 2026-09-30: "Consistency of view -- the ability to keep one's bearings as they click around" ([Turn 16 of the September 30 record](../../AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-30/2026-09-30.2.record.md#turn-16)); AGENTS.md, "Orientation". |
 | **A hidden door is the design's fault** (*discoverability*: whether a person can find that an action exists) | A thing a person can do is visible where they would look for it; if a newcomer does not find it, the door is changed, not the newcomer. | Owner, 2026-11-02 ([owner.md](../../AI-Agent-Workspace/Memory/owner.md)); Norman's principle of discoverability. |
-| **Their words, not ours** | The words on screen are the authors' own, from their files. Ours are names of controls, kept in tooltips and accessible names; a word of ours drawn on screen is the last resort. | Owner, 2026-10-30: "We should strive heavily to avoid _text authored by us onscreen_"; 2026-11-16, of the legend: "minimize visibile words that come from _us_". Nielsen's heuristic of *aesthetic and minimalist design*. |
+| **Our words should do something** | Let the scanned materials speak. A phrase Live Documentation adds to the screen should normally be a control the reader can recognise and use. | [The owner on authorial neutrality](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-25). See [the rule and its exceptions](#111-ours-and-theirs). |
 | **Every claim is a link** (*traceability*) | A panel that states a fact links to where the fact comes from. | Owner, 2026-09-29: "why is that not a hyperlink? My immediate instinct is to attempt to verify." |
 | **The picture does not lie** | A reduction that hides something says so (a count, a ring, a fade) and leaves a way back. | Owner, 2026-10-01: "I'm not open to having the user open the shape of their software and believe it's all fine and dandy when it's not." |
 | **The page reads only its own site** | Nothing on the page fetches from or sends to another site; a link elsewhere opens only on a person's click. | Decision of 2026-10-21 ([decisions log](../architecture/architectural-decisions.md), "The Explorer Reads Only Its Own Site"); the owner's ask of 2025-12-14: "Tests proving that Live Documentation cannot and will not ever access the internet." |
@@ -722,12 +722,15 @@ All are built in the page and saved through a `blob:` link: no network. Why: own
 
 ### 11.1 Ours and theirs
 
-**Rule: the words drawn on screen are the authors' (file names, symbol names, Purpose, Notes, commit subjects) or counts; ours are control names in tooltips and accessible names, and a sentence of ours appears only where nothing else can say it: a refusal, an absence, a path's result.**
-- Why: the owner's words of 2026-09-30, 2026-10-30 and 2026-11-16 (principle *Their words, not ours*).
-- **World Map** — When the reader has the exact board text, the book opens the author’s account and its links. Its accessible name is “Read” followed by the title. Hover or focus shows the title, the number of pieces and any region and crossing counts. Without the matching document, show the title as plain text. Any “N wanting” link opens the issues in Help.
-- **Elsewhere** — The sidebar, key, reader placeholder, search, pin tray, Help and walkthrough still have labels and instructions of our own.
-- **Checked by** — `tests/e2e/world-map.spec.ts` and `explorer-history.spec.ts` check the book and the trip into a linked document. `tests/e2e/design-audit.ts` finds collisions. Whether the words are needed takes judgment.
-- Allowed by the owner, 2026-11-21, for progress: two lines of ours, in their wording, "Listing Files... ({fileCountSoFar})" and "Reading File Text... ({scannedCount}/{listedCount})", written with the one ellipsis of 11.3. They are words and counts where a line alone cannot say how far a scan has come or that the picture is partial (*the map does not lie*). They stand on the 3D map only while Tuning's Scan Growth trial plays (2026-11-22; `views/scanGrowth.ts`, `progressWords`; `views/scanGrowthPlay.ts`; `styles/graph.css`, `.scan-progress`), and nothing else is added beside them.
+**Make the words we add to the screen interactive by default.** Names, notes, commit subjects and other text from the materials belong to their authors. Leave that text readable and selectable. It needs no invented action.
+
+- **Why** — The owner wants a [measurement device](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-25). Let people examine their own materials without having to read our interpretation first. Prefer [familiar icons](../../AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-30/2026-10-30.1.record.md#L117) with accessible names and short explanations on hover and focus. [The legend](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md#L655) is subject to the same restraint.
+- **Try removing the words first.** If a reader still needs them, what can they do here? Open the evidence, reveal what a count includes, follow a wire or change a setting. Use one target for the whole phrase. Cut redundant captions. A tooltip that repeats the text or a link to generic Help gives no reason to keep it.
+- **Make the action apparent.** A *signifier* is a visible clue to how something works. The [outline around “+138 symbols”](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-24/2026-11-24.1.record.md#L1375) tells the reader the count opens the hidden rows. Check that a tap, click and keyboard activation reach the same result.
+- **When silence would mislead** — Keep the shortest necessary statement visible if a reader needs it before acting or while waiting. Examples include what granting folder access permits, what a saved copy contains, [progress during a scan](#114-trust-security-guarantees-and-scan-progress) and “File path only” when the requested symbol could not be confirmed. In review, explain what misunderstanding the exception prevents. Offer a remedy where one exists.
+- **World Map** — The book opens the exact board document and its links when available. Its accessible name is “Read” followed by the title. Hover or focus shows the title and counts of pieces, regions and crossings. Without that document the author’s title stands alone. “N wanting” opens the issues in Help. In the client’s list, “over HTTPS” selects that connection.
+- **Partial** — In the [pinned panel](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/Research/door-meaning/repair/alternatives.jpg), “declared on the board” identifies the source but cannot yet open the declaration. Try taking the reader straight to that statement when available. The sidebar, key, reader placeholder, search, pin tray, Help and walkthrough also have wording to review.
+- **Checked by** — `tests/e2e/world-map.spec.ts` and `explorer-history.spec.ts` cover connection choices, the book and the trip into a linked document. `tests/e2e/design-audit.ts` checks collisions. Deciding whether a phrase earns its place requires seeing the page and trying the action.
 
 ### 11.2 Tooltips
 
@@ -754,12 +757,14 @@ All are built in the page and saved through a `blob:` link: no network. Why: own
 
 ### 11.4 Trust, security guarantees, and scan progress
 
-The owner carved out one deliberate exception to *Their words, not ours* on 2026-11-21 ([Turns 11–13](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/2026-11-21.1.record.md#turn-11)): calm, non-corny security guarantees shown *"when the app is _doing hard work for you_"* and at trust boundaries — without ever rendering a "0 bytes sent" network counter (*"feels weird and invasive"*; the point is *"everything happening now is happening on _your_ machine"*).
+During [long operations and before granting access](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/2026-11-21.1.record.md#turn-11), say plainly what this page does on the reader’s machine. The owner [rejected a network meter](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/2026-11-21.1.record.md#L3717) because it could itself suggest invasive monitoring.
 
 **Owner-approved progress wording (with `…`):**
 - `Listing Files… ({fileCountSoFar})`
 - `Reading File Text… ({scannedCount}/{listedCount})`
 - `Saving… (% if available)`
+
+The 3D Scan Growth trial shows only the first two progress lines while it plays (`views/scanGrowth.ts`, `progressWords`, `views/scanGrowthPlay.ts` and `styles/graph.css`, `.scan-progress`). They tell the reader how much of the picture is still missing.
 
 **The five placement sites for security guarantees (one plain line each):**
 1. **Loading a large saved scan:** where there is natural waiting time to read (owner's original site).
