@@ -23,6 +23,22 @@ The two declarations in **Add source** still exist in the board. Adding evidence
 
 In [one order](Parallel.jpg) an author gives the same client two general links to Portal, first over HTTPS and then over SFTP. In [the reverse order](Reversed.jpg) the same declarations appear in the opposite order. Both pass lint and round-trip through the parser. Only the last survives in each joined board. The [wire key](https://github.com/jfjordanfarr/Live-Documentation/blob/46e59a856/packages/engine/src/live-docs/boardGraph.ts#L222-L238) omits the transport. There is no warning. The original Markdown still has both declarations. [The repair and shared-view comparison](repair/README.md) keep both statements and leave the meaning of the wall open.
 
+## When does a named route identify a method?
+
+[The owner accepted the system as a valid stopping point](../../2026-12-13.1.record.md#turn-23) and [asked us to work in both directions](../../2026-12-13.1.record.md#turn-24). Start with the destination on a wire and ask which file it identifies. Then start from each file and ask whether the same description could lead us there.
+
+[Portal](../../../../../../../tests/integration/programs/csharp/estate/Portal/Controllers/PaymentsController.cs#L26-L28) and [Gateway](../../../../../../../tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs#L22-L24) each define `GET api/payments/{paymentId}`. On the same 38-file scan, move the system boundary. Each row below has the same declared client connection, naming the route over HTTPS.
+
+| Files assigned to the system | Which controller declares GET? | Which controller does the Explorer’s door resolver return? |
+| --- | --- | --- |
+| Only Portal | Portal | Portal |
+| Only Gateway | Gateway | Gateway |
+| Whole estate | Both | Gateway |
+
+The board [sorts the files](../../../../../../../packages/engine/src/live-docs/boardGraph.ts#L176-L186) and [keeps the first file per kind and name](../../../../../../../packages/engine/src/live-docs/boardGraph.ts#L250-L268). [Following the offer](../../../../../../../packages/explorer/src/client/views/worldMap/way-down.ts#L189-L206) then finds just that file. In two fresh scans, put one controller in `a.cs` and the other in `b.cs`. Exchange their unmodified texts. **The result follows the filename.** The same claim now points to the other implementation. In the controls, naming only the system resolved no method and naming an absent route raised an issue. See [all fifteen results](scope.tsv). These observations exercise the stored form, board join and the Explorer’s actual resolution function. They do not simulate a browser click or show an observed call.
+
+The route is a useful fact even when the implementation is ambiguous. A proposed authoring aid can let someone select the system, then the route, and still leave the file undecided. Keep both candidates available for inspection. For a particular wire, use more specific evidence when it exists. A name alone cannot justify picking either file. This ambiguity remains in the product.
+
 ## A proposed default to test
 
 Keep the [author's choice of boundary](../../../../10/2026-10-09/2026-10-09.1.record.md#L462). Use a single question at each end of a wire. **What, exactly, can we name here?** A system is a complete answer when that is all the author knows. A named route, queue, table or job can narrow the answer. On entering the system, show a file or symbol where the evidence leads there. Keep the declaration and its source evidence together so a reader can distinguish them.
@@ -48,4 +64,11 @@ cmp "$out/board.tsv" "$study/board.tsv"
 cmp "$out/mapped.tsv" "$study/mapped.tsv"
 node "$study/show.cjs" dist/Doors "$out"
 node scripts/browser-lane.mjs --label compare --max-seconds 120 -- node --import tsx "$study/check.cjs" dist/Doors "$out"
+```
+
+Run the [scope check](scope.cjs) on the repaired checkout at `eab66a3b9` with that same output directory. It makes two additional temporary workspaces containing just the two controllers.
+
+```bash
+node --import tsx "$study/scope.cjs" "$out" > "$out/scope.tsv"
+cmp "$out/scope.tsv" "$study/scope.tsv"
 ```

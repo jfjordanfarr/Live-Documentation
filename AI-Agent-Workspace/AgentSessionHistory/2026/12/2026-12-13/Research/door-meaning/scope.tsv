@@ -1,0 +1,16 @@
+scan	scope	declared target	offer looked up	files declaring it	files in offer list	resolved file	resolved symbol	issues
+estate	Portal	(system only)	GET api/payments/{paymentId}	Portal/Controllers/PaymentsController.cs	Portal/Controllers/PaymentsController.cs	-	-	-
+estate	Portal	GET api/payments/{paymentId}	GET api/payments/{paymentId}	Portal/Controllers/PaymentsController.cs	Portal/Controllers/PaymentsController.cs	Portal/Controllers/PaymentsController.cs	Get	-
+estate	Portal	GET api/payments/{paymentId}/unknown	GET api/payments/{paymentId}/unknown	-	-	-	-	client to system.GET api/payments/{paymentId}/unknown: system serves no such door
+estate	Gateway	(system only)	GET api/payments/{paymentId}	Gateway/Controllers/PaymentsController.cs	Gateway/Controllers/PaymentsController.cs	-	-	-
+estate	Gateway	GET api/payments/{paymentId}	GET api/payments/{paymentId}	Gateway/Controllers/PaymentsController.cs	Gateway/Controllers/PaymentsController.cs	Gateway/Controllers/PaymentsController.cs	Get	-
+estate	Gateway	GET api/payments/{paymentId}/unknown	GET api/payments/{paymentId}/unknown	-	-	-	-	client to system.GET api/payments/{paymentId}/unknown: system serves no such door
+estate	.	(system only)	GET api/payments/{paymentId}	Gateway/Controllers/PaymentsController.cs | Portal/Controllers/PaymentsController.cs	Gateway/Controllers/PaymentsController.cs	-	-	-
+estate	.	GET api/payments/{paymentId}	GET api/payments/{paymentId}	Gateway/Controllers/PaymentsController.cs | Portal/Controllers/PaymentsController.cs	Gateway/Controllers/PaymentsController.cs	Gateway/Controllers/PaymentsController.cs	Get	-
+estate	.	GET api/payments/{paymentId}/unknown	GET api/payments/{paymentId}/unknown	-	-	-	-	client to system.GET api/payments/{paymentId}/unknown: system serves no such door
+a.cs = Gateway	.	(system only)	GET api/payments/{paymentId}	a.cs | b.cs	a.cs	-	-	-
+a.cs = Gateway	.	GET api/payments/{paymentId}	GET api/payments/{paymentId}	a.cs | b.cs	a.cs	a.cs	Get	-
+a.cs = Gateway	.	GET api/payments/{paymentId}/unknown	GET api/payments/{paymentId}/unknown	-	-	-	-	client to system.GET api/payments/{paymentId}/unknown: system serves no such door
+a.cs = Portal	.	(system only)	GET api/payments/{paymentId}	a.cs | b.cs	a.cs	-	-	-
+a.cs = Portal	.	GET api/payments/{paymentId}	GET api/payments/{paymentId}	a.cs | b.cs	a.cs	a.cs	Get	-
+a.cs = Portal	.	GET api/payments/{paymentId}/unknown	GET api/payments/{paymentId}/unknown	-	-	-	-	client to system.GET api/payments/{paymentId}/unknown: system serves no such door
