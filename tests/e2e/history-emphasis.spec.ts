@@ -345,26 +345,36 @@ interface DrawnSkin { seed: string; lit: number; alpha: number }
 async function drawnBubbles(page: Page): Promise<{ files: DrawnUnit[]; balloons: DrawnUnit[]; skins: DrawnSkin[] }> {
   return page.evaluate(() => {
     const { scene } = (window as unknown as { renderedGraph: { scene: Scene } }).renderedGraph;
-    const read = (name: string): DrawnUnit[] => {
-      const mesh = scene.getObjectByName(name) as InstancedMesh | undefined;
+    const readFiles = (): DrawnUnit[] => {
+      const mesh = scene.getObjectByName("Spatial shell files") as InstancedMesh | undefined;
       if (!mesh?.visible) return [];
       const records = mesh.userData.spatialUnits as Array<{ seed: string; id: string; veiled: boolean }>;
       const opacity = mesh.geometry.getAttribute("spatialOpacity"), lit = mesh.geometry.getAttribute("spatialLit") ?? mesh.geometry.getAttribute("spatialChanged");
-      // The dots carry a marble's veins, their fourth value one for a marble and zero for none; the balloons carry none.
       const veins = mesh.geometry.getAttribute("spatialMarbleVeins");
       return Array.from({ length: mesh.count }, (_, slot) => ({ seed: records[slot].seed, id: records[slot].id, veiled: records[slot].veiled,
         color: [mesh.instanceColor!.getX(slot), mesh.instanceColor!.getY(slot), mesh.instanceColor!.getZ(slot)] as [number, number, number],
         alpha: opacity.getX(slot), lit: lit ? lit.getX(slot) : NaN, marble: veins ? veins.getW(slot) === 1 : false }));
     };
-    const wrappers = scene.getObjectByName("Spatial wrappers") as InstancedMesh;
-    const ranges = (wrappers.userData.spatialWrappers as { ranges: Array<{ seed: string }> }).ranges;
-    const groups = wrappers.geometry.getAttribute("wrapperGroup"), lit = wrappers.geometry.getAttribute("wrapperLit"), alpha = wrappers.geometry.getAttribute("wrapperAlpha");
-    const skins = wrappers.visible ? ranges.map((range, group) => {
-      let vertex = 0;
-      while (vertex < groups.count && groups.getX(vertex) !== group) vertex++;
-      return { seed: range.seed, lit: lit ? lit.getX(vertex) : NaN, alpha: alpha.getX(vertex) };
+    const readBalloons = (): DrawnUnit[] => {
+      const mesh = scene.getObjectByName("Spatial shell balloons") as import("three").Mesh | undefined;
+      if (!mesh?.visible) return [];
+      const records = mesh.userData.spatialUnits as Array<{ seed: string; id: string; veiled: boolean; slot: number }>;
+      const img = (mesh.material as unknown as { uniforms: { uBalloonData: { value: { image: { data: Float32Array; width: number } } } } }).uniforms.uBalloonData.value.image;
+      const row1 = img.width * 4;
+      return records.map(rec => {
+        const at = row1 + rec.slot * 4;
+        return { seed: rec.seed, id: rec.id, veiled: rec.veiled, color: [1, 1, 1] as [number, number, number], alpha: img.data[at], lit: img.data[at + 1], marble: false };
+      });
+    };
+    const wrappers = scene.getObjectByName("Spatial wrappers") as import("three").Mesh;
+    const ranges = (wrappers.userData.spatialWrappers as { ranges: Array<{ seed: string; group: number }> }).ranges;
+    const wImg = (wrappers.material as unknown as { uniforms: { uWrapperData: { value: { image: { data: Float32Array; width: number } } } } }).uniforms.uWrapperData.value.image;
+    const wRow1 = wImg.width * 4;
+    const skins = wrappers.visible ? ranges.map(range => {
+      const at = wRow1 + range.group * 4;
+      return { seed: range.seed, lit: wImg.data[at + 1], alpha: wImg.data[at] };
     }) : [];
-    return { files: read("Spatial shell files"), balloons: read("Spatial shell balloons"), skins };
+    return { files: readFiles(), balloons: readBalloons(), skins };
   });
 }
 

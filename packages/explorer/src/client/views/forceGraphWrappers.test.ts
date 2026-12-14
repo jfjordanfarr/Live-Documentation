@@ -4,7 +4,7 @@ import { getDefaultTuning } from "../persistence/local-storage";
 import { linkPulls, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
 import { connectedNeighbours, defaultHops, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
 import { bodyShape, shellPicture, type BodyFlowEdge } from "./forceGraphShells";
-import { burstProgress, GROUP_WRAPPERS, hullExit, mergeWrappers, ringedSpheres, wrappedSeeds, wrapperAt, wrapperHull, wrapperPadding, type GroupShape,
+import { burstProgress, computeKindWeights, GROUP_WRAPPERS, hullExit, mergeWrappers, ringedSpheres, unitChamberSdf, wrappedSeeds, wrapperAt, wrapperHull, wrapperPadding, type GroupShape,
   type WrapperHull } from "./forceGraphWrappers";
 
 const tuning = getDefaultTuning().forceGraph;
@@ -384,4 +384,32 @@ describe("a burst", () => {
 
 it("pads by the size of a file with no symbols", () => {
   expect(wrapperPadding(tuning)).toBe(1.5 * spatialNodeRadius(file("x"), { ...tuning, symbolScale: 0 }));
+});
+
+describe("3D spatially localized veiled leaf kind weights and unit SDF chamber fallback", () => {
+  it("separates a 50/50 split code+test leaf into distinct opposing lobes rather than averaging to muddy gray", () => {
+    const unit = unitChamberSdf();
+    expect(unit.radius).toBe(1);
+    expect(unit.indices.length).toBeGreaterThan(100);
+    expect(unit.positions.length).toBe(unit.normals.length);
+    const weights = computeKindWeights(unit.positions, 1, {
+      archetypes: { implementation: 2, test: 2 },
+      total: 4,
+      dots: [
+        { x: -0.65, y: 0, z: 0, r: 0.2, archetype: "implementation" },
+        { x: -0.55, y: 0.15, z: 0, r: 0.2, archetype: "implementation" },
+        { x: 0.65, y: 0, z: 0, r: 0.2, archetype: "test" },
+        { x: 0.55, y: -0.15, z: 0, r: 0.2, archetype: "test" }
+      ]
+    });
+    let leftImpl = 0, leftN = 0, rightTest = 0, rightN = 0;
+    for (let v = 0; v < unit.positions.length / 3; v++) {
+      const sum = weights[4 * v] + weights[4 * v + 1] + weights[4 * v + 2] + weights[4 * v + 3];
+      expect(sum).toBeCloseTo(1, 5);
+      if (unit.positions[3 * v] < -0.6) { leftImpl += weights[4 * v]; leftN++; }
+      if (unit.positions[3 * v] > 0.6) { rightTest += weights[4 * v + 1]; rightN++; }
+    }
+    expect(leftImpl / Math.max(1, leftN)).toBeGreaterThan(0.85);
+    expect(rightTest / Math.max(1, rightN)).toBeGreaterThan(0.85);
+  });
 });

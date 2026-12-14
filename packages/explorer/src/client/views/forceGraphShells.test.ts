@@ -7,7 +7,7 @@ import { directoryNodeId, spatialGraphOf } from "./forceGraphData";
 import { bodyChanges } from "./forceGraphEmphasis";
 import { framedOffset, linkPulls, shellRadiusOf, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
 import { connectedNeighbours, emergentCommunities, spatialScope, type StartableNode } from "./forceGraphScope";
-import { allocatePictureUnits, bodyGaps, bodyShape, bodySteps, communityBodyShape, communityBodySteps, communityPicture, directoryAt, DRAWN_FILES, HAND_OPENING, innerShape, MAX_VEILED_DOT_SAMPLES, nextStepFiles, packBall, packHand, partitionHidden, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
+import { allocatePictureUnits, bodyGaps, bodyShape, bodySteps, communityBodyShape, communityBodySteps, communityPicture, directoryAt, DRAWN_FILES, HAND_OPENING, innerChamberSdf, innerShape, MAX_VEILED_DOT_SAMPLES, nextStepFiles, packBall, packHand, partitionHidden, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
   structureCells, structureSpokes, VEILED_BAG_DEPTH, VEILED_MAX_BAGS, VEILED_MIN_COVERED_SHARE, VEILED_MIN_RADIUS_SHARE, veiledUnits, type ShellPartition } from "./forceGraphShells";
 import { wrapperHull, type WrapperHull } from "./forceGraphWrappers";
 
@@ -1188,5 +1188,43 @@ describe("door-bearing inner bag bubbling inside 3D shells (2026-12-08)", () => 
         expect(d).toBeGreaterThanOrEqual(many[i].radius + many[j].radius + 2 - 0.05);
       }
     }
+  });
+
+  it("bakes cached concave inner SDF chambers strictly bounded inside unit.radius with spatially localized veiled kindWeights (Slice 2B-2)", () => {
+    const mixedFiles: Array<StartableNode & { archetype?: string }> = [
+      { ...file("root/sub/a.ts", 6), archetype: "implementation" },
+      { ...file("root/sub/b.ts", 4), archetype: "implementation" },
+      { ...file("root/sub/a.test.ts", 2), archetype: "test" },
+      { ...file("root/sub/b.test.ts", 2), archetype: "test" },
+      { ...file("root/sub/readme.md", 1), archetype: "document" },
+      { ...file("root/own.ts", 3), archetype: "implementation" }
+    ];
+    const shape = bodyShape("shell:root", mixedFiles, tuning, undefined, "root");
+    const subUnit = shape.units!.find(u => u.id === "root/sub")!;
+    expect(subUnit).toBeDefined();
+
+    // Unveiled chamber: concave SDF strictly inside `subUnit.radius`, cached by BodyNode identity, all kindWeights 0.
+    const openMesh = innerChamberSdf(shape, { ...subUnit, veiled: false });
+    expect(openMesh.indices.length).toBeGreaterThan(60);
+    expect(openMesh.radius).toBeLessThanOrEqual(subUnit.radius + 1e-6);
+    expect(innerChamberSdf(shape, { ...subUnit, veiled: false })).toBe(openMesh);
+    expect(openMesh.kindWeights.every(w => w === 0)).toBe(true);
+
+    // Veiled leaf chamber: cached separately at lower axis, strictly inside `subUnit.radius`, non-zero normalized kindWeights across impl/test/doc.
+    const veiledMesh = innerChamberSdf(shape, { ...subUnit, veiled: true });
+    expect(veiledMesh).not.toBe(openMesh);
+    expect(innerChamberSdf(shape, { ...subUnit, veiled: true })).toBe(veiledMesh);
+    expect(veiledMesh.radius).toBeLessThanOrEqual(subUnit.radius + 1e-6);
+    let maxImpl = 0, maxTest = 0, maxDoc = 0;
+    for (let v = 0; v < veiledMesh.positions.length / 3; v++) {
+      const w0 = veiledMesh.kindWeights[4 * v], w1 = veiledMesh.kindWeights[4 * v + 1], w2 = veiledMesh.kindWeights[4 * v + 2], w3 = veiledMesh.kindWeights[4 * v + 3];
+      expect(w0 + w1 + w2 + w3).toBeCloseTo(1, 5);
+      if (w0 > maxImpl) maxImpl = w0;
+      if (w1 > maxTest) maxTest = w1;
+      if (w2 > maxDoc) maxDoc = w2;
+    }
+    expect(maxImpl).toBeGreaterThan(0.35);
+    expect(maxTest).toBeGreaterThan(0.35);
+    expect(maxDoc).toBeGreaterThan(0.15);
   });
 });

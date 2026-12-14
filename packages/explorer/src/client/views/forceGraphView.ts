@@ -109,7 +109,7 @@ import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS,
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
 import { canExpandConnected, componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isConnectionsReferenceVisibleAtRest, mostConnectedFirst, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
-import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type BodyFlowEdge, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
+import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, innerChamberSdf, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type BodyFlowEdge, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
   type StructureCell } from "./forceGraphShells";
 import { shownPlaces, visiblyMoved, type ShownPlaces } from "./forceGraphShown";
 import { spatialSizeScale } from "./forceGraphSizing";
@@ -649,29 +649,30 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     return look;
   };
-  /** Map pure `BodyUnit` records to `SpatialWrapperUnit`s with palette-derived file colours and frosted-marble veiled contents. */
-  const mapBodyUnits = (raw: readonly BodyUnit[]): SpatialWrapperUnit[] => raw.map(unit => {
+  /** Map pure `BodyUnit` records to `SpatialWrapperUnit`s with palette-derived file colours and cached bottom-up concave SDF inner chambers. */
+  const mapBodyUnits = (shape: GroupShape, raw: readonly BodyUnit[]): SpatialWrapperUnit[] => raw.map(unit => {
     if (unit.kind !== "file") {
       const veilTint = unit.veiled && unit.veiledContents ? veiledBagTint(unit.veiledContents.archetypes) : undefined;
-      return { ...unit, color: undefined, ...(veilTint !== undefined ? { veilTint } : null), ...(unit.veiled && unit.veiledContents ? { veilContents: unit.veiledContents } : null) };
+      const chamber = innerChamberSdf(shape, unit);
+      return { ...unit, color: undefined, chamber, ...(veilTint !== undefined ? { veilTint } : null), ...(unit.veiled && unit.veiledContents ? { veilContents: unit.veiledContents } : null) };
     }
     const look = fileLook(unit.id, unit.archetype);
     const hollow = Boolean(spatialNodeStyle(unit.archetype).hollow);
     const doorway = doorwayFileIds.has(unit.id);
     return { ...unit, color: look.color, ...(look.marble ? { marble: look.marble } : null), ...(hollow ? { hollow: true } : null), ...(doorway ? { doorway: true } : null) };
   });
-  /** What a wrapped body's skin shows within it: every allocated file, in its kind's colour, and every inner or veiled frosted-marble bubble. */
+  /** What a wrapped body's skin shows within it: every allocated file, in its kind's colour, and every inner or veiled concave SDF chamber. */
   const plainUnitsOf = (id: string): readonly SpatialWrapperUnit[] | undefined => {
     const shape = wrapped.has(id) ? shapeOf(id) : undefined;
     if (!shape?.units) return undefined;
     const allocated = pictureAllocations.get(id);
     if (allocated) {
       let mapped = allocatedShown.get(allocated.units);
-      if (!mapped) allocatedShown.set(allocated.units, mapped = mapBodyUnits(allocated.units));
+      if (!mapped) allocatedShown.set(allocated.units, mapped = mapBodyUnits(shape, allocated.units));
       return mapped;
     }
     let units = shownUnits.get(shape);
-    if (!units) shownUnits.set(shape, units = mapBodyUnits(shape.units));
+    if (!units) shownUnits.set(shape, units = mapBodyUnits(shape, shape.units));
     return units;
   };
   /** What a wrapped body's skin shows within it, as the step of the history shown colours it (`emphasizeBodies`). */

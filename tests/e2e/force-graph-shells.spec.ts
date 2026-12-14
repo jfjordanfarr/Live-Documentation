@@ -107,7 +107,8 @@ async function screenOf(page: Page, id: string, radius: number): Promise<{ x: nu
 async function skinOf(page: Page, id: string): Promise<{ centre: { x: number; y: number; z: number }; radius: number; alpha: number } | null> {
   return page.evaluate(wanted => {
     type Attribute = { count: number; getX(i: number): number; getY(i: number): number; getZ(i: number): number };
-    type Object3D = { name: string; visible: boolean; userData: Record<string, unknown>; geometry?: { getAttribute(name: string): Attribute | undefined } };
+    type WrapperUniforms = { uWrapperData: { value: { image: { data: Float32Array; width: number } } } };
+    type Object3D = { name: string; visible: boolean; userData: Record<string, unknown>; geometry?: { getAttribute(name: string): Attribute | undefined }; material?: { uniforms?: WrapperUniforms } };
     const observed = (window as unknown as { renderedGraph: { scene: { traverse(visit: (object: Object3D) => void): void } } }).renderedGraph;
     let centre: { x: number; y: number; z: number } | null = null, mesh: Object3D | null = null;
     observed.scene.traverse(object => {
@@ -117,11 +118,15 @@ async function skinOf(page: Page, id: string): Promise<{ centre: { x: number; y:
     });
     const at = centre as { x: number; y: number; z: number } | null, skin = mesh as Object3D | null;
     if (!at || !skin?.visible) return null;
-    const position = skin.geometry!.getAttribute("position")!, group = skin.geometry!.getAttribute("wrapperGroup")!, alpha = skin.geometry!.getAttribute("wrapperAlpha")!;
-    const sums = new Map<number, { x: number; y: number; z: number; n: number; first: number }>();
+    const position = skin.geometry!.getAttribute("position")!, group = skin.geometry!.getAttribute("wrapperGroup")!;
+    const img = skin.material!.uniforms!.uWrapperData.value.image;
+    const data = img.data, row1 = img.width * 4;
+    const sums = new Map<number, { x: number; y: number; z: number; n: number }>();
     for (let i = 0; i < position.count; i++) {
-      const g = group.getX(i), sum = sums.get(g) ?? sums.set(g, { x: 0, y: 0, z: 0, n: 0, first: i }).get(g)!;
-      sum.x += position.getX(i); sum.y += position.getY(i); sum.z += position.getZ(i); sum.n++;
+      const g = group.getX(i);
+      const at0 = g * 4, cx = data[at0], cy = data[at0 + 1], cz = data[at0 + 2], sc = data[at0 + 3];
+      const sum = sums.get(g) ?? sums.set(g, { x: 0, y: 0, z: 0, n: 0 }).get(g)!;
+      sum.x += cx + position.getX(i) * sc; sum.y += cy + position.getY(i) * sc; sum.z += cz + position.getZ(i) * sc; sum.n++;
     }
     let nearest = -1, best = Infinity;
     for (const [g, sum] of sums) {
@@ -129,9 +134,13 @@ async function skinOf(page: Page, id: string): Promise<{ centre: { x: number; y:
       if (d < best) { best = d; nearest = g; }
     }
     if (nearest < 0) return null;
+    const at0 = nearest * 4, cx = data[at0], cy = data[at0 + 1], cz = data[at0 + 2], sc = data[at0 + 3];
     let radius = 0;
-    for (let i = 0; i < position.count; i++) if (group.getX(i) === nearest) radius = Math.max(radius, Math.hypot(position.getX(i) - at.x, position.getY(i) - at.y, position.getZ(i) - at.z));
-    return { centre: at, radius, alpha: alpha.getX(sums.get(nearest)!.first) };
+    for (let i = 0; i < position.count; i++) if (group.getX(i) === nearest) {
+      const wx = cx + position.getX(i) * sc, wy = cy + position.getY(i) * sc, wz = cz + position.getZ(i) * sc;
+      radius = Math.max(radius, Math.hypot(wx - at.x, wy - at.y, wz - at.z));
+    }
+    return { centre: at, radius, alpha: data[row1 + at0] };
   }, id);
 }
 

@@ -17,21 +17,25 @@ test.use({ viewport: { width: 1280, height: 800 } });
 async function readSceneBodies(page: Page): Promise<{
   skins: Array<{ seed: string; x: number; y: number; z: number; radius: number }>;
   balloons: Array<{ seed: string; id: string; x: number; y: number; z: number; radius: number; depth?: number; parent?: string; veiled: boolean }>;
+  balloonStats: { count: number; veiledCount: number; vertices: number; triangles: number; hasKindWeights: boolean } | null;
   files: Array<{ seed: string; id: string }>;
 }> {
   return page.evaluate(() => {
     const out = {
       skins: [] as Array<{ seed: string; x: number; y: number; z: number; radius: number }>,
       balloons: [] as Array<{ seed: string; id: string; x: number; y: number; z: number; radius: number; depth?: number; parent?: string; veiled: boolean }>,
+      balloonStats: null as { count: number; veiledCount: number; vertices: number; triangles: number; hasKindWeights: boolean } | null,
       files: [] as Array<{ seed: string; id: string }>
     };
-    const observed = (window as unknown as { renderedGraph?: { scene: { traverse(visit: (o: { name: string; visible: boolean; userData: Record<string, unknown> }) => void): void } } }).renderedGraph;
+    const observed = (window as unknown as { renderedGraph?: { scene: { traverse(visit: (o: { name: string; visible: boolean; geometry?: { getAttribute: (n: string) => unknown }; userData: Record<string, unknown> }) => void): void } } }).renderedGraph;
     observed?.scene.traverse(object => {
       if (object.name === "Spatial wrappers" && object.visible) {
         out.skins = (object.userData.spatialWrappers as { ranges: typeof out.skins }).ranges;
       }
       if (object.name === "Spatial shell balloons" && object.visible) {
         out.balloons = object.userData.spatialUnits as typeof out.balloons;
+        const stats = object.userData.spatialBalloons as { count: number; veiledCount: number; vertices: number; triangles: number } | undefined;
+        if (stats) out.balloonStats = { ...stats, hasKindWeights: Boolean(object.geometry?.getAttribute("aKindWeights")) };
       }
       if (object.name === "Spatial shell files" && object.visible) {
         out.files = object.userData.spatialUnits as typeof out.files;
@@ -80,8 +84,11 @@ test("an over-budget directory shell allocates dots outside-in fairly and render
   expect(bigFiles.length).toBeGreaterThan(0);
   expect(bigFiles.length + wideFiles.length).toBeLessThanOrEqual(DRAWN_FILES);
 
-  // Bounded chambers: no single depth -1 blank ball, at least one veiled frosted-marble overflow chamber, every bag
-  // strictly inside the outer skin.
+  // Bounded chambers: no single depth -1 blank ball, at least one veiled concave SDF overflow chamber with localized
+  // 3D kind weights, every bag strictly inside the outer skin.
+  expect(scene.balloonStats?.hasKindWeights, "merged inner chambers upload per-vertex aKindWeights").toBe(true);
+  expect(scene.balloonStats?.veiledCount ?? 0).toBeGreaterThan(0);
+  expect(scene.balloonStats?.triangles ?? 0).toBeGreaterThan(0);
   expect(bigBalloons.length).toBeGreaterThan(1);
   expect(bigBalloons.length).toBeLessThanOrEqual(FAIR_MAX_BODY_BALLOONS);
   expect(bigBalloons.some(bag => bag.veiled)).toBe(true);

@@ -1,7 +1,7 @@
-import { Color, InstancedMesh, Matrix4, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Quaternion, Raycaster, Scene, SphereGeometry, Vector2, Vector3, type DataTexture, type ShaderMaterial, type WebGLRenderer } from "three";
+import { Color, InstancedMesh, Matrix4, Mesh, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Quaternion, Raycaster, Scene, SphereGeometry, Vector2, Vector3, type DataTexture, type ShaderMaterial, type WebGLRenderer } from "three";
 import { describe, expect, it } from "vitest";
 
-import { choosePalette, DEFAULT_PALETTE, GRAPHITE_VIVID, PAPER, unitChannels } from "../palette";
+import { choosePalette, DEFAULT_PALETTE, GRAPHITE_VIVID, PAPER } from "../palette";
 import { veiledBagTint } from "./forceGraphAppearance";
 import { createSpatialBuffers, DEFAULT_VEIL_FROST, drawSpatialGraphOnChange, pickedAt, screenWireIntersectsFrustum, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { wrapperHull, type GroupShape } from "./forceGraphWrappers";
@@ -455,7 +455,7 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     buffers.setWrappers(["shell:s"], () => hull, "skin", undefined, () => units);
     buffers.styleWrappers({ alpha: () => .8, scale: () => 1, hovered: null, popping: new Set() }); draw();
     expect(shown(buffers, "Spatial shell files")).toEqual([{ seed: "shell:s", id: "s/own.ts", kind: "file", x: 110, y: 0, z: 0, radius: 4, alpha: .82 * .8, veiled: false, lit: false }]);
-    expect(shown(buffers, "Spatial shell balloons")).toEqual([{ seed: "shell:s", id: "s/sub", kind: "directory", x: 85, y: 0, z: 0, radius: 12, alpha: .8, veiled: false, lit: false }]);
+    expect(shown(buffers, "Spatial shell balloons")).toEqual([expect.objectContaining({ seed: "shell:s", id: "s/sub", kind: "directory", x: 85, y: 0, z: 0, radius: 12, alpha: .8, veiled: false, lit: false })]);
     const files = mesh(buffers, "Spatial shell files"), matrix = new Matrix4(), color = new Color();
     files.getMatrixAt(0, matrix); files.getColorAt(0, color);
     expect(new Vector3().setFromMatrixPosition(matrix).toArray()).toEqual([110, 0, 0]);
@@ -483,17 +483,22 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     const lit: SpatialWrapperUnit[] = [{ ...units[0], color: "rgba(255, 255, 255, 1.000)" }, { ...units[1], lit: true, alpha: 1 }];
     buffers.setWrappers(["shell:s"], () => hull, "skin", undefined, () => lit);
     buffers.styleWrappers({ alpha: () => .8, scale: () => 1, hovered: null, popping: new Set(), skin: () => ({ lit: true, alpha: 1 }) }); draw();
-    const files = mesh(buffers, "Spatial shell files"), balloons = mesh(buffers, "Spatial shell balloons"), color = new Color();
+    const files = mesh(buffers, "Spatial shell files"), balloons = buffers.wrappers.parent!.getObjectByName("Spatial shell balloons") as Mesh, color = new Color();
     const readSkinStyle = () => {
       const img = (buffers.wrappers.material as unknown as { uniforms: { uWrapperData: { value: { image: { data: Float32Array; width: number } } } } }).uniforms.uWrapperData.value.image;
       const at = img.width * 4;
       return { alpha: img.data[at], lit: img.data[at + 1] };
     };
+    const readBalloonStyle = (slot = 0) => {
+      const img = (balloons.material as unknown as { uniforms: { uBalloonData: { value: { image: { data: Float32Array; width: number } } } } }).uniforms.uBalloonData.value.image;
+      const at = img.width * 4 + slot * 4;
+      return { alpha: img.data[at], lit: img.data[at + 1], veil: img.data[at + 2], depth: img.data[at + 3] };
+    };
     files.getColorAt(0, color);
     expect([color.r, color.g, color.b]).toEqual([1, 1, 1]);
     expect(files.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.82 * .8, 6);
-    expect(balloons.geometry.getAttribute("spatialLit").getX(0)).toBe(1);
-    expect(balloons.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.8, 6);
+    expect(readBalloonStyle(0).lit).toBe(1);
+    expect(readBalloonStyle(0).alpha).toBeCloseTo(.8, 5);
     expect(readSkinStyle().lit).toBe(1);
     expect(readSkinStyle().alpha).toBeCloseTo(.8, 5);
     expect(shown(buffers, "Spatial shell balloons")[0]).toMatchObject({ lit: true });
@@ -506,8 +511,8 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     buffers.setWrappers(["shell:s"], () => hull, "skin", undefined, () => dimmed);
     buffers.styleWrappers({ alpha: () => .8, scale: () => 1, hovered: null, popping: new Set(), skin: () => ({ lit: false, alpha: .2 }) }); draw();
     expect(files.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.82 * .2 * .8, 6);
-    expect(balloons.geometry.getAttribute("spatialLit").getX(0)).toBe(0);
-    expect(balloons.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.2 * .8, 6);
+    expect(readBalloonStyle(0).lit).toBe(0);
+    expect(readBalloonStyle(0).alpha).toBeCloseTo(.2 * .8, 5);
     expect(readSkinStyle().alpha).toBeCloseTo(.2 * .8, 5);
     expect(readSkinStyle().lit).toBe(0);
     // A skin not built yet stands as one balloon of its body, carrying the skin's step.
@@ -540,14 +545,31 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     expect(captured.indices).toEqual(Uint32Array.from(hull.triangles));
     expect(captured.alpha).toBeCloseTo(0.8, 5);
     for (const unit of captured.units) {
-      const native = mesh(buffers, unit.kind === "file" ? "Spatial shell files" : "Spatial shell balloons");
-      const matrix = new Matrix4(), color = new Color(); native.getMatrixAt(0, matrix); native.getColorAt(0, color);
-      expect(unit.matrix).toEqual(matrix.elements);
-      expect(unit.frontSide).toBe(unit.kind === "file");
-      expect(unit.primitive).toEqual(primitive === "analytic" && unit.kind === "file" ? { kind: "sphere", radius: 1 } : undefined);
-      expect(unit.positions).toEqual(Float32Array.from(native.geometry.getAttribute("position").array));
-      expect(unit.alpha).toBe(native.geometry.getAttribute("spatialOpacity").getX(0));
-      expect(unit.color).toBe(color.getStyle());
+      if (unit.kind === "file") {
+        const native = mesh(buffers, "Spatial shell files");
+        const matrix = new Matrix4(), color = new Color(); native.getMatrixAt(0, matrix); native.getColorAt(0, color);
+        expect(unit.matrix).toEqual(matrix.elements);
+        expect(unit.frontSide).toBe(true);
+        expect(unit.primitive).toEqual(primitive === "analytic" ? { kind: "sphere", radius: 1 } : undefined);
+        expect(unit.positions).toEqual(Float32Array.from(native.geometry.getAttribute("position").array));
+        expect(unit.alpha).toBe(native.geometry.getAttribute("spatialOpacity").getX(0));
+        expect(unit.color).toBe(color.getStyle());
+      } else {
+        const balloons = buffers.wrappers.parent!.getObjectByName("Spatial shell balloons") as Mesh;
+        const bLocal = balloons.geometry.getAttribute("position").array;
+        const bImg = (balloons.material as unknown as { uniforms: { uBalloonData: { value: { image: { data: Float32Array; width: number } } } } }).uniforms.uBalloonData.value.image;
+        const bx = bImg.data[0], by = bImg.data[1], bz = bImg.data[2], bs = bImg.data[3];
+        const expectedB = new Float32Array(bLocal.length);
+        for (let i = 0; i < bLocal.length; i += 3) {
+          expectedB[i] = bx + bLocal[i] * bs;
+          expectedB[i + 1] = by + bLocal[i + 1] * bs;
+          expectedB[i + 2] = bz + bLocal[i + 2] * bs;
+        }
+        expect(unit.positions).toEqual(expectedB);
+        expect(unit.frontSide).toBe(false);
+        expect(unit.primitive).toBeUndefined();
+        expect(unit.alpha).toBeCloseTo(0.8, 5);
+      }
       expect(unit).toMatchObject({ parent: "s", depth: 2, veiled: unit.kind === "directory" });
     }
     const original = captured.positions[0]; captured.positions[0] = 1e9;
@@ -567,10 +589,18 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     expect(fallback).toMatchObject({ kind: "balloon", look: "skin" });
     expect(fallback.center).toEqual({ x: -50, y: 20, z: 0 });
     expect(fallback.units).toEqual([]);
-    expect(fallback.positions).toEqual(Float32Array.from(mesh(buffers, "Spatial shell balloons").geometry.getAttribute("position").array));
+    const balloons = buffers.wrappers.parent!.getObjectByName("Spatial shell balloons") as Mesh;
+    const bLocal = balloons.geometry.getAttribute("position").array;
+    const expectedWorld = new Float32Array(bLocal.length);
+    for (let i = 0; i < bLocal.length; i += 3) {
+      expectedWorld[i] = -50 + bLocal[i] * 25;
+      expectedWorld[i + 1] = 20 + bLocal[i + 1] * 25;
+      expectedWorld[i + 2] = 0 + bLocal[i + 2] * 25;
+    }
+    expect(fallback.positions).toEqual(expectedWorld);
     expect(shown(buffers, "Spatial shell balloons").map(({ id, x, y, radius }) => ({ id, x, y, radius }))).toEqual([{ id: "shell:t", x: -50, y: 20, radius: 25 }]);
     buffers.setWrappers(["shell:t"], () => undefined, "off"); draw();
-    expect(mesh(buffers, "Spatial shell balloons").visible).toBe(false);
+    expect(balloons.visible).toBe(false);
     buffers.dispose();
   });
 });
@@ -768,25 +798,35 @@ describe("frosted marble-atlas veiled membranes (2026-12-06)", () => {
     expect(veiledBagTint({ test: 5 }, GRAPHITE_VIVID)).not.toBe(veiledBagTint({ test: 5 }, PAPER));
   });
 
-  it("uploads independent uFrost uniform, per-balloon sRGB semantic tints, and responds to palette recolour", () => {
+  it("uploads uFrost, live palette kind uniforms, spatially localized aKindWeights, depth-ordered stacking, and per-chamber History vLit (2026-12-14)", () => {
     const { buffers, scene, draw } = setup(n => !n.id.startsWith("shell:"));
-    const shell = node("shell:s", 0, 0, 0, 30);
-    const tintHex = veiledBagTint({ test: 12 }, GRAPHITE_VIVID);
+    const shell = node("shell:s", 0, 0, 0, 40);
+    const tintHex = veiledBagTint({ implementation: 4, test: 4 }, GRAPHITE_VIVID);
     const units: SpatialWrapperUnit[] = [
-      { id: "s/open", kind: "directory", x: -10, y: 0, z: 0, radius: 10, reach: 10, veiled: false },
+      { id: "s/outer", kind: "directory", x: 0, y: 0, z: 0, radius: 26, reach: 26, depth: 0, veiled: false, lit: false },
+      { id: "s/deep", kind: "directory", x: -6, y: 0, z: 0, radius: 12, reach: 12, depth: 2, parent: "s/outer", veiled: false, lit: true },
       {
-        id: "s/veiled", kind: "directory", x: 10, y: 0, z: 0, radius: 10, reach: 10, veiled: true,
+        id: "s/veiled", kind: "directory", x: 10, y: 0, z: 0, radius: 10, reach: 10, depth: 1, parent: "s/outer", veiled: true, lit: false,
         veilTint: tintHex,
-        veilContents: { archetypes: { test: 12 }, total: 12, dots: [{ x: 0.1, y: -0.2, z: 0.3, r: 0.15, archetype: "test" }] }
+        veilContents: {
+          archetypes: { implementation: 2, test: 2 },
+          total: 4,
+          dots: [
+            { x: -0.6, y: 0, z: 0, r: 0.18, archetype: "implementation" },
+            { x: -0.5, y: 0.2, z: 0, r: 0.18, archetype: "implementation" },
+            { x: 0.6, y: 0, z: 0, r: 0.18, archetype: "test" },
+            { x: 0.5, y: -0.2, z: 0, r: 0.18, archetype: "test" }
+          ]
+        }
       }
     ];
-    const hull = wrapperHull({ seed: "shell:s", members: [{ id: "a", x: -15, y: 0, z: 0, radius: 4 }, { id: "b", x: 15, y: 0, z: 0, radius: 4 }] }, 6);
+    const hull = wrapperHull({ seed: "shell:s", members: [{ id: "a", x: -20, y: 0, z: 0, radius: 4 }, { id: "b", x: 20, y: 0, z: 0, radius: 4 }] }, 6);
     buffers.setData({ nodes: [shell], links: [] });
     buffers.setWrappers(["shell:s"], () => hull, "skin", undefined, () => units);
     buffers.styleWrappers({ alpha: () => 1, scale: () => 1, hovered: null, popping: new Set() });
 
-    const balloons = scene.getObjectByName("Spatial shell balloons") as InstancedMesh;
-    const mat = balloons.material as unknown as { uniforms: Record<string, { value: number }> };
+    const balloons = scene.getObjectByName("Spatial shell balloons") as Mesh;
+    const mat = balloons.material as ShaderMaterial;
     expect(mat.uniforms.uFrost.value).toBe(DEFAULT_VEIL_FROST);
     expect(mat.uniforms.uGroundLight.value).toBe(0);
 
@@ -799,21 +839,55 @@ describe("frosted marble-atlas veiled membranes (2026-12-06)", () => {
     buffers.setVeilFrost(DEFAULT_VEIL_FROST);
 
     draw();
-    const drawnUnits = balloons.userData.spatialUnits as Array<{ id: string; veiled: boolean }>;
-    const tintAttr = balloons.geometry.getAttribute("spatialTint");
-    const veiledSlot = drawnUnits.findIndex(u => u.id === "s/veiled");
-    const openSlot = drawnUnits.findIndex(u => u.id === "s/open");
-    const expectedVeilRgb = unitChannels(tintHex);
-    const expectedSkinRgb = unitChannels(GRAPHITE_VIVID.scene.skin);
-    expect(tintAttr.getX(veiledSlot)).toBeCloseTo(expectedVeilRgb[0], 5);
-    expect(tintAttr.getY(veiledSlot)).toBeCloseTo(expectedVeilRgb[1], 5);
-    expect(tintAttr.getZ(veiledSlot)).toBeCloseTo(expectedVeilRgb[2], 5);
-    expect(tintAttr.getX(openSlot)).toBeCloseTo(expectedSkinRgb[0], 5);
+    const drawnUnits = balloons.userData.spatialUnits as Array<{ id: string; veiled: boolean; lit: boolean; slot: number; depth?: number }>;
+    const outerSlot = drawnUnits.find(u => u.id === "s/outer")!.slot;
+    const deepSlot = drawnUnits.find(u => u.id === "s/deep")!.slot;
+    const veiledSlot = drawnUnits.find(u => u.id === "s/veiled")!.slot;
 
-    // Switching to Paper updates uGroundLight to 1 cleanly; restore default palette afterwards.
+    // 1. Depth-ordered transparency stacking in the uploaded index buffer: veiled leaf FIRST -> deepest unveiled -> shallowest unveiled.
+    const groups = balloons.geometry.getAttribute("aChamberGroup").array as Float32Array;
+    const indices = balloons.geometry.getIndex()!.array as Uint32Array;
+    const drawSeq: number[] = [];
+    for (let i = 0; i < indices.length; i += 3) {
+      const slot = groups[indices[i]];
+      if (drawSeq[drawSeq.length - 1] !== slot) drawSeq.push(slot);
+    }
+    expect(drawSeq).toEqual([veiledSlot, deepSlot, outerSlot]);
+
+    // 2. Spatially localized `aKindWeights` on veiled leaf: -X lobe strongly implementation (x), +X lobe strongly test (y); unveiled stays 0.
+    const pos = balloons.geometry.getAttribute("position").array as Float32Array;
+    const kw = balloons.geometry.getAttribute("aKindWeights").array as Float32Array;
+    let negXImpl = 0, negXCount = 0, posXTest = 0, posXCount = 0, unveiledMax = 0;
+    for (let v = 0; v < groups.length; v++) {
+      if (groups[v] === veiledSlot) {
+        if (pos[3 * v] < -0.5) { negXImpl += kw[4 * v]; negXCount++; }
+        if (pos[3 * v] > 0.5) { posXTest += kw[4 * v + 1]; posXCount++; }
+      } else {
+        for (let c = 0; c < 4; c++) unveiledMax = Math.max(unveiledMax, kw[4 * v + c]);
+      }
+    }
+    expect(negXImpl / Math.max(1, negXCount)).toBeGreaterThan(0.8);
+    expect(posXTest / Math.max(1, posXCount)).toBeGreaterThan(0.8);
+    expect(unveiledMax).toBe(0);
+
+    // 3. Per-sub-chamber History `vLit` stays scoped strictly to `s/deep` in Row 1 (never leaking onto `s/outer` or `s/veiled`).
+    const bTex = mat.uniforms.uBalloonData.value as DataTexture;
+    const bData = bTex.image.data as Float32Array;
+    const row1 = bTex.image.width * 4;
+    expect(bData[row1 + deepSlot * 4 + 1]).toBe(1);
+    expect(bData[row1 + outerSlot * 4 + 1]).toBe(0);
+    expect(bData[row1 + veiledSlot * 4 + 1]).toBe(0);
+    expect(bData[row1 + veiledSlot * 4 + 2]).toBe(1);
+    expect(bData[row1 + outerSlot * 4 + 2]).toBe(0);
+
+    // 4. Palette switch updates uGroundLight and live uKind* uniforms in 0 ms without re-baking geometry.
+    const posBefore = balloons.geometry.getAttribute("position");
     choosePalette("paper");
     buffers.recolour();
     expect(mat.uniforms.uGroundLight.value).toBe(1);
+    expect((mat.uniforms.uKindImpl.value as Color).getHex()).toBe(new Color(PAPER.kind.implementation).getHex());
+    expect((mat.uniforms.uKindTest.value as Color).getHex()).toBe(new Color(PAPER.kind.test).getHex());
+    expect(balloons.geometry.getAttribute("position")).toBe(posBefore);
     choosePalette(DEFAULT_PALETTE);
     buffers.recolour();
     expect(mat.uniforms.uGroundLight.value).toBe(0);

@@ -29,8 +29,9 @@ import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { ForceGraphTuning } from "../types";
 import type { FileConnection } from "./fileConnections";
 import { seededDirection, spatialNodeRadius, type Placed, type SpatialNode } from "./forceGraphLayout";
+import { bakeBodySdf, type BodySdfNode, type MembraneEdge } from "./forceGraphMembraneSdf";
 import type { EmergentCommunityShell, EmergentSubCommunityShell } from "./forceGraphScope";
-import type { BodyOutlineEdge, BodyUnit, GroupMember, GroupShape, VeiledBagContents, VeiledDotSample } from "./forceGraphWrappers";
+import { computeKindWeights, selectDirectionalIndices, unitChamberSdf, type BodyOutlineEdge, type BodyUnit, type ChamberSdfMesh, type GroupMember, type GroupShape, type VeiledBagContents, type VeiledDotSample } from "./forceGraphWrappers";
 import { parentDirectory } from "./localView/directory-bands";
 
 /** The id of a directory's shell, outside the files' and the hubs' namespaces. */
@@ -1252,6 +1253,131 @@ export function veiledUnits(shape: Pick<GroupShape, "seed" | "radius" | "margin"
     veiled: true,
     ...(from ? { veiledContents: veiledBagContents(from.root, from.centre) } : {})
   }];
+}
+
+/** Lazy directory-id index per packed `BodyNode` root so `innerChamberSdf` resolves any nested chamber in O(1). */
+const bodyNodeIndexCache = new WeakMap<BodyNode, Map<string, BodyNode>>();
+
+function bodyNodeIndexOf(root: BodyNode): Map<string, BodyNode> {
+  let index = bodyNodeIndexCache.get(root);
+  if (index) return index;
+  index = new Map<string, BodyNode>();
+  const walk = (node: BodyNode): void => {
+    if (node.kind === "directory") index.set(node.id, node);
+    for (const child of node.children) {
+      if (child.node.kind === "directory") walk(child.node);
+    }
+  };
+  walk(root);
+  bodyNodeIndexCache.set(root, index);
+  return index;
+}
+
+/** Cached bottom-up concave SDF meshes per packed `BodyNode` (unveiled inner chambers at axis 12; veiled leaves at axis 10). */
+const unveiledChamberCache = new WeakMap<BodyNode, ChamberSdfMesh>();
+const veiledChamberCache = new WeakMap<BodyNode, ChamberSdfMesh>();
+
+/**
+ * Bake or reuse the cached local-space concave electron-density SDF mesh for one nested directory/cluster chamber
+ * inside `shape` (2026-12-14, Slice 2B-2). Unveiled chambers bake at `axis = 12` over their immediate children (with
+ * Flow `outlineEdges` when present); veiled leaf chambers bake at `axis = 10` and carry spatially localized 4-channel
+ * archetype weights (`aKindWeights`) derived from `veiledContents.dots` so mixed-kind leaves show distinct code/test/doc
+ * lobes with full 3D orbit parallax and `0 ms` palette switching. Strictly bounded inside `unit.radius`.
+ */
+export function innerChamberSdf(
+  shape: GroupShape,
+  unit: Pick<BodyUnit, "id" | "radius" | "depth" | "veiled" | "veiledContents">
+): ChamberSdfMesh {
+  const veiled = Boolean(unit.veiled);
+  const maxR = Math.max(0.5, unit.radius);
+  const from = assembledFrom.get(shape);
+  const node = from
+    ? (unit.depth === -1 ? from.root : bodyNodeIndexOf(from.root).get(unit.id))
+    : undefined;
+
+  if (node) {
+    const cache = veiled ? veiledChamberCache : unveiledChamberCache;
+    const hit = cache.get(node);
+    if (hit) return hit;
+
+    const rawChildren: BodySdfNode[] = node.children.map(child => ({
+      x: child.x,
+      y: child.y,
+      z: child.z,
+      radius: Math.max(0.25, child.node.radius)
+    }));
+    const limit = veiled ? 36 : 48;
+    const margin = Math.min(from!.gaps.margin * (veiled ? 0.48 : 0.55), maxR * 0.14);
+    const keptIndices = selectDirectionalIndices(rawChildren, limit, margin);
+    const keptNodes = keptIndices.map(i => rawChildren[i]);
+
+    let edges: MembraneEdge[] | undefined;
+    if (node.outlineEdges && node.outlineEdges.length > 0) {
+      const remap = new Map<number, number>();
+      keptIndices.forEach((orig, idx) => remap.set(orig, idx));
+      const mapped: MembraneEdge[] = [];
+      for (const edge of node.outlineEdges) {
+        const a = remap.get(edge.a);
+        const b = remap.get(edge.b);
+        if (a !== undefined && b !== undefined && a !== b) {
+          mapped.push({ a, b, weight: 1, refCount: edge.refCount });
+        }
+      }
+      if (mapped.length > 0) edges = mapped;
+    }
+
+    const baked = bakeBodySdf(keptNodes, {
+      margin,
+      maxGridAxis: veiled ? 10 : 12,
+      edges,
+      maxRadius: maxR * 0.992
+    });
+    const positions = Float32Array.from(baked.positions);
+    const normals = Float32Array.from(baked.normals);
+    const contents = veiled ? (unit.veiledContents ?? veiledBagContents(node, unit.depth === -1 ? from!.centre : undefined)) : undefined;
+    const kindWeights = veiled
+      ? computeKindWeights(positions, maxR, contents)
+      : new Float32Array((positions.length / 3) * 4);
+    const mesh: ChamberSdfMesh = {
+      positions,
+      normals,
+      kindWeights,
+      indices: baked.triangles,
+      radius: baked.radius
+    };
+    cache.set(node, mesh);
+    return mesh;
+  }
+
+  // Fallback for synthetic units without a packed `BodyNode`: bake from veiled dots when present, else scaled unit SDF sphere.
+  if (veiled && unit.veiledContents && unit.veiledContents.dots.length >= 2) {
+    const dotNodes: BodySdfNode[] = unit.veiledContents.dots.slice(0, 36).map(dot => ({
+      x: dot.x * maxR,
+      y: dot.y * maxR,
+      z: dot.z * maxR,
+      radius: Math.max(maxR * 0.08, dot.r * maxR)
+    }));
+    const baked = bakeBodySdf(dotNodes, { margin: maxR * 0.08, maxGridAxis: 10, maxRadius: maxR * 0.992 });
+    const positions = Float32Array.from(baked.positions);
+    const normals = Float32Array.from(baked.normals);
+    return {
+      positions,
+      normals,
+      kindWeights: computeKindWeights(positions, maxR, unit.veiledContents),
+      indices: baked.triangles,
+      radius: baked.radius
+    };
+  }
+  const unitSphere = unitChamberSdf();
+  const positions = new Float32Array(unitSphere.positions.length);
+  for (let i = 0; i < positions.length; i++) positions[i] = unitSphere.positions[i] * maxR;
+  return {
+    positions,
+    normals: unitSphere.normals,
+    kindWeights: veiled ? computeKindWeights(positions, maxR, unit.veiledContents) : unitSphere.kindWeights,
+    indices: unitSphere.indices,
+    radius: maxR
+  };
 }
 
 /** One wrapped body handed to the scene-wide outside-in fair budget allocator (`allocatePictureUnits`, 2026-12-06). */

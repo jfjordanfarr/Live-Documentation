@@ -765,9 +765,10 @@ test("an absent historical request shows only the tree's root, dimmed, and resum
   const interiors = () => page.evaluate(() => {
     const scene = (window as unknown as { renderedGraph: { scene: import("three").Scene } }).renderedGraph.scene;
     const files = scene.getObjectByName("Spatial shell files") as import("three").InstancedMesh;
-    const balloons = scene.getObjectByName("Spatial shell balloons") as import("three").InstancedMesh;
+    const balloons = scene.getObjectByName("Spatial shell balloons") as import("three").Mesh;
     const skin = scene.getObjectByName("Spatial wrappers") as import("three").Mesh;
-    return { files: files.visible ? files.count : 0, balloons: balloons.visible ? balloons.count : 0,
+    const balloonUnits = (balloons.userData.spatialUnits as unknown[] | undefined)?.length ?? 0;
+    return { files: files.visible ? files.count : 0, balloons: balloons.visible ? balloonUnits : 0,
       skinVertices: skin.visible ? skin.geometry.drawRange.count : 0 };
   });
   expect(await interiors(), "an absent request's root marker exposes no unrelated historical contents").toEqual({ files: 0, balloons: 0, skinVertices: 0 });

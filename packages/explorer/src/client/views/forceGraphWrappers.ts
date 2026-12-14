@@ -13,8 +13,9 @@
 
 import type { ForceGraphTuning, GroupWrappers } from "../types";
 export { GROUP_WRAPPERS, type GroupWrappers } from "../types";
+import { spatialKindOf } from "./forceGraphAppearance";
 import type { Placed } from "./forceGraphLayout";
-import { bakeBodySdf, type MembraneEdge } from "./forceGraphMembranes";
+import { bakeBodySdf, type BodySdfNode, type MembraneEdge } from "./forceGraphMembraneSdf";
 
 /** The seeds of the groups wrapped: those the scope shows only by their seed, of two files or more, in id order. */
 export function wrappedSeeds(groups: ReadonlyMap<string, number>): string[] {
@@ -128,6 +129,170 @@ export interface WrapperHull {
   radius: number;
 }
 
+/**
+ * A cached nested inner chamber or veiled leaf concave SDF mesh in local chamber space (2026-12-14):
+ * replaces legacy spherical `unitBalloons` and 2D `marbleAtlas` tiles with true 3D bottom-up electron-density
+ * geometry carrying spatially localized 4-channel archetype weights `(implementation, test, document, other)`.
+ */
+export interface ChamberSdfMesh {
+  positions: Float32Array;
+  normals: Float32Array;
+  /** Four floats per vertex: normalized `(implementation, test, document, other)` weights on veiled leaves; all 0 on unveiled chambers. */
+  kindWeights: Float32Array;
+  indices: Uint32Array;
+  /** Bounding sphere radius about local `(0, 0, 0)`. */
+  radius: number;
+}
+
+/** Select up to `limit` member indices while guaranteeing every 26-direction protruding extremum is retained. */
+export function selectDirectionalIndices(source: readonly BodySdfNode[], limit: number, padding: number): number[] {
+  if (source.length <= limit) return source.map((_, i) => i);
+  const chosen = new Set<number>();
+  for (const [dx, dy, dz] of EXTREMA_DIRS) {
+    let bestIdx = -1;
+    let bestProj = -Infinity;
+    for (let i = 0; i < source.length; i++) {
+      const m = source[i];
+      const proj = m.x * dx + m.y * dy + m.z * dz + m.radius + padding;
+      if (proj > bestProj) { bestProj = proj; bestIdx = i; }
+    }
+    if (bestIdx >= 0) chosen.add(bestIdx);
+  }
+  const ranked = source
+    .map((m, i) => ({ i, extent: Math.hypot(m.x, m.y, m.z) + m.radius + padding }))
+    .sort((a, b) => b.extent - a.extent || a.i - b.i);
+  for (const item of ranked) {
+    if (chosen.size >= limit) break;
+    chosen.add(item.i);
+  }
+  return [...chosen].sort((a, b) => a - b);
+}
+
+/** Map a file archetype into one of the four live shader kind channels: `0 = implementation, 1 = test, 2 = document, 3 = asset/other`. */
+function kindChannelOf(archetype?: string): 0 | 1 | 2 | 3 {
+  const kind = spatialKindOf(archetype);
+  if (kind === "implementation") return 0;
+  if (kind === "test") return 1;
+  if (kind === "document") return 2;
+  return 3;
+}
+
+/**
+ * Compute spatially localized, sharpened inverse-distance-weighted 4-channel archetype weights per vertex for a veiled
+ * concave leaf chamber (`implementation`, `test`, `document`, `other`): mixed code+test bags show distinct code and
+ * test lobes across their 3D surface rather than averaging into muddy neutral gray, and palette switches re-tint in
+ * `0 ms` via shader uniforms without re-baking geometry.
+ */
+export function computeKindWeights(positions: Float32Array, radius: number, contents?: VeiledBagContents): Float32Array {
+  const vertexCount = positions.length / 3;
+  const weights = new Float32Array(vertexCount * 4);
+  if (!contents || vertexCount === 0) return weights;
+
+  // Compute exact normalized archetype shares as a clean fallback when normalized 3D dot samples are absent.
+  const fallback = [0, 0, 0, 0];
+  let fallbackSum = 0;
+  for (const [arch, count] of Object.entries(contents.archetypes)) {
+    if (!(count > 0)) continue;
+    fallback[kindChannelOf(arch)] += count;
+    fallbackSum += count;
+  }
+  if (fallbackSum > 0) {
+    const invF = 1 / fallbackSum;
+    fallback[0] *= invF; fallback[1] *= invF; fallback[2] *= invF; fallback[3] *= invF;
+  }
+
+  const dots = contents.dots;
+  if (!dots.length || !(radius > 0)) {
+    if (fallbackSum > 0) {
+      for (let v = 0; v < vertexCount; v++) {
+        const o = v * 4;
+        weights[o] = fallback[0];
+        weights[o + 1] = fallback[1];
+        weights[o + 2] = fallback[2];
+        weights[o + 3] = fallback[3];
+      }
+    }
+    return weights;
+  }
+
+  const n = dots.length;
+  const dxArr = new Float32Array(n);
+  const dyArr = new Float32Array(n);
+  const dzArr = new Float32Array(n);
+  const dwArr = new Float32Array(n);
+  const dcArr = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const dot = dots[i];
+    dxArr[i] = dot.x;
+    dyArr[i] = dot.y;
+    dzArr[i] = dot.z;
+    dwArr[i] = 0.35 + Math.max(0, dot.r) * 2.0;
+    dcArr[i] = kindChannelOf(dot.archetype);
+  }
+
+  const invR = 1 / radius;
+  // Sharpened inverse-fourth kernel (`1 / (d^2 + sigma^2)^2`, `sigma^2 = 0.09`) keeps opposing lobes crisp (>90% pure)
+  // while smoothly blending across the waist with zero `Math.exp` overhead.
+  const sigma2 = 0.09;
+  for (let v = 0; v < vertexCount; v++) {
+    const p3 = v * 3;
+    const vx = positions[p3] * invR;
+    const vy = positions[p3 + 1] * invR;
+    const vz = positions[p3 + 2] * invR;
+    let w0 = 0, w1 = 0, w2 = 0, w3 = 0;
+    for (let i = 0; i < n; i++) {
+      const ex = vx - dxArr[i];
+      const ey = vy - dyArr[i];
+      const ez = vz - dzArr[i];
+      const denom = ex * ex + ey * ey + ez * ez + sigma2;
+      const contrib = dwArr[i] / (denom * denom);
+      const ch = dcArr[i];
+      if (ch === 0) w0 += contrib;
+      else if (ch === 1) w1 += contrib;
+      else if (ch === 2) w2 += contrib;
+      else w3 += contrib;
+    }
+    const sum = w0 + w1 + w2 + w3;
+    const o = v * 4;
+    if (sum > 0) {
+      const inv = 1 / sum;
+      weights[o] = w0 * inv;
+      weights[o + 1] = w1 * inv;
+      weights[o + 2] = w2 * inv;
+      weights[o + 3] = w3 * inv;
+    } else if (fallbackSum > 0) {
+      weights[o] = fallback[0];
+      weights[o + 1] = fallback[1];
+      weights[o + 2] = fallback[2];
+      weights[o + 3] = fallback[3];
+    }
+  }
+  return weights;
+}
+
+let cachedUnitSphere: ChamberSdfMesh | null = null;
+
+/** Cached smooth unit-radius SDF sphere mesh (`axis = 10`, zero poles) for pending `kind: "body"` shells and standalone fallbacks. */
+export function unitChamberSdf(): ChamberSdfMesh {
+  if (cachedUnitSphere) return cachedUnitSphere;
+  const baked = bakeBodySdf([{ x: 0, y: 0, z: 0, radius: 1 }], { margin: 0, maxGridAxis: 10, maxRadius: 1 });
+  const positions = Float32Array.from(baked.positions);
+  const normals = Float32Array.from(baked.normals);
+  // Normalize single-sphere SDF to exact unit radius `1.0` so scaling by `unit.radius` matches the exact body sphere.
+  if (baked.radius > 1e-6) {
+    const scale = 1 / baked.radius;
+    for (let i = 0; i < positions.length; i++) positions[i] *= scale;
+  }
+  cachedUnitSphere = {
+    positions,
+    normals,
+    kindWeights: new Float32Array((positions.length / 3) * 4),
+    indices: baked.triangles,
+    radius: 1
+  };
+  return cachedUnitSphere;
+}
+
 /** Maximum outer spheres handed directly to the SDF baker for huge flat folders; directional extrema are always preserved. */
 const OUTER_MEMBERS = 64;
 
@@ -162,32 +327,7 @@ export function wrapperHull(shape: GroupShape, padding: number): WrapperHull {
   if (hit) return hit;
 
   const source = shape.outline && shape.outline.length > 0 ? shape.outline : shape.members;
-  let keptIndices: number[];
-  if (source.length <= OUTER_MEMBERS) {
-    keptIndices = source.map((_, i) => i);
-  } else {
-    // Take the directional extrema across all 26 directions first, then fill up to OUTER_MEMBERS by farthest extent
-    // so lopsided or protruding members (even at rank > 64 by radial distance) are strictly enclosed.
-    const chosen = new Set<number>();
-    for (const [dx, dy, dz] of EXTREMA_DIRS) {
-      let bestIdx = -1;
-      let bestProj = -Infinity;
-      for (let i = 0; i < source.length; i++) {
-        const m = source[i];
-        const proj = m.x * dx + m.y * dy + m.z * dz + m.radius + padding;
-        if (proj > bestProj) { bestProj = proj; bestIdx = i; }
-      }
-      if (bestIdx >= 0) chosen.add(bestIdx);
-    }
-    const ranked = source
-      .map((m, i) => ({ i, extent: Math.hypot(m.x, m.y, m.z) + m.radius + padding }))
-      .sort((a, b) => b.extent - a.extent || a.i - b.i);
-    for (const item of ranked) {
-      if (chosen.size >= OUTER_MEMBERS) break;
-      chosen.add(item.i);
-    }
-    keptIndices = [...chosen].sort((a, b) => a - b);
-  }
+  const keptIndices = selectDirectionalIndices(source, OUTER_MEMBERS, padding);
 
   const keptNodes = keptIndices.map(i => source[i]);
   let edges: MembraneEdge[] | undefined;
