@@ -1,0 +1,33 @@
+scan	change	caller file	line	method	target file	line	property	compiler use lines
+dnn-platform	added	DNN Platform/DotNetNuke.Web/InternalServices/ControlBarController.cs	114	GetPortalDesktopModules	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	121,122
+dnn-platform	added	DNN Platform/DotNetNuke.Web/InternalServices/ItemListServiceController.cs	499	GetTerms	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	501
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/CssEditorController.cs	37	GetStyleSheet	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	41,41
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/CssEditorController.cs	142	RestoreStyleSheet	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	144,144
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/CssEditorController.cs	78	UpdateStyleSheet	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	80,80
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/SecurityController.cs	1166	GetApiTokens	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	1193,1209
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/SecurityController.cs	128	GetBasicLoginSettings	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	141
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/SecurityController.cs	1337	RevokeOrDeleteApiToken	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	1354,1365
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsPerformanceController.cs	63	GetPerformanceSettings	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	67,70
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsPerformanceController.cs	129	IncrementHostVersion	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	133
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsPerformanceController.cs	108	IncrementPortalVersion	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	112
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsPerformanceController.cs	151	UpdatePerformanceSettings	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	155
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsSmtpAdminController.cs	224	GetSmtpOAuthProviders	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	228
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsSmtpAdminController.cs	56	GetSmtpSettings	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	60,77
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsSmtpAdminController.cs	168	SendTestEmail	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	175
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsSmtpAdminController.cs	94	UpdateSmtpSettings	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	100
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsSmtpHostController.cs	270	GetSmtpOAuthProviders	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	274
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsSmtpHostController.cs	55	GetSmtpSettings	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	59,88
+dnn-platform	added	Dnn.AdminExperience/Dnn.PersonaBar.Extensions/Services/ServerSettingsSmtpHostController.cs	105	UpdateSmtpSettings	DNN Platform/Library/Entities/Portals/PortalSettings.cs	150	Current	112
+appleseed	added	Master/Appleseed/Projects/Appleseed.Framework.Web.UI.WebControls/Modules/RegisterFull.ascx.cs	724	OnLoad	Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs	709	CurrentUser	735
+appleseed	added	Master/Appleseed/WebSites/Appleseed/DesktopModules/CommunityModules/ComponentModule/ComponentModuleEdit.aspx.cs	85	OnUpdate	Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs	709	CurrentUser	95
+appleseed	added	Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Newsletter/BlacklistEdit.aspx.cs	109	OnUpdate	Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs	709	CurrentUser	128
+appleseed	added	Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Pages/PageLayout.aspx.cs	997	btnAuthUserAdd_Click	Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs	709	CurrentUser	1007
+appleseed	added	Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Register/RegisterFull.ascx.cs	284	btnChangePwd_Click	Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs	709	CurrentUser	289
+appleseed	added	Master/Appleseed/WebSites/Appleseed/DesktopModules/CoreModules/Register/RegisterFull.ascx.cs	57	Page_Load	Master/Appleseed/Projects/Appleseed.Framework.Core/Configuration/Settings/PortalSettings.cs	709	CurrentUser	219
+blogengine	added	BlogEngine/BlogEngine.Core/Category.cs	361	CompleteTitle	BlogEngine/BlogEngine.Core/Blog.cs	453	CurrentInstance	366
+blogengine	added	BlogEngine/BlogEngine.Core/Post.cs	1491	DataDelete	BlogEngine/BlogEngine.Core/Blog.cs	453	CurrentInstance	1498
+blogengine	added	BlogEngine/BlogEngine.Core/Post.cs	983	GetPostsByCategory (method overload 1)	BlogEngine/BlogEngine.Core/Blog.cs	453	CurrentInstance	985
+blogengine	added	BlogEngine/BlogEngine.Core/Post.cs	994	GetPostsByCategory (method overload 2)	BlogEngine/BlogEngine.Core/Blog.cs	453	CurrentInstance	1005
+blogengine	added	BlogEngine/BlogEngine.Core/Post.cs	1511	Purge	BlogEngine/BlogEngine.Core/Blog.cs	453	CurrentInstance	1516,1524
+blogengine	added	BlogEngine/BlogEngine.Core/Post.cs	1100	Reload	BlogEngine/BlogEngine.Core/Blog.cs	453	CurrentInstance	1102
+blogengine	added	BlogEngine/BlogEngine.Core/Post.cs	1542	Restore	BlogEngine/BlogEngine.Core/Blog.cs	453	CurrentInstance	1547
