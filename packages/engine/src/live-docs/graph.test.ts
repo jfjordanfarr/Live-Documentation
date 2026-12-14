@@ -99,6 +99,15 @@ describe("deriveLiveDocGraph", () => {
     ]);
   });
 
+  it("distinguishes a withheld path from a literal assembly name with the same text", () => {
+    const label = "a file left out";
+    const dependencies = [{ label, qualifiers: ["left out"] }, { label, qualifiers: [] }];
+    const project = doc("App.csproj", { dependencies });
+    const file = deriveLiveDocGraph([project], location).files["App.csproj"];
+    expect(file.dependencies).toEqual(dependencies);
+    expect(file.edges).toEqual([{ kind: "import", label, leftOut: true }, { kind: "import", label }]);
+  });
+
   it("derives the file-level adjacency both ways, without self edges", () => {
     expect(graph.files["src/graph/walk.ts"].outbound).toEqual(["src/index.ts", "src/types.ts"]);
     expect(graph.files["src/graph/walk.ts"].inbound).toEqual(["src/index.ts"]);

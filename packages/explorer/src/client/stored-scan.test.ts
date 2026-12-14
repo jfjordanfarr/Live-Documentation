@@ -2,8 +2,11 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 import { lintBoard, parseBoard } from "@live-documentation/engine/live-docs/board";
+import { deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
+import { deriveEstateGraph } from "@live-documentation/engine/live-docs/estateGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { CHUNK, graphOf, readScan, writeScan, type Scan } from "@live-documentation/stored-form";
+import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
+import { CHUNK, graphOf, readScan, writeScan, type Scan, type StoredFile } from "@live-documentation/stored-form";
 
 import { explorerGraphOf, STEPS_A_FILE } from "../shared/graph";
 import { ExplorerRefusal } from "./errors";
@@ -600,6 +603,50 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
     if (!written.ok) throw new Error(written.reason);
     return written.value;
   }
+
+  describe("a withheld path beside a real reference named 'a file left out'", () => {
+    const label = "a file left out";
+    const head = { root: ".live-documentation", scanner: "test", leftOut: [] };
+    const project = (name: string, dependencies: StoredFile["dependencies"]): StoredFile => ({
+      codePath: `${name}.csproj`, authored: "", entries: [], dependencies,
+      symbols: [{ name, kind: "library", flags: [], references: [], sections: [], documentation: [] }]
+    });
+    const marker = { label, qualifiers: ["left out"] };
+    const app = project("App", [marker, { label, qualifiers: [] }]);
+    const source = { head, files: [app] };
+    const target = { head, files: [project(label, [])] };
+
+    it("counts the omission separately on the board and in tests and samples", async () => {
+      const files = [
+        project("A", [marker]), app, project("Examples/A", [marker]),
+        { ...project("Tests", [marker, { label: "System", qualifiers: [] }]), archetype: "test" }
+      ];
+      const { data } = await hydrateStoredScan(await encodeScan({ head, files }));
+      const board = { title: "App", layer: 3, authored: "", layout: [], legend: [], connections: [],
+        things: [{ name: "App", from: ".", holds: [], serves: [] }] };
+      const [entry] = deriveBoardGraph(board, data.graph, "board.md", ["Examples"]).things;
+      expect(connectionsToLeftOut(data.graph.files["App.csproj"].dependencies)).toBe(1);
+      expect(entry.standsOn).toEqual([{ label, manifest: "App.csproj" }]);
+      expect(entry.incidental?.standsOn).toEqual([{ label: "System", manifest: "Tests.csproj" }]);
+    });
+
+    it("links only the named assembly when joining graphs", () => {
+      const graph = deriveEstateGraph([
+        { folder: "A", graph: graphOf(source) }, { folder: "B", graph: graphOf(target) }
+      ], head);
+      expect(graph.files["A/App.csproj"].edges.map(edge => edge.to)).toEqual([undefined, `B/${label}.csproj`]);
+    });
+
+    it("links only the named assembly when combining saved scans", async () => {
+      const merged = await mergeStoredScans([
+        { folderName: "A", bytes: await encodeScan(source) }, { folderName: "B", bytes: await encodeScan(target) }
+      ]);
+      const { data } = await hydrateStoredScan(merged.bytes);
+      const rows = data.graph.files["A/App.csproj"].dependencies;
+      expect(rows).toEqual([marker, { label, qualifiers: [], to: `B/${label}.csproj` }]);
+      expect(connectionsToLeftOut(rows)).toBe(1);
+    });
+  });
 
   function makePortalScan(): Scan {
     return {
