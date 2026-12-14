@@ -1,0 +1,9 @@
+case	portal files	board offers	offers with file	authored client links	joined client links	named targets	via	issues
+Scanned	11	2	2	0	0	0	-	0
+Declared	0	2	0	0	0	0	-	0
+Both	11	2	2	0	0	0	-	0
+One	11	2	2	1	1	1	HTTPS	0
+Two	11	2	2	2	2	2	HTTPS,HTTPS	0
+General	11	2	2	1	1	0	HTTPS	0
+Parallel	11	2	2	2	1	0	SFTP	0
+Reversed	11	2	2	2	1	0	HTTPS	0
