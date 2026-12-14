@@ -168,7 +168,8 @@ test("both perspective changes keep the subject at its screen anchor during moti
           const rect = container.getBoundingClientRect();
           samples.push({ x: rect.left + parseFloat(label.style.left), y: rect.top + parseFloat(label.style.top) });
         }
-        const finished = firstFrame !== null && performance.now() - firstFrame > 500 && !document.querySelector(".perspective-transition");
+        // While the renderer copies the cards it holds the source still, before the animation layer exists.
+        const finished = firstFrame !== null && performance.now() - firstFrame > 500 && !document.querySelector(".perspective-held, .perspective-transition");
         if (!finished && performance.now() - start < 10000) requestAnimationFrame(sample); else resolve();
       };
       requestAnimationFrame(sample);
@@ -180,38 +181,37 @@ test("both perspective changes keep the subject at its screen anchor during moti
   expect(samples.length).toBeGreaterThan(4);
   expect(Math.max(...samples.map(p => Math.hypot(p.x - anchor.x, p.y - anchor.y)))).toBeLessThan(3);
   await expect(page.locator(".force-graph-focus")).toHaveAttribute("data-node-id", `${ROOT}helpers.ts`);
-  // After the 2D -> 3D transition ends, settleIntoFrame() eases the 3D subject into the viewport center; wait for that
-  // settle to rest and read where the 3D sphere stands right before clicking 2D.
-  const anchor3d = await page.evaluate(async () => {
-    const read = (): { x: number; y: number } => {
+  // The camera can still be settling while Playwright is reaching the button. Read the sphere at the click,
+  // before the handler switches views, and compare the returned title throughout the hold and the animation.
+  const toMap = page.getByRole("button", { name: "2D", exact: true });
+  const returning = await toMap.evaluateHandle((button, id) => {
+    const record = { frames: 0, maxDrift: 0 };
+    button.addEventListener("click", () => {
       const container = document.querySelector<HTMLElement>("#view-graph.active #graph-svg")!;
       const label = container.querySelector<HTMLElement>(".force-graph-focus:not([hidden])")!;
       const rect = container.getBoundingClientRect();
-      return { x: rect.left + parseFloat(label.style.left), y: rect.top + parseFloat(label.style.top) };
-    };
-    const started = performance.now();
-    let prev = read(), steady = 0;
-    await new Promise<void>(resolve => {
-      const tick = (): void => {
-        const now = read();
-        if (Math.hypot(now.x - prev.x, now.y - prev.y) < 0.2) steady += 1;
-        else steady = 0;
-        prev = now;
-        if (steady >= 4 || performance.now() - started > 3000) resolve();
-        else requestAnimationFrame(tick);
+      const x = rect.left + parseFloat(label.style.left), y = rect.top + parseFloat(label.style.top);
+      const sample = (): void => {
+        const layer = document.querySelector(".perspective-transition");
+        if (!layer && !document.querySelector(".perspective-held")) return;
+        const title = document.querySelector(`#map-container .node-card[data-id="${id}"] .node-title`)?.getBoundingClientRect();
+        const drift = title ? Math.hypot(title.x + title.width / 2 - x, title.y + title.height / 2 - y) : Infinity;
+        record.maxDrift = Math.max(record.maxDrift, drift);
+        if (layer) record.frames++;
+        requestAnimationFrame(sample);
       };
-      requestAnimationFrame(tick);
-    });
-    return prev;
-  });
-  await page.getByRole("button", { name: "2D", exact: true }).click();
-  // Back in 2D the subject's title is held where its sphere stood through the motion...
-  const after = (await title.boundingBox())!;
-  expect(Math.hypot(after.x + after.width / 2 - anchor3d.x, after.y + after.height / 2 - anchor3d.y)).toBeLessThan(3);
-  // ...and once the motion ends, the picture slides the least that brings it into the frame: inside the padding where
+      requestAnimationFrame(sample);
+    }, { capture: true, once: true });
+    return record;
+  }, `${ROOT}helpers.ts`);
+  await toMap.click();
+  await expect(page.locator(".perspective-held, .perspective-transition")).toHaveCount(0, { timeout: 10_000 });
+  const { frames, maxDrift } = await returning.jsonValue();
+  expect(frames).toBeGreaterThan(0);
+  expect(maxDrift).toBeLessThan(3);
+  // Once the motion ends, the picture slides the least that brings it into the frame: inside the padding where
   // it fits, the frame full where it does not (the owner's choice, 2026-10-30; before, the hold alone could leave a
   // card cut at the edge with the rest of the frame empty).
-  await expect(page.locator(".perspective-transition")).toHaveCount(0, { timeout: 10_000 });
   await page.waitForTimeout(700);
   const frame = (await page.locator("#view-map .map-edges").boundingBox())!;
   const picture = (await page.locator("#map-container .local-layout").boundingBox())!;

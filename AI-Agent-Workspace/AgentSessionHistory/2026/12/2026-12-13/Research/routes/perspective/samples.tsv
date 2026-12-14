@@ -1,0 +1,10 @@
+mode	forward-end	steady-end	box-read	click lag	box lag	early-x	early-y	click-x	click-y	title-x	title-y	old error	transfer error	max held error	max forward error	late error	transition frames
+1-0-0-0	live	live	transition	147	280	790.536	741.402	790.18	741.186	790.181	741.186	0.416	0.001	0.001	0	0.001	85
+3-0-0-0	hold-view-map	transition	hold-view-graph	1572	467	795.175	891.5	797.916	821.566	797.916	821.566	69.988	0	0	0	0	61
+7-0-0-0	hold-view-map	hold-view-map	hold-view-graph	3381	816	795.175	891.5	797.521	740.939	797.521	740.94	150.578	0.001	0.001	0	0.001	25
+12-0-0-0	hold-view-map	hold-view-map	hold-view-graph	8227	1839	795.175	891.5	799.023	740.6	799.022	740.599	150.95	0.001	0.001	0	0.001	9
+1-0-1700-0	live	live	live	134	1855	790.675	741.449	790.295	741.204	790.295	741.204	0.452	0	0	0	0	83
+3-0-0-1	live	live	hold-view-graph	317	476	793.83	741.569	792.023	741.258	792.023	741.258	1.834	0	0	0	0	61
+7-0-0-1	live	live	hold-view-graph	1076	1239	790.795	741.47	790.38	741.345	790.38	741.345	0.433	0	0	0	0	25
+1-1800-0-1	live	live	transition	1852	263	790.536	741.402	791.247	741.366	791.247	741.366	0.712	0	0	0	0	84
+1-0-2300-1	live	live	live	152	2447	790.598	741.428	790.195	741.178	790.194	741.177	0.476	0.001	0.001	0	0.001	85
