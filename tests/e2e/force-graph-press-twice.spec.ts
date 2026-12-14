@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { cameToRest, observeGraph, renderedNodes } from "./force-graph-observation";
+import { cameToRest, observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
 import { currentSnapshot } from "./search-bar";
 
 /**
@@ -31,13 +31,13 @@ const asked = (page: Page) => {
 };
 const drawn = async (page: Page): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).sort();
 
-/** Press a sphere where it is drawn, as a person does: at its centre, once the map's one picker says the sphere is there. */
+/** A press must reach the canvas and pick this file, including after the first press changes the view. */
 async function press(page: Page, id: string, label: string): Promise<void> {
   const sphere = (await renderedNodes(page)).find(node => node.id === id);
   expect(sphere, `${id} is drawn, to be pressed`).toBeDefined();
-  const picked = await page.evaluate(({ x, y }) => (window as unknown as { renderedGraph?: { scene: { userData: { spatialPick?(x: number, y: number): string | null } } } })
-    .renderedGraph?.scene.userData.spatialPick?.(x, y) ?? null, { x: sphere!.x, y: sphere!.y });
-  expect(picked, `a press at ${id}'s centre takes ${id}`).toBe(id);
+  const [hit] = await rayAt(page, [sphere!]);
+  expect(hit.pick, `the 3D picker takes ${id} at its centre`).toBe(id);
+  expect(hit.canvas, `no label or control covers ${id}'s centre`).toBe(true);
   await page.mouse.move(sphere!.x, sphere!.y);
   await page.mouse.click(sphere!.x, sphere!.y);
   await settled(page, label);
@@ -68,13 +68,12 @@ test("from nothing asked about, a press on a seed pins it and a second press ret
   await arrive(page, {}, "the Connections start");
   const before = { asked: asked(page), drawn: await drawn(page) };
   expect(before.asked).toMatchObject({ selectedNodeId: null, pins: [] });
-  // The nearest seed a press at its centre takes, whichever the camera shows nearest.
+  // A cluster's label can lie over another seed. Only a press on the canvas reaches the 3D picker.
   const seeds = (await renderedNodes(page)).filter(node => !node.id.includes(":") && node.depth > -1 && node.depth < 1).sort((a, b) => a.distance - b.distance);
   let seed: string | undefined;
   for (const node of seeds) {
-    const picked = await page.evaluate(({ x, y }) => (window as unknown as { renderedGraph?: { scene: { userData: { spatialPick?(x: number, y: number): string | null } } } })
-      .renderedGraph?.scene.userData.spatialPick?.(x, y) ?? null, { x: node.x, y: node.y });
-    if (picked === node.id) { seed = node.id; break; }
+    const [hit] = await rayAt(page, [node]);
+    if (hit.canvas && hit.pick === node.id) { seed = node.id; break; }
   }
   expect(seed, "a seed of the start can be pressed at its centre").toBeDefined();
   await press(page, seed!, "a seed pressed");

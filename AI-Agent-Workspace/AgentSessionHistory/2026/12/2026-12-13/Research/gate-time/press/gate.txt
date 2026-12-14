@@ -1,0 +1,6 @@
+dom 1797217660545 592060 ms {0: 2259, 1: 463, 2: 114, 3: 834, 4: 7531, 5: 42641, 6: 538218}
+   Last file world-map.spec.ts finished 23491 ms after the others
+webgl 1797218253874 860649 ms {0: 2751, 1: 60567, 2: 3152, 3: 18580, 4: 775599}
+   Last file still-picture.spec.ts finished 60608 ms after the others
+   force-graph-press-twice.spec.ts 66 18034 ms 9 overlaps [(12165, 'force-graph-pressable.spec.ts', 88), (9155, 'force-graph-press-twice.spec.ts', 128), (8327, 'force-graph-pressable.spec.ts', 88), (6751, 'force-graph-press-twice.spec.ts', 110)]
+alone 1797219115819 226920 ms {0: 2972, 1: 223948}
