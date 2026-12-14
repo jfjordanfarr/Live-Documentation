@@ -111,7 +111,7 @@ describe("buildWorldModel", () => {
       ["gateway", "warehouse", "call", "usp_Post", "declared", 1],
       ["portal", "gateway", "call", "POST api/pay", "contract", 1]
     ]);
-    expect(model.crossings).toEqual([{ id: "CLOUD>ON-PREM", from: "CLOUD", to: "ON-PREM", over: "VPN" }]);
+    expect(model.crossings).toEqual([{ id: expect.any(String), from: "CLOUD", to: "ON-PREM", over: "VPN" }]);
     expect(model.issues).toEqual(["someone to CLOUD joins a thing and a region, which is not drawn yet"]);
   });
 
@@ -119,7 +119,7 @@ describe("buildWorldModel", () => {
     const plan: Board = { ...board, connections: [{ from: "warehouse", to: "contracts", dependency: true }] };
     const joined = deriveBoardGraph(plan, graph, "board.md");
     const declared = buildWorldModel(plan, joined, graph).roads.filter(road => road.basis === "declared");
-    expect(declared).toMatchObject([{ id: "warehouse>contracts::dependency", from: "warehouse", to: "contracts", kind: "stands", lines: [] }]);
+    expect(declared).toMatchObject([{ from: "warehouse", to: "contracts", kind: "stands", lines: [] }]);
   });
 
   it("gives each declared destination and transport its own pin, even on the same regional boundary", () => {
@@ -191,7 +191,7 @@ describe("quietConnections", () => {
   it("also hides a standalone declared crossing that no call road carries", () => {
     const standalone = { ...model, roads: [standsRoad, callInside] };
     expect([...quietConnections(standalone, "structure", false, null)].sort()).toEqual(
-      ["CLOUD>ON-PREM", standsRoad.id, callInside.id].sort()
+      [model.crossings[0].id, standsRoad.id, callInside.id].sort()
     );
   });
 
@@ -213,7 +213,7 @@ describe("quietConnections", () => {
     expect([...quietConnections(model, "structure", false, { kind: "road", id: callAcross.id }, doorRoads)].sort()).toEqual(
       [standsRoad.id, callInside.id].sort()
     );
-    expect([...quietConnections(model, "structure", false, { kind: "crossing", id: "CLOUD>ON-PREM" }, doorRoads)].sort()).toEqual(
+    expect([...quietConnections(model, "structure", false, { kind: "crossing", id: model.crossings[0].id }, doorRoads)].sort()).toEqual(
       [standsRoad.id, callInside.id].sort()
     );
     expect([...quietConnections(model, "structure", false, { kind: "region", id: "CLOUD" }, doorRoads)].sort()).toEqual(

@@ -1,6 +1,6 @@
 # Boards
 
-_Current as of 2026-12-12. Audience: contributors. Defines the board markdown file grammar, lint rules, and how `boardGraph.ts` and `estateGraph.ts` join a board to scanned graphs. For the World Map UI, sky theme, and multi-repository onboarding, see [World Map](world-map.md)._
+_Current as of 2026-12-14. Audience: contributors. Defines the board markdown file grammar, lint rules, and how `boardGraph.ts` and `estateGraph.ts` join a board to scanned graphs. For the World Map UI, sky theme, and multi-repository onboarding, see [World Map](world-map.md)._
 
 ## Purpose
 
@@ -42,7 +42,8 @@ A workspace's board comes from `board` in `.live-documentation.config.json` unle
 - **Files.** The deepest matching `From` folder owns the file. Paths resolve relative to the board. ``- From: `.` `` means the directory containing the board, including the scan root when the board lives there.
 - **Doors (`symbolDoors`).** A piece serves the openings exposed by its files outside tests and contained samples — both standalone opening symbols (`route`, `address`, `service-contract`, `procedure`, `table`, `view`, `sql-function`) and real code symbols carrying Third Way `- Opening:` annotations (`symbolDoors` in `board.ts`, landed 2026-12-06; see [Openings](openings.md)) — followed by any extra doors promised in `Serves`, without duplicates.
 - **Tests and samples.** The board keeps evidence from test files and configured sample folders in a separate `incidental` field. A sample's doors, unresolved names and dependencies remain inspectable without attributing them to its host. A board piece whose folder is itself in a configured sample treats that sample as its own system. Test files still count as tests.
-- **Wires.** Group crossing references by the pieces, target door and basis. Separate references with a test or sample at either end, even when they share endpoints with another wire. Each retains its files and any known symbol rows, parameter and type-only information. Author-supplied wires have `basis: "declared"` and optionally `over`. A declared dependency also has `dependency: true`.
+- **Wires.** Group crossing references by the pieces, target door and basis. Separate references with a test or sample at either end, even when they share endpoints with another wire. Each retains its files and any known symbol rows, parameter and type-only information.
+- **Declarations.** The join keeps one wire per distinct combination of source, verb, destination, optional door and optional `over` label. Repeating a declaration adds nothing. HTTPS and SFTP between the same two pieces therefore give two wires in either order. Both have `basis: "declared"`. A declared dependency also has `dependency: true`.
 - **Standing on and ghosts.** External references named by manifests with no matching piece appear under what a piece stands on. Calls with an opening basis whose target nothing on the board serves become ghosts (one per name and basis, carrying calling files). A connection marked `leftOut` still counts on its file. It provides no name for either list or for joining scans.
 - **Kinds.** A board's explicit `Kind` always wins; manifest kinds only fill in when `Kind` is omitted.
 

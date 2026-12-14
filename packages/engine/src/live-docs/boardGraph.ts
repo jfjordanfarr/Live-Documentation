@@ -207,7 +207,7 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
         const door = edge.toSymbol && !incidental.has(edge.to) ? doorNamed(graph.files[edge.to], edge.toSymbol, edge.label, target.doors) : undefined;
         const basis: WireBasis = edge.basis ?? "source";
         const example = incidental.has(codePath) || incidental.has(edge.to);
-        const key = wireKey(entry.thing.name, target.thing.name, door, basis, example);
+        const key = [entry.thing.name, target.thing.name, door?.kind ?? "", door?.name ?? "", basis, example].join("\u0000");
         const line = wireLine(codePath, edge)!;
         const wire = wires.get(key);
         if (wire) {
@@ -234,7 +234,7 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
       wire.over = connection.over;
     }
     if (connection.dependency) wire.dependency = true;
-    wires.set(wireKey(connection.from, connection.to, door, wire.dependency ? "dependency" : "declared"), wire);
+    wires.set(declaredWireId(wire), wire);
   }
 
   // A name the join of several scans left to none, two or more files of other scans serving it: said, as a reader says
@@ -316,12 +316,15 @@ function doorNamed(file: GraphFile, slug: string, label: string, served: readonl
   return contract ? { name: contract.name, kind: contract.kind } : undefined;
 }
 
-function wireKey(from: string, to: string, door: WireDoor | undefined, basis: WireBasis | "dependency", example = false): string {
-  return [from, to, door?.kind ?? "", door?.name ?? "", basis, example].join("\u0000");
+/** A declaration and its shared pin identify exactly what the author wrote. Door and transport are free text. */
+export function declaredWireId(wire: Wire): string {
+  return `${wire.from}>${wire.to}:${JSON.stringify([wire.dependency ? "depends on" : "to", wire.door?.name, wire.over])}`;
 }
 
 function compareWires(a: Wire, b: Wire): number {
-  return compare(a.from, b.from) || compare(a.to, b.to) || compare(a.door?.name ?? "", b.door?.name ?? "") || compare(a.basis, b.basis) || Number(!!a.incidental) - Number(!!b.incidental) || Number(!!a.dependency) - Number(!!b.dependency);
+  return compare(a.from, b.from) || compare(a.to, b.to) || compare(a.door?.name ?? "", b.door?.name ?? "")
+    || compare(a.basis, b.basis) || Number(!!a.incidental) - Number(!!b.incidental)
+    || Number(!!a.dependency) - Number(!!b.dependency) || compare(a.over ?? "", b.over ?? "");
 }
 
 function compare(a: string, b: string): number {

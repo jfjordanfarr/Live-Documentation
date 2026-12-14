@@ -9,7 +9,7 @@
  */
 
 import { legendFor, SHAPES, TINTS, type Board } from "@live-documentation/engine/live-docs/board";
-import type { BoardGraph, BoardThing, WireBasis, WireDoor, WireLine } from "@live-documentation/engine/live-docs/boardGraph";
+import { declaredWireId, type BoardGraph, type BoardThing, type WireBasis, type WireDoor, type WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import type { Shape } from "./layout";
@@ -64,6 +64,7 @@ export interface WorldCrossing {
   id: string;
   from: string;
   to: string;
+  door?: WireDoor;
   over?: string;
 }
 
@@ -153,14 +154,14 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
     const toPiece = pieceNames.has(wire.to);
     if (fromPiece && toPiece) {
       const kind = wire.dependency || wire.incidental || (!wire.door && wire.basis === "source") ? "stands" : "call";
-      const basis = wire.dependency ? "dependency" : wire.basis;
-      const id = `${wire.from}>${wire.to}:${wire.door?.name ?? ""}:${basis}${wire.incidental ? ":incidental" : ""}`;
+      const id = wire.basis === "declared" ? declaredWireId(wire)
+        : `${wire.from}>${wire.to}:${wire.door?.name ?? ""}:${wire.basis}${wire.incidental ? ":incidental" : ""}`;
       roads.push({
         id, from: wire.from, to: wire.to, kind, door: wire.door, basis: wire.basis,
         incidental: wire.incidental, count: wire.edges, lines: wire.lines, over: wire.over
       });
     } else if (isRegion.has(wire.from) && isRegion.has(wire.to)) {
-      crossings.push({ id: `${wire.from}>${wire.to}`, from: wire.from, to: wire.to, over: wire.over });
+      crossings.push({ id: declaredWireId(wire), from: wire.from, to: wire.to, door: wire.door, over: wire.over });
     } else {
       issues.push(`${wire.from} to ${wire.to} joins a thing and a region, which is not drawn yet`);
     }

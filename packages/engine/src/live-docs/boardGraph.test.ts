@@ -164,7 +164,7 @@ describe("deriveBoardGraph", () => {
 
   it("keeps parallel declarations, coalescing only identical statements regardless of order", () => {
     const pair = { from: "B", to: "A" };
-    const connections = [
+    const connections: Board["connections"] = [
       { ...pair, over: "HTTPS" }, { ...pair, over: "SFTP" }, pair, { ...pair, over: "HTTPS" },
       { ...pair, door: "POST api/x", over: "HTTPS" }, { ...pair, door: "POST api/x", over: "SFTP" },
       { ...pair, dependency: true, over: "HTTPS" }, { ...pair, dependency: true, over: "SFTP" }

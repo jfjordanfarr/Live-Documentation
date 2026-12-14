@@ -101,7 +101,7 @@ test.describe("World Map", () => {
 
   test("shows bundled dependencies on the ground without inventing service calls or files", async ({ page }) => {
     await openWorldMap(page);
-    const road = page.locator('[data-road="browser>web-tree-sitter::dependency"]');
+    const road = page.locator('[data-road^="browser>web-tree-sitter:"]');
     await expect(road.locator(".w-stand.declared")).toBeVisible();
     await expect(road.locator(".w-flow")).toHaveCount(0);
     await expect(page.locator('.w-door-group[data-piece="web-tree-sitter"]')).toHaveCount(0);
@@ -112,6 +112,60 @@ test.describe("World Map", () => {
     await expect(panel).toContainText("declared on the board");
     await expect(panel).toContainText("bundled");
     await expect(panel.locator("a[data-open-road], .follow")).toHaveCount(0);
+  });
+
+  test("parallel declarations can be picked on one line and reopened after reordering the board", async ({ page }) => {
+    const pair = ["- `client` to `portal` over `HTTPS`", "- `client` to `portal` over `SFTP`"];
+    const tunnel = 'métro: 50% & "<test>"';
+    await page.route("**/explorer-data.json", async route => {
+      const response = await route.fetch();
+      const data = await response.json() as { board: { text: string } };
+      data.board.text = data.board.text.replace("### Connections", [
+        "#### `client`", "- Kind: web", "", "### Connections", ...pair,
+        "- `CLOUD` to `ON-PREM` over `" + tunnel + "`"
+      ].join("\n")).replace("## Layout", "## Layout\n- `client` at -3, 1");
+      await route.fulfill({ response, json: data });
+    });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await openWorldMap(page, "/samples/estate/");
+    const panel = page.locator("#view-world .world-evidence");
+    const wires = page.locator('[data-road^="client>portal:"] .w-road');
+    await expect(wires).toHaveCount(2);
+    const point = await wires.first().evaluate((path: SVGPathElement) => {
+      const p = path.getPointAtLength(0.45 * path.getTotalLength()).matrixTransform(path.getScreenCTM()!);
+      return { x: p.x, y: p.y };
+    });
+    await page.mouse.click(point.x, point.y);
+    const alternative = panel.locator(".also .wire-link");
+    const other = await alternative.getAttribute("data-pin-id");
+    await alternative.click();
+    await expect.poll(() => currentSnapshot(page).worldMap?.pinned).toEqual({ kind: "road", id: other });
+    // Give the next load a third declaration using HTTPS, this time for a particular operation.
+    pair.push("- `client` to `portal.GET api/payments/{paymentId}` over `HTTPS`");
+    for (const over of ["HTTPS", "SFTP"]) {
+      await page.evaluate(() => window.__worldMap!.pin("piece", "client"));
+      await panel.getByText("over " + over, { exact: true }).click();
+      await expect(panel).toContainText("declared on the board");
+      const chosen = await page.evaluate(() => window.__worldMap!.state().pinned);
+      await expect.poll(() => currentSnapshot(page).worldMap?.pinned).toEqual(chosen);
+      pair.reverse();
+      await page.reload();
+      await expect(panel).toContainText("over " + over);
+      await expect(panel).not.toContainText("GET api/payments");
+      expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual(chosen);
+    }
+    await page.evaluate(() => window.__worldMap!.pin("piece", "client"));
+    await panel.getByText("GET api/payments/{paymentId} · over HTTPS").click();
+    await expect(panel).toContainText("GET api/payments/{paymentId}");
+    await expect(panel).toContainText("over HTTPS");
+    await page.evaluate(() => window.__worldMap!.pin("road", window.__worldMap!.roads().find(id => id.startsWith("gateway>hub:"))!));
+    const crossings = panel.locator("[data-pin-kind=crossing]");
+    await expect(crossings).toHaveText(["CLOUD → ON-PREM · over IPsec tunnel", "CLOUD → ON-PREM · over " + tunnel]);
+    await crossings.last().press("Enter");
+    await expect.poll(() => currentSnapshot(page).worldMap?.pinned?.kind).toBe("crossing");
+    await page.reload();
+    await expect(panel).toContainText("over " + tunnel);
+    await expect(panel).not.toContainText("IPsec tunnel");
   });
 
   test("the repository opens at the scan root", async ({ page }) => {

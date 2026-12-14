@@ -56,7 +56,7 @@ import {
   type ScreenBox,
   type Wall
 } from "./layout";
-import { quietConnections, regionsOf, roadCrosses, type WorldFocus, type WorldLayout, type WorldModel, type WorldRoad } from "./model";
+import { quietConnections, regionsOf, roadCrosses, type WorldCrossing, type WorldFocus, type WorldLayout, type WorldModel, type WorldRoad } from "./model";
 import {
   MIN_ELEVATION,
   REST_ELEVATION,
@@ -734,6 +734,9 @@ export class WorldMapController {
         door = { key, piece, toward, role, label, sub, roads: [], wall: "E", anchor: { p: [0, 0, 0], out: [1, 0] } };
         byKey.set(key, door);
         this.doors.push(door);
+      } else if (door.sub !== sub) {
+        // A shared port cannot speak for all its wires with one file or transport.
+        door.sub = "";
       }
       door.roads.push(roadId);
     };
@@ -933,7 +936,8 @@ export class WorldMapController {
 
   /** The warm sleeve where a road leaves one region and enters another, with the crossing's tag. */
   private drawCrossing(group: SVGElement, road: WorldRoad, curve: RoadCurve, regionRects: Map<string, Rect>): void {
-    const crossing = this.model.crossings.find((candidate) => this.crosses(road, candidate));
+    const crossings = this.model.crossings.filter((candidate) => this.crosses(road, candidate));
+    const [crossing] = crossings;
     if (!crossing) {
       return;
     }
@@ -962,7 +966,7 @@ export class WorldMapController {
     // The tag rests above the sleeve's middle (clear of region banners and stand lines below); settling moves it off
     // labels, wires and pieces' outlines from there with 6 px breathing room.
     const tag = svgElement("text", { class: "w-tag", "data-tag-road": road.id, "data-fixed": at.join(","), "text-anchor": "middle", dy: -16, "data-dy": -16 }, this.layers.labels);
-    tag.textContent = `${crossing.over ?? "crossing"} · declared`;
+    tag.textContent = crossings.length > 1 ? `${crossings.length} declared crossings` : `${crossing.over ?? "crossing"} · declared`;
   }
 
   /** Strands beneath a piece: one for each thing it stands on, another piece's code or what its manifests name outside. */
@@ -1726,10 +1730,10 @@ export class WorldMapController {
       close.addEventListener("click", () => this.unpin());
       box.querySelector(".head")?.append(close);
       box.setAttribute("role", "region");
-      box.setAttribute("aria-label", h.id);
+      box.setAttribute("aria-labelledby", "world-evidence-title");
     } else {
       box.removeAttribute("role");
-      box.removeAttribute("aria-label");
+      box.removeAttribute("aria-labelledby");
     }
     this.placeEvidence(h, pinned);
     // A name followed from the keyboard inside the panel draws a new panel: the keyboard stays in it.
@@ -1900,7 +1904,7 @@ export class WorldMapController {
    */
   private evidenceFor(h: Hover, full: boolean, lists: Array<() => string>): { head: string; body: string } {
     const nothing = { head: "", body: "" };
-    const title = (name: string, tier: string): string => `<div class="h">${name}<span class="tier">${tier}</span></div>`;
+    const title = (name: string, tier: string): string => `<div class="h" id="world-evidence-title">${name}<span class="tier">${tier}</span></div>`;
     if (h.kind === "road") {
       const road = this.model.roads.find((candidate) => candidate.id === h.id);
       if (!road) {
@@ -1908,14 +1912,8 @@ export class WorldMapController {
       }
       const verb = road.incidental ? "→" : road.basis !== "declared" ? "uses" : road.kind === "stands" ? "depends on" : "→";
       const door = road.door ? `<div>${escapeHtml(road.door.name)}${road.door.kind ? ` <span class="k">· ${escapeHtml(road.door.kind)}</span>` : ""}</div>` : "";
-      const over = road.over ? `<div>${escapeHtml(road.over)}</div>` : "";
-      const crossing = road.kind === "call" ? this.model.crossings.find((candidate) => this.crosses(road, candidate)) : undefined;
-      let crossingLine = "";
-      if (crossing) {
-        const fromRegions = regionsOf(this.model, road.from).map((region) => region.name);
-        const [cFrom, cTo] = fromRegions.includes(crossing.from) ? [crossing.from, crossing.to] : [crossing.to, crossing.from];
-        crossingLine = `<div class="via">${escapeHtml(crossing.over ?? "crossing")} <span class="k">· declared · ${this.pinLink("region", cFrom)} &rarr; ${this.pinLink("region", cTo)}</span></div>`;
-      }
+      const over = road.over ? `<div>over ${escapeHtml(road.over)}</div>` : "";
+      const crossingLine = road.kind === "call" ? this.crossingLinks(this.model.crossings.filter(c => this.crosses(road, c))) : "";
       const shown = full ? road.lines : road.lines.slice(0, 3);
       const lines = shown.map((line, index) => this.referenceRow(line, index, road, full)).join("");
       const source = road.basis === "declared" ? "" : `<div class="k">${referenceCount(road)} in the docs</div>`;
@@ -2049,7 +2047,8 @@ export class WorldMapController {
       const connections = full ? this.connectionsOf(door.piece, true, this.model.roads.filter(road => door.roads.includes(road.id))) : "";
       const declared = door.roads.length && door.roads.every((id) => this.model.roads.find((road) => road.id === id)?.basis === "declared");
       const tier = declared ? "declared on the board" : door.role === "offers" ? "a door that offers" : "a door that uses";
-      return { head: title(escapeHtml(door.label), tier), body: `<div class="k">${escapeHtml(door.sub)}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}${connections}${open}` };
+      const sub = door.sub || `${door.roads.length} connections`;
+      return { head: title(escapeHtml(door.label), tier), body: `<div class="k">${escapeHtml(sub)}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}${connections}${open}` };
     }
     if (h.kind === "region") {
       const region = this.model.regions.find((candidate) => candidate.name === h.id);
@@ -2057,12 +2056,24 @@ export class WorldMapController {
         return nothing;
       }
       const isRegion = (name: string): boolean => this.model.regions.some((candidate) => candidate.name === name);
-      return { head: title(escapeHtml(region.name), escapeHtml(region.kind ?? "region")), body: `<div><span class="k">holds</span> ${region.holds.map((name) => this.pinLink(isRegion(name) ? "region" : "piece", name)).join(", ")}</div>` };
+      const crossings = this.crossingLinks(this.model.crossings.filter(c => c.from === h.id || c.to === h.id));
+      return { head: title(escapeHtml(region.name), escapeHtml(region.kind ?? "region")), body: `<div><span class="k">holds</span> ${region.holds.map((name) => this.pinLink(isRegion(name) ? "region" : "piece", name)).join(", ")}</div>${crossings}` };
     }
     const crossing = this.model.crossings.find((candidate) => candidate.id === h.id);
     return crossing
-      ? { head: title(`${escapeHtml(crossing.over ?? "crossing")} · ${this.pinLink("region", crossing.from)} &rarr; ${this.pinLink("region", crossing.to)}`, "declared"), body: `<div class="src">declared on the board</div>` }
+      ? { head: title(`${this.pinLink("region", crossing.from)} &rarr; ${this.pinLink("region", crossing.to)}`, "declared on the board"), body: escapeHtml(declarationDetail(crossing)) }
       : nothing;
+  }
+
+  /** A regional declaration supplies context. It cannot identify the transport of an individual call. */
+  private crossingLinks(crossings: WorldCrossing[]): string {
+    if (!crossings.length) return "";
+    return `<div class="via"><span class="k">Declared between regions</span>${crossings.map(c => `<div>${this.crossingLink(c)}</div>`).join("")}</div>`;
+  }
+
+  private crossingLink(crossing: WorldCrossing): string {
+    const { id, from, to } = crossing;
+    return this.pinLink("crossing", id, `${from} → ${to} · ${declarationDetail(crossing)}`);
   }
 
   /** A neighbour's name visits that piece. Its wire opens the evidence, including when no part of the line is exposed. */
@@ -2074,21 +2085,27 @@ export class WorldMapController {
       const names = rows.map((road) => road.from === piece ? road.to : road.from);
       if (!full) return `<div class="via"><span class="k">${heading}</span> ${[...new Set(names)].map(escapeHtml).join(", ")}</div>`;
       return rows.map((road, i) => {
-        const direction = road.basis === "declared" ? (road.from === piece ? "to " : "from ") : "";
-        return `<div class="relation"><span class="k">${i ? "" : heading}</span><span>${direction}${this.pinLink("piece", names[i])}</span>${this.roadLink(road)}</div>`;
+        const direction = road.basis !== "declared" ? "" : road.kind === "stands"
+          ? (road.from === piece ? "depends on " : "dependency of ")
+          : (road.from === piece ? "to " : "from ");
+        return `<div class="relation"><span class="k">${i ? "" : heading}</span><span>${direction}${this.pinLink("piece", names[i])}</span>${this.roadLink(road, rows)}</div>`;
       }).join("");
     }).join("");
     return full && grouped ? `<div class="relations">${grouped}</div>` : grouped;
   }
 
-  private roadLink(road: WorldRoad, both = false): string {
-    const detail = road.over ?? road.door?.name ?? (road.basis === "declared" ? "connection" : referenceCount(road));
+  private roadLink(road: WorldRoad, neighbours?: WorldRoad[]): string {
+    const detail = road.basis === "declared" ? declarationDetail(road) : road.door?.name ?? referenceCount(road);
     const verb = road.basis === "declared" && road.kind === "stands" ? "depends on" : "→";
     const ends = `${road.from} ${verb} ${road.to}`;
     const scope = road.incidental ? "tests or samples · " : "";
     const label = escapeHtml(`Show ${scope}${ends} · ${detail} (${BASIS_WORDS[road.basis]})`);
     const copy = road.door ? ` data-copy-name="${escapeHtml(road.door.name)}"` : "";
-    return `<button type="button" class="wire-link" data-pin-kind="road" data-pin-id="${escapeHtml(road.id)}"${copy} title="${label}" aria-label="${label}">${CONNECTION_ICON}<span>${escapeHtml(both ? `${scope}${ends} · ${detail}` : detail)}</span></button>`;
+    // A long address can crowd other neighbours off a phone. Keep it on the wire and tooltip unless needed here.
+    let text = detail;
+    if (!neighbours) text = `${scope}${ends} · ${detail}`;
+    else if (road.door?.kind === "address" && road.over && !neighbours.some(other => other !== road && other.from === road.from && other.to === road.to)) text = road.over;
+    return `<button type="button" class="wire-link" data-pin-kind="road" data-pin-id="${escapeHtml(road.id)}"${copy} title="${label}" aria-label="${label}">${CONNECTION_ICON}<span>${escapeHtml(text)}</span></button>`;
   }
 
   /** A file-level import and a parameter on a named symbol can have the same two files and label. Keep the distinction. */
@@ -2126,9 +2143,9 @@ export class WorldMapController {
     if (alternatives.length) {
       const links = alternatives.map((id) => {
         const road = this.model.roads.find((candidate) => candidate.id === id);
-        if (road) return this.roadLink(road, true);
+        if (road) return this.roadLink(road);
         const crossing = this.model.crossings.find((candidate) => candidate.id === id);
-        return crossing ? this.pinLink("crossing", id, crossing.over ?? id) : "";
+        return crossing ? this.crossingLink(crossing) : "";
       });
       this.evidence.querySelector(".head")?.insertAdjacentHTML("afterend", `<div class="also"><span class="k">Also here</span> ${links.join(" ")}</div>`);
     }
@@ -3410,6 +3427,10 @@ function svgElement(tag: string, attributes: Record<string, string | number>, pa
 
 function referenceCount(road: WorldRoad): string {
   return `${road.count} reference${road.count === 1 ? "" : "s"}`;
+}
+
+function declarationDetail({ door, over }: WorldRoad | WorldCrossing): string {
+  return [door?.name, over && `over ${over}`].filter(Boolean).join(" · ") || "connection";
 }
 
 function basename(path: string): string {

@@ -131,8 +131,10 @@ test.describe("The way down from the World Map", () => {
   test("on a board of packages, a declared wire offers no way down, and a wire of many files pins a few and says how many", async ({ browser }) => {
     const { page, close } = await visit(browser, "question", true);
     // A wire the board only declares has no file behind it.
-    await page.evaluate(() => window.__worldMap!.pin("road", "live-documentation>engine::declared"));
+    await page.evaluate(() => window.__worldMap!.pin("piece", "live-documentation"));
+    await evidence(page).getByRole("button", { name: /^Show live-documentation → engine /u }).press("Enter");
     await expect(evidence(page)).toHaveClass(/pinned/);
+    await expect(evidence(page)).toContainText("declared on the board");
     await expect(evidence(page).locator("a[data-open-road]")).toHaveCount(0);
     // The scripts stand on the generator through more files than one picture is asked to hold.
     await page.evaluate(() => window.__worldMap!.pin("road", "scripts>generator::source"));
