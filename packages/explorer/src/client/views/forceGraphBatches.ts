@@ -1197,10 +1197,14 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         if (!lines.enabled[i]) continue;
         const a = lineEnds[2 * i];
         const b = lineEnds[2 * i + 1];
+        const linkData = lines.entries[i].data as { kind?: string; count?: number; forward?: number; backward?: number };
         collectLinks.push({
           sourceId: nodes.entries[a].data.id,
           targetId: nodes.entries[b].data.id,
-          kind: (lines.entries[i].data as { kind?: string }).kind,
+          kind: linkData.kind,
+          count: linkData.count,
+          forward: linkData.forward,
+          backward: linkData.backward,
           enabled: true
         });
       }

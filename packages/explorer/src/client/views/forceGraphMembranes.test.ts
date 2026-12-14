@@ -22,7 +22,7 @@ describe("3D electron-density membranes (2026-12-14)", () => {
         { id: "a", x: -24, y: 0, z: 0, radius: 7 },
         { id: "b", x: 24, y: 0, z: 0, radius: 7 }
       ],
-      edges: [{ a: 0, b: 1 }],
+      edges: [{ a: 0, b: 1, refCount: 2 }],
       alphaMemberIds: ["a", "b"]
     };
 
@@ -121,7 +121,7 @@ describe("3D electron-density membranes (2026-12-14)", () => {
         { id: "a", x: -26, y: 0, z: 0, radius: 6, weight: 1 },
         { id: "b", x: 26, y: 0, z: 0, radius: 6, weight: 1 }
       ],
-      edges: [{ a: 0, b: 1, weight: 1 }],
+      edges: [{ a: 0, b: 1, weight: 1, refCount: 2 }],
       alphaMemberIds: ["a", "b"]
     }], 24);
 
@@ -131,7 +131,7 @@ describe("3D electron-density membranes (2026-12-14)", () => {
         { id: "a", x: -26, y: 0, z: 0, radius: 6, weight: 1 },
         { id: "b", x: 26, y: 0, z: 0, radius: 6, weight: 0.4 }
       ],
-      edges: [{ a: 0, b: 1, weight: 0 }],
+      edges: [{ a: 0, b: 1, weight: 0, refCount: 2 }],
       alphaMemberIds: ["a", "b"]
     }], 24);
 
@@ -306,7 +306,7 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(built.buildMs).toBeLessThan(5_000);
   });
 
-  it("maintains continuous Nyquist-safe capsule bridges even across a 1000-unit component span", () => {
+  it("maintains continuous Nyquist-safe covalent bridges even across a 1000-unit component span", () => {
     const wide = buildMembraneGeometry([
       {
         id: "flow:wide",
@@ -314,7 +314,7 @@ describe("3D electron-density membranes (2026-12-14)", () => {
           { id: "a", x: -500, y: 0, z: 0, radius: 6, weight: 1 },
           { id: "b", x: 500, y: 0, z: 0, radius: 6, weight: 1 }
         ],
-        edges: [{ a: 0, b: 1, weight: 1 }],
+        edges: [{ a: 0, b: 1, weight: 1, refCount: 2 }],
         alphaMemberIds: ["a", "b"]
       }
     ]);
@@ -323,6 +323,115 @@ describe("3D electron-density membranes (2026-12-14)", () => {
       if (Math.abs(wide.positions[i]) < 150) bridgeVerts++;
     }
     expect(bridgeVerts).toBeGreaterThan(20);
+  });
+
+  it("sculpts 1-symbol Flow ties as directional reaching blebs on tight local sub-AABBs and thickens multi-symbol covalent necks monotonically", () => {
+    // 1. A 1-symbol tie across an open gap produces opposing reaching blebs (open midpoint gap, not a fat bridge)
+    //    AND splits detached nodes onto tight local sub-AABBs sharing one logical groupIndex (high local vertex smoothness).
+    const weakPair = buildMembraneGeometry([{
+      id: "flow:weak-wide",
+      nodes: [
+        { id: "a", x: -220, y: 0, z: 0, radius: 6, weight: 1 },
+        { id: "b", x: 220, y: 0, z: 0, radius: 6, weight: 1 }
+      ],
+      edges: [{ a: 0, b: 1, weight: 1, refCount: 1 }],
+      alphaMemberIds: ["a", "b"]
+    }]);
+    expect(weakPair.ranges).toHaveLength(1);
+    let midVerts = 0;
+    let aReachRight = -Infinity;
+    let aReachLeft = Infinity;
+    for (let i = 0; i < weakPair.positions.length; i += 3) {
+      const x = weakPair.positions[i];
+      expect(weakPair.groups[i / 3]).toBe(0);
+      if (Math.abs(x) < 60) midVerts++;
+      if (x < 0) {
+        if (x > aReachRight) aReachRight = x;
+        if (x < aReachLeft) aReachLeft = x;
+      }
+    }
+    expect(midVerts).toBe(0);
+    // Tight sub-AABB yields rich smooth teardrops (> 400 verts across the two nodes) and directional reaching toward `b` (+X).
+    expect(weakPair.positions.length / 3).toBeGreaterThan(400);
+    expect(aReachRight - (-220)).toBeGreaterThan((-220) - aReachLeft + 1.5);
+
+    // 1b. Close 1-symbol neighbours stay in one smooth-max volume so separate sub-AABB shells never intersect
+    //     (every surface vertex clears both node sphere cores with zero interior penetration).
+    const closeWeak = buildMembraneGeometry([{
+      id: "flow:weak-close",
+      nodes: [
+        { id: "a", x: -18, y: 0, z: 0, radius: 6, weight: 1 },
+        { id: "b", x: 18, y: 0, z: 0, radius: 6, weight: 1 },
+        { id: "far", x: 240, y: 0, z: 0, radius: 6, weight: 1 }
+      ],
+      edges: [
+        { a: 0, b: 1, weight: 1, refCount: 1 },
+        { a: 1, b: 2, weight: 1, refCount: 1 }
+      ],
+      alphaMemberIds: ["a", "b", "far"]
+    }]);
+    for (let i = 0; i < closeWeak.positions.length; i += 3) {
+      const px = closeWeak.positions[i], py = closeWeak.positions[i + 1], pz = closeWeak.positions[i + 2];
+      expect(Math.hypot(px + 18, py, pz), "no shell penetrates node a").toBeGreaterThan(6);
+      expect(Math.hypot(px - 18, py, pz), "no shell penetrates node b").toBeGreaterThan(6);
+    }
+
+    // 2. Multi-symbol covalent bonds (`refCount >= 2`) thicken monotonically with `refCount`.
+    const measureMidRadius = (refCount: number): number => {
+      const built = buildMembraneGeometry([{
+        id: `flow:bond-${refCount}`,
+        nodes: [
+          { id: "a", x: -42, y: 0, z: 0, radius: 6, weight: 1 },
+          { id: "b", x: 42, y: 0, z: 0, radius: 6, weight: 1 }
+        ],
+        edges: [{ a: 0, b: 1, weight: 1, refCount }],
+        alphaMemberIds: ["a", "b"]
+      }], 32);
+      let maxR = 0;
+      for (let i = 0; i < built.positions.length; i += 3) {
+        if (Math.abs(built.positions[i]) < 6) {
+          const r = Math.hypot(built.positions[i + 1], built.positions[i + 2]);
+          if (r > maxR) maxR = r;
+        }
+      }
+      return maxR;
+    };
+    const neck2 = measureMidRadius(2);
+    const neck16 = measureMidRadius(16);
+    expect(neck2).toBeGreaterThan(0);
+    expect(neck16).toBeGreaterThan(neck2 * 1.25);
+
+    // 3. collectMembraneGroups assigns higher inbound fan-in haloScale to multi-caller providers in Flow,
+    //    while keeping Structure 100% uniform (`haloScale === undefined`).
+    const flowGroups = collectMembraneGroups({
+      mode: "flow",
+      nodes: [
+        { id: "hub.ts", x: 0, y: 0, z: 0, radius: 6, codeRelativePath: "src/hub.ts", enabled: true },
+        { id: "c1.ts", x: 40, y: 0, z: 0, radius: 5, codeRelativePath: "src/c1.ts", enabled: true },
+        { id: "c2.ts", x: -40, y: 0, z: 0, radius: 5, codeRelativePath: "src/c2.ts", enabled: true }
+      ],
+      links: [
+        { sourceId: "c1.ts", targetId: "hub.ts", kind: "import", count: 8, forward: 8, backward: 0, enabled: true },
+        { sourceId: "c2.ts", targetId: "hub.ts", kind: "import", count: 5, forward: 5, backward: 0, enabled: true }
+      ],
+      wrappedSeeds: new Set()
+    });
+    const hub = flowGroups[0].nodes.find(n => n.id === "hub.ts")!;
+    const leaf = flowGroups[0].nodes.find(n => n.id === "c1.ts")!;
+    expect(hub.haloScale!).toBeGreaterThan(leaf.haloScale! * 1.5);
+    expect(flowGroups[0].edges.map(e => e.refCount).sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([5, 8]);
+
+    const structGroups = collectMembraneGroups({
+      mode: "structure",
+      nodes: [
+        { id: "directory:src", x: 0, y: 0, z: 0, radius: 6, codeRelativePath: "src", directoryPath: "src", enabled: true },
+        { id: "src/hub.ts", x: 10, y: 10, z: 0, radius: 6, codeRelativePath: "src/hub.ts", enabled: true },
+        { id: "src/c1.ts", x: -10, y: 10, z: 0, radius: 5, codeRelativePath: "src/c1.ts", enabled: true }
+      ],
+      links: [],
+      wrappedSeeds: new Set()
+    });
+    expect(structGroups[0].nodes.every(n => n.haloScale === undefined)).toBe(true);
   });
 
   it("caps redundant interior chords on a 1,400-node / 4,800-edge Whole mega-component without stalling", () => {

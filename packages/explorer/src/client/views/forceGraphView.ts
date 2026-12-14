@@ -3606,6 +3606,45 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const visible = hovered ? a === hovered || b === hovered : path?.length ? (onPath || pathTreeSpoke) : true;
         return { visible, onPath: onPath && visible, dimmed: frontier(a) || frontier(b), changed: !!historyChanges?.changedPairs.has(pairKey(a, b)) };
       };
+      const engagedFileIds = new Set(pins.entries.map(pin => pin.nodeId));
+      const addEngagedFile = (id: string | null | undefined): void => {
+        if (!id) return;
+        const n = liveNodes.get(id);
+        if (n && n.directoryPath === undefined && n.shellFiles === undefined) engagedFileIds.add(id);
+      };
+      addEngagedFile(focusedId);
+      addEngagedFile(inspected);
+      const activeEngagedPrimary = inspected && engagedFileIds.has(inspected)
+        ? inspected
+        : focusedId && engagedFileIds.has(focusedId) ? focusedId : null;
+      // Slice 2A (2026-12-14): in 3D Flow with membranes active (`GroupWrappers !== "off"`), hide resting intra-group
+      // reference wires by default (letting semantic covalent tunnels and 1-ref reaching blebs speak cleanly), reveal
+      // direct wires crisply on hover/pin/focus/path (dimming earlier pins' non-direct wires on hop-by-hop navigation),
+      // and whisper the interacted cluster's internal web (`0.105` hairline). Inter-group, shell-to-sphere, document,
+      // and `GroupWrappers === "off"` wires remain completely untouched.
+      const intraMembraneWirePolicy = (link: ForceGraphLink, onPath: boolean): "normal" | "hide" | "whisper" => {
+        if (!wrapping() || state.spatialLayout !== "flow" || onPath || !isReferenceLink(link)) return "normal";
+        const a = resolveLinkEndpoint(link.source), b = resolveLinkEndpoint(link.target);
+        const gA = forceGraphInstance?.membraneGroupOf(a) ?? -1;
+        if (gA < 0 || gA !== (forceGraphInstance?.membraneGroupOf(b) ?? -1)) return "normal";
+        if (hovered) {
+          if (a === hovered || b === hovered) return "normal";
+          const hoveredGroup = forceGraphInstance?.membraneGroupOf(hovered) ?? -1;
+          return gA === hoveredGroup ? "whisper" : "hide";
+        }
+        if (engagedFileIds.size > 0) {
+          if (engagedFileIds.size > 1 && activeEngagedPrimary !== null) {
+            if (a === activeEngagedPrimary || b === activeEngagedPrimary) return "normal";
+          } else if (engagedFileIds.has(a) || engagedFileIds.has(b)) {
+            return "normal";
+          }
+          for (const engagedId of engagedFileIds) {
+            if ((forceGraphInstance?.membraneGroupOf(engagedId) ?? -1) === gA) return "whisper";
+          }
+          return "hide";
+        }
+        return "hide";
+      };
       forceGraphInstance?.linkColor((link: ForceGraphLink) => {
         const { visible, onPath, dimmed, changed } = regard(link), { kind, scene, history } = activePalette();
         // Containment is the structure itself, drawn as a line; a reference revealed in the structure layout reads
@@ -3617,11 +3656,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (link.kind === "cited-by") return rgba(scene.citedBy, !visible ? 0.06 : dimmed ? 0.2 : 0.55);
         if (onPath) return rgba(scene.wire, 0.9);
         if (state.spatialLayout === "structure") return rgba(scene.wire, !visible ? 0 : hovered ? 0.32 : 0.5);
+        const wirePolicy = intraMembraneWirePolicy(link, onPath);
+        if (wirePolicy === "hide" && !(changed && glows(emphasis))) return rgba(scene.wire, 0);
         // In 3D Connections, salience-grade direct reference wires touching asked subjects by reference count (0.22..0.56),
         // keep shell attachments quiet (0.28 direct / 0.10 frontier), keep whole-root/unpinned overviews at 0.14 (depth-fogged),
         // and reveal any hovered sphere's wires at 0.50 (2026-11-25). Under history emphasis changed wires glow in `history.changed`.
         let alpha: number;
-        if (!visible) {
+        if (wirePolicy === "whisper") {
+          alpha = 0.105;
+        } else if (!visible) {
           alpha = 0.025;
         } else if (hovered) {
           alpha = 0.5;
@@ -3645,12 +3688,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // A common scale for every wire; reference counts retain their relative weight while camera motion and spring
       // stretch change no base width, and a path's wires are twice as wide. Zoom resistance controls the projection.
       forceGraphInstance?.linkWidth((link: ForceGraphLink) => {
+        const onPath = regard(link).onPath;
+        if (intraMembraneWirePolicy(link, onPath) === "whisper") return state.tuning.forceGraph.linkWidth * 0.72;
         const macroFlow = askedAbout.size === 0 && scanRootFlowActive && communityShells.size > 0 && isReferenceLink(link);
         const weight = link.kind === "related-doc" || link.kind === "cited-by" ? 0.5
           : link.kind === "containment" ? 1
           : macroFlow ? Math.min(2.6, 0.85 + 0.26 * Math.log2(Math.max(1, link.count)))
           : Math.min(3, 1 + 0.375 * Math.log2(Math.max(1, link.count)));
-        return state.tuning.forceGraph.linkWidth * (regard(link).onPath ? 2 : 1) * weight;
+        return state.tuning.forceGraph.linkWidth * (onPath ? 2 : 1) * weight;
       });
       // Hovered wires, active path wires, strong direct reference wires (`count >= 4`) touching asked subjects, and strong
       // macro bundled community wires (`count >= 8`) stay exempt from depth fog (2026-11-25, 2026-12-06).

@@ -64,6 +64,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private membraneAskedHubs: ReadonlySet<string> = new Set();
   private membraneDirectDeletedDirs: ReadonlySet<string> = new Set();
   private lastMembraneSig = "";
+  private lastMembraneMembershipSig = "";
   private lastMembraneSyncAt = -Infinity;
   private membraneSyncPending = false;
   private membraneDeferred = false;
@@ -343,6 +344,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     }
     return this;
   }
+  /** Rendered membrane group index for `nodeId` (`-1` when absent or membranes hidden). */
+  membraneGroupOf(nodeId: string): number { return this.membranes.groupIndexOf(nodeId); }
   /** Defer large-graph membrane rebuilds until reveal & physics settle, flushing once cleanly at rest. */
   setMembraneDeferred(deferred: boolean): void {
     const next = Boolean(deferred);
@@ -389,6 +392,15 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     if (rebuild) {
       const collected = this.buffers.collectMembraneScene(this.membraneMode, this.membraneEnabled, this.membraneLoneNames);
       this.membranes.syncGeometry(collected);
+      const nextMembershipSig = collected.enabled
+        ? `${collected.mode}|${collected.groups.map(g => `${g.id}:${g.nodes.length}`).join(",")}`
+        : "off";
+      if (nextMembershipSig !== this.lastMembraneMembershipSig) {
+        this.lastMembraneMembershipSig = nextMembershipSig;
+        // Re-evaluate resting intra-membrane wire styling once when rendered group membership actually changes.
+        this.buffers.invalidateAppearance();
+        this.appearance++;
+      }
     }
     this.membranes.syncAlphas(
       id => this.buffers.nodeAlphaOf(id),

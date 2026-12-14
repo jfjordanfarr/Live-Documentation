@@ -48,6 +48,9 @@ export const MIN_MEMBRANE_GROUP_SIZE = 2;
 /** Maximum capsule chords rasterized inside one mega-group (all nodes keep full spheres; keeps 1,400-node Whole graphs fast). */
 export const MAX_GROUP_CAPSULE_EDGES = 250;
 
+/** Max group node count for tight sub-AABB splitting along strong covalent bonds (keeps detached 1-ref blebs glass-smooth). */
+const SUB_AABB_SPLIT_LIMIT = 120;
+
 /** One weighted node inside a membrane group (ready for continuous `weight in [0, 1]` History/morph transitions). */
 export interface MembraneNode {
   id: string;
@@ -57,6 +60,8 @@ export interface MembraneNode {
   radius: number;
   /** Optional smooth contribution weight in `[0, 1]` (defaults to `1`). */
   weight?: number;
+  /** Optional semantic halo multiplier derived from inbound fan-in in 3D Flow (`1` in 3D Structure). */
+  haloScale?: number;
 }
 
 /** One weighted internal capsule edge connecting two node indices within a membrane group. */
@@ -65,6 +70,8 @@ export interface MembraneEdge {
   b: number;
   /** Optional smooth contribution weight in `[0, 1]` (defaults to `1`). */
   weight?: number;
+  /** Summed reference count along this pair (`>= 2` forms covalent tunnels; `1` forms directional reaching blebs in 3D Flow). */
+  refCount?: number;
 }
 
 /** One independent cluster or open directory whose SDF is rasterized in its own local AABB grid. */
@@ -98,6 +105,9 @@ export interface MembraneCollectLink {
   sourceId: string;
   targetId: string;
   kind?: string;
+  count?: number;
+  forward?: number;
+  backward?: number;
   enabled: boolean;
 }
 
@@ -170,6 +180,7 @@ export interface SpatialMembranes {
   setPalette(palette: Palette, sky: WorldSky): void;
   syncGeometry(input: MembraneSceneInput): void;
   syncAlphas(alphaOf: (nodeId: string) => number, includeHub?: (hubId: string, directoryPath: string) => boolean): boolean;
+  groupIndexOf(nodeId: string): number;
   getState(): SpatialMembranesState;
   dispose(): void;
 }
@@ -271,26 +282,57 @@ export function collectMembraneGroups(input: MembraneCollectInput): MembraneGrou
     if (eligible.size < MIN_MEMBRANE_GROUP_SIZE) return [];
 
     const adj = new Map<string, Set<string>>();
-    const pairSeen = new Set<string>();
-    const rawPairs: Array<[string, string]> = [];
+    const pairRefCounts = new Map<string, { a: string; b: string; refCount: number }>();
+    const inboundCallers = new Map<string, Set<string>>();
+    const inboundRefTotals = new Map<string, number>();
+    const recordInbound = (target: string, caller: string, refs: number): void => {
+      if (!(refs > 0) || !eligible.has(target)) return;
+      let callers = inboundCallers.get(target);
+      if (!callers) { callers = new Set(); inboundCallers.set(target, callers); }
+      callers.add(caller);
+      inboundRefTotals.set(target, (inboundRefTotals.get(target) ?? 0) + refs);
+    };
+
     for (let i = 0; i < links.length; i++) {
       const link = links[i];
       if (!link.enabled || link.kind === "containment") continue;
       const a = link.sourceId;
       const b = link.targetId;
-      if (a === b || !eligible.has(a) || !eligible.has(b)) continue;
+      if (a === b) continue;
+      const refCount = Math.max(1, link.count ?? 1);
+      // Count inbound calls from ANY visible caller (including collapsed bubbles) for honest provider fan-in.
+      if (link.forward !== undefined || link.backward !== undefined) {
+        if ((link.forward ?? 0) > 0) recordInbound(b, a, link.forward ?? 0);
+        if ((link.backward ?? 0) > 0) recordInbound(a, b, link.backward ?? 0);
+      } else {
+        recordInbound(b, a, refCount);
+      }
+      if (!eligible.has(a) || !eligible.has(b)) continue;
       const key = a < b ? `${a}\0${b}` : `${b}\0${a}`;
-      if (pairSeen.has(key)) continue;
-      pairSeen.add(key);
-      rawPairs.push([a, b]);
-      let setA = adj.get(a);
-      if (!setA) { setA = new Set(); adj.set(a, setA); }
-      setA.add(b);
-      let setB = adj.get(b);
-      if (!setB) { setB = new Set(); adj.set(b, setB); }
-      setB.add(a);
+      const existing = pairRefCounts.get(key);
+      if (existing) {
+        existing.refCount += refCount;
+      } else {
+        pairRefCounts.set(key, { a, b, refCount });
+        let setA = adj.get(a);
+        if (!setA) { setA = new Set(); adj.set(a, setA); }
+        setA.add(b);
+        let setB = adj.get(b);
+        if (!setB) { setB = new Set(); adj.set(b, setB); }
+        setB.add(a);
+      }
     }
 
+    // Restrained inbound fan-in node padding: lean around leaf consumers, plumper around high fan-in providers.
+    for (const [id, node] of eligible) {
+      const inDegree = inboundCallers.get(id)?.size ?? 0;
+      const inboundRefs = inboundRefTotals.get(id) ?? 0;
+      node.haloScale = inDegree === 0
+        ? 0.72
+        : Math.min(1.85, 0.88 + 0.30 * Math.log1p(inDegree) + 0.12 * Math.log1p(inboundRefs));
+    }
+
+    const rawPairs = [...pairRefCounts.values()];
     const visited = new Set<string>();
     const sortedIds = [...eligible.keys()].sort();
     for (const startId of sortedIds) {
@@ -322,10 +364,10 @@ export function collectMembraneGroups(input: MembraneCollectInput): MembraneGrou
       });
       const compEdges: MembraneEdge[] = [];
       for (let i = 0; i < rawPairs.length; i++) {
-        const ia = indexOf.get(rawPairs[i][0]);
-        const ib = indexOf.get(rawPairs[i][1]);
+        const ia = indexOf.get(rawPairs[i].a);
+        const ib = indexOf.get(rawPairs[i].b);
         if (ia !== undefined && ib !== undefined) {
-          compEdges.push({ a: ia, b: ib, weight: 1 });
+          compEdges.push({ a: ia, b: ib, weight: 1, refCount: rawPairs[i].refCount });
         }
       }
       groups.push({
@@ -639,141 +681,54 @@ interface BuiltGroupMesh {
   indices: Uint32Array;
 }
 
+/** Create one compiled SDF capsule or sphere primitive with precomputed unpadded AABB bounds. */
+function makePrimitive(ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number): SdfPrimitive {
+  const ux = bx - ax;
+  const uy = by - ay;
+  const uz = bz - az;
+  const lenSq = ux * ux + uy * uy + uz * uz;
+  return {
+    ax, ay, az, ux, uy, uz, lenSq, invLenSq: lenSq > 1e-10 ? 1 / lenSq : 0, r,
+    loX: ax < bx ? ax : bx, hiX: ax > bx ? ax : bx,
+    loY: ay < by ? ay : by, hiY: ay > by ? ay : by,
+    loZ: az < bz ? az : bz, hiZ: az > bz ? az : bz
+  };
+}
+
+/** Merge one or more tight sub-AABB meshes belonging to the same logical group into one buffer. */
+function mergeSubMeshes(parts: readonly BuiltGroupMesh[]): BuiltGroupMesh | null {
+  if (parts.length === 0) return null;
+  if (parts.length === 1) return parts[0];
+  let totalVerts = 0;
+  let totalIndices = 0;
+  for (let i = 0; i < parts.length; i++) {
+    totalVerts += parts[i].positions.length / 3;
+    totalIndices += parts[i].indices.length;
+  }
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = new Float32Array(totalVerts * 3);
+  const indices = new Uint32Array(totalIndices);
+  let vOff = 0;
+  let iOff = 0;
+  for (let p = 0; p < parts.length; p++) {
+    const part = parts[p];
+    const vCount = part.positions.length / 3;
+    positions.set(part.positions, vOff * 3);
+    normals.set(part.normals, vOff * 3);
+    for (let j = 0; j < part.indices.length; j++) {
+      indices[iOff + j] = part.indices[j] + vOff;
+    }
+    vOff += vCount;
+    iOff += part.indices.length;
+  }
+  return { positions, normals, indices };
+}
+
 /**
- * Extract one closed, indexed, Taubin-smoothed Surface Nets mesh with outward winding and analytic SDF gradient
- * normals for a single independent group inside its tight non-cubic AABB.
+ * Rasterize one compiled primitive list inside its tight non-cubic local AABB with Surface Nets,
+ * 3 non-shrinking Taubin smooth passes, and exact analytic smooth-max gradient normals.
  */
-function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMesh | null {
-  const { nodes, edges } = group;
-  if (nodes.length < MIN_MEMBRANE_GROUP_SIZE) return null;
-
-  const { neck, k: rawK, padFor } = groupFieldParams(nodes);
-  const cellsMax = Math.max(10, Math.floor(maxGridAxis));
-
-  // First estimate grid step from raw node bounds so wide-span groups enforce a Nyquist floor on capsule/sphere radii
-  // (preventing thin tubes from aliasing or shredding when a 1000-unit component shares one local voxel grid).
-  let estMinX = Infinity;
-  let estMaxX = -Infinity;
-  let estMinY = Infinity;
-  let estMaxY = -Infinity;
-  let estMinZ = Infinity;
-  let estMaxZ = -Infinity;
-  for (let i = 0; i < nodes.length; i++) {
-    const n = nodes[i];
-    const w = n.weight === undefined ? 1 : Math.max(0, Math.min(1, n.weight));
-    if (w <= 0.001) continue;
-    const rn = Math.max(0.5, n.radius);
-    const reach = (rn + padFor(rn)) * w + rawK;
-    if (n.x - reach < estMinX) estMinX = n.x - reach;
-    if (n.x + reach > estMaxX) estMaxX = n.x + reach;
-    if (n.y - reach < estMinY) estMinY = n.y - reach;
-    if (n.y + reach > estMaxY) estMaxY = n.y + reach;
-    if (n.z - reach < estMinZ) estMinZ = n.z - reach;
-    if (n.z + reach > estMaxZ) estMaxZ = n.z + reach;
-  }
-  if (!Number.isFinite(estMinX)) return null;
-  const estSpan = Math.max(1e-3, estMaxX - estMinX, estMaxY - estMinY, estMaxZ - estMinZ);
-  const estStep = estSpan / Math.max(6, cellsMax - 4);
-  const effectiveNeck = Math.max(neck, estStep * 1.32);
-  const k = Math.max(rawK, estStep * 1.55);
-  const minNodeRadius = estStep * 1.45;
-
-  const nodeRadii = new Float32Array(nodes.length);
-  for (let i = 0; i < nodes.length; i++) {
-    const n = nodes[i];
-    const w = n.weight === undefined ? 1 : Math.max(0, Math.min(1, n.weight));
-    if (w <= 0.001) continue;
-    const rn = Math.max(0.5, n.radius);
-    nodeRadii[i] = Math.max(rn + padFor(rn), minNodeRadius) * w;
-  }
-
-  // Select capsule edges: keep every edge on normal groups (`<= MAX_GROUP_CAPSULE_EDGES`); on huge mega-groups
-  // (e.g. a 1,400-node / 4,800-edge Whole component) drop edges already engulfed by overlapping endpoint spheres
-  // and deterministically keep a shortest-bridge spanning backbone plus shortest remaining bridges up to the cap.
-  let chosenEdges: readonly MembraneEdge[] = edges;
-  if (edges.length > MAX_GROUP_CAPSULE_EDGES) {
-    interface BridgeCandidate { edge: MembraneEdge; lenSq: number; }
-    const candidates: BridgeCandidate[] = [];
-    for (let i = 0; i < edges.length; i++) {
-      const edge = edges[i];
-      const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
-      if (w <= 0.001) continue;
-      const a = nodes[edge.a];
-      const b = nodes[edge.b];
-      if (!a || !b) continue;
-      const ux = b.x - a.x;
-      const uy = b.y - a.y;
-      const uz = b.z - a.z;
-      const lenSq = ux * ux + uy * uy + uz * uz;
-      const overlap = 0.72 * (nodeRadii[edge.a] + nodeRadii[edge.b]);
-      if (lenSq <= overlap * overlap) continue;
-      candidates.push({ edge, lenSq });
-    }
-    if (candidates.length <= MAX_GROUP_CAPSULE_EDGES) {
-      chosenEdges = candidates.map(c => c.edge);
-    } else {
-      candidates.sort((x, y) => x.lenSq - y.lenSq || x.edge.a - y.edge.a || x.edge.b - y.edge.b);
-      const parent = new Int32Array(nodes.length);
-      for (let i = 0; i < nodes.length; i++) parent[i] = i;
-      const find = (x: number): number => {
-        let cur = x;
-        while (parent[cur] !== cur) {
-          parent[cur] = parent[parent[cur]];
-          cur = parent[cur];
-        }
-        return cur;
-      };
-      const picked: MembraneEdge[] = [];
-      const leftovers: MembraneEdge[] = [];
-      for (let i = 0; i < candidates.length && picked.length < MAX_GROUP_CAPSULE_EDGES; i++) {
-        const edge = candidates[i].edge;
-        const ra = find(edge.a);
-        const rb = find(edge.b);
-        if (ra !== rb) {
-          parent[ra] = rb;
-          picked.push(edge);
-        } else if (leftovers.length < MAX_GROUP_CAPSULE_EDGES) {
-          leftovers.push(edge);
-        }
-      }
-      for (let i = 0; i < leftovers.length && picked.length < MAX_GROUP_CAPSULE_EDGES; i++) {
-        picked.push(leftovers[i]);
-      }
-      chosenEdges = picked;
-    }
-  }
-
-  const primitives: SdfPrimitive[] = [];
-
-  // Capsule primitives first (matching Astra's `cells/form.mjs` order), then padded spheres.
-  for (let i = 0; i < chosenEdges.length; i++) {
-    const edge = chosenEdges[i];
-    const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
-    if (w <= 0.001) continue;
-    const a = nodes[edge.a];
-    const b = nodes[edge.b];
-    if (!a || !b) continue;
-    const r = effectiveNeck * w;
-    const ux = b.x - a.x;
-    const uy = b.y - a.y;
-    const uz = b.z - a.z;
-    const lenSq = ux * ux + uy * uy + uz * uz;
-    primitives.push({
-      ax: a.x, ay: a.y, az: a.z, ux, uy, uz, lenSq, invLenSq: lenSq > 1e-10 ? 1 / lenSq : 0, r,
-      loX: a.x < b.x ? a.x : b.x, hiX: a.x > b.x ? a.x : b.x,
-      loY: a.y < b.y ? a.y : b.y, hiY: a.y > b.y ? a.y : b.y,
-      loZ: a.z < b.z ? a.z : b.z, hiZ: a.z > b.z ? a.z : b.z
-    });
-  }
-  for (let i = 0; i < nodes.length; i++) {
-    const r = nodeRadii[i];
-    if (r <= 0) continue;
-    const n = nodes[i];
-    primitives.push({
-      ax: n.x, ay: n.y, az: n.z, ux: 0, uy: 0, uz: 0, lenSq: 0, invLenSq: 0, r,
-      loX: n.x, hiX: n.x, loY: n.y, hiY: n.y, loZ: n.z, hiZ: n.z
-    });
-  }
+function rasterizePrimitives(primitives: readonly SdfPrimitive[], k: number, cellsMax: number): BuiltGroupMesh | null {
   if (primitives.length === 0) return null;
 
   // Tight world AABB across all active Nyquist-safe primitives.
@@ -982,7 +937,6 @@ function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMe
         const f0 = field[yOff + x];
         const inside0 = f0 >= 0;
 
-        // +X edge: (x, y, z) -> (x + 1, y, z), shared by cells at cx = x, cy in {y-1, y}, cz in {z-1, z}.
         if (x < nx - 1) {
           const inside1 = field[yOff + x + 1] >= 0;
           if (inside0 !== inside1) {
@@ -995,7 +949,6 @@ function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMe
             );
           }
         }
-        // +Y edge: (x, y, z) -> (x, y + 1, z), shared by cells at cy = y, cx in {x-1, x}, cz in {z-1, z}.
         if (y < ny - 1) {
           const inside1 = field[yOff + nx + x] >= 0;
           if (inside0 !== inside1) {
@@ -1008,7 +961,6 @@ function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMe
             );
           }
         }
-        // +Z edge: (x, y, z) -> (x, y, z + 1), shared by cells at cz = z, cx in {x-1, x}, cy in {y-1, y}.
         if (z < nz - 1) {
           const inside1 = field[yOff + slice + x] >= 0;
           if (inside0 !== inside1) {
@@ -1122,12 +1074,369 @@ function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMe
   return { positions, normals, indices };
 }
 
+/**
+ * Extract one closed, indexed, Taubin-smoothed Surface Nets mesh with outward winding and analytic SDF gradient
+ * normals for a single independent group. In 3D Flow (`<= 120` nodes), partitions strong (`refCount >= 2`) / touching
+ * sub-islands onto their own tight local AABBs so detached 1-symbol reaching teardrops render glass-smooth instead of
+ * aliasing on a wide parent grid, while merging cleanly under the parent group's single `uGroupAlpha` slot.
+ */
+function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMesh | null {
+  const { nodes, edges } = group;
+  if (nodes.length < MIN_MEMBRANE_GROUP_SIZE) return null;
+
+  const semanticBonds = group.id.startsWith("flow:");
+  const { neck, k: rawK, padFor } = groupFieldParams(nodes);
+  const cellsMax = Math.max(10, Math.floor(maxGridAxis));
+
+  const rawNodeRadii = new Float32Array(nodes.length);
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    const w = n.weight === undefined ? 1 : Math.max(0, Math.min(1, n.weight));
+    if (w <= 0.001) continue;
+    const rn = Math.max(0.5, n.radius);
+    const haloScale = semanticBonds && n.haloScale !== undefined ? n.haloScale : 1;
+    rawNodeRadii[i] = (rn + padFor(rn) * haloScale) * w;
+  }
+
+  // In small/medium 3D Flow groups, split strong-bond (`refCount >= 2`) or touching sub-islands onto tight local AABBs
+  // so detached 1-ref reaching blebs stay glass-smooth without wasting empty air voxels.
+  if (semanticBonds && nodes.length <= SUB_AABB_SPLIT_LIMIT) {
+    const parent = new Int32Array(nodes.length);
+    for (let i = 0; i < nodes.length; i++) parent[i] = i;
+    const find = (x: number): number => {
+      let cur = x;
+      while (parent[cur] !== cur) {
+        parent[cur] = parent[parent[cur]];
+        cur = parent[cur];
+      }
+      return cur;
+    };
+    const unite = (a: number, b: number): void => {
+      const ra = find(a);
+      const rb = find(b);
+      if (ra !== rb) parent[ra] = rb;
+    };
+
+    // Merge endpoints connected by covalent bonds (`refCount >= 2`) or 1-ref pairs whose reaching blebs + smooth-max
+    // halo could approach each other, so separate sub-AABBs can NEVER intersect with a double-wall glass seam.
+    const edgeMergeGap = Math.max(neck * 2.8, rawK * 2.2);
+    for (let i = 0; i < edges.length; i++) {
+      const edge = edges[i];
+      const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
+      if (w <= 0.001) continue;
+      const a = nodes[edge.a];
+      const b = nodes[edge.b];
+      if (!a || !b) continue;
+      const refCount = Math.max(1, edge.refCount ?? 1);
+      if (refCount >= 2) {
+        unite(edge.a, edge.b);
+        continue;
+      }
+      const dist = Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2 + (b.z - a.z) ** 2);
+      if (dist - rawNodeRadii[edge.a] - rawNodeRadii[edge.b] <= edgeMergeGap) {
+        unite(edge.a, edge.b);
+      }
+    }
+    // Also merge any two nodes whose padded envelopes + bleb/smooth-max reach could overlap, even without a direct edge,
+    // guaranteeing every emitted sub-AABB shell is strictly disjoint in 3D space.
+    const pairClearance = Math.max(rawK * 1.6, neck * 2.0);
+    for (let i = 0; i < nodes.length; i++) {
+      if (rawNodeRadii[i] <= 0) continue;
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        if (rawNodeRadii[j] <= 0 || find(i) === find(j)) continue;
+        const b = nodes[j];
+        const touch = rawNodeRadii[i] + rawNodeRadii[j] + pairClearance;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dz = b.z - a.z;
+        if (dx * dx + dy * dy + dz * dz <= touch * touch) unite(i, j);
+      }
+    }
+
+    const buckets = new Map<number, number[]>();
+    for (let i = 0; i < nodes.length; i++) {
+      if (rawNodeRadii[i] <= 0) continue;
+      const root = find(i);
+      let list = buckets.get(root);
+      if (!list) { list = []; buckets.set(root, list); }
+      list.push(i);
+    }
+
+    if (buckets.size > 1) {
+      interface BlebSpec { from: number; to: number; weight: number; }
+      const subEdges = new Map<number, MembraneEdge[]>();
+      const subBlebs = new Map<number, BlebSpec[]>();
+      for (const root of buckets.keys()) {
+        subEdges.set(root, []);
+        subBlebs.set(root, []);
+      }
+
+      for (let i = 0; i < edges.length; i++) {
+        const edge = edges[i];
+        const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
+        if (w <= 0.001 || rawNodeRadii[edge.a] <= 0 || rawNodeRadii[edge.b] <= 0) continue;
+        const ra = find(edge.a);
+        const rb = find(edge.b);
+        if (ra === rb) {
+          subEdges.get(ra)!.push(edge);
+        } else {
+          // Cross-sub-island 1-ref tie: emit opposing reaching blebs into each endpoint's tight local AABB.
+          subBlebs.get(ra)!.push({ from: edge.a, to: edge.b, weight: w });
+          subBlebs.get(rb)!.push({ from: edge.b, to: edge.a, weight: w });
+        }
+      }
+
+      const subMeshes: BuiltGroupMesh[] = [];
+      for (const [root, memberIndices] of buckets) {
+        const localEdges = subEdges.get(root)!;
+        const localBlebs = subBlebs.get(root)!;
+        const subAxis = memberIndices.length === 1
+          ? Math.min(cellsMax, 20)
+          : memberIndices.length <= 4
+            ? Math.min(cellsMax, 28)
+            : cellsMax;
+
+        // Estimate tight local grid step for this sub-island.
+        let sMinX = Infinity;
+        let sMaxX = -Infinity;
+        let sMinY = Infinity;
+        let sMaxY = -Infinity;
+        let sMinZ = Infinity;
+        let sMaxZ = -Infinity;
+        for (let m = 0; m < memberIndices.length; m++) {
+          const idx = memberIndices[m];
+          const n = nodes[idx];
+          const reach = rawNodeRadii[idx] + rawK;
+          if (n.x - reach < sMinX) sMinX = n.x - reach;
+          if (n.x + reach > sMaxX) sMaxX = n.x + reach;
+          if (n.y - reach < sMinY) sMinY = n.y - reach;
+          if (n.y + reach > sMaxY) sMaxY = n.y + reach;
+          if (n.z - reach < sMinZ) sMinZ = n.z - reach;
+          if (n.z + reach > sMaxZ) sMaxZ = n.z + reach;
+        }
+        const subSpan = Math.max(1e-3, sMaxX - sMinX, sMaxY - sMinY, sMaxZ - sMinZ);
+        const subStep = subSpan / Math.max(6, subAxis - 4);
+        const subNeck = Math.max(neck, subStep * 1.32);
+        const subK = Math.max(rawK, subStep * 1.55);
+
+        const primitives: SdfPrimitive[] = [];
+        for (let e = 0; e < localEdges.length; e++) {
+          const edge = localEdges[e];
+          const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
+          const a = nodes[edge.a];
+          const b = nodes[edge.b];
+          const refCount = Math.max(1, edge.refCount ?? 1);
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dz = b.z - a.z;
+          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (refCount === 1) {
+            const gap = dist - rawNodeRadii[edge.a] - rawNodeRadii[edge.b];
+            if (dist > 1e-4 && gap > subStep * 1.4) {
+              const blebR = Math.max(subNeck * 0.56, subStep * 1.12) * w;
+              const protrude = Math.min(gap * 0.28, subNeck * 1.65);
+              const invD = 1 / dist;
+              const dirX = dx * invD;
+              const dirY = dy * invD;
+              const dirZ = dz * invD;
+              const reachA = Math.max(subStep * 0.5, rawNodeRadii[edge.a] + protrude - blebR);
+              const reachB = Math.max(subStep * 0.5, rawNodeRadii[edge.b] + protrude - blebR);
+              primitives.push(makePrimitive(a.x, a.y, a.z, a.x + dirX * reachA, a.y + dirY * reachA, a.z + dirZ * reachA, blebR));
+              primitives.push(makePrimitive(b.x, b.y, b.z, b.x - dirX * reachB, b.y - dirY * reachB, b.z - dirZ * reachB, blebR));
+            } else if (gap > 0) {
+              primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, Math.max(subNeck * 0.55, subStep * 1.12) * w));
+            }
+            continue;
+          }
+          const bondFactor = Math.min(1.65, 0.72 + 0.28 * Math.log2(refCount));
+          const r = Math.max(subNeck * bondFactor, subStep * 1.22) * w;
+          primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, r));
+        }
+
+        for (let bIdx = 0; bIdx < localBlebs.length; bIdx++) {
+          const bleb = localBlebs[bIdx];
+          const a = nodes[bleb.from];
+          const b = nodes[bleb.to];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dz = b.z - a.z;
+          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (dist <= 1e-4) continue;
+          const rA = Math.max(rawNodeRadii[bleb.from], subStep * 1.25);
+          const gap = Math.max(0, dist - rA - rawNodeRadii[bleb.to]);
+          const blebR = Math.max(subNeck * 0.52, subStep * 1.15) * bleb.weight;
+          const protrude = Math.min(gap * 0.28, subNeck * 1.55);
+          if (protrude <= 0.1) continue;
+          const invD = 1 / dist;
+          const reachA = Math.max(subStep * 0.4, rA + protrude - blebR);
+          primitives.push(makePrimitive(
+            a.x, a.y, a.z,
+            a.x + dx * invD * reachA, a.y + dy * invD * reachA, a.z + dz * invD * reachA,
+            blebR
+          ));
+        }
+
+        for (let m = 0; m < memberIndices.length; m++) {
+          const idx = memberIndices[m];
+          const n = nodes[idx];
+          const floorR = subStep * ((n.haloScale ?? 1) < 1 ? 1.25 : 1.45);
+          const r = Math.max(rawNodeRadii[idx], floorR);
+          primitives.push(makePrimitive(n.x, n.y, n.z, n.x, n.y, n.z, r));
+        }
+
+        const builtSub = rasterizePrimitives(primitives, subK, subAxis);
+        if (builtSub) subMeshes.push(builtSub);
+      }
+
+      return mergeSubMeshes(subMeshes);
+    }
+  }
+
+  // Single-AABB pass (3D Structure, single-backbone Flow groups, and large >120-node mega-components).
+  let estMinX = Infinity;
+  let estMaxX = -Infinity;
+  let estMinY = Infinity;
+  let estMaxY = -Infinity;
+  let estMinZ = Infinity;
+  let estMaxZ = -Infinity;
+  for (let i = 0; i < nodes.length; i++) {
+    if (rawNodeRadii[i] <= 0) continue;
+    const n = nodes[i];
+    const reach = rawNodeRadii[i] + rawK;
+    if (n.x - reach < estMinX) estMinX = n.x - reach;
+    if (n.x + reach > estMaxX) estMaxX = n.x + reach;
+    if (n.y - reach < estMinY) estMinY = n.y - reach;
+    if (n.y + reach > estMaxY) estMaxY = n.y + reach;
+    if (n.z - reach < estMinZ) estMinZ = n.z - reach;
+    if (n.z + reach > estMaxZ) estMaxZ = n.z + reach;
+  }
+  if (!Number.isFinite(estMinX)) return null;
+  const estSpan = Math.max(1e-3, estMaxX - estMinX, estMaxY - estMinY, estMaxZ - estMinZ);
+  const estStep = estSpan / Math.max(6, cellsMax - 4);
+  const effectiveNeck = Math.max(neck, estStep * 1.32);
+  const k = Math.max(rawK, estStep * 1.55);
+  const minNodeRadius = estStep * 1.45;
+
+  const nodeRadii = new Float32Array(nodes.length);
+  for (let i = 0; i < nodes.length; i++) {
+    if (rawNodeRadii[i] <= 0) continue;
+    const floorR = semanticBonds && (nodes[i].haloScale ?? 1) < 1 ? estStep * 1.25 : minNodeRadius;
+    nodeRadii[i] = Math.max(rawNodeRadii[i], floorR);
+  }
+
+  // Select capsule edges: keep every edge on normal groups (`<= MAX_GROUP_CAPSULE_EDGES`); on huge mega-groups
+  // (e.g. a 1,400-node / 4,800-edge Whole component) drop edges already engulfed by overlapping endpoint spheres
+  // and deterministically keep a shortest-bridge spanning backbone plus shortest remaining bridges up to the cap.
+  let chosenEdges: readonly MembraneEdge[] = edges;
+  if (edges.length > MAX_GROUP_CAPSULE_EDGES) {
+    interface BridgeCandidate { edge: MembraneEdge; lenSq: number; }
+    const candidates: BridgeCandidate[] = [];
+    for (let i = 0; i < edges.length; i++) {
+      const edge = edges[i];
+      const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
+      if (w <= 0.001) continue;
+      const a = nodes[edge.a];
+      const b = nodes[edge.b];
+      if (!a || !b) continue;
+      const ux = b.x - a.x;
+      const uy = b.y - a.y;
+      const uz = b.z - a.z;
+      const lenSq = ux * ux + uy * uy + uz * uz;
+      const overlap = 0.72 * (nodeRadii[edge.a] + nodeRadii[edge.b]);
+      if (lenSq <= overlap * overlap) continue;
+      candidates.push({ edge, lenSq });
+    }
+    if (candidates.length <= MAX_GROUP_CAPSULE_EDGES) {
+      chosenEdges = candidates.map(c => c.edge);
+    } else {
+      candidates.sort((x, y) => x.lenSq - y.lenSq || x.edge.a - y.edge.a || x.edge.b - y.edge.b);
+      const parent = new Int32Array(nodes.length);
+      for (let i = 0; i < nodes.length; i++) parent[i] = i;
+      const find = (x: number): number => {
+        let cur = x;
+        while (parent[cur] !== cur) {
+          parent[cur] = parent[parent[cur]];
+          cur = parent[cur];
+        }
+        return cur;
+      };
+      const picked: MembraneEdge[] = [];
+      const leftovers: MembraneEdge[] = [];
+      for (let i = 0; i < candidates.length && picked.length < MAX_GROUP_CAPSULE_EDGES; i++) {
+        const edge = candidates[i].edge;
+        const ra = find(edge.a);
+        const rb = find(edge.b);
+        if (ra !== rb) {
+          parent[ra] = rb;
+          picked.push(edge);
+        } else if (leftovers.length < MAX_GROUP_CAPSULE_EDGES) {
+          leftovers.push(edge);
+        }
+      }
+      for (let i = 0; i < leftovers.length && picked.length < MAX_GROUP_CAPSULE_EDGES; i++) {
+        picked.push(leftovers[i]);
+      }
+      chosenEdges = picked;
+    }
+  }
+
+  const primitives: SdfPrimitive[] = [];
+  for (let i = 0; i < chosenEdges.length; i++) {
+    const edge = chosenEdges[i];
+    const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
+    if (w <= 0.001) continue;
+    const a = nodes[edge.a];
+    const b = nodes[edge.b];
+    if (!a || !b) continue;
+    if (!semanticBonds) {
+      primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, effectiveNeck * w));
+      continue;
+    }
+    const refCount = Math.max(1, edge.refCount ?? 1);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dz = b.z - a.z;
+    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (refCount === 1) {
+      const rA = nodeRadii[edge.a];
+      const rB = nodeRadii[edge.b];
+      const gap = dist - rA - rB;
+      if (dist > 1e-4 && gap > estStep * 1.4) {
+        const blebR = Math.max(effectiveNeck * 0.56, estStep * 1.10) * w;
+        const protrude = Math.min(gap * 0.28, effectiveNeck * 1.65);
+        const invD = 1 / dist;
+        const dirX = dx * invD;
+        const dirY = dy * invD;
+        const dirZ = dz * invD;
+        const reachA = Math.max(estStep * 0.5, rA + protrude - blebR);
+        const reachB = Math.max(estStep * 0.5, rB + protrude - blebR);
+        primitives.push(makePrimitive(a.x, a.y, a.z, a.x + dirX * reachA, a.y + dirY * reachA, a.z + dirZ * reachA, blebR));
+        primitives.push(makePrimitive(b.x, b.y, b.z, b.x - dirX * reachB, b.y - dirY * reachB, b.z - dirZ * reachB, blebR));
+      } else if (gap > 0) {
+        primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, Math.max(effectiveNeck * 0.55, estStep * 1.12) * w));
+      }
+      continue;
+    }
+    const bondFactor = Math.min(1.65, 0.72 + 0.28 * Math.log2(refCount));
+    const r = Math.max(effectiveNeck * bondFactor, estStep * 1.22) * w;
+    primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, r));
+  }
+  for (let i = 0; i < nodes.length; i++) {
+    const r = nodeRadii[i];
+    if (r <= 0) continue;
+    const n = nodes[i];
+    primitives.push(makePrimitive(n.x, n.y, n.z, n.x, n.y, n.z, r));
+  }
+  return rasterizePrimitives(primitives, k, cellsMax);
+}
+
 /** Choose adaptive per-group max voxel axis count from total scene complexity so builds stay under budget. */
 function adaptiveGridAxis(groups: readonly MembraneGroup[]): number {
   let totalNodes = 0;
   for (let i = 0; i < groups.length; i++) totalNodes += groups[i].nodes.length;
-  if (totalNodes <= 48 && groups.length <= 2) return 56;
-  if (totalNodes <= 80 && groups.length <= 6) return 44;
+  if (totalNodes <= 48 && groups.length <= 2) return 60;
+  if (totalNodes <= 80 && groups.length <= 6) return 46;
   if (totalNodes <= 180 && groups.length <= 12) return 32;
   return 24;
 }
@@ -1330,8 +1639,11 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
     }
   };
 
+  const memberGroups = new Map<string, number>();
+
   const syncGeometry = (input: MembraneSceneInput): void => {
     currentMode = input.mode;
+    memberGroups.clear();
     if (!input.enabled || input.groups.length === 0) {
       currentRanges = [];
       vertexCount = 0;
@@ -1347,6 +1659,13 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
     vertexCount = built.positions.length / 3;
     triangleCount = built.indices.length / 3;
     lastBuildMs = built.buildMs;
+    for (let g = 0; g < built.ranges.length; g++) {
+      const range = built.ranges[g];
+      for (let m = 0; m < range.alphaMemberIds.length; m++) {
+        memberGroups.set(range.alphaMemberIds[m], range.groupIndex);
+      }
+      if (range.hubId !== undefined) memberGroups.set(range.hubId, range.groupIndex);
+    }
 
     if (built.ranges.length === 0 || built.indices.length === 0) {
       geometry.setDrawRange(0, 0);
@@ -1410,11 +1729,14 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
     drawCalls: mesh.visible ? 1 : 0
   });
 
+  const groupIndexOf = (nodeId: string): number => (mesh.visible ? (memberGroups.get(nodeId) ?? -1) : -1);
+
   const dispose = (): void => {
+    memberGroups.clear();
     mesh.removeFromParent();
     geometry.dispose();
     material.dispose();
   };
 
-  return { setPalette, syncGeometry, syncAlphas, getState, dispose };
+  return { setPalette, syncGeometry, syncAlphas, groupIndexOf, getState, dispose };
 }

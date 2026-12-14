@@ -2,13 +2,14 @@ import { expect, test, type Page } from "@playwright/test";
 import type { PerspectiveCamera, Scene } from "three";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { observeGraph } from "./force-graph-observation";
+import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 
 /**
- * Slice 1 (2026-12-14): Mode-symmetric single-draw-call 3D electron-density `"Spatial membranes"`
- * (3D Flow connected components vs. 3D Structure direct open directories, `GroupWrappers === "off"`
- * visibility toggle, zero-rebuild orbit/rest stability) and opening-scaled Terrarium chamber ambient
- * light (`openingLight = openingCount / (openingCount + 3)`, `<= 4` draw calls).
+ * Slices 1 & 2A (2026-12-14): Mode-symmetric single-draw-call 3D electron-density `"Spatial membranes"`
+ * (3D Flow bond-weighted covalent tunnels + 1-ref reaching blebs on tight local sub-AABBs with `C`-default
+ * hidden resting intra-group wires and interactive hover/pin wire reveal vs. uniform 3D Structure direct open
+ * directories, `GroupWrappers === "off"` visibility & wire fallback, zero-rebuild orbit/rest stability) and
+ * opening-scaled Terrarium chamber ambient light (`openingLight = openingCount / (openingCount + 3)`, `<= 4` draw calls).
  */
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -124,6 +125,41 @@ test("3D Flow renders one-draw-call electron-density membranes with zero rebuild
   expect(afterOrbit.membranes.vertexCount).toBe(initial.membranes.vertexCount);
   expect(afterOrbit.membranes.triangleCount).toBe(initial.membranes.triangleCount);
   expect(afterOrbit.membranes.buildMs).toBe(initial.membranes.buildMs);
+  // Slice 2A: at rest in 3D Flow with membranes active (`C` default), intra-group resting reference wires stay hidden.
+  const restLinks = await renderedLinks(page);
+  expect(restLinks.length).toBeGreaterThan(0);
+  expect(restLinks.every(link => link.opacity === 0), "intra-group resting wires stay hidden at rest in 3D Flow").toBe(true);
+
+  // Hovering a visible sphere inside the membrane immediately reveals its direct wires crisply (>= 0.45)
+  // while whispering the interacted group's peer internal wires (~0.105).
+  const nodes = await renderedNodes(page);
+  const target = nodes.find(n =>
+    n.x > 160 && n.x < 1120 && n.y > 120 && n.y < 680
+    && restLinks.some(l => l.source === n.id || l.target === n.id)
+  )!;
+  expect(target).toBeTruthy();
+  await page.mouse.move(target.x, target.y);
+  await expect.poll(async () => {
+    const hoveredLinks = await renderedLinks(page);
+    return hoveredLinks.filter(l => (l.source === target.id || l.target === target.id) && l.opacity >= 0.45).length;
+  }, { timeout: 10_000 }).toBeGreaterThan(0);
+  const hoverSnapshot = await renderedLinks(page);
+  const whisperedPeers = hoverSnapshot.filter(l => l.source !== target.id && l.target !== target.id && l.opacity > 0.05 && l.opacity < 0.2);
+  expect(whisperedPeers.length, "other intra-group wires whisper gently on hover").toBeGreaterThan(0);
+
+  // Moving off the sphere restores `C` quiet resting wires cleanly.
+  await page.mouse.move(10, 10);
+  await expect.poll(async () => (await renderedLinks(page)).every(l => l.opacity === 0), { timeout: 10_000 }).toBe(true);
+
+  // Turning Group Wrappers Off hides membranes AND restores resting reference wires so spheres are never bare.
+  await page.evaluate(() => {
+    for (let each = document.getElementById("tuning-force-group-wrappers")?.closest("details"); each; each = each.parentElement?.closest("details")) {
+      (each as HTMLDetailsElement).open = true;
+    }
+  });
+  await page.locator("#tuning-force-group-wrappers").selectOption("off");
+  await expect.poll(async () => (await readStates(page)).membranes.visible, { timeout: 10_000 }).toBe(false);
+  await expect.poll(async () => (await renderedLinks(page)).every(l => l.opacity > 0.05), { timeout: 10_000 }).toBe(true);
   expect(errors).toEqual([]);
 });
 
