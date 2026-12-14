@@ -42,6 +42,8 @@ In the [estate controller](../../tests/integration/programs/csharp/estate/Portal
 
 The C# reader can connect a method with a symbol row to a readable static property declared on a type in another file. The method's declaration position distinguishes overloads. The receiver must resolve to one type declaration and the property to one heading in that file. Repeated reads in the same method give one line. Assignment targets, `nameof`, nested functions and lambdas give no such line. A variable hiding the type, competing imports or a missing heading can also prevent a match.
 
+An inherited property can share a type's name. For `PortalSettings PortalSettings`, the reader checks which type the declaring file means before linking a static read in a derived class. A different or unresolved type leaves the read unlinked. Each namespace block has its own imports. A `using` alias can see imports and aliases from enclosing blocks, but cannot borrow directives beside it. [Examples from three projects](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/Research/csharp-members/public/README.md) show why these distinctions matter.
+
 The [compiler comparison](../../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/Research/csharp-members/README.md) found 403 distinct method and property pairs across eShop and Subtext. The scan connects 263 of them. The other 140 start in private methods, which have no row. [Regression cases](../../tests/integration/live-docs/csharp-members.test.ts) move the check between methods and read the resulting stored forms.
 
 ## Program Entry Points, Test Classification, and Author Doc References

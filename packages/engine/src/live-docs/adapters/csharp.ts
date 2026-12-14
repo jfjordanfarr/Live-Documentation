@@ -140,6 +140,7 @@ interface NamespaceBlock {
   namespace: string;
   parent: number;
   usings: string[];
+  aliases?: UsingAlias[];
 }
 
 interface UsingAlias {
@@ -151,8 +152,6 @@ interface UsingAlias {
 
 interface Scope {
   block:          number;
-  /** A using alias belongs to this namespace block and its enclosed scopes. Innermost first. */
-  aliases?:       UsingAlias[];
   /** Qualified names of the enclosing types, innermost first. */
   enclosingTypes: string[];
   /** Whether the innermost enclosing type is partial. */
@@ -1321,7 +1320,7 @@ function routeContext(type: DeclaredType, facts: FileFacts, seen: FileFacts, thi
   const parts = type.partial
     ? (table.byQualifiedName.get(type.qualifiedName) ?? []).filter((record) => record.type.partial && table.reach.projectOf(record.file) === project).map((record) => record.type)
     : [];
-  const opened = new Set(containersOf(type.docScope, seen, table, narrow).flat().flatMap((container) => { const framework = ROUTE_FRAMEWORKS.get(container); return framework ? [framework] : []; }));
+  const opened = new Set(containersOf(type.docScope, seen, table, narrow).flatMap(tier => tier.names).flatMap((container) => { const framework = ROUTE_FRAMEWORKS.get(container); return framework ? [framework] : []; }));
   const bases = controllerBaseChain({ file: thisFile, type }, table).map((baseRecord) => ({
     type: baseRecord.type,
     context: () => {
@@ -1354,11 +1353,11 @@ function routeContext(type: DeclaredType, facts: FileFacts, seen: FileFacts, thi
       // An attribute of the project's own, by the name as written, is no framework's (the fourth review of 2026-12-04:
       // a `RouteAttribute` of the controller's namespace beat the file's `using System.Web.Http`).
       // An alias of the file is read first, as C# prefers it to a namespace's member.
-      const alias = type.docScope.aliases?.find(a => a.name === written[0] || (written.length === 1 && a.name === `${written[0]}Attribute`));
+      const alias = attributeAlias(type.docScope, facts, written[0], written.length === 1);
       const expanded = alias ? [...alias.chain, ...written.slice(1)] : written;
       const last = expanded[expanded.length - 1];
       for (const spelling of last.endsWith("Attribute") ? [last] : [last, `${last}Attribute`]) {
-        if (resolveSegments([...expanded.slice(0, -1), spelling], type.docScope, seen, table, narrow, undefined)) return null;
+        if (resolveSegments([...expanded.slice(0, -1), spelling], alias ?? type.docScope, seen, table, narrow, undefined)) return null;
       }
       if (expanded.length === 1) return opened;
       const framework = ROUTE_FRAMEWORKS.get(expanded.slice(0, -1).join("."));
@@ -1646,7 +1645,7 @@ class FileExtractor {
       const chain  = identifierChain(target);
       if (chain) {
         const block = target && aliasQualifier(target) === "global" ? 0 : scope.block;
-        scope.aliases = [{ name: alias.text, block, chain, arities: arityChain(target) ?? undefined }, ...(scope.aliases ?? [])];
+        (this.facts.blocks[scope.block].aliases ??= []).unshift({ name: alias.text, block, chain, arities: arityChain(target) ?? undefined });
       }
       return;
     }
@@ -1937,7 +1936,7 @@ class FileExtractor {
    * The name an attribute written as a `using` alias of a type stands for (`using Tbl = …TableAttribute;`), `Attribute` off.
    */
   private aliasedName(attribute: DeclaredAttribute, scope: Scope): string | undefined {
-    const chain = scope.aliases?.find(a => a.name === attribute.name)?.chain;
+    const chain = attributeAlias(scope, this.facts, attribute.name)?.chain;
     return chain ? chain[chain.length - 1].replace(/Attribute$/u, "") : undefined;
   }
 
@@ -3340,22 +3339,35 @@ function usingTarget(opened: string, namespace: string, table: TypeTable): strin
   return opened;
 }
 
-const containersCache = new WeakMap<Scope | UsingAlias, { projectUsings: string[] | undefined; table: TypeTable; containers: string[][] }>();
+/** External attributes can have aliases even when their declarations are outside this scan. */
+function attributeAlias(scope: Scope, facts: FileFacts, name: string, suffix = false): UsingAlias | undefined {
+  for (let block = scope.block; ; block = facts.blocks[block].parent) {
+    const alias = facts.blocks[block].aliases?.find(a => a.name === name || (suffix && a.name === `${name}Attribute`));
+    if (alias || !block) return alias;
+  }
+}
+
+interface LookupTier {
+  names: string[];
+  aliases?: UsingAlias[];
+}
+
+const containersCache = new WeakMap<Scope | UsingAlias, { projectUsings: string[] | undefined; table: TypeTable; containers: LookupTier[] }>();
 /** Each tier is searched as a unit. Two namespaces opened by neighbouring using directives have equal priority. */
-function containersOf(scope: Scope | UsingAlias, facts: FileFacts, table: TypeTable, narrow: Narrow): string[][] {
+function containersOf(scope: Scope | UsingAlias, facts: FileFacts, table: TypeTable, narrow: Narrow): LookupTier[] {
   let cached = containersCache.get(scope);
   if (!cached || cached.projectUsings !== facts.projectUsings || cached.table !== table) {
-    const containers: string[][] = [];
+    const containers: LookupTier[] = [];
     const inCode = "enclosingTypes" in scope;
     for (const type of inCode ? scope.enclosingTypes : []) {
-      containers.push([type]);
+      containers.push({ names: [type] });
       for (const inherited of inheritedTypes(narrow(table.byQualifiedName.get(type) ?? []) ?? [], table)) {
-        containers.push([inherited]);
+        containers.push({ names: [inherited] });
       }
     }
     let block = facts.blocks[scope.block];
     for (const namespace of namespaceChain(block.namespace)) {
-      containers.push([namespace]);
+      containers.push({ names: [namespace] });
       // A dotted namespace can skip a level. Only lexical ancestors contribute imports, and a using
       // alias cannot see the other directives in its own block.
       if (namespace !== block.namespace) continue;
@@ -3364,7 +3376,7 @@ function containersOf(scope: Scope | UsingAlias, facts: FileFacts, table: TypeTa
       if (!inCode && current === facts.blocks[scope.block]) continue;
       const imports = current.usings.map((opened) => usingTarget(opened, namespace, table));
       if (!namespace && facts.projectUsings) imports.push(...facts.projectUsings);
-      if (imports.length) containers.push([...new Set(imports)]);
+      if (imports.length || current.aliases) containers.push({ names: [...new Set(imports)], aliases: current.aliases });
     }
     cached = { projectUsings: facts.projectUsings, table, containers };
     containersCache.set(scope, cached);
@@ -3398,12 +3410,20 @@ function withProjectUsings(facts: FileFacts, thisFile: string, table: TypeTable,
 
 /** A use in code starts at its scope. A using alias starts at its declaring namespace and global:: at the root. */
 function resolveSegments(segments: string[], scope: Scope | UsingAlias | "", facts: FileFacts, table: TypeTable, narrow: Narrow, arity: number | undefined, outcome?: SearchOutcome): TypeRecord[] | undefined {
-  if (!table.lastSegments.has(segments[segments.length - 1])) return undefined;
+  if (!table.lastSegments.has(segments[segments.length - 1]) &&
+      (segments.length > 1 || scope === "" || !facts.blocks.some(block => block.aliases))) return undefined;
   const dotted = segments.join(".");
-  const tiers = scope === "" ? [[""]] : containersOf(scope, facts, table, narrow);
+  const tiers: LookupTier[] = scope === "" ? [{ names: [""] }] : containersOf(scope, facts, table, narrow);
   for (const tier of tiers) {
+    // An alias wins over imports in its block. Its target is looked up without this block's
+    // directives, so each further alias must be in a strictly enclosing scope.
+    const alias = tier.aliases?.find(a => a.name === segments[0]);
+    if (alias) {
+      const count = segments.length === 1 ? alias.arities?.at(-1) : arity;
+      return resolveSegments([...alias.chain, ...segments.slice(1)], alias, facts, table, narrow, count, outcome);
+    }
     let selected: TypeRecord[] | undefined;
-    for (const container of tier) {
+    for (const container of tier.names) {
       const records = table.byQualifiedName.get(joinNames(container, dotted));
       if (!records) continue;
       const matching = arity === undefined ? records : records.filter(record => record.type.arity === arity);
@@ -3431,15 +3451,9 @@ function resolveChain(chain: string[], scope: Scope, facts: FileFacts, table: Ty
 
 /** {@link resolveChain}, and the segments after the prefix that names the type: what a member access names in it. */
 function resolvePrefix(chain: string[], scope: Scope | "", facts: FileFacts, table: TypeTable, narrow: Narrow, arities?: number[], outcome?: SearchOutcome): { records: TypeRecord[]; rest: string[] } | undefined {
-  const alias    = scope === "" ? undefined : scope.aliases?.find(a => a.name === chain[0]);
-  const expanded = alias ? [...alias.chain, ...chain.slice(1)] : chain;
-  // An alias stands for its target as written, type arguments and all: `using H = Lib.Helper;` names the type with none.
-  const counts: Array<number | undefined> | undefined = alias
-    ? [...(alias.arities ?? alias.chain.map(() => undefined)), ...(arities?.slice(1) ?? chain.slice(1).map(() => undefined))]
-    : arities;
-  for (let length = expanded.length; length >= 1; length -= 1) {
-    const records = resolveSegments(expanded.slice(0, length), alias ?? scope, facts, table, narrow, counts?.[length - 1], outcome);
-    if (records) return { records, rest: expanded.slice(length) };
+  for (let length = chain.length; length >= 1; length -= 1) {
+    const records = resolveSegments(chain.slice(0, length), scope, facts, table, narrow, arities?.[length - 1], outcome);
+    if (records) return { records, rest: chain.slice(length) };
   }
   return undefined;
 }
@@ -4053,10 +4067,10 @@ function isLinqToSqlAttribute(written: string[], scope: Scope, facts: FileFacts,
   const last = written[written.length - 1];
   const spellings = last.endsWith("Attribute") ? [last] : [last, `${last}Attribute`];
   for (const spelling of spellings) if (resolveSegments([...written.slice(0, -1), spelling], scope, facts, table, narrow, undefined)) return false;
-  const alias = scope.aliases?.find(a => a.name === written[0]);
+  const alias = attributeAlias(scope, facts, written[0]);
   const expanded = alias ? [...alias.chain, ...written.slice(1)] : written;
   if (expanded.length > 1) return expanded.length === LINQ_TO_SQL_MAPPING.length + 1 && LINQ_TO_SQL_MAPPING.every((part, index) => expanded[index] === part);
-  return containersOf(scope, facts, table, narrow).some(tier => tier.includes(LINQ_TO_SQL_MAPPING.join(".")));
+  return containersOf(scope, facts, table, narrow).some(tier => tier.names.includes(LINQ_TO_SQL_MAPPING.join(".")));
 }
 
 function contractDependencies(
