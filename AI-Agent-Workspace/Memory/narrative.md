@@ -38,7 +38,7 @@ The owner had also noticed what happened [after an agent forgot the design](../A
 
 On [November 8](../AgentSessionHistory/2025/11/2025-11-08/2025-11-08.md#L308) the owner proposed that “**Markdown Links _are_ their own form of AST**”. A file’s page could name what it offered and link to what it used. Reverse the links and a [command could tell an agent what a click told a person](../AgentSessionHistory/2025/11/2025-11-08/2025-11-08.md#L820). [Why does the file exist?](../AgentSessionHistory/2025/11/2025-11-08/2025-11-08.md#L323) That answer still took a writer. Put it first, within reach even if thousands of generated symbols followed.
 
-The owner changed their mind about [whether a unit test warranted its own page](chapters/first-maps.md#why-give-tests-their-own-pages). Consider two tests that [both pointed to the Java reader](../AgentSessionHistory/2025/11/Summarized/2025-11-08.SUMMARIZED.md#when-does-an-indirect-test-count). Only one checked it. A December fix removed both links. When the team [retired the lists](../AgentSessionHistory/2025/11/Summarized/2025-11-08.SUMMARIZED.md#did-the-target-list-just-repeat-direct-imports) the following September, the owner still wanted to know what a test actually exercised.
+The owner changed their mind about [whether a unit test warranted its own page](chapters/first-maps.md#why-give-tests-their-own-pages). Consider two tests that [both pointed to the Java reader](../AgentSessionHistory/2025/11/Summarized/2025-11-08.SUMMARIZED.md#when-does-an-indirect-test-count). Only one checked it. A December fix removed both links. In [January and September](chapters/oracles.md#did-the-test-lists-just-repeat-the-dependencies) the owner still wanted to know what a test actually exercised.
 
 ### Materialized views, a name, and the day's work lost (November 10 to 16, 2025)
 
@@ -102,7 +102,7 @@ The owner [stopped work to get the design written down](chapters/oracles.md#why-
 
 ### Compiler truth, tree-sitter, and a benchmark that still graded itself (January 17 to 30, 2026)
 
-[Compiler indexes](chapters/oracles.md#compiler-truth-tree-sitter-and-a-benchmark-that-still-graded-itself-january-17-to-30-2026) supplied independent evidence. Tree-sitter offered a way to read many languages. A benchmark still used the answer it was meant to check.
+Copilot saw good architecture in a low score. The owner [saw a cobweb](chapters/oracles.md#what-could-we-learn-from-the-cobweb). After a pin repair [whose explanation changed with the summary](chapters/oracles.md#why-ask-the-next-model-to-listen), they asked for independent evidence on a real C# project. Compiler indexes arrived. A benchmark still used the answer it was meant to check.
 
 ### No language models, no diagnostics, no Spec Kit (February 2026)
 
@@ -240,6 +240,6 @@ The owner compiled the [Project Development Journey](https://github.com/jfjordan
 
 **November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They kept quotations unless repeated verbatim elsewhere in Memory and checked quotations and delivery. The root and a fresh reader reviewed the result. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
 
-**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 66 dev days through [January 16, 2026](../AgentSessionHistory/2026/01/Summarized/2026-01-16.1.SUMMARIZED.md) against the exchanges and Git. The 77 revised summaries link 2,397 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
+**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 68 dev days through [January 26, 2026](../AgentSessionHistory/2026/01/Summarized/2026-01-26.1.SUMMARIZED.md) against the exchanges and Git. The 79 revised summaries link 2,432 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
 
 **Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here, evidence in chapters and daily detail in summaries. Correct errors in place with a dated source.
