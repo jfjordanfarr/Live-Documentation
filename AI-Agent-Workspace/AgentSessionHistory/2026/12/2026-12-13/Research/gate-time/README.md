@@ -72,6 +72,12 @@ The [repeat](revision.cjs) holds the inspected project and the generating code f
 
 To repeat, run `TSX_TSCONFIG_PATH="$PWD/tsconfig.base.json" node --import tsx "$study/revision.cjs"` with the study directory below. Compare within a run. The relevant inputs include this checkout’s generator and the version of its tools.
 
+### When the test calls the CLI more than once
+
+A [different test](https://github.com/jfjordanfarr/Live-Documentation/blob/7c91f57a8/tests/integration/live-docs/history-checked.test.ts#L225-L243) compared a continued history with one derived after removing its record. At 00:25 UTC on December 14 the checkout advanced from `db19090a0` to `d781652e1` while the test was running. The only difference reported was the generator commit. Code identity `9f823153b2cdcd32` and the key `8dab7f377a06d416` stayed the same.
+
+Each call starts its own Node process. The integration suite’s in-process mock cannot control what a new invocation records. Git’s `GIT_CEILING_DIRECTORIES` at the resolved path of `packages` lets these calls see the generator as an installed package. The generator then records its version and Unicode version, with null checkout fields. The sample under test still has its own history. At `71cb08753` the sequence identity changed from `592b1e5a710255ee` to `76a92ecc93cb3e9e` under this setting. Other tests still see the generator checkout.
+
 ## Repeat
 
 Run from the repository root with the [offline copy](../../Probes/quiet/README.md#reproduce). Collect the report immediately after a full three-pass run, before a retry overwrites one of the reports.
