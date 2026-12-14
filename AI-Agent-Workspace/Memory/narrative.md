@@ -4,7 +4,7 @@ _Through the [December 12–13 session](../AgentSessionHistory/2026/12/Summarize
 
 ## The arc
 
-The owner wanted GitHub Copilot to notice a file it might never think to open. By [September 2026](../AgentSessionHistory/2026/09/2026-09-26/2026-09-26.1.md#L177) the owner described what it had become as “tooling to actually, as a human, understand one's own programs”. In between, they tried to answer questions from their day job. Which piece of code supplies a value on the payment page? What will break if I change it? Could someone else follow the answer? The project's account of how files relate moved from a database to Markdown and eventually to a compact binary scan.
+At first the owner wanted Copilot to notice an overlooked file. By [September 2026](../AgentSessionHistory/2026/09/2026-09-26/2026-09-26.1.md#L177) the owner described what it had become as “tooling to actually, as a human, understand one's own programs”. The owner kept bringing questions from work. Where does a payment page get this value? What will break if I change it? Could someone else follow the answer? The links moved from a database to Markdown to a compact binary scan.
 
 **Looking back on December 13, 2026.** Of [156 requests to look something up in the record](../AgentSessionHistory/2026/12/2026-12-13/Research/repeated-questions/README.md), the largest group concerned why a file or method existed. That measures what we needed to recover. The owner’s [first question](../AgentSessionHistory/2025/10/2025-10-16/2025-10-16.md#L1) concerned what an *edit* could affect. Following the two questions together explains why we kept so much history, what we asked of the first CLI and why a line between two files sometimes falls short.
 
@@ -28,7 +28,7 @@ Code was a liability. By [October 23](../AgentSessionHistory/2025/10/2025-10-23/
 
 The owner wanted the tool to help [on the first encounter with a repository](../AgentSessionHistory/2025/10/2025-10-29/2025-10-29.md#L5550), before anyone adopted a convention. How could they trust the links it found? [On day one](../AgentSessionHistory/2025/10/2025-10-16/2025-10-16.md#L1595) they had distinguished getting the same answer twice from getting the right one. They wanted a check against the compiler. [A library scored 100%](chapters/diagnostics.md#why-trust-a-reported-match) because the test read two identical lists. Moving to whole repositories changed what the team downloaded. The score still came from the old lists. On [November 3](../AgentSessionHistory/2025/11/2025-11-03/2025-11-03.md#L3469) the owner asked what would regenerate those two files if they were missing. Nothing would.
 
-The owner had also noticed what happened [after an agent forgot the design](../AgentSessionHistory/2025/11/2025-11-02/2025-11-02.md#L211). It went straight to the code. Could the code itself lead the agent back? On November 2 [`Live Documentation:`](../AgentSessionHistory/2025/11/2025-11-02/2025-11-02.md#L792) became the label on that return link.
+[When an agent forgot the design](../AgentSessionHistory/2025/11/2025-11-02/2025-11-02.md#L211) it went straight to the code. Could the code itself lead the agent back? On November 2 [`Live Documentation:`](../AgentSessionHistory/2025/11/2025-11-02/2025-11-02.md#L792) became the label on that return link.
 
 ## Live Documentation (November 4 to 16, 2025)
 
@@ -90,7 +90,7 @@ The next day they wanted to send a colleague a link between two pinned symbols. 
 
 [Why preserve a failed search?](chapters/ground-truth.md#why-offer-the-reverse) Someone might want to demonstrate the **absence** of a path. The owner asked Copilot to recheck even a successful search against the pins on the ordinary map.
 
-On December 19 the owner [put mutual respect at the centre of the collaboration](../AgentSessionHistory/2025/12/2025-12-19/2025-12-19.1.md#L235). A person’s eye should decide visual disagreements. An agent should challenge a claim it can disprove from the text. [What could they leave to Claude Opus 4.5](chapters/ground-truth.md#what-could-the-owner-leave-to-copilot) with 6% of their prompt allowance left?
+On December 19 the owner [put mutual respect at the centre of the collaboration](../AgentSessionHistory/2025/12/2025-12-19/2025-12-19.1.md#L235). Trust the owner’s eye. Challenge claims contradicted by the text. [What could they leave to Claude Opus 4.5](chapters/ground-truth.md#what-could-the-owner-leave-to-copilot) with 6% of their prompt allowance left?
 
 ## Shedding the origins (January and February 2026)
 
@@ -106,7 +106,9 @@ Copilot saw good architecture in a low score. The owner [saw a cobweb](chapters/
 
 ### No language models, no diagnostics, no Spec Kit (February 2026)
 
-Could the map predict the impact of an edit? [The move to Linux](chapters/membrane.md#why-move-into-a-container) let more compilers check the answers. When one model hid a warning, the owner switched models and asked for hundreds more. [Which code could anyone justify?](chapters/membrane.md#which-code-earned-its-place) [A folder guide at work](chapters/membrane.md#what-still-needed-an-assistant-or-an-editor) convinced the owner to leave the choice of assistant to the reader. The editor lost two parts the new plan still needed.
+[Moving to Linux](chapters/membrane.md#why-move-into-a-container) let more compilers check the answers. When one model hid a warning, the owner switched models and asked for hundreds more. [Which code could anyone justify?](chapters/membrane.md#which-code-earned-its-place) The same question applied to [model integration and editor warnings](chapters/membrane.md#what-still-needed-an-assistant-or-an-editor), then to [the tools for preserving the answers](chapters/membrane.md#what-was-worth-carrying-forward).
+
+[What if nobody writes a page?](chapters/membrane.md#what-if-nobody-writes-a-page) The owner had three jobs in mind. Learn an unfamiliar codebase, reconcile versions of a game and show colleagues where a payment portal handled sensitive data. What would one shortest path leave out?
 
 ## The Membrane Map, and the stop (March to September 2026)
 
@@ -128,7 +130,7 @@ On September 26 the owner returned with Claude Code. A week of audits, removals 
 
 ### The eye over the scoreboard, an exact layout, and a thing put on the board (October 1 to 10, 2026)
 
-The Local Map grew to hold multiple pins in their directories. Exact layered placement optimized total wire length. The owner rejected arrangements that improved a score by making the map harder to read. A World Map plan had to work across a fixed set of real scenarios.
+Local Map gained multiple pins in their directories. The owner rejected layouts that shortened the wires at the expense of legibility. The World Map plan had to work across real scenarios.
 
 ### Three views, the next big thing, and a repository that watches itself change (October 12 to 19, 2026)
 
@@ -170,7 +172,7 @@ The owner invited a stronger design hand and expected to learn from it. New scen
 
 ### A fleet of builders, a design system on paper, and what was taken back out (November 18 to 19, 2026)
 
-Writing down a design system exposed choices nobody could defend. The owner wanted every document to have a clear purpose, audience and boundary. The story itself needed editing when each new session began taking as much space as a week of earlier history. [Who owns the data, and how the page reaches them](chapters/delivery.md).
+Writing down a design system exposed choices nobody could defend. Every document needed a purpose, audience and boundary. This story needed editing when a new session took as much space as a week of earlier history. [Who owns the data, and how the page reaches them](chapters/delivery.md).
 
 ### The tool run cold, a binary store chosen as lean, a history made faster the safe way, and the road reset by the owner's answers (November 19 to 22, 2026)
 
@@ -230,7 +232,7 @@ Most transcripts name no model. A selection alone cannot identify the author of 
 
 ## About this account
 
-**How it was made.** On October 16, 2026 seventeen Opus 5.5 readers split the year by date, reading forward and checking Git, including September and October against harness exports. Some filtered long output. After line 5,640 of November 16, 2025 they read only the conversation. The Claude Code root (Opus 5.5) checked quotations, wrote the narrative and added the end of October 16 the next day.
+**How it was made.** On October 16, 2026 seventeen Opus 5.5 readers split the year by date, checking Git and September–October exports. Some filtered long output. After line 5,640 of November 16, 2025 they read only conversation. The Claude Code root (Opus 5.5) checked quotations, wrote the story and added the end of October 16 the next day.
 
 **Limits.** Copilot “Copy All” omits patches and most terminal output. [A refused command may appear to have run](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576). Antigravity’s November 2025 captures omit agent prose. September 2026’s Claude Code transcripts come from logs. In October agents began keeping a record alongside exports. No private reasoning was used.
 
@@ -238,8 +240,8 @@ Most transcripts name no model. A selection alone cannot identify the author of 
 
 The owner compiled the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md) with Gemini 3 from Git diffs, December 2025 to March 31, 2026. It called a benchmark that graded itself “mathematical proof”, misnamed MDMD, credited tools with the owner’s ideas and described files and guarantees that never existed. This narrative replaced it at startup and absorbed the history from [direction](direction.md). See also [the September 29 review](../AgentSessionHistory/2026/09/2026-09-29/Research/bearings/README.md).
 
-**November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They kept quotations unless repeated verbatim elsewhere in Memory and checked quotations and delivery. The root and a fresh reader reviewed the result. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
+**November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They checked quotations and retained unique ones. The root and a fresh reader reviewed it. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
 
-**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 77 dev days through [February 18, 2026](../AgentSessionHistory/2026/02/Summarized/2026-02-18.1.SUMMARIZED.md) against the exchanges and Git. The 90 revised summaries link 2,693 owner messages in capture order. One further message [came from a cat](../AgentSessionHistory/2026/02/2026-02-15/2026-02-15.1.md#L1307). Use those ranges over old offsets in headings retained for citations.
+**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 80 dev days through [February 24, 2026](../AgentSessionHistory/2026/02/Summarized/2026-02-24.1.SUMMARIZED.md) against the exchanges and Git. The 93 revised summaries link 2,745 owner messages in capture order. One further message [came from a cat](../AgentSessionHistory/2026/02/2026-02-15/2026-02-15.1.md#L1307). Use those ranges over old offsets in headings retained for citations.
 
 **Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here, evidence in chapters and daily detail in summaries. Correct errors in place with a dated source.
