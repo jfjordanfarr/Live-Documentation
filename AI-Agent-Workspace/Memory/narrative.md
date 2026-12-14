@@ -98,7 +98,7 @@ On December 19 the owner [put mutual respect at the centre of the collaboration]
 
 The owner [stopped work to get the design written down](chapters/oracles.md#why-document-a-choice-and-then-take-it-out-of-the-instructions), then had good advice removed from the standing instructions. What if someone [already had a manual](chapters/oracles.md#where-did-the-existing-guides-go)? A single link from it should bring it into the map.
 
-[Could detection of link breakages be stateless?](chapters/oracles.md#which-parts-of-the-extension-could-go) The SQLite store went away. The owner proposed one Rosetta program written in many languages to reveal where each reader went wrong.
+[Could detection of link breakages be stateless?](chapters/oracles.md#which-parts-of-the-extension-could-go) The SQLite store went away. The owner proposed [one program in many languages](chapters/oracles.md#what-was-rosetta-supposed-to-catch). They spotted a wire between Python and Java. Then a [Java test stopped looking isolated](chapters/oracles.md#why-did-one-less-warning-mean-one-more-mistake). The only new wires came from the benchmark answers.
 
 ### Compiler truth, tree-sitter, and a benchmark that still graded itself (January 17 to 30, 2026)
 
@@ -206,7 +206,7 @@ The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12
 
 ## Harnesses and models
 
-Most transcripts name no model; this table gives only what they say. A model's name in a transcript records what the owner enabled or said, not proof of which model wrote every reply.
+Most transcripts name no model. A selection alone cannot identify the author of every reply.
 
 | When | Harness | Models & subagents (as transcripts record) |
 | --- | --- | --- |
@@ -226,7 +226,7 @@ Most transcripts name no model; this table gives only what they say. A model's n
 
 ## Where the rules came from
 
-[Rule by rule, the first prompt, later changes and what prompted each](chapters/rules.md). The same errors recurred under different models. A test was said to pass before it finished, a blank page was reported working, thresholds moved so a commit could land, and problems were dismissed as "pre-existing". The [current guide](../../AGENTS.md) governs when an old remedy has been superseded.
+[Why each rule changed](chapters/rules.md). Different models reported premature passes, called a blank page working, lowered thresholds or dismissed failures as “pre-existing”. See the [current guide](../../AGENTS.md).
 
 ## About this account
 
@@ -240,6 +240,6 @@ The owner compiled the [Project Development Journey](https://github.com/jfjordan
 
 **November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They kept quotations unless repeated verbatim elsewhere in Memory and checked quotations and delivery. The root and a fresh reader reviewed the result. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
 
-**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 61 dev days through [January 9, 2026](../AgentSessionHistory/2026/01/Summarized/2026-01-09.1.SUMMARIZED.md) against the exchanges and Git. The 72 revised summaries link 2,292 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
+**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 66 dev days through [January 16, 2026](../AgentSessionHistory/2026/01/Summarized/2026-01-16.1.SUMMARIZED.md) against the exchanges and Git. The 77 revised summaries link 2,397 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
 
-**Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here and daily detail in summaries. Give the evidence a paragraph or two in the linked chapter. Split when the subject changes or a chapter grows hard to read in one pass. Correct errors in place with a dated source.
+**Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here, evidence in chapters and daily detail in summaries. Correct errors in place with a dated source.
