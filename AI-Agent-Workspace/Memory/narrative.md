@@ -1,6 +1,6 @@
 # The narrative of this workspace
 
-_Through the [December 12–13 session](../AgentSessionHistory/2026/12/Summarized/2026-12-12.1.SUMMARIZED.md). This is the short account to read at startup. The linked chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_Through the [December 12–13 session](../AgentSessionHistory/2026/12/Summarized/2026-12-12.1.SUMMARIZED.md). The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
@@ -22,7 +22,7 @@ MDMD itself mixed prose and code. [Why divide the world into those two kinds of 
 
 ### The tool turned on itself: SlopCop, Code Like Clay, and "why does this file exist?" (October 24 to 28, 2025)
 
-The owner called code a liability. By [October 23](../AgentSessionHistory/2025/10/2025-10-23/2025-10-23.md#L2451) each implementation document owed an explanation of why its file existed. SlopCop exposed links to files that had never existed. [Excess documentation was a liability too](../AgentSessionHistory/2025/10/2025-10-25/2025-10-25.md#L4892). In the owner’s Code Like Clay method you began with a written design and reshaped it as you learned from building. On [October 26](../AgentSessionHistory/2025/10/2025-10-26/2025-10-26.md#L4927) they asked if the process would work in reverse. Could we take an existing project, derive its lowest layer of documentation from the code and work our way back up to its architecture?
+Code was a liability. By [October 23](../AgentSessionHistory/2025/10/2025-10-23/2025-10-23.md#L2451) each implementation document owed an explanation of why its file existed. SlopCop exposed links to files that had never existed. [Excess documentation was a liability too](../AgentSessionHistory/2025/10/2025-10-25/2025-10-25.md#L4892). Code Like Clay meant reshaping a written design as you learned from building. On [October 26](../AgentSessionHistory/2025/10/2025-10-26/2025-10-26.md#L4927) they asked if the process would work in reverse. Could we take an existing project, derive its lowest layer of documentation from the code and work our way back up to its architecture?
 
 ### The workspace is the universe, MDMD is configuration, and a benchmark that graded itself (October 29 to November 3, 2025)
 
@@ -106,7 +106,7 @@ Copilot saw good architecture in a low score. The owner [saw a cobweb](chapters/
 
 ### No language models, no diagnostics, no Spec Kit (February 2026)
 
-Could the map predict the impact of an edit? [The move to Linux](chapters/membrane.md#why-move-into-a-container) let more compilers check the answers. When one model hid a warning, the owner switched models and asked for hundreds more. [Which code could anyone justify?](chapters/membrane.md#which-code-earned-its-place) The language-model integration, diagnostics and Spec Kit all went.
+Could the map predict the impact of an edit? [The move to Linux](chapters/membrane.md#why-move-into-a-container) let more compilers check the answers. When one model hid a warning, the owner switched models and asked for hundreds more. [Which code could anyone justify?](chapters/membrane.md#which-code-earned-its-place) [A folder guide at work](chapters/membrane.md#what-still-needed-an-assistant-or-an-editor) convinced the owner to leave the choice of assistant to the reader. The editor lost two parts the new plan still needed.
 
 ## The Membrane Map, and the stop (March to September 2026)
 
@@ -122,7 +122,7 @@ On April 1 an agent rebuilt a rejected design because a stale note called it the
 
 ### Baby and bathwater, the board, and a record of what was said (September 26 to October 1, 2026)
 
-On September 26 the owner returned with Claude Code. A week of audits, removals and new ground truth produced AGENTS.md and a new vision. Compiler evidence checked the shift to Tree-sitter. A strict grammar made the graph index reproducible from the documents. An authored World Map could show systems as pieces on a board. The owner wanted a colleague to open a view, continue exploring and send a discovery back. [A new look at the project and its history](chapters/return.md).
+On September 26 the owner returned with Claude Code. A week of audits, removals and new ground truth produced AGENTS.md and a new vision. Compiler evidence checked the shift to Tree-sitter. A strict grammar made the graph index reproducible from the documents. An authored World Map could show systems as pieces on a board. Could a colleague follow a link, explore and send a discovery back? [A new look at the project and its history](chapters/return.md).
 
 ## October 2026
 
@@ -234,12 +234,12 @@ Most transcripts name no model. A selection alone cannot identify the author of 
 
 **Limits.** Copilot “Copy All” omits patches and most terminal output. [A refused command may appear to have run](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576). Antigravity’s November 2025 captures omit agent prose. September 2026’s Claude Code transcripts come from logs. In October agents began keeping a record alongside exports. No private reasoning was used.
 
-**What changed on review.** The first readers dated their corrections. The intent census sometimes misdated requests or put words in the owner’s mouth. Gemini 3 rewrote the October 16 to December 1 summaries outside the workspace on December 2, 2025. Many ranges missed by hundreds of lines. Later summaries for December 10, March 9 and March 27 quoted words absent from the record. January 14 repeated the next day’s opening.
+**What changed on review.** The intent census sometimes misdated or misattributed requests. Gemini 3 rewrote the October 16 to December 1 summaries outside the workspace on December 2, 2025. Many ranges missed by hundreds of lines. December 10, March 9 and March 27 summaries quoted words absent from the record. January 14 repeated the next day’s opening.
 
-The owner compiled the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md) from Git diffs in December 2025, maintaining it externally with Gemini 3 until March 31, 2026. It called a benchmark that graded itself “mathematical proof”, misnamed MDMD, credited tools with the owner’s ideas and described files and guarantees that never existed. This narrative replaced it at startup and absorbed the history from [direction](direction.md). See also [the September 29 review](../AgentSessionHistory/2026/09/2026-09-29/Research/bearings/README.md).
+The owner compiled the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md) with Gemini 3 from Git diffs, December 2025 to March 31, 2026. It called a benchmark that graded itself “mathematical proof”, misnamed MDMD, credited tools with the owner’s ideas and described files and guarantees that never existed. This narrative replaced it at startup and absorbed the history from [direction](direction.md). See also [the September 29 review](../AgentSessionHistory/2026/09/2026-09-29/Research/bearings/README.md).
 
 **November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They kept quotations unless repeated verbatim elsewhere in Memory and checked quotations and delivery. The root and a fresh reader reviewed the result. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
 
-**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 75 dev days through [February 16, 2026](../AgentSessionHistory/2026/02/Summarized/2026-02-16.1.SUMMARIZED.md) against the exchanges and Git. The 88 revised summaries link 2,652 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
+**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 77 dev days through [February 18, 2026](../AgentSessionHistory/2026/02/Summarized/2026-02-18.1.SUMMARIZED.md) against the exchanges and Git. The 90 revised summaries link 2,693 owner messages in capture order. One further message [came from a cat](../AgentSessionHistory/2026/02/2026-02-15/2026-02-15.1.md#L1307). Use those ranges over old offsets in headings retained for citations.
 
 **Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here, evidence in chapters and daily detail in summaries. Correct errors in place with a dated source.
