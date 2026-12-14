@@ -186,6 +186,22 @@ namespace Separated.Test { using Defaults = Config; public class Nearby { public
   for (const file of ["Outer.cs", "Closer.cs"]) expect.soft(between(file, "Config.cs"), file).toEqual([["Run", "Active"]]);
 });
 
+it("an enclosing alias beats an import, but an alias in the same directive list is invisible", async () => {
+  workspace({
+    ...settings,
+    "Override.cs": `namespace Custom { public class Config { public static bool Active => false; } }`,
+    "OuterAlias.cs": `using Features; using Config = Custom.Config;
+namespace Local { using Defaults = Config; public class Read { public bool Run() => Defaults.Active; } }`,
+    "PeerAlias.cs": `using Features;
+namespace Another { using Config = Custom.Config; using Defaults = Config; public class Read { public bool Run() => Defaults.Active; } }`
+  });
+  const { between } = await scan();
+  expect(between("PeerAlias.cs", "Override.cs")).toEqual([]);
+  expect(between("PeerAlias.cs", "Config.cs")).toEqual([["Run", "Active"]]);
+  expect.soft(between("OuterAlias.cs", "Config.cs")).toEqual([]);
+  expect(between("OuterAlias.cs", "Override.cs")).toEqual([["Run", "Active"]]);
+});
+
 it("keeps the two Plan aliases in Bitwarden's IPricingClient signatures distinct", async () => {
   workspace({
     "Store.cs": `namespace Bit.Core.Models.StaticStore; public abstract record Plan;`,
