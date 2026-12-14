@@ -1745,12 +1745,22 @@ export interface GraphEdge {
   toSymbol?: string;
   /** True when the reference named a workspace path not present in the scan (as distinct from an external package). */
   unresolved?: true;
+  /** The scan withheld the target's name. The label carries no identity. */
+  leftOut?: true;
   from?: string;
   parameter?: string;
   typeOnly?: boolean;
   basis?: EdgeBasis;
   /** For a name kept without a link, the kind of opening it names, as its line says. */
   opening?: string;
+}
+
+/** The qualifier a scanner writes in place of a path the scan left out. */
+export const LEFT_OUT_QUALIFIER = "left out";
+
+/** A withheld connection can be counted but has no name to join to another scan. */
+export function isLeftOutDependency(line: { to?: string; qualifiers: readonly string[] }): boolean {
+  return line.to === undefined && line.qualifiers.includes(LEFT_OUT_QUALIFIER);
 }
 
 /** One public symbol in the derived graph (canonical targets; per-symbol documentation edges are lifted to `GraphFile.documentation`). */
@@ -1915,6 +1925,7 @@ function graphFileOf(f: StoredFile, index: Map<string, number>, paths: readonly 
         edge.unresolved = true;
       }
     }
+    if (isLeftOutDependency(d)) edge.leftOut = true;
     if (d.qualifiers.includes("type-only")) edge.typeOnly = true;
     const basis = d.qualifiers.find((q): q is EdgeBasis => q === "contract" || q === "configuration");
     if (basis) edge.basis = basis;

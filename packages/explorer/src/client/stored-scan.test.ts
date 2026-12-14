@@ -637,6 +637,17 @@ describe("mergeStoredScans and multi-folder World Map hydration", () => {
       expect(graph.files["A/App.csproj"].edges.map(edge => edge.to)).toEqual([undefined, `B/${label}.csproj`]);
     });
 
+    it("respects stored targets even with the same qualifier", async () => {
+      const caller = project("Caller", [{ ...marker, to: "App.csproj" }, { ...marker, to: "Missing.csproj" }]);
+      const { data } = await hydrateStoredScan(await encodeScan({ head, files: [app, caller] }));
+      const file = data.graph.files["Caller.csproj"];
+      expect(connectionsToLeftOut(file.dependencies)).toBe(0);
+      expect(file.edges).toEqual([
+        { kind: "import", label, to: "App.csproj" },
+        { kind: "import", label, unresolved: true }
+      ]);
+    });
+
     it("links only the named assembly when combining saved scans", async () => {
       const merged = await mergeStoredScans([
         { folderName: "A", bytes: await encodeScan(source) }, { folderName: "B", bytes: await encodeScan(target) }

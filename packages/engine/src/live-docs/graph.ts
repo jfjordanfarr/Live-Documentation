@@ -11,6 +11,7 @@
  * @module
  */
 
+import { isLeftOutDependency } from "@live-documentation/stored-form";
 import type {
   DocumentationEdge,
   EdgeBasis,
@@ -174,6 +175,8 @@ export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDo
         } else {
           edge.unresolved = true;
         }
+      } else if (isLeftOutDependency(dep)) {
+        edge.leftOut = true;
       }
       if (dependency.qualifiers.includes("type-only")) {
         edge.typeOnly = true;

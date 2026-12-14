@@ -299,7 +299,7 @@ The content's name, 32 bytes (section 3.4).
 The graph is what the facts say about connection. A reader that gives one gives it by the rules below. (**Provenance:** they are the rules of `deriveLiveDocGraph` in this repository's engine, but this text is the authority.)
 
 - **What makes edges**, in order:
-  - first **every dependency**, in order, with a target `to` or not. A dependency without `to` names something outside the scan (an external module or a kept opening name, for example), and makes an edge (`import`, or `re-export` when a qualifier is `re-export`) with no `to`;
+  - first **every dependency**, in order, with a target `to` or without one. A dependency without `to` can name something outside the scan (an external module or a kept opening name, for example) or count a withheld connection. Both give an edge without `to`.
   - then, for each symbol in order, each reference in order: for a Parameters reference, each parameter's types; otherwise its types. A type makes an edge only when it has a target `to`.
   - (A text of 04:40 UTC said "each dependency with a link". A reader written from it gave 6,576 fewer edges on DNN than this repository's engine, which makes an edge of every dependency, as the module does.)
 - **An edge** carries:
@@ -307,6 +307,7 @@ The graph is what the facts say about connection. A reader that gives one gives 
   - `label`: the dependency's label or the type's name.
   - **`to`, when the target path is the path of a file of the scan**: that path. Then also `toSymbol`, the non-empty anchor, when present. `toSymbol` is never present without `to`, and is never the empty string. A target naming the file itself still carries `to` (and `toSymbol`, when present) on the edge, though the file's own path is left out of `outbound`.
   - **`unresolved: true`**, when the stored dependency or type carried a target path `to` that does not match any file of the scan (a dangling target).
+  - **`leftOut: true`**, when the stored dependency has no `to` and a qualifier is exactly `left out`. The label stands in for a withheld path. It supplies no name for a board or a match across scans.
   - For any type (a parameter's types included), `from`: the symbol's slug, when it has one. For a parameter's type, also `parameter`: the parameter's name.
   - For a dependency, copy `from` when present, even if no target resolves.
   - For a dependency, `typeOnly` (true) when one of its qualifiers is exactly `type-only`. And `basis`: the first of its qualifiers, in their order, that is exactly `contract` or `configuration`, when there is one. For a dependency without `to`, `opening`: the first qualifier in `KEPT_NAME_KINDS`, when there is one.

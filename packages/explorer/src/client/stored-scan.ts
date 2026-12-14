@@ -21,6 +21,7 @@ import {
   CHUNK,
   comparePaths,
   graphViewOf,
+  isLeftOutDependency,
   KEPT_NAME_KINDS,
   readScan,
   writeScan,
@@ -277,6 +278,7 @@ function linkCrossFolderDependencies(files: StoredFile[], scanOf: ReadonlyMap<st
     const additions: StoredDependency[] = [];
 
     for (const dep of file.dependencies) {
+      if (isLeftOutDependency(dep)) continue;
       const basis = dep.qualifiers.find((q): q is "contract" | "configuration" => q === "contract" || q === "configuration");
       const opening = dep.to === undefined ? dep.qualifiers.find((q) => KEPT_NAME_KINDS.has(q)) : undefined;
       const { targets } = matchCrossScanTargets(

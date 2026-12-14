@@ -288,7 +288,7 @@ export function deriveEstateGraph(scans: EstateScan[], config: Pick<LiveDocument
     const landed = new Set(file.edges.map(edge => landingKey(edge)));
     const additions: GraphEdge[] = [];
     for (const edge of file.edges) {
-      if (edge.kind !== "import" && edge.kind !== "re-export") continue;
+      if (edge.leftOut || (edge.kind !== "import" && edge.kind !== "re-export")) continue;
       const { targets, several } = matchCrossScanTargets(
         {
           label: edge.label,

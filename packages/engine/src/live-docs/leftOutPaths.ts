@@ -25,6 +25,8 @@
  *
  * @module
  */
+import { isLeftOutDependency, LEFT_OUT_QUALIFIER } from "@live-documentation/stored-form";
+
 import { LIVE_DOCUMENTATION_ASSET_EXTENSIONS, LIVE_DOCUMENTATION_SOURCE_EXTENSIONS } from "../config/liveDocumentationConfig";
 import path from "../tooling/enginePath";
 import { SUPPORTED_SCRIPT_EXTENSIONS, TYPESCRIPT_SOURCES_FOR } from "./coreConstants";
@@ -33,8 +35,7 @@ import type { DependencyEntry, SourceAnalysisResult, SourceNotice } from "./core
 /** The label of a dependency that leads to a file the scan left out, in place of the path. */
 export const LEFT_OUT_LABEL = "a file left out";
 
-/** The qualifier that marks such a dependency: the one mark every consumer counts by. */
-export const LEFT_OUT_QUALIFIER = "left out";
+export { LEFT_OUT_QUALIFIER };
 
 /** The notice the command line counts such dependencies by, a line with its count, never with their paths. */
 export const LEFT_OUT_NOTICE = "connections to files the scan left out, counted and not named";
@@ -196,5 +197,5 @@ export function withholdLeftOutPaths(
  * doc's lines as the graph and the stored form carry them.
  */
 export function connectionsToLeftOut(dependencies: readonly { link?: string; to?: string; qualifiers: readonly string[] }[]): number {
-  return dependencies.filter((line) => !line.link && !line.to && line.qualifiers.includes(LEFT_OUT_QUALIFIER)).length;
+  return dependencies.filter((line) => !line.link && isLeftOutDependency(line)).length;
 }

@@ -267,7 +267,7 @@ function evidence(files: readonly string[], graph: LiveDocGraph, declarations?: 
     }
     const manifest = file.symbols.some((symbol) => MANIFEST_KINDS.has(symbol.kind));
     for (const edge of file.edges) {
-      if (edge.to !== undefined || (edge.kind !== "import" && edge.kind !== "re-export")) {
+      if (edge.to !== undefined || edge.leftOut || (edge.kind !== "import" && edge.kind !== "re-export")) {
         continue;
       }
       if (edge.basis !== undefined) {
