@@ -124,7 +124,9 @@ A move exposed dependencies [the software had missed](chapters/membrane.md#what-
 
 ### Baby and bathwater, the board, and a record of what was said (September 26 to October 1, 2026)
 
-On September 26 the owner returned with Claude Code. A week of audits, removals and new ground truth produced AGENTS.md and a new vision. Compiler evidence checked the shift to Tree-sitter. A strict grammar made the graph index reproducible from the documents. An authored World Map could show systems as pieces on a board. Could a colleague follow a link, explore and send a discovery back? [A new look at the project and its history](chapters/return.md).
+On returning with Claude Code, the owner wanted [room to trust a stronger model and help seeing what it changed](chapters/return.md#why-ask-to-slow-down-after-granting-more-freedom). They questioned a deletion, then doubted their own judgment. The concern was justified.
+
+[What should the World Map be good at?](chapters/return.md#what-did-the-owner-want-to-maximise) The first board survived a broken payment path unchanged. [Why keep both voices?](chapters/return.md#why-keep-both-voices)
 
 ## October 2026
 
@@ -242,6 +244,6 @@ The owner compiled the [Project Development Journey](https://github.com/jfjordan
 
 **November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They checked quotations and retained unique ones. The root and a fresh reader reviewed it. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
 
-**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 93 dev days against the exchanges and Git. The 106 revisions and a new [April 1 retrospective](../AgentSessionHistory/2026/04/Summarized/2026-04-01.1.SUMMARIZED.md) link 2,980 owner messages in capture order. One further message [came from a cat](../AgentSessionHistory/2026/02/2026-02-15/2026-02-15.1.md#L1307). Use those ranges over old offsets in headings retained for citations.
+**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). Through April 1 the Project Historian checked 93 dev days against the exchanges and Git. The 106 revisions and a new [April 1 retrospective](../AgentSessionHistory/2026/04/Summarized/2026-04-01.1.SUMMARIZED.md) link 2,980 owner messages in capture order. One further message [came from a cat](../AgentSessionHistory/2026/02/2026-02-15/2026-02-15.1.md#L1307). Use those ranges over old offsets in headings retained for citations.
 
 **Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here, evidence in chapters and daily detail in summaries. Correct errors in place with a dated source.
