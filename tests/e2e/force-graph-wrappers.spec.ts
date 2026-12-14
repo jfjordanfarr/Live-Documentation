@@ -223,7 +223,13 @@ test("hovering a peripheral wrapper names its group; a click pops it open into i
   // The camera follows the first unfold, so the pointer aims at a picture at rest.
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const seeds = await renderedNodes(page);
-  const visibleNodes = seeds.filter(node => node.x > 40 && node.x < 1240 && node.y > 40 && node.y < 760);
+  const canvasBox = (await page.locator("#graph-svg canvas").boundingBox())!;
+  const visibleNodes = seeds.filter(node =>
+    node.x > canvasBox.x + 40
+    && node.x < canvasBox.x + canvasBox.width - 40
+    && node.y > canvasBox.y + 40
+    && node.y < canvasBox.y + canvasBox.height - 40
+  );
   // Pick a clear peripheral island (5..40 files) not occluded by another node's circle in screen space.
   const peripheralCandidates = peripheral
     .filter(seed => sizes.get(seed)! >= 5 && sizes.get(seed)! <= 40)

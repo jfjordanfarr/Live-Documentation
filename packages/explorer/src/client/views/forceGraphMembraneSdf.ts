@@ -363,6 +363,10 @@ interface SdfPrimitive {
   lenSq: number;
   invLenSq: number;
   r: number;
+  /** Linear radius delta `rEnd - r` along `t in [0, 1]` (`0` for spheres and uniform capsules). */
+  dr: number;
+  /** Maximum radius `max(r, rEnd)` along the primitive for exact AABB and early-reject bounds. */
+  rMax: number;
   loX: number;
   hiX: number;
   loY: number;
@@ -446,11 +450,11 @@ function evaluateAnalyticNormal(
   for (let i = 0; i < primitives.length; i++) {
     const p = primitives[i];
     // Since smax(val, s) is monotonic non-decreasing and ignores any primitive with s <= val - k
-    // (i.e. dist >= p.r + k - val), any primitive whose segment AABB lies strictly outside `reach`
+    // (i.e. dist >= p.rMax + k - val), any primitive whose segment AABB lies strictly outside `reach`
     // contributes strictly zero to both value and gradient.
     let reach = 0;
     if (i > 0) {
-      reach = p.r + k - val;
+      reach = p.rMax + k - val;
       if (
         reach <= 0 ||
         px < p.loX - reach || px > p.hiX + reach ||
@@ -464,12 +468,23 @@ function evaluateAnalyticNormal(
     let dx: number;
     let dy: number;
     let dz: number;
+    let rAtT = p.r;
+    let tgx = 0;
+    let tgy = 0;
+    let tgz = 0;
     if (p.lenSq > 1e-10) {
       const rawT = (rx * p.ux + ry * p.uy + rz * p.uz) * p.invLenSq;
       const t = rawT < 0 ? 0 : rawT > 1 ? 1 : rawT;
       dx = rx - t * p.ux;
       dy = ry - t * p.uy;
       dz = rz - t * p.uz;
+      rAtT = p.r + t * p.dr;
+      if (p.dr !== 0 && rawT > 0 && rawT < 1) {
+        const taper = p.dr * p.invLenSq;
+        tgx = p.ux * taper;
+        tgy = p.uy * taper;
+        tgz = p.uz * taper;
+      }
     } else {
       dx = rx;
       dy = ry;
@@ -478,11 +493,11 @@ function evaluateAnalyticNormal(
     const distSq = dx * dx + dy * dy + dz * dz;
     if (i > 0 && distSq >= reach * reach) continue;
     const dist = Math.sqrt(distSq);
-    const s = p.r - dist;
+    const s = rAtT - dist;
     const invD = dist > 1e-7 ? -1 / dist : 0;
-    const sgx = dx * invD;
-    const sgy = dy * invD;
-    const sgz = dz * invD;
+    const sgx = tgx + dx * invD;
+    const sgy = tgy + dy * invD;
+    const sgz = tgz + dz * invD;
 
     if (i === 0) {
       val = s;
@@ -593,14 +608,23 @@ interface BuiltGroupMesh {
   indices: Uint32Array;
 }
 
-/** Create one compiled SDF capsule or sphere primitive with precomputed unpadded AABB bounds. */
-function makePrimitive(ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number): SdfPrimitive {
+/** Create one compiled SDF sphere, uniform capsule, or linearly tapered capsule with precomputed AABB bounds. */
+function makePrimitive(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  r: number,
+  rEnd = r
+): SdfPrimitive {
   const ux = bx - ax;
   const uy = by - ay;
   const uz = bz - az;
   const lenSq = ux * ux + uy * uy + uz * uz;
   return {
-    ax, ay, az, ux, uy, uz, lenSq, invLenSq: lenSq > 1e-10 ? 1 / lenSq : 0, r,
+    ax, ay, az, ux, uy, uz, lenSq, invLenSq: lenSq > 1e-10 ? 1 / lenSq : 0, r, dr: rEnd - r, rMax: r > rEnd ? r : rEnd,
     loX: ax < bx ? ax : bx, hiX: ax > bx ? ax : bx,
     loY: ay < by ? ay : by, hiY: ay > by ? ay : by,
     loZ: az < bz ? az : bz, hiZ: az > bz ? az : bz
@@ -652,7 +676,7 @@ function rasterizePrimitives(primitives: readonly SdfPrimitive[], k: number, cel
   let maxZ = -Infinity;
   for (let i = 0; i < primitives.length; i++) {
     const p = primitives[i];
-    const reach = p.r + k;
+    const reach = p.rMax + k;
     const loX = p.loX - reach;
     const hiX = p.hiX + reach;
     const loY = p.loY - reach;
@@ -690,7 +714,7 @@ function rasterizePrimitives(primitives: readonly SdfPrimitive[], k: number, cel
   // Sparse per-primitive AABB rasterization: touch ONLY voxels inside each primitive's padded box.
   for (let i = 0; i < primitives.length; i++) {
     const p = primitives[i];
-    const boxPad = p.r + k + step * 1.5;
+    const boxPad = p.rMax + k + step * 1.5;
     const x0 = Math.max(1, Math.floor((p.loX - boxPad - originX) * invStep));
     const x1 = Math.min(nx - 2, Math.ceil((p.hiX + boxPad - originX) * invStep));
     const y0 = Math.max(1, Math.floor((p.loY - boxPad - originY) * invStep));
@@ -714,7 +738,7 @@ function rasterizePrimitives(primitives: readonly SdfPrimitive[], k: number, cel
             const ex = dx0 - t * p.ux;
             const ey = dy0 - t * p.uy;
             const ez = dz0 - t * p.uz;
-            const s = p.r - Math.sqrt(ex * ex + ey * ey + ez * ez);
+            const s = p.r + t * p.dr - Math.sqrt(ex * ex + ey * ey + ez * ez);
             const idx = row + ix;
             const old = field[idx];
             const h = k - Math.abs(old - s);
@@ -1515,12 +1539,27 @@ export function bakeBodySdf(nodes: readonly BodySdfNode[], options: BodySdfOptio
   }
   const rawSpan = Math.max(1e-3, maxX - minX, maxY - minY, maxZ - minZ);
   const estStep = rawSpan / Math.max(6, cellsMax - 4);
-  const rawSafety = Math.max(0.45, estStep * 0.55);
+  const rawSafety = Math.max(0.45, Math.min(margin * 0.65 + 2.5, estStep * 0.30));
   const safetyPad = maxRadius !== undefined && maxRadius > 0
     ? Math.min(rawSafety, margin * 0.35)
     : rawSafety;
-  const k = Math.max(estStep * 1.4, Math.min(rawSpan * 0.16, Math.max(medianRadius * 1.6, pitch * 0.32)));
-  const neck = Math.max(estStep * 1.15, Math.min(baseNeck, medianRadius * 1.4));
+  const k = Math.max(estStep * 1.10, Math.min(rawSpan * 0.08, Math.max(medianRadius * 0.95, pitch * 0.22)));
+  const neck = Math.max(estStep * 1.12, Math.min(baseNeck, medianRadius * 1.25));
+
+  const sphereRadii = new Float64Array(membraneNodes.length);
+  for (let i = 0; i < membraneNodes.length; i++) {
+    sphereRadii[i] = Math.max(membraneNodes[i].radius + margin + safetyPad, estStep * 1.05);
+  }
+
+  // Taper each connecting capsule strictly within its endpoints' padded sphere radii so bridging a large nested
+  // chamber to a tiny sibling file never inflates the smaller sibling into empty space.
+  const pushTaperedBridge = (ia: number, ib: number, desiredR: number): void => {
+    const a = membraneNodes[ia];
+    const b = membraneNodes[ib];
+    const rA = Math.min(desiredR, sphereRadii[ia] * 0.92);
+    const rB = Math.min(desiredR, sphereRadii[ib] * 0.92);
+    primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, rA, rB));
+  };
 
   const primitives: SdfPrimitive[] = [];
   if (membraneNodes.length >= 2) {
@@ -1549,7 +1588,7 @@ export function bakeBodySdf(nodes: readonly BodySdfNode[], options: BodySdfOptio
         const r = refCount >= 2
           ? Math.max(estStep * 1.15, neck * Math.min(1.55, 0.72 + 0.26 * Math.log2(refCount)))
           : Math.max(estStep * 1.08, neck * 0.54);
-        primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, r));
+        pushTaperedBridge(edge.a, edge.b, r);
       }
       // Bridge any disconnected sub-components via shortest cross-component MST edges at a visibly pinched waist radius
       // so the collapsed container stays one cohesive pickable organism while clearly revealing separate sub-lobes.
@@ -1561,26 +1600,21 @@ export function bakeBodySdf(nodes: readonly BodySdfNode[], options: BodySdfOptio
         const rb = find(edge.b);
         if (ra === rb) continue;
         parent[ra] = rb;
-        const a = membraneNodes[edge.a];
-        const b = membraneNodes[edge.b];
-        primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, waistR));
+        pushTaperedBridge(edge.a, edge.b, waistR);
       }
     } else {
       // 3D Structure / plain container: uniform MST bridges over outline spheres.
       const mst = minimumSpanningEdges(membraneNodes);
       const bridgeR = Math.max(estStep * 1.12, neck * 0.85);
       for (let i = 0; i < mst.length; i++) {
-        const a = membraneNodes[mst[i].a];
-        const b = membraneNodes[mst[i].b];
-        primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, bridgeR));
+        pushTaperedBridge(mst[i].a, mst[i].b, bridgeR);
       }
     }
   }
 
   for (let i = 0; i < membraneNodes.length; i++) {
     const n = membraneNodes[i];
-    const r = Math.max(n.radius + margin + safetyPad, estStep * 1.25);
-    primitives.push(makePrimitive(n.x, n.y, n.z, n.x, n.y, n.z, r));
+    primitives.push(makePrimitive(n.x, n.y, n.z, n.x, n.y, n.z, sphereRadii[i]));
   }
 
   const built = rasterizePrimitives(primitives, k, cellsMax);

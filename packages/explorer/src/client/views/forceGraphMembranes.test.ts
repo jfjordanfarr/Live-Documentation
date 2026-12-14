@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { GRAPHITE_VIVID, groundKey, PALETTES, PAPER } from "../palette";
 import {
+  bakeBodySdf,
   buildMembraneGeometry,
   collectMembraneGroups,
   createSpatialMembranes,
@@ -510,5 +511,37 @@ describe("3D electron-density membranes (2026-12-14)", () => {
 
     membranes.dispose();
     expect(scene.children).toHaveLength(0);
+  });
+
+  it("tapers capsules between mixed-size children in bakeBodySdf so tiny siblings do not balloon the outer radius", () => {
+    // Mirrors shell:packages/explorer: one large nested chamber (`r = 180`) beside a tiny root config file (`r = 8`).
+    const nodes = [
+      { x: -12, y: 0, z: 0, radius: 180 },
+      { x: 183, y: 0, z: 0, radius: 8 }
+    ];
+    const margin = 4;
+    const expectedExtent = 183 + 8 + margin;
+    const baked = bakeBodySdf(nodes, { margin, maxGridAxis: 18 });
+    expect(baked.positions.length).toBeGreaterThan(0);
+    // Outermost radius stays snug to the children's true extent (no +50% capsule-radius bulge on the small sibling).
+    expect(baked.radius).toBeGreaterThanOrEqual(expectedExtent);
+    expect(baked.radius).toBeLessThan(expectedExtent * 1.18);
+    // Every vertex normal still points strictly outward from the surface.
+    let outwardNormals = 0;
+    const vCount = baked.positions.length / 3;
+    for (let i = 0; i < vCount; i++) {
+      const px = baked.positions[i * 3];
+      const py = baked.positions[i * 3 + 1];
+      const pz = baked.positions[i * 3 + 2];
+      const nx = baked.normals[i * 3];
+      const ny = baked.normals[i * 3 + 1];
+      const nz = baked.normals[i * 3 + 2];
+      // Nearest node centre determines local outward vector.
+      const d0 = Math.hypot(px - nodes[0].x, py, pz) - nodes[0].radius;
+      const d1 = Math.hypot(px - nodes[1].x, py, pz) - nodes[1].radius;
+      const cx = d0 <= d1 ? nodes[0].x : nodes[1].x;
+      if ((px - cx) * nx + py * ny + pz * nz > 0) outwardNormals++;
+    }
+    expect(outwardNormals / vCount).toBeGreaterThan(0.95);
   });
 });

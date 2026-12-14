@@ -1456,9 +1456,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         * (hasRing(node.id) ? SPATIAL_RING_OUTER_RADIUS : 1);
       // Bodies reserve room even without an eligible name, including a body whose edge enters the viewport.
       if (x + radius < 0 || y + radius < 0 || x - radius > frame.width || y - radius > frame.height) continue;
-      // Giant translucent macro skins in Scan-root 3D Flow protect their opaque core while letting nearby sibling shells
-      // place collision-free labels cleanly outside their own skins.
-      const clear = scanRootFlowActive && node.shellFiles !== undefined && radius > 88
+      // Giant translucent concave skins protect their interior core while letting nearby sibling shells, lone
+      // neighbours, and cited documents place collision-free labels cleanly outside their concave waists.
+      const clear = node.shellFiles !== undefined && radius > 88
         ? radius * 0.72
         : undefined;
       labelBodies.push({ id: node.id, x, y, radius, ...(clear !== undefined ? { clear } : {}), priority });
