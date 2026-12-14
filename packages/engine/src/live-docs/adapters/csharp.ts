@@ -135,10 +135,24 @@ import { joinedSpans, rangesOf, readTree, unreadLines, writtenOver, type SyntaxN
 // What one file declares and names
 // ---------------------------------------------------------------------------
 
+/** Separate declarations of the same namespace have separate imports. Block zero is the compilation unit. */
+interface NamespaceBlock {
+  namespace: string;
+  parent: number;
+  usings: string[];
+}
+
+interface UsingAlias {
+  name: string;
+  block: number;
+  chain: string[];
+  arities?: number[];
+}
+
 interface Scope {
-  namespace:      string;
+  block:          number;
   /** A using alias belongs to this namespace block and its enclosed scopes. Innermost first. */
-  aliases?:       Array<{ name: string; namespace: string; chain: string[]; arities?: number[] }>;
+  aliases?:       UsingAlias[];
   /** Qualified names of the enclosing types, innermost first. */
   enclosingTypes: string[];
   /** Whether the innermost enclosing type is partial. */
@@ -511,14 +525,11 @@ interface RouteUse extends StringUse {
 }
 
 interface FileFacts {
-  usings:         string[];
+  blocks:         NamespaceBlock[];
   /** The namespaces this file's `global using` directives open to every file of its project. */
   globalUsings:   string[];
-  /** The `using` directives by the namespace declaration they are written in, `""` for the compilation unit. */
-  usingsIn:       Map<string, string[]>;
   /** The `global using` directives of the other files of this file's project, set for resolution only. */
   projectUsings?: string[];
-  namespaces:     Set<string>;
   types:          DeclaredType[];
   nameUses:       NameUse[];
   /** Identifiers used inside partial types; a peer file may declare them. */
@@ -1566,10 +1577,8 @@ class FileExtractor {
   private readonly locals = new Map<number, Set<string>>();
   private readonly outside = new Set<string>();
   readonly facts: FileFacts = {
-    usings:         [],
+    blocks:         [{ namespace: "", parent: 0, usings: [] }],
     globalUsings:   [],
-    usingsIn:       new Map(),
-    namespaces:     new Set(),
     types:          [],
     nameUses:       [],
     peerMemberUses: [],
@@ -1591,11 +1600,10 @@ class FileExtractor {
 
   extract(root: SyntaxNode): FileFacts {
     this.facts.variables = fileVariables(root, this.locals, this.outside);
-    let scope: Scope = { namespace: "", enclosingTypes: [], partial: false };
+    let scope: Scope = { block: 0, enclosingTypes: [], partial: false };
     for (const child of sectionedChildren(root)) {
       if (child.type === "file_scoped_namespace_declaration") {
-        scope = { ...scope, namespace: joinNames(scope.namespace, fieldText(child, "name")) };
-        this.facts.namespaces.add(scope.namespace);
+        scope = this.enterNamespace(child, scope);
         continue;
       }
       if (child.type === "global_statement") this.facts.program = {};
@@ -1604,14 +1612,19 @@ class FileExtractor {
     return this.facts;
   }
 
+  private enterNamespace(node: SyntaxNode, scope: Scope): Scope {
+    const namespace = joinNames(this.facts.blocks[scope.block].namespace, fieldText(node, "name"));
+    const block = this.facts.blocks.push({ namespace, parent: scope.block, usings: [] }) - 1;
+    return { ...scope, block };
+  }
+
   private visitDeclaration(node: SyntaxNode, scope: Scope): void {
     if (node.type === "using_directive") {
       this.recordUsing(node, scope);
       return;
     }
     if (node.type === "namespace_declaration") {
-      const inner: Scope = { ...scope, namespace: joinNames(scope.namespace, fieldText(node, "name")) };
-      this.facts.namespaces.add(inner.namespace);
+      const inner = this.enterNamespace(node, scope);
       const body = node.childForFieldName("body");
       for (const child of body ? sectionedChildren(body) : []) {
         this.visitDeclaration(child, inner);
@@ -1632,8 +1645,8 @@ class FileExtractor {
       const target = targets.find((candidate) => !candidate.equals(alias)) ?? null;
       const chain  = identifierChain(target);
       if (chain) {
-        const namespace = target && aliasQualifier(target) === "global" ? "" : scope.namespace;
-        scope.aliases = [{ name: alias.text, namespace, chain, arities: arityChain(target) ?? undefined }, ...(scope.aliases ?? [])];
+        const block = target && aliasQualifier(target) === "global" ? 0 : scope.block;
+        scope.aliases = [{ name: alias.text, block, chain, arities: arityChain(target) ?? undefined }, ...(scope.aliases ?? [])];
       }
       return;
     }
@@ -1647,8 +1660,7 @@ class FileExtractor {
     const target = targets[0];
     if (!target) return;
     const opened = target.text.replace(/\s+/g, "").replace(/^global::/u, "");
-    this.facts.usings.push(opened);
-    this.facts.usingsIn.set(scope.namespace, [...(this.facts.usingsIn.get(scope.namespace) ?? []), opened]);
+    this.facts.blocks[scope.block].usings.push(opened);
     if (node.children.some((child) => child.type === "global")) this.facts.globalUsings.push(opened);
   }
 
@@ -1719,7 +1731,7 @@ class FileExtractor {
     }
     const modifiers     = modifiersOf(node);
     const kind          = TYPE_KINDS[node.type];
-    const qualifiedName = joinNames(scope.enclosingTypes[0] ?? scope.namespace, nameNode.text);
+    const qualifiedName = joinNames(scope.enclosingTypes[0] ?? this.facts.blocks[scope.block].namespace, nameNode.text);
     const declared: DeclaredType = {
       name:           nameNode.text,
       qualifiedName,
@@ -2756,10 +2768,8 @@ interface PackedDeclaredType extends Omit<DeclaredType, "typeReferences" | "memb
 
 interface PackedCSharpFacts {
   scopes:            Scope[];
-  usings:            string[];
+  blocks:            NamespaceBlock[];
   globalUsings:      string[];
-  usingsIn:          Array<[string, string[]]>;
-  namespaces:        string[];
   types:             PackedDeclaredType[];
   nameUses:          PackedNameUse[];
   peerMemberUses:    PackedNameUse[];
@@ -2838,10 +2848,8 @@ const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
 
     return {
       scopes,
-      usings: facts.usings,
+      blocks: facts.blocks,
       globalUsings: facts.globalUsings,
-      usingsIn: Array.from(facts.usingsIn.entries()),
-      namespaces: Array.from(facts.namespaces),
       types,
       nameUses,
       peerMemberUses,
@@ -2890,10 +2898,8 @@ const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
     });
 
     return {
-      usings: packed.usings,
+      blocks: packed.blocks,
       globalUsings: packed.globalUsings,
-      usingsIn: new Map(packed.usingsIn),
-      namespaces: new Set(packed.namespaces),
       types: packed.types.map(unpackType),
       nameUses: packed.nameUses.map(unpackNameUse),
       peerMemberUses: packed.peerMemberUses.map(unpackNameUse),
@@ -2996,7 +3002,6 @@ interface TypeTable {
   byConfigurationName: Map<string, TypeRecord[]>;
   /** WCF services by their `[ServiceBehavior(ConfigurationName = "…")]`. */
   byServiceConfigurationName: Map<string, TypeRecord[]>;
-  namespaces:      Set<string>;
   /** Every declared namespace and every namespace that contains one, so that a `using` is known in one lookup. */
   namespacePrefixes: Set<string>;
   /** The last segment of every qualified name, so that a name no type ends with is set aside in one lookup. */
@@ -3031,7 +3036,6 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
     byQualifiedName:   new Map(),
     byConfigurationName: new Map(),
     byServiceConfigurationName: new Map(),
-    namespaces:        new Set(),
     namespacePrefixes: new Set(),
     lastSegments:      new Set(),
     globalUsings:      new Map(),
@@ -3051,8 +3055,7 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
     }
     table.facts.set(file, facts);
     if (facts.globalUsings.length > 0) table.globalUsings.set(file, facts.globalUsings);
-    for (const namespace of facts.namespaces) {
-      table.namespaces.add(namespace);
+    for (const { namespace } of facts.blocks) {
       for (let prefix = namespace; prefix; prefix = prefix.slice(0, Math.max(prefix.lastIndexOf("."), 0))) table.namespacePrefixes.add(prefix);
     }
     for (const type of facts.types) {
@@ -3081,7 +3084,7 @@ async function buildTypeTable(workspaceRoot: string, fileIndex: WorkspaceFileInd
     if (!regFacts) continue;
     const regSeen = withProjectUsings(regFacts, regFile, table, table.reach);
     const regNarrow = narrowFor(regFile, table.reach);
-    const rootScope: Scope = { namespace: [...regFacts.namespaces][0] ?? "", enclosingTypes: [], partial: false };
+    const rootScope: Scope = { block: regFacts.blocks.length > 1 ? 1 : 0, enclosingTypes: [], partial: false };
     const unresolved: ComposedHub[] = [];
     for (const hub of hubs) {
       const scope = regFacts.types[0]?.docScope ?? rootScope;
@@ -3337,21 +3340,29 @@ function usingTarget(opened: string, namespace: string, table: TypeTable): strin
   return opened;
 }
 
-const containersCache = new WeakMap<Scope, { projectUsings: string[] | undefined; table: TypeTable; containers: string[][] }>();
+const containersCache = new WeakMap<Scope | UsingAlias, { projectUsings: string[] | undefined; table: TypeTable; containers: string[][] }>();
 /** Each tier is searched as a unit. Two namespaces opened by neighbouring using directives have equal priority. */
-function containersOf(scope: Scope, facts: FileFacts, table: TypeTable, narrow: Narrow): string[][] {
+function containersOf(scope: Scope | UsingAlias, facts: FileFacts, table: TypeTable, narrow: Narrow): string[][] {
   let cached = containersCache.get(scope);
   if (!cached || cached.projectUsings !== facts.projectUsings || cached.table !== table) {
     const containers: string[][] = [];
-    for (const type of scope.enclosingTypes) {
+    const inCode = "enclosingTypes" in scope;
+    for (const type of inCode ? scope.enclosingTypes : []) {
       containers.push([type]);
       for (const inherited of inheritedTypes(narrow(table.byQualifiedName.get(type) ?? []) ?? [], table)) {
         containers.push([inherited]);
       }
     }
-    for (const namespace of namespaceChain(scope.namespace)) {
+    let block = facts.blocks[scope.block];
+    for (const namespace of namespaceChain(block.namespace)) {
       containers.push([namespace]);
-      const imports = (facts.usingsIn.get(namespace) ?? []).map((opened) => usingTarget(opened, namespace, table));
+      // A dotted namespace can skip a level. Only lexical ancestors contribute imports, and a using
+      // alias cannot see the other directives in its own block.
+      if (namespace !== block.namespace) continue;
+      const current = block;
+      block = facts.blocks[current.parent];
+      if (!inCode && current === facts.blocks[scope.block]) continue;
+      const imports = current.usings.map((opened) => usingTarget(opened, namespace, table));
       if (!namespace && facts.projectUsings) imports.push(...facts.projectUsings);
       if (imports.length) containers.push([...new Set(imports)]);
     }
@@ -3380,16 +3391,16 @@ function withProjectUsings(facts: FileFacts, thisFile: string, table: TypeTable,
     }
     projectUsingsCache.set(table, byProject);
   }
-  const own   = facts.usingsIn.get("") ?? [];
+  const own   = facts.blocks[0].usings;
   const extra = (byProject.get(project) ?? []).filter((namespace) => !own.includes(namespace));
   return extra.length === 0 ? facts : { ...facts, projectUsings: [...new Set(extra)] };
 }
 
 /** A use in code starts at its scope. A using alias starts at its declaring namespace and global:: at the root. */
-function resolveSegments(segments: string[], scope: Scope | string, facts: FileFacts, table: TypeTable, narrow: Narrow, arity: number | undefined, outcome?: SearchOutcome): TypeRecord[] | undefined {
+function resolveSegments(segments: string[], scope: Scope | UsingAlias | "", facts: FileFacts, table: TypeTable, narrow: Narrow, arity: number | undefined, outcome?: SearchOutcome): TypeRecord[] | undefined {
   if (!table.lastSegments.has(segments[segments.length - 1])) return undefined;
   const dotted = segments.join(".");
-  const tiers = typeof scope === "string" ? namespaceChain(scope).map(name => [name]) : containersOf(scope, facts, table, narrow);
+  const tiers = scope === "" ? [[""]] : containersOf(scope, facts, table, narrow);
   for (const tier of tiers) {
     let selected: TypeRecord[] | undefined;
     for (const container of tier) {
@@ -3419,15 +3430,15 @@ function resolveChain(chain: string[], scope: Scope, facts: FileFacts, table: Ty
 }
 
 /** {@link resolveChain}, and the segments after the prefix that names the type: what a member access names in it. */
-function resolvePrefix(chain: string[], scope: Scope | string, facts: FileFacts, table: TypeTable, narrow: Narrow, arities?: number[], outcome?: SearchOutcome): { records: TypeRecord[]; rest: string[] } | undefined {
-  const alias    = typeof scope === "string" ? undefined : scope.aliases?.find(a => a.name === chain[0]);
+function resolvePrefix(chain: string[], scope: Scope | "", facts: FileFacts, table: TypeTable, narrow: Narrow, arities?: number[], outcome?: SearchOutcome): { records: TypeRecord[]; rest: string[] } | undefined {
+  const alias    = scope === "" ? undefined : scope.aliases?.find(a => a.name === chain[0]);
   const expanded = alias ? [...alias.chain, ...chain.slice(1)] : chain;
   // An alias stands for its target as written, type arguments and all: `using H = Lib.Helper;` names the type with none.
   const counts: Array<number | undefined> | undefined = alias
     ? [...(alias.arities ?? alias.chain.map(() => undefined)), ...(arities?.slice(1) ?? chain.slice(1).map(() => undefined))]
     : arities;
   for (let length = expanded.length; length >= 1; length -= 1) {
-    const records = resolveSegments(expanded.slice(0, length), alias?.namespace ?? scope, facts, table, narrow, counts?.[length - 1], outcome);
+    const records = resolveSegments(expanded.slice(0, length), alias ?? scope, facts, table, narrow, counts?.[length - 1], outcome);
     if (records) return { records, rest: expanded.slice(length) };
   }
   return undefined;
@@ -3860,7 +3871,23 @@ function staticProperty(
   if (targets?.length !== 1 || targets[0].kind !== "property" || targets[0].line !== property.line) return undefined;
   if (use.value) {
     const partsOf = (type: string) => narrow(table.byQualifiedName.get(type) ?? []) ?? [];
-    const hides = (record: TypeRecord) => membersByName(record.type).has(use.chain[0]) || membersByName(record.type).has(`@${use.chain[0]}`);
+    const hides = (record: TypeRecord) => {
+      const first = use.chain[0];
+      const members = membersByName(record.type);
+      if (members.has(`@${first}`)) return true;
+      const member = members.get(first);
+      if (!member) return false;
+      // C# permits a static access through the type in `Config Config` only when both names
+      // mean that very type. Resolve the property's type where it was declared, even across files.
+      if (member.kind !== "property" || use.chain.length !== rest.length + 1 || use.arities?.[0]) return true;
+      const facts = table.facts.get(record.file);
+      const scope = member.docScope;
+      const variable = facts?.variables.get(first);
+      if (!facts || variable?.written !== first || variable.namespace !== facts.blocks[scope.block].namespace || scope.typeParameters?.includes(first)) return true;
+      const seen = withProjectUsings(facts, record.file, table, table.reach);
+      const target = resolvePrefix([first], scope, seen, table, narrowFor(record.file, table.reach), [0]);
+      return target?.records.length !== 1 || target.rest.length !== 0 || target.records[0] !== receiver;
+    };
     for (const enclosing of use.scope.enclosingTypes) {
       const parts = partsOf(enclosing);
       if (parts.some(hides) || inheritedTypes(parts, table).some(base => partsOf(base).some(hides))) return null;
@@ -3912,7 +3939,7 @@ function toDependencies(
     // unless every declaration of the variable writes the type's own unqualified name (`Status Status`) in the same
     // namespace as the use, where C# lets the name stand for both.
     const declaredVar = facts.variables.get(use.chain[0]);
-    if (use.value && declaredVar !== undefined && !(declaredVar.written === use.chain[0] && declaredVar.namespace === use.scope.namespace)) {
+    if (use.value && declaredVar !== undefined && !(declaredVar.written === use.chain[0] && declaredVar.namespace === facts.blocks[use.scope.block].namespace)) {
       if (records.length > 0) noticed.set(`${VARIABLE_OR_TYPE_REASON}\u0000${use.chain.join(".")}`, { reason: VARIABLE_OR_TYPE_REASON, subject: use.chain.join(".") });
       continue;
     }
@@ -3952,7 +3979,6 @@ function toDependencies(
     else if (kinds.has("endpoint")) configReferences.push({ kind: "endpoint", name: value });
   }
 
-  const fileScope: Scope = { namespace: "", enclosingTypes: [], partial: false };
   // A type named in a string is loaded by reflection by its full name, never relative to a namespace or a `using`, from
   // the place the running program finds it (`nearestFor`).
   const resolveText = (typeName: string): ResolvedTypeTarget[] => {
@@ -3964,9 +3990,9 @@ function toDependencies(
   };
   // A job's type written in code (`BackgroundJob.Enqueue<T>`) is a type name of the code, bound as the compiler binds it.
   const resolveCode = (typeName: string): ResolvedTypeTarget[] => {
-    const scopes: Scope[] = [fileScope, ...Array.from(facts.namespaces).map((namespace) => ({ namespace, enclosingTypes: [], partial: false }))];
     const targets = new Map<string, ResolvedTypeTarget>();
-    for (const scope of scopes) {
+    for (const block of facts.blocks.keys()) {
+      const scope: Scope = { block, enclosingTypes: [], partial: false };
       for (const record of resolveChain(typeName.split("."), scope, seen, table, narrow)) {
         if (record.file !== thisFile) targets.set(record.file, { file: record.file, name: record.type.name });
       }
@@ -3997,7 +4023,7 @@ function toDependencies(
   }
   for (const notice of contracts.notices) noticed.set(`${notice.reason}\u0000${notice.subject}`, notice);
 
-  const external = facts.usings
+  const external = facts.blocks.flatMap(block => block.usings)
     .filter((namespace) => namespace !== "System" && !namespace.startsWith("System.") && !isWorkspaceNamespace(namespace, table))
     .sort();
   for (const namespace of new Set(external)) {
