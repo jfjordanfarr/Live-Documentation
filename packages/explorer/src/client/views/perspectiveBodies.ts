@@ -41,7 +41,7 @@ export interface FrozenBodyUnit extends FrozenBodyMesh {
 export interface FrozenSpatialBody extends FrozenBodyMesh {
   id: string;
   kind: "skin" | "balloon";
-  look: "skin" | "cloud" | "cloud-rim";
+  look: "skin";
   hovered: boolean;
   center: { x: number; y: number; z: number };
   alpha: number;

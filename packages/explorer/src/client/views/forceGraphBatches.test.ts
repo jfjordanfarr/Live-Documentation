@@ -1,4 +1,4 @@
-import { Color, InstancedMesh, Matrix4, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Quaternion, Raycaster, Scene, SphereGeometry, Vector2, Vector3, type WebGLRenderer } from "three";
+import { Color, InstancedMesh, Matrix4, NoToneMapping, PerspectiveCamera, SRGBColorSpace, Quaternion, Raycaster, Scene, SphereGeometry, Vector2, Vector3, type DataTexture, type ShaderMaterial, type WebGLRenderer } from "three";
 import { describe, expect, it } from "vitest";
 
 import { choosePalette, DEFAULT_PALETTE, GRAPHITE_VIVID, PAPER, unitChannels } from "../palette";
@@ -335,7 +335,21 @@ describe("the wrappers' mesh (2026-11-05)", () => {
   const hulls = new Map(["a", "b"].map(seed => [seed, wrapperHull(shape(seed), 6)]));
   const wrappers = (buffers: ReturnType<typeof setup>["buffers"]) => buffers.wrappers.userData.spatialWrappers as { look: string; seeds: string[]; popping: string[]; vertices: number; triangles: number };
 
-  it("draws nothing while off, and each wrapped seed's hull where the seed stands, following it", () => {
+  const wrapperData = (buffers: ReturnType<typeof setup>["buffers"]) => {
+    const mat = buffers.wrappers.material as unknown as { uniforms: { uWrapperData: { value: { image: { data: Float32Array; width: number } } } } };
+    const tex = mat.uniforms.uWrapperData.value.image;
+    const ranges = (buffers.wrappers.userData.spatialWrappers as { ranges: Array<{ seed: string; group: number; x: number; y: number; z: number; scale: number; radius: number; alpha: number; lit: boolean }> }).ranges;
+    return {
+      ranges,
+      xform: (group: number) => [tex.data[group * 4], tex.data[group * 4 + 1], tex.data[group * 4 + 2], tex.data[group * 4 + 3]],
+      style: (group: number) => {
+        const at = (tex.width + group) * 4;
+        return { alpha: tex.data[at], lit: tex.data[at + 1], dissolve: tex.data[at + 2], hover: tex.data[at + 3] };
+      }
+    };
+  };
+
+  it("draws nothing while off, streams live positions in DataTexture without re-allocating vertex buffers, and follows motion", () => {
     const { buffers, draw } = setup(), a = node("a", 0, 0, 0), b = node("b", 300, 0, 0), c = node("c", -300, 0, 0);
     buffers.setData({ nodes: [a, b, c], links: [] });
     buffers.setWrappers(["a", "b"], seed => hulls.get(seed), "off"); draw();
@@ -343,42 +357,46 @@ describe("the wrappers' mesh (2026-11-05)", () => {
     expect(buffers.wrappers.geometry.getAttribute("position")).toBeUndefined();
     buffers.setWrappers(["a", "b", "c"], seed => hulls.get(seed), "skin"); draw();
     expect(buffers.wrappers.visible).toBe(true);
-    // A seed without a hull yet is not drawn; the others are, every vertex of a hull about its seed.
+    // A seed without a hull yet is not drawn; the others upload static local positions once and stream world transforms via DataTexture.
     expect(wrappers(buffers)).toMatchObject({ look: "skin", seeds: ["a", "b"], popping: [] });
     expect(wrappers(buffers).triangles).toBe((hulls.get("a")!.triangles.length + hulls.get("b")!.triangles.length) / 3);
-    const position = buffers.wrappers.geometry.getAttribute("position"), group = buffers.wrappers.geometry.getAttribute("wrapperGroup");
-    const xs = (wanted: number): number[] => Array.from({ length: position.count }, (_, i) => i).filter(i => group.getX(i) === wanted).map(i => position.getX(i));
-    const spans = [0, 1].map(g => [Math.min(...xs(g)), Math.max(...xs(g))]);
-    expect(spans.some(([low, high]) => low < 0 && high > 40 && high < 100)).toBe(true);
-    expect(spans.some(([low, high]) => low < 300 && low > 250 && high > 340)).toBe(true);
+    const posAttrBefore = buffers.wrappers.geometry.getAttribute("position");
+    const dataBefore = wrapperData(buffers);
+    const rangeA = dataBefore.ranges.find(r => r.seed === "a")!;
+    const rangeB = dataBefore.ranges.find(r => r.seed === "b")!;
+    expect(dataBefore.xform(rangeA.group)).toEqual([0, 0, 0, 1]);
+    expect(dataBefore.xform(rangeB.group)).toEqual([300, 0, 0, 1]);
+    // Moving `b` updates ONLY the DataTexture transform (zero vertex buffer reallocation or local vertex rewrite!).
     b.x = 600; draw();
-    expect(Math.max(...Array.from({ length: position.count }, (_, i) => buffers.wrappers.geometry.getAttribute("position").getX(i)))).toBeGreaterThan(640);
+    expect(buffers.wrappers.geometry.getAttribute("position")).toBe(posAttrBefore);
+    expect(wrapperData(buffers).xform(rangeB.group)).toEqual([600, 0, 0, 1]);
     buffers.setWrappers([], () => undefined, "off"); draw();
     expect(buffers.wrappers.visible).toBe(false);
     buffers.dispose();
   });
 
-  it("picks the wrapper in front, leaves out one bursting open, and outlines the hovered one for the rim", () => {
+  it("picks the wrapper in front, leaves out one bursting open, and marks the hovered one in DataTexture", () => {
     const { buffers, camera, draw } = setup(), a = node("a", 0, 0, 0), b = node("b", 300, 0, 0);
     buffers.setData({ nodes: [a, b], links: [] });
-    buffers.setWrappers(["a", "b"], seed => hulls.get(seed), "cloud-rim");
+    buffers.setWrappers(["a", "b"], seed => hulls.get(seed), "skin");
     buffers.styleWrappers({ alpha: () => 1, scale: () => 1, hovered: "a", popping: new Set() }); draw();
     const raycaster = new Raycaster(); raycaster.setFromCamera(new Vector2(0, 0), camera);
     expect(buffers.pickWrapper(raycaster)?.seed).toBe("a");
     // The wrapper is met before the sphere it holds.
     expect(buffers.pickWrapper(raycaster)!.distance).toBeLessThan(buffers.pickNodeHit(raycaster)!.distance);
-    const material = buffers.wrappers.material as unknown as { uniforms: Record<string, { value: number }> };
-    // The rim's group is the one whose vertices stand about the hovered seed, at the origin, not the other at 300.
-    const position = buffers.wrappers.geometry.getAttribute("position"), group = buffers.wrappers.geometry.getAttribute("wrapperGroup");
-    const groupsNearA = new Set(Array.from({ length: position.count }, (_, i) => i).filter(i => Math.abs(position.getX(i)) < 100).map(i => group.getX(i)));
-    expect(material.uniforms.uRim.value).toBe(1);
-    expect([...groupsNearA]).toEqual([material.uniforms.uHover.value]);
+    const d1 = wrapperData(buffers);
+    const groupA = d1.ranges.find(r => r.seed === "a")!.group;
+    const groupB = d1.ranges.find(r => r.seed === "b")!.group;
+    expect(d1.style(groupA).hover).toBe(1);
+    expect(d1.style(groupB).hover).toBe(0);
     buffers.styleWrappers({ alpha: seed => seed === "a" ? .5 : 1, scale: seed => seed === "a" ? 1.1 : 1, hovered: "a", popping: new Set(["a"]) }); draw();
     expect(buffers.pickWrapper(raycaster)).toBeNull();
     expect(wrappers(buffers)).toMatchObject({ seeds: ["b"], popping: ["a"] });
-    expect(material.uniforms.uHover.value, "a wrapper bursting open has no rim").toBe(-1);
-    const alpha = buffers.wrappers.geometry.getAttribute("wrapperAlpha");
-    expect(new Set(Array.from({ length: alpha.count }, (_, i) => alpha.getX(i)))).toEqual(new Set([.5, 1]));
+    const d2 = wrapperData(buffers);
+    expect(d2.style(groupA).hover, "a wrapper bursting open has no hover rim").toBe(0);
+    expect(d2.style(groupA).alpha).toBeCloseTo(0.5, 5);
+    expect(d2.xform(groupA)[3]).toBeCloseTo(1.1, 5);
+    expect(d2.style(groupB).alpha).toBe(1);
     buffers.dispose();
   });
 });
@@ -456,11 +474,6 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     buffers.styleWrappers({ alpha: () => 1, scale: () => 1.1, hovered: null, popping: new Set(["shell:s"]) }); draw();
     expect(shown(buffers, "Spatial shell files")).toEqual([]);
     expect(shown(buffers, "Spatial shell balloons")).toEqual([]);
-    // The clouds veil what they hold.
-    buffers.setWrappers(["shell:s"], () => hull, "cloud", undefined, () => units);
-    buffers.styleWrappers({ alpha: () => 1, scale: () => 1, hovered: null, popping: new Set() }); draw();
-    expect(shown(buffers, "Spatial shell files")).toEqual([]);
-    expect(mesh(buffers, "Spatial shell balloons").visible).toBe(false);
     buffers.dispose();
   });
 
@@ -471,13 +484,18 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     buffers.setWrappers(["shell:s"], () => hull, "skin", undefined, () => lit);
     buffers.styleWrappers({ alpha: () => .8, scale: () => 1, hovered: null, popping: new Set(), skin: () => ({ lit: true, alpha: 1 }) }); draw();
     const files = mesh(buffers, "Spatial shell files"), balloons = mesh(buffers, "Spatial shell balloons"), color = new Color();
+    const readSkinStyle = () => {
+      const img = (buffers.wrappers.material as unknown as { uniforms: { uWrapperData: { value: { image: { data: Float32Array; width: number } } } } }).uniforms.uWrapperData.value.image;
+      const at = img.width * 4;
+      return { alpha: img.data[at], lit: img.data[at + 1] };
+    };
     files.getColorAt(0, color);
     expect([color.r, color.g, color.b]).toEqual([1, 1, 1]);
     expect(files.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.82 * .8, 6);
     expect(balloons.geometry.getAttribute("spatialLit").getX(0)).toBe(1);
     expect(balloons.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.8, 6);
-    const skinLit = buffers.wrappers.geometry.getAttribute("wrapperLit"), skinAlpha = buffers.wrappers.geometry.getAttribute("wrapperAlpha");
-    expect(new Set(Array.from({ length: skinLit.count }, (_, i) => skinLit.getX(i)))).toEqual(new Set([1]));
+    expect(readSkinStyle().lit).toBe(1);
+    expect(readSkinStyle().alpha).toBeCloseTo(.8, 5);
     expect(shown(buffers, "Spatial shell balloons")[0]).toMatchObject({ lit: true });
     // The transition's frozen bodies carry the light as drawn.
     const frozen = buffers.captureBodies(new Set(["shell:s"]))[0];
@@ -490,10 +508,8 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     expect(files.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.82 * .2 * .8, 6);
     expect(balloons.geometry.getAttribute("spatialLit").getX(0)).toBe(0);
     expect(balloons.geometry.getAttribute("spatialOpacity").getX(0)).toBeCloseTo(.2 * .8, 6);
-    const skinAfter = buffers.wrappers.geometry.getAttribute("wrapperAlpha"), litAfter = buffers.wrappers.geometry.getAttribute("wrapperLit");
-    expect(new Set(Array.from({ length: skinAfter.count }, (_, i) => Math.fround(skinAfter.getX(i))))).toEqual(new Set([Math.fround(.2 * .8)]));
-    expect(new Set(Array.from({ length: litAfter.count }, (_, i) => litAfter.getX(i)))).toEqual(new Set([0]));
-    expect(skinAlpha.count).toBe(skinAfter.count);
+    expect(readSkinStyle().alpha).toBeCloseTo(.2 * .8, 5);
+    expect(readSkinStyle().lit).toBe(0);
     // A skin not built yet stands as one balloon of its body, carrying the skin's step.
     const pending = setup(node => !node.id.startsWith("shell:"));
     pending.buffers.setData({ nodes: [node("shell:s", 100, 0, 0, 30)], links: [] });
@@ -504,7 +520,7 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     buffers.dispose();
   });
 
-  it.each(["native", "analytic"] as const)("captures uploaded %s skin and interior geometry without following pending settings or reconstructing veiled contents", primitive => {
+  it.each(["native", "analytic"] as const)("captures uploaded %s world-transformed skin and interior geometry without following pending settings", primitive => {
     const renderer = primitive === "analytic" ? { outputColorSpace: SRGBColorSpace, toneMapping: NoToneMapping,
       getContext: () => ({ getExtension: () => ({}) }) } as unknown as WebGLRenderer : undefined;
     const { buffers, draw } = setup(node => !node.id.startsWith("shell:"), renderer), shell = node("shell:s", 100, 0, 0, 30);
@@ -512,9 +528,17 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     buffers.setWrappers([shell.id], () => hull, "skin", undefined, () => units.map(unit => ({ ...unit, depth: 2, parent: "s", veiled: unit.kind === "directory" })));
     buffers.styleWrappers({ alpha: () => .8, scale: () => 1.1, hovered: null, popping: new Set() }); draw(1);
     const captured = buffers.captureBodies(new Set([shell.id]))[0];
-    expect(captured.positions).toEqual(Float32Array.from(buffers.wrappers.geometry.getAttribute("position").array));
-    expect(captured.indices).toEqual(Uint32Array.from(buffers.wrappers.geometry.index!.array));
-    expect(captured.alpha).toBe(buffers.wrappers.geometry.getAttribute("wrapperAlpha").getX(0));
+    const localPos = buffers.wrappers.geometry.getAttribute("position").array;
+    const sc = Math.fround(1.1);
+    const expectedWorld = new Float32Array(localPos.length);
+    for (let i = 0; i < localPos.length; i += 3) {
+      expectedWorld[i] = 100 + localPos[i] * sc;
+      expectedWorld[i + 1] = localPos[i + 1] * sc;
+      expectedWorld[i + 2] = localPos[i + 2] * sc;
+    }
+    expect(captured.positions).toEqual(expectedWorld);
+    expect(captured.indices).toEqual(Uint32Array.from(hull.triangles));
+    expect(captured.alpha).toBeCloseTo(0.8, 5);
     for (const unit of captured.units) {
       const native = mesh(buffers, unit.kind === "file" ? "Spatial shell files" : "Spatial shell balloons");
       const matrix = new Matrix4(), color = new Color(); native.getMatrixAt(0, matrix); native.getColorAt(0, color);
@@ -531,25 +555,20 @@ describe("what a shell's skin shows within it (2026-11-06)", () => {
     const again = buffers.captureBodies(new Set([shell.id]))[0];
     expect(again.positions[0], "capture reads the last uploaded geometry, not pending appearance").toBe(original);
     expect(again.alpha).toBe(captured.alpha);
-    buffers.setWrappers([shell.id], () => hull, "cloud", undefined, () => units); draw();
-    expect(buffers.captureBodies(new Set([shell.id]))[0].units).toEqual([]);
     expect(buffers.captureBodies(new Set(["absent"]))).toEqual([]);
     buffers.dispose();
   });
 
-  it("stands a shell whose skin is not built yet as one balloon of its body, in every look but Off", () => {
+  it("stands a shell whose skin is not built yet as one balloon of its body when Skin is active, and none when Off", () => {
     const { buffers, draw } = setup(node => !node.id.startsWith("shell:")), shell = node("shell:t", -50, 20, 0, 25), seed = node("seed", 0, 0, 0);
     buffers.setData({ nodes: [shell, seed], links: [] });
-    for (const look of ["skin", "cloud", "cloud-rim"] as const) {
-      buffers.setWrappers(["shell:t", "seed"], () => undefined, look); draw();
-      // The seed, drawn as a sphere, needs no stand-in.
-      const fallback = buffers.captureBodies(new Set([shell.id]))[0];
-      expect(fallback).toMatchObject({ kind: "balloon", look });
-      expect(fallback.center).toEqual({ x: -50, y: 20, z: 0 });
-      expect(fallback.units).toEqual([]);
-      expect(fallback.positions).toEqual(Float32Array.from(mesh(buffers, "Spatial shell balloons").geometry.getAttribute("position").array));
-      expect(shown(buffers, "Spatial shell balloons").map(({ id, x, y, radius }) => ({ id, x, y, radius }))).toEqual([{ id: "shell:t", x: -50, y: 20, radius: 25 }]);
-    }
+    buffers.setWrappers(["shell:t", "seed"], () => undefined, "skin"); draw();
+    const fallback = buffers.captureBodies(new Set([shell.id]))[0];
+    expect(fallback).toMatchObject({ kind: "balloon", look: "skin" });
+    expect(fallback.center).toEqual({ x: -50, y: 20, z: 0 });
+    expect(fallback.units).toEqual([]);
+    expect(fallback.positions).toEqual(Float32Array.from(mesh(buffers, "Spatial shell balloons").geometry.getAttribute("position").array));
+    expect(shown(buffers, "Spatial shell balloons").map(({ id, x, y, radius }) => ({ id, x, y, radius }))).toEqual([{ id: "shell:t", x: -50, y: 20, radius: 25 }]);
     buffers.setWrappers(["shell:t"], () => undefined, "off"); draw();
     expect(mesh(buffers, "Spatial shell balloons").visible).toBe(false);
     buffers.dispose();
@@ -674,19 +693,25 @@ describe("3D straight wires, solid occlusion, dynamic cluster-calibrated depth f
 
     camera.position.set(0, 0, 1000); camera.updateMatrixWorld();
     draw();
+    const readDissolve = (): number => {
+      const mat = buffers.wrappers.material as ShaderMaterial;
+      const tex = mat.uniforms.uWrapperData.value as DataTexture;
+      const width = tex.image.width;
+      return (tex.image.data as Float32Array)[width * 4 + 2];
+    };
     const exemptAttr = buffers.nodes.mesh.geometry.getAttribute("spatialFogExempt");
     expect(exemptAttr.getX(buffers.nodes.entries[0].slot)).toBe(1);
     expect(exemptAttr.getX(buffers.nodes.entries[1].slot)).toBe(0);
-    expect(buffers.wrappers.geometry.getAttribute("wrapperDissolve").getX(0)).toBe(0);
+    expect(readDissolve()).toBe(0);
 
     // Move camera inside 1.35 * radius (halfway through 1.8r -> 0.9r dissolve ramp) and inside 0.8 * radius (fully dissolved center).
     camera.position.set(0, 0, 1.35 * hull.radius); camera.updateMatrixWorld();
     draw();
-    expect(buffers.wrappers.geometry.getAttribute("wrapperDissolve").getX(0)).toBeCloseTo(0.5, 4);
+    expect(readDissolve()).toBeCloseTo(0.5, 4);
 
     camera.position.set(0, 0, 0.8 * hull.radius); camera.updateMatrixWorld();
     draw();
-    expect(buffers.wrappers.geometry.getAttribute("wrapperDissolve").getX(0)).toBe(1);
+    expect(readDissolve()).toBe(1);
     buffers.dispose();
   });
 

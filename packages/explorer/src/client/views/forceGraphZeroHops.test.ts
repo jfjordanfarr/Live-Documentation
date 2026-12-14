@@ -212,8 +212,8 @@ describe("the start at the locked hop counts", () => {
 
 describe("default hop count by layout and wrappers", () => {
   const expected: Record<SpatialLayout, Record<GroupWrappers, number>> = {
-    flow: { "off": 1, "skin": 0, "cloud": 0, "cloud-rim": 0 },
-    structure: { "off": 1, "skin": 1, "cloud": 1, "cloud-rim": 1 }
+    flow: { "off": 1, "skin": 0 },
+    structure: { "off": 1, "skin": 1 }
   };
   const layouts: readonly SpatialLayout[] = ["flow", "structure"];
 

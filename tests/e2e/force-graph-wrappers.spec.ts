@@ -174,7 +174,7 @@ test("with any wrapper on, the owner's picture with documents shown wears no rin
   const ringedOff = off.filter(node => node.ring).map(node => node.id);
   expect(ringedOff.length, "with the wrappers Off the frontier wears rings").toBeGreaterThan(0);
   await expect(legendRow(page, RING_ROW)).toBeVisible();
-  for (const look of ["skin", "cloud"] as const) {
+  for (const look of ["skin"] as const) {
     await page.goto(ownerPicture(look));
     await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
     await expect.poll(async () => (await drawnWrappers(page)).seeds.length, { timeout: 10_000 }).toBeGreaterThan(0);

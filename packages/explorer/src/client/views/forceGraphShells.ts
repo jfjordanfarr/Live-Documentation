@@ -30,7 +30,7 @@ import type { ForceGraphTuning } from "../types";
 import type { FileConnection } from "./fileConnections";
 import { seededDirection, spatialNodeRadius, type Placed, type SpatialNode } from "./forceGraphLayout";
 import type { EmergentCommunityShell, EmergentSubCommunityShell } from "./forceGraphScope";
-import type { BodyUnit, GroupMember, GroupShape, VeiledBagContents, VeiledDotSample } from "./forceGraphWrappers";
+import type { BodyOutlineEdge, BodyUnit, GroupMember, GroupShape, VeiledBagContents, VeiledDotSample } from "./forceGraphWrappers";
 import { parentDirectory } from "./localView/directory-bands";
 
 /** The id of a directory's shell, outside the files' and the hubs' namespaces. */
@@ -589,6 +589,13 @@ export function packBall(units: readonly Packable[], gap: number, centre?: strin
   return { places, extent };
 }
 
+/** One internal reference pair handed to Flow collapsed-body packing for component-aware lobes & bond-weighted SDF skins. */
+export interface BodyFlowEdge {
+  source: string;
+  target: string;
+  count: number;
+}
+
 /** One sphere a body is drawn over: a file, or a bubble of the files of a directory below it, about the body's centre. */
 interface BodyNode {
   id: string;
@@ -603,6 +610,39 @@ interface BodyNode {
   doorFiles?: number;
   /** A bubble's units, about its centre. */
   children: Array<{ node: BodyNode; x: number; y: number; z: number }>;
+  /** Optional unit-to-unit reference weights between `children` indices for 3D Flow SDF baking. */
+  outlineEdges?: BodyOutlineEdge[];
+}
+
+type FlowAdjacency = ReadonlyMap<string, ReadonlyMap<string, number>>;
+
+/** Build symmetric file-level adjacency for internal edges touching `memberIds` so Flow packing stays O(local edges). */
+function buildFlowAdjacency(memberIds: ReadonlySet<string>, flowEdges?: readonly BodyFlowEdge[]): FlowAdjacency | undefined {
+  if (!flowEdges || flowEdges.length === 0) return undefined;
+  const adj = new Map<string, Map<string, number>>();
+  for (let i = 0; i < flowEdges.length; i++) {
+    const e = flowEdges[i];
+    if (e.source === e.target || !memberIds.has(e.source) || !memberIds.has(e.target)) continue;
+    const w = Math.max(1, e.count);
+    let mA = adj.get(e.source);
+    if (!mA) { mA = new Map(); adj.set(e.source, mA); }
+    mA.set(e.target, (mA.get(e.target) ?? 0) + w);
+    let mB = adj.get(e.target);
+    if (!mB) { mB = new Map(); adj.set(e.target, mB); }
+    mB.set(e.source, (mB.get(e.source) ?? 0) + w);
+  }
+  return adj.size > 0 ? adj : undefined;
+}
+
+/** Collect every descendant file id inside `unit` into `ownerOf` mapped to `unitIndex`. */
+function mapUnitFiles(unit: BodyNode, unitIndex: number, ownerOf: Map<string, number>): void {
+  if (unit.kind === "file") {
+    ownerOf.set(unit.id, unitIndex);
+    return;
+  }
+  for (let i = 0; i < unit.children.length; i++) {
+    mapUnitFiles(unit.children[i].node, unitIndex, ownerOf);
+  }
 }
 
 /** A file the tree is built over: its id, radius, kind, optional bubbling priority, and its own directory's names. */
@@ -633,7 +673,7 @@ export type BodyBuilding = Generator<void, GroupShape, void>;
  * of the picture or a bubble inside one. It pauses after each bubble it packs, so that a large body's building can be
  * spread over frames (2026-11-07, third round).
  */
-function* bubbleOf(files: readonly TreeFile[], gaps: BodyGaps): Generator<void, BodyNode, void> {
+function* bubbleOf(files: readonly TreeFile[], gaps: BodyGaps, flowAdj?: FlowAdjacency): Generator<void, BodyNode, void> {
   let depth = files[0].parts.length;
   for (const file of files) depth = Math.min(depth, sharedNames(files[0].parts, file.parts));
   const directory = files[0].parts.slice(0, depth).join("/");
@@ -652,33 +692,134 @@ function* bubbleOf(files: readonly TreeFile[], gaps: BodyGaps): Generator<void, 
     else (groups.get(file.parts[depth]) ?? groups.set(file.parts[depth], []).get(file.parts[depth])!).push(file);
   }
   for (const group of groups.values()) {
-    units.push(group.length === 1 ? toFileNode(group[0]) : yield* bubbleOf(group, gaps));
+    units.push(group.length === 1 ? toFileNode(group[0]) : yield* bubbleOf(group, gaps, flowAdj));
   }
-  const bubble = enclose(directory, units, gaps);
+  const bubble = enclose(directory, units, gaps, undefined, flowAdj);
   yield;
   return bubble;
 }
 
-/** A bubble around these units, packed apart, its radius such that each unit's padded polyhedron stays within it. */
-function enclose(id: string, units: BodyNode[], gaps: BodyGaps, centre?: string): BodyNode {
-  const hasPriority = units.some(unit => unit.priority !== undefined && unit.priority !== 0);
-  const { places } = packBall(
-    units.map(unit => ({ id: unit.id, radius: unit.radius, ...(unit.priority !== undefined ? { priority: unit.priority } : {}) })),
-    gaps.gap,
-    centre
-  );
+/** A bubble around these units, packed apart (component-aware in 3D Flow when `flowAdj` is supplied), its radius enclosing every unit plus margin. */
+function enclose(id: string, units: BodyNode[], gaps: BodyGaps, centre?: string, flowAdj?: FlowAdjacency): BodyNode {
+  const sortedUnits = [...units].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const hasPriority = sortedUnits.some(unit => unit.priority !== undefined && unit.priority !== 0);
+
+  // Extract deterministic unit-to-unit internal Flow edges (indices in `sortedUnits`) when `flowAdj` is provided.
+  let outlineEdges: BodyOutlineEdge[] | undefined;
+  let places: Map<string, Placed> | undefined;
+  if (flowAdj && sortedUnits.length >= 2) {
+    const ownerOf = new Map<string, number>();
+    for (let i = 0; i < sortedUnits.length; i++) mapUnitFiles(sortedUnits[i], i, ownerOf);
+    const pairWeights = new Map<string, { a: number; b: number; refCount: number }>();
+    for (const [fileId, uA] of ownerOf) {
+      const nbs = flowAdj.get(fileId);
+      if (!nbs) continue;
+      for (const [otherId, weight] of nbs) {
+        const uB = ownerOf.get(otherId);
+        if (uB === undefined || uB <= uA) continue;
+        const key = `${uA}:${uB}`;
+        const existing = pairWeights.get(key);
+        if (existing) existing.refCount += weight;
+        else pairWeights.set(key, { a: uA, b: uB, refCount: weight });
+      }
+    }
+    if (pairWeights.size > 0) {
+      outlineEdges = [...pairWeights.values()].sort((x, y) => x.a - y.a || x.b - y.b);
+      // 2-stage component-aware Flow packing (when unfixed and <= 128 immediate units): pack each multi-unit connected
+      // sub-component tightly, then pack the sub-component balls + singletons so disconnected components form visibly
+      // separated lobes while preserving `+Y` doorway bubbling and pairwise non-overlap for `releaseOf()` pops.
+      if (centre === undefined && sortedUnits.length <= 128) {
+        const adjIdx: number[][] = Array.from({ length: sortedUnits.length }, () => []);
+        for (const e of outlineEdges) {
+          adjIdx[e.a].push(e.b);
+          adjIdx[e.b].push(e.a);
+        }
+        const visited = new Uint8Array(sortedUnits.length);
+        const comps: number[][] = [];
+        for (let i = 0; i < sortedUnits.length; i++) {
+          if (visited[i]) continue;
+          const comp = [i];
+          visited[i] = 1;
+          for (let q = 0; q < comp.length; q++) {
+            for (const nb of adjIdx[comp[q]]) {
+              if (!visited[nb]) { visited[nb] = 1; comp.push(nb); }
+            }
+          }
+          comps.push(comp);
+        }
+        if (comps.length >= 2 && comps.some(c => c.length >= 2)) {
+          const metaPackables: Packable[] = [];
+          const compInners = new Map<string, Map<string, Placed>>();
+          for (const comp of comps) {
+            if (comp.length === 1) {
+              const u = sortedUnits[comp[0]];
+              metaPackables.push({ id: u.id, radius: u.radius, ...(u.priority !== undefined ? { priority: u.priority } : {}) });
+              continue;
+            }
+            const subPackables: Packable[] = comp.map(idx => {
+              const u = sortedUnits[idx];
+              return { id: u.id, radius: u.radius, ...(u.priority !== undefined ? { priority: u.priority } : {}) };
+            });
+            const subPacked = packBall(subPackables, gaps.gap);
+            const compId = `\0comp:${sortedUnits[comp[0]].id}`;
+            compInners.set(compId, subPacked.places);
+            let doorCount = 0;
+            let fileTotal = 0;
+            let weightedPrio = 0;
+            for (const idx of comp) {
+              const u = sortedUnits[idx];
+              doorCount += u.doorFiles ?? 0;
+              fileTotal += u.files;
+              weightedPrio += (u.priority ?? 0) * u.files;
+            }
+            const compPriority = hasPriority
+              ? (doorCount > 0 ? Math.min(1, 0.68 + 0.32 * Math.sqrt(doorCount / Math.max(1, fileTotal))) : weightedPrio / Math.max(1, fileTotal))
+              : undefined;
+            metaPackables.push({
+              id: compId,
+              radius: subPacked.extent + gaps.margin * 0.5,
+              ...(compPriority !== undefined ? { priority: compPriority } : {})
+            });
+          }
+          const outerPacked = packBall(metaPackables, gaps.gap);
+          const flattened = new Map<string, Placed>();
+          for (const item of metaPackables) {
+            const origin = outerPacked.places.get(item.id)!;
+            const inner = compInners.get(item.id);
+            if (!inner) {
+              flattened.set(item.id, origin);
+            } else {
+              for (const [unitId, rel] of inner) {
+                flattened.set(unitId, { x: origin.x + rel.x, y: origin.y + rel.y, z: origin.z + rel.z });
+              }
+            }
+          }
+          places = flattened;
+        }
+      }
+    }
+  }
+
+  if (!places) {
+    places = packBall(
+      sortedUnits.map(unit => ({ id: unit.id, radius: unit.radius, ...(unit.priority !== undefined ? { priority: unit.priority } : {}) })),
+      gaps.gap,
+      centre
+    ).places;
+  }
+
   let radius = 0;
   // In id order, so that what is built from the bubble does not depend on the order its files came in.
-  const children = [...units].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(node => {
+  const children = sortedUnits.map(node => {
     const at = places.get(node.id)!;
     radius = Math.max(radius, Math.hypot(at.x, at.y, at.z) + node.radius + gaps.margin);
     return { node, x: at.x, y: at.y, z: at.z };
   });
-  const totalFiles = units.reduce((sum, unit) => sum + unit.files, 0);
-  if (!hasPriority) return { id, kind: "directory", radius, files: totalFiles, children };
+  const totalFiles = sortedUnits.reduce((sum, unit) => sum + unit.files, 0);
+  if (!hasPriority) return { id, kind: "directory", radius, files: totalFiles, children, ...(outlineEdges ? { outlineEdges } : {}) };
   let doorFiles = 0;
   let weightedPriority = 0;
-  for (const unit of units) {
+  for (const unit of sortedUnits) {
     doorFiles += unit.doorFiles ?? 0;
     weightedPriority += (unit.priority ?? 0) * unit.files;
   }
@@ -686,7 +827,7 @@ function enclose(id: string, units: BodyNode[], gaps: BodyGaps, centre?: string)
   const priority = doorFiles > 0
     ? Math.min(1, 0.68 + 0.32 * Math.sqrt(doorFiles / Math.max(1, totalFiles)))
     : meanPriority;
-  return { id, kind: "directory", radius, files: totalFiles, priority, doorFiles, children };
+  return { id, kind: "directory", radius, files: totalFiles, priority, doorFiles, children, ...(outlineEdges ? { outlineEdges } : {}) };
 }
 
 /**
@@ -709,8 +850,8 @@ export const DRAWN_FILES = 4096;
  * a bubble that would pass it drawn veiled with nothing shown inside it. Nothing depends on the order the files are given in.
  */
 export function bodyShape<N extends SpatialNode & { codeRelativePath?: string; archetype?: string }>(seed: string, files: readonly N[], tuning: ForceGraphTuning,
-  centre?: string, directory?: string, priorityOf?: (file: N) => number): GroupShape {
-  const steps = bodySteps(seed, files, tuning, centre, directory, priorityOf);
+  centre?: string, directory?: string, priorityOf?: (file: N) => number, flowEdges?: readonly BodyFlowEdge[]): GroupShape {
+  const steps = bodySteps(seed, files, tuning, centre, directory, priorityOf, flowEdges);
   for (;;) {
     const step = steps.next();
     if (step.done) return step.value;
@@ -723,8 +864,10 @@ export function bodyShape<N extends SpatialNode & { codeRelativePath?: string; a
  * result is `bodyShape`'s, whatever the steps are spread over.
  */
 export function* bodySteps<N extends SpatialNode & { codeRelativePath?: string; archetype?: string }>(seed: string, files: readonly N[], tuning: ForceGraphTuning,
-  centre?: string, directory?: string, priorityOf?: (file: N) => number): BodyBuilding {
+  centre?: string, directory?: string, priorityOf?: (file: N) => number, flowEdges?: readonly BodyFlowEdge[]): BodyBuilding {
   const gaps = bodyGaps(tuning);
+  const memberIds = new Set(files.map(file => file.id));
+  const flowAdj = buildFlowAdjacency(memberIds, flowEdges);
   const tree: TreeFile[] = files.map(file => {
     const own = parentDirectory(file.codeRelativePath ?? file.id);
     const priority = priorityOf ? Math.max(-1, Math.min(1, priorityOf(file))) : undefined;
@@ -745,8 +888,8 @@ export function* bodySteps<N extends SpatialNode & { codeRelativePath?: string; 
       archetype: file.archetype,
       ...(file.priority !== undefined ? { priority: file.priority, doorFiles: file.priority >= 0.75 ? 1 : 0 } : {}),
       children: []
-    })), gaps, centre)
-    : yield* bubbleOf(tree, gaps);
+    })), gaps, centre, flowAdj)
+    : yield* bubbleOf(tree, gaps, flowAdj);
   return assembled(seed, root, gaps, centre);
 }
 
@@ -761,10 +904,12 @@ export function* communityBodySteps<N extends SpatialNode & { codeRelativePath?:
   files: readonly N[],
   subCommunities: readonly EmergentSubCommunityShell[],
   tuning: ForceGraphTuning,
-  priorityOf?: (file: N) => number
+  priorityOf?: (file: N) => number,
+  flowEdges?: readonly BodyFlowEdge[]
 ): BodyBuilding {
   const gaps = bodyGaps(tuning);
   const byId = new Map(files.map(file => [file.id, file]));
+  const flowAdj = buildFlowAdjacency(new Set(files.map(file => file.id)), flowEdges);
   const fileUnit = (file: N): BodyNode => {
     const priority = priorityOf ? Math.max(-1, Math.min(1, priorityOf(file))) : undefined;
     return {
@@ -782,7 +927,7 @@ export function* communityBodySteps<N extends SpatialNode & { codeRelativePath?:
     .filter(entry => entry.resolved.length >= 2);
   if (multiSubs.length < 2) {
     const units = files.map(fileUnit);
-    const root = enclose(seed, units, gaps);
+    const root = enclose(seed, units, gaps, undefined, flowAdj);
     yield;
     return assembled(seed, root, gaps);
   }
@@ -790,14 +935,14 @@ export function* communityBodySteps<N extends SpatialNode & { codeRelativePath?:
   const topUnits: BodyNode[] = [];
   for (const sub of multiSubs) {
     for (const file of sub.resolved) covered.add(file.id);
-    topUnits.push(enclose(sub.id, sub.resolved.map(fileUnit), gaps));
+    topUnits.push(enclose(sub.id, sub.resolved.map(fileUnit), gaps, undefined, flowAdj));
     yield;
   }
   // Any loose file not inside a multi-file sub-community stands directly as a bare file sphere (never a 1-cell embryo).
   for (const file of files) {
     if (!covered.has(file.id)) topUnits.push(fileUnit(file));
   }
-  const root = enclose(seed, topUnits, gaps);
+  const root = enclose(seed, topUnits, gaps, undefined, flowAdj);
   yield;
   return assembled(seed, root, gaps);
 }
@@ -808,9 +953,10 @@ export function communityBodyShape<N extends SpatialNode & { codeRelativePath?: 
   files: readonly N[],
   subCommunities: readonly EmergentSubCommunityShell[],
   tuning: ForceGraphTuning,
-  priorityOf?: (file: N) => number
+  priorityOf?: (file: N) => number,
+  flowEdges?: readonly BodyFlowEdge[]
 ): GroupShape {
-  const steps = communityBodySteps(seed, files, subCommunities, tuning, priorityOf);
+  const steps = communityBodySteps(seed, files, subCommunities, tuning, priorityOf, flowEdges);
   for (;;) {
     const step = steps.next();
     if (step.done) return step.value;
@@ -1541,7 +1687,17 @@ function assembled(seed: string, root: BodyNode, gaps: BodyGaps, centre?: string
     }
   }
   const outline = root.children.map(child => ({ id: child.node.id, x: child.x, y: child.y, z: child.z, radius: child.node.radius }));
-  const shape: GroupShape = { seed, members, outline, units, radius: root.radius, margin: gaps.margin, veiled, files: root.files };
+  const shape: GroupShape = {
+    seed,
+    members,
+    outline,
+    ...(root.outlineEdges?.length ? { outlineEdges: root.outlineEdges } : {}),
+    units,
+    radius: root.radius,
+    margin: gaps.margin,
+    veiled,
+    files: root.files
+  };
   // Register before veiledUnits(shape) so a veiled directory body can read its packed tree for nested cell bags.
   assembledFrom.set(shape, { root, gaps, ...(centre !== undefined ? { centre } : {}) });
   if (veiled) units.push(...veiledUnits(shape));

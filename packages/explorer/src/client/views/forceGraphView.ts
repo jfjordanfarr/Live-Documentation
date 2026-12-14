@@ -109,7 +109,7 @@ import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS,
 import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
 import { canExpandConnected, componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isConnectionsReferenceVisibleAtRest, mostConnectedFirst, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
-import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
+import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type BodyFlowEdge, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
   type StructureCell } from "./forceGraphShells";
 import { shownPlaces, visiblyMoved, type ShownPlaces } from "./forceGraphShown";
 import { spatialSizeScale } from "./forceGraphSizing";
@@ -518,12 +518,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let pinnedShells = new Set<string>();
   let pinnedPopped = new Set<string>();
   /**
-   * The lone files one step away at zero hops, named at rest whatever size they draw (2026-11-27): the picture holds a
-   * handful of things, and a lone file there is as much a neighbour as a bubble, whose name its body's size always shows.
-   * Until then such a file waited, as every file past what was asked about does, until its sphere drew at the tuning's
-   * Name At, and around a directory's bubble, framed from far off, three stood unnamed. None at one hop or more. The
-   * documents one step away at zero hops join them (the root's ruling of the same evening on the builder's matched pair):
-   * unnamed, the seven of `types.ts` were anonymous violet dots, the switch's promise half kept.
+   * The lone files, documents, and neighbour directory bubbles one step away at zero hops, named at rest whatever size
+   * they draw (2026-11-27; extended to small neighbour shells 2026-12-14): the picture holds only a handful of one-hop
+   * neighbours around a pinned subject, and beside a large pinned directory bubble even a two-file neighbour bubble can
+   * project below `nameAt` while a one-file lone neighbour is named.
    */
   let namedAtRest = new Set<string>();
   /** Whether a directory is one drawn as a pinned bubble, or stands inside one, so that its pop is the pinned bubble's. */
@@ -2657,6 +2655,26 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             return p ? Math.max(-0.85, Math.min(0.45, p.vertical * 0.7)) : 0;
           }
         : undefined;
+      // In 3D Flow, pre-partition internal reference edges per uncached body in one O(|E|) pass so component-aware
+      // packing and bond-weighted SDF skins stay linear even on 45k-file repositories.
+      const flowEdgesByBody = new Map<string, BodyFlowEdge[]>();
+      if (state.spatialLayout === "flow") {
+        const ownerOfFile = new Map<string, string>();
+        for (const body of named) {
+          if (bodies.has(body.key) || packing.has(body.key)) continue;
+          for (const fileId of body.files) ownerOfFile.set(fileId, body.key);
+        }
+        if (ownerOfFile.size > 0) {
+          for (const link of data.links) {
+            if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") continue;
+            const kA = ownerOfFile.get(link.source);
+            if (kA === undefined || kA !== ownerOfFile.get(link.target)) continue;
+            let list = flowEdgesByBody.get(kA);
+            if (!list) { list = []; flowEdgesByBody.set(kA, list); }
+            list.push({ source: link.source, target: link.target, count: link.count });
+          }
+        }
+      }
       const next = new Map<string, BodyBuilding>();
       for (const body of named) {
         if (bodies.has(body.key) || next.has(body.key)) continue;
@@ -2666,9 +2684,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           continue;
         }
         const resolvedFiles = body.files.flatMap(file => byId.get(file) ?? []);
+        const bodyFlowEdges = flowEdgesByBody.get(body.key);
         next.set(body.key, packing.get(body.key) ?? (body.subCommunities
-          ? communityBodySteps(body.id, resolvedFiles, body.subCommunities, tuning, flowPriorityOf)
-          : bodySteps(body.id, resolvedFiles, tuning, body.centre, body.directory, flowPriorityOf)));
+          ? communityBodySteps(body.id, resolvedFiles, body.subCommunities, tuning, flowPriorityOf, bodyFlowEdges)
+          : bodySteps(body.id, resolvedFiles, tuning, body.centre, body.directory, flowPriorityOf, bodyFlowEdges)));
       }
       packing = next;
       releasedBodies = new Map();
@@ -2722,7 +2741,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         // A pinned directory's bubble stands for its files where they stood, at hop 0, what was asked about; its files
         // are its cells, not spheres of their own (2026-11-27).
         pinnedShells = new Set(held.pinned.shells.map(shell => shell.id));
-        namedAtRest = hasQuestion && hopsShown === 0 ? new Set(held.lone) : new Set();
+        namedAtRest = hasQuestion && hopsShown === 0 ? new Set([...held.lone, ...held.shells.map(shell => shell.id)]) : new Set();
         for (const shell of held.pinned.shells) for (const file of shell.files) scopeHops.delete(file);
         // A document one step from what was asked about stands as itself at zero hops, as a lone file does (2026-11-27,
         // `documentsBesideAsked`): a shell holds files and never a document, so until then a document switch drew none.

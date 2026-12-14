@@ -150,11 +150,11 @@ describe("persisted 3D discovery defaults", () => {
 
   it("retains each explicit choice while filling missing companions from defaults", () => {
     expect(restoreTuning("forceGraph", '{"groupWrappers":"off"}').forceGraph).toMatchObject({ groupWrappers: "off" });
-    expect(restoreTuning("forceGraph", '{"groupWrappers":"cloud-rim","gravity":0.03}').forceGraph)
-      .toMatchObject({ groupWrappers: "cloud-rim", gravity: 0.03 });
+    expect(restoreTuning("forceGraph", '{"groupWrappers":"skin","gravity":0.03}').forceGraph)
+      .toMatchObject({ groupWrappers: "skin", gravity: 0.03 });
   });
 
-  it.each(['"balloon"', "1", "null", "true"])("falls back from an invalid choice of %s to Skin, keeping the rest", saved => {
+  it.each(['"cloud"', '"cloud-rim"', '"balloon"', "1", "null", "true"])("falls back from an invalid choice of %s to Skin, keeping the rest", saved => {
     expect(restoreTuning("forceGraph", `{"groupWrappers":${saved},"gravity":0.03}`).forceGraph).toMatchObject({ groupWrappers: "skin", gravity: 0.03 });
   });
 

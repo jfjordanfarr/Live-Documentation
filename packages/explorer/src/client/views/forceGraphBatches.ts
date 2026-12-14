@@ -8,7 +8,7 @@
  * raycast picking and frozen perspective-transition capture.
  */
 
-import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, Color, ConeGeometry, DataTexture, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, LinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NoColorSpace, PlaneGeometry, Quaternion, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, type Texture, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, Color, ConeGeometry, DataTexture, DoubleSide, DynamicDrawUsage, FloatType, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, LinearFilter, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, NoColorSpace, PlaneGeometry, Quaternion, RGBAFormat, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, type Texture, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 
@@ -19,8 +19,8 @@ import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBL
 import { BACKING_GAP_LINES, BACKING_GLOW_LINES, backingLine, backingRingCode, backingStrength, NO_BACKING, type SphereBacking } from "./forceGraphBackingMarks";
 import type { ChamberBody, ChamberDoorwayPoint, ChamberSceneInput } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
-import { applySpatialLightingUniforms, computeClusterLights, createSpatialLightingUniforms, hasExternalDoorway, SPATIAL_LIGHTING_FRAGMENT, SPATIAL_LIGHTING_FRAGMENT_PARS, SPATIAL_LIGHTING_VERTEX, SPATIAL_LIGHTING_VERTEX_PARS, uploadClusterLights, type ChamberShape, type ClusterBounceLight, type ClusterLightBody, type DoorwayCandidateNode, type WorldSky } from "./forceGraphLighting";
-import { collectMembraneGroups, type MembraneCollectLink, type MembraneCollectNode, type MembraneSceneInput } from "./forceGraphMembranes";
+import { applySpatialLightingUniforms, computeClusterLights, createSpatialLightingUniforms, hasExternalDoorway, SPATIAL_LIGHTING_FRAGMENT, SPATIAL_LIGHTING_FRAGMENT_PARS, SPATIAL_LIGHTING_VERTEX, SPATIAL_LIGHTING_VERTEX_PARS, spatialLightRig, uploadClusterLights, type ChamberShape, type ClusterBounceLight, type ClusterLightBody, type DoorwayCandidateNode, type WorldSky } from "./forceGraphLighting";
+import { collectMembraneGroups, membranePaletteTokens, type MembraneCollectLink, type MembraneCollectNode, type MembraneSceneInput } from "./forceGraphMembranes";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { hullExit, mergeWrappers, wrapperAt, type GroupWrappers, type VeiledBagContents, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
 import type { FrozenBodyMesh, FrozenBodyUnit, FrozenSpatialBody } from "./perspectiveBodies";
@@ -357,14 +357,46 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   const frustum = new Frustum(), sphere = new Sphere(), point = new Vector3(), end = new Vector3(), scale = new Vector3(), quaternion = new Quaternion();
   const viewport = new Vector2(), up = new Vector3(0, 1, 0);
   const pickProxy = new Mesh(nodes.mesh.geometry, nodes.mesh.material);
-  // The wrapped groups (2026-11-05): one mesh for every wrapper, drawn after the spheres and rings, writing no depth, so
-  // that a wrapper veils what stands behind it and cuts no wire; its vertices are written from the seeds' live places.
-  const wrapperMaterial = wrapperShader(false);
+  // Collapsed concave electron-density skins (2026-11-05; unified SDF + zero-copy DataTexture 2026-12-14):
+  // static local-space vertices upload once per membership change; per-frame transforms, opacity, History `lit`,
+  // approach dissolve, and hover stream in a tiny NearestFilter RGBAFloat DataTexture (`width = cap, height = 2`).
+  let wrapperDataCap = 16;
+  let wrapperDataArray = new Float32Array(wrapperDataCap * 2 * 4);
+  const makeWrapperDataTex = (data: Float32Array, width: number): DataTexture => {
+    const tex = new DataTexture(data, width, 2, RGBAFormat, FloatType);
+    tex.magFilter = NearestFilter;
+    tex.minFilter = NearestFilter;
+    tex.wrapS = ClampToEdgeWrapping;
+    tex.wrapT = ClampToEdgeWrapping;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  let wrapperDataTex = makeWrapperDataTex(wrapperDataArray, wrapperDataCap);
+  const wrapperMaterial = wrapperSkinShader(wrapperDataTex, wrapperDataCap);
+  const applyWrapperPalette = (): void => {
+    const palette = activePalette();
+    const tokens = membranePaletteTokens(palette);
+    const rig = spatialLightRig(palette, worldSky);
+    wrapperMaterial.uniforms.uGroundLight.value = tokens.lightGround ? 1 : 0;
+    (wrapperMaterial.uniforms.uBodyColor.value as Color).set(tokens.bodyColor);
+    (wrapperMaterial.uniforms.uRimColor.value as Color).set(tokens.rimColor);
+    (wrapperMaterial.uniforms.uSpecColor.value as Color).set(tokens.specColor);
+    (wrapperMaterial.uniforms.uChanged.value as Color).set(palette.history.changed);
+    (wrapperMaterial.uniforms.uHoverRim.value as Color).set(palette.scene.hoverRim);
+    (wrapperMaterial.uniforms.uKeyLightDir.value as Vector3).set(rig.directionalPosition[0], rig.directionalPosition[1], rig.directionalPosition[2]).normalize();
+  };
+  applyWrapperPalette();
   const wrappers = new Mesh(new BufferGeometry(), wrapperMaterial);
   wrappers.name = "Spatial wrappers"; wrappers.frustumCulled = false; wrappers.renderOrder = 12; wrappers.visible = false;
   wrappers.raycast = () => {};
   wrappers.userData.spatialWrappers = { look: "off", seeds: [] as string[], popping: [] as string[], vertices: 0, triangles: 0, ranges: [] as unknown[] };
   scene.add(wrappers);
+  let lastWrapperSeeds: string[] = [];
+  let lastWrapperHulls: WrapperHull[] = [];
+  let lastWrapperOrder: number[] = [];
+  let baseWrapperIndices: Uint32Array = new Uint32Array(0);
+  let sortedWrapperIndices: Uint32Array = new Uint32Array(0);
   // What a directory shell shows within its skin (2026-11-06): its own files as lit spheres in their kinds' colours, drawn
   // with the spheres and writing depth as they do, and its subdirectories as balloons in the skin's own look, drawn after
   // them and before the skins, writing none, so that each veil blends over what stands inside it. A shell whose skin is
@@ -402,7 +434,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   compileMarbles();
   let veilFrost = DEFAULT_VEIL_FROST;
   const marbleAtlas = createVeilMarbleAtlas();
-  const balloonMaterial = wrapperShader(true, marbleAtlas.texture);
+  const balloonMaterial = balloonShader(marbleAtlas.texture);
   const applyVeilUniforms = (): void => {
     balloonMaterial.uniforms.uFrost.value = Math.max(0, Math.min(1, veilFrost));
     balloonMaterial.uniforms.uGroundLight.value = groundKey(activePalette()) === "light" ? 1 : 0;
@@ -785,7 +817,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     computedClusterLights = computeClusterLights(bodies);
     uploadClusterLights(lightingUniforms, computedClusterLights, false);
   };
-  /** Write every wrapper at its seed's place this frame, the farthest first so that nearer veils blend over farther ones. */
+  /** Update zero-copy local-space concave SDF wrappers: upload vertices only on membership change, stream DataTexture per frame. */
   const updateWrappers = (camera: Camera): void => {
     // Off, with nothing drawn, is the picture as it was before wrappers: nothing is written.
     if (wrapperLook === "off" && !wrappers.visible && !unitFiles.visible && !unitBalloons.visible) {
@@ -795,7 +827,6 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       lastUnitPosHash = 0;
       return;
     }
-    // A wrapper stands at its node's place this frame, or, for one bursting after its node left the picture, at the place given.
     const placeOf = (seed: string): Placed | undefined => {
       const index = nodeIndex.get(seed);
       if (index === undefined) return wrapperPlaceOf(seed);
@@ -803,45 +834,156 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       return seedPlace;
     };
     const eye = camera.position;
-    const distance = new Map<string, number>();
-    for (const seed of wrapperLook === "off" ? [] : wrapperSeeds) {
-      const at = wrapperHullOf(seed) ? placeOf(seed) : undefined;
-      if (at) distance.set(seed, Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z));
+    const active: Array<{ seed: string; hull: WrapperHull; x: number; y: number; z: number; scale: number; dist: number }> = [];
+    if (wrapperLook !== "off") {
+      for (const seed of wrapperSeeds) {
+        const hull = wrapperHullOf(seed);
+        if (!hull) continue;
+        const at = placeOf(seed);
+        if (!at || !Number.isFinite(at.x) || !Number.isFinite(at.y) || !Number.isFinite(at.z)) continue;
+        active.push({
+          seed,
+          hull,
+          x: at.x,
+          y: at.y,
+          z: at.z,
+          scale: wrapperStyle.scale(seed),
+          dist: Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z)
+        });
+      }
     }
-    const ordered = [...distance.keys()].sort((a, b) => distance.get(b)! - distance.get(a)! || (a < b ? -1 : a > b ? 1 : 0));
-    wrapperDrawn = mergeWrappers(ordered, wrapperHullOf, placeOf, wrapperStyle.scale);
-    const geometry = wrappers.geometry, count = wrapperDrawn.groups.length;
-    // A skin's opacity is its node's, at the share the step of the history leaves it, and it is lit where it carries a change.
-    // Outer skins dissolve their center haze smoothly as the camera approaches (`1.8r -> 0.9r`), preserving a crisp rim (2026-11-25).
-    const alphas = new Float32Array(count), lit = new Float32Array(count), dissolve = new Float32Array(count);
+
+    // 1. Rebuild static local-space vertex buffers ONLY when the (seed, hull) membership changes (0 ms during orbit/physics).
+    let membershipChanged = active.length !== lastWrapperSeeds.length;
+    if (!membershipChanged) {
+      for (let i = 0; i < active.length; i++) {
+        if (active[i].seed !== lastWrapperSeeds[i] || active[i].hull !== lastWrapperHulls[i]) {
+          membershipChanged = true;
+          break;
+        }
+      }
+    }
+    const geometry = wrappers.geometry;
+    if (membershipChanged) {
+      const seeds = active.map(item => item.seed);
+      const hullBySeed = new Map(active.map(item => [item.seed, item.hull]));
+      const centreBySeed = new Map(active.map(item => [item.seed, { x: item.x, y: item.y, z: item.z }]));
+      const scaleBySeed = new Map(active.map(item => [item.seed, item.scale]));
+      wrapperDrawn = mergeWrappers(seeds, s => hullBySeed.get(s), s => centreBySeed.get(s), s => scaleBySeed.get(s) ?? 1);
+      lastWrapperSeeds = seeds;
+      lastWrapperHulls = active.map(item => item.hull);
+      lastWrapperOrder = [];
+      baseWrapperIndices = wrapperDrawn.indices;
+      sortedWrapperIndices = new Uint32Array(baseWrapperIndices.length);
+
+      const uploadAttr = (name: string, array: Float32Array, size: number): void => {
+        const current = geometry.getAttribute(name) as BufferAttribute | undefined;
+        if (current && current.array.length === array.length) {
+          (current.array as Float32Array).set(array);
+          current.needsUpdate = true;
+        } else {
+          geometry.setAttribute(name, new BufferAttribute(array, size).setUsage(DynamicDrawUsage));
+        }
+      };
+      uploadAttr("position", wrapperDrawn.positions, 3);
+      uploadAttr("normal", wrapperDrawn.normals, 3);
+      uploadAttr("wrapperGroup", wrapperDrawn.groups, 1);
+      const idxAttr = geometry.getIndex();
+      if (!idxAttr || idxAttr.array.length !== sortedWrapperIndices.length) {
+        geometry.setIndex(new BufferAttribute(sortedWrapperIndices, 1).setUsage(DynamicDrawUsage));
+      }
+      geometry.setDrawRange(0, sortedWrapperIndices.length);
+    } else {
+      // Update live range transforms in place (0 TypedArray allocations, 0 vertex uploads!).
+      for (let i = 0; i < active.length; i++) {
+        const item = active[i];
+        const range = wrapperDrawn.ranges[i];
+        range.centre.x = item.x;
+        range.centre.y = item.y;
+        range.centre.z = item.z;
+        range.scale = item.scale;
+        range.radius = item.hull.radius * item.scale;
+      }
+    }
+
+    // 2. Preserve back-to-front translucent draw order via index-only reorder ONLY when permutation changes.
+    const slotCount = wrapperDrawn.ranges.length;
+    if (slotCount > 0) {
+      const order = Array.from({ length: slotCount }, (_, i) => i);
+      order.sort((a, b) => active[b].dist - active[a].dist || (active[a].seed < active[b].seed ? -1 : active[a].seed > active[b].seed ? 1 : 0));
+      let orderChanged = order.length !== lastWrapperOrder.length;
+      if (!orderChanged) {
+        for (let i = 0; i < order.length; i++) {
+          if (order[i] !== lastWrapperOrder[i]) { orderChanged = true; break; }
+        }
+      }
+      if (orderChanged) {
+        const idxAttr = geometry.getIndex() as BufferAttribute;
+        const dst = idxAttr.array as Uint32Array;
+        let out = 0;
+        for (let i = 0; i < order.length; i++) {
+          const range = wrapperDrawn.ranges[order[i]];
+          dst.set(baseWrapperIndices.subarray(range.indexStart, range.indexStart + range.indexCount), out);
+          out += range.indexCount;
+        }
+        idxAttr.needsUpdate = true;
+        lastWrapperOrder = order;
+      }
+    }
+
+    // 3. Stream per-body transforms & style in the tiny NearestFilter RGBAFloat DataTexture (`width = cap, height = 2`).
+    if (slotCount > wrapperDataCap) {
+      let nextCap = wrapperDataCap;
+      while (nextCap < slotCount) nextCap *= 2;
+      wrapperDataCap = nextCap;
+      wrapperDataArray = new Float32Array(wrapperDataCap * 2 * 4);
+      wrapperDataTex.dispose();
+      wrapperDataTex = makeWrapperDataTex(wrapperDataArray, wrapperDataCap);
+      wrapperMaterial.uniforms.uWrapperData.value = wrapperDataTex;
+      wrapperMaterial.uniforms.uWrapperDataInvWidth.value = 1 / wrapperDataCap;
+    }
+    const row1Base = wrapperDataCap * 4;
     const skinAlpha = (seed: string): number => wrapperStyle.alpha(seed) * skinOf(seed).alpha;
-    for (const range of wrapperDrawn.ranges) {
-      alphas.fill(skinAlpha(range.seed), range.vertexStart, range.vertexStart + range.vertexCount);
-      if (skinOf(range.seed).lit) lit.fill(1, range.vertexStart, range.vertexStart + range.vertexCount);
-      const r = range.radius, dist = distance.get(range.seed) ?? Infinity;
-      const t = r > 0 ? Math.max(0, Math.min(1, (1.8 * r - dist) / (0.9 * r))) : 0;
-      dissolve.fill(t * t * (3 - 2 * t), range.vertexStart, range.vertexStart + range.vertexCount);
+    for (let g = 0; g < slotCount; g++) {
+      const item = active[g];
+      const range = wrapperDrawn.ranges[g];
+      const at0 = g * 4;
+      wrapperDataArray[at0] = range.centre.x;
+      wrapperDataArray[at0 + 1] = range.centre.y;
+      wrapperDataArray[at0 + 2] = range.centre.z;
+      wrapperDataArray[at0 + 3] = range.scale;
+
+      const skin = skinOf(range.seed);
+      const r = range.radius;
+      const t = r > 0 ? Math.max(0, Math.min(1, (1.8 * r - item.dist) / (0.9 * r))) : 0;
+      const isHovered = wrapperStyle.hovered === range.seed && !wrapperStyle.popping.has(range.seed);
+      const at1 = row1Base + at0;
+      wrapperDataArray[at1] = wrapperStyle.alpha(range.seed) * skin.alpha;
+      wrapperDataArray[at1 + 1] = skin.lit ? 1 : 0;
+      wrapperDataArray[at1 + 2] = t * t * (3 - 2 * t);
+      wrapperDataArray[at1 + 3] = isHovered ? 1 : 0;
     }
-    const attribute = (name: string, array: Float32Array, size: number): void => {
-      const current = geometry.getAttribute(name) as BufferAttribute | undefined;
-      if (current && current.array.length === array.length) { (current.array as Float32Array).set(array); current.needsUpdate = true; }
-      else geometry.setAttribute(name, new BufferAttribute(array, size).setUsage(DynamicDrawUsage));
-    };
-    attribute("position", wrapperDrawn.positions, 3); attribute("normal", wrapperDrawn.normals, 3); attribute("wrapperLocal", wrapperDrawn.local, 3);
-    attribute("wrapperGroup", wrapperDrawn.groups, 1); attribute("wrapperAlpha", alphas, 1); attribute("wrapperLit", lit, 1); attribute("wrapperDissolve", dissolve, 1);
-    const index = geometry.getIndex();
-    if (index && index.array.length === wrapperDrawn.indices.length) { (index.array as Uint32Array).set(wrapperDrawn.indices); index.needsUpdate = true; }
-    else geometry.setIndex(new BufferAttribute(wrapperDrawn.indices, 1).setUsage(DynamicDrawUsage));
-    geometry.setDrawRange(0, wrapperDrawn.indices.length);
-    const hovered = wrapperStyle.hovered === null ? undefined : wrapperDrawn.ranges.find(range => range.seed === wrapperStyle.hovered);
-    wrapperMaterial.uniforms.uHover.value = hovered && !wrapperStyle.popping.has(hovered.seed) ? hovered.group : -1;
-    balloonMaterial.uniforms.uLook.value = wrapperMaterial.uniforms.uLook.value = wrapperLook === "skin" ? 0 : 1;
-    wrapperMaterial.uniforms.uRim.value = wrapperLook === "cloud-rim" ? 1 : 0;
-    wrappers.visible = wrapperDrawn.ranges.length > 0;
-    wrappers.userData.spatialWrappers = { look: wrapperLook, seeds: wrapperDrawn.ranges.map(range => range.seed).filter(seed => !wrapperStyle.popping.has(seed)).sort(),
+    if (slotCount > 0) wrapperDataTex.needsUpdate = true;
+
+    wrappers.visible = slotCount > 0;
+    wrappers.userData.spatialWrappers = {
+      look: wrapperLook,
+      seeds: wrapperDrawn.ranges.map(range => range.seed).filter(seed => !wrapperStyle.popping.has(seed)).sort(),
       popping: wrapperDrawn.ranges.map(range => range.seed).filter(seed => wrapperStyle.popping.has(seed)).sort(),
-      vertices: count, triangles: wrapperDrawn.indices.length / 3,
-      ranges: wrapperDrawn.ranges.map(range => ({ seed: range.seed, x: range.centre.x, y: range.centre.y, z: range.centre.z, radius: range.radius, alpha: skinAlpha(range.seed), lit: skinOf(range.seed).lit })) };
+      vertices: wrapperDrawn.groups.length,
+      triangles: baseWrapperIndices.length / 3,
+      ranges: wrapperDrawn.ranges.map(range => ({
+        seed: range.seed,
+        group: range.group,
+        x: range.centre.x,
+        y: range.centre.y,
+        z: range.centre.z,
+        scale: range.scale,
+        radius: range.radius,
+        alpha: skinAlpha(range.seed),
+        lit: skinOf(range.seed).lit
+      }))
+    };
     updateUnits();
   };
   /**
@@ -1072,16 +1214,39 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       }
     }
     const result: FrozenSpatialBody[] = [];
-    const look = wrapperMaterial.uniforms.uLook.value === 0 ? "skin" : wrapperMaterial.uniforms.uRim.value === 1 ? "cloud-rim" : "cloud";
+    const look = "skin" as const;
+    const row1Base = wrapperDataCap * 4;
     if (wrappers.visible) for (const range of wrapperDrawn.ranges) {
       if (!selected.has(range.seed)) continue;
       const start = range.vertexStart;
-      const center = new Vector3(range.centre.x, range.centre.y, range.centre.z).applyMatrix4(wrappers.matrixWorld);
-      result.push({ id: range.seed, kind: "skin", look, hovered: wrapperMaterial.uniforms.uHover.value === range.group, center: { x: center.x, y: center.y, z: center.z }, matrix: [...wrappers.matrixWorld.elements],
-        positions: wrapperDrawn.positions.slice(3 * start, 3 * (start + range.vertexCount)),
-        indices: Uint32Array.from(wrapperDrawn.indices.slice(range.indexStart, range.indexStart + range.indexCount), index => index - start),
-        alpha: wrappers.geometry.getAttribute("wrapperAlpha").getX(start), ...(wrappers.geometry.getAttribute("wrapperLit").getX(start) > 0 ? { lit: true } : {}),
-        order: range.group, units: units.get(range.seed) ?? [] });
+      const at0 = range.group * 4;
+      const cx = wrapperDataArray[at0], cy = wrapperDataArray[at0 + 1], cz = wrapperDataArray[at0 + 2], sc = wrapperDataArray[at0 + 3];
+      const at1 = row1Base + at0;
+      const alpha = wrapperDataArray[at1];
+      const lit = wrapperDataArray[at1 + 1] > 0;
+      const hovered = wrapperDataArray[at1 + 3] > 0.5;
+      const worldPositions = new Float32Array(range.vertexCount * 3);
+      for (let i = 0; i < range.vertexCount; i++) {
+        const src = 3 * (start + i), dst = 3 * i;
+        worldPositions[dst] = cx + wrapperDrawn.positions[src] * sc;
+        worldPositions[dst + 1] = cy + wrapperDrawn.positions[src + 1] * sc;
+        worldPositions[dst + 2] = cz + wrapperDrawn.positions[src + 2] * sc;
+      }
+      const center = new Vector3(cx, cy, cz).applyMatrix4(wrappers.matrixWorld);
+      result.push({
+        id: range.seed,
+        kind: "skin",
+        look,
+        hovered,
+        center: { x: center.x, y: center.y, z: center.z },
+        matrix: [...wrappers.matrixWorld.elements],
+        positions: worldPositions,
+        indices: Uint32Array.from(baseWrapperIndices.slice(range.indexStart, range.indexStart + range.indexCount), index => index - start),
+        alpha,
+        ...(lit ? { lit: true } : {}),
+        order: range.group,
+        units: units.get(range.seed) ?? []
+      });
       units.delete(range.seed);
     }
     // A pending hull is drawn as its uploaded body balloon; preserve that exact fallback.
@@ -1114,6 +1279,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     if (sky === worldSky) return;
     worldSky = sky;
     applySpatialLightingUniforms(lightingUniforms, activePalette(), worldSky);
+    applyWrapperPalette();
   };
   const setRoomShape = (shape: ChamberShape): void => {
     if (shape === roomShape) return;
@@ -1240,7 +1406,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     recolour: (): void => {
       paintSpheres(); compileMarbles();
       const colours = sceneColours();
-      for (const material of [wrapperMaterial, balloonMaterial]) for (const [name, uniform] of Object.entries(colours)) (material.uniforms[name].value as Vector3).copy(uniform.value);
+      for (const [name, uniform] of Object.entries(colours)) (balloonMaterial.uniforms[name].value as Vector3).copy(uniform.value);
+      applyWrapperPalette();
       applyVeilUniforms();
       appearanceDirty = true;
       lightRevision++;
@@ -1248,7 +1415,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     },
     dispose(): void {
     for (const batch of [nodes, lines, arrows, rings, backing]) { batch.mesh.removeFromParent(); batch.mesh.dispose(); batch.mesh.geometry.dispose(); batch.mesh.material.dispose(); }
-    wrappers.removeFromParent(); wrappers.geometry.dispose(); wrapperMaterial.dispose();
+    wrappers.removeFromParent(); wrappers.geometry.dispose(); wrapperMaterial.dispose(); wrapperDataTex.dispose();
     for (const mesh of [unitFiles, unitBalloons]) { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); (mesh.material as Material).dispose(); }
     marbleAtlas.dispose();
   } };
@@ -1492,28 +1659,117 @@ function createVeilMarbleAtlas() {
 }
 
 /**
- * The wrappers' one material (2026-11-05), its look chosen by uniforms. The skin is a translucent, lit surface, faint
- * face-on and denser toward its edges with a soft highlight, so that it reads as a balloon to pop; the cloud is the
- * November 4 probe's mist, a fixed pattern carried with each group and fading at its silhouette, which veils what is
- * behind it; with the rim, the cloud under the pointer or keyboard focus gains a smooth bright edge. Nothing moves: the
- * pattern has no time in it, so a still picture draws once. Double-sided, so a wrapper reads from inside as from outside.
- * Instanced (2026-11-06), it draws the balloons a shell shows within its skin, each a sphere scaled to its body, in the
- * same look, with no rim. Veiled leaf membranes render front-side only (eliminating double-sided latitude overdraw
- * stripes) with the CPU-baked interior-dot frosted-marble atlas and independent `uFrost` control (2026-12-06).
+ * Unified electron-density Fresnel material for collapsed `"Spatial wrappers"` SDF skins (2026-12-14):
+ * reads per-body `(cx, cy, cz, scale)` and `(alpha, lit, dissolve, hovered)` from a NearestFilter RGBAFloat
+ * DataTexture (`uWrapperData`), shares `membranePaletteTokens` optical substance with live `"Spatial membranes"`
+ * across dark palettes and `Paper` light ground, dissolves center haze on camera approach, and preserves
+ * screen-space `fwidth(facing)` History solar-gold `vLit` rims and subtle hover rim lift.
  */
-function wrapperShader(instanced: boolean, marbleAtlas?: Texture): ShaderMaterial {
+function wrapperSkinShader(dataTex: DataTexture, capacity: number): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
+    uniforms: {
+      uWrapperData: { value: dataTex },
+      uWrapperDataInvWidth: { value: 1 / capacity },
+      uGroundLight: { value: 0 },
+      uBodyColor: { value: new Color() },
+      uRimColor: { value: new Color() },
+      uSpecColor: { value: new Color() },
+      uChanged: { value: new Color() },
+      uHoverRim: { value: new Color() },
+      uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() }
+    },
+    vertexShader: `
+      attribute float wrapperGroup;
+      uniform sampler2D uWrapperData;
+      uniform float uWrapperDataInvWidth;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      varying float vAlpha;
+      varying float vLit;
+      varying float vDissolve;
+      varying float vHover;
+      void main() {
+        float u = (wrapperGroup + 0.5) * uWrapperDataInvWidth;
+        vec4 xform = texture2D(uWrapperData, vec2(u, 0.25));
+        vec4 style = texture2D(uWrapperData, vec2(u, 0.75));
+        vec3 worldPos = xform.xyz + position * xform.w;
+        vec4 view = modelViewMatrix * vec4(worldPos, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = normalize(-view.xyz);
+        vAlpha = style.x;
+        vLit = style.y;
+        vDissolve = style.z;
+        vHover = style.w;
+        gl_Position = projectionMatrix * view;
+      }`,
+    fragmentShader: `
+      uniform float uGroundLight;
+      uniform vec3 uBodyColor;
+      uniform vec3 uRimColor;
+      uniform vec3 uSpecColor;
+      uniform vec3 uChanged;
+      uniform vec3 uHoverRim;
+      uniform vec3 uKeyLightDir;
+      varying vec3 vNormal;
+      varying vec3 vView;
+      varying float vAlpha;
+      varying float vLit;
+      varying float vDissolve;
+      varying float vHover;
+      void main() {
+        if (vAlpha < 0.004) discard;
+        vec3 n = normalize(vNormal);
+        if (!gl_FrontFacing) n = -n;
+        vec3 v = normalize(vView);
+        vec3 keyView = normalize((viewMatrix * vec4(uKeyLightDir, 0.0)).xyz);
+        float facing = clamp(abs(dot(n, v)), 0.0, 1.0);
+        float rim = 1.0 - facing;
+        float fresnel = pow(rim, mix(2.45, 2.75, uGroundLight));
+        float sheen = pow(max(0.0, dot(n, keyView)), 7.0);
+        float glaze = 0.5 + 0.5 * dot(n, normalize(vec3(-0.55, 0.82, 0.35)));
+        float sideFactor = gl_FrontFacing ? 1.0 : mix(0.36, 0.20, uGroundLight);
+
+        vec3 color = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.32, 0.20, uGroundLight) + fresnel * mix(0.68, 0.80, uGroundLight), 0.0, 1.0));
+        color += uSpecColor * sheen * mix(0.18, 0.04, uGroundLight) * (1.0 - 0.65 * vDissolve);
+
+        float darkFace = (0.032 + 0.056 * glaze) * (1.0 - 0.78 * vDissolve) + 0.12 * sheen * (1.0 - 0.65 * vDissolve);
+        float paperFace = (0.010 + 0.016 * glaze) * (1.0 - 0.78 * vDissolve);
+        float darkAlpha = darkFace + 0.56 * fresnel;
+        float paperAlpha = paperFace + 0.40 * fresnel;
+        float alpha = clamp(mix(darkAlpha, paperAlpha, uGroundLight) * sideFactor, 0.0, mix(0.66, 0.48, uGroundLight));
+
+        float hoverRim = vHover * pow(rim, 2.6);
+        color = mix(color, uHoverRim, hoverRim * 0.55);
+        alpha += 0.28 * hoverRim;
+
+        float edge = 1.0 - smoothstep(0.0, 2.5 * fwidth(facing), facing);
+        if (vLit > 0.0) {
+          color = mix(color, uChanged, vLit);
+          alpha += 0.7 * vLit * edge;
+        }
+        float outAlpha = alpha * vAlpha;
+        if (outAlpha < 0.004) discard;
+        gl_FragColor = vec4(color, outAlpha);
+        #include <colorspace_fragment>
+      }`
+  });
+}
+
+/**
+ * Instanced inner-chamber balloon material (`"Spatial shell balloons"`, 2026-11-06; frosted-marble veiled atlas
+ * 2026-12-06; scheduled for concave SDF unification in Slice 2B-2).
+ */
+function balloonShader(marbleAtlas: Texture): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true, depthWrite: false, side: DoubleSide,
     uniforms: {
-      uLook: { value: 0 },
-      uRim: { value: 0 },
-      uHover: { value: -1 },
       uFrost: { value: DEFAULT_VEIL_FROST },
       uGroundLight: { value: 0 },
-      ...(instanced && marbleAtlas ? { uMarbleAtlas: { value: marbleAtlas } } : {}),
+      uMarbleAtlas: { value: marbleAtlas },
       ...sceneColours()
     },
-    vertexShader: instanced ? `
+    vertexShader: `
       attribute float spatialOpacity;
       attribute float spatialVeil;
       attribute float spatialLit;
@@ -1521,171 +1777,98 @@ function wrapperShader(instanced: boolean, marbleAtlas?: Texture): ShaderMateria
       attribute vec4 spatialAtlas;
       varying vec3 vNormal;
       varying vec3 vView;
-      varying vec3 vLocal;
       varying vec3 vTint;
       varying vec4 vAtlas;
       varying float vAlpha;
-      varying float vHover;
-      varying float vInner;
       varying float vVeil;
       varying float vLit;
-      varying float vDissolve;
       void main() {
         vec4 view = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
         vNormal = normalize(normalMatrix * mat3(instanceMatrix) * normal);
         vView = normalize(-view.xyz);
-        vLocal = position;
         vTint = spatialTint;
         vAtlas = spatialAtlas;
         vAlpha = spatialOpacity;
-        vHover = 0.0;
-        vInner = 1.0;
         vVeil = spatialVeil;
         vLit = spatialLit;
-        vDissolve = 0.0;
-        gl_Position = projectionMatrix * view;
-      }` : `
-      attribute float wrapperAlpha;
-      attribute float wrapperGroup;
-      attribute float wrapperLit;
-      attribute float wrapperDissolve;
-      attribute vec3 wrapperLocal;
-      uniform float uHover;
-      varying vec3 vNormal;
-      varying vec3 vView;
-      varying vec3 vLocal;
-      varying vec3 vTint;
-      varying vec4 vAtlas;
-      varying float vAlpha;
-      varying float vHover;
-      varying float vInner;
-      varying float vVeil;
-      varying float vLit;
-      varying float vDissolve;
-      void main() {
-        vec4 view = modelViewMatrix * vec4(position, 1.0);
-        vInner = 0.0;
-        vVeil = 0.0;
-        vLit = wrapperLit;
-        vDissolve = wrapperDissolve;
-        vNormal = normalize(normalMatrix * normal);
-        vView = normalize(-view.xyz);
-        vLocal = wrapperLocal;
-        vTint = vec3(1.0);
-        vAtlas = vec4(0.0);
-        vAlpha = wrapperAlpha;
-        vHover = abs(wrapperGroup - uHover) < 0.5 ? 1.0 : 0.0;
         gl_Position = projectionMatrix * view;
       }`,
     fragmentShader: `
-      uniform float uLook;
-      uniform float uRim;
       uniform float uFrost;
       uniform float uGroundLight;
-      ${instanced ? "uniform sampler2D uMarbleAtlas;" : ""}
+      uniform sampler2D uMarbleAtlas;
       uniform vec3 uSkin;
       uniform vec3 uSkinShine;
-      uniform vec3 uCloud;
       uniform vec3 uChanged;
-      uniform vec3 uHoverRim;
       varying vec3 vNormal;
       varying vec3 vView;
-      varying vec3 vLocal;
       varying vec3 vTint;
       varying vec4 vAtlas;
       varying float vAlpha;
-      varying float vHover;
-      varying float vInner;
       varying float vVeil;
       varying float vLit;
-      varying float vDissolve;
       void main() {
         vec3 n = normalize(vNormal);
         if (!gl_FrontFacing) n = -n;
         vec3 v = normalize(vView);
         float facing = abs(dot(n, v));
-        vec3 color;
+        vec3 light = normalize(vec3(-0.45, 0.75, 0.5));
+        float diffuse = 0.55 + 0.45 * max(dot(n, light), 0.0);
+        float shine = pow(max(dot(reflect(-light, n), v), 0.0), 40.0);
+        vec3 color = uSkin * diffuse + uSkinShine * shine;
         float alpha;
-        if (uLook < 0.5) {
-          vec3 light = normalize(vec3(-0.45, 0.75, 0.5));
-          float diffuse = 0.55 + 0.45 * max(dot(n, light), 0.0);
-          float shine = pow(max(dot(reflect(-light, n), v), 0.0), 40.0);
-          color = uSkin * diffuse + uSkinShine * shine;
-          if (vInner > 0.5) {
-            if (vVeil > 0.5) {
-              // Render veiled frosted-marble spheres front-side only to eliminate double-sided latitude-band overdraw.
-              if (!gl_FrontFacing) discard;
-              float frost = clamp(uFrost, 0.0, 1.0);
-              float rim = pow(1.0 - facing, mix(3.0, 1.85, frost));
-              float softDiffuse = 0.62 + 0.38 * max(dot(n, light), 0.0);
-              float softShine = pow(max(dot(reflect(-light, n), v), 0.0), mix(44.0, 10.0, frost));
-              vec3 glassCol = mix(
-                uSkin * softDiffuse + uSkinShine * softShine * 1.1,
-                mix(uSkin * (0.88 + 0.12 * softDiffuse), uSkinShine, 0.50 * rim),
-                uGroundLight
-              );
-              ${instanced ? `
-              if (vAtlas.z > 0.0) {
-                // CPU-baked interior-dot marble atlas sampled via refracted orthographic disc + frosted 5-tap blur.
-                vec2 disc = n.xy * mix(0.88, 1.0, facing);
-                vec2 uvLocal = vec2(0.5 + disc.x * 0.5, 0.5 - disc.y * 0.5);
-                float blur = frost * 0.036;
-                vec2 tMin = vAtlas.xy + vAtlas.zw * 0.02;
-                vec2 tMax = vAtlas.xy + vAtlas.zw * 0.98;
-                vec2 baseUV = vAtlas.xy + uvLocal * vAtlas.zw;
-                vec2 d1 = vec2(blur, blur * 0.45) * vAtlas.zw;
-                vec2 d2 = vec2(-blur * 0.45, blur) * vAtlas.zw;
-                vec4 s0 = texture2D(uMarbleAtlas, clamp(baseUV, tMin, tMax));
-                vec4 s1 = texture2D(uMarbleAtlas, clamp(baseUV + d1, tMin, tMax));
-                vec4 s2 = texture2D(uMarbleAtlas, clamp(baseUV - d1, tMin, tMax));
-                vec4 s3 = texture2D(uMarbleAtlas, clamp(baseUV + d2, tMin, tMax));
-                vec4 s4 = texture2D(uMarbleAtlas, clamp(baseUV - d2, tMin, tMax));
-                vec3 rgbSum = s0.rgb * s0.a * 0.36 + (s1.rgb * s1.a + s2.rgb * s2.a + s3.rgb * s3.a + s4.rgb * s4.a) * 0.16;
-                float aSum = s0.a * 0.36 + (s1.a + s2.a + s3.a + s4.a) * 0.16;
-                vec3 dotRgb = aSum > 0.001 ? rgbSum / aSum : vTint;
-                float innerMask = smoothstep(0.05, 0.28, facing);
-                float dotAlpha = clamp(aSum * 1.15, 0.0, 0.94) * innerMask;
-                float shellAlpha = clamp(mix(0.08, 0.28, frost) + mix(0.36, 0.60, frost) * rim, 0.0, 0.80);
-                vec3 shellCol = mix(glassCol, vTint, mix(0.18, 0.26, uGroundLight));
-                float outAlpha = shellAlpha + dotAlpha * (1.0 - shellAlpha);
-                color = (shellCol * shellAlpha + dotRgb * dotAlpha * (1.0 - shellAlpha)) / max(outAlpha, 0.001);
-                color += uSkinShine * softShine * (0.28 * (1.0 - uGroundLight));
-                alpha = clamp(outAlpha + 0.12 * softShine * (1.0 - uGroundLight), 0.0, 0.92);
-              } else` : ""} {
-                vec3 shellCol = mix(glassCol, vTint, mix(0.32, 0.44, uGroundLight));
-                color = shellCol + uSkinShine * softShine * (0.22 * (1.0 - uGroundLight));
-                alpha = clamp(mix(0.24, 0.50, frost) + mix(0.36, 0.58, frost) * rim, 0.0, 0.86);
-              }
-            } else {
-              // Unveiled translucent container balloon: crisp Fresnel rim with attenuated back-face haze.
-              float innerRim = 0.015 + 0.3 * pow(1.0 - facing, 3.0);
-              alpha = gl_FrontFacing ? innerRim : 0.28 * innerRim;
-            }
+        if (vVeil > 0.5) {
+          // Render veiled frosted-marble spheres front-side only to eliminate double-sided latitude-band overdraw.
+          if (!gl_FrontFacing) discard;
+          float frost = clamp(uFrost, 0.0, 1.0);
+          float rim = pow(1.0 - facing, mix(3.0, 1.85, frost));
+          float softDiffuse = 0.62 + 0.38 * max(dot(n, light), 0.0);
+          float softShine = pow(max(dot(reflect(-light, n), v), 0.0), mix(44.0, 10.0, frost));
+          vec3 glassCol = mix(
+            uSkin * softDiffuse + uSkinShine * softShine * 1.1,
+            mix(uSkin * (0.88 + 0.12 * softDiffuse), uSkinShine, 0.50 * rim),
+            uGroundLight
+          );
+          if (vAtlas.z > 0.0) {
+            vec2 disc = n.xy * mix(0.88, 1.0, facing);
+            vec2 uvLocal = vec2(0.5 + disc.x * 0.5, 0.5 - disc.y * 0.5);
+            float blur = frost * 0.036;
+            vec2 tMin = vAtlas.xy + vAtlas.zw * 0.02;
+            vec2 tMax = vAtlas.xy + vAtlas.zw * 0.98;
+            vec2 baseUV = vAtlas.xy + uvLocal * vAtlas.zw;
+            vec2 d1 = vec2(blur, blur * 0.45) * vAtlas.zw;
+            vec2 d2 = vec2(-blur * 0.45, blur) * vAtlas.zw;
+            vec4 s0 = texture2D(uMarbleAtlas, clamp(baseUV, tMin, tMax));
+            vec4 s1 = texture2D(uMarbleAtlas, clamp(baseUV + d1, tMin, tMax));
+            vec4 s2 = texture2D(uMarbleAtlas, clamp(baseUV - d1, tMin, tMax));
+            vec4 s3 = texture2D(uMarbleAtlas, clamp(baseUV + d2, tMin, tMax));
+            vec4 s4 = texture2D(uMarbleAtlas, clamp(baseUV - d2, tMin, tMax));
+            vec3 rgbSum = s0.rgb * s0.a * 0.36 + (s1.rgb * s1.a + s2.rgb * s2.a + s3.rgb * s3.a + s4.rgb * s4.a) * 0.16;
+            float aSum = s0.a * 0.36 + (s1.a + s2.a + s3.a + s4.a) * 0.16;
+            vec3 dotRgb = aSum > 0.001 ? rgbSum / aSum : vTint;
+            float innerMask = smoothstep(0.05, 0.28, facing);
+            float dotAlpha = clamp(aSum * 1.15, 0.0, 0.94) * innerMask;
+            float shellAlpha = clamp(mix(0.08, 0.28, frost) + mix(0.36, 0.60, frost) * rim, 0.0, 0.80);
+            vec3 shellCol = mix(glassCol, vTint, mix(0.18, 0.26, uGroundLight));
+            float outAlpha = shellAlpha + dotAlpha * (1.0 - shellAlpha);
+            color = (shellCol * shellAlpha + dotRgb * dotAlpha * (1.0 - shellAlpha)) / max(outAlpha, 0.001);
+            color += uSkinShine * softShine * (0.28 * (1.0 - uGroundLight));
+            alpha = clamp(outAlpha + 0.12 * softShine * (1.0 - uGroundLight), 0.0, 0.92);
           } else {
-            float outerFace = 0.018 * (1.0 - vDissolve) + 0.16 * shine * (1.0 - 0.7 * vDissolve);
-            float outerRim = 0.24 * pow(1.0 - facing, 2.5);
-            alpha = gl_FrontFacing ? (outerFace + outerRim) : (0.22 * outerFace + 0.35 * outerRim);
+            vec3 shellCol = mix(glassCol, vTint, mix(0.32, 0.44, uGroundLight));
+            color = shellCol + uSkinShine * softShine * (0.22 * (1.0 - uGroundLight));
+            alpha = clamp(mix(0.24, 0.50, frost) + mix(0.36, 0.58, frost) * rim, 0.0, 0.86);
           }
         } else {
-          // The probe's mist over a group drawn 1.8 units across: the same two or so swells span every wrapper.
-          vec3 p = vLocal * 0.9;
-          float noise = sin(p.x * 7.0) * sin(p.y * 6.0) * sin(p.z * 5.0);
-          color = uCloud;
-          alpha = (0.62 + 0.38 * noise) * smoothstep(0.0, 0.45, facing) * 0.27;
+          float innerRim = 0.015 + 0.3 * pow(1.0 - facing, 3.0);
+          alpha = gl_FrontFacing ? innerRim : 0.28 * innerRim;
         }
-        // A bubble or skin the step of the history lights (2026-11-11) is white, as a changed sphere is, with a bright
-        // edge a few pixels wide on screen whatever its size, so that a small open bubble, a rim alone, and a veiled one,
-        // already milky, both read as lit while a large one stays calm (an edge that was a share of the radius made a
-        // body of a thousand files a glaring halo, the root's review); face-on it stays as faint as it was, and the dots
-        // an open one holds read through it. The edge's width is read from the facing's change across a pixel.
         float edge = 1.0 - smoothstep(0.0, 2.5 * fwidth(facing), facing);
         if (vLit > 0.0) {
           color = mix(color, uChanged, vLit);
           alpha += 0.7 * vLit * edge;
         }
-        float rim = uRim * vHover * pow(1.0 - facing, 3.0);
-        color = mix(color, uHoverRim, rim);
-        gl_FragColor = vec4(color, (alpha + 0.6 * rim) * vAlpha);
+        gl_FragColor = vec4(color, alpha * vAlpha);
       }`
   });
 }

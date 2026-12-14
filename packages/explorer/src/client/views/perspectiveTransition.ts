@@ -439,13 +439,12 @@ export function animatePerspective(
         const alpha = primitive.unit?.alpha ?? body.alpha;
         const veiled = primitive.unit?.veiled ?? false;
         const inner = !!primitive.unit || body.kind === "balloon";
-        const cloud = body.look !== "skin";
         // A bubble or skin the step of the history lights folds white, as it was drawn (2026-11-11).
         const lit = primitive.unit ? !!primitive.unit.lit : !!body.lit;
-        context.fillStyle = context.strokeStyle = lit ? palette.history.changed : cloud ? palette.scene.cloud : palette.scene.skin;
-        context.globalAlpha = presence * alpha * (cloud ? 0.27 : veiled ? 0.42 : inner ? 0.015 : 0.05);
+        context.fillStyle = context.strokeStyle = lit ? palette.history.changed : palette.scene.skin;
+        context.globalAlpha = presence * alpha * (veiled ? 0.42 : inner ? 0.015 : 0.05);
         context.fill(primitive.path);
-        context.globalAlpha = presence * alpha * (cloud ? body.hovered ? 0.6 : 0 : veiled ? 0.62 : inner ? 0.315 : 0.27);
+        context.globalAlpha = presence * alpha * (veiled ? 0.62 : inner ? 0.315 : 0.27);
         context.stroke(primitive.path);
       }
       context.restore();

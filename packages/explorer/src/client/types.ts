@@ -388,14 +388,13 @@ export interface HistoryTuning {
 }
 
 /**
- * How the 3D Local Map wraps the files it does not show (an experiment, 2026-11-05): not at all, the default; or, in a
- * translucent skin, a cloud, or a cloud that gains a smooth rim on hover or keyboard focus, a disconnected group it shows
- * only by its seed and, inside a group it shows in part, the hidden files of each directory as a shell.
+ * How the 3D Local Map wraps groups and hidden files (`skin` = electron-density membranes around open groups
+ * and collapsed shells/communities; `off` = bare spheres with frontier rings and resting wires).
  */
-export type GroupWrappers = "off" | "skin" | "cloud" | "cloud-rim";
+export type GroupWrappers = "off" | "skin";
 
 /** Every wrapper choice, in the order the control offers them. */
-export const GROUP_WRAPPERS: readonly GroupWrappers[] = ["off", "skin", "cloud", "cloud-rim"];
+export const GROUP_WRAPPERS: readonly GroupWrappers[] = ["off", "skin"];
 
 /**
  * Whether the 3D Local Map, opened with nothing asked about, plays a scan (a trial for the owner's eye, 2026-11-22: "let

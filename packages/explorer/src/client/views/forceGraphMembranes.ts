@@ -1529,6 +1529,157 @@ export function buildMembraneGeometry(
   return { positions, normals, groups: groupIndices, indices, ranges, buildMs };
 }
 
+/** One sphere input to {@link bakeBodySdf} in local container coordinates. */
+export interface BodySdfNode {
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+}
+
+/** Options controlling {@link bakeBodySdf} resolution, clearance margin, and Flow bond weighting. */
+export interface BodySdfOptions {
+  /** Clearance margin kept outside every member sphere (non-negative). */
+  margin: number;
+  /** Maximum voxel grid cells along the longest axis (defaults to `14` for small bodies, `18` for macro). */
+  maxGridAxis?: number;
+  /** Optional internal Flow edges connecting indices in `nodes` (`refCount >= 2` forms thicker covalent necks). */
+  edges?: readonly MembraneEdge[];
+}
+
+/** Pure local-space concave SDF mesh returned by {@link bakeBodySdf}, reusable by collapsed shells and World Map doorway peeking. */
+export interface BakedBodySdf {
+  positions: Float64Array;
+  normals: Float64Array;
+  triangles: Uint32Array;
+  /** Exact bounding sphere radius about local `(0, 0, 0)` enclosing every output vertex. */
+  radius: number;
+}
+
+/**
+ * Bake one closed, outward-wound, analytic-normal concave electron-density SDF mesh around packed local-space
+ * `nodes` (1 or more spheres), guaranteeing strict containment of every member sphere plus `margin`.
+ *
+ * When `edges` are supplied (3D Flow collapsed bags), strong multi-symbol pairs (`refCount >= 2`) sculpt thicker
+ * covalent necks while disconnected sub-components join via slender pinched waists so the container remains one
+ * cohesive pickable organism with honest multi-lobe silhouette. Without `edges` (3D Structure / directory bags),
+ * nodes bridge along a uniform minimum spanning tree.
+ */
+export function bakeBodySdf(nodes: readonly BodySdfNode[], options: BodySdfOptions): BakedBodySdf {
+  const { margin, edges } = options;
+  if (!(Number.isFinite(margin) && margin >= 0)) {
+    throw new Error("A wrapper's padding must be a finite, nonnegative length.");
+  }
+  if (nodes.length === 0) {
+    return { positions: new Float64Array(0), normals: new Float64Array(0), triangles: new Uint32Array(0), radius: 0 };
+  }
+
+  const cellsMax = Math.max(10, Math.floor(options.maxGridAxis ?? (nodes.length >= 12 ? 18 : 14)));
+  const membraneNodes: MembraneNode[] = nodes.map((n, i) => ({
+    id: String(i),
+    x: n.x,
+    y: n.y,
+    z: n.z,
+    radius: Math.max(0.5, n.radius),
+    weight: 1
+  }));
+  const { medianRadius, pitch, neck: baseNeck } = groupFieldParams(membraneNodes);
+
+  // Estimate voxel step over the member AABB so the Taubin safety pad keeps every surface vertex strictly outside `r + margin`.
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+  let minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < membraneNodes.length; i++) {
+    const n = membraneNodes[i];
+    const r = n.radius + margin;
+    if (n.x - r < minX) minX = n.x - r;
+    if (n.x + r > maxX) maxX = n.x + r;
+    if (n.y - r < minY) minY = n.y - r;
+    if (n.y + r > maxY) maxY = n.y + r;
+    if (n.z - r < minZ) minZ = n.z - r;
+    if (n.z + r > maxZ) maxZ = n.z + r;
+  }
+  const rawSpan = Math.max(1e-3, maxX - minX, maxY - minY, maxZ - minZ);
+  const estStep = rawSpan / Math.max(6, cellsMax - 4);
+  const safetyPad = Math.max(0.45, estStep * 0.55);
+  const k = Math.max(estStep * 1.4, Math.min(rawSpan * 0.16, Math.max(medianRadius * 1.6, pitch * 0.32)));
+  const neck = Math.max(estStep * 1.15, Math.min(baseNeck, medianRadius * 1.4));
+
+  const primitives: SdfPrimitive[] = [];
+  if (membraneNodes.length >= 2) {
+    if (edges && edges.length > 0) {
+      // 3D Flow collapsed body: real internal bond weights + slender pinched MST bridges across disconnected sub-components.
+      const parent = new Int32Array(membraneNodes.length);
+      for (let i = 0; i < membraneNodes.length; i++) parent[i] = i;
+      const find = (x: number): number => {
+        let cur = x;
+        while (parent[cur] !== cur) {
+          parent[cur] = parent[parent[cur]];
+          cur = parent[cur];
+        }
+        return cur;
+      };
+      const capped = edges.length > MAX_GROUP_CAPSULE_EDGES ? edges.slice(0, MAX_GROUP_CAPSULE_EDGES) : edges;
+      for (let i = 0; i < capped.length; i++) {
+        const edge = capped[i];
+        const a = membraneNodes[edge.a];
+        const b = membraneNodes[edge.b];
+        if (!a || !b || edge.a === edge.b) continue;
+        const ra = find(edge.a);
+        const rb = find(edge.b);
+        if (ra !== rb) parent[ra] = rb;
+        const refCount = Math.max(1, edge.refCount ?? 1);
+        const r = refCount >= 2
+          ? Math.max(estStep * 1.15, neck * Math.min(1.55, 0.72 + 0.26 * Math.log2(refCount)))
+          : Math.max(estStep * 1.08, neck * 0.54);
+        primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, r));
+      }
+      // Bridge any disconnected sub-components via shortest cross-component MST edges at a visibly pinched waist radius
+      // so the collapsed container stays one cohesive pickable organism while clearly revealing separate sub-lobes.
+      const mst = minimumSpanningEdges(membraneNodes);
+      const waistR = Math.max(estStep * 1.05, neck * 0.46);
+      for (let i = 0; i < mst.length; i++) {
+        const edge = mst[i];
+        const ra = find(edge.a);
+        const rb = find(edge.b);
+        if (ra === rb) continue;
+        parent[ra] = rb;
+        const a = membraneNodes[edge.a];
+        const b = membraneNodes[edge.b];
+        primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, waistR));
+      }
+    } else {
+      // 3D Structure / plain container: uniform MST bridges over outline spheres.
+      const mst = minimumSpanningEdges(membraneNodes);
+      const bridgeR = Math.max(estStep * 1.12, neck * 0.85);
+      for (let i = 0; i < mst.length; i++) {
+        const a = membraneNodes[mst[i].a];
+        const b = membraneNodes[mst[i].b];
+        primitives.push(makePrimitive(a.x, a.y, a.z, b.x, b.y, b.z, bridgeR));
+      }
+    }
+  }
+
+  for (let i = 0; i < membraneNodes.length; i++) {
+    const n = membraneNodes[i];
+    const r = Math.max(n.radius + margin + safetyPad, estStep * 1.25);
+    primitives.push(makePrimitive(n.x, n.y, n.z, n.x, n.y, n.z, r));
+  }
+
+  const built = rasterizePrimitives(primitives, k, cellsMax);
+  if (!built) {
+    return { positions: new Float64Array(0), normals: new Float64Array(0), triangles: new Uint32Array(0), radius: 0 };
+  }
+  const positions = Float64Array.from(built.positions);
+  const normals = Float64Array.from(built.normals);
+  let radius = 0;
+  for (let i = 0; i < positions.length; i += 3) {
+    const d = Math.hypot(positions[i], positions[i + 1], positions[i + 2]);
+    if (d > radius) radius = d;
+  }
+  return { positions, normals, triangles: built.indices, radius };
+}
+
 /**
  * Create the single-draw-call `"Spatial membranes"` mesh attached directly to `scene`,
  * isolated from raycast picking and pixel-exact wire/sphere test oracles.

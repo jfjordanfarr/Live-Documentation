@@ -231,8 +231,10 @@ export async function clippedContainedMark(page: Page, setNear = true) {
       const crosses = rims.map((a, index) => cross(a, rims[(index + 1) % rims.length]));
       const enclosed = new Set(rims).size === 3 && (crosses.every(value => value > 0) || crosses.every(value => value < 0));
       files.visible = false; skin.visible = true;
-      const ranges = (skin.userData.spatialWrappers as { ranges: Array<{ seed: string; x: number; y: number; z: number }> }).ranges;
+      const ranges = (skin.userData.spatialWrappers as { ranges: Array<{ seed: string; x: number; y: number; z: number; scale?: number }> }).ranges;
       const group = ranges.findIndex(range => range.seed === record.seed), positions = skin.geometry.getAttribute("wrapperGroup"), indices = skin.geometry.getIndex()!;
+      const range = ranges[group];
+      const rangeScale = range?.scale ?? 1;
       let first = -1, last = -1;
       for (let index = original.drawStart; index < Math.min(indices.count, original.drawStart + original.drawCount); index++) if (positions.getX(indices.getX(index)) === group) { if (first < 0) first = index; last = index; }
       if (first < 0) throw new Error("The mark's actual uploaded skin is absent");
@@ -247,14 +249,33 @@ export async function clippedContainedMark(page: Page, setNear = true) {
       if (rings.material.type !== "MeshBasicMaterial") throw new Error("The geometric framebuffer anchor requires native MeshBasicMaterial");
       const Basic = rings.material.constructor as new (options: { color: number; side: number; depthTest: boolean; depthWrite: boolean }) => Material;
       const solid = new Basic({ color: 0xffffff, side: skin.material.side, depthTest: false, depthWrite: false });
+      const origSkinPos = skin.position.clone(), origSkinScale = skin.scale.clone();
       let bottom: number;
-      try { skin.material = solid; bottom = skinBottom(read()); }
-      finally { skin.material = original.skinMaterial; solid.dispose(); }
+      // Wrapper geometry is stored in local body space and positioned in the vertex shader via `uWrapperData`; apply
+      // the live range transform to `skin`'s object matrix while drawing with plain `MeshBasicMaterial`.
+      try {
+        skin.position.set(origSkinPos.x + range.x, origSkinPos.y + range.y, origSkinPos.z + range.z);
+        skin.scale.set(origSkinScale.x * rangeScale, origSkinScale.y * rangeScale, origSkinScale.z * rangeScale);
+        skin.updateMatrixWorld();
+        skin.material = solid;
+        bottom = skinBottom(read());
+      } finally {
+        skin.position.copy(origSkinPos);
+        skin.scale.copy(origSkinScale);
+        skin.updateMatrixWorld();
+        skin.material = original.skinMaterial;
+        solid.dispose();
+      }
       if (bottom < 0 || visibleSkinBottom < 0) throw new Error("The actual uploaded skin contributes no framebuffer boundary");
       // No selected skin vertex is offscreen or behind the eye, so its depth-clipped triangles cannot hide a side extent.
       const vertices = skin.geometry.getAttribute("position"); let sidesInside = true;
       for (let at = first; at <= last; at++) {
-        const index = indices.getX(at), point = center.clone().set(vertices.getX(index), vertices.getY(index), vertices.getZ(index)).applyMatrix4(skin.matrixWorld);
+        const index = indices.getX(at);
+        const point = center.clone().set(
+          range.x + vertices.getX(index) * rangeScale,
+          range.y + vertices.getY(index) * rangeScale,
+          range.z + vertices.getZ(index) * rangeScale
+        ).applyMatrix4(skin.matrixWorld);
         const view = point.clone().applyMatrix4(camera.matrixWorldInverse), projected = point.project(camera);
         if (view.z >= 0 || !Number.isFinite(projected.x) || !Number.isFinite(projected.y) || Math.abs(projected.x) >= 1 || Math.abs(projected.y) >= 1) sidesInside = false;
       }

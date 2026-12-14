@@ -372,7 +372,7 @@ export async function rayAt(page: Page, points: ReadonlyArray<{ x: number; y: nu
       }
     });
     const wrapper = observed.scene.getObjectByName("Spatial wrappers") as Mesh<BufferGeometry>;
-    const ranges = (wrapper.userData.spatialWrappers as { ranges: Array<{ seed: string }> }).ranges;
+    const ranges = (wrapper.userData.spatialWrappers as { ranges: Array<{ seed: string; group?: number; x: number; y: number; z: number; scale?: number }> }).ranges;
     const positions = wrapper.visible ? wrapper.geometry.getAttribute("position").array : new Float32Array();
     const groups = wrapper.visible ? wrapper.geometry.getAttribute("wrapperGroup").array : new Float32Array();
     const indices = wrapper.visible ? wrapper.geometry.getIndex()!.array : new Uint32Array();
@@ -391,13 +391,18 @@ export async function rayAt(page: Page, points: ReadonlyArray<{ x: number; y: nu
       }
       const crossings = new Map<number, number[]>();
       for (let i = 0; i < triangles; i += 3) {
+        const group = groups[indices[i]];
+        const range = ranges[group];
+        if (!range) continue;
+        const sc = range.scale ?? 1;
         const a = 3 * indices[i], b = 3 * indices[i + 1], c = 3 * indices[i + 2];
-        const e1x = positions[b] - positions[a], e1y = positions[b + 1] - positions[a + 1], e1z = positions[b + 2] - positions[a + 2];
-        const e2x = positions[c] - positions[a], e2y = positions[c + 1] - positions[a + 1], e2z = positions[c + 2] - positions[a + 2];
+        const ax = range.x + positions[a] * sc, ay = range.y + positions[a + 1] * sc, az = range.z + positions[a + 2] * sc;
+        const e1x = (positions[b] - positions[a]) * sc, e1y = (positions[b + 1] - positions[a + 1]) * sc, e1z = (positions[b + 2] - positions[a + 2]) * sc;
+        const e2x = (positions[c] - positions[a]) * sc, e2y = (positions[c + 1] - positions[a + 1]) * sc, e2z = (positions[c + 2] - positions[a + 2]) * sc;
         const px = direction.y * e2z - direction.z * e2y, py = direction.z * e2x - direction.x * e2z, pz = direction.x * e2y - direction.y * e2x;
         const det = e1x * px + e1y * py + e1z * pz;
         if (Math.abs(det) < 1e-12) continue;
-        const inverse = 1 / det, tx = origin.x - positions[a], ty = origin.y - positions[a + 1], tz = origin.z - positions[a + 2];
+        const inverse = 1 / det, tx = origin.x - ax, ty = origin.y - ay, tz = origin.z - az;
         const u = (tx * px + ty * py + tz * pz) * inverse;
         if (u < 0 || u > 1) continue;
         const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
@@ -405,7 +410,7 @@ export async function rayAt(page: Page, points: ReadonlyArray<{ x: number; y: nu
         if (v < 0 || u + v > 1) continue;
         const t = (e2x * qx + e2y * qy + e2z * qz) * inverse;
         if (t <= 0) continue;
-        const group = groups[indices[i]], list = crossings.get(group) ?? [];
+        const list = crossings.get(group) ?? [];
         list.push(t); crossings.set(group, list);
       }
       const skins = [...crossings].map(([group, ts]) => ({ seed: ranges[group].seed, enter: Math.min(...ts), exit: Math.max(...ts) }));
@@ -416,11 +421,11 @@ export async function rayAt(page: Page, points: ReadonlyArray<{ x: number; y: nu
 }
 
 /**
- * How far each drawn wire's end stands outside the skin of the bubble it runs to (2026-11-27), read from the uploaded
- * picture alone: the wire's end from its instance, the skin from the wrappers' one mesh, each face's plane turned away
- * from its bubble's centre so that no winding is trusted. An end inside or on the skin stands 0 outside it; an end
- * outside it stands as far as the line from the end toward the bubble's centre runs before it enters the skin, in the
- * picture's units and in pixels on screen. One reading for each end of a visible wire at a bubble.
+ * How far each drawn wire's end stands outside the concave skin of the bubble it runs to (2026-11-27; concave
+ * Möller–Trumbore ray-triangle oracle 2026-12-14), read from the uploaded picture alone: transforms each local
+ * wrapper triangle by its live `range.{x, y, z, scale}` and intersects the wire ray heading toward the bubble's
+ * centre. An end on or inside the outer surface stands 0 outside it; an end stopping short in empty air reports the
+ * exact distance until first triangle entry, in world units and screen pixels.
  */
 export async function wireEndsAtSkins(page: Page): Promise<Array<{ seed: string; other: string; world: number; pixels: number }>> {
   return page.evaluate(() => {
@@ -428,23 +433,23 @@ export async function wireEndsAtSkins(page: Page): Promise<Array<{ seed: string;
     const rect = document.querySelector("#graph-svg canvas")!.getBoundingClientRect();
     const wrapper = observed.scene.getObjectByName("Spatial wrappers") as Mesh<BufferGeometry>;
     if (!wrapper.visible) return [];
-    const ranges = (wrapper.userData.spatialWrappers as { ranges: Array<{ seed: string; x: number; y: number; z: number }> }).ranges;
+    const ranges = (wrapper.userData.spatialWrappers as { ranges: Array<{ seed: string; x: number; y: number; z: number; scale?: number }> }).ranges;
     const positions = wrapper.geometry.getAttribute("position").array, groups = wrapper.geometry.getAttribute("wrapperGroup").array;
     const indices = wrapper.geometry.getIndex()!.array, triangles = Math.min(indices.length, wrapper.geometry.drawRange.count);
-    // Each bubble's face planes, outward from its centre: a normal and its plane's distance along it.
-    const planes = new Map<string, number[][]>();
+    // Group world-transformed triangles per bubble seed for exact concave ray-triangle intersection.
+    const trisBySeed = new Map<string, number[]>();
     for (let i = 0; i < triangles; i += 3) {
-      const range = ranges[groups[indices[i]]], a = 3 * indices[i], b = 3 * indices[i + 1], c = 3 * indices[i + 2];
-      const u = [positions[b] - positions[a], positions[b + 1] - positions[a + 1], positions[b + 2] - positions[a + 2]];
-      const v = [positions[c] - positions[a], positions[c + 1] - positions[a + 1], positions[c + 2] - positions[a + 2]];
-      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      const length = Math.hypot(n[0], n[1], n[2]);
-      if (!length) continue;
-      n = n.map(value => value / length);
-      if (n[0] * (positions[a] - range.x) + n[1] * (positions[a + 1] - range.y) + n[2] * (positions[a + 2] - range.z) < 0) n = n.map(value => -value);
-      const list = planes.get(range.seed) ?? [];
-      list.push([n[0], n[1], n[2], n[0] * positions[a] + n[1] * positions[a + 1] + n[2] * positions[a + 2]]);
-      planes.set(range.seed, list);
+      const range = ranges[groups[indices[i]]];
+      if (!range) continue;
+      const sc = range.scale ?? 1;
+      const a = 3 * indices[i], b = 3 * indices[i + 1], c = 3 * indices[i + 2];
+      let list = trisBySeed.get(range.seed);
+      if (!list) { list = []; trisBySeed.set(range.seed, list); }
+      list.push(
+        range.x + positions[a] * sc, range.y + positions[a + 1] * sc, range.z + positions[a + 2] * sc,
+        range.x + positions[b] * sc, range.y + positions[b + 1] * sc, range.z + positions[b + 2] * sc,
+        range.x + positions[c] * sc, range.y + positions[c + 1] * sc, range.z + positions[c + 2] * sc
+      );
     }
     const centres = new Map(ranges.map(range => [range.seed, range]));
     const screen = (x: number, y: number, z: number): { x: number; y: number } => {
@@ -460,20 +465,36 @@ export async function wireEndsAtSkins(page: Page): Promise<Array<{ seed: string;
         const source = typeof entry.data.source === "string" ? entry.data.source : entry.data.source!.id;
         const target = typeof entry.data.target === "string" ? entry.data.target : entry.data.target!.id;
         const drawn = inspected.drawnInstance!(mesh, entry);
-        for (const [seed, other, end] of [[source, target, drawn.point(0)], [target, source, drawn.point(1)]] as const) {
-          const faces = planes.get(seed), centre = centres.get(seed);
-          if (!faces || !centre) continue;
-          let ux = centre.x - end.x, uy = centre.y - end.y, uz = centre.z - end.z;
-          const toward = Math.hypot(ux, uy, uz) || 1;
-          ux /= toward; uy /= toward; uz /= toward;
-          let outside = false, enter = 0;
-          for (const [nx, ny, nz, offset] of faces) {
-            const above = nx * end.x + ny * end.y + nz * end.z - offset;
-            if (above > 1e-6) outside = true;
-            const along = nx * ux + ny * uy + nz * uz;
-            if (along < 0) enter = Math.max(enter, -above / along);
+        for (const [seed, other, end, far] of [[source, target, drawn.point(0), drawn.point(1)], [target, source, drawn.point(1), drawn.point(0)]] as const) {
+          const tris = trisBySeed.get(seed), centre = centres.get(seed);
+          if (!tris || !centre) continue;
+          // Incoming wire direction heading from `far` toward `end` and into `seed`: stays faithful even when
+          // `end` reaches past a concave V-notch centre onto the notch's inner wall.
+          let ux = end.x - far.x, uy = end.y - far.y, uz = end.z - far.z;
+          const span = Math.hypot(ux, uy, uz);
+          if (!(span > 1e-6)) continue;
+          ux /= span; uy /= span; uz /= span;
+          // Smallest signed `t` along `end + t * u` is the first outer-skin entry encountered approaching from `far`.
+          // If `tMin <= 0`, the wire end already stands on or inside the concave surface; if `tMin > 0`, it stopped short.
+          let tMin = Infinity;
+          for (let i = 0; i < tris.length; i += 9) {
+            const ax = tris[i], ay = tris[i + 1], az = tris[i + 2];
+            const e1x = tris[i + 3] - ax, e1y = tris[i + 4] - ay, e1z = tris[i + 5] - az;
+            const e2x = tris[i + 6] - ax, e2y = tris[i + 7] - ay, e2z = tris[i + 8] - az;
+            const px = uy * e2z - uz * e2y, py = uz * e2x - ux * e2z, pz = ux * e2y - uy * e2x;
+            const det = e1x * px + e1y * py + e1z * pz;
+            if (Math.abs(det) < 1e-12) continue;
+            const inv = 1 / det;
+            const tx = end.x - ax, ty = end.y - ay, tz = end.z - az;
+            const u = (tx * px + ty * py + tz * pz) * inv;
+            if (u < -1e-6 || u > 1 + 1e-6) continue;
+            const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+            const v = (ux * qx + uy * qy + uz * qz) * inv;
+            if (v < -1e-6 || u + v > 1 + 1e-6) continue;
+            const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+            if (t < tMin) tMin = t;
           }
-          const world = outside ? enter : 0;
+          const world = Number.isFinite(tMin) && tMin > 0 ? tMin : 0;
           const from = screen(end.x, end.y, end.z), to = screen(end.x + ux * world, end.y + uy * world, end.z + uz * world);
           readings.push({ seed, other, world, pixels: Math.hypot(to.x - from.x, to.y - from.y) });
         }
@@ -490,7 +511,7 @@ export async function renderedBodyCarriers(page: Page) {
     const frame = document.querySelector("#graph-svg canvas")!.getBoundingClientRect();
     const wrapper = observed.scene.getObjectByName("Spatial wrappers") as Mesh<BufferGeometry>;
     const positions = wrapper.geometry.getAttribute("position"), groups = wrapper.geometry.getAttribute("wrapperGroup");
-    const ranges = (wrapper.userData.spatialWrappers as { ranges: Array<{ seed: string; x: number; y: number; z: number }> }).ranges;
+    const ranges = (wrapper.userData.spatialWrappers as { ranges: Array<{ seed: string; x: number; y: number; z: number; scale?: number }> }).ranges;
     const project = (x: number, y: number, z: number, mesh: Mesh) => {
       const point = observed.camera.position.clone().set(x, y, z).applyMatrix4(mesh.matrixWorld).project(observed.camera);
       return { x: frame.left + (point.x + 1) * frame.width / 2, y: frame.top + (1 - point.y) * frame.height / 2 };
@@ -498,9 +519,17 @@ export async function renderedBodyCarriers(page: Page) {
     const files = observed.scene.getObjectByName("Spatial shell files") as InstancedMesh;
     const records = files.userData.spatialUnits as Array<{ seed: string; id: string }>;
     return ranges.map((range, group) => {
+      const sc = range.scale ?? 1;
       const boundary = [] as Array<{ x: number; y: number }>;
       for (let index = 0; index < positions.count; index++) {
-        if (groups.getX(index) === group) boundary.push(project(positions.getX(index), positions.getY(index), positions.getZ(index), wrapper));
+        if (groups.getX(index) === group) {
+          boundary.push(project(
+            range.x + positions.getX(index) * sc,
+            range.y + positions.getY(index) * sc,
+            range.z + positions.getZ(index) * sc,
+            wrapper
+          ));
+        }
       }
       const marks = records.flatMap((record, slot) => {
         if (record.seed !== range.seed || slot >= files.count) return [];

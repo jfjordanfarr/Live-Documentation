@@ -57,10 +57,11 @@ describe("shared packing preferences", () => {
   });
 
   it("carries the wrappers' look beside the numbers, for a link or a saved tuning, and drops an unknown one", () => {
-    expect(readLayoutSettings({ forceGraph: { gravity: 0.1, groupWrappers: "cloud-rim" } })).toEqual({ forceGraph: { gravity: 0.1, groupWrappers: "cloud-rim" } });
-    expect(readLayoutSettings({ forceGraph: { groupWrappers: "cloud-rim" } })).toEqual({ forceGraph: { groupWrappers: "cloud-rim" } });
+    expect(readLayoutSettings({ forceGraph: { gravity: 0.1, groupWrappers: "off" } })).toEqual({ forceGraph: { gravity: 0.1, groupWrappers: "off" } });
+    expect(readLayoutSettings({ forceGraph: { groupWrappers: "skin" } })).toEqual({ forceGraph: { groupWrappers: "skin" } });
+    expect(readLayoutSettings({ forceGraph: { groupWrappers: "cloud-rim" } })).toBeUndefined();
     expect(readLayoutSettings({ forceGraph: { groupWrappers: "balloon" } })).toBeUndefined();
-    expect(readLayoutSettings({ localMap: { groupWrappers: "cloud-rim" } })).toBeUndefined();
+    expect(readLayoutSettings({ localMap: { groupWrappers: "off" } })).toBeUndefined();
     const tuning = getDefaultTuning();
     tuning.forceGraph.groupWrappers = "skin";
     expect(layoutSettingsOf(tuning).forceGraph?.groupWrappers).toBe("skin");

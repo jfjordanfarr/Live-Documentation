@@ -201,18 +201,34 @@ describe("a shell's wires", () => {
   });
 });
 
-/** The signed distance of a point beyond the hull's farthest triangle plane; within the hull it is at most zero. */
-function farthestBeyond(hull: WrapperHull, x: number, y: number, z: number): number {
-  let worst = -Infinity;
+/** Verify a sphere `(x, y, z, radius)` lies strictly inside closed concave surface `hull` via odd ray-crossing parity and vertex clearance. */
+function enclosesSphere(hull: WrapperHull, cx: number, cy: number, cz: number, radius: number): { inside: boolean; minClearance: number } {
   const p = hull.positions;
+  let minClearance = Infinity;
+  for (let i = 0; i < p.length; i += 3) {
+    const d = Math.hypot(p[i] - cx, p[i + 1] - cy, p[i + 2] - cz) - radius;
+    if (d < minClearance) minClearance = d;
+  }
+  const dx = 0.8731, dy = 0.3917, dz = 0.2903;
+  let crossings = 0;
   for (let i = 0; i < hull.triangles.length; i += 3) {
     const a = 3 * hull.triangles[i], b = 3 * hull.triangles[i + 1], c = 3 * hull.triangles[i + 2];
-    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, length = Math.hypot(nx, ny, nz);
-    if (length < 1e-9) continue;
-    worst = Math.max(worst, (nx * (x - p[a]) + ny * (y - p[a + 1]) + nz * (z - p[a + 2])) / length);
+    const e1x = p[b] - p[a], e1y = p[b + 1] - p[a + 1], e1z = p[b + 2] - p[a + 2];
+    const e2x = p[c] - p[a], e2y = p[c + 1] - p[a + 1], e2z = p[c + 2] - p[a + 2];
+    const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x;
+    const det = e1x * px + e1y * py + e1z * pz;
+    if (Math.abs(det) < 1e-12) continue;
+    const inv = 1 / det;
+    const tx = cx - p[a], ty = cy - p[a + 1], tz = cz - p[a + 2];
+    const u = (tx * px + ty * py + tz * pz) * inv;
+    if (u < 0 || u > 1) continue;
+    const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+    const v = (dx * qx + dy * qy + dz * qz) * inv;
+    if (v < 0 || u + v > 1) continue;
+    const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    if (t > 0) crossings++;
   }
-  return worst;
+  return { inside: crossings % 2 === 1, minClearance };
 }
 
 /**
@@ -382,9 +398,13 @@ describe("a body built from the leaves (2026-11-06, second round)", () => {
     // As large as holds them: some unit of the body's own reaches its skin less the margin.
     const reach = Math.max(...all.filter(unit => unit.parent === undefined).map(unit => Math.hypot(unit.x, unit.y, unit.z) + unit.radius + gaps.margin));
     expect(reach).toBeCloseTo(shape.radius!, 6);
-    // The skin, the hull over the body's own units padded by the margin, holds each of them whole.
+    // The skin, the concave SDF over the body's own units padded by the margin, holds each of them whole.
     const hull = wrapperHull(shape, shape.margin!);
-    for (const unit of all.filter(item => item.parent === undefined)) expect(farthestBeyond(hull, unit.x, unit.y, unit.z) + unit.radius, unit.id).toBeLessThanOrEqual(1e-6);
+    for (const unit of all.filter(item => item.parent === undefined)) {
+      const check = enclosesSphere(hull, unit.x, unit.y, unit.z, unit.radius);
+      expect(check.inside, `${unit.id} inside concave skin`).toBe(true);
+      expect(check.minClearance, `${unit.id} clearance`).toBeGreaterThan(0);
+    }
   });
 
   it("makes each bubble the body its directory's shell has when a pop releases it: the same size and the same places within", () => {

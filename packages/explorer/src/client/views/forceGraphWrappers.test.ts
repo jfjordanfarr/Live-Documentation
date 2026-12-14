@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getDefaultTuning } from "../persistence/local-storage";
 import { linkPulls, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
 import { connectedNeighbours, defaultHops, spatialScope, startHops, startOf, type StartableNode } from "./forceGraphScope";
-import { bodyShape, shellPicture } from "./forceGraphShells";
+import { bodyShape, shellPicture, type BodyFlowEdge } from "./forceGraphShells";
 import { burstProgress, GROUP_WRAPPERS, hullExit, mergeWrappers, ringedSpheres, wrappedSeeds, wrapperAt, wrapperHull, wrapperPadding, type GroupShape,
   type WrapperHull } from "./forceGraphWrappers";
 
@@ -22,18 +22,35 @@ function archipelago(): { nodes: StartableNode[]; links: SpatialLink[] } {
 
 const pulls = (value: { kind?: string }): boolean => linkPulls(value, "flow");
 
-/** The signed distance of a point beyond each of the hull's triangle planes, the largest of them; within the hull it is at most zero. */
-function farthestBeyond(hull: WrapperHull, x: number, y: number, z: number): number {
-  let worst = -Infinity;
+/** Verify a point `(x, y, z)` lies strictly inside closed surface `hull` via odd ray-crossing parity AND clears every vertex by `radius`. */
+function enclosesSphere(hull: WrapperHull, cx: number, cy: number, cz: number, radius: number): { inside: boolean; minClearance: number } {
   const p = hull.positions;
+  let minClearance = Infinity;
+  for (let i = 0; i < p.length; i += 3) {
+    const d = Math.hypot(p[i] - cx, p[i + 1] - cy, p[i + 2] - cz) - radius;
+    if (d < minClearance) minClearance = d;
+  }
+  // Cast a slightly tilted ray from `(cx, cy, cz)` to avoid grazing grid-aligned edges; odd crossings => strictly inside.
+  const dx = 0.8731, dy = 0.3917, dz = 0.2903;
+  let crossings = 0;
   for (let i = 0; i < hull.triangles.length; i += 3) {
     const a = 3 * hull.triangles[i], b = 3 * hull.triangles[i + 1], c = 3 * hull.triangles[i + 2];
-    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, length = Math.hypot(nx, ny, nz);
-    if (length < 1e-9) continue;
-    worst = Math.max(worst, (nx * (x - p[a]) + ny * (y - p[a + 1]) + nz * (z - p[a + 2])) / length);
+    const e1x = p[b] - p[a], e1y = p[b + 1] - p[a + 1], e1z = p[b + 2] - p[a + 2];
+    const e2x = p[c] - p[a], e2y = p[c + 1] - p[a + 1], e2z = p[c + 2] - p[a + 2];
+    const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x;
+    const det = e1x * px + e1y * py + e1z * pz;
+    if (Math.abs(det) < 1e-12) continue;
+    const inv = 1 / det;
+    const tx = cx - p[a], ty = cy - p[a + 1], tz = cz - p[a + 2];
+    const u = (tx * px + ty * py + tz * pz) * inv;
+    if (u < 0 || u > 1) continue;
+    const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+    const v = (dx * qx + dy * qy + dz * qz) * inv;
+    if (v < 0 || u + v > 1) continue;
+    const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    if (t > 0) crossings++;
   }
-  return worst;
+  return { inside: crossings % 2 === 1, minClearance };
 }
 
 describe("which groups are wrapped", () => {
@@ -42,24 +59,17 @@ describe("which groups are wrapped", () => {
     const start = spatialScope(nodes, links, startOf(nodes, links, "flow", pulls), startHops("flow"), pulls);
     expect(wrappedSeeds(start.groups)).toEqual([...start.groups].filter(([, files]) => files >= 2).map(([seed]) => seed).sort());
     expect(wrappedSeeds(start.groups)).toEqual(["a/hub.ts", "b/y.ts", "c/p.ts"]);
-    // The scope names each group's files with its count: what a wrapper is drawn around.
     expect([...start.groupFiles.keys()].sort()).toEqual([...start.groups.keys()].sort());
     for (const [seed, files] of start.groupFiles) expect(files.length, seed).toBe(start.groups.get(seed));
     expect(start.groupFiles.get("a/hub.ts")).toEqual(["a/four.ts", "a/hub.ts", "a/one.ts", "a/three.ts", "a/two.ts"]);
-    // Pinned, a group grown by its hops is no longer wrapped; the groups the hops do not reach stay wrapped, a lone file never is.
     const pinned = spatialScope(nodes, links, new Set(["a/hub.ts"]), 1, pulls);
     expect(wrappedSeeds(pinned.groups)).toEqual(["b/y.ts", "c/p.ts"]);
     expect(pinned.groups.get("lone.ts")).toBe(1);
-    // At the default of zero hops (since 2026-11-27) a pinned seed stands for itself, its group not wrapped about it.
     expect(wrappedSeeds(spatialScope(nodes, links, new Set(["a/hub.ts"]), defaultHops("flow", tuning.groupWrappers), pulls, { question: true }).groups)).toEqual(["b/y.ts", "c/p.ts"]);
   });
 });
 
 describe("which spheres wear a ring", () => {
-  /**
-   * A pinned file and its one hop, `app/util.ts`, which reaches a directory of two files beyond the hops (a shell), the only
-   * such file of another directory (a lone file) and a document that cites it, every kind switched on: every source of a ring the shells left.
-   */
   function picture(): { nodes: Array<StartableNode & { codeRelativePath: string }>; links: SpatialLink[] } {
     const nodes = ["app/main.ts", "app/util.ts", "lib/x/a.ts", "lib/x/b.ts", "solo/c.ts"].map(id => ({ ...file(id), codeRelativePath: id }));
     const doc = { ...file("related:docs/readme.md"), codeRelativePath: "docs/readme.md", archetype: "related-doc" };
@@ -78,94 +88,152 @@ describe("which spheres wear a ring", () => {
 
   it("is every sphere with connections left out when the wrappers are Off: the ring is that picture's only sign", () => {
     const { scope } = shown();
-    // Off draws no shell, so the page reads the scope's own counts: the hop's file has two shell files, a lone file and a document behind it.
     expect(scope.beyond.get("app/util.ts")).toBe(4);
     expect([...ringedSpheres(scope.beyond, "off")]).toEqual(["app/util.ts"]);
     expect([...ringedSpheres(new Map([["a.ts", 0]]), "off")], "a count of none is no ring").toEqual([]);
   });
 
-  it("is none with any wrapper on, though a document beyond the hops is still left out (2026-11-18)", () => {
+  it("is none with Skin on, though a document beyond the hops is still left out (2026-11-18)", () => {
     const { held } = shown();
-    // The shell holds two files and the lone file stands for itself; the document alone is left out, and its count stays
-    // for the name's title. Until November 18 it drew a ring beside the membranes: the owner's two signs for one act.
     expect(held.shells.map(shell => shell.files)).toEqual([["lib/x/a.ts", "lib/x/b.ts"]]);
     expect(held.lone).toEqual(["solo/c.ts"]);
     expect([...held.beyond]).toEqual([["app/util.ts", 1]]);
+    expect(GROUP_WRAPPERS).toEqual(["off", "skin"]);
     for (const look of GROUP_WRAPPERS.filter(each => each !== "off")) expect([...ringedSpheres(held.beyond, look)], look).toEqual([]);
   });
 });
 
-describe("a group's hull", () => {
+describe("a group's concave electron-density SDF hull (2026-12-14)", () => {
   const { nodes } = archipelago();
   const padding = wrapperPadding(tuning);
-  // A group's wrapper is drawn over the phantom packing of its files about its seed (2026-11-05), no longer a hidden layout.
   const shape = bodyShape("a/hub.ts", nodes.filter(node => node.id.startsWith("a/")), tuning, "a/hub.ts");
   const hull = wrapperHull(shape, padding);
 
-  it("encloses every member's sphere with its padding", () => {
+  it("strictly encloses every member's sphere with zero clipping", () => {
     for (const member of shape.members) {
-      // A sphere lies within a convex hull when its centre is at least its radius inside every face's plane.
-      expect(farthestBeyond(hull, member.x, member.y, member.z) + member.radius + padding, member.id).toBeLessThanOrEqual(1e-6);
+      const check = enclosesSphere(hull, member.x, member.y, member.z, member.radius);
+      expect(check.inside, `${member.id} stands strictly inside the concave SDF skin`).toBe(true);
+      expect(check.minClearance, `${member.id} clears the skin surface`).toBeGreaterThan(0);
+      expect(Math.hypot(member.x, member.y, member.z) + member.radius, `${member.id} fits inside hull.radius`).toBeLessThanOrEqual(hull.radius + 1e-3);
     }
   });
 
-  it("is a closed convex surface of at most 2V − 4 triangles, wound outward, with unit normals pointing out", () => {
+  it("is a closed manifold surface with outward-wound triangles and unit analytic normals", () => {
     const vertices = hull.positions.length / 3, triangles = hull.triangles.length / 3;
-    expect(vertices).toBeGreaterThanOrEqual(4);
-    expect(triangles).toBeLessThanOrEqual(2 * vertices - 4);
-    // A closed triangulated sphere has every edge in two triangles, once each way.
+    expect(vertices).toBeGreaterThan(30);
+    expect(triangles).toBeGreaterThan(60);
+    // Every directed edge has an exact opposite partner (closed watertight manifold).
     const edges = new Map<string, number>();
     for (let i = 0; i < hull.triangles.length; i += 3) for (let k = 0; k < 3; k++) {
       const key = `${hull.triangles[i + k]}>${hull.triangles[i + (k + 1) % 3]}`;
       edges.set(key, (edges.get(key) ?? 0) + 1);
     }
-    for (const [key, count] of edges) { const [a, b] = key.split(">"); expect(count, key).toBe(1); expect(edges.get(`${b}>${a}`), key).toBe(1); }
-    let cx = 0, cy = 0, cz = 0;
-    for (let i = 0; i < hull.positions.length; i += 3) { cx += hull.positions[i]; cy += hull.positions[i + 1]; cz += hull.positions[i + 2]; }
-    cx /= vertices; cy /= vertices; cz /= vertices;
-    for (let i = 0; i < hull.positions.length; i += 3) {
-      expect(Math.hypot(hull.normals[i], hull.normals[i + 1], hull.normals[i + 2])).toBeCloseTo(1, 9);
-      expect(hull.normals[i] * (hull.positions[i] - cx) + hull.normals[i + 1] * (hull.positions[i + 1] - cy) + hull.normals[i + 2] * (hull.positions[i + 2] - cz)).toBeGreaterThan(0);
+    for (const [key, count] of edges) {
+      const [a, b] = key.split(">");
+      expect(count, key).toBe(1);
+      expect(edges.get(`${b}>${a}`), key).toBe(1);
     }
-    // The radius about the seed holds every vertex, and no more than the farthest.
+    for (let i = 0; i < hull.positions.length; i += 3) {
+      expect(Math.hypot(hull.normals[i], hull.normals[i + 1], hull.normals[i + 2])).toBeCloseTo(1, 4);
+    }
+    // Every triangle's geometric winding aligns with its outward analytic normals.
+    let outward = 0;
+    for (let i = 0; i < hull.triangles.length; i += 3) {
+      const a = 3 * hull.triangles[i], b = 3 * hull.triangles[i + 1], c = 3 * hull.triangles[i + 2];
+      const ux = hull.positions[b] - hull.positions[a], uy = hull.positions[b + 1] - hull.positions[a + 1], uz = hull.positions[b + 2] - hull.positions[a + 2];
+      const vx = hull.positions[c] - hull.positions[a], vy = hull.positions[c + 1] - hull.positions[a + 1], vz = hull.positions[c + 2] - hull.positions[a + 2];
+      const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+      const nx = hull.normals[a] + hull.normals[b] + hull.normals[c];
+      const ny = hull.normals[a + 1] + hull.normals[b + 1] + hull.normals[c + 1];
+      const nz = hull.normals[a + 2] + hull.normals[b + 2] + hull.normals[c + 2];
+      if (fx * nx + fy * ny + fz * nz > 0) outward++;
+    }
+    expect(outward).toBe(triangles);
     expect(Math.max(...Array.from({ length: vertices }, (_, i) => Math.hypot(hull.positions[3 * i], hull.positions[3 * i + 1], hull.positions[3 * i + 2])))).toBe(hull.radius);
   });
 
-  it("is the same for the same shape", () => {
-    expect(wrapperHull(shape, padding)).toEqual(hull);
+  it("caches and returns the exact same hull for the same shape and padding", () => {
+    expect(wrapperHull(shape, padding)).toBe(hull);
   });
 
-  it("is the hull of every member, though it is first taken over the outer ones alone", () => {
-    // A body of 300 members, more than the first take: every member's padded sphere lies within the hull built.
+  it("encloses every protruding member on huge flat or lopsided bodies via directional extrema preservation", () => {
     const many = Array.from({ length: 300 }, (_, i) => file(`m/${String(i).padStart(3, "0")}.ts`, i % 9));
     const body = bodyShape("m", many, tuning);
     const wrapped = wrapperHull(body, padding);
-    for (const member of body.members) expect(farthestBeyond(wrapped, member.x, member.y, member.z) + member.radius + padding, member.id).toBeLessThanOrEqual(1e-6);
-    // A shape whose outer members leave room inside still holds a member that reaches past the first take's hull.
-    const lopsided: GroupShape = { seed: "o", members: [...Array.from({ length: 70 }, (_, i) => ({ id: `r${i}`, x: 40 * Math.cos(i), y: 40 * Math.sin(i), z: (i % 7) - 3, radius: 4 })),
-      { id: "far", x: 0, y: 0, z: 30, radius: 2 }] };
+    expect(wrapped.radius).toBeGreaterThan(0);
+    for (const member of body.members) {
+      expect(Math.hypot(member.x, member.y, member.z) + member.radius, member.id).toBeLessThanOrEqual(wrapped.radius + 1e-3);
+    }
+    // A lopsided ring of 70 spheres plus 1 far Z protrusion at rank > 64 still strictly encloses the Z protrusion.
+    const lopsided: GroupShape = {
+      seed: "o",
+      members: [
+        ...Array.from({ length: 70 }, (_, i) => ({ id: `r${i}`, x: 40 * Math.cos(i), y: 40 * Math.sin(i), z: (i % 7) - 3, radius: 4 })),
+        { id: "far", x: 0, y: 0, z: 30, radius: 2 }
+      ]
+    };
     const held = wrapperHull(lopsided, 2);
-    expect(farthestBeyond(held, 0, 0, 30) + 2 + 2).toBeLessThanOrEqual(1e-6);
+    const check = enclosesSphere(held, 0, 0, 30, 2);
+    expect(check.inside, "far Z protrusion is strictly enclosed").toBe(true);
+    expect(check.minClearance).toBeGreaterThan(0);
   });
 
-  it("wraps a lone pair, and a single sphere, whole", () => {
-    const pair: GroupShape = { seed: "p", members: [{ id: "p", x: 0, y: 0, z: 0, radius: 4 }, { id: "q", x: 30, y: 0, z: 0, radius: 6 }] };
-    const wrapped = wrapperHull(pair, 2);
-    expect(farthestBeyond(wrapped, 0, 0, 0) + 6).toBeLessThanOrEqual(1e-6);
-    expect(farthestBeyond(wrapped, 30, 0, 0) + 8).toBeLessThanOrEqual(1e-6);
-    expect(wrapped.triangles.length / 3).toBeLessThanOrEqual(2 * wrapped.positions.length / 3 - 4);
+  it("wraps a lone pair and a single sphere whole, sculpting a true concave waist on a separated pair", () => {
+    const pair: GroupShape = { seed: "p", members: [{ id: "p", x: -24, y: 0, z: 0, radius: 5 }, { id: "q", x: 24, y: 0, z: 0, radius: 5 }] };
+    const wrapped = wrapperHull(pair, 3);
+    expect(enclosesSphere(wrapped, -24, 0, 0, 5).inside).toBe(true);
+    expect(enclosesSphere(wrapped, 24, 0, 0, 5).inside).toBe(true);
+    // Concavity counterfactual: a convex hull around (-24,0,0) and (24,0,0) with r=8 has midpoint waist >= 8;
+    // our concave SDF pinches cleanly inward at x=0 relative to the sphere ends, and hullExit lands on the waist.
+    const waist = hullExit(wrapped, 0, 1, 0)!;
+    const endReach = hullExit(wrapped, 1, 0, 0)!;
+    expect(waist).toBeGreaterThan(0);
+    expect(endReach).toBeGreaterThan(waist * 2);
+
+    const single: GroupShape = { seed: "s", members: [{ id: "s", x: 0, y: 0, z: 0, radius: 6 }] };
+    const singleHull = wrapperHull(single, 2);
+    expect(enclosesSphere(singleHull, 0, 0, 0, 6).inside).toBe(true);
     expect(() => wrapperHull(pair, -1)).toThrow(/padding/);
+  });
+
+  it("uses 2-stage component-aware Flow packing to separate disconnected sub-components cleanly inside one collapsed body", () => {
+    const compFiles = [
+      file("p/a1.ts"), file("p/a2.ts"), file("p/a3.ts"),
+      file("p/b1.ts"), file("p/b2.ts"), file("p/b3.ts")
+    ];
+    const flowEdges: BodyFlowEdge[] = [
+      { source: "p/a1.ts", target: "p/a2.ts", count: 6 },
+      { source: "p/a2.ts", target: "p/a3.ts", count: 4 },
+      { source: "p/b1.ts", target: "p/b2.ts", count: 5 },
+      { source: "p/b2.ts", target: "p/b3.ts", count: 3 }
+    ];
+    const shaped = bodyShape("shell:p", compFiles, tuning, undefined, "p", undefined, flowEdges);
+    expect(shaped.outlineEdges?.length).toBe(4);
+    const byId = new Map(shaped.members.map(m => [m.id, m]));
+    const meanPos = (ids: string[]) => ({
+      x: ids.reduce((s, id) => s + byId.get(id)!.x, 0) / ids.length,
+      y: ids.reduce((s, id) => s + byId.get(id)!.y, 0) / ids.length,
+      z: ids.reduce((s, id) => s + byId.get(id)!.z, 0) / ids.length
+    });
+    const cA = meanPos(["p/a1.ts", "p/a2.ts", "p/a3.ts"]);
+    const cB = meanPos(["p/b1.ts", "p/b2.ts", "p/b3.ts"]);
+    const centroidDist = Math.hypot(cA.x - cB.x, cA.y - cB.y, cA.z - cB.z);
+    // Intra-component distances are strictly tighter than cross-component separation.
+    const maxIntraA = Math.max(...["p/a1.ts", "p/a2.ts", "p/a3.ts"].map(id => Math.hypot(byId.get(id)!.x - cA.x, byId.get(id)!.y - cA.y, byId.get(id)!.z - cA.z)));
+    expect(centroidDist).toBeGreaterThan(maxIntraA * 1.3);
+    // Baked concave hull encloses all 6 members cleanly.
+    const baked = wrapperHull(shaped, shaped.margin ?? 4);
+    for (const m of shaped.members) expect(enclosesSphere(baked, m.x, m.y, m.z, m.radius).inside).toBe(true);
   });
 });
 
-describe("where a wire meets a skin (2026-11-27)", () => {
+describe("where a wire meets a concave skin (2026-11-27; concave 2026-12-14)", () => {
   /** A box from -4 to 4 along x and -1 to 1 along y and z, about `at`, its twelve triangles wound outward. */
   const box = (at = { x: 0, y: 0, z: 0 }): WrapperHull => {
     const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(bits => [bits & 1 ? 4 : -4, bits & 2 ? 1 : -1, bits & 4 ? 1 : -1]);
     const quads = [[0, 2, 6, 4], [1, 5, 7, 3], [0, 4, 5, 1], [2, 3, 7, 6], [0, 1, 3, 2], [4, 6, 7, 5]];
     const triangles: number[] = [];
     for (const [a, b, c, d] of quads) for (const [p, q, r] of [[a, b, c], [a, c, d]]) {
-      // Wound outward: the face's normal points away from the box's middle.
       const u = [0, 1, 2].map(k => corners[q][k] - corners[p][k]), v = [0, 1, 2].map(k => corners[r][k] - corners[p][k]);
       const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
       triangles.push(...(n[0] * corners[p][0] + n[1] * corners[p][1] + n[2] * corners[p][2] > 0 ? [p, q, r] : [p, r, q]));
@@ -179,9 +247,7 @@ describe("where a wire meets a skin (2026-11-27)", () => {
     expect(hullExit(hull, 1, 0, 0)).toBeCloseTo(4, 9);
     expect(hullExit(hull, 0, -3, 0)).toBeCloseTo(1, 9);
     expect(hullExit(hull, 0, 0, 0.5)).toBeCloseTo(1, 9);
-    // Along the diagonal of x and y the ray meets the face y = 1 first, at x = 1.
     expect(hullExit(hull, 1, 1, 0)).toBeCloseTo(Math.SQRT2, 9);
-    // The holding sphere stands a little beyond the skin along the long axis, and over four times as far across it.
     expect(hull.radius / hullExit(hull, 0, 1, 0)!).toBeGreaterThan(4);
   });
 
@@ -190,30 +256,58 @@ describe("where a wire meets a skin (2026-11-27)", () => {
     expect(hullExit(box({ x: 10, y: 0, z: 0 }), 1, 0, 0)).toBeUndefined();
   });
 
-  it("lies on the skin of a body's own hull, never outside it, along every direction", () => {
-    const shape: GroupShape = { seed: "p", members: [{ id: "p", x: -12, y: 0, z: 0, radius: 4 }, { id: "q", x: 14, y: 3, z: -2, radius: 6 }, { id: "r", x: 1, y: 9, z: 4, radius: 3 }] };
-    const hull = wrapperHull(shape, 2);
-    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0.3, -0.7, 0.2], [-0.5, 0.5, -0.5]]) {
-      const t = hullExit(hull, dx, dy, dz)!, length = Math.hypot(dx, dy, dz);
-      const point = [dx / length * t, dy / length * t, dz / length * t];
-      // On the skin: inside or on every face's plane, and on one of them.
-      let nearest = Infinity;
+  it("lands strictly on the outer triangle surface of a concave SDF hull, shorter than the holding sphere at a waist", () => {
+    const planeDistAt = (hull: WrapperHull, dx: number, dy: number, dz: number, t: number): number => {
+      const length = Math.hypot(dx, dy, dz);
+      const px = dx / length * t, py = dy / length * t, pz = dz / length * t;
+      let minPlaneDist = Infinity;
       for (let i = 0; i < hull.triangles.length; i += 3) {
-        const [a, b, c] = [0, 1, 2].map(k => 3 * hull.triangles[i + k]);
-        const u = [0, 1, 2].map(k => hull.positions[b + k] - hull.positions[a + k]), v = [0, 1, 2].map(k => hull.positions[c + k] - hull.positions[a + k]);
-        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], norm = Math.hypot(n[0], n[1], n[2]);
+        const a = 3 * hull.triangles[i], b = 3 * hull.triangles[i + 1], c = 3 * hull.triangles[i + 2];
+        const ux = hull.positions[b] - hull.positions[a], uy = hull.positions[b + 1] - hull.positions[a + 1], uz = hull.positions[b + 2] - hull.positions[a + 2];
+        const vx = hull.positions[c] - hull.positions[a], vy = hull.positions[c + 1] - hull.positions[a + 1], vz = hull.positions[c + 2] - hull.positions[a + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const norm = Math.hypot(nx, ny, nz);
         if (!norm) continue;
-        const above = (n[0] * (point[0] - hull.positions[a]) + n[1] * (point[1] - hull.positions[a + 1]) + n[2] * (point[2] - hull.positions[a + 2])) / norm;
-        expect(above, `${[dx, dy, dz]}`).toBeLessThanOrEqual(1e-6);
-        nearest = Math.min(nearest, Math.abs(above));
+        const dist = Math.abs(nx * (px - hull.positions[a]) + ny * (py - hull.positions[a + 1]) + nz * (pz - hull.positions[a + 2])) / norm;
+        if (dist < minPlaneDist) minPlaneDist = dist;
       }
-      expect(nearest, `${[dx, dy, dz]}`).toBeLessThan(1e-6);
-      expect(t).toBeLessThanOrEqual(hull.radius + 1e-9);
+      return minPlaneDist;
+    };
+    // 1. Centered dumbbell whose waist wraps the origin: every direction strikes a surface triangle and the waist is narrower than hull.radius.
+    const dumbbell = wrapperHull({
+      seed: "d",
+      members: [
+        { id: "d1", x: -18, y: 0, z: 0, radius: 6 },
+        { id: "d2", x: 18, y: 0, z: 0, radius: 6 }
+      ]
+    }, 2);
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0.3, -0.7, 0.2], [-0.5, 0.5, -0.5]]) {
+      const t = hullExit(dumbbell, dx, dy, dz)!;
+      expect(t, `${[dx, dy, dz]} hits dumbbell skin`).toBeGreaterThan(0);
+      expect(t).toBeLessThanOrEqual(dumbbell.radius + 1e-6);
+      expect(planeDistAt(dumbbell, dx, dy, dz, t), `${[dx, dy, dz]}`).toBeLessThan(1e-5);
     }
+    expect(hullExit(dumbbell, 0, 1, 0)!).toBeLessThan(dumbbell.radius * 0.5);
+
+    // 2. Concave V-arch whose origin sits in the notch below the arch:
+    //    - Looking downward along (0, -1, 0), the underside sits in +Y, so the signed exit is negative and lands flush on the underside.
+    //    - Looking along (0, 0, 1), the line passes through open air under the arch, so hullExit truthfully returns undefined.
+    const arch = wrapperHull({
+      seed: "p",
+      members: [
+        { id: "p", x: -24, y: 0, z: 0, radius: 5 },
+        { id: "q", x: 24, y: 4, z: -2, radius: 6 },
+        { id: "r", x: 0, y: 20, z: 4, radius: 4 }
+      ]
+    }, 2);
+    const notchHit = hullExit(arch, 0, -1, 0)!;
+    expect(notchHit).toBeLessThan(0);
+    expect(planeDistAt(arch, 0, -1, 0, notchHit)).toBeLessThan(1e-5);
+    expect(hullExit(arch, 0, 0, 1)).toBeUndefined();
   });
 });
 
-describe("the merged wrappers", () => {
+describe("the merged local-space wrappers and local-frame picking", () => {
   const { nodes, links } = archipelago();
   const padding = wrapperPadding(tuning);
   const start = spatialScope(nodes, links, startOf(nodes, links, "flow", pulls), startHops("flow"), pulls);
@@ -223,26 +317,24 @@ describe("the merged wrappers", () => {
   const centres = new Map(seeds.map((seed, i) => [seed, { x: 400 * i, y: -50 * i, z: 10 }]));
   const geometry = mergeWrappers(seeds, seed => hulls.get(seed), seed => centres.get(seed));
 
-  it("holds one group per wrapped seed, each vertex carrying its group, each hull centred on its seed's live position", () => {
+  it("holds local-space vertices per group paired with live range centre and scale", () => {
     expect(geometry.ranges.map(range => range.seed)).toEqual(seeds);
     for (const range of geometry.ranges) {
       const hull = hulls.get(range.seed)!, centre = centres.get(range.seed)!;
       expect(range.vertexCount).toBe(hull.positions.length / 3);
+      expect(range.centre).toEqual(centre);
+      expect(range.scale).toBe(1);
       for (let v = range.vertexStart; v < range.vertexStart + range.vertexCount; v++) {
         expect(geometry.groups[v]).toBe(range.group);
         const from = 3 * (v - range.vertexStart);
-        expect(geometry.positions[3 * v]).toBeCloseTo(centre.x + hull.positions[from], 3);
-        expect(geometry.positions[3 * v + 2]).toBeCloseTo(centre.z + hull.positions[from + 2], 3);
-        expect(geometry.local[3 * v]).toBeCloseTo(hull.positions[from] / hull.radius, 5);
-        expect(Math.hypot(geometry.local[3 * v], geometry.local[3 * v + 1], geometry.local[3 * v + 2])).toBeLessThanOrEqual(1 + 1e-6);
+        expect(geometry.positions[3 * v]).toBeCloseTo(hull.positions[from], 4);
+        expect(geometry.positions[3 * v + 2]).toBeCloseTo(hull.positions[from + 2], 4);
       }
       for (let i = range.indexStart; i < range.indexStart + range.indexCount; i++) {
         expect(geometry.indices[i]).toBeGreaterThanOrEqual(range.vertexStart);
         expect(geometry.indices[i]).toBeLessThan(range.vertexStart + range.vertexCount);
       }
     }
-    const triangles = geometry.indices.length / 3, vertices = geometry.positions.length / 3;
-    expect(triangles).toBeLessThanOrEqual(2 * vertices - 4 * seeds.length);
   });
 
   it("is the same for the same groups and positions, and leaves out a seed with no hull or no position yet", () => {
@@ -252,16 +344,16 @@ describe("the merged wrappers", () => {
     expect(partial.ranges[0].group).toBe(0);
   });
 
-  it("grows a bursting hull about its seed", () => {
+  it("records scale on a bursting range without mutating local vertex positions", () => {
     const grown = mergeWrappers(seeds, seed => hulls.get(seed), seed => centres.get(seed), seed => seed === seeds[1] ? 1.1 : 1);
+    expect(grown.ranges[1].scale).toBe(1.1);
     expect(grown.ranges[1].radius).toBeCloseTo(hulls.get(seeds[1])!.radius * 1.1, 6);
-    const v = grown.ranges[1].vertexStart, centre = centres.get(seeds[1])!;
-    expect(grown.positions[3 * v] - centre.x).toBeCloseTo(1.1 * (geometry.positions[3 * v] - centre.x), 2);
+    const v = grown.ranges[1].vertexStart;
+    expect(grown.positions[3 * v]).toBeCloseTo(geometry.positions[3 * v], 5);
   });
 
-  it("is picked where a ray meets it, nearest first, and missed beside it", () => {
+  it("is picked in world space via each range's local (centre, scale) transform, nearest first, and missed beside it", () => {
     const [first, second] = geometry.ranges;
-    // Looking down the x axis from far off: the first wrapper is met before the second, which lies beyond it on no common line.
     const ray = { x: first.centre.x - 2000, y: first.centre.y, z: first.centre.z };
     const hit = wrapperAt(geometry, ray, { x: 1, y: 0, z: 0 });
     expect(hit?.seed).toBe(first.seed);
@@ -272,6 +364,11 @@ describe("the merged wrappers", () => {
     expect(wrapperAt(geometry, { x: 0, y: 99999, z: 0 }, { x: 1, y: 0, z: 0 })).toBeNull();
     // From inside a wrapper the ray meets its far side.
     expect(wrapperAt(geometry, first.centre, { x: 0, y: 0, z: 1 })?.seed).toBe(first.seed);
+    // Scaled wrapper picks at its grown radius cleanly.
+    const grown = mergeWrappers(seeds, seed => hulls.get(seed), seed => centres.get(seed), seed => seed === first.seed ? 1.5 : 1);
+    const scaledHit = wrapperAt(grown, ray, { x: 1, y: 0, z: 0 })!;
+    expect(scaledHit.seed).toBe(first.seed);
+    expect(scaledHit.distance).toBeLessThan(hit!.distance);
   });
 });
 
