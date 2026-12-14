@@ -1,0 +1,25 @@
+{
+  "manifest": "DNN Platform/Providers/AuthenticationProviders/DotNetNuke.Authentication.Facebook/DotNetNuke.Authentication.Facebook.csproj",
+  "stored": [
+    {
+      "label": "a file left out",
+      "qualifiers": [
+        "left out"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "kind": "import",
+      "label": "a file left out"
+    }
+  ],
+  "cli": true,
+  "world": [
+    {
+      "label": "a file left out",
+      "manifest": "DNN Platform/Providers/AuthenticationProviders/DotNetNuke.Authentication.Facebook/DotNetNuke.Authentication.Facebook.csproj"
+    }
+  ],
+  "count": 253
+}

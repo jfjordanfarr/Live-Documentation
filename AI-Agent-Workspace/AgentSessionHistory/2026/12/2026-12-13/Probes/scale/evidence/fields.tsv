@@ -1,0 +1,16 @@
+input	category	field	source rows	matching rows	distinct pairs
+dnn-platform	assembly	Reference	385	368	366
+dnn-platform	npm	dependencies	60	58	58
+dnn-platform	npm	devDependencies	508	489	489
+dnn-platform	npm	peerDependencies	7	7	7
+dnn-platform	nuget	PackageReference	290	106	106
+dnn-platform	other	ProjectReference	365	0	0
+bitwarden-whole	cargo	build-dependencies	1	1	1
+bitwarden-whole	cargo	dependencies	5	5	5
+bitwarden-whole	npm	dependencies	9	9	9
+bitwarden-whole	npm	devDependencies	16	16	16
+bitwarden-whole	nuget	PackageReference	331	102	102
+bitwarden-whole	other	FrameworkReference	16	0	0
+bitwarden-whole	other	ProjectReference	212	0	0
+websitepanel-trunk	assembly	Reference	404	384	384
+websitepanel-trunk	other	ProjectReference	109	0	0
