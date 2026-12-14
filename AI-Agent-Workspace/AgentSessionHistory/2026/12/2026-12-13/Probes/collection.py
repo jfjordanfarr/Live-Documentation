@@ -6,8 +6,9 @@ from html import escape
 root=Path("dist")
 dest=root/"Explorer-studies.zip"
 panels=[
-("Scale/Sky.html","What casts that shadow?","Move the sun, then look underneath. Count each label once or once per manifest.","Scale/Sky.webm"),
-("Scale/Start.html","How much space does a system need?","Compare Wide and Tall. Choose Bitwarden for 1,632 openings or DNN for 253 dependency labels.","Scale/Explore.webm"),
+("Scale/Orbit.html","How many windows does a system need?","Switch from Sized to Radial. Look below to see the same references grouped by file or label.","Scale/Orbit.webm"),
+("Scale/Sky.html","What casts that shadow?","Earlier study with terrain. One withheld DNN path was mistakenly counted as a reference.","Scale/Sky.webm"),
+("Scale/Start.html","How much space does a system need?","Compare Wide and Tall with 1,632 Bitwarden openings. DNN includes the same extra entry as Sky.","Scale/Explore.webm"),
 ("Scale/Start.html#calls","Which windows does one file use?","Switch between DataProvider and EcommerceProvider. Select a lit pane to inspect the procedure and its caller.",None),
 ("Lace/Start.html","Which names refer to one another?","Try Lighting, Projection and Config. Through shows the hidden wires. Edges keeps the middle clear.",None),
 ("Windows/Follow.html","Which window leads to lookup?","Follow GET into Gateway, then switch to POST on the 2D card.","Windows/Follow.webm"),

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DIGEST'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Openings · Live Documentation</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--air:OFFERS_COLOR;--alloy:ASSEMBLY_COLOR;--paper:PACKAGE_COLOR;--dim:#a8b7c6;--ink:#edf4f8;--line:#ffffff20}
+body{margin:0;height:100dvh;min-height:460px;display:flex;flex-direction:column;background:#10161f;color:var(--ink);font:15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,footer,nav,.legend,.mode,#project,section,.tabs{display:flex;align-items:center;justify-content:center;gap:8px}
+nav,.tabs{padding:3px;border-radius:9px;background:#090f17;gap:2px}
+header,footer{justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:15px 2.8vw;border-bottom:1px solid var(--line)}
+header>div strong{font-size:18px;font-weight:600;letter-spacing:-.035em}
+small{font-size:14px;color:var(--dim)}
+header small{display:block}
+button,select{cursor:pointer;border:1px solid transparent;font:inherit;background:transparent;border-radius:7px;min-height:36px;color:inherit;padding:5px 12px}
+select,#info,#close{background:#202a36}
+button:hover,select:hover{border-color:#8ea4b4}
+button[aria-pressed=true]{background:#33475b;color:white;box-shadow:inset 0 0 0 1px #ffffff0c}
+:focus-visible{outline:2px solid var(--air);outline-offset:2px}
+main{position:relative;isolation:isolate;flex:1;min-height:285px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#263443 0%,#182431 50%,#121c28 100%)}
+canvas{display:block;touch-action:none;position:absolute;inset:0;cursor:grab}
+canvas:active{cursor:grabbing}
+section{position:absolute;top:3%;width:100%;display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:0;pointer-events:none}
+section button{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 10px}
+section b{font-weight:550;letter-spacing:-.02em;font-size:clamp(16px,1.4vw,23px)}
+section span{font-size:15px;color:var(--dim);white-space:nowrap}
+em{font-style:normal;color:var(--air)}
+footer{border-top:1px solid var(--line);border-bottom:none}
+#hint{position:absolute;bottom:3%;left:5%;width:90%;text-align:center;font-size:14px;color:#bccdda;pointer-events:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.legend{gap:18px;font-size:14px}
+i{display:inline-block;width:10px;height:10px;margin-right:7px;background:var(--air);border-radius:1px}
+.package i,.assembly i{height:14px;width:7px;vertical-align:-2px;background:var(--paper)}
+.assembly i{background:var(--alloy)}
+#project{display:none}
+dialog{width:min(600px,96vw);max-height:90dvh;border:1px solid #415063;border-radius:14px;color:inherit;background:#151e29;padding:16px}
+dialog::backdrop{background:#060b12b0}
+dialog header{position:sticky;top:-1px;background:#151e29;z-index:1;justify-content:space-between;padding:0 0 12px;flex-wrap:nowrap;gap:6px}
+dialog h2{font-size:17px;margin:0}
+dialog h3{font-size:16px;margin:13px 0 4px}
+dialog p{color:var(--dim);margin:.4em 0;font-size:14px}
+dialog div,li{overflow-wrap:anywhere}
+#files{padding-left:18px;margin:5px 0 0;font-size:14px;max-height:24vh;overflow:auto;color:#cddae6}
+#list{width:100%;margin-top:12px;min-height:100px;max-height:26vh;overflow:auto;font-size:15px;padding:3px 5px}
+option{padding:4px;text-overflow:ellipsis;overflow:hidden}
+#readout .tabs{margin-top:12px;width:fit-content}button:disabled{color:var(--dim);cursor:default}
+#close{font-size:21px;line-height:1}
+#info{min-width:40px}
+dialog details{margin:12px 0 4px;color:var(--dim);font-size:14px}
+summary{cursor:pointer}
+[hidden]{display:none!important}
+@media(max-width:1030px){header>div{display:none}header,footer{justify-content:center;padding:10px;gap:6px 12px}button,select{font-size:14px;padding:5px 8px}}
+@media(max-width:740px){#project{display:flex}#project button{min-height:32px}footer,header{padding:6px 3px;gap:5px 9px}.legend{gap:9px;flex-wrap:wrap}button,select{padding-inline:7px}section{top:2%;grid-template-columns:1fr}section b{font-size:18px}section span{font-size:14px}#offers{max-width:155px}.mode{gap:4px}.legend i{margin-right:4px}#hint{bottom:2%}dialog{padding:12px}}
+@media(max-width:360px){#offers{max-width:130px}.legend{gap:3px 8px}button,select{padding-inline:5px}}
+@media(max-height:560px){body{min-height:420px}.legend{display:none}#hint{bottom:0}header,footer{padding:4px}section b{font-size:15px}section{top:0}}
+</style>
+<header>
+<div><strong>Openings</strong><small>Three independent scans</small></div>
+<nav aria-label="Shape"><button data-mode="fixed" title="Same box for each scan">Fixed</button><button data-mode="square" title="Four sides, scaled to fit the windows">Sized</button><button data-mode="radial" title="Evenly spaced faces, up to four panes across">Radial</button></nav>
+<select id="offers" aria-label="Show offers of this kind"><option value="">All offers</option></select>
+<nav aria-label="View"><button data-view="above">Above</button><button data-view="front">Front</button><button data-view="below">Below</button></nav>
+<button id="info" aria-label="What is measured?" title="What is measured?">?</button>
+</header>
+<div id="project" role="group" aria-label="Choose a scan"></div>
+<main aria-label="Compare windows and references"><section aria-label="Inspect a scan"></section><div id="hint"></div></main>
+<footer>
+<div class="legend"><span><i></i>Offer</span><span class="assembly"><i></i>Assembly</span><span class="package"><i></i>Package request</span></div>
+<div class="mode"><small>Columns</small><div class="tabs" role="group" aria-label="Group references"><button data-count="labels" title="One column per label. Depth counts manifests.">By label</button><button data-count="files" title="One column per manifest. Depth counts labels.">By manifest</button></div></div>
+</footer>
+<dialog aria-labelledby="title">
+<header><h2 id="title"></h2><button id="close" aria-label="Close">×</button></header>
+<div id="readout">
+<div class="tabs" role="group" aria-label="Inspect"><button id="windows"></button><button id="columns"></button></div>
+<select id="list" size="7" aria-label="Select a window or reference"></select>
+<h3 id="selected"></h3><small id="kind"></small>
+<ul id="files" tabindex="0" aria-label="Source paths"></ul><p id="omitted"></p>
+</div>
+<div id="help">
+<h3>Above the rim</h3>
+<p>One marked window per offered name and kind. An offer can have no known caller. The three scans are independent. Choose a window or project name to see its source file.</p>
+<p>Fixed keeps all three boxes the same size. Sized gives the windows more room by growing four walls. Radial spreads the same windows over regular faces, up to four across. Drag to rotate the models together. The arrow keys also turn them.</p>
+<h3>Underneath</h3>
+<p>Each label in a manifest adds one unit of depth. Choose a column to see all the labels in one file. Switch to By label to see all the files naming one dependency. The same references supply both views.</p>
+<p>These are direct assembly references and package requests, including development tools. Installed versions, indirect dependencies and actual use are unknown. DNN has one additional withheld entry, excluded from the counts.</p>
+</div>
+</dialog>
+<script>CLIENT</script></html>

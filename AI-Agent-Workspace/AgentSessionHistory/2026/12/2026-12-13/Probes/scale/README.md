@@ -4,6 +4,8 @@
 
 On the first board [a request for equal width and height](../../../../../2025/11/2025-11-21/2025-11-21.md#L2318) was followed by [a request for more room than the viewport could fit](../../../../../2025/11/2025-11-21/2025-11-21.md#L2829). The owner wanted to leave space for connections and keep detail at the point of interest. On November 24 the owner [still wanted a roughly square arrangement](../../../../../2025/11/2025-11-24/2025-11-24.md#L404) and [asked that resizing leave it alone](../../../../../2025/11/2025-11-24/2025-11-24.md#L2185). The two needs can coexist. Only the camera reframes on resize in this study.
 
+**Correction, December 14 UTC.** The original Scale and Sky studies below include a withheld DNN path counted as a dependency. [Checking each manifest](evidence/README.md) gives **252 labels and 1,026 pairs for DNN**, 1,543 pairs across all three. The omission remains visible on its file. The [new comparison](orbit/README.md) uses the corrected counts. The old measurements and pictures remain here for comparison.
+
 The [counts](counts.tsv) use the [same 20 inputs](../../Research/gate-time/readers.md) as the Linux reader run. The [comparison](census.cjs) puts each scan on its own board as a single piece. These are separate projects, some covering different parts of the same repository. We have no evidence they form an estate together. There are no wires between them.
 
 | Example | Files | Different openings | Groups above | Dependency labels | Groups below |
@@ -73,7 +75,7 @@ In the [recording](sun.cjs), follow [the shadows](first-1366.jpg) across [the ri
 
 ## Repeat locally
 
-Use a built checkout with those saved public-project scans. The scan names in the table identify the inputs used. The three selected names must match when building the comparison.
+For these earlier runs use a built checkout of `7b2cfac88` with those saved public-project scans. The scan names in the table identify the inputs used. The three selected names must match when building the comparison.
 
 ```bash
 export TSX_TSCONFIG_PATH=./tsconfig.base.json
