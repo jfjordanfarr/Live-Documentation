@@ -1,5 +1,39 @@
-file	receiver	kind	member	static
-OtherReader.cs	Config	Property	Options.Config.Active	False
-Outer.cs	Defaults	NamedType	Features.Config.Active	True
-Reader.cs	Config	NamedType	Features.Config.Active	True
-Same.cs	Defaults	None	unbound	–
+file	line	word	kind or reason	bound name	static
+Base.cs	1	Config	NamedType	Features.Config	False
+Blocks.cs	1	Config	NamedType	Features.Config	False
+Blocks.cs	2	Config	NamedType	Options.Config	False
+Blocks.cs	3	Config	None	unbound	–
+Blocks.cs	4	Config	NamedType	Options.Config	False
+Blocks.cs	4	Config	NamedType	Options.Config	False
+Blocks.cs	4	Config	None	unbound	–
+Child.cs	2	Active	Property	Features.Config.Active	True
+Child.cs	2	Config	NamedType	Features.Config	False
+Child.cs	3	Active	Property	Options.Config.Active	False
+Child.cs	3	Config	Property	Shared.Different.Config	False
+Child.cs	4	Active	None	unbound	–
+Child.cs	4	Config	Property	Shared.Unknown.Config	False
+Child.cs	5	Active	Property	Options.Config.Active	False
+Child.cs	5	Config	Property	Shared.Renamed.Config	False
+Closer.cs	1	Active	Property	Features.Config.Active	True
+Closer.cs	1	Config	NamedType	Features.Config	False
+IPricingClient.cs	3	OrganizationPlan	None	unbound	–
+IPricingClient.cs	3	Plan	NamedType	Bit.Core.Models.StaticStore.Plan	False
+IPricingClient.cs	4	Plan	NamedType	Bit.Core.Billing.Pricing.Premium.Plan	False
+IPricingClient.cs	4	PremiumPlan	None	unbound	–
+IPricingClient.cs	6	OrganizationPlan	NamedType	Bit.Core.Models.StaticStore.Plan	False
+IPricingClient.cs	7	PremiumPlan	NamedType	Bit.Core.Billing.Pricing.Premium.Plan	False
+Many.cs	1	Active	None	unbound	–
+Many.cs	1	Config	Ambiguous	unbound	–
+Nearby.cs	2	Active	None	unbound	–
+Nearby.cs	2	Config	None	unbound	–
+OtherBase.cs	1	Config	NamedType	Options.Config	False
+OtherReader.cs	1	Active	Property	Options.Config.Active	False
+OtherReader.cs	1	Config	Property	OtherBase.Config	False
+Outer.cs	1	Active	Property	Features.Config.Active	True
+Outer.cs	1	Config	NamedType	Features.Config	False
+Qualified.cs	1	Active	None	unbound	–
+Qualified.cs	1	Config	None	unbound	–
+Reader.cs	1	Active	Property	Features.Config.Active	True
+Reader.cs	1	Config	NamedType	Features.Config	False
+Same.cs	1	Active	None	unbound	–
+Same.cs	1	Config	None	unbound	–

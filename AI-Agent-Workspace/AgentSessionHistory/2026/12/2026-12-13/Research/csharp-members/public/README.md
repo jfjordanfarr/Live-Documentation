@@ -13,7 +13,9 @@ For every removed pair, [the compiler probe](bind.cjs) reports each matching ide
 
 ## Two small controls
 
-[Eight short files](control.cjs) separate the two failures from tempting overcorrections. [Roslyn](control.tsv) chooses the static property in Reader and Outer. The receiver in OtherReader is an instance property of a different Config, even though the simple type names match. The alias in Same cannot use a sibling import in the same scope. At `24ab26856` the scan drew none of the four connections to the static property. The two missing positive cases explain why restoring every old guess or recognising a repeated spelling would be wrong.
+[The first eight controls](control.cjs) separate the two failures from tempting overcorrections. [Roslyn](control.tsv) chooses the static property in Reader and Outer. The receiver in OtherReader is an instance property of a different Config, even though the simple type names match. The alias in Same cannot use a sibling import in the same scope. At `24ab26856` the scan drew none of the four connections to the static property. The two missing positive cases explain why restoring every old guess or recognising a repeated spelling would be wrong.
+
+The [expanded tests](../../../../../../../../tests/integration/live-docs/csharp-members.test.ts) supply the seventeen sample files directly. The compiler confirms all four static reads, including a repeated namespace and an enclosing block, plus the two different return types on IPricingClient. All three new tests failed on the first reader while the five existing tests passed.
 
 ## Repeat
 
