@@ -1,6 +1,6 @@
 # The narrative of this workspace
 
-_Through the [December 12–13 session](../AgentSessionHistory/2026/12/Summarized/2026-12-12.1.SUMMARIZED.md). The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_Through the [December 13–14 session](../AgentSessionHistory/2026/12/Summarized/2026-12-13.1.SUMMARIZED.md). The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
@@ -204,9 +204,9 @@ The CLI and the standalone scanning page came to share one engine. Testing again
 
 ### What can a colleague learn from one link? (December 12 to 13, 2026)
 
-A visitor lost a file. A replay found a wire that contradicted its label. The Explorer and CLI came to share a pathfinder. A recipient could send back the exact reference they had found. Even then the [owner caught the board](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-21) teaching an October proposal as the current system. The replacement shows how a scanner reaches a computer and runs locally.
+A visitor lost a file. A wire contradicted its label. The Explorer and CLI came to share a pathfinder. The [owner caught the board](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-21) teaching an October proposal. Its replacement shows delivery and local use.
 
-The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-25) taught the owner something. They wanted a colleague to follow a payment through several systems and back. Two files named `PaymentsController.cs` made a test of the journey. Which one stays with the client as the cards tilt into a room? [The tilt reached the Explorer](chapters/one-scan.md#following-a-payment). The guided round trip and the view through the walls remained studies.
+The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-25) taught the owner something. [Tilting the cards](chapters/one-scan.md#following-a-payment) reached the Explorer. In a [December 13 study](chapters/one-scan.md#what-stayed-in-sight) the owner enjoyed following one wire as the room opened into cards. Making a card translucent failed to show them what lay behind it.
 
 ## Harnesses and models
 
@@ -226,7 +226,7 @@ Most transcripts name no model. A selection alone cannot identify the author of 
 | 2026-12-01 to 12-02 | Antigravity | Gemini 4 Neon (XHigh) root; 3 search-less blind Neon playtesters + 3 parallel Neon builders |
 | 2026-12-02 to 12-04 (Turn 1) | Claude Code | Fable 5.2 root; parallel Opus 5.5 worktree builders & independent reviewers (stopped ~20:53 UTC Dec 4 on weekly 429 limit) |
 | 2026-12-04 (Turns 2–4) to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; parallel Neon (`inherit`) worktree/persistent dev-day builders & read-only researchers; Dec 6 `/swarm` blind icon census on Claude Opus 5.5 High & Sonnet 5.5 High; Dec 10–11 eyes-only mouse/video playtests via `agy` (`gemini-4-neon-low`..`xhigh`) |
-| 2026-12-12 to 12-13 | Antigravity, then Codex from [Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4) | Gemini 4 Neon, then GPT-6.3 Astra per the owner’s handoff. Root, builder and project historian with independent visitors. |
+| 2026-12-12 to 12-14 | Antigravity, then Codex from [Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4) | Gemini 4 Neon, then GPT-6.3 Astra. The owner named GPT-6.3 Astra XHigh for the December 13 root. |
 
 ## Where the rules came from
 

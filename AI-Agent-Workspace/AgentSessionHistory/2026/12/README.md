@@ -83,6 +83,7 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 ## December 13, session 1 — Codex
 
 - [Maintained root record](2026-12-13/2026-12-13.1.record.md). The day began on `day/2026-12-13` from `cad47ed46` and ran into December 14 UTC. [Turn 33](2026-12-13/2026-12-13.1.record.md#turn-33) records the overnight local merges and [handoff](2026-12-13/2026-12-13.1.record.md#resumption). Owner’s root label is GPT-6.3 Astra XHigh.
+- [Summary](Summarized/2026-12-13.1.SUMMARIZED.md) by the December 13 root. The owner pushed both branches through `8dc15fd8e` and [closed the day](2026-12-13/2026-12-13.1.record.md#turn-34). All 34 owner turns are recorded. No harness export or separate original of the Turn 14 screenshot. The closing reply awaits capture.
 - [Recurring requests to recover earlier conversations](2026-12-13/Research/repeated-questions/README.md) links 156 owner turns across 75 dev days.
 - [Can we look up yesterday’s payment?](2026-12-13/Probes/lookup/README.md) A reader’s reply from an offline Explorer, three pins and the effect of collapsing navigation before pasting.
 - [Still previews, zoom and the shared view](2026-12-13/Probes/quiet/README.md) and [following one wire through both rooms](2026-12-13/Probes/through/README.md). Includes a board without a guide and matched films of the earlier cut and its replacement.
