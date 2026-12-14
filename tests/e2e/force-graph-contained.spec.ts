@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { browserLaunchOptions, RENDERER_VARIABLE } from "./browser-launch";
 import { clippedContainedMark, compareContainedRendering } from "./contained-sphere-reference";
 import { observeGraph } from "./force-graph-observation";
 import { localMapSettled } from "./still-picture";
@@ -8,7 +9,7 @@ import { localMapSettled } from "./still-picture";
 const entry = "/samples/estate/?view=local&mode=3d&dir=Portal&layout=structure";
 test.use({ viewport: { width: 1280, height: 800 } });
 
-async function arrive(page: Page, native: boolean): Promise<string[]> {
+async function arrive(page: Page, native: boolean) {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(String(error)));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -27,13 +28,22 @@ async function arrive(page: Page, native: boolean): Promise<string[]> {
   await observeGraph(page);
   await page.goto(entry);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
-  return errors;
+  const renderer = await page.locator("#graph-svg canvas").evaluate((canvas: HTMLCanvasElement) => {
+    const gl = canvas.getContext("webgl2")!, info = gl.getExtension("WEBGL_debug_renderer_info");
+    return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  });
+  test.info().annotations.push({ type: "WebGL", description: renderer });
+  return { errors, renderer };
 }
 
 for (const native of [false, true]) {
   const backend = native ? "native compatibility" : "per-sample";
-  test(`${backend} contained files match independent native rendering through clipping, lens shifts and overlap`, async ({ page }) => {
-    const errors = await arrive(page, native);
+  // On D3D12, even a fixed WebGL draw of four overlapping translucent spheres can vary by one colour step with MSAA.
+  // Run only the exact native comparison in SwiftShader. Both independent draws keep multisampling and the same shaders.
+  const compare = native ? test.extend({ launchOptions: browserLaunchOptions({ ...process.env, [RENDERER_VARIABLE]: "software" }) }) : test;
+  compare(`${backend} contained files match independent native rendering through clipping, lens shifts and overlap${native ? " (software WebGL)" : ""}`, async ({ page }) => {
+    const { errors, renderer } = await arrive(page, native);
+    if (native) expect(renderer, "the exact native comparison uses software WebGL").toContain("SwiftShader");
     const report = await compareContainedRendering(page, native);
     await test.info().attach("native-rendering-comparison", { body: JSON.stringify(report), contentType: "application/json" });
     expect(report.material).toBe(native ? "MeshLambertMaterial" : "RawShaderMaterial");
@@ -57,7 +67,7 @@ for (const native of [false, true]) {
 
   test(`${backend} clipped contained marks keep their real hole and rim while travelling in both directions`, async ({ page }) => {
     await page.clock.install();
-    const errors = await arrive(page, native);
+    const { errors } = await arrive(page, native);
     // Pause before the operation, then drive real RAF steps: pausing after a GPU read can race a past timestamp.
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     let probes = await clippedContainedMark(page);

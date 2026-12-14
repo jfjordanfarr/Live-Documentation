@@ -1,0 +1,2 @@
+renderer	samples	layers	blend	draws	changed	rereads	changedRereads	firstChangedPixelPerDraw
+ANGLE (Microsoft Corporation, D3D12 (NVIDIA GeForce RTX 3090), OpenGL ES 3.1)	4	4	true	1100	2	112	0	[[344,707,321,[0,148,247,255],[0,148,248,255]],[525,349,276,[0,144,241,255],[1,144,241,255]]]
