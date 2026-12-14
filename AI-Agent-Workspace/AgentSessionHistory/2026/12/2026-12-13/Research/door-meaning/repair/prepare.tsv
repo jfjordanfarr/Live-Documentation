@@ -1,0 +1,4 @@
+map	declarations	CLI declared	transports
+Parallel	3	3	IPsec tunnel,HTTPS,SFTP
+Reversed	3	3	IPsec tunnel,HTTPS,SFTP
+Choices	9	9	IPsec tunnel,VPN,HTTPS,SFTP,métro: 50% & "<test>",HTTPS,SFTP,HTTPS,HTTPS

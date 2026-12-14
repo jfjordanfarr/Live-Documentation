@@ -1,0 +1,15 @@
+view	labels	overlaps	button texts	button overlaps	buttons clipped	button labels
+portal-1366	21	0	4	0	0	GET api/payments/{paymentId} | POST api/payments | over HTTPS | over SFTP
+client-1366	20	0	2	0	0	over HTTPS | over SFTP
+alternatives	19	0	0	0	0	client → portal · over HTTPS
+reopen-HTTPS	19	0	0	0	0	-
+reopen-SFTP	19	0	0	0	0	-
+choices-1366	21	0	7	0	0	over HTTPS | over SFTP | over métro: 50% & "<test>" | over HTTPS | over SFTP | GET api/payments/{paymentId} · over HTTPS | POST api/payments · over HTTPS
+boundary	21	0	0	0	0	-
+reopen-boundary	19	0	0	0	0	-
+portal-390	12	0	4	0	0	GET api/payments/{paymentId} | POST api/payments | over HTTPS | over SFTP
+client-390	11	0	2	0	0	over HTTPS | over SFTP
+choices-390	11	0	7	0	0	over HTTPS | over SFTP | over métro: 50% & "<test>" | over HTTPS | over SFTP | GET api/payments/{paymentId} · over HTTPS | POST api/payments · over HTTPS
+portal-320	12	0	4	0	0	GET api/payments/{paymentId} | POST api/payments | over HTTPS | over SFTP
+client-320	11	0	2	0	0	over HTTPS | over SFTP
+choices-320	11	0	7	0	0	over HTTPS | over SFTP | over métro: 50% & "<test>" | over HTTPS | over SFTP | GET api/payments/{paymentId} · over HTTPS | POST api/payments · over HTTPS

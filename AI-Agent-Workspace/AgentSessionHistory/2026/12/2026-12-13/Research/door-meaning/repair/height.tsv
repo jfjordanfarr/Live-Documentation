@@ -1,0 +1,7 @@
+version	scroll excess px	overlaps	clipped	wire labels
+final	0	0	0	initial HTML download	over eight bundled WebAssembly grammars	over local file reads	over bundled Tree-sitter runtime (.wasm)
+over	13	0	0	over initial HTML download	over eight bundled WebAssembly grammars	over local file reads	over bundled Tree-sitter runtime (.wasm)
+full	80	0	0	https://jfjordanfarr.github.io/Live-Documentation/live-documentation-scanner.html · over initial HTML download	over eight bundled WebAssembly grammars	over local file reads	over bundled Tree-sitter runtime (.wasm)
+pair	189	0	0	https://jfjordanfarr.github.io/Live-Documentation/live-documentation-reader.html · over initial HTML download	https://jfjordanfarr.github.io/Live-Documentation/live-documentation-scanner.html · over initial HTML download	over eight bundled WebAssembly grammars	over local file reads	over bundled Tree-sitter runtime (.wasm)
+scanner	0	0	0
+reader	0	0	0

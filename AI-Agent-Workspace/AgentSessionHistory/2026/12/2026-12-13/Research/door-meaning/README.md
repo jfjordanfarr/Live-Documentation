@@ -21,7 +21,7 @@ The two declarations in **Add source** still exist in the board. Adding evidence
 
 ## An independent loss
 
-In [one order](Parallel.jpg) an author gives the same client two general links to Portal, first over HTTPS and then over SFTP. In [the reverse order](Reversed.jpg) the same declarations appear in the opposite order. Both pass lint and round-trip through the parser. Only the last survives in each joined board. The [wire key](https://github.com/jfjordanfarr/Live-Documentation/blob/46e59a856/packages/engine/src/live-docs/boardGraph.ts#L222-L238) omits the transport. There is no warning. The original Markdown still has both declarations.
+In [one order](Parallel.jpg) an author gives the same client two general links to Portal, first over HTTPS and then over SFTP. In [the reverse order](Reversed.jpg) the same declarations appear in the opposite order. Both pass lint and round-trip through the parser. Only the last survives in each joined board. The [wire key](https://github.com/jfjordanfarr/Live-Documentation/blob/46e59a856/packages/engine/src/live-docs/boardGraph.ts#L222-L238) omits the transport. There is no warning. The original Markdown still has both declarations. [The repair and shared-view comparison](repair/README.md) keep both statements and leave the meaning of the wall open.
 
 ## A proposed default to test
 

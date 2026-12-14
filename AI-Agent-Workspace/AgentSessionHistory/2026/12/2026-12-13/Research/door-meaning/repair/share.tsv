@@ -1,0 +1,9 @@
+sender	transport	destination board	saved selection	received selection
+old Parallel	SFTP	old Reversed	client>portal::declared	client>portal::declared (HTTPS)
+old Parallel	SFTP	fixed Reversed	client>portal::declared	- (-)
+old Reversed	HTTPS	old Parallel	client>portal::declared	client>portal::declared (SFTP)
+old Reversed	HTTPS	fixed Parallel	client>portal::declared	- (-)
+fixed Parallel	HTTPS	fixed Reversed	client>portal:["to",null,"HTTPS"]	client>portal:["to",null,"HTTPS"] (HTTPS)
+fixed Parallel	SFTP	fixed Reversed	client>portal:["to",null,"SFTP"]	client>portal:["to",null,"SFTP"] (SFTP)
+fixed Reversed	HTTPS	fixed Parallel	client>portal:["to",null,"HTTPS"]	client>portal:["to",null,"HTTPS"] (HTTPS)
+fixed Reversed	SFTP	fixed Parallel	client>portal:["to",null,"SFTP"]	client>portal:["to",null,"SFTP"] (SFTP)

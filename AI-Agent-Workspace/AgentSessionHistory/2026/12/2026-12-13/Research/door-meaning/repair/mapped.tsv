@@ -1,0 +1,9 @@
+case	wall marks for offers	wall marks for uses	client wires	offer labels
+Scanned	0	1	0	-
+Declared	2	0	0	GET api/payments/{paymentId} | POST api/payments
+Both	0	1	0	-
+One	1	1	1	GET api/payments/{paymentId}
+Two	2	1	2	GET api/payments/{paymentId} | POST api/payments
+General	1	1	1	from client
+Parallel	1	1	2	from client
+Reversed	1	1	2	from client
