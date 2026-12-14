@@ -75,8 +75,8 @@ interface CliResult {
   stderr: string;
 }
 
-function runCli(script: string, args: string[]): CliResult {
-  const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, script, ...args], { encoding: "utf8", env: process.env });
+function runCli(script: string, args: string[], env = process.env): CliResult {
+  const result = spawnSync(process.execPath, [tsxCli, "--tsconfig", tsconfigPath, script, ...args], { encoding: "utf8", env });
   if (result.error) {
     throw result.error;
   }
@@ -183,6 +183,12 @@ describe("the history over a repository with a generated workspace scan", () => 
     const written = path.join(grown, ".mdmd", "history");
     const packPath = path.join(written, HISTORY_FILE);
 
+    // The pack records the tool's checkout revision, which can change between two CLI runs.
+    // Give the generator its installed identity while Git can still see the fixture's own repository.
+    const packages = fs.realpathSync(path.join(repoRoot, "packages"));
+    const env = { ...process.env, GIT_CEILING_DIRECTORIES: packages };
+    const run = (...args: string[]) => runCli(historyScript, ["--workspace", grown, "--jobs", "2", ...args], env);
+
     const snapshotPack = async () =>
       withNodeHistoryPack(packPath, async (reader) => {
         const shapes = [];
@@ -200,7 +206,7 @@ describe("the history over a repository with a generated workspace scan", () => 
         return { head: reader.head, commits: reader.commits, shapes, rows, words };
       });
 
-    const once = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
+    const once = run();
     expect(once.exitCode, once.stderr).toBe(0);
     expect(once.stderr).toContain("every step replayed to the shape and the rows it was derived from, 1 steps");
     const earlierBytes = fs.readFileSync(packPath);
@@ -211,7 +217,7 @@ describe("the history over a repository with a generated workspace scan", () => 
     // The line grows by a change of the source -> pure append-only continuation!
     fs.appendFileSync(path.join(grown, "src", "select.ts"), "\n/** Selects the last of many. */\nexport function last(queries: string[]): string {\n  return queries[queries.length - 1];\n}\n");
     git(grown, ["commit", "--quiet", "-am", "Select the last of many"]);
-    const went = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
+    const went = run();
     expect(went.exitCode, went.stderr).toBe(0);
     expect(went.stderr).toContain("went on from the sequence the last run wrote, its 2 changes replayed when it was written, and replayed the 1 new steps");
     expect(went.stdout).toContain("1 regenerated");
@@ -223,20 +229,24 @@ describe("the history over a repository with a generated workspace scan", () => 
       expect(appendedBytes.subarray(0, earlierFooter.value.footer.indexOffset).equals(earlierBytes.subarray(0, earlierFooter.value.footer.indexOffset))).toBe(true);
     }
     const continuedSnapshot = await snapshotPack();
+    const manifest = JSON.parse(fs.readFileSync(path.join(packages, "generator", "package.json"), "utf8")) as { version: string };
+    expect(continuedSnapshot.head.lens.generator).toEqual({
+      version: manifest.version, code: null, commit: null, modified: null, unicode: process.versions.unicode ?? null
+    });
 
     // Missing or mismatched record -> fresh derivation produces semantically identical pack (and identical fresh bytes).
     fs.rmSync(path.join(written, "history-resume.json"));
-    const unrecorded = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
+    const unrecorded = run();
     expect(unrecorded.stderr).toContain("the sequence the last run wrote was not gone on from: no record of how it was made stands beside it");
     expect(await snapshotPack()).toEqual(continuedSnapshot);
     const freshBytes = fs.readFileSync(packPath);
 
     fs.writeFileSync(path.join(written, "history-resume.json"), earlierRecord);
-    const misrecorded = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
+    const misrecorded = run();
     expect(misrecorded.stderr).toContain("the sequence the last run wrote was not gone on from: it is not the sequence its record describes");
     expect(fs.readFileSync(packPath).equals(freshBytes)).toBe(true);
 
-    const whole = runCli(historyScript, ["--workspace", grown, "--jobs", "2", "--rederive"]);
+    const whole = run("--rederive");
     expect(whole.exitCode, whole.stderr).toBe(0);
     expect(whole.stderr).toContain("every step replayed to the shape and the rows it was derived from, 2 steps; the sequence the last run wrote was not gone on from: asked with --rederive");
     expect(fs.readFileSync(packPath).equals(freshBytes)).toBe(true);
@@ -246,11 +256,11 @@ describe("the history over a repository with a generated workspace scan", () => 
     git(grown, ["reset", "--quiet", "--hard", "HEAD~1"]);
     fs.appendFileSync(path.join(grown, "src", "select.ts"), "\n/** Selects the first of many. */\nexport function first(queries: string[]): string {\n  return queries[0];\n}\n");
     git(grown, ["commit", "--quiet", "-am", "Select the first of many"]);
-    const rewritten = runCli(historyScript, ["--workspace", grown, "--jobs", "2"]);
+    const rewritten = run();
     expect(rewritten.exitCode, rewritten.stderr).toBe(0);
     expect(rewritten.stderr).toContain("the sequence the last run wrote was not gone on from: its changes are not the first of the changes sampled now");
     const rederivedBytes = fs.readFileSync(packPath);
-    expect(runCli(historyScript, ["--workspace", grown, "--jobs", "2", "--rederive"]).exitCode).toBe(0);
+    expect(run("--rederive").exitCode).toBe(0);
     expect(fs.readFileSync(packPath).equals(rederivedBytes)).toBe(true);
   }, 180_000);
 
