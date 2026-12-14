@@ -1,0 +1,13 @@
+width	file	status	pixels	through vs opaque	edges vs through	slider endpoints
+1366	forceGraphLighting.ts	10 self-links in view	226100	14198	10303	14625
+1366	projection.ts	37 self-links in view	263900	48894	41562	49768
+1366	vitest.config.ts	No self-links in view	0	0	0	0
+868	forceGraphLighting.ts	10 self-links in view	212211	12747	9356	13164
+868	projection.ts	37 self-links in view	247689	44910	38343	45734
+868	vitest.config.ts	No self-links in view	0	0	0	0
+390	forceGraphLighting.ts	10 self-links in view	147250	9184	6454	9499
+390	projection.ts	37 self-links in view	147250	30497	26215	31047
+390	vitest.config.ts	No self-links in view	0	0	0	0
+320	forceGraphLighting.ts	10 self-links in view	114000	6625	4719	6943
+320	projection.ts	37 self-links in view	114000	22896	19803	23296
+320	vitest.config.ts	No self-links in view	0	0	0	0

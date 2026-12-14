@@ -2,12 +2,18 @@
 
 After trying both versions of [Peek and Mirror](../mirror/README.md), [the owner](../../2026-12-13.1.record.md#turn-17) suggested seeing the laces through parts of the front. In [the December 2025 request](../../../../../2025/12/2025-12-07/2025-12-07.2.md#L232), the two curls disappearing behind the file were part of what gave it a recognisable shape. The [later dashed stroke](../../../../../../../docs/architecture/architectural-decisions.md#L449) made it look like another wire on top.
 
-This experiment opens the ordinary read-only Explorer on WorldSky at reading size. Move the slider or choose one of the three treatments. Hover or focus a row in either translucent view to follow just its laces. Use the existing Mirror button to exchange the two sides. The words stay upright. You can pan to the bottom of this long file or zoom out.
+[The owner tried several maps](../../2026-12-13.1.record.md#turn-18) and saw no change. The earlier control remained active even when it affected nothing. In this [scan](candidates.cjs), 298 of 2,002 files have a named reference from one symbol to another in the same file. These are candidates, before visibility and layout. We do not know which files the owner visited.
+
+The revised experiment starts on WorldSky at reading size. The control counts self-links whose span bounds intersect the map, including those hidden by Opaque. It cannot tell how many are visually distinct. The [historical comparison](../../../../../2025/12/Summarized/2025-12-07.2.SUMMARIZED.md#what-could-you-see-at-a-glance) shows why that matters. Examples jumps to the same starting view, [a denser file](file-1-868.jpg) or [a file with no self-links](file-2-390.jpg). In that last view the controls turn off. Moving the pointer or keyboard focus among choices leaves the camera alone.
+
+[Actual changes](changes.tsv) on the [visible portion of each file](changes.cjs) exclude the toolbar. At 868 px, switching between [Opaque](0-opaque.png) and [Through](0-veil.png) changed 12,747 pixels in Lighting and 44,910 in Projection by at least 30 steps in a colour channel. [Edges](0-sides.png) leaves more of the text clear. Both other comparisons and the slider endpoints also differed at 1,366, 390 and 320 px. A zero in the Config row indicates disabled controls. The 37 spans intersecting the initial view of Projection need not represent all 49 candidate links.
+
+Move the slider or choose one of the three treatments. Hover or focus a row in either translucent view to follow just its laces. Use the existing Mirror button to exchange the two sides. The words stay upright. You can pan to the bottom of this long file or zoom out.
 
 | Surface | What to look for |
 | --- | --- |
 | [Opaque](opaque-868.jpg) | The original turns remain visible on both sides. |
-| [Through](veil-868.jpg) | The middle of each connection is visible behind the labels. At 36% it conveys density but can compete with the letters. |
+| [Through](veil-868.jpg) | The middle of each connection is visible behind the labels. At 78% it conveys density but can compete with the letters. |
 | [Edges](sides-868.jpg) | The middle stays quiet until you point to a related name. |
 | [WorldSky](world-868.jpg) | Three paths stand out. One ends at worldSkyFromDataset. |
 | [Mirror](mirror-868.jpg) | The square and round ends change places. The laces follow them. |
@@ -26,6 +32,9 @@ p=AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/Probes/lace
 out=$(mktemp -d AI-Agent-Workspace/tmp/lace-XXXXXX)
 npm run -s live-documentation:visualize -- --workspace . --from-stored-form .live-documentation/scan.fpk \
   --single-file "$out/reader.html" --read-only --history none
+node --import tsx "$p/candidates.cjs" .live-documentation/scan.fpk
 node --import tsx "$p/build.cjs" "$out/reader.html"
+# The pixel comparison uses ImageMagick convert.
+node scripts/browser-lane.mjs --label lace --max-seconds 210 -- node --import tsx "$p/changes.cjs" "$out/pictures"
 node scripts/browser-lane.mjs --label lace --max-seconds 150 -- node --import tsx "$p/look.cjs" "$out/pictures"
 ```

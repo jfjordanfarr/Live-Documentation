@@ -1,6 +1,17 @@
 <nav id="lace" aria-label="Self-connections">
+ <div class="examples">
+  <select aria-label="Open a Local Map example">
+   <option value="" selected disabled>Examples</option>
+   <option value="0">Lighting</option>
+   <option value="1">Projection</option>
+   <option value="2">Config</option>
+  </select>
+  <output aria-live="polite"></output>
+ </div>
+ <div class="surfaces">
  <button id="opaque" aria-pressed="false">Opaque</button>
  <button id="veil" aria-pressed="true">Through</button>
  <button id="sides" aria-pressed="false">Edges</button>
- <input type="range" min="0" max="100" value="36" step="1" aria-label="See through the card" title="See through the card">
+ <input type="range" min="0" max="100" value="78" step="1" aria-label="See through the card" title="See through the card">
+ </div>
 </nav>

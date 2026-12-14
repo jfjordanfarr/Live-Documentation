@@ -1,10 +1,26 @@
 // The map already decided which references exist and where their laces meet the edges.
 // Recover the middle of each matching pair in that card's own coordinate space.
 ;(()=>{
- const home="__START__"
+ const examples=__START__,home=examples[0]
  if(!location.search){location.replace(location.href.split("#")[0]+home);return}
  const $=s=>document.querySelector(s),map=$("#map-container"),paths=$("#map-connections")
  const buttons=[...document.querySelectorAll("#lace button")],amount=$("#lace input")
+ const pick=$("#lace select"),status=$("#lace output"),view=$("#view-map")
+ pick.onchange=()=>{location.search=examples[+pick.value]}
+ // Count what a surface change can reveal, even when the current face is opaque.
+ function report(){
+   const frame=view.getBoundingClientRect()
+   let n=0
+   if(frame.width&&frame.height)for(const card of lit){
+     for(const path of card.querySelectorAll(".inner-cords path")){
+       const r=path.getBoundingClientRect()
+       if(r.right>frame.left&&r.left<frame.right&&r.bottom>=frame.top&&r.top<=frame.bottom)n++
+     }
+   }
+   const msg=n?n+(n===1?" self-link in view":" self-links in view"):"No self-links in view"
+   if(status.textContent!==msg)status.textContent=msg
+   for(const el of [...buttons,amount])el.disabled=!n
+ }
  function mode(id){
   for(const b of buttons)b.setAttribute("aria-pressed",String(b.id===id))
   map.dataset.veil=id
@@ -91,10 +107,14 @@
    }
    lit.clear();for(const card of keep)lit.add(card)
    follow(highlight)
+   report()
  }
  let scheduled=false
  function queue(){if(!scheduled){scheduled=true;requestAnimationFrame(draw)}}
  new MutationObserver(queue).observe(paths,{childList:true,subtree:true,attributes:true,attributeFilter:["points"]})
+ const watch=new MutationObserver(queue)
+ for(const el of [map,$("#map-viewport"),view])watch.observe(el,{attributes:true,attributeFilter:["style","class"]})
+ new ResizeObserver(queue).observe(view)
  addEventListener("resize",queue)
  map.addEventListener("animationend",queue)
  queue()
