@@ -24,6 +24,19 @@ The change from Fixed to Sized tells me more than the change to Radial. DNN shri
 
 Try comparing [manifests](radial-below-1366.jpg) to [labels](labels-1366.jpg) from below. WebsitePanel looks like one spike when grouped by name. Three labels account for it. All 69 manifests in the comparison name System, System.Data and System.Xml. Group by file and the longest column drops to 23. The [longest DNN column](manifest-320.jpg) under that rule belongs to Dnn.React.Common with 52 entries. Bitwarden's Core project has 46. Switch back to labels and its most repeated name occurs in only four files. The order around the centre carries no meaning beyond packing. Occlusion makes volume difficult to compare by eye.
 
+## What if we cannot see the source?
+
+The [owner’s verdict](../../../2026-12-13.1.record.md#turn-21) was to keep a system recognisable as it grows. A scheduler or a cloud service can have [known inputs and outputs](../../../../2026-12-11/2026-12-11.1.record.md#L879) even when the reader has no access to its source.
+
+The [repository board](../../../../../../../../board.md) makes both limits on sizing easy to reproduce. Run `npm run -s live-documentation:board -- --json` after generating the scan. These counts come from the reader at `46e59a856` and will change with the checkout.
+
+| Piece | Shape in the legend | Scanned files | Primary offers | Other evidence |
+| --- | --- | ---: | ---: | --- |
+| live-documentation | cube | 2,002 | 0 | 197 incidental offers in examples |
+| github-pages | sheet | 0 | 1 | Two declared connections. The browser names the download address. The deploy action names only the site. |
+
+A rule based on offers alone would shrink the repository. A rule based on files alone would shrink the service. A useful next test is to follow the download to the site, recognise the deployment connection there and see why the source opens only on the repository. The [current Explorer](../../../../../../../../packages/explorer/src/client/views/worldMap/controller.ts#L2322-L2334) pins a piece without a folder when asked to enter it. The [six shapes](../../../../../../../../packages/explorer/src/client/views/worldMap/layout.ts#L31-L49) still have fixed dimensions. The trial leaves the product unchanged.
+
 ## How the shapes are made
 
 The [layout](shape.mjs) uses regular prisms. For up to eight offers there is one row, with a square for zero to two and one face per offer for three through eight. For larger numbers round the square root of the count divided by 5.6 to choose the row count. That aspect ratio, the minimum footprint and a maximum of four windows across a radial face are choices for this trial. Choose the smallest number of faces that can hold the result, at least three. Spread the remainder around the perimeter. Adjacent panes have equal spacing along a given row on one face. Angular spacing at a corner can differ. Each face carries at most one more offer than any other.
