@@ -78,6 +78,12 @@ A [different test](https://github.com/jfjordanfarr/Live-Documentation/blob/7c91f
 
 Each call starts its own Node process. The integration suite’s in-process mock cannot control what a new invocation records. Git’s `GIT_CEILING_DIRECTORIES` at the resolved path of `packages` lets these calls see the generator as an installed package. The generator then records its version and Unicode version, with null checkout fields. The sample under test still has its own history. At `71cb08753` the sequence identity changed from `592b1e5a710255ee` to `76a92ecc93cb3e9e` under this setting. Other tests still see the generator checkout.
 
+## Final run across midnight
+
+The last complete check of the December 13 work ran on December 14 from 00:29:37 to 01:04:21 UTC, **34m44s**. The checkout began at `888129924`. Only records and research changed during the run. The non-browser tests and audits took 378.7 seconds, with 5,757 passes and 42 expected failures. Bundles took 33 seconds. DOM took 597.7 seconds, WebGL and history 842.6 and the final pass 229.0. [All three reports](final.tsv) account for 524, 451 and 14 passes. Seven DOM cases were skipped.
+
+The [two widths](final-widths.tsv) again needed one navigation apiece. The narrow check passed in 33.3 seconds. [Picture tests](final.txt) still ran for another 60.5 seconds after the other WebGL files finished. The strict public-project scans overlapped part of this run. Two earlier attempts at WebGL on a previous build ended with exit 143. The terminal stayed attached during this run. The exit status alone does not establish why those attempts stopped.
+
 ## Repeat
 
 Run from the repository root with the [offline copy](../../Probes/quiet/README.md#reproduce). Collect the report immediately after a full three-pass run, before a retry overwrites one of the reports.

@@ -1,0 +1,16 @@
+title	status	step	started	duration_ms
+the layout lab reproduces the page to the pixel: repository, five files	expected	Navigate	2026-12-14T00:39:17.232Z	838
+the layout lab reproduces the page to the pixel: repository, five files	expected	Evaluate	2026-12-14T00:39:33.038Z	7297
+the layout lab reproduces the page to the pixel: repository, five files	expected	After	2026-12-14T00:39:50.349Z	277
+the captured reading text predicts a narrower card cap: repository	expected	Navigate	2026-12-14T00:39:59.715Z	777
+the captured reading text predicts a narrower card cap: repository	expected	Evaluate	2026-12-14T00:40:14.748Z	8605
+the captured reading text predicts a narrower card cap: repository	expected	After	2026-12-14T00:40:23.572Z	416
+the page keeps the cheapest of the order step's starts: repository, five files	expected	Navigate	2026-12-14T00:39:17.495Z	808
+the page keeps the cheapest of the order step's starts: repository, five files	expected	Navigate	2026-12-14T00:39:33.289Z	380
+the page keeps the cheapest of the order step's starts: repository, five files	expected	After	2026-12-14T00:39:38.796Z	498
+the layout lab reproduces the page to the pixel: repository, chain	expected	Navigate	2026-12-14T00:39:19.314Z	703
+the layout lab reproduces the page to the pixel: repository, chain	expected	Evaluate	2026-12-14T00:39:43.247Z	6950
+the layout lab reproduces the page to the pixel: repository, chain	expected	After	2026-12-14T00:40:11.964Z	248
+the page keeps the cheapest of the order step's starts: repository, chain	expected	Navigate	2026-12-14T00:39:21.851Z	617
+the page keeps the cheapest of the order step's starts: repository, chain	expected	Navigate	2026-12-14T00:39:47.047Z	278
+the page keeps the cheapest of the order step's starts: repository, chain	expected	After	2026-12-14T00:39:52.863Z	486
