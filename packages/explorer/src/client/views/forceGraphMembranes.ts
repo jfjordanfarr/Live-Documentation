@@ -45,6 +45,9 @@ export const MAX_MEMBRANE_VERTICES = 60_000;
 /** Minimum visible free spheres required before a group earns an enclosing membrane (no 1-cell embryos). */
 export const MIN_MEMBRANE_GROUP_SIZE = 2;
 
+/** Maximum capsule chords rasterized inside one mega-group (all nodes keep full spheres; keeps 1,400-node Whole graphs fast). */
+export const MAX_GROUP_CAPSULE_EDGES = 250;
+
 /** One weighted node inside a membrane group (ready for continuous `weight in [0, 1]` History/morph transitions). */
 export interface MembraneNode {
   id: string;
@@ -435,8 +438,9 @@ function groupFieldParams(nodes: readonly MembraneNode[]): {
   if (nodes.length <= 1) {
     pitch = medianRadius * 3.0;
   } else {
-    const nearest: number[] = new Array<number>(nodes.length);
-    for (let i = 0; i < nodes.length; i++) {
+    const stride = nodes.length > 256 ? Math.max(1, Math.floor(nodes.length / 256)) : 1;
+    const nearest: number[] = [];
+    for (let i = 0; i < nodes.length; i += stride) {
       const a = nodes[i];
       let minSq = Infinity;
       for (let j = 0; j < nodes.length; j++) {
@@ -448,7 +452,7 @@ function groupFieldParams(nodes: readonly MembraneNode[]): {
         const dSq = dx * dx + dy * dy + dz * dz;
         if (dSq < minSq) minSq = dSq;
       }
-      nearest[i] = Number.isFinite(minSq) ? Math.sqrt(minSq) : medianRadius * 3.0;
+      nearest.push(Number.isFinite(minSq) ? Math.sqrt(minSq) : medianRadius * 3.0);
     }
     const rawPitch = medianInPlace(nearest);
     pitch = Math.max(medianRadius * 2.2, Math.min(medianRadius * 7.5, rawPitch));
@@ -674,11 +678,76 @@ function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMe
   const k = Math.max(rawK, estStep * 1.55);
   const minNodeRadius = estStep * 1.45;
 
+  const nodeRadii = new Float32Array(nodes.length);
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    const w = n.weight === undefined ? 1 : Math.max(0, Math.min(1, n.weight));
+    if (w <= 0.001) continue;
+    const rn = Math.max(0.5, n.radius);
+    nodeRadii[i] = Math.max(rn + padFor(rn), minNodeRadius) * w;
+  }
+
+  // Select capsule edges: keep every edge on normal groups (`<= MAX_GROUP_CAPSULE_EDGES`); on huge mega-groups
+  // (e.g. a 1,400-node / 4,800-edge Whole component) drop edges already engulfed by overlapping endpoint spheres
+  // and deterministically keep a shortest-bridge spanning backbone plus shortest remaining bridges up to the cap.
+  let chosenEdges: readonly MembraneEdge[] = edges;
+  if (edges.length > MAX_GROUP_CAPSULE_EDGES) {
+    interface BridgeCandidate { edge: MembraneEdge; lenSq: number; }
+    const candidates: BridgeCandidate[] = [];
+    for (let i = 0; i < edges.length; i++) {
+      const edge = edges[i];
+      const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
+      if (w <= 0.001) continue;
+      const a = nodes[edge.a];
+      const b = nodes[edge.b];
+      if (!a || !b) continue;
+      const ux = b.x - a.x;
+      const uy = b.y - a.y;
+      const uz = b.z - a.z;
+      const lenSq = ux * ux + uy * uy + uz * uz;
+      const overlap = 0.72 * (nodeRadii[edge.a] + nodeRadii[edge.b]);
+      if (lenSq <= overlap * overlap) continue;
+      candidates.push({ edge, lenSq });
+    }
+    if (candidates.length <= MAX_GROUP_CAPSULE_EDGES) {
+      chosenEdges = candidates.map(c => c.edge);
+    } else {
+      candidates.sort((x, y) => x.lenSq - y.lenSq || x.edge.a - y.edge.a || x.edge.b - y.edge.b);
+      const parent = new Int32Array(nodes.length);
+      for (let i = 0; i < nodes.length; i++) parent[i] = i;
+      const find = (x: number): number => {
+        let cur = x;
+        while (parent[cur] !== cur) {
+          parent[cur] = parent[parent[cur]];
+          cur = parent[cur];
+        }
+        return cur;
+      };
+      const picked: MembraneEdge[] = [];
+      const leftovers: MembraneEdge[] = [];
+      for (let i = 0; i < candidates.length && picked.length < MAX_GROUP_CAPSULE_EDGES; i++) {
+        const edge = candidates[i].edge;
+        const ra = find(edge.a);
+        const rb = find(edge.b);
+        if (ra !== rb) {
+          parent[ra] = rb;
+          picked.push(edge);
+        } else if (leftovers.length < MAX_GROUP_CAPSULE_EDGES) {
+          leftovers.push(edge);
+        }
+      }
+      for (let i = 0; i < leftovers.length && picked.length < MAX_GROUP_CAPSULE_EDGES; i++) {
+        picked.push(leftovers[i]);
+      }
+      chosenEdges = picked;
+    }
+  }
+
   const primitives: SdfPrimitive[] = [];
 
   // Capsule primitives first (matching Astra's `cells/form.mjs` order), then padded spheres.
-  for (let i = 0; i < edges.length; i++) {
-    const edge = edges[i];
+  for (let i = 0; i < chosenEdges.length; i++) {
+    const edge = chosenEdges[i];
     const w = edge.weight === undefined ? 1 : Math.max(0, Math.min(1, edge.weight));
     if (w <= 0.001) continue;
     const a = nodes[edge.a];
@@ -697,11 +766,9 @@ function buildGroupMesh(group: MembraneGroup, maxGridAxis: number): BuiltGroupMe
     });
   }
   for (let i = 0; i < nodes.length; i++) {
+    const r = nodeRadii[i];
+    if (r <= 0) continue;
     const n = nodes[i];
-    const w = n.weight === undefined ? 1 : Math.max(0, Math.min(1, n.weight));
-    if (w <= 0.001) continue;
-    const rn = Math.max(0.5, n.radius);
-    const r = Math.max(rn + padFor(rn), minNodeRadius) * w;
     primitives.push({
       ax: n.x, ay: n.y, az: n.z, ux: 0, uy: 0, uz: 0, lenSq: 0, invLenSq: 0, r,
       loX: n.x, hiX: n.x, loY: n.y, hiY: n.y, loZ: n.z, hiZ: n.z

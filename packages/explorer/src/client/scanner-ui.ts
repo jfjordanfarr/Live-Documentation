@@ -42,7 +42,7 @@ import type { FileHost, FolderEntries, GrammarHost } from "@live-documentation/e
 import type { ScanProgressEvent } from "@live-documentation/generator/generatorCore";
 import type { LeftOut } from "@live-documentation/stored-form";
 
-import type { StaticExplorerData } from "../shared/staticExplorerData";
+import { escapeJsonForScript, type StaticExplorerData } from "../shared/staticExplorerData";
 import { writeClipboard } from "./copy/clipboard";
 import { evaluateLargeFolderWarning, readBrowserHeapLimit, type DuplicateCopyGroup } from "./large-folder-warning";
 import { UNSUPPORTED_COUNT, UNSUPPORTED_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
@@ -52,6 +52,7 @@ import {
   HISTORY_HEAD_ELEMENT_ID,
   hydrateStoredScan,
   mergeStoredScans,
+  READ_ONLY_SHARE_ATTR,
   SCAN_META_ELEMENT_ID,
   serializeReadOnlyShareHtml,
   serializeSelfContainedHtml,
@@ -1209,31 +1210,85 @@ function formatApproxSize(bytes: number): string {
   return `~${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const pristineBaseSizeCache = new WeakMap<HTMLElement, { workbenchBaseBytes: number; shareBaseBytes: number; embeddedBytes: number }>();
+const utf8Encoder = new TextEncoder();
+const utf8Bytes = (text: string): number => utf8Encoder.encode(text).byteLength;
+
+// Exact UTF-8 byte lengths of serialized HTML5 wrappers (kept numeric so the inline bundle contains zero raw script-tag literals).
+const DOCTYPE_BYTES = 16; // `<!DOCTYPE html>\n`
+const READ_ONLY_ATTR_BYTES = utf8Bytes(` ${READ_ONLY_SHARE_ATTR}="true"`);
+const EMPTY_SCRIPT_SHELL_BYTES = 31; // length of empty `<script id="" type="">` + closing tag
+const STORED_SCAN_EMPTY_TAG_BYTES = EMPTY_SCRIPT_SHELL_BYTES + utf8Bytes(STORED_SCAN_ELEMENT_ID) + utf8Bytes("application/octet-stream");
+const SCAN_META_EMPTY_TAG_BYTES = EMPTY_SCRIPT_SHELL_BYTES + utf8Bytes(SCAN_META_ELEMENT_ID) + utf8Bytes("application/json");
+
+interface PristineBaseSizes {
+  workbenchBaseBytes: number;
+  shareBaseBytes: number;
+  historyBlocksBytes: number;
+  existingTitleBytes: number;
+  hasTitle: boolean;
+}
+
+const pristineBaseSizeCache = new WeakMap<HTMLElement, PristineBaseSizes>();
 
 /**
- * Estimates the final UTF-8 byte sizes of Lightweight Share HTML vs. Portable Workbench HTML directly from the
- * pristine DOM root and active `.fpk` payload, caching the immutable base DOM lengths once per `pristineRoot` so
- * repeat `Save Copy` clicks never re-serialize ~6 MB of DOM.
+ * Estimates the UTF-8 byte sizes of Lightweight Share HTML vs. Portable Workbench HTML directly from the
+ * pristine DOM root and active `.fpk` payload, caching the immutable base DOM UTF-8 lengths once per `pristineRoot`
+ * so repeat `Save Copy` clicks never re-serialize ~6 MB of DOM.
  */
-function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy): { shareBytes: number; workbenchBytes: number } {
+export function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy): { shareBytes: number; workbenchBytes: number } {
   let cached = pristineBaseSizeCache.get(pristineRoot);
   if (!cached) {
-    const blockSize = (id: string): number => pristineRoot.querySelector(`#${id}`)?.textContent?.length ?? 0;
-    const existingDataLen = blockSize(STORED_SCAN_ELEMENT_ID);
-    const embeddedBytes = blockSize(SCAN_META_ELEMENT_ID) + blockSize(HISTORY_ELEMENT_ID) + blockSize(HISTORY_HEAD_ELEMENT_ID);
-    const workerLen = (pristineRoot.querySelector(`#${SCAN_WORKER_ELEMENT_ID}`)?.textContent?.length ?? 0) + 75;
-    let grammarsLen = 0;
+    const dataEl = pristineRoot.querySelector(`#${STORED_SCAN_ELEMENT_ID}`);
+    const metaEl = pristineRoot.querySelector(`#${SCAN_META_ELEMENT_ID}`);
+    const historyEl = pristineRoot.querySelector(`#${HISTORY_ELEMENT_ID}`);
+    const historyHeadEl = pristineRoot.querySelector(`#${HISTORY_HEAD_ELEMENT_ID}`);
+    const workerEl = pristineRoot.querySelector(`#${SCAN_WORKER_ELEMENT_ID}`);
+    const titleEl = pristineRoot.querySelector("title");
+    const bodyEl = pristineRoot.querySelector("body") ?? pristineRoot;
+
+    const existingDataBytes = utf8Bytes(dataEl?.textContent ?? "");
+    const existingMetaBytes = utf8Bytes(metaEl?.textContent ?? "");
+    const missingBlocksBytes = (dataEl ? 0 : STORED_SCAN_EMPTY_TAG_BYTES) + (metaEl ? 0 : SCAN_META_EMPTY_TAG_BYTES);
+    const historyBlocksBytes = utf8Bytes(historyEl?.outerHTML ?? "") + utf8Bytes(historyHeadEl?.outerHTML ?? "");
+    let stripForShareBytes = utf8Bytes(workerEl?.outerHTML ?? "");
     for (const node of pristineRoot.querySelectorAll("script[data-grammar]")) {
-      grammarsLen += (node.textContent?.length ?? 0) + 75;
+      stripForShareBytes += utf8Bytes(node.outerHTML);
     }
-    const workbenchBaseBytes = Math.max(0, pristineRoot.outerHTML.length - existingDataLen);
-    const shareBaseBytes = Math.max(0, workbenchBaseBytes - workerLen - grammarsLen);
-    cached = { workbenchBaseBytes, shareBaseBytes, embeddedBytes };
+
+    const bodyReadOnlyDelta = bodyEl.hasAttribute(READ_ONLY_SHARE_ATTR) ? READ_ONLY_ATTR_BYTES : 0;
+    const workbenchBaseBytes = Math.max(
+      0,
+      DOCTYPE_BYTES + utf8Bytes(pristineRoot.outerHTML) - existingDataBytes - existingMetaBytes - bodyReadOnlyDelta + missingBlocksBytes
+    );
+    const shareBaseBytes = Math.max(0, workbenchBaseBytes - stripForShareBytes + READ_ONLY_ATTR_BYTES);
+    cached = {
+      workbenchBaseBytes,
+      shareBaseBytes,
+      historyBlocksBytes,
+      existingTitleBytes: utf8Bytes(titleEl?.textContent ?? ""),
+      hasTitle: titleEl !== null
+    };
     pristineBaseSizeCache.set(pristineRoot, cached);
   }
-  const change = Math.ceil(scan.bytes.byteLength / 3) * 4 - (scan.fromPage ? 0 : cached.embeddedBytes);
-  return { workbenchBytes: cached.workbenchBaseBytes + change, shareBytes: cached.shareBaseBytes + change };
+
+  const baseMeta: EmbeddedScanMeta = { ...scan.meta, source: "saved" };
+  if (!scan.fromPage) {
+    delete baseMeta.board;
+    delete baseMeta.sampleRoots;
+  }
+  const workbenchMeta: EmbeddedScanMeta = { ...baseMeta };
+  delete workbenchMeta.readOnly;
+  const shareMeta: EmbeddedScanMeta = { ...baseMeta, readOnly: true };
+
+  const dataBase64Bytes = Math.ceil(scan.bytes.byteLength / 3) * 4;
+  const historyDropBytes = scan.fromPage ? 0 : cached.historyBlocksBytes;
+  const nextTitle = baseMeta.folderName ? `${baseMeta.folderName} \u2014 Live Documentation` : "Live Documentation";
+  const titleDelta = cached.hasTitle ? utf8Bytes(nextTitle) - cached.existingTitleBytes : 0;
+
+  return {
+    workbenchBytes: Math.max(0, cached.workbenchBaseBytes + dataBase64Bytes + utf8Bytes(escapeJsonForScript(workbenchMeta)) - historyDropBytes + titleDelta),
+    shareBytes: Math.max(0, cached.shareBaseBytes + dataBase64Bytes + utf8Bytes(escapeJsonForScript(shareMeta)) - historyDropBytes + titleDelta)
+  };
 }
 
 /** Maximum time to wait for `DataTransferItem.getAsFileSystemHandle()` before falling back to `webkitGetAsEntry()`. */

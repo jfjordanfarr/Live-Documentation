@@ -66,6 +66,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private lastMembraneSig = "";
   private lastMembraneSyncAt = -Infinity;
   private membraneSyncPending = false;
+  private membraneDeferred = false;
   private data: { nodes: N[]; links: L[] } = { nodes: [], links: [] };
   private readonly byId = new Map<string, N>();
   private readonly wrapper: HTMLDivElement;
@@ -144,7 +145,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       const resistance = this.options.resistance();
       const now = typeof performance === "undefined" ? Infinity : performance.now();
       const pendingChamber = this.chamberSyncPending && now - this.lastChamberSyncAt >= 90 ? 1 : 0;
-      const pendingMembrane = this.membraneSyncPending && now - this.lastMembraneSyncAt >= 120 ? 1 : 0;
+      const pendingMembrane = this.membraneSyncPending && !this.membraneDeferred && now - this.lastMembraneSyncAt >= 120 ? 1 : 0;
       return [this.revision, this.appearance, pendingChamber, pendingMembrane, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
     }, undefined, beforeDraw);
     this.orbit = new OrbitControls(this.eye, this.gpu.domElement);
@@ -342,6 +343,16 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     }
     return this;
   }
+  /** Defer large-graph membrane rebuilds until reveal & physics settle, flushing once cleanly at rest. */
+  setMembraneDeferred(deferred: boolean): void {
+    const next = Boolean(deferred);
+    if (next === this.membraneDeferred) return;
+    this.membraneDeferred = next;
+    if (!next && this.membraneSyncPending) {
+      this.lastMembraneSyncAt = -Infinity;
+      this.appearance++;
+    }
+  }
   /** Sync electron-density membrane geometry ONLY when settled positions or membership change; alphas update in 0 ms. */
   private syncMembranes(): void {
     const sig = `${this.membraneGeomContextKey}|${this.buffers.membraneGeometrySignature(this.membraneMode)}`;
@@ -353,6 +364,11 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
         this.membraneSyncPending = false;
         this.lastMembraneSyncAt = now;
         rebuild = true;
+      }
+    } else if (this.membraneDeferred) {
+      if (sig !== this.lastMembraneSig) {
+        this.lastMembraneSig = sig;
+        this.membraneSyncPending = true;
       }
     } else if (sig === this.lastMembraneSig) {
       if (this.membraneSyncPending && now - this.lastMembraneSyncAt >= 120) {

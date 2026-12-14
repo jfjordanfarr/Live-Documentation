@@ -1230,6 +1230,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (motionHeld && !simulationRunning) { drawnPlaces = shownPlaces(instance.graphData().nodes); motionHeld = false; pictureChanged(); }
     ready = true;
     requireElement("graph-svg").setAttribute("aria-busy", String(simulationRunning || packing.size > 0));
+    instance.setMembraneDeferred((simulationRunning || reveal.shown < reveal.order.length || packing.size > 0) && reveal.order.length > 120);
     frameDirectory();
     buildBodies();
     advanceBursts();
@@ -4541,6 +4542,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       askedHubIds,
       directDeletedDirs
     });
+    instance.setMembraneDeferred((simulationRunning || reveal.shown < reveal.order.length || packing.size > 0) && reveal.order.length > 120);
   }
 
   /**

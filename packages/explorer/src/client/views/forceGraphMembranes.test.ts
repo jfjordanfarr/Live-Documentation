@@ -325,6 +325,31 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(bridgeVerts).toBeGreaterThan(20);
   });
 
+  it("caps redundant interior chords on a 1,400-node / 4,800-edge Whole mega-component without stalling", () => {
+    const nodes = Array.from({ length: 1_400 }, (_, i) => {
+      const ring = Math.floor(i / 40);
+      const angle = (i % 40) * ((Math.PI * 2) / 40);
+      return {
+        id: `f${i}.ts`,
+        x: Math.cos(angle) * (80 + ring * 24),
+        y: (ring - 17) * 32,
+        z: Math.sin(angle) * (80 + ring * 24),
+        radius: 5,
+        weight: 1
+      };
+    });
+    const edges: Array<{ a: number; b: number; weight: number }> = [];
+    for (let i = 0; i < 1_399; i++) edges.push({ a: i, b: i + 1, weight: 1 });
+    for (let i = 0; i < 3_401; i++) {
+      edges.push({ a: (i * 13) % 1_400, b: (i * 37 + 19) % 1_400, weight: 1 });
+    }
+    const built = buildMembraneGeometry([{ id: "flow:whole", nodes, edges, alphaMemberIds: nodes.map(n => n.id) }]);
+    expect(built.ranges).toHaveLength(1);
+    expect(built.positions.length / 3).toBeGreaterThan(100);
+    expect(built.positions.length / 3).toBeLessThanOrEqual(MAX_MEMBRANE_VERTICES);
+    expect(built.buildMs).toBeLessThan(2_000);
+  });
+
   it("derives all colours strictly from active palettes and isolates its 1-draw-call mesh from raycasting", () => {
     const hex = /^#[0-9a-f]{6}$/;
     for (const [name, palette] of Object.entries(PALETTES)) {
