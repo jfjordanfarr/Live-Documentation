@@ -106,13 +106,13 @@ Copilot saw good architecture in a low score. The owner [saw a cobweb](chapters/
 
 ### No language models, no diagnostics, no Spec Kit (February 2026)
 
-The language-model integration, the diagnostics that had prompted the project and Spec Kit all went. The owner could already recognize the family resemblance between versions of Rosetta. [The Membrane Map and the pause](chapters/membrane.md).
+Could the map predict the impact of an edit? [The move to Linux](chapters/membrane.md#why-move-into-a-container) let more compilers check the answers. The language-model integration, diagnostics and Spec Kit all went.
 
 ## The Membrane Map, and the stop (March to September 2026)
 
 ### No server, the parity test, and the membrane (March 9 to 23, 2026)
 
-The agent could retire a server only if the static page still worked. The owner’s misreading of a picture suggested merging the Circuit Board and the Local Map. Folder boundaries could wrap the very files and connections a person was exploring.
+A [misreading of a picture](chapters/membrane.md#no-server-the-parity-test-and-the-membrane-march-9-to-23-2026) suggested merging the Circuit Board and Local Map. Folder boundaries could wrap the files and wires.
 
 ### The Membrane Map by the owner's eye, and the stop (March 24 to April 1, 2026)
 
@@ -240,6 +240,6 @@ The owner compiled the [Project Development Journey](https://github.com/jfjordan
 
 **November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They kept quotations unless repeated verbatim elsewhere in Memory and checked quotations and delivery. The root and a fresh reader reviewed the result. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
 
-**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 72 dev days through [January 30, 2026](../AgentSessionHistory/2026/01/Summarized/2026-01-30.1.SUMMARIZED.md) against the exchanges and Git. The 84 revised summaries link 2,589 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
+**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 73 dev days through [February 3, 2026](../AgentSessionHistory/2026/02/Summarized/2026-02-03.2.SUMMARIZED.md) against the exchanges and Git. The 86 revised summaries link 2,616 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
 
 **Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here, evidence in chapters and daily detail in summaries. Correct errors in place with a dated source.
