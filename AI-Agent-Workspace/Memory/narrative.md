@@ -102,7 +102,7 @@ The owner [stopped work to get the design written down](chapters/oracles.md#why-
 
 ### Compiler truth, tree-sitter, and a benchmark that still graded itself (January 17 to 30, 2026)
 
-Copilot saw good architecture in a low score. The owner [saw a cobweb](chapters/oracles.md#what-could-we-learn-from-the-cobweb). After a pin repair [whose explanation changed with the summary](chapters/oracles.md#why-ask-the-next-model-to-listen), they asked for independent evidence on a real C# project. The owner [accepted a low first score](chapters/oracles.md#what-did-the-owner-want-to-happen-when-a-check-failed) on a new Go library. A perfect C# result hid a reversed link.
+Copilot saw good architecture in a low score. The owner [saw a cobweb](chapters/oracles.md#what-could-we-learn-from-the-cobweb). They [asked for independent evidence](chapters/oracles.md#why-ask-the-next-model-to-listen), [accepted a low first score](chapters/oracles.md#what-did-the-owner-want-to-happen-when-a-check-failed) and [insisted on seeing the data](chapters/oracles.md#why-keep-the-raw-findings). A [perfect score](chapters/oracles.md#what-did-a-perfect-score-cost) hid a test that had copied the predictions into its answers.
 
 ### No language models, no diagnostics, no Spec Kit (February 2026)
 
@@ -230,7 +230,7 @@ Most transcripts name no model. A selection alone cannot identify the author of 
 
 ## About this account
 
-**How it was made.** On October 16, 2026 the owner asked for a more accurate account. Seventeen Opus 5.5 readers split the year by date, reading forward and checking Git before comparing accounts. Some filtered long tool output and terminal pastes. After line 5,640 of November 16, 2025 they read only the conversation. They checked September and October 2026 against harness exports. The Claude Code root (Opus 5.5) checked quotations, wrote the narrative and added the end of October 16 the next day.
+**How it was made.** On October 16, 2026 seventeen Opus 5.5 readers split the year by date, reading forward and checking Git, including September and October against harness exports. Some filtered long output. After line 5,640 of November 16, 2025 they read only the conversation. The Claude Code root (Opus 5.5) checked quotations, wrote the narrative and added the end of October 16 the next day.
 
 **Limits.** Copilot “Copy All” omits patches and most terminal output. [A refused command may appear to have run](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576). Antigravity’s November 2025 captures omit agent prose. September 2026’s Claude Code transcripts come from logs. In October agents began keeping a record alongside exports. No private reasoning was used.
 
@@ -240,6 +240,6 @@ The owner compiled the [Project Development Journey](https://github.com/jfjordan
 
 **November 19, 2026.** Eight weeks took 36 chapters and 214 of 344 KB, against 14 chapters for the preceding year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors reduced those 36 to eleven. They kept quotations unless repeated verbatim elsewhere in Memory and checked quotations and delivery. The root and a fresh reader reviewed the result. See [method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md) and the earlier account at `013f3384`. Preparing [a reading test](../scripts/playtest/README.md#the-narrative-playtest) exposed [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) about dates, branches, SQLite removal and package names.
 
-**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 69 dev days through [January 27, 2026](../AgentSessionHistory/2026/01/Summarized/2026-01-27.2.SUMMARIZED.md) against the exchanges and Git. The 81 revised summaries link 2,504 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
+**December 13, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian checked the first 72 dev days through [January 30, 2026](../AgentSessionHistory/2026/01/Summarized/2026-01-30.1.SUMMARIZED.md) against the exchanges and Git. The 84 revised summaries link 2,589 owner messages in capture order. Use those ranges over old offsets in headings retained for citations.
 
 **Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here, evidence in chapters and daily detail in summaries. Correct errors in place with a dated source.
