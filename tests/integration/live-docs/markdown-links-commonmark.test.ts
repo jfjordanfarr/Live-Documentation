@@ -1,10 +1,6 @@
 /**
- * The reference implementation grades the link rule over whole documents: over every markdown file this repository
- * tracks, the links, images and autolinks the rule reads (destination and title) must be those commonmark.js finds,
- * but for the differences named below, each with its cause. A difference that appears, or one named that
- * disappears, fails. The specification's examples grade the rule piece by piece (`markdownLinks.commonmark.test.ts`);
- * this test grades it where a link that is not a link would be counted as a citation: a fence inside a list, an
- * indented code block, an HTML block, the places the rule departs from CommonMark by design.
+ * Compare every tracked Markdown document's links, images and autolinks with commonmark.js.
+ * Keep the known limit on fences inside list items reproducible even when documents change.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -18,19 +14,6 @@ interface Node { type: string; destination: string; title: string }
 const { Parser } = createRequire(__filename)("commonmark") as { Parser: new () => { parse(text: string): { walker(): { next(): { entering: boolean; node: Node } | null } } } };
 
 const ROOT = path.resolve(__dirname, "../../..");
-
-/** Where the rule and the reference implementation read a document's links otherwise, and why. */
-const REGISTER: Record<string, { cause: string; onlyRule: string[]; onlyReference: string[] }> = {
-  "AI-Agent-Workspace/AgentSessionHistory/2025/12/Summarized/2025-12-06.2.SUMMARIZED.md": {
-    // A stated limit, not a fault to mend here: neither the link reader nor the Explorer's renderer reads list items or
-    // block quotes as containers, so a fence indented four or more spaces under a list item, or inside a quote, is not
-    // seen as a fence. This is the one place in this repository; a rule of fences alone lost 295 true links when tried,
-    // and the mend, if ever, is the containers read once for both readers (`markdownLinks.ts`).
-    cause: "a fence indented four spaces under a list item, which the rule reads as text since it reads no list item or block quote as a container, so the two example links inside it are read as links",
-    onlyRule: ["./logger.h.mdmd.md#symbol-log_message \"\"", "./metrics.h.mdmd.md#symbol-compute_average \"\""],
-    onlyReference: []
-  }
-};
 
 /**
  * The reference implementation's URL normalization (mdurl's `encode`): a valid percent-escape and the characters
@@ -57,39 +40,44 @@ function normalizeUri(uri: string): string {
   return result;
 }
 
-/** What one list holds more often than another, each item once per time. */
-function beyond(list: string[], other: string[]): string[] {
-  const left = [...other];
-  return list.filter((item) => {
-    const at = left.indexOf(item);
-    if (at === -1) return true;
-    left.splice(at, 1);
-    return false;
-  }).sort();
+function referenceLinks(text: string): string[] {
+  const links: string[] = [];
+  const walker = new Parser().parse(text).walker();
+  for (let event = walker.next(); event; event = walker.next()) {
+    if (event.entering && (event.node.type === "link" || event.node.type === "image")) links.push(`${event.node.destination} ${JSON.stringify(event.node.title ?? "")}`);
+  }
+  return links;
 }
 
-describe("the link rule against commonmark.js, over every markdown file of this repository", () => {
-  it("reads the links the reference implementation reads, but for the differences the register names", () => {
+describe("Markdown links against commonmark.js", () => {
+  it("matches every destination and title, including duplicates, in each tracked document", () => {
     const files = execFileSync("git", ["ls-files", "-z", "*.md", "*.markdown"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).split("\0").filter(Boolean);
     expect(files.length).toBeGreaterThan(1_000);
-    const found: typeof REGISTER = {};
     let links = 0;
     for (const file of files) {
       const absolute = path.join(ROOT, file);
       if (!existsSync(absolute)) continue;
       const text = readFileSync(absolute, "utf8");
       const rule = readMarkdownLinks(text).links.map((link) => `${normalizeUri(link.destination)} ${JSON.stringify(link.title ?? "")}`);
-      const reference: string[] = [];
-      const walker = new Parser().parse(text).walker();
-      for (let event = walker.next(); event; event = walker.next()) {
-        if (event.entering && (event.node.type === "link" || event.node.type === "image")) reference.push(`${event.node.destination} ${JSON.stringify(event.node.title ?? "")}`);
-      }
+      const reference = referenceLinks(text);
       links += reference.length;
-      const onlyRule = beyond(rule, reference);
-      const onlyReference = beyond(reference, rule);
-      if (onlyRule.length > 0 || onlyReference.length > 0) found[file] = { cause: REGISTER[file]?.cause ?? "unnamed", onlyRule, onlyReference };
+      expect(rule.sort(), file).toEqual(reference.sort());
     }
     expect(links, "the repository's documents hold tens of thousands of links").toBeGreaterThan(10_000);
-    expect(found).toEqual(REGISTER);
   }, 300_000);
+
+  it("still counts two examples inside a fence indented four spaces under a list item", () => {
+    // From the December 6, 2025 second summary before e4ece310b. CommonMark treats both lines as code.
+    const text = [
+      "- **Result**: C files now have `### Dependencies` with symbol-level links:",
+      "    ```markdown",
+      "    - [`logger.log_message`](./logger.h.mdmd.md#symbol-log_message)",
+      "    - [`metrics.compute_average`](./metrics.h.mdmd.md#symbol-compute_average)",
+      "    ```"
+    ].join("\n");
+    expect(referenceLinks(text)).toEqual([]);
+    expect(readMarkdownLinks(text).links.map(link => link.destination)).toEqual([
+      "./logger.h.mdmd.md#symbol-log_message", "./metrics.h.mdmd.md#symbol-compute_average"
+    ]);
+  });
 });
