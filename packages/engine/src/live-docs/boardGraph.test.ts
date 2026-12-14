@@ -1,7 +1,7 @@
 /** Verify what a board may infer from the documents behind its pieces and what remains declared. */
 import { describe, expect, it } from "vitest";
 
-import type { Board } from "./board";
+import { lintBoard, parseBoard, renderBoard, type Board } from "./board";
 import { deriveBoardGraph } from "./boardGraph";
 import { parseLiveDoc, renderLiveDoc, type LiveDoc } from "./document";
 import { deriveLiveDocGraph } from "./graph";
@@ -160,6 +160,29 @@ describe("deriveBoardGraph", () => {
       { from: "A", to: "D", basis: "declared", dependency: true, over: "bundled library", edges: 1, lines: [] },
       { from: "A", to: "D", basis: "declared", over: "HTTP", edges: 1, lines: [] }
     ]));
+  });
+
+  it("keeps parallel declarations, coalescing only identical statements regardless of order", () => {
+    const pair = { from: "B", to: "A" };
+    const connections = [
+      { ...pair, over: "HTTPS" }, { ...pair, over: "SFTP" }, pair, { ...pair, over: "HTTPS" },
+      { ...pair, door: "POST api/x", over: "HTTPS" }, { ...pair, door: "POST api/x", over: "SFTP" },
+      { ...pair, dependency: true, over: "HTTPS" }, { ...pair, dependency: true, over: "SFTP" }
+    ];
+    for (const order of [connections, [...connections].reverse()]) {
+      const parsed = parseBoard(renderBoard({ ...board, connections: order }));
+      expect(lintBoard(parsed)).toEqual([]);
+      expect(parsed.connections).toEqual(order);
+      const { wires } = deriveBoardGraph(parsed, graph, "boards/test.md");
+      const declared = wires.filter(w => w.basis === "declared");
+      expect(declared.map(w => [w.door?.name, w.dependency, w.over])).toEqual([
+        [undefined, undefined, undefined], [undefined, undefined, "HTTPS"], [undefined, undefined, "SFTP"],
+        [undefined, true, "HTTPS"], [undefined, true, "SFTP"],
+        ["POST api/x", undefined, "HTTPS"], ["POST api/x", undefined, "SFTP"]
+      ]);
+      expect(declared.every(w => w.edges === 1 && w.lines.length === 0)).toBe(true);
+      expect(wires.filter(w => w.basis !== "declared")).toEqual(derived.wires.filter(w => w.basis !== "declared"));
+    }
   });
 
   it("reports what the join found wanting, without refusing", () => {

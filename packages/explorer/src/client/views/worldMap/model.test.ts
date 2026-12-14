@@ -122,6 +122,31 @@ describe("buildWorldModel", () => {
     expect(declared).toMatchObject([{ id: "warehouse>contracts::dependency", from: "warehouse", to: "contracts", kind: "stands", lines: [] }]);
   });
 
+  it("gives each declared destination and transport its own pin, even on the same regional boundary", () => {
+    const pair = { from: "gateway", to: "warehouse" };
+    const crossing = { from: "CLOUD", to: "ON-PREM" };
+    const connections: Board["connections"] = [
+      pair, { ...pair, over: "HTTPS" }, { ...pair, over: "SFTP" },
+      { ...pair, dependency: true, over: "HTTPS" }, { ...pair, dependency: true, over: "SFTP" },
+      { ...pair, door: "usp_Post", over: 'a:declared:ñ & "b"' },
+      { ...pair, door: "usp_Post:declared:a", over: 'ñ & "b"' },
+      { ...crossing, over: "VPN" }, { ...crossing, over: "IPsec tunnel" }
+    ];
+    // Join the statements one at a time so a lost wire in the join cannot conceal a pin collision here.
+    const joined = deriveBoardGraph(board, graph, "board.md");
+    const wires = connections.map(connection =>
+      deriveBoardGraph({ ...board, connections: [connection] }, graph, "board.md").wires.find(w => w.basis === "declared")!
+    );
+    const view = buildWorldModel(board, { ...joined, wires }, graph);
+    const ids = [...view.roads, ...view.crossings].map(w => w.id);
+    expect(new Set(ids).size).toBe(connections.length);
+    for (const [index, wire] of wires.entries()) {
+      const alone = buildWorldModel(board, { ...joined, wires: [wire] }, graph);
+      expect([...alone.roads, ...alone.crossings][0].id).toBe(ids[index]);
+    }
+    expect(quietConnections(view, "structure", false, null).size).toBe(view.roads.length);
+  });
+
   it("makes a token of what two or more pieces stand on", () => {
     expect(model.tokens).toEqual([{ key: "Newtonsoft.Json@13.0.3", label: "Newtonsoft.Json@13.0.3", kind: "package", users: ["portal", "gateway"] }]);
   });
