@@ -129,6 +129,81 @@ namespace Two { using C = Beta.Config; class Mask { public bool B() => C.Flag; }
   expect(between("Masked.cs", "Beta.cs")).toEqual([["B", "Flag"]]);
 });
 
+function workspace(files: Record<string, string>): void {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "receiver-"));
+  for (const [file, source] of Object.entries(files)) fs.writeFileSync(path.join(root, file), source);
+}
+
+const settings = {
+  "Config.cs": "namespace Features { public class Config { public static bool Active => true; } }",
+  "Other.cs": "namespace Options { public class Config { public bool Active => false; } }"
+};
+
+it("checks an inherited property's type in its declaring file before accepting the same spelling as a static receiver", async () => {
+  workspace({
+    ...settings,
+    "Base.cs": `using Features; public class Base { protected Config Config { get; } }`,
+    "OtherBase.cs": `using Options; public class OtherBase { protected Config Config { get; } }`,
+    "Reader.cs": `using Features; public class Reader : Base { public bool Run() => Config.Active; }`,
+    "OtherReader.cs": `using Features; public class OtherReader : OtherBase { public bool Run() => Config.Active; }`,
+    "Blocks.cs": `namespace Shared { using Features; public class Parent { protected Config Config { get; } } }
+namespace Shared { using Options; public class Different { protected Config Config { get; } } }
+namespace Shared { public class Unknown { protected Config Config { get; } } }
+namespace Shared { using Config = Options.Config; public class Renamed { protected Config Config { get; } } }`,
+    "Child.cs": `using Features;
+public class Child : Shared.Parent { public bool Read() => Config.Active; }
+public class NotChild : Shared.Different { public bool Wrong() => Config.Active; }
+public class Missing : Shared.Unknown { public bool Bad() => Config.Active; }
+public class Alternate : Shared.Renamed { public bool Alias() => Config.Active; }`
+  });
+  const { between } = await scan();
+  expect(between("OtherReader.cs", "Config.cs")).toEqual([]);
+  expect.soft(between("Reader.cs", "Config.cs")).toEqual([["Run", "Active"]]);
+  // Roslyn binds only Read to the static property. Each repeated namespace has its own imports and aliases.
+  expect(between("Child.cs", "Config.cs")).toEqual([["Read", "Active"]]);
+  expect(between("Child.cs", "Other.cs")).toEqual([]);
+});
+
+it("allows an alias to use enclosing imports without borrowing sibling directives or overriding global::", async () => {
+  workspace({
+    ...settings,
+    "Outer.cs": `using Features; namespace Test; using Defaults = Config; public class Outer { public bool Run() => Defaults.Active; }`,
+    "Same.cs": `namespace App { using Features; using Defaults = Config; public class Same { public bool Run() => Defaults.Active; } }`,
+    "Nearby.cs": `namespace Separated { using Features; }
+namespace Separated.Test { using Defaults = Config; public class Nearby { public bool Run() => Defaults.Active; } }`,
+    "Qualified.cs": `namespace Local { using Features; namespace Inside { using Defaults = global::Config; public class Qualified { public bool Run() => Defaults.Active; } } }`,
+    "Closer.cs": `namespace First { using Features; namespace Next { using Defaults = Config; public class Closer { public bool Run() => Defaults.Active; } } }`,
+    "Many.cs": `using Features; using Options; namespace Many; using Defaults = Config; public class Both { public bool Run() => Defaults.Active; }`
+  });
+  const cold = await scan(true);
+  const { between, bytes, hits } = await scan(true);
+  expect(hits).toBeGreaterThanOrEqual(8);
+  expect(bytes).toEqual(cold.bytes);
+  for (const file of ["Same.cs", "Nearby.cs", "Qualified.cs", "Many.cs"]) {
+    expect(between(file, "Config.cs"), file).toEqual([]);
+    expect(between(file, "Other.cs"), file).toEqual([]);
+  }
+  for (const file of ["Outer.cs", "Closer.cs"]) expect.soft(between(file, "Config.cs"), file).toEqual([["Run", "Active"]]);
+});
+
+it("keeps the two Plan aliases in Bitwarden's IPricingClient signatures distinct", async () => {
+  workspace({
+    "Store.cs": `namespace Bit.Core.Models.StaticStore; public abstract record Plan;`,
+    "Premium.cs": `namespace Bit.Core.Billing.Pricing.Premium; public class Plan { }`,
+    "IPricingClient.cs": `using Bit.Core.Models.StaticStore;
+namespace Bit.Core.Billing.Pricing;
+using OrganizationPlan = Plan;
+using PremiumPlan = Premium.Plan;
+public interface IPricingClient {
+    Task<OrganizationPlan> GetPlanOrThrow();
+    Task<PremiumPlan> GetAvailablePremiumPlan();
+}`
+  });
+  const { between } = await scan();
+  expect(between("IPricingClient.cs", "Premium.cs")).toEqual([[undefined, "Plan"], ["GetAvailablePremiumPlan", "Plan"]]);
+  expect(between("IPricingClient.cs", "Store.cs")).toEqual([[undefined, "Plan"], ["GetPlanOrThrow", "Plan"]]);
+});
+
 it("reads properties named like members of the scanner's own JavaScript objects", async () => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "names-"));
   const names = ["__proto__", "constructor", "toString"];
