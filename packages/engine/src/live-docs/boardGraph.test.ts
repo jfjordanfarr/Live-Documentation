@@ -228,4 +228,39 @@ describe("deriveBoardGraph", () => {
     const result = deriveBoardGraph(simpleBoard, withDocs, "board.md");
     expect(result.wires).toEqual([]);
   });
+
+  it("preserves every serving file when two files inside a system serve the same (kind, name) door regardless of filename order", () => {
+    const build = (firstFile: string, secondFile: string) => {
+      const dupGraph = deriveLiveDocGraph(
+        [
+          doc(`svc/${firstFile}`, {
+            symbols: [{ name: "First", slug: "symbol-first", kind: "method", flags: [], openings: [{ name: "POST api/items", kind: "route" }], references: [], sections: [] }]
+          }),
+          doc(`svc/${secondFile}`, {
+            symbols: [{ name: "Second", slug: "symbol-second", kind: "method", flags: [], openings: [{ name: "POST api/items", kind: "route" }], references: [], sections: [] }]
+          })
+        ],
+        location
+      );
+      const dupBoard: Board = {
+        title: "Duplicates",
+        layer: 3,
+        authored: "### Purpose\nX.",
+        things: [{ name: "Svc", kind: "service", from: "svc", serves: [{ name: "POST api/items", kind: "route" }], holds: [] }],
+        connections: [],
+        legend: [],
+        layout: []
+      };
+      return deriveBoardGraph(dupBoard, dupGraph, "board.md").things[0].doors;
+    };
+
+    expect(build("a.cs", "b.cs")).toEqual([
+      { name: "POST api/items", kind: "route", file: "svc/a.cs" },
+      { name: "POST api/items", kind: "route", file: "svc/b.cs" }
+    ]);
+    expect(build("z.cs", "a.cs")).toEqual([
+      { name: "POST api/items", kind: "route", file: "svc/a.cs" },
+      { name: "POST api/items", kind: "route", file: "svc/z.cs" }
+    ]);
+  });
 });

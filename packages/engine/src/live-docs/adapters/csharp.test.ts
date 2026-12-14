@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ResolvedSymbolLocation } from "../coreTypes";
+import { buildWorkspaceIndexes } from "../discovery";
 import { csharpAdapter } from "./csharp";
 
 describe("csharpAdapter", () => {
@@ -2466,6 +2467,183 @@ describe("csharpAdapter", () => {
         await write("LedgerA.cs", ["namespace Shop { class Ledger { const string Name = \"DecoyTable\"; } }"]);
         await write("LedgerB.cs", ["namespace Shop { class Ledger<T> { const string Name = \"Kept\"; void Run() { Database.SqlQuery<int>(\"SELECT * FROM \" + Name); } } }"]);
         expect(await joined("LedgerB.cs")).not.toContain("Database/dbo.DecoyTable.sql");
+      });
+    });
+
+    describe("SQL provider scoping and 3-part names (Wave 3 counterfactuals)", () => {
+      it("scopes SQL strings by command/connection provider (never file-level using), emitting a typed ghost on mismatch", async () => {
+        await write("Database/install_db.sql", [
+          "CREATE TABLE [dbo].[Domains] ([Id] int IDENTITY(1,1), [name] nvarchar(80));",
+          "GO"
+        ]);
+        await write("LookupMySql.cs", [
+          "using System.Data.SqlClient;",
+          "using MySql.Data.MySqlClient;",
+          "public class LookupMySql {",
+          "  public object Read(string address) {",
+          "    using var connection = new MySqlConnection(address);",
+          "    using var command = new MySqlCommand(\"SELECT name FROM Domains\", connection);",
+          "    return command.ExecuteScalar();",
+          "  }",
+          "}"
+        ]);
+        await write("LookupSql.cs", [
+          "using System.Data.SqlClient;",
+          "using MySql.Data.MySqlClient;",
+          "public class LookupSql {",
+          "  public object Read(string address) {",
+          "    using var connection = new SqlConnection(address);",
+          "    using var command = new SqlCommand(\"SELECT name FROM Domains\", connection);",
+          "    return command.ExecuteScalar();",
+          "  }",
+          "}"
+        ]);
+        await write("MixedMethod.cs", [
+          "using System.Data.SqlClient;",
+          "using MySql.Data.MySqlClient;",
+          "public class MixedMethod {",
+          "  public void Run(SqlConnection sqlConn, MySqlConnection myConn) {",
+          "    var a = new SqlCommand(\"SELECT name FROM Domains\", sqlConn);",
+          "    var b = new MySqlCommand(\"SELECT name FROM Domains\", myConn);",
+          "  }",
+          "}"
+        ]);
+        const { symbols: symbolIndex } = await buildWorkspaceIndexes({
+          targetFiles: [path.join(workspaceRoot, "Database/install_db.sql")],
+          workspaceRoot,
+          fileIndex: written
+        });
+
+        const mysqlRes = await analyze("LookupMySql.cs", symbolIndex);
+        expect(mysqlRes.dependencies.filter((d) => d.basis === "contract")).toEqual([
+          { specifier: "Domains", symbols: [], kind: "import", basis: "contract", opening: "database-object" }
+        ]);
+
+        const sqlRes = await analyze("LookupSql.cs", symbolIndex);
+        expect(sqlRes.dependencies.filter((d) => d.basis === "contract")).toEqual([
+          { specifier: "Database/install_db.sql", resolvedPath: "Database/install_db.sql", symbols: ["dbo.Domains"], kind: "import", basis: "contract" }
+        ]);
+
+        const mixedRes = await analyze("MixedMethod.cs", symbolIndex);
+        expect(mixedRes.dependencies.filter((d) => d.basis === "contract")).toEqual([
+          { specifier: "Database/install_db.sql", resolvedPath: "Database/install_db.sql", symbols: ["dbo.Domains"], kind: "import", basis: "contract" },
+          { specifier: "Domains", symbols: [], kind: "import", basis: "contract", opening: "database-object" }
+        ]);
+      });
+
+      it("scopes SQL strings passed to a same-class helper (PowerDNS pattern) and refuses conflicting overloads", async () => {
+        await write("Database/install_db.sql", [
+          "CREATE TABLE [dbo].[Domains] ([Id] int IDENTITY(1,1), [name] nvarchar(80));",
+          "GO"
+        ]);
+        await write("PowerDNS.cs", [
+          "using System.Data;",
+          "using MySql.Data.MySqlClient;",
+          "public class PowerDNS {",
+          "  public void GetZones() { var r = ExecuteReader(\"SELECT name FROM domains\"); }",
+          "  public IDataReader ExecuteReader(string sql, params MySqlParameter[] parameters) {",
+          "    var conn = new MySqlConnection(\"\");",
+          "    var cmd = new MySqlCommand(sql, conn);",
+          "    return cmd.ExecuteReader();",
+          "  }",
+          "}"
+        ]);
+        await write("AmbiguousHelper.cs", [
+          "using System.Data;",
+          "using System.Data.SqlClient;",
+          "using MySql.Data.MySqlClient;",
+          "public class AmbiguousHelper {",
+          "  public void GetZones() { var r = ExecuteReader(\"SELECT name FROM domains\"); }",
+          "  public IDataReader ExecuteReader(string sql) { return new SqlCommand(sql).ExecuteReader(); }",
+          "  public IDataReader ExecuteReader(string sql, MySqlParameter p) { return new MySqlCommand(sql).ExecuteReader(); }",
+          "}"
+        ]);
+        const { symbols: symbolIndex } = await buildWorkspaceIndexes({
+          targetFiles: [path.join(workspaceRoot, "Database/install_db.sql")],
+          workspaceRoot,
+          fileIndex: written
+        });
+
+        const pdns = await analyze("PowerDNS.cs", symbolIndex);
+        expect(pdns.dependencies.filter((d) => d.basis === "contract")).toEqual([
+          { specifier: "domains", symbols: [], kind: "import", basis: "contract", opening: "database-object" }
+        ]);
+
+        // Conflicting overloads leave provider ambiguous (undefined), so single-creator link still holds.
+        const ambig = await analyze("AmbiguousHelper.cs", symbolIndex);
+        expect(ambig.dependencies.filter((d) => d.basis === "contract").map((d) => d.resolvedPath)).toEqual(["Database/install_db.sql"]);
+      });
+
+      it("selects the positively marked engine creator (DBTag pattern) and never lets an unmarked creator win by elimination", async () => {
+        await write("Db/SqlServer/Create.sql", ["CREATE TABLE [dbo].[mp_Sites] ([SiteID] int IDENTITY(1,1));", "GO"]);
+        await write("Db/MySql/Create.sql", ["CREATE TABLE `mp_Sites` (`SiteID` int(11) NOT NULL AUTO_INCREMENT) ENGINE=MyISAM;"]);
+        await write("Db/Unmarked/Create.sql", ["CREATE TABLE mp_Sites (SiteID int NOT NULL);"]);
+        await write("Db/SqlServer/OnlyOther.sql", ["CREATE TABLE [dbo].[mp_Only] ([Id] int IDENTITY(1,1));", "GO"]);
+        await write("Db/Unmarked/OnlyOther.sql", ["CREATE TABLE mp_Only (Id int NOT NULL);"]);
+        await write("DBTag.cs", [
+          "using System.Data;",
+          "using MySql.Data.MySqlClient;",
+          "public static class DBTag {",
+          "  public static IDataReader GetBySite(int siteId) {",
+          "    const string sqlCommand = \"SELECT SiteGuid FROM mp_Sites WHERE SiteID = ?ID\";",
+          "    return MySqlHelper.ExecuteReader(\"\", sqlCommand);",
+          "  }",
+          "  public static IDataReader GetOnly() {",
+          "    return MySqlHelper.ExecuteReader(\"\", \"SELECT Id FROM mp_Only\");",
+          "  }",
+          "}"
+        ]);
+
+        // Case 1: marked SQL Server + marked MySQL (no unmarked creator) -> MySQL positively matches MySql/Create.sql.
+        const { symbols: markedOnly } = await buildWorkspaceIndexes({
+          targetFiles: [
+            path.join(workspaceRoot, "Db/SqlServer/Create.sql"),
+            path.join(workspaceRoot, "Db/MySql/Create.sql")
+          ],
+          workspaceRoot,
+          fileIndex: written
+        });
+        const resMarked = await analyze("DBTag.cs", markedOnly);
+        expect(resMarked.dependencies.filter((d) => d.resolvedPath).map((d) => d.resolvedPath)).toEqual(["Db/MySql/Create.sql"]);
+
+        // Case 2: marked SQL Server + unmarked script -> unmarked script MUST NOT win by elimination!
+        const { symbols: withUnmarked } = await buildWorkspaceIndexes({
+          targetFiles: [
+            path.join(workspaceRoot, "Db/SqlServer/OnlyOther.sql"),
+            path.join(workspaceRoot, "Db/Unmarked/OnlyOther.sql")
+          ],
+          workspaceRoot,
+          fileIndex: written
+        });
+        const resUnmarked = await analyze("DBTag.cs", withUnmarked);
+        expect(resUnmarked.dependencies.filter((d) => d.resolvedPath)).toEqual([]);
+        expect(resUnmarked.notices).toContainEqual({ reason: "names several scripts create, left unlinked", subject: "mp_Only" });
+      });
+
+      it("never binds a 3-part cross-database SQL name to a local single-scan object", async () => {
+        await write("Database/dbo.Orders.sql", ["CREATE TABLE dbo.Orders (Id INT);", "GO"]);
+        await write("Database/dbo.usp_Run.sql", ["CREATE PROCEDURE dbo.usp_Run AS SELECT 1;", "GO"]);
+        await write("Reader.cs", [
+          "public class Reader {",
+          "  public void Run(System.Data.SqlClient.SqlConnection c) {",
+          "    var cmd = new System.Data.SqlClient.SqlCommand(\"SELECT * FROM OtherDb.dbo.Orders; EXEC OtherDb.dbo.usp_Run;\", c);",
+          "  }",
+          "}"
+        ]);
+        const { symbols: symbolIndex } = await buildWorkspaceIndexes({
+          targetFiles: [
+            path.join(workspaceRoot, "Database/dbo.Orders.sql"),
+            path.join(workspaceRoot, "Database/dbo.usp_Run.sql")
+          ],
+          workspaceRoot,
+          fileIndex: written
+        });
+        const res = await analyze("Reader.cs", symbolIndex);
+        expect(res.dependencies.filter((d) => d.resolvedPath)).toEqual([]);
+        expect(res.dependencies.filter((d) => d.basis === "contract")).toEqual([
+          { specifier: "OtherDb.dbo.Orders", symbols: [], kind: "import", basis: "contract", opening: "database-object" },
+          { specifier: "OtherDb.dbo.usp_Run", symbols: [], kind: "import", basis: "contract", opening: "procedure" }
+        ]);
       });
     });
   });

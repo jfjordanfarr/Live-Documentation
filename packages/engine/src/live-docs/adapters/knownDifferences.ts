@@ -35,14 +35,6 @@ export interface KnownCause {
  */
 export const KNOWN_CAUSES: readonly KnownCause[] = [
   {
-    cause: "SQL, PostgreSQL's dollar-quoted strings: the reader lexes `$$ … $$` as SQL, so an apostrophe in it opens a string that runs on, and a function's body, a dollar-quoted string, is read as statements.",
-    truth: "PostgreSQL's \"Dollar-Quoted String Constants\": \"no characters inside a dollar-quoted string are ever escaped\"; the body is one string.",
-    corpora: "A plain search finds a dollar quote 160 times in 8 .sql files (mojoPortal's PostgreSQL scripts).",
-    cases: [
-      "openings.test.ts > database objects in PostgreSQL's and MySQL's spellings > reads past a dollar-quoted string that holds an apostrophe"
-    ]
-  },
-  {
     cause: "SQL, a module's body read by T-SQL's rule: a PostgreSQL function and a MySQL procedure are taken to run to the end of their batch, which a script of either never marks, so every table after them is taken for one their body makes.",
     truth: "PostgreSQL's CREATE FUNCTION ends at its statement's end, the body being a string; MySQL's CREATE PROCEDURE ends with its one body statement, `BEGIN … END`, which the client's DELIMITER lets hold `;`.",
     corpora: "A plain search finds no `DELIMITER` in the corpora's .sql files; the PostgreSQL functions are among the 160 dollar quotes above.",

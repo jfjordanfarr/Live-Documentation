@@ -31,4 +31,27 @@ describe("renderBoardReport with files", () => {
     expect(lines.some((line) => line.startsWith("    files"))).toBe(false);
     expect(lines.some((line) => line.includes(" uses "))).toBe(false);
   });
+
+  it("names the serving file when two files in a thing serve the same (kind, name) door", () => {
+    const dupDerived = {
+      things: [{
+        thing: { name: "svc", kind: "service", holds: [] },
+        folder: "svc",
+        files: ["svc/a.cs", "svc/b.cs"],
+        doors: [
+          { name: "POST api/items", kind: "route", file: "svc/a.cs" },
+          { name: "POST api/items", kind: "route", file: "svc/b.cs" },
+          { name: "GET api/health", kind: "route", file: "svc/a.cs" }
+        ],
+        standsOn: [],
+        ghosts: []
+      }],
+      wires: [],
+      issues: []
+    } as unknown as BoardGraph;
+    const lines = renderBoardReport("board.md", "A board", [""], dupDerived, []);
+    expect(lines).toContain("    serves POST api/items (route) in svc/a.cs");
+    expect(lines).toContain("    serves POST api/items (route) in svc/b.cs");
+    expect(lines).toContain("    serves GET api/health (route)");
+  });
 });

@@ -113,8 +113,15 @@ export function renderBoardReport(boardPath: string, title: string, scans: strin
     const holds = entry.thing.holds.length ? `  holds ${entry.thing.holds.join(", ")}` : "";
     const source = entry.folder !== undefined ? `  from ${entry.folder || "."}: ${entry.files.length} file${entry.files.length === 1 ? "" : "s"}` : entry.thing.from ? `  from ${entry.thing.from}` : holds ? "" : "  no folder in this scan";
     lines.push(`  ${entry.thing.name}${kind}${source}${holds}`);
+    const doorCounts = new Map<string, number>();
     for (const door of entry.doors) {
-      lines.push(`    serves ${door.name} (${door.kind})`);
+      const key = `${door.kind}\u0000${door.name}`;
+      doorCounts.set(key, (doorCounts.get(key) ?? 0) + 1);
+    }
+    for (const door of entry.doors) {
+      const key = `${door.kind}\u0000${door.name}`;
+      const fileNote = door.file && (doorCounts.get(key) ?? 0) > 1 ? ` in ${door.file}` : "";
+      lines.push(`    serves ${door.name} (${door.kind})${fileNote}`);
     }
     if (entry.standsOn.length) {
       lines.push(`    stands on ${entry.standsOn.map((item) => item.label).join(", ")}`);

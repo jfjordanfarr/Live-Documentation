@@ -168,7 +168,11 @@ export function matchCrossScanTargets(
     return none;
   }
   if (dep.basis === "configuration") {
-    return { targets: index.doors.filter((door) => door.scan !== scan && door.kind === ADDRESS_KIND && door.name === name), several: [] };
+    if (dep.to !== undefined) {
+      return none;
+    }
+    const listeners = index.doors.filter((door) => door.scan !== scan && door.kind === ADDRESS_KIND && door.name === name);
+    return new Set(listeners.map((door) => door.file)).size <= 1 ? { targets: listeners, several: [] } : { targets: [], several: listeners };
   }
   // Like to like: a name kept without a link lands only on doors of the kind its line says, a linked one only on doors
   // of its own door's kind, and a kept line of the old form, which says no kind, on a route or a database object as
@@ -305,7 +309,8 @@ export function deriveEstateGraph(scans: EstateScan[], config: Pick<LiveDocument
         crossIndex
       );
       if (several.length > 0) {
-        unjoined.push({ file: file.codePath, label: edge.label, ...(edge.opening ? { opening: edge.opening } : {}), candidates: [...new Set(several.map((door) => door.file))].sort(compare) });
+        const opening = edge.opening ?? (edge.basis === "configuration" ? ADDRESS_KIND : undefined);
+        unjoined.push({ file: file.codePath, label: edge.label, ...(opening ? { opening } : {}), candidates: [...new Set(several.map((door) => door.file))].sort(compare) });
       }
       // Snapshot before mutating `edge` so a `toSymbol` written on target[0] (or on a home-linked route) never leaks
       // onto subsequent targets that have no symbol slug.

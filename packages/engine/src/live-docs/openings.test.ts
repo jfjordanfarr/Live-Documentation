@@ -13,6 +13,7 @@ import {
   procedureByName,
   procedureCreatedBySeveral,
   procedureNameKept,
+  readSql,
   routeSegments,
   routesMatch,
   routeSymbolName,
@@ -83,15 +84,15 @@ describe("database objects", () => {
   it("reads written names down to schema and object, noting a linked server", () => {
     expect(sqlObjectName("dbo.usp_PostPayment")).toEqual({ parts: ["dbo", "usp_postpayment"], linked: false });
     expect(sqlObjectName("[dbo].[Payment]")).toEqual({ parts: ["dbo", "payment"], linked: false });
-    expect(sqlObjectName("Payments.dbo.Payment")).toEqual({ parts: ["dbo", "payment"], linked: false });
+    expect(sqlObjectName("Payments.dbo.Payment")).toEqual({ parts: ["dbo", "payment"], linked: false, database: "payments" });
     expect(sqlObjectName("ORACLE_CENTRAL..CENTRAL.ACCOUNT")).toEqual({ parts: ["central", "account"], linked: true });
     expect(sqlObjectName("Payment")).toEqual({ parts: ["payment"], linked: false });
   });
 
   it("reads database..name as the database's object in the default schema, dbo, and never as a linked server's", () => {
-    expect(sqlObjectName("SisterDb..Orders")).toEqual({ parts: ["dbo", "orders"], linked: false });
+    expect(sqlObjectName("SisterDb..Orders")).toEqual({ parts: ["dbo", "orders"], linked: false, database: "sisterdb" });
     expect(sqlObjectName("SisterDb..Orders")).toEqual(sqlObjectName("SisterDb.dbo.Orders"));
-    expect(sqlObjectName("[Sister Db]..[Orders]")).toEqual({ parts: ["dbo", "orders"], linked: false });
+    expect(sqlObjectName("[Sister Db]..[Orders]")).toEqual({ parts: ["dbo", "orders"], linked: false, database: "sister db" });
     expect(sqlObjectName("ORACLE_CENTRAL.CENTRAL_DB..ACCOUNT")).toEqual({ parts: ["account"], linked: true });
     expect(sqlObjectName("ORACLE_CENTRAL...ACCOUNT")).toEqual({ parts: ["account"], linked: true });
   });
@@ -445,7 +446,7 @@ describe("database objects", () => {
       "FROM [odd \"quoted\" schema].it's"
     ]);
     expect(sqlObjectName("tests.[test fn.sums ]]the[[ open ones]")).toEqual({ parts: ["tests", "test fn.sums ]the[[ open ones"], linked: false });
-    expect(sqlObjectName("[Billing].[dbo].[Invoice]")).toEqual({ parts: ["dbo", "invoice"], linked: false });
+    expect(sqlObjectName("[Billing].[dbo].[Invoice]")).toEqual({ parts: ["dbo", "invoice"], linked: false, database: "billing" });
   });
 
   // SQLite's answers (`node:sqlite`, SQLite 3.54.1, each script run in an empty database in memory, 2026-11-21): the
@@ -608,6 +609,32 @@ describe("database objects in PostgreSQL's and MySQL's spellings", () => {
       "$$ LANGUAGE plpgsql;",
       "CREATE TABLE after_it (id int);"
     ].join("\n"))).toEqual(["sql-function touch", "table after_it"]);
+  });
+
+  // MySQL's `DELIMITER $$` redefines the statement terminator across multiple procedures until `DELIMITER ;`:
+  // subsequent `END $$` / `END$$` terminators must not open PostgreSQL dollar-quoted strings and swallow the next procedure.
+  it("reads multiple MySQL procedures terminated by DELIMITER $$ without swallowing procedures as PostgreSQL dollar-quotes", () => {
+    const spaced = [
+      "DELIMITER $$",
+      "CREATE PROCEDURE foo() BEGIN SELECT * FROM Users; END $$",
+      "CREATE PROCEDURE bar() BEGIN SELECT * FROM Orders; END $$",
+      "DELIMITER ;"
+    ].join("\n");
+    const parsedSpaced = readSql(spaced);
+    expect(parsedSpaced.sqlEngine).toBe("mysql");
+    expect(parsedSpaced.declarations.map((d) => `${d.kind} ${d.name}`)).toEqual(["procedure foo", "procedure bar"]);
+    expect(parsedSpaced.references.map((r) => `${r.verb} ${r.name.parts.join(".")}`)).toEqual(["FROM users", "FROM orders"]);
+
+    const tight = [
+      "DELIMITER $$",
+      "CREATE PROCEDURE alpha() BEGIN SELECT * FROM Accounts; END$$",
+      "CREATE PROCEDURE beta() BEGIN SELECT * FROM Invoices; END$$",
+      "DELIMITER ;"
+    ].join("\n");
+    const parsedTight = readSql(tight);
+    expect(parsedTight.sqlEngine).toBe("mysql");
+    expect(parsedTight.declarations.map((d) => `${d.kind} ${d.name}`)).toEqual(["procedure alpha", "procedure beta"]);
+    expect(parsedTight.references.map((r) => `${r.verb} ${r.name.parts.join(".")}`)).toEqual(["FROM accounts", "FROM invoices"]);
   });
 
   // "CREATE MATERIALIZED VIEW": PostgreSQL's (and Oracle's) lasting view whose rows are kept.

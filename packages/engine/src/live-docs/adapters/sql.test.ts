@@ -104,18 +104,18 @@ describe("sqlAdapter", () => {
     const symbolIndex: WorkspaceSymbolIndex = new Map();
     for (const file of Object.keys(files)) {
       const result = await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot });
-      for (const symbol of result?.symbols ?? []) symbolIndex.set(symbol.name, [...(symbolIndex.get(symbol.name) ?? []), { sourcePath: file, anchor: "", kind: symbol.kind }]);
+      for (const symbol of result?.symbols ?? []) {
+        symbolIndex.set(symbol.name, [...(symbolIndex.get(symbol.name) ?? []), { sourcePath: file, anchor: "", kind: symbol.kind, ...(result?.sqlEngine ? { sqlEngine: result.sqlEngine } : {}) }]);
+      }
     }
     const results = new Map<string, Awaited<ReturnType<typeof sqlAdapter.analyze>>>();
     for (const file of Object.keys(files)) results.set(file, await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, symbolIndex }));
     return results;
   }
 
-  it("binds a one-part name as T-SQL does, by its module's schema and then dbo, and reads database..name as database.dbo.name", async () => {
-    // ScriptDom gives the parts: `Orders` stands in dbo.ListOrders; `SisterDb..Orders` writes a database and leaves the schema
-    // out. Microsoft's documentation gives the binding: a module's one-part name is its schema's, then dbo's; an omitted
-    // schema is a user's default, dbo unless set. So each of the three is dbo.Orders, read from source like any name of
-    // this server, and archive.Orders is no object any of them names.
+  it("binds a one-part name as T-SQL does, by its module's schema and then dbo, and keeps explicit 3-part cross-database names as contracts", async () => {
+    // `Orders` stands in dbo.ListOrders and binds to local dbo.Orders (never archive.Orders); `SisterDb..Orders` and
+    // `SisterDb.dbo.Orders` explicitly name another database and stay kept contracts rather than binding locally.
     const results = await readScripts({
       "tables.sql":  "CREATE TABLE dbo.Orders (Id INT NOT NULL PRIMARY KEY);",
       "archive.sql": "CREATE TABLE archive.Orders (Id INT NOT NULL PRIMARY KEY);",
@@ -131,7 +131,9 @@ describe("sqlAdapter", () => {
     });
 
     expect(results.get("procs.sql")?.dependencies).toEqual([
-      { specifier: "tables.sql", resolvedPath: "tables.sql", symbols: ["dbo.Orders"], kind: "import" }
+      { specifier: "tables.sql", resolvedPath: "tables.sql", symbols: ["dbo.Orders"], kind: "import" },
+      { specifier: "SisterDb..Orders", symbols: [], kind: "import", basis: "contract", opening: "database-object" },
+      { specifier: "SisterDb.dbo.Orders", symbols: [], kind: "import", basis: "contract", opening: "database-object" }
     ]);
   });
 
@@ -194,7 +196,9 @@ describe("sqlAdapter", () => {
     const symbolIndex: WorkspaceSymbolIndex = new Map();
     for (const file of Object.keys(files).filter((name) => name.endsWith(".sql"))) {
       const result = await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex });
-      for (const symbol of result?.symbols ?? []) symbolIndex.set(symbol.name, [...(symbolIndex.get(symbol.name) ?? []), { sourcePath: file, anchor: "", kind: symbol.kind }]);
+      for (const symbol of result?.symbols ?? []) {
+        symbolIndex.set(symbol.name, [...(symbolIndex.get(symbol.name) ?? []), { sourcePath: file, anchor: "", kind: symbol.kind, ...(result?.sqlEngine ? { sqlEngine: result.sqlEngine } : {}) }]);
+      }
     }
     return async (file) => ((await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot, fileIndex, symbolIndex }))?.dependencies ?? [])
       .map((dependency) => `${dependency.specifier} ${dependency.symbols.join(",")}`);
@@ -350,5 +354,85 @@ describe("sqlAdapter", () => {
       "sql-function dbo.fn_Balance @5"
     ]);
     expect(result?.dependencies).toEqual([]);
+  });
+
+  describe("3-part cross-database names, OPENQUERY, and token-stream dialect guards (Wave 3)", () => {
+    it("keeps explicit 3-part cross-database names as contracts rather than binding locally, while preserving OPENQUERY and 4-part linked-server bridges across engines", async () => {
+      const results = await readScripts({
+        "tables.sql": "CREATE TABLE dbo.Orders (Id INT IDENTITY(1,1));\nGO",
+        "oracle.sql": "CREATE TABLE CENTRAL.ACCOUNT (ACCOUNT_NO VARCHAR2(32), BALANCE NUMBER(18, 2));",
+        "caller.sql": [
+          "CREATE PROCEDURE dbo.Run AS",
+          "BEGIN",
+          "  SELECT Id FROM OtherDb.dbo.Orders;",
+          "  SELECT Id FROM SisterDb..Orders;",
+          "  SELECT * FROM OPENQUERY(ORACLE_CENTRAL, 'SELECT BALANCE FROM CENTRAL.ACCOUNT');",
+          "  SELECT BALANCE FROM ORACLE_CENTRAL..CENTRAL.ACCOUNT;",
+          "END;",
+          "GO"
+        ].join("\n")
+      });
+
+      expect(results.get("caller.sql")?.dependencies).toEqual([
+        { specifier: "oracle.sql", resolvedPath: "oracle.sql", symbols: ["CENTRAL.ACCOUNT"], kind: "import", basis: "contract" },
+        { specifier: "OtherDb.dbo.Orders", symbols: [], kind: "import", basis: "contract", opening: "database-object" },
+        { specifier: "SisterDb..Orders", symbols: [], kind: "import", basis: "contract", opening: "database-object" }
+      ]);
+    });
+
+    it("never misclassifies dialect from column names, arithmetic slashes, ISO SQL, PG %TYPE, Oracle PRAGMA, or comments/strings", async () => {
+      const scripts: Record<string, string> = {
+        "tsql-tricky.sql": [
+          "/* /* AUTO_INCREMENT */ */",
+          "CREATE TABLE dbo.Items (Id INT IDENTITY(1,1), Engine VARCHAR(20), Delimiter CHAR(1));",
+          "GO",
+          "SELECT Id, '-- AUTO_INCREMENT', 10",
+          "/",
+          "2 FROM dbo.Items WHERE Engine = 'InnoDB';",
+          "SELECT *",
+          "FROM",
+          "#TempTable;"
+        ].join("\n"),
+        "pg-tricky.sql": [
+          "CREATE TABLE items (id BIGSERIAL PRIMARY KEY, payload JSONB);",
+          "CREATE OR REPLACE FUNCTION fn_copy() RETURNS void AS $$",
+          "DECLARE r items%ROWTYPE; v items.id%TYPE;",
+          "BEGIN NULL; END;",
+          "$$ LANGUAGE plpgsql;"
+        ].join("\n"),
+        "pg-identity.sql": [
+          "CREATE TABLE ledger (id INT GENERATED ALWAYS AS IDENTITY (START WITH 1), payload JSONB);"
+        ].join("\n"),
+        "oracle-pragma.sql": [
+          "CREATE OR REPLACE PACKAGE pkg_audit AS",
+          "  PROCEDURE log_it(msg VARCHAR2);",
+          "END;",
+          "/",
+          "CREATE OR REPLACE PACKAGE BODY pkg_audit AS",
+          "  PROCEDURE log_it(msg VARCHAR2) IS",
+          "    PRAGMA AUTONOMOUS_TRANSACTION;",
+          "  BEGIN NULL; END;",
+          "END;",
+          "/"
+        ].join("\n"),
+        "mysql-lang-sql.sql": [
+          "CREATE TABLE `items` (`id` INT NOT NULL AUTO_INCREMENT) ENGINE=InnoDB;",
+          "CREATE FUNCTION fn_one() RETURNS INT LANGUAGE SQL RETURN 1;"
+        ].join("\n"),
+        "mysql-delimiter.sql": [
+          "DELIMITER $$",
+          "CREATE PROCEDURE p_one() BEGIN SELECT 1; END$$",
+          "DELIMITER ;"
+        ].join("\n")
+      };
+      for (const [file, text] of Object.entries(scripts)) await fs.writeFile(path.join(workspaceRoot, file), text, "utf8");
+      const engineOf = async (file: string) => (await sqlAdapter.analyze({ absolutePath: path.join(workspaceRoot, file), workspaceRoot }))?.sqlEngine;
+      expect(await engineOf("tsql-tricky.sql")).toBe("sqlserver");
+      expect(await engineOf("pg-tricky.sql")).toBe("postgresql");
+      expect(await engineOf("pg-identity.sql")).toBe("postgresql");
+      expect(await engineOf("oracle-pragma.sql")).toBe("oracle");
+      expect(await engineOf("mysql-lang-sql.sql")).toBe("mysql");
+      expect(await engineOf("mysql-delimiter.sql")).toBe("mysql");
+    });
   });
 });

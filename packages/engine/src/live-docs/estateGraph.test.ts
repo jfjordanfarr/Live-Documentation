@@ -350,4 +350,35 @@ describe("deriveEstateGraph", () => {
     expect(contains("a", "ab")).toBe(false);
     expect(contains("a/b", "a")).toBe(false);
   });
+
+  it("leaves a cross-scan WCF address unlinked (preserving fromSymbol) and records candidates in unjoined when 2+ scans listen on it", () => {
+    const client = scan(
+      doc("App.config", {
+        symbols: [symbol("CalcClient", "symbol-calcclient", "endpoint")],
+        dependencies: [{
+          label: "http://localhost:8000/svc",
+          from: { name: "CalcClient", slug: "symbol-calcclient" },
+          qualifiers: ["configuration"]
+        }]
+      })
+    );
+    const svcA = scan(doc("App.config", { symbols: [symbol("http://localhost:8000/svc", "symbol-addr", "address")] }));
+    const svcB = scan(doc("App.config", { symbols: [symbol("http://localhost:8000/svc", "symbol-addr", "address")] }));
+    const joined = deriveEstateGraph([
+      { folder: "Client", graph: client },
+      { folder: "ServiceA", graph: svcA },
+      { folder: "ServiceB", graph: svcB }
+    ], location);
+    expect(joined.files["Client/App.config"].edges).toEqual([
+      { kind: "import", label: "http://localhost:8000/svc", basis: "configuration", from: "symbol-calcclient" }
+    ]);
+    expect(joined.unjoined).toEqual([
+      {
+        file: "Client/App.config",
+        label: "http://localhost:8000/svc",
+        opening: "address",
+        candidates: ["ServiceA/App.config", "ServiceB/App.config"]
+      }
+    ]);
+  });
 });

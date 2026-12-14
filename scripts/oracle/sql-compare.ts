@@ -94,9 +94,9 @@
  *         this name, SQL Server then looks for a table DBZ.dbo.TableY."
  *         (SQL Server 2008 Books Online, "Object Visibility and Qualification
  *         Rules"). It is read as the three-part `database.<default>.name`,
- *         and a three-part name, like a two-part one, is matched by its
- *         schema and name to the folder's objects, the database not being
- *         one the text ties to a folder;
+ *         and an explicit three-part name (`database.schema.name`,
+ *         `database..name`) names another database so it never binds locally
+ *         within one scan — it stays a kept contract name for cross-scan joins;
  *       * the user's default schema is no fact of the text. The grading takes
  *         `dbo`, which "By default, users created with the CREATE USER
  *         Transact-SQL command have dbo as their default schema" (the
@@ -313,6 +313,8 @@ export function searchedSchemas(reference: Pick<ScriptDomReference, "how" | "nam
  * without a written schema is in its creator's default schema, taken as `dbo`.
  */
 export function bindName<Created extends { named: ScriptDomName }>(reference: Pick<ScriptDomReference, "how" | "name" | "module">, created: Created[]): Created[] {
+  // An explicit 3-part name (`OtherDb.dbo.Orders`, `SisterDb..Orders`) names another database and never binds locally.
+  if (reference.name.database !== undefined && reference.name.server === undefined) return [];
   const name    = reference.name.name.toLowerCase();
   const same    = created.filter((object) => object.named.name.toLowerCase() === name);
   for (const schema of searchedSchemas(reference)) {
@@ -417,15 +419,18 @@ interface AdapterReading {
 
 async function readWithAdapter(root: string, files: string[]): Promise<AdapterReading> {
   const symbols = new Map<string, PublicSymbolEntry[]>();
+  const engines = new Map<string, import("@live-documentation/engine/live-docs/coreTypes").SqlEngine | undefined>();
   for (const file of files) {
     const result = await sqlAdapter.analyze({ absolutePath: path.join(root, file), workspaceRoot: root });
     symbols.set(file, result?.symbols ?? []);
+    engines.set(file, result?.sqlEngine);
   }
   const symbolIndex: WorkspaceSymbolIndex = new Map();
   for (const [file, entries] of symbols) {
+    const sqlEngine = engines.get(file);
     for (const symbol of entries) {
       const locations = symbolIndex.get(symbol.name) ?? [];
-      locations.push({ sourcePath: file, anchor: "", kind: symbol.kind });
+      locations.push({ sourcePath: file, anchor: "", kind: symbol.kind, ...(sqlEngine ? { sqlEngine } : {}) });
       symbolIndex.set(symbol.name, locations);
     }
   }

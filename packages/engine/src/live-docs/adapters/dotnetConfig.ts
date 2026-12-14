@@ -14,7 +14,7 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, WorkspaceSymbolIndex } from "../core";
-import type { SourceNotice } from "../coreTypes";
+import type { SourceNotice, WcfListenerMeta } from "../coreTypes";
 import { ADDRESS_KIND, SERVICE_CONTRACT_KIND } from "../openings";
 import { resolveWorkspaceTypes, wcfServiceContracts } from "./csharp";
 import { projectReach } from "./dotnetProjects";
@@ -51,31 +51,72 @@ function customSchemes(model: XmlElement): Map<string, string | undefined> {
   return named;
 }
 
+/** Why a WCF client endpoint address draws no link although configurations of the scan listen on it. */
+export const WCF_ADDRESS_REASONS = {
+  several: "WCF addresses two or more configurations listen on, left unlinked"
+} as const;
+
+/** Transport schemes a standard WCF binding name uses, or undefined for an unknown/custom binding. */
+function standardBindingSchemes(binding: string | undefined): string[] | undefined {
+  switch (binding?.toLowerCase()) {
+    case "nettcpbinding": case "mextcpbinding": case "nettcpcontextbinding": return ["net.tcp"];
+    case "netnamedpipebinding": case "mexnamedpipebinding": return ["net.pipe"];
+    case "netmsmqbinding": case "msmqintegrationbinding": return ["net.msmq"];
+    case "mexhttpbinding": return ["http"];
+    case "basichttpsbinding": case "nethttpsbinding": case "mexhttpsbinding": return ["https"];
+    case "basichttpbinding": case "nethttpbinding": case "basichttpcontextbinding":
+    case "webhttpbinding": case "wshttpbinding":
+    case "wshttpcontextbinding": case "wsdualhttpbinding": case "wsfederationhttpbinding":
+    case "ws2007httpbinding": case "ws2007federationhttpbinding": return ["http", "https"];
+    default: return undefined;
+  }
+}
+
 /** Never let declaration order choose between two addresses, even when their schemes agree. */
 function baseAddressFor(bases: string[], endpoint: XmlElement, custom?: ReadonlyMap<string, string | undefined>): string | undefined {
   if (bases.length === 0) return undefined;
   const binding = attribute(endpoint, "binding");
-  let schemes: string[];
-  switch (binding) {
-    case "customBinding": {
-      const scheme = custom?.get(attribute(endpoint, "bindingConfiguration") ?? "");
-      if (!scheme) return undefined;
-      schemes = [scheme];
-      break;
-    }
-    case "netTcpBinding": case "mexTcpBinding": case "netTcpContextBinding": schemes = ["net.tcp"]; break;
-    case "netNamedPipeBinding": case "mexNamedPipeBinding": schemes = ["net.pipe"]; break;
-    case "netMsmqBinding": case "msmqIntegrationBinding": schemes = ["net.msmq"]; break;
-    case "mexHttpBinding": schemes = ["http"]; break;
-    case "basicHttpsBinding": case "netHttpsBinding": case "mexHttpsBinding": schemes = ["https"]; break;
-    case "basicHttpBinding": case "netHttpBinding": case "basicHttpContextBinding":
-    case "webHttpBinding": case "wsHttpBinding":
-    case "wsHttpContextBinding": case "wsDualHttpBinding": case "wsFederationHttpBinding":
-    case "ws2007HttpBinding": case "ws2007FederationHttpBinding": schemes = ["http", "https"]; break;
-    default: return undefined;
+  let schemes: string[] | undefined;
+  if (binding?.toLowerCase() === "custombinding") {
+    const scheme = custom?.get(attribute(endpoint, "bindingConfiguration") ?? "");
+    if (!scheme) return undefined;
+    schemes = [scheme];
+  } else {
+    schemes = standardBindingSchemes(binding);
   }
+  if (!schemes) return undefined;
   const matched = bases.filter(base => schemes.some(scheme => base.toLowerCase().startsWith(`${scheme}://`)));
   return matched.length === 1 ? matched[0] : undefined;
+}
+
+/** Transport scheme of an endpoint's binding when uniquely known (`customBinding` via its transport element, or single-scheme standard binding). */
+function endpointScheme(endpoint: XmlElement, custom?: ReadonlyMap<string, string | undefined>): string | undefined {
+  const binding = attribute(endpoint, "binding");
+  if (binding?.toLowerCase() === "custombinding") {
+    return custom?.get(attribute(endpoint, "bindingConfiguration") ?? "");
+  }
+  const schemes = standardBindingSchemes(binding);
+  return schemes?.length === 1 ? schemes[0] : undefined;
+}
+
+/** Whether a WCF client binding and listener binding can speak on the wire. Unknown/omitted bindings never contradict. */
+function wcfBindingsCompatible(client: { binding?: string; scheme?: string }, listener: WcfListenerMeta): boolean {
+  if (!client.binding || !listener.binding) return true;
+  const clientLower = client.binding.toLowerCase();
+  const listenerLower = listener.binding.toLowerCase();
+  if (clientLower !== "custombinding" && listenerLower !== "custombinding") {
+    return clientLower === listenerLower;
+  }
+  const clientSchemes = client.scheme ? [client.scheme] : standardBindingSchemes(clientLower);
+  const listenerSchemes = listener.scheme ? [listener.scheme] : standardBindingSchemes(listenerLower);
+  if (!clientSchemes || !listenerSchemes) return true;
+  return clientSchemes.some((scheme) => listenerSchemes.includes(scheme));
+}
+
+/** Whether resolved SOAP contract sets overlap when both client and listener resolved contracts in reach. */
+function wcfContractsCompatible(clientContracts: readonly string[], listenerContracts?: readonly string[]): boolean {
+  if (clientContracts.length === 0 || !listenerContracts || listenerContracts.length === 0) return true;
+  return clientContracts.some((contract) => listenerContracts.includes(contract));
 }
 
 function absoluteAddress(address: string, base: string | undefined): string | undefined {
@@ -124,7 +165,8 @@ export const dotnetConfigAdapter: LanguageAdapter = {
     const hostedContracts = new Map<XmlElement, Set<string>>();
     const serviceNames    = new Set<string>();
     const contractNames   = new Set<string>();
-    const clients = new Map<string, Set<string | undefined>>();
+    const pendingClients: Array<{ address: string; name?: string; binding?: string; scheme?: string; contract?: string }> = [];
+    const pendingListeners: Array<{ address: string; binding?: string; scheme?: string; contract?: string }> = [];
     const repeatedNames = new Set<string>();
     const models          = new Map<string, EntityModelName>();
     const packages: DependencyEntry[] = [];
@@ -168,7 +210,10 @@ export const dotnetConfigAdapter: LanguageAdapter = {
         case "endpoint": {
           const name     = attribute(element, "name");
           const address  = attribute(element, "address");
+          const binding  = attribute(element, "binding")?.trim() || undefined;
           const contract = attribute(element, "contract");
+          const model    = xmlAncestor(element, "system.serviceModel");
+          const scheme   = endpointScheme(element, model && bindings.get(model));
           if (contract && under("system.serviceModel")) contractNames.add(contract);
           if (under("client")) {
             // publish coalesces repeated headings. They cannot identify a particular client declaration.
@@ -177,20 +222,24 @@ export const dotnetConfigAdapter: LanguageAdapter = {
               const parent = element.parent;
               const client = parent?.name === "client" && parent.prefix === undefined
                 && (parent === root || (parent.parent?.name === "system.serviceModel" && parent.parent.prefix === undefined));
-              const names = clients.get(address) ?? new Set<string | undefined>();
-              names.add(client && name?.trim() ? name : undefined);
-              clients.set(address, names);
+              pendingClients.push({
+                address,
+                name: client && name?.trim() ? name : undefined,
+                binding,
+                scheme,
+                contract: contract?.trim() || undefined
+              });
             }
           } else {
             const service = xmlAncestor(element, "service");
             if (!service) break;
             const bases = serviceBases.get(service) ?? [];
-            const model = xmlAncestor(element, "system.serviceModel");
             const listening = address !== undefined
               ? absoluteAddress(address, baseAddressFor(bases, element, model && bindings.get(model)))
               : undefined;
             if (listening) {
               publish(listening, ADDRESS_KIND, element.line);
+              pendingListeners.push({ address: listening, binding, scheme, contract: contract?.trim() || undefined });
             } else if (bases.length > 0) {
               if (address !== undefined) notices.push({
                 reason: "WCF endpoints without a unique matching host address, left unlinked",
@@ -260,18 +309,56 @@ export const dotnetConfigAdapter: LanguageAdapter = {
         }
       }
     }
+    const soapCache = new Map<string, string[]>();
+    const soapContractsOf = async (contractName: string | undefined): Promise<string[]> => {
+      if (!contractName || !fileIndex) return [];
+      const cached = soapCache.get(contractName);
+      if (cached) return cached;
+      const resolved = await wcfServiceContracts(workspaceRoot, fileIndex, contractName, thisFile);
+      soapCache.set(contractName, resolved);
+      return resolved;
+    };
+
+    const wcfListeners: Record<string, WcfListenerMeta[]> = {};
+    for (const listener of pendingListeners) {
+      const contracts = await soapContractsOf(listener.contract);
+      const entry: WcfListenerMeta = {
+        ...(listener.binding ? { binding: listener.binding } : {}),
+        ...(listener.scheme ? { scheme: listener.scheme } : {}),
+        ...(contracts.length > 0 ? { contracts } : {})
+      };
+      (wcfListeners[listener.address] ??= []).push(entry);
+    }
+
+    const resolvedClients: WcfClientSpec[] = [];
+    for (const client of pendingClients) {
+      resolvedClients.push({
+        address: client.address,
+        name: client.name && !repeatedNames.has(client.name) ? client.name : undefined,
+        binding: client.binding,
+        scheme: client.scheme,
+        contracts: await soapContractsOf(client.contract)
+      });
+    }
+
     const dependencies: DependencyEntry[] = Array.from(byFile.entries())
       .sort(([left], [right]) => compareText(left, right))
       .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const }));
 
-    dependencies.push(...listenersOf(clients, repeatedNames, thisFile, symbolIndex));
+    const listenerResult = listenersOf(resolvedClients, thisFile, symbolIndex);
+    dependencies.push(...listenerResult.dependencies);
     const modelsRead = await entityModelsOf([...models.values()], thisFile, workspaceRoot, fileIndex);
     dependencies.push(...modelsRead.dependencies);
     dependencies.push(...packages.sort((left, right) => compareText(left.specifier, right.specifier)));
 
     symbols.sort((left, right) => left.location!.line - right.location!.line || compareText(left.name, right.name));
-    notices.push(...modelsRead.notices);
-    return { symbols, dependencies, ...(notices.length > 0 ? { notices } : {}) };
+    notices.push(...listenerResult.notices, ...modelsRead.notices);
+    return {
+      symbols,
+      dependencies,
+      ...(notices.length > 0 ? { notices } : {}),
+      ...(Object.keys(wcfListeners).length > 0 ? { wcfListeners } : {})
+    };
   }
 };
 
@@ -388,21 +475,56 @@ async function entityModelsOf(models: EntityModelName[], thisFile: string, works
   return { dependencies, notices };
 }
 
-/** Keep the client beside its address, even if only a later join of scans can find the listener. */
-function listenersOf(clients: Map<string, Set<string | undefined>>, repeated: Set<string>, thisFile: string, symbolIndex: WorkspaceSymbolIndex | undefined): DependencyEntry[] {
+interface WcfClientSpec {
+  address: string;
+  name?: string;
+  binding?: string;
+  scheme?: string;
+  contracts: string[];
+}
+
+/**
+ * Resolves WCF client endpoints to compatible listeners in the workspace:
+ * - Filters listeners by compatible binding and (when both resolve) overlapping SOAP contract.
+ * - Links ONLY when strictly one listener file matches; leaves 0 or 2+ matches unlinked (preserving `fromSymbol`),
+ *   and reports multi-match ambiguity via {@link WCF_ADDRESS_REASONS.several}.
+ */
+function listenersOf(
+  clients: readonly WcfClientSpec[],
+  thisFile: string,
+  symbolIndex: WorkspaceSymbolIndex | undefined
+): { dependencies: DependencyEntry[]; notices: SourceNotice[] } {
   const dependencies: DependencyEntry[] = [];
-  for (const [address, names] of clients) {
-    const listeners = (symbolIndex?.get(address) ?? []).filter((location) => location.kind === ADDRESS_KIND && location.sourcePath !== thisFile);
-    const sources = new Set([...names].map(name => name && !repeated.has(name) ? name : undefined));
-    for (const name of sources) {
-      const source = name ? { fromSymbol: { name, kind: "endpoint" } } : {};
-      if (listeners.length === 0) {
+  const notices: SourceNotice[] = [];
+  const emitted = new Set<string>();
+  const noticed = new Set<string>();
+  for (const client of clients) {
+    const { address, name } = client;
+    const allListeners = (symbolIndex?.get(address) ?? []).filter((location) => location.kind === ADDRESS_KIND && location.sourcePath !== thisFile);
+    const compatible = allListeners.filter((location) => {
+      if (!location.wcfListeners || location.wcfListeners.length === 0) return true;
+      return location.wcfListeners.some((meta) => wcfBindingsCompatible(client, meta) && wcfContractsCompatible(client.contracts, meta.contracts));
+    });
+    const files = [...new Set(compatible.map((location) => location.sourcePath))].sort(compareText);
+    const source = name ? { fromSymbol: { name, kind: "endpoint" } } : {};
+    if (files.length === 1) {
+      const target = files[0];
+      const key = `link\u0000${address}\u0000${name ?? ""}\u0000${target}`;
+      if (!emitted.has(key)) {
+        emitted.add(key);
+        dependencies.push({ specifier: target, resolvedPath: target, symbols: [address], kind: "import", basis: "configuration", opening: ADDRESS_KIND, ...source });
+      }
+    } else {
+      const key = `ghost\u0000${address}\u0000${name ?? ""}`;
+      if (!emitted.has(key)) {
+        emitted.add(key);
         dependencies.push({ specifier: address, symbols: [], kind: "import", basis: "configuration", ...source });
       }
-      for (const { sourcePath } of listeners) {
-        dependencies.push({ specifier: sourcePath, resolvedPath: sourcePath, symbols: [address], kind: "import", basis: "configuration", opening: ADDRESS_KIND, ...source });
+      if (files.length > 1 && !noticed.has(address)) {
+        noticed.add(address);
+        notices.push({ reason: WCF_ADDRESS_REASONS.several, subject: address });
       }
     }
   }
-  return dependencies;
+  return { dependencies, notices };
 }

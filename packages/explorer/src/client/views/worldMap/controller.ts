@@ -84,7 +84,7 @@ import {
   type Point3,
   type Screen
 } from "./projection";
-import { resolveDoorSymbol, resolveDoorTarget, wireEndsOf, wireFilesOf, type ResolvedDoorTarget } from "./way-down";
+import { doorServingCandidates, resolveDoorSymbol, resolveDoorTarget, wireEndsOf, wireFilesOf, type ResolvedDoorTarget } from "./way-down";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -2030,14 +2030,28 @@ export class WorldMapController {
         return { head: title(escapeHtml(door.label), "a door declared"), body: `<div class="k">a door ${this.pinLink("piece", door.piece)} declares that nothing on the board uses</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
       }
       const target = this.doorTarget(door);
+      const candidates = target ? [] : doorServingCandidates(this.model, this.graph, door);
       const symbolLink = target?.symbol && full && this.onOpenDoor
         ? `<a href="#" class="door-symbol" data-open-door-symbol="${escapeHtml(door.key)}" data-copy-file="${escapeHtml(target.file)}" data-copy-symbol="${escapeHtml(target.symbol)}">${escapeHtml(target.symbol)}</a>`
         : target?.symbol ? escapeHtml(target.symbol) : "";
+      const candidateRows = candidates.map((candidate) => {
+        const attrs = `data-open-served-piece="${escapeHtml(door.piece)}" data-open-served-name="${escapeHtml(candidate.name)}"${candidate.kind ? ` data-open-served-kind="${escapeHtml(candidate.kind)}"` : ""} data-open-served-file="${escapeHtml(candidate.file)}"`;
+        const symPart = candidate.symbol && candidate.symbol !== candidate.name
+          ? `${this.onOpenDoor
+            ? `<a href="#" class="door-symbol" ${attrs} data-open-served-symbol-name="${escapeHtml(candidate.symbol)}" data-copy-file="${escapeHtml(candidate.file)}" data-copy-symbol="${escapeHtml(candidate.symbol)}">${escapeHtml(candidate.symbol)}</a>`
+            : escapeHtml(candidate.symbol)} <span class="k">in</span> `
+          : `<span class="k">in</span> `;
+        return `<div class="f">${symPart}${this.fileLink(candidate.file)}</div>`;
+      });
       const where = target
         ? target.symbol && target.symbol !== door.label
           ? `<div><span class="k">symbol</span> ${symbolLink} <span class="k">in</span> ${this.fileLink(target.file)}</div>`
           : `<div class="src">in ${this.fileLink(target.file)}</div>`
-        : "";
+        : candidates.length > 1
+          ? full
+            ? `<div class="via">${candidateRows.join("")}</div>`
+            : `<div class="src">in ${candidates.map((candidate) => this.fileLink(candidate.file)).join(", ")}</div>`
+          : "";
       const openLabel = target?.symbol && target.symbol !== door.label
         ? `open ${target.symbol} in Local Map`
         : "open in Local Map";

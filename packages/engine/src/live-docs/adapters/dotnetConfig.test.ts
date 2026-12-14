@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { WorkspaceSymbolIndex } from "../coreTypes";
+import { buildWorkspaceIndexes } from "../discovery";
 import { dotnetConfigAdapter } from "./dotnetConfig";
 
 describe("dotnetConfigAdapter", () => {
@@ -497,5 +498,111 @@ describe("dotnetConfigAdapter", () => {
     });
     const serviceSym = result?.symbols.find((s) => s.kind === "service" && s.name === "eShopWCFService.CatalogService");
     expect(serviceSym?.openings).toEqual([{ name: "{http://tempuri.org/}ICatalogService", kind: "service-contract" }]);
+  });
+
+  describe("WCF binding compatibility and multi-match honesty (Wave 3)", () => {
+    it("refuses to wire incompatible bindings (wsHttpBinding vs basicHttpBinding) and preserves fromSymbol on the ghost", async () => {
+      const files: Record<string, string> = {
+        "Svc/App.config": [
+          "<configuration><system.serviceModel><services>",
+          "  <service name=\"Samples.Calc\">",
+          "    <endpoint address=\"http://localhost:8000/calc\" binding=\"basicHttpBinding\" contract=\"Samples.ICalc\" />",
+          "  </service>",
+          "</services></system.serviceModel></configuration>"
+        ].join("\n"),
+        "ClientMismatch/App.config": [
+          "<configuration><system.serviceModel><client>",
+          "  <endpoint name=\"CalcWs\" address=\"http://localhost:8000/calc\" binding=\"wsHttpBinding\" contract=\"Samples.ICalc\" />",
+          "</client></system.serviceModel></configuration>"
+        ].join("\n"),
+        "ClientMatch/App.config": [
+          "<configuration><system.serviceModel><client>",
+          "  <endpoint name=\"CalcBasic\" address=\"http://localhost:8000/calc\" binding=\"basicHttpBinding\" contract=\"Samples.ICalc\" />",
+          "</client></system.serviceModel></configuration>"
+        ].join("\n")
+      };
+      for (const [rel, content] of Object.entries(files)) {
+        await fs.mkdir(path.dirname(path.join(workspaceRoot, rel)), { recursive: true });
+        await fs.writeFile(path.join(workspaceRoot, rel), content, "utf8");
+      }
+      const fileIndex = new Set(Object.keys(files));
+      const { symbols: symbolIndex } = await buildWorkspaceIndexes({
+        targetFiles: Object.keys(files).map((f) => path.join(workspaceRoot, f)),
+        workspaceRoot,
+        fileIndex
+      });
+
+      const mismatch = await dotnetConfigAdapter.analyze({
+        absolutePath: path.join(workspaceRoot, "ClientMismatch/App.config"),
+        workspaceRoot,
+        fileIndex,
+        symbolIndex
+      });
+      expect(mismatch?.dependencies).toEqual([
+        {
+          specifier: "http://localhost:8000/calc",
+          symbols: [],
+          kind: "import",
+          basis: "configuration",
+          fromSymbol: { kind: "endpoint", name: "CalcWs" }
+        }
+      ]);
+
+      const match = await dotnetConfigAdapter.analyze({
+        absolutePath: path.join(workspaceRoot, "ClientMatch/App.config"),
+        workspaceRoot,
+        fileIndex,
+        symbolIndex
+      });
+      expect(match?.dependencies).toEqual([
+        {
+          specifier: "Svc/App.config",
+          resolvedPath: "Svc/App.config",
+          symbols: ["http://localhost:8000/calc"],
+          kind: "import",
+          basis: "configuration",
+          opening: "address",
+          fromSymbol: { kind: "endpoint", name: "CalcBasic" }
+        }
+      ]);
+    });
+
+    it("leaves multi-match WCF addresses unlinked (preserving fromSymbol) with a Left Unlinked notice when 2+ configs listen", async () => {
+      const files: Record<string, string> = {
+        "SampleA/App.config": "<configuration><system.serviceModel><services><service name=\"A\"><endpoint address=\"http://localhost:8000/svc\" binding=\"basicHttpBinding\" contract=\"IA\" /></service></services></system.serviceModel></configuration>",
+        "SampleB/App.config": "<configuration><system.serviceModel><services><service name=\"B\"><endpoint address=\"http://localhost:8000/svc\" binding=\"basicHttpBinding\" contract=\"IB\" /></service></services></system.serviceModel></configuration>",
+        "Client/App.config": "<configuration><system.serviceModel><client><endpoint name=\"SharedEp\" address=\"http://localhost:8000/svc\" binding=\"basicHttpBinding\" contract=\"IA\" /></client></system.serviceModel></configuration>"
+      };
+      for (const [rel, content] of Object.entries(files)) {
+        await fs.mkdir(path.dirname(path.join(workspaceRoot, rel)), { recursive: true });
+        await fs.writeFile(path.join(workspaceRoot, rel), content, "utf8");
+      }
+      const fileIndex = new Set(Object.keys(files));
+      const { symbols: symbolIndex } = await buildWorkspaceIndexes({
+        targetFiles: Object.keys(files).map((f) => path.join(workspaceRoot, f)),
+        workspaceRoot,
+        fileIndex
+      });
+
+      const client = await dotnetConfigAdapter.analyze({
+        absolutePath: path.join(workspaceRoot, "Client/App.config"),
+        workspaceRoot,
+        fileIndex,
+        symbolIndex
+      });
+      expect(client?.dependencies).toEqual([
+        {
+          specifier: "http://localhost:8000/svc",
+          symbols: [],
+          kind: "import",
+          basis: "configuration",
+          fromSymbol: { kind: "endpoint", name: "SharedEp" }
+        }
+      ]);
+      expect(client?.notices).toContainEqual({
+        reason: "WCF addresses two or more configurations listen on, left unlinked",
+        subject: "http://localhost:8000/svc"
+      });
+    });
   });
 });

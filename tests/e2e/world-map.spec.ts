@@ -1024,4 +1024,71 @@ test.describe("World Map", () => {
     const after = await page.evaluate(() => window.__worldMap!.state().positions.browser);
     expect(after).not.toEqual(before);
   });
+
+  test("lists every serving file on an ambiguous duplicate-route door without duplicating the wall port or guessing alphabetically", async ({ page }) => {
+    const primaryPath = "Gateway/Controllers/PaymentsController.cs";
+    const alternatePath = "Gateway/Controllers/AlternatePaymentsController.cs";
+    await page.route("**/explorer-data.json", async (route) => {
+      const response = await route.fetch();
+      const data = await response.json() as {
+        graph: {
+          files: Record<string, {
+            codePath: string;
+            symbols: Array<{ name: string; slug: string; kind: string; openings?: Array<{ kind: string; name: string }> }>;
+            edges: Array<{ kind: string; label: string; to?: string; toSymbol?: string; basis?: string }>;
+            outbound: string[];
+            inbound: string[];
+          }>;
+        };
+      };
+      const primary = data.graph.files[primaryPath];
+      const alternate = structuredClone(primary);
+      alternate.codePath = alternatePath;
+      alternate.symbols = primary.symbols
+        .filter((sym) => sym.openings?.some((o) => o.name === "POST api/payments"))
+        .map((sym) => ({ ...sym, name: "AlternatePost", slug: "symbol-alternatepost" }));
+      alternate.inbound = ["Portal/Services/GatewayClient.cs"];
+      data.graph.files[alternatePath] = alternate;
+
+      const caller = data.graph.files["Portal/Services/GatewayClient.cs"];
+      caller.edges.push({
+        kind: "import",
+        label: "AlternatePaymentsController.POST api/payments",
+        to: alternatePath,
+        toSymbol: "symbol-alternatepost",
+        basis: "contract"
+      });
+      if (!caller.outbound.includes(alternatePath)) {
+        caller.outbound.push(alternatePath);
+      }
+      await route.fulfill({ response, json: data });
+    });
+
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await openWorldMap(page, "/samples/estate/");
+
+    const doorKeys = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<Element>("#view-world [data-door]"))
+        .map((el) => el.getAttribute("data-door") ?? "")
+        .filter((key) => key.startsWith("offers:gateway:") && key.includes("POST api/payments"))
+    );
+    expect(doorKeys, "one wall port on gateway for POST api/payments").toHaveLength(1);
+
+    await page.evaluate((key) => window.__worldMap!.pin("door", key), doorKeys[0]);
+    const panel = page.locator("#view-world .world-evidence");
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText("POST api/payments");
+    await expect(panel).toContainText("AlternatePost");
+    await expect(panel).toContainText("Post");
+    await expect(panel).toContainText(alternatePath);
+    await expect(panel).toContainText(primaryPath);
+    await expect(panel).not.toContainText("1 of these");
+    await expect(panel.locator("a[data-open-door]")).toHaveCount(0);
+
+    const symbolLinks = panel.locator("a[data-open-served-file]");
+    await expect(symbolLinks).toHaveCount(2);
+    await panel.locator(`a[data-open-served-file="${alternatePath}"]`).click();
+    await expect(page.locator("#view-map.active")).toHaveCount(1);
+    await expect(page.locator("#view-map")).toContainText("AlternatePaymentsController.cs");
+  });
 });

@@ -47,6 +47,9 @@ describe("the SQL comparison's binding of names, by the order Microsoft document
     expect(bound({ how: "select", name: { name: "Things" }, module: archive })).toEqual(["(none).Things"]);
     expect(bound({ how: "select", name: { schema: "dbo", name: "Things" } })).toEqual(["(none).Things"]);
     expect(bound({ how: "select", name: { schema: "archive", name: "Things" } })).toEqual([]);
+    // An explicit 3-part name points to another database and never binds to local scripts.
+    expect(bound({ how: "select", name: { database: "SisterDb", schema: "dbo", name: "Orders" } })).toEqual([]);
+    expect(bound({ how: "select", name: { database: "SisterDb", name: "Orders" } })).toEqual([]);
   });
 });
 

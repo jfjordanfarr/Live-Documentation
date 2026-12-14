@@ -16,6 +16,19 @@ export type { LineSpan, SymbolBinding };
 // Source Analysis Result Types
 // ============================================================================
 
+/** The SQL database engine uniquely identified by a script's token stream or a caller's concrete provider types. */
+export type SqlEngine = "sqlserver" | "mysql" | "postgresql" | "oracle" | "sqlite";
+
+/** WCF listener binding and resolved SOAP contract metadata attached in-memory to an `address` symbol location during a scan. */
+export interface WcfListenerMeta {
+  /** WCF `<endpoint binding="...">` name (e.g. `basicHttpBinding`, `wsHttpBinding`, `netTcpBinding`, `customBinding`). */
+  binding?: string;
+  /** Resolved transport scheme for a `customBinding` (or standard binding), e.g. `http`, `https`, `net.tcp`. */
+  scheme?: string;
+  /** Resolved SOAP contract names (`{namespace}Name`) served by this endpoint, when resolved in reach. */
+  contracts?: string[];
+}
+
 /**
  * Result of analyzing a source file for symbols and dependencies.
  */
@@ -49,6 +62,10 @@ export interface SourceAnalysisResult {
    * no reader handles is (`resolveArchetype`), and nothing the reader returns beside it is drawn.
    */
   unsupported?: true;
+  /** In-memory SQL engine uniquely identified by this SQL script's own tokens; propagated into {@link ResolvedSymbolLocation.sqlEngine}. */
+  sqlEngine?: SqlEngine;
+  /** In-memory WCF listener endpoint metadata keyed by listening address; propagated into {@link ResolvedSymbolLocation.wcfListeners}. */
+  wcfListeners?: Record<string, WcfListenerMeta[]>;
 }
 
 /**
@@ -177,6 +194,12 @@ export interface ResolvedSymbolLocation {
    * `anchor` the symbol's, so that a call matched to the name lands on the symbol that answers it.
    */
   binding?: "opening" | "contract";
+
+  /** In-memory SQL engine uniquely identified by the declaring SQL script's own tokens during this scan. */
+  sqlEngine?: SqlEngine;
+
+  /** In-memory WCF listener endpoint metadata attached to an `address` symbol location during this scan. */
+  wcfListeners?: WcfListenerMeta[];
 }
 
 /**

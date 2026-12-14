@@ -1,6 +1,6 @@
 # Polyglot Language Adapters
 
-_Current as of 2026-12-13. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
+_Current as of 2026-12-14. Canonical specification for all language adapters, AST/tree-sitter rules, oracle contracts, census benchmarks, and known reader blind spots._
 
 ## Purpose
 
@@ -76,7 +76,7 @@ _Migrated from retired `Work/readers-on-main.md` and `Work/proven-on-real-reposi
 **Open reader work items:**
 1. **Explorer rendering of `documentation`/`documentedBy` + non-C# doc links:** render C# author references in the Explorer ("named, not used") and extend doc-reference extraction to JSDoc/Javadoc `{@link}`, rustdoc intra-doc links, and PowerShell `.LINK`.
 2. **Single C# oracle:** retire `scip-dotnet` (which lacks generic arity) once the Roslyn compiler oracle (`oracle:csharp`) also emits indexed document/project lists.
-3. **Linked servers (`OPENQUERY`) & multi-database 3-part names (`SisterDb.dbo.Orders`):** prevent cross-database 3-part names from binding to the local database; wire declared linked-server doors across boards.
+3. **Cross-scan SQL dialect & WCF binding metadata in `scan.fpk` (beyond v4):** single-scan 3-part SQL isolation (`OtherDb.dbo.Proc`, `SisterDb..Orders`), token-stream SQL dialect/C# provider scoping, inline C# `.svc`, and WCF binding/multi-match honesty landed on 2026-12-14 (keeping `OPENQUERY` / 4-part linked-server bridges intact); carrying SQL dialect and WCF binding metadata into `scan.fpk` for cross-scan `estateGraph.ts` enforcement awaits a future layout bump.
 4. **Stop-mending structural pass & history-key hygiene:**
    - Replace pattern-over-text scanning in markup (script/style/server blocks), Ruby (tree-sitter), and CSS with true parses, and add SQL dialect/database awareness (the comment-guard guarantee was broken twice by review, triggering the stop-mending rule).
    - Move `knownDifferences.ts` (test-only review ledger) out of `packages/engine/src/live-docs/adapters/` so ledger edits stop re-keying the entire history cache; consider narrowing the history key to modules reachable by summarization; clean up stale history-key comments.

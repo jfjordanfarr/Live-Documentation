@@ -89,7 +89,7 @@ import type {
   SymbolDocumentationTarget,
   TypeReference
 } from "../core";
-import type { LineSpan, ProgramEntry, SourceNotice, WorkspaceSymbolIndex } from "../coreTypes";
+import type { LineSpan, ProgramEntry, SourceNotice, SqlEngine, WorkspaceSymbolIndex } from "../coreTypes";
 import {
   DEFAULT_SERVICE_NAMESPACE,
   ROUTE_KIND,
@@ -114,7 +114,7 @@ import {
   sqlStringObjects,
   type SqlObjectName
 } from "../openings";
-import { readDirectives, resolveDirectivePath } from "./aspnet";
+import { readDirectives, resolveDirectivePath, withoutMarkupComments } from "./aspnet";
 import {
   extractDynamicFacts,
   resolveDynamicDependencies,
@@ -523,6 +523,16 @@ interface RouteUse extends StringUse {
   client?: string | true;
 }
 
+interface SqlStringUse extends StringUse {
+  /** Concrete ADO.NET database engine scoped to this SQL expression/helper/member (never file-level `using`). */
+  provider?: SqlEngine;
+}
+
+interface ProcedureNameUse {
+  text: string;
+  provider?: SqlEngine;
+}
+
 interface FileFacts {
   blocks:         NamespaceBlock[];
   /** The namespaces this file's `global using` directives open to every file of its project. */
@@ -538,7 +548,7 @@ interface FileFacts {
   /** How many times the file declares each name with the type `HttpClient` (`httpClientNames`). */
   httpClients?:   Map<string, number>;
   /** String expressions that read like SQL: they may name procedures and tables. */
-  sqlUses:        StringUse[];
+  sqlUses:        SqlStringUse[];
   /**
    * Objects named by mapping attributes, schema first when given: Entity Framework's `[Table]`, bound to an object of
    * any kind, and LINQ to SQL's `[Table(Name=…)]` and `[Function(Name=…)]`, bound to the kinds they name (`kinds`).
@@ -551,9 +561,9 @@ interface FileFacts {
   /** The lines the grammar could not read (`unreadLines`), which the file's doc names. */
   unreadLines:    LineSpan[];
   /** The plain strings that may be a stored procedure's name, by the by-name rule (`procedureNamePlaces`). */
-  procedureNames: string[];
+  procedureNames: ProcedureNameUse[];
   /** Of them, those standing where the code says outright that it runs a procedure (all but the constants' values). */
-  procedureCommands: string[];
+  procedureCommands: ProcedureNameUse[];
   /** The whole literal value of each string constant the file declares, for the configuration keys among them. */
   constantStrings: string[];
   /** The SOAP service contracts a generated proxy of the file names (`recordServiceContracts`). */
@@ -934,13 +944,240 @@ function argumentValue(argument: SyntaxNode): SyntaxNode | null {
  * whole literal value of a string constant (`const string`, a field or a local, or a `static readonly string` field),
  * wherever it is declared. Whether a string is a procedure's name is the scan's to say (`contractDependencies`).
  */
-function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: string[]; commands: string[] } {
-  const names: string[] = [];
+/** Concrete ADO.NET provider type names mapped to their single SQL engine; never inferred from `using` directives alone. */
+const SQL_PROVIDER_TYPES: ReadonlyMap<string, SqlEngine> = new Map<string, SqlEngine>([
+  // SQL Server (System.Data.SqlClient / Microsoft.Data.SqlClient; never SqlCeConnection)
+  ["SqlConnection", "sqlserver"],
+  ["SqlCommand", "sqlserver"],
+  ["SqlDataAdapter", "sqlserver"],
+  ["SqlParameter", "sqlserver"],
+  ["SqlDataReader", "sqlserver"],
+  ["SqlTransaction", "sqlserver"],
+  ["SqlBulkCopy", "sqlserver"],
+  ["SqlHelper", "sqlserver"],
+  ["SqlCommandBuilder", "sqlserver"],
+  ["SqlDbType", "sqlserver"],
+  // MySQL / MariaDB (MySql.Data.MySqlClient / MySqlConnector)
+  ["MySqlConnection", "mysql"],
+  ["MySqlCommand", "mysql"],
+  ["MySqlDataAdapter", "mysql"],
+  ["MySqlParameter", "mysql"],
+  ["MySqlDataReader", "mysql"],
+  ["MySqlTransaction", "mysql"],
+  ["MySqlHelper", "mysql"],
+  ["MySqlCommandBuilder", "mysql"],
+  ["MySqlDbType", "mysql"],
+  ["MySqlScript", "mysql"],
+  // PostgreSQL (Npgsql)
+  ["NpgsqlConnection", "postgresql"],
+  ["NpgsqlCommand", "postgresql"],
+  ["NpgsqlDataAdapter", "postgresql"],
+  ["NpgsqlParameter", "postgresql"],
+  ["NpgsqlDataReader", "postgresql"],
+  ["NpgsqlTransaction", "postgresql"],
+  ["NpgsqlHelper", "postgresql"],
+  ["NpgsqlCommandBuilder", "postgresql"],
+  ["NpgsqlDbType", "postgresql"],
+  ["NpgsqlBatch", "postgresql"],
+  ["NpgsqlBatchCommand", "postgresql"],
+  // Oracle (Oracle.DataAccess.Client / Oracle.ManagedDataAccess.Client / System.Data.OracleClient)
+  ["OracleConnection", "oracle"],
+  ["OracleCommand", "oracle"],
+  ["OracleDataAdapter", "oracle"],
+  ["OracleParameter", "oracle"],
+  ["OracleDataReader", "oracle"],
+  ["OracleTransaction", "oracle"],
+  ["OracleHelper", "oracle"],
+  ["OracleCommandBuilder", "oracle"],
+  ["OracleDbType", "oracle"],
+  // SQLite (Microsoft.Data.Sqlite / System.Data.SQLite)
+  ["SqliteConnection", "sqlite"],
+  ["SqliteCommand", "sqlite"],
+  ["SqliteDataAdapter", "sqlite"],
+  ["SqliteParameter", "sqlite"],
+  ["SqliteDataReader", "sqlite"],
+  ["SqliteTransaction", "sqlite"],
+  ["SqliteHelper", "sqlite"],
+  ["SqliteCommandBuilder", "sqlite"],
+  ["SqliteType", "sqlite"],
+  ["SQLiteConnection", "sqlite"],
+  ["SQLiteCommand", "sqlite"],
+  ["SQLiteDataAdapter", "sqlite"],
+  ["SQLiteParameter", "sqlite"],
+  ["SQLiteDataReader", "sqlite"],
+  ["SQLiteTransaction", "sqlite"],
+  ["SQLiteHelper", "sqlite"],
+  ["SQLiteCommandBuilder", "sqlite"]
+]);
+
+function providerEngineOfTypeNode(node: SyntaxNode | null | undefined): SqlEngine | undefined {
+  if (!node) return undefined;
+  const unwrapped = node.type === "array_type" || node.type === "nullable_type" ? node.namedChildren[0] : node;
+  const last = identifierChain(unwrapped)?.at(-1);
+  return last ? SQL_PROVIDER_TYPES.get(last) : undefined;
+}
+
+/** Collects all concrete ADO.NET provider engines referenced by types/constructors/helpers inside a subtree (never `using_directive`). */
+function providerEnginesInNode(root: SyntaxNode): Set<SqlEngine> {
+  const engines = new Set<SqlEngine>();
+  const addType = (node: SyntaxNode | null | undefined): void => {
+    const engine = providerEngineOfTypeNode(node);
+    if (engine) engines.add(engine);
+  };
+  const visit = (node: SyntaxNode): void => {
+    if (node.type === "using_directive" || node.type === "string_literal" || node.type === "verbatim_string_literal" || node.type === "raw_string_literal") return;
+    if (node.type === "object_creation_expression") {
+      addType(node.childForFieldName("type"));
+    } else if (node.type === "variable_declaration" || node.type === "parameter" || node.type === "cast_expression") {
+      addType(node.childForFieldName("type"));
+    } else if (node.type === "type_argument_list") {
+      for (const arg of node.namedChildren) addType(arg);
+    } else if (node.type === "member_access_expression") {
+      addType(node.childForFieldName("expression"));
+    }
+    for (const child of node.namedChildren) visit(child);
+  };
+  visit(root);
+  return engines;
+}
+
+/** Finds the unique concrete provider engine declared for a local variable or field `varName` within its enclosing member or type. */
+function declaredVariableProvider(varName: string, from: SyntaxNode): SqlEngine | undefined {
+  const engines = new Set<SqlEngine>();
+  let scope: SyntaxNode | null = from.parent;
+  while (scope) {
+    if (TYPE_MEMBERS.has(scope.type) || scope.type === "class_declaration" || scope.type === "struct_declaration" || scope.type === "record_declaration" || scope.type === "compilation_unit") {
+      const scan = (node: SyntaxNode): void => {
+        if (node.type === "variable_declaration") {
+          const declaredType = providerEngineOfTypeNode(node.childForFieldName("type"));
+          for (const decl of node.namedChildren.filter((child) => child.type === "variable_declarator")) {
+            const nameNode = decl.childForFieldName("name") ?? decl.namedChildren.find((child) => child.type === "identifier");
+            if (nameNode?.text !== varName) continue;
+            if (declaredType) {
+              engines.add(declaredType);
+            } else {
+              const init = decl.namedChildren.find((child) => child.type === "equals_value_clause")?.namedChildren[0] ?? decl.namedChildren[1];
+              if (init?.type === "object_creation_expression") {
+                const created = providerEngineOfTypeNode(init.childForFieldName("type"));
+                if (created) engines.add(created);
+              }
+            }
+          }
+        } else if (node.type === "parameter") {
+          const nameNode = node.childForFieldName("name") ?? node.namedChildren.find((child) => child.type === "identifier");
+          if (nameNode?.text === varName) {
+            const paramType = providerEngineOfTypeNode(node.childForFieldName("type"));
+            if (paramType) engines.add(paramType);
+          }
+        }
+        for (const child of node.namedChildren) scan(child);
+      };
+      scan(scope);
+      if (engines.size > 0) return engines.size === 1 ? [...engines][0] : undefined;
+    }
+    scope = scope.parent;
+  }
+  return undefined;
+}
+
+/**
+ * Resolves the concrete SQL provider engine for one C# SQL string or stored-procedure node without ever inspecting
+ * file-level `using` directives:
+ * - Tier 1: direct command/adapter constructor (`new MySqlCommand("...", conn)`), provider helper call (`MySqlHelper.*`),
+ *   or `cmd.CommandText = "..."` / object initializer `new MySqlCommand { CommandText = "..." }`.
+ * - Tier 2: same-class helper call (`ExecuteReader("...")` / `this.ExecuteReader("...")`), taking the union of concrete
+ *   provider engines across ALL overloads of that helper name in the enclosing type (conflicting overloads → `undefined`).
+ * - Tier 3: enclosing member body when it references concrete provider types for exactly one engine.
+ */
+function sqlProviderForNode(node: SyntaxNode): SqlEngine | undefined {
+  let current: SyntaxNode | null = node;
+  let sameClassHelper: string | undefined;
+  while (current?.parent) {
+    const parent: SyntaxNode = current.parent;
+    if (parent.type === "parenthesized_expression" || parent.type === "binary_expression" || parent.type === "cast_expression" || parent.type === "argument" || parent.type === "argument_list") {
+      current = parent;
+      continue;
+    }
+    if (parent.type === "object_creation_expression") {
+      const created = providerEngineOfTypeNode(parent.childForFieldName("type"));
+      if (created) return created;
+    } else if (parent.type === "invocation_expression") {
+      const callee = parent.childForFieldName("function") ?? parent.namedChildren[0];
+      if (callee?.type === "member_access_expression") {
+        const receiver = callee.childForFieldName("expression");
+        const direct = providerEngineOfTypeNode(receiver);
+        if (direct) return direct;
+        if (receiver?.type === "this_expression") {
+          const methodName = callee.childForFieldName("name");
+          if (methodName?.type === "identifier") sameClassHelper = methodName.text;
+        }
+      } else if (callee?.type === "identifier") {
+        sameClassHelper = callee.text;
+      }
+    } else if (parent.type === "assignment_expression" && parent.childForFieldName("right")?.equals(current)) {
+      const left = parent.childForFieldName("left");
+      if (left?.type === "member_access_expression" && left.childForFieldName("name")?.text === "CommandText") {
+        const receiver = left.childForFieldName("expression");
+        if (receiver?.type === "identifier") {
+          const varProvider = declaredVariableProvider(receiver.text, parent);
+          if (varProvider) return varProvider;
+        }
+      } else if (left?.type === "identifier" && left.text === "CommandText" && parent.parent?.type === "initializer_expression" && parent.parent.parent?.type === "object_creation_expression") {
+        const created = providerEngineOfTypeNode(parent.parent.parent.childForFieldName("type"));
+        if (created) return created;
+      }
+    }
+    break;
+  }
+
+  // Tier 2: same-class helper call (e.g. PowerDNS.ExecuteReader). Union ALL overloads so conflicting overloads stay undefined.
+  if (sameClassHelper) {
+    let typeDecl: SyntaxNode | null = node.parent;
+    while (typeDecl && typeDecl.type !== "class_declaration" && typeDecl.type !== "struct_declaration" && typeDecl.type !== "record_declaration") {
+      typeDecl = typeDecl.parent;
+    }
+    const body = typeDecl?.childForFieldName("body");
+    if (body) {
+      const overloads = body.namedChildren.filter((member) => {
+        if (member.type !== "method_declaration") return false;
+        const nameNode = member.childForFieldName("name") ?? member.namedChildren.find((child) => child.type === "identifier");
+        return nameNode?.text === sameClassHelper;
+      });
+      if (overloads.length > 0) {
+        const helperEngines = new Set<SqlEngine>();
+        for (const overload of overloads) {
+          for (const engine of providerEnginesInNode(overload)) helperEngines.add(engine);
+        }
+        if (helperEngines.size === 1) return [...helperEngines][0];
+        if (helperEngines.size > 1) return undefined;
+      }
+    }
+  }
+
+  // Tier 3: enclosing member body (or top-level global statements) referencing concrete provider types for exactly one engine.
+  let member: SyntaxNode | null = node.parent;
+  while (member && !TYPE_MEMBERS.has(member.type) && member.type !== "compilation_unit") {
+    member = member.parent;
+  }
+  if (!member) return undefined;
+  const memberEngines = member.type === "compilation_unit"
+    ? new Set(member.namedChildren.filter((child) => child.type === "global_statement").flatMap((stmt) => [...providerEnginesInNode(stmt)]))
+    : providerEnginesInNode(member);
+  return memberEngines.size === 1 ? [...memberEngines][0] : undefined;
+}
+
+function procedureNamePlaces(root: SyntaxNode): { names: ProcedureNameUse[]; constants: string[]; commands: ProcedureNameUse[] } {
+  const names: ProcedureNameUse[] = [];
   const constants: string[] = [];
-  const commands: string[] = [];
+  const commands: ProcedureNameUse[] = [];
   const take = (node: SyntaxNode | null | undefined): void => {
     const value = wholeLiteral(node);
-    if (value !== undefined) { names.push(value); commands.push(value); }
+    if (value !== undefined && node) {
+      const provider = sqlProviderForNode(node);
+      const entry: ProcedureNameUse = provider ? { text: value, provider } : { text: value };
+      names.push(entry);
+      commands.push(entry);
+    }
   };
   const writesStoredProcedure = (node: SyntaxNode): boolean =>
     (node.type === "member_access_expression" && STORED_PROCEDURE_TYPE.test(node.text.replace(/\s+/gu, ""))) || node.namedChildren.some(writesStoredProcedure);
@@ -960,11 +1197,13 @@ function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: st
       if (values.some((value) => value && STORED_PROCEDURE_TYPE.test(value.text.replace(/\s+/gu, "")))) {
         // Every plain string of the call may bind to a procedure the scan creates; one is kept as a name only when it
         // is the call's only plain string (not beside a connection's name, or Dapper's `splitOn:`).
-        const plain = values.filter((value) => wholeLiteral(value) !== undefined);
+        const plain = values.filter((value): value is SyntaxNode => value !== null && wholeLiteral(value) !== undefined);
         for (const value of plain) {
           const literal = wholeLiteral(value)!;
-          names.push(literal);
-          if (plain.length === 1) commands.push(literal);
+          const provider = sqlProviderForNode(value);
+          const entry: ProcedureNameUse = provider ? { text: literal, provider } : { text: literal };
+          names.push(entry);
+          if (plain.length === 1) commands.push(entry);
         }
       }
     }
@@ -992,8 +1231,13 @@ function procedureNamePlaces(root: SyntaxNode): { names: string[]; constants: st
       if (constant && (type === "string" || type === "String" || type === "System.String")) {
         for (const declarator of declaration?.namedChildren.filter((child) => child.type === "variable_declarator") ?? []) {
           const value = declarator.namedChildren.find((child) => child.type !== "identifier");
-          const constant = wholeLiteral(value?.type === "equals_value_clause" ? value.namedChildren[0] : value);
-          if (constant !== undefined) { names.push(constant); constants.push(constant); }
+          const expr = value?.type === "equals_value_clause" ? value.namedChildren[0] : value;
+          const constantValue = wholeLiteral(expr);
+          if (constantValue !== undefined) {
+            const provider = expr ? sqlProviderForNode(expr) : undefined;
+            names.push(provider ? { text: constantValue, provider } : { text: constantValue });
+            constants.push(constantValue);
+          }
         }
       }
     }
@@ -2100,9 +2344,12 @@ class FileExtractor {
   }
 
   /** A string expression that reads like SQL is kept, to be folded and searched for the objects it names. */
-  private recordStringUse(parts: StringPart[], scope: Scope): void {
+  private recordStringUse(parts: StringPart[], scope: Scope, node: SyntaxNode): void {
     const written = parts.map((part) => ("literal" in part ? part.literal : " ")).join("");
-    if (SQL_STRING_VERB.test(written)) this.facts.sqlUses.push({ parts, scope });
+    if (SQL_STRING_VERB.test(written)) {
+      const provider = sqlProviderForNode(node);
+      this.facts.sqlUses.push(provider ? { parts, scope, provider } : { parts, scope });
+    }
   }
 
   /** The URL of an HTTP client call: the argument itself, or the relative part of `new Uri(base, relative)`. */
@@ -2196,7 +2443,7 @@ class FileExtractor {
   private visitExpression(node: SyntaxNode, scope: Scope, reader?: ReadingMethod): void {
     if (node.type === "string_literal" || node.type === "verbatim_string_literal") {
       const parts = stringParts(node);
-      if (parts) this.recordStringUse(parts, scope);
+      if (parts) this.recordStringUse(parts, scope, node);
       return;
     }
     if (LITERAL_NODES.has(node.type)) return;
@@ -2219,7 +2466,7 @@ class FileExtractor {
       case "binary_expression":
       case "interpolated_string_expression": {
         const parts = stringParts(node);
-        if (parts) this.recordStringUse(parts, scope);
+        if (parts) this.recordStringUse(parts, scope, node);
         // A concatenation is read once, whole, with its holes: its strings are not read again one by one, which would
         // read a name a hole touches (`"EXEC usp_Report" + period`) as whole.
         if (parts && node.type === "binary_expression") {
@@ -2748,6 +2995,10 @@ interface PackedRouteUse extends PackedStringUse {
   client?: string | true;
 }
 
+interface PackedSqlStringUse extends PackedStringUse {
+  provider?: SqlEngine;
+}
+
 interface PackedTableUse extends PackedStringUse {
   kinds?:         string[];
   linqAttribute?: string[];
@@ -2775,13 +3026,13 @@ interface PackedCSharpFacts {
   configUses:        PackedConfigUse[];
   routeUses:         PackedRouteUse[];
   httpClients?:      Array<[string, number]>;
-  sqlUses:           PackedStringUse[];
+  sqlUses:           PackedSqlStringUse[];
   tableUses:         PackedTableUse[];
   program?:          ProgramEntry;
   dynamic:           DynamicFileFacts;
   unreadLines:       LineSpan[];
-  procedureNames:    string[];
-  procedureCommands: string[];
+  procedureNames:    ProcedureNameUse[];
+  procedureCommands: ProcedureNameUse[];
   constantStrings:   string[];
   contractUses:      string[];
   ownConstants:      Array<[string, { partial: boolean; constants: Array<[string, string]> } | null]>;
@@ -2834,9 +3085,10 @@ const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
       ...(u.method !== undefined ? { method: u.method } : {}),
       ...(u.client !== undefined ? { client: u.client } : {})
     }));
-    const sqlUses: PackedStringUse[] = facts.sqlUses.map((u) => ({
+    const sqlUses: PackedSqlStringUse[] = facts.sqlUses.map((u) => ({
       parts: u.parts,
-      scope: packScope(u.scope)
+      scope: packScope(u.scope),
+      ...(u.provider !== undefined ? { provider: u.provider } : {})
     }));
     const tableUses: PackedTableUse[] = facts.tableUses.map((u) => ({
       parts: u.parts,
@@ -2916,7 +3168,8 @@ const CSHARP_FACTS_CODEC: FactCodec<FileFacts> = {
       ...(packed.httpClients !== undefined ? { httpClients: new Map(packed.httpClients) } : {}),
       sqlUses: packed.sqlUses.map((u) => ({
         parts: u.parts,
-        scope: unpackScope(u.scope)
+        scope: unpackScope(u.scope),
+        ...(u.provider !== undefined ? { provider: u.provider } : {})
       })),
       tableUses: packed.tableUses.map((u) => ({
         parts: u.parts,
@@ -4127,7 +4380,7 @@ function contractDependencies(
   // name in it read only as `ownConstantValue` allows; any other name is a hole, and a name a hole touches no name.
   for (const use of facts.sqlUses) {
     const pieces = use.parts.map((part) => ("literal" in part ? part.literal : ownConstantValue(part.chain, use.scope, facts) ?? null));
-    const named  = sqlStringObjects(pieces, symbolIndex);
+    const named  = sqlStringObjects(pieces, symbolIndex, use.provider);
     for (const target of named?.declared ?? []) link(target.location.sourcePath, target.name);
     for (const raw of named?.several ?? []) sayUnlinked(raw);
     // A name nothing declares is kept only from a string with no hole: an interpolated sentence of English
@@ -4144,13 +4397,21 @@ function contractDependencies(
   // a C# string is. The one script that creates that procedure is joined, none when two or more do. A string that names none, or several, draws
   // nothing; where the code says outright that it runs a procedure (not a constant, whose place says nothing of what it
   // is), a name nothing of the scan is called is kept as written, so that a map of several scans can match it.
-  for (const text of new Set(facts.procedureNames)) {
-    for (const target of procedureByName(text, symbolIndex)) link(target.location.sourcePath, target.name);
-    const several = procedureCreatedBySeveral(text, symbolIndex);
+  const seenProcNames = new Set<string>();
+  for (const { text, provider } of facts.procedureNames) {
+    const key = `${text}\u0000${provider ?? ""}`;
+    if (seenProcNames.has(key)) continue;
+    seenProcNames.add(key);
+    for (const target of procedureByName(text, symbolIndex, provider)) link(target.location.sourcePath, target.name);
+    const several = procedureCreatedBySeveral(text, symbolIndex, provider);
     if (several !== undefined) sayUnlinked(several);
   }
-  for (const text of new Set(facts.procedureCommands)) {
-    const kept = procedureNameKept(text, symbolIndex);
+  const seenProcCommands = new Set<string>();
+  for (const { text, provider } of facts.procedureCommands) {
+    const key = `${text}\u0000${provider ?? ""}`;
+    if (seenProcCommands.has(key)) continue;
+    seenProcCommands.add(key);
+    const kept = procedureNameKept(text, symbolIndex, provider);
     if (kept !== undefined) keep(kept, "procedure");
   }
   for (const object of objects) {
@@ -4340,8 +4601,10 @@ export async function asmxServicesOf(workspaceRoot: string, fileIndex: Workspace
 export interface SvcService {
   /** The service class as the directive's `Service` writes it, an assembly after a comma dropped, CLR's `Outer+Inner` read as `Outer.Inner`. */
   className: string;
-  /** The C# file whose class the directive hosts, where the scan declares it where WCF would load it from. */
+  /** The C# file (or the `.svc` file itself for inline C# services) whose class the directive hosts. */
   file?: string;
+  /** Line number of the inline service class declaration when hosted directly inside the `.svc` file. */
+  line?: number;
   /** The SOAP contracts the class answers, its doors; absent when it implements none the scan declares. */
   contracts?: string[];
   /** Why the class is not drawn, or gives no door ({@link WCF_SERVICE_REASONS}, `TYPE_NAME_REASONS`). */
@@ -4399,11 +4662,48 @@ function wcfServices(workspaceRoot: string, fileIndex: WorkspaceFileIndex | unde
         return { className: written, file: carrier.file, contracts };
       };
       const files = Array.from(fileIndex).sort(compareText);
+      const parseInlineSvc = async (text: string): Promise<FileFacts | undefined> => {
+        const uncommented = withoutMarkupComments(text, false);
+        const code = uncommented.replace(/<%@[\s\S]*?%>/gu, (block) => block.replace(/[^\r\n]/gu, " "));
+        if (!/\S/u.test(code)) return undefined;
+        const readable = withoutSplitSections(withoutFalseSections(code));
+        return readTree("c-sharp", readable.text, (root) => ({
+          ...new FileExtractor().extract(root),
+          dynamic: extractDynamicFacts(""),
+          unreadLines: [],
+          procedureNames: [],
+          procedureCommands: [],
+          constantStrings: [],
+          declarations: new Map(),
+          endpoints: readEndpointFacts(root)
+        }));
+      };
+      const hostInline = (written: string, file: string, inlineFacts: FileFacts): SvcService | undefined => {
+        const { name, arity } = textTypeName(written);
+        const classes = inlineFacts.types
+          .filter((type) => type.kind === "class" && ((type.qualifiedName === name && type.arity === arity) || type.serviceConfigurationName === written.trim()))
+          .sort((a, b) => a.line - b.line);
+        if (classes.length === 0) return undefined;
+        const carrier = classes[0];
+        const contracts = servedInlineContracts(classes, inlineFacts, file, table);
+        if (contracts.length === 0) return { className: written, file, line: carrier.line, unlinked: WCF_SERVICE_REASONS.noContract };
+        return { className: written, file, line: carrier.line, contracts };
+      };
       for (const file of files.filter((candidate) => /\.svc$/iu.test(candidate))) {
         const text = await readHostText(workspaceRoot, file, fileIndex);
+        let inlineFacts: FileFacts | undefined | null = null;
         for (const directive of readDirectives(text ?? "", "servicehost").filter((candidate) => candidate.name === "servicehost")) {
           const written = directive.attributes.get("service")?.split(",")[0]?.trim().replace(/\+/gu, ".");
-          if (written) bySvc.set(file, [...(bySvc.get(file) ?? []), host(written, file)]);
+          const language = directive.attributes.get("language")?.trim();
+          const isCSharpInline = language !== undefined && /^(?:c#|cs|csharp)$/iu.test(language);
+          if (written) {
+            let resolved: SvcService | undefined;
+            if (isCSharpInline && text !== undefined) {
+              if (inlineFacts === null) inlineFacts = await parseInlineSvc(text);
+              if (inlineFacts) resolved = hostInline(written, file, inlineFacts);
+            }
+            bySvc.set(file, [...(bySvc.get(file) ?? []), resolved ?? host(written, file)]);
+          }
           const factory = directive.attributes.get("factory")?.split(",")[0]?.trim().replace(/\+/gu, ".");
           if (factory && !/^System\.ServiceModel\./iu.test(factory)) {
             const factoryRecords = textTypeRecords(table, factory, file, "service");
@@ -4462,6 +4762,38 @@ function servedContracts(parts: TypeRecord[], table: TypeTable): string[] {
   };
   for (const part of parts) visit(part);
   return names;
+}
+
+/**
+ * The SOAP contracts an inline `.svc` service class answers: its own `[ServiceContract]`, any inline interfaces/bases
+ * declared inside the same `.svc` file, and any workspace interfaces/bases in reach of `svcFile`. Keeps inline `.svc`
+ * types strictly scoped to that `.svc` endpoint without polluting `table.byQualifiedName`.
+ */
+function servedInlineContracts(classes: DeclaredType[], inlineFacts: FileFacts, svcFile: string, table: TypeTable): string[] {
+  const localByQualified = new Map<string, TypeRecord[]>();
+  const localNamespacePrefixes = new Set(table.namespacePrefixes);
+  const localLastSegments = new Set(table.lastSegments);
+  for (const { namespace } of inlineFacts.blocks) {
+    for (let prefix = namespace; prefix; prefix = prefix.slice(0, Math.max(prefix.lastIndexOf("."), 0))) localNamespacePrefixes.add(prefix);
+  }
+  for (const type of inlineFacts.types) {
+    localLastSegments.add(type.qualifiedName.slice(type.qualifiedName.lastIndexOf(".") + 1));
+    localByQualified.set(type.qualifiedName, [...(localByQualified.get(type.qualifiedName) ?? []), { file: svcFile, type }]);
+  }
+  const mergedByQualified = new Map(table.byQualifiedName);
+  for (const [qualified, records] of localByQualified) {
+    mergedByQualified.set(qualified, [...(mergedByQualified.get(qualified) ?? []), ...records]);
+  }
+  const mergedFacts = new Map(table.facts);
+  mergedFacts.set(svcFile, inlineFacts);
+  const overlay: TypeTable = {
+    ...table,
+    byQualifiedName: mergedByQualified,
+    namespacePrefixes: localNamespacePrefixes,
+    lastSegments: localLastSegments,
+    facts: mergedFacts
+  };
+  return servedContracts(classes.map((type) => ({ file: svcFile, type })), overlay);
 }
 
 /** The interfaces a class's base list names, resolved as `directBases` resolves its base class. */

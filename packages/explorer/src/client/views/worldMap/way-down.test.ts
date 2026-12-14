@@ -297,6 +297,88 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
       ghost: { label: "net.tcp://missing", basis: "configuration", files: [hubConfig.codePath] }
     })).toBeNull();
   });
+
+  it("uses wire-line evidence first for duplicate-route doors and refuses alphabetical guessing when ambiguous", () => {
+    const fileA = graphFile("svc/a.cs", [symbol("CreateA", "method", [{ name: "POST api/items", kind: "route" }])]);
+    const fileB = graphFile("svc/b.cs", [symbol("CreateB", "method", [{ name: "POST api/items", kind: "route" }])]);
+    const callerFile = graphFile("web/client.cs", []);
+    const dupGraph: Pick<LiveDocGraph, "files"> = {
+      files: {
+        [fileA.codePath]: fileA,
+        [fileB.codePath]: fileB,
+        [callerFile.codePath]: callerFile
+      }
+    };
+    const makeModel = (lines: Array<{ from: string; to: string; kind: "import"; label: string }>, doors: WorldPiece["doors"]) => ({
+      pieces: [
+        { name: "svc", shape: "cube" as const, files: [fileA.codePath, fileB.codePath], symbols: 2, doors, standsOn: [], ghosts: [], imagined: false },
+        { name: "web", shape: "cube" as const, files: [callerFile.codePath], symbols: 0, doors: [], standsOn: [], ghosts: [], imagined: false }
+      ],
+      roads: lines.length
+        ? [{
+            id: "web>svc:POST api/items:contract",
+            from: "web",
+            to: "svc",
+            kind: "call" as const,
+            door: { name: "POST api/items", kind: "route" },
+            basis: "contract" as const,
+            count: lines.length,
+            lines
+          }]
+        : []
+    });
+
+    const bothDoors: WorldPiece["doors"] = [
+      { name: "POST api/items", kind: "route", file: fileA.codePath },
+      { name: "POST api/items", kind: "route", file: fileB.codePath }
+    ];
+
+    // Unambiguous wire into b.cs MUST open b.cs even though a.cs comes first alphabetically in piece.doors!
+    const wiredToB = makeModel([{ from: callerFile.codePath, to: fileB.codePath, kind: "import", label: "CreateB.POST api/items" }], bothDoors);
+    expect(resolveDoorTarget(wiredToB, dupGraph, {
+      piece: "svc",
+      role: "offers",
+      label: "POST api/items",
+      roads: ["web>svc:POST api/items:contract"]
+    })).toEqual({
+      name: "POST api/items",
+      kind: "route",
+      piece: "svc",
+      role: "offers",
+      file: fileB.codePath,
+      symbol: "CreateB"
+    });
+
+    // Swapping door order MUST produce the exact same target (b.cs).
+    const wiredToBSwapped = makeModel([{ from: callerFile.codePath, to: fileB.codePath, kind: "import", label: "CreateB.POST api/items" }], [...bothDoors].reverse());
+    expect(resolveDoorTarget(wiredToBSwapped, dupGraph, {
+      piece: "svc",
+      role: "offers",
+      label: "POST api/items",
+      roads: ["web>svc:POST api/items:contract"]
+    })?.file).toBe(fileB.codePath);
+
+    // Wire hitting BOTH a.cs and b.cs is genuinely ambiguous -> refuse alphabetical guess (null).
+    const wiredToBoth = makeModel([
+      { from: callerFile.codePath, to: fileA.codePath, kind: "import", label: "CreateA.POST api/items" },
+      { from: callerFile.codePath, to: fileB.codePath, kind: "import", label: "CreateB.POST api/items" }
+    ], bothDoors);
+    expect(resolveDoorTarget(wiredToBoth, dupGraph, {
+      piece: "svc",
+      role: "offers",
+      label: "POST api/items",
+      roads: ["web>svc:POST api/items:contract"]
+    })).toBeNull();
+
+    // Unwired/declared door backed by two files is ambiguous -> refuse alphabetical guess (null).
+    const unwired = makeModel([], bothDoors);
+    expect(resolveDoorTarget(unwired, dupGraph, {
+      piece: "svc",
+      role: "offers",
+      label: "POST api/items",
+      roads: []
+    })).toBeNull();
+  });
 });
 
 describe("scale-consistent World Map → Local Map entry routing for system tiles", () => {

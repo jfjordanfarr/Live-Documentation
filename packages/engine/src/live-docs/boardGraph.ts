@@ -224,7 +224,7 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
     let door: WireDoor | undefined;
     if (connection.door !== undefined) {
       const served = target?.doors.find((candidate) => candidate.name === connection.door);
-      door = served ?? { name: connection.door };
+      door = served ? { name: served.name, kind: served.kind } : { name: connection.door };
       if (!served) {
         issues.push({ message: `${connection.from} to ${connection.to}.${connection.door}: ${connection.to} serves no such door` });
       }
@@ -250,12 +250,24 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
 function evidence(files: readonly string[], graph: LiveDocGraph, declarations?: readonly Door[]): BoardEvidence {
   const doors: ServedDoor[] = [];
   const standsOn: StandsOn[] = [];
-  const seenDoors = new Set<string>();
-  const addDoor = (door: ServedDoor): void => {
+  /** Distinct code-backed doors by `(kind, name, file)` so multiple files serving the same route are all preserved. */
+  const seenCodeDoors = new Set<string>();
+  /** `(kind, name)` pairs already backed by at least one code file or declaration, preventing duplicate declared-only rows. */
+  const seenDoorKeys = new Set<string>();
+  const addCodeDoor = (door: Door, file: string): void => {
     const key = `${door.kind}\u0000${door.name}`;
-    if (!declarations || !seenDoors.has(key)) {
-      seenDoors.add(key);
-      doors.push(door);
+    const fileKey = `${key}\u0000${file}`;
+    if (!seenCodeDoors.has(fileKey)) {
+      seenCodeDoors.add(fileKey);
+      seenDoorKeys.add(key);
+      doors.push({ ...door, file });
+    }
+  };
+  const addDeclaredDoor = (door: Door): void => {
+    const key = `${door.kind}\u0000${door.name}`;
+    if (!seenDoorKeys.has(key)) {
+      seenDoorKeys.add(key);
+      doors.push({ ...door });
     }
   };
   const seenLabels = new Set<string>();
@@ -263,7 +275,7 @@ function evidence(files: readonly string[], graph: LiveDocGraph, declarations?: 
   for (const codePath of files) {
     const file = graph.files[codePath];
     for (const door of doorsOf(file)) {
-      addDoor({ ...door, file: codePath });
+      addCodeDoor(door, codePath);
     }
     const manifest = file.symbols.some((symbol) => MANIFEST_KINDS.has(symbol.kind));
     for (const edge of file.edges) {
@@ -283,7 +295,7 @@ function evidence(files: readonly string[], graph: LiveDocGraph, declarations?: 
       }
     }
   }
-  for (const door of declarations ?? []) addDoor(door);
+  for (const door of declarations ?? []) addDeclaredDoor(door);
   const sorted = [...ghosts.values()].sort((a, b) => compare(a.basis, b.basis) || compare(a.label, b.label) || compare(a.opening ?? "", b.opening ?? ""));
   return { doors, standsOn, ghosts: sorted };
 }

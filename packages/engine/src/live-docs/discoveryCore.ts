@@ -29,7 +29,9 @@ import type {
   PublicSymbolEntry,
   ReExportedSymbolInfo,
   ResolvedSymbolLocation,
+  SqlEngine,
   TestFacts,
+  WcfListenerMeta,
   WorkspaceEntryIndex,
   WorkspaceSymbolIndex,
   WorkspaceTestIndex
@@ -595,6 +597,8 @@ export async function buildWorkspaceIndexes(options: {
     let reExports: ReExportedSymbolInfo[] = [];
     let exportDependencies: DependencyEntry[] = [];
     let testFacts: TestFacts | undefined;
+    let sqlEngine: SqlEngine | undefined;
+    let wcfListeners: Record<string, WcfListenerMeta[]> | undefined;
     try {
       const ext = path.extname(absolutePath).toLowerCase();
 
@@ -628,6 +632,8 @@ export async function buildWorkspaceIndexes(options: {
           symbols = adapterResult.symbols;
           declares = adapterResult.declares ?? [];
           testFacts = adapterResult.tests;
+          sqlEngine = adapterResult.sqlEngine;
+          wcfListeners = adapterResult.wcfListeners;
         }
       }
     } catch (error) {
@@ -655,6 +661,7 @@ export async function buildWorkspaceIndexes(options: {
     for (const heading of headings) {
       const symbol = heading.symbol;
       const provider = symbol.isReExport ? exportDependencies.find(dependency => dependency.symbols.includes(symbol.name)) : undefined;
+      const listeners = symbol.kind === "address" ? wcfListeners?.[symbol.name] : undefined;
       const location: ResolvedSymbolLocation = {
         sourcePath,
         anchor: heading.slug,
@@ -662,6 +669,8 @@ export async function buildWorkspaceIndexes(options: {
         ...(symbol.location ? { line: symbol.location.line } : {}),
         ...(symbol.isReExport ? { isReExport: true } : {}),
         ...(symbol.isGlobal ? { isGlobal: true } : {}),
+        ...(sqlEngine ? { sqlEngine } : {}),
+        ...(listeners && listeners.length > 0 ? { wcfListeners: listeners } : {}),
         ...(provider?.resolvedPath ? { reExport: {
           sourcePath: provider.resolvedPath,
           exportedName: provider.symbolTargets?.[symbol.name] ?? symbol.name

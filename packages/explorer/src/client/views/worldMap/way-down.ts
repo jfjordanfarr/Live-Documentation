@@ -169,9 +169,81 @@ export function resolveDoorSymbol(file: GraphFile | undefined, doorName: string,
   return byName?.name;
 }
 
+/** A single file-backed candidate serving a World Map `offers` door. */
+export interface DoorServingCandidate {
+  name: string;
+  kind?: string;
+  file: string;
+  symbol?: string;
+}
+
+/**
+ * Returns every graph-backed serving file (and resolved symbol) for an `offers` door:
+ * prefers concrete wire-line targets (`road.lines`) when present, otherwise all matching code-backed
+ * `piece.doors` entries. Preserves all candidates so callers never guess alphabetically when 2+ files serve one door.
+ */
+export function doorServingCandidates(
+  model: Pick<WorldModel, "pieces" | "roads">,
+  graph: Pick<LiveDocGraph, "files">,
+  door: DoorDescriptor
+): DoorServingCandidate[] {
+  if (door.ghost || door.declared || door.role !== "offers") {
+    return [];
+  }
+  const roads = door.roads
+    .map((id) => model.roads.find((candidate) => candidate.id === id))
+    .filter((road): road is WorldRoad => road !== undefined);
+  const roadKind = roads.find((road) => road.door?.kind)?.door?.kind;
+
+  // 1. Prefer concrete wire-line evidence (`road.lines`) over piece-level door lists.
+  const wireTargets = [...new Set(roads.flatMap((road) => road.lines.map((line) => line.to)))]
+    .filter((file) => fileAt(graph.files, file) !== undefined)
+    .sort();
+  if (wireTargets.length > 0) {
+    return wireTargets.map((file) => {
+      const symbol = resolveDoorSymbol(fileAt(graph.files, file), door.label, roadKind);
+      return {
+        name: door.label,
+        ...(roadKind ? { kind: roadKind } : {}),
+        file,
+        ...(symbol ? { symbol } : {})
+      };
+    });
+  }
+
+  // 2. No file-backed wire lines (declared wire or uncalled door): inspect all code-backed doors on the piece.
+  const piece = model.pieces.find((candidate) => candidate.name === door.piece);
+  if (!piece) {
+    return [];
+  }
+  const exact = roadKind
+    ? piece.doors.filter((candidate) => candidate.file !== undefined && candidate.name === door.label && candidate.kind === roadKind)
+    : [];
+  const matched = exact.length > 0
+    ? exact
+    : piece.doors.filter((candidate) => candidate.file !== undefined && candidate.name === door.label);
+  const byFile = new Map<string, ServedDoor>();
+  for (const candidate of matched) {
+    if (candidate.file && fileAt(graph.files, candidate.file) && !byFile.has(candidate.file)) {
+      byFile.set(candidate.file, candidate);
+    }
+  }
+  return [...byFile.entries()]
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    .map(([file, candidate]) => {
+      const symbol = resolveDoorSymbol(fileAt(graph.files, file), candidate.name, candidate.kind);
+      return {
+        name: candidate.name,
+        kind: candidate.kind,
+        file,
+        ...(symbol ? { symbol } : {})
+      };
+    });
+}
+
 /**
  * Resolves a World Map door to its graph file and real symbol, or `null` when nothing in the graph backs it
- * (ghost doors, board-declared promises without files, or declared-only wires).
+ * (ghost doors, board-declared promises without files, declared-only wires, or ambiguous doors served by 2+ files).
  */
 export function resolveDoorTarget(
   model: Pick<WorldModel, "pieces" | "roads">,
@@ -181,56 +253,25 @@ export function resolveDoorTarget(
   if (door.ghost || door.declared) {
     return null;
   }
+  if (door.role === "offers") {
+    const candidates = doorServingCandidates(model, graph, door);
+    if (candidates.length !== 1) {
+      return null;
+    }
+    const only = candidates[0];
+    return {
+      name: only.name,
+      ...(only.kind ? { kind: only.kind } : {}),
+      piece: door.piece,
+      role: "offers",
+      file: only.file,
+      ...(only.symbol ? { symbol: only.symbol } : {})
+    };
+  }
+
   const roads = door.roads
     .map((id) => model.roads.find((candidate) => candidate.id === id))
     .filter((road): road is WorldRoad => road !== undefined);
-
-  if (door.role === "offers") {
-    const piece = model.pieces.find((candidate) => candidate.name === door.piece);
-    const roadKind = roads.find((road) => road.door?.kind)?.door?.kind;
-    const served = (roadKind
-      ? piece?.doors.find((candidate) => candidate.file !== undefined && candidate.name === door.label && candidate.kind === roadKind)
-      : undefined)
-      ?? piece?.doors.find((candidate) => candidate.file !== undefined && candidate.name === door.label);
-    if (served?.file) {
-      const graphFile = fileAt(graph.files, served.file);
-      if (graphFile) {
-        const symbol = resolveDoorSymbol(graphFile, served.name, served.kind);
-        return {
-          name: served.name,
-          kind: served.kind,
-          piece: door.piece,
-          role: "offers",
-          file: served.file,
-          ...(symbol ? { symbol } : {})
-        };
-      }
-    }
-    const targets = [...new Set(roads.flatMap((road) => road.lines.map((line) => line.to)))].filter((file) => fileAt(graph.files, file) !== undefined);
-    for (const file of targets) {
-      const symbol = resolveDoorSymbol(fileAt(graph.files, file), door.label, roadKind);
-      if (symbol) {
-        return {
-          name: door.label,
-          ...(roadKind ? { kind: roadKind } : {}),
-          piece: door.piece,
-          role: "offers",
-          file,
-          symbol
-        };
-      }
-    }
-    if (targets.length > 0) {
-      return {
-        name: door.label,
-        ...(roadKind ? { kind: roadKind } : {}),
-        piece: door.piece,
-        role: "offers",
-        file: targets[0]
-      };
-    }
-    return null;
-  }
 
   // Consumer ("uses") door: pick the primary calling file behind the door's roads (most edges first, then path order).
   const edges = new Map<string, number>();

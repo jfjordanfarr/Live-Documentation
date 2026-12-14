@@ -23,7 +23,7 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText } from "../../tooling/sourceText";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult } from "../core";
-import { bindSqlName, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlKeptKind, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
+import { bindSqlName, compatibleSqlCreators, DATABASE_OBJECT_KIND, matchSqlObject, readSql, SQL_SEVERAL_CREATORS, SQL_TYPE_KIND, SQL_TYPE_VERB, sqlCreators, sqlKeptKind, sqlNameMatches, sqlObjectName, tsqltTestClasses } from "../openings";
 import { sqlScriptBounds } from "../sqlDatabases";
 import type { LanguageAdapter } from "./index";
 
@@ -35,14 +35,14 @@ export const sqlAdapter: LanguageAdapter = {
     const content  = await readSourceText(absolutePath, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
 
-    const { declarations, references, types } = readSql(content);
+    const { declarations, references, types, sqlEngine } = readSql(content);
     const symbols: PublicSymbolEntry[] = declarations.filter((declaration) => !declaration.inBody).map((declaration) => ({
       name:     declaration.name,
       kind:     declaration.kind,
       location: { line: declaration.line, character: 1 }
     }));
 
-    const own        = declarations.map((declaration) => ({ name: declaration.name, ...sqlObjectName(declaration.name), sourcePath: thisFile, type: declaration.kind === SQL_TYPE_KIND }));
+    const own        = declarations.map((declaration) => ({ name: declaration.name, ...sqlObjectName(declaration.name), sourcePath: thisFile, sqlEngine, type: declaration.kind === SQL_TYPE_KIND }));
     const source     = new Map<string, Set<string>>();
     const contract   = new Map<string, Set<string>>();
     /** Each name kept as written, with the kind of object its verb names: a procedure an EXEC runs, a function a call, a
@@ -53,21 +53,24 @@ export const sqlAdapter: LanguageAdapter = {
       // A type lives apart from the other objects: a parameter's, a variable's or a column's type names a type, any other use any other object.
       const type    = reference.verb === SQL_TYPE_VERB;
       const matches = [
-        ...(symbolIndex ? matchSqlObject(reference.name, symbolIndex, type).map((object) => ({ name: object.name, parts: object.parts, sourcePath: object.location.sourcePath })) : []),
+        ...(symbolIndex ? matchSqlObject(reference.name, symbolIndex, type).map((object) => ({ name: object.name, parts: object.parts, sourcePath: object.location.sourcePath, sqlEngine: object.location.sqlEngine })) : []),
         ...own.filter((created) => created.type === type && sqlNameMatches(reference.name, created))
       ];
-      return { reference, type, bound: bindSqlName(reference, matches) };
+      const bound = bindSqlName(reference, matches);
+      const filtered = compatibleSqlCreators(bound, sqlEngine, reference.name.linked);
+      return { reference, type, bound: filtered.candidates, noCompatible: filtered.noCompatible };
     });
     // The database projects of the scan, read once a run, and only when a name several scripts create asks for them.
     const doubtful = uses.some(({ bound }) => new Set(bound.map((object) => object.sourcePath)).size > 1);
     const bounds   = doubtful ? await sqlScriptBounds(workspaceRoot, fileIndex) : undefined;
-    for (const { reference, type, bound } of uses) {
+    for (const { reference, type, bound, noCompatible } of uses) {
       // A type the scan does not create is kept by no name: it may be the engine's own ({@link SQL_TYPE_VERB}).
-      if (bound.length === 0 && !type) {
+      if ((bound.length === 0 || noCompatible) && !type) {
         const kind = sqlKeptKind(reference.verb);
         const before = unresolved.get(reference.raw);
         unresolved.set(reference.raw, before === undefined || before === kind ? kind : DATABASE_OBJECT_KIND);
       }
+      if (noCompatible) continue;
       const creators = sqlCreators(bound, thisFile, bounds);
       if (creators.several) several.add(reference.raw);
       for (const object of creators.linked) {
@@ -84,7 +87,7 @@ export const sqlAdapter: LanguageAdapter = {
         .map(([file, names]) => ({ specifier: file, resolvedPath: file, symbols: Array.from(names).sort(), kind: "import" as const, ...(basis ? { basis } : {}) }));
 
     const named = Array.from(unresolved.keys()).sort().map((specifier): DependencyEntry => ({ specifier, symbols: [], kind: "import", basis: "contract", opening: unresolved.get(specifier)! }));
-    const result: SourceAnalysisResult = { symbols, dependencies: [...entries(source), ...entries(contract, "contract"), ...named] };
+    const result: SourceAnalysisResult = { symbols, dependencies: [...entries(source), ...entries(contract, "contract"), ...named], ...(sqlEngine ? { sqlEngine } : {}) };
     // Each name several other scripts create, said once for the run to count at its end; the generator names the file.
     if (several.size > 0) result.notices = Array.from(several).sort().map((subject) => ({ reason: SQL_SEVERAL_CREATORS, subject }));
     // tSQLt's tests: the schemas this script makes test classes, and those in which it creates a `test…` procedure; the

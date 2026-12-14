@@ -554,5 +554,101 @@ describe("csharpAdapter: SOAP service contracts", () => {
         { name: "Echo.svc", kind: "address", location: { line: 1, character: 1 } }
       ]);
     });
+
+    it("extracts inline C# .svc services and openings without self-dependency, and ignores VB, omitted Language, server-commented, and unhosted inline contracts", async () => {
+      await write("Service/Service.csproj", ["<Project />"]);
+      await write("Service/CustomHostFactory.cs", [
+        "namespace Samples.Custom {",
+        "  public class CustomHostFactory { }",
+        "}"
+      ]);
+      await write("Service/Inline.svc", [
+        "<%@ ServiceHost language=\"c#\" Debug=\"true\" Service=\"Samples.Inline.CalculatorService\" %>",
+        "using System.ServiceModel;",
+        "namespace Samples.Inline {",
+        "  [ServiceContract(Namespace = \"http://samples.inline/\")]",
+        "  public interface ICalculator { [OperationContract] double Add(double a, double b); }",
+        "  public class CalculatorService : ICalculator { public double Add(double a, double b) => a + b; }",
+        "  [ServiceContract(Namespace = \"http://samples.inline/\")]",
+        "  public class UnhostedHelper { }",
+        "}"
+      ]);
+      await write("Service/CustomInline.svc", [
+        "<%@ ServiceHost Service=\"Samples.Custom.CalculatorService\" Factory=\"Samples.Custom.CustomHostFactory\" Language=\"C#\" %>",
+        "using System.ServiceModel;",
+        "namespace Samples.Custom {",
+        "  [ServiceContract(Namespace = \"http://samples.custom/\")]",
+        "  public interface ICalc { }",
+        "  public class CalculatorService : ICalc { }",
+        "}"
+      ]);
+      // Counterfactual 1: VB inline .svc must NEVER be fed to C# parser or emit doors.
+      await write("Service/VbInline.svc", [
+        "<%@ ServiceHost Language=\"VB\" Service=\"Samples.Vb.CalcService\" %>",
+        "Namespace Samples.Vb",
+        "  <ServiceContract()> Public Interface ICalc",
+        "  End Interface",
+        "  Public Class CalcService : Implements ICalc",
+        "  End Class",
+        "End Namespace"
+      ]);
+      // Counterfactual 2: omitted Language must NOT assume C#.
+      await write("Service/NoLang.svc", [
+        "<%@ ServiceHost Service=\"Samples.NoLang.CalcService\" %>",
+        "namespace Samples.NoLang {",
+        "  [System.ServiceModel.ServiceContract] public class CalcService { }",
+        "}"
+      ]);
+      // Counterfactual 3: inline class inside <%-- ... --%> server comment must produce zero doors.
+      await write("Service/Commented.svc", [
+        "<%@ ServiceHost Language=\"C#\" Service=\"Samples.Commented.CalcService\" %>",
+        "<%--",
+        "namespace Samples.Commented {",
+        "  [System.ServiceModel.ServiceContract] public class CalcService { }",
+        "}",
+        "--%>"
+      ]);
+      // Counterfactual 4: inline [ServiceContract] class NOT named in Service="..." must produce zero doors.
+      await write("Service/OtherNamed.svc", [
+        "<%@ ServiceHost Language=\"C#\" Service=\"Samples.Other.MissingService\" %>",
+        "namespace Samples.Other {",
+        "  [System.ServiceModel.ServiceContract] public class UnhostedService { }",
+        "}"
+      ]);
+
+      const readSvc = (file: string) => aspNetMarkupAdapter.analyze({
+        absolutePath: path.join(workspaceRoot, file),
+        workspaceRoot,
+        fileIndex: written
+      });
+
+      const inline = await readSvc("Service/Inline.svc");
+      // Must NOT emit a self-dependency loop, and must emit ONLY the hosted service's contract (not UnhostedHelper).
+      expect(inline?.dependencies).toEqual([]);
+      expect(inline?.symbols).toEqual([
+        {
+          name: "Samples.Inline.CalculatorService",
+          kind: "service",
+          location: { line: 6, character: 1 },
+          openings: [{ name: "{http://samples.inline/}ICalculator", kind: "service-contract" }]
+        }
+      ]);
+
+      const customInline = await readSvc("Service/CustomInline.svc");
+      expect(customInline?.dependencies.map((d) => d.resolvedPath)).toEqual(["Service/CustomHostFactory.cs"]);
+      expect(customInline?.symbols).toEqual([
+        {
+          name: "Samples.Custom.CalculatorService",
+          kind: "service",
+          location: { line: 6, character: 1 },
+          openings: [{ name: "{http://samples.custom/}ICalc", kind: "service-contract" }]
+        }
+      ]);
+
+      for (const negative of ["Service/VbInline.svc", "Service/NoLang.svc", "Service/Commented.svc", "Service/OtherNamed.svc"]) {
+        const result = await readSvc(negative);
+        expect(result?.symbols, negative).toEqual([]);
+      }
+    });
   });
 });

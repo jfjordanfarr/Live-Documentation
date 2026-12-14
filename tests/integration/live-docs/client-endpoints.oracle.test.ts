@@ -92,7 +92,7 @@ it("keeps the two names written with the addresses and never turns staging into 
   ]);
 });
 
-it("keeps two clients of one address separate across two listeners, including a collision with a setting", async () => {
+it("keeps multiple clients of one address separate on a sole listener and leaves them unlinked when two listeners share the address", async () => {
   // Microsoft's WCF HttpCookieSession sample has endpoints named CookieSession and AllowCookies on one address.
   // Add a slug collision, an unnamed client, a duplicate endpoint name and a name shared with a setting.
   fs.writeFileSync(path.join(root, gateway), `<configuration>
@@ -107,27 +107,51 @@ it("keeps two clients of one address separate across two listeners, including a 
       <endpoint address="${production}" name="Setting"/>
     </client></system.serviceModel>
   </configuration>`);
-  const other = "Other/App.config";
-  fs.mkdirSync(path.join(root, "Other"));
-  fs.copyFileSync(path.join(root, hub), path.join(root, other));
   // A setting whose key spells the listening address must never be the destination.
   const listener = path.join(root, service);
   fs.writeFileSync(listener, fs.readFileSync(listener, "utf8").replace("<configuration>",
     `<configuration><appSettings><add key="${production}" value="123"/></appSettings>`));
+
+  // With only Hub listening on hubAddress, all four clients connect distinctly to Hub.
+  const soleGraph = (await scan()).graph;
+  const soleExpected = [
+    ...["Cookie.Session", "CookieSession", "AllowCookies", undefined].map(name =>
+      [name && ["endpoint", name], hub, ["address", hubAddress]]),
+    [undefined, undefined, staging],
+    [["endpoint", "Setting"], service, ["address", production]],
+    [undefined, service, ["address", production]]
+  ].sort();
+  expect(references(soleGraph, gateway)).toEqual(soleExpected);
+
+  // Adding a second listener on hubAddress makes it ambiguous: all four clients stay separate and unlinked
+  // across single-scan, estate join, and merged stored scans rather than wiring to both listeners.
+  const other = "Other/App.config";
+  fs.mkdirSync(path.join(root, "Other"));
+  fs.copyFileSync(path.join(root, hub), path.join(root, other));
   const { graph } = await scan();
   const parts = await Promise.all(["Gateway", "Hub", "Other", "PaymentService"].map(scan));
   const joined = deriveEstateGraph(parts, { root: graph.root });
   const merged = await read((await mergeStoredScans(parts)).bytes);
-  const expected = [
-    ...[hub, other].flatMap(target => ["Cookie.Session", "CookieSession", "AllowCookies", undefined].map(name =>
-      [name && ["endpoint", name], target, ["address", hubAddress]])),
+  const ambiguousExpected = [
+    ...["Cookie.Session", "CookieSession", "AllowCookies", undefined].map(name =>
+      [name && ["endpoint", name], undefined, hubAddress]),
     [undefined, undefined, staging],
     [["endpoint", "Setting"], service, ["address", production]],
     [undefined, service, ["address", production]]
   ].sort();
   for (const view of [graph, joined, merged]) {
-    expect(references(view, gateway)).toEqual(expected);
+    expect(references(view, gateway)).toEqual(ambiguousExpected);
   }
+  expect(graph.files[gateway].leftUnlinked).toContainEqual({
+    reason: expect.stringContaining("two or more configurations"),
+    names: [hubAddress]
+  });
+  expect(joined.unjoined).toContainEqual({
+    file: gateway,
+    label: hubAddress,
+    opening: "address",
+    candidates: [hub, other]
+  });
 });
 
 it("finds all three services on one WCF host by their declared transports", async () => {

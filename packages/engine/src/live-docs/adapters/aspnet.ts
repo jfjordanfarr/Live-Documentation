@@ -126,7 +126,7 @@ export const aspNetMarkupAdapter: LanguageAdapter = {
       const hasHostedService = services.some((s) => (s.contracts?.length ?? 0) > 0);
       for (const service of services) {
         if (service.file) {
-          dependencies.push(fileDependency(service.file));
+          if (service.file !== thisFile) dependencies.push(fileDependency(service.file));
         } else {
           dependencies.push({ specifier: service.className, symbols: [], kind: "import" });
         }
@@ -135,7 +135,7 @@ export const aspNetMarkupAdapter: LanguageAdapter = {
           seenSvc.add(service.className);
           const openings = (service.contracts ?? []).map((name) => ({ name, kind: SERVICE_CONTRACT_KIND }));
           if (openings.length > 0) {
-            svcSymbols.push({ name: service.className, kind: "service", location: { line: 1, character: 1 }, openings });
+            svcSymbols.push({ name: service.className, kind: "service", location: { line: service.line ?? 1, character: 1 }, openings });
           } else if (!hasHostedService && service.file && !service.unlinked && !seenSvc.has(`address:${path.basename(thisFile)}`)) {
             // Custom Factory-only `.svc` (no `Service="..."` attribute) still hosts an IIS endpoint at this `.svc` path.
             seenSvc.add(`address:${path.basename(thisFile)}`);
@@ -148,7 +148,7 @@ export const aspNetMarkupAdapter: LanguageAdapter = {
     const result: SourceAnalysisResult = {
       symbols: [
         ...svcSymbols,
-        ...extractElementIds(markup).map((id) => ({ name: id, kind: "variable", exportType: "named" }))
+        ...(extension === ".svc" ? [] : extractElementIds(markup).map((id) => ({ name: id, kind: "variable", exportType: "named" })))
       ],
       dependencies: dedupeDependencies(dependencies)
     };

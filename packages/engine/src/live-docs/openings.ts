@@ -14,7 +14,7 @@
  * @module
  */
 
-import type { ResolvedSymbolLocation, WorkspaceSymbolIndex } from "./coreTypes";
+import type { ResolvedSymbolLocation, SqlEngine, WorkspaceSymbolIndex } from "./coreTypes";
 
 // ============================================================================
 // Kinds
@@ -330,10 +330,12 @@ export function serviceContractDeclarers(name: string, index: WorkspaceSymbolInd
 // Database objects
 // ============================================================================
 
-/** An object a database script declares or names: its last two name parts, lowercased, and whether a linked server carries it. */
+/** An object a database script declares or names: its last two name parts, lowercased, whether a linked server carries it, and any explicit 3-part database qualifier. */
 export interface SqlObjectName {
   parts: string[];
   linked: boolean;
+  /** Explicit database qualifier from a 3-part name (`database.schema.object` or `database..object`), lowercased. */
+  database?: string;
 }
 
 /** The parts of a written name, split at the dots outside its quoted names, each quoted name unquoted. */
@@ -380,7 +382,12 @@ export function sqlWrittenName(parts: string[]): string {
 export function sqlObjectName(raw: string): SqlObjectName {
   const parts = sqlNameParts(raw);
   const named = parts.length === 3 && parts[1] === "" ? [parts[0], "dbo", parts[2]] : parts;
-  return { parts: named.slice(-2).filter((part) => part !== "").map((part) => part.toLowerCase()), linked: parts.length === 4 };
+  const database = parts.length === 3 && parts[0] !== "" ? parts[0].toLowerCase() : undefined;
+  return {
+    parts: named.slice(-2).filter((part) => part !== "").map((part) => part.toLowerCase()),
+    linked: parts.length === 4,
+    ...(database !== undefined ? { database } : {})
+  };
 }
 
 /**
@@ -548,6 +555,22 @@ function unquoted(text: string, open: number, close: string): string {
 const ORACLE_QUOTE_CLOSE: Readonly<Record<string, string>> = { "[": "]", "{": "}", "<": ">", "(": ")" };
 
 /**
+ * PostgreSQL's dollar-quoted string (`$$...$$` or `$tag$...$tag$`). Never opens after an identifier character so
+ * Oracle names such as `ora$ptt_rows` or `v$session` stay words.
+ */
+function postgresDollarQuote(text: string, index: number): { end: number; value: string } | undefined {
+  if (text[index] !== "$") return undefined;
+  if (index > 0 && continuesWord(text.charCodeAt(index - 1))) return undefined;
+  const open = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/u.exec(text.slice(index));
+  if (!open) return undefined;
+  const tag = open[0];
+  const bodyStart = index + tag.length;
+  const close = text.indexOf(tag, bodyStart);
+  const end = close === -1 ? text.length : close + tag.length;
+  return { end, value: text.slice(bodyStart, close === -1 ? text.length : close) };
+}
+
+/**
  * Oracle's alternative quoting, `q'[it's]'` (also `Q`, and `nq`/`NQ` for a
  * national string): the text runs from the character after `q'` to the same
  * character, or its closing bracket, followed by `'`, so an apostrophe inside
@@ -635,7 +658,14 @@ function isSpace(code: number): boolean {
  * batch.
  */
 export function sqlTokens(text: string): SqlToken[] {
+  return sqlTokensWithMarks(text).tokens;
+}
+
+/** Tokenizes SQL text while recording lexical-only marks that uniquely belong to one engine (Oracle q-quotes/SQL*Plus remarks, PostgreSQL dollar-quoted strings). */
+function sqlTokensWithMarks(text: string): { tokens: SqlToken[]; marks: Set<SqlEngine> } {
   const tokens: SqlToken[] = [];
+  const marks = new Set<SqlEngine>();
+  let activeDelimiter: string | undefined;
   let index = 0;
   let line  = 1;
   const advance = (to: number) => {
@@ -663,9 +693,32 @@ export function sqlTokens(text: string): SqlToken[] {
       continue;
     }
     if (char === "/" && next === "*") { advance(blockCommentEnd(text, index)); continue; }
+    const prevToken = tokens[tokens.length - 1];
+    const prevAtLineStart = tokens.length === 1 || (prevToken !== undefined && tokens[tokens.length - 2].end < prevToken.line);
+    const isDelimiterArg = prevToken?.kind === "word"
+      && prevToken.value.toUpperCase() === "DELIMITER"
+      && prevToken.line === line
+      && prevAtLineStart;
+    if (isDelimiterArg) {
+      let end = index;
+      while (end < text.length && !isSpace(text.charCodeAt(end))) end += 1;
+      const delim = text.slice(index, end);
+      if (delim.length > 0 && !startsWord(delim.charCodeAt(0)) && delim !== "," && delim !== "=" && delim !== "(" && delim !== ")" && delim !== "'" && delim !== "\"" && delim !== "`") {
+        activeDelimiter = delim === ";" ? undefined : delim;
+        take("symbol", end, delim);
+        continue;
+      }
+    }
+    if (activeDelimiter !== undefined && text.startsWith(activeDelimiter, index)) {
+      take("batch", index + activeDelimiter.length, activeDelimiter);
+      continue;
+    }
     const quoting = oracleQuote(text, index);
-    if (quoting) { take("string", quoting.end, quoting.value); continue; }
+    if (quoting) { marks.add("oracle"); take("string", quoting.end, quoting.value); continue; }
+    const dollar = postgresDollarQuote(text, index);
+    if (dollar) { marks.add("postgresql"); take("string", dollar.end, dollar.value); continue; }
     if (sqlPlusRemark(text, index, tokens[tokens.length - 1])) {
+      marks.add("oracle");
       let end = index;
       while (end < text.length && text[end] !== "\n" && text[end] !== "\r") end += 1;
       advance(end);
@@ -683,7 +736,7 @@ export function sqlTokens(text: string): SqlToken[] {
     }
     if (char === "@" || startsWord(code)) {
       let end = index + 1;
-      while (end < text.length && continuesWord(text.charCodeAt(end))) end += 1;
+      while (end < text.length && continuesWord(text.charCodeAt(end)) && !(activeDelimiter !== undefined && text.startsWith(activeDelimiter, end))) end += 1;
       take(char === "@" ? "variable" : "word", end, text.slice(index, end));
       continue;
     }
@@ -695,13 +748,150 @@ export function sqlTokens(text: string): SqlToken[] {
     }
     take("symbol", index + (char === ":" && next === ":" ? 2 : 1), char === ":" && next === ":" ? "::" : char);
   }
-  return tokens.map((token, position) => {
+  const marked = tokens.map((token, position) => {
     const alone = (position === 0 || tokens[position - 1].end < token.line);
     const after = tokens[position + 1];
     const endsLine = !after || after.line > token.end || (after.kind === "number" && (!tokens[position + 2] || tokens[position + 2].line > after.end));
     const separator = (token.kind === "word" && token.value.toUpperCase() === "GO") || (token.kind === "symbol" && token.value === "/");
-    return separator && alone && endsLine ? { ...token, kind: "batch" } : token;
+    return separator && alone && endsLine ? { ...token, kind: "batch" as const } : token;
   });
+  return { tokens: marked, marks };
+}
+
+const TSQL_SET_OPTIONS: ReadonlySet<string> = new Set([
+  "ANSI_NULLS", "QUOTED_IDENTIFIER", "NOCOUNT", "IDENTITY_INSERT", "XACT_ABORT"
+]);
+const TSQL_UNIQUE_TYPES: ReadonlySet<string> = new Set([
+  "UNIQUEIDENTIFIER", "DATETIME2", "DATETIMEOFFSET", "SMALLDATETIME", "SYSNAME", "SQL_VARIANT", "HIERARCHYID"
+]);
+const TSQL_UNIQUE_BUILTINS: ReadonlySet<string> = new Set([
+  "OBJECT_ID", "SCOPE_IDENTITY", "SYSUTCDATETIME", "NEWID", "NEWSEQUENTIALID", "GETUTCDATE"
+]);
+const PG_UNIQUE_TYPES: ReadonlySet<string> = new Set([
+  "BIGSERIAL", "SMALLSERIAL", "BYTEA", "TIMESTAMPTZ", "JSONB", "CITEXT", "REGCLASS"
+]);
+const PG_UNIQUE_LANGUAGES: ReadonlySet<string> = new Set([
+  "PLPGSQL", "PLPYTHON3U", "PLPYTHONU", "PLPERL", "PLPERLU", "PLTCL"
+]);
+const ORACLE_UNIQUE_TYPES: ReadonlySet<string> = new Set([
+  "VARCHAR2", "NVARCHAR2", "PLS_INTEGER", "BINARY_INTEGER", "SYS_REFCURSOR"
+]);
+const SQLITE_PRAGMAS: ReadonlySet<string> = new Set([
+  "FOREIGN_KEYS", "JOURNAL_MODE", "SYNCHRONOUS", "USER_VERSION", "APPLICATION_ID", "BUSY_TIMEOUT",
+  "ENCODING", "CACHE_SIZE", "TEMP_STORE", "RECURSIVE_TRIGGERS", "WAL_CHECKPOINT", "TABLE_INFO",
+  "AUTO_VACUUM", "PAGE_SIZE", "MMAP_SIZE", "CASE_SENSITIVE_LIKE", "LEGACY_ALTER_TABLE", "TRUSTED_SCHEMA",
+  "LOCKING_MODE", "SECURE_DELETE", "DEFER_FOREIGN_KEYS", "IGNORE_CHECK_CONSTRAINTS", "READ_UNCOMMITTED", "WRITABLE_SCHEMA"
+]);
+
+/**
+ * Classifies a SQL script's database engine strictly from its own token stream (`sqlTokensWithMarks`).
+ * Tags a script only when unambiguous single-engine marks identify **exactly one** engine (`engines.size === 1`).
+ * Never inspects raw text with regexes, never treats shared syntax (brackets, backticks, bare `/`, `LANGUAGE SQL`,
+ * `%TYPE`/`%ROWTYPE`, `AS IDENTITY (START WITH ...)`, `#` comments, or Oracle `PRAGMA`) as unique to one engine.
+ */
+export function detectSqlEngine(tokens: readonly SqlToken[], lexicalMarks?: ReadonlySet<SqlEngine>): SqlEngine | undefined {
+  const engines = new Set<SqlEngine>(lexicalMarks ?? []);
+  const statementStart = (i: number): boolean =>
+    i === 0 || tokens[i - 1].kind === "batch" || isSymbol(tokens[i - 1], ";");
+  const clauseOrLineStart = (i: number): boolean =>
+    statementStart(i) || isWord(tokens[i - 1], "BEGIN", "THEN", "ELSE", "AS") || tokens[i - 1].end < tokens[i].line;
+
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token.kind === "batch") {
+      if (token.value.toUpperCase() === "GO") engines.add("sqlserver");
+      continue;
+    }
+    if (token.kind !== "word") continue;
+    const upper = token.value.toUpperCase();
+
+    if (TSQL_UNIQUE_TYPES.has(upper)) engines.add("sqlserver");
+    else if (PG_UNIQUE_TYPES.has(upper)) engines.add("postgresql");
+    else if (ORACLE_UNIQUE_TYPES.has(upper)) engines.add("oracle");
+    else if (upper === "AUTO_INCREMENT") engines.add("mysql");
+    else if (upper === "AUTOINCREMENT") engines.add("sqlite");
+
+    if (TSQL_UNIQUE_BUILTINS.has(upper) && isSymbol(tokens[i + 1], "(")) engines.add("sqlserver");
+    if (upper === "LAST_INSERT_ID" && isSymbol(tokens[i + 1], "(")) engines.add("mysql");
+
+    if (upper === "SET" && clauseOrLineStart(i)) {
+      const next = tokens[i + 1];
+      if (next?.kind === "word") {
+        const opt = next.value.toUpperCase();
+        if (TSQL_SET_OPTIONS.has(opt)) engines.add("sqlserver");
+        else if (opt === "SEARCH_PATH") engines.add("postgresql");
+      }
+    } else if (upper === "DECLARE" && clauseOrLineStart(i) && tokens[i + 1]?.kind === "variable") {
+      engines.add("sqlserver");
+    } else if ((upper === "CLUSTERED" || upper === "NONCLUSTERED") && isWord(tokens[i - 1], "KEY", "UNIQUE", "CREATE")) {
+      engines.add("sqlserver");
+    } else if (upper === "ON" && isWord(tokens[i + 1], "DUPLICATE") && isWord(tokens[i + 2], "KEY") && isWord(tokens[i + 3], "UPDATE")) {
+      engines.add("mysql");
+    } else if (upper === "OWNED" && isWord(tokens[i + 1], "BY")) {
+      // Only PostgreSQL's `CREATE/ALTER SEQUENCE ... OWNED BY`, never unrelated prose or identifiers.
+      for (let k = i - 1; k >= 0; k -= 1) {
+        if (tokens[k].kind === "batch" || isSymbol(tokens[k], ";")) break;
+        if (isWord(tokens[k], "SEQUENCE")) { engines.add("postgresql"); break; }
+      }
+    } else if (upper === "LANGUAGE" && tokens[i + 1]?.kind === "word" && PG_UNIQUE_LANGUAGES.has(tokens[i + 1].value.toUpperCase())) {
+      engines.add("postgresql");
+    } else if (upper === "DELIMITER" && statementStart(i) && (i === 0 || tokens[i - 1].end < token.line)) {
+      const next = tokens[i + 1];
+      if (next && next.line === token.line && next.kind === "symbol" && next.value !== "," && next.value !== "=") {
+        engines.add("mysql");
+      }
+    } else if (upper === "PRAGMA" && clauseOrLineStart(i) && tokens[i + 1]?.kind === "word" && SQLITE_PRAGMAS.has(tokens[i + 1].value.toUpperCase())) {
+      engines.add("sqlite");
+    } else if (upper === "CREATE") {
+      let at = i + 1;
+      if (isWord(tokens[at], "DEFINER") && isSymbol(tokens[at + 1], "=")) {
+        engines.add("mysql");
+      }
+      if (isWord(tokens[at], "OR") && isWord(tokens[at + 1], "ALTER")) {
+        engines.add("sqlserver");
+        at += 2;
+      } else if (isWord(tokens[at], "OR") && isWord(tokens[at + 1], "REPLACE")) {
+        at += 2;
+      }
+      while (isWord(tokens[at], ...CREATE_MODIFIERS) || (isWord(tokens[at], "NO") && isWord(tokens[at + 1], "FORCE"))) at += 1;
+      if (isWord(tokens[at], "PACKAGE")) {
+        engines.add("oracle");
+      } else if (isWord(tokens[at], "PROC", "PROCEDURE")) {
+        const named = isWord(tokens[at + 1], "IF") && isWord(tokens[at + 2], "NOT") && isWord(tokens[at + 3], "EXISTS") ? at + 4 : at + 1;
+        const procName = readName(tokens as SqlToken[], named);
+        if (procName) {
+          const firstParam = isSymbol(tokens[procName.end], "(") ? tokens[procName.end + 1] : tokens[procName.end];
+          if (firstParam?.kind === "variable") engines.add("sqlserver");
+        }
+      } else if (isWord(tokens[at], "TABLE")) {
+        const named = isWord(tokens[at + 1], "IF") && isWord(tokens[at + 2], "NOT") && isWord(tokens[at + 3], "EXISTS") ? at + 4 : at + 1;
+        const tableName = readName(tokens as SqlToken[], named);
+        if (tableName && isSymbol(tokens[tableName.end], "(")) {
+          const close = groupEnd(tokens as SqlToken[], tableName.end);
+          // Inspect inside `CREATE TABLE (...)` for T-SQL `IDENTITY(seed, increment)` (never `AS IDENTITY (START WITH ...)`).
+          for (let k = tableName.end + 1; k < close - 1; k += 1) {
+            if (isWord(tokens[k], "IDENTITY") && isSymbol(tokens[k + 1], "(") && !isWord(tokens[k - 1], "AS")) {
+              const firstArg = tokens[k + 2];
+              const numericSeed = firstArg?.kind === "number"
+                || ((isSymbol(firstArg, "-") || isSymbol(firstArg, "+")) && tokens[k + 3]?.kind === "number");
+              if (numericSeed) engines.add("sqlserver");
+            }
+          }
+          // Inspect table-options tail after `)` up to `;`, batch separator, or next statement start.
+          for (let k = close; k < tokens.length; k += 1) {
+            const opt = tokens[k];
+            if (opt.kind === "batch" || isSymbol(opt, ";")) break;
+            if (opt.kind === "word" && SQL_STATEMENT_STARTS.has(opt.value.toUpperCase()) && !isWord(opt, "SET")) break;
+            if (isWord(opt, "ENGINE") && isSymbol(tokens[k + 1], "=")) engines.add("mysql");
+            if (isWord(opt, "CHARSET") && isSymbol(tokens[k + 1], "=")) engines.add("mysql");
+            if (isWord(opt, "CHARACTER") && isWord(tokens[k + 1], "SET")) engines.add("mysql");
+            if (isWord(opt, "WITHOUT") && isWord(tokens[k + 1], "ROWID")) engines.add("sqlite");
+          }
+        }
+      }
+    }
+  }
+  return engines.size === 1 ? [...engines][0] : undefined;
 }
 
 /** True for a token that is a name, quoted or bare; a bare word T-SQL reserves is none. */
@@ -1007,14 +1197,16 @@ export interface SqlReference {
  * statement's own `FROM`, or the engine's own: a name in a system schema, a
  * built-in table function, or a method of the `xml` type.
  */
-export function readSql(text: string): { declarations: SqlDeclaration[]; references: SqlReference[]; types: SqlReference[] } {
+export function readSql(text: string): { declarations: SqlDeclaration[]; references: SqlReference[]; types: SqlReference[]; sqlEngine?: SqlEngine } {
+  const { tokens, marks } = sqlTokensWithMarks(text);
+  const sqlEngine = detectSqlEngine(tokens, marks);
   const read: SqlReading = { declarations: [], references: [], types: [], alters: new Map() };
-  readSqlText(text, { offset: 0, inBody: false }, read);
+  readSqlTokens(tokens, { offset: 0, inBody: false }, read);
   for (const declaration of read.declarations) {
     const altered = read.alters.get(alteredKey(declaration.name));
     if (!declaration.inBody && altered !== undefined && altered > declaration.line) declaration.line = altered;
   }
-  return { declarations: read.declarations, references: read.references, types: read.types };
+  return { declarations: read.declarations, references: read.references, types: read.types, ...(sqlEngine ? { sqlEngine } : {}) };
 }
 
 /**
@@ -1092,8 +1284,12 @@ function onServer(server: string, parts: string[]): string[] {
 }
 
 function readSqlText(text: string, place: SqlPlace, into: SqlReading): void {
+  readSqlTokens(sqlTokens(text), place, into);
+}
+
+function readSqlTokens(allTokens: SqlToken[], place: SqlPlace, into: SqlReading): void {
   const { declarations, references } = into;
-  for (const tokens of sqlBatches(sqlTokens(text))) {
+  for (const tokens of sqlBatches(allTokens)) {
     const expressions = commonTableExpressions(tokens);
     /** Where a table source's name starts that a comma list has read already, so that no later token reads it as a call. */
     const read = new Set<number>();
@@ -1348,7 +1544,14 @@ export function matchSqlObject(name: SqlObjectName, index: WorkspaceSymbolIndex,
  * `dbo`. The caller's default schema is no fact of the text; it is taken as `dbo`, the default a user is created with,
  * and an object declared without a schema, in its creator's default schema, as `dbo`'s.
  */
-export function bindSqlName<Declared extends { parts: string[] }>(reference: Pick<SqlReference, "name" | "moduleSchema">, matches: Declared[]): Declared[] {
+export function bindSqlName<Declared extends { parts: string[] }>(
+  reference: Pick<SqlReference, "name" | "moduleSchema">,
+  matches: Declared[],
+  options: { allowCrossDatabase?: boolean } = {}
+): Declared[] {
+  // A 3-part name (`OtherDb.dbo.Proc`, `SisterDb..Orders`) names another database explicitly and never binds locally
+  // within one scan; cross-scan estate joins pass `allowCrossDatabase: true` (already scoped to other scans).
+  if (reference.name.database !== undefined && !options.allowCrossDatabase) return [];
   if (reference.name.parts.length >= 2) return matches;
   // A four-part name read to one part left its schema out: the linked login's default, which no file states.
   if (reference.name.linked) return [];
@@ -1357,6 +1560,32 @@ export function bindSqlName<Declared extends { parts: string[] }>(reference: Pic
     if (bound.length > 0) return bound;
   }
   return [];
+}
+
+/**
+ * Filters bound SQL creators against a caller's known database engine (`sqlEngine` / C# provider):
+ * - Cross-engine linked-server bridges (`linked: true`, e.g. `OPENQUERY` / 4-part names) are never filtered.
+ * - Creators proven to belong to a different engine are rejected (`noCompatible: true` if none remain, yielding a typed ghost).
+ * - An unmarked creator (`sqlEngine === undefined`) NEVER wins by elimination when contradictory creators were dropped.
+ */
+export function compatibleSqlCreators<Declared extends { sourcePath: string; sqlEngine?: SqlEngine }>(
+  bound: Declared[],
+  callerEngine: SqlEngine | undefined,
+  linked = false
+): { candidates: Declared[]; noCompatible: boolean } {
+  if (linked || callerEngine === undefined || bound.length === 0) {
+    return { candidates: bound, noCompatible: false };
+  }
+  const compatible = bound.filter((item) => item.sqlEngine === undefined || item.sqlEngine === callerEngine);
+  if (compatible.length === 0) return { candidates: [], noCompatible: true };
+  if (compatible.length < bound.length) {
+    const files = new Set(compatible.map((item) => item.sourcePath));
+    // Never let an unmarked creator win by elimination after dropping a contradictory engine's creator.
+    if (files.size === 1 && !compatible.every((item) => item.sqlEngine === callerEngine)) {
+      return { candidates: bound, noCompatible: false };
+    }
+  }
+  return { candidates: compatible, noCompatible: false };
 }
 
 /** Why a script's name is left undrawn when two or more other scripts create what it names, for the run to count at its end. */
@@ -1485,7 +1714,11 @@ export interface SqlStringObjects {
  * fragment ({@link sqlStatementsOf}): English that holds "from" or "update" names nothing. A name in a string is no
  * module's, so a one-part name binds as a loose script's does, to `dbo`'s object ({@link bindSqlName}).
  */
-export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: WorkspaceSymbolIndex | undefined): SqlStringObjects | undefined {
+export function sqlStringObjects(
+  pieces: ReadonlyArray<string | null>,
+  index: WorkspaceSymbolIndex | undefined,
+  provider?: SqlEngine
+): SqlStringObjects | undefined {
   if (!SQL_STRING_VERB.test(pieces.map((piece) => piece ?? " ").join(""))) return undefined;
   const statements = sqlStatementsOf(pieces.map((piece) => piece ?? SQL_STRING_HOLE).join(""));
   if (statements === undefined) return undefined;
@@ -1498,22 +1731,28 @@ export function sqlStringObjects(pieces: ReadonlyArray<string | null>, index: Wo
     // An empty name (`FROM [` before a hole) or a format's placeholder (`INSERT INTO [{0}]`) names nothing.
     if (reference.name.parts.length === 0 || /[{}]/u.test(reference.raw)) continue;
     const declared = bindSqlName({ name: reference.name }, index ? matchSqlObject(reference.name, index) : []);
-    if (declared.length === 0) {
+    const filtered = compatibleSqlCreators(
+      declared.map((object) => ({ object, sourcePath: object.location.sourcePath, sqlEngine: object.location.sqlEngine })),
+      provider,
+      reference.name.linked
+    );
+    if (declared.length === 0 || filtered.noCompatible) {
       const kind = sqlKeptKind(reference.verb);
       const before = objects.kinds.get(reference.raw);
       objects.kinds.set(reference.raw, before === undefined || before === kind ? kind : DATABASE_OBJECT_KIND);
       if (before === undefined) objects.unresolved.push(reference.raw);
       continue;
     }
-    const creators = soleCreator(declared);
+    const creators = soleCreator(filtered.candidates.map((entry) => entry.object));
     if (creators.several) objects.several.push(reference.raw);
     objects.declared.push(...creators.linked);
   }
   return objects;
 }
 
-/** A stored procedure's name as written: one or two parts, each a plain or bracketed identifier, and nothing else. */
-const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[\p{L}_@#][\p{L}\p{N}_@#$]*)(?:\s*\.\s*(?:\[[^\]]+\]|[\p{L}_@#][\p{L}\p{N}_@#$]*))?$/u;
+/** A stored procedure's name as written: one, two or three parts (including `db..proc`), each a plain or bracketed identifier, and nothing else. */
+const PROCEDURE_PART = "(?:\\[[^\\]]+\\]|[\\p{L}_@#][\\p{L}\\p{N}_@#$]*)";
+const PROCEDURE_NAME = new RegExp(`^${PROCEDURE_PART}(?:\\s*\\.\\s*${PROCEDURE_PART}|\\s*\\.\\s*${PROCEDURE_PART}?\\s*\\.\\s*${PROCEDURE_PART})?$`, "u");
 
 /**
  * The scripts that create the one stored procedure a plain string names, by the by-name rule C#'s and PowerShell's
@@ -1522,24 +1761,31 @@ const PROCEDURE_NAME = /^(?:\[[^\]]+\]|[\p{L}_@#][\p{L}\p{N}_@#$]*)(?:\s*\.\s*(?
  * string that names no procedure, several, or one two or more scripts create, is none: most such strings are no
  * procedure's, and nothing is kept of them.
  */
-export function procedureByName(text: string, index: WorkspaceSymbolIndex | undefined): DeclaredSqlObject[] {
-  return procedureCreators(text, index).linked;
+export function procedureByName(text: string, index: WorkspaceSymbolIndex | undefined, provider?: SqlEngine): DeclaredSqlObject[] {
+  return procedureCreators(text, index, provider).linked;
 }
 
 /** The name, as written, of the one procedure a plain string names when two or more scripts create it, which {@link procedureByName} joins to none: for the reader to say ({@link sqlSeveralNotice}). */
-export function procedureCreatedBySeveral(text: string, index: WorkspaceSymbolIndex | undefined): string | undefined {
-  return procedureCreators(text, index).several ? text.trim() : undefined;
+export function procedureCreatedBySeveral(text: string, index: WorkspaceSymbolIndex | undefined, provider?: SqlEngine): string | undefined {
+  return procedureCreators(text, index, provider).several ? text.trim() : undefined;
 }
 
-function procedureCreators(raw: string, index: WorkspaceSymbolIndex | undefined): { linked: DeclaredSqlObject[]; several: boolean } {
+function procedureCreators(raw: string, index: WorkspaceSymbolIndex | undefined, provider?: SqlEngine): { linked: DeclaredSqlObject[]; several: boolean } {
   // A name is read as written, the spaces about it aside, as `procedureNameKept` reads it.
   const text = raw.trim();
   if (!index || !PROCEDURE_NAME.test(text)) return { linked: [], several: false };
   // Spaces about a dot outside brackets, which the pattern allows, are no part of a name.
   const name     = sqlObjectName(text.replace(/\s*\.\s*(?![^[]*\])/gu, "."));
   const declared = bindSqlName({ name }, matchSqlObject(name, index).filter((object) => object.location.kind === "procedure"));
-  const procedures = new Set(declared.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
-  return procedures.size === 1 ? soleCreator(declared) : { linked: [], several: false };
+  const filtered = compatibleSqlCreators(
+    declared.map((object) => ({ object, sourcePath: object.location.sourcePath, sqlEngine: object.location.sqlEngine })),
+    provider,
+    name.linked
+  );
+  if (filtered.noCompatible) return { linked: [], several: false };
+  const kept = filtered.candidates.map((entry) => entry.object);
+  const procedures = new Set(kept.map((object) => (object.parts.length >= 2 ? object.parts.slice(-2) : ["dbo", ...object.parts]).join(".").toLowerCase()));
+  return procedures.size === 1 ? soleCreator(kept) : { linked: [], several: false };
 }
 
 /**
@@ -1561,13 +1807,19 @@ export function sqlSeveralNotice(subject: string): { reason: string; subject: st
  * that nothing is dropped in silence (root's ruling of 2026-12-04: Subtext's `subtext_AddLogEntry`, whose procedure is
  * created in a template's schema).
  */
-export function procedureNameKept(text: string, index: WorkspaceSymbolIndex | undefined): string | undefined {
+export function procedureNameKept(text: string, index: WorkspaceSymbolIndex | undefined, provider?: SqlEngine): string | undefined {
   const written = text.trim();
   // A variable (`@id`), a temporary object (`#work`) or a word T-SQL reserves (`RECONFIGURE`, a batch of its own) is no
   // procedure another scan could create.
   if (!index || !PROCEDURE_NAME.test(written) || /^[@#]/u.test(written) || SQL_RESERVED.has(written.toUpperCase())) return undefined;
   const name = sqlObjectName(written.replace(/\s*\.\s*(?![^[]*\])/gu, "."));
-  return bindSqlName({ name }, matchSqlObject(name, index)).length === 0 ? written : undefined;
+  const declared = bindSqlName({ name }, matchSqlObject(name, index));
+  const filtered = compatibleSqlCreators(
+    declared.map((object) => ({ object, sourcePath: object.location.sourcePath, sqlEngine: object.location.sqlEngine })),
+    provider,
+    name.linked
+  );
+  return declared.length === 0 || filtered.noCompatible ? written : undefined;
 }
 
 /** The declared objects by the last part of their name, so that a name is matched only against those it could match; read once per index. */
