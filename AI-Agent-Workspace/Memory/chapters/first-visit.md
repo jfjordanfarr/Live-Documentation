@@ -1,6 +1,6 @@
 # Taking the Explorer to unfamiliar code
 
-October 19 to 29, 2026 · [Previous](return.md) · [The narrative](../narrative.md) · [Next](discovery.md)
+October 19 to 29, 2026 · [Previous](through-time.md) · [The narrative](../narrative.md) · [Next](discovery.md)
 
 ### Reading apart from keeping, the page held to its own site, and the Explorer tried before its code (October 19 to 23, 2026)
 

@@ -132,11 +132,11 @@ On returning with Claude Code, the owner wanted [room to trust a stronger model 
 
 ### The eye over the scoreboard, an exact layout, and a thing put on the board (October 1 to 10, 2026)
 
-Local Map gained multiple pins in their directories. The owner rejected layouts that shortened the wires at the expense of legibility. The World Map plan had to work across real scenarios.
+The owner accepted [rows in a different order](chapters/return.md#what-needs-to-come-out-the-same-way-every-time) to make the whole map legible. A [deployment only a person knew about](chapters/return.md#what-can-only-a-person-put-on-the-board) needed a place on the board.
 
 ### Three views, the next big thing, and a repository that watches itself change (October 12 to 19, 2026)
 
-On October 12 the older views gave way to Knowledge Sources (later Knowledge Center), World Map and Local Map. The Force Graph became the Local Map’s 3D perspective. Reachability used declared entry points. C and C++ moved to the grammar. On October 16 the owner asked to see the repository change over time.
+[Five views became three](chapters/through-time.md). The Force Graph became the Local Map’s 3D perspective. Reachability used declared entry points. C and C++ moved to the grammar. The owner asked to see this repository change over time.
 
 ### Reading apart from keeping, the page held to its own site, and the Explorer tried before its code (October 19 to 23, 2026)
 
@@ -178,7 +178,7 @@ Writing down a design system exposed choices nobody could defend. Every document
 
 ### The tool run cold, a binary store chosen as lean, a history made faster the safe way, and the road reset by the owner's answers (November 19 to 22, 2026)
 
-A browser mapped the same sample folders as Node. The team designed one engine with two hosts, a page and a command line. A compact binary format emerged as a way of sharing a scan. The prospect of removing generated Markdown also suggested a way to scan a project’s own Markdown without drawing a second copy of the whole project.
+A browser mapped the same sample folders as Node. The page and the command line could share an engine and a compact binary scan. Removing generated Markdown would let a project’s own documents appear without drawing a second copy of the whole project.
 
 ### A sixth value, a mirror, and a day that did not land (November 22 to 23, 2026)
 
