@@ -2,7 +2,7 @@
   "name": "@live-documentation/stored-form",
   "version": "0.0.0",
   "private": true,
-  "description": "A scan's facts in one stored form: a binary layout written as facts arrive and read with a refusal for anything else, and a text form of one fact a line. One module that imports nothing. A proposal; its name, extension and leading bytes are provisional.",
+  "description": "The binary stored forms for Live Documentation scans (scan.fpk) and histories (history.fpk), with strict framing, zero external dependencies, and lossless text export; format names and magic bytes remain provisional until 1.0.",
   "license": "MIT",
   "author": "Jordan Farr <jfjordanfarr@gmail.com>",
   "repository": {

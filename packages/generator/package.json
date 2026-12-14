@@ -2,7 +2,7 @@
   "name": "@live-documentation/generator",
   "version": "0.0.0",
   "private": true,
-  "description": "The Live Documentation generator: analyzes a workspace and writes one markdown file per source file.",
+  "description": "The Live Documentation generator: analyzes a workspace into its canonical stored form (scan.fpk), with Markdown exported on demand.",
   "license": "MIT",
   "author": "Jordan Farr <jfjordanfarr@gmail.com>",
   "repository": {

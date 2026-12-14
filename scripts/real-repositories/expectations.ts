@@ -12,6 +12,8 @@
  */
 import type { StoredFile } from "@live-documentation/stored-form";
 
+import type { Ending } from "./toolOutput";
+
 /** One place of the oracle: where it is, and what was read there by hand. */
 export interface OraclePlace {
   id: string;
@@ -106,6 +108,8 @@ export interface LineVerdict {
   held: number;
   /** False lines the map still draws: said, never dropped from the oracle. */
   falseDrawn: number;
+  /** Which false lines the map still draws. */
+  falseLines: Array<{ from: string; to: string; at: string }>;
   /** False lines the map no longer draws, as it should not. */
   falseUndrawn: number;
   /** Expected lines still undrawn: the known misses. */
@@ -120,15 +124,19 @@ export interface LineVerdict {
 export function checkLines(oracle: LineOracle, files: readonly StoredFile[]): LineVerdict {
   const links = linksOf(files);
   const drawn = (place: LinePlace): boolean => (links.get(place.from) ?? []).some((link) => link.to === place.to);
-  const verdict: LineVerdict = { lines: oracle.lines.length, held: 0, falseDrawn: 0, falseUndrawn: 0, expectedMissing: 0, outOfDate: [], broken: [] };
+  const verdict: LineVerdict = { lines: oracle.lines.length, held: 0, falseDrawn: 0, falseLines: [], falseUndrawn: 0, expectedMissing: 0, outOfDate: [], broken: [] };
   for (const place of oracle.lines) {
     const isDrawn = drawn(place);
     if (place.truth === "true") {
       if (isDrawn) verdict.held += 1;
       else verdict.broken.push({ from: place.from, to: place.to, at: place.at });
     } else if (place.truth === "false") {
-      if (isDrawn) verdict.falseDrawn += 1;
-      else verdict.falseUndrawn += 1;
+      if (isDrawn) {
+        verdict.falseDrawn += 1;
+        verdict.falseLines.push({ from: place.from, to: place.to, at: place.at });
+      } else {
+        verdict.falseUndrawn += 1;
+      }
     } else if (isDrawn) {
       verdict.outOfDate.push({ from: place.from, to: place.to, truth: place.truth });
     } else {
@@ -138,15 +146,50 @@ export function checkLines(oracle: LineOracle, files: readonly StoredFile[]): Li
   return verdict;
 }
 
+/** One corpus's verdict inputs checked by {@link strictFindings}. */
+export interface StrictCorpus {
+  name: string;
+  ending: Ending;
+  error?: { text: string; cut?: boolean };
+  fetch?: { failed: { text: string; cut?: boolean } } | { fromCache: boolean; seconds: number };
+  leftInCorpus?: { count: number; first: string[] };
+  procedures?: ProcedureVerdict;
+  lines?: LineVerdict;
+}
+
 /**
- * What `--strict` holds a run to: each corpus whose oracle says a place broken, or a true line read by hand no longer
- * drawn, as one line a person can read. Empty when every oracle holds. Known misses, said as misses, are no finding.
+ * What `--strict` holds a run to: every corpus must finish cleanly without mutating the scanned folder, every
+ * hand-checked procedure place and true line must hold, zero known-false lines may be drawn, and any known miss or
+ * expected line now satisfied must be updated in its oracle rather than fixed in silence. Empty when every check holds.
  */
-export function strictFindings(corpora: ReadonlyArray<{ name: string; procedures?: ProcedureVerdict; lines?: LineVerdict }>): string[] {
+export function strictFindings(corpora: ReadonlyArray<StrictCorpus>): string[] {
   const findings: string[] = [];
   for (const corpus of corpora) {
-    if ((corpus.procedures?.broken.length ?? 0) > 0) findings.push(`${corpus.name}: ${corpus.procedures!.broken.length} places read by hand broken (${corpus.procedures!.broken.map((place) => place.id).join(", ")})`);
-    if ((corpus.lines?.broken.length ?? 0) > 0) findings.push(`${corpus.name}: ${corpus.lines!.broken.length} true lines read by hand no longer drawn`);
+    if (corpus.ending !== "finished") {
+      const detail = corpus.error?.text ?? (corpus.fetch !== undefined && "failed" in corpus.fetch ? corpus.fetch.failed.text : undefined);
+      findings.push(`${corpus.name}: scan did not finish (${corpus.ending}${detail ? `: ${detail}` : ""})`);
+    }
+    if ((corpus.leftInCorpus?.count ?? 0) > 0) {
+      const sample = corpus.leftInCorpus!.first.join(", ");
+      findings.push(`${corpus.name}: left ${corpus.leftInCorpus!.count} ${corpus.leftInCorpus!.count === 1 ? "path" : "paths"} in the corpus${sample ? ` (${sample})` : ""}`);
+    }
+    if ((corpus.procedures?.broken.length ?? 0) > 0) {
+      findings.push(`${corpus.name}: ${corpus.procedures!.broken.length} places read by hand broken (${corpus.procedures!.broken.map((place) => place.id).join(", ")})`);
+    }
+    if ((corpus.procedures?.knownMissesJoined.length ?? 0) > 0) {
+      findings.push(`${corpus.name}: ${corpus.procedures!.knownMissesJoined.length} known procedure misses now joined — update expectations (${corpus.procedures!.knownMissesJoined.join(", ")})`);
+    }
+    if ((corpus.lines?.broken.length ?? 0) > 0) {
+      findings.push(`${corpus.name}: ${corpus.lines!.broken.length} true lines read by hand no longer drawn`);
+    }
+    if ((corpus.lines?.falseDrawn ?? 0) > 0) {
+      const sample = corpus.lines!.falseLines?.map((line) => `${line.from} -> ${line.to}`).join(", ");
+      findings.push(`${corpus.name}: ${corpus.lines!.falseDrawn} false lines read by hand still drawn${sample ? ` (${sample})` : ""}`);
+    }
+    if ((corpus.lines?.outOfDate.length ?? 0) > 0) {
+      const sample = corpus.lines!.outOfDate.map((line) => `${line.from} -> ${line.to}`).join(", ");
+      findings.push(`${corpus.name}: ${corpus.lines!.outOfDate.length} expected lines now drawn — update expectations (${sample})`);
+    }
   }
   return findings;
 }
@@ -161,24 +204,35 @@ export function checkProcedures(oracle: ProcedureOracle, files: readonly StoredF
     // The procedure a call names; for a string that names none, the string itself, which equals some procedure's name.
     const name = place.truth.procedure ?? place.expression.replace(/^"|"$/gu, "");
     const definers = new Set(place.truth.definedAt.map((definition) => definition.file));
+    const fileLinks = links.get(place.file) ?? [];
+    const matchedSql = fileLinks.filter((link) => link.symbols.some((symbol) => lastPart(symbol) === lastPart(name)) && /\.sql$/iu.test(link.to));
     // A join to the procedure: a line from the place's file to a file that creates it, naming it.
-    const joinedTo = (links.get(place.file) ?? []).filter((link) => definers.has(link.to) && link.symbols.some((symbol) => lastPart(symbol) === lastPart(name)));
+    const joinedTo = fileLinks.filter((link) => definers.has(link.to) && link.symbols.some((symbol) => lastPart(symbol) === lastPart(name)));
+    const wrongSql = matchedSql.filter((link) => !definers.has(link.to));
     const wantsJoin = place.truth.kind === "call" && definers.size > 0;
-    if (wantsJoin && joinedTo.length > 0) {
-      if (isKnownMiss(place.id)) verdict.knownMissesJoined.push(place.id);
-      verdict.joined += 1;
-    } else if (wantsJoin && isKnownMiss(place.id)) {
-      verdict.knownMisses += 1;
-    } else if (wantsJoin) {
-      verdict.broken.push({ id: place.id, file: place.file, line: place.line, wanted: `joined to ${[...definers].join(", ")}`, found: "not joined" });
-    } else {
-      // No call, or a procedure no file creates: a line to any file that creates a procedure of that name is false.
-      const named = (links.get(place.file) ?? []).filter((link) => link.symbols.some((symbol) => lastPart(symbol) === lastPart(name)) && /\.sql$/iu.test(link.to));
-      if (place.truth.kind === "not-a-call" && named.length > 0) {
-        verdict.broken.push({ id: place.id, file: place.file, line: place.line, wanted: `no line for "${name}", which names no procedure`, found: `joined to ${named.map((link) => link.to).join(", ")}` });
+    if (wantsJoin) {
+      if (wrongSql.length > 0) {
+        verdict.broken.push({
+          id: place.id,
+          file: place.file,
+          line: place.line,
+          wanted: joinedTo.length > 0 ? `joined only to ${[...definers].join(", ")}` : `joined to ${[...definers].join(", ")}`,
+          found: joinedTo.length > 0 ? `also joined to ${wrongSql.map((link) => link.to).join(", ")}` : `joined to wrong file ${wrongSql.map((link) => link.to).join(", ")}`
+        });
+      } else if (joinedTo.length > 0) {
+        if (isKnownMiss(place.id)) verdict.knownMissesJoined.push(place.id);
+        verdict.joined += 1;
+      } else if (isKnownMiss(place.id)) {
+        verdict.knownMisses += 1;
       } else {
-        verdict.leftAlone += 1;
+        verdict.broken.push({ id: place.id, file: place.file, line: place.line, wanted: `joined to ${[...definers].join(", ")}`, found: "not joined" });
       }
+    } else if (matchedSql.length > 0) {
+      // No call, or a procedure no file creates: a line to any SQL file naming it is false.
+      const why = place.truth.kind === "not-a-call" ? "which names no procedure" : "which no file creates";
+      verdict.broken.push({ id: place.id, file: place.file, line: place.line, wanted: `no line for "${name}", ${why}`, found: `joined to ${matchedSql.map((link) => link.to).join(", ")}` });
+    } else {
+      verdict.leftAlone += 1;
     }
   }
   return verdict;

@@ -1340,14 +1340,31 @@ function extractGoFileDescription(content: string): string | undefined {
 // ============================================================================
 
 const PREAMBLE_LINE_BY_FAMILY: Record<"csharp" | "java" | "c" | "css", RegExp> = {
-  csharp: /^(?:(?:global\s+)?using\b|extern\s+alias\b|namespace\b|\[assembly:)/u,
+  csharp: /^(?:(?:global\s+)?using\b|extern\s+alias\b|namespace\b|\[assembly:|#\s*(?:nullable|pragma\s+(?:warning|checksum))\b|#:)/u,
   java: /^(?:package\b|import\b)/u,
   c: /^(?:#\s*(?:include|pragma|ifndef|ifdef|if|define)\b|import\b|module\b)/u,
   css: /^@(?:charset|import|layer|namespace)\b/iu
 };
 
+/**
+ * Pure file-header directives that may appear before a file's top-level comment
+ * (skipped only while no descriptive prose run has been collected yet, so a comment
+ * placed *above* `#pragma once` or `#nullable enable` still treats that directive as
+ * a file-level preamble boundary).
+ */
+const LEADING_FILE_DIRECTIVE_BY_FAMILY: Partial<Record<"csharp" | "java" | "c" | "css", RegExp>> = {
+  csharp: /^(?:#:[a-zA-Z][\w-]*\b|#\s*nullable\s+(?:enable|disable|restore)\b|#\s*pragma\s+(?:warning|checksum)\b)/iu,
+  c: /^#\s*pragma\s+once\b/iu
+};
+
 function extractCStyleFileDescription(content: string, family: "csharp" | "java" | "c" | "css"): string | undefined {
-  const { runs, stopPos } = scanCStyleLeadingRuns(content, skipBom(content), family === "csharp");
+  const startPos = family === "csharp" || family === "java" ? skipBomAndShebang(content) : skipBom(content);
+  const { runs, stopPos } = scanCStyleLeadingRuns(
+    content,
+    startPos,
+    family === "csharp",
+    LEADING_FILE_DIRECTIVE_BY_FAMILY[family]
+  );
   if (runs.length === 0) return undefined;
 
   const firstCodeLine = content.slice(stopPos, findLineEnd(content, stopPos)).trim();
@@ -1366,7 +1383,8 @@ interface ScannedCStyleRun extends CommentRun {
 function scanCStyleLeadingRuns(
   content: string,
   startPos: number,
-  trackXmlDoc: boolean
+  trackXmlDoc: boolean,
+  leadingDirectivePattern?: RegExp
 ): { runs: ScannedCStyleRun[]; stopPos: number } {
   let pos = startPos;
   const runs: ScannedCStyleRun[] = [];
@@ -1444,6 +1462,18 @@ function scanCStyleLeadingRuns(
         isXmlDoc: runIsXmlDoc
       });
       continue;
+    }
+
+    if (
+      leadingDirectivePattern !== undefined &&
+      runs.every((run) => run.isDirectiveOnly || run.prose === undefined)
+    ) {
+      const lineEnd = findLineEnd(content, pos);
+      const restLine = content.slice(pos, lineEnd);
+      if (leadingDirectivePattern.test(restLine)) {
+        pos = skipSingleLineEnding(content, lineEnd);
+        continue;
+      }
     }
 
     break;

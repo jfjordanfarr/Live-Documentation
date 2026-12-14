@@ -512,6 +512,82 @@ struct ring_buffer { int head; };
 `;
       expect(extractFileDescription(cssSeparated, "drawer.css")).toBe("Layout styles for the detail drawer.");
     });
+
+    it("extracts descriptions past leading C# #: file-based directives, shebangs, #nullable/#pragma, Java shebangs, and C/C++ #pragma once without stealing declaration comments", () => {
+      const csharpOracle = fs.readFileSync(path.join(REPO_ROOT, "scripts/oracle/csharp-compiler.cs"), "utf8");
+      const csharpOracleDesc = extractFileDescription(csharpOracle, "scripts/oracle/csharp-compiler.cs");
+      expect(csharpOracleDesc).toBeDefined();
+      expect(csharpOracleDesc).toContain("The C# oracle for the C# reader");
+
+      const sqlOracle = fs.readFileSync(path.join(REPO_ROOT, "scripts/oracle/sql-scriptdom.cs"), "utf8");
+      const sqlOracleDesc = extractFileDescription(sqlOracle, "scripts/oracle/sql-scriptdom.cs");
+      expect(sqlOracleDesc).toBeDefined();
+      expect(sqlOracleDesc).toContain("The T-SQL oracle for the SQL reader");
+
+      const csharpShebangAndDirectives = `#!/usr/bin/env dotnet
+#:sdk Microsoft.NET.Sdk
+#:package Newtonsoft.Json@13.0.3
+#nullable enable
+#pragma warning disable CS1591
+
+// Runs nightly reconciliation against the staging ledger.
+using System;
+`;
+      expect(extractFileDescription(csharpShebangAndDirectives, "reconcile.cs")).toBe(
+        "Runs nightly reconciliation against the staging ledger."
+      );
+
+      // A comment directly on a declaration AFTER `#nullable enable` is still declaration-attached, never file prose.
+      const csharpAttachedAfterNullable = `#nullable enable
+// Represents one invoice line.
+public class InvoiceLine {}
+`;
+      expect(extractFileDescription(csharpAttachedAfterNullable, "InvoiceLine.cs")).toBeUndefined();
+
+      // A file comment ABOVE `#nullable enable` IS file prose even when followed by a class declaration.
+      const csharpAboveNullable = `// Invoice domain model definitions.
+#nullable enable
+public class InvoiceLine {}
+`;
+      expect(extractFileDescription(csharpAboveNullable, "InvoiceLine.cs")).toBe(
+        "Invoice domain model definitions."
+      );
+
+      // C/C++ `#pragma once` above a file comment before `#include` extracts the file comment.
+      const cppAfterPragmaOnce = `#pragma once
+
+// Lock-free SPSC queue header.
+#include <atomic>
+`;
+      expect(extractFileDescription(cppAfterPragmaOnce, "queue.hpp")).toBe(
+        "Lock-free SPSC queue header."
+      );
+
+      // C/C++ file comment ABOVE `#pragma once` stays extracted even when a struct follows immediately.
+      const cppAbovePragmaOnce = `// Lock-free SPSC queue header.
+#pragma once
+struct Queue { int head; };
+`;
+      expect(extractFileDescription(cppAbovePragmaOnce, "queue.hpp")).toBe(
+        "Lock-free SPSC queue header."
+      );
+
+      // C/C++ comment directly on a struct AFTER `#pragma once` is still declaration-attached.
+      const cppAttachedAfterPragmaOnce = `#pragma once
+// Queue node structure.
+struct Queue { int head; };
+`;
+      expect(extractFileDescription(cppAttachedAfterPragmaOnce, "queue.hpp")).toBeUndefined();
+
+      // Single-file Java script with shebang (JEP 330).
+      const javaShebang = `#!/usr/bin/env java --source 21
+// Verifies SQL migration checksums from the command line.
+import java.nio.file.*;
+`;
+      expect(extractFileDescription(javaShebang, "CheckMigrations.java")).toBe(
+        "Verifies SQL migration checksums from the command line."
+      );
+    });
   });
 
   describe("SQL, Ruby, and HTML/XML/ASP.NET/Config", () => {

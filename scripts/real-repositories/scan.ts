@@ -81,7 +81,9 @@ export async function scanFolder(workspace: string, options: { checkout: string;
   const scan = await run("live-documentation:generate", ["--workspace", workspace, "--leave-out", leaveOutFile, "--stored-form", storedForm], "generate");
   const loadAfter = os.loadavg()[0];
   const said = readGeneratorOutput(scan.stdout, scan.stderr);
-  const { ending, error } = endingOf(scan, said);
+  const ended = endingOf(scan, said);
+  let ending = ended.ending;
+  let error = ended.error;
 
   const allWarnings = said.warnings.filter((line) => line.trim() !== error);
   const warnings = allWarnings.slice(0, WARNINGS_KEPT).map(cutMessage);
@@ -99,8 +101,16 @@ export async function scanFolder(workspace: string, options: { checkout: string;
       if (options.procedures !== undefined) procedures = checkProcedures(options.procedures, read.value.files);
       if (options.lines !== undefined) lines = checkLines(options.lines, read.value.files);
     } else {
-      warnings.push(cutMessage(`the stored form the scan wrote could not be read back: ${read.reason}`));
+      const reason = `the stored form the scan wrote could not be read back: ${read.reason}`;
+      warnings.push(cutMessage(reason));
+      if (ending === "finished") {
+        ending = "failed";
+        error = reason;
+      }
     }
+  } else if (ending === "finished") {
+    ending = "failed";
+    error = "the scan exited 0 without writing its stored form";
   }
 
   return {

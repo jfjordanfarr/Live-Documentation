@@ -1134,8 +1134,7 @@ async function writeBlobs(
     await placeUpTo(undefined);
   } catch (error) {
     await body?.handle?.close().catch(() => undefined);
-    reader.kill();
-    await ended;
+    await stopChildReader(reader, ended);
     throw error;
   }
   const { code, error } = await ended;
@@ -1145,6 +1144,44 @@ async function writeBlobs(
   }
   if (next !== blobs.length) {
     throw new Error(`git cat-file gave ${next} of the ${blobs.length} blobs of ${change}`);
+  }
+}
+
+/**
+ * Stops a spawned reader child process on early error and waits for it to finish.
+ *
+ * Destroys all three stdio pipes first so a wrapped reader (such as Git for Windows'
+ * `cmd\git.exe` -> `mingw64\bin\git.exe` running `git cat-file --batch`) sees EOF / broken pipe,
+ * exits cleanly on its own, and lets its parent wrapper wait for it to release `cwd` (`.git`)
+ * before `ended` resolves. Only if the process does not exit within `graceMs` does it fall back
+ * to `reader.kill()`, and because all stdio streams are already destroyed, Node's `close` event
+ * still fires promptly even if an uncooperative grandchild inherited stdio.
+ */
+export async function stopChildReader(
+  reader: ChildProcessWithoutNullStreams,
+  ended: Promise<unknown>,
+  graceMs = 2_000
+): Promise<void> {
+  if (reader.stdin.listenerCount("error") === 0) reader.stdin.on("error", () => undefined);
+  if (reader.stdout.listenerCount("error") === 0) reader.stdout.on("error", () => undefined);
+  if (reader.stderr.listenerCount("error") === 0) reader.stderr.on("error", () => undefined);
+  reader.stdin.destroy();
+  reader.stdout.destroy();
+  reader.stderr.destroy();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const finished = await Promise.race([
+      ended.then(() => true, () => true),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), graceMs);
+      })
+    ]);
+    if (!finished) {
+      reader.kill();
+      await ended.catch(() => undefined);
+    }
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 

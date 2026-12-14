@@ -4,9 +4,11 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { dropSafeTempRoot, resolveDropSafeTempRoot } from "../oracle/fixture";
+import type { CorpusResult } from "../real-repositories/table";
 import { incompleteExpectedLegs } from "./compare";
 import { copySample, LONG_PATH_LENGTH, withCrlf } from "./copies";
 import { compareDigests, say, type DigestFile } from "./digests";
+import { corpusClean, corpusLine } from "./real-verdict";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 const text = (data: Uint8Array): string => new TextDecoder().decode(data);
@@ -218,5 +220,51 @@ describe("say", () => {
       console.log = original;
     }
     expect(logged).toEqual(["::error title=Page%3A on win32%2C 1::50%25 done%0Anext", "Plain: said"]);
+  });
+});
+
+describe("corpusClean and corpusLine", () => {
+  function baseCorpus(overrides: Partial<CorpusResult> = {}): CorpusResult {
+    return {
+      name: "sample",
+      url: "https://example.org/sample",
+      commit: "0123456789abcdef0123456789abcdef01234567",
+      licence: "MIT",
+      standsFor: "test",
+      fetch: { fromCache: true, seconds: 0.1 },
+      ending: "finished",
+      wallSeconds: 10,
+      mapped: 5,
+      couldNotMap: [],
+      couldNotRead: [],
+      unsupportedKinds: [],
+      notices: [],
+      warnings: [],
+      kinds: [],
+      ...overrides
+    };
+  }
+
+  it("shares strictFindings truth: rejects non-finished scans, broken true lines, drawn false lines, out-of-date expectations, and corpus mutations", () => {
+    expect(corpusClean(baseCorpus())).toBe(true);
+    expect(corpusClean(baseCorpus({ ending: "out-of-heap" }))).toBe(false);
+    expect(corpusClean(baseCorpus({ leftInCorpus: { count: 1, first: ["leaked.txt"] } }))).toBe(false);
+    expect(corpusClean(baseCorpus({
+      lines: { lines: 1, held: 0, falseDrawn: 0, falseLines: [], falseUndrawn: 0, expectedMissing: 0, outOfDate: [], broken: [{ from: "a.cs", to: "b.cs", at: "a.cs:1" }] }
+    }))).toBe(false);
+    expect(corpusClean(baseCorpus({
+      lines: { lines: 1, held: 0, falseDrawn: 1, falseLines: [{ from: "a.sql", to: "b.sql", at: "a.sql:1" }], falseUndrawn: 0, expectedMissing: 0, outOfDate: [], broken: [] }
+    }))).toBe(false);
+    expect(corpusClean(baseCorpus({
+      lines: { lines: 1, held: 0, falseDrawn: 0, falseLines: [], falseUndrawn: 0, expectedMissing: 0, outOfDate: [{ from: "a.cs", to: "b.sql", truth: "expected" }], broken: [] }
+    }))).toBe(false);
+  });
+
+  it("reports line oracle failures in corpusLine", () => {
+    const line = corpusLine(baseCorpus({
+      lines: { lines: 2, held: 0, falseDrawn: 1, falseLines: [{ from: "a.sql", to: "b.sql", at: "a.sql:1" }], falseUndrawn: 0, expectedMissing: 0, outOfDate: [], broken: [{ from: "a.cs", to: "b.cs", at: "a.cs:1" }] }
+    }));
+    expect(line).toContain("1 true lines lost");
+    expect(line).toContain("1 false lines drawn");
   });
 });

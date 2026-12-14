@@ -7,8 +7,9 @@
  * Markdown and as JSON. A corpus that cannot be fetched, or whose scan crashes, is a row of the table; the command
  * exits 0 whenever it wrote the table, and 1 only when the run itself could not be made (a refused option, a list
  * that breaks its rules, a table that cannot be written). With `--strict` it is a gate as well as a report: it exits 2
- * when it wrote the table and an oracle says a place broken or a true line read by hand lost (`strictFindings`), which
- * root runs before each landing of reader code (2026-12-04). It asks nothing mid-run.
+ * when it wrote the table and any corpus failed to finish cleanly, wrote into its folder, broke a hand-checked oracle,
+ * drew a known-false line, or left an expectation out of date (`strictFindings`), which root runs before each landing
+ * of reader code (2026-12-04). It asks nothing mid-run.
  *
  * @module
  */
@@ -56,7 +57,7 @@ interface ParsedArgs {
   cache: string;
   output: string;
   only: string[];
-  /** `--strict`: exit 2 when an oracle says a place broken or a true line lost. */
+  /** `--strict`: exit 2 when any strict finding is reported (`strictFindings`). */
   strict: boolean;
 }
 
@@ -115,12 +116,13 @@ function usage(): string {
     "  --output <folder> Where real-repositories.md and real-repositories.json are written",
     "                    (default: dist/real-repositories in this checkout).",
     "  --only <name>     Scan only this corpus of the list (can repeat).",
-    "  --strict          Exit 2 when an oracle says a place broken or a true line lost;",
-    "                    without it the run is a report and exits 0 whatever it found.",
+    "  --strict          Exit 2 when any corpus fails to finish cleanly, mutates its folder, breaks an oracle,",
+    "                    draws a known-false line, or leaves an expectation out of date; without it the run is",
+    "                    a report and exits 0 whatever it found.",
     "  -h, --help        Print this help.",
     "",
     "Exit code 0 when the table was written, whatever the corpora did; 1 when the run could not be made;",
-    "2, with --strict, when the table was written and an oracle says a place broken or a true line lost.",
+    "2, with --strict, when the table was written and any strict finding was reported.",
     "",
     "Examples:",
     `  npm run ${COMMAND}`,

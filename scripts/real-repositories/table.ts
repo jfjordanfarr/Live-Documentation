@@ -236,6 +236,15 @@ function renderCorpus(corpus: CorpusResult, limits: RunLimits): string[] {
     }
   }
 
+  if (corpus.lines !== undefined && (corpus.lines.falseLines?.length ?? 0) > 0) {
+    out.push("");
+    out.push("| False line still drawn | Where the source shows it |");
+    out.push("| --- | --- |");
+    for (const line of corpus.lines.falseLines) {
+      out.push(`| ${code(line.from)} to ${code(line.to)} | ${cell(line.at)} |`);
+    }
+  }
+
   const unmapped = [...corpus.couldNotMap.map((file) => ({ ...file, how: "not mapped" })), ...corpus.couldNotRead.map((file) => ({ ...file, how: "not read" }))];
   if (unmapped.length > 0) {
     out.push("");

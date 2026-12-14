@@ -133,4 +133,21 @@ describe("the table", () => {
     const text = renderTable(report([corpus({ notices: [{ reason: "names like *this* and <tag>", count: 2 }] })]));
     expect(text).toContain("names like \\*this\\* and \\<tag\\>: 2");
   });
+
+  it("renders a culprit table when a hand-checked false line is drawn", () => {
+    const text = renderTable(report([corpus({
+      lines: {
+        lines: 1,
+        held: 0,
+        falseDrawn: 1,
+        falseLines: [{ from: "Db/Setup.sql", to: "Db/Old/Setup.sql", at: "Db/Setup.sql:3 duplicate create" }],
+        falseUndrawn: 0,
+        expectedMissing: 0,
+        outOfDate: [],
+        broken: []
+      }
+    })]));
+    expect(text).toContain("| False line still drawn | Where the source shows it |");
+    expect(text).toContain("| `Db/Setup.sql` to `Db/Old/Setup.sql` | Db/Setup.sql:3 duplicate create |");
+  });
 });

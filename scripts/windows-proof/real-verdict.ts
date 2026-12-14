@@ -11,6 +11,7 @@
 import * as fs from "node:fs";
 
 import { runCommand, UsageError } from "../live-documentation/cli";
+import { strictFindings } from "../real-repositories/expectations";
 import type { CorpusResult, RunReport } from "../real-repositories/table";
 import { say } from "./digests";
 
@@ -21,15 +22,20 @@ export function corpusLine(corpus: CorpusResult): string {
   if (corpus.mapped !== undefined) parts.push(`${corpus.mapped} mapped`);
   const notMapped = corpus.couldNotMap.length + corpus.couldNotRead.length;
   if (notMapped > 0) parts.push(`${notMapped} not mapped`);
+  if ((corpus.leftInCorpus?.count ?? 0) > 0) parts.push(`left ${corpus.leftInCorpus!.count} paths in corpus`);
   if (corpus.procedures !== undefined && corpus.procedures.broken.length > 0) parts.push(`${corpus.procedures.broken.length} procedure places broken`);
+  if (corpus.procedures !== undefined && corpus.procedures.knownMissesJoined.length > 0) parts.push(`${corpus.procedures.knownMissesJoined.length} known procedure misses now joined`);
+  if (corpus.lines !== undefined && corpus.lines.broken.length > 0) parts.push(`${corpus.lines.broken.length} true lines lost`);
+  if (corpus.lines !== undefined && corpus.lines.falseDrawn > 0) parts.push(`${corpus.lines.falseDrawn} false lines drawn`);
+  if (corpus.lines !== undefined && corpus.lines.outOfDate.length > 0) parts.push(`${corpus.lines.outOfDate.length} expected lines now drawn`);
   if ("failed" in corpus.fetch) parts.push(`fetch failed: ${corpus.fetch.failed.text}`);
   if (corpus.error !== undefined) parts.push(corpus.error.text);
   return parts.join(", ");
 }
 
-/** Whether a corpus finished with every file mapped and its oracle, where it has one, unbroken. */
+/** Whether a corpus finished cleanly with every file mapped, zero corpus mutations, and every oracle holding (`strictFindings`). */
 export function corpusClean(corpus: CorpusResult): boolean {
-  return corpus.ending === "finished" && (corpus.procedures === undefined || corpus.procedures.broken.length === 0);
+  return strictFindings([corpus]).length === 0;
 }
 
 async function main(): Promise<void> {
@@ -48,4 +54,6 @@ async function main(): Promise<void> {
   process.exitCode = 1;
 }
 
-runCommand("windows-proof:real-verdict", main);
+if (require.main === module) {
+  runCommand("windows-proof:real-verdict", main);
+}

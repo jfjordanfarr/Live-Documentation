@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../config/liveDocumentationConfig";
-import { bringTreeForward, emptyGitConfigFile, followLink, openGitRepository, parseMainline, parseNameStatus, parseTags, placeEntry, realDisk, sameStamp, writeStoredTree, writeTreeAnew, type DiskEntry, type FileStamp, type TreeDisk } from "./git";
+import { bringTreeForward, emptyGitConfigFile, followLink, openGitRepository, parseMainline, parseNameStatus, parseTags, placeEntry, realDisk, sameStamp, stopChildReader, writeStoredTree, writeTreeAnew, type DiskEntry, type FileStamp, type TreeDisk } from "./git";
 import { lensOf } from "./lens";
 
 const OUT = "it is a symbolic link out of the tree, which the history does not follow";
@@ -821,13 +821,11 @@ describe("a tree the writer must not follow out of its folder", () => {
   });
 
   it("rejects once, with the write's own failure, when a write fails while blobs are still being asked for", async () => {
-    // Thousands of blobs, so that the request is still being written to git when the first write fails.
-    const files = path.join(scratch, "many");
-    await fs.mkdir(files);
+    // Thousands of tree entries sharing one blob, so `writeBlobs` still feeds ~246 KB to `git cat-file --batch`
+    // (exceeding OS pipe buffers so stdin is still draining when blob 0 fails) without thrashing NTFS with 6,000 loose files.
+    const id = blob("file content\n");
     const names = Array.from({ length: 6000 }, (_, index) => `f${String(index).padStart(5, "0")}.txt`);
-    await Promise.all(names.map((name, index) => fs.writeFile(path.join(files, name), `file ${index}\n`)));
-    const ids = git(["hash-object", "-w", "--stdin-paths"], names.map((name) => path.join(files, name)).join("\n")).split("\n");
-    const change = commit(tree(names.map((name, index) => ["100644", "blob", ids[index], name])));
+    const change = commit(tree(names.map((name) => ["100644", "blob", id, name])));
     const directory = await folder();
     if (process.platform === "win32" || process.getuid?.() === 0) {
       const real = realDisk(directory);
@@ -847,6 +845,103 @@ describe("a tree the writer must not follow out of its folder", () => {
       }
     }
   }, 60_000);
+
+  it("does not hang in stopChildReader when a wrapper child leaves a grandchild holding stdio open", async () => {
+    // Models Windows `cmd\git.exe` -> `mingw64\bin\git.exe`: killing only the wrapper leaves the grandchild holding
+    // inherited stderr/stdin open, so ChildProcess `close` never fires unless stdio streams are destroyed too.
+    const pidFile = path.join(scratch, "uncooperative-grandchild.pid");
+    const wrapper = spawn(
+      process.execPath,
+      [
+        "-e",
+        [
+          "const { spawn } = require('node:child_process');",
+          "const fs = require('node:fs');",
+          "const gc = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 15000)'], { stdio: 'inherit' });",
+          "fs.writeFileSync(process.argv[1], String(gc.pid));",
+          "process.stdout.write('ready\\n');",
+          "setTimeout(() => {}, 15000);"
+        ].join(" "),
+        pidFile
+      ],
+      { stdio: ["pipe", "pipe", "pipe"] }
+    );
+    wrapper.stdin.on("error", () => undefined);
+    const ended = new Promise<number | null>((resolve, reject) => {
+      wrapper.on("error", reject);
+      wrapper.on("close", resolve);
+    });
+    await new Promise<void>((resolve) => {
+      wrapper.stdout.once("data", () => resolve());
+    });
+    // Simulate exiting `for await (const chunk of reader.stdout)` which destroys stdout only.
+    wrapper.stdout.destroy();
+    const grandchildPid = Number((await fs.readFile(pidFile, "utf8")).trim());
+    try {
+      const outcome = await Promise.race([
+        stopChildReader(wrapper, ended, 50).then(() => "stopped"),
+        new Promise<string>((resolve) => setTimeout(() => resolve("hung"), 1500))
+      ]);
+      expect(outcome).toBe("stopped");
+    } finally {
+      try {
+        process.kill(grandchildPid);
+      } catch {
+        // Already exited.
+      }
+      wrapper.stdin.destroy();
+      wrapper.stdout.destroy();
+      wrapper.stderr.destroy();
+      wrapper.kill();
+      await ended.catch(() => undefined);
+    }
+  }, 15_000);
+
+  it("lets a cooperative grandchild exit cleanly on stdin EOF before stopChildReader resolves", async () => {
+    // Models Windows `cmd\git.exe` waiting for `mingw64\bin\git.exe` (`git cat-file --batch`): destroying stdin/stdout
+    // first delivers EOF so the grandchild finishes and releases `cwd` (`.git`) before the wrapper exits.
+    const doneMarker = path.join(scratch, "cooperative-grandchild.done");
+    const wrapper = spawn(
+      process.execPath,
+      [
+        "-e",
+        [
+          "const { spawn } = require('node:child_process');",
+          "const gc = spawn(process.execPath, ['-e', \"const fs = require('node:fs'); process.stdin.resume(); process.stdin.on('end', () => { setTimeout(() => { fs.writeFileSync(process.argv[1], 'done'); process.exit(0); }, 40); });\", process.argv[1]], { stdio: 'inherit' });",
+          "gc.on('exit', (code) => process.exit(code ?? 0));",
+          "process.stdout.write('ready\\n');"
+        ].join(" "),
+        doneMarker
+      ],
+      { stdio: ["pipe", "pipe", "pipe"] }
+    );
+    wrapper.stdin.on("error", () => undefined);
+    const ended = new Promise<number | null>((resolve, reject) => {
+      wrapper.on("error", reject);
+      wrapper.on("close", resolve);
+    });
+    await new Promise<void>((resolve) => {
+      wrapper.stdout.once("data", () => resolve());
+    });
+    const outcome = await Promise.race([
+      stopChildReader(wrapper, ended, 2_000).then(() => "stopped"),
+      new Promise<string>((resolve) => setTimeout(() => resolve("hung"), 1500))
+    ]);
+    try {
+      expect(outcome).toBe("stopped");
+      // The wrapper must NOT have been killed mid-flight (which on Windows leaves the grandchild orphaned holding `.git`);
+      // it must exit cleanly with status 0 after its grandchild finishes on stdin EOF.
+      expect(wrapper.signalCode).toBeNull();
+      expect(wrapper.exitCode).toBe(0);
+      await expect(fs.readFile(doneMarker, "utf8")).resolves.toBe("done");
+    } finally {
+      wrapper.stdin.destroy();
+      wrapper.stdout.destroy();
+      wrapper.stderr.destroy();
+      wrapper.kill();
+      await ended.catch(() => undefined);
+    }
+  }, 15_000);
 });
 
 describe("every git call of the history command", () => {

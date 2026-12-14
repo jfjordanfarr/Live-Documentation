@@ -2,7 +2,7 @@
   "name": "live-documentation",
   "version": "0.0.0",
   "private": true,
-  "description": "Mirrors your codebase into deterministic, machine-verified markdown. Offline-first documentation that lives in your repo.",
+  "description": "Local-first code explorer and CLI: scans any repository into a compact binary stored form (scan.fpk) to map files, symbols, dependencies, and history in 2D, 3D, and World views.",
   "keywords": [
     "documentation",
     "markdown",
