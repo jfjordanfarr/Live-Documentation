@@ -61,9 +61,13 @@ npx tsx "$p/addresses.mts" /path/to/Estate.fpk "$HOME/.cache/live-documentation/
 
 | What is being shown | What held up | What remains a choice |
 |---|---|---|
-| Relationship between files | The owner asked for [opposite sides](../../../../../2025/12/2025-12-03/2025-12-03.md#L794), [a private input at Internals](../../../../../2025/12/2025-12-05/2025-12-05.md#L3553) and [colours concentrated at the ends](../../../../../2025/12/2025-12-07/2025-12-07.2.md#L1569). The early input and output names and sides changed. The [POST counterexample and choice of Offers](../../../../09/2026-09-29/2026-09-29.2.md#L1278) fixed the roles. Mirror swaps positions. A reply leaves the roles alone. [Hues follow the palette](../../../2026-12-02/2026-12-02.1.record.md#L327). | [The first square went on Uses](../../../2026-12-12/Probes/colour-roles/README.md). The implementation in `ca70287fb` put the square on Offers to match the supplier mark on Built on. Uses takes the circle. I found no explicit owner vote on that assignment or on a plug and socket. |
+| Relationship between files | The owner asked for [opposite sides](../../../../../2025/12/2025-12-03/2025-12-03.md#L794), [a private input at Internals](../../../../../2025/12/2025-12-05/2025-12-05.md#L3553) and [colours concentrated at the ends](../../../../../2025/12/2025-12-07/2025-12-07.2.md#L1569). The early input and output names and sides changed. The [POST counterexample and choice of Offers](../../../../09/2026-09-29/2026-09-29.2.md#L1278) fixed the roles. Mirror swaps positions. A reply leaves the roles alone. [Hues follow the palette](../../../2026-12-02/2026-12-02.1.record.md#L327). | [The first square went on Uses](../../../2026-12-12/Probes/colour-roles/README.md). The implementation in `ca70287fb` put the square on Offers to match the supplier mark on Built on. Uses takes the circle. [The owner confirms](../../2026-12-15.1.record.md#turn-33-2026-12-15t164751z) that Astra chose the square on December 12 with latitude to experiment. Its use in the Explorer records an implementation. The owner has neither approved nor rejected it. |
 | What moves | The owner liked [moving dashes](../../../../09/2026-09-27/2026-09-27.1.md#L1534) in an earlier [caller-first picture](../../../../09/2026-09-28/Probes/black-boxes.md#L29). The [later answer](../../../../09/2026-09-29/2026-09-29.2.md#L1356) reversed motion along with the role change. [The November audit](../../../../11/2026-11-21/Probes/line-direction/README.md#where-the-record-contradicts-itself) found that these were separate choices. | A scanned road can lead the eye from supplier to user, opposite the request. The animation cannot establish what a process sent. Authored connections still have their own evidence. In 3D the owner [tried and rejected tapering and bundles](../../../../11/2026-11-25/2026-11-25.1.record.md#L615). Keep the neutral straight line there. |
 | Which operation and what travels | A row, file or system only claims the precision its evidence supports. A wire ending at Internals can identify a file without a calling method. An unresolved other end is a gap in the scan. [The question about one-way windows](../../../2026-12-12/2026-12-12.1.record.md#L2377) asks about the exchange itself. | A request, a response and an independent callback need their own evidence. An offer or an unmatched end alone cannot prove a one-way operation. Keep the window stable and add detail to a selected operation only when the scan can establish it. This remains a recommendation. |
+
+The [September 30 question](../../../../09/2026-09-30/2026-09-30.2.record.md#L1157) concerns what can be learnt by looking inside a place and at its outside. A port belongs to **one end of one relationship**. A building, a file and even a single method may have several relationships. The [Hub configuration](../../../../../../../tests/integration/programs/csharp/estate/Hub/App.config#L6) offers 8731, uses 8732 and names a staging peer the scan cannot join. [Bitwarden's GetAlive](../../../2026-12-06/Probes/third-way-endpoints/README.md#L47) offers two operations, and other operations have anonymous handlers. A unique method can still leave the opening ambiguous.
+
+A role can be known before a method, sometimes before a file. [An internal use can have an unknown destination](../../../../10/2026-10-09/2026-10-09.1.record.md#L735). A person can [declare connections for a closed-source system](../../../2026-12-11/2026-12-11.1.record.md#L879). Keep a declaration visible as such, and require separate evidence to connect a particular input to an output inside that system.
 
 ### What happened to the window shapes?
 
@@ -95,4 +99,93 @@ p=AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-15/Research/navigation
 npx tsx "$p/build.mts" dist/Hybrid/Estate.html
 ONLY=POST-road CLIP=POST-road node scripts/browser-lane.mjs --label before --max-seconds 110 -- node --import tsx "$p/check.mts" dist/Journey/Before.html before
 CLIP=POST-road node scripts/browser-lane.mjs --label after --max-seconds 200 -- node --import tsx "$p/check.mts" dist/Journey/After.html after
+```
+
+## One crossing at several scales
+
+[After trying the shapes](../../2026-12-15.1.record.md#turn-34-2026-12-15t171407z), the owner preferred to keep the current marks for now. The test is how much someone can recognise across maps. A useful standard is the owner's [October 13 description of aesthetics](../../../../10/2026-10-13/2026-10-13.1.record.md#L27), “less work for the eye and brain to perform while presenting identical information”.
+
+[Position and size](../../../../10/2026-10-13/2026-10-13.1.record.md#L554) can already suggest coupling and interface size. In the owner's [36 SQL queries](../../../../11/2026-11-18/2026-11-18.1.record.md#L3634), a column of aligned outputs let a reader find a field. Texture on every sphere looked less useful [on revisiting](../../../../11/2026-11-18/2026-11-18.1.record.md#L4052). The owner [wanted experienced readers to see more in the same layout](../../../2026-12-12/2026-12-12.1.record.md#L982). One example is how [setting aside the manifest in a 102-file picture reveals nine families](../../../2026-12-12/Probes/seeing-families/README.md). The arrangement itself can carry information long before the names are legible.
+
+### Does a reply change who offers?
+
+Follow the [client](../../../../../../../tests/integration/programs/csharp/estate/Portal/Services/GatewayClient.cs#L24) and [controller](../../../../../../../tests/integration/programs/csharp/estate/Gateway/Controllers/PaymentsController.cs#L13). Both POST and GET send something and read a result. POST sends a model, GET includes an identifier in the address. Both read a PaymentResultModel. Gateway still offers the operation in both halves of that exchange. There is one relationship. An independent callback would need evidence of its own.
+
+[HTTP request and response](https://www.rfc-editor.org/rfc/rfc9110.html#section-3.4), [WCF one-way operations](https://learn.microsoft.com/en-us/dotnet/framework/wcf/feature-details/one-way-services) and [WCF callbacks](https://learn.microsoft.com/en-us/dotnet/framework/wcf/feature-details/duplex-services) illustrate the difference. Even a WCF operation returning void can expect a reply. A protocol reply need not carry a useful result. An unknown return, a known one-way contract and a missing peer are three different things. There is no basis here for estimating what fraction of windows in arbitrary systems carry replies.
+
+### What the existing pictures say
+
+| View | What a reader can use | What gets lost |
+|---|---|---|
+| World Map | Gateway offers two routes in separate squares on one face and uses Hub through a circle on the other. Portal has one circle for both routes. The role colours belong to the sky and palette. | Each mark is 10 pixels across, with a 24-pixel hit circle. Adding request and reply marks inside it would barely leave a view through the glass. The moving dashes run from offer to use. |
+| 3D Local Map | The room has light for visible files offering runtime entries. A selected path singles out two files. | The lit slit and the sphere don't say which operation. On the selected path, the window with two routes belongs to Gateway's controller. The other lit file in this particular visit is **Portal's controller**, not the client in the selected path. Entering Gateway on its own gives a different room. |
+| 2D Local Map | The colours and shapes reappear where the wire lands. Mirror swaps positions. POST is an offer at one end of a wire, and uses PaymentRequest on another. | For the caller, the scan only says Internals here. One can see a method in the source without having that precision in the scan. |
+| [Printed sheet](../../Screenshots/print/README.md) | Shapes, relative positions, the key and actual line endings survive. A dashed circle on Internals still identifies a use. | Neither timing nor lighting can bear a fact alone. |
+
+[The earlier study with open windows](../../../2026-12-13/Probes/windows/README.md#light-and-spacing) already carried the shape of the frame and kept the glass clear. Its room and its shell agreed about the window positions. The [separate lighting study](../../../2026-12-12/Probes/journeys/depth/light.md#L23) caught a subtle error. Following a road through the round exit does not make the client a second sunlit entry. Keep the outline about the role, what one sees through it about the interior, and the response to sunlight about the file offering an entry.
+
+### The same call on paper and through the glass
+
+Open `dist/Print/Post.html`. The [visit](printed.json) goes from POST on the World Map to both files, prints, turns to 3D, leaves through the shared glass, goes Back and reopens the inside address. The selection, reference, destination and active step read the same before and after printing. The [PDF check](POST-road.json) found 44 selectable words on one sheet. The recorded trip is `dist/Journey/print/POST-road.webm`.
+
+| From the road to the files | The sheet before turning to 3D |
+|---|---|
+| ![The client uses the controller's Post operation](POST-road-map.jpg) | ![Post and Internals on a sheet with a key and room for notes](POST-road-1.png) |
+
+[Four references](connections.json) led to [four expected wires](checks.json) in the read-only copy. The two uses by Gateway have different precision. In the source we can read a method body. The scan knows more about the parameter than the import. The drawing must leave that difference visible.
+
+| PaymentRequest | PaymentQuery |
+|---|---|
+| ![The parameter wire starts on Post](request-live.jpg) | ![The import wire starts at Internals, not Get](query-live.jpg) |
+
+### Can a person see the change without reading the names?
+
+`dist/Journey/Across.html` places three crops of the same visit together. Select GET and POST. **Original** shows the current drawings. **Play exchange** illustrates one request and one reply from the example source. Scrub it by hand or switch operations while paused. These are captured maps with a synchronised illustration. Neither the timing nor the travelling stroke comes from observing a running system. The actual Explorer and the corresponding PDF open from the foot of the page. The study introduces no product controls.
+
+![The original POST road almost disappears behind the buildings](original.jpg)
+![Keeping a selected road in view and marking only the active wire in the room](shown.jpg)
+![Switching to GET changes the end of the route on the wall and on the lower card](read.jpg)
+![The single return passes back along the same route, keeping the role marks where they were](return.jpg)
+
+The [measurements](ends.json) use the same 1280 × 800 viewport for the two independently opened operations. [Sample](measure-ends.mts) each existing SVG route at 201 points in screen space. The exterior POST line runs 76.98 pixels. About 54.65 lie inside projected building faces. After zooming, 98 of 138.03 do. For GET these lengths are 35.19 of 62.29 and 63.11 of 111.70. This measures geometry against the faces, without inferring exact pixel opacity. Zoom enlarges the obstruction. Putting the **one selected path** above those faces makes a larger difference to my eye than changing its ends.
+
+Inside, both operations end at exactly the same file. The study adds a mark on the sill, a square and a circle on the selected wire. It leaves the window clear and the light broad. In **Original**, the painted cap misses the nearby window by 52.18 degrees. [The second visit](lit.json) uses [a glint from the glass](../../Probes/daylight/README.md) and the longer broad shaft. The projected file centres, radii, aperture corners and camera view of the selected segment agree to the recorded precision. The straight white line runs between files, not from the window. From this angle the two controllers are easy to confuse. The hover text still has to distinguish GET and POST in the room.
+
+### Which parts need to move?
+
+| GET in the current open card | Keep the controller rows in order |
+|---|---|
+| ![Get moves to the top for the straight line](both.jpg) | ![Get stays below Post and the client card moves down](hold.jpg) |
+
+The [current path order](../../../../../../../packages/explorer/src/client/views/localView/branch-renderer.ts#L2797) puts the active row first, appending the others on disclosure. Choosing file order for symbols still produces the same result here. The two cards are steady, but the two names trade places when both are shown. Folding the other row puts GET and POST in the same spot.
+
+| Change POST to GET | Client moves down | Controller moves down | End moves down | GET line |
+|---|---:|---:|---:|---:|
+| Both visible, as drawn | 0 px | 0 px | 0 px | 157 px |
+| Keep row order | 45 px | −2 px | 45 px | 157 px |
+| Keep both files still | 0 px | 0 px | 47 px | 170.18 px |
+
+![On paper the longer wire still points straight at the chosen row](GET-lock.png)
+
+I prefer the small bend for inspecting alternatives on an otherwise identical trip. My eye can stay on the controller. The first experiment skipped the path sort for these two visible operations and let the usual alignment move the cards. The second exchanged two equal-height rows on the rendered GET card, then recalculated the path with the Explorer's own curve. That is a controlled comparison. It cannot show how well this works with unequal rows, new files, several branches or hundreds of offers. The switch is a cut between visits. Peripheral labels can be clipped by the fixed crops. A real journey still needs an approach that keeps the chosen window in sight.
+
+### Rebuild the comparison
+
+Use the [estate scan and offline page](../../Screenshots/print/README.md#repeat-locally). The first two commands draw and check the earlier shape choices. The following visits capture the geometry, the print trip, and the counterexamples above. The final [assembly](across.mts) checks the references, the return destination and the endpoints before [recording](record.mts).
+
+```bash
+p=AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-15/Research/navigation
+npx tsx "$p/connections.mts" dist/Print/Estate.fpk
+node scripts/browser-lane.mjs --label choices --max-seconds 120 -- npx tsx "$p/compare.mts"
+ONLY=POST-road PRINT=yes CLIP=POST-road node scripts/browser-lane.mjs --label printed --max-seconds 120 -- node --import tsx "$p/check.mts" dist/Print/Estate.html print
+ONLY=road SIGHT=yes node scripts/browser-lane.mjs --label endpoints --max-seconds 150 -- node --import tsx "$p/check.mts" dist/Print/Estate.html sight
+npx tsx "$p/build.mts" dist/Print/Estate.html --hold-rows
+node scripts/browser-lane.mjs --label order --max-seconds 120 -- npx tsx "$p/hold.mts"
+LOCK=yes node scripts/browser-lane.mjs --label steady --max-seconds 120 -- npx tsx "$p/hold.mts"
+BOTH=yes node scripts/browser-lane.mjs --label visible --max-seconds 120 -- npx tsx "$p/hold.mts"
+npx tsx "$p/../../Probes/daylight/build.mts" dist/Print/Estate.html
+npx tsx "$p/../../Probes/daylight/build.mts" dist/Print/Estate.html --explorer
+ONLY=road SIGHT=yes node scripts/browser-lane.mjs --label lit --max-seconds 150 -- node --import tsx "$p/check.mts" dist/Daylight/Map.html lit
+npx tsx "$p/across.mts"
+node scripts/browser-lane.mjs --label exchange --max-seconds 120 -- npx tsx "$p/record.mts"
 ```

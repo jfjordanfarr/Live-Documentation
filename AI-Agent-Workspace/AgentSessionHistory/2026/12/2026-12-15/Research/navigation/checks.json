@@ -1,0 +1,85 @@
+{
+  "views": {
+    "post": {
+      "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-post\",\"contract\",\"import\",\"PaymentsController.POST api/payments\",null,false]",
+      "pins": [
+        {
+          "nodeId": "Portal/Services/GatewayClient.cs",
+          "symbol": "*"
+        }
+      ],
+      "destination": {
+        "kind": "file",
+        "nodeId": "Gateway/Controllers/PaymentsController.cs",
+        "symbol": "Post"
+      },
+      "wires": [
+        [
+          "",
+          "Post"
+        ]
+      ]
+    },
+    "get": {
+      "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-get\",\"contract\",\"import\",\"PaymentsController.GET api/payments/{paymentId}\",null,false]",
+      "pins": [
+        {
+          "nodeId": "Portal/Services/GatewayClient.cs",
+          "symbol": "*"
+        }
+      ],
+      "destination": {
+        "kind": "file",
+        "nodeId": "Gateway/Controllers/PaymentsController.cs",
+        "symbol": "Get"
+      },
+      "wires": [
+        [
+          "",
+          "Get"
+        ]
+      ]
+    },
+    "request": {
+      "reference": "[\"Gateway/Controllers/PaymentsController.cs\",\"Contracts/PaymentRequest.cs\",\"symbol-post\",\"symbol-paymentrequest\",null,\"parameter\",\"PaymentRequest\",\"request\",false]",
+      "pins": [
+        {
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        }
+      ],
+      "destination": {
+        "kind": "file",
+        "nodeId": "Contracts/PaymentRequest.cs",
+        "symbol": "PaymentRequest"
+      },
+      "wires": [
+        [
+          "Post",
+          "PaymentRequest"
+        ]
+      ]
+    },
+    "query": {
+      "reference": "[\"Gateway/Controllers/PaymentsController.cs\",\"Contracts/PaymentQuery.cs\",null,\"symbol-paymentquery\",null,\"import\",\"PaymentQuery\",null,false]",
+      "pins": [
+        {
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "*"
+        }
+      ],
+      "destination": {
+        "kind": "file",
+        "nodeId": "Contracts/PaymentQuery.cs",
+        "symbol": "PaymentQuery"
+      },
+      "wires": [
+        [
+          "",
+          "PaymentQuery"
+        ]
+      ]
+    }
+  },
+  "errors": []
+}

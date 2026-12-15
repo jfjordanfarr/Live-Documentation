@@ -1,0 +1,13 @@
+{
+  "POST-road": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 44,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ]
+}

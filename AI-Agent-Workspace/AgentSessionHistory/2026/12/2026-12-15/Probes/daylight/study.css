@@ -1,0 +1,113 @@
+.study:not(.mounted)::after {
+  content: "Opening the room…";
+  color: var(--text-normal);
+  background: var(--ground-page);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 999;
+  font:
+    500 16px system-ui,
+    sans-serif;
+}
+.study .search-bar,
+.study #sidebar,
+.study #path-report,
+.study #controls,
+.study .perspective-controls,
+.study .pin-tray {
+  display: none !important;
+}
+.study #main {
+  margin-top: var(--study-height, 56px);
+  height: calc(100dvh - var(--study-height, 56px));
+}
+.study #view-graph {
+  height: 100% !important;
+}
+.daylight {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--ground-page);
+  border-bottom: 1px solid var(--line-border);
+  align-items: center;
+  justify-content: center;
+  min-height: 55px;
+  z-index: 600;
+}
+.daylight > div {
+  display: flex;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line-border);
+}
+.daylight button,
+.daylight select {
+  font:
+    500 13px/1.3 system-ui,
+    sans-serif;
+  cursor: pointer;
+  color: var(--text-normal);
+  background: var(--ground-raised);
+  padding: 7px 11px;
+  border: none;
+}
+.daylight button:disabled,
+.daylight select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.daylight select {
+  border-radius: 8px;
+  border: 1px solid var(--line-border);
+  padding-right: 5px;
+}
+.daylight button:hover {
+  background: var(--ground-surface);
+  color: var(--text-strong);
+}
+.daylight button[aria-pressed="true"] {
+  background: var(--state-selected);
+  color: var(--ground-page);
+}
+.daylight button:focus-visible {
+  outline: 2px solid var(--text-strong);
+  outline-offset: -3px;
+}
+.daylight label,
+.daylight a {
+  font:
+    500 13px/1.3 system-ui,
+    sans-serif;
+  color: var(--text-normal);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.daylight input {
+  accent-color: var(--state-selected);
+}
+@media (max-width: 1200px) {
+  .daylight {
+    gap: 5px;
+    padding: 4px;
+  }
+  .daylight button,
+  .daylight select {
+    padding: 7px;
+  }
+}
+.hide-names :is(.force-graph-focus, .force-graph-label) {
+  visibility: hidden;
+}
+.study .force-graph-focus,
+.study .force-graph-label {
+  max-width: min(360px, calc(100% - 24px));
+}

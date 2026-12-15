@@ -1,0 +1,149 @@
+<!doctype html>
+<!-- Fixed crops from the Explorer and its daylight study, with a selected trace and endpoint marks. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One payment · Three views</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:15px/1.4 system-ui,sans-serif;background:#101114;color:#eceef2}
+body{margin:0}
+main{max-width:1680px;margin:auto;height:100dvh;min-height:620px;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header,footer,.bar,.group{display:flex;flex-wrap:wrap;align-items:center}
+header,footer{gap:10px;padding:10px 14px}
+h1{margin:0;font-size:18px;font-weight:600;letter-spacing:-.015em}
+header .group:last-child,footer a:first-of-type{margin-left:auto}
+.group{gap:4px}
+button,select,a{font:inherit;font-size:14px;border-radius:7px;padding:7px 13px;border:1px solid #42464e;background:#1d2026;cursor:pointer;text-decoration:none;color:inherit}
+button[aria-pressed=true]{background:#dbe2e8;border-color:#dbe2e8;color:#151a21}
+button:hover,a:hover{border-color:#dbe2e8}
+button:focus-visible,a:focus-visible{outline-offset:2px;outline:2px solid #9bc5ff}
+#play{min-width:134px;border-color:#698178;color:#d8fae7;background:#20352d;font-weight:600}
+#play:disabled{opacity:.65}
+#stage{min-height:0;display:grid;grid-template-columns:57fr 43fr;grid-template-rows:49fr 51fr;gap:2px;background:#3a3e46;border-block:1px solid #3a3e46}
+figure{margin:0;min-height:0;position:relative;overflow:hidden;background:#18191c}
+figure:first-child{background:#e3e6eb}
+figure:nth-child(2){grid-column:2;grid-row:1/3}figure:last-child{background:#1e1e1e}
+figure>svg{width:100%;height:100%;position:absolute;inset:0;display:block}
+figcaption{position:absolute;top:12px;left:15px;font-size:13px;letter-spacing:.06em;color:#b7bfcc}
+figure:first-child figcaption{color:#333943}
+.bar{flex-wrap:nowrap;gap:12px}
+#clock{width:clamp(105px,16vw,280px);accent-color:#cdd6e6}
+#phase{font-variant-numeric:tabular-nums;min-width:76px}
+#caption{color:#bec5d0;font-size:14px}
+svg path{fill:none;stroke-linecap:round}
+body.original .trial{display:none}
+@media(max-width:1000px){header,footer{padding:9px;gap:8px}header h1{width:100%}figcaption{font-size:12px;top:5px;left:6px}button,a{padding:6px 9px}#caption{width:100%}}
+@media(max-width:680px){main{height:auto}header .group:last-child,footer a:first-of-type{margin:0}#stage{grid-template-columns:1fr;grid-template-rows:270px 360px 220px}figure:nth-child(2){grid-column:1;grid-row:auto}header{position:sticky;top:0;background:#101114;z-index:1}#clock{width:32vw}}
+</style>
+<main>
+<header>
+<h1>One payment</h1>
+<div class="group" aria-label="Operation"><button id="post" aria-pressed="true">POST</button><button id="get" aria-pressed="false">GET</button></div>
+<div class="bar"><button id="play">Play exchange</button><input type="range" value="0" id="clock" min="0" max="1000" aria-label="Request and reply"><output id="phase">At rest</output></div>
+<div class="group"><select id="order" aria-label="Rows"><option value="lock">Keep both files still</option><option value="hold">Keep row order</option><option value="both">As drawn</option><option value="rows">Folded</option></select><button id="near" aria-pressed="true">Closer</button><button id="bare" aria-pressed="false">Original</button></div>
+</header>
+<section id="stage">
+<figure><svg role="img" aria-label="Portal uses an operation offered by Gateway"></svg><figcaption>World Map</figcaption></figure>
+<figure><svg role="img" aria-label="The two files and their selected window"></svg><figcaption>3D</figcaption></figure>
+<figure><svg role="img" aria-label="From the client's Internals to the selected controller method"></svg><figcaption>2D</figcaption></figure>
+</section>
+<footer><span id="caption">One request and reply, illustrated from code. The three views show the same call.</span><a id="orbit" href="../Daylight/Start.html">Try lighting ↗</a><a id="live">Open in Explorer ↗</a><a id="sheet">Print sheet ↗</a></footer>
+</main>
+<script>
+const {role,captures} = /* FRAMES */ null
+const id=x=>document.getElementById(x)
+const svg=[...document.querySelectorAll("svg")]
+let verb="POST",near=true,bare=false,time=0,frame=0
+const rects={world:[400,118,394,241],closer:[304,80,556,292],room:[486,164,734,566],rows:[422,271,700,362],both:[422,271,700,362],file:[422,271,700,362],lock:[422,271,700,362],hold:[422,271,700,362]}
+
+function draw(){
+  id("live").href=captures[verb].link
+  const layout=bare?"both":id("order").value
+  id("order").disabled=bare
+  id("sheet").href=["lock","hold"].includes(layout)?"sight/"+verb+"-"+layout+".pdf":"read/"+verb.toLowerCase()+".pdf"
+  id("post").setAttribute("aria-pressed",verb==="POST")
+  id("get").setAttribute("aria-pressed",verb==="GET")
+  id("near").setAttribute("aria-pressed",near)
+  id("bare").setAttribute("aria-pressed",bare)
+  document.body.classList.toggle("original",bare)
+  if(layout==="both")id("sheet").href="sight/"+verb+"-both.pdf"
+  for(const [i,name] of [near?"closer":"world","room",(bare?"both":id("order").value)].entries()){
+    const v=captures[verb][name], [x,y,w,h]=rects[name]
+    const ink=i===0?"#131b26":"#f2f7ff"
+    const back=i===0?"#f6f9ff":"#0e141c"
+    const ratio=svg[i].clientWidth/svg[i].clientHeight
+    const W=Math.max(h*ratio,w),H=Math.max(h,w/ratio)
+    svg[i].setAttribute("viewBox",[x-(W-w)/2,y-(H-h)/2,W,H].join(" "))
+    const picture = i===1 && !bare ? captures[verb].glaze : v.src
+    const box = name==="room"?roomMarks(v):i===0?trace(v):""
+    svg[i].innerHTML='<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="'+[x,y,w,h].join(" ")+'"><image href="'+picture+'" width="1280" height="800"/><g class="trial">'+box+
+      '<g class="wave" visibility="hidden">'+[back,ink].map((c,j)=>'<path d="'+v.d+'" stroke="'+c+'" stroke-width="'+(j?4:8)+'" vector-effect="non-scaling-stroke"/>').join("")+'</g></g></svg>'
+  }
+  tick(time)
+}
+function trace(v){
+  const a=v.a,b=v.b
+  return '<defs><linearGradient id="bridge" gradientUnits="userSpaceOnUse" x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'"><stop stop-color="'+a.ink+'"/><stop offset="1" stop-color="'+b.ink+'"/></linearGradient></defs><path d="'+v.d+'" stroke="url(#bridge)" stroke-width="2.6" vector-effect="non-scaling-stroke"/><circle cx="'+a.x+'" cy="'+a.y+'" r="5" fill="white" stroke="'+a.ink+'" stroke-width="2"/><rect x="'+(b.x-5)+'" y="'+(b.y-5)+'" width="10" height="10" fill="white" stroke="'+b.ink+'" stroke-width="2"/>'
+}
+function roomMarks(v){
+  const [a,b]=[v.a,v.b], [ul,ur,lr,ll]=v.aperture
+  const rot=Math.atan2(b.y-a.y,b.x-a.x),u=Math.cos(rot),w=Math.sin(rot)
+  const at=(p,d)=>"translate("+(p.x+d*u)+","+(p.y+d*w)+")"
+  const lower=[lr,ll].sort((a,b)=>a[0]-b[0])
+  return '<path d="M'+lower.join("L")+'" stroke="'+role.offers+'" stroke-width="5"/>'+
+    '<circle transform="'+at(a,a.r+7)+'" r="8" fill="#15262a" stroke="'+role.uses+'" stroke-width="2.65"/>'+
+    '<rect transform="'+at(b,-b.r-8)+'" x="-8" y="-8" width="16" height="16" fill="#142438" stroke="'+role.offers+'" stroke-width="2.65"/>'
+}
+function tick(t) {
+  time=t
+  id("clock").value=Math.round(t*1000)
+  const reply=t>.5, end=t===0||t===1
+  const f=Math.min(1,Math.max(0,(t-(reply?.55:.035))/.415))
+  const progress=reply?1-f:f
+  id("phase").value=end?"At rest":t<.45?"Request":t<=.55?"Gateway":"Reply"
+  for(const s of svg){
+    const g=s.querySelector(".wave")
+    g.setAttribute("visibility",end?"hidden":"visible")
+    const [path,accent]=g.children
+    const length=path.getTotalLength()
+    const half=Math.min(length*.1,13*s.viewBox.baseVal.width/s.clientWidth)
+    for(const p of g.children){
+      p.setAttribute("stroke-dasharray",(2*half)+" "+(2*length))
+      p.setAttribute("stroke-dashoffset",half-progress*length)
+    }
+    g.style.opacity=Math.min(1,t*28,(1-t)*28)
+  }
+}
+function stop(){
+  cancelAnimationFrame(frame)
+  id("play").textContent="Play exchange"
+  frame=0
+}
+function original(toggle){
+  bare=toggle
+  stop()
+  tick(0)
+  draw()
+}
+id("bare").onclick=()=>original(!bare)
+id("order").onchange=draw
+id("near").onclick=()=>{near=!near;draw()}
+for(const op of ["POST","GET"]) id(op.toLowerCase()).onclick=()=>{verb=op;draw()}
+id("clock").oninput=()=>{const f=Number(id("clock").value)/1000;stop();if(bare)original(false);tick(f)}
+id("play").onclick=()=>{
+  if(frame){stop();return}
+  if(bare)original(false)
+  id("play").textContent="Pause"
+  const start=performance.now()-(time===1?0:time*2900)
+  function advance(now){
+    tick(Math.max(0,Math.min((now-start)/2900,1)))
+    if(time<1)frame=requestAnimationFrame(advance)
+    else stop()
+  }
+  frame=requestAnimationFrame(advance)
+}
+window.addEventListener("resize",draw)
+draw()
+</script>
+</html>

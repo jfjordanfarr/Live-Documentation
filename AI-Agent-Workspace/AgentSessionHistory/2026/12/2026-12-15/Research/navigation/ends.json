@@ -1,0 +1,528 @@
+{
+  "POST": {
+    "world": {
+      "a": {
+        "x": 578.17,
+        "y": 226.32,
+        "r": 5,
+        "ink": "rgb(0, 142, 96)"
+      },
+      "b": {
+        "x": 627.72,
+        "y": 270.01,
+        "r": 5,
+        "ink": "rgb(4, 106, 172)"
+      },
+      "length": 76.98,
+      "behind": 54.65,
+      "between": 22.32,
+      "positions": []
+    },
+    "closer": {
+      "a": {
+        "x": 560.85,
+        "y": 211.49,
+        "r": 5,
+        "ink": "rgb(0, 142, 96)"
+      },
+      "b": {
+        "x": 649.7,
+        "y": 289.84,
+        "r": 5,
+        "ink": "rgb(4, 106, 172)"
+      },
+      "length": 138.03,
+      "behind": 98,
+      "between": 40.03,
+      "positions": []
+    },
+    "room": {
+      "a": {
+        "x": 728.82,
+        "y": 654.76,
+        "r": 34.42,
+        "id": "Portal/Services/GatewayClient.cs"
+      },
+      "b": {
+        "x": 770.5,
+        "y": 449.69,
+        "r": 14.96,
+        "id": "Gateway/Controllers/PaymentsController.cs"
+      },
+      "aperture": [
+        [
+          801.26,
+          153.22
+        ],
+        [
+          825.73,
+          154.61
+        ],
+        [
+          822.25,
+          249.75
+        ],
+        [
+          799.36,
+          246.6
+        ]
+      ],
+      "light": {
+        "members": [
+          "Gateway/Controllers/PaymentsController.cs"
+        ],
+        "anchor": [
+          -84.67,
+          94.2,
+          -188.01
+        ],
+        "target": [
+          -52.54,
+          25.37,
+          -113.19
+        ],
+        "radiusStart": 11.49,
+        "radiusEnd": 14.25,
+        "crown": [
+          -0.05,
+          1,
+          0.07
+        ],
+        "toGlass": [
+          -0.3,
+          0.65,
+          -0.7
+        ],
+        "degrees": 52.18
+      }
+    },
+    "rows": {
+      "a": {
+        "x": 684,
+        "y": 469.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "b": {
+        "x": 853,
+        "y": 469.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "length": 157,
+      "behind": 0,
+      "between": 154.64,
+      "positions": [
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "x": 474,
+          "y": 396.19,
+          "width": 232,
+          "height": 135.78
+        },
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "x": 832,
+          "y": 400.19,
+          "width": 235,
+          "height": 155.78
+        }
+      ]
+    },
+    "both": {
+      "a": {
+        "x": 673,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "b": {
+        "x": 842,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "length": 157,
+      "behind": 0,
+      "between": 154.64,
+      "positions": [
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "x": 463,
+          "y": 360.19,
+          "width": 232,
+          "height": 135.78
+        },
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "x": 821,
+          "y": 364.19,
+          "width": 257,
+          "height": 227.78
+        }
+      ]
+    },
+    "file": {
+      "a": {
+        "x": 673,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "b": {
+        "x": 842,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "length": 157,
+      "behind": 0,
+      "between": 154.64,
+      "positions": [
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "x": 463,
+          "y": 360.19,
+          "width": 232,
+          "height": 135.78
+        },
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "x": 821,
+          "y": 364.19,
+          "width": 257,
+          "height": 227.78
+        }
+      ]
+    },
+    "hold": {
+      "a": {
+        "x": 673,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "b": {
+        "x": 842,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "length": 157,
+      "behind": 0,
+      "between": 154.64,
+      "positions": [
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "x": 463,
+          "y": 360.19,
+          "width": 232,
+          "height": 135.78
+        },
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "x": 821,
+          "y": 364.19,
+          "width": 257,
+          "height": 227.78
+        }
+      ]
+    },
+    "lock": {
+      "a": {
+        "x": 673,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "b": {
+        "x": 842,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "length": 157,
+      "behind": 0,
+      "between": 154.64,
+      "positions": [
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "x": 463,
+          "y": 360.19,
+          "width": 232,
+          "height": 135.78
+        },
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "x": 821,
+          "y": 364.19,
+          "width": 257,
+          "height": 227.78
+        }
+      ]
+    }
+  },
+  "GET": {
+    "world": {
+      "a": {
+        "x": 578.17,
+        "y": 226.32,
+        "r": 5,
+        "ink": "rgb(0, 142, 96)"
+      },
+      "b": {
+        "x": 615.1,
+        "y": 263.7,
+        "r": 5,
+        "ink": "rgb(4, 106, 172)"
+      },
+      "length": 62.29,
+      "behind": 35.19,
+      "between": 27.1,
+      "positions": []
+    },
+    "closer": {
+      "a": {
+        "x": 560.85,
+        "y": 211.49,
+        "r": 5,
+        "ink": "rgb(0, 142, 96)"
+      },
+      "b": {
+        "x": 627.09,
+        "y": 278.53,
+        "r": 5,
+        "ink": "rgb(4, 106, 172)"
+      },
+      "length": 111.7,
+      "behind": 63.11,
+      "between": 48.59,
+      "positions": []
+    },
+    "room": {
+      "a": {
+        "x": 728.82,
+        "y": 654.76,
+        "r": 34.42,
+        "id": "Portal/Services/GatewayClient.cs"
+      },
+      "b": {
+        "x": 770.5,
+        "y": 449.69,
+        "r": 14.96,
+        "id": "Gateway/Controllers/PaymentsController.cs"
+      },
+      "aperture": [
+        [
+          801.26,
+          153.22
+        ],
+        [
+          825.73,
+          154.61
+        ],
+        [
+          822.25,
+          249.75
+        ],
+        [
+          799.36,
+          246.6
+        ]
+      ],
+      "light": {
+        "members": [
+          "Gateway/Controllers/PaymentsController.cs"
+        ],
+        "anchor": [
+          -84.67,
+          94.2,
+          -188.01
+        ],
+        "target": [
+          -52.54,
+          25.37,
+          -113.19
+        ],
+        "radiusStart": 11.49,
+        "radiusEnd": 14.25,
+        "crown": [
+          -0.05,
+          1,
+          0.07
+        ],
+        "toGlass": [
+          -0.3,
+          0.65,
+          -0.7
+        ],
+        "degrees": 52.18
+      }
+    },
+    "rows": {
+      "a": {
+        "x": 684,
+        "y": 469.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "b": {
+        "x": 853,
+        "y": 469.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "length": 157,
+      "behind": 0,
+      "between": 154.64,
+      "positions": [
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "x": 474,
+          "y": 396.19,
+          "width": 232,
+          "height": 135.78
+        },
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "x": 832,
+          "y": 400.19,
+          "width": 235,
+          "height": 155.78
+        }
+      ]
+    },
+    "both": {
+      "a": {
+        "x": 673,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "b": {
+        "x": 842,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "length": 157,
+      "behind": 0,
+      "between": 154.64,
+      "positions": [
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "x": 463,
+          "y": 360.19,
+          "width": 232,
+          "height": 135.78
+        },
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "x": 821,
+          "y": 364.19,
+          "width": 257,
+          "height": 227.78
+        }
+      ]
+    },
+    "file": {
+      "a": {
+        "x": 673,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "b": {
+        "x": 842,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "length": 157,
+      "behind": 0,
+      "between": 154.64,
+      "positions": [
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "x": 463,
+          "y": 360.19,
+          "width": 232,
+          "height": 135.78
+        },
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "x": 821,
+          "y": 364.19,
+          "width": 257,
+          "height": 227.78
+        }
+      ]
+    },
+    "hold": {
+      "a": {
+        "x": 673,
+        "y": 478.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "b": {
+        "x": 842,
+        "y": 478.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "length": 157,
+      "behind": 0,
+      "between": 154.64,
+      "positions": [
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "x": 463,
+          "y": 405.19,
+          "width": 232,
+          "height": 135.78
+        },
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "x": 821,
+          "y": 362.19,
+          "width": 257,
+          "height": 227.78
+        }
+      ]
+    },
+    "lock": {
+      "a": {
+        "x": 673,
+        "y": 433.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "b": {
+        "x": 842,
+        "y": 480.19,
+        "r": 7,
+        "ink": "none"
+      },
+      "length": 170.18,
+      "behind": 0,
+      "between": 167.63,
+      "positions": [
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "x": 463,
+          "y": 360.19,
+          "width": 232,
+          "height": 135.78
+        },
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "x": 821,
+          "y": 364.19,
+          "width": 257,
+          "height": 227.78
+        }
+      ]
+    }
+  }
+}

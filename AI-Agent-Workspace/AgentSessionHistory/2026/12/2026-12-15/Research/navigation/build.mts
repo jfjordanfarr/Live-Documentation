@@ -21,7 +21,8 @@ function inline(script: string) {
   const hash = createHash("sha256").update(safe).digest("base64");
   return input.slice(0, begin).replace(/'sha256-[^']+'/, "'sha256-" + hash + "'") + safe + input.slice(end);
 }
-writeFileSync(out + "Before.html", input);
+const held = process.argv.includes("--hold-rows");
+if (!held) writeFileSync(out + "Before.html", input);
 const { compressSnapshot, DEFAULT_SNAPSHOT } = await import(
   pathToFileURL(client + "/persistence/compressed-url-state.ts").href
 );
@@ -35,7 +36,34 @@ const result = await build({
   bundle: true,
   minify: true,
   define,
+  // A study of a single path. Retain the order already drawn by card-factory so opening a second
+  // operation can keep both the lines and the layout engine, without putting the selected row first.
+  plugins: held
+    ? [
+        {
+          name: "hold-rows",
+          setup(loader) {
+            loader.onLoad({ filter: /\/branch-renderer\.ts$/ }, ({ path }) => {
+              const code = readFileSync(path, "utf8");
+              const marker = "const rowOrder = rows.get(card.dataset.id!);";
+              if (code.split(marker).length !== 2) throw Error("Check row order");
+              return {
+                loader: "ts",
+                contents: code.replace(
+                  marker,
+                  marker + ' if (card.querySelectorAll(".symbol-row.symbol-doorway").length > 1) continue;',
+                ),
+              };
+            });
+          },
+        },
+      ]
+    : [],
 });
+if (held) {
+  writeFileSync(out + "Held.html", inline(result.outputFiles[0].text));
+  process.exit(0);
+}
 writeFileSync(out + "After.html", inline(result.outputFiles[0].text));
 const rows: string[] = [];
 for (const route of ["POST api/payments", "GET api/payments/{paymentId}"]) {

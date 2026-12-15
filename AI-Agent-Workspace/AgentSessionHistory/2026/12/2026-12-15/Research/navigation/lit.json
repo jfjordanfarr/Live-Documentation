@@ -1,0 +1,581 @@
+{
+  "results": [
+    {
+      "method": "POST",
+      "entry": "road",
+      "start": {
+        "view": "world",
+        "perspective": "2d",
+        "spatialLayout": "flow",
+        "pins": [],
+        "destination": null,
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        },
+        "pinned": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        },
+        "ports": [
+          "to gateway",
+          "POST api/payments"
+        ],
+        "gateway": [
+          640.3283442469598,
+          257.3943103495185
+        ],
+        "k": 0.6369914221540179
+      },
+      "inside": {
+        "view": "map",
+        "perspective": "2d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-post\",\"contract\",\"import\",\"PaymentsController.POST api/payments\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        },
+        "hop": "PaymentsController.csPost",
+        "status": "From contract",
+        "wires": [
+          [
+            "",
+            "Post"
+          ]
+        ]
+      },
+      "fold": {
+        "view": "map",
+        "perspective": "3d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-post\",\"contract\",\"import\",\"PaymentsController.POST api/payments\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        },
+        "hop": "PaymentsController.csPost",
+        "status": "From contract",
+        "windows": [
+          [
+            "Gateway/Controllers/PaymentsController.cs"
+          ],
+          [
+            "Portal/Controllers/PaymentsController.cs"
+          ]
+        ]
+      },
+      "hit": {
+        "x": 812.4525172652346,
+        "y": 202.44723964576156,
+        "i": 0,
+        "tip": "Outside → gateway · POST api/payments (+1)"
+      },
+      "outside": {
+        "view": "world",
+        "perspective": "3d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-post\",\"contract\",\"import\",\"PaymentsController.POST api/payments\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "board": {
+          "kind": "door",
+          "id": "offers:gateway:POST api/payments"
+        },
+        "pinned": {
+          "kind": "door",
+          "id": "offers:gateway:POST api/payments"
+        },
+        "ports": [
+          "POST api/payments"
+        ],
+        "gateway": [
+          551.8903600422923,
+          269.0156240715245
+        ],
+        "k": 0.8635774237253896
+      },
+      "back": {
+        "view": "map",
+        "perspective": "3d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-post\",\"contract\",\"import\",\"PaymentsController.POST api/payments\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        },
+        "hop": "PaymentsController.csPost",
+        "status": "From contract",
+        "windows": [
+          [
+            "Gateway/Controllers/PaymentsController.cs"
+          ],
+          [
+            "Portal/Controllers/PaymentsController.cs"
+          ]
+        ]
+      },
+      "shared": {
+        "view": "map",
+        "perspective": "3d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-post\",\"contract\",\"import\",\"PaymentsController.POST api/payments\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        },
+        "hop": "PaymentsController.csPost",
+        "status": "From contract",
+        "windows": [
+          [
+            "Gateway/Controllers/PaymentsController.cs"
+          ],
+          [
+            "Portal/Controllers/PaymentsController.cs"
+          ]
+        ]
+      },
+      "shared2d": {
+        "view": "map",
+        "perspective": "2d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-post\",\"contract\",\"import\",\"PaymentsController.POST api/payments\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        },
+        "hop": "PaymentsController.csPost",
+        "status": "From contract",
+        "wires": [
+          [
+            "",
+            "Post"
+          ]
+        ]
+      },
+      "sidebar": {
+        "view": "world",
+        "perspective": "2d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-post\",\"contract\",\"import\",\"PaymentsController.POST api/payments\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Post"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        },
+        "pinned": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        },
+        "ports": [
+          "to gateway",
+          "POST api/payments"
+        ],
+        "marked": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map",
+        "gateway": [
+          640.3283442469598,
+          257.3943103495185
+        ],
+        "k": 0.6369914221540179
+      }
+    },
+    {
+      "method": "GET",
+      "entry": "road",
+      "start": {
+        "view": "world",
+        "perspective": "2d",
+        "spatialLayout": "flow",
+        "pins": [],
+        "destination": null,
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "pinned": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "ports": [
+          "GET api/payments/{paymentId}",
+          "to gateway"
+        ],
+        "gateway": [
+          640.3283442469598,
+          257.3943103495185
+        ],
+        "k": 0.6369914221540179
+      },
+      "inside": {
+        "view": "map",
+        "perspective": "2d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-get\",\"contract\",\"import\",\"PaymentsController.GET api/payments/{paymentId}\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "hop": "PaymentsController.csGet",
+        "status": "From contract",
+        "wires": [
+          [
+            "",
+            "Get"
+          ]
+        ]
+      },
+      "fold": {
+        "view": "map",
+        "perspective": "3d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-get\",\"contract\",\"import\",\"PaymentsController.GET api/payments/{paymentId}\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "hop": "PaymentsController.csGet",
+        "status": "From contract",
+        "windows": [
+          [
+            "Gateway/Controllers/PaymentsController.cs"
+          ],
+          [
+            "Portal/Controllers/PaymentsController.cs"
+          ]
+        ]
+      },
+      "hit": {
+        "x": 812.452517274426,
+        "y": 202.44723959159342,
+        "i": 0,
+        "tip": "Outside → gateway · GET api/payments/{paymentId} (+1)"
+      },
+      "outside": {
+        "view": "world",
+        "perspective": "3d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-get\",\"contract\",\"import\",\"PaymentsController.GET api/payments/{paymentId}\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "board": {
+          "kind": "door",
+          "id": "offers:gateway:GET api/payments/{paymentId}"
+        },
+        "pinned": {
+          "kind": "door",
+          "id": "offers:gateway:GET api/payments/{paymentId}"
+        },
+        "ports": [
+          "GET api/payments/{paymentId}"
+        ],
+        "gateway": [
+          551.8903600422923,
+          269.0156240715245
+        ],
+        "k": 0.8635774237253896
+      },
+      "back": {
+        "view": "map",
+        "perspective": "3d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-get\",\"contract\",\"import\",\"PaymentsController.GET api/payments/{paymentId}\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "hop": "PaymentsController.csGet",
+        "status": "From contract",
+        "windows": [
+          [
+            "Gateway/Controllers/PaymentsController.cs"
+          ],
+          [
+            "Portal/Controllers/PaymentsController.cs"
+          ]
+        ]
+      },
+      "shared": {
+        "view": "map",
+        "perspective": "3d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-get\",\"contract\",\"import\",\"PaymentsController.GET api/payments/{paymentId}\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "hop": "PaymentsController.csGet",
+        "status": "From contract",
+        "windows": [
+          [
+            "Gateway/Controllers/PaymentsController.cs"
+          ],
+          [
+            "Portal/Controllers/PaymentsController.cs"
+          ]
+        ]
+      },
+      "shared2d": {
+        "view": "map",
+        "perspective": "2d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-get\",\"contract\",\"import\",\"PaymentsController.GET api/payments/{paymentId}\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "hop": "PaymentsController.csGet",
+        "status": "From contract",
+        "wires": [
+          [
+            "",
+            "Get"
+          ]
+        ]
+      },
+      "sidebar": {
+        "view": "world",
+        "perspective": "2d",
+        "spatialLayout": "flow",
+        "reference": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-get\",\"contract\",\"import\",\"PaymentsController.GET api/payments/{paymentId}\",null,false]",
+        "pathStep": {
+          "index": 1,
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "pins": [
+          {
+            "nodeId": "Portal/Services/GatewayClient.cs",
+            "symbol": "*"
+          }
+        ],
+        "destination": {
+          "kind": "file",
+          "nodeId": "Gateway/Controllers/PaymentsController.cs",
+          "symbol": "Get"
+        },
+        "board": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "pinned": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "ports": [
+          "GET api/payments/{paymentId}",
+          "to gateway"
+        ],
+        "marked": "Show GatewayClient.cs → PaymentsController.cs · Get in Local Map",
+        "gateway": [
+          640.3283442469598,
+          257.3943103495185
+        ],
+        "k": 0.6369914221540179
+      }
+    }
+  ],
+  "errors": []
+}

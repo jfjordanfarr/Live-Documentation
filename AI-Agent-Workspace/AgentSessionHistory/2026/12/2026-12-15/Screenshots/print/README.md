@@ -32,6 +32,8 @@ The first preview briefly crossed the narrow-screen threshold. It folded the sid
 
 The old keyboard and layout tests caught two changes. Tab visits Print after Share on the 2D map. At 900 pixels the two fields now fit on one row even with navigation open. The [test for a growing header](../../../../../../../tests/e2e/local-map-learning.spec.ts#L56) needs an 800-pixel window to exercise the same move. It still demands that the header grows and the original title stays visible at its previous horizontal position. The [width checks](../../../../../../../tests/e2e/print-map.spec.ts#L123) cover both arrangements down to 320 pixels.
 
+The [static visual audit](static-audit.json) also passed all 19 checks across six repository views. The local screenshots it names are under `dist/Print/static-audit/`.
+
 ## Cropping, closed folders and large boards
 
 | A 390-pixel screen | Edge cards kept whole |

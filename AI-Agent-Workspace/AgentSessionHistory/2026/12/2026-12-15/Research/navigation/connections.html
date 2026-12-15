@@ -1,0 +1,161 @@
+<!doctype html>
+<!-- Compare four measured references across system, file and symbol boundaries, with a link to each real map. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Both sides of Post · Live Documentation</title>
+<style>
+*{box-sizing:border-box}
+:root{background:#111519;color:#e9eef0;font:16px/1.45 system-ui,sans-serif;--hint:#afbcc5;--rule:#38424a;--box:#20292f;--paper:#111519;--type:#edf2f3;--light:#ebc079}
+body{margin:0 auto;padding:20px 3vw 28px;max-width:1280px}
+header,nav,.bottom,.cluster,.key,.stack{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav,.bottom{justify-content:space-between}
+header{margin-bottom:14px}
+h1{letter-spacing:-.03em;font-weight:550;font-size:clamp(23px,2.6vw,32px);line-height:1.25;margin:0 0 3px}
+p{margin:0} header p,.key,.bottom p,.step{color:var(--hint);font-size:15px}
+nav{border-block:1px solid var(--rule);padding:12px 0;gap:8px}
+button,a{font:inherit;color:inherit;background:transparent;border:1px solid transparent;text-decoration:none;padding:7px 12px;border-radius:6px;cursor:pointer}
+a{border-color:#526974;color:#ccebf6}
+button[aria-pressed=true]{background:#30434e;box-shadow:inset 0 0 0 1px #537687;color:white}
+button:hover,a:hover{background:#253a44}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid white;outline-offset:3px}
+.cluster{gap:3px;background:#191f24;padding:3px;border-radius:8px}
+label{cursor:pointer;display:flex;align-items:center;gap:5px}
+input{accent-color:#8ddbfa;width:18px;height:18px}
+.stack{gap:8px}
+main{overflow:auto;margin-top:9px;border-bottom:1px solid var(--rule)}
+#map{min-width:940px;display:block;width:100%;max-height:calc(100vh - 244px);min-height:390px}
+svg{fill:var(--type);font:16px system-ui,sans-serif}
+svg .minor{font-size:14px;fill:var(--hint)}
+svg .strong{font-weight:600}
+.mono {--offers:#f0f1f1!important;--uses:#f0f1f1!important;--light:#b7c1c8}
+.key{gap:18px}.key span{display:flex;gap:6px;align-items:center}.key svg{width:24px;height:24px}
+g[data-call]{cursor:pointer}g[data-call] *{pointer-events:none}g[data-call] .hit{pointer-events:stroke}
+g[data-call] .hit{stroke:transparent;stroke-width:21;fill:none}
+g[data-call]:hover .wire{stroke-width:4}
+.bottom{margin-top:12px;align-items:flex-start}
+#readout{max-width:760px;line-height:1.5}
+#readout b{font-weight:600;color:var(--type)}
+@media(max-width:820px){#map{max-height:none}body{padding-inline:12px}button{padding:6px 8px}.cluster{font-size:15px}.key{gap:10px}nav{gap:10px}}
+</style>
+<header>
+ <div><h1>Both sides of Post</h1><p>Design study · Read down from system to file to symbol</p></div>
+ <div class="key" id="key"></div>
+</header>
+<nav aria-label="Comparison">
+ <div id="calls" class="cluster" role="group" aria-label="Follow one connection">
+  <button data-id="post">POST</button><button data-id="get">GET</button>
+  <button data-id="request" style="margin-left:6px">PaymentRequest</button><button data-id="query">PaymentQuery</button>
+ </div>
+ <div class="stack">
+  <div id="marks" class="cluster" role="group" aria-label="Endpoint shapes">
+   <button data-id="square">Square &amp; circle</button><button data-id="join">Tab &amp; notch</button><button data-id="none">Line only</button>
+  </div>
+  <label><input id="mirror" type="checkbox">Mirror</label><label><input id="mono" type="checkbox">Mono</label>
+ </div>
+</nav>
+<main tabindex="0" aria-label="Scroll horizontally on a small screen">
+ <svg id="map" viewBox="0 0 1120 466" role="img" aria-label="Portal, Gateway and the Contracts library, from system to symbol"></svg>
+</main>
+<div class="bottom">
+ <p id="readout" aria-live="polite"></p>
+ <a id="live">Open this wire in Explorer ↗</a>
+</div>
+<script>
+"use strict";
+const data = /* SCAN */ null;
+const $ = id => document.getElementById(id);
+if (!data) throw Error("Build the comparison from a saved estate scan with connections.mts.");
+for (const role of ["offers","uses"]) document.body.style.setProperty("--"+role,data.role[role]);
+const facts = data.facts;
+let active="post",style="square",type="request",route="post";
+const bg="var(--paper)", card="var(--box)", hint="var(--hint)",rule="var(--rule)";
+const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+const label=(x,y,s,cls="",anchor="middle")=>'<text x="'+x+'" y="'+y+'" class="'+cls+'" text-anchor="'+anchor+'">'+esc(s)+'</text>';
+const box=(x,y,w,h,r=8,fill=card,stroke=rule,extra="")=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'" stroke="'+stroke+'" '+extra+'/>';
+const line=(x,y,u,v,color=rule)=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="'+color+'" fill="none"/>';
+function end(x,y,role,side,unknown=false){
+ const c="var(--"+role+")", offer=role==="offers";
+ const frame=unknown?'<circle r="12" stroke-dasharray="3 3" fill="none" stroke="'+hint+'"/>':"";
+ let shape="";
+ if(style==="square")shape=offer?box(-7,-7,14,14,1,c,c):'<circle r="7" fill="'+bg+'" stroke="'+c+'" stroke-width="2.6"/>';
+ if(style==="join")shape=offer?'<path fill="'+c+'" d="M-5 -10H0V-5H9V5H0V10H-5Z"/>':'<path fill="'+bg+'" stroke="'+c+'" stroke-width="3" d="M0 -10V-6H-8V6H0V10"/>';
+ return '<g transform="translate('+x+' '+y+') scale('+side+' 1)">'+frame+shape+'</g>';
+}
+function draw(){
+ const dir=$("mirror").checked?-1:1, X=x=>dir===1?x:1120-x;
+ const post=facts.post, req=facts.request, query=facts.query, q=type==="query", types=active==="query"||active==="request";
+ const current=facts[active], typ=q?query:req;
+ for(const group of ["marks","calls"])for(const b of $(group).children)b.setAttribute("aria-pressed",String(b.dataset.id===(group==="marks"?style:active)));
+ document.body.classList.toggle("mono",$("mono").checked);
+ const legend=(role,title)=>'<span><svg viewBox="-12 -12 24 24">'+end(0,0,role,role==="offers"?dir:-dir)+'</svg>'+title+'</span>';
+ $("key").innerHTML=(style==="none"?"Compare without shapes":legend("offers","Offers")+legend("uses","Uses"))+'<span><svg viewBox="-13 -13 26 26"><circle r="11" fill="none" stroke="'+hint+'" stroke-dasharray="3 3"/></svg>File only</span>';
+ let s='<defs><linearGradient id="wire"><stop stop-color="var(--uses)"/><stop offset="1" stop-color="var(--offers)"/></linearGradient><linearGradient id="warm" x2="0" y2="1"><stop stop-color="var(--light)" stop-opacity=".38"/><stop offset="1" stop-color="var(--light)" stop-opacity="0"/></linearGradient></defs>';
+ const left=X(166),mid=X(560),right=X(954);
+ for(const [x,text,base] of [[left,"Portal",false],[mid,"Gateway",false],[right,"Contracts",true]]){
+   s+=line(x,105,x,279)+box(x-136,base?71:28,272,base?45:88,8,card,"#586670");
+   if(!base)s+='<path d="M'+(x-127)+' 27l20 -15h214l20 15" fill="#303a42" stroke="#586670"/>';
+   s+=label(x,base?99:77,text,"strong");
+   if(base)s+=label(x,55,"Shared library","minor");
+ }
+ const ex=(x,y,sign)=>box(x+sign*136-12,y-15,24,30,4,bg,"var(--light)");
+ s+=ex(left,73,dir)+ex(mid,53,-dir)+ex(mid,94,-dir);
+ // Each column retains its place. Both offers on Gateway enter the same controller.
+ for(const [x,who,runtime] of [[left,post.file,true],[mid,post.peer,true],[right,typ.peer,false]]){
+   s+=box(x-147,167,294,70,12,card,"#5f6b75");
+   if(runtime)s+=box(x-26,168,52,47,3,"url(#warm)","none")+line(x-25,168,x+25,168,"var(--light)");
+   s+=label(x,209,who.split("/").at(-1),"strong");
+   s+=box(x-147,278,294,170,10,card,"#586670");
+   s+=label(x,305,who.split("/").slice(0,-1).join(" / "),"minor")+line(x-146,320,x+146,320);
+ }
+ s+=label(left,362,post.from||"Internals","strong");
+ s+=label(left,388,"File reference","minor");
+ for(const [id,y] of [["post",353],["get",407]]){
+   const f=facts[id];
+   if(id===active||id==="post"&&active==="request")s+=box(mid-135,y-26,270,50,6,"#37434a","none");
+   s+=label(mid,y-5,f.to,"strong")+label(mid,y+15,f.door,"minor");
+ }
+
+ s+=label(right,362,typ.to,"strong")+label(right,388,q?"Imported by the file":"Parameter of Post","minor");
+ // For an import with no method, terminate at the file. A matching name cannot extend it to Get.
+ function wire(id,a,b,c,d,unknown=false,overlap=false){
+   const chosen=active===id, w=chosen?3:1.7;
+   const x=X(a),u=X(c),z=(x+u)/2;
+   const path="M"+x+" "+b+"C"+z+" "+b+" "+z+" "+d+" "+u+" "+d;
+   const paint='<linearGradient id="l'+id+b+'" x1="'+x+'" x2="'+u+'" gradientUnits="userSpaceOnUse" href="#wire"/>';
+   const group='<g data-call="'+id+'" opacity="'+(chosen?1:overlap?.55:.37)+'">';
+   return paint+group+'<path class="hit" d="'+path+'"/><path class="wire" d="'+path+'" fill="none" stroke="url(#l'+id+b+')" stroke-width="'+w+'"/>'+end(x,b,"uses",dir,unknown)+end(u,d,"offers",-dir)+'</g>';
+ }
+ for(const id of (active==="post"?["get","post"]:["post","get"])) {
+   const isPost=id==="post";
+   s+=wire(id,302,73,424,isPost?53:94);
+   s+=wire(id,313,356,413,isPost?353:407,true);
+ }
+
+ s+=wire(route,313,202,413,202);
+ s+=wire(type,696,112,818,112);
+ if(!q)s+=wire(type,707,202,807,202);
+ s+=wire(type,707,q?202:353,807,356,q,active==="post");
+ s+=label(X(363),145,types?"HTTP":route.toUpperCase(),"minor")+label(X(757),145,"Code","minor");
+ $("map").innerHTML=s;
+ $("live").href="../Print/Estate.html?s="+encodeURIComponent(current.location);
+ const notes={
+   post:"<b>Gateway offers POST.</b> Choose PaymentRequest to see Post use a type on that same row. The dotted end in Portal stops at the file. The scan does not name the method that sent the request.",
+   get:"<b>Same window, different operation.</b> Only the selected row changes. The code reference on the other side is independent. Try PaymentQuery and look for where the line ends.",
+   request:"<b>Post uses PaymentRequest.</b> The scan identifies a parameter on Post. Contracts supplies a type, so the connection meets the base of the building. There is no service window on the library.",
+   query:"<b>The controller file imports PaymentQuery.</b> The source shows Get creating it. This scan only connects the file to the type. Follow the dotted end up to the file instead of assuming a method."
+ };
+ $("readout").innerHTML=notes[active];
+}
+function select(id){
+ active=id;
+ if(id==="query"||id==="request")type=id;else route=id;
+ draw();
+}
+$("map").onclick=e=>{const call=e.target.closest("[data-call]");if(call)select(call.dataset.call)};
+for(const id of ["calls","marks"])$(id).onclick=e=>{if(e.target.dataset.id){if(id==="calls")select(e.target.dataset.id);else {style=e.target.dataset.id;draw()}}};
+$("mirror").onchange=$("mono").onchange=draw;
+draw();
+</script>
+</html>

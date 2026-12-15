@@ -1,0 +1,43 @@
+{
+  "scan": "827569e740bbee0baf65185796c93350c6236014e6f4474515eb84402f593f28",
+  "role": {
+    "offers": "#5ed6f7",
+    "uses": "#50f2a8"
+  },
+  "facts": {
+    "post": {
+      "file": "Portal/Services/GatewayClient.cs",
+      "peer": "Gateway/Controllers/PaymentsController.cs",
+      "from": null,
+      "to": "Post",
+      "door": "POST api/payments",
+      "key": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-post\",\"contract\",\"import\",\"PaymentsController.POST api/payments\",null,false]",
+      "location": "N4IgbiBcDMA0IDsogAoHsBOAXAhgGwHoBlAUwzAEsBjEgZwIHEcsSB3HATwGE8KSEsAOiq0Q8AA5QA2qCSRUmXIVLlqdRszacefAcNHxR8gFQgAvgF14ADyizkTFuw4EuaARjR48Zeik4AtvxYtG4eXj4Y+mIgRgq0WObwGCQAZshSADoK2PjEZJQ09I5a3LzB+tmw2SXOru5Ynt6+BP4cQQKhDU2RlWIIAK7e1bHtAEZeALTiaAlV2VTdOFRY8yAUATPYa20dIWGNEWSCKADyRAAqAAQ44hQE4oHBtFWDw6n4tCQWMQBWdusoABGeByEC1Tj1cLNDB+J6dA49Y4iGJxdAJJIgVgBAGSSCgADWyE8OAAJjEKMgtkoAHwAc00zkgZ0uNzuD3hIUgiw8y0SZgFQA"
+    },
+    "get": {
+      "file": "Portal/Services/GatewayClient.cs",
+      "peer": "Gateway/Controllers/PaymentsController.cs",
+      "from": null,
+      "to": "Get",
+      "door": "GET api/payments/{paymentId}",
+      "key": "[\"Portal/Services/GatewayClient.cs\",\"Gateway/Controllers/PaymentsController.cs\",null,\"symbol-get\",\"contract\",\"import\",\"PaymentsController.GET api/payments/{paymentId}\",null,false]",
+      "location": "N4IgbiBcDMA0IDsogAoHsBOAXAhgGwHoBlAUwzAEsBjEgZwIHEcsSB3HATwGE8KSEsAOiq0Q8AA5QA2qCSRUmXIVLlqdRszacefAcNHxR8gFQgAvgF14ADyizkTFuw4EuaARjR48Zeik4AtvxYtG4eXj4Y+mIgRiAMJFjm8BgkAGbIUgA6Ctj4xGSUNPSOWty8wfo5sDmlzq7uWJ7evgT+HEECoY3NkVViCACu3jWxHQBGXgC0AOaJ1TlUPThUWAsgFAHiiuvtnSFhTRFkggwAogAqAAQ44hQE4oHB9MCPHcEAkgAmZtVDI2l8LQSBYYgArOwbKAARngcnimnqh16rT2z2RxyiIhicQSSTM8FYAUhkkgoAA1shPDgvjEKMhtnk8AA+GaIziQc7XW73N77F58z4-SBLDwrfFmMxAA"
+    },
+    "request": {
+      "file": "Gateway/Controllers/PaymentsController.cs",
+      "peer": "Contracts/PaymentRequest.cs",
+      "from": "Post",
+      "to": "PaymentRequest",
+      "key": "[\"Gateway/Controllers/PaymentsController.cs\",\"Contracts/PaymentRequest.cs\",\"symbol-post\",\"symbol-paymentrequest\",null,\"parameter\",\"PaymentRequest\",\"request\",false]",
+      "location": "N4IgbiBcDMA0IDsogOIEMAuBTA7mgngPQDCA9ghgE6kA2NWlAzoQAoEC2WFjZF1dDAHQBjRiHgAHKAG1QSSKky4CJclVr0mrDlww81-TSLHwxClqUYYQAXwC68AB5Q5yXlTTC92-JwoAlLABHAFcsK2NxEDMQNl9dQNDw6xt4SiwAM2RpAB1FbDwid0MGZji-PWKNIVE82Dziz29yhOCwiNrxPMZfACNaAFoJSww67r7BiR0+NuS6hBC6epApyjRObEox2OmMRPbRrpB0pKs6jLQaRiw7KIArFxAASygARnh5EEavMt395MipmQLQCsysthsQA"
+    },
+    "query": {
+      "file": "Gateway/Controllers/PaymentsController.cs",
+      "peer": "Contracts/PaymentQuery.cs",
+      "from": null,
+      "to": "PaymentQuery",
+      "key": "[\"Gateway/Controllers/PaymentsController.cs\",\"Contracts/PaymentQuery.cs\",null,\"symbol-paymentquery\",null,\"import\",\"PaymentQuery\",null,false]",
+      "location": "N4IgbiBcDMA0IDsogOIEMAuBTA7mgngPQDCA9ghgE6kA2NWlAzoQAoEC2WFjZF1dDAHQBjRiHgAHKAG1QSSKky4CJclVr0mrDlww81-TSLHwxCgFQgAvgF14ADyhzkvKmmF7t+ThQCKAVwZ8Y3EQMxA2b10AoOt4SiwAM2RpAB1FbDwiV0MGZkifPRyNIVF02HSc908C6MDKYLLxBH86CrDvACNaAFoJHQoAR3r8cpa29IBLdglSSgxy9Nq-EbHWmlhEtBpGLBtQgCsnEEmoAEZ4eRAqj3yBjBiGkNNkZYeR6ysgA"
+    }
+  }
+}

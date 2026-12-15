@@ -1,4 +1,5 @@
 /** Press the rendered wall, then inspect the pinned item and the next fresh browser's copy of the address. */
+import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -153,6 +154,7 @@ async function run(method: string, entry: string) {
   try {
     await still(page, "world");
     r.start = await note(page);
+    if (process.env.SIGHT) await (await import("./measure-ends.mts")).capture(page, method, "world", where);
     if (r.start.pinned?.id !== key) throw Error("No such " + key);
     await page
       .locator(kind === "door" ? '[data-open-door="' + key + '"]' : ".world-evidence [data-open-reference]")
@@ -163,6 +165,15 @@ async function run(method: string, entry: string) {
       await still(page, "map");
     }
     r.inside = await note(page);
+    if (process.env.SIGHT) await (await import("./measure-ends.mts")).capture(page, method, "rows", where);
+    if (process.env.PRINT) {
+      // The World Map reference should survive printing as well as changing perspective.
+      await page.screenshot({ path: where + "/" + name + "-map.jpg", quality: 90 });
+      await page.pdf({ path: where + "/" + name + ".pdf", format: "Letter", preferCSSPageSize: true });
+      await still(page, "map");
+      r.printed = await note(page);
+      assert.deepEqual(r.printed, r.inside);
+    }
     await page.getByRole("button", { name: "3D", exact: true }).click();
     await still(page, "graph");
     r.fold = await note(page);
@@ -207,6 +218,7 @@ async function run(method: string, entry: string) {
     await page.waitForTimeout(400);
     r.hit = { ...pt, tip: await page.locator(".spatial-door-tooltip").innerText() };
     await note(page, name + "-wall");
+    if (process.env.SIGHT) await (await import("./measure-ends.mts")).capture(page, method, "room", where);
     await page.mouse.click(pt.x, pt.y);
     await still(page, "world");
     r.outside = await note(page, name + "-outside");
@@ -244,7 +256,8 @@ async function run(method: string, entry: string) {
 try {
   for (const method of ["POST", "GET"])
     for (const entry of ["road", "door"]) {
-      if (!process.env.ONLY || process.env.ONLY === method + "-" + entry) await run(method, entry);
+      if (!process.env.ONLY || process.env.ONLY === entry || process.env.ONLY === method + "-" + entry)
+        await run(method, entry);
     }
 } finally {
   await browser.close();
