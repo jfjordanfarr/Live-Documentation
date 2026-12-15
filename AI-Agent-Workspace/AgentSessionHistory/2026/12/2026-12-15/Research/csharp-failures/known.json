@@ -1,0 +1,200 @@
+[
+  {
+    "file": "tests/integration/live-docs/procedures-review-2.test.ts",
+    "passes": 16,
+    "failures": [
+      {
+        "test": "App/Procedures/FieldHidesType.cs: a member of the enclosing type taken for a type of its name: the field Procs read as the class Procs",
+        "observed": "false lines: expected [ 'Database/dbo.HiddenByField.sql' ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/HelperField.cs: a member of the enclosing type taken for a type of its name: the field SqlHelper read as the Data Access Application Block",
+        "observed": "false lines: expected [ Array(1) ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/InheritedMemberHidesOuterConstant.cs: a member inherited from a base the workspace does not declare (Exception.Message) hides an outer type's constant",
+        "observed": "false lines: expected [ 'Database/dbo.OuterConstant.sql' ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/ConstantCondition.cs: a conditional's branch that a constant condition makes dead, which the compiler folds away",
+        "observed": "missed: expected [ 'Database/dbo.CurrentRun.sql' ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/UndefinedSymbol.cs: a section under a symbol the file itself undefines (#undef DEBUG, then #if DEBUG), which no configuration compiles",
+        "observed": "false lines: expected [ Array(1) ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/SymbolOrTrue.cs: the #else of a condition that names a symbol and is true whatever it is (#if DEBUG || true)",
+        "observed": "false lines: expected [ 'Database/dbo.SymbolOrTrueElse.sql' ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/FormFeedDirective.cs: a directive after whitespace C# allows and the guard does not: a form feed",
+        "observed": "false lines: expected [ 'Database/dbo.FormFeedProc.sql' ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/VerticalTabDirective.cs: a directive after whitespace C# allows and the guard does not: a vertical tab",
+        "observed": "false lines: expected [ 'Database/dbo.VerticalTabProc.sql' ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/NoBreakSpaceDirective.cs: a directive after whitespace C# allows and the guard does not: a no-break space",
+        "observed": "false lines: expected [ 'Database/dbo.NoBreakSpaceProc.sql' ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/OverwrittenText.cs: a text replaced before the command runs: every text given is read as run",
+        "observed": "false lines: expected [ Array(1) ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/CalleeRewritesText.cs: a text replaced before the command runs, in the helper: it sets the text from its parameter, then puts a schema before it",
+        "observed": "false lines: expected [ 'Database/dbo.SaveViaArchive.sql' ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/ReplacedSelectCommand.cs: a data adapter's select command replaced: the type set on the new command is read onto the old text",
+        "observed": "false lines: expected [ Array(1) ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/OverriddenCallee.cs: a virtual helper whose every override replaces it: the call is read as the base's body",
+        "observed": "false lines: expected [ Array(1) ] to deeply equal []"
+      },
+      {
+        "test": "App/Procedures/ArityB.cs: Ledger and Ledger<T> taken for one enclosing type: the other's constant folded, the other's helper followed",
+        "observed": "false lines: expected [ Array(1) ] to deeply equal []"
+      },
+      {
+        "test": "Binary/Site/Report.cs: a workspace SqlCommand the project reaches through a built assembly named by a hint path, not a project reference",
+        "observed": "false lines: expected [ Array(1) ] to deeply equal []"
+      },
+      {
+        "test": "App/Types/InheritedNestedType.cs symbol-allkeys returns KeyCollection: a nested type inherited from a base the workspace does not declare (Dictionary<,>.KeyCollection)",
+        "observed": "expected [ 'App/Types/Entity.cs' ] to not include 'App/Types/Entity.cs'"
+      },
+      {
+        "test": "App/Types/GlobalUser.cs symbol-use parameter Model: global:: dropped: the name read from the nearest namespace out",
+        "observed": "expected [ 'App/Types/NearReport.cs' ] to include 'App/Types/GlobalQualified.cs'"
+      },
+      {
+        "test": "App/Types/Library.cs symbol-put parameter Slot: a nested type named through the type that inherits it, linked to that type: the longest prefix that names a type stands for the whole name",
+        "observed": "expected [ 'App/Types/BookShelf.cs' ] to include 'App/Types/Shelf.cs'"
+      },
+      {
+        "test": "App/Procedures/PrivateNestedCommandType.cs symbol-run parameter CommandType: a base's private nested type, which no derived type can see",
+        "observed": "expected [ 'App/Procedures/RepositoryBase.cs' ] to not include 'App/Procedures/RepositoryBase.cs'"
+      }
+    ]
+  },
+  {
+    "file": "tests/integration/live-docs/procedures-review.test.ts",
+    "passes": 30,
+    "failures": [
+      {
+        "test": "false wire: a local variable is read as the class's const of the same name",
+        "observed": "App/Folding/LocalShadowsConst.cs should draw no line to Database/dbo.RvShadowedConst.sql: inside the method Report is the local, chosen at run time; the const RvShadowedConst is never the command's text: expected [ 'Database/dbo.RvShadowedConst.sql' ] to not include 'Database/dbo.RvShadowedConst.sql'"
+      },
+      {
+        "test": "false wire: a foreach variable is read as the class's const of the same name",
+        "observed": "App/Folding/LoopVariableShadowsConst.cs should draw no line to Database/dbo.RvLoopShadowedConst.sql: each turn's Step is an element of the list, never the const: expected [ Array(1) ] to not include 'Database/dbo.RvLoopShadowedConst.sql'"
+      },
+      {
+        "test": "false wire: a local handed to a wrapper is read as the class's const of the same name",
+        "observed": "App/Folding/CallerLocalShadowsConst.cs should draw no line to Database/dbo.RvCallerShadowedConst.sql: the wrapper is given \"Export\" + region, never the const: expected [ Array(1) ] to not include 'Database/dbo.RvCallerShadowedConst.sql'"
+      },
+      {
+        "test": "false wire: the workspace's own class named SqlHelper is taken for Microsoft's",
+        "observed": "App/Calls/OwnSqlHelper.cs should draw no line to Database/dbo.RvOwnHelper.sql: this SqlHelper is declared in the workspace, its third parameter is a trace's category and its body runs nothing: expected [ 'Database/dbo.RvOwnHelper.sql' ] to not include 'Database/dbo.RvOwnHelper.sql'"
+      },
+      {
+        "test": "false wire: an object that is no command, with the workspace's own enum CommandType, is read as an ADO.NET command",
+        "observed": "App/Commands/OwnCommandTypes.cs should draw no line to Database/dbo.RvOwnJob.sql: Job is the workspace's scheduled job and CommandType its own enum; no System.Data in the file: expected [ …(2) ] to not include 'Database/dbo.RvOwnJob.sql'"
+      },
+      {
+        "test": "false wire: the workspace's own class named SqlCommand is read as ADO.NET's",
+        "observed": "App/Commands/OwnCommandTypes.cs should draw no line to Database/dbo.RvOwnCommand.sql: this SqlCommand is declared in the file and runs no database; the contract asks for a type resolving to System.Data: expected [ …(2) ] to not include 'Database/dbo.RvOwnCommand.sql'"
+      },
+      {
+        "test": "false wire: a helper that sets the command's text only on another path is taken to set it",
+        "observed": "App/Calls/TwoPathCallee.cs should draw no line to Database/dbo.RvTwoPath.sql: Configure gives text to CommandText only when the type is Text; given StoredProcedure it writes the name to a trace: expected [ 'Database/dbo.RvTwoPath.sql' ] to not include 'Database/dbo.RvTwoPath.sql'"
+      },
+      {
+        "test": "missed: a const made of a concatenation of consts, which the compiler folds",
+        "observed": "App/Folding/CompilerFolded.cs should draw a line to Database/dbo.RvConcatenatedConst.sql: Concatenated = Schema + \"RvConcatenatedConst\" is the constant \"dbo.RvConcatenatedConst\": expected [ …(4) ] to include 'Database/dbo.RvConcatenatedConst.sql'"
+      },
+      {
+        "test": "known miss: a const imported by using static",
+        "observed": "App/Folding/CompilerFolded.cs should draw no line to Database/dbo.RvUsingStatic.sql: using static ReviewProcedures brings the const Imported into scope; the reader records no `using static` directive, so a constant it brings in is not folded: expected [ …(4) ] to not include 'Database/dbo.RvUsingStatic.sql'"
+      },
+      {
+        "test": "trap: a static readonly field is not folded",
+        "observed": "App/Folding/StaticReadonly.cs should draw no line to Database/dbo.RvStaticReadonly.sql: its static constructor gives it another value: expected [ 'Database/dbo.RvStaticReadonly.sql' ] to not include 'Database/dbo.RvStaticReadonly.sql'"
+      },
+      {
+        "test": "trap: a one-part name of dbo's table and another schema's procedure joins neither",
+        "observed": "App/Binding/Binding.cs should keep RvSameName as a name with no wire: a one-part name runs dbo's object, and dbo's is a table: expected [ 'RvBlockCommented', …(3) ] to include 'RvSameName'"
+      }
+    ]
+  },
+  {
+    "file": "tests/integration/live-docs/procedures.test.ts",
+    "passes": 4,
+    "failures": [
+      {
+        "test": "a known fault: draws no line to the procedures only a trap names, but for those a command's text gives",
+        "observed": "expected [ 'App/Orders/PriceClient.cs', …(1) ] to deeply equal [ 'App/Traps/Traps.cs' ]"
+      },
+      {
+        "test": "a known miss: App/Orders/OrderReader.cs to Database/dbo.ArchiveOrder.sql (the first literal branch of archive ? \"ArchiveOrder\" : \"RestoreOrder\")",
+        "observed": "expected false to be true // Object.is equality"
+      },
+      {
+        "test": "a known miss: App/Orders/OrderReader.cs to Database/dbo.RestoreOrder.sql (the second literal branch of the same conditional)",
+        "observed": "expected false to be true // Object.is equality"
+      }
+    ]
+  },
+  {
+    "file": "packages/engine/src/live-docs/adapters/csharp.serviceContracts.test.ts",
+    "passes": 28,
+    "failures": [
+      {
+        "test": "a known false door: a [WebService] attribute inside a conditional section is not read, so the default namespace is claimed (the review's p13)",
+        "observed": "expected [ '{http://tempuri.org/}SvcSoap @6' ] to not include '{http://tempuri.org/}SvcSoap @6'"
+      }
+    ]
+  },
+  {
+    "file": "packages/engine/src/live-docs/adapters/csharp.test.ts",
+    "passes": 111,
+    "failures": [
+      {
+        "test": "a known miss: a type brought in by `using static` from the type that nests it",
+        "observed": "expected [ { name: 'Mode', …(2) } ] to deeply equal [ { name: 'Mode', …(2) } ]"
+      },
+      {
+        "test": "a known miss: a route held in a constant (`$\"{Receipts}/{id}\"`, `Receipts = \"api/receipts\"`), since no constant is folded",
+        "observed": "expected [] to include 'Gateway/Controllers/PaymentsControlle…'"
+      },
+      {
+        "test": "a known fault: a sentence that begins as a statement would (\"Select a file from the list\", \"Delete from cart?\", \"Execute command failed\")",
+        "observed": "expected [ 'cart', 'command', 'the' ] to deeply equal []"
+      },
+      {
+        "test": "a known fault: English with a verb after a quote or a bracket (\"Press \\\"Update\\\" to set the value from Settings\", \"Error (delete from Users failed)\")",
+        "observed": "expected [ 'Database/dbo.Settings.sql', …(1) ] to deeply equal []"
+      },
+      {
+        "test": "a known fault: query languages that look like SQL: WMI's, Cosmos DB's, Salesforce's, JPQL",
+        "observed": "expected [ 'Account', 'Customer', …(2) ] to deeply equal []"
+      },
+      {
+        "test": "a known fault: another dialect's syntax: EXTRACT(YEAR FROM column)",
+        "observed": "expected [ 'Database/dbo.orders.sql' ] to deeply equal []"
+      },
+      {
+        "test": "a known fault: a constant naming a route that a procedure shares, and one procedure two databases' scripts create",
+        "observed": "expected [ 'Database/dbo.Login.sql' ] to deeply equal []"
+      },
+      {
+        "test": "a known fault: a sentence beginning with a statement's verb keeps a word of it as a name",
+        "observed": "expected [ { specifier: 'the', …(4) } ] to deeply equal []"
+      }
+    ]
+  }
+]

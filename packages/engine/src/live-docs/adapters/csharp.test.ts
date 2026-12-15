@@ -2175,6 +2175,12 @@ describe("csharpAdapter", () => {
         // beside Dapper's `splitOn: "CustomerId"` is not, the cost of keeping no name from a call of two plain strings.
       });
 
+      it("links only the table in a query whose EXTRACT column also names a table", async () => {
+        expect(await contract("Shop/OrderYears.cs", [
+          "namespace Shop { class OrderYears { string Q = \"SELECT EXTRACT(YEAR FROM placed_at) FROM orders\"; } }"
+        ], new Map([located("dbo.orders"), located("dbo.placed_at")]))).toEqual(["Database/dbo.orders.sql"]);
+      });
+
       // Known faults: shapes the text alone does not tell from SQL. Each lists what it draws or keeps today.
       const faults: Array<[string, string[], Map<string, ResolvedSymbolLocation[]>]> = [
         ["a sentence that begins as a statement would (\"Select a file from the list\", \"Delete from cart?\", \"Execute command failed\")",
@@ -2183,9 +2189,7 @@ describe("csharpAdapter", () => {
           ["namespace Shop { class F2 { void Show() { Say(\"Press \\\"Update\\\" to set the value from Settings\"); Say(\"Error (delete from Users failed)\"); } void Say(string s) { } } }"], new Map([located("dbo.Settings"), located("dbo.Users")])],
         ["query languages that look like SQL: WMI's, Cosmos DB's, Salesforce's, JPQL",
           ["namespace Shop { class F3 { string[] Q = { \"SELECT * FROM Win32_Process\", \"SELECT * FROM c WHERE c.id = @id\", \"SELECT Id FROM Account\", \"SELECT c FROM Customer c\" }; } }"], new Map()],
-        ["another dialect's syntax: EXTRACT(YEAR FROM column)",
-          ["namespace Shop { class F4 { string Q = \"SELECT EXTRACT(YEAR FROM placed_at) FROM orders\"; } }"], new Map([located("dbo.orders")])],
-        ["a constant naming a route that a procedure shares, and one procedure two databases' scripts create",
+        ["a route constant whose value also names a stored procedure",
           ["namespace Shop { static class Routes { public const string Login = \"Login\"; } }"], new Map([located("dbo.Login", "procedure")])]
       ];
       faults.forEach(([name, lines, index], at) => {

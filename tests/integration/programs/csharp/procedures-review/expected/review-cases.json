@@ -219,15 +219,14 @@
    "why": "const string local = \"RvLocalConst\" is a constant the compiler folds"
   },
   {
-   "kind": "known miss",
-   "today": "fails",
+   "kind": "contract",
+   "today": "holds",
    "file": "App/Folding/CompilerFolded.cs",
-   "name": "a const imported by using static",
-   "why": "using static ReviewProcedures brings the const Imported into scope; the reader records no `using static` directive, so a constant it brings in is not folded",
-   "never": [
+   "name": "a file declares a procedure name as a constant and uses it through using static",
+   "why": "CompilerFolded.cs declares Imported with the literal value RvUsingStatic and passes it to a stored-procedure command. The declaration alone establishes the file link.",
+   "joins": [
     "Database/dbo.RvUsingStatic.sql"
-   ],
-   "byName": "the rule draws a line this case forbids, true of the text (the file holds the name as a plain string where a command's text is set, or as a string constant's whole value) and false of the run"
+   ]
   },
   {
    "kind": "known miss",
