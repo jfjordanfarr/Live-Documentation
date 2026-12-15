@@ -1,3 +1,4 @@
+.opening-room::after,
 .study:not(.mounted)::after {
   content: "Opening the room…";
   color: var(--text-normal);
@@ -40,6 +41,9 @@
   justify-content: center;
   min-height: 55px;
   z-index: 600;
+}
+html:not(.study) .daylight {
+  display: none;
 }
 .daylight > div {
   display: flex;
@@ -107,7 +111,7 @@
 .hide-names :is(.force-graph-focus, .force-graph-label) {
   visibility: hidden;
 }
-.study .force-graph-focus,
-.study .force-graph-label {
+:is(.study, .with-daylight) .force-graph-focus,
+:is(.study, .with-daylight) .force-graph-label {
   max-width: min(360px, calc(100% - 24px));
 }

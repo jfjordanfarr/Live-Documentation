@@ -217,11 +217,21 @@ async function run(method: string, entry: string) {
     }
     await page.waitForTimeout(400);
     r.hit = { ...pt, tip: await page.locator(".spatial-door-tooltip").innerText() };
+    if (process.env.LIGHT) {
+      r.light = await page.evaluate(() => {
+        const day = window.day;
+        const { line, opening, beamLine } = day.state();
+        return { line, opening, file: beamLine?.id, material: day.uniforms.uFinish.value, reach: day.length.value };
+      });
+      assert.deepEqual(r.light, { line: true, opening: "offers:gateway:" + route, file: server, material: 3, reach: 1 });
+      assert(r.hit.tip.includes(route));
+    }
     await note(page, name + "-wall");
     if (process.env.SIGHT) await (await import("./measure-ends.mts")).capture(page, method, "room", where);
     await page.mouse.click(pt.x, pt.y);
     await still(page, "world");
     r.outside = await note(page, name + "-outside");
+    if (process.env.LIGHT) assert.deepEqual(r.outside.pinned, { kind: "door", id: "offers:gateway:" + route });
     await page.goBack({ waitUntil: "commit" });
     await still(page, "graph");
     r.back = await note(page);

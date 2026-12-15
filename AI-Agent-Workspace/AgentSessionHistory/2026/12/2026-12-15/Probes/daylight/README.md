@@ -2,7 +2,9 @@
 
 [The owner noticed a patch that pointed the wrong way](../../2026-12-15.1.record.md#turn-35-2026-12-15t172228z) and [suggested a specular material](../../2026-12-15.1.record.md#turn-36-2026-12-15t172424z). Keep the window beam broad enough to light the room. If a line is needed to follow a call, let it be a separate line.
 
-Open `dist/Daylight/Start.html` offline. It opens dark. In **Side**, alternate **Current** and **Glaze**, then **Fade** and **Reach**. Turn off **Names** and try **POST line**. Drag in empty space to orbit. Try **Behind** and **Glint**. In **Structure**, select **Close** to see two entries lit by one opening. These are real WebGL views of the same estate scan, built separately from the shipped Explorer.
+After trying the comparison, the [owner preferred Fluorescent, Reach and the POST line](../../2026-12-15.1.record.md#turn-37-2026-12-15t185304z). Open `dist/Daylight/Preferred.html` to revisit this combination. **Full map** opens the same selection with the Explorer controls. The [next experiment](../outside/README.md) starts with a glowing file and no line. It includes a way back to the World Map from 2D.
+
+Open `dist/Daylight/Start.html` offline for the earlier comparison. It opens dark. In **Side**, alternate **Current** and **Glaze**, then **Fade** and **Reach**. Turn off **Names** and try **POST line**. Drag in empty space to orbit. Try **Behind** and **Glint**. In **Structure**, select **Close** to see two entries lit by one opening. These are real WebGL views of the same estate scan, built separately from the shipped Explorer.
 
 - `dist/Daylight/Orbit.webm` runs one complete turn in 12 seconds, staying dark. The panes use the same camera at every step.
 - `dist/Daylight/Receivers.webm` visits the controls, both skies and briefly Paper, then turns from the glint to the backlit side, drags and opens Structure.
@@ -28,7 +30,7 @@ The study takes the aperture that actually names the file, after the room has po
 ![Across the room the same window now highlights the right side](161.jpg)
 ![From near the direction of the opening the soft glow can overwhelm the file colour](249.jpg)
 
-I prefer Glaze with Reach. It leaves enough of the blue visible from the side and gives the beam a visible destination. Looking along the light, even Glaze can take over most of the disc. From behind, the edge is only a few pixels wide on a sphere with a 46-pixel radius. At overview sizes, light alone is a poor guide to a specific call.
+The initial recommendation was Glaze with Reach. It leaves enough of the blue visible from the side and gives the beam a visible destination. Looking along the light, even Glaze can take over most of the disc. From behind, the edge is only a few pixels wide on a sphere with a 46-pixel radius. At overview sizes, light alone is a poor guide to a specific call.
 
 ## Where does the beam end?
 
@@ -41,7 +43,7 @@ Fade uses the production falloff. Reach carries light farther before fading near
 | ![An optional line from the active window to the surface of the controller](07-connector.jpg) | ![The colour of the sky changes while the line keeps the palette's Offers colour](08-moon.jpg) |
 | ![The window is behind the eye, the line exits the frame and the moving glint is still visible](13-behind-camera.jpg) | ![Seen against the light, a small crescent and the separate line point to the opening](14-backlit.jpg) |
 
-The thin line is available for this exact selected POST reference, with a single file in its opening. It joins the glass and the sphere's surface, distinct from the existing white path between files. It can pass behind the filename. I would reserve it for following the chosen opening. With a visible file-to-file path already present, the extra line risks suggesting a second call. A reply need not create another opening or light up the caller.
+In the original comparison the thin line was available only for this exact selected POST reference, with a single file in its opening. It joins the glass and the sphere's surface, distinct from the existing white path between files. It can pass behind the filename. Requiring a named operation also hides a way out from a file that offers several. With a visible file-to-file path already present, the extra line risks suggesting a second call. A reply need not create another opening or light up the caller.
 
 ![In the shared room several files lie in the same part of the picture](18-structure.jpg)
 
@@ -57,6 +59,8 @@ The thin line is available for this exact selected POST reference, with a single
 |---|---:|---:|---:|
 | Side | 44.83 | 47.36 | 96.65% |
 | Behind | 1.09 | 40.02 | 94.47% |
+
+In the same Behind view under sun, Fluorescent changed the centre by 36.66 compared with Glaze’s 1.09. Under moonlight the figures were 28.54 and 0.69. Against the light, the glow still covers much of the disc. At small sizes this makes a recipient easier for me to spot. The tradeoff is less of the original file colour.
 
 For Structure in Side, the centre changes for Hub's two recipients are 42.28 and 39.67. The adjacent ServiceRouting.cs measures 2.46 and Hub.csproj 0.00. These are image differences, including any overlapping geometry. They cannot establish readability or physical illuminance.
 

@@ -1,0 +1,58 @@
+.wire-answer .reference-pair-detail:has(.world-reference) {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.wire-answer .world-reference {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 3px 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--state-selected);
+  font: inherit;
+  overflow-wrap: anywhere;
+  text-align: left;
+  user-select: text;
+  cursor: pointer;
+}
+.wire-answer .world-reference svg {
+  flex: none;
+  color: currentColor;
+  width: 17px;
+  height: 17px;
+}
+.wire-answer .world-reference span {
+  min-width: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-interactive);
+}
+.wire-answer .world-reference:hover span {
+  text-decoration-color: currentColor;
+}
+.wire-answer .world-reference:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+.wire-answer .world-reference.named {
+  color: var(--text-normal);
+  background: var(--ground-card);
+  border-color: var(--line-interactive);
+  padding-inline: 7px;
+}
+.wire-answer .world-reference.named span {
+  text-decoration: none;
+}
+.wire-answer .world-reference.named:hover {
+  border-color: var(--state-selected);
+}
+.wire-answer .reference-pair-detail:has(.named) > .reference-pair-label {
+  flex-basis: 100%;
+  text-align: center;
+}

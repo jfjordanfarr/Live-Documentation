@@ -1,0 +1,488 @@
+{
+  "errors": [],
+  "steps": [
+    {
+      "title": "00-default",
+      "seconds": 3.78,
+      "active": "view-map",
+      "focus": null,
+      "overflow": null,
+      "hit": false,
+      "history": 0,
+      "accessibility": [
+        {
+          "verb": "Get",
+          "samples": 320,
+          "exposed": 295,
+          "best": {
+            "x": 590.9898071289062,
+            "y": 599.7633056640625,
+            "distance": 34.8913579772836
+          }
+        },
+        {
+          "verb": "Post",
+          "samples": 287,
+          "exposed": 262,
+          "best": {
+            "x": 585.00732421875,
+            "y": 564.8719482421875,
+            "distance": 30.315383703423475
+          }
+        }
+      ]
+    },
+    {
+      "title": "01-inside",
+      "seconds": 4.15,
+      "active": "view-map",
+      "focus": null,
+      "overflow": null,
+      "hit": false,
+      "history": 0,
+      "accessibility": [
+        {
+          "verb": "Get",
+          "samples": 320,
+          "exposed": 295,
+          "best": {
+            "x": 590.9898071289062,
+            "y": 599.7633056640625,
+            "distance": 34.8913579772836
+          }
+        },
+        {
+          "verb": "Post",
+          "samples": 287,
+          "exposed": 262,
+          "best": {
+            "x": 585.00732421875,
+            "y": 564.8719482421875,
+            "distance": 30.315383703423475
+          }
+        }
+      ]
+    },
+    {
+      "title": "01-peek",
+      "seconds": 5.17,
+      "active": "view-map",
+      "focus": null,
+      "overflow": null,
+      "hit": false,
+      "history": 0
+    },
+    {
+      "title": "02-post",
+      "seconds": 5.46,
+      "active": "view-map",
+      "buttons": 3,
+      "focus": null,
+      "box": [
+        605,
+        559,
+        494,
+        101
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 0
+    },
+    {
+      "title": "03-post-board",
+      "seconds": 6.26,
+      "active": "view-world",
+      "buttons": 2,
+      "pin": "road:portal>gateway:POST api/payments:contract",
+      "focus": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map",
+      "marked": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map",
+      "box": [
+        277,
+        619,
+        367,
+        125
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 1,
+      "board": {
+        "pinned": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        }
+      }
+    },
+    {
+      "title": "reopen-Post",
+      "seconds": 7.62,
+      "active": "view-world",
+      "buttons": 2,
+      "pin": "road:portal>gateway:POST api/payments:contract",
+      "focus": null,
+      "box": [
+        277,
+        619,
+        367,
+        125
+      ],
+      "overflow": 0,
+      "hit": false,
+      "history": 0
+    },
+    {
+      "title": "04-back",
+      "seconds": 8.58,
+      "active": "view-map",
+      "focus": null,
+      "overflow": null,
+      "hit": false,
+      "history": 0
+    },
+    {
+      "title": "05-get",
+      "seconds": 8.99,
+      "active": "view-map",
+      "buttons": 3,
+      "focus": "From contract · PaymentsController.GET api/payments/{paymentId} · Show on World Map · portal → gateway · GET api/payments/{paymentId}",
+      "box": [
+        652,
+        465,
+        496,
+        135
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 0
+    },
+    {
+      "title": "06-get-board",
+      "seconds": 9.69,
+      "active": "view-world",
+      "buttons": 3,
+      "pin": "road:portal>gateway:GET api/payments/{paymentId}:contract",
+      "focus": "Show GatewayClient.cs → PaymentsController.cs · Get in Local Map",
+      "marked": "Show GatewayClient.cs → PaymentsController.cs · Get in Local Map",
+      "box": [
+        277,
+        603,
+        384,
+        141
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 1,
+      "board": {
+        "pinned": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "pins": [
+          {
+            "kind": "road",
+            "id": "portal>gateway:POST api/payments:contract"
+          },
+          {
+            "kind": "road",
+            "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+          }
+        ]
+      }
+    },
+    {
+      "title": "07-followed",
+      "seconds": 10.45,
+      "active": "view-map",
+      "buttons": 2,
+      "focus": null,
+      "box": [
+        273,
+        577,
+        468,
+        101
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 2
+    },
+    {
+      "title": "08-same-road",
+      "seconds": 11.19,
+      "active": "view-world",
+      "buttons": 3,
+      "pin": "road:portal>gateway:GET api/payments/{paymentId}:contract",
+      "focus": "Show GatewayClient.cs → PaymentsController.cs · Get in Local Map",
+      "marked": "Show GatewayClient.cs → PaymentsController.cs · Get in Local Map",
+      "box": [
+        277,
+        603,
+        384,
+        141
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 3,
+      "board": {
+        "pinned": {
+          "kind": "road",
+          "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+        },
+        "pins": [
+          {
+            "kind": "road",
+            "id": "portal>gateway:POST api/payments:contract"
+          },
+          {
+            "kind": "road",
+            "id": "portal>gateway:GET api/payments/{paymentId}:contract"
+          }
+        ]
+      }
+    },
+    {
+      "title": "reopen-Get",
+      "seconds": 12.6,
+      "active": "view-world",
+      "buttons": 3,
+      "pin": "road:portal>gateway:GET api/payments/{paymentId}:contract",
+      "focus": null,
+      "marked": "Show GatewayClient.cs → PaymentsController.cs · Get in Local Map",
+      "box": [
+        277,
+        603,
+        384,
+        141
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 0
+    },
+    {
+      "title": "09-followed-back",
+      "seconds": 13.53,
+      "active": "view-map",
+      "focus": null,
+      "overflow": null,
+      "hit": false,
+      "history": 2
+    },
+    {
+      "title": "10-inside-portal",
+      "seconds": 15.27,
+      "active": "view-map",
+      "buttons": 2,
+      "focus": "Portal/Controllers/PaymentsController.cs uses PaymentRequestModel.cs: PaymentRequestModel, 1 reference",
+      "box": [
+        772,
+        442,
+        496,
+        119
+      ],
+      "overflow": 0,
+      "hit": false,
+      "history": 0
+    },
+    {
+      "title": "11-copy",
+      "seconds": 15.88,
+      "active": "view-map",
+      "buttons": 3,
+      "focus": "From contract · PaymentsController.POST api/payments · Show on World Map · portal → gateway · POST api/payments",
+      "box": [
+        652,
+        448,
+        494,
+        101
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 0,
+      "selected": "t · PaymentsController.POST api"
+    },
+    {
+      "title": "12-follow-post",
+      "seconds": 16.55,
+      "active": "view-map",
+      "focus": null,
+      "overflow": null,
+      "hit": false,
+      "history": 1
+    },
+    {
+      "title": "13-named",
+      "seconds": 18.29,
+      "active": "view-map",
+      "buttons": 3,
+      "focus": "GatewayClient.cs uses Gateway/Controllers/PaymentsController.cs: Post, 1 reference",
+      "box": [
+        652,
+        448,
+        496,
+        123
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 0
+    },
+    {
+      "title": "14-named-board",
+      "seconds": 19.11,
+      "active": "view-world",
+      "buttons": 2,
+      "pin": "road:portal>gateway:POST api/payments:contract",
+      "focus": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map",
+      "marked": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map",
+      "box": [
+        277,
+        619,
+        367,
+        125
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 1,
+      "board": {
+        "pinned": {
+          "kind": "road",
+          "id": "portal>gateway:POST api/payments:contract"
+        }
+      }
+    },
+    {
+      "title": "15-narrow",
+      "seconds": 20.81,
+      "active": "view-map",
+      "buttons": 3,
+      "focus": "Fit current scope",
+      "box": [
+        60,
+        485,
+        288,
+        219
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 0
+    },
+    {
+      "title": "16-narrow-board",
+      "seconds": 21.71,
+      "active": "view-world",
+      "buttons": 2,
+      "pin": "road:gateway>hub:net.tcp://hub.onprem.example:8731/PaymentHub:configuration",
+      "focus": "Show Web.config · PaymentHub → App.config · net.tcp://hub.onprem.example:8731/PaymentHub in Local Map",
+      "marked": "Show Web.config · PaymentHub → App.config · net.tcp://hub.onprem.example:8731/PaymentHub in Local Map",
+      "box": [
+        56,
+        624,
+        258,
+        212
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 1
+    },
+    {
+      "title": "15-narrow-named",
+      "seconds": 23.39,
+      "active": "view-map",
+      "buttons": 3,
+      "focus": "Fit current scope",
+      "box": [
+        60,
+        463,
+        288,
+        241
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 0
+    },
+    {
+      "title": "16-narrow-board-named",
+      "seconds": 24.3,
+      "active": "view-world",
+      "buttons": 2,
+      "pin": "road:gateway>hub:net.tcp://hub.onprem.example:8731/PaymentHub:configuration",
+      "focus": "Show Web.config · PaymentHub → App.config · net.tcp://hub.onprem.example:8731/PaymentHub in Local Map",
+      "marked": "Show Web.config · PaymentHub → App.config · net.tcp://hub.onprem.example:8731/PaymentHub in Local Map",
+      "box": [
+        56,
+        624,
+        258,
+        212
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 1
+    },
+    {
+      "title": "17-source",
+      "seconds": 26,
+      "active": "view-map",
+      "buttons": 3,
+      "focus": "PaymentsController.cs · Post uses PaymentRequest.cs: PaymentRequest, 1 reference",
+      "box": [
+        273,
+        577,
+        376,
+        101
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 0
+    },
+    {
+      "title": "18-source-board",
+      "seconds": 26.94,
+      "active": "view-world",
+      "buttons": 14,
+      "pin": "road:gateway>contracts::source",
+      "focus": "Show PaymentsController.cs · Post · parameter request → PaymentRequest.cs · PaymentRequest in Local Map",
+      "marked": "Show PaymentsController.cs · Post · parameter request → PaymentRequest.cs · PaymentRequest in Local Map",
+      "box": [
+        277,
+        446,
+        384,
+        298
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 1
+    },
+    {
+      "title": "19-source-board-import",
+      "seconds": 28.65,
+      "active": "view-world",
+      "buttons": 14,
+      "pin": "road:gateway>contracts::source",
+      "focus": "Show PaymentsController.cs · import → PaymentQuery.cs · PaymentQuery in Local Map",
+      "marked": "Show PaymentsController.cs · import → PaymentQuery.cs · PaymentQuery in Local Map",
+      "box": [
+        277,
+        446,
+        384,
+        298
+      ],
+      "overflow": 0,
+      "visible": true,
+      "hit": true,
+      "history": 1
+    }
+  ]
+}

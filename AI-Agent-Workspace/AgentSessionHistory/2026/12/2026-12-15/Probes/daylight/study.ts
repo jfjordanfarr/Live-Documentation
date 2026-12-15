@@ -2,24 +2,30 @@
 import { Mesh, MeshBasicMaterial, CylinderGeometry, Vector3, Vector4 } from "three";
 import { applyPalette } from "./dom";
 import { activePalette } from "./palette";
-import { compressSnapshot, DEFAULT_SNAPSHOT, readUrlState } from "./persistence/compressed-url-state";
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "./persistence/compressed-url-state";
 import "./scanner-entry";
 
-const server = "Gateway/Controllers/PaymentsController.cs",
-  client = "Portal/Services/GatewayClient.cs";
-const post =
-  '["Portal/Services/GatewayClient.cs","Gateway/Controllers/PaymentsController.cs",null,"symbol-post","contract","import","PaymentsController.POST api/payments",null,false]';
+const [post, get] = PAYMENTS;
+const server = post.peer;
 const pin = (nodeId: string) => ({ entries: [{ nodeId, symbol: "*" }] });
 const sample = (data: object) => compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", ...data });
+function route({ file, peer, key, to, door }) {
+  return sample({
+    selectedNodeId: peer,
+    pinSet: pin(file),
+    reference: key,
+    pathStep: { index: 1, nodeId: peer, symbol: to },
+    destination: { kind: "file", nodeId: peer, symbol: to },
+    worldMap: {
+      pinned: { kind: "road", id: "portal>gateway:" + door + ":contract" },
+    },
+  });
+}
 const scenes = {
-  Post: sample({
-    selectedNodeId: server,
-    pinSet: pin(client),
-    reference: post,
-    pathStep: { index: 1, nodeId: server, symbol: "Post" },
-    destination: { kind: "file", nodeId: server, symbol: "Post" },
-    worldMap: { pinned: { kind: "road", id: "portal>gateway:POST api/payments:contract" } },
-  }),
+  Post: route(post),
+  Get: route(get),
+  Look: sample({ selectedNodeId: server }),
+  File: sample({ selectedNodeId: server, pinSet: pin(server) }),
   Gateway: sample({ openDirectories: new Set(["Gateway"]) }),
   Portal: sample({ openDirectories: new Set(["Portal"]) }),
   Estate: sample({}),
@@ -28,16 +34,17 @@ const scenes = {
 };
 const query = new URLSearchParams(location.search);
 const scene = Object.hasOwn(scenes, query.get("scene")) ? query.get("scene") : "Post";
+const payment = scene === "Post" || scene === "Get";
 const vector = (a: number[]) => new Vector3(...a);
 const vecs = () => ({ value: Array.from({ length: 12 }, () => new Vector4()) });
 const uniforms = {
-  uFinish: { value: Number(query.get("m") ?? 4) },
+  uFinish: { value: Number(query.get("m") ?? (PREFERRED ? 3 : 4)) },
   uWindows: { value: 0 },
   uMouth: vecs(),
   uFacing: vecs(),
   uFar: vecs(),
 };
-const length = { value: Number(query.get("long") ?? 0) };
+const length = { value: Number(query.get("long") ?? Number(PREFERRED)) };
 let camera = query.get("camera") || "Side",
   paper = query.has("paper"),
   night = query.has("night");
@@ -52,10 +59,9 @@ let selected =
   }[scene] ?? server;
 let cache: any,
   byID = new Map();
-let names = true,
-  showLine = false;
-// The one tested POST reference ends on Gateway's Post method. Refuse to generalise the
-// line to unnamed calls in an aperture or to other files under the same broad shaft.
+let names = !query.has("hideNames"),
+  showLine = query.has("line") ? query.get("line") === "1" : PREFERRED;
+// Pick the window through its file assignment, independent of where the broader shaft falls.
 const thread = new Mesh(
   new CylinderGeometry(1, 1, 1, 8),
   new MeshBasicMaterial({
@@ -66,27 +72,43 @@ const thread = new Mesh(
 );
 thread.visible = false;
 thread.renderOrder = 3;
-let lastURL = "",
-  addressed = false;
+let beamLine;
 function connector() {
   thread.visible = false;
-  if (scene !== "Post" || !showLine) return;
-  if (lastURL !== location.href) {
-    lastURL = location.href;
-    const s = readUrlState();
-    addressed = s.reference === post && s.pathStep?.nodeId === server && s.pathStep?.symbol === "Post";
-  }
-  if (!addressed) return;
-  const row = objects().find((r) => r.id === server && r.opacity > 0.8 && r.slot > 0);
+  beamLine = undefined;
+  if (!showLine) return;
+  const chosen = day.chosen?.();
+  const [hover, pinned] = day.attention?.() ?? [];
+  const entries = day.entries?.() ?? [];
+  // An explicit path is already a selection. Otherwise let an attended file show its way out.
+  // A file is allowed to name several doors. The connector does not choose one of them.
+  const id = [hover, chosen?.filePath, pinned].find(
+    (file) => file && byID.has(file) && entries.some((d) => d.drawn && d.filePath === file),
+  );
+  if (!id) return;
+  const row = objects(id).find((r) => r.opacity > 0.8 && r.slot > 0);
   if (!row) return;
   const door = cache[row.slot - 1];
-  if (door.fileIds.length !== 1 || door.fileIds[0] !== server) return;
+  if (!door?.fileIds.includes(row.id)) return;
   const start = vector(door.anchor);
   if (graph.eye.position.clone().sub(start).dot(vector(door.normal)) <= 0) return;
   const direction = vector(row.p).sub(start);
   const extent = direction.length() - row.r;
   if (extent <= 0) return;
   direction.normalize();
+  const end = start.clone().addScaledVector(direction, extent);
+  const projected = (p) => graph.graph2ScreenCoords(p.x, p.y, p.z);
+  // Clip the projected guide when the camera passes between the file and the glass.
+  const z = (p) => -p.clone().applyMatrix4(graph.eye.matrixWorldInverse).z;
+  const a = start.clone();
+  if (z(a) < graph.eye.near && z(end) > graph.eye.near)
+    a.lerp(end, (graph.eye.near - z(a)) / (z(end) - z(a)));
+  beamLine = {
+    id,
+    a: projected(a),
+    b: projected(end),
+    opening: chosen?.filePath === id ? chosen.doorKey : undefined,
+  };
   thread.position.copy(start).addScaledVector(direction, extent / 2);
   thread.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction);
   const pixel =
@@ -96,6 +118,26 @@ function connector() {
   thread.material.color.set(activePalette().role.offers);
   thread.visible = true;
   if (thread.parent !== graph.world) graph.world.add(thread);
+}
+// Prefer a name position that leaves the selected line clear. The map still owns fit,
+// motion and fallback when a label has nowhere else to go.
+function preferClear(label, sides, positions) {
+  if (!beamLine || beamLine.id !== label.id) return;
+  const { a, b } = beamLine,
+    w = label.width / 2 + 4,
+    h = label.height / 2 + 4;
+  const crosses = positions.map((p) => {
+    const x = p.x + label.width / 2,
+      y = p.y + label.height / 2;
+    const dx = b.x - a.x,
+      dy = b.y - a.y;
+    return +(
+      Math.abs(x - (a.x + b.x) / 2) <= w + Math.abs(dx) / 2 &&
+      Math.abs(y - (a.y + b.y) / 2) <= h + Math.abs(dy) / 2 &&
+      Math.abs((x - a.x) * dy - (y - a.y) * dx) <= w * Math.abs(dy) + h * Math.abs(dx)
+    );
+  });
+  sides.sort((i, j) => crosses[i] - crosses[j]);
 }
 function render(instance: any) {
   graph = instance;
@@ -126,7 +168,7 @@ function render(instance: any) {
   }
   connector();
 }
-function objects() {
+function objects(only?: string) {
   const rows: any[] = [];
   for (const mesh of graph.world.children) {
     const flags = mesh.geometry?.getAttribute("spatialDoorway");
@@ -135,6 +177,7 @@ function objects() {
       nodes = graph.buffers.nodes;
     for (let i = 0; i < mesh.count; i++) {
       const id = files ? files[i].id : nodes.entries[nodes.ordered[i]].data.id;
+      if (only && id !== only) continue;
       const p = new Vector3().fromArray(mesh.instanceMatrix.array, 16 * i + 12);
       const r = mesh.instanceMatrix.array[16 * i],
         opacity = mesh.geometry.getAttribute("spatialOpacity").array[i];
@@ -163,6 +206,9 @@ function state() {
     eye: graph.eye.position.toArray(),
     pivot: graph.controls().target.toArray(),
     line: thread.visible,
+    opening: beamLine?.opening,
+    beamLine,
+    attention: day.attention?.(),
     size: [graph.viewWidth, graph.viewHeight],
     selected,
   };
@@ -203,9 +249,9 @@ function frame(angle: string, degrees?: number, scale?: number) {
   const range =
     scale ??
     {
-      Close: scene === "Post" ? 26 : 80,
-      Glint: scene === "Post" ? 55 : 135,
-      Behind: scene === "Post" ? 52 : 105,
+      Close: payment ? 26 : 80,
+      Glint: payment ? 55 : 135,
+      Behind: payment ? 52 : 105,
       Side: distance * 1.32,
       Wide: distance * 2.12,
       Grazing: distance * 0.82,
@@ -256,12 +302,17 @@ function link(name: string) {
     long: String(length.value),
     camera,
   });
+  if (PREFERRED) q.set("outward", "named");
+  q.set("line", String(Number(showLine)));
+  if (!names) q.set("hideNames", "1");
   if (paper) q.set("paper", "1");
   if (night) q.set("night", "1");
   return "?" + q;
 }
 function sync() {
   if (!element) return;
+  const visit = element.querySelector("a[data-visit]");
+  if (visit) visit.href = "Visit.html" + link(scene);
   const values = {
     m: uniforms.uFinish.value,
     night: +night,
@@ -305,7 +356,17 @@ function mount() {
     return host;
   }
   const options = Object.keys(scenes).map((name) => [
-    name === "Post" ? "POST · Gateway" : name === "Closed" ? "Chamber off" : name,
+    name === "Post"
+      ? "POST · Gateway"
+      : name === "Get"
+        ? "GET · Gateway"
+        : name === "File"
+          ? "Pinned controller"
+          : name === "Look"
+            ? "Unpinned controller"
+            : name === "Closed"
+              ? "Chamber off"
+              : name,
     name,
   ]);
   element.append(
@@ -344,7 +405,8 @@ function mount() {
     element.append(box);
   };
   toggle("names", "Names");
-  if (scene === "Post") toggle("line", "POST line");
+  if (payment || (PREFERRED && scene !== "Closed"))
+    toggle("line", payment ? scene.toUpperCase() + " line" : "Window line");
   const reset = document.createElement("a");
   reset.textContent = "Reset";
   reset.href = location.pathname + "?scene=" + scene;
@@ -353,10 +415,18 @@ function mount() {
     location.assign(link(scene));
   };
   element.append(reset);
+  if (PREFERRED && scene !== "Closed") {
+    const open = document.createElement("a");
+    open.textContent = "Full map";
+    open.title = "Open this selection with the Explorer camera, colours and controls";
+    open.dataset.visit = "true";
+    element.append(open);
+  }
   document.body.append(element);
   new ResizeObserver(() =>
     document.documentElement.style.setProperty("--study-height", element.offsetHeight + "px"),
   ).observe(element);
+  change("names", names);
   change("paper", paper);
   change("night", night);
   frame(camera);
@@ -373,6 +443,14 @@ function mount() {
   const manual = new Option("Orbit", "Orbit");
   manual.disabled = true;
   element.querySelector("select[data-key=camera]").add(manual);
+  // Leave the comparison controls behind when a visitor goes through the glass.
+  const active = document.getElementById("view-graph");
+  if (active && PREFERRED) {
+    new MutationObserver(() => {
+      if (!ready) return;
+      document.documentElement.classList.toggle("study", active.classList.contains("active"));
+    }).observe(active, { attributes: true, attributeFilter: ["class"] });
+  }
   ready = true;
   requestAnimationFrame(() => document.documentElement.classList.add("mounted"));
 }
@@ -380,6 +458,7 @@ const day = (window.day = {
   uniforms,
   length,
   render,
+  preferClear,
   change,
   frame,
   state,
@@ -392,8 +471,31 @@ const day = (window.day = {
   },
 });
 // Preserve the ordinary Explorer camera, toolbar and path for the cross-scale comparison.
-if (DAYLIGHT_IN_EXPLORER) length.value = 1;
-else if (!query.has("s")) location.replace(link(scene));
+if (PREFERRED) document.documentElement.classList.add("with-daylight");
+if (DAYLIGHT_IN_EXPLORER) {
+  if (!PREFERRED) length.value = 1;
+  else if (!query.has("s")) location.replace(link(scene));
+  else if ((scene === "Look" || scene === "File") && query.get("s") === scenes[scene]) {
+    document.documentElement.classList.add("opening-room");
+    const unmask = () => document.documentElement.classList.remove("opening-room");
+    setTimeout(unmask, 8000);
+    const settle = () => {
+      if (
+        !graph ||
+        !day.place ||
+        !document.querySelector('#graph-svg[aria-busy="false"]:not([data-building])')
+      )
+        requestAnimationFrame(settle);
+      else
+        setTimeout(() => {
+          frame("Side");
+          ready = true;
+          requestAnimationFrame(unmask);
+        }, 500);
+    };
+    requestAnimationFrame(settle);
+  }
+} else if (!query.has("s")) location.replace(link(scene));
 else {
   document.title = "Light through the windows · Live Documentation";
   document.documentElement.classList.add("study");

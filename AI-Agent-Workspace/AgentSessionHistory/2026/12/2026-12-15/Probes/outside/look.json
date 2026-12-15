@@ -1,0 +1,163 @@
+{
+  "viewport": {
+    "width": 1366,
+    "height": 800
+  },
+  "pictures": [
+    {
+      "name": "Quiet",
+      "subject": "Gateway/Controllers/PaymentsController.cs",
+      "material": 3,
+      "reach": 1,
+      "focus": [
+        null,
+        null
+      ],
+      "line": false,
+      "node": [
+        1032.9652161243198,
+        508.44310949368685
+      ],
+      "wall": [
+        506.1113557588527,
+        308.12744259622934
+      ],
+      "hits": 0
+    },
+    {
+      "name": "Hover",
+      "subject": "Gateway/Controllers/PaymentsController.cs",
+      "material": 3,
+      "reach": 1,
+      "focus": [
+        "Gateway/Controllers/PaymentsController.cs",
+        null
+      ],
+      "line": true,
+      "node": [
+        1032.9652161243198,
+        508.44310949368685
+      ],
+      "wall": [
+        506.1113557588527,
+        308.12744259622934
+      ],
+      "hits": 60
+    },
+    {
+      "name": "Away",
+      "subject": "Gateway/Controllers/PaymentsController.cs",
+      "material": 3,
+      "reach": 1,
+      "focus": [
+        null,
+        null
+      ],
+      "line": false,
+      "node": [
+        1032.9652161243198,
+        508.44310949368685
+      ],
+      "wall": [
+        506.1113557588527,
+        308.12744259622934
+      ],
+      "hits": 0
+    },
+    {
+      "name": "Held",
+      "subject": "Gateway/Controllers/PaymentsController.cs",
+      "material": 3,
+      "reach": 1,
+      "focus": [
+        null,
+        "Gateway/Controllers/PaymentsController.cs"
+      ],
+      "line": true,
+      "node": [
+        1032.9652161243198,
+        508.44310949368685
+      ],
+      "wall": [
+        506.1113557588527,
+        308.12744259622934
+      ],
+      "hits": 60
+    },
+    {
+      "method": "POST",
+      "pin": {
+        "kind": "door",
+        "id": "offers:gateway:POST api/payments"
+      }
+    },
+    {
+      "method": "GET",
+      "pin": {
+        "kind": "door",
+        "id": "offers:gateway:GET api/payments/{paymentId}"
+      }
+    },
+    {
+      "name": "Keyboard",
+      "subject": "Gateway/Controllers/PaymentsController.cs",
+      "material": 3,
+      "reach": 1,
+      "focus": [
+        "Gateway/Controllers/PaymentsController.cs",
+        null
+      ],
+      "line": true,
+      "node": [
+        1032.9652161243198,
+        508.44310949368685
+      ],
+      "wall": [
+        506.1113557588527,
+        308.12744259622934
+      ],
+      "hits": 60
+    },
+    {
+      "name": "KeyPin",
+      "subject": "Gateway/Controllers/PaymentsController.cs",
+      "material": 3,
+      "reach": 1,
+      "focus": [
+        null,
+        "Gateway/Controllers/PaymentsController.cs"
+      ],
+      "line": true,
+      "node": [
+        1032.9652161243198,
+        508.44310949368685
+      ],
+      "wall": [
+        506.1113557588527,
+        308.12744259622934
+      ],
+      "hits": 60
+    },
+    {
+      "name": "Released",
+      "subject": "Gateway/Controllers/PaymentsController.cs",
+      "material": 3,
+      "reach": 1,
+      "focus": [
+        null,
+        null
+      ],
+      "line": false,
+      "node": [
+        1032.9652161243198,
+        508.44310949368685
+      ],
+      "wall": [
+        506.1113557588527,
+        308.12744259622934
+      ],
+      "hits": 0
+    }
+  ],
+  "errors": []
+}
