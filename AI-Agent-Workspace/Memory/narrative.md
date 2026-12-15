@@ -1,6 +1,6 @@
 # The narrative of this workspace
 
-_Through the [December 14 session](../AgentSessionHistory/2026/12/Summarized/2026-12-14.1.SUMMARIZED.md). The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
+_Through the [December 15 session](../AgentSessionHistory/2026/12/Summarized/2026-12-15.1.SUMMARIZED.md). The chapters give the owner’s words, disagreements and checks against Git. For current choices see [direction](direction.md), [the owner](owner.md) and [the vision](../../docs/vision.md)._
 
 ## The arc
 
@@ -212,6 +212,10 @@ The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12
 
 A three-way quorum—root, builder, and historian—closed strict oracle blind spots, fixed Windows Git teardown, made History’s edited and neighbour counts honest, and scoped SQL, WCF, and duplicate routes. Repurposing humble ingredients and 41 owner `permut*` passages reshaped [the simplicity value](../../docs/design-philosophy.md#as-simple-as-possible-and-no-simpler). The 3D Local Map went [all in on electron density](chapters/one-scan.md#electron-density-all-the-way-down): quiet weighted Flow clouds revealing wires on interaction, and bottom-up concave SDF imposters replacing convex hulls, spherical balloons, and 2D marble atlases.
 
+### What stays with a person through the turn? (December 15, 2026)
+
+A payment window could take someone following POST back outside to GET. The shared window now remembers the selected operation. Files turn into cards with a fading trail, and the [visible 2D map prints](../AgentSessionHistory/2026/12/2026-12-15/Screenshots/print/README.md). The owner preferred white on paper after dimming the light map made the screen look faulty. A filled HTML copy still carries the whole scan. The owner asked [where the map stops](chapters/sharing.md#where-does-the-map-stop-december-15) and set aside an extra Internals control and a matrix after trying them. The [visit through one window](../AgentSessionHistory/2026/12/2026-12-15/Probes/open-ends/README.md) remains a design question. What belongs in another system, what is merely off camera, and what was never scanned?
+
 ## Harnesses and models
 
 Most transcripts name no model; see [collaboration.md](evidence/collaboration.md) for per-era model lessons.
@@ -227,7 +231,7 @@ Most transcripts name no model; see [collaboration.md](evidence/collaboration.md
 | 2026-11-23 to 11-25 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders/tester; Nov 24 `/swarm` Opus 5.5 High reviewer & palette designer |
 | 2026-11-27 to 12-04 | Claude Code (11-27–12-01, 12-02–04) & Antigravity (12-01–02) | Fable 5.2 root + Opus 5.5 builders/fault-line readers; Gemini 4 Neon root + search-less playtesters (12-01–02) |
 | 2026-12-04 to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders/researchers; Dec 6 `/swarm` Opus/Sonnet 5.5 icon census; Dec 10–11 eyes-only `agy` |
-| 2026-12-12 to 12-15 | Antigravity ↔ Codex ([Dec 12 Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4)) | GPT-6.3 Astra (Dec 12–14); Gemini 4 Neon XHigh root + standing Builder & Historian quorum (Dec 14–15) |
+| 2026-12-12 to 12-15 | Antigravity ↔ Codex ([Dec 12 Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4)) | GPT-6.3 Astra (Dec 12–14), Gemini 4 Neon XHigh with builder and historian (Dec 14–15), [back to Codex](../AgentSessionHistory/2026/12/2026-12-15/2026-12-15.1.record.md#turn-24) on Dec 15 |
 
 ## Where the rules came from
 

@@ -1,0 +1,71 @@
+# How to try a larger team on December 16
+
+A proposal for one day, following the [owner’s brief](../../2026-12-15.1.record.md#turn-55-2026-12-15t230303z), [permission to question the roles](../../2026-12-15.1.record.md#turn-56-2026-12-15t230507z) and [request for initiative](../../2026-12-15.1.record.md#turn-57-2026-12-15t230659z). The unification goal was cleared. The [December 15 proposal](../unification/proposal.md) is available to challenge.
+
+## What I would tell the team
+
+> Each of you can find, investigate and bring forward work I haven’t assigned. Find a place where a person still can’t do what we promised. Pick your own evidence and the peer best placed to challenge it. If you can show us a consequential surprise, interrupt us. Otherwise bring it to the next decision. Say what we should stop doing to make room. If you finish the brief early, follow the most promising unresolved question you found.
+
+Give that latitude to everyone. The root still owns scope, the verbatim record, integration, commits and verification. A builder can pursue unrelated work at the same time when its evidence, files and review costs are independent. Keep one owner for each live file. Share factual corrections and safety findings immediately. Discuss new permanent changes before widening scope. New dispatches still come from the root.
+
+**Make initiative possible in the harness.** A parked CLI session cannot see new owner feedback. At startup give each peer the primary user turns and a standing investigation alongside the first task. Relay new turns that change the problem while they work. At a handback let the peer name their own next pursuit and give them the turn to act on it. Keep the same historian available through those changes. Use direct messages when possible. Otherwise relay the peer’s concrete objection and the artifact to the people affected. Do not make the root’s edited account the only thing the team sees.
+
+## How the historian gets a head start
+
+The [owner’s correction](../../2026-12-15.1.record.md#turn-58-2026-12-15t230820z) matters. A standing question from the root is too little. Give this developer the whole arc of the project, the live discussion and real responsibility for improving how the next person recovers it.
+
+- [December 6](../../../2026-12-06/2026-12-06.1.record.md#L582-L602) allowed new document boundaries in pursuit of “X-Ray Crystallography”. Give each document a clear job. Keep repetition where a reader would otherwise lose the thread. [Measure how much fits in a normal read](../../../2026-12-12/2026-12-12.1.record.md#L2353).
+- [December 12](../../../2026-12-12/2026-12-12.1.record.md#L137) made the owner’s expressions search clues. Keep [one returning peer](../../../2026-12-12/2026-12-12.1.record.md#L491-L529) familiar with the full current conversation. [December 13](../../../2026-12-13/2026-12-13.1.record.md#L60) gave that peer responsibility for refactoring the chapters. [Resume interrupted work](../../../2026-12-13/2026-12-13.1.record.md#L815) and [follow the history through changes in the owner’s own thinking](../../../2026-12-13/2026-12-13.1.record.md#L1594).
+- [December 14](../../../2026-12-14/2026-12-14.1.record.md#L230) gave peers direct access to one another. [December 15](../../2026-12-15.1.record.md#turn-1-2026-12-15t000117z) added ten monthly summaries as the missing middle distance. [The vocabulary history](../../../../../../Memory/chapters/rules.md#historical-aliases-reversals-and-disambiguation) connects earlier names to reversals. [The owner invited the historian to develop tools](../../2026-12-15.1.record.md#turn-6-2026-12-15t033616z) and [balance event triggers with curiosity](../../2026-12-15.1.record.md#turn-8-2026-12-15t035048z).
+
+Let the historian choose an actual failure and follow it through the smallest useful change to the shared tools, tests or documentation. Agree on files with root. Test whether someone can now find the passage they missed, including a later reversal. Leave the original record intact. Today the historian found that the owner parser silently missed seven months of older formats, repaired it, and restored four lost quotations. When a link check mistook inline examples for missing images, the archive checker adopted the engine’s Markdown reader. These fixes spare every later reader the same mistakes.
+
+**An example still open.** Search with [the helper](../../../../../../scripts/historian-tools.mts#L302) for “every interface can be opened” in the owner’s turns. The one result is [Turn 48](../../2026-12-15.1.record.md#turn-48-2026-12-15t211052z). The words belong to the previous assistant, quoted for an objection. [Turn 49](../../2026-12-15.1.record.md#turn-49-2026-12-15t211322z) sets the experiments aside after trying them. The tool correctly returns the whole turn. It could label matches in supplied quotations and expose the next response. Deciding what the exchange means remains the reader’s job.
+
+## While the machine is busy
+
+[The owner wants design to proceed independently of the hardware](../../2026-12-15.1.record.md#turn-59-2026-12-15t231248z). Of the final 38m56s of checks, 5m54s went to safe:commit, 34s to bundles and 32m27s to the browser. Put the first disagreement on paper before spending any of that time.
+
+For example, sketch the same POST trip three times. First the client is outside the chosen system. Then it belongs to the current map but lies behind the camera. Finally the scan has no matching client. Let another peer predict what clicking the glass will do in each sketch. One identical picture for three different promises would be worth catching before writing a shader.
+
+Use existing [frames and coordinates](../../Probes/open-ends/README.md#the-camera-can-hide-a-caller), paper sketches or a small standalone prototype for early comparisons. Share the machine for short tests of the uncertainty that survives, such as whether the glass stays visible through a real tilt. Keep the verified tree still and builders parked during the authoritative gate. The root, historian and independent reviewers can still compare drawings and recordings, follow sources and debate the next design away from the build. A prototype can be designed or written in a message and run later. Queue no competing builds or browsers. Record what was actually tried. A second gate buys little while the product remains unchanged.
+
+Two ideas the peers found for themselves while closing the day, neither assigned for tomorrow:
+
+- Can a colleague open an offline view directly at the change that added Print? The [November 22 request](../../../../11/2026-11-22/2026-11-22.1.record.md#L1998) and [December 6 example](../../../2026-12-06/2026-12-06.1.record.md#L476) invite a real test with commit `506002bfd`. The [CLI base address check](../../../../../../../scripts/live-documentation/link/address.ts#L370-L390) rejects a file URL. That alone does not settle what can be done with a standalone copy.
+- Will a [Go listener](../../../../../../../tests/integration/programs/go/depot/store/inventory.go#L14) and its [Rust counterpart](../../../../../../../tests/integration/programs/rust/stockroom/src/store/mod.rs#L16) tell the same story? The readers produced parameters in one and type arguments in the other. Trace what survives to the [badge](../../../../../../../packages/explorer/src/client/views/localView/card-factory.ts#L1808-L1834) before calling the difference a defect.
+
+## Five starting assignments and room to build
+
+Try these assignments at XHigh. Treat them as the first distribution of work. Everyone gets to argue outside their starting area.
+
+| Peer | First responsibility | Something they can bring without being asked |
+|---|---|---|
+| Gemini 4 Neon, root | Keep the whole project in view. Use the integrated build, reconcile evidence, and decide what can land. | Identify a contradiction between two individually successful changes. |
+| GPT-6.3 Astra, interaction designer and builder | Own the experience from the first movement through the return. Build it, watch the actual motion and check focus, touch, reduced motion and readability. | Bring one materially different playable alternative to the owner even if the rest of us prefer the first. |
+| Claude Fable 5.2, second builder | Choose a competing approach, an independent dependency or another valuable problem. Check against the real scanner and CLI. | Show a case where a persuasive picture teaches a false fact, or eliminate an independent obstacle to using the product. |
+| Gemini 4 Neon, historian | Own continuity, counterexamples, the old requests we keep overlooking and the consequences of previous trials. | Change the agenda with original wording and a present-day reproduction. |
+| Claude Fable 5.2, security and privacy | Work independently from the recipient’s side. Check malformed, untrusted or oversized inputs, safe recovery, local requests and what saved files actually disclose. | Demonstrate a broken promise with invented data, or show how to avoid retaining a new class of information. |
+
+The first four can stay engaged throughout design. Give the fifth real work before deciding what gets stored or shared and again on the integrated artifact. When an unfamiliar first visit is more valuable, use a fresh session in the available place. Never brief a blind visitor on the answer. A successful model visit can catch a defect or establish feasibility. The owner still judges the picture. Keep the unsafe external playtest invocation [parked](../../2026-12-15.1.record.md#turn-16-2026-12-15t043405z).
+
+The builder and historian initially put different models on implementation. Both supported two builders after the owner challenged that assumption. My choice puts design in the hands of someone who can build. I favour Neon for the long archive and Fable for an independent second implementation idea. This is a testable assignment. If Astra's design judgment reaches the owner only after being filtered by other peers, put Astra in the lead for the visual exploration. No vote overrides someone actually using the map.
+
+## Choosing the work
+
+- **We disagree about the experience.** Give both builders the same specimens and the same complete user task. Invite different starting points. Let them form initial proposals independently, then compare working versions on identical data. Swap examples, speak directly, and preserve consequential dissent. Do not use two teams to polish a shared assumption.
+- **We agree on an interface.** Give one builder the shared answer and one the presentation, with an early end-to-end example to expose incompatible assumptions. Merge into one product implementation. On [December 1](../../../2026-12-01/2026-12-01.1.record.md#L48), three builders worked in separate files. [The next day’s replay](../../../2026-12-02/Probes/gate-red/README.md#what-it-says) still found 41 failures on that tip. Separate filenames alone cannot guarantee independent behaviour.
+- **Someone sees a different, better use of the time.** Let them bring the case. The [parameter badge](../relations/README.md#L77-L81) that selects the wrong file deserves investigation even if the camera is unresolved. A change to that badge might still intersect the journey. Check ownership before committing to parallel edits.
+- **One bottleneck remains.** Narrow the team. Share the single browser lane, compare one integrated artifact early, park builders for the full gate, and keep the final call with root. Five assignments do not require five simultaneous sessions.
+
+At the first handback ask which finding changed a decision, what was duplicated and what waited on the root. A sixth person is worth adding only for a genuinely independent question. A particularly useful one is whether a visitor's explanation after using the map agrees with independently checked source. A fresh visitor and the person checking the source should work separately.
+
+## Evidence behind the experiment
+
+The owner’s [December 14 assessment](../../../2026-12-14/2026-12-14.1.record.md#L12) and [request for direct debate](../../../2026-12-14/2026-12-14.1.record.md#L230) are the best local evidence. On December 15 the agents preferred Glaze and initially preferred putting the pane on the wire. The owner preferred Fluorescent and a separate branch, then pointed out the crucial difference between seeing one room and seeing both. Give the owner access to the playable disagreement.
+
+[Google Research tested 180 configurations](https://research.google/blog/towards-a-science-of-scaling-agent-systems-when-and-why-agent-systems-work/). Results depended heavily on whether work could proceed independently. [Anthropic's compiler project](https://www.anthropic.com/research/building-c-compiler) describes many builders converging on the same bug until an independent compiler let them isolate different parts of the problem. [Research on persona prompts](https://aclanthology.org/2025.emnlp-main.1364/) found mixed gains and sensitivity to irrelevant details. Assign responsibility for a result and access to different evidence. These studies do not settle a headcount for this workspace.
+
+[Parallel prototyping research](https://hci.stanford.edu/publications/2010/parallel-prototyping/ParallelPrototyping2010-final.pdf) found benefits for people designing advertisements. A [small blind comparison](https://github.com/Barty-Bart/gpt-6.3-astra-vs-fable-5.2-vs-gemini-4-neon) ranked Astra first on seven builds and Fable first on three, using high effort in different clients. Neither tested this map at XHigh. [OpenAI’s design results](https://openai.com/index/introducing-gpt-6-3-astra/) compare Astra with its predecessor. [DeepMind's model card](https://deepmind.google/models/model-cards/gemini-4-neon/) supports testing Neon with the large archive. [Anthropic’s report](https://www.anthropic.com/claude-fable-and-mythos-5-2) supports trying Fable on software engineering. None establishes a best root or best security reviewer.
+
+Before relying on terminal peers, check the available clients, selected model, effort and ability to receive follow-ups and see the intended evidence. A signed-in terminal alone does not establish cross-client messaging. Use only the owner’s requested models. This plan made no terminal sign-ins or changes to harness permissions.

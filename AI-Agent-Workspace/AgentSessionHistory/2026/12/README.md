@@ -107,3 +107,9 @@ Source inventory, maintained by the root agent. A session spanning midnight keep
 - [Session summary](Summarized/2026-12-14.1.SUMMARIZED.md): closed by root on 2026-12-14; complete for the maintained record.
 - Probes: [4-way locked-camera semantic electron-density vs. wires trial (`A / B / C / D`)](2026-12-14/Probes/density-semantics/README.md) (14 comparison PNGs across `C Rosetta`, `Estate Whole`, and `engine/history` on Dark and `Paper`).
 - Pictures: [Slice 1 production 3D electron-density membranes & opening-scaled chamber ambient light](2026-12-14/Screenshots/slice1-membranes/README.md) (6 PNGs across Dark and `Paper`) and [Slice 2B all-in bottom-up leaf-to-root concave SDF imposters & 3D kind-density veiled leaves](2026-12-14/Screenshots/slice2b-all-in-imposters/README.md) (5 PNGs including 10,854-file `DNN Platform`, Scan-root Flow, and `engine/history` on Dark and `Paper`).
+
+## December 15, session 1 — Antigravity, then Codex
+
+- [Maintained root record](2026-12-15/2026-12-15.1.record.md) and [daily summary](Summarized/2026-12-15.1.SUMMARIZED.md). Gemini 4 Neon XHigh, then GPT-6.3 Astra by the owner’s account. No harness export. Earlier replies have gaps. Turn 24 quotes the preceding reply. Turn 54 records the owner clearing the goal. The closing reply is pending capture.
+- Pictures of the [3D rooms](2026-12-15/Screenshots/track1-slice2b-polish/README.md), [connections across views](2026-12-15/Screenshots/track2-cross-scale-connections/README.md), [Scanner](2026-12-15/Screenshots/scanner-polish/README.md), [turn into cards](2026-12-15/Screenshots/flow-fold/README.md) and [printed maps](2026-12-15/Screenshots/print/README.md).
+- [The limits of the map](2026-12-15/Research/boundary/README.md), [the open proposal](2026-12-15/Research/unification/proposal.md), [one room or both](2026-12-15/Probes/open-ends/README.md) and [tomorrow’s team experiment](2026-12-15/Research/team/README.md).
