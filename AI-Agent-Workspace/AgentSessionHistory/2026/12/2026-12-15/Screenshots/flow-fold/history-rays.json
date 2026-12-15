@@ -1,0 +1,18 @@
+{
+  "when": "2026-12-15",
+  "url": "/?view=local&mode=3d&layout=flow&dir=packages/engine/src/live-docs/history",
+  "files": 2010,
+  "viewport": [1280, 800],
+  "center": [729.3498752874558, 387.61202577184736],
+  "offsets": [[0,0],[-36,7],[12,37],[21,-20]],
+  "rays": [
+    {"pick":"shell:packages/explorer/src","canvas":true,"spheres":[],"skins":[{"seed":"shell:packages/explorer/src","enter":478.77862451190117,"exit":610.5896159809606},{"seed":"shell:packages/engine/src/live-docs/history","enter":817.9827374881338,"exit":919.1650957887765}]},
+    {"pick":"shell:packages/explorer/src","canvas":true,"spheres":[],"skins":[{"seed":"shell:packages/explorer/src","enter":518.2849533694013,"exit":558.564558546421},{"seed":"shell:packages/engine/src/live-docs/history","enter":842.0028159947132,"exit":899.1597367196943}]},
+    {"pick":"shell:packages/explorer/src","canvas":true,"spheres":[],"skins":[{"seed":"shell:packages/explorer/src","enter":496.2294341534023,"exit":599.3124006117964},{"seed":"shell:packages/engine/src/live-docs/history","enter":848.6585067797176,"exit":886.3256268869258}]},
+    {"pick":"shell:packages/explorer/src","canvas":true,"spheres":[],"skins":[{"seed":"shell:packages/explorer/src","enter":462.36417176290064,"exit":628.3101679716638},{"seed":"shell:packages/engine/src/live-docs/history","enter":819.2050990236891,"exit":913.5831800081155}]}
+  ],
+  "clicks": {
+    "center": { "hovered":"shell:packages/explorer/src", "historyLabel":"history · 32", "hiddenConnections":0 },
+    "historyLabel": { "historyShell":false, "historyFiles":32, "hiddenConnections":80 }
+  }
+}

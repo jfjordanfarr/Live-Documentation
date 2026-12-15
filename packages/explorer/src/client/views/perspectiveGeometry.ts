@@ -227,6 +227,8 @@ export interface TravellingLabelBox {
   y: number;
   width: number;
   height: number;
+  /** Top of a second slot, above the same sphere. Chosen once at the tightest point of the turn. */
+  above?: number;
   /** Landmarks (held focus and path ends) keep their exact anchor while non-landmark siblings yield. */
   fixed?: boolean;
 }
@@ -256,44 +258,47 @@ export function resolveTravellingLabelOffsets(labels: readonly TravellingLabelBo
     const right = box.x + halfW;
     let top = box.y;
     if (!box.fixed && overlapsAny(left, right, top, top + box.height)) {
-      let down = box.y;
-      let guard = 0;
-      while (guard++ < labels.length) {
-        let pushed = false;
-        for (const other of placed) {
-          if (right + gapPx <= other.left || left - gapPx >= other.right) continue;
-          if (down < other.bottom + gapPx && down + box.height + gapPx > other.top) {
-            down = other.bottom + gapPx;
-            pushed = true;
+      const slot = (origin: number, below: boolean): number => {
+        let y = origin;
+        for (let i = 0; i < labels.length; i++) {
+          const before = y;
+          for (const other of placed) {
+            if (right + gapPx <= other.left || left - gapPx >= other.right) continue;
+            if (y < other.bottom + gapPx && y + box.height + gapPx > other.top) {
+              y = below ? other.bottom + gapPx : other.top - gapPx - box.height;
+            }
           }
+          if (Math.abs(y - origin) > maxOffsetPx) return Infinity;
+          if (y === before) return y;
         }
-        if (!pushed) break;
-      }
-      let up = box.y;
-      guard = 0;
-      while (guard++ < labels.length) {
-        let pushed = false;
-        for (const other of placed) {
-          if (right + gapPx <= other.left || left - gapPx >= other.right) continue;
-          if (up < other.bottom + gapPx && up + box.height + gapPx > other.top) {
-            up = other.top - gapPx - box.height;
-            pushed = true;
-          }
-        }
-        if (!pushed) break;
-      }
-      const downDist = down - box.y;
-      const upDist = box.y - up;
-      const downOk = downDist <= maxOffsetPx && !overlapsAny(left, right, down, down + box.height);
-      const upOk = upDist <= maxOffsetPx && !overlapsAny(left, right, up, up + box.height);
-      if (downOk && upOk) top = upDist < downDist ? up : down;
-      else if (downOk) top = down;
-      else if (upOk) top = up;
+        return Infinity;
+      };
+      const above = box.above ?? box.y;
+      const down = slot(box.y, true), up = slot(above, false);
+      const nearest = Math.abs(up - above) < down - box.y ? up : down;
+      if (Number.isFinite(nearest)) top = nearest;
       offsets[index] = top - box.y;
     }
     placed.push({ left, right, top, bottom: top + box.height });
   }
   return offsets;
+}
+
+/** As two travelling names pass, yield to the fixed name or the one already occupying that space. */
+export function travellingLabelClearance(boxes: readonly TravellingLabelBox[]): number[] {
+  return boxes.map((box, index) => {
+    if (box.fixed) return 1;
+    let gap = Infinity;
+    for (let i = 0; i < boxes.length; i++) {
+      const other = boxes[i];
+      if (!other.fixed && i >= index) continue;
+      gap = Math.min(gap, Math.max(
+        Math.abs(other.x - box.x) - (box.width + other.width) / 2,
+        box.y - other.y - other.height, other.y - box.y - box.height
+      ));
+    }
+    return transitionEase(gap / 6);
+  });
 }
 
 /** `steps + 1` points at equal distances along an outline, its ends exact, as the browser's `getPointAtLength` gives them. */

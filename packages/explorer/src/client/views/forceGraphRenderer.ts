@@ -525,6 +525,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     walls.layers.set(CHAMBER_WALLS_LAYER);
     return {
       frame, walls: draw(walls), scene: draw(this.eye), sky: this.sky,
+      tunnels: this.membranes.captureTunnels(),
       key: this.directional.position.clone().transformDirection(this.eye.matrixWorldInverse),
       doors: new Map(this.buffers.collectChamberScene().doorways.flatMap(d => d.fileId ? [[d.fileId, d.opacity]] : []))
     };

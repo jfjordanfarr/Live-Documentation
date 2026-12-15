@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { capturedSphereScreenRadius, directoryOpacity, gatherWire, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence } from "./perspectiveGeometry";
+import { capturedSphereScreenRadius, directoryOpacity, gatherWire, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, travellingLabelClearance } from "./perspectiveGeometry";
 
 describe("one plane for cards and wires", () => {
   const pivot = { x: 764, y: 285 }, height = 500;
@@ -173,5 +173,15 @@ describe("transition near-plane guards and travelling label separation (2026-12-
     expect(offsets[1]).toBe(16);
     expect(offsets[2]).toBe(-26);
     expect(offsets[3]).toBe(0);
+  });
+
+  it("keeps a second name at its own sphere, above a neighbour blocking the lower slot", () => {
+    const focus = { x: 240, y: 180, width: 106, height: 23, fixed: true };
+    const name = { x: 320, y: 180, above: 115, width: 124, height: 23 };
+    const sphere = { x: 320, y: 143, width: 26, height: 26, fixed: true };
+    expect(resolveTravellingLabelOffsets([name, focus, sphere], 4)).toEqual([-65, 0, 0]);
+    expect(travellingLabelClearance([name, focus, sphere])).toEqual([0, 1, 1]);
+    expect(travellingLabelClearance([{ ...name, y: name.above }, focus, sphere])[0]).toBeGreaterThan(.9);
+    expect(travellingLabelClearance([{ ...name, y: name.above + 2 }, focus, sphere])[0]).toBeCloseTo(.5);
   });
 });

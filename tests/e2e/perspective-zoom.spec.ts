@@ -435,3 +435,92 @@ for (const sky of ["light", "dark"]) test(`the wired map tilts as one plane on d
     if (direction === "3D") await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
   }
 });
+
+for (const quiet of [false, true]) test(`Flow Tunnels split into folders and reunite ${quiet ? "in a quiet mirror" : "along the visible routes"}`, async ({ page }) => {
+  await page.setViewportSize({ width: quiet ? 760 : 1366, height: quiet ? 800 : 640 });
+  await page.clock.install();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const layer = page.locator(".perspective-transition[data-graph-files]");
+  await page.goto("/samples/estate/?view=local&mode=2d&node=Portal/Services/GatewayClient.cs");
+  await localMapSettled(page);
+  await button("Fit current scope").click();
+  await localMapSettled(page);
+  if (quiet) {
+    await button("Mirror the map").click();
+    await localMapSettled(page);
+    await button("Show connections").click();
+    await expect(page.locator("#map-connections")).toHaveClass(/quiet-isolate/);
+  }
+  await button("3D").click();
+  await expect(page.locator("#view-graph")).toHaveClass(/active/);
+  await expect(layer).toHaveCount(0);
+  if (await button("Flow").getAttribute("aria-pressed") !== "true") await button("Flow").click();
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
+  await expect(button("Show connections")).toHaveAttribute("aria-pressed", "false");
+  await page.mouse.move(5, 10);
+
+  for (const direction of ["2D", "3D"]) {
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
+    // The room can start drawing before any animation frame. Inspect this interval
+    // synchronously so a fast machine cannot skip the stationary source picture.
+    const covered = await button(direction).evaluate(button => {
+      (button as HTMLElement).click();
+      const ground = document.querySelector(".perspective-ground");
+      const held = document.querySelector(".perspective-held");
+      if (!ground || !held) return false;
+      const room = document.getElementById("views")!.getBoundingClientRect();
+      const box = ground.getBoundingClientRect();
+      return getComputedStyle(ground).backgroundColor === getComputedStyle(document.getElementById("main")!).backgroundColor
+        && box.left === room.left && box.top === room.top && box.right === room.right && box.bottom === room.bottom
+        && ground.nextElementSibling === held && getComputedStyle(ground).zIndex === getComputedStyle(held).zIndex;
+    });
+    expect(covered, "the arriving room cannot show through the held map").toBe(true);
+    await expect.poll(async () => { await page.clock.runFor(16); return layer.count(); }, { intervals: [0] }).toBe(1);
+    const stop = async (t: number): Promise<void> => {
+      const elapsed = Number(await layer.getAttribute("data-progress"));
+      const target = direction === "2D" ? t : 1 - t;
+      expect(elapsed).toBeLessThan(target);
+      await page.clock.runFor(Math.round((target - elapsed) * 1400));
+    };
+    const wash = layer.locator(".perspective-crossings");
+    // Models is still folded in the room. The two matched controllers and GatewayClient
+    // keep moving, while the unmatched model cards remain ordinary copies.
+    await expect(layer.locator(".perspective-file-name")).toHaveCount(5);
+    if (direction === "3D") {
+      await stop(.97);
+      if (!quiet) await expect(wash).toHaveCSS("opacity", "0");
+    }
+    await stop(.74);
+    // In this window the native directory copies are hidden and the spheres have nearly
+    // vanished. Read the actual rim pixels from the canvas, even with all routes hidden.
+    const rim = await layer.locator(".perspective-files").evaluate((canvas: HTMLCanvasElement) => {
+      const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+      let count = 0;
+      for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 145) count++;
+      return count;
+    });
+    expect(rim).toBeGreaterThan(150);
+    if (quiet) {
+      await expect(layer).toHaveAttribute("data-symbol-wires", "0");
+      await expect(wash).toHaveCount(0);
+    } else {
+      const trail = await wash.evaluate((canvas: HTMLCanvasElement) => {
+        const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+        let count = 0;
+        for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 40) count++;
+        return { count, alpha: Number(getComputedStyle(canvas).opacity) };
+      });
+      expect(trail.count).toBeGreaterThan(150);
+      expect(trail.alpha).toBeGreaterThan(.1);
+    }
+    if (direction === "2D") {
+      await stop(.97);
+      if (!quiet) await expect(wash).toHaveCSS("opacity", "0");
+    }
+    await page.clock.runFor(1400);
+    await page.clock.resume();
+    await expect(layer).toHaveCount(0);
+    await expect(page.locator(".perspective-ground")).toHaveCount(0);
+    if (direction === "2D") await localMapSettled(page);
+  }
+});

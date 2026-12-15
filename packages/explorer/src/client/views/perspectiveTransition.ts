@@ -11,8 +11,11 @@ import { settleViews } from "../dom";
 import { activePalette, groundKey, mix, rgba, whenPaletteChanges } from "../palette";
 import { backingGap, backingLine, backingStrength, type SphereBacking } from "./forceGraphBackingMarks";
 import { directoryNodeId } from "./forceGraphData";
+import { pairKey } from "./forceGraphEmphasis";
+import type { MembraneGroup } from "./forceGraphMembraneSdf";
 import type { SceneBody } from "./perspectiveBodies";
-import { directoryOpacity, gatherWire, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, type TransitionPoint, type TravellingLabelBox } from "./perspectiveGeometry";
+import { contourPhases, movingContours, planContours, type MovingCard } from "./perspectiveContours";
+import { directoryOpacity, gatherWire, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, travellingLabelClearance, type TransitionPoint, type TravellingLabelBox } from "./perspectiveGeometry";
 
 /** Screen-space correspondence between native cards and native force positions. */
 export interface SceneFile {
@@ -45,9 +48,12 @@ export interface SceneRoom {
   sky: "sun" | "moon";
   key: { x: number; y: number; z: number };
   doors: ReadonlyMap<string, number>;
+  /** The rendered Flow Tunnels, including connections whose individual wires are hidden. */
+  tunnels: readonly MembraneGroup[];
 }
 
 interface CardSnapshot {
+  directory: string;
   /** Where the card's title stands and its name: its token travels as the 3D file does, in the 3D file's colour. */
   file: Omit<SceneFile, "color">;
   /** The card's drawing, for a card whose box meets the transition's frame; none for one outside it, never seen. */
@@ -60,6 +66,8 @@ interface CardSnapshot {
 }
 
 interface WireSnapshot {
+  /** A curve between files, excluding the curls on a card's own edge. */
+  route: boolean;
   provider: string;
   consumer: string;
   path: boolean;
@@ -69,6 +77,7 @@ interface WireSnapshot {
 }
 
 interface DirectorySnapshot {
+  path?: string;
   directory: string;
   depth: number;
   clone: HTMLElement;
@@ -125,7 +134,8 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     const rect = card.getBoundingClientRect(), t = title.getBoundingClientRect();
     // Copy what the reader saw on the map. A card off screen can come into view as a named file on withdrawal.
     const x = t.left + t.width / 2, y = t.top + t.height / 2;
-    const snapshot: CardSnapshot = { file: { id: directory ? directoryNodeId(card.dataset.directory!) : card.dataset.id!,
+    const snapshot: CardSnapshot = { directory: card.closest<HTMLElement>(".local-directory-band")?.dataset.directory ?? "",
+      file: { id: directory ? directoryNodeId(card.dataset.directory!) : card.dataset.id!,
       name: title.textContent ?? "", x, y, radius: 5 },
       clone: null, width: card.offsetWidth, height: card.offsetHeight, scale: rect.width / card.offsetWidth,
       offsetX: x - rect.left, offsetY: y - rect.top };
@@ -139,6 +149,9 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
   const wires = [...root.querySelectorAll<SVGPathElement>(".connection-path")].flatMap(path => {
     if (!path.dataset.sourceId || !path.dataset.targetId) return [];
     const style = getComputedStyle(path);
+    // A quiet wire must not light up as the visible routes gather onto their file pairs.
+    const opacity = Number(style.opacity) * Number(path.tagName === "polygon" ? style.fillOpacity : style.strokeOpacity);
+    if (!opacity || style.display === "none" || style.visibility === "hidden") return [];
     const svg = path.ownerSVGElement;
     let matrix: DOMMatrix | null;
     if (svg && path.parentNode === svg && !path.hasAttribute("transform") && style.transform === "none") {
@@ -157,7 +170,7 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
       : Array.from({ length: steps + 1 }, (_, i) => path.getPointAtLength(length * i / steps));
     const points = local.map(point => ({ x: matrix.a * point.x + matrix.c * point.y + matrix.e, y: matrix.b * point.x + matrix.d * point.y + matrix.f }));
     return [{ provider: path.dataset.targetId, consumer: path.dataset.sourceId, path: path.dataset.pathWire === "true", points,
-      opacity: Number(style.opacity) * Number(path.tagName === "polygon" ? style.fillOpacity : style.strokeOpacity),
+      opacity, route: path.tagName === "path" && !path.classList.contains("bundle-run"),
       width: parseFloat(style.strokeWidth) * Math.hypot(matrix.a, matrix.b) }];
   });
   const wiresDone = performance.now();
@@ -181,6 +194,7 @@ export function captureLocalScene(root: HTMLElement, frame: DOMRect): LocalCaptu
     // The box stands at once; its copies are made in the slices with the cards' (2026-11-21: made at once, the 22
     // shells of graph.ts's picture held the 3D press for 325 to 383 ms of its 600 to 690).
     const snapshot: DirectorySnapshot = { directory: band.dataset.directory ?? "", depth, clone: document.createElement("div"),
+      path: shape?.querySelector(".local-membrane-shape")?.getAttribute("d") ?? undefined,
       x: mirrored ? rect.right : rect.left, y: rect.top, scale: rect.width / band.offsetWidth, mirrored };
     Object.assign(snapshot.clone.style, box);
     if (moving && (parts.own || parts.shape || parts.label)) {
@@ -293,7 +307,17 @@ export function animatePerspective(
   const local = new Map(cards.map(card => [card.file.id, card]));
   const correspondences = perspectiveCorrespondences([...local.keys()], new Set(projected.keys()), graph.directoryRepresentatives);
   const localForFile = new Map([...correspondences].map(([localId, graphId]) => [graphId, local.get(localId)!]));
-  const pairKey = (a: string, b: string): string => JSON.stringify([a, b].sort());
+  const contours = planContours(room?.tunnels ?? [], new Map((room?.tunnels.length ? graph.files : []).flatMap(file => {
+    const card = local.get(file.id);
+    return card && !file.body ? [[file.id, card] as const] : [];
+  })));
+  const outlines = new Map(directories.flatMap(({ directory, path }) => {
+    if (!path || !contours.folders.has(directory)) return [];
+    // The far end of a folder can still enter the tilted plane when the flat map crops it.
+    const outline = pathOutline(path.replace(/Z$/, ""));
+    return outline?.length ? [[directory, outline] as const] : [];
+  }));
+  const graphPairs = new Set(graph.links.map(link => pairKey(link.source, link.target)));
   const pairs = new Map<string, WireSnapshot[]>();
   const pathPairs = new Set<string>();
   const landmarks = new Set([focusId]);
@@ -309,6 +333,23 @@ export function animatePerspective(
   }
   layer.dataset.symbolWires = String(wires.length);
   layer.dataset.filePairs = String(pairs.size);
+  // One soft layer below the wires. Even where many routes coincide, their wash is composited only once.
+  const crossings = new Map<WireSnapshot, number>();
+  for (const [key, count] of contours.bridges) {
+    const wire = pairs.get(key)?.filter(w => w.route).sort((a, b) => b.opacity - a.opacity)[0];
+    if (wire) crossings.set(wire, count);
+  }
+  const wash = crossings.size ? document.createElement("canvas").getContext("2d") : null;
+  if (wash) {
+    wash.canvas.className = "perspective-crossings";
+    wash.canvas.width = Math.ceil(viewport.width / 2);
+    wash.canvas.height = Math.ceil(viewport.height / 2);
+    Object.assign(wash.canvas.style, { width: "100%", height: "100%", position: "absolute", filter: "blur(6px)" });
+    wash.scale(wash.canvas.width / viewport.width, wash.canvas.height / viewport.height);
+    wash.translate(-viewport.left, -viewport.top);
+    wash.lineCap = wash.lineJoin = "round";
+    layer.insertBefore(wash.canvas, canvas);
+  }
   const ghosts = cards.map(card => {
     let wrapper: HTMLElement | null = null;
     if (card.clone) {
@@ -335,11 +376,33 @@ export function animatePerspective(
     return { card, wrapper, label, title, landmark, held };
   });
   document.body.append(layer);
+  const liftOf = (file: Pick<SceneFile, "body" | "radius">): number => (file.body ? file.radius : Math.min(MAX_TRANSITION_SPHERE_RADIUS, file.radius)) + 10;
+  // Assign each file one side at the narrowest point of the turn. Keep it there throughout
+  // the journey. A name yields as it passes a neighbour instead of jumping between slots.
+  const slots = new Map<string, { width: number; height: number; offset: number }>();
+  if (contours.groups.length) {
+    const tilted = tiltedMap(.52, pivot, viewport.height);
+    const boxes: TravellingLabelBox[] = [], spheres: TravellingLabelBox[] = [];
+    const ids: string[] = [];
+    for (const { card, label, landmark, held } of ghosts) {
+      const file = projected.get(card.file.id);
+      if (!file) continue;
+      const { x, y } = tilted.project(card.file);
+      const lift = liftOf(file), width = label.offsetWidth, height = label.offsetHeight;
+      const above = y - lift - height;
+      boxes.push({ x, y: landmark && !held ? above : y + lift, above, width, height, fixed: landmark });
+      spheres.push({ x, y: y - file.radius, width: file.radius * 2, height: file.radius * 2, fixed: true });
+      ids.push(file.id);
+    }
+    const offsets = resolveTravellingLabelOffsets([...boxes, ...spheres], 6, 26);
+    ids.forEach((id, i) => slots.set(id, { width: boxes[i].width, height: boxes[i].height, offset: offsets[i] }));
+  }
   let frameId = 0;
   const release = (): void => {
     cancelAnimationFrame(frameId);
     layer.remove();
     canvas.width = 0;
+    if (wash) wash.canvas.width = 0;
     if (room) room.walls.width = room.scene.width = 0;
   };
   const start = performance.now();
@@ -348,9 +411,18 @@ export function animatePerspective(
     const progress = toGraph ? elapsed : 1 - elapsed;
     const { fold, move, background } = perspectivePhases(progress);
     const plane = tiltedMap(progress, pivot, viewport.height);
-    for (const { clone, x, y, scale, mirrored, depth } of directories) {
-      clone.style.opacity = String(directoryOpacity(progress, depth, levels));
+    const t = 1 - progress;
+    const { flatten, wash: strength } = contourPhases(t);
+    const targets = new Map<string, { opacity: number; outline: TransitionPoint[] }>();
+    for (const { clone, x, y, scale, mirrored, depth, directory } of directories) {
+      const presence = directoryOpacity(progress, depth, levels);
+      clone.style.opacity = String(presence);
       clone.style.transform = `${plane.transform(x, y)} scale(${mirrored ? -scale : scale}, ${scale})`;
+      const outline = outlines.get(directory);
+      if (outline && t > .4) {
+        const points = presence === 1 ? [] : outline.map(p => plane.project({ x: x + p.x * (mirrored ? -scale : scale), y: y + p.y * scale }));
+        targets.set(directory, { opacity: presence, outline: points });
+      }
     }
     layer.style.backgroundColor = mix(palette.ground.surface, palette.scene.ground, background);
     const positions = new Map<string, SceneFile>();
@@ -361,18 +433,82 @@ export function animatePerspective(
     }
     context.clearRect(0, 0, viewport.width, viewport.height);
     if (room) room.walls.style.opacity = String(transitionEase((progress - .22) / .34));
+    const lightGround = groundKey(palette) === "light";
+    if (contours.groups.length && progress > 0 && progress < 1) {
+      const moving = new Map<string, MovingCard>();
+      for (const { members } of contours.groups) for (const { id } of members) {
+        const card = local.get(id)!, file = positions.get(id)!;
+        const left = card.file.x - card.offsetX * (1 - fold), top = card.file.y - card.offsetY * (1 - fold);
+        const right = left + card.width * card.scale * (1 - fold), bottom = top + card.height * card.scale * (1 - fold);
+        const corners = fold === 1 ? [] : [
+          { x: left, y: top }, { x: right, y: top }, { x: right, y: bottom }, { x: left, y: bottom }
+        ].map(plane.project);
+        moving.set(id, { x: file.x, y: file.y, radius: file.radius, corners });
+      }
+      context.save();
+      context.translate(-viewport.left, -viewport.top);
+      context.lineJoin = "round";
+      movingContours(contours, moving, targets, viewport, t, fold, (loops, weight) => {
+        if (!loops.length || weight <= 0) return;
+        context.beginPath();
+        for (const loop of loops) {
+          let a = loop[loop.length - 1];
+          context.moveTo((a.x + loop[0].x) / 2, (a.y + loop[0].y) / 2);
+          for (let i = 0; i < loop.length; i++) {
+            a = loop[i];
+            const b = loop[(i + 1) % loop.length];
+            context.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2);
+          }
+          context.closePath();
+        }
+        context.fillStyle = lightGround ? palette.ground.shade : palette.scene.skin;
+        context.globalAlpha = weight * (.1 - .08 * flatten);
+        context.fill("evenodd");
+        context.strokeStyle = mix(palette.scene.skin, palette.line.membrane, flatten);
+        context.lineWidth = 4;
+        context.globalAlpha = weight * .16 * (1 - flatten);
+        context.stroke();
+        context.lineWidth = 1.7 - .7 * flatten;
+        // At the split, two matching half-strength strokes must add up to one full rim.
+        context.globalAlpha = 1 - Math.pow(.2, weight);
+        context.stroke();
+      });
+      context.restore();
+    }
+    if (wash) {
+      wash.canvas.style.opacity = String(strength * (lightGround ? .25 : .27));
+      wash.clearRect(viewport.left, viewport.top, viewport.width, viewport.height);
+    }
     layer.dataset.wireFold = String(fold);
     for (const [key, group] of pairs) {
-      if (fold === 1) continue;
+      if (fold === 1 && !(strength && contours.bridges.has(key))) continue;
       const path = pathPairs.has(key);
       for (const wire of group) {
         const provider = local.get(wire.provider)?.file;
         const consumer = local.get(wire.consumer)?.file;
         if (!provider || !consumer) continue;
-        const points = gatherWire(wire.points, provider, consumer, fold).map(plane.project);
-        context.globalAlpha = wire.opacity * (1 - fold) + (path ? 1 : .32) / group.length * fold;
-        context.lineWidth = wire.width * (1 - fold) + (path ? 2 : 1) * fold;
+        const count = strength && crossings.get(wire);
+        if (fold === 1 && !count) continue;
+        // Once gathered, the line travels with the two tokens, beyond the tilted plane.
+        const points = fold === 1 ? [positions.get(provider.id)!, positions.get(consumer.id)!]
+          : gatherWire(wire.points, provider, consumer, fold).map(plane.project);
         const a = points[0], b = points[points.length - 1];
+        if (wash && count) {
+          const tint = wash.createLinearGradient(a.x, a.y, b.x, b.y);
+          tint.addColorStop(0, mix(palette.role.offers, palette.scene.skin, .3));
+          tint.addColorStop(1, mix(palette.role.uses, palette.scene.skin, .3));
+          wash.strokeStyle = tint;
+          wash.globalAlpha = wire.opacity;
+          wash.lineWidth = Math.min(20, 11 + 2.8 * Math.log2(count)) * (1.25 - .4 * flatten);
+          wash.beginPath();
+          wash.moveTo(a.x, a.y);
+          for (const point of points) wash.lineTo(point.x, point.y);
+          wash.stroke();
+        }
+        if (fold === 1) continue;
+        const gathered = graphPairs.has(key) ? (path ? 1 : .32) / group.length : 0;
+        context.globalAlpha = wire.opacity * (1 - fold) + gathered * fold;
+        context.lineWidth = wire.width * (1 - fold) + (path ? 2 : 1) * fold;
         const gradient = context.createLinearGradient(a.x - viewport.left, a.y - viewport.top, b.x - viewport.left, b.y - viewport.top);
         gradient.addColorStop(0, path ? mix(palette.role.offers, palette.scene.wire, fold) : palette.role.offers);
         gradient.addColorStop(1, path ? mix(palette.role.uses, palette.scene.wire, fold) : palette.role.uses);
@@ -399,7 +535,6 @@ export function animatePerspective(
       context.strokeStyle = path ? palette.scene.wire : inside ? palette.role.offers : palette.scene.unmatchedWire;
       context.beginPath(); context.moveTo(a.x - viewport.left, a.y - viewport.top); context.lineTo(b.x - viewport.left, b.y - viewport.top); context.stroke();
     }
-    const lightGround = groundKey(palette) === "light";
     context.lineWidth = 1;
     for (const file of positions.values()) {
       if (file.body) continue;
@@ -492,11 +627,15 @@ export function animatePerspective(
         }
       }
       const x = destination.x - viewport.left;
-      const lift = (destination.body ? destination.radius : Math.min(MAX_TRANSITION_SPHERE_RADIUS, destination.radius)) + 10;
-      const baseY = destination.y - viewport.top + lift;
+      const lift = liftOf(destination);
+      const slot = slots.get(destination.id);
+      const baseY = destination.y - viewport.top + lift + (slot?.offset ?? 0);
       let presence = landmark ? transitionEase((progress - .14) / .08) : tokenLabelPresence(fold);
       if (counterpart && landmark) {
         presence *= transitionEase(Math.min(x, viewport.width - x) / 16);
+      } else if (slot) {
+        const roomX = Math.min(x, viewport.width - x) - slot.width / 2;
+        presence *= transitionEase(Math.min(roomX, baseY, viewport.height - baseY - slot.height) / 12);
       }
       const fade = held ? 0 : landmark ? transitionEase((progress - .67) / .12) : background;
       const finalOpacity = counterpart ? presence * (1 - fade) : 0;
@@ -506,16 +645,25 @@ export function animatePerspective(
         collisionMap.push(entryIndex);
         collisionBoxes.push({
           x,
-          y: baseY,
-          width: Math.max(36, Math.min(200, card.file.name.length * 6.0 + 12)),
-          height: 17,
+          y: baseY + (landmark && slot ? ((held ? fold : -fold) - 1) * (slot.height / 2 + lift) : 0),
+          width: slot?.width ?? Math.max(36, Math.min(200, card.file.name.length * 6.0 + 12)),
+          height: slot?.height ?? 17,
           fixed: landmark || Boolean(destination.body)
         });
       }
     }
-    const yOffsets = resolveTravellingLabelOffsets(collisionBoxes, 2, 26);
     const nudgeByIndex = new Map<number, number>();
-    for (let i = 0; i < collisionMap.length; i++) nudgeByIndex.set(collisionMap[i], yOffsets[i]);
+    if (slots.size) {
+      for (const id of slots.keys()) {
+        const { x, y, radius } = positions.get(id)!;
+        collisionBoxes.push({ x: x - viewport.left, y: y - viewport.top - radius, width: radius * 2, height: radius * 2, fixed: true });
+      }
+      const clearances = travellingLabelClearance(collisionBoxes);
+      collisionMap.forEach((index, i) => { labelPlacements[index].presence *= clearances[i]; });
+    } else {
+      const yOffsets = resolveTravellingLabelOffsets(collisionBoxes, 2, 26);
+      collisionMap.forEach((index, i) => nudgeByIndex.set(index, yOffsets[i]));
+    }
     for (let i = 0; i < labelPlacements.length; i++) {
       const { ghost: { label, title, held, landmark }, counterpart, x, baseY, lift, presence, fade } = labelPlacements[i];
       label.style.left = `${x}px`;
@@ -560,10 +708,19 @@ export function holdPerspective(root: HTMLElement): () => void {
     // The cover spans the views' common room, so that the destination drawing beneath, which may reach past the held
     // source (the 3D picture into the 2D map's zoom controls' strip), takes no click either.
     const style = getComputedStyle(root), rect = (root.parentElement ?? root).getBoundingClientRect();
-    hold = { count: 0, height: root.style.height, borderBottom: root.style.borderBottom, cover: document.createElement("div") };
+    // The map's ground belongs to #main. Put that same ground behind the transparent
+    // held view, across the whole room (including the toolbar strip), so the arriving
+    // scene cannot show through for a few frames before the turn starts.
+    const ground = document.createElement("div");
+    ground.className = "perspective-ground";
+    ground.setAttribute("aria-hidden", "true");
+    Object.assign(ground.style, { position: "absolute", inset: "0", background: "var(--ground-surface)", pointerEvents: "none" });
+    hold = { count: 0, height: root.style.height, borderBottom: root.style.borderBottom, ground, cover: document.createElement("div") };
     root.style.height = style.height;
     root.style.borderBottom = `${style.borderBottomWidth} ${style.borderBottomStyle} ${style.borderBottomColor}`;
     root.classList.add("perspective-held");
+    ground.style.zIndex = style.zIndex;
+    root.before(ground);
     hold.cover.className = "perspective-hold-cover";
     hold.cover.setAttribute("aria-hidden", "true");
     Object.assign(hold.cover.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
@@ -579,6 +736,7 @@ export function holdPerspective(root: HTMLElement): () => void {
     if (--held.count > 0) return;
     holds.delete(root);
     held.cover.remove();
+    held.ground.remove();
     // Gone at once, as the copy's cover went, rather than fading for the view's 0.4 s from here.
     const transition = root.style.transition;
     root.style.transition = "none";
@@ -593,7 +751,7 @@ export function holdPerspective(root: HTMLElement): () => void {
 }
 
 /** The surfaces held: how many holds stand, the inline size and border each had before the first, and its cover. */
-const holds = new WeakMap<HTMLElement, { count: number; height: string; borderBottom: string; cover: HTMLElement }>();
+const holds = new WeakMap<HTMLElement, { count: number; height: string; borderBottom: string; ground: HTMLElement; cover: HTMLElement }>();
 
 interface Box { left: number; top: number; right: number; bottom: number }
 

@@ -83,6 +83,8 @@ export interface SpatialMembranes {
   syncGeometry(input: MembraneSceneInput): void;
   syncAlphas(alphaOf: (nodeId: string) => number, includeHub?: (hubId: string, directoryPath: string) => boolean): boolean;
   groupIndexOf(nodeId: string): number;
+  /** Flow Tunnels that survived the mesh budget and are visible in the submitted picture. */
+  captureTunnels(): readonly MembraneGroup[];
   getState(): SpatialMembranesState;
   dispose(): void;
 }
@@ -124,6 +126,7 @@ export function membranePaletteTokens(palette: Palette): MembranePaletteTokens {
 export function createSpatialMembranes(scene: Scene): SpatialMembranes {
   let currentMode: SpatialLayout = "structure";
   let currentRanges: MembraneGroupRange[] = [];
+  let tunnels: readonly MembraneGroup[] = [];
   let vertexCount = 0;
   let triangleCount = 0;
   let lastBuildMs = 0;
@@ -231,6 +234,7 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
 
   const syncGeometry = (input: MembraneSceneInput): void => {
     currentMode = input.mode;
+    tunnels = [];
     memberGroups.clear();
     if (!input.enabled || input.groups.length === 0) {
       currentRanges = [];
@@ -244,6 +248,10 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
 
     const built = buildMembraneGeometry(input.groups);
     currentRanges = built.ranges;
+    if (currentMode === "flow") {
+      const submitted = new Set(currentRanges.map(range => range.id));
+      tunnels = input.groups.filter(group => submitted.has(group.id));
+    }
     vertexCount = built.positions.length / 3;
     triangleCount = built.indices.length / 3;
     lastBuildMs = built.buildMs;
@@ -318,6 +326,7 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
   });
 
   const groupIndexOf = (nodeId: string): number => (mesh.visible ? (memberGroups.get(nodeId) ?? -1) : -1);
+  const captureTunnels = (): readonly MembraneGroup[] => mesh.visible ? tunnels.filter((_, index) => groupAlphas[index] > 0) : [];
 
   const dispose = (): void => {
     memberGroups.clear();
@@ -326,5 +335,5 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
     material.dispose();
   };
 
-  return { setPalette, syncGeometry, syncAlphas, groupIndexOf, getState, dispose };
+  return { setPalette, syncGeometry, syncAlphas, groupIndexOf, captureTunnels, getState, dispose };
 }

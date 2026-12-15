@@ -127,8 +127,12 @@ export interface MembraneGeometry {
   buildMs: number;
 }
 
-/** Prim's minimum spanning tree over node coordinates, used only as a fallback when an open directory hub is absent. */
-function minimumSpanningEdges(nodes: readonly MembraneNode[]): MembraneEdge[] {
+/**
+ * Shortest tree joining a group's positions, by Prim's algorithm. Holds the members of a
+ * directory or collapsed body together, including siblings unfolding onto the flat map.
+ * A bridge in this tree describes the shape of the group, never a file reference.
+ */
+export function minimumSpanningEdges(nodes: readonly Pick<MembraneNode, "x" | "y" | "z">[]): MembraneEdge[] {
   const n = nodes.length;
   if (n < 2) return [];
   const inTree = new Uint8Array(n);

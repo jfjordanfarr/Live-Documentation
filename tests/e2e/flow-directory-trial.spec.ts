@@ -4,7 +4,7 @@ import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../pa
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
-import { AT_READING_SIZE, LOCAL_MAP, localMapSettled } from "./still-picture";
+import { AT_READING_SIZE, LOCAL_MAP, loadGraph, localMapSettled } from "./still-picture";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -392,18 +392,22 @@ test("3D Show Connections unifies Structure (quiet rest, hover/pin reveal, On re
   await expect(page.locator("#spatial-legend")).toContainText("Path");
 });
 
-test("3D Flow (C default) reports hidden intra-membrane wires after popping a directory shell and toggles D whispered wires cleanly", async ({ page }) => {
+test("3D Flow reports the hidden wires in an opened folder and restores their count after showing them", async ({ page }) => {
   test.setTimeout(90_000);
   await observeGraph(page);
 
-  await page.goto("/?view=local&mode=3d&layout=flow&dir=packages/engine/src/live-docs/history");
+  const directory = "packages/engine/src/live-docs/history";
+  await page.goto(`/?view=local&mode=3d&layout=flow&dir=${directory}`);
   await settled3D(page);
 
-  // Pop the veiled `history · 32` shell open so its 32 files and intra-membrane links enter the 3D Flow scene.
-  const shellNode = (await renderedNodes(page)).find(n => n.id.includes("packages/engine/src/live-docs/history"));
-  expect(shellNode, "veiled history · 32 shell is rendered").toBeDefined();
-  await page.mouse.click(shellNode!.x, shellNode!.y);
+  // A translucent neighbour can stand between the eye and the centre of history.
+  // Press its own name and check the files against the scan before counting wires.
+  const members = (await loadGraph(page, "/")).nodes.map(node => node.id).filter(id => id.startsWith(`${directory}/`)).sort();
+  expect(members.length).toBeGreaterThan(1);
+  expect((await renderedNodes(page)).some(node => node.id === `shell:${directory}`)).toBe(true);
+  await page.locator(`button[data-node-id="shell:${directory}"]`).click();
   await settled3D(page);
+  expect((await renderedNodes(page)).map(node => node.id).filter(id => id.startsWith(`${directory}/`)).sort()).toEqual(members);
   await page.mouse.move(5, 5);
   await renderedFrames(page);
 
@@ -413,13 +417,13 @@ test("3D Flow (C default) reports hidden intra-membrane wires after popping a di
   const offTitle = await showConnsBtn.getAttribute("title");
   expect(offTitle).toMatch(/^[1-9]\d* connections hidden among shown files\./);
 
-  // Toggling Show Connections On (`D` mode) clears the hidden-count dot immediately without resetting settled physics.
+  // Showing the resting wires clears the dot immediately.
   await showConnsBtn.click();
   await renderedFrames(page);
   await expect(showConnsBtn).toHaveAttribute("aria-pressed", "true");
   await expect(showConnsBtn).not.toHaveClass(/has-unshown-connections/);
 
-  // Toggling back Off restores `C` quiet rest and the exact hidden-count dot.
+  // Hiding them restores the exact count.
   await showConnsBtn.click();
   await renderedFrames(page);
   await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
