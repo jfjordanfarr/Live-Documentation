@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { PerspectiveCamera, Scene } from "three";
 
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { currentSnapshot } from "./search-bar";
+import { localMapStill } from "./still-picture";
 
 /**
  * Turn 9 (2026-12-07) Terrarium chamber, under-floor upward look, Door Pull slider,
@@ -95,8 +98,8 @@ async function horizontalSpan(page: Page): Promise<number> {
   });
 }
 
-async function findClickableAperturePoint(page: Page): Promise<{ x: number; y: number; index: number } | null> {
-  return page.evaluate(() => {
+async function findClickableAperturePoint(page: Page, file?: string): Promise<{ x: number; y: number; index: number } | null> {
+  return page.evaluate(wanted => {
     const win = window as unknown as ChamberSceneWindow;
     const rg = win.renderedGraph;
     const chamber = rg?.scene.userData.spatialChamber;
@@ -134,6 +137,7 @@ async function findClickableAperturePoint(page: Page): Promise<{ x: number; y: n
     ];
     for (let i = 0; i < apertures.length; i++) {
       const ap = apertures[i];
+      if (wanted && !ap.fileIds.includes(wanted)) continue;
       const dx = camPos.x - ap.anchor[0];
       const dy = camPos.y - ap.anchor[1];
       const dz = camPos.z - ap.anchor[2];
@@ -157,7 +161,57 @@ async function findClickableAperturePoint(page: Page): Promise<{ x: number; y: n
       }
     }
     return null;
-  });
+  }, file);
+}
+
+// Both routes share one file and one 3D window. A second PaymentsController.cs belongs to the portal.
+for (const [symbol, route] of [["Post", "POST api/payments"], ["Get", "GET api/payments/{paymentId}"]] as const) {
+  for (const entry of ["reference", "door"]) {
+    test(`leaving 3D through the gateway window returns to ${symbol} after entering by ${entry}`, async ({ page }) => {
+      const file = "Gateway/Controllers/PaymentsController.cs";
+      const door = `offers:gateway:${route}`;
+      const road = `portal>gateway:${route}:contract`;
+      const pinned = entry === "reference" ? { kind: "road" as const, id: road } : { kind: "door" as const, id: door };
+      await observeGraph(page);
+      await page.goto("/samples/estate/?s=" + compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "world", worldMap: { pinned } }));
+      const panel = page.locator("#view-world .world-evidence");
+      if (entry === "reference") {
+        await panel.locator("[data-open-reference]").click();
+        await page.getByRole("button", { name: "Next hop in path" }).click();
+        await expect(page.locator(".pathfind-path-hop.is-active-hop")).toContainText(symbol);
+      } else {
+        await panel.locator(`[data-open-door="${door}"]`).click();
+      }
+      await localMapStill(page);
+      const inside = currentSnapshot(page);
+      const selected = entry === "reference" ? inside.pathStep : inside.pinSet.entries[0];
+      expect(selected).toMatchObject({ nodeId: file, symbol });
+
+      await page.getByRole("button", { name: "3D", exact: true }).click();
+      await waitSpatialAtRest(page);
+      await expect(page.locator(".perspective-transition, .perspective-held")).toHaveCount(0);
+      // Turn until the opening on the other wall is in view. Hit the glass, clear of the sphere and its name.
+      let point = await findClickableAperturePoint(page, file);
+      if (!point) await page.locator("#graph-svg").focus();
+      for (let turn = 0; !point && turn < 6; turn++) {
+        for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
+        await page.keyboard.press("ArrowDown");
+        point = await findClickableAperturePoint(page, file);
+      }
+      expect(point).not.toBeNull();
+      await page.mouse.move(point!.x, point!.y);
+      await expect.soft(page.locator(".spatial-door-tooltip__primary")).toHaveText(`Outside → gateway · ${route} (+1)`);
+      await page.mouse.click(point!.x, point!.y);
+      await expect(page.locator("#view-world.active")).toBeVisible();
+      await expect(panel).toHaveAttribute("data-pin", "door:" + door);
+      await page.goBack();
+      await expect(page.locator("#view-graph.active")).toBeVisible();
+      const back = currentSnapshot(page);
+      expect(back.pathStep).toEqual(inside.pathStep);
+      expect(back.reference).toEqual(inside.reference);
+      expect(back.pinSet).toEqual(inside.pinSet);
+    });
+  }
 }
 
 test("a board declaring the root as a database keeps its drum in the overview and Whole", async ({ page }) => {

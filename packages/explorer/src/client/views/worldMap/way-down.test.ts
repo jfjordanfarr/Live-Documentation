@@ -10,6 +10,7 @@ import {
   resolveDoorSymbol,
   resolveDoorTarget,
   resolveWorldThingEntry,
+  selectedWindowDoor,
   wireEndsOf,
   wireFilesOf
 } from "./way-down";
@@ -204,6 +205,29 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
     expect(resolveDoorSymbol(storedProc, "dbo.usp_PostPayment", "procedure")).toBe("dbo.usp_PostPayment");
     expect(resolveDoorSymbol(undefined, "POST api/payments", "route")).toBeUndefined();
     expect(resolveDoorSymbol(controller, "DELETE api/missing", "route")).toBeUndefined();
+  });
+
+  it("returns through the drawn opening for the selected row on this window only", () => {
+    const post = {
+      pieceName: "gateway", pieceFolder: "Gateway", filePath: controller.codePath,
+      doorKey: "offers:gateway:POST api/payments", doorName: "POST api/payments", doorKind: "route", drawn: true
+    };
+    const get = { ...post, doorKey: "offers:gateway:GET api/payments/{paymentId}", doorName: "GET api/payments/{paymentId}" };
+    const row = { nodeId: controller.codePath, symbol: "Post" };
+    expect(selectedWindowDoor([get, post], graph.files, row)).toBe(post);
+    expect(selectedWindowDoor([post, get], graph.files, { ...row, symbol: "Get" })).toBe(get);
+    expect(selectedWindowDoor([get], graph.files, row)).toBeUndefined();
+    expect(selectedWindowDoor([{ ...post, drawn: false }, get], graph.files, row)).toBeUndefined();
+    expect(selectedWindowDoor([{ ...post, doorKind: "address" }], graph.files, row)).toBeUndefined();
+    expect(selectedWindowDoor([{ ...post, filePath: caller.codePath }], graph.files, row)).toBeUndefined();
+    expect(selectedWindowDoor([get, post], graph.files, { nodeId: controller.codePath })).toBeUndefined();
+    expect(selectedWindowDoor([get, post], graph.files, { ...row, symbol: "*" })).toBeUndefined();
+
+    const both = symbol("Post", "method", [post, get].map(door => ({ name: door.doorName, kind: door.doorKind })));
+    for (const symbols of [[both], [both, symbol("Post", "method")]]) {
+      const files = { [row.nodeId]: graphFile(row.nodeId, symbols) };
+      expect(selectedWindowDoor([get, post], files, row)).toBeUndefined();
+    }
   });
 
   it("resolves offers doors, uses doors, and refuses ghost or board-declared doors without code", () => {

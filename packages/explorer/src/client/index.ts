@@ -85,6 +85,7 @@ import { createScanGrowthPlay } from "./views/scanGrowthPlay";
 import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
 import { createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing } from "./views/worldMap";
 import { readStoredWorldTheme, syncWorldSky } from "./views/worldMap/controller";
+import { selectedWindowDoor } from "./views/worldMap/way-down";
 
 // The scanning page's scan runs in a worker made from the page's own script, which holds this module too and has no
 // document (`scan-worker.ts`, 2026-12-04): there this module only declares.
@@ -944,7 +945,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
         return drawnDiff || b[1].length - a[1].length || a[0].localeCompare(b[0]);
       })[0];
       const doorsOnPiece = dominant[1].slice().sort((a, b) => Number(b.drawn) - Number(a.drawn) || a.doorName.localeCompare(b.doorName));
-      const first = doorsOnPiece[0];
+      // reportPath verifies both ends of a reference before showing its two hops. Only the destination
+      // declares the opening. A direct door entry instead pins the declaring row on its own.
+      const row = pathReference
+        ? activePathHops.length === 2 && state.destination?.kind === "file" ? state.destination : undefined
+        : !state.destination && state.pins?.entries.length === 1 ? state.pins.entries[0] : undefined;
+      const selected = shownMoment ? undefined : selectedWindowDoor(matchedDoors, files, row);
+      const first = selected ?? doorsOnPiece[0];
       const parts = formatDoorTooltipParts(first.pieceName, first.doorName, matchedDoors.length - 1);
       return {
         pieceName: first.pieceName,

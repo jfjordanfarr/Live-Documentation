@@ -1,0 +1,55 @@
+{
+  "small": {
+    "scan": "827569e740bbee0baf65185796c93350c6236014e6f4474515eb84402f593f28",
+    "from": "Portal",
+    "to": "Gateway",
+    "kind": "all",
+    "calls": 2,
+    "filePairs": 1,
+    "rowPairs": 2,
+    "keys": 2,
+    "uniqueLookups": 2,
+    "summary": [
+      {
+        "source": "Portal/Services/GatewayClient.cs",
+        "provider": "Gateway/Controllers/PaymentsController.cs",
+        "names": 2,
+        "sample": [
+          "GET api/payments/{paymentId}",
+          "POST api/payments"
+        ]
+      }
+    ]
+  },
+  "large": {
+    "scan": "be15a9c75578975166979627858a1acf589bc5da30f6e72f21ebebed5c1460b8",
+    "from": ".",
+    "to": "Database",
+    "kind": "procedure",
+    "calls": 199,
+    "filePairs": 2,
+    "rowPairs": 199,
+    "keys": 199,
+    "uniqueLookups": 199,
+    "summary": [
+      {
+        "source": "Sources/WebsitePanel.EnterpriseServer/Code/Data/DataProvider.cs",
+        "provider": "Database/install_db.sql",
+        "names": 69,
+        "sample": [
+          "AddExchangeAccountEmailAddress",
+          "AddExchangeOrganization"
+        ]
+      },
+      {
+        "source": "Sources/WebsitePanel.EnterpriseServer/Code/Data/EcommerceProvider.cs",
+        "provider": "Database/install_db.sql",
+        "names": 130,
+        "sample": [
+          "dbo.ecAddBillingCycle",
+          "dbo.ecAddCategory"
+        ]
+      }
+    ]
+  }
+}

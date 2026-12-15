@@ -14,6 +14,7 @@ import type { Ghost, ServedDoor } from "@live-documentation/engine/live-docs/boa
 import { symbolName } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
+import type { WorldDoorEntry } from "./index";
 import type { WorldModel, WorldRoad } from "./model";
 
 /**
@@ -167,6 +168,24 @@ export function resolveDoorSymbol(file: GraphFile | undefined, doorName: string,
     || (symbol.openings ?? []).some((opening) => opening.name === doorName)
   );
   return byName?.name;
+}
+
+/**
+ * A 3D window can serve several World Map doors, even for one file. Prefer a selected row only when
+ * it identifies one opening drawn on this window. A matching file or a similar name alone cannot do that.
+ */
+export function selectedWindowDoor(
+  doors: readonly WorldDoorEntry[],
+  files: LiveDocGraph["files"],
+  row: { nodeId: string; symbol?: string } | undefined
+): WorldDoorEntry | undefined {
+  if (!row?.symbol) return undefined;
+  const symbols = fileAt(files, row.nodeId)?.symbols.filter(symbol => symbol.name === row.symbol);
+  if (symbols?.length !== 1) return undefined;
+  const openings = symbolDoors(symbols[0]);
+  const matches = doors.filter(door => door.drawn && door.filePath === row.nodeId
+    && openings.some(opening => opening.name === door.doorName && opening.kind === door.doorKind));
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 /** A single file-backed candidate serving a World Map `offers` door. */
