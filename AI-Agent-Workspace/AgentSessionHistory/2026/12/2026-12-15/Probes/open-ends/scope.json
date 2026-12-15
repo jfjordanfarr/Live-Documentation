@@ -1,0 +1,189 @@
+{
+  "shots": [
+    {
+      "name": "Look",
+      "view": "Arrival",
+      "size": [
+        1105,
+        750
+      ],
+      "eye": [
+        44.970981603258004,
+        48.69420249774283,
+        -97.75060341612094
+      ],
+      "files": [
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "inNodeBuffer": true,
+          "position": [
+            62.49642978920975,
+            36.11909995017086,
+            -7.4086084821259925
+          ],
+          "drawn": {
+            "x": 771.9652161243199,
+            "y": 458.44310949368685,
+            "z": 89.15904254205728,
+            "opacity": 0.9399999976158142,
+            "centreInFrame": true
+          }
+        },
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "inNodeBuffer": true,
+          "position": [
+            9.904278400607177,
+            69.44486950637929,
+            27.36781023330201
+          ],
+          "drawn": null
+        }
+      ]
+    },
+    {
+      "name": "Look",
+      "view": "Wide",
+      "size": [
+        1105,
+        750
+      ],
+      "eye": [
+        -0.9333735953608198,
+        43.36889257903561,
+        -138.25596001263412
+      ],
+      "files": [
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "inNodeBuffer": true,
+          "position": [
+            62.49642978920975,
+            36.11909995017086,
+            -7.4086084821259925
+          ],
+          "drawn": {
+            "x": 681.0454875625172,
+            "y": 424.62508528763163,
+            "z": 143.5004307305493,
+            "opacity": 0.9399999976158142,
+            "centreInFrame": true
+          }
+        },
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "inNodeBuffer": true,
+          "position": [
+            9.904278400607177,
+            69.44486950637929,
+            27.36781023330201
+          ],
+          "drawn": {
+            "x": 1038.4616253919464,
+            "y": 236.58103823724542,
+            "z": 142.26261232024132,
+            "opacity": 0.3384000062942505,
+            "centreInFrame": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post",
+      "view": "Arrival",
+      "size": [
+        1105,
+        637
+      ],
+      "opening": "offers:gateway:POST api/payments",
+      "eye": [
+        67.6995185282483,
+        133.6478177691562,
+        58.53266157329405
+      ],
+      "files": [
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "inNodeBuffer": true,
+          "position": [
+            -52.54093898285869,
+            25.3665275909229,
+            -113.18850815095347
+          ],
+          "drawn": {
+            "x": 552.4999973933752,
+            "y": 286.5000009885071,
+            "z": 235.6880097312726,
+            "opacity": 0.9399999976158142,
+            "centreInFrame": true
+          }
+        },
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "inNodeBuffer": true,
+          "position": [
+            14.689659643392083,
+            53.19720330384799,
+            -5.27730465967874
+          ],
+          "drawn": {
+            "x": 510.82344341791674,
+            "y": 491.5688153037742,
+            "z": 111.82419065873059,
+            "opacity": 0.9399999976158142,
+            "centreInFrame": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post",
+      "view": "Wide",
+      "size": [
+        1105,
+        637
+      ],
+      "opening": "offers:gateway:POST api/payments",
+      "eye": [
+        -223.6285698489142,
+        15.098410010675615,
+        15.561024293802092
+      ],
+      "files": [
+        {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "inNodeBuffer": true,
+          "position": [
+            -52.54093898285869,
+            25.3665275909229,
+            -113.18850815095347
+          ],
+          "drawn": {
+            "x": 643.2933478751139,
+            "y": 394.23147070339076,
+            "z": 211.22500222733922,
+            "opacity": 0.9399999976158142,
+            "centreInFrame": true
+          }
+        },
+        {
+          "id": "Portal/Services/GatewayClient.cs",
+          "inNodeBuffer": true,
+          "position": [
+            14.689659643392083,
+            53.19720330384799,
+            -5.27730465967874
+          ],
+          "drawn": {
+            "x": 1104.4839738952417,
+            "y": 287.896605259107,
+            "z": 188.29421559017777,
+            "opacity": 0.9399999976158142,
+            "centreInFrame": true
+          }
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

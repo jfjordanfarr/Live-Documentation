@@ -1,0 +1,61 @@
+{
+  "kind": "symbol-not-found",
+  "from": {
+    "codePath": "docs/architecture/architectural-decisions.md"
+  },
+  "to": {
+    "codePath": "packages/engine/src/live-docs/coreTypes.ts",
+    "symbol": "WorkspaceTestIndex"
+  },
+  "found": false,
+  "direction": "both",
+  "unproved": [
+    "to"
+  ],
+  "filePath": {
+    "direction": "outbound",
+    "each": "uses",
+    "length": 2,
+    "hops": [
+      {
+        "from": {
+          "codePath": "docs/architecture/architectural-decisions.md"
+        },
+        "to": {
+          "codePath": "packages/engine/src/live-docs/adapters/c.ts"
+        },
+        "references": [
+          {
+            "kind": "import",
+            "label": "c",
+            "to": "packages/engine/src/live-docs/adapters/c.ts"
+          }
+        ]
+      },
+      {
+        "from": {
+          "codePath": "packages/engine/src/live-docs/adapters/c.ts"
+        },
+        "to": {
+          "codePath": "packages/engine/src/live-docs/coreTypes.ts"
+        },
+        "references": [
+          {
+            "kind": "import",
+            "label": "coreTypes.LineSpan",
+            "to": "packages/engine/src/live-docs/coreTypes.ts",
+            "toSymbol": "symbol-linespan",
+            "typeOnly": true
+          },
+          {
+            "kind": "import",
+            "label": "coreTypes.ProgramEntry",
+            "to": "packages/engine/src/live-docs/coreTypes.ts",
+            "toSymbol": "symbol-programentry",
+            "typeOnly": true
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,952 @@
+{
+  "inside": {
+    "panes": [
+      [
+        466.6499328613281,
+        212.49252319335938
+      ],
+      [
+        466.6499328613281,
+        485.7233581542969
+      ]
+    ],
+    "routes": [],
+    "files": [
+      [
+        "PaymentsController.cs",
+        641.3551635742188,
+        338.71014404296875
+      ]
+    ],
+    "branches": [
+      1
+    ],
+    "wires": [],
+    "status": "POST api/payments    ·    Follow the lit window to see the other side.",
+    "report": "1 declaration   ·   1 contract match"
+  },
+  "stopped": {
+    "panes": [
+      [
+        466.6499328613281,
+        212.49252319335938
+      ],
+      [
+        466.6499328613281,
+        485.7233581542969
+      ]
+    ],
+    "routes": [],
+    "files": [
+      [
+        "PaymentsController.cs",
+        641.3551635742188,
+        338.71014404296875
+      ]
+    ],
+    "branches": [
+      1
+    ],
+    "wires": [],
+    "status": "POST api/payments    ·    Gateway still offers POST. No matching use in Portal.",
+    "report": "1 declaration   ·   0 contract matches"
+  },
+  "shots": {
+    "through": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            303,
+            172
+          ],
+          [
+            708,
+            98
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          270.1468505859375,
+          338.71014404296875
+        ],
+        [
+          "PaymentsController.cs",
+          965.3723754882812,
+          338.71014404296875
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1
+      ],
+      "status": "POST api/payments    ·    The window joins the two sides. Isolate shows the individual matches.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "opened": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            175
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1
+      ],
+      "status": "POST api/payments    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "lookup": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            303,
+            172
+          ],
+          [
+            708,
+            367
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          270.1468505859375,
+          338.71014404296875
+        ],
+        [
+          "PaymentsController.cs",
+          965.3723754882812,
+          338.71014404296875
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1
+      ],
+      "status": "GET api/payments/{paymentId}    ·    The window joins the two sides. Isolate shows the individual matches.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "world": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            470,
+            229
+          ],
+          [
+            708,
+            98
+          ]
+        ]
+      ],
+      "files": [],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1
+      ],
+      "status": "POST api/payments    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "room": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            470,
+            229
+          ],
+          [
+            850,
+            172
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "PaymentsController.cs",
+          965.3723754882812,
+          338.71014404296875
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1
+      ],
+      "status": "POST api/payments    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "files": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            303,
+            172
+          ],
+          [
+            850,
+            172
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          270.1468505859375,
+          338.71014404296875
+        ],
+        [
+          "PaymentsController.cs",
+          965.3723754882812,
+          338.71014404296875
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1
+      ],
+      "status": "POST api/payments    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "mixed": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            303,
+            172
+          ],
+          [
+            766,
+            175
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          270.1468505859375,
+          338.71014404296875
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1
+      ],
+      "status": "POST api/payments    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "post": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            175
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1
+      ],
+      "status": "POST api/payments    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "get": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            221
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1
+      ],
+      "status": "GET api/payments/{paymentId}    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "gone": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [],
+      "status": "POST api/payments    ·    Gateway still offers POST. No matching use in Portal.",
+      "report": "1 declaration   ·   0 contract matches"
+    },
+    "survivor": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            221
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1
+      ],
+      "status": "GET api/payments/{paymentId}    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "clients": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            175
+          ]
+        ],
+        [
+          [
+            412,
+            325
+          ],
+          [
+            766,
+            175
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "SecondClient.cs",
+          220.84375,
+          404.73248291015625
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [
+        1,
+        1
+      ],
+      "status": "POST api/payments    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "1 declaration   ·   2 contract matches"
+    },
+    "providers": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            325
+          ]
+        ],
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            175
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ],
+        [
+          "OtherController.cs",
+          881.0669555664062,
+          404.73248291015625
+        ]
+      ],
+      "branches": [
+        1,
+        1
+      ],
+      "wires": [
+        1,
+        1
+      ],
+      "status": "POST api/payments    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "2 declarations   ·   2 contract matches"
+    },
+    "other": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            325
+          ]
+        ],
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            175
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ],
+        [
+          "OtherController.cs",
+          881.0669555664062,
+          404.73248291015625
+        ]
+      ],
+      "branches": [
+        0.23,
+        1
+      ],
+      "wires": [
+        1,
+        0.27
+      ],
+      "status": "POST api/payments    ·    Offered by OtherController.cs",
+      "report": "2 declarations   ·   2 contract matches"
+    },
+    "first": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            325
+          ]
+        ],
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            175
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ],
+        [
+          "OtherController.cs",
+          881.0669555664062,
+          404.73248291015625
+        ]
+      ],
+      "branches": [
+        1,
+        0.23
+      ],
+      "wires": [
+        0.27,
+        1
+      ],
+      "status": "POST api/payments    ·    Offered by PaymentsController.cs",
+      "report": "2 declarations   ·   2 contract matches"
+    },
+    "kept": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ]
+      ],
+      "branches": [
+        1
+      ],
+      "wires": [],
+      "status": "POST api/payments    ·    PaymentsController.cs still offers POST. No matching use in Portal.",
+      "report": "1 declaration   ·   0 contract matches"
+    },
+    "missing": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            175
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ]
+      ],
+      "branches": [
+        0.23
+      ],
+      "wires": [
+        0.27
+      ],
+      "status": "POST api/payments    ·    GatewayClient.cs   →   OtherController.cs    ·    Selected reference absent in this scan.",
+      "report": "1 declaration   ·   1 contract match"
+    },
+    "back": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            325
+          ]
+        ],
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            175
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ],
+        [
+          "OtherController.cs",
+          881.0669555664062,
+          404.73248291015625
+        ]
+      ],
+      "branches": [
+        0.23,
+        1
+      ],
+      "wires": [
+        1,
+        0.27
+      ],
+      "status": "POST api/payments    ·    Selected   ·   GatewayClient.cs   →   OtherController.cs",
+      "report": "2 declarations   ·   2 contract matches"
+    },
+    "all": {
+      "panes": [
+        [
+          790.6671752929688,
+          212.49252319335938
+        ],
+        [
+          790.6671752929688,
+          485.7233581542969
+        ]
+      ],
+      "routes": [
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            325
+          ]
+        ],
+        [
+          [
+            412,
+            193
+          ],
+          [
+            766,
+            175
+          ]
+        ]
+      ],
+      "files": [
+        [
+          "GatewayClient.cs",
+          220.84375,
+          270.6564025878906
+        ],
+        [
+          "PaymentsController.cs",
+          881.0669555664062,
+          249.32611083984375
+        ],
+        [
+          "OtherController.cs",
+          881.0669555664062,
+          404.73248291015625
+        ]
+      ],
+      "branches": [
+        1,
+        1
+      ],
+      "wires": [
+        1,
+        1
+      ],
+      "status": "POST api/payments    ·    Open either building. Choose a window or inspect the wire.",
+      "report": "2 declarations   ·   2 contract matches"
+    }
+  },
+  "issues": []
+}

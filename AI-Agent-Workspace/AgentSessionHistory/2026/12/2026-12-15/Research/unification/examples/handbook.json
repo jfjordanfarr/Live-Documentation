@@ -1,0 +1,48 @@
+{
+  "kind": "path",
+  "asked": {
+    "from": "docs/architecture/architectural-decisions.md",
+    "to": "packages/engine/src/live-docs/archetype.ts",
+    "narrowed": null
+  },
+  "direction": "outbound",
+  "each": "uses",
+  "length": 1,
+  "from": {
+    "codePath": "docs/architecture/architectural-decisions.md",
+    "description": "_Historical Architecture Decision Log (ADR Archive), current through 2026-12-10 (migrated from `specs/001-link-aware-diagnostics/research.md` on 2026-02-23). This file preserves **why** architectural choices were made over time — it is not a live specification. For current shipped behavior, read the topic-scoped specs under [Design System](../design-system/design-system.md) and `docs/architecture/` ([Engine](live-documentation-engine.md), [Pipeline](live-documentation-pipeline.md), [Adapters](polyglot-adapters.md), [Openings](openings.md), [Stored Form](stored-form.md), [Engine & Hosts](engine-and-hosts.md), [Explorer Shell](explorer-shell.md), [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), [Change over Time](change-over-time.md)). Dated entries retain their original wording and heading anchors; later entries and inline `_Superseded_` / `_Updated_` notes take precedence._"
+  },
+  "to": {
+    "codePath": "packages/engine/src/live-docs/archetype.ts",
+    "description": "Classifies each workspace file into its Live Doc archetype (`asset`,\n`document`, `unsupported`, `test`, or `implementation`) and provides the\nbinary-content sniff and glob matcher that classification relies on.\n\nPrecedence is strict: explicit `archetypeOverrides` win first, then binary\ncontent (`asset`, treating UTF-16/UTF-32 as text), Markdown files (`document`,\neven inside `tests/`), unread or partly-read files (`unsupported`), and\nfinally per-language test rules (`TEST_RULES` plus reader facts for .NET test\nprojects, Rust `#[cfg(test)]` modules, and tSQLt test classes) evaluated\nrelative to any enclosing `sampleRoots`."
+  },
+  "nodes": [
+    {
+      "codePath": "docs/architecture/architectural-decisions.md",
+      "description": "_Historical Architecture Decision Log (ADR Archive), current through 2026-12-10 (migrated from `specs/001-link-aware-diagnostics/research.md` on 2026-02-23). This file preserves **why** architectural choices were made over time — it is not a live specification. For current shipped behavior, read the topic-scoped specs under [Design System](../design-system/design-system.md) and `docs/architecture/` ([Engine](live-documentation-engine.md), [Pipeline](live-documentation-pipeline.md), [Adapters](polyglot-adapters.md), [Openings](openings.md), [Stored Form](stored-form.md), [Engine & Hosts](engine-and-hosts.md), [Explorer Shell](explorer-shell.md), [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), [Change over Time](change-over-time.md)). Dated entries retain their original wording and heading anchors; later entries and inline `_Superseded_` / `_Updated_` notes take precedence._"
+    },
+    {
+      "codePath": "packages/engine/src/live-docs/archetype.ts",
+      "description": "Classifies each workspace file into its Live Doc archetype (`asset`,\n`document`, `unsupported`, `test`, or `implementation`) and provides the\nbinary-content sniff and glob matcher that classification relies on.\n\nPrecedence is strict: explicit `archetypeOverrides` win first, then binary\ncontent (`asset`, treating UTF-16/UTF-32 as text), Markdown files (`document`,\neven inside `tests/`), unread or partly-read files (`unsupported`), and\nfinally per-language test rules (`TEST_RULES` plus reader facts for .NET test\nprojects, Rust `#[cfg(test)]` modules, and tSQLt test classes) evaluated\nrelative to any enclosing `sampleRoots`."
+    }
+  ],
+  "hops": [
+    {
+      "from": {
+        "codePath": "docs/architecture/architectural-decisions.md",
+        "description": "_Historical Architecture Decision Log (ADR Archive), current through 2026-12-10 (migrated from `specs/001-link-aware-diagnostics/research.md` on 2026-02-23). This file preserves **why** architectural choices were made over time — it is not a live specification. For current shipped behavior, read the topic-scoped specs under [Design System](../design-system/design-system.md) and `docs/architecture/` ([Engine](live-documentation-engine.md), [Pipeline](live-documentation-pipeline.md), [Adapters](polyglot-adapters.md), [Openings](openings.md), [Stored Form](stored-form.md), [Engine & Hosts](engine-and-hosts.md), [Explorer Shell](explorer-shell.md), [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), [Change over Time](change-over-time.md)). Dated entries retain their original wording and heading anchors; later entries and inline `_Superseded_` / `_Updated_` notes take precedence._"
+      },
+      "to": {
+        "codePath": "packages/engine/src/live-docs/archetype.ts",
+        "description": "Classifies each workspace file into its Live Doc archetype (`asset`,\n`document`, `unsupported`, `test`, or `implementation`) and provides the\nbinary-content sniff and glob matcher that classification relies on.\n\nPrecedence is strict: explicit `archetypeOverrides` win first, then binary\ncontent (`asset`, treating UTF-16/UTF-32 as text), Markdown files (`document`,\neven inside `tests/`), unread or partly-read files (`unsupported`), and\nfinally per-language test rules (`TEST_RULES` plus reader facts for .NET test\nprojects, Rust `#[cfg(test)]` modules, and tSQLt test classes) evaluated\nrelative to any enclosing `sampleRoots`."
+      },
+      "references": [
+        {
+          "kind": "import",
+          "label": "archetype",
+          "to": "packages/engine/src/live-docs/archetype.ts"
+        }
+      ]
+    }
+  ]
+}

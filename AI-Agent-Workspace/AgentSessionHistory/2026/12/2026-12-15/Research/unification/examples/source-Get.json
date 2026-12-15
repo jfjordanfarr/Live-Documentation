@@ -1,0 +1,41 @@
+{
+  "kind": "symbol-not-found",
+  "from": {
+    "codePath": "Portal/Controllers/PaymentsController.cs",
+    "symbol": "Get"
+  },
+  "to": {
+    "codePath": "Portal/App_Code/Globals.cs",
+    "symbol": "PaymentsEnabled"
+  },
+  "found": false,
+  "direction": "both",
+  "unproved": [
+    "from"
+  ],
+  "filePath": {
+    "direction": "outbound",
+    "each": "uses",
+    "length": 1,
+    "hops": [
+      {
+        "from": {
+          "codePath": "Portal/Controllers/PaymentsController.cs"
+        },
+        "to": {
+          "codePath": "Portal/App_Code/Globals.cs",
+          "symbol": "PaymentsEnabled"
+        },
+        "references": [
+          {
+            "kind": "import",
+            "label": "Globals.PaymentsEnabled",
+            "from": "symbol-post",
+            "to": "Portal/App_Code/Globals.cs",
+            "toSymbol": "symbol-paymentsenabled"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "kind": "symbol-path",
+  "from": {
+    "codePath": "packages/engine/src/live-docs/archetype.ts",
+    "symbol": "resolveArchetype"
+  },
+  "to": {
+    "codePath": "packages/engine/src/config/liveDocumentationConfig.ts",
+    "symbol": "LiveDocumentationConfig"
+  },
+  "found": true,
+  "direction": "outbound",
+  "each": "uses",
+  "length": 1,
+  "hops": [
+    {
+      "from": {
+        "codePath": "packages/engine/src/live-docs/archetype.ts",
+        "symbol": "resolveArchetype"
+      },
+      "to": {
+        "codePath": "packages/engine/src/config/liveDocumentationConfig.ts",
+        "symbol": "LiveDocumentationConfig"
+      },
+      "references": [
+        {
+          "kind": "parameter",
+          "label": "LiveDocumentationConfig",
+          "to": "packages/engine/src/config/liveDocumentationConfig.ts",
+          "toSymbol": "symbol-livedocumentationconfig",
+          "from": "symbol-resolvearchetype",
+          "parameter": "config"
+        }
+      ]
+    }
+  ]
+}

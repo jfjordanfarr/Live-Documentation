@@ -1,0 +1,72 @@
+{
+  "kind": "symbol-not-found",
+  "from": {
+    "codePath": "PaymentService/PaymentService.cs",
+    "symbol": "Get"
+  },
+  "to": {
+    "codePath": "Database/Oracle/CENTRAL.ACCOUNT.sql"
+  },
+  "found": false,
+  "direction": "both",
+  "unproved": [
+    "from"
+  ],
+  "filePath": {
+    "direction": "outbound",
+    "each": "uses",
+    "length": 3,
+    "hops": [
+      {
+        "from": {
+          "codePath": "PaymentService/PaymentService.cs"
+        },
+        "to": {
+          "codePath": "PaymentService/Data/PaymentsContext.cs"
+        },
+        "references": [
+          {
+            "kind": "import",
+            "label": "PaymentsContext",
+            "to": "PaymentService/Data/PaymentsContext.cs",
+            "toSymbol": "symbol-paymentscontext-class"
+          }
+        ]
+      },
+      {
+        "from": {
+          "codePath": "PaymentService/Data/PaymentsContext.cs"
+        },
+        "to": {
+          "codePath": "Database/SqlServer/dbo.usp_PostPayment.sql"
+        },
+        "references": [
+          {
+            "kind": "import",
+            "label": "dbo.usp_PostPayment",
+            "to": "Database/SqlServer/dbo.usp_PostPayment.sql",
+            "toSymbol": "symbol-dbousp_postpayment",
+            "basis": "contract"
+          }
+        ]
+      },
+      {
+        "from": {
+          "codePath": "Database/SqlServer/dbo.usp_PostPayment.sql"
+        },
+        "to": {
+          "codePath": "Database/Oracle/CENTRAL.ACCOUNT.sql"
+        },
+        "references": [
+          {
+            "kind": "import",
+            "label": "CENTRAL.ACCOUNT",
+            "to": "Database/Oracle/CENTRAL.ACCOUNT.sql",
+            "toSymbol": "symbol-centralaccount",
+            "basis": "contract"
+          }
+        ]
+      }
+    ]
+  }
+}
