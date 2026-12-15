@@ -1,0 +1,22 @@
+[
+  {
+    "symbol": "ServedDoor",
+    "details": {
+      "name": "Inspect Door",
+      "target": "packages/engine/src/live-docs/board.ts",
+      "title": "extends: Door",
+      "mark": "⊲"
+    },
+    "heading": "board.ts"
+  },
+  {
+    "symbol": "resolveArchetype",
+    "details": {
+      "name": "Inspect LiveDocumentationConfig",
+      "target": "packages/engine/src/config/liveDocumentationConfig.ts",
+      "title": "param: LiveDocumentationConfig, WorkspaceTestIndex",
+      "mark": "←"
+    },
+    "heading": "liveDocumentationConfig.ts"
+  }
+]

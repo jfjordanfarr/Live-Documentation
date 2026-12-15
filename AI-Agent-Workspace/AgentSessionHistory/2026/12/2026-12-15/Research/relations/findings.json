@@ -1,0 +1,559 @@
+[
+  {
+    "sample": "repo",
+    "scan": "a4db74eb8c39e469b63a96a895eeaa410e29ead353ac5e2fbfdb2d66bd0df693",
+    "files": 2016,
+    "referencesAcrossFiles": {
+      "configuration": 2,
+      "constraint": 13,
+      "contract": 113,
+      "extends": 33,
+      "implements": 5,
+      "import": 8829,
+      "parameter": 763,
+      "re-export": 37,
+      "returns": 263,
+      "type import": 2385
+    },
+    "filePairsWithHeritageAndImport": 38,
+    "eligibleRoleGroups": 2339,
+    "groupsWithResolvedFiles": 856,
+    "groupsWithSeveralResolvedFiles": 104,
+    "firstMultiFileGroup": {
+      "source": "packages/engine/src/live-docs/archetype.ts",
+      "symbol": "resolveArchetype",
+      "role": "parameter",
+      "targets": [
+        "packages/engine/src/config/liveDocumentationConfig.ts",
+        "packages/engine/src/live-docs/coreTypes.ts"
+      ]
+    },
+    "explorerLinksWithSeveralReferences": 59,
+    "ofWhichSeveralKindsInIndex": 36,
+    "ofWhichMissingFromIndex": 0,
+    "firstMixed": {
+      "source": "packages/engine/src/live-docs/dependencies.ts",
+      "target": "packages/engine/src/live-docs/coreTypes.ts",
+      "sourceSymbol": "mergeDependencyEntries",
+      "targetSymbol": "DependencyEntry",
+      "referenceCount": 3,
+      "details": [
+        {
+          "kind": "returns"
+        },
+        {
+          "kind": "parameter",
+          "parameter": "base"
+        },
+        {
+          "kind": "parameter",
+          "parameter": "extras"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "from": "packages/engine/src/live-docs/boardGraph.ts",
+        "to": "packages/engine/src/live-docs/board.ts",
+        "user": "ServedDoor",
+        "sourceLines": [
+          99,
+          314,
+          325
+        ],
+        "targetLines": [
+          59,
+          103,
+          116
+        ],
+        "stored": [
+          {
+            "kind": "import",
+            "label": "Board",
+            "toSymbol": "symbol-board",
+            "typeOnly": true
+          },
+          {
+            "kind": "import",
+            "label": "board.BoardIssue",
+            "toSymbol": "symbol-boardissue",
+            "typeOnly": true
+          },
+          {
+            "kind": "import",
+            "label": "board.Door",
+            "toSymbol": "symbol-door",
+            "typeOnly": true
+          },
+          {
+            "kind": "import",
+            "label": "board.Thing",
+            "toSymbol": "symbol-thing",
+            "typeOnly": true
+          },
+          {
+            "kind": "import",
+            "label": "board.doorLandedOn",
+            "toSymbol": "symbol-doorlandedon"
+          },
+          {
+            "kind": "import",
+            "label": "board.symbolDoors",
+            "toSymbol": "symbol-symboldoors"
+          },
+          {
+            "kind": "extends",
+            "label": "Door",
+            "toSymbol": "symbol-door",
+            "from": "symbol-serveddoor"
+          },
+          {
+            "kind": "parameter",
+            "label": "Board",
+            "toSymbol": "symbol-board",
+            "from": "symbol-deriveboardgraph",
+            "parameter": "board"
+          },
+          {
+            "kind": "returns",
+            "label": "Door",
+            "toSymbol": "symbol-door",
+            "from": "symbol-doorsof"
+          }
+        ],
+        "projectedLinks": [
+          {
+            "targetSymbol": "Board",
+            "kind": "dependency",
+            "references": [
+              "type import"
+            ]
+          },
+          {
+            "targetSymbol": "BoardIssue",
+            "kind": "dependency",
+            "references": [
+              "type import"
+            ]
+          },
+          {
+            "targetSymbol": "Door",
+            "kind": "dependency",
+            "references": [
+              "type import"
+            ]
+          },
+          {
+            "targetSymbol": "Thing",
+            "kind": "dependency",
+            "references": [
+              "type import"
+            ]
+          },
+          {
+            "targetSymbol": "doorLandedOn",
+            "kind": "dependency",
+            "references": [
+              "import"
+            ]
+          },
+          {
+            "targetSymbol": "symbolDoors",
+            "kind": "dependency",
+            "references": [
+              "import"
+            ]
+          },
+          {
+            "sourceSymbol": "ServedDoor",
+            "targetSymbol": "Door",
+            "kind": "extends",
+            "references": [
+              "extends"
+            ]
+          },
+          {
+            "sourceSymbol": "deriveBoardGraph",
+            "targetSymbol": "Board",
+            "kind": "type-reference",
+            "references": [
+              "parameter"
+            ]
+          },
+          {
+            "sourceSymbol": "doorsOf",
+            "targetSymbol": "Door",
+            "kind": "type-reference",
+            "references": [
+              "returns"
+            ]
+          }
+        ],
+        "badges": [
+          [
+            "extends",
+            "Door"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "sample": "dnn-platform",
+    "scan": "71654fd97d5d91f0d3317d1aeb0ecb04ebf35ec49f49e034336bc59a20634f43",
+    "files": 10854,
+    "referencesAcrossFiles": {
+      "constraint": 14,
+      "contract": 3,
+      "extends": 1224,
+      "implements": 674,
+      "import": 26716,
+      "parameter": 7518,
+      "re-export": 2,
+      "returns": 2026,
+      "type import": 1
+    },
+    "filePairsWithHeritageAndImport": 1889,
+    "eligibleRoleGroups": 14831,
+    "groupsWithResolvedFiles": 9127,
+    "groupsWithSeveralResolvedFiles": 1256,
+    "firstMultiFileGroup": {
+      "source": "DNN Platform/Admin Modules/Dnn.Modules.Console/ViewConsole.ascx.cs",
+      "symbol": "ViewConsole (constructor overload 2)",
+      "role": "parameter",
+      "targets": [
+        "DNN Platform/DotNetNuke.Abstractions/INavigationManager.cs",
+        "DNN Platform/Library/Framework/JavaScriptLibraries/IJavaScriptLibraryHelper.cs",
+        "DNN Platform/DotNetNuke.Abstractions/ClientResources/IClientResourceController.cs"
+      ]
+    },
+    "explorerLinksWithSeveralReferences": 178,
+    "ofWhichSeveralKindsInIndex": 114,
+    "ofWhichMissingFromIndex": 0,
+    "firstMixed": {
+      "source": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/BufferingForwardingAppender.cs",
+      "target": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/IAppender.cs",
+      "sourceSymbol": "RemoveAppender (method overload 1)",
+      "targetSymbol": "IAppender",
+      "referenceCount": 2,
+      "details": [
+        {
+          "kind": "returns"
+        },
+        {
+          "kind": "parameter",
+          "parameter": "appender"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "from": "Build/Tasks/PackageMicrosoftCodeDomProvidersDotNetCompilerPlatform.cs",
+        "to": "Build/Tasks/PackageComponentTaskBase.cs",
+        "user": "PackageMicrosoftCodeDomProvidersDotNetCompilerPlatform",
+        "sourceLines": [
+          15,
+          20
+        ],
+        "targetLines": [
+          18,
+          44
+        ],
+        "stored": [
+          {
+            "kind": "import",
+            "label": "PackageComponentTaskBase",
+            "toSymbol": "symbol-packagecomponenttaskbase-class"
+          },
+          {
+            "kind": "extends",
+            "label": "PackageComponentTaskBase",
+            "toSymbol": "symbol-packagecomponenttaskbase-class",
+            "from": "symbol-packagemicrosoftcodedomprovidersdotnetcompilerplatform"
+          }
+        ],
+        "projectedLinks": [
+          {
+            "targetSymbol": "PackageComponentTaskBase (class)",
+            "kind": "dependency",
+            "references": [
+              "import"
+            ]
+          },
+          {
+            "sourceSymbol": "PackageMicrosoftCodeDomProvidersDotNetCompilerPlatform",
+            "targetSymbol": "PackageComponentTaskBase (class)",
+            "kind": "extends",
+            "references": [
+              "extends"
+            ]
+          }
+        ],
+        "badges": [
+          [
+            "extends",
+            "PackageComponentTaskBase"
+          ]
+        ],
+        "freshTwoFileBaseList": [
+          [
+            "extends",
+            "PackageComponentTaskBase"
+          ]
+        ]
+      },
+      {
+        "from": "DNN Platform/Library/Entities/Portals/PortalAliasCollection.cs",
+        "to": "DNN Platform/Library/Entities/Portals/PortalAliasInfo.cs",
+        "user": "PortalAliasCollection",
+        "sourceLines": [
+          18
+        ],
+        "targetLines": [
+          23
+        ],
+        "stored": [
+          {
+            "kind": "import",
+            "label": "PortalAliasInfo",
+            "toSymbol": "symbol-portalaliasinfo-class"
+          },
+          {
+            "kind": "implements",
+            "label": "PortalAliasInfo",
+            "toSymbol": "symbol-portalaliasinfo-class",
+            "from": "symbol-portalaliascollection"
+          },
+          {
+            "kind": "parameter",
+            "label": "PortalAliasInfo",
+            "toSymbol": "symbol-portalaliasinfo-class",
+            "from": "symbol-trygetvalue",
+            "parameter": "value"
+          },
+          {
+            "kind": "parameter",
+            "label": "PortalAliasInfo",
+            "toSymbol": "symbol-portalaliasinfo-class",
+            "from": "symbol-remove-method-overload-2",
+            "parameter": "item"
+          },
+          {
+            "kind": "parameter",
+            "label": "PortalAliasInfo",
+            "toSymbol": "symbol-portalaliasinfo-class",
+            "from": "symbol-add-method-overload-1",
+            "parameter": "value"
+          },
+          {
+            "kind": "parameter",
+            "label": "PortalAliasInfo",
+            "toSymbol": "symbol-portalaliasinfo-class",
+            "from": "symbol-add-method-overload-2",
+            "parameter": "item"
+          },
+          {
+            "kind": "parameter",
+            "label": "PortalAliasInfo",
+            "toSymbol": "symbol-portalaliasinfo-class",
+            "from": "symbol-contains-method-overload-2",
+            "parameter": "item"
+          },
+          {
+            "kind": "parameter",
+            "label": "PortalAliasInfo",
+            "toSymbol": "symbol-portalaliasinfo-class",
+            "from": "symbol-copyto",
+            "parameter": "array"
+          }
+        ],
+        "projectedLinks": [
+          {
+            "targetSymbol": "PortalAliasInfo (class)",
+            "kind": "dependency",
+            "references": [
+              "import"
+            ]
+          },
+          {
+            "sourceSymbol": "PortalAliasCollection",
+            "targetSymbol": "PortalAliasInfo (class)",
+            "kind": "implements",
+            "references": [
+              "implements"
+            ]
+          },
+          {
+            "sourceSymbol": "TryGetValue",
+            "targetSymbol": "PortalAliasInfo (class)",
+            "kind": "type-reference",
+            "references": [
+              "parameter"
+            ]
+          },
+          {
+            "sourceSymbol": "Remove (method overload 2)",
+            "targetSymbol": "PortalAliasInfo (class)",
+            "kind": "type-reference",
+            "references": [
+              "parameter"
+            ]
+          },
+          {
+            "sourceSymbol": "Add (method overload 1)",
+            "targetSymbol": "PortalAliasInfo (class)",
+            "kind": "type-reference",
+            "references": [
+              "parameter"
+            ]
+          },
+          {
+            "sourceSymbol": "Add (method overload 2)",
+            "targetSymbol": "PortalAliasInfo (class)",
+            "kind": "type-reference",
+            "references": [
+              "parameter"
+            ]
+          },
+          {
+            "sourceSymbol": "Contains (method overload 2)",
+            "targetSymbol": "PortalAliasInfo (class)",
+            "kind": "type-reference",
+            "references": [
+              "parameter"
+            ]
+          },
+          {
+            "sourceSymbol": "CopyTo",
+            "targetSymbol": "PortalAliasInfo (class)",
+            "kind": "type-reference",
+            "references": [
+              "parameter"
+            ]
+          }
+        ],
+        "badges": [
+          [
+            "implements",
+            "PortalAliasInfo"
+          ]
+        ],
+        "freshTwoFileBaseList": [
+          [
+            "extends",
+            "DictionaryBase"
+          ],
+          [
+            "implements",
+            "PortalAliasInfo"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "sample": "websitepanel-trunk",
+    "scan": "be15a9c75578975166979627858a1acf589bc5da30f6e72f21ebebed5c1460b8",
+    "files": 3965,
+    "referencesAcrossFiles": {
+      "constraint": 1,
+      "contract": 252,
+      "extends": 735,
+      "implements": 218,
+      "import": 14847,
+      "parameter": 2046,
+      "returns": 2637
+    },
+    "filePairsWithHeritageAndImport": 948,
+    "eligibleRoleGroups": 16899,
+    "groupsWithResolvedFiles": 5545,
+    "groupsWithSeveralResolvedFiles": 82,
+    "firstMultiFileGroup": {
+      "source": "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/IDomainRegistrar.cs",
+      "symbol": "RegisterDomain",
+      "role": "parameter",
+      "targets": [
+        "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/Service.cs",
+        "Sources/WebsitePanel.EnterpriseServer.Base/Ecommerce/ContractSystem/Contract.cs"
+      ]
+    },
+    "explorerLinksWithSeveralReferences": 39,
+    "ofWhichSeveralKindsInIndex": 37,
+    "ofWhichMissingFromIndex": 0,
+    "firstMixed": {
+      "source": "Sources/WebsitePanel.EnterpriseServer.Client/WebServersProxy.cs",
+      "target": "Sources/WebsitePanel.Providers.Base/Web/SSLCertificate.cs",
+      "sourceSymbol": "CertificateRequest",
+      "targetSymbol": "SSLCertificate (class)",
+      "referenceCount": 2,
+      "details": [
+        {
+          "kind": "returns"
+        },
+        {
+          "kind": "parameter",
+          "parameter": "certificate"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "from": "Sources/WebsitePanel.Providers.Web.IIS70/IIs70.cs",
+        "to": "Sources/WebsitePanel.Providers.Web.IIs60/IIs60.cs",
+        "user": "IIs70",
+        "sourceLines": [
+          325
+        ],
+        "targetLines": [
+          61
+        ],
+        "stored": [
+          {
+            "kind": "import",
+            "label": "IIs60",
+            "toSymbol": "symbol-iis60-class"
+          },
+          {
+            "kind": "implements",
+            "label": "IIs60",
+            "toSymbol": "symbol-iis60-class",
+            "from": "symbol-iis70-class"
+          }
+        ],
+        "projectedLinks": [
+          {
+            "targetSymbol": "IIs60 (class)",
+            "kind": "dependency",
+            "references": [
+              "import"
+            ]
+          },
+          {
+            "sourceSymbol": "IIs70 (class)",
+            "targetSymbol": "IIs60 (class)",
+            "kind": "implements",
+            "references": [
+              "implements"
+            ]
+          }
+        ],
+        "badges": [
+          [
+            "implements",
+            "IIs60"
+          ]
+        ],
+        "freshTwoFileBaseList": [
+          [
+            "implements",
+            "IIs60"
+          ],
+          [
+            "implements",
+            "IWebServer"
+          ]
+        ]
+      }
+    ]
+  }
+]

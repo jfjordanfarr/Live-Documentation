@@ -1,0 +1,40 @@
+{
+  "scan": "44a23e367db3d533f2f60ec73d3bc771fe545bb0bc5f47a9db67070200a3b0e7",
+  "pairs": [
+    {
+      "from": "1.1.1/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+      "to": "1.1.1/Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+      "hit": true,
+      "clientHash": "53f436d1ba66184c6afb6bb0ccf4b96bc804163a6ddadfb35e24b46e89c13edb",
+      "providerHash": "e2f99b7c88f7f31321e92c7994ff3c2feeb64081e76380e66535dcc5a5eddc6f"
+    },
+    {
+      "from": "1.2.0/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+      "to": "1.2.0/Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+      "hit": true,
+      "clientHash": "53f436d1ba66184c6afb6bb0ccf4b96bc804163a6ddadfb35e24b46e89c13edb",
+      "providerHash": "e2f99b7c88f7f31321e92c7994ff3c2feeb64081e76380e66535dcc5a5eddc6f"
+    },
+    {
+      "from": "SSL Cert Management/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+      "to": "SSL Cert Management/Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+      "hit": true,
+      "clientHash": "53f436d1ba66184c6afb6bb0ccf4b96bc804163a6ddadfb35e24b46e89c13edb",
+      "providerHash": "e2f99b7c88f7f31321e92c7994ff3c2feeb64081e76380e66535dcc5a5eddc6f"
+    },
+    {
+      "from": "1.1.1/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+      "to": "1.2.0/Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+      "hit": false,
+      "clientHash": "53f436d1ba66184c6afb6bb0ccf4b96bc804163a6ddadfb35e24b46e89c13edb",
+      "providerHash": "e2f99b7c88f7f31321e92c7994ff3c2feeb64081e76380e66535dcc5a5eddc6f"
+    },
+    {
+      "from": "1.2.0/Sources/WebsitePanel.EnterpriseServer.Client/PackagesProxy.cs",
+      "to": "SSL Cert Management/Sources/WebsitePanel.EnterpriseServer/esPackages.asmx.cs",
+      "hit": false,
+      "clientHash": "53f436d1ba66184c6afb6bb0ccf4b96bc804163a6ddadfb35e24b46e89c13edb",
+      "providerHash": "e2f99b7c88f7f31321e92c7994ff3c2feeb64081e76380e66535dcc5a5eddc6f"
+    }
+  ]
+}

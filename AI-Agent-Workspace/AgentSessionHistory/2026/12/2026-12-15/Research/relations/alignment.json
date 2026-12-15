@@ -1,0 +1,1006 @@
+{
+  "scan": "827569e740bbee0baf65185796c93350c6236014e6f4474515eb84402f593f28",
+  "display": [
+    "Portal",
+    "Gateway",
+    "Contracts",
+    "Hub",
+    "PaymentService",
+    "SqlServer",
+    "Oracle",
+    "Copy"
+  ],
+  "pairs": [
+    [
+      null,
+      {
+        "matched": 3,
+        "files": [
+          {
+            "from": "Portal/Controllers/PaymentsController.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "common": [
+              "class PaymentsController",
+              "method Post",
+              "method Get"
+            ]
+          }
+        ],
+        "left": 33,
+        "right": 16,
+        "score": 0.12244897959183673
+      },
+      {
+        "matched": 7,
+        "files": [
+          {
+            "from": "Portal/Controllers/PaymentsController.cs",
+            "to": "Contracts/IPaymentService.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Portal/Models/PaymentRequestModel.cs",
+            "to": "Contracts/PaymentRequest.cs",
+            "common": [
+              "property AccountNumber",
+              "property Amount"
+            ]
+          },
+          {
+            "from": "Portal/Models/PaymentResultModel.cs",
+            "to": "Contracts/PaymentResult.cs",
+            "common": [
+              "property PaymentId",
+              "property Status",
+              "property AccountBalance"
+            ]
+          }
+        ],
+        "left": 33,
+        "right": 20,
+        "score": 0.2641509433962264
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 33,
+        "right": 11,
+        "score": 0
+      },
+      {
+        "matched": 7,
+        "files": [
+          {
+            "from": "Portal/Controllers/PaymentsController.cs",
+            "to": "PaymentService/PaymentService.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Portal/Models/PaymentRequestModel.cs",
+            "to": "PaymentService/Data/Payment.cs",
+            "common": [
+              "property AccountNumber",
+              "property Amount"
+            ]
+          },
+          {
+            "from": "Portal/Models/PaymentResultModel.cs",
+            "to": "PaymentService/Data/PostPaymentRow.cs",
+            "common": [
+              "property PaymentId",
+              "property Status",
+              "property AccountBalance"
+            ]
+          }
+        ],
+        "left": 33,
+        "right": 23,
+        "score": 0.25
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 33,
+        "right": 2,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 33,
+        "right": 1,
+        "score": 0
+      },
+      {
+        "matched": 3,
+        "files": [
+          {
+            "from": "Portal/Controllers/PaymentsController.cs",
+            "to": "Archive/file0",
+            "common": [
+              "class PaymentsController",
+              "method Post",
+              "method Get"
+            ]
+          }
+        ],
+        "left": 33,
+        "right": 16,
+        "score": 0.12244897959183673
+      }
+    ],
+    [
+      {
+        "matched": 3,
+        "files": [
+          {
+            "from": "Gateway/Controllers/PaymentsController.cs",
+            "to": "Portal/Controllers/PaymentsController.cs",
+            "common": [
+              "class PaymentsController",
+              "method Post",
+              "method Get"
+            ]
+          }
+        ],
+        "left": 16,
+        "right": 33,
+        "score": 0.12244897959183673
+      },
+      null,
+      {
+        "matched": 6,
+        "files": [
+          {
+            "from": "Gateway/Controllers/PaymentsController.cs",
+            "to": "Contracts/IPaymentService.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Gateway/GatewaySettings.cs",
+            "to": "Contracts/PaymentQuery.cs",
+            "common": [
+              "property Workload",
+              "property Environment"
+            ]
+          },
+          {
+            "from": "Gateway/Wcf/HubProxy.cs",
+            "to": "Contracts/IPaymentHub.cs",
+            "common": [
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          }
+        ],
+        "left": 16,
+        "right": 20,
+        "score": 0.3333333333333333
+      },
+      {
+        "matched": 2,
+        "files": [
+          {
+            "from": "Gateway/Wcf/HubProxy.cs",
+            "to": "Hub/PaymentHub.cs",
+            "common": [
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          }
+        ],
+        "left": 16,
+        "right": 11,
+        "score": 0.14814814814814814
+      },
+      {
+        "matched": 3,
+        "files": [
+          {
+            "from": "Gateway/Controllers/PaymentsController.cs",
+            "to": "PaymentService/PaymentService.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Gateway/Wcf/HubProxy.cs",
+            "to": "PaymentService/Data/PaymentsContext.cs",
+            "common": [
+              "method PostPayment"
+            ]
+          }
+        ],
+        "left": 16,
+        "right": 23,
+        "score": 0.15384615384615385
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 16,
+        "right": 2,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 16,
+        "right": 1,
+        "score": 0
+      },
+      {
+        "matched": 16,
+        "files": [
+          {
+            "from": "Gateway/Controllers/PaymentsController.cs",
+            "to": "Archive/file0",
+            "common": [
+              "class PaymentsController",
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Gateway/Gateway.csproj",
+            "to": "Archive/file1",
+            "common": [
+              "library Gateway"
+            ]
+          },
+          {
+            "from": "Gateway/GatewaySettings.cs",
+            "to": "Archive/file2",
+            "common": [
+              "class GatewaySettings",
+              "field WorkloadKey",
+              "field EnvironmentKey",
+              "property Workload",
+              "property Environment"
+            ]
+          },
+          {
+            "from": "Gateway/Wcf/HubProxy.cs",
+            "to": "Archive/file3",
+            "common": [
+              "class HubProxy",
+              "field EndpointName",
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          },
+          {
+            "from": "Gateway/Web.config",
+            "to": "Archive/file4",
+            "common": [
+              "setting Gateway.Workload",
+              "setting Gateway.Environment",
+              "endpoint PaymentHub"
+            ]
+          }
+        ],
+        "left": 16,
+        "right": 16,
+        "score": 1
+      }
+    ],
+    [
+      {
+        "matched": 7,
+        "files": [
+          {
+            "from": "Contracts/IPaymentService.cs",
+            "to": "Portal/Controllers/PaymentsController.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Contracts/PaymentRequest.cs",
+            "to": "Portal/Models/PaymentRequestModel.cs",
+            "common": [
+              "property AccountNumber",
+              "property Amount"
+            ]
+          },
+          {
+            "from": "Contracts/PaymentResult.cs",
+            "to": "Portal/Models/PaymentResultModel.cs",
+            "common": [
+              "property PaymentId",
+              "property Status",
+              "property AccountBalance"
+            ]
+          }
+        ],
+        "left": 20,
+        "right": 33,
+        "score": 0.2641509433962264
+      },
+      {
+        "matched": 6,
+        "files": [
+          {
+            "from": "Contracts/IPaymentHub.cs",
+            "to": "Gateway/Wcf/HubProxy.cs",
+            "common": [
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          },
+          {
+            "from": "Contracts/IPaymentService.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Contracts/PaymentRequest.cs",
+            "to": "Gateway/GatewaySettings.cs",
+            "common": [
+              "property Workload",
+              "property Environment"
+            ]
+          }
+        ],
+        "left": 20,
+        "right": 16,
+        "score": 0.3333333333333333
+      },
+      null,
+      {
+        "matched": 2,
+        "files": [
+          {
+            "from": "Contracts/IPaymentHub.cs",
+            "to": "Hub/PaymentHub.cs",
+            "common": [
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          }
+        ],
+        "left": 20,
+        "right": 11,
+        "score": 0.12903225806451613
+      },
+      {
+        "matched": 8,
+        "files": [
+          {
+            "from": "Contracts/IPaymentHub.cs",
+            "to": "PaymentService/Data/PaymentsContext.cs",
+            "common": [
+              "method PostPayment"
+            ]
+          },
+          {
+            "from": "Contracts/IPaymentService.cs",
+            "to": "PaymentService/PaymentService.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Contracts/PaymentRequest.cs",
+            "to": "PaymentService/Data/Payment.cs",
+            "common": [
+              "property AccountNumber",
+              "property Amount"
+            ]
+          },
+          {
+            "from": "Contracts/PaymentResult.cs",
+            "to": "PaymentService/Data/PostPaymentRow.cs",
+            "common": [
+              "property PaymentId",
+              "property Status",
+              "property AccountBalance"
+            ]
+          }
+        ],
+        "left": 20,
+        "right": 23,
+        "score": 0.37209302325581395
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 20,
+        "right": 2,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 20,
+        "right": 1,
+        "score": 0
+      },
+      {
+        "matched": 6,
+        "files": [
+          {
+            "from": "Contracts/IPaymentHub.cs",
+            "to": "Archive/file3",
+            "common": [
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          },
+          {
+            "from": "Contracts/IPaymentService.cs",
+            "to": "Archive/file0",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Contracts/PaymentRequest.cs",
+            "to": "Archive/file2",
+            "common": [
+              "property Workload",
+              "property Environment"
+            ]
+          }
+        ],
+        "left": 20,
+        "right": 16,
+        "score": 0.3333333333333333
+      }
+    ],
+    [
+      {
+        "matched": 0,
+        "files": [],
+        "left": 11,
+        "right": 33,
+        "score": 0
+      },
+      {
+        "matched": 2,
+        "files": [
+          {
+            "from": "Hub/PaymentHub.cs",
+            "to": "Gateway/Wcf/HubProxy.cs",
+            "common": [
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          }
+        ],
+        "left": 11,
+        "right": 16,
+        "score": 0.14814814814814814
+      },
+      {
+        "matched": 2,
+        "files": [
+          {
+            "from": "Hub/PaymentHub.cs",
+            "to": "Contracts/IPaymentHub.cs",
+            "common": [
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          }
+        ],
+        "left": 11,
+        "right": 20,
+        "score": 0.12903225806451613
+      },
+      null,
+      {
+        "matched": 1,
+        "files": [
+          {
+            "from": "Hub/PaymentHub.cs",
+            "to": "PaymentService/Data/PaymentsContext.cs",
+            "common": [
+              "method PostPayment"
+            ]
+          }
+        ],
+        "left": 11,
+        "right": 23,
+        "score": 0.058823529411764705
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 11,
+        "right": 2,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 11,
+        "right": 1,
+        "score": 0
+      },
+      {
+        "matched": 2,
+        "files": [
+          {
+            "from": "Hub/PaymentHub.cs",
+            "to": "Archive/file3",
+            "common": [
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          }
+        ],
+        "left": 11,
+        "right": 16,
+        "score": 0.14814814814814814
+      }
+    ],
+    [
+      {
+        "matched": 7,
+        "files": [
+          {
+            "from": "PaymentService/Data/Payment.cs",
+            "to": "Portal/Models/PaymentRequestModel.cs",
+            "common": [
+              "property AccountNumber",
+              "property Amount"
+            ]
+          },
+          {
+            "from": "PaymentService/Data/PostPaymentRow.cs",
+            "to": "Portal/Models/PaymentResultModel.cs",
+            "common": [
+              "property PaymentId",
+              "property Status",
+              "property AccountBalance"
+            ]
+          },
+          {
+            "from": "PaymentService/PaymentService.cs",
+            "to": "Portal/Controllers/PaymentsController.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          }
+        ],
+        "left": 23,
+        "right": 33,
+        "score": 0.25
+      },
+      {
+        "matched": 3,
+        "files": [
+          {
+            "from": "PaymentService/Data/PaymentsContext.cs",
+            "to": "Gateway/Wcf/HubProxy.cs",
+            "common": [
+              "method PostPayment"
+            ]
+          },
+          {
+            "from": "PaymentService/PaymentService.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          }
+        ],
+        "left": 23,
+        "right": 16,
+        "score": 0.15384615384615385
+      },
+      {
+        "matched": 8,
+        "files": [
+          {
+            "from": "PaymentService/Data/Payment.cs",
+            "to": "Contracts/PaymentRequest.cs",
+            "common": [
+              "property AccountNumber",
+              "property Amount"
+            ]
+          },
+          {
+            "from": "PaymentService/Data/PaymentsContext.cs",
+            "to": "Contracts/IPaymentHub.cs",
+            "common": [
+              "method PostPayment"
+            ]
+          },
+          {
+            "from": "PaymentService/Data/PostPaymentRow.cs",
+            "to": "Contracts/PaymentResult.cs",
+            "common": [
+              "property PaymentId",
+              "property Status",
+              "property AccountBalance"
+            ]
+          },
+          {
+            "from": "PaymentService/PaymentService.cs",
+            "to": "Contracts/IPaymentService.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          }
+        ],
+        "left": 23,
+        "right": 20,
+        "score": 0.37209302325581395
+      },
+      {
+        "matched": 1,
+        "files": [
+          {
+            "from": "PaymentService/Data/PaymentsContext.cs",
+            "to": "Hub/PaymentHub.cs",
+            "common": [
+              "method PostPayment"
+            ]
+          }
+        ],
+        "left": 23,
+        "right": 11,
+        "score": 0.058823529411764705
+      },
+      null,
+      {
+        "matched": 0,
+        "files": [],
+        "left": 23,
+        "right": 2,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 23,
+        "right": 1,
+        "score": 0
+      },
+      {
+        "matched": 3,
+        "files": [
+          {
+            "from": "PaymentService/Data/PaymentsContext.cs",
+            "to": "Archive/file3",
+            "common": [
+              "method PostPayment"
+            ]
+          },
+          {
+            "from": "PaymentService/PaymentService.cs",
+            "to": "Archive/file0",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          }
+        ],
+        "left": 23,
+        "right": 16,
+        "score": 0.15384615384615385
+      }
+    ],
+    [
+      {
+        "matched": 0,
+        "files": [],
+        "left": 2,
+        "right": 33,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 2,
+        "right": 16,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 2,
+        "right": 20,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 2,
+        "right": 11,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 2,
+        "right": 23,
+        "score": 0
+      },
+      null,
+      {
+        "matched": 0,
+        "files": [],
+        "left": 2,
+        "right": 1,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 2,
+        "right": 16,
+        "score": 0
+      }
+    ],
+    [
+      {
+        "matched": 0,
+        "files": [],
+        "left": 1,
+        "right": 33,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 1,
+        "right": 16,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 1,
+        "right": 20,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 1,
+        "right": 11,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 1,
+        "right": 23,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 1,
+        "right": 2,
+        "score": 0
+      },
+      null,
+      {
+        "matched": 0,
+        "files": [],
+        "left": 1,
+        "right": 16,
+        "score": 0
+      }
+    ],
+    [
+      {
+        "matched": 3,
+        "files": [
+          {
+            "from": "Archive/file0",
+            "to": "Portal/Controllers/PaymentsController.cs",
+            "common": [
+              "class PaymentsController",
+              "method Post",
+              "method Get"
+            ]
+          }
+        ],
+        "left": 16,
+        "right": 33,
+        "score": 0.12244897959183673
+      },
+      {
+        "matched": 16,
+        "files": [
+          {
+            "from": "Archive/file0",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "common": [
+              "class PaymentsController",
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Archive/file1",
+            "to": "Gateway/Gateway.csproj",
+            "common": [
+              "library Gateway"
+            ]
+          },
+          {
+            "from": "Archive/file2",
+            "to": "Gateway/GatewaySettings.cs",
+            "common": [
+              "class GatewaySettings",
+              "field WorkloadKey",
+              "field EnvironmentKey",
+              "property Workload",
+              "property Environment"
+            ]
+          },
+          {
+            "from": "Archive/file3",
+            "to": "Gateway/Wcf/HubProxy.cs",
+            "common": [
+              "class HubProxy",
+              "field EndpointName",
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          },
+          {
+            "from": "Archive/file4",
+            "to": "Gateway/Web.config",
+            "common": [
+              "setting Gateway.Workload",
+              "setting Gateway.Environment",
+              "endpoint PaymentHub"
+            ]
+          }
+        ],
+        "left": 16,
+        "right": 16,
+        "score": 1
+      },
+      {
+        "matched": 6,
+        "files": [
+          {
+            "from": "Archive/file0",
+            "to": "Contracts/IPaymentService.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Archive/file2",
+            "to": "Contracts/PaymentQuery.cs",
+            "common": [
+              "property Workload",
+              "property Environment"
+            ]
+          },
+          {
+            "from": "Archive/file3",
+            "to": "Contracts/IPaymentHub.cs",
+            "common": [
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          }
+        ],
+        "left": 16,
+        "right": 20,
+        "score": 0.3333333333333333
+      },
+      {
+        "matched": 2,
+        "files": [
+          {
+            "from": "Archive/file3",
+            "to": "Hub/PaymentHub.cs",
+            "common": [
+              "method PostPayment",
+              "method GetPayment"
+            ]
+          }
+        ],
+        "left": 16,
+        "right": 11,
+        "score": 0.14814814814814814
+      },
+      {
+        "matched": 3,
+        "files": [
+          {
+            "from": "Archive/file0",
+            "to": "PaymentService/PaymentService.cs",
+            "common": [
+              "method Post",
+              "method Get"
+            ]
+          },
+          {
+            "from": "Archive/file3",
+            "to": "PaymentService/Data/PaymentsContext.cs",
+            "common": [
+              "method PostPayment"
+            ]
+          }
+        ],
+        "left": 16,
+        "right": 23,
+        "score": 0.15384615384615385
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 16,
+        "right": 2,
+        "score": 0
+      },
+      {
+        "matched": 0,
+        "files": [],
+        "left": 16,
+        "right": 1,
+        "score": 0
+      },
+      null
+    ]
+  ],
+  "calls": [
+    {
+      "from": 0,
+      "to": 1,
+      "evidence": "HTTP POST api/payments and GET api/payments/{paymentId} at Portal.GatewayBaseUrl"
+    },
+    {
+      "from": 1,
+      "to": 3,
+      "evidence": "client endpoint address net.tcp://hub.onprem.example:8731/PaymentHub matches the hub's service endpoint"
+    },
+    {
+      "from": 3,
+      "to": 4,
+      "evidence": "client endpoint address net.tcp://payments.onprem.example:8732/PaymentService matches the service endpoint"
+    },
+    {
+      "from": 4,
+      "to": 5,
+      "evidence": "EXEC dbo.usp_PostPayment through Database.SqlQuery"
+    },
+    {
+      "from": 4,
+      "to": 5,
+      "evidence": "the procedure's result columns PaymentId, Status and AccountBalance"
+    },
+    {
+      "from": 4,
+      "to": 5,
+      "evidence": "[Table(\"Payment\", Schema = \"dbo\")] maps the entity to the table"
+    },
+    {
+      "from": 5,
+      "to": 6,
+      "evidence": "four-part name ORACLE_CENTRAL..CENTRAL.ACCOUNT through the linked server"
+    }
+  ]
+}

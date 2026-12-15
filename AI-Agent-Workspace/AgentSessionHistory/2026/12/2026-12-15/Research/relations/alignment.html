@@ -1,0 +1,114 @@
+<!-- Offline evidence sheet. Each cell compares a pair from the same two independent inputs. -->
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Following a payment · Live Documentation</title>
+<style>
+*{box-sizing:border-box}
+body{background:#14171b;color:#eee;font:15px/1.45 system-ui,sans-serif;margin:0}
+main{max-width:1160px;padding:24px 30px 35px;margin:auto}
+header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0} h1{font-size:27px;font-weight:520;letter-spacing:-.7px} h2{font-size:18px;font-weight:540}
+p{color:#bac2ca} nav{justify-content:start;gap:7px;margin:17px 0 22px}
+button, label{font:inherit;font-size:14px;cursor:pointer}
+label{padding:6px 0;display:flex;align-items:center;gap:8px}input{accent-color:#83caff;width:17px;height:17px}
+button{border:1px solid #474f59;color:inherit;background:#222730;border-radius:5px;padding:5px 11px}
+button:hover, button:focus-visible {background:#36404c;outline:2px solid #aebdca;outline-offset:1px}
+nav button[aria-pressed=true]{background:#e0e7f0;color:#191e28}
+#maps,#facts{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+table{border-spacing:4px;width:100%;table-layout:fixed;margin-top:9px}
+th{text-align:left;font-weight:450;font-size:14px;color:#c5cbd4}
+thead th{font:13px ui-monospace,monospace;text-align:center}
+th:first-child{width:130px;text-align:left}
+td{padding:0;text-align:center;color:#667384}
+td button{color:#fff;position:relative;font:15px ui-monospace,monospace;width:100%;height:31px;padding:0;border:0;border-radius:3px;background:#242b33}
+td button[aria-pressed=true]{outline:2px solid white;outline-offset:0}
+td button:hover,td button:focus-visible{z-index:1}
+tr.on th,th.on{font-weight:650;color:white}
+#maps p{font-size:14px;margin-top:3px}
+#maps section:first-child h2,#facts section:first-child b{color:#84cbfe}
+#maps section:last-child h2,#facts section:last-child b{color:#8be7be}
+#focus{border-top:1px solid #414a53;margin:19px 0 10px;padding-top:16px}
+#facts p{margin:5px 0;overflow-wrap:anywhere}#facts span{color:#f1f5fc}
+#facts section{min-width:0} small{font-size:13px;color:#abb4be}
+details{margin-top:16px;color:#bbc4ce}summary{cursor:pointer;width:fit-content}
+@media(max-width:940px){main{padding:15px}#maps,#facts{grid-template-columns:1fr;gap:16px}}
+@media(max-width:530px){th:first-child{width:106px} table{border-spacing:3px}th,thead th{font-size:12px;white-space:nowrap}td button{font-size:13px}}
+</style>
+<main>
+<header><h1>Following a payment</h1><label><input type="checkbox" id="copy">Add an unconnected copy of Gateway</label></header>
+<nav aria-label="Compare pairs" id="presets"></nav>
+<div id="maps">
+<section><h2>Which systems look alike?</h2><p>Public names aligned in order within pairs of files</p><div id="similar"></div></section>
+<section><h2>Which systems connect directly?</h2><p>Hand-checked remote file pairs, from row to column</p><div id="direct"></div></section>
+</div>
+<div id="focus" aria-live="polite"></div>
+<details><summary>How to read these comparisons</summary><p>Select a cell in either table to inspect both. Column numbers match row numbers. A dot means zero matches in the selected evidence. A blank diagonal skips self-comparisons. The shading on the left uses twice the matches divided by both symbol counts together. Common names can match by chance. Names and kinds must agree. Each file can match once in a comparison. No edges entered the alignment.</p><p>The hand-checked list describes this example. An absent entry tells us only that the list has no such direct pair. Multiple file pairs can share a road. The copy reuses Gateway’s complete public lists under different file names with no new connections. None of these counts measures runtime activity.</p></details>
+</main>
+<script>
+const {display,pairs,calls}=/*MEASURED*/;
+const get=id=>document.getElementById(id);
+let a=0,b=4;
+function add(container,tag,text,cl){
+ const el=document.createElement(tag);if(text!==undefined) el.textContent=text;
+ if(cl)el.className=cl;
+ container.append(el);return el;
+}
+const shortcuts=[[0,4,"Portal to PaymentService"],[0,1,"Portal to Gateway"],[4,5,"PaymentService to SQL"],[5,6,"SQL to Oracle"],[1,7,"Gateway to its copy"]];
+const pressed=(btn,s)=>btn.setAttribute('aria-pressed',String(s));
+const chosen=(i,j)=>a===i&&b===j;
+const direct=(i,j)=>calls.filter(c=>c.from===i&&c.to===j);
+function select(i,j){
+ a=i;b=j;
+ for(const cell of document.querySelectorAll('td button')) pressed(cell, chosen(+cell.dataset.i,+cell.dataset.j));
+ for(const h of document.querySelectorAll('th[data-n]')) h.classList.toggle('on',+h.dataset.n===(h.scope==='row'?i:j));
+ for(const [x,y,_,btn] of shortcuts) pressed(btn,chosen(x,y));
+ const area=get('focus');area.replaceChildren();
+ add(area,"h2",display[i]+" → "+display[j]);
+ const facts=add(area,"div");facts.id="facts";
+ const left=add(facts,"section"),right=add(facts,"section");
+ const r=pairs[i][j],links=direct(i,j);
+ add(left,"b",r.matched+" aligned out of "+r.left+" and "+r.right+" public names");
+ for(const f of r.files){
+  const p=add(left,"p");
+  add(p,'span',f.common.map(s=>s.slice(s.indexOf(' ')+1)).join('  ·  '));
+  add(p,'br');add(p,'small',f.from.slice(f.from.lastIndexOf('/')+1)+" ↔ "+f.to.slice(f.to.lastIndexOf('/')+1))
+ }
+ if(!r.matched)add(left,"p","No public names of the same kind align.");
+ add(right,"b",links.length?links.length+" direct file "+(links.length===1?"pair":"pairs"):"No listed direct pair in this direction");
+ for(const link of links)add(right,"p",link.evidence);
+ if(i===0&&j===4)add(right,"p","The hand-checked path goes through Gateway and Hub before reaching PaymentService.");
+ if(i===7||j===7)add(right,"p","This copy has no declared or measured route. Its public names came from Gateway.");
+ if(!links.length&&direct(j,i).length)add(right,"p","The reverse direction has a listed connection.");
+}
+function draw(){
+ const list=display.slice(0,get("copy").checked?8:7);
+ for (const [id,role] of [["similar","aligned names"],["direct","direct pairs"]]){
+ const container=get(id);container.replaceChildren();
+ const table=add(container,"table");table.setAttribute("aria-label",role);
+ const head=add(add(table,"thead"),"tr");add(head,"th","System");
+ list.forEach((name,j)=>{const h=add(head,"th",j+1);h.scope='col';h.dataset.n=j;h.title=name;});
+ const tbody=add(table,"tbody");
+ list.forEach((s,i)=>{
+  const tr=add(tbody,"tr"); const h=add(tr,"th",(i+1)+"   "+s);h.scope='row';h.dataset.n=i;
+  list.forEach((t,j)=>{
+   const cell=add(tr,"td");if(i===j)return;
+   const similar=id==="similar",r=pairs[i][j],n=similar?r.matched:direct(i,j).length;
+   const btn=add(cell,"button",n||"·");btn.dataset.i=i;btn.dataset.j=j;
+   btn.title=s+" → "+t+" · "+n+" "+role;btn.setAttribute("aria-label",btn.title);
+   if(n){btn.style.background=similar?'rgba(61,151,222,'+(.23+.38*Math.sqrt(r.score))+')':'#1f6755'}
+   else btn.style.color="#adb9c6";
+   btn.addEventListener('click',()=>select(i,j));
+  });
+ });
+ }
+ select(a,b);
+}
+for(const row of shortcuts){
+ const [i,j,label]=row,btn=add(get("presets"),"button",label);row.push(btn);
+ btn.addEventListener('click',()=>{if(j===7&&!get("copy").checked){get("copy").checked=true;draw()}select(i,j)});
+}
+get("copy").addEventListener("change",()=>{if(!get("copy").checked&&(a===7||b===7)){a=0;b=4}draw()});
+draw();
+</script></html>

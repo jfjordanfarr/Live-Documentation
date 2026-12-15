@@ -1,0 +1,396 @@
+{
+  "scan": "827569e740bbee0baf65185796c93350c6236014e6f4474515eb84402f593f28",
+  "syntaxCounts": {
+    "files": 21,
+    "methods": 21,
+    "explicitPrivate": 2,
+    "invocations": 38
+  },
+  "checks": [
+    "Microsoft.CodeAnalysis.CSharp 4.12.0.0",
+    "scip-dotnet 0.2.14"
+  ],
+  "syntax": [
+    {
+      "file": "Gateway/Controllers/PaymentsController.cs",
+      "storedMethodRows": [
+        "Post",
+        "Get"
+      ],
+      "selectedInvocations": [
+        {
+          "line": 19,
+          "context": [
+            "Post"
+          ],
+          "receiver": "hub",
+          "name": "PostPayment",
+          "args": [
+            "request"
+          ]
+        },
+        {
+          "line": 32,
+          "context": [
+            "Get"
+          ],
+          "receiver": "hub",
+          "name": "GetPayment",
+          "args": [
+            "query"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Gateway/Wcf/HubProxy.cs",
+      "storedMethodRows": [
+        "PostPayment",
+        "GetPayment"
+      ],
+      "selectedInvocations": [
+        {
+          "line": 16,
+          "context": [
+            "PostPayment"
+          ],
+          "receiver": null,
+          "name": "Call",
+          "args": [
+            "lambda_expression"
+          ]
+        },
+        {
+          "line": 16,
+          "context": [
+            "PostPayment",
+            "lambda_expression"
+          ],
+          "receiver": "hub",
+          "name": "PostPayment",
+          "args": [
+            "request"
+          ]
+        },
+        {
+          "line": 18,
+          "context": [
+            "GetPayment"
+          ],
+          "receiver": null,
+          "name": "Call",
+          "args": [
+            "lambda_expression"
+          ]
+        },
+        {
+          "line": 18,
+          "context": [
+            "GetPayment",
+            "lambda_expression"
+          ],
+          "receiver": "hub",
+          "name": "GetPayment",
+          "args": [
+            "query"
+          ]
+        },
+        {
+          "line": 26,
+          "context": [
+            "private Call"
+          ],
+          "receiver": null,
+          "name": "operation",
+          "args": [
+            "channel"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Hub/PaymentHub.cs",
+      "storedMethodRows": [
+        "PostPayment",
+        "GetPayment"
+      ],
+      "selectedInvocations": [
+        {
+          "line": 18,
+          "context": [
+            "PostPayment"
+          ],
+          "receiver": null,
+          "name": "Forward",
+          "args": [
+            "member_access_expression",
+            "member_access_expression",
+            "lambda_expression"
+          ]
+        },
+        {
+          "line": 18,
+          "context": [
+            "PostPayment",
+            "lambda_expression"
+          ],
+          "receiver": "service",
+          "name": "Post",
+          "args": [
+            "request"
+          ]
+        },
+        {
+          "line": 23,
+          "context": [
+            "GetPayment"
+          ],
+          "receiver": null,
+          "name": "Forward",
+          "args": [
+            "member_access_expression",
+            "member_access_expression",
+            "lambda_expression"
+          ]
+        },
+        {
+          "line": 23,
+          "context": [
+            "GetPayment",
+            "lambda_expression"
+          ],
+          "receiver": "service",
+          "name": "Get",
+          "args": [
+            "query"
+          ]
+        },
+        {
+          "line": 28,
+          "context": [
+            "private Forward"
+          ],
+          "receiver": "ServiceRouting",
+          "name": "EndpointNameFor",
+          "args": [
+            "workload",
+            "environment"
+          ]
+        },
+        {
+          "line": 32,
+          "context": [
+            "private Forward"
+          ],
+          "receiver": null,
+          "name": "operation",
+          "args": [
+            "channel"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Portal/Controllers/PaymentsController.cs",
+      "storedMethodRows": [
+        "Post",
+        "Get"
+      ],
+      "selectedInvocations": [
+        {
+          "line": 22,
+          "context": [
+            "Post"
+          ],
+          "receiver": "gateway",
+          "name": "PostPaymentAsync",
+          "args": [
+            "request"
+          ]
+        },
+        {
+          "line": 30,
+          "context": [
+            "Get"
+          ],
+          "receiver": "gateway",
+          "name": "GetPaymentAsync",
+          "args": [
+            "paymentId"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "Portal/Services/GatewayClient.cs",
+      "storedMethodRows": [
+        "PostPaymentAsync",
+        "GetPaymentAsync"
+      ],
+      "selectedInvocations": [
+        {
+          "line": 26,
+          "context": [
+            "PostPaymentAsync"
+          ],
+          "receiver": "Http",
+          "name": "PostAsJsonAsync",
+          "args": [
+            "new Uri(baseUrl, string_literal)",
+            "request"
+          ]
+        },
+        {
+          "line": 33,
+          "context": [
+            "GetPaymentAsync"
+          ],
+          "receiver": "Http",
+          "name": "GetAsync",
+          "args": [
+            "new Uri(baseUrl, binary_expression)"
+          ]
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "from": "Portal/Controllers/PaymentsController.cs",
+      "to": "Portal/Services/GatewayClient.cs",
+      "stored": [
+        {
+          "from": null,
+          "to": "symbol-gatewayclient-class",
+          "kind": "import"
+        }
+      ],
+      "roslynMembers": [
+        "GatewayClient.GetPaymentAsync",
+        "GatewayClient.PostPaymentAsync"
+      ],
+      "scipSymbols": [
+        "Services/GatewayClient#",
+        "Services/GatewayClient#GetPaymentAsync().",
+        "Services/GatewayClient#PostPaymentAsync()."
+      ]
+    },
+    {
+      "from": "Portal/Services/GatewayClient.cs",
+      "to": "Gateway/Controllers/PaymentsController.cs",
+      "stored": [
+        {
+          "from": null,
+          "to": "symbol-get",
+          "kind": "import",
+          "basis": "contract"
+        },
+        {
+          "from": null,
+          "to": "symbol-post",
+          "kind": "import",
+          "basis": "contract"
+        }
+      ],
+      "roslynMembers": null,
+      "scipSymbols": null
+    },
+    {
+      "from": "Gateway/Controllers/PaymentsController.cs",
+      "to": "Gateway/Wcf/HubProxy.cs",
+      "stored": [
+        {
+          "from": null,
+          "to": "symbol-hubproxy",
+          "kind": "import"
+        }
+      ],
+      "roslynMembers": [
+        "HubProxy.GetPayment",
+        "HubProxy.PostPayment"
+      ],
+      "scipSymbols": [
+        "Wcf/HubProxy#",
+        "Wcf/HubProxy#GetPayment().",
+        "Wcf/HubProxy#PostPayment()."
+      ]
+    },
+    {
+      "from": "Hub/PaymentHub.cs",
+      "to": "Hub/ServiceRouting.cs",
+      "stored": [
+        {
+          "from": null,
+          "to": "symbol-servicerouting",
+          "kind": "import"
+        }
+      ],
+      "roslynMembers": [
+        "ServiceRouting.EndpointNameFor"
+      ],
+      "scipSymbols": [
+        "Hub/ServiceRouting#",
+        "Hub/ServiceRouting#EndpointNameFor()."
+      ]
+    },
+    {
+      "from": "Gateway/Controllers/PaymentsController.cs",
+      "to": "Gateway/GatewaySettings.cs",
+      "stored": [
+        {
+          "from": "symbol-get",
+          "to": "symbol-environment",
+          "kind": "import"
+        },
+        {
+          "from": "symbol-get",
+          "to": "symbol-workload",
+          "kind": "import"
+        },
+        {
+          "from": "symbol-post",
+          "to": "symbol-environment",
+          "kind": "import"
+        },
+        {
+          "from": "symbol-post",
+          "to": "symbol-workload",
+          "kind": "import"
+        }
+      ],
+      "roslynMembers": [
+        "GatewaySettings.Environment",
+        "GatewaySettings.Workload"
+      ],
+      "scipSymbols": [
+        "Gateway/GatewaySettings#",
+        "Gateway/GatewaySettings#Environment.",
+        "Gateway/GatewaySettings#Workload."
+      ]
+    }
+  ],
+  "sameSyntaxWithFieldAndShadowingParameter": [
+    {
+      "line": 3,
+      "context": [
+        "Read"
+      ],
+      "receiver": "client",
+      "name": "GetStringAsync",
+      "args": [
+        "string_literal"
+      ]
+    },
+    {
+      "line": 4,
+      "context": [
+        "Warm"
+      ],
+      "receiver": "client",
+      "name": "GetStringAsync",
+      "args": [
+        "string_literal"
+      ]
+    }
+  ]
+}

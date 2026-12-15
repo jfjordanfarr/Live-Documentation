@@ -1,0 +1,69 @@
+{
+  "provider": "export class Channel { static open(): void {} }\n",
+  "identical": true,
+  "variants": [
+    {
+      "body": "void Channel.open();",
+      "consumer": "import { Channel } from \"./channel\";\nexport class Stream extends Channel {\n  start(): void { void Channel.open(); }\n}\n",
+      "sha256": "02396c56bd7890f025fa66e4cab240e998981f136ceb65621d7528e6eebbe0e3",
+      "bytes": 527,
+      "edges": [
+        {
+          "kind": "import",
+          "label": "Channel",
+          "to": "channel.ts",
+          "toSymbol": "symbol-channel"
+        },
+        {
+          "kind": "extends",
+          "label": "Channel",
+          "to": "channel.ts",
+          "toSymbol": "symbol-channel",
+          "from": "symbol-stream"
+        }
+      ]
+    },
+    {
+      "body": "void Channel.open;",
+      "consumer": "import { Channel } from \"./channel\";\nexport class Stream extends Channel {\n  start(): void { void Channel.open;   }\n}\n",
+      "sha256": "02396c56bd7890f025fa66e4cab240e998981f136ceb65621d7528e6eebbe0e3",
+      "bytes": 527,
+      "edges": [
+        {
+          "kind": "import",
+          "label": "Channel",
+          "to": "channel.ts",
+          "toSymbol": "symbol-channel"
+        },
+        {
+          "kind": "extends",
+          "label": "Channel",
+          "to": "channel.ts",
+          "toSymbol": "symbol-channel",
+          "from": "symbol-stream"
+        }
+      ]
+    },
+    {
+      "body": "void 0;",
+      "consumer": "import { Channel } from \"./channel\";\nexport class Stream extends Channel {\n  start(): void { void 0;              }\n}\n",
+      "sha256": "02396c56bd7890f025fa66e4cab240e998981f136ceb65621d7528e6eebbe0e3",
+      "bytes": 527,
+      "edges": [
+        {
+          "kind": "import",
+          "label": "Channel",
+          "to": "channel.ts",
+          "toSymbol": "symbol-channel"
+        },
+        {
+          "kind": "extends",
+          "label": "Channel",
+          "to": "channel.ts",
+          "toSymbol": "symbol-channel",
+          "from": "symbol-stream"
+        }
+      ]
+    }
+  ]
+}

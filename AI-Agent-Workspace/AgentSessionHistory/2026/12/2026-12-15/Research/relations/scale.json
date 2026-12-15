@@ -1,0 +1,90 @@
+{
+  "scan": "520d47db586d5b9b8fee49f6f0e5cd103afe8fa4c4ccff206d0c0095ec15b25f",
+  "files": 1104,
+  "skipped": [],
+  "summary": {
+    "published": {
+      "total": 4185,
+      "median": 0,
+      "p95": 16,
+      "max": 64,
+      "file": "packages/explorer/src/client/types.ts"
+    },
+    "functions": {
+      "total": 5000,
+      "median": 2,
+      "p95": 16,
+      "max": 109,
+      "file": "packages/engine/src/live-docs/adapters/csharp.ts"
+    },
+    "methods": {
+      "total": 939,
+      "median": 0,
+      "p95": 3,
+      "max": 153,
+      "file": "packages/explorer/src/client/views/localView/controller.ts"
+    },
+    "privateMethods": {
+      "total": 304,
+      "median": 0,
+      "p95": 0,
+      "max": 88,
+      "file": "packages/explorer/src/client/views/worldMap/controller.ts"
+    },
+    "arrows": {
+      "total": 25591,
+      "median": 13,
+      "p95": 77,
+      "max": 411,
+      "file": "packages/explorer/src/client/views/forceGraphLayout.test.ts"
+    },
+    "functionExpressions": {
+      "total": 10,
+      "median": 0,
+      "p95": 0,
+      "max": 2,
+      "file": "packages/explorer/src/client/views/forceGraphLayout.test.ts"
+    },
+    "variables": {
+      "total": 56976,
+      "median": 23,
+      "p95": 175,
+      "max": 1206,
+      "file": "packages/explorer/src/client/views/forceGraphView.ts"
+    },
+    "parameters": {
+      "total": 32031,
+      "median": 13,
+      "p95": 106,
+      "max": 670,
+      "file": "packages/engine/src/live-docs/adapters/csharp.ts"
+    },
+    "callSites": {
+      "total": 172347,
+      "median": 78,
+      "p95": 522,
+      "max": 2343,
+      "file": "packages/explorer/src/client/views/forceGraphView.ts"
+    },
+    "constructions": {
+      "total": 7032,
+      "median": 2,
+      "p95": 25,
+      "max": 234,
+      "file": "packages/explorer/src/client/views/forceGraphView.ts"
+    }
+  },
+  "widest": {
+    "path": "packages/explorer/src/client/views/forceGraphView.ts",
+    "published": 8,
+    "functions": 85,
+    "methods": 0,
+    "privateMethods": 0,
+    "arrows": 307,
+    "functionExpressions": 0,
+    "variables": 1206,
+    "parameters": 394,
+    "callSites": 2343,
+    "constructions": 234
+  }
+}

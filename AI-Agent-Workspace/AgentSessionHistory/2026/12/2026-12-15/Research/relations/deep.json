@@ -1,0 +1,151 @@
+[
+  {
+    "title": "Invoke",
+    "source": "import { Channel } from \"./channel\";\nexport class Stream extends Channel {\n  start(): void { void Channel.open(); }\n}\n",
+    "edges": [
+      {
+        "kind": "import",
+        "label": "Channel",
+        "to": "channel.ts",
+        "toSymbol": "symbol-channel"
+      },
+      {
+        "kind": "extends",
+        "label": "Channel",
+        "to": "channel.ts",
+        "toSymbol": "symbol-channel",
+        "from": "symbol-stream"
+      }
+    ],
+    "sites": [
+      {
+        "owner": "start",
+        "priv": false,
+        "name": "Channel.open",
+        "invoked": true,
+        "line": 3,
+        "target": "channel.ts",
+        "targetLine": 1
+      }
+    ]
+  },
+  {
+    "title": "Read",
+    "source": "import { Channel } from \"./channel\";\nexport class Stream extends Channel {\n  start(): void { void Channel.open;   }\n}\n",
+    "edges": [
+      {
+        "kind": "import",
+        "label": "Channel",
+        "to": "channel.ts",
+        "toSymbol": "symbol-channel"
+      },
+      {
+        "kind": "extends",
+        "label": "Channel",
+        "to": "channel.ts",
+        "toSymbol": "symbol-channel",
+        "from": "symbol-stream"
+      }
+    ],
+    "sites": [
+      {
+        "owner": "start",
+        "priv": false,
+        "name": "Channel.open",
+        "invoked": false,
+        "line": 3,
+        "target": "channel.ts",
+        "targetLine": 1
+      }
+    ]
+  },
+  {
+    "title": "Neither",
+    "source": "import { Channel } from \"./channel\";\nexport class Stream extends Channel {\n  start(): void { void 0;              }\n}\n",
+    "edges": [
+      {
+        "kind": "import",
+        "label": "Channel",
+        "to": "channel.ts",
+        "toSymbol": "symbol-channel"
+      },
+      {
+        "kind": "extends",
+        "label": "Channel",
+        "to": "channel.ts",
+        "toSymbol": "symbol-channel",
+        "from": "symbol-stream"
+      }
+    ],
+    "sites": []
+  },
+  {
+    "title": "Private helper",
+    "source": "import { Channel } from \"./channel\";\nexport class Stream extends Channel {\n  start(): void { this.begin(); }\n  private begin(): void { void Channel.open(); }\n}\n",
+    "edges": [
+      {
+        "kind": "import",
+        "label": "Channel",
+        "to": "channel.ts",
+        "toSymbol": "symbol-channel"
+      },
+      {
+        "kind": "extends",
+        "label": "Channel",
+        "to": "channel.ts",
+        "toSymbol": "symbol-channel",
+        "from": "symbol-stream"
+      }
+    ],
+    "sites": [
+      {
+        "owner": "start",
+        "priv": false,
+        "name": "this.begin",
+        "invoked": true,
+        "line": 3,
+        "target": "stream.ts",
+        "targetLine": 4
+      },
+      {
+        "owner": "begin",
+        "priv": true,
+        "name": "Channel.open",
+        "invoked": true,
+        "line": 4,
+        "target": "channel.ts",
+        "targetLine": 1
+      }
+    ]
+  },
+  {
+    "title": "Local namesake",
+    "source": "import { Channel } from \"./channel\";\nexport class Stream extends Channel {\n  start(): void { const Channel = { open(): void {} }; void Channel.open(); }\n}\n",
+    "edges": [
+      {
+        "kind": "import",
+        "label": "Channel",
+        "to": "channel.ts",
+        "toSymbol": "symbol-channel"
+      },
+      {
+        "kind": "extends",
+        "label": "Channel",
+        "to": "channel.ts",
+        "toSymbol": "symbol-channel",
+        "from": "symbol-stream"
+      }
+    ],
+    "sites": [
+      {
+        "owner": "start",
+        "priv": false,
+        "name": "Channel.open",
+        "invoked": true,
+        "line": 3,
+        "target": "stream.ts",
+        "targetLine": 3
+      }
+    ]
+  }
+]

@@ -1,0 +1,714 @@
+[
+  {
+    "scenario": "original",
+    "scan": "fac6424b765b2435037e1da9d0f37d2ee4a67c5a061d5d73cb66b233ac62e459",
+    "bytes": 7455,
+    "sha256": "fe9ce9baa28296e6cbdabcfbe5ed5e17ac570860dd4dc33c66a0e65ae0f94ee4",
+    "equalsOriginal": true,
+    "mentions": [
+      "HttpResponseMessage response = await Http.PostAsJsonAsync(new Uri(baseUrl, \"api/payments\"), request);"
+    ],
+    "binding": "public static string GatewayBaseUrl  => ConfigurationManager.AppSettings[GatewayBaseUrlKey];",
+    "hasConfigKey": true,
+    "served": [
+      {
+        "name": "POST api/payments",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [
+      {
+        "from": "portal",
+        "to": "gateway",
+        "door": {
+          "name": "POST api/payments",
+          "kind": "route"
+        },
+        "basis": "contract",
+        "edges": 1,
+        "lines": [
+          {
+            "from": "Portal/Services/GatewayClient.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "label": "PaymentsController.POST api/payments",
+            "kind": "import",
+            "toSymbol": "symbol-post",
+            "basis": "contract"
+          }
+        ]
+      }
+    ],
+    "unmatched": [],
+    "postEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Gateway/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "retained": {
+      "post": true,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  },
+  {
+    "scenario": "noUse",
+    "scan": "26e5cf73cfaa94933c00ec5a45586dbc9c25cd60546b326cf779a27bc18495f5",
+    "bytes": 7455,
+    "sha256": "10345fa9ef695102adbe45646917e7045347b9e25d461696f154a09df7285ed4",
+    "equalsOriginal": false,
+    "mentions": [],
+    "binding": "public static string GatewayBaseUrl  => ConfigurationManager.AppSettings[GatewayBaseUrlKey];",
+    "hasConfigKey": true,
+    "served": [
+      {
+        "name": "POST api/payments",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [],
+    "unmatched": [],
+    "postEdges": [],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "retained": {
+      "post": false,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  },
+  {
+    "scenario": "twoClients",
+    "scan": "f6395a923e15a15dd07d2e793c84ee6feedb432c31462fa184a0125ecaa2e5cc",
+    "bytes": 7521,
+    "sha256": "b521ab3a2507a504dd608cd46c346b46c773a1cb1340c0cf65d136fa045ad388",
+    "equalsOriginal": false,
+    "mentions": [
+      "HttpResponseMessage response = await Http.PostAsJsonAsync(new Uri(baseUrl, \"api/payments\"), request);"
+    ],
+    "binding": "public static string GatewayBaseUrl  => ConfigurationManager.AppSettings[GatewayBaseUrlKey];",
+    "hasConfigKey": true,
+    "served": [
+      {
+        "name": "POST api/payments",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [
+      {
+        "from": "portal",
+        "to": "gateway",
+        "door": {
+          "name": "POST api/payments",
+          "kind": "route"
+        },
+        "basis": "contract",
+        "edges": 2,
+        "lines": [
+          {
+            "from": "Portal/Services/GatewayClient.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "label": "PaymentsController.POST api/payments",
+            "kind": "import",
+            "toSymbol": "symbol-post",
+            "basis": "contract"
+          },
+          {
+            "from": "Portal/Services/SecondClient.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "label": "PaymentsController.POST api/payments",
+            "kind": "import",
+            "toSymbol": "symbol-post",
+            "basis": "contract"
+          }
+        ]
+      }
+    ],
+    "unmatched": [],
+    "postEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Gateway/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "retained": {
+      "post": true,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  },
+  {
+    "scenario": "otherRoute",
+    "scan": "789490325b8e3d587a787ada1f1f7a9faac78ce5a1755f5dcac1beb0d375a2a0",
+    "bytes": 7465,
+    "sha256": "90984e85b54b59cf117d9fb4bebe12181136daa5496395acb274f334538169d6",
+    "equalsOriginal": false,
+    "mentions": [
+      "HttpResponseMessage response = await Http.PostAsJsonAsync(new Uri(baseUrl, \"api/payments\"), request);"
+    ],
+    "binding": "public static string GatewayBaseUrl  => ConfigurationManager.AppSettings[GatewayBaseUrlKey];",
+    "hasConfigKey": true,
+    "served": [
+      {
+        "name": "POST api/payments-v2",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [],
+    "unmatched": [],
+    "postEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "retained": {
+      "post": false,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  },
+  {
+    "scenario": "noProvider",
+    "scan": "b55245742d574cc46b5dfe6242ee4ad1bbd9a49d1592e66d53bf9d267bb76441",
+    "bytes": 7464,
+    "sha256": "143f22741ccd91e3c07e79b10977fbf52b0fcdf6d3ea2d7937483393c924d998",
+    "equalsOriginal": false,
+    "mentions": [
+      "HttpResponseMessage response = await Http.PostAsJsonAsync(new Uri(baseUrl, \"api/payments\"), request);"
+    ],
+    "binding": "public static string GatewayBaseUrl  => ConfigurationManager.AppSettings[GatewayBaseUrlKey];",
+    "hasConfigKey": true,
+    "served": [
+      {
+        "name": "POST api/payments-v2",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [],
+    "unmatched": [
+      {
+        "label": "POST api/payments",
+        "basis": "contract",
+        "opening": "route",
+        "files": [
+          "Portal/Scripts/portal.js",
+          "Portal/Services/GatewayClient.cs"
+        ]
+      }
+    ],
+    "postEdges": [
+      {
+        "kind": "import",
+        "label": "POST api/payments",
+        "basis": "contract",
+        "opening": "route"
+      }
+    ],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "POST api/payments",
+        "basis": "contract",
+        "opening": "route"
+      }
+    ],
+    "retained": {
+      "post": false,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  },
+  {
+    "scenario": "twoProviders",
+    "scan": "e2a2335fb8ebc256b3a09fa600d502e3d72a1a487c42033b38fd1f05f98fdfcd",
+    "bytes": 7525,
+    "sha256": "f800739d08efae4364047a8fd246282a660725b50f516cff41ec60c63e1a1bab",
+    "equalsOriginal": false,
+    "mentions": [
+      "HttpResponseMessage response = await Http.PostAsJsonAsync(new Uri(baseUrl, \"api/payments\"), request);"
+    ],
+    "binding": "public static string GatewayBaseUrl  => ConfigurationManager.AppSettings[GatewayBaseUrlKey];",
+    "hasConfigKey": true,
+    "served": [
+      {
+        "name": "POST api/payments",
+        "kind": "route",
+        "file": "Gateway/Controllers/OtherController.cs"
+      },
+      {
+        "name": "POST api/payments",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [
+      {
+        "from": "portal",
+        "to": "gateway",
+        "door": {
+          "name": "POST api/payments",
+          "kind": "route"
+        },
+        "basis": "contract",
+        "edges": 2,
+        "lines": [
+          {
+            "from": "Portal/Services/GatewayClient.cs",
+            "to": "Gateway/Controllers/OtherController.cs",
+            "label": "OtherController.POST api/payments",
+            "kind": "import",
+            "toSymbol": "symbol-post",
+            "basis": "contract"
+          },
+          {
+            "from": "Portal/Services/GatewayClient.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "label": "PaymentsController.POST api/payments",
+            "kind": "import",
+            "toSymbol": "symbol-post",
+            "basis": "contract"
+          }
+        ]
+      }
+    ],
+    "unmatched": [],
+    "postEdges": [
+      {
+        "kind": "import",
+        "label": "OtherController.POST api/payments",
+        "to": "Gateway/Controllers/OtherController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      },
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Gateway/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "retained": {
+      "post": true,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  },
+  {
+    "scenario": "otherHost",
+    "scan": "fac6424b765b2435037e1da9d0f37d2ee4a67c5a061d5d73cb66b233ac62e459",
+    "bytes": 7455,
+    "sha256": "fe9ce9baa28296e6cbdabcfbe5ed5e17ac570860dd4dc33c66a0e65ae0f94ee4",
+    "equalsOriginal": true,
+    "mentions": [
+      "HttpResponseMessage response = await Http.PostAsJsonAsync(new Uri(baseUrl, \"api/payments\"), request);"
+    ],
+    "binding": "public static string GatewayBaseUrl  => ConfigurationManager.AppSettings[GatewayBaseUrlKey];",
+    "hasConfigKey": true,
+    "served": [
+      {
+        "name": "POST api/payments",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [
+      {
+        "from": "portal",
+        "to": "gateway",
+        "door": {
+          "name": "POST api/payments",
+          "kind": "route"
+        },
+        "basis": "contract",
+        "edges": 1,
+        "lines": [
+          {
+            "from": "Portal/Services/GatewayClient.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "label": "PaymentsController.POST api/payments",
+            "kind": "import",
+            "toSymbol": "symbol-post",
+            "basis": "contract"
+          }
+        ]
+      }
+    ],
+    "unmatched": [],
+    "postEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Gateway/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "retained": {
+      "post": true,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  },
+  {
+    "scenario": "missingKey",
+    "scan": "cc530709a5e2d94d8d8bab586f4d4ff6fcd7b3084cf0a2d20d0d865dc74dfecd",
+    "bytes": 7431,
+    "sha256": "6306282fbe6c212fdf16289612600fd40b5c6a51d77b7b6dba2db9129f3e83b0",
+    "equalsOriginal": false,
+    "mentions": [
+      "HttpResponseMessage response = await Http.PostAsJsonAsync(new Uri(baseUrl, \"api/payments\"), request);"
+    ],
+    "binding": "public static string GatewayBaseUrl  => ConfigurationManager.AppSettings[GatewayBaseUrlKey];",
+    "hasConfigKey": false,
+    "served": [
+      {
+        "name": "POST api/payments",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [
+      {
+        "from": "portal",
+        "to": "gateway",
+        "door": {
+          "name": "POST api/payments",
+          "kind": "route"
+        },
+        "basis": "contract",
+        "edges": 1,
+        "lines": [
+          {
+            "from": "Portal/Services/GatewayClient.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "label": "PaymentsController.POST api/payments",
+            "kind": "import",
+            "toSymbol": "symbol-post",
+            "basis": "contract"
+          }
+        ]
+      }
+    ],
+    "unmatched": [],
+    "postEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Gateway/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "retained": {
+      "post": true,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  },
+  {
+    "scenario": "environment",
+    "scan": "869fd5eaf6e897157eb5d65bd236a49def19750f1ff1f65ab9245762100385e9",
+    "bytes": 7432,
+    "sha256": "2d31b2f039ad7e22a4246fb729b42d821275c2b128e27d2cae6cc9300f510982",
+    "equalsOriginal": false,
+    "mentions": [
+      "HttpResponseMessage response = await Http.PostAsJsonAsync(new Uri(baseUrl, \"api/payments\"), request);"
+    ],
+    "binding": "public static string GatewayBaseUrl  => System.Environment.GetEnvironmentVariable(\"PAYMENT_SERVICE\");",
+    "hasConfigKey": false,
+    "served": [
+      {
+        "name": "POST api/payments",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [
+      {
+        "from": "portal",
+        "to": "gateway",
+        "door": {
+          "name": "POST api/payments",
+          "kind": "route"
+        },
+        "basis": "contract",
+        "edges": 1,
+        "lines": [
+          {
+            "from": "Portal/Services/GatewayClient.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "label": "PaymentsController.POST api/payments",
+            "kind": "import",
+            "toSymbol": "symbol-post",
+            "basis": "contract"
+          }
+        ]
+      }
+    ],
+    "unmatched": [],
+    "postEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Gateway/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "declared": [
+      {
+        "from": "portal",
+        "to": "gateway",
+        "door": {
+          "name": "POST api/payments",
+          "kind": "route"
+        },
+        "basis": "contract",
+        "edges": 1,
+        "lines": [
+          {
+            "from": "Portal/Services/GatewayClient.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "label": "PaymentsController.POST api/payments",
+            "kind": "import",
+            "toSymbol": "symbol-post",
+            "basis": "contract"
+          }
+        ]
+      },
+      {
+        "from": "portal",
+        "to": "gateway",
+        "door": {
+          "name": "POST api/payments",
+          "kind": "route"
+        },
+        "basis": "declared",
+        "edges": 1,
+        "lines": []
+      }
+    ],
+    "retained": {
+      "post": true,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  },
+  {
+    "scenario": "environmentMoved",
+    "scan": "22821695657c91f411afc442d0bbae19227a15621d657e41c4a8c8f450615af9",
+    "bytes": 7432,
+    "sha256": "e68139be4440395e0a36896922bd23095c180cfffb46b5408ba279a9a867ef63",
+    "equalsOriginal": false,
+    "mentions": [
+      "HttpResponseMessage response = await Http.PostAsJsonAsync(new Uri(baseUrl, \"api/payments\"), request);"
+    ],
+    "binding": "public static string GatewayBaseUrl  => System.Environment.GetEnvironmentVariable(\"PAYMENT_SERVICE\");",
+    "hasConfigKey": false,
+    "served": [
+      {
+        "name": "POST api/payments-v2",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [],
+    "unmatched": [],
+    "postEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "retained": {
+      "post": false,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  },
+  {
+    "scenario": "literal",
+    "scan": "e75285ec19492a9727ee8bc02a7511fde8a2fd48e65c7794515af887a105d482",
+    "bytes": 7455,
+    "sha256": "b7771fc56f67613b07c387f035ded0ad2c7e0d602e36f392097d05670af1b760",
+    "equalsOriginal": false,
+    "mentions": [
+      "HttpResponseMessage response = await Http.PostAsJsonAsync(new Uri(\"https://partner.cloud.example/api/payments\"), request);"
+    ],
+    "binding": "public static string GatewayBaseUrl  => ConfigurationManager.AppSettings[GatewayBaseUrlKey];",
+    "hasConfigKey": true,
+    "served": [
+      {
+        "name": "POST api/payments",
+        "kind": "route",
+        "file": "Gateway/Controllers/PaymentsController.cs"
+      }
+    ],
+    "roads": [
+      {
+        "from": "portal",
+        "to": "gateway",
+        "door": {
+          "name": "POST api/payments",
+          "kind": "route"
+        },
+        "basis": "contract",
+        "edges": 1,
+        "lines": [
+          {
+            "from": "Portal/Services/GatewayClient.cs",
+            "to": "Gateway/Controllers/PaymentsController.cs",
+            "label": "PaymentsController.POST api/payments",
+            "kind": "import",
+            "toSymbol": "symbol-post",
+            "basis": "contract"
+          }
+        ]
+      }
+    ],
+    "unmatched": [],
+    "postEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Gateway/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "scriptEdges": [
+      {
+        "kind": "import",
+        "label": "PaymentsController.POST api/payments",
+        "to": "Portal/Controllers/PaymentsController.cs",
+        "toSymbol": "symbol-post",
+        "basis": "contract"
+      }
+    ],
+    "retained": {
+      "post": true,
+      "get": true,
+      "request": true,
+      "query": true
+    },
+    "issues": []
+  }
+]
