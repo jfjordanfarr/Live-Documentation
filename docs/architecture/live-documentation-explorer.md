@@ -1,15 +1,15 @@
 # Live Documentation Explorer
 
-_Current overview as of 2026-12-10 (`packages/explorer/`). On 2026-12-07 the former 359 KB monolith was crystallized into three focused architecture specifications plus the existing World Map and History specifications so each topic has one canonical home._
+_Current overview as of 2026-12-15 (`packages/explorer/`). On 2026-12-07 the former 359 KB monolith was crystallized into three focused architecture specifications plus the existing World Map and History specifications so each topic has one canonical home._
 
 ## Architecture Map (Canonical Specifications)
 
 | Specification | Owns |
 | --- | --- |
 | [Explorer Shell](explorer-shell.md) | App bootstrap, views & Bare frame, `?s=` URL state & `own-settings.ts`, Knowledge Center, Search & Path bar, Evidence reader, 5 unified Display checkboxes, surviving Tuning controls, static & scanner bundles, strict CSP |
-| [2D Local Map](explorer-2d-local-map.md) | Structure & Flow layouts (including on pinned files), Network Simplex placement, directory membranes, wire bundling & Wire Answers, `HUB_LIMIT = 48` folding & hip pins, doorway beams (`data-world-sky`), 3 zoom looks, tap reading, Mirror & transient route mirroring, 2D perf/UX debt |
-| [3D Local Map](explorer-3d-local-map.md) | Direct Three.js renderer, conservative physics & Barnes-Hut `0.3`, Structure Hand (`FieldLift`) & frosted-marble veiled membranes (`DRAWN_FILES = 4096`, `Membrane Frost`), Flow Leiden communities, hollow unsupported spheres, `0 hops` progressive reveal, backing marks, WebGL fallback |
-| [World Map](world-map.md) | System-level isometric board, Structure/Flow modes, dark-mode analytical moon, scale-consistent Local Map entry, multi-repo onboarding |
+| [2D Local Map](explorer-2d-local-map.md) | Structure & Flow layouts (including on pinned files), Network Simplex placement, `Directory Contour`s, wire bundling & Wire Answers, `Show connections` & Quiet Isolate, `HUB_LIMIT = 48` folding & hip pins, doorway beams (`data-world-sky`), pure-GPU monotonic zoom, tap reading, Mirror & transient route mirroring |
+| [3D Local Map](explorer-3d-local-map.md) | Direct Three.js renderer, conservative physics & Barnes-Hut `0.3`, Structure Hand (`FieldLift`), unified concave SDF `Directory Skin`s / `Inner Chamber`s / `Flow Tunnel`s / 3D `Veiled Leaf` pods (`DRAWN_FILES = 4096`, `uFrost`), `Show connections` (`C` ↔ `D`), Flow Leiden communities, hollow unsupported spheres, `0 hops` progressive reveal, backing marks, WebGL fallback |
+| [World Map](world-map.md) | System-level isometric board, `Show connections` quiet rest & multi-pin hop trails, dark-mode analytical moon, scale-consistent Local Map entry, multi-repo onboarding |
 | [Change over Time](change-over-time.md) | `live-docs-history/3`, 5-operation VCS seam, 2D and 3D history scrubber, step panel, and lens cache |
 | [Explorer Design System](../design-system/design-system.md) | Standing cross-view visual tokens (`visual-foundations.md`) and interaction/accessibility rules (`interaction-and-accessibility.md`) |
 

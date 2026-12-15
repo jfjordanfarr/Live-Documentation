@@ -32,16 +32,83 @@ interface OwnerTurn {
   text: string;
 }
 
-/** Parse verbatim Owner turns from an agent-maintained `*.record.md` or legacy Copilot transcript. */
+/** Read a fenced block starting at `startIdx`, returning its text and 1-based line bounds. */
+function readFencedBlock(
+  lines: string[],
+  startIdx: number,
+  maxIdx: number
+): { text: string; startLine: number; endLine: number; nextIdx: number } | null {
+  const startMark = /^ {0,3}(`{3,}|~{3,})/u.exec(lines[startIdx]);
+  if (!startMark) return null;
+  const opener = startMark[1];
+  const body: string[] = [];
+  const startLine = startIdx + 2;
+  for (let m = startIdx + 1; m < maxIdx; m += 1) {
+    const trimmed = lines[m].trim();
+    const closeMark = /^(`{3,}|~{3,})$/u.exec(trimmed);
+    if (closeMark && closeMark[1][0] === opener[0] && closeMark[1].length >= opener.length) {
+      return { text: body.join("\n").trim(), startLine, endLine: m, nextIdx: m + 1 };
+    }
+    body.push(lines[m]);
+  }
+  return { text: body.join("\n").trim(), startLine, endLine: maxIdx, nextIdx: maxIdx };
+}
+
+/**
+ * Parse verbatim Owner turns across all five historical archive formats:
+ *   1. Legacy Copilot Copy-All (`jfjordanfarr:` / `User:` prefixes)
+ *   2. September 2026 Claude Code transcripts (`## Owner · ...`)
+ *   3. Agent-maintained `*.record.md` / `*.export.md` (`## Turn N` with `**Owner**`, `### Owner`, `### User`, `**User**`, or `Received ...` + fence)
+ */
 function extractOwnerTurns(filePath: string): OwnerTurn[] {
   const raw = fs.readFileSync(filePath, "utf8");
   const lines = raw.split(/\r?\n/u);
   const slugger = createSlugger();
   const turns: OwnerTurn[] = [];
+  const isRecordFile = /\.(?:record|export)\.md$/iu.test(filePath);
 
-  // Detect legacy GitHub Copilot copy-all transcript format (`jfjordanfarr:` / `GitHub Copilot:`).
-  const hasRecordHeadings = lines.some((line) => /^## Turn \d+/u.test(line));
-  if (!hasRecordHeadings) {
+  // Pass 1: Scan top-level structure outside code fences.
+  let fence = "";
+  let copilotPrefixCount = 0;
+  let claudeOwnerHeadingCount = 0;
+  interface HeadingPos {
+    level: number;
+    heading: string;
+    anchor: string;
+    lineNo: number;
+    turn: number | null;
+    isOwnerHeading: boolean;
+  }
+  const headings: HeadingPos[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const mark = /^ {0,3}(`{3,}|~{3,})/u.exec(line);
+    if (fence) {
+      if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && line.trim() === mark[1]) fence = "";
+      continue;
+    }
+    if (mark) {
+      fence = mark[1];
+      continue;
+    }
+    if (/^(?:jfjordanfarr|User):/u.test(line)) copilotPrefixCount += 1;
+    const h = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/u.exec(line);
+    if (h) {
+      const level = h[1].length;
+      const heading = h[2];
+      const anchor = slugger.slug(slugText(heading));
+      const tm = level === 2 ? /^Turn\s+(\d+)\b/u.exec(heading) : null;
+      const isOwnerHeading = level === 2 && /^Owner\b/u.test(heading);
+      if (isOwnerHeading) claudeOwnerHeadingCount += 1;
+      headings.push({ level, heading, anchor, lineNo: i + 1, turn: tm ? Number(tm[1]) : null, isOwnerHeading });
+    }
+  }
+
+  const turnHeadings = headings.filter((h) => h.turn !== null);
+
+  // Format 1: Legacy GitHub Copilot copy-all transcripts (`jfjordanfarr:` or `User:`).
+  // Speaker prefixes at column 0 are injected by VS Code Copy-All and override any unclosed fence in pasted logs.
+  if ((!isRecordFile && copilotPrefixCount > 0) || (turnHeadings.length === 0 && claudeOwnerHeadingCount === 0 && copilotPrefixCount > 0)) {
     let seq = 0;
     let active: { startLine: number; buf: string[] } | null = null;
     const flush = (endLine: number): void => {
@@ -63,13 +130,13 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
     for (let i = 0; i < lines.length; i += 1) {
       const line = lines[i];
       const lineNo = i + 1;
-      const ownerPrefix = /^jfjordanfarr:\s*(.*)$/u.exec(line);
+      const ownerPrefix = /^(?:jfjordanfarr|User):\s*(.*)$/u.exec(line);
       if (ownerPrefix) {
         flush(lineNo - 1);
         active = { startLine: lineNo, buf: [ownerPrefix[1]] };
         continue;
       }
-      if (/^(?:GitHub Copilot|Workspace|Claude|Assistant):/u.test(line)) {
+      if (/^(?:GitHub Copilot|Workspace|Claude|Assistant|Copilot):/u.test(line)) {
         flush(lineNo - 1);
         continue;
       }
@@ -79,91 +146,121 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
     return turns;
   }
 
-  // Standard `*.record.md`: track fences globally so `## Turn` inside verbatim fenced blocks never splits turns.
-  let fence = "";
-  interface HeadingPos {
-    turn: number;
-    heading: string;
-    anchor: string;
-    lineNo: number;
+  // Format 2: September 2026 Claude Code transcripts (`## Owner · ...`).
+  if (turnHeadings.length === 0 && claudeOwnerHeadingCount > 0) {
+    const h2s = headings.filter((h) => h.level === 2);
+    let seq = 0;
+    for (let idx = 0; idx < h2s.length; idx += 1) {
+      const cur = h2s[idx];
+      if (!cur.isOwnerHeading) continue;
+      const nextLine = idx + 1 < h2s.length ? h2s[idx + 1].lineNo - 1 : lines.length;
+      let startIdx = cur.lineNo;
+      while (startIdx < nextLine && lines[startIdx].trim() === "") startIdx += 1;
+      let endIdx = nextLine;
+      while (endIdx > startIdx && lines[endIdx - 1].trim() === "") endIdx -= 1;
+      const text = lines.slice(startIdx, endIdx).join("\n").trim();
+      if (!text) continue;
+      seq += 1;
+      turns.push({
+        turn: seq,
+        heading: cur.heading,
+        anchor: cur.anchor,
+        startLine: startIdx + 1,
+        endLine: endIdx,
+        text
+      });
+    }
+    return turns;
   }
-  const headings: HeadingPos[] = [];
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    const mark = /^ {0,3}(`{3,}|~{3,})/u.exec(line);
-    if (fence) {
-      if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && line.trim() === mark[1]) fence = "";
-      continue;
-    }
-    if (mark) {
-      fence = mark[1];
-      continue;
-    }
-    const h = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/u.exec(line);
-    if (h) {
-      const anchor = slugger.slug(slugText(h[2]));
-      const tm = /^Turn\s+(\d+)\b/u.exec(h[2]);
-      if (h[1] === "##" && tm) {
-        headings.push({ turn: Number(tm[1]), heading: h[2], anchor, lineNo: i + 1 });
+
+  // Format 3: Agent-maintained `*.record.md` and `*.export.md` (`## Turn N`).
+  for (let hIdx = 0; hIdx < turnHeadings.length; hIdx += 1) {
+    const cur = turnHeadings[hIdx];
+    const nextLine = hIdx + 1 < turnHeadings.length ? turnHeadings[hIdx + 1].lineNo - 1 : lines.length;
+    const secStart = cur.lineNo; // 0-based index of line immediately after `## Turn N`
+
+    // Look for explicit speaker marker (`### Owner`, `### User`, `**Owner`, `**User`, `User:`) outside fences before any reply/work-note heading.
+    let ownerLineIdx = -1;
+    let inlineFirstLine: string | null = null;
+    let secFence = "";
+    for (let j = secStart; j < nextLine; j += 1) {
+      const trimmed = lines[j].trim();
+      const mark = /^ {0,3}(`{3,}|~{3,})/u.exec(lines[j]);
+      if (secFence) {
+        if (mark && mark[1][0] === secFence[0] && mark[1].length >= secFence.length && trimmed === mark[1]) secFence = "";
+        continue;
       }
-    }
-  }
-
-  for (let hIdx = 0; hIdx < headings.length; hIdx += 1) {
-    const cur = headings[hIdx];
-    const nextLine = hIdx + 1 < headings.length ? headings[hIdx + 1].lineNo - 1 : lines.length;
-    const slice = lines.slice(cur.lineNo, nextLine); // 0-based lines after `## Turn ...`
-
-    // Find the first Owner speaker header within this turn (`### Owner`, `**Owner`, etc.).
-    let ownerIdx = -1;
-    for (let j = 0; j < slice.length; j += 1) {
-      if (/^(?:###\s+Owner\b|\*\*Owner\b)/u.test(slice[j].trim())) {
-        ownerIdx = j;
+      if (/^(?:###\s+(?:Owner|User)\b|\*\*(?:Owner|User)\b)/u.test(trimmed)) {
+        ownerLineIdx = j;
         break;
       }
+      const bareUser = /^User:\s*(.*)$/u.exec(trimmed);
+      if (bareUser) {
+        ownerLineIdx = j;
+        inlineFirstLine = bareUser[1];
+        break;
+      }
+      if (/^(?:###\s+(?:Work notes|Root|Claude|Codex|Assistant|Reply|Turn)\b|\*\*(?:Root|Claude|Codex|Assistant)\b)/u.test(trimmed)) {
+        break;
+      }
+      if (mark) secFence = mark[1];
     }
-    if (ownerIdx === -1) continue;
 
-    // Collect either the fenced block immediately following the Owner header or contiguous prose until the next section/speaker header.
-    let k = ownerIdx + 1;
-    while (k < slice.length && slice[k].trim() === "") k += 1;
-    if (k >= slice.length) continue;
-
-    const startMark = /^ {0,3}(`{3,}|~{3,})/u.exec(slice[k]);
-    let startLine = cur.lineNo + k + 1;
+    let startLine = secStart + 1;
     let endLine = startLine;
     let text = "";
 
-    if (startMark) {
-      const opener = startMark[1];
-      const body: string[] = [];
-      startLine = cur.lineNo + k + 2;
-      let closed = false;
-      for (let m = k + 1; m < slice.length; m += 1) {
-        const closeMark = /^ {0,3}(`{3,}|~{3,})$/u.exec(slice[m].trim());
-        if (closeMark && closeMark[1][0] === opener[0] && closeMark[1].length >= opener.length) {
-          endLine = cur.lineNo + m;
-          closed = true;
-          break;
+    if (ownerLineIdx !== -1) {
+      let k = ownerLineIdx + 1;
+      while (k < nextLine && lines[k].trim() === "") k += 1;
+      if (inlineFirstLine !== null && inlineFirstLine.length > 0) {
+        const body = [inlineFirstLine];
+        startLine = ownerLineIdx + 1;
+        endLine = startLine;
+        for (let m = ownerLineIdx + 1; m < nextLine; m += 1) {
+          if (/^(?:###\s+|\*\*(?:Root|Claude|Codex|Assistant|Work notes)\b|(?:Assistant|Claude|Codex):|---$)/u.test(lines[m].trim())) {
+            endLine = m;
+            break;
+          }
+          body.push(lines[m]);
+          endLine = m + 1;
         }
-        body.push(slice[m]);
+        text = body.join("\n").trim();
+      } else if (k < nextLine) {
+        const fenced = readFencedBlock(lines, k, nextLine);
+        if (fenced) {
+          ({ text, startLine, endLine } = fenced);
+        } else {
+          const body: string[] = [];
+          startLine = k + 1;
+          for (let m = k; m < nextLine; m += 1) {
+            if (/^(?:###\s+|\*\*(?:Root|Claude|Codex|Assistant|Work notes)\b|---$)/u.test(lines[m].trim())) {
+              endLine = m;
+              break;
+            }
+            body.push(lines[m]);
+            endLine = m + 1;
+          }
+          text = body.join("\n").trim();
+        }
       }
-      if (!closed) endLine = nextLine;
-      text = body.join("\n").trim();
     } else {
-      const body: string[] = [];
-      startLine = cur.lineNo + k + 1;
-      for (let m = k; m < slice.length; m += 1) {
-        if (/^(?:###\s+|\*\*(?:Root|Codex|Assistant|Work notes)\b|---$)/u.test(slice[m].trim())) {
-          endLine = cur.lineNo + m;
-          break;
-        }
-        body.push(slice[m]);
-        endLine = cur.lineNo + m + 1;
+      // Fallback for Claude Code `Received ...` + fenced block format (e.g., 2026-11-27 to 2026-12-04).
+      let k = secStart;
+      while (k < nextLine && lines[k].trim() === "") k += 1;
+      if (k < nextLine && /^Received\b/u.test(lines[k].trim())) {
+        k += 1;
+        while (k < nextLine && lines[k].trim() === "") k += 1;
       }
-      text = body.join("\n").trim();
+      if (k < nextLine) {
+        const fenced = readFencedBlock(lines, k, nextLine);
+        if (fenced) {
+          ({ text, startLine, endLine } = fenced);
+        }
+      }
     }
 
+    if (!text) continue;
     turns.push({
       turn: cur.turn,
       heading: cur.heading,
@@ -196,6 +293,10 @@ function runOwner(args: string[]): void {
   const grepRegex = grepFlagIdx >= 0 ? new RegExp(args[grepFlagIdx + 1], "iu") : null;
 
   const allTurns = extractOwnerTurns(resolved);
+  if (allTurns.length === 0 && fs.statSync(resolved).size > 0) {
+    console.error(`ERROR: Parsed 0 owner turns from non-empty record ${rel} — unrecognized speaker format (refusing silent 0/0).`);
+    process.exit(1);
+  }
   const filtered = allTurns.filter((t) => {
     if (wantTurn !== null && t.turn !== wantTurn) return false;
     if (grepRegex && !grepRegex.test(t.text)) return false;

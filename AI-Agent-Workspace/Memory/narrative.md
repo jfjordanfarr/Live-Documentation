@@ -214,24 +214,20 @@ A three-way quorum—root, builder, and historian—closed strict oracle blind s
 
 ## Harnesses and models
 
-Most transcripts name no model. A selection alone cannot identify the author of every reply.
+Most transcripts name no model; see [collaboration.md](evidence/collaboration.md) for per-era model lessons.
 
 | When | Harness | Models & subagents (as transcripts record) |
 | --- | --- | --- |
-| 2025-10-16 to 2026-04-01 | GitHub Copilot Chat (VS Code; Windows → Linux devcontainer 2026-02-03) | [Haiku 4.5 prompt (10-17)](../AgentSessionHistory/2025/10/2025-10-17/2025-10-17.md#L81); GPT-5 Codex / 5.1-Codex (10-24 to 12-02); Opus 4.5 (12-04 to 12-19); GPT-5.2 (12-11); Gemini 3 Flash (12-18); GPT 5.3-Codex → Opus 4.6 (02-15); unnamed in Jan, Mar & Apr |
-| 2025-11-19 to 11-20 | Antigravity (beside Copilot) | Gemini 3 ("Gemini 3 Pro"); captures hold owner turns + action stubs only |
+| 2025-10-16 to 2026-04-01 | GitHub Copilot Chat (Windows → Linux devcontainer 2026-02-03) | [Haiku 4.5 (10-17)](../AgentSessionHistory/2025/10/2025-10-17/2025-10-17.md#L81); GPT-5 / 5.1-Codex (10-24–12-02); Opus 4.5 (12-04–12-19); GPT-5.2 (12-11); Gemini 3 Flash (12-18); GPT 5.3-Codex → Opus 4.6 (02-15); unnamed Jan/Mar/Apr |
+| 2025-11-19 to 11-20 | Antigravity (beside Copilot) | Gemini 3 ("Gemini 3 Pro"); captures hold owner turns + action stubs |
 | Dec 2025 to Mar 2026 | Browser / NotebookLM | Gemini 3 rewrote Oct–Dec 1 summaries & kept Journey; NotebookLM (Gemini 2.5 Flash) outside critic |
-| 2026-09-26 to 10-28 (Claude sessions) | Claude Code (VS Code, devcontainer) | Opus 5.5 & Fable 5.1 roots (Opus 5.5 XHigh wrote initial narrative & Oct 20–21); Opus 5.5 builders |
-| 2026-09-30 to 11-10 (Codex sessions) | Codex (VS Code, devcontainer) | GPT-6 Astra root (`gpt-6-sol` / GPT-6.1 Sol XHigh builders on Oct 19, Oct 23, Nov 1, Nov 4–5, Nov 8–10; unnamed Oct 29–30 & Nov 4–5) |
-| 2026-11-02 to 11-07 | Claude Code | Fable 5.1 root; Opus 5.5 High/XHigh builders (never Max) in isolated worktrees |
-| 2026-11-10 to 11-23 | Claude Code (GPU Nov 17; Linux disk Nov 18; Node 26 Nov 19) | Fable 5.2 root; Opus 5.5 worktree builders/reviewers, Fable High visual trials, headless Opus/Sonnet/Haiku blind testers (Nov 18, 21–22) |
-| 2026-11-23 to 11-25 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders & visual tester; Nov 24 `/swarm` Opus 5.5 High reviewer & palette designer (switched to Neon High on quota) |
-| 2026-11-27 to 12-01 (Nov 27, 29, 30) | Claude Code | Fable 5.2 root; Opus 5.5 worktree builders; Nov 27 motion judges (Fable 5.2 + Opus 5.5); Nov 29 second Fable 5.2 + 25 Opus fault-line readers |
-| 2026-12-01 to 12-02 | Antigravity | Gemini 4 Neon (XHigh) root; 3 search-less Neon playtesters + 3 parallel Neon builders |
-| 2026-12-02 to 12-04 (Turn 1) | Claude Code | Fable 5.2 root; Opus 5.5 worktree builders & reviewers (stopped ~20:53 UTC Dec 4 on weekly 429) |
-| 2026-12-04 (Turns 2–4) to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders & researchers; Dec 6 `/swarm` Opus/Sonnet 5.5 High icon census; Dec 10–11 eyes-only `agy` (`gemini-4-neon-low`..`xhigh`) |
-| 2026-12-12 to 12-14 | Antigravity → Codex from [Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4) | Gemini 4 Neon, then GPT-6.3 Astra (XHigh on Dec 13). |
-| 2026-12-14 | Antigravity | Gemini 4 Neon (XHigh) root; standing Builder & Historian in direct three-way quorum. |
+| 2026-09-26 to 10-28 | Claude Code (devcontainer) | Opus 5.5 & Fable 5.1 roots (Opus 5.5 XHigh wrote initial narrative & Oct 20–21); Opus 5.5 builders |
+| 2026-09-30 to 11-10 | Codex (devcontainer) | GPT-6 Astra root (`gpt-6-sol` / GPT-6.1 Sol XHigh builders Oct 19–Nov 10) |
+| 2026-11-02 to 11-23 | Claude Code (GPU Nov 17; Linux disk Nov 18; Node 26 Nov 19) | Fable 5.1/5.2 root; Opus 5.5 worktree builders/reviewers, Fable High visual trials, headless Opus/Sonnet/Haiku blind testers |
+| 2026-11-23 to 11-25 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders/tester; Nov 24 `/swarm` Opus 5.5 High reviewer & palette designer |
+| 2026-11-27 to 12-04 | Claude Code (11-27–12-01, 12-02–04) & Antigravity (12-01–02) | Fable 5.2 root + Opus 5.5 builders/fault-line readers; Gemini 4 Neon root + search-less playtesters (12-01–02) |
+| 2026-12-04 to 12-11 | Antigravity | Gemini 4 Neon (XHigh) root; Neon builders/researchers; Dec 6 `/swarm` Opus/Sonnet 5.5 icon census; Dec 10–11 eyes-only `agy` |
+| 2026-12-12 to 12-15 | Antigravity ↔ Codex ([Dec 12 Turn 4](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-4)) | GPT-6.3 Astra (Dec 12–14); Gemini 4 Neon XHigh root + standing Builder & Historian quorum (Dec 14–15) |
 
 ## Where the rules came from
 
@@ -239,16 +235,6 @@ Most transcripts name no model. A selection alone cannot identify the author of 
 
 ## About this account
 
-**How it was made.** On October 16, 2026 seventeen Opus 5.5 readers split the year by date, checking Git and exports; after line 5,640 of November 16, 2025 they read conversation only. The Claude Code root (Opus 5.5) checked quotations and wrote the story.
+**Origin & limits.** Built Oct 16, 2026 by seventeen Opus 5.5 readers checking Git and exports; Copilot “Copy All” omits patches and most terminal output ([a refused command may appear to have run](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576)), Nov 2025 Antigravity captures omit agent prose, and from Oct 2026 agents kept verbatim records beside exports (no private reasoning used). Earlier Gemini 3 summaries (Oct 16–Dec 1, 2025) and the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md) drifted on line offsets, misnamed MDMD, and called a self-grading benchmark “mathematical proof”; this narrative replaced them ([Sept 29 review](../AgentSessionHistory/2026/09/2026-09-29/Research/bearings/README.md)).
 
-**Limits.** Copilot “Copy All” omits patches and most terminal output; [a refused command may appear to have run](../AgentSessionHistory/2025/10/2025-10-27/2025-10-27.md#L7576). Antigravity’s November 2025 captures omit agent prose. September 2026’s Claude Code transcripts come from logs. From October, agents kept a record beside exports; no private reasoning was used.
-
-**What changed on review.** The intent census sometimes misdated or misattributed requests. Gemini 3 rewrote the October 16 to December 1 summaries outside the workspace on December 2, 2025. Many ranges missed by hundreds of lines. December 10, March 9 and March 27 summaries quoted words absent from the record. January 14 repeated the next day’s opening.
-
-The owner compiled the [Project Development Journey](https://github.com/jfjordanfarr/Live-Documentation/blob/ae216cb5/AI-Agent-Workspace/Notes/Project%20Development%20Journey.md) with Gemini 3 from Git diffs, December 2025 to March 31, 2026. It called a benchmark that graded itself “mathematical proof”, misnamed MDMD, credited tools with the owner’s ideas and described files and guarantees that never existed. This narrative replaced it at startup and absorbed the history from [direction](direction.md). See also [the September 29 review](../AgentSessionHistory/2026/09/2026-09-29/Research/bearings/README.md).
-
-**November 19, 2026.** Eight weeks took 36 chapters (214 of 344 KB) against 14 chapters for the prior year. At [the owner’s request](../AgentSessionHistory/2026/11/2026-11-18/2026-11-18.1.record.md#turn-11), five Opus 5.5 editors condensed them to eleven, preserving unique quotes; root and a fresh reader reviewed ([method and ledgers](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md), earlier account `013f3384`). [The reading test](../scripts/playtest/README.md#the-narrative-playtest) caught [seven errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md) in dates, branches, SQLite removal, and package names.
-
-**December 13–14, 2026.** [The owner asked](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) for hindsight on the early days and [how collaboration changed across models](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-15). The Project Historian read the surviving public exchanges through December 12 and checked claims against Git. The 174 revisions and a new [April 1 retrospective](../AgentSessionHistory/2026/04/Summarized/2026-04-01.1.SUMMARIZED.md) cover 3,998 owner messages in 158 dev days. One further message [came from a cat](../AgentSessionHistory/2026/02/2026-02-15/2026-02-15.1.md#L1307). Use linked ranges over old heading offsets.
-
-**Keeping it.** The owner [asked for shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35). Keep turning points here, evidence in chapters and daily detail in summaries. Correct errors in place with a dated source.
+**Condensations & retrospectives.** On Nov 19, 2026 five Opus 5.5 editors condensed 36 chapters (214 KB) to eleven ([method](../AgentSessionHistory/2026/11/2026-11-18/Probes/memory-rearrangement/README.md), earlier `013f3384`), and [the narrative playtest](../scripts/playtest/README.md#the-narrative-playtest) fixed [seven factual errors](../AgentSessionHistory/2026/11/2026-11-18/Probes/blind-playtests/narrative-disagreements.md). On [Dec 13–14](../AgentSessionHistory/2026/12/2026-12-13/2026-12-13.1.record.md#turn-5) the Historian checked 3,998 owner messages across 158 dev days against Git (174 revised summaries + [April 1](../AgentSessionHistory/2026/04/Summarized/2026-04-01.1.SUMMARIZED.md); one further message [came from a cat](../AgentSessionHistory/2026/02/2026-02-15/2026-02-15.1.md#L1307)). On Dec 15 the Historian audited daily summaries and authored ten monthly summaries (`2025-10`–`2026-11`). Keep turning points here, evidence in chapters, and daily/monthly detail in summaries ([shorter reads](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-35)).

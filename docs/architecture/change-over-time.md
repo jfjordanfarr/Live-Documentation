@@ -83,7 +83,7 @@ Five operations decouple history extraction from Git:
 ## Measured baselines (this repository, 2026-11-19)
 
 - **1,201-commit cold rebuild (12 workers under parallel load):** ~540 MiB peak per worker; 233 MB on-disk lens cache.
-- **Artifacts:** `history.json` 3.17 MB raw (736 KB gzipped); words store 7,903 texts across 495 parts (1.44 MB gzipped total).
+- **Historical pre-`history.fpk` artifacts (2026-11-19 baseline):** retired `history.json` was 3.17 MB raw (736 KB gzipped) plus 7,903 words texts across 495 parts (1.44 MB gzipped total), superseded in December 2026 by the single chunked binary `history.fpk` companion above.
 - **Warm sequence rebuild from cache:** 94 s (18 s cache verify, 57 s build + full replay, 14 s `--check-head` across 1,091 files / 4,153 symbols / 6,853 links, 2 s words store).
 - **Interactive scrubber drag:** 6.6 ms median headless step at 1,099 spheres / 2,994 links (9.0 ms frame script).
 
