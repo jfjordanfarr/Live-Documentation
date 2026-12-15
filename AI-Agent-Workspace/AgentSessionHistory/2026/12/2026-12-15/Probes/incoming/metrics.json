@@ -1,0 +1,135 @@
+{
+  "scanSHA256": "059d6d67ae20778a0d0aa6cb3d7b6d9af6b017763d9b550a94123e8370db6494",
+  "cases": [
+    {
+      "path": "packages/engine/src/live-docs/history/queries.ts",
+      "incoming": 6,
+      "outgoing": 7,
+      "excess": 0,
+      "centre": [
+        838,
+        367
+      ]
+    },
+    {
+      "path": "packages/engine/src/live-docs/history/textStore.ts",
+      "incoming": 6,
+      "outgoing": 1,
+      "excess": 5,
+      "centre": [
+        1026,
+        203
+      ]
+    },
+    {
+      "path": "packages/engine/src/live-docs/history/ticks.ts",
+      "incoming": 6,
+      "outgoing": 2,
+      "excess": 4,
+      "centre": [
+        551,
+        301
+      ]
+    },
+    {
+      "path": "packages/engine/src/live-docs/history/shape.ts",
+      "incoming": 36,
+      "outgoing": 1,
+      "excess": 35,
+      "centre": [
+        882,
+        521
+      ]
+    }
+  ],
+  "maxFileDriftPx": 0,
+  "folders": {
+    "open": 235,
+    "veiled": 31,
+    "singleChild": 12
+  },
+  "colours": {
+    "paper": {
+      "issues": [],
+      "sceneContrast": {
+        "offers": 4.925,
+        "uses": 6.159,
+        "implementation": 11.524,
+        "test": 7.518,
+        "asset": 9.914,
+        "document": 5.003,
+        "directory": 3.067,
+        "other": 3.027,
+        "oneGrey": 2.949,
+        "oneGreyRim": 5.744,
+        "changed": 3.065
+      }
+    },
+    "room": {
+      "issues": [],
+      "sceneContrast": {
+        "offers": 3.109,
+        "uses": 4.838,
+        "implementation": 7.275,
+        "test": 5.547,
+        "asset": 7.289,
+        "document": 3.135,
+        "directory": 4.243,
+        "other": 3.058,
+        "oneGrey": 1.862,
+        "oneGreyRim": 3.626,
+        "changed": 3.029
+      }
+    },
+    "linen": {
+      "issues": [],
+      "sceneContrast": {
+        "offers": 3.109,
+        "uses": 4.838,
+        "implementation": 7.275,
+        "test": 5.547,
+        "asset": 7.289,
+        "document": 3.135,
+        "directory": 4.243,
+        "other": 3.058,
+        "oneGrey": 1.862,
+        "oneGreyRim": 3.626,
+        "changed": 3.029
+      }
+    }
+  },
+  "images": {
+    "Flow-Paper": {
+      "mean": 0.6914,
+      "above075Percent": 40.85
+    },
+    "Flow-Room": {
+      "mean": 0.5718,
+      "above075Percent": 16.49
+    },
+    "Flow-Linen": {
+      "mean": 0.4701,
+      "above075Percent": 0
+    },
+    "Folders-Paper": {
+      "mean": 0.7469,
+      "above075Percent": 64.4
+    },
+    "Folders-Room": {
+      "mean": 0.6017,
+      "above075Percent": 14.98
+    },
+    "Folders-Linen": {
+      "mean": 0.4958,
+      "above075Percent": 0
+    },
+    "Flow-Cards-Paper": {
+      "mean": 0.7975,
+      "above075Percent": 72.39
+    },
+    "Flow-Cards-Linen": {
+      "mean": 0.5315,
+      "above075Percent": 0
+    }
+  }
+}
