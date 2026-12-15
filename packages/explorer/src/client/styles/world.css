@@ -999,14 +999,26 @@
   overflow-wrap: anywhere;
 }
 
-.world-evidence a {
+.world-evidence button.file {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.world-evidence a,
+.world-evidence button.file {
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--w-line);
   text-underline-offset: 2px;
 }
 
-.world-evidence a:hover {
+.world-evidence a:hover,
+.world-evidence button.file:hover {
   color: var(--w-offers);
   text-decoration-color: var(--w-offers);
 }

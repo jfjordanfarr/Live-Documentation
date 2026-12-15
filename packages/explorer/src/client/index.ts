@@ -57,12 +57,12 @@ import {
   createPersistUiScheduler,
   createPersistNavScheduler
 } from "./persistence";
-import { compressSnapshot, decompressSnapshot, readUrlState, resolveSharedLocalLayout, scrubSnapshot, writeUrlState, type UrlStateSnapshot } from "./persistence/compressed-url-state";
-import { canGoBack, canGoForward, joinRestOfTask, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
+import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, readUrlState, resolveSharedLocalLayout, scrubSnapshot, writeUrlState, type UrlStateSnapshot } from "./persistence/compressed-url-state";
+import { beginLocalNavigation, canGoBack, canGoForward, usesLocalNavigation, historyAddress, joinRestOfTask, onHistoryChange, startHistory, stepWithinPlace } from "./persistence/history";
 import { persistedNavKey, type PersistedNavV1 } from "./persistence/local-storage";
 import { createOwnSettings } from "./persistence/own-settings";
 import { placeOf } from "./persistence/place";
-import type { InitialUrlState } from "./persistence/url-state";
+import { parseNavigation, type InitialUrlState } from "./persistence/url-state";
 import { isShareableWebSurface, isValidCompressedSnapshot, mergeExplorerSearchParams, readLocationParam } from "./persistence/view-code";
 import { chooseReading, releaseReading } from "./reading-state";
 import { referenceIndex, referenceKey, referenceRowName } from "./reference";
@@ -374,7 +374,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     reading: state.reading,
     discovery: state.discovery
   })) : null;
-  const schedulePersistNav = (): void => persistNav?.schedule();
+  const schedulePersistNav = (): void => { if (!usesLocalNavigation()) persistNav?.schedule(); };
   window.addEventListener("pagehide", () => { persistUi.flush(); persistNav?.flush(); }, { signal: lifecycle.signal });
 
   const detailPanel = createDetailPanel(nodesById, {
@@ -1281,7 +1281,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // and portable `ld:` View code, while standalone read-only HTML exports, file:// opens, SharePoint viewers, and
   // in-page scans omit Share link so the UI never offers a broken link.
   const isShareableLinkAvailable = (): boolean =>
-    isShareableWebSurface(window.location, {
+    !usesLocalNavigation() && isShareableWebSurface(window.location, {
       readOnlyShare: document.body?.dataset.readOnlyShare === "true",
       scannedInPage
     });
@@ -1296,7 +1296,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       openDirectories: requested.openDirectories,
       hasUrlState: true
     };
-    void applySnapshotState(requested, place, true, { persistToUrl: isShareableLinkAvailable() });
+    void applySnapshotState(requested, place, true, { persistToUrl: usesLocalNavigation() || isShareableLinkAvailable() });
     announce("Opened shared view");
     return true;
   };
@@ -2587,7 +2587,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     historyControl.pause();
     await historyControl.restoreReferences(selectedFileIds(requested), !!requested.commit);
     // A second Back/Forward or deliberate navigation may have superseded the request while the sequence loaded.
-    if (options.expectedAddress !== undefined && window.location.href !== options.expectedAddress) return;
+    if (lifecycle.signal.aborted || (options.expectedAddress !== undefined && historyAddress().href !== options.expectedAddress)) return;
     const view: ViewName = place.hasUrlState ? place.view : bundle.board ? "world" : place.view;
     const perspective = perspectiveShown(place.perspective ?? state.perspective, threeDOffered);
     const syncUrlAfterApply = (): void => {
@@ -2709,11 +2709,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   /** Shows the place the address names, after Back or Forward; the history turns any write it makes into a rewrite of that entry. */
   async function restoreFromUrl(): Promise<void> {
-    const address = window.location.href;
+    const address = historyAddress();
     const requested = readUrlState();
     const place = parseInitialState();
-    const hasSnapshot = readLocationParam(window.location, "s") !== null;
-    await applySnapshotState(requested, place, hasSnapshot, { expectedAddress: address, persistToUrl: false });
+    const hasSnapshot = readLocationParam(address, "s") !== null;
+    await applySnapshotState(requested, place, hasSnapshot, { expectedAddress: address.href, persistToUrl: false });
   }
 
   interface SelectNodeOptions {
@@ -3098,6 +3098,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   /** Keep independent branches and explicitly open evidence in the portable snapshot. */
   function persistExploration(leavingPath = false): void {
+    if (lifecycle.signal.aborted) return;
     if (leavingPath) leavePath();
     if (state.connectedGroup && !canExpandConnected(state)) state.connectedGroup = false;
     syncPerspectiveControls();
@@ -3171,6 +3172,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       perspective: state.perspective,
       search: searchIndex,
       reachFrom,
+      onLocalVisit: usesLocalNavigation() ? search => {
+        void applySnapshotState(DEFAULT_SNAPSHOT, parseNavigation(search), false, { persistToUrl: true });
+      } : undefined,
       // The chosen start is exploration state: it rides the share link and the panel is drawn again from it.
       onReachFrom: (start: PathDestination | null) => {
         state.reachFrom = start;
@@ -3185,6 +3189,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
           throw new ExplorerRefusal(opened.reason);
         }
         await historyControl.attach(opened.value);
+        if (lifecycle.signal.aborted) return;
+        // The hosted page has no copy of this reader's commits or historical filenames. Entries for a
+        // previous attachment cannot name moments in this one, even when they share a repository.
+        persistNav?.flush();
+        beginLocalNavigation();
+        state.historyCommit = null;
+        persistExploration();
         activeHistory = { file: file.name, head: opened.value.head as unknown as HistoryHead };
         firstCommits = null;
         syncPerspectiveControls();

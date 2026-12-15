@@ -8,6 +8,12 @@ The generator, the CLI and the static-site builder open no sockets. They read so
 
 There is no LLM integration, no telemetry, and no update check.
 
+## Local scans and sharing
+
+When you choose a folder, a saved scan or a history file in the browser, Explorer keeps subsequent navigation out of the page address. This matters even for a page that reads all files locally. Reloading a web address can send its query string to the site. A published map with its own data supports ordinary bookmarks. The [navigation checks](tests/e2e/scanner-navigation.spec.ts) exercise the local case with synthetic files.
+
+Review a scan before sharing it. A read-only HTML copy contains the full scan, including facts outside the current view. These can include relative paths, symbol names, service addresses, documentation and links. An embedded board or history can carry additional text. View codes can name selected files and commits. Compression provides no confidentiality. See [Sharing and Exporting](docs/guides/visualizing-codebase.md#sharing-and-exporting) for ways to limit what you share.
+
 ### How to verify
 
 Search the product code and the page template for network APIs and scripts loaded from elsewhere. The hits should be the Explorer client loading its own data and a comment in the route heuristic that names `fetch`:
@@ -73,4 +79,4 @@ Include a description, reproduction steps, and the impact you expect. Critical i
 
 ---
 
-_Last updated 2026-10-21._
+_Last updated 2026-12-15._

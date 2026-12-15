@@ -53,14 +53,44 @@ const listeners = new Set<() => void>();
 
 interface EntryState {
   liveDocsPosition: number;
+  liveDocsScan?: string;
+}
+
+// The server that supplied a blank scanner knows nothing of the files chosen in it. Even a replaceState
+// would send the current query to that server on Reload. Keep the addresses in this document alone.
+let local: { id: string; addresses: URL[] } | undefined;
+let stepping = false;
+
+/** Begin again for each newly chosen scan, before even the first view records its position. */
+export function beginLocalNavigation(): void {
+  local = { id: crypto.getRandomValues(new Uint32Array(2)).join("-"), addresses: [new URL(window.location.href)] };
+  position = furthest = 0;
+  armed = restoring = joining = stepping = false;
+  notify();
+}
+
+/** Whether a link to another page would leave this scan behind. */
+export function usesLocalNavigation(): boolean {
+  return !!local;
+}
+
+/** The address for reading and comparing views, including Back and Forward within the current scan. */
+export function historyAddress(): Location | URL {
+  return local ? local.addresses[position] : window.location;
+}
+
+function entryState(at: number): EntryState {
+  return { liveDocsPosition: at, ...(local ? { liveDocsScan: local.id } : {}) };
+}
+
+function belongsToScan(state: unknown): boolean {
+  return !local || (state as Partial<EntryState> | null)?.liveDocsScan === local.id;
 }
 
 function positionOf(state: unknown): number {
   const value = (state as Partial<EntryState> | null)?.liveDocsPosition;
   return typeof value === "number" ? value : 0;
 }
-
-let stepping = false;
 
 /**
  * Makes the next write in this task a new entry even though it stays in the place: for an action that changes so much
@@ -94,14 +124,16 @@ function notify(): void {
  */
 export function startHistory(options: { placeOf: (search: string) => string; restore: () => void | Promise<void> }): () => void {
   placeOf = options.placeOf;
-  position = positionOf(window.history.state);
+  position = local ? 0 : positionOf(window.history.state);
   furthest = position;
-  window.history.replaceState({ ...(window.history.state as object | null), liveDocsPosition: position }, "");
+  window.history.replaceState({ ...(window.history.state as object | null), ...entryState(position) }, "");
   const arm = (): void => {
     armed = true;
   };
   let restoration = 0;
   const onPop = (event: PopStateEvent): void => {
+    // Browser Back can cross a remount (Add Folder). Earlier entries belong to a different graph.
+    if (!belongsToScan(event.state) || (local && !local.addresses[positionOf(event.state)])) return;
     position = positionOf(event.state);
     joinRestOfTask();
     restoring = true;
@@ -126,6 +158,7 @@ export function startHistory(options: { placeOf: (search: string) => string; res
   }
   window.addEventListener("popstate", onPop);
   return () => {
+    restoration++;
     for (const type of inputs) {
       window.removeEventListener(type, arm, { capture: true });
     }
@@ -135,11 +168,14 @@ export function startHistory(options: { placeOf: (search: string) => string; res
 
 /** Writes an address: a new entry when it names another place, a rewrite of the current entry when it does not. */
 export function commitUrl(url: string): void {
-  const next = new URL(url, window.location.href);
+  const current = historyAddress();
+  const next = new URL(url, current.href);
   const entry = entryFor({
-    fromPlace: placeOf(window.location.search),
+    fromPlace: placeOf(current.search),
     toPlace: placeOf(next.search),
-    sameUrl: next.pathname === window.location.pathname && next.search === window.location.search,
+    // Attaching a history pack can leave the view unchanged. Give that first entry its new scan ID too.
+    sameUrl: next.pathname === current.pathname && next.search === current.search
+      && belongsToScan(window.history.state),
     armed,
     restoring,
     joining,
@@ -151,15 +187,18 @@ export function commitUrl(url: string): void {
   if (entry === "none") {
     return;
   }
-  if (entry === "push") {
-    position += 1;
-    furthest = position;
-    joinRestOfTask();
-    window.history.pushState({ liveDocsPosition: position } satisfies EntryState, "", url);
-    notify();
-    return;
+  const at = entry === "push" ? position + 1 : position;
+  const method = entry === "push" ? "pushState" : "replaceState";
+  window.history[method](entryState(at), "", local ? undefined : url);
+  if (local) {
+    local.addresses[at] = next;
+    if (entry === "push") local.addresses.length = at + 1;
   }
-  window.history.replaceState({ liveDocsPosition: position } satisfies EntryState, "", url);
+  if (entry === "push") {
+    position = furthest = at;
+    joinRestOfTask();
+    notify();
+  }
 }
 
 /** Whether Back would return to an earlier place on this page. */

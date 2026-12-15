@@ -1,3 +1,4 @@
+import { compressToEncodedURIComponent } from "lz-string";
 import { describe, expect, it } from "vitest";
 
 import { compressSnapshot, DEFAULT_SNAPSHOT, decompressSnapshot, type UrlStateSnapshot } from "./compressed-url-state";
@@ -55,6 +56,17 @@ describe("view-code codec", () => {
     ];
     for (const sample of nonSnapshots) {
       expect(isValidCompressedSnapshot(sample), sample).toBe(false);
+    }
+  });
+
+  it("refuses unsupported versions in pasted codes, links and search input", () => {
+    for (const v of [undefined, "3", -1, 0, 1, 2, 2.5, 4]) {
+      const compressed = compressToEncodedURIComponent(JSON.stringify({ v, n: "elsewhere.ts" }));
+      expect(isValidCompressedSnapshot(compressed)).toBe(false);
+      for (const input of [compressed, `ld:${compressed}`, `?s=${compressed}`, `#s=${compressed}`]) {
+        expect(extractCompressedFromInput(input)).toBeNull();
+      }
+      expect(decompressSnapshot(compressed)).toEqual(DEFAULT_SNAPSHOT);
     }
   });
 

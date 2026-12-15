@@ -110,15 +110,21 @@ test("3D survives navigation, reload, a fresh shared-link recipient and a return
   } finally { await context.close(); }
 });
 
-test("old view links migrate, including compressed folders, pins and stale identities", async ({ page }) => {
-  for (const view of ["membrane", "circuit", "force"]) {
-    await page.goto(`/?view=${view}&node=${SUBJECT}`);
-    await ready(page, view === "force" ? "3d" : "2d");
+test("plain links select each perspective and shared views keep valid folders and pins when files are gone", async ({ page }) => {
+  for (const mode of ["2d", "3d"] as const) {
+    await page.goto(`/?view=local&mode=${mode}&node=${SUBJECT}`);
+    await ready(page, mode);
     await expect(page.locator(".nav-item.active")).toHaveAttribute("data-view", "map");
   }
-  const s = compressToEncodedURIComponent(JSON.stringify({ v: 1, w: "membrane", n: "gone.ts", e: ["packages", "packages/explorer", "packages/explorer/src/client/persistence", "gone"], p: [{ n: PROVIDER, s: "explorerGraphOf" }, { n: "gone.ts", s: "x" }], f: [1, 0] }));
+  const s = compressToEncodedURIComponent(JSON.stringify({
+    v: 3, w: "map", n: "gone.ts",
+    d: ["packages/explorer/src/client/persistence", "gone"],
+    p: [{ n: PROVIDER, s: "explorerGraphOf" }, { n: "gone.ts", s: "x" }],
+    f: [1, 0, 1, 1, 1]
+  }));
   await page.goto(`/?s=${s}`);
   await ready(page, "2d");
+  expect(currentSnapshot(page).filters.showTests).toBe(false);
   await expect(page.locator('#map-container .local-directory-label[data-directory="packages/explorer/src/client/persistence"]')).toHaveCount(1);
   await expect(page.locator(`#map-container .node-card[data-id="${PROVIDER}"]`)).toHaveCount(1);
   await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");

@@ -11,12 +11,12 @@ The Explorer renders three peer views inside `#main` (`packages/explorer/src/sha
 3. **Local Map** (`view = "map"`): file- and symbol-level exploration in **2D** or **3D**, with shared pins, subject, path, filters, and history.
 
 **Landing resolution (`client/bootstrap/landing.ts`, `entry-heuristics.ts`):**
-- An explicit URL state (`?s=`, `#s=` or legacy `?view=`) takes precedence over everything.
+- An explicit URL state (`?s=`, `#s=` or `?view=`) takes precedence over everything.
 - The hosted Explorer otherwise restores its remembered place when the targets still exist in the bundle. A standalone scanner, saved workbench or read-only HTML file opens fresh without reading or writing that place.
 - On a fresh visit with no saved place: bundles carrying a board open on **World Map**; others open on **Local Map** using the Live Docs' `Entry` declarations (`landing.ts`, ignoring `sampleRoots`), falling back to filename heuristics (`entry-heuristics.ts`) or the workspace root.
 
 **Sidebar vs. Bare frame (`panels/frame.ts`, `panels/frame-crumbs.ts`):**
-- **Sidebar** (default) keeps navigation, Display, Legend, Tuning, and the context footer docked on the left.
+- **Sidebar** (default) keeps navigation, Display, Legend, Tuning, and the context footer docked on the left. At 760 px and below, opening the sidebar brings it above search and map controls so the collapse button stays reachable. Dialogs still cover it.
 - **Bare** (Tuning → Page → `Frame`, local preference never carried in links) relocates the exact same DOM elements without duplication into a top breadcrumb bar (`World > Root > Dir > File`), bottom **Key** popover (Display + Legend), and bottom **Tuning** sheet.
 
 ## 2. Persistence, Shared Links (`?s=`), and Viewer Isolation
@@ -33,7 +33,7 @@ Stored inside guarded `try/catch` blocks so blocked storage degrades cleanly to 
 **Standalone copies** (`persistence/storage-scope.ts`) use a digest of the page address without query or fragment, the saved root names in order and any authored board's path and text. Changing source files under those roots preserves the layout. Changing the path, root names, root order or authored board starts fresh. Order matters when two names simplify alike and the second piece gets a suffix. Replacing a page in place with those same identifiers is indistinguishable from an update. Add Folder and New Scan remember the exclusion list and case setting together under the opening document's key (`.leave-out`). Viewer preferences including the sky remain shared wherever the browser shares storage.
 
 ### Compressed URL state (`persistence/compressed-url-state.ts`, schema `v: 3`)
-Everything needed to reproduce an exploration travels in a single `lz-string` compressed `?s=` query parameter (`CURRENT_VERSION = 3`). Omitted fields take defaults:
+On a published map the `lz-string` compressed `?s=` query parameter describes an exploration against that map (`SNAPSHOT_VERSION = 3`). View codes use the same payload. The reader accepts only the current format. Pasting an unsupported version fails validation. Missing files in a current view are handled separately so that surviving pins and folders can still open.
 
 | Key | Meaning |
 | --- | --- |
@@ -47,8 +47,8 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 | `d` | Opened directories in the Local Map. An explicit empty path selects Whole. Entering the scan root from the board leaves Whole off. |
 | `cg` | Connected group in 3D Flow. Expand indirect neighbours of a chosen file or folder. Incompatible with Whole or a path. |
 | `o` | Oldest-first interleaved retention order across pins and opened directories |
-| `y` | 3D layout (`"structure"` or `"flow"`; omitted means legacy `"flow"`, explicit `"structure"` written for Structure) |
-| `z` | 2D active layout (`"structure"` or `"flow"`; omitted on pre-Dec-6 links) |
+| `y` | 3D layout. Structure writes `"structure"`. Flow omits the field. |
+| `z` | 2D active layout (`"structure"` or `"flow"`). A 3D view can omit this. On entering 2D the sender’s layout settings then take precedence over the recipient’s preference, followed by the usual opening rules. |
 | `f` | 5-bit Display filter tuple `[showCode, showTests, showAssets, showDocs, showUnsupported]` (omitted when all five are `1` / `true`) |
 | `k` | Popped 3D Flow directory/community shells (settable via `live-documentation:link --pop`) |
 | `m` | 2D closed folders explicitly unfolded via hub-folding pills |
@@ -66,10 +66,10 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 
 **Context-aware Share popover, portable View Code (`ld:<compressed>`), and host-safe URLs (`persistence/view-code.ts`, `panels/share-popover.ts`, added 2026-12-10):**
 - One quiet **Share view** icon button (`#share-view-btn`) at the right end of `#search-bar` opens the Share popover across World Map, Local Map, and Knowledge Center.
-- On hosted HTTP(S) web origins (`isShareableWebSurface`), the popover offers **Share link** (full `?s=` URL), **View code** (`ld:<compressed>`, reusing the exact `?s=` payload), and **Open shared view** (paste either a `ld:...` code or a `?s=`/`#s=` URL).
+- On a map the HTTP(S) host can reopen (`isShareableWebSurface` and no local scan or history attached), the popover offers **Share link** (full `?s=` URL), **View code** (`ld:<compressed>`, reusing the exact `?s=` payload), and **Open shared view** (paste either a `ld:...` code or a `?s=`/`#s=` URL).
 - **Include layout settings** starts checked each time Share opens, even at defaults. Unchecking it omits only `l` from the link and code. Structure or Flow, pins, opened folders, filters and path stay in both. The address bar, browser history and paste field stay as they were. The command line sends a fresh page’s settings unless given `--without-tuning`.
-- On standalone read-only HTML exports (`data-read-only-share="true"`), `file://` opens, `blob:` URLs, SharePoint `/_layouts/` viewers, and in-page scans, **Share link is omitted completely** so the UI never offers a broken link; the popover leads directly with **Copy view code** and **Open shared view**.
-- URL readers (`readUrlState`, `parseNavigation`) fall back passively to `#s=` when `?s=` is absent, and URL writers (`writeUrlState`, `updateUrlState`) preserve every foreign query parameter (`?data=`, `?csf=1&web=1&e=...`) while updating only Explorer-owned keys. Pasting a `ld:...` code or `?s=`/`#s=` URL into the top search bar (`Ctrl+P`) also surfaces a direct `"Open shared view"` action row.
+- Standalone read-only HTML exports (`data-read-only-share="true"`), `file://` opens, `blob:` URLs, SharePoint `/_layouts/` viewers, in-page scans and locally attached histories offer **Copy view code** and **Open shared view**. These views omit **Share link**. A recipient needs the corresponding data to follow a code.
+- URL readers (`readUrlState`, `parseNavigation`) fall back passively to `#s=` when `?s=` is absent, and `writeUrlState` preserves every foreign query parameter (`?data=`, `?csf=1&web=1&e=...`) while updating only Explorer-owned keys. Pasting a `ld:...` code or `?s=`/`#s=` URL into the top search bar (`Ctrl+P`) also surfaces a direct `"Open shared view"` action row.
 
 **Printing a 2D Local Map** (`panels/print-map.ts`, `styles/print.css`)
 
@@ -82,6 +82,8 @@ Opening a link or code, including via Back or Forward, applies the filters it sp
 
 **Browser history (`persistence/place.ts`, `persistence/history.ts`):**
 Moves between places push a browser history entry; refinements within a place (pan, zoom, single-setting adjustments) replace the current entry in place. Releasing others (`Fold others away` / `Unpin others`) pushes a reversible step. Choosing a different reference or opening the reader adds a place. Stepping along a path updates the current entry, including an already open reader. On return, check the step's index, file and row against the recomputed route. A stale step falls back to the start. A missing reference gets an explicit message so the page cannot quietly substitute another reference.
+
+**Locally supplied data.** Choosing a folder, adding another folder, picking a scan file or attaching a history file keeps subsequent exploration in this tab. The browser can return to those places with Back and Forward. Reloading a hosted page must never carry a local selection to the host in the request URL. This applies to file and directory actions as well as automatic address updates. A scan or history already supplied by the page can still open at a bookmarked place. Verify both cases in [the browser](../../tests/e2e/scanner-navigation.spec.ts).
 
 ## 3. Search Bar and Shared Path Report
 
@@ -129,7 +131,7 @@ The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, a
 
 - **Multi-file static site (`shared/staticBuilder.ts`, `shared/staticExplorerData.ts`):** `live-documentation:visualize` writes `index.html`, `explorer-data.json`, `static/{index.js,styles.css}`, optional history payloads, and a blank `live-documentation-scanner.html`. Served over HTTP; opening `index.html` over `file://` triggers a clear one-sentence `role="alert"` refusal (`errors.ts`). Hosted Blank Copy controls navigate to the scanner in the same tab (with `Back to Explorer` return) while keeping one-click `.html` download intact.
 - **Single-file scanner, multi-folder World Map & Dual `Save Copy` (`shared/scannerBuilder.ts`, `client/scanner-entry.ts`, `client/scanner-ui.ts`, `client/stored-scan.ts`, `client/scan-worker.ts`):** embeds the Explorer, host-neutral `FileHost` engine, the Tree-sitter runtime and eight language grammars into one Portable Workbench HTML file that runs directly from `file://` with zero server (see [Engine and Hosts](engine-and-hosts.md)). Supports same-tab `+ Add Folder` scanning that merges scans into one canonical `.fpk` (linking cross-folder openings via `estateGraph.ts`) and synthesizes a live World Map board, plus dual `Save Copy` output: **Lightweight Share (.html)** (read-only snapshot stripping the scan worker and nine WebAssembly payloads, cutting ~3.5 MB while preserving the exact SHA-256 CSP hash, also available via `build-scanner --read-only` / `visualize --single-file --read-only`) alongside **Portable Workbench (.html)**, **Blank Copy (.html)**, and **Stored Scan (.fpk)**.
-- **Board in an offline copy.** A single-file export includes a board only on explicit request. The embedded metadata carries its workspace-relative path and text. Sample folders come from an explicit workspace or configuration and must contain files in this scan. Saving another copy of the same scan preserves its board and history. Replacing the scan or making a blank copy drops both.
+- **What travels with a copy.** Both filled HTML formats embed the same scan bytes, including facts outside the displayed scope. A single-file export includes a board only on explicit request. The embedded metadata carries its workspace-relative path and text. Sample folders come from an explicit workspace or configuration and must contain files in this scan. Saving another copy of the original scan preserves its bundled board and history. Replacing the scan or making a blank copy drops both. A history file attached during exploration stays separate.
 - **Strict CSP (`shared/template.html`):** `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'`. No inline event handlers; `?data=` and history URLs must be same-origin; enforced across every bundle by `tests/e2e/no-network.spec.ts`.
 
 ## 7. Key Shell Modules

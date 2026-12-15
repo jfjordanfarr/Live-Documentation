@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "../../packages/engine/src/config/liveDocumentationConfig";
 import { packInputOfSequence, SequenceBuilder } from "../../packages/engine/src/live-docs/history/sequence";
 import type { Shape } from "../../packages/engine/src/live-docs/history/shape";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { InspectionTarget } from "../../packages/explorer/src/client/types";
 import { buildScannerHtml } from "../../packages/explorer/src/shared/scannerBuilder";
 import { memoryByteRangeSource, openHistoryPack, writeHistoryPack } from "../../packages/stored-form/src/historyPack";
@@ -285,13 +285,32 @@ test("Knowledge Center attaches a local history.fpk via File.slice and refuses a
     buffer: Buffer.from(scanRes.value)
   });
   await expect(page.locator("#sources-open-history-status")).toContainText("Live Documentation scan, not a history");
+  await page.click("#share-view-btn");
+  await expect(page.getByLabel("Share link", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
 
-  // Feeding a real history.fpk attaches it via File.slice, updates Knowledge Center, and unlocks the History scrubber!
+  // The attachment and the commit it names belong to this tab. Only an explicit View code carries that choice.
+  const published = page.url();
   const fpkPath = path.resolve(__dirname, "../../dist/explorer/samples/history/explorer-history.fpk");
   await page.locator("#sources-open-history-input").setInputFiles(fpkPath);
   await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("7 commits, 2026-01-05 to 2026-01-11");
   await page.locator('.nav-item[data-view="map"]').click();
-  await expect(page.getByRole("button", { name: "History", exact: true })).toBeVisible();
+  await page.click("#history-back");
+  await expect(page.locator("#view-sources.active")).toBeVisible();
+  await page.click("#history-forward");
+  await expect(page.locator("#view-map.active")).toBeVisible();
+  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page.locator(".history-track").press("Home");
+  await expect(page.locator(".history-track")).toHaveAttribute("aria-valuenow", "0");
+  await page.click("#share-view-btn");
+  const code = await page.getByRole("textbox", { name: "Copy view code", exact: true }).inputValue();
+  const [first] = await commitsOf(page, "/samples/history/");
+  expect(decompressSnapshot(code.slice(3)).commit).toBe(first.id);
+  await expect(page.getByLabel("Share link", { exact: true })).toHaveCount(0);
+  expect(page.url()).toBe(published);
+  const request = page.waitForRequest(next => next.isNavigationRequest());
+  await page.reload();
+  expect((await request).url()).toBe(published);
   await expectNothingAsked(watched);
 });
 

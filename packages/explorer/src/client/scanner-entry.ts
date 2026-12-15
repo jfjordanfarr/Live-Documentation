@@ -12,10 +12,11 @@
 
 import { attachGlobalErrorHandler } from "./errors";
 import { mountExplorerBundle } from "./index";
+import { beginLocalNavigation } from "./persistence/history";
 import { scannerStorageScope } from "./persistence/storage-scope";
 import { mergeExplorerSearchParams } from "./persistence/view-code";
 import { createScannerController, type LiveDocsScannerHandle, type OpenExplorerPayload } from "./scanner-ui";
-import { readEmbeddedHistory, readEmbeddedScan, type EmbeddedScanMeta } from "./stored-scan";
+import { readEmbeddedHistory, readEmbeddedScan, usesPageAttachments, type EmbeddedScanMeta } from "./stored-scan";
 import { SCAN_WORKER_ELEMENT_ID, verifiedWorkerScript, vouchForBlocks } from "./worker-block";
 
 interface WindowWithScanner extends Window {
@@ -176,17 +177,19 @@ function createExplorerMounter(
 
     try {
       const { data, meta, fromPage } = payload;
-      const history = fromPage ? readEmbeddedHistory(document) : null;
+      if (!fromPage) beginLocalNavigation();
+      const keepAttachments = usesPageAttachments(payload);
+      const history = keepAttachments ? readEmbeddedHistory(document) : null;
       if (history?.head) data.history = { file: "embedded:history.fpk", head: history.head, embedded: true };
-      if (fromPage && meta.sampleRoots) data.sampleRoots = meta.sampleRoots;
-      if (fromPage && meta.board) {
+      if (keepAttachments && meta.sampleRoots) data.sampleRoots = meta.sampleRoots;
+      if (keepAttachments && meta.board) {
         data.board = meta.board;
         data.bundledMarkdown = { [meta.board.path]: meta.board.text };
       }
       disposeMounted = mountExplorerBundle(data, {
         // A newly scanned or extended board lives only in this tab. A saved multi-folder board is
         // reconstructed from its folders, so it too is durable even though it carries no board text.
-        boardStorageKey: meta.source === "saved" ? boardStorageKey : null,
+        boardStorageKey: fromPage ? boardStorageKey : null,
         historySource: history?.source
       });
     } finally {

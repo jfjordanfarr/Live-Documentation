@@ -6,10 +6,7 @@
  * imported from their modules.
  */
 
-export {
-  parseInitialState,
-  updateUrlState
-} from "./url-state";
+export { parseInitialState } from "./url-state";
 
 export {
   getDefaultFilters,

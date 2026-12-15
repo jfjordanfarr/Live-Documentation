@@ -16,7 +16,7 @@ import { escapeHtml } from "../../graph-helpers";
 import { activePalette, mix, whenPaletteChanges, type WorldForm } from "../../palette";
 import { CLOSE_ICON, CONNECTIONS_ICON, iconButton } from "../../panels/icon-button";
 import type { WorldMapUrlState } from "../../persistence/compressed-url-state";
-import { parseInitialState } from "../../persistence/url-state";
+import { localMapHref } from "../../persistence/url-state";
 import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
 import {
@@ -2211,7 +2211,11 @@ export class WorldMapController {
 
   /** A file in a panel that opens in the Local Map. */
   private fileLink(file: string, text = file): string {
-    return `<a class="file" href="${escapeHtml(localMapHref(file))}" data-file="${escapeHtml(file)}">${escapeHtml(text)}</a>`;
+    const href = localMapHref(file);
+    if (!href) {
+      return `<button type="button" class="file" data-file="${escapeHtml(file)}">${escapeHtml(text)}</button>`;
+    }
+    return `<a class="file" href="${escapeHtml(href)}" data-file="${escapeHtml(file)}">${escapeHtml(text)}</a>`;
   }
 
   /**
@@ -2880,7 +2884,7 @@ export class WorldMapController {
     on(this.evidence, "scroll", () => this.hideTooltip());
     on(this.evidence, "click", (event: MouseEvent) => {
       this.hideTooltip();
-      const anchor = (event.target as Element).closest<HTMLElement>("[data-open-reference], [data-pin-id], a[data-file], a[data-open], a[data-open-road], a[data-open-door], a[data-open-door-symbol], a[data-open-served-file]");
+      const anchor = (event.target as Element).closest<HTMLElement>("[data-open-reference], [data-pin-id], [data-file], a[data-open], a[data-open-road], a[data-open-door], a[data-open-door-symbol], a[data-open-served-file]");
       if (!anchor) {
         return;
       }
@@ -2916,7 +2920,8 @@ export class WorldMapController {
       } else if (anchor.dataset.pinId !== undefined) {
         event.preventDefault();
         this.pin({ kind: anchor.dataset.pinKind as Hover["kind"], id: anchor.dataset.pinId });
-      } else if (anchor.dataset.file !== undefined && this.onOpenFile && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      } else if (anchor.dataset.file !== undefined && this.onOpenFile
+          && (anchor instanceof HTMLButtonElement || (!event.ctrlKey && !event.metaKey && !event.shiftKey))) {
         event.preventDefault();
         this.onOpenFile(anchor.dataset.file);
       }
@@ -3584,19 +3589,6 @@ function declarationDetail({ door, over }: WorldRoad | WorldCrossing): string {
 
 function basename(path: string): string {
   return path.split("/").pop() ?? path;
-}
-
-/** The page's URL opened on the Local Map at a file, so a link can be followed in a new tab as well as in place. */
-function localMapHref(file: string): string {
-  const url = new URL(window.location.href);
-  const mode = parseInitialState().perspective ?? "2d";
-  for (const key of ["view", "node", "s", "dir", "from", "to", "fromSymbol", "toSymbol"]) {
-    url.searchParams.delete(key);
-  }
-  url.searchParams.set("view", "local");
-  url.searchParams.set("node", file);
-  url.searchParams.set("mode", mode);
-  return `${url.pathname}?${url.searchParams.toString()}`;
 }
 
 /** LocalStorage key persisting the World Map's light/dark sky board theme. */

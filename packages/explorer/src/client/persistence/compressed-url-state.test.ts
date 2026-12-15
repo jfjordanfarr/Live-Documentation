@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { applyLayoutSettings } from "../layout-presets";
+import { applyLayoutSettings, layoutSettingsOf } from "../layout-presets";
 import { addPin, EMPTY_PIN_SET, INTERNAL_SYMBOL } from "../views/pin-state";
 import type { PinSet } from "../views/pin-state";
 import {
@@ -129,13 +129,11 @@ describe("payloadToSnapshot", () => {
 
   it("restores all fields from a full payload", () => {
     const payload: CompressedPayload = {
-      v: 1,
-      w: "graph",
+      v: 3,
+      q: "3d",
       n: "foo.ts",
       p: [{ n: "a.ts", s: "X", h: 0 }],
-      e: ["dir1", "dir2"],
-      c: ["card1.ts", "card2.ts"],
-      t: [10, 20, 2],
+      d: ["dir1", "dir2"],
       f: [1, 0, 1, 0, 1],
     };
     const snap = payloadToSnapshot(payload);
@@ -145,23 +143,18 @@ describe("payloadToSnapshot", () => {
     expect(snap.pinSet.entries).toHaveLength(1);
     expect(snap.pinSet.entries[0].nodeId).toBe("a.ts");
     expect(snap.pinSet.entries[0].hopIndex).toBe(0);
-    expect(snap.openDirectories).toEqual(new Set());
+    expect(snap.openDirectories).toEqual(new Set(["dir1", "dir2"]));
     expect(snap.filters).toEqual({ showCode: true, showTests: false, showAssets: true, showDocs: false, showUnsupported: true });
   });
 
-  it("returns defaults for invalid version", () => {
-    const snap = payloadToSnapshot({ v: 0 } as CompressedPayload);
-    expect(snap).toEqual(DEFAULT_SNAPSHOT);
-  });
-
-  it("returns defaults for negative version", () => {
-    const snap = payloadToSnapshot({ v: -1 } as CompressedPayload);
-    expect(snap).toEqual(DEFAULT_SNAPSHOT);
+  it("ignores navigation in unsupported payload versions", () => {
+    for (const v of [-1, 0, 1, 2, 2.5, 4]) {
+      expect(payloadToSnapshot({ v, n: "elsewhere.ts" })).toEqual(DEFAULT_SNAPSHOT);
+    }
   });
 
   it("handles missing optional fields gracefully", () => {
-    // A future v1 payload might have some fields omitted
-    const payload: CompressedPayload = { v: 1, w: "sources" };
+    const payload: CompressedPayload = { v: 3, w: "sources" };
     const snap = payloadToSnapshot(payload);
     expect(snap.view).toBe("sources");
     expect(snap.pinSet).toEqual(EMPTY_PIN_SET);
@@ -188,7 +181,7 @@ describe("compress/decompress round-trip", () => {
     expect(applyLayoutSettings(getDefaultTuning(), restored.layout).forceGraph).toMatchObject({ groupWrappers: "off", shellDepth: 4 });
   });
 
-  it("keeps the viewer's preferences for fields omitted by an older or partial shared link", () => {
+  it("keeps the viewer's preferences for fields omitted by a shared link", () => {
     const tuning = getDefaultTuning();
     tuning.forceGraph.groupWrappers = "off";
     tuning.forceGraph.shellDepth = 4;
@@ -358,8 +351,8 @@ describe("the opened directories", () => {
     expect(snapshotToPayload(DEFAULT_SNAPSHOT).d).toBeUndefined();
     const payload = snapshotToPayload({ ...DEFAULT_SNAPSHOT, openDirectories: new Set(["b", "a/c"]) });
     expect(payload.d).toEqual(["a/c", "b"]);
-    expect([...payloadToSnapshot({ v: 1, d: ["x/y"] }).openDirectories]).toEqual(["x/y"]);
-    expect(payloadToSnapshot({ v: 1 }).openDirectories.size).toBe(0);
+    expect([...payloadToSnapshot({ v: 3, d: ["x/y"] }).openDirectories]).toEqual(["x/y"]);
+    expect(payloadToSnapshot({ v: 3 }).openDirectories.size).toBe(0);
   });
 
   it("are scrubbed to those with a live file under them", () => {
@@ -370,7 +363,7 @@ describe("the opened directories", () => {
 });
 
 describe("the 3D map's popped bubbles (2026-12-01)", () => {
-  it("ride the payload as `k`, sorted, are omitted when empty, and stay backward-compatible with older links", () => {
+  it("ride the payload as `k`, sorted, and are omitted when empty", () => {
     expect(snapshotToPayload(DEFAULT_SNAPSHOT).k).toBeUndefined();
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, poppedDirectories: new Set() }).k).toBeUndefined();
     const payload = snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d", poppedDirectories: new Set(["scripts/live-docs", "packages/explorer"]) });
@@ -379,8 +372,7 @@ describe("the 3D map's popped bubbles (2026-12-01)", () => {
     const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", poppedDirectories: new Set(["scripts/live-docs", ""]) }));
     expect([...(restored.poppedDirectories ?? [])].sort()).toEqual(["", "scripts/live-docs"]);
 
-    // Older v1/v2/v3 payloads without `k` decode cleanly with no popped bubbles.
-    for (const version of [1, 2, 3]) expect(payloadToSnapshot({ v: version }).poppedDirectories).toBeUndefined();
+    expect(payloadToSnapshot({ v: 3 }).poppedDirectories).toBeUndefined();
     // Malformed `k` values are ignored safely without dropping valid exploration state.
     const malformed = payloadToSnapshot({ v: 3, n: "src/a.ts", k: "scripts" as unknown as string[] });
     expect(malformed.selectedNodeId).toBe("src/a.ts");
@@ -402,15 +394,7 @@ describe("the 3D map's popped bubbles (2026-12-01)", () => {
   });
 });
 
-describe("retired view migration", () => {
-  it("keeps the deepest opened folders and pins of old Membrane Map links", () => {
-    const migrated = payloadToSnapshot({ v: 1, w: "membrane", n: "a/b/file.ts", e: ["a", "a/b", "other"], p: [{ n: "a/b/file.ts", s: "run" }], t: [50, -40, 2], c: ["a/b/file.ts"] });
-    expect(migrated.view).toBe("map");
-    expect(migrated.perspective).toBe("2d");
-    expect(migrated.openDirectories).toEqual(new Set(["a/b", "other"]));
-    expect(migrated.pinSet.entries).toEqual([{ nodeId: "a/b/file.ts", symbol: "run" }]);
-    expect(snapshotToPayload(migrated)).toEqual({ v: 3, n: "a/b/file.ts", d: ["a/b", "other"], p: [{ n: "a/b/file.ts", s: "run" }] });
-  });
+describe("Local Map perspective", () => {
   it("retains the representation while another view is active", () => {
     const snapshot = { ...DEFAULT_SNAPSHOT, view: "sources" as const, perspective: "3d" as const };
     expect(decompressSnapshot(compressSnapshot(snapshot))).toEqual(snapshot);
@@ -432,8 +416,8 @@ describe("the path's destination", () => {
     ]) {
       expect(decompressSnapshot(compressSnapshot(snapshot)).destination).toEqual(snapshot.destination);
     }
-    expect(payloadToSnapshot({ v: 2 }).destination).toBeNull();
-    expect(payloadToSnapshot({ v: 2, x: { n: 7 } as unknown as { n: string } }).destination).toBeNull();
+    expect(payloadToSnapshot({ v: 3 }).destination).toBeNull();
+    expect(payloadToSnapshot({ v: 3, x: { n: 7 } as unknown as { n: string } }).destination).toBeNull();
   });
 
   it("is scrubbed when its file is gone or its directory holds no live file, and kept otherwise", () => {
@@ -456,7 +440,7 @@ describe("the Knowledge Center panel's start", () => {
     for (const reachFrom of [{ kind: "file", nodeId: "src/cli.ts" } as const, { kind: "directory", directory: "scripts" } as const]) {
       expect(decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, reachFrom })).reachFrom).toEqual(reachFrom);
     }
-    expect(payloadToSnapshot({ v: 2 }).reachFrom).toBeNull();
+    expect(payloadToSnapshot({ v: 3 }).reachFrom).toBeNull();
     const nodes = new Map([["src/a.ts", {}]]);
     expect(scrubSnapshot({ ...DEFAULT_SNAPSHOT, reachFrom: { kind: "file", nodeId: "src/a.ts" } }, nodes).reachFrom).toEqual({ kind: "file", nodeId: "src/a.ts" });
     expect(scrubSnapshot({ ...DEFAULT_SNAPSHOT, reachFrom: { kind: "file", nodeId: "gone.ts" } }, nodes).reachFrom).toBeNull();
@@ -475,8 +459,7 @@ describe("the moment of the history (2026-10-18)", () => {
     expect(payloadToSnapshot({ v: 3, h: " abc12345 ", b: true })).toMatchObject({ commit: "abc12345", authors: true });
     expect(payloadToSnapshot({ v: 3, h: "" }).commit).toBeNull();
     expect(payloadToSnapshot({ v: 3, h: 7 as unknown as string, b: "yes" as unknown as boolean })).toMatchObject({ commit: null, authors: false });
-    // An older link names no moment.
-    expect(payloadToSnapshot({ v: 1, w: "graph" })).toMatchObject({ commit: null, authors: false });
+    expect(payloadToSnapshot({ v: 3, q: "3d" })).toMatchObject({ commit: null, authors: false });
   });
 
   it("survives the scrub against the live nodes, since whether the commit is in the history is the sequence's to say", () => {
@@ -498,7 +481,7 @@ describe("explicitly open reader evidence", () => {
     expect(scrubSnapshot({ ...snapshot, discovery: { kind: "file", nodeId: "gone.ts" } }, nodes).discovery).toBeNull();
     expect(scrubSnapshot({ ...snapshot, discovery: { kind: "directory", directory: "old" } }, nodes, {}, directory => directory === "old").discovery)
       .toEqual({ kind: "directory", directory: "old" });
-    // An older address leaves the field absent; the root derives its initial discovery from valid open evidence.
+    // If absent, the root derives its initial discovery from valid open evidence.
     expect(scrubSnapshot(payloadToSnapshot({ v: 3, i: { n: "src/a.ts" } }), nodes)).toMatchObject({ inspection: discovery });
   });
 
@@ -528,7 +511,7 @@ describe("explicitly open reader evidence", () => {
     });
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, inspection: { kind: "bundled-doc", path: "guide.notes", fragment: "a-section" } }).i)
       .toEqual({ m: "guide.notes", a: "a-section" });
-    for (const version of [1, 2, 3]) expect(payloadToSnapshot({ v: version, n: "src/a.ts" }).inspection).toBeNull();
+    expect(payloadToSnapshot({ v: 3, n: "src/a.ts" }).inspection).toBeNull();
   });
 
   it("leaves malformed or ambiguous evidence closed without discarding valid navigation", () => {
@@ -652,12 +635,11 @@ describe("shared link 2D Structure vs Flow layout preservation (2026-12-06)", ()
       expect(restored.pinSet).toEqual(pinnedFile.pinSet);
     }
 
-    // Legacy "grid" alias reads as "structure"; unknown strings are ignored.
-    expect(payloadToSnapshot({ v: 3, z: "grid" as unknown as "structure" }).localLayout).toBe("structure");
+    expect(payloadToSnapshot({ v: 3, z: "grid" as unknown as "structure" }).localLayout).toBeUndefined();
     expect(payloadToSnapshot({ v: 3, z: "spiral" as unknown as "structure" }).localLayout).toBeUndefined();
   });
 
-  it("respects the sharing user's Structure or Flow choice over the recipient's preference, and falls back on older links", () => {
+  it("respects the sharing user's Structure or Flow choice over the recipient's preference", () => {
     const structureLink = decompressSnapshot(compressSnapshot({
       ...DEFAULT_SNAPSHOT,
       selectedNodeId: "src/a.ts",
@@ -676,27 +658,28 @@ describe("shared link 2D Structure vs Flow layout preservation (2026-12-06)", ()
     expect(resolveSharedLocalLayout(flowLink, "structure")).toBe("flow");
     expect(resolveSharedLocalLayout(flowLink, undefined)).toBe("flow");
 
-    // Older link carrying legacy layout.localMap.directoryLayout without z is still respected.
-    const legacyFlow = payloadToSnapshot({ v: 3, n: "src/a.ts", l: { localMap: { directoryLayout: "flow" } } });
-    expect(legacyFlow.localLayout).toBeUndefined();
-    expect(resolveSharedLocalLayout(legacyFlow, "structure")).toBe("flow");
+    // A 3D link omits z but can carry the sender's 2D choice in Tuning.
+    const tuning = getDefaultTuning();
+    tuning.localMap.directoryLayout = "flow";
+    const shared3d = decompressSnapshot(compressSnapshot({
+      ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(tuning)
+    }));
+    expect(shared3d.localLayout).toBeUndefined();
+    expect(resolveSharedLocalLayout(shared3d, "structure")).toBe("flow");
 
-    // Older link specifying neither z nor directoryLayout falls back to the recipient's enabled preference (or null on cold start).
-    const legacyUnset = payloadToSnapshot({ v: 3, n: "src/a.ts", p: [{ n: "src/a.ts", s: "*" }] });
-    expect(resolveSharedLocalLayout(legacyUnset, "structure")).toBe("structure");
-    expect(resolveSharedLocalLayout(legacyUnset, "flow")).toBe("flow");
-    expect(resolveSharedLocalLayout(legacyUnset, undefined)).toBeNull();
+    const unspecified = payloadToSnapshot({ v: 3, n: "src/a.ts", p: [{ n: "src/a.ts", s: "*" }] });
+    expect(resolveSharedLocalLayout(unspecified, "structure")).toBe("structure");
+    expect(resolveSharedLocalLayout(unspecified, "flow")).toBe("flow");
+    expect(resolveSharedLocalLayout(unspecified, undefined)).toBeNull();
   });
 });
 
 describe("World Map exploration state in ?s= links (2026-12-10, updated 2026-12-15)", () => {
-  it("omits wm for DEFAULT_SNAPSHOT and older links without wm decode cleanly", () => {
+  it("omits wm when there are no board selections or overrides", () => {
     expect(snapshotToPayload(DEFAULT_SNAPSHOT).wm).toBeUndefined();
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, view: "world" }).wm).toBeUndefined();
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, view: "world", worldMap: { pinned: null, under: false, connections: true } }).wm).toBeUndefined();
-    for (const version of [1, 2, 3]) {
-      expect(payloadToSnapshot({ v: version, w: "world" }).worldMap).toBeUndefined();
-    }
+    expect(payloadToSnapshot({ v: 3, w: "world" }).worldMap).toBeUndefined();
   });
 
   it("round-trips every World Map pin kind, multi-pin trail, built on toggle, and Show Connections compactly", () => {
@@ -787,7 +770,7 @@ describe("scene-wide Descriptions toggle in ?s= links (2026-12-10)", () => {
     expect(snapshotToPayload(DEFAULT_SNAPSHOT).D).toBeUndefined();
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, descriptions: true }).D).toBeUndefined();
     expect(payloadToSnapshot({ v: 3 }).descriptions).toBeUndefined();
-    for (const version of [1, 2, 3]) expect(payloadToSnapshot({ v: version }).descriptions).toBeUndefined();
+    expect(payloadToSnapshot({ v: 3 }).descriptions).toBeUndefined();
 
     const folded: UrlStateSnapshot = {
       ...DEFAULT_SNAPSHOT,

@@ -13,11 +13,16 @@
 
 import type { ExplorerGraphStats } from "../../shared/types";
 
+/** Format a count and its noun in the sidebar or Knowledge Center. */
+export function plural(count: number, noun: string, many = `${noun}s`): string {
+  return `${count.toLocaleString()} ${count === 1 ? noun : many}`;
+}
+
 /** The line for the stats, with thousands separators. */
 export function statsLineOf(stats: ExplorerGraphStats): string {
-  const parts = [`${stats.nodes.toLocaleString()} files`, `${stats.references.toLocaleString()} references`];
+  const parts = [plural(stats.nodes, "file"), plural(stats.references, "reference")];
   if (stats.dependenciesOutsideScan !== undefined) {
-    parts.push(`${stats.dependenciesOutsideScan.toLocaleString()} dependencies outside the scan`);
+    parts.push(`${plural(stats.dependenciesOutsideScan, "dependency", "dependencies")} outside the scan`);
   }
   return parts.join(", ");
 }

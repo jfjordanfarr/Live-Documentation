@@ -5,18 +5,12 @@
  * directories, open evidence, the path's destination, perspective, filters) into a single
  * `?s=` query parameter using lz-string compression.
  *
- * **Forward-compatibility contract:**
- * - Every serialized payload contains a `v` (version) field.
- * - Deserialization always checks `v` and applies migrations from older versions.
- * - New fields added in future versions MUST have defaults so older payloads
- *   deserialize without error.
- * - Field keys are deliberately short (1-3 chars) to minimize compressed size,
- *   but each is documented in {@link CompressedPayload}.
+ * The Explorer and CLI write the same short keys, documented in {@link CompressedPayload}.
  *
  * @module compressed-url-state
  */
 
-import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from "lz-string";
+import { compressToEncodedURIComponent } from "lz-string";
 
 import { filePathOf } from "../graph-helpers";
 import { readLayoutSettings, type LayoutSettings } from "../layout-presets";
@@ -26,18 +20,10 @@ import type { StoredExpansionLevel } from "../views/localView/unconnected-symbol
 import type { PinSet } from "../views/pin-state";
 import { serializePins, deserializePins, EMPTY_PIN_SET, INTERNAL_SYMBOL } from "../views/pin-state";
 import { reconcileRetained } from "../views/retained-state";
-import { commitUrl } from "./history";
+import { commitUrl, historyAddress } from "./history";
 import { getDefaultFilters } from "./local-storage";
 import { readPerspective, readSpatialLayout, readView } from "./navigation";
-import { mergeExplorerSearchParams, readLocationParam } from "./view-code";
-
-// ─── Current Payload Version ───────────────────────────────────────
-
-/**
- * Bump when the payload shape changes in a backward-incompatible way. Version 3 (2026-10-16) changed what an omitted
- * `f` means: before it, both filters shown; from it, the default filters.
- */
-const CURRENT_VERSION = 3;
+import { mergeExplorerSearchParams, readCompressedPayload, readLocationParam, SNAPSHOT_VERSION } from "./view-code";
 
 // ─── Payload Shape ─────────────────────────────────────────────────
 
@@ -72,7 +58,7 @@ const WORLD_PIN_KINDS: ReadonlySet<string> = new Set(["piece", "road", "token", 
 export interface CompressedPayload {
   /** Schema version. Always present. */
   v: number;
-  /** View name. Version 1 also used the retired view names. */
+  /** View name. */
   w?: string;
   /** Local Map representation, independent of the navigable view. */
   q?: LocalMapPerspective;
@@ -84,30 +70,20 @@ export interface CompressedPayload {
   g?: { n: string } | { d: string };
   /** Pin entries (compact: `{ n, s, h? }[]`). */
   p?: Array<{ n: string; s: string; h?: number }>;
-  /** Version 1 Membrane Map directories; read only for migration. */
-  e?: string[];
-  /** Version 1 camera; no longer written. */
-  t?: [number, number, number];
   /**
    * Filters: [showCode, showTests, showAssets, showDocs, showUnsupported] as 0/1 bits in Display sidebar order.
    * Omitted when all five are ticked (`true`), matching {@link DEFAULT_SNAPSHOT}.
    */
   f?: [number, number, number, number, number];
-  /** Version 1 expanded cards; no longer written. */
-  c?: string[];
   /** The directories opened in the Local Map (2026-10-08). */
   d?: string[];
   /** Oldest-first retained-item identities, interleaving file/symbol pins and directory openings. */
   o?: string[];
-  /**
-   * The 3D Local Map's layout; omitted for Flow, the connectivity layout (2026-10-14, called Connections until
-   * 2026-12-04). Omission keeps that meaning although Structure is a fresh page's default since 2026-12-04, since every
-   * link written before then omits it for Flow; a link to Structure says so.
-   */
+  /** A compressed address omits the 3D layout for Flow and names Structure explicitly. */
   y?: SpatialLayout;
   /** Whole connected groups from the subjects of a 3D Flow map. */
   cg?: true;
-  /** The 2D Local Map's active layout (`"structure"` or `"flow"`); omitted by older links, which fall back to the recipient's preference. */
+  /** The 2D Local Map's active layout (`"structure"` or `"flow"`); omitted on a 3D visit. */
   z?: DirectoryLayout;
   /** Shared packing and spatial encoding settings, including advanced edits. */
   l?: LayoutSettings;
@@ -157,10 +133,10 @@ export interface UrlStateSnapshot {
   /** The 3D Local Map's layout, remembered and shared like the perspective. */
   spatialLayout: SpatialLayout;
   connectedGroup?: boolean;
-  /** The 2D Local Map's active layout (`"structure"` or `"flow"`), carried by shared links; absent on older links. */
+  /** The 2D Local Map's active layout (`"structure"` or `"flow"`), when specified. */
   localLayout?: DirectoryLayout;
   selectedNodeId: string | null;
-  /** The reader is closed when absent, including in links written before this field existed. */
+  /** The reader is closed when absent. */
   inspection?: InspectionTarget | null;
   discovery?: DiscoveryTarget | null;
   pinSet: PinSet;
@@ -168,7 +144,7 @@ export interface UrlStateSnapshot {
   openDirectories: ReadonlySet<string>;
   retentionOrder?: readonly string[];
   filters: { showCode?: boolean; showTests: boolean; showAssets: boolean; showDocs?: boolean; showUnsupported?: boolean };
-  /** Absent on older links; those retain the viewer's existing preferences. */
+  /** Omitted settings keep the viewer's existing preferences. */
   layout?: LayoutSettings;
   /** The end of the path asked for, drawn from the newest pin; null when no path is asked. */
   destination: PathDestination | null;
@@ -182,7 +158,7 @@ export interface UrlStateSnapshot {
   commit: string | null;
   /** Whether the history's step panel names each commit's author. */
   authors: boolean;
-  /** Explicit on-map reading choices; absent on older addresses. */
+  /** Explicit on-map reading choices. */
   reading?: readonly ReadingChoice[];
   /** A card starts folded unless the sender chose Connected or All. */
   expandedCards?: ReadonlyMap<string, StoredExpansionLevel>;
@@ -194,7 +170,7 @@ export interface UrlStateSnapshot {
   poppedDirectories?: ReadonlySet<string>;
   /** Directories whose joined files are shown, not the whole directory (the hub trial's Open Connected); absent when none. */
   openConnected?: ReadonlySet<string>;
-  /** World Map exploration state (pinned piece/region/wire/door/crossing/token, Built on layer, Structure/Flow layout); also kept for a return from a selected reference. */
+  /** World Map exploration state (pinned piece/region/wire/door/crossing/token, Built on layer, connection visibility); also kept for a return from a selected reference. */
   worldMap?: WorldMapUrlState;
 }
 
@@ -233,7 +209,7 @@ export const DEFAULT_SNAPSHOT: UrlStateSnapshot = {
  * Omits fields that match defaults to keep the output small.
  */
 export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload {
-  const payload: CompressedPayload = { v: CURRENT_VERSION };
+  const payload: CompressedPayload = { v: SNAPSHOT_VERSION };
   const layout = readLayoutSettings(snapshot.layout);
   if (layout) payload.l = layout;
   if (snapshot.retentionOrder?.length) {
@@ -349,25 +325,18 @@ function writeDestination(destination: PathDestination | null): CompressedPayloa
   return undefined;
 }
 
-/**
- * Convert a compact JSON payload back into a typed snapshot.
- * Applies version migrations and defaults for missing fields.
- */
+/** Apply defaults for omitted fields in a current payload. */
 export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot {
-  // Version 1 defaulted to the retired Membrane Map and stored ancestor expansion chains.
-  if (!payload || typeof payload.v !== "number" || payload.v < 1 || payload.v > CURRENT_VERSION) {
-    return { ...DEFAULT_SNAPSHOT };
-  }
+  if (payload?.v !== SNAPSHOT_VERSION) return { ...DEFAULT_SNAPSHOT };
 
   const view = readView(payload.w);
-  const perspective = readPerspective(payload.q, payload.w);
+  const perspective = readPerspective(payload.q);
   const spatialLayout = readSpatialLayout(payload.y);
   const localLayout = readDirectoryLayout(payload.z);
   const selectedNodeId = payload.n ?? null;
   const pinSet = payload.p ? deserializePins(payload.p) : EMPTY_PIN_SET;
-  const legacyDirectories = payload.v === 1 && (!payload.w || payload.w === "membrane" || payload.w === "circuit")
-    ? (payload.e ?? []).filter((dir, _, all) => !all.some(other => other !== dir && other.startsWith(`${dir}/`))) : [];
-  const openDirectories = new Set([...(payload.d ?? []), ...legacyDirectories].filter((entry): entry is string => typeof entry === "string"));
+  const openDirectories = new Set(Array.isArray(payload.d)
+    ? payload.d.filter((entry): entry is string => typeof entry === "string") : []);
   const filters: UrlStateSnapshot["filters"] = Array.isArray(payload.f) && payload.f.length === 5
     ? {
         showCode: payload.f[0] !== 0,
@@ -423,7 +392,6 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
 }
 
 function readDirectoryLayout(value: unknown): DirectoryLayout | undefined {
-  if (value === "grid") return "structure";
   return value === "structure" || value === "flow" ? value : undefined;
 }
 
@@ -462,7 +430,7 @@ function readWorldMap(value: unknown): WorldMapUrlState | undefined {
 /**
  * Choose the 2D Local Map layout (`"structure"` or `"flow"`) when opening a URL snapshot:
  * 1. Respect an explicit `localLayout` (`z`) carried by a shared link — including when files are pinned.
- * 2. Respect a legacy Tuning `layout.localMap.directoryLayout` carried by a link.
+ * 2. Respect a choice in Tuning, including when a 3D visit carries no explicit 2D layout.
  * 3. Otherwise fall back to the link recipient's explicitly saved layout preference when present.
  * 4. Return `null` when neither the link nor the recipient saved an explicit preference (letting the
  *    view apply its cold-start rule: Structure for opened directories, Flow for pinned-file-only arrivals).
@@ -472,13 +440,13 @@ export function resolveSharedLocalLayout(
   recipientLayout?: DirectoryLayout
 ): DirectoryLayout | null {
   if (snapshot.localLayout === "structure" || snapshot.localLayout === "flow") return snapshot.localLayout;
-  const legacy = snapshot.layout?.localMap?.directoryLayout;
-  if (legacy === "structure" || legacy === "flow") return legacy;
+  const tuned = snapshot.layout?.localMap?.directoryLayout;
+  if (tuned === "structure" || tuned === "flow") return tuned;
   if (recipientLayout === "structure" || recipientLayout === "flow") return recipientLayout;
   return null;
 }
 
-/** Read only a declared reader target; malformed or older payloads leave the reader closed. */
+/** Read only a declared reader target; malformed targets leave the reader closed. */
 function readInspection(value: unknown): InspectionTarget | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const target = value as Record<string, unknown>;
@@ -524,10 +492,8 @@ export function compressSnapshot(snapshot: UrlStateSnapshot): string {
  */
 export function decompressSnapshot(compressed: string): UrlStateSnapshot {
   try {
-    const json = decompressFromEncodedURIComponent(compressed);
-    if (!json) return { ...DEFAULT_SNAPSHOT };
-    const payload = JSON.parse(json) as CompressedPayload;
-    return payloadToSnapshot(payload);
+    const payload = readCompressedPayload(compressed);
+    return payload ? payloadToSnapshot(payload) : { ...DEFAULT_SNAPSHOT };
   } catch {
     return { ...DEFAULT_SNAPSHOT };
   }
@@ -638,7 +604,7 @@ const URL_PARAM = "s";
  * Checks `?s=` first, passively falls back to `#s=` when `?s=` is absent, and defaults cleanly otherwise.
  */
 export function readUrlState(): UrlStateSnapshot {
-  const compressed = readLocationParam(window.location, URL_PARAM);
+  const compressed = readLocationParam(historyAddress(), URL_PARAM);
   if (!compressed) return { ...DEFAULT_SNAPSHOT };
   return decompressSnapshot(compressed);
 }

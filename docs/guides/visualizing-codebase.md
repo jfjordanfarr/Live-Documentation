@@ -1,6 +1,6 @@
 # Visualizing Your Codebase
 
-_Current as of 2026-12-12._
+_Current as of 2026-12-15._
 
 The Explorer is a self-contained static web page that renders your Live Doc graph. This guide covers its views, how to share an exploration, and how to publish or scan locally.
 
@@ -21,7 +21,7 @@ A fresh page opens on the **World Map** when the bundle carries a board (configu
 
 The outside of an estate: each system is a closed piece on an isometric orthographic board (cubes for services, tiles for libraries, drums for databases, hollow dashed forms for imagined systems). Doors wear the palette's offering and using colours (blue and green in the default palette); wires connect doors across the board; regions tint districts; declared crossings mark tunnels; dependency beards hang beneath each piece.
 
-- **Structure and Flow:** switch between manual/structural board placement (**Structure**) and connection-driven layout (**Flow**).
+- **Show connections** toggles the roads between pieces. The pieces stay in place.
 - **Sky lighting:** light palettes illuminate the board with a sun; dark palettes use an analytical moon, and the sky state (`data-world-sky`) also styles doorway beams in the Local Map.
 - **Navigation:** drag to pan, right-drag or Shift-drag to orbit, scroll to zoom, and drag pieces to reposition them. Hover peeks; click retains the docked bottom-left evidence inspector. Zoom into a piece, double-click it, or follow its inspector link for **scale-consistent entry** into that system's **Local Map** in your remembered 2D or 3D representation.
 - **Save board** downloads updated board markdown with piece positions written in. See [World Map](../architecture/world-map.md) and [Boards](../architecture/boards.md).
@@ -73,7 +73,12 @@ When a bundle includes generated history (`npm run live-documentation:history`) 
 
 ## Sharing and Exporting
 
-- **Share view** beside search offers a link on a hosted site or a view code for a colleague with the same map. Paste a code into **Open shared view**. Clear **Include layout settings** to let your colleague use their own spacing and other layout choices. Both forms keep your pins, opened folders, perspective, Structure or Flow, path, filters and historical commit. Your address bar stays unchanged. The [link command](cli-reference.md#live-documentationlink) offers the same choice with `--without-tuning`.
+Choose what you want a colleague to receive.
+
+- **A picture of part of the map.** In the 2D Local Map, frame the cards and choose **Print visible map**. Review the preview before printing or saving a PDF. Even a card touching the edge prints in full.
+- **A place on a map you both have.** Choose **Share view** beside search. A colleague can paste the view code into **Open shared view**. A hosted map also offers a link when the site can reopen that view. If you pick a local folder, scan or history file, you can retrace your steps with Back and Forward in this tab. The site cannot reopen those files from a bookmark. A code can include paths, symbol names, pins, a selected connection and a commit ID. Clearing **Include layout settings** leaves those details in place, as does `--without-tuning` on the [link command](cli-reference.md#live-documentationlink).
+- **A copy to explore.** **Save Copy** includes the entire scan in both **Lightweight Share** and **Portable Workbench**. The lighter file omits the scanner. A recipient can still explore files outside your current view. Check paths, service addresses, comments, documentation and any included board or history before sharing. **Blank Copy** gives someone an empty scanner.
+- **A smaller scan.** Start a new scan and use **Leave Out** before scanning. Check the resulting map and the text in the files you kept. A comment in a kept file can mention another system. Folding rows, hiding connections or switching off a Display filter affects only the picture.
 - **Graph data and exports:** `<root>/scan.fpk` holds the derived scan; **Knowledge Center** exports the graph as JSON and downloads flattened Markdown or structured ZIP archives of exported Live Docs and related Markdown.
 
 ---

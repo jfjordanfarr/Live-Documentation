@@ -17,9 +17,9 @@
  */
 
 import type { Locator, Page } from "@playwright/test";
-import { compressToEncodedURIComponent } from "lz-string";
 
 import type { LayoutSettings } from "../../packages/explorer/src/client/layout-presets";
+import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
@@ -190,7 +190,13 @@ export const SHELF_HUB = "src/commands/core/registry.ts";
 
 /** The address of the Local Map with every file of the set retained whole, the first as the subject, at the view's own fit. */
 export function localRetainUrl(base: string, files: readonly string[], layout?: LayoutSettings): string {
-  return `${base}?s=${compressToEncodedURIComponent(JSON.stringify({ v: 1, w: "map", n: files[0], p: files.map(n => ({ n, s: "*" })), ...(layout ? { l: layout } : {}) }))}`;
+  const place = compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    selectedNodeId: files[0] ?? null,
+    pinSet: { entries: files.map(nodeId => ({ nodeId, symbol: "*" })) },
+    ...(layout ? { layout } : {})
+  });
+  return `${base}?s=${place}`;
 }
 
 /**

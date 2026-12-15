@@ -57,6 +57,7 @@ import {
   serializeReadOnlyShareHtml,
   serializeSelfContainedHtml,
   STORED_SCAN_ELEMENT_ID,
+  usesPageAttachments,
   type EmbeddedScanMeta,
   type ScanForCopy
 } from "./stored-scan";
@@ -202,7 +203,7 @@ const TRUST_SAVED_DATA_ONLY =
 const TRUST_UPLOAD_NOTE =
   "Your browser may say \u201cUpload\u201d when picking a folder \u2014 nothing leaves your machine.";
 const TRUST_SAVE_COPY =
-  "A saved scan holds paths, symbol names, comments and links \u2014 never source code bodies. Saving it as HTML also keeps any included board and history. Everything happens on your machine.";
+  "Saved scans include paths, symbols, comments, links and service addresses, even outside this view. Source code bodies stay out. HTML copies keep any board and history bundled with this scan.";
 const PROVENANCE_SAVED = "Saved scan";
 const PROVENANCE_SCANNED = "Scanned locally";
 const PROVENANCE_READ_ONLY = "Read-only snapshot";
@@ -1287,7 +1288,8 @@ export function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy):
   }
 
   const baseMeta: EmbeddedScanMeta = { ...scan.meta, source: "saved" };
-  if (!scan.fromPage) {
+  const keepAttachments = usesPageAttachments(scan);
+  if (!keepAttachments) {
     delete baseMeta.board;
     delete baseMeta.sampleRoots;
   }
@@ -1296,7 +1298,7 @@ export function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy):
   const shareMeta: EmbeddedScanMeta = { ...baseMeta, readOnly: true };
 
   const dataBase64Bytes = Math.ceil(scan.bytes.byteLength / 3) * 4;
-  const historyDropBytes = scan.fromPage ? 0 : cached.historyBlocksBytes;
+  const historyDropBytes = keepAttachments ? 0 : cached.historyBlocksBytes;
   const nextTitle = baseMeta.folderName ? `${baseMeta.folderName} \u2014 Live Documentation` : "Live Documentation";
   const titleDelta = cached.hasTitle ? utf8Bytes(nextTitle) - cached.existingTitleBytes : 0;
 
@@ -3963,8 +3965,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     showWelcome,
     showReadOnlyError,
     showOpeningSavedScan,
-    // A merged scan recreates its own board from its folder names.
-    openEmbeddedScan: ({ bytes, meta }) => openFromFpkBytes(bytes, { ...meta, source: "saved" }, (meta.folders?.length ?? 0) < 2),
+    openEmbeddedScan: ({ bytes, meta }) => openFromFpkBytes(bytes, { ...meta, source: "saved" }, true),
     attachExplorerBar,
     handle
   };

@@ -1,12 +1,9 @@
 /** URL navigation and the remembered Local Map representation. */
 import type { LocalMapPerspective, SpatialLayout, ViewName } from "../types";
-import { decompressSnapshot, compressSnapshot } from "./compressed-url-state";
-import { commitUrl } from "./history";
+import { decompressSnapshot } from "./compressed-url-state";
+import { historyAddress, usesLocalNavigation } from "./history";
 import { readPerspective, readSpatialLayout, readView } from "./navigation";
-import { hasExplorerParams, mergeExplorerSearchParams, parseHashParams, readLocationParam } from "./view-code";
-
-/** The Local Map keeps its established `view=local` address. */
-const viewNameToUrl = (name: ViewName): string => name === "map" ? "local" : name;
+import { hasExplorerParams, mergeExplorerSearchParams, parseHashParams } from "./view-code";
 
 /** Navigation read from an address. An omitted perspective outside Local Map uses the saved preference. */
 export interface InitialUrlState {
@@ -38,11 +35,10 @@ export function parseNavigation(search: string, hash = ""): InitialUrlState {
   const local = hasUrlState && readView(view) === "map";
   return {
     view: readView(view),
-    perspective: local || mode !== null ? readPerspective(mode, view) : null,
-    // Existing subject/directory links named a Flow scope (then called Connections) before layout was explicit. Preserve
-    // those places; only a fresh arrival with no requested subject takes the remembered choice or Structure, the default.
+    perspective: local || mode !== null ? readPerspective(mode) : null,
+    // File and directory visits use Flow. An unscoped visit keeps the remembered layout or the page default.
     spatialLayout: layout !== null ? readSpatialLayout(layout)
-      : view === "graph" || view === "force" || node !== null || directory !== null ? "flow" : null,
+      : node !== null || directory !== null ? "flow" : null,
     nodeId: node,
     openDirectories: new Set(directory !== null ? [directory.replace(/\/+$/u, "")] : []),
     hasUrlState
@@ -50,18 +46,21 @@ export function parseNavigation(search: string, hash = ""): InitialUrlState {
 }
 
 /** URL navigation takes precedence over saved navigation. A board chooses World Map on a fresh visit. */
-export const parseInitialState = (): InitialUrlState => parseNavigation(window.location.search, window.location.hash);
+export const parseInitialState = (): InitialUrlState => {
+  const address = historyAddress();
+  return parseNavigation(address.search, address.hash);
+};
 
-/** Write view, subject, representation and 3D layout together, preserving foreign query parameters and exploration state. */
-export function updateUrlState(view: ViewName, nodeId: string | null, perspective: LocalMapPerspective, spatialLayout: SpatialLayout): void {
-  const compressed = readLocationParam(window.location, "s");
-  const nextHref = mergeExplorerSearchParams(window.location.href, {
-    ...(compressed ? { s: compressSnapshot({ ...decompressSnapshot(compressed), view, perspective, spatialLayout, selectedNodeId: nodeId }) } : {}),
-    view: viewNameToUrl(view),
-    mode: perspective,
-    layout: spatialLayout,
-    node: nodeId
+/** A file can open in another tab only when the page itself supplies the scan and history. */
+export function localMapHref(file: string): string | undefined {
+  if (usesLocalNavigation()) return undefined;
+  const href = mergeExplorerSearchParams(window.location.href, {
+    s: null,
+    dir: null,
+    view: "local",
+    node: file,
+    mode: parseInitialState().perspective ?? "2d"
   });
-  const next = new URL(nextHref);
-  commitUrl(next.search ? `${next.pathname}${next.search}` : next.pathname);
+  const url = new URL(href);
+  return `${url.pathname}${url.search}`;
 }

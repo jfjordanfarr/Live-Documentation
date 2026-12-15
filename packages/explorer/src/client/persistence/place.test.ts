@@ -55,7 +55,7 @@ describe("placeOf", () => {
 
   it("keeps explicit representation changes in history within the Local Map", () => {
     expect(placeOf("?view=local&mode=2d&node=a.ts")).not.toBe(placeOf("?view=local&mode=3d&node=a.ts"));
-    expect(placeOf("?view=force&node=a.ts")).toBe(placeOf("?view=local&mode=3d&node=a.ts"));
+    expect(placeOf(exploration({ perspective: "3d", selectedNodeId: "a.ts" }))).toBe(placeOf("?view=local&mode=3d&node=a.ts"));
     expect(placeOf("?view=sources&mode=2d")).toBe(placeOf("?view=sources&mode=3d"));
   });
 

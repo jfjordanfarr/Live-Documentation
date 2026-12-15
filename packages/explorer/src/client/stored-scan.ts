@@ -659,10 +659,15 @@ export interface ScanForCopy {
   fromPage?: boolean;
 }
 
+/** A multi-folder copy rebuilds its own board. Only the page's single scan can reuse its board and history. */
+export function usesPageAttachments(scan: ScanForCopy): boolean {
+  return scan.fromPage === true && (scan.meta.folders?.length ?? 0) < 2;
+}
+
 function fillCopy(clone: HTMLElement, scan: ScanForCopy | null, readOnly: boolean): string {
   const { body, dataEl, metaEl } = ensureScanBlocks(clone);
   const meta: EmbeddedScanMeta | undefined = scan ? { ...scan.meta, source: "saved" } : undefined;
-  if (!scan?.fromPage) {
+  if (!scan || !usesPageAttachments(scan)) {
     clone.querySelector(`#${HISTORY_ELEMENT_ID}`)?.remove();
     clone.querySelector(`#${HISTORY_HEAD_ELEMENT_ID}`)?.remove();
     if (meta) {

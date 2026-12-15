@@ -109,13 +109,13 @@ test.describe("self-contained scanning page on file://", () => {
       // The 3 files under `Database/` were excluded by the one-list leave-out screen.
       await expect(page.locator('#map-container [data-directory="Database"]')).toHaveCount(0);
 
-      // Verify Save Copy popover carries Trust Moment 4 (honest "never source code bodies") and + Add Folder carries Trust Moment 2 priming.
+      // Add Folder explains where files are read. Save Copy names what the whole scan can disclose.
       await expect(page.locator("#scanner-add-folder-btn")).toBeVisible();
       await expect(page.locator("#scanner-add-folder-btn")).toHaveAttribute("title", /nothing leaves your machine/u);
       await page.locator("#scanner-save-copy-btn").click();
       await expect(page.locator("#scanner-save-dialog")).toBeVisible();
       await expect(page.locator("#scanner-save-trust")).toHaveText(
-        "A saved scan holds paths, symbol names, comments and links — never source code bodies. Saving it as HTML also keeps any included board and history. Everything happens on your machine."
+        "Saved scans include paths, symbols, comments, links and service addresses, even outside this view. Source code bodies stay out. HTML copies keep any board and history bundled with this scan."
       );
       await expect(page.locator("#scanner-save-share-html")).toBeVisible();
       await expect(page.locator("#scanner-save-filled-html")).toBeVisible();

@@ -491,7 +491,7 @@ export const readPersistedNav = (key: string): PersistedNavV1 | null => {
     const nodeIdCandidate = parsed.nodeId;
 
     const view = typeof viewCandidate === "string" ? readView(viewCandidate) : undefined;
-    const perspective = readPerspective(parsed.perspective, viewCandidate);
+    const perspective = readPerspective(parsed.perspective);
     const spatialLayout = readSpatialLayout(parsed.spatialLayout);
     const openDirectories = Array.isArray(parsed.openDirectories)
       ? parsed.openDirectories.filter((entry): entry is string => typeof entry === "string") : [];

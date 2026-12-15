@@ -29,6 +29,7 @@ import type { SearchHit, SearchIndex } from "../search/graph-search";
 import { createSearchField } from "../search/search-field";
 import type { LocalMapPerspective, PathDestination } from "../types";
 import { LEFT_UNLINKED_TITLE, leftOutWords, NOT_READ, PARTLY_READ, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
+import { plural } from "./stats-line";
 
 /** Which documents the export takes: the Live Docs, the related markdown, or both. */
 export type DownloadBundleType = "live" | "related" | "all";
@@ -48,6 +49,8 @@ export interface SourcesViewConfig {
   onReachFrom: (destination: PathDestination | null) => void;
   /** Put a file in the detail panel without leaving the panel. */
   onFocusNode: (nodeId: string) => void;
+  /** A scan chosen in this tab cannot be opened by requesting another page. */
+  onLocalVisit?: (search: string) => void;
   onDownload: (bundleType: DownloadBundleType, format: DownloadFormat) => void;
   /** Take the panel's facts out as JSON. */
   onDownloadFacts: (facts: SourcesFacts) => void;
@@ -204,7 +207,6 @@ export function mountHostedBlankCopyBar(sidebar: HTMLElement, blankScannerHref: 
 }
 
 const dateOf = (iso: string): string => iso.slice(0, 10);
-const plural = (count: number, noun: string): string => `${count.toLocaleString()} ${noun}${count === 1 ? "" : "s"}`;
 const nameOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 const directoryOf = (path: string): string => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 
@@ -246,7 +248,14 @@ function historyRow(history: BundledHistory | undefined, scannedInPage = false, 
   return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(plural(head.commits, "commit"))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span>${attachControls}</div>`;
 }
 
-function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, history: BundledHistory | undefined, scannedInPage = false, leftOut: SourcesViewConfig["leftOut"] = [], canAttachHistory = false): string {
+function mapLink(config: SourcesViewConfig, style: string, search: string, label: string): string {
+  return config.onLocalVisit
+    ? `<button type="button" class="${style}" data-visit="${escapeHtml(search)}">${escapeHtml(label)}</button>`
+    : `<a class="${style}" href="${escapeHtml(search)}">${escapeHtml(label)}</a>`;
+}
+
+function renderShape(config: SourcesViewConfig): string {
+  const { facts, perspective, history, scannedInPage, leftOut } = config;
   const { shape } = facts;
   const archetypes = shape.byArchetype.map(entry => `${entry.name} ${entry.count.toLocaleString()}`).join(", ");
   // No row where no file carries a time, as the detail panel shows none: a scan made in a page writes no per-file time
@@ -255,7 +264,7 @@ function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, hist
     ? (dateOf(shape.generatedFrom) === dateOf(shape.generatedTo) ? dateOf(shape.generatedTo) : `${dateOf(shape.generatedFrom)} to ${dateOf(shape.generatedTo)}`)
     : undefined;
   const directories = shape.byDirectory.map(entry => entry.name
-    ? `<li><a class="sources-directory" href="?view=local&amp;mode=${perspective}&amp;dir=${encodeURIComponent(entry.name)}">${escapeHtml(entry.name)}</a><span class="sources-count">${entry.count.toLocaleString()}</span></li>`
+    ? `<li>${mapLink(config, "sources-directory", `?view=local&mode=${perspective}&dir=${encodeURIComponent(entry.name)}`, entry.name)}<span class="sources-count">${entry.count.toLocaleString()}</span></li>`
     : `<li><span class="sources-directory">at the root</span><span class="sources-count">${entry.count.toLocaleString()}</span></li>`).join("");
   const extensions = shape.byExtension.map(entry => `${escapeHtml(entry.name || "no extension")} ${entry.count.toLocaleString()}`).join(", ");
   // What was left out stands together, the files first and the connections to them after: a person reads how much was
@@ -277,7 +286,7 @@ function renderShape(facts: SourcesFacts, perspective: LocalMapPerspective, hist
   }).join("")}
       ${shape.leftOut.connections === 0 ? "" : `<div class="sources-row" data-row="left-out"><span class="sources-row-label">Left out</span><span class="sources-row-value">${escapeHtml(`${leftOutWords(shape.leftOut.connections)}, from ${plural(shape.leftOut.files, "file")}`)}</span></div>`}
       ${generated === undefined ? "" : `<div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>`}
-      ${historyRow(history, scannedInPage, canAttachHistory)}
+      ${historyRow(history, scannedInPage, Boolean(config.onAttachHistory))}
       <h3><span class="sources-title">By directory</span></h3>
       <ul class="sources-counts">${directories}</ul>
       <h3><span class="sources-title">By extension</span></h3>
@@ -478,11 +487,12 @@ function renderLeftUnlinked(facts: SourcesFacts): string {
  * and the lone files folded, every one a button. The groups are of the whole scan; the "Reachable from" choice does not
  * change them.
  */
-function renderGroups(facts: SourcesFacts): string {
+function renderGroups(config: SourcesViewConfig): string {
+  const { facts } = config;
   const { groups, alone } = facts.groups;
   const grouped = facts.shape.files - alone.length;
   const rows = groups.map(group =>
-    `<li><a class="sources-seed" href="?view=local&amp;mode=3d&amp;node=${encodeURIComponent(group.seed)}">${escapeHtml(group.seed)}</a><span class="sources-count">${plural(group.size, "file")}</span></li>`).join("");
+    `<li>${mapLink(config, "sources-seed", `?view=local&mode=3d&node=${encodeURIComponent(group.seed)}`, group.seed)}<span class="sources-count">${plural(group.size, "file")}</span></li>`).join("");
   const lone = alone.length
     ? `
       <details class="sources-group" data-list="alone">
@@ -615,17 +625,20 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   container.innerHTML = `
     <div class="sources-header"><h1>Knowledge Center</h1></div>
     ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
-    ${renderShape(facts, config.perspective, config.history, config.scannedInPage, config.leftOut, Boolean(config.onAttachHistory))}
+    ${renderShape(config)}
     ${renderUse(facts)}
     ${renderEntries(config)}
     ${renderUnreachable(config)}
     ${renderLeftUnlinked(facts)}
-    ${renderGroups(facts)}
+    ${renderGroups(config)}
     ${renderSymbols(facts)}
     ${renderRelated(bundledDocs)}
     ${renderExport(facts, bundledDocs)}
   `;
 
+  container.querySelectorAll<HTMLButtonElement>("button[data-visit]").forEach(button => {
+    button.addEventListener("click", () => config.onLocalVisit?.(button.dataset.visit!));
+  });
   container.querySelectorAll<HTMLButtonElement>(".sources-file").forEach(button => {
     button.addEventListener("click", event => {
       // A name inside a <summary> focuses the file without toggling the group.

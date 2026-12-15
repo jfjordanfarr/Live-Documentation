@@ -9,6 +9,11 @@
 
 import { decompressFromEncodedURIComponent } from "lz-string";
 
+import type { CompressedPayload } from "./compressed-url-state";
+
+/** One format for pasted codes, links and navigation history. */
+export const SNAPSHOT_VERSION = 3;
+
 /** Canonical prefix distinguishing a copyable Live Docs view code from ordinary text. */
 export const VIEW_CODE_PREFIX = "ld:";
 
@@ -55,22 +60,21 @@ export function encodeViewCode(compressed: string): string {
   return `${VIEW_CODE_PREFIX}${trimmed}`;
 }
 
-/**
- * Verify that `compressed` is a genuine lz-string compressed Explorer snapshot payload
- * (a non-empty URI-safe string decompressing to a JSON object with a positive integer schema version `v`).
- */
-export function isValidCompressedSnapshot(compressed: string): boolean {
-  if (!compressed || !URI_SAFE_LZ_PATTERN.test(compressed)) return false;
+/** Reject unreadable or unsupported data before a pasted code can move the reader to another view. */
+export function readCompressedPayload(compressed: string): CompressedPayload | null {
   try {
     const json = decompressFromEncodedURIComponent(compressed);
-    if (!json) return false;
-    const parsed: unknown = JSON.parse(json);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false;
-    const version = (parsed as { v?: unknown }).v;
-    return typeof version === "number" && Number.isInteger(version) && version >= 1;
+    if (!json) return null;
+    const payload = JSON.parse(json) as CompressedPayload | null;
+    return payload?.v === SNAPSHOT_VERSION ? payload : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Check the URI-safe alphabet and the same payload version used to open a link. */
+export function isValidCompressedSnapshot(compressed: string): boolean {
+  return URI_SAFE_LZ_PATTERN.test(compressed) && readCompressedPayload(compressed) !== null;
 }
 
 /**

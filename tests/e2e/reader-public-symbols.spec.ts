@@ -5,10 +5,10 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { AT_READING_SIZE, localMapStill, panIntoView } from "./still-picture";
 
 /**
- * Full Public Symbols documentation inside the Reader and Option 1 truncation doors on fixed-slot 2D cards
+ * Full Public Symbols documentation inside the Reader and truncation controls on fixed-slot 2D cards
  * (2026-12-10 owner feedback on `view-code.ts`):
  * - Opening any file in the Reader shows every public symbol's full documentation (kind, L<line>, openings/contracts,
- *   linked signature types, and Markdown prose) in one continuous scroll, without 13 separate pill clicks.
+ *   linked signature types, and Markdown prose) in one continuous scroll, without separate pill clicks.
  * - Large symbol files stay scannable via a collapsed-by-default `Jump to symbol` index (>= 8 detailed symbols) and
  *   folded bare-symbol tails (> 32 bare symbols) that auto-open when directly inspected.
  * - On 2D Local Map cards, fixed slots never resize; truncated slots carry a quiet borderless 24x24 open-in-Reader
@@ -42,9 +42,16 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
   const body = page.locator("#detail-body");
   await expect(panel).toBeVisible();
 
-  // All 13 public symbols of view-code.ts render full documentation in place without needing to click individual pills.
+  // Check names independently of the scan. A duplicate must not stand in for a missing symbol.
+  const names = [
+    "SNAPSHOT_VERSION", "VIEW_CODE_PREFIX", "EXPLORER_QUERY_KEYS", "LocationQueryLike",
+    "WebSurfaceLocationLike", "WebSurfaceOptions", "encodeViewCode", "readCompressedPayload",
+    "isValidCompressedSnapshot", "parseHashParams", "hasExplorerParams", "readLocationParam",
+    "extractCompressedFromInput", "mergeExplorerSearchParams", "isShareableWebSurface"
+  ];
   const entries = body.locator(".reader-symbol-entry[data-reader-symbol]");
-  await expect(entries).toHaveCount(13);
+  await expect(entries).toHaveCount(names.length);
+  expect(await entries.evaluateAll(rows => rows.map(row => row.getAttribute("data-reader-symbol")).sort())).toEqual(names.sort());
   await expect(body.locator('[data-reader-symbol="encodeViewCode"]')).toContainText("Wrap a compressed snapshot string");
   await expect(body.locator('[data-reader-symbol="isShareableWebSurface"]')).toContainText("origin");
   await expect(body.locator('[data-reader-symbol="encodeViewCode"] .reader-symbol-line')).toHaveText(/^L\d+$/u);
@@ -55,7 +62,7 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
   const index = body.locator("details.reader-symbol-index");
   await expect(index).toBeVisible();
   expect(await index.evaluate(el => (el as HTMLDetailsElement).open)).toBe(false);
-  await expect(index.locator(".reader-symbol-index__count")).toHaveText("13");
+  await expect(index.locator(".reader-symbol-index__count")).toHaveText(String(names.length));
 
   // Opening Jump to symbol and picking a lower symbol highlights it in place without a duplicate top Inspected block.
   await index.locator("summary").click();
