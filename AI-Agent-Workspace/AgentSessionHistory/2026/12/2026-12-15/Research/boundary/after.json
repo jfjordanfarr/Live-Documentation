@@ -1,0 +1,64 @@
+{
+  "ids": [
+    "Relay47.ts"
+  ],
+  "sheetText": [
+    "Relay47.ts"
+  ],
+  "view": [
+    "Relay47.ts"
+  ],
+  "noLayout": [
+    "Relay47.ts"
+  ],
+  "scan": [
+    "Relay47.ts",
+    "Bridge22",
+    "Violet63",
+    "Other52.ts",
+    "separate73",
+    "Cedar62",
+    "beam72.invalid"
+  ],
+  "scanBytes": 802,
+  "copies": {
+    "workbench": {
+      "scanBytes": 802,
+      "metadata": [
+        "Bundle26"
+      ],
+      "plainHtml": [
+        "Bundle26"
+      ]
+    },
+    "readOnly": {
+      "scanBytes": 802,
+      "metadata": [
+        "Bundle26"
+      ],
+      "plainHtml": [
+        "Bundle26"
+      ]
+    },
+    "blank": {
+      "scanBytes": 0,
+      "metadata": [],
+      "plainHtml": []
+    }
+  },
+  "rescanned": [
+    "Relay47.ts",
+    "Bridge22",
+    "Violet63"
+  ],
+  "loads": [
+    {
+      "hasState": false,
+      "found": []
+    },
+    {
+      "hasState": false,
+      "found": []
+    }
+  ]
+}

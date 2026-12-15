@@ -1,5 +1,7 @@
 # What survives if we cut this wire?
 
+**After trying both experiments**, the owner found the Internals expansion too easy to confuse with the existing symbol pills and the comparison matrix hard to learn across systems. [Where the map stops](../boundary/README.md) supersedes the card proposal below. Keep the measurements for reasoning about connections and positioning files.
+
 [Separate branch and the alternatives](../../Probes/threshold/README.md) · [Unification across the project](../unification/README.md) · [The owner's choice and questions](../../2026-12-15.1.record.md#L2381) · [Deployment settings](../../2026-12-15.1.record.md#L2438)
 
 The owner preferred the separate branch. The earlier reservation was visual. In the [five-file picture](../../Probes/threshold/branch-crossing.jpg) two bright strokes leave the same square and one crosses a neighbouring wire. I could count two users by mistake. No user test showed that people actually did. The competing [pane on the wire](../../Probes/threshold/PostWire-flat.jpg) made one opening look like part of one user's wire. It has nowhere to sit after that wire goes away.
@@ -113,7 +115,7 @@ For TypeScript the [reader uses the TypeScript parser](../../../../../../../pack
 
 These are purpose-drawn study cards. The small verbs are selectable probes of the evidence. The checker works on the synthetic specimens only. The HTML carries structured facts, no source bodies. This is not a new general extractor. A wide view works best, as the two cards scroll horizontally on a phone.
 
-**Design direction.** Let a selected reference reveal its nearest supported owner without recentering the board. If an existing public row owns it, land there. If a private helper explains the crossing, expose that short chain inside the card while leaving its self-connection visible. Leave a truly file-level use at file scope. Sharing a name for an internal helper is a separate disclosure choice even without a source body. Keep the same facts available to the CLI. Recheck against direct reads, shadowing, callbacks, folded rows and print before any general rule.
+**Earlier proposal, since set aside.** Let a selected reference reveal its nearest supported owner without recentering the board. If an existing public row owns it, land there. If a private helper explains the crossing, expose that short chain inside the card while leaving its self-connection visible. Leave a truly file-level use at file scope. Sharing a name for an internal helper is a separate disclosure choice even without a source body. Keep the same facts available to the CLI. Recheck against direct reads, shadowing, callbacks, folded rows and print before any general rule.
 
 ## Resemblance and a connection answer different questions
 

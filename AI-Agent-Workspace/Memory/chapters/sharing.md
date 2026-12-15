@@ -1,6 +1,6 @@
 # What survives a change of perspective or a shared link
 
-November 23 to December 2, 2026 · [Previous](delivery.md) · [The narrative](../narrative.md) · [Next](reading.md)
+November 23 to December 2, 2026, with a December 15 follow-up · [Previous](delivery.md) · [The narrative](../narrative.md) · [Next](reading.md)
 
 ### Two landings, a second harness, and the owner's eye on 3D (November 23 to 25, 2026)
 
@@ -67,3 +67,9 @@ In **that same answer** they welcomed removing controls once a setting proved be
 A document bubble [looked pressable and did nothing](../../AgentSessionHistory/2026/12/2026-12-02/2026-12-02.1.record.md#L515). Taking away the hand cursor answered the immediate inconsistency. [The owner wanted to open the thing](../../AgentSessionHistory/2026/12/2026-12-02/2026-12-02.1.record.md#L729) and asked why the documents didn’t appear in 2D. Fable found an October objection and missed the November condition that lifted it, [two entries away](../../AgentSessionHistory/2026/12/2026-12-03/2026-12-03.1.record.md#L52). The bigger question was how to keep a document on the map without generating another document about it.
 
 Fable’s review by eye had missed [41 failures in the rest of the browser suite](../../AgentSessionHistory/2026/12/Summarized/2026-12-02.1.SUMMARIZED.md#after-this-was-written) after Neon’s 222 targeted passes. The previous day’s work stayed off `main`. The owner wanted a [faithful record without the bloat](../../AgentSessionHistory/2026/12/2026-12-02/2026-12-02.1.record.md#L737). Squashing the commits of each day could do little about it. Media **still present** accounted for about 85% of the packed repository. [The picture budget](../../AgentSessionHistory/2026/12/Summarized/2026-12-02.1.SUMMARIZED.md#turn-6) had the owner’s agreement. The day ended at 02:08 UTC on December 3, with the close recorded by the next session.
+
+### Where does the map stop? (December 15)
+
+After trying an expansion of **Internals**, the owner [asked what belongs in the IDE and who decides what travels](../../AgentSessionHistory/2026/12/2026-12-15/2026-12-15.1.record.md#turn-48-2026-12-15t211052z). The extra control [competed with the symbol pills](../../AgentSessionHistory/2026/12/2026-12-15/2026-12-15.1.record.md#turn-49-2026-12-15t211322z). The scanner can look inside a method to explain a connection without publishing every private name. Raw source belongs in the editor. The [old Open in Editor button](../../AgentSessionHistory/2026/12/2026-12-15/Research/boundary/README.md#the-handoff-has-a-history) depended on a retired local server. A standalone copy has no such handoff.
+
+In the [one-card experiment](../../AgentSessionHistory/2026/12/2026-12-15/Research/boundary/README.md#what-a-recipient-could-actually-recover), only that file appeared on paper. Both filled HTML copies carried the entire scan, including another file and a service address. **Leave Out** removed them on rescan. Reloading a hosted scanner could also send a local filename or an attached history’s commit ID in the request. The fix kept those visits in the tab, with Back, Forward and deliberate View codes still working. A page that already carries its map still supports bookmarks.
