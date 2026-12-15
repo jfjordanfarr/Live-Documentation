@@ -14,7 +14,7 @@ AgentSessionHistory/
   old-paths.md                  every entry the move of 2026-11-18 renamed, old path against new
   <year>/<month>/
     README.md                   the month's inventory: sessions, captures, hashes, and its days' pictures
-    Summarized/                 <start-date>.<session>.SUMMARIZED.md
+    Summarized/                 <start-date>.<session>.SUMMARIZED.md and <year>-<month>.SUMMARIZED.md
     <day>/                      one directory per dev day: 2026-11-17
       <day>.<session>.record.md
       exports, transcripts and <day>.<session>.images/, under the names they came with
@@ -67,6 +67,8 @@ The linked summary remains the browsing surface. Cite the record's relevant turn
 The owner chose **linked summaries, with source references** as the Explorer's provenance surface on 2026-09-30. New summaries use this format in every harness. Existing summaries and their anchors remain valid historical artifacts; no bulk rewrite is needed.
 
 Location: `<year>/<month>/Summarized/<start-date>.<session>.SUMMARIZED.md`.
+
+**Monthly summaries** live beside them at `<year>/<month>/Summarized/<year>-<month>.SUMMARIZED.md`, authored once a calendar month closes from its audited daily summaries and verified Git history (aiming for `12–28 KB`, strictly within the `36,000 B / 750-line` one-read target). Each monthly summary links every dev-day summary in that month, preserves verbatim owner quotes with primary-source citations, accounts for UTC boundary commits, and hands off open threads to the following month.
 
 Each summary contains:
 
