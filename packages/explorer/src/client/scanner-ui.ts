@@ -196,9 +196,13 @@ const PAGE_SIZE = 50;
 
 const TRUST_LOCAL = "Everything happening now is happening on your machine.";
 const TRUST_READ_ONLY = "Your code is read as text, never built or run.";
-const TRUST_OPENING_SAVED = "Opening saved scan on your machine...";
+const TRUST_OPENING_SAVED = "Opening saved scan on your machine\u2026";
+const TRUST_SAVED_DATA_ONLY =
+  "Unpacking saved scan data locally \u2014 no source files are read, and nothing inside the file runs.";
+const TRUST_UPLOAD_NOTE =
+  "Your browser may say \u201cUpload\u201d when picking a folder \u2014 nothing leaves your machine.";
 const TRUST_SAVE_COPY =
-  "A saved scan holds paths, symbol names, comments and links. Saving it as HTML also keeps any included board and history. Everything happens on your machine.";
+  "A saved scan holds paths, symbol names, comments and links \u2014 never source code bodies. Saving it as HTML also keeps any included board and history. Everything happens on your machine.";
 const PROVENANCE_SAVED = "Saved scan";
 const PROVENANCE_SCANNED = "Scanned locally";
 const PROVENANCE_READ_ONLY = "Read-only snapshot";
@@ -670,7 +674,7 @@ export function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars
   // folders); a handle a file had cost 0.66 GB there in all.
   const dirs = new Map<string, DirectoryHandleLike>([["", root]]);
   const recent = new Map<string, DirectoryHandleLike>();
-  const RECENT_FOLDERS = 64;
+  const RECENT_FOLDERS = 512;
   const remember = (folder: string, handle: DirectoryHandleLike): void => {
     recent.delete(folder);
     recent.set(folder, handle);
@@ -682,16 +686,27 @@ export function createDirectoryHandleAdapter(root: DirectoryHandleLike, grammars
   const ahead: string[] = [];
 
   const resolveDir = async (relFolder: string, rawTarget: string): Promise<DirectoryHandleLike> => {
-    const cached = dirs.get(relFolder) ?? recent.get(relFolder);
-    if (cached) return cached;
+    const active = dirs.get(relFolder);
+    if (active) return active;
+    const cachedRecent = recent.get(relFolder);
+    if (cachedRecent) {
+      remember(relFolder, cachedRecent);
+      return cachedRecent;
+    }
     const parts = relFolder.split("/").filter(Boolean);
     let current = root;
     let prefix = "";
     for (const part of parts) {
       prefix = prefix ? `${prefix}/${part}` : part;
-      const hit = dirs.get(prefix) ?? recent.get(prefix);
-      if (hit) {
-        current = hit;
+      const dirHit = dirs.get(prefix);
+      if (dirHit) {
+        current = dirHit;
+        continue;
+      }
+      const recentHit = recent.get(prefix);
+      if (recentHit) {
+        remember(prefix, recentHit);
+        current = recentHit;
         continue;
       }
       try {
@@ -1690,7 +1705,9 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       {
         id: "scanner-choose-folder",
         type: "button",
-        class: hasPicker ? "scanner-btn" : "scanner-btn scanner-btn--primary"
+        class: hasPicker ? "scanner-btn" : "scanner-btn scanner-btn--primary",
+        title: TRUST_UPLOAD_NOTE,
+        "aria-describedby": "scanner-upload-note"
       },
       svgIcon("choose"),
       el("span", { text: "Choose Folder" })
@@ -1699,7 +1716,12 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     const openSavedButton = el(
       "button",
-      { id: "scanner-open-fpk", type: "button", class: "scanner-btn scanner-btn--ghost" },
+      {
+        id: "scanner-open-fpk",
+        type: "button",
+        class: "scanner-btn scanner-btn--ghost",
+        title: "Open a saved .fpk scan locally \u2014 read purely as data, nothing inside runs"
+      },
       svgIcon("file"),
       el("span", { text: "Open Saved Scan (.fpk)" })
     );
@@ -1718,7 +1740,12 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         class: "scanner-drop-hint",
         text: "Drag any project folder onto this area, or select one with the buttons below."
       }),
-      el("div", { class: "scanner-actions-row" }, pickButton, chooseButton)
+      el("div", { class: "scanner-actions-row" }, pickButton, chooseButton),
+      el("p", {
+        id: "scanner-upload-note",
+        class: "scanner-upload-note",
+        text: TRUST_UPLOAD_NOTE
+      })
     );
 
     dropZone.addEventListener("dragenter", (event) => {
@@ -2276,6 +2303,97 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       if (scanWaiting && settled !== undefined) startScan(settled);
     };
 
+    /** Preserves keyboard focus on a neighbor row's action button when Enter/Space removes the focused row. */
+    interface PendingRowFocus {
+      column: HTMLElement;
+      removedKey: string;
+      candidateKeys: string[];
+      candidateSuffixes: string[];
+      fallbackIndex: number;
+    }
+    let pendingRowFocus: PendingRowFocus | null = null;
+    const keySuffix = (key: string): string => {
+      if (key.startsWith("line:")) return `line:${key.replace(/^line:\d+:/u, "")}`;
+      if (key.startsWith("block:")) return `block:${key.replace(/^block:\d+:\d+:/u, "")}`;
+      return key;
+    };
+    const rowActionOf = (item: HTMLElement | null): HTMLButtonElement | null => {
+      if (!item) return null;
+      return item.querySelector<HTMLButtonElement>(":scope > .scanner-row > .scanner-row-act")
+        ?? item.querySelector<HTMLButtonElement>(":scope > .scanner-row-act");
+    };
+    const commitRowAction = (btn: HTMLButtonElement, event: MouseEvent, edit: () => void): void => {
+      const fromKeyboard = event.detail === 0 || btn.matches(":focus-visible");
+      if (fromKeyboard) {
+        const column = btn.closest<HTMLElement>(".scanner-column");
+        const li = btn.closest<HTMLElement>("li[data-key]");
+        if (column && li) {
+          const siblings = li.parentElement
+            ? [...li.parentElement.children].filter((child): child is HTMLElement => child instanceof HTMLElement && Boolean(child.dataset.key))
+            : [];
+          const at = siblings.indexOf(li);
+          const neighbors: HTMLElement[] = [];
+          if (at >= 0) {
+            for (let i = at + 1; i < siblings.length; i += 1) neighbors.push(siblings[i]);
+            for (let i = at - 1; i >= 0; i -= 1) neighbors.push(siblings[i]);
+          }
+          const actionNeighbors = neighbors.filter((item) => rowActionOf(item) !== null);
+          const allButtons = [...column.querySelectorAll<HTMLButtonElement>("button.scanner-row-act")];
+          pendingRowFocus = {
+            column,
+            removedKey: li.dataset.key ?? "",
+            candidateKeys: actionNeighbors.map((item) => item.dataset.key!),
+            candidateSuffixes: actionNeighbors.map((item) => keySuffix(item.dataset.key!)),
+            fallbackIndex: Math.max(0, allButtons.indexOf(btn))
+          };
+        }
+      }
+      commitSessionEdit(edit);
+    };
+    const restorePendingRowFocus = (result: LeaveOutEvaluation): void => {
+      if (!pendingRowFocus) return;
+      const { column, removedKey, candidateKeys, candidateSuffixes, fallbackIndex } = pendingRowFocus;
+      const active = document.activeElement;
+      const stillOnRemovedRow =
+        active instanceof HTMLElement
+        && column.contains(active)
+        && active.closest<HTMLElement>("li[data-key]")?.dataset.key === removedKey;
+      if (stillOnRemovedRow) {
+        if (result.ended) pendingRowFocus = null;
+        return;
+      }
+      const focusDropped = !active || active === document.body || !layout.contains(active);
+      if (!focusDropped) {
+        pendingRowFocus = null;
+        return;
+      }
+      let target: HTMLElement | null = null;
+      for (const key of candidateKeys) {
+        const match = column.querySelector<HTMLElement>(`li[data-key="${CSS.escape(key)}"]`);
+        const btn = rowActionOf(match);
+        if (btn) { target = btn; break; }
+      }
+      if (!target && candidateSuffixes.length > 0) {
+        const items = [...column.querySelectorAll<HTMLElement>("li[data-key]")];
+        for (const suffix of candidateSuffixes) {
+          const match = items.find((item) => keySuffix(item.dataset.key ?? "") === suffix && rowActionOf(item) !== null) ?? null;
+          const btn = rowActionOf(match);
+          if (btn) { target = btn; break; }
+        }
+      }
+      if (!target) {
+        const buttons = [...column.querySelectorAll<HTMLButtonElement>("button.scanner-row-act")];
+        if (buttons.length > 0) {
+          target = buttons[Math.min(fallbackIndex, buttons.length - 1)];
+        }
+      }
+      if (!target) {
+        target = column.querySelector<HTMLElement>("button:not([disabled])") ?? textarea;
+      }
+      pendingRowFocus = null;
+      target.focus({ preventScroll: true });
+    };
+
     const commitSessionEdit = (edit: () => void, fromTyping = false): void => {
       if (!fromTyping) flushTyping();
       edit();
@@ -2610,8 +2728,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         },
         svgIcon("clear")
       );
-      removeBtn.addEventListener("click", () =>
-        commitSessionEdit(() => {
+      removeBtn.addEventListener("click", (event) =>
+        commitRowAction(removeBtn, event, () => {
           session.removeLines(group.line.number);
         })
       );
@@ -2665,8 +2783,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             },
             svgIcon("keep")
           );
-          keepBtn.addEventListener("click", () =>
-            commitSessionEdit(() => {
+          keepBtn.addEventListener("click", (event) =>
+            commitRowAction(keepBtn, event, () => {
               session.addYours([`!${member.isFolder ? folderPattern(member.path) : filePattern(member.path)}`]);
             })
           );
@@ -2774,8 +2892,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           },
           svgIcon("clear")
         );
-        removeBlockBtn.addEventListener("click", () =>
-          commitSessionEdit(() => {
+        removeBlockBtn.addEventListener("click", (event) =>
+          commitRowAction(removeBlockBtn, event, () => {
             session.removeLines(block.first, block.last);
           })
         );
@@ -2877,8 +2995,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             },
             svgIcon("leave")
           );
-          leaveBtn.addEventListener("click", () =>
-            commitSessionEdit(() => {
+          leaveBtn.addEventListener("click", (event) =>
+            commitRowAction(leaveBtn, event, () => {
               session.addYours([folderPattern(child.path)]);
             })
           );
@@ -2942,8 +3060,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             )
           : el("span", { class: "scanner-twisty-space" });
         if (leaveKindBtn instanceof HTMLButtonElement) {
-          leaveKindBtn.addEventListener("click", () =>
-            commitSessionEdit(() => {
+          leaveKindBtn.addEventListener("click", (event) =>
+            commitRowAction(leaveKindBtn, event, () => {
               session.addYours([`*${kind.replace(/[\\*?[\]]/gu, (c) => `\\${c}`)}`]);
             })
           );
@@ -3041,6 +3159,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       renderNotes(result);
       renderLeftOutColumn(result);
       renderWillReadColumn(result);
+      restorePendingRowFocus(result);
       keepUnderHand(anchor);
 
       // How the listing went, for whoever measures the page (a probe, a builder): kept off the screen, where it was
@@ -3173,8 +3292,6 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       el(
         "div",
         { class: "scanner-leave-main" },
-        sizeBanner,
-        foundBanner,
         el(
           "div",
           { class: "scanner-columns" },
@@ -3206,7 +3323,9 @@ export function createScannerController(options: ScannerControllerOptions): Scan
           ),
           leftOutColumn,
           willReadColumn
-        )
+        ),
+        sizeBanner,
+        foundBanner
       ),
       el(
         "footer",
@@ -3217,6 +3336,12 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     layout.addEventListener("pointermove", (event) => {
       pointerAt = { x: event.clientX, y: event.clientY };
+    });
+    layout.addEventListener("pointerdown", () => {
+      pendingRowFocus = null;
+    });
+    layout.addEventListener("keydown", (event) => {
+      if (event.key === "Tab") pendingRowFocus = null;
     });
     layout.addEventListener("pointerleave", () => {
       pointerAt = undefined;
@@ -3231,7 +3356,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
   // 3. Scanning & Opening Progress Views
   // --------------------------------------------------------------------------
 
-  function mountProgressView(initialHeading: string, subtitle?: string): {
+  function mountProgressView(initialHeading: string, subtitle?: string, trustMode: "scan" | "saved" = "scan"): {
     update: (heading: string, percent: number | null, detail?: string) => void;
   } {
     document.body.dataset.scannerMode = "shell";
@@ -3250,13 +3375,13 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
     const trustBox = el(
       "div",
-      { class: "scanner-trust-box" },
+      { class: "scanner-trust-box", id: "scanner-progress-trust" },
       svgIcon("shield", true),
       el(
         "div",
         { class: "scanner-trust-copy" },
         el("p", { class: "scanner-trust-lead", text: TRUST_LOCAL }),
-        el("p", { class: "scanner-trust-detail", text: TRUST_READ_ONLY })
+        el("p", { class: "scanner-trust-detail", text: trustMode === "saved" ? TRUST_SAVED_DATA_ONLY : TRUST_READ_ONLY })
       )
     );
 
@@ -3286,7 +3411,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
 
   function showOpeningSavedScan(): ReturnType<typeof mountProgressView> {
     setState("opening");
-    return mountProgressView(TRUST_OPENING_SAVED);
+    return mountProgressView(TRUST_OPENING_SAVED, undefined, "saved");
   }
 
   /**
@@ -3700,7 +3825,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         {
           id: "scanner-provenance-chip",
           class: "scanner-bar-provenance",
-          "data-provenance": "read-only"
+          "data-provenance": "read-only",
+          title: TRUST_SAVED_DATA_ONLY
         },
         svgIcon("file"),
         el("span", { text: PROVENANCE_READ_ONLY })
@@ -3751,7 +3877,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         id: "scanner-add-folder-btn",
         type: "button",
         class: "scanner-btn scanner-btn--ghost",
-        title: "Scan another local folder and combine it onto one World Map"
+        title: `Scan another local folder onto one World Map (${TRUST_UPLOAD_NOTE})`,
+        "aria-description": TRUST_UPLOAD_NOTE
       },
       svgIcon("keep"),
       el("span", { text: "Add Folder" })
@@ -3780,7 +3907,8 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       {
         id: "scanner-provenance-chip",
         class: "scanner-bar-provenance",
-        "data-provenance": isSaved ? "saved" : "scanned"
+        "data-provenance": isSaved ? "saved" : "scanned",
+        ...(isSaved ? { title: TRUST_SAVED_DATA_ONLY } : {})
       },
       svgIcon(isSaved ? "file" : "shield"),
       el("span", { text: isSaved ? PROVENANCE_SAVED : PROVENANCE_SCANNED })

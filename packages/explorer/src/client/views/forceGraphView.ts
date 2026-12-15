@@ -1813,6 +1813,20 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     return (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === id);
   }
 
+  /** The pinned file currently leading the multi-pin hop trail (`activeHopId` if still pinned, else selected or latest pinned file). */
+  function currentPrimaryPinnedFile(): string | null {
+    const entries = (state.pins ?? EMPTY_PIN_SET).entries;
+    if (activeHopId && entries.some(pin => pin.nodeId === activeHopId)) return activeHopId;
+    const selectedId = state.selectedNode?.id ?? null;
+    if (selectedId && entries.some(pin => pin.nodeId === selectedId)) return selectedId;
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const id = entries[i].nodeId;
+      const n = nodeCache.get(id);
+      if (!n || (n.directoryPath === undefined && n.shellFiles === undefined)) return id;
+    }
+    return null;
+  }
+
   function scheduleContextMenuSuppressionReset(): void {
     window.clearTimeout(clearContextMenuSuppressionTimer);
     clearContextMenuSuppressionTimer = window.setTimeout(() => {
@@ -1997,10 +2011,22 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       else if (action?.kind === "directory" && cells.has(id)) options.onOpenDirectory(action.directory);
       else if (action?.kind === "directory") options.onToggleDirectory(action.directory);
       else if (action?.kind === "file") {
-        activeHopId = isRetainedFile(action.node.id)
-          ? (activeHopId === action.node.id ? null : activeHopId)
-          : action.node.id;
-        options.onToggleNode(action.node.id);
+        const nodeId = action.node.id;
+        if (isRetainedFile(nodeId)) {
+          if (currentPrimaryPinnedFile() !== nodeId) {
+            // Clicking an earlier pinned sphere promotes it to the active hop (refocusing its direct wires and dimming
+            // older hops) instead of unpinning it, matching World Map multi-pin hop semantics (2026-12-15).
+            activeHopId = nodeId;
+            updateAttention();
+          } else {
+            // Clicking the already-active pinned sphere unpins it and lets `engagedFiles()` fall back to the latest remaining pin.
+            activeHopId = null;
+            options.onToggleNode(nodeId);
+          }
+        } else {
+          activeHopId = nodeId;
+          options.onToggleNode(nodeId);
+        }
       }
     }
     syncInspectionAction();
@@ -3640,6 +3666,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         historyChanges?.step ?? null,
         [...askedAbout].sort()
       ]);
+      if (engaged.primary) container.dataset.activeHop = engaged.primary;
+      else delete container.dataset.activeHop;
       if (attentionSettings === nextAttention) { drawLegend(); return; }
       attentionSettings = nextAttention;
       attentionNodes = attention;

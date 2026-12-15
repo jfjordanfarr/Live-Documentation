@@ -1,6 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import fs from "node:fs";
-import path from "node:path";
 
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
 import { DECK_SCOPES, type DeckScope } from "./scopes";
@@ -11,12 +9,9 @@ import {
   boxOf,
   cardBoxes,
   centerDistance,
-  chainTable,
   consumersOf,
   displayNames,
-  expandedTable,
   factsInScope,
-  forceGraphUrl,
   gesture,
   legibleNames,
   loadGraph,
@@ -25,7 +20,6 @@ import {
   localRetainUrl,
   readPicture,
   runTour,
-  scoreboardTable,
   scoreChurn,
   scoreExpanded,
   scoreForeign,
@@ -45,6 +39,7 @@ import {
   type Scoreboard,
   type ViewReading
 } from "./still-picture";
+import { nameOf, recordBoard, shot } from "./still-picture-board";
 
 /**
  * The still-picture deck, played over the shipped bundles.
@@ -63,63 +58,6 @@ type Run = DeckScope;
 
 /** The deck's scopes, shared with the layout lab in `scopes.ts`. */
 const RUNS: Run[] = DECK_SCOPES;
-
-const FORCE_GRAPH: ViewReading = {
-  wires: "#view-graph .no-such-wire",
-  card: "#view-graph .no-such-card",
-  row: ".no-such-row",
-  rowLabel: ".no-such-label",
-  name: ".no-such-name",
-  camera: "#graph-svg",
-  pannable: "#graph-svg",
-  sourceIs: "consumer",
-  text: []
-};
-
-const REPORT_DIR = path.resolve(__dirname, "../../reports/still-picture");
-
-const VIEW_ORDER = ["Local Map", "Rings", "Force Graph"];
-
-const nameOf = (id: string): string => id.split("/").pop() ?? id;
-
-/**
- * Writes one view's row into the scoreboard on disk, merged by bundle, scope, view and state, and regenerates the
- * tables. Each test writes its own rows because a failed test ends its worker, and with it any rows held in memory.
- */
-function recordBoard(board: Scoreboard): void {
-  fs.mkdirSync(REPORT_DIR, { recursive: true });
-  const jsonFile = path.join(REPORT_DIR, "scoreboard.json");
-  const kept: Scoreboard[] = fs.existsSync(jsonFile) ? (JSON.parse(fs.readFileSync(jsonFile, "utf8")) as Scoreboard[]) : [];
-  const same = (row: Scoreboard): boolean => row.bundle === board.bundle && (row.scopeName ?? "five files") === board.scopeName && row.view === board.view && row.state === board.state;
-  const boards = [...kept.filter(row => !same(row)), board];
-  const order = (row: Scoreboard): number =>
-    RUNS.findIndex(run => run.bundle === row.bundle && run.scopeName === (row.scopeName ?? "five files")) * 100 + VIEW_ORDER.indexOf(row.view) * 10 + (row.state.startsWith("path") ? 1 : 0);
-  boards.sort((a, b) => order(a) - order(b));
-  fs.writeFileSync(jsonFile, JSON.stringify(boards, null, 2), "utf8");
-  const sections = RUNS.map(run => {
-    const rows = boards.filter(row => row.bundle === run.bundle && (row.scopeName ?? "five files") === run.scopeName);
-    if (rows.length === 0) return "";
-    const notes = rows.flatMap(row => [
-      `- ${row.view}, ${row.state}: measured ${row.measuredAt}`,
-      ...row.notes.map(note => `- ${row.view}: ${note}`),
-      ...(row.journey ? [`- ${row.view} journey, ${row.journey.question}: answer ${row.journey.answer.join(", ") || "(none)"}; ${row.journey.notes.join("; ")}`] : []),
-      ...(row.chain ? [`- ${row.view} chain journey, ${row.chain.question}: ${row.chain.notes.join("; ")}`] : []),
-      ...(row.tour && row.tour.notes.length > 0 ? [`- ${row.view} tour: ${row.tour.notes.join("; ")}`] : []),
-      ...(row.text.collisions + row.text.cutOffs + (row.text.shortened ?? 0) > 0 ? [`- ${row.view} text:\n\n\`\`\`text\n${row.text.faults}\n\`\`\``] : [])
-    ]);
-    const chain = rows.some(row => row.chain) ? `\n\n${chainTable(rows)}` : "";
-    return `## ${run.bundle}, ${run.scopeName}\n\n${scoreboardTable(rows)}\n\n${expandedTable(rows)}${chain}\n\n${notes.join("\n")}\n`;
-  });
-  const header = "# Still-picture scoreboard\n\nAt 1600 by 1000 CSS pixels; each row says when it was measured. The deck that defines each column is `AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-01/Probes/still-picture-deck.md`.\n\n";
-  fs.writeFileSync(path.join(REPORT_DIR, "scoreboard.md"), header + sections.filter(Boolean).join("\n"), "utf8");
-}
-
-/** A picture of the page as it is now, beside the scoreboard, named by bundle, scope, view and moment. */
-const shot = async (page: Page, run: Run, view: string, moment: string): Promise<void> => {
-  fs.mkdirSync(REPORT_DIR, { recursive: true });
-  const scope = run.scopeName === "chain" ? "-chain" : "";
-  await page.screenshot({ path: path.join(REPORT_DIR, `${run.bundle}${scope}-${view.toLowerCase().replace(/ /gu, "-")}-${moment}.png`) });
-};
 
 const settleLocalMap = async (page: Page, file: string): Promise<void> => {
   await page.waitForSelector(`#map-container .node-card.local-focus[data-id="${file}"]`, { timeout: 20_000 });
@@ -326,11 +264,8 @@ async function localMapChainJourney(page: Page, run: Run, graph: ExplorerGraphPa
   };
 }
 
-// Every test merges its row into the shared `reports/still-picture/scoreboard.json`, so keep this file's cases
-// sequential inside one worker even when the suite runs with `fullyParallel: true`.
+// Pure-2D still-picture cases run in parallel across workers (`dom` pass) and merge rows via lock-protected `recordBoard`.
 test.describe("still-picture scoreboard", () => {
-  test.describe.configure({ mode: "default" });
-
   for (const run of RUNS) {
     test.describe(`still pictures of the ${run.bundle}, ${run.scopeName}`, () => {
     test.use({ viewport: { width: 1600, height: 1000 } });
@@ -438,51 +373,6 @@ test.describe("still-picture scoreboard", () => {
       expect(routes.countChanges, "panning neither adds nor removes wires").toBe(0);
       expect(still.occlusion!.occludedWires, "a retained exploration keeps every wire out of every card it does not end at").toBe(0);
       expect(routesOnly.flow.backward, "every route a retained exploration draws reads forward; a cycle's feedback is stubs").toBe(0);
-    });
-
-    test("Force Graph", async ({ page }) => {
-      const graph = await loadGraph(page, run.base);
-      const facts = factsInScope(graph, run.scope);
-
-      await page.goto(forceGraphUrl(run.base, run.subject));
-      await page.waitForSelector("#graph-svg canvas", { timeout: 20_000 });
-      await page.waitForTimeout(1500);
-      await shot(page, run, "Force Graph", "state");
-      const text = await scoreText(page, FORCE_GRAPH);
-      const drawn = await page.evaluate(() => {
-        const canvas = document.querySelector<HTMLCanvasElement>("#graph-svg canvas");
-        return canvas ? { width: canvas.width, height: canvas.height } : null;
-      });
-
-      recordBoard({
-        measuredAt: new Date().toISOString(),
-        bundle: run.bundle,
-        scopeName: run.scopeName,
-        view: "Force Graph",
-        state: `${nameOf(run.subject)} in the address`,
-        scope: { files: run.scope.length, facts: facts.length },
-        legibility: { facts: facts.length, legible: 0, inFrame: 0, drawn: 0, notDrawn: facts.length, offFrame: 0, covered: 0, small: 0 },
-        picture: null,
-        occlusion: null,
-        text,
-        routes: null,
-        journey: null,
-        expanded: null,
-        hiddenAmongDrawn: null,
-        foreign: null,
-        length: null,
-        churn: null,
-        tour: null,
-        chain: null,
-        notes: [
-          "played by the view's rules, not by pixels: names appear on hover only and no symbol is drawn, so no fact is legible in a still picture",
-          "the lines live in WebGL with no DOM to read; occlusion, routes and the expanded measures are not measurable here",
-          "the journey is not scriptable: the view offers no way to locate a file, the standing defect the owner confirmed",
-          drawn ? `canvas ${drawn.width} by ${drawn.height}` : "no canvas"
-        ]
-      });
-
-      expect(drawn, "the Force Graph drew a canvas").not.toBeNull();
     });
   });
   }

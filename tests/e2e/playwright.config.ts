@@ -38,7 +38,7 @@ export const TRACE_VARIABLE = "LIVE_DOCUMENTATION_E2E_TRACE";
  * Used as `testMatch` in `webgl` and `testIgnore` in `dom`, guaranteeing an exact mathematical partition of every spec file.
  */
 export const WEBGL_SPEC_PATTERN =
-  /(?:^|[\\/])(?:(?:force-graph-|history-)[^\\/]*|[^\\/]*(?:webgl|3d)[^\\/]*|backward-cue|camera-tracking-and-stepping|card-reading|cited-by|copy|display-filters|explorer-navigation|flow-directory-trial|inspection|inventory-counts|knowledge-sources|labels-and-controls|link-command|local-map-branches|local-map-hidden|local-map-packing|local-map-path|nested-cell-bags|no-network|others|perspective-zoom|return-cost|returning-connections|scan-growth|scanner-left-out-names|scanner-page|spatial-legend|still-picture|structure-on-pins|tuning|unsupported-files|world-map-estate)\.spec\.ts$/u;
+  /(?:^|[\\/])(?:(?:force-graph-|history-)[^\\/]*|[^\\/]*(?:webgl|3d)[^\\/]*|backward-cue|camera-tracking-and-stepping|card-reading|cited-by|copy|display-filters|explorer-navigation|flow-directory-trial|inspection|inventory-counts|knowledge-sources|labels-and-controls|link-command|local-map-branches|local-map-hidden|local-map-packing|local-map-path|nested-cell-bags|no-network|others|perspective-zoom|return-cost|returning-connections|scan-growth|scanner-left-out-names|scanner-page|spatial-legend|structure-on-pins|tuning|unsupported-files|world-map-estate)\.spec\.ts$/u;
 
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
 

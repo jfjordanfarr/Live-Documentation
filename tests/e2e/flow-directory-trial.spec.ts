@@ -472,4 +472,20 @@ test("2D Flow Quiet Isolate keeps #map-connections active in a leaf folder with 
   });
   expect(revealed.count).toBeGreaterThan(0);
   expect(revealed.visibleCount).toBe(revealed.count);
+
+  // Keyboard parity: Enter and Space on a focused `.node-card` toggle hop focus without opening the Reader,
+  // while Enter on `.local-file-name` opens the Reader.
+  await summaryCard.focus();
+  await page.keyboard.press("Enter");
+  await expect(summaryCard).not.toHaveClass(/hop-focused/);
+  await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/);
+
+  await summaryCard.focus();
+  await page.keyboard.press("Space");
+  await expect(summaryCard).toHaveClass(/hop-focused/);
+  await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/);
+
+  await summaryCard.locator(".local-file-name").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#detail-panel")).toHaveClass(/visible/);
 });

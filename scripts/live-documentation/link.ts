@@ -91,6 +91,8 @@ function usage(): string {
     `  --connected            With --3d --layout flow, include indirect neighbours of your files or folders.\n` +
     `  --pop <directory>        With --3d --layout flow: pop a directory bubble open (. for the scan root).\n` +
     `                           Repeat for more.\n` +
+    `  --connections <shown|hidden>  Show or hide resting connections (Show connections toggle; default: shown in\n` +
+    `                           2D Flow, hidden in 2D Structure and 3D Structure/Flow).\n` +
     `  --code <shown|hidden>    Show Code (default: shown).\n` +
     `  --tests <shown|hidden>   Show Tests (default: shown).\n` +
     `  --assets <shown|hidden>  Show Assets (default: shown).\n` +
@@ -105,7 +107,7 @@ function usage(): string {
     `  --json                   Print { kind: "link", address, state }, the state as the page reads it back from the\n` +
     `                           address: perspective, layout, subject, pins (oldest first, as { file, symbol? } or\n` +
     `                           { directory }), destination and display. Includes step, expandedCards, popped,\n` +
-    `                           connectedGroup and openConnected when requested.\n` +
+    `                           connectedGroup, openConnected and connections when overriding defaults.\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-documentation.config.json; else the current directory).\n` +
     `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +

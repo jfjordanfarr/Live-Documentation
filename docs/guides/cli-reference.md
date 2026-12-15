@@ -356,6 +356,7 @@ npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.
 | `--without-tuning` | Let the recipient use their saved layout settings. By default the link includes a fresh page’s settings. Both forms keep Structure or Flow, pins, opened folders, path and Display switches |
 | `--connected` | With `--3d --layout flow`, follow connections in both directions from the selected file, pins and opened folders to show their entire connected groups. Incompatible with `--to` and `--open .` |
 | `--pop <directory>` | With `--3d --layout flow`, pop a directory bubble open (`.` for scan root; repeatable; refused in Structure) |
+| `--connections <shown\|hidden>` | Override resting connection visibility (`Show connections`: default `shown` in 2D Flow, `hidden` in 2D Structure and 3D Structure/Flow; omitted from `?s=` when matching default) |
 | `--code <shown\|hidden>` | Show or hide code files (default: `shown`) |
 | `--tests <shown\|hidden>` | Show or hide test files (default: `shown`) |
 | `--assets <shown\|hidden>` | Show or hide binary assets (default: `shown`) |

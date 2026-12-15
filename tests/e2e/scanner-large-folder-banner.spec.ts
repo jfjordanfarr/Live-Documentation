@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { SCANNER_HTML } from "./scanner-drop";
 
 /**
@@ -85,10 +86,41 @@ test.describe("large-folder warning banner (Option B) on the leave-out screen", 
     await expect(keepBtn).toBeVisible();
     await expect(keepBtn).toHaveText("Keep one copy: App/Trunk");
 
-    // Clicking "Keep one copy" adds the 3 extra copies to Your List and clears the warning banner.
+    // Measure column tops with banner visible vs. hidden: appearing/disappearing below `.scanner-columns` causes 0 px top-row shift.
+    const columnTops = (): Promise<number[]> =>
+      page.locator("#scanner-leave-out .scanner-column").evaluateAll((cols) => cols.map((c) => Math.round(c.getBoundingClientRect().top)));
+    const topsWithBanner = await columnTops();
+    const bannerBox = (await banner.boundingBox())!;
+    const colsBox = (await page.locator("#scanner-leave-out .scanner-columns").boundingBox())!;
+    expect(bannerBox.y, "banner stands below .scanner-columns").toBeGreaterThanOrEqual(colsBox.y + colsBox.height - 1);
+
+    // Design-audit overlap & truncation check with the large-folder banner visible.
+    const auditSelectors = [
+      "#scanner-leave-out .scanner-leave-folder",
+      "#scanner-leave-out .scanner-totals",
+      "#scanner-leave-out .scanner-column-title",
+      "#scanner-leave-out .scanner-size-text",
+      "#scanner-leave-out .scanner-size-action",
+      "#scanner-leave-out .scanner-leave-footer span"
+    ];
+    const auditBoxes = await textBoxes(page, auditSelectors);
+    expect(auditBoxes.length).toBeGreaterThan(5);
+    const overlaps = overlapsAmong(auditBoxes);
+    const cut = await truncations(page, auditSelectors);
+    expect(overlaps, describeFaults(overlaps, cut)).toEqual([]);
+    expect(cut, describeFaults(overlaps, cut)).toEqual([]);
+
+    // Verify narrow viewport (<= 900 px) keeps the warning banner visible above the fold without pushing off-screen.
+    await page.setViewportSize({ width: 760, height: 800 });
+    const narrowBanner = (await banner.boundingBox())!;
+    expect(narrowBanner.y + narrowBanner.height, "banner stays above the fold at 760x800").toBeLessThanOrEqual(800);
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    // Clicking "Keep one copy" adds the 3 extra copies to Your List and clears the warning banner with 0 px column-top shift.
     await keepBtn.click();
     await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 30_000 });
     await expect(banner).toBeHidden();
+    expect(await columnTops(), "0 px vertical shift across all 3 columns when banner hides").toEqual(topsWithBanner);
     await expect(page.locator("#scanner-totals")).toContainText("1,400 files will be read");
     const listValue = await page.locator("#scanner-list").inputValue();
     expect(listValue).toContain("### Other copies of App/Trunk");
@@ -96,10 +128,11 @@ test.describe("large-folder warning banner (Option B) on the leave-out screen", 
     expect(listValue).toContain("/App/Branches/2.0/");
     expect(listValue).toContain("/App/Releases/1.0/");
 
-    // Undo removes the block and brings the warning banner back cleanly.
+    // Undo removes the block and brings the warning banner back cleanly with 0 px top-row shift.
     await page.locator("#scanner-undo").click();
     await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 30_000 });
     await expect(banner).toBeVisible();
+    expect(await columnTops(), "0 px vertical shift across all 3 columns when banner reappears").toEqual(topsWithBanner);
     await expect(keepBtn).toHaveText("Keep one copy: App/Trunk");
   });
 

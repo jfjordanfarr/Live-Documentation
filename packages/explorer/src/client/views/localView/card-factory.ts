@@ -491,14 +491,9 @@ export function createNodeCard(
   directory.textContent = parentDirectory(node.codeRelativePath) || "(root)";
   card.appendChild(directory);
 
-  // A press on the card's body is not an action of its own; it must not reach the map behind it either.
+  // A press on the card's body is handled by `localView/controller.ts` (toggling hop focus via pointer or keyboard
+  // `Enter`/`Space` on `.node-card`, while `.local-file-name` opens the Reader); stop bubbling clicks to empty canvas.
   card.addEventListener("click", event => event.stopPropagation());
-
-  card.addEventListener("keydown", event => {
-    if (event.target === card && (event.key === "Enter" || event.key === " ")) {
-      event.preventDefault(); void context.readNode(node);
-    }
-  });
 
   context.attachReading?.(card, node);
   return card;

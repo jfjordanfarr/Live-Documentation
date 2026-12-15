@@ -49,6 +49,8 @@ export interface LinkRequest {
   step?: number;
   /** Expand rows on cards the 2D map draws, without adding pins. */
   showSymbols?: Array<{ file: string; level: StoredExpansionLevel }>;
+  /** Whether resting connections (`Show connections`) are shown or hidden; omitted uses the active surface's default. */
+  connections?: Shown;
   /** The Display switches; each not given is as a fresh page has it. */
   display: { code?: Shown; tests?: Shown; assets?: Shown; docs?: Shown; unsupported?: Shown };
 }
@@ -126,6 +128,14 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
           throw new UsageError("--layout takes structure or flow.");
         }
         parsed.layout = once(parsed.layout, current, value);
+        break;
+      }
+      case "--connections": {
+        const value = optionValue(args, ++index, current).toLowerCase();
+        if (value !== "shown" && value !== "hidden") {
+          throw new UsageError("--connections takes shown or hidden.");
+        }
+        parsed.connections = once(parsed.connections, current, value === "shown");
         break;
       }
       case "--code":
@@ -276,6 +286,7 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
     ...(request.connectedGroup ? { connectedGroup: true } : {}),
     ...(connectedDirs.size > 0 ? { openConnected: connectedDirs } : {}),
     ...(expandedCards.size ? { expandedCards } : {}),
+    ...(request.connections !== undefined ? { showConnections: request.connections } : {}),
     ...(pathStep ? { pathStep } : {}),
     retentionOrder: items.map(retainedKey),
     // Every switch is written, so that the link opens with them as asked whatever the visitor's own say.
@@ -397,6 +408,8 @@ export interface LinkState {
   connectedGroup?: true;
   /** The directories whose connected files are shown (Open Connected, the hub trial), in path order; omitted when none. */
   openConnected?: string[];
+  /** Explicit resting connection visibility (`Show connections`) when overriding the active surface's default. */
+  connections?: boolean;
   /** The Display switches. */
   display: { code: boolean; tests: boolean; assets: boolean; docs: boolean; unsupported: boolean };
 }
@@ -426,6 +439,7 @@ export function stateOf(address: string): LinkState {
     ...(popped ? { popped } : {}),
     ...(snapshot.connectedGroup ? { connectedGroup: true } : {}),
     ...(snapshot.openConnected?.size ? { openConnected: [...snapshot.openConnected].sort() } : {}),
+    ...(snapshot.showConnections !== undefined ? { connections: snapshot.showConnections } : {}),
     display: {
       code: snapshot.filters.showCode !== false,
       tests: snapshot.filters.showTests,

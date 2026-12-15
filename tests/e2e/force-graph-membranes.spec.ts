@@ -257,3 +257,52 @@ test("Terrarium chamber scales openingLight by n / (n + 3) with zero extra draw 
   expect(litState.membranes.drawCalls).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test("3D multi-pin hopping promotes an already-pinned non-active sphere to active hop and unpins only the active sphere", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(String(err)));
+  page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
+
+  const fileA = "Gateway/Controllers/PaymentsController.cs";
+  const fileB = "Gateway/Wcf/HubProxy.cs";
+  const snap = compressSnapshot({
+    ...DEFAULT_SNAPSHOT,
+    view: "map",
+    perspective: "3d",
+    spatialLayout: "flow",
+    selectedNodeId: fileB,
+    pinSet: { entries: [{ nodeId: fileA, symbol: "*" }, { nodeId: fileB, symbol: "*" }] },
+    openDirectories: new Set(["Gateway"]),
+    poppedDirectories: new Set(["Gateway"])
+  });
+
+  await observeGraph(page);
+  await page.goto(`/samples/estate/?s=${snap}`);
+  await waitSpatialSettled(page);
+
+  const graphSvg = page.locator("#graph-svg");
+  await expect(graphSvg).toHaveAttribute("data-active-hop", fileB);
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("3 pins");
+
+  // Click earlier pinned sphere `fileA` via its keyboard-accessible 3D label button: promotes `fileA` to active hop
+  // without unpinning either file, brightening `fileA`'s direct wires while dimming `fileB`'s non-direct wires to trail alpha.
+  const labelA = page.locator(`.force-graph-label[data-node-id="${fileA}"]`);
+  await expect(labelA).toBeVisible({ timeout: 10_000 });
+  await labelA.click();
+  await expect(graphSvg).toHaveAttribute("data-active-hop", fileA);
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("3 pins");
+
+  const promotedLinks = await renderedLinks(page);
+  const directA = promotedLinks.filter(l => l.source === fileA || l.target === fileA);
+  const nonDirectB = promotedLinks.filter(l => (l.source === fileB || l.target === fileB) && l.source !== fileA && l.target !== fileA);
+  expect(directA.some(l => l.opacity >= 0.2), "active hop A has bright direct wires").toBe(true);
+  if (nonDirectB.length > 0) {
+    expect(nonDirectB.every(l => l.opacity > 0.1 && l.opacity <= 0.2), "earlier hop B non-direct wires dim to trail alpha").toBe(true);
+  }
+
+  // Clicking the already-active pinned sphere `fileA` a second time unpins it and falls back cleanly to `fileB`.
+  await labelA.click();
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
+  await expect(graphSvg).toHaveAttribute("data-active-hop", fileB);
+  expect(errors).toEqual([]);
+});

@@ -306,6 +306,30 @@ describe("snapshotOf", () => {
     expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "src/b.ts")).toBe("src/b.ts is a file: pin it with --pin src/b.ts.");
     expect(refusal("--pin", "src/a.ts", "--3d", "--layout", "flow", "--pop", "lib", "--pop", "lib/")).toBe("--pop lib/ is named twice; name it once.");
   });
+
+  it("carries --connections shown|hidden for Quiet Isolate and 3D/Structure resting wires, omitting surface defaults (2026-12-15)", () => {
+    // 2D Flow defaults to shown, so --connections hidden encodes an explicit override while --connections shown omits sc.
+    expect(state("--pin", "src/a.ts", "--connections", "hidden").connections).toBe(false);
+    expect(state("--pin", "src/a.ts", "--connections", "shown")).not.toHaveProperty("connections");
+    expect(state("--pin", "src/a.ts")).not.toHaveProperty("connections");
+
+    // 2D Structure, 3D Flow, and 3D Structure default to hidden, so --connections shown encodes an explicit override.
+    expect(state("--open", "src", "--connections", "shown").connections).toBe(true);
+    expect(state("--open", "src", "--connections", "hidden")).not.toHaveProperty("connections");
+    expect(state("--pin", "src/a.ts", "--3d", "--layout", "flow", "--connections", "shown").connections).toBe(true);
+    expect(state("--pin", "src/a.ts", "--3d", "--layout", "flow", "--connections", "hidden")).not.toHaveProperty("connections");
+    expect(state("--pin", "src/a.ts", "--3d", "--connections", "shown").connections).toBe(true);
+
+    // Round-trip through compressSnapshot/decompressSnapshot matches snapshot.showConnections.
+    const quiet = snapshot("--pin", "src/a.ts", "--connections", "hidden");
+    expect(decompressSnapshot(new URLSearchParams(addressOf(quiet).slice(1)).get("s")!).showConnections).toBe(false);
+    const resting3d = snapshot("--pin", "src/a.ts", "--3d", "--layout", "flow", "--connections", "shown");
+    expect(decompressSnapshot(new URLSearchParams(addressOf(resting3d).slice(1)).get("s")!).showConnections).toBe(true);
+
+    // Refusals: unknown value and duplicate flag.
+    expect(() => parseLinkArgs(["--pin", "src/a.ts", "--connections", "off"])).toThrow("--connections takes shown or hidden.");
+    expect(() => parseLinkArgs(["--pin", "src/a.ts", "--connections", "shown", "--connections", "hidden"])).toThrow("--connections is given twice; give it once.");
+  });
 });
 
 describe("addressOf", () => {

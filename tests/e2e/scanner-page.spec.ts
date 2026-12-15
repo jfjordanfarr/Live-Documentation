@@ -5,7 +5,10 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { textOf } from "@live-documentation/stored-form";
+
 import { copyFixture } from "../../scripts/oracle/fixture";
+import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { dropFolder, SCANNER_HTML } from "./scanner-drop";
 
 /**
@@ -61,6 +64,7 @@ test.describe("self-contained scanning page on file://", () => {
       await expect(page.locator("#scanner-shell")).toBeVisible();
       await expect(page.locator("#scanner-trust-statement")).toContainText("Everything happening now is happening on your machine.");
       await expect(page.locator("#scanner-trust-statement")).toContainText("Your code is read as text, never built or run.");
+      await expect(page.locator("#scanner-upload-note")).toContainText("nothing leaves your machine");
 
       const initialCsp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
       expect(initialCsp).toContain("connect-src 'none'");
@@ -105,12 +109,13 @@ test.describe("self-contained scanning page on file://", () => {
       // The 3 files under `Database/` were excluded by the one-list leave-out screen.
       await expect(page.locator('#map-container [data-directory="Database"]')).toHaveCount(0);
 
-      // Verify Save Copy popover carries Trust Moment 4 and both HTML copy modes plus Blank, .fpk, and .gitignore.
+      // Verify Save Copy popover carries Trust Moment 4 (honest "never source code bodies") and + Add Folder carries Trust Moment 2 priming.
       await expect(page.locator("#scanner-add-folder-btn")).toBeVisible();
+      await expect(page.locator("#scanner-add-folder-btn")).toHaveAttribute("title", /nothing leaves your machine/u);
       await page.locator("#scanner-save-copy-btn").click();
       await expect(page.locator("#scanner-save-dialog")).toBeVisible();
       await expect(page.locator("#scanner-save-trust")).toHaveText(
-        "A saved scan holds paths, symbol names, comments and links. Saving it as HTML also keeps any included board and history. Everything happens on your machine."
+        "A saved scan holds paths, symbol names, comments and links — never source code bodies. Saving it as HTML also keeps any included board and history. Everything happens on your machine."
       );
       await expect(page.locator("#scanner-save-share-html")).toBeVisible();
       await expect(page.locator("#scanner-save-filled-html")).toBeVisible();
@@ -118,8 +123,23 @@ test.describe("self-contained scanning page on file://", () => {
       await expect(page.locator("#scanner-save-fpk")).toBeVisible();
       await expect(page.locator("#scanner-save-gitignore")).toBeVisible();
 
-      // Self-save Filled HTML and reopen it in a fresh file:// tab.
+      // Gate proof for Trust Moment 4: verify implementation source code lines from estate are absent from both .fpk and Filled HTML.
+      const scanBytesBase64 = await page.evaluate(() => {
+        const bytes = window.__liveDocsScanner!.getLastScanBytes();
+        if (!bytes) return "";
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return btoa(binary);
+      });
+      const fpkText = await textOf(new Uint8Array(Buffer.from(scanBytesBase64, "base64")));
+      expect(fpkText.ok).toBe(true);
       const filledHtml = await page.evaluate(() => window.__liveDocsScanner!.serializeFilledHtml());
+      for (const secretBodyLine of ["return Ok(hub.PostPayment(request));", "var query = new PaymentQuery"]) {
+        expect(fpkText.ok ? fpkText.value : "", `.fpk omits source body line "${secretBodyLine}"`).not.toContain(secretBodyLine);
+        expect(filledHtml, `Filled HTML omits source body line "${secretBodyLine}"`).not.toContain(secretBodyLine);
+      }
+
+      // Self-save Filled HTML and reopen it in a fresh file:// tab, checking Trust Moments 1 & 5 data-only copy.
       const filledFile = path.join(tmpOut, "estate-filled.html");
       fs.writeFileSync(filledFile, filledHtml, "utf8");
 
@@ -127,12 +147,25 @@ test.describe("self-contained scanning page on file://", () => {
       const errors2: string[] = [];
       page2.on("console", msg => { if (msg.type() === "error") errors2.push(`console:${msg.text()}`); });
       page2.on("pageerror", err => errors2.push(`pageerror:${err.message}`));
+      await page2.addInitScript(() => {
+        const seenTrust: string[] = [];
+        (window as unknown as { __seenOpeningTrust: string[] }).__seenOpeningTrust = seenTrust;
+        const obs = new MutationObserver(() => {
+          const text = document.querySelector("#scanner-progress-trust")?.textContent?.trim();
+          if (text && !seenTrust.includes(text)) seenTrust.push(text);
+        });
+        obs.observe(document, { childList: true, subtree: true, characterData: true });
+      });
       await page2.goto(pathToFileURL(filledFile).href);
       await page2.waitForFunction(() => window.__liveDocsScanner?.state === "explorer", undefined, { timeout: 20_000 });
+
+      const seenOpeningTrust = await page2.evaluate(() => (window as unknown as { __seenOpeningTrust: string[] }).__seenOpeningTrust);
+      expect(seenOpeningTrust.some(text => text.includes("no source files are read, and nothing inside the file runs")), `opening saved scan trust text: ${seenOpeningTrust.join(" | ")}`).toBe(true);
 
       const filledCsp = await page2.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
       expect(filledCsp).toBe(initialCsp);
       await expect(page2.locator("#scanner-provenance-chip")).toHaveText("Saved scan");
+      await expect(page2.locator("#scanner-provenance-chip")).toHaveAttribute("title", /nothing inside the file runs/u);
       await expect(page2.locator("#stats-line")).toHaveText(scannedStats);
 
       // Verify 3D WebGL view also mounts cleanly on file://.
@@ -336,6 +369,74 @@ test.describe("self-contained scanning page on file://", () => {
       expect(pageErrors).toEqual([]);
     } finally {
       fs.rmSync(tmpOut, { recursive: true, force: true });
+    }
+  });
+
+  test("preserves neighbor keyboard focus after Enter on Leave-Out row actions and passes design-audit text overlap and truncation checks", async ({ page }) => {
+    const copy = copyFixture(ESTATE_FIXTURE, "scanner-leave-kbd-");
+    // Include a `.gitignore` so the found-files notice banner also renders cleanly below `.scanner-columns`.
+    fs.writeFileSync(path.join(copy, ".gitignore"), "bin/\nobj/\n", "utf8");
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(pathToFileURL(SCANNER_HTML).href);
+      await page.setInputFiles("#scanner-folder-input", copy);
+      await expect(page.locator("#scanner-leave-out")).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 20_000 });
+      await expect(page.locator("#scanner-found")).toBeVisible();
+
+      // Static design-audit check on the Leave-Out screen with `.gitignore` notice banner visible.
+      const auditSelectors = [
+        "#scanner-leave-out .scanner-leave-folder",
+        "#scanner-leave-out .scanner-totals",
+        "#scanner-leave-out .scanner-column-title",
+        "#scanner-leave-out .scanner-column-subhead",
+        "#scanner-leave-out .scanner-btn",
+        "#scanner-leave-out .scanner-row-grow",
+        "#scanner-leave-out .scanner-counts",
+        "#scanner-leave-out .scanner-found-what",
+        "#scanner-leave-out .scanner-leave-footer span"
+      ];
+      const boxes = await textBoxes(page, auditSelectors);
+      expect(boxes.length).toBeGreaterThan(10);
+      const overlaps = overlapsAmong(boxes);
+      const cut = await truncations(page, auditSelectors);
+      expect(overlaps, describeFaults(overlaps, cut)).toEqual([]);
+      expect(cut, describeFaults(overlaps, cut)).toEqual([]);
+
+      // Verify Enter on a Will Be Read folder row moves focus cleanly to the next sibling's Leave out button (never document.body).
+      const folderButtons = page.locator("#scanner-will-read > ul").first().locator(":scope > li button.scanner-row-act");
+      const initialLabels = await folderButtons.evaluateAll((btns) => btns.map((b) => b.getAttribute("aria-label") ?? ""));
+      expect(initialLabels.length).toBeGreaterThanOrEqual(3);
+      await folderButtons.first().focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 15_000 });
+      await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? ""))
+        .toBe(initialLabels[1]);
+
+      // Press Enter on the second folder too so Left Out holds two removable rules, then test Remove rule focus preservation.
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 15_000 });
+      await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? ""))
+        .toBe(initialLabels[2]);
+
+      const removeRuleButtons = page.locator('#scanner-left-out button.scanner-row-act[aria-label^="Remove rule"]');
+      await expect(removeRuleButtons).toHaveCount(2);
+      const secondRuleLabel = (await removeRuleButtons.nth(1).getAttribute("aria-label")) ?? "";
+      const secondRuleText = secondRuleLabel.replace(/^Remove rule on line \d+: /u, "");
+      await removeRuleButtons.first().focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 15_000 });
+      await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? ""))
+        .toContain(secondRuleText);
+
+      // Removing the final remaining rule falls back inside Leave-Out (never document.body).
+      await page.keyboard.press("Enter");
+      await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 15_000 });
+      const finalActiveTag = await page.evaluate(() => document.activeElement?.tagName ?? "");
+      expect(finalActiveTag).not.toBe("BODY");
+      expect(await page.evaluate(() => document.querySelector("#scanner-leave-out")?.contains(document.activeElement) ?? false)).toBe(true);
+    } finally {
+      fs.rmSync(copy, { recursive: true, force: true });
     }
   });
 
