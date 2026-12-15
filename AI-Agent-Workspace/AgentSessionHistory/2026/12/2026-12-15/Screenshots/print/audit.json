@@ -1,0 +1,46 @@
+{
+  "Isolate-A4": [
+    {
+      "width": 843,
+      "height": 596,
+      "words": 67,
+      "smallest_pt": 9.75,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ],
+  "Isolate-Letter": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 67,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ],
+  "Mirror-Letter": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 67,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ],
+  "Quiet-Letter": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 71,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ]
+}

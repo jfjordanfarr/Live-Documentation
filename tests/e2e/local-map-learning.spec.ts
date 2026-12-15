@@ -58,7 +58,8 @@ test("a growing pin header keeps a previously visible acted-on title below its n
     key: PERSISTED_UI_KEY,
     value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, moveMs: 1200, searchStarts: 0 } } })
   });
-  await page.setViewportSize({ width: 900, height: 700 });
+  // With navigation open the destination wraps at 800px. At 900px both fields fit on one row.
+  await page.setViewportSize({ width: 800, height: 700 });
   await page.goto(entry);
   const subject = page.locator(`.node-card[data-id="${payment}"]`);
   await subject.waitFor();

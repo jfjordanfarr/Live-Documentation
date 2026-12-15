@@ -146,6 +146,10 @@ for (const perspective of ["2d", "3d"] as const) {
     await expect(page.getByRole("button", { name: "Clear the path", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
+    if (perspective === "2d") {
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("button", { name: "Print visible map", exact: true })).toBeFocused();
+    }
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Next hop in path", exact: true })).toBeFocused();
     await expect(page.locator(".pathfind-step-counter")).toHaveText("1 / 4");

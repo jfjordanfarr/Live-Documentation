@@ -39,6 +39,7 @@ import type { CrumbSubject } from "./panels/frame-crumbs";
 import { CONNECTIONS_ICON, FLOW_ICON, iconButton, SHARE_ICON, STRUCTURE_ICON } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
 import { createPinTray } from "./panels/pin-tray";
+import { installMapPrinting } from "./panels/print-map";
 import { createSharePopover } from "./panels/share-popover";
 import { SHOW_UNSUPPORTED_FILES, sourcesFacts } from "./panels/sources-facts";
 import { mountHostedBlankCopyBar, renderSourcesView, resolveBlankScannerHref } from "./panels/sources-view";
@@ -420,9 +421,14 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   let frame: Frame | null = null;
   const narrowNavigation = window.matchMedia("(max-width: 760px)");
   const sidebar = requireElement("sidebar");
-  if (narrowNavigation.matches) sidebar.classList.add("collapsed");
-  narrowNavigation.addEventListener("change", event => {
-    if (event.matches) sidebar.classList.add("collapsed");
+  // Print preview can cross both media breakpoints. Only a change of screen width should fold navigation.
+  const printMedia = window.matchMedia("print");
+  let narrowScreen = narrowNavigation.matches;
+  if (narrowScreen) sidebar.classList.add("collapsed");
+  narrowNavigation.addEventListener("change", () => {
+    if (printMedia.matches || narrowScreen === narrowNavigation.matches) return;
+    narrowScreen = narrowNavigation.matches;
+    if (narrowScreen) sidebar.classList.add("collapsed");
     syncSidebarToggle();
   }, { signal: lifecycle.signal });
   syncSidebarToggle();
@@ -1316,6 +1322,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     sharePopover.toggle();
   });
   requireElement("search-bar").append(shareButton);
+  installMapPrinting(shareButton, lifecycle.signal);
 
   // One search for the whole Explorer, in place of the Ctrl+P dialog and the FROM/TO toolbar (the owner's ask, 2026-10-14).
   const searchIndex = searchIndexOf(graphData.nodes);
@@ -2221,6 +2228,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   }
 
   window.addEventListener("resize", () => {
+    if (printMedia.matches) return;
     syncReaderPresentation();
     if (state.view === "map" && state.perspective === "2d") {
       localView.drawConnections();
@@ -2539,7 +2547,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   forwardButton?.addEventListener("click", () => window.history.forward());
   readerBack.addEventListener("click", () => window.history.back());
   readerForward.addEventListener("click", () => window.history.forward());
-  readerRoom.addEventListener("change", syncReaderPresentation, { signal: lifecycle.signal });
+  readerRoom.addEventListener("change", () => {
+    if (!printMedia.matches) syncReaderPresentation();
+  }, { signal: lifecycle.signal });
   document.addEventListener("keydown", event => {
     if (event.defaultPrevented || !state.inspection) return;
     if (event.key === "Escape") {

@@ -1,0 +1,100 @@
+[
+  {
+    "title": "Crop",
+    "count": 1,
+    "drawn": 10,
+    "missing": 0,
+    "coordinates": [
+      15
+    ],
+    "first": "Portal / ServicesGatewayClient.csVisible area   /   4 files shownOffersUsesPortalPortal / ModelsPortal / ServicesGateway / ControllersPaymentResultModel.csPaymentResultModel+3 unconnectedPaymentRequestModel.csPaymentRequ",
+    "last": "connected+8 connectionsNOTESLive DocumentationFolded rows omitted"
+  },
+  {
+    "title": "Root",
+    "count": 2,
+    "drawn": 12,
+    "missing": 0,
+    "coordinates": [
+      11,
+      6
+    ],
+    "first": "LIVE DOCUMENTATIONLocal Map3 files, 6 closed folders shownOffersUsesContracts6 filesDatabase3 files2 directoriesREADME.md+3 unconnectedPaymentService6 files1 directoryboard.md+18 unconnectedHub4 filesGateway5 files2 dire",
+    "last": "ntationFolded rows omitted    /    Row 1 of 1   /   Column 2 of 2"
+  },
+  {
+    "title": "Phone",
+    "count": 1,
+    "drawn": 10,
+    "missing": 0,
+    "coordinates": [
+      15
+    ],
+    "first": "Portal / ServicesGatewayClient.csLocal Map   /   5 files shownOffersUsesControllersModelsControllersPaymentsController.csInternalsConnected +2 · All +3+4 connectionsPaymentResultModel.csPaymentResultModel+3 unconnectedPa",
+    "last": "connected+8 connectionsNOTESLive DocumentationFolded rows omitted"
+  },
+  {
+    "title": "Context",
+    "count": 2,
+    "drawn": 10,
+    "missing": 0,
+    "coordinates": [
+      15,
+      3
+    ],
+    "first": "Gateway / ControllersPaymentsController.csLocal Map   /   6 files shownOffersUsesGatewayGateway / ControllersGateway / WcfContractsPaymentsControll…GetGET api/payments/{p…PostPOST api/paymentsInternals+1 unconnectedHubPr",
+    "last": "ntationFolded rows omitted    /    Row 1 of 1   /   Column 2 of 2"
+  },
+  {
+    "title": "New",
+    "count": 1,
+    "drawn": 10,
+    "missing": 0,
+    "coordinates": [
+      15
+    ],
+    "first": "Portal / ServicesGatewayClient.csLocal Map   /   5 files shownOffersUsesPortalPortal / ControllersPortal / ModelsPortal / ServicesGateway / ControllersPaymentsController.csInternalsConnected +2 · All +3+4 connectionsPaym",
+    "last": "connected+8 connectionsNOTESLive DocumentationFolded rows omitted"
+  },
+  {
+    "title": "Repo",
+    "count": 8,
+    "drawn": 94,
+    "missing": 0,
+    "coordinates": [
+      31,
+      50,
+      74,
+      21,
+      36,
+      63,
+      72,
+      26
+    ],
+    "first": "packages / engine / src / live-docs / historyqueries.tsLocal Map   /   16 files shownOffersUsespackagessrcconfigpackages / engine / src / live-docsliveDocumentationConfig.tsLiveDocumentationConfigConnected +20 · All +21+",
+    "last": "d    /    Labels shortened    /    Row 2 of 2   /   Column 4 of 4"
+  },
+  {
+    "title": "Narrow",
+    "count": 1,
+    "drawn": 10,
+    "missing": 0,
+    "coordinates": [
+      15
+    ],
+    "first": "Portal / ServicesGatewayClient.csLocal Map   /   5 files shownOffersUsesPortalPortal / ControllersPortal / ModelsPortal / ServicesGateway / ControllersPaymentsController.csInternalsConnected +2 · All +3+4 connectionsPaym",
+    "last": "nected · +8 connectionsNOTESLive DocumentationFolded rows omitted"
+  },
+  {
+    "title": "Whole",
+    "count": 2,
+    "drawn": 0,
+    "missing": 0,
+    "coordinates": [
+      3,
+      4
+    ],
+    "first": "Gateway / ControllersPaymentsController.csLocal Map   /   6 files shownConnections hiddenGatewayControllersContractsGatewaySettings.csWorkloadEnvironment+3 unconnected+2 connectionsPaymentQuery.csPaymentQuery+3 unconnect",
+    "last": "  /    Folded rows omitted    /    Row 2 of 2   /   Column 1 of 1"
+  }
+]

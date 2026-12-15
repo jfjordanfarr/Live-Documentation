@@ -1,6 +1,6 @@
 # Explorer Shell, State, Search, and Bundle
 
-_Current as of 2026-12-13. Canonical specification for the Explorer's application shell: bootstrap, URL and View Code sharing, browser state, Knowledge Center, Search and Path bar, Evidence reader, Display filters, surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), and [Change over Time](change-over-time.md). Visual and interaction rules live in [the Design System](../design-system/design-system.md)._
+_Current as of 2026-12-15. This specification covers the Explorer's application shell, bootstrap, URL and View Code sharing, printing, browser state, Knowledge Center, Search and Path bar, Evidence reader, Display filters, surviving Tuning controls, and static/scanner bundle security. Part of the split Explorer architecture alongside [2D Local Map](explorer-2d-local-map.md), [3D Local Map](explorer-3d-local-map.md), [World Map](world-map.md), and [Change over Time](change-over-time.md). Visual and interaction rules live in [the Design System](../design-system/design-system.md)._
 
 ## 1. Views, Navigation, and Bootstrap
 
@@ -70,6 +70,12 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 - **Include layout settings** starts checked each time Share opens, even at defaults. Unchecking it omits only `l` from the link and code. Structure or Flow, pins, opened folders, filters and path stay in both. The address bar, browser history and paste field stay as they were. The command line sends a fresh page’s settings unless given `--without-tuning`.
 - On standalone read-only HTML exports (`data-read-only-share="true"`), `file://` opens, `blob:` URLs, SharePoint `/_layouts/` viewers, and in-page scans, **Share link is omitted completely** so the UI never offers a broken link; the popover leads directly with **Copy view code** and **Open shared view**.
 - URL readers (`readUrlState`, `parseNavigation`) fall back passively to `#s=` when `?s=` is absent, and URL writers (`writeUrlState`, `updateUrlState`) preserve every foreign query parameter (`?data=`, `?csf=1&web=1&e=...`) while updating only Explorer-owned keys. Pasting a `ld:...` code or `?s=`/`#s=` URL into the top search bar (`Ctrl+P`) also surfaces a direct `"Open shared view"` action row.
+
+**Printing a 2D Local Map** (`panels/print-map.ts`, `styles/print.css`)
+
+The printer beside **Share view** opens the browser’s print dialog for the visible part of a [2D Local Map](explorer-2d-local-map.md). Pan and zoom to choose a segment, or use **Fit current scope** first. A card touching the edge prints in full. **Print visible map** gives the sheet count before opening a multi-page preview. The browser’s own Print menu uses the same sheets, while Ctrl+P and ⌘+P still focus Search.
+
+The page reads the settled map before switching to print media. A named landscape page keeps the printer settings local to these sheets. Print preview can change the browser's reported viewport width, so only screen changes may fold navigation or move focus into a narrow reader. Closing preview removes the temporary drawing. The map's camera, colours, history and saved preferences stay in place.
 
 **Viewer isolation (`persistence/own-settings.ts`):**
 Opening a link or code, including via Back or Forward, applies the filters it specifies. Layout settings start from the viewer’s own choices each time, then apply any settings the sender included. Only changes the viewer makes to individual controls update their saved preferences (verified by `tests/e2e/link-settings-not-saved.spec.ts`). Palette, Marbles, Frame, Mirror, and World Map theme/positions never travel in links.

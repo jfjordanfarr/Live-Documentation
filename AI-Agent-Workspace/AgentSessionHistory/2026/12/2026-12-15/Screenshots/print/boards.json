@@ -1,0 +1,180 @@
+{
+  "Context": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 76,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    },
+    {
+      "width": 792,
+      "height": 612,
+      "words": 40,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ],
+  "Crop": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 55,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ],
+  "Narrow": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 68,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ],
+  "New": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 67,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ],
+  "Phone": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 57,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ],
+  "Repo": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 68,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    },
+    {
+      "width": 792,
+      "height": 612,
+      "words": 43,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    },
+    {
+      "width": 792,
+      "height": 612,
+      "words": 53,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    },
+    {
+      "width": 792,
+      "height": 612,
+      "words": 41,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    },
+    {
+      "width": 792,
+      "height": 612,
+      "words": 49,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    },
+    {
+      "width": 792,
+      "height": 612,
+      "words": 48,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    },
+    {
+      "width": 792,
+      "height": 612,
+      "words": 52,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    },
+    {
+      "width": 792,
+      "height": 612,
+      "words": 62,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ],
+  "Root": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 55,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    },
+    {
+      "width": 792,
+      "height": 612,
+      "words": 36,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ],
+  "Whole": [
+    {
+      "width": 792,
+      "height": 612,
+      "words": 54,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    },
+    {
+      "width": 792,
+      "height": 612,
+      "words": 68,
+      "smallest_pt": 9.26,
+      "embedded_images": 0,
+      "overlaps": [],
+      "words_beyond_page": []
+    }
+  ]
+}

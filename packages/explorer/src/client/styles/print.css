@@ -1,0 +1,54 @@
+/* A named page keeps landscape orientation and the ink treatment local to the 2D map. */
+#map-print {
+    display: none;
+}
+
+@page local-map {
+    size: landscape;
+    margin: 0;
+}
+
+@media print {
+    html:has(#map-print),
+    body:has(#map-print) {
+        page: local-map;
+        display: block;
+        margin: 0;
+        padding: 0;
+        background: Canvas;
+        color-scheme: only light;
+        height: auto;
+        width: auto;
+        overflow: visible;
+    }
+
+    body:has(#map-print) > :not(#map-print) {
+        display: none !important;
+    }
+
+    #map-print {
+        page: local-map;
+        display: block;
+        print-color-adjust: exact;
+        color: CanvasText;
+        font-size: 12pt;
+    }
+
+    #map-print > div {
+        width: 100%;
+        height: 99vh;
+        padding: 9mm;
+        box-sizing: border-box;
+        break-inside: avoid;
+    }
+
+    #map-print > div + div {
+        break-before: page;
+    }
+
+    #map-print > div > svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+}
