@@ -416,7 +416,10 @@ export class WireAnswers {
     if (!svg || !matrix) return null;
     const at = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
     const least = REACH_PX / (this.host.scale() || 1);
-    const wires = [...svg.querySelectorAll<SVGElement>(".wire-band")].map(band => {
+    const quietIsolate = this.host.overlay.classList.contains("quiet-isolate");
+    const wires = [...svg.querySelectorAll<SVGElement>(".wire-band")]
+      .filter(band => !quietIsolate || band.classList.contains("quiet-revealed") || band.classList.contains("hop-trail"))
+      .map(band => {
       const d = band.getAttribute("d") ?? "";
       let kept = this.reaches.get(band);
       if (!kept || kept.d !== d) { kept = { d, reach: reachOf(d) }; this.reaches.set(band, kept); }

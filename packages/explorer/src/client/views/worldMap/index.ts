@@ -8,11 +8,11 @@ import { deriveBoardGraph, type WireLine } from "@live-documentation/engine/live
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
-import { WorldMapController, type WorldLayout, type WorldMapApi, type WorldMapOptions, type WorldMapUrlState } from "./controller";
+import { WorldMapController, type WorldMapApi, type WorldMapOptions, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
 import { buildWorldModel } from "./model";
 
-export type { OpenedDoor, OpenedThing, WorldLayout, WorldMapUrlState } from "./controller";
+export type { OpenedDoor, OpenedThing, WorldMapUrlState } from "./controller";
 export { heldFiles, resolveDoorSymbol, resolveDoorTarget, resolveWorldThingEntry } from "./way-down";
 
 /** What the World Map view is given: where to draw, the graph, the bundle's board when it carries one, and the doors into the other views. */
@@ -72,9 +72,9 @@ export interface WorldMapView {
   markReference: (line: WireLine) => void;
   /** Ensures the board is rendered, fits cleanly, and pins the matching door (falling back to its piece). */
   focusExternal: (target: { pieceName: string; doorKey?: string }) => void;
-  /** The board's active layout (`"structure"` or `"flow"`). */
-  layout: () => WorldLayout;
-  /** Current shareable World Map state (`pinned`, `under`, `layout`) for `?s=` links; undefined when no board exists. */
+  /** Whether resting connections are drawn on the board (`true` by default). */
+  connections: () => boolean;
+  /** Current shareable World Map state (`pinned`, `pins`, `under`, `connections`) for `?s=` links; undefined when no board exists. */
   urlState: () => WorldMapUrlState | undefined;
   /** Restores World Map state from a shared `?s=` link or Back/Forward entry without overwriting viewer localStorage. */
   applyUrlState: (state?: WorldMapUrlState) => void;
@@ -164,7 +164,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       render();
       controller?.focusExternal(target);
     },
-    layout: () => controller?.currentLayout() ?? pendingState?.layout ?? "flow",
+    connections: () => controller?.showsConnections() ?? pendingState?.connections ?? true,
     urlState: () => controller?.urlState() ?? pendingState,
     applyUrlState: (next) => {
       pendingState = next;
@@ -181,7 +181,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, layout: () => "flow", urlState: () => undefined, applyUrlState: () => undefined, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => true, urlState: () => undefined, applyUrlState: () => undefined, refresh: () => undefined };
 }
 
 function escape(text: string): string {

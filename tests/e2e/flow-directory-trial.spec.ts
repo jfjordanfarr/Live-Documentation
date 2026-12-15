@@ -78,12 +78,16 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   await settled2D(page);
   const flowBtn = page.getByRole("button", { name: "Flow", exact: true });
   const gridBtn = page.getByRole("button", { name: "Structure", exact: true });
+  const showConnsBtn = page.getByRole("button", { name: "Show connections", exact: true });
   await expect(flowBtn).toBeVisible();
   await expect(gridBtn).toBeVisible();
+  await expect(showConnsBtn).toBeVisible();
   await expect(gridBtn).toHaveAttribute("aria-pressed", "true");
   await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#tuning-directory-layout")).toHaveCount(0);
   await expect(page.locator("#map-connections")).toHaveAttribute("data-unshown-connections", "0");
+  await expect(showConnsBtn).not.toHaveClass(/has-unshown-connections/);
   await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
 
   await flowBtn.click();
@@ -108,7 +112,7 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   await settled2D(page);
   await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
   await expect(page.locator("#map-connections")).toHaveAttribute("data-unshown-connections", "0");
-  await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
+  await expect(showConnsBtn).not.toHaveClass(/has-unshown-connections/);
 
   const beforePortal = await layoutItems(page);
   await page.locator('#map-container .local-directory-closed[data-directory="Portal"] .local-directory-open').click();
@@ -129,10 +133,11 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   expect(afterPortal.get("board.md")?.col).toBe(1);
   expect(Math.max(...[...afterPortal.values()].map(v => v.col)) + 1, "3-column grid stays 3 columns").toBe(3);
   await expect(page.locator("#map-connections")).toHaveAttribute("data-unshown-connections", "1");
-  await expect(flowBtn).toHaveClass(/has-unshown-connections/);
-  await expect(flowBtn).toHaveAttribute("title", "1 connection among shown files. Switch to Flow to arrange by them.");
+  await expect(showConnsBtn).toHaveClass(/has-unshown-connections/);
+  await expect(showConnsBtn).toHaveAttribute("title", "1 connection hidden among shown files. Show connections to draw them.");
+  await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
 
-  // 3. Connected folder (`scripts`) in 2D Structure shows the neutral indicator with exact pair count and switches cleanly to Flow on press.
+  // 3. Connected folder (`scripts`) in 2D Structure shows the neutral indicator on Show connections with exact pair count and switches cleanly to Flow on press.
   await page.goto(`/?s=${compressSnapshot({
     ...DEFAULT_SNAPSHOT,
     view: "map",
@@ -144,17 +149,27 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   const countAttr = await page.locator("#map-connections").getAttribute("data-unshown-connections");
   const count = Number(countAttr);
   expect(count).toBeGreaterThan(3);
-  await expect(flowBtn).toHaveClass(/has-unshown-connections/);
-  await expect(flowBtn).toHaveAttribute("title", `${count} connections among shown files. Switch to Flow to arrange by them.`);
+  await expect(showConnsBtn).toHaveClass(/has-unshown-connections/);
+  await expect(showConnsBtn).toHaveAttribute("title", `${count} connections hidden among shown files. Show connections to draw them.`);
+
+  // Toggling Show connections On in 2D Structure draws resting gutter wires without moving cards, and clears the dot.
+  await showConnsBtn.click();
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(showConnsBtn).not.toHaveClass(/has-unshown-connections/);
+  expect(await page.locator("#map-connections .connection-path.structure-hover-wire").count()).toBe(count);
+  await showConnsBtn.click();
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
 
   await flowBtn.click();
   await settled2D(page);
   await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
-  await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(showConnsBtn).not.toHaveClass(/has-unshown-connections/);
   expect(await page.locator("#map-connections path.connection-path.gathered").count()).toBe(count);
 });
 
-test("2D Structure card hover highlights connected partner cards and fades unrelated cards without drawing pair lines", async ({ page }) => {
+test("2D Structure card hover highlights connected partner cards, draws clean on-demand gutter wires, and fades unrelated cards", async ({ page }) => {
   test.setTimeout(60_000);
   await seed2D(page, {});
   await page.goto(`/?s=${compressSnapshot({
@@ -199,7 +214,7 @@ test("2D Structure card hover highlights connected partner cards and fades unrel
     };
   }, targetId);
 
-  expect(hoverState.paths, "zero pair lines drawn in 2D Structure").toBe(0);
+  expect(hoverState.paths, "hovering a card in 2D Structure draws its clean on-demand gutter wires").toBeGreaterThan(0);
   expect(hoverState.subject?.lit).toBe(true);
   expect(hoverState.subject?.opacity).toBe(1);
   expect(hoverState.litPartners.length, "connected partner cards remain lit").toBeGreaterThan(0);
@@ -288,9 +303,11 @@ test("3D Structure bug fixes: hub hover submits zero ghost reference wires and l
   expect(restRefs.filter(link => link.visible)).toHaveLength(0);
   await expect(page.locator("#spatial-legend")).not.toContainText("References");
 
-  const connectionsBtn = page.getByRole("button", { name: "Flow", exact: true });
-  await expect(connectionsBtn).toHaveClass(/has-unshown-connections/);
-  await expect(connectionsBtn).toHaveAttribute("title", `${restRefs.length} connections among shown files. Switch to Flow to arrange by them.`);
+  const showConnsBtn = page.getByRole("button", { name: "Show connections", exact: true });
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(showConnsBtn).toHaveClass(/has-unshown-connections/);
+  await expect(showConnsBtn).toHaveAttribute("title", `${restRefs.length} connections hidden among shown files. Show connections to draw them.`);
+  await expect(page.getByRole("button", { name: "Flow", exact: true })).not.toHaveClass(/has-unshown-connections/);
 
   // Hover directory hub `directory:Database` and wait past pointer rest (350 ms).
   const nodes = await renderedNodes(page);
@@ -306,51 +323,27 @@ test("3D Structure bug fixes: hub hover submits zero ghost reference wires and l
   await expect(page.locator("#spatial-legend")).not.toContainText("References");
 });
 
-test("3D Structure Lines defaults to Hover + Path (0 resting pinned chords, hover star, sequential path edges), with On Demand and Pure Tree choices", async ({ page }) => {
+test("3D Show Connections unifies Structure (quiet rest, hover/pin reveal, On resting web, always-on paths) and retires Tuning Structure Lines", async ({ page }) => {
   test.setTimeout(120_000);
   await observeGraph(page);
 
-  const pins = {
-    entries: [
-      { nodeId: "PaymentService/PaymentService.cs", symbol: "*" },
-      { nodeId: "PaymentService/Data/PaymentsContext.cs", symbol: "*" },
-      { nodeId: "Hub/PaymentHub.cs", symbol: "*" }
-    ]
-  };
-  await page.goto(`/samples/estate/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "3d",
-    spatialLayout: "structure",
-    openDirectories: new Set([""]),
-    pinSet: pins
-  })}`);
+  // 1. Open unpinned Estate Whole in 3D Structure: Tuning → Structure Lines is retired; Show connections starts Off with honest hidden count.
+  await page.goto("/samples/estate/?view=local&mode=3d&dir=&layout=structure");
   await settled3D(page);
   await page.mouse.move(5, 5);
 
-  const connectionsBtn = page.getByRole("button", { name: "Flow", exact: true });
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
-  await expect(page.locator(".sidebar-details")).toHaveAttribute("open", "");
-  const select = page.locator("#tuning-force-structure-lines");
-  await expect(select).toHaveValue("hover-file");
+  const showConnsBtn = page.getByRole("button", { name: "Show connections", exact: true });
+  await expect(page.locator("#tuning-force-structure-lines")).toHaveCount(0);
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
 
-  // Default hover-file (Hover + Path): Case 3 pinned spiderweb is suppressed (0 visible refs), legend omits References, Connections carries neutral dot.
-  const hoverFileRefs = (await renderedLinks(page)).filter(referenceWire);
-  expect(hoverFileRefs.filter(link => link.visible)).toHaveLength(0);
+  const restRefs = (await renderedLinks(page)).filter(referenceWire);
+  expect(restRefs.length).toBeGreaterThan(30);
+  expect(restRefs.filter(link => link.visible)).toHaveLength(0);
   await expect(page.locator("#spatial-legend")).not.toContainText("References");
-  await expect(connectionsBtn).toHaveClass(/has-unshown-connections/);
-  await expect(connectionsBtn).toHaveAttribute("title", `${hoverFileRefs.length} connections among shown files. Switch to Flow to arrange by them.`);
+  await expect(showConnsBtn).toHaveClass(/has-unshown-connections/);
+  await expect(showConnsBtn).toHaveAttribute("title", `${restRefs.length} connections hidden among shown files. Show connections to draw them.`);
 
-  // Switch to on-demand: draws Case 3 pinned references and shows References in legend.
-  await select.selectOption("on-demand");
-  await page.waitForTimeout(200);
-  const onDemandVisible = (await renderedLinks(page)).filter(link => referenceWire(link) && link.visible);
-  expect(onDemandVisible.length).toBeGreaterThan(10);
-  await expect(page.locator("#spatial-legend")).toContainText("References");
-
-  // Back to hover-file: hovering a single file sphere DOES draw its incident wires.
-  await select.selectOption("hover-file");
-  await page.waitForTimeout(200);
+  // 2. Hovering a single file sphere with Show Connections Off draws its incident reference wires cleanly.
   const targetFile = "Contracts/IPaymentHub.cs";
   const sphere = (await renderedNodes(page)).find(node => node.id === targetFile)!;
   expect(sphere).toBeDefined();
@@ -358,43 +351,31 @@ test("3D Structure Lines defaults to Hover + Path (0 resting pinned chords, hove
   await expect(page.locator(".force-graph-actions")).toBeVisible({ timeout: 5_000 });
   await expect(page.locator(".force-graph-actions")).toHaveAttribute("data-node-id", targetFile);
   await renderedFrames(page);
-  const hoverFileActive = (await renderedLinks(page)).filter(link => referenceWire(link) && link.visible);
-  expect(hoverFileActive.length).toBeGreaterThan(0);
+  expect((await renderedLinks(page)).filter(link => referenceWire(link) && link.visible).length).toBeGreaterThan(0);
   await expect(page.locator("#spatial-legend")).toContainText("References");
 
-  // Switch to none (Pure Tree) while hovering / after re-hovering: 0 reference wires, direct partners stay lit, unrelated spheres dim.
+  // Moving off returns to quiet rest.
   await page.mouse.move(5, 5);
   await expect(page.locator(".force-graph-actions")).toBeHidden({ timeout: 5_000 });
-  await select.selectOption("none");
   await renderedFrames(page);
   expect((await renderedLinks(page)).filter(link => referenceWire(link) && link.visible)).toHaveLength(0);
-  await expect(page.locator("#spatial-legend")).not.toContainText("References");
 
-  const sphereInNone = (await renderedNodes(page)).find(node => node.id === targetFile)!;
-  await page.mouse.move(sphereInNone.x, sphereInNone.y);
-  await expect(page.locator(".force-graph-actions")).toBeVisible({ timeout: 5_000 });
-  await expect(page.locator(".force-graph-actions")).toHaveAttribute("data-node-id", targetFile);
+  // 3. Toggling Show Connections On reveals all resting reference wires immediately with zero hidden-count dot.
+  await showConnsBtn.click();
   await renderedFrames(page);
-  const noneHoverLinks = await renderedLinks(page);
-  expect(noneHoverLinks.filter(link => referenceWire(link) && link.visible), "Case 1 hover in Pure Tree draws 0 reference lines").toHaveLength(0);
-  await expect(page.locator("#spatial-legend")).not.toContainText("References");
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(showConnsBtn).not.toHaveClass(/has-unshown-connections/);
+  expect((await renderedLinks(page)).filter(link => referenceWire(link) && link.visible).length).toBe(restRefs.length);
+  await expect(page.locator("#spatial-legend")).toContainText("References");
 
-  const directPartners = new Set<string>([targetFile]);
-  for (const link of noneHoverLinks) {
-    if (!referenceWire(link)) continue;
-    if (link.source === targetFile) directPartners.add(link.target);
-    if (link.target === targetFile) directPartners.add(link.source);
-  }
-  expect(directPartners.size).toBeGreaterThan(2);
-  const nodesDuringHover = await renderedNodes(page);
-  for (const partnerId of directPartners) {
-    const node = nodesDuringHover.find(n => n.id === partnerId);
-    expect(node?.opacity, `partner ${partnerId} stays lit in Pure Tree hover`).toBeGreaterThan(0.7);
-  }
-  const dimmedOthers = nodesDuringHover.filter(n => !directPartners.has(n.id) && n.directory === undefined && n.opacity < 0.35);
-  expect(dimmedOthers.length, "unrelated file spheres dim in Pure Tree hover").toBeGreaterThan(5);
+  // Toggling back Off restores quiet rest immediately.
+  await showConnsBtn.click();
+  await renderedFrames(page);
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(showConnsBtn).toHaveClass(/has-unshown-connections/);
+  expect((await renderedLinks(page)).filter(link => referenceWire(link) && link.visible)).toHaveLength(0);
 
-  // Case 4: Estate 12-file path in 3D Structure: Pure Tree (`none`) draws 0 reference wires while keeping path spheres lit; default Hover + Path keeps the sequential path edges.
+  // 4. Explicit From → To path in 3D Structure ALWAYS draws sequential path chords even with Show Connections Off.
   await page.goto(`/samples/estate/?s=${compressSnapshot({
     ...DEFAULT_SNAPSHOT,
     view: "map",
@@ -402,27 +383,93 @@ test("3D Structure Lines defaults to Hover + Path (0 resting pinned chords, hove
     spatialLayout: "structure",
     selectedNodeId: "Portal/Pages/Default.aspx",
     pinSet: { entries: [{ nodeId: "Portal/Pages/Default.aspx", symbol: "*" }] },
-    destination: { kind: "file", nodeId: "Database/SqlServer/dbo.Payment.sql" },
-    layout: { forceGraph: { structureLines: "none" } }
+    destination: { kind: "file", nodeId: "Database/SqlServer/dbo.Payment.sql" }
   })}`);
   await settled3D(page);
   await page.mouse.move(5, 5);
-  const pathLinksNone = await renderedLinks(page);
-  const pathRefsNone = pathLinksNone.filter(referenceWire);
-  expect(pathRefsNone.length).toBeGreaterThan(5);
-  expect(pathRefsNone.filter(link => link.visible), "Case 4 path under none draws 0 reference wires").toHaveLength(0);
-  await expect(page.locator("#spatial-legend")).not.toContainText("References");
-  await expect(connectionsBtn).toHaveClass(/has-unshown-connections/);
-  const pathNodes = await renderedNodes(page);
-  const originNode = pathNodes.find(n => n.id === "Portal/Pages/Default.aspx");
-  const destNode = pathNodes.find(n => n.id === "Database/SqlServer/dbo.Payment.sql");
-  expect(originNode?.opacity).toBeGreaterThan(0.7);
-  expect(destNode?.opacity).toBeGreaterThan(0.7);
-
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
-  await expect(page.locator(".sidebar-details")).toHaveAttribute("open", "");
-  await select.selectOption("hover-file");
-  await page.waitForTimeout(200);
-  expect((await renderedLinks(page)).filter(link => referenceWire(link) && link.visible).length, "Case 4 path under Hover + Path draws the sequential path chain").toBeGreaterThan(5);
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
+  expect((await renderedLinks(page)).filter(link => referenceWire(link) && link.visible).length, "explicit path always draws sequential path edges even with Show Connections Off").toBeGreaterThan(5);
   await expect(page.locator("#spatial-legend")).toContainText("Path");
+});
+
+test("3D Flow (C default) reports hidden intra-membrane wires after popping a directory shell and toggles D whispered wires cleanly", async ({ page }) => {
+  test.setTimeout(90_000);
+  await observeGraph(page);
+
+  await page.goto("/?view=local&mode=3d&layout=flow&dir=packages/engine/src/live-docs/history");
+  await settled3D(page);
+
+  // Pop the veiled `history · 32` shell open so its 32 files and intra-membrane links enter the 3D Flow scene.
+  const shellNode = (await renderedNodes(page)).find(n => n.id.includes("packages/engine/src/live-docs/history"));
+  expect(shellNode, "veiled history · 32 shell is rendered").toBeDefined();
+  await page.mouse.click(shellNode!.x, shellNode!.y);
+  await settled3D(page);
+  await page.mouse.move(5, 5);
+  await renderedFrames(page);
+
+  const showConnsBtn = page.getByRole("button", { name: "Show connections", exact: true });
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(showConnsBtn).toHaveClass(/has-unshown-connections/, { timeout: 10_000 });
+  const offTitle = await showConnsBtn.getAttribute("title");
+  expect(offTitle).toMatch(/^[1-9]\d* connections hidden among shown files\./);
+
+  // Toggling Show Connections On (`D` mode) clears the hidden-count dot immediately without resetting settled physics.
+  await showConnsBtn.click();
+  await renderedFrames(page);
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(showConnsBtn).not.toHaveClass(/has-unshown-connections/);
+
+  // Toggling back Off restores `C` quiet rest and the exact hidden-count dot.
+  await showConnsBtn.click();
+  await renderedFrames(page);
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(showConnsBtn).toHaveClass(/has-unshown-connections/);
+  await expect(showConnsBtn).toHaveAttribute("title", offTitle!);
+});
+
+test("2D Flow Quiet Isolate keeps #map-connections active in a leaf folder with zero closed subdirectories and reveals card-body wires", async ({ page }) => {
+  await page.goto("/?view=local&mode=2d&dir=packages/engine/src/live-docs/history");
+  await settled2D(page);
+  await page.getByRole("button", { name: "Flow", exact: true }).click();
+  await settled2D(page);
+  await page.waitForSelector("#map-connections .connection-path", { state: "attached", timeout: 20_000 });
+
+  const showConnsBtn = page.getByRole("button", { name: "Show connections", exact: true });
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "true");
+  await showConnsBtn.click();
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(showConnsBtn).toHaveClass(/has-unshown-connections/);
+
+  // Even with zero closed subdirectories (conduitsDrawn === 0), #map-connections stays data-active="true" (opacity: 1)
+  // while resting non-revealed wires stay hidden at opacity: 0.
+  const quietState = await page.evaluate(() => {
+    const overlay = document.getElementById("map-connections")!;
+    const firstWire = overlay.querySelector<SVGElement>(".connection-path:not(.bundle-run)")!;
+    return {
+      active: overlay.dataset.active,
+      overlayOpacity: Number(getComputedStyle(overlay).opacity),
+      quietClass: overlay.classList.contains("quiet-isolate"),
+      restingWireOpacity: Number(getComputedStyle(firstWire).opacity)
+    };
+  });
+  expect(quietState.active).toBe("true");
+  expect(quietState.overlayOpacity).toBe(1);
+  expect(quietState.quietClass).toBe(true);
+  expect(quietState.restingWireOpacity).toBe(0);
+
+  // Clicking a connected card body (`summary.ts`) toggles activeHopId and lights its exact wires visibly (opacity > 0.5).
+  const summaryCard = page.locator('#map-container .node-card[data-id="packages/engine/src/live-docs/history/summary.ts"]');
+  await expect(summaryCard).toBeVisible();
+  const box = (await summaryCard.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 6, box.y + box.height - 6);
+  await expect(summaryCard).toHaveClass(/hop-focused/);
+  const revealed = await page.evaluate(() => {
+    const paths = [...document.querySelectorAll<SVGElement>("#map-connections .connection-path.quiet-revealed:not(.bundle-run)")];
+    return {
+      count: paths.length,
+      visibleCount: paths.filter(p => Number(getComputedStyle(p).opacity) > 0.5).length
+    };
+  });
+  expect(revealed.count).toBeGreaterThan(0);
+  expect(revealed.visibleCount).toBe(revealed.count);
 });

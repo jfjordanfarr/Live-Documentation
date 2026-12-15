@@ -242,7 +242,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         .replace("#include <project_vertex>", "#include <project_vertex>\nvViewDepth = -mvPosition.z;");
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;\nvarying float vViewDepth;${marbled ? `\nuniform vec3 uChanged;\nuniform vec3 uDocumented;\nvarying vec2 vChanged;\nvarying float vHollow;${spatialLit ? SPATIAL_LIGHTING_FRAGMENT_PARS : ""}${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;" : ""}`)
-        .replace("#include <color_fragment>", `#include <color_fragment>\nfloat spNearLensFade = smoothstep(8.0, 32.0, vViewDepth);\ndiffuseColor.a *= vSpatialOpacity * spNearLensFade;\nif (diffuseColor.a < 0.006) discard;${marbled ? MARBLE_COLOUR : ""}`);
+        .replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= vSpatialOpacity;${marbled ? MARBLE_COLOUR : ""}`);
       const fogFragment = fogged
         ? "\nfloat fogFactor = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * 0.52;\noutgoingLight = mix(outgoingLight, uSceneGround, fogFactor);"
         : "";
@@ -253,7 +253,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         if (fogged) Object.assign(shader.uniforms, fogUniforms);
       }
     };
-    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rims-hollow" : ""}${spatialLit ? "-spatial-lit" : ""}${fogged ? "-fog" : ""}-nearfade`;
+    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rims-hollow" : ""}${spatialLit ? "-spatial-lit" : ""}${fogged ? "-fog" : ""}`;
     return material;
   };
   /** A marbled mesh's two instance attributes beside its colour: each marble's glass, and its veins (`MARBLE_VALUES`). */
@@ -603,7 +603,11 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     for (const index of visible) ordered[i++] = index;
     for (const index of unseen) ordered[i++] = index;
   };
-  const upload = <T>(batch: SpatialDrawBatch<T>, write: (array: InstancedBufferAttribute["array"], offset: number, index: number) => void): void => {
+  const upload = <T>(
+    batch: SpatialDrawBatch<T>,
+    write: (array: InstancedBufferAttribute["array"], offset: number, index: number) => void,
+    opacityScale?: (index: number) => number
+  ): void => {
     const { mesh, ordered, appearance } = batch, opacity = mesh.geometry.getAttribute("spatialOpacity"), width = mesh.geometry.getAttribute("spatialWidth"), changedAttr = mesh.geometry.getAttribute("spatialChanged"), hollowAttr = mesh.geometry.getAttribute("spatialHollow"), doorwayAttr = mesh.geometry.getAttribute("spatialDoorway"), fogExemptAttr = mesh.geometry.getAttribute("spatialFogExempt");
     if (!batch.entries.length) { mesh.count = 0; return; }
     const matrices = mesh.instanceMatrix.array, colors = mesh.instanceColor!.array, alphas = opacity.array, widths = width?.array, marbles = batch.marbles, changed = batch.changed, changedValues = changedAttr?.array;
@@ -613,7 +617,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       batch.entries[index].slot = slot;
       write(matrices, slot * 16, index);
       colors[c] = appearance[at]; colors[c + 1] = appearance[at + 1]; colors[c + 2] = appearance[at + 2];
-      alphas[slot] = appearance[at + 3];
+      alphas[slot] = appearance[at + 3] * (opacityScale ? opacityScale(index) : 1);
       if (widths) widths[slot] = appearance[at + 4];
       if (marbles) writeMarble(mesh.geometry, slot, marbles, MARBLE_VALUES * index);
       if (changedValues && changed) { changedValues[2 * slot] = changed[2 * index]; changedValues[2 * slot + 1] = changed[2 * index + 1]; }
@@ -671,17 +675,32 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     }
     // Calibrate aerial-perspective depth fog dynamically to the visible cluster's true view-space depth (2026-11-25):
     // front ~15% of the cluster stays crisp and vivid while the rear recedes smoothly behind foreground spheres.
+    // Scale-invariant per-free-node near-lens fade (2026-12-15): smoothly dissolves a free foreground sphere only when
+    // it grazes the camera lens (`viewDepth / radius` <= 2.4) or swells past ~22%..36% of the viewport's smaller axis
+    // into a lens-blocking wall, leaving `alphaMaterial` pure for contained-sphere references and ordinary close-ups.
+    const smooth01 = (edge0: number, edge1: number, x: number): number => {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    };
+    const minViewportDim = Math.max(1, Math.min(width, height));
     const mv = camera.matrixWorldInverse.elements;
+    const nodeLensFade = new Float32Array(nodes.entries.length);
     let minDepth = Infinity, maxDepth = -Infinity;
     let fallbackMin = Infinity, fallbackMax = -Infinity;
     for (const i of nodes.ordered) {
       const p = i * 3;
-      sphere.center.fromArray(positions, p); sphere.radius = drawnRadii[i];
-      const seen = frustum.intersectsSphere(sphere);
+      const radius = drawnRadii[i];
+      sphere.center.fromArray(positions, p); sphere.radius = radius;
+      const viewDepth = -(mv[2] * positions[p] + mv[6] * positions[p + 1] + mv[10] * positions[p + 2] + mv[14]);
+      const depthFade = radius > 0 ? smooth01(1.25, 2.5, viewDepth / radius) : 1;
+      const screenRatio = pixelRadii[i] / minViewportDim;
+      const coverageFade = Number.isFinite(screenRatio) ? 1 - smooth01(0.22, 0.36, screenRatio) : 0;
+      const lensFade = depthFade * coverageFade;
+      nodeLensFade[i] = lensFade;
+      const seen = frustum.intersectsSphere(sphere) && lensFade >= 0.02;
       nodeSeen[i] = Number(seen);
       (seen && nodes.enabled[i] ? nodes.visible : nodes.unseen).push(i);
       if (seen) {
-        const viewDepth = -(mv[2] * positions[p] + mv[6] * positions[p + 1] + mv[10] * positions[p + 2] + mv[14]);
         if (viewDepth > 0) {
           if (viewDepth < fallbackMin) fallbackMin = viewDepth;
           if (viewDepth > fallbackMax) fallbackMax = viewDepth;
@@ -734,7 +753,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const apart = length > ra + rb;
       lineTrims[2 * i] = apart ? ra / length : 0; lineTrims[2 * i + 1] = apart ? 1 - rb / length : 0;
       lines.depths[i] = (clipStart.z + clipEnd.z) / (clipStart.w + clipEnd.w);
-      const visible = Boolean(lines.enabled[i]) && apart && screenWireEndpointsInFrustum(clipStart, clipEnd, lines.appearance[i * 5 + 4] * wireScale, viewport, pixelScale, bounds);
+      const visible = Boolean(lines.enabled[i]) && lines.appearance[i * 5 + 3] >= 0.004 && apart && screenWireEndpointsInFrustum(clipStart, clipEnd, lines.appearance[i * 5 + 4] * wireScale, viewport, pixelScale, bounds);
       if (visible) lineBounds.set(bounds, i * 4);
       (visible ? lines.visible : lines.unseen).push(i);
     }
@@ -752,7 +771,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     for (const i of arrows.ordered) {
       arrowMatrix(i); sphere.center.set(0, 0, .5).applyMatrix4(matrix); sphere.radius = scale.x;
       arrows.depths[i] = depthOf(sphere.center.x, sphere.center.y, sphere.center.z);
-      (arrows.enabled[i] && frustum.intersectsSphere(sphere) ? arrows.visible : arrows.unseen).push(i);
+      (arrows.enabled[i] && arrows.appearance[i * 5 + 3] >= 0.004 && frustum.intersectsSphere(sphere) ? arrows.visible : arrows.unseen).push(i);
     }
     // A ring stands where its sphere stands, at the sphere's depth, turned to the camera.
     camera.getWorldQuaternion(billboard);
@@ -766,7 +785,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     upload(rings, (array, at, i) => {
       const r = drawnRadii[i];
       matrix.compose(point.fromArray(positions, i * 3), billboard, scale.set(r, r, r)).toArray(array, at);
-    });
+    }, i => nodeLensFade[i]);
     // Its shader turns its square to the camera and grows it to hold its rings in pixels, so its instance carries only
     // its sphere's centre and silhouette, and beside them its code, its line's width, its sphere's radius on screen and
     // the strength that radius gives it.
@@ -777,13 +796,13 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       array[at] = array[at + 5] = array[at + 10] = s; array[at + 15] = 1;
       array[at + 12] = positions[p]; array[at + 13] = positions[p + 1]; array[at + 14] = positions[p + 2];
       backingValues.setXYZW(slot, ringCodes[i], backingLine(pixelRadii[i]), Math.min(pixelRadii[i], 1e6), backingStrength(pixelRadii[i]));
-    });
+    }, i => nodeLensFade[i]);
     backingValues.needsUpdate = true;
     upload(nodes, (array, at, i) => {
       const p = i * 3;
       array[at] = array[at + 5] = array[at + 10] = drawnRadii[i];
       array[at + 12] = positions[p]; array[at + 13] = positions[p + 1]; array[at + 14] = positions[p + 2];
-    });
+    }, i => nodeLensFade[i]);
     upload(lines, (array, at, i) => {
       const a = lineEnds[2 * i] * 3, b = lineEnds[2 * i + 1] * 3, from = lineTrims[2 * i], span = lineTrims[2 * i + 1] - from;
       const dx = positions[b] - positions[a], dy = positions[b + 1] - positions[a + 1], dz = positions[b + 2] - positions[a + 2];

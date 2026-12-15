@@ -147,8 +147,23 @@ test("3D Flow renders one-draw-call electron-density membranes with zero rebuild
   const whisperedPeers = hoverSnapshot.filter(l => l.source !== target.id && l.target !== target.id && l.opacity > 0.05 && l.opacity < 0.2);
   expect(whisperedPeers.length, "other intra-group wires whisper gently on hover").toBeGreaterThan(0);
 
-  // Moving off the sphere restores `C` quiet resting wires cleanly.
+  // Moving off the sphere restores `C` quiet resting wires cleanly, and Show connections reports the exact hidden count.
   await page.mouse.move(10, 10);
+  await expect.poll(async () => (await renderedLinks(page)).every(l => l.opacity === 0), { timeout: 10_000 }).toBe(true);
+  const showConnsBtn = page.getByRole("button", { name: "Show connections", exact: true });
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(showConnsBtn).toHaveClass(/has-unshown-connections/);
+  await expect(showConnsBtn).toHaveAttribute("title", new RegExp(`^${restLinks.length} connections? hidden among shown files\\. Show connections`, "u"));
+
+  // Toggling Show connections On (`D` mode) whispers all resting intra-group wires in place with zero physics rerun and clears the dot.
+  await showConnsBtn.click();
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(showConnsBtn).not.toHaveClass(/has-unshown-connections/);
+  await expect.poll(async () => (await renderedLinks(page)).every(l => l.opacity > 0.05 && l.opacity < 0.2), { timeout: 10_000 }).toBe(true);
+  await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
+  await showConnsBtn.click();
+  await expect(showConnsBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(showConnsBtn).toHaveClass(/has-unshown-connections/);
   await expect.poll(async () => (await renderedLinks(page)).every(l => l.opacity === 0), { timeout: 10_000 }).toBe(true);
 
   // Turning Group Wrappers Off hides membranes AND restores resting reference wires so spheres are never bare.

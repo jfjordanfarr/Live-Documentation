@@ -21,7 +21,7 @@ import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from
 import { filePathOf } from "../graph-helpers";
 import { readLayoutSettings, type LayoutSettings } from "../layout-presets";
 import { readReadingChoices, scrubReadingChoices, type ReadingChoice } from "../reading-state";
-import type { DirectoryLayout, DiscoveryTarget, InspectionTarget, LocalMapPerspective, PathDestination, SpatialLayout, ViewName } from "../types";
+import { defaultShowConnections, type ConnectionSurface, type DirectoryLayout, type DiscoveryTarget, type InspectionTarget, type LocalMapPerspective, type PathDestination, type SpatialLayout, type ViewName } from "../types";
 import type { StoredExpansionLevel } from "../views/localView/unconnected-symbols";
 import type { PinSet } from "../views/pin-state";
 import { serializePins, deserializePins, EMPTY_PIN_SET, INTERNAL_SYMBOL } from "../views/pin-state";
@@ -50,11 +50,14 @@ export interface WorldPinTarget {
   id: string;
 }
 
-/** World Map exploration state carried in `?s=` links: pinned board target, Built on toggle, and Structure/Flow layout. */
+/** World Map exploration state carried in `?s=` links: active pinned target, earlier hop trail, Built on toggle, and resting connection visibility. */
 export interface WorldMapUrlState {
   pinned?: WorldPinTarget | null;
+  /** Earlier retained pins in the hop-by-hop trail (oldest first, excluding active `pinned`). */
+  pins?: readonly WorldPinTarget[];
   under?: boolean;
-  layout?: "structure" | "flow";
+  /** Whether resting board connections are shown (`true` default); omitted when matching default. */
+  connections?: boolean;
 }
 
 const WORLD_PIN_KINDS: ReadonlySet<string> = new Set(["piece", "road", "token", "door", "region", "crossing"]);
@@ -126,15 +129,18 @@ export interface CompressedPayload {
   r?: Array<[string, StoredExpansionLevel]>;
   /** Whether inline card descriptions are shown by default (2026-12-10); omitted when shown (`true`), `false` when folded globally. */
   D?: false;
+  /** Explicit resting connection visibility (`Show Connections`, 2026-12-15) for the link's active surface; omitted when matching surface default. */
+  sc?: boolean;
   /** Directories whose 3D bubbles are popped open (2026-12-01); omitted when none. */
   k?: string[];
   /** Directories whose files joined to a pin the person asked to see, a closed directory's counts pressed (the hub trial, 2026-12-03); omitted when none. */
   m?: string[];
-  /** World Map state (2026-12-10): pinned target (`p`), Built on layer (`u`), and board layout (`l`); also kept when following a reference into the Local Map. */
+  /** World Map state (2026-12-10, updated 2026-12-15): active pinned target (`p`), earlier hop trail (`ps`), Built on layer (`u`), and resting connection visibility (`c`). */
   wm?: {
     p?: { k: WorldPinKind; i: string };
+    ps?: Array<{ k: WorldPinKind; i: string }>;
     u?: true;
-    l?: "structure" | "flow";
+    c?: boolean;
   };
 }
 
@@ -182,6 +188,8 @@ export interface UrlStateSnapshot {
   expandedCards?: ReadonlyMap<string, StoredExpansionLevel>;
   /** Whether inline card descriptions are shown by default (`true` when absent, `false` when folded globally). */
   descriptions?: boolean;
+  /** Explicit resting connection visibility (`Show Connections`) for the link's active surface; absent when matching default. */
+  showConnections?: boolean;
   /** Directories whose 3D bubbles are popped open; absent when none. */
   poppedDirectories?: ReadonlySet<string>;
   /** Directories whose joined files are shown, not the whole directory (the hub trial's Open Connected); absent when none. */
@@ -288,6 +296,10 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   if (snapshot.reading?.length) payload.u = readReadingChoices(snapshot.reading);
   if (snapshot.expandedCards?.size) payload.r = [...snapshot.expandedCards].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   if (snapshot.descriptions === false) payload.D = false;
+  const surface = activeConnectionSurfaceOf(snapshot);
+  if (typeof snapshot.showConnections === "boolean" && surface && snapshot.showConnections !== defaultShowConnections(surface)) {
+    payload.sc = snapshot.showConnections;
+  }
   if (snapshot.poppedDirectories && snapshot.poppedDirectories.size > 0) {
     payload.k = [...snapshot.poppedDirectories].sort();
   }
@@ -298,6 +310,17 @@ export function snapshotToPayload(snapshot: UrlStateSnapshot): CompressedPayload
   return payload;
 }
 
+/** Determine the active connection-visibility surface of a snapshot, or null for non-map views (Knowledge Center). */
+export function activeConnectionSurfaceOf(snapshot: Pick<UrlStateSnapshot, "view" | "perspective" | "spatialLayout" | "localLayout" | "pinSet" | "openDirectories" | "selectedNodeId" | "destination">): ConnectionSurface | null {
+  if (snapshot.view === "world") return "world";
+  if (snapshot.view !== "map") return null;
+  if (snapshot.perspective === "3d") return snapshot.spatialLayout === "structure" ? "3d-structure" : "3d-flow";
+  const effective2D: DirectoryLayout = snapshot.destination
+    ? "flow"
+    : snapshot.localLayout ?? (snapshot.openDirectories.size === 0 && (snapshot.pinSet.entries.length > 0 || snapshot.selectedNodeId !== null) ? "flow" : "structure");
+  return effective2D === "flow" ? "2d-flow" : "2d-structure";
+}
+
 /** Compact World Map state as the payload carries it; undefined when nothing is set. */
 function writeWorldMap(worldMap: WorldMapUrlState | undefined): CompressedPayload["wm"] | undefined {
   if (!worldMap) return undefined;
@@ -305,8 +328,17 @@ function writeWorldMap(worldMap: WorldMapUrlState | undefined): CompressedPayloa
   if (worldMap.pinned && WORLD_PIN_KINDS.has(worldMap.pinned.kind) && typeof worldMap.pinned.id === "string" && worldMap.pinned.id) {
     out.p = { k: worldMap.pinned.kind, i: worldMap.pinned.id };
   }
+  if (worldMap.pins && worldMap.pins.length > 0) {
+    const validTrail = worldMap.pins
+      .filter(entry => WORLD_PIN_KINDS.has(entry.kind) && typeof entry.id === "string" && entry.id.length > 0)
+      .filter(entry => !out.p || entry.kind !== out.p.k || entry.id !== out.p.i)
+      .map(entry => ({ k: entry.kind, i: entry.id }));
+    if (validTrail.length > 0) out.ps = validTrail;
+  }
   if (worldMap.under === true) out.u = true;
-  if (worldMap.layout === "structure" || worldMap.layout === "flow") out.l = worldMap.layout;
+  if (typeof worldMap.connections === "boolean" && worldMap.connections !== defaultShowConnections("world")) {
+    out.c = worldMap.connections;
+  }
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
@@ -379,6 +411,7 @@ export function payloadToSnapshot(payload: CompressedPayload): UrlStateSnapshot 
     ...(payload.u !== undefined ? { reading: readReadingChoices(payload.u) } : {}),
     ...(expandedCards.size ? { expandedCards } : {}),
     ...(payload.D === false ? { descriptions: false } : {}),
+    ...(typeof payload.sc === "boolean" ? { showConnections: payload.sc } : {}),
     ...(poppedDirectories ? { poppedDirectories } : {}),
     destination: readDestination(payload.x),
     ...(pathStep && payload.x ? { pathStep } : {}),
@@ -405,8 +438,24 @@ function readWorldMap(value: unknown): WorldMapUrlState | undefined {
       out.pinned = { kind: pin.k as WorldPinKind, id: pin.i };
     }
   }
+  if (Array.isArray(raw.ps)) {
+    const trail: WorldPinTarget[] = [];
+    for (const entry of raw.ps) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const item = entry as Record<string, unknown>;
+      if (typeof item.k === "string" && WORLD_PIN_KINDS.has(item.k) && typeof item.i === "string" && item.i.length > 0) {
+        trail.push({ kind: item.k as WorldPinKind, id: item.i });
+      }
+    }
+    if (trail.length > 0) {
+      if (out.pinned && !trail.some(item => item.kind === out.pinned!.kind && item.id === out.pinned!.id)) {
+        trail.push(out.pinned);
+      }
+      out.pins = trail;
+    }
+  }
   if (raw.u === true) out.under = true;
-  if (raw.l === "structure" || raw.l === "flow") out.layout = raw.l;
+  if (typeof raw.c === "boolean") out.connections = raw.c;
   return Object.keys(out).length > 0 ? out : undefined;
 }
 

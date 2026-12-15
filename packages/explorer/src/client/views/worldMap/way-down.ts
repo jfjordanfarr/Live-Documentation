@@ -14,7 +14,7 @@ import type { Ghost, ServedDoor } from "@live-documentation/engine/live-docs/boa
 import { symbolName } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
-import type { WorldLayout, WorldModel, WorldRoad } from "./model";
+import type { WorldModel, WorldRoad } from "./model";
 
 /**
  * How many cards one way down's picture is asked to hold: the files it pins and every file a line joins to one of them,
@@ -302,8 +302,6 @@ export type EntryLocalLayout = "structure" | "flow";
 
 /** Inputs to {@link resolveWorldThingEntry}. */
 export interface WorldThingEntryInput {
-  /** World Map layout active at entry (`"structure"` or `"flow"`). */
-  worldLayout: WorldLayout;
   /** Number of wire-bearing files carried by Tuning's Way Down (`0` under Folder Alone or when a thing has no file-backed wires). */
   wireFilesCount: number;
   /** The viewer's current/remembered Local Map perspective. */
@@ -318,21 +316,19 @@ export interface WorldThingEntryInput {
 export interface WorldThingEntryPlan {
   /** Requested perspective (`"3d"` degrades to `"2d"` automatically where WebGL is unavailable). */
   perspective: EntryPerspective;
-  /** Effective 2D Local Map layout (`"flow"` for wire-bearing questions; `"structure"` for Structure fallback; `directoryLayout` otherwise). */
+  /** Effective 2D Local Map layout (`"flow"` for wire-bearing questions; `directoryLayout` otherwise). */
   localLayout: EntryLocalLayout;
-  /** Effective 3D Local Map layout (`"structure"` for World Map Structure tile entry; preserves `currentSpatialLayout` otherwise). */
+  /** Effective 3D Local Map layout (preserves `currentSpatialLayout`). */
   spatialLayout: EntryLocalLayout;
 }
 
 /**
- * Scale-consistent World Map → Local Map entry routing for a system tile (not through a door):
+ * Scale-consistent World Map → Local Map entry routing for a system tile (not through a door), decoupled from
+ * whether World Map resting roads are toggled On or Off:
  *
  * - **Wire-bearing question (`wireFilesCount > 0`, Tuning's Way Down = Carries The Question)**:
  *   Always lands in **2D Flow** so the pinned doorway files and their neighbours' wires draw and frame together.
- * - **World Map in `Structure` mode** (without a wire-bearing override):
- *   Lands in **3D Structure** (falling back to 2D Structure where WebGL is refused) scoped to the system's folder —
- *   coming in from above through the 3D directory shells.
- * - **World Map in `Flow` mode** (Folder Alone / no wire files):
+ * - **Folder Alone / no wire files**:
  *   Preserves the viewer's remembered Local Map perspective (`2D` by default, or `3D` when explicitly chosen via
  *   `mode=3d` / prior navigation) and layout preferences (`directoryLayout` in 2D, `currentSpatialLayout` in 3D).
  */
@@ -342,13 +338,6 @@ export function resolveWorldThingEntry(input: WorldThingEntryInput): WorldThingE
       perspective: "2d",
       localLayout: "flow",
       spatialLayout: input.currentSpatialLayout
-    };
-  }
-  if (input.worldLayout === "structure") {
-    return {
-      perspective: "3d",
-      localLayout: "structure",
-      spatialLayout: "structure"
     };
   }
   return {

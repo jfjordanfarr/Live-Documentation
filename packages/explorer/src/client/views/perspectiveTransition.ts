@@ -492,7 +492,7 @@ export function animatePerspective(
         }
       }
       const x = destination.x - viewport.left;
-      const lift = Math.min(MAX_TRANSITION_SPHERE_RADIUS, destination.radius) + 10;
+      const lift = (destination.body ? destination.radius : Math.min(MAX_TRANSITION_SPHERE_RADIUS, destination.radius)) + 10;
       const baseY = destination.y - viewport.top + lift;
       let presence = landmark ? transitionEase((progress - .14) / .08) : tokenLabelPresence(fold);
       if (counterpart && landmark) {
@@ -507,13 +507,13 @@ export function animatePerspective(
         collisionBoxes.push({
           x,
           y: baseY,
-          width: Math.max(44, Math.min(220, card.file.name.length * 6.8 + 14)),
-          height: 20,
-          fixed: landmark
+          width: Math.max(36, Math.min(200, card.file.name.length * 6.0 + 12)),
+          height: 17,
+          fixed: landmark || Boolean(destination.body)
         });
       }
     }
-    const yOffsets = resolveTravellingLabelOffsets(collisionBoxes);
+    const yOffsets = resolveTravellingLabelOffsets(collisionBoxes, 2, 26);
     const nudgeByIndex = new Map<number, number>();
     for (let i = 0; i < collisionMap.length; i++) nudgeByIndex.set(collisionMap[i], yOffsets[i]);
     for (let i = 0; i < labelPlacements.length; i++) {

@@ -68,11 +68,21 @@ const endpointId = (endpoint: string | { id: string }): string => (typeof endpoi
 
 /** The bundle a page serves, projected the way the client projects it. */
 export async function loadGraph(page: Page, base: string): Promise<ExplorerGraphPayload> {
-  const response = await page.request.get(`${base}explorer-data.json`);
-  if (!response.ok()) {
-    throw new Error(`No bundle at ${base}explorer-data.json (${response.status()})`);
+  const url = `${base}explorer-data.json`;
+  let response;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      response = await page.request.get(url);
+      break;
+    } catch (error) {
+      // Under multi-worker load, http-server's 5 s keep-alive socket can close right as Playwright reuses it; retry once cleanly.
+      if (attempt === 1) throw error;
+    }
   }
-  const bundle = (await response.json()) as StaticExplorerData;
+  if (!response!.ok()) {
+    throw new Error(`No bundle at ${url} (${response!.status()})`);
+  }
+  const bundle = (await response!.json()) as StaticExplorerData;
   return explorerGraphOf(bundle.graph);
 }
 

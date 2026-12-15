@@ -545,10 +545,10 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
    phone's width). Querying #main's width (760 px, or 850 px in the Bare frame which adds Key and Tuning) keeps the
    centred strip clear of #controls after the Flow/Directory toggle widened it, while leaving the drawer-open lift to
    shell.css (2026-11-24). */
-@container main (max-width: 760px) {
+@container main (max-width: 810px) {
   #main:not([data-detail-drawer="open"]) .perspective-controls { bottom: calc(72px + var(--history-room)); }
 }
-@container main (max-width: 850px) {
+@container main (max-width: 900px) {
   :root[data-frame="bare"] #main:not([data-detail-drawer="open"]) .perspective-controls { bottom: calc(72px + var(--history-room)); }
 }
 /* At phone widths (#main <= 480 px, e.g. 342 px beside the collapsed 48 px rail on a 390 px screen), tighten the toolbar
@@ -1278,10 +1278,31 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    is hovered or holds the keyboard's focus, its lines and the cards at their far ends keep their look and everything else
    is faded, by the dims a hovered symbol uses. Nothing is boosted, moved or added. A hovered symbol's own highlight
    outranks it. */
-.flow-hover:not(.symbol-hover-active) .connection-path:not(.flow-lit) { opacity: var(--hover-dim-connections, 0.1); }
+.flow-hover:not(.symbol-hover-active) .connection-path:not(.flow-lit):not(.hop-trail) { opacity: var(--hover-dim-connections, 0.1); }
+.flow-hover:not(.symbol-hover-active) .connection-path.hop-trail { opacity: 0.28; }
 .structure-hover-wire { fill: none; opacity: 0.85; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit),
+.structure-hover-wire.structure-resting-wire { opacity: 0.56; }
+/* Quiet Isolate (2D Flow with Show Connections Off): suppress resting non-path wires while keeping columns/cards intact;
+   explicit From -> To paths, hovered symbols, hovered/clicked card wires, and earlier-pin hop trails reveal cleanly. */
+.connections-layer.quiet-isolate .connection-path:not([data-path-wire="true"]):not(.quiet-revealed):not(.hop-trail):not(.connection-highlighted),
+.connections-layer.quiet-isolate .connection-path.bundle-run {
+    opacity: 0;
+    pointer-events: none;
+}
+.connections-layer.quiet-isolate .connection-path.hop-trail:not(.quiet-revealed):not(.connection-highlighted) {
+    opacity: 0.28;
+}
+.connections-layer.quiet-isolate .directory-conduit:not(.conduit-lit) {
+    opacity: 0;
+}
+.flow-hover:not(.symbol-hover-active) .node-card:not(.flow-lit):not(.hop-trail-card),
 .flow-hover:not(.symbol-hover-active) .local-directory-closed { opacity: var(--hover-dim-symbols, 0.5); }
+.flow-hover:not(.symbol-hover-active) .node-card.hop-trail-card { opacity: 0.72; }
+/* Subtle ring marking a card whose body was clicked to hold hop-by-hop connection focus (distinct from .file-pinned). */
+.node-card.hop-focused:not(.file-pinned) {
+    outline: 1.5px solid color-mix(in srgb, var(--state-selected) 68%, transparent);
+    outline-offset: 2px;
+}
 /* Dimmed cards shed their test-backed and documented marks so non-partner cards do not glow brighter than the hovered
    pair across Structure hover, symbol hover, and returning-wire hover (2026-11-24; both Backing Marks, 2026-11-27): the
    tests' ring on ::before and the documentation's mark on ::after, the card's own edge under Edge and Ring and the outer

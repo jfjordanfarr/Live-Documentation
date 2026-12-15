@@ -93,7 +93,7 @@ describe("the control that shows a setting", () => {
     expect(tuningControlId({ group: "appearance", key: "palette" })).toBe("tuning-palette");
     expect(tuningControlId({ group: "bezier", key: "stubMaxOffset" })).toBe("tuning-stub-max-offset");
     expect(tuningControlId({ group: "localMap", key: "hubPins" })).toBe("tuning-hub-pins");
-    expect(tuningControlId({ group: "forceGraph", key: "structureLines" })).toBe("tuning-force-structure-lines");
+    expect(tuningControlId({ group: "forceGraph", key: "flowPolarity" })).toBe("tuning-force-flow-polarity");
   });
 
   it("is found for every lever in the template, so that a changed lever is always marked", () => {

@@ -246,14 +246,15 @@ test.describe("The estate on the World Map", () => {
     });
   }
 
-  // The owner (2026-12-05): "I outright _needed_ to have a view of the world map with no connectors drawn at all"; and
-  // (2026-12-06) "the world map might do less rearranging or even no rearranging between the two".
-  test("Structure draws no wire, stand line or crossing and moves nothing; a pinned thing shows its own; Flow draws them all", async ({ page }) => {
+  // The owner (2026-12-05 / 2026-12-15): one unified Show Connections toggle across World Map, 3D, and 2D with
+  // multi-pin hop-by-hop dimming, click-active-to-unpin, empty-canvas clear, and zero piece movement.
+  test("Show connections toggles resting wires without moving pieces, supports multi-pin hop trail dimming, active-click unpin, and clean hover peek", async ({ page }) => {
     await openEstate(page);
-    const structure = page.locator("#view-world .world-tools").getByRole("button", { name: "Structure", exact: true });
-    const flow = page.locator("#view-world .world-tools").getByRole("button", { name: "Flow", exact: true });
-    await expect(flow, "Flow until a person chooses").toHaveAttribute("aria-pressed", "true");
-    await expect(structure).toHaveAttribute("aria-pressed", "false");
+    const toggle = page.locator("#view-world .world-tools").getByRole("button", { name: "Show connections", exact: true });
+    await expect(toggle, "Show connections defaults On on World Map").toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('#view-world .world-tools button[data-act="structure"]')).toHaveCount(0);
+    await expect(page.locator('#view-world .world-tools button[data-act="flow"]')).toHaveCount(0);
+
     // The roads drawn, by their ids, read from what the page shows rather than from what it was asked.
     const drawn = (): Promise<string[]> => page.locator("#view-world .w-road-group").evaluateAll((groups) => groups
       .filter((group) => getComputedStyle(group).visibility !== "hidden")
@@ -268,28 +269,49 @@ test.describe("The estate on the World Map", () => {
     }));
     const before = await picture();
 
-    await structure.click();
-    await expect(structure).toHaveAttribute("aria-pressed", "true");
-    await expect(flow).toHaveAttribute("aria-pressed", "false");
-    await expect(flow, "honest sign of hidden connections").toHaveClass(/has-unshown-connections/);
-    await expect(flow).toHaveAttribute("aria-description", new RegExp(`^${all.length} connections hidden on this board\\.`));
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle, "honest sign of hidden connections").toHaveClass(/has-unshown-connections/);
+    await expect(toggle).toHaveAttribute("aria-description", new RegExp(`^${all.length} connections hidden on this board\\.`));
     await expect.poll(drawn).toEqual([]);
     await expect(tags).toHaveCount(0);
     expect(await picture(), "nothing on the board moves").toEqual(before);
     // The doors stay on their things: what a thing offers and uses is the thing's, not a connection.
     expect(await page.locator("#view-world .w-door").count()).toBeGreaterThan(0);
-    // And in Structure, labels stay off each other and off pieces.
-    const structureBoxes = await textBoxes(page, BOARD_TEXT);
-    const structureOverlaps = overlapsAmong(structureBoxes);
-    expect(structureOverlaps, describeFaults(structureOverlaps)).toEqual([]);
+    // Labels stay off each other and off pieces with Show connections Off.
+    const quietBoxes = await textBoxes(page, BOARD_TEXT);
+    const quietOverlaps = overlapsAmong(quietBoxes);
+    expect(quietOverlaps, describeFaults(quietOverlaps)).toEqual([]);
 
+    // Multi-pin hopping (hub → portal): active hop's roads stay bright, earlier hop's non-direct roads stay dimmed (.dim-trail), and plain Clear 2 pins appears.
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
     await expect.poll(async () => (await drawn()).length).toBeGreaterThan(0);
-    const own = await drawn();
-    for (const id of own) {
-      expect(id, "only the hub's own connections show").toMatch(/^hub>|>hub:/u);
+    const hubOwn = await drawn();
+    for (const id of hubOwn) {
+      expect(id, "only hub's own connections show").toMatch(/^hub>|>hub:/u);
     }
-    await page.evaluate(() => window.__worldMap!.unpin());
+
+    await page.evaluate(() => window.__worldMap!.pin("piece", "portal"));
+    const stateAfterHop = await page.evaluate(() => window.__worldMap!.state());
+    expect(stateAfterHop.pins.map(p => p.id)).toEqual(["hub", "portal"]);
+    expect(stateAfterHop.pinned).toEqual({ kind: "piece", id: "portal" });
+    const clearPinsBtn = page.locator("#view-world .world-evidence .world-clear-pins");
+    await expect(clearPinsBtn).toHaveText("Clear 2 pins");
+    await expect(clearPinsBtn).not.toHaveAttribute("aria-pressed");
+    const dimTrailCount = await page.locator("#view-world .w-road-group.dim-trail").count();
+    expect(dimTrailCount, "earlier hop's non-direct roads stay gently visible as .dim-trail rather than snapping off").toBeGreaterThan(0);
+
+    // Clicking the active pinned piece (portal) unpins it and promotes hub back to active.
+    const portalPt = await page.evaluate(() => window.__worldMap!.screenPointOf("portal"));
+    await page.mouse.click(portalPt[0], portalPt[1]);
+    await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "hub" });
+    await expect(clearPinsBtn).toHaveCount(0);
+
+    // Clicking empty board canvas clears all remaining pins cleanly.
+    const worldSvgBox = await page.locator("#view-world svg.world-svg").boundingBox();
+    expect(worldSvgBox).not.toBeNull();
+    await page.mouse.click(worldSvgBox!.x + worldSvgBox!.width - 36, worldSvgBox!.y + 120);
+    await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
     await expect.poll(drawn).toEqual([]);
 
     // Built on asks for what things are built on: its stand lines come back with its tokens, and no call does.
@@ -305,12 +327,12 @@ test.describe("The estate on the World Map", () => {
     // Remembered for this board.
     await page.reload();
     await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
-    await expect(structure).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await expect.poll(drawn).toEqual([]);
 
-    await flow.click();
-    await expect(flow).toHaveAttribute("aria-pressed", "true");
-    await expect(flow).not.toHaveClass(/has-unshown-connections/);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).not.toHaveClass(/has-unshown-connections/);
     await expect.poll(async () => (await drawn()).sort()).toEqual([...all].sort());
   });
 
@@ -425,40 +447,35 @@ test.describe("The estate on the World Map", () => {
     await expect(page.locator("#view-world.active")).toBeVisible();
   });
 
-  // The owner (2026-12-05 Turn 9): "if the user enters a primitive not through a door, then perhaps it would even be
-  // wise to let them land on the 3D local map by default if they're viewing in structure mode anyway -- structure mode
-  // is where the 3D local map shines, and it lets us come in at things from above (zooming in)".
-  test("entering a system tile in World Map Structure lands in 3D Structure on that folder, and Back returns cleanly", async ({ page }) => {
+  // Entering a system tile under Folder Alone preserves the viewer's remembered Local Map perspective and layout
+  // cleanly regardless of whether World Map resting roads are toggled On or Off (2026-12-15).
+  test("entering a system tile preserves remembered Local Map perspective and Back returns to the board cleanly", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openEstate(page);
-    const structureBtn = page.locator("#view-world .world-tools").getByRole("button", { name: "Structure", exact: true });
-    await structureBtn.click();
-    await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+    const toggle = page.locator("#view-world .world-tools").getByRole("button", { name: "Show connections", exact: true });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
 
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
     await page.locator('#view-world .world-evidence a[data-open="hub"]').click();
-    await expect(page.locator("#view-graph.active canvas")).toBeVisible();
-    await expect(page.getByRole("button", { name: "3D", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Structure", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".perspective-controls").getByRole("button", { name: "Flow", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator("#graph-svg")).toHaveAttribute("data-directory-scope", JSON.stringify(["Hub"]));
+    await expect(page.locator("#view-map.active")).toBeVisible();
+    await expect(page.locator('#view-map .local-directory-label[data-directory="Hub"]')).toHaveCount(1);
     await expect(page.locator("#context-name")).toHaveText("Hub");
 
     const snapshot = currentSnapshot(page);
     expect(snapshot.view).toBe("map");
-    expect(snapshot.perspective).toBe("3d");
-    expect(snapshot.spatialLayout).toBe("structure");
+    expect(snapshot.perspective).toBe("2d");
     expect([...snapshot.openDirectories]).toEqual(["Hub"]);
     expect(snapshot.pinSet.entries).toEqual([]);
     expect(snapshot.selectedNodeId).toBeNull();
 
-    // Back returns cleanly to the World Map (still in Structure); Forward returns to 3D Structure on Hub.
+    // Back returns cleanly to the World Map (still with Show connections Off); Forward returns to Hub.
     await page.goBack();
     await expect(page.locator("#view-world.active")).toBeVisible();
-    await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await page.goForward();
-    await expect(page.locator("#view-graph.active canvas")).toBeVisible();
-    await expect(page.locator("#graph-svg")).toHaveAttribute("data-directory-scope", JSON.stringify(["Hub"]));
+    await expect(page.locator("#view-map.active")).toBeVisible();
+    await expect(page.locator('#view-map .local-directory-label[data-directory="Hub"]')).toHaveCount(1);
   });
 
   test("help popover stays inside 1280x800 viewport and wheeling over help or pinned panel scrolls them without zooming the canvas", async ({ page }) => {
@@ -629,48 +646,48 @@ test.describe("The estate on the World Map", () => {
     await expect(tooltip).toBeHidden();
   });
 
-  test("World Map pinned target, built on toggle, and Structure/Flow layout encode in ?s= and restore across reload and fresh contexts", async ({ browser, page }) => {
+  test("World Map pinned target, built on toggle, and Show connections encode in ?s= and restore across reload and fresh contexts", async ({ browser, page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openEstate(page);
 
-    await page.locator("#view-world .world-tools").getByRole("button", { name: "Structure", exact: true }).click();
+    await page.locator("#view-world .world-tools").getByRole("button", { name: "Show connections", exact: true }).click();
     await page.locator("#view-world .world-tools").getByRole("button", { name: "Built on", exact: true }).click();
     await page.evaluate(() => window.__worldMap!.pin("piece", "payments"));
 
     await expect.poll(() => currentSnapshot(page).worldMap).toEqual({
       pinned: { kind: "piece", id: "payments" },
       under: true,
-      layout: "structure"
+      connections: false
     });
     const sharedUrl = page.url();
 
-    // Reloading restores the exact pinned piece, built-on layer, and Structure layout.
+    // Reloading restores the exact pinned piece, built-on layer, and Show connections Off.
     await page.reload();
     await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
     const reloaded = await page.evaluate(() => window.__worldMap!.state());
     expect(reloaded.pinned).toEqual({ kind: "piece", id: "payments" });
     expect(reloaded.under).toBe(true);
-    expect(reloaded.layout).toBe("structure");
+    expect(reloaded.connections).toBe(false);
     await expect(page.locator("#view-world .world-evidence")).toHaveClass(/pinned/);
     await expect(page.locator("#view-world .world-evidence")).toContainText("payments");
 
-    // Opening the shared URL in a fresh context with Flow saved locally honors the link without overwriting recipient localStorage.
+    // Opening the shared URL in a fresh context with Show connections On saved locally honors the link without overwriting recipient localStorage.
     const recipient = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     try {
       const rPage = await recipient.newPage();
       await rPage.goto(ESTATE);
       await rPage.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
-      await rPage.locator("#view-world .world-tools").getByRole("button", { name: "Flow", exact: true }).click();
-      const layoutKey = await rPage.evaluate(() => Object.keys(localStorage).find((k) => k.endsWith(".layout"))!);
-      expect(await rPage.evaluate((key) => localStorage.getItem(key), layoutKey)).toBe("flow");
+      await rPage.evaluate(() => window.__worldMap!.connections(true));
+      const connKey = await rPage.evaluate(() => Object.keys(localStorage).find((k) => k.endsWith(".connections"))!);
+      expect(await rPage.evaluate((key) => localStorage.getItem(key), connKey)).toBe("on");
 
       await rPage.goto(sharedUrl);
       await rPage.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
       const rState = await rPage.evaluate(() => window.__worldMap!.state());
       expect(rState.pinned).toEqual({ kind: "piece", id: "payments" });
       expect(rState.under).toBe(true);
-      expect(rState.layout).toBe("structure");
-      expect(await rPage.evaluate((key) => localStorage.getItem(key), layoutKey), "shared link does not overwrite recipient localStorage").toBe("flow");
+      expect(rState.connections).toBe(false);
+      expect(await rPage.evaluate((key) => localStorage.getItem(key), connKey), "shared link does not overwrite recipient localStorage").toBe("on");
     } finally {
       await recipient.close();
     }

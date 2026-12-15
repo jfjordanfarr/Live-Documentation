@@ -239,7 +239,7 @@ for (const representation of ["bare spheres", "default Skin"] as const) {
       selectedNodeId: file,
       pinSet: { entries: [{ nodeId: file, symbol: "*" }] },
       openDirectories: new Set([directory]),
-      ...(representation === "bare spheres" ? { layout: { forceGraph: { groupWrappers: "off", structureLines: "on-demand" } } } : {}),
+      ...(representation === "bare spheres" ? { layout: { forceGraph: { groupWrappers: "off" } } } : {}),
       filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }
     })}`);
     await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });

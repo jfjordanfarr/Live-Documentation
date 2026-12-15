@@ -232,35 +232,63 @@ export interface TravellingLabelBox {
 }
 
 /**
- * Compute minimal vertical Y offsets (px, same index order as `labels`) so non-landmark travelling
- * file-name pills never stack on top of each other or on fixed landmarks during 3D ↔ 2D tilt.
+ * Compute minimal, bounded vertical Y offsets (px, same index order as `labels`) so non-fixed travelling
+ * file-name pills yield symmetrically around colliding neighbours without cascading away from their bodies.
  */
-export function resolveTravellingLabelOffsets(labels: readonly TravellingLabelBox[], gapPx = 4): number[] {
+export function resolveTravellingLabelOffsets(labels: readonly TravellingLabelBox[], gapPx = 2, maxOffsetPx = 28): number[] {
   const offsets = new Array<number>(labels.length).fill(0);
   if (labels.length <= 1) return offsets;
   interface PlacedBox { left: number; right: number; top: number; bottom: number }
   const placed: PlacedBox[] = [];
   const order = labels.map((box, index) => ({ box, index }));
-  // Place fixed landmarks first so sibling pills yield cleanly around them, then top-to-bottom deterministically.
+  // Place fixed anchors (landmarks and directory skins) first so sibling pills yield cleanly around them.
   order.sort((a, b) => Number(Boolean(b.box.fixed)) - Number(Boolean(a.box.fixed)) || a.box.y - b.box.y || a.box.x - b.box.x || a.index - b.index);
+  const overlapsAny = (left: number, right: number, top: number, bottom: number): boolean => {
+    for (const other of placed) {
+      if (right + gapPx <= other.left || left - gapPx >= other.right) continue;
+      if (top < other.bottom + gapPx && bottom + gapPx > other.top) return true;
+    }
+    return false;
+  };
   for (const { box, index } of order) {
     const halfW = box.width * 0.5;
     const left = box.x - halfW;
     const right = box.x + halfW;
     let top = box.y;
-    if (!box.fixed) {
-      let moved = true;
+    if (!box.fixed && overlapsAny(left, right, top, top + box.height)) {
+      let down = box.y;
       let guard = 0;
-      while (moved && guard++ < labels.length) {
-        moved = false;
+      while (guard++ < labels.length) {
+        let pushed = false;
         for (const other of placed) {
           if (right + gapPx <= other.left || left - gapPx >= other.right) continue;
-          if (top < other.bottom + gapPx && top + box.height + gapPx > other.top) {
-            top = other.bottom + gapPx;
-            moved = true;
+          if (down < other.bottom + gapPx && down + box.height + gapPx > other.top) {
+            down = other.bottom + gapPx;
+            pushed = true;
           }
         }
+        if (!pushed) break;
       }
+      let up = box.y;
+      guard = 0;
+      while (guard++ < labels.length) {
+        let pushed = false;
+        for (const other of placed) {
+          if (right + gapPx <= other.left || left - gapPx >= other.right) continue;
+          if (up < other.bottom + gapPx && up + box.height + gapPx > other.top) {
+            up = other.top - gapPx - box.height;
+            pushed = true;
+          }
+        }
+        if (!pushed) break;
+      }
+      const downDist = down - box.y;
+      const upDist = box.y - up;
+      const downOk = downDist <= maxOffsetPx && !overlapsAny(left, right, down, down + box.height);
+      const upOk = upDist <= maxOffsetPx && !overlapsAny(left, right, up, up + box.height);
+      if (downOk && upOk) top = upDist < downDist ? up : down;
+      else if (downOk) top = down;
+      else if (upOk) top = up;
       offsets[index] = top - box.y;
     }
     placed.push({ left, right, top, bottom: top + box.height });

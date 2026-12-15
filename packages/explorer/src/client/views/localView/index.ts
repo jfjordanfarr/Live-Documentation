@@ -31,6 +31,7 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     settleIntoFrame: () => controller.settleIntoFrame(),
     keepInspectionVisible: target => controller.keepInspectionVisible(target),
     drawConnections: () => controller.drawConnections(),
+    refreshConnections: () => controller.refreshConnections(),
     highlightSelection: () => controller.highlightSelection(),
     zoomIn: () => controller.zoomIn(),
     zoomOut: () => controller.zoomOut(),

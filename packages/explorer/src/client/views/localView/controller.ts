@@ -17,7 +17,7 @@ import { requireElement } from "../../dom";
 import { relatedDocNodeId, withRelatedDocuments } from "../../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import { readingFiles } from "../../reading-state";
-import { fileAllowedByFilters, type DirectoryLayout, type InspectionTarget } from "../../types";
+import { fileAllowedByFilters, isShowConnectionsEnabled, type DirectoryLayout, type InspectionTarget } from "../../types";
 import { EMPTY_PIN_SET, isSymbolPinned as isExplorationPin, type PinSet } from "../pin-state";
 import {
   buildNormalizedAnchorKey,
@@ -173,6 +173,12 @@ export class LocalViewController implements LocalViewApi {
   get expandedCards(): Map<string, StoredExpansionLevel> { return this.options.expandedCards; }
   /** The card under the pointer or holding the keyboard's focus while opened directories stand in flow order; null otherwise. */
   private flowHover: string | null = null;
+  /** The card whose body was clicked (or activated via keyboard) to hold hop-by-hop connection focus; null when none. */
+  private activeHopId: string | null = null;
+  /** Pending clean click/tap on a card body (distinguished from drag/text-selection on pointerup). */
+  private cardBodyTap: { pointerId: number; cardId: string; x: number; y: number } | null = null;
+  /** Pending clean click/tap on empty map ground to clear `activeHopId`. */
+  private groundTap: { pointerId: number; x: number; y: number } | null = null;
   /** Explicit 2D arrangement chosen in-session (toolbar or Tuning), or preserved across folder open/close (2026-12-05). */
   private explicitLayout: DirectoryLayout | null = null;
   /** Last observed Tuning `directoryLayout` so external Tuning or reset changes take effect immediately. */
@@ -598,6 +604,21 @@ export class LocalViewController implements LocalViewApi {
   private readonly handleWindowPointerUp = (event: PointerEvent): void => {
     if (this.selectionPress?.pointerId === event.pointerId) this.endSelectionPress();
     if (this.pendingCardTouch?.pointerId === event.pointerId) this.pendingCardTouch = null;
+    if (this.cardBodyTap?.pointerId === event.pointerId) {
+      const tap = this.cardBodyTap;
+      this.cardBodyTap = null;
+      if (event.type === "pointerup" && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 6) {
+        const selected = getSelection()?.toString().trim() ?? "";
+        if (!selected) this.toggleActiveHop(tap.cardId);
+      }
+    }
+    if (this.groundTap?.pointerId === event.pointerId) {
+      const tap = this.groundTap;
+      this.groundTap = null;
+      if (event.type === "pointerup" && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 6 && this.activeHopId !== null) {
+        this.setActiveHop(null);
+      }
+    }
     if (!this.pointers.delete(event.pointerId)) {
       return;
     }
@@ -1178,10 +1199,43 @@ export class LocalViewController implements LocalViewApi {
     return !!branches && !!branches.structure && !this.getActivePath();
   }
 
+  /** Whether 2D Flow is currently running in opt-in Quiet Isolate (`Show Connections: Off`). */
+  private isQuietIsolate(): boolean {
+    const branches = this.branches;
+    if (!branches || branches.structure || this.getActivePath()) return false;
+    return !isShowConnectionsEnabled(this.options.state.showConnections, "2d-flow");
+  }
+
+  /** Effective card id driving hover or click-held hop-by-hop connection highlighting. */
+  private activeCardFocus(): string | null {
+    return this.flowHover ?? this.activeHopId;
+  }
+
+  /** Sets or clears card-body hop focus without moving cards or changing pins. */
+  private setActiveHop(cardId: string | null): void {
+    const next = cardId && this.branches?.subgraph.nodes.some(node => node.id === cardId) ? cardId : null;
+    if (next === this.activeHopId) return;
+    this.activeHopId = next;
+    this.applyFlowHover(true);
+  }
+
+  /** Toggles card-body hop focus on `cardId` (clicking the active hop again clears it). */
+  private toggleActiveHop(cardId: string): void {
+    this.setActiveHop(this.activeHopId === cardId ? null : cardId);
+  }
+
+  /** Refreshes 2D connection visibility in place (`Show Connections` toggle) with zero layout reflow. */
+  refreshConnections(): void {
+    if (!this.isShown()) return;
+    this.drawConnections();
+    this.applyFlowHover(false);
+  }
+
   /**
-   * Card-level hover (Flow since 2026-11-12; extended to 2D Structure grid on 2026-11-24 and pinned Structure on
-   * 2026-12-05): the card the pointer is over, or the card holding the keyboard's focus, as the pointer moves between
-   * elements and focus between controls. The cards are built afresh by every render, so the map's container listens for them all.
+   * Card-level hover (Flow since 2026-11-12; extended to 2D Structure grid on 2026-11-24, pinned Structure on
+   * 2026-12-05, and Quiet Isolate on 2026-12-15): the card the pointer is over, or the card holding keyboard focus, as
+   * the pointer moves between elements and focus between controls. The cards are built afresh by every render, so the
+   * map's container listens for them all.
    */
   private readonly handleCardAttention = (event: Event): void => {
     if (event.type === "pointerover" && !this.lastPointerMove) return;
@@ -1189,7 +1243,7 @@ export class LocalViewController implements LocalViewApi {
     const target = leaving ? (event as FocusEvent).relatedTarget : event.target;
     const card = target instanceof Element && this.container.contains(target) ? target.closest<HTMLElement>(".node-card") : null;
     this.farZoomOverlay.setHoveredCard(card?.dataset.id ?? null);
-    const id = this.branches?.flow || this.structureGridHoverActive()
+    const id = this.branches?.flow || this.structureGridHoverActive() || this.isQuietIsolate()
       ? card?.dataset.id ?? null : null;
     if (id !== this.flowHover) {
       this.flowHover = id;
@@ -1205,28 +1259,59 @@ export class LocalViewController implements LocalViewApi {
   };
 
   /**
-   * Lights the hovered card's partners and fades the rest: in Flow and overview files-only, lights its lines and far-end
-   * cards; in unpinned 2D Structure (grid), lights connected partner cards via `unshownPairs` without drawing lines;
-   * in pinned 2D Structure, also draws clean on-demand Offers → Uses hover wires between the hovered card and its
-   * connected partners (2026-12-05). Nothing moves and nothing is added at rest. A hovered symbol row's own highlight
-   * outranks it (local.css). Marked again after every drawing of the wires, since a render makes new cards under a resting pointer.
+   * Lights the active hovered or card-body-clicked card's partners and fades the rest: in Flow and Quiet Isolate,
+   * lights direct exact symbol wires and dims earlier pins' non-direct wires cleanly as a hop trail; in 2D Structure
+   * (both unpinned folders and pinned scopes), draws clean on-demand Offers → Uses gutter wires and lights touching
+   * closed-folder conduits. Nothing moves and nothing reflows. A hovered symbol row's own highlight outranks it.
    */
   private applyFlowHover(refreshWires = true): void {
-    const branches = this.branches, id = this.flowHover;
-    const flowing = !!branches?.flow || this.structureGridHoverActive();
+    const branches = this.branches;
+    if (this.activeHopId && (!branches || this.getActivePath() || !branches.subgraph.nodes.some(node => node.id === this.activeHopId))) {
+      this.activeHopId = null;
+    }
+    const id = this.activeCardFocus();
+    const flowing = !!branches?.flow || this.structureGridHoverActive() || this.isQuietIsolate() || this.activeHopId !== null;
     const hoverLinks = branches ? (branches.unshownPairs.length ? [...branches.subgraph.links, ...branches.unshownPairs] : branches.subgraph.links) : [];
     const lit = id && branches && flowing ? flowNeighbours(hoverLinks, new Set(branches.subgraph.nodes.map(node => node.id)), id) : null;
     const on = lit !== null;
-    if (!on && !this.container.classList.contains("flow-hover")) return;
+    const pinnedIds = new Set(this.pins.entries.map(pin => pin.nodeId));
+    const wasActive = this.container.classList.contains("flow-hover") || this.container.querySelector(".hop-focused") !== null;
+    if (!on && !wasActive) {
+      if (refreshWires && branches?.structure) refreshStructureHoverWires(this.connectionsContext());
+      return;
+    }
     this.container.classList.toggle("flow-hover", on);
     this.overlay.classList.toggle("flow-hover", on);
     if (refreshWires && branches?.structure) {
       refreshStructureHoverWires(this.connectionsContext());
     }
-    for (const path of this.overlay.querySelectorAll<SVGElement>(".connection-path")) {
-      path.classList.toggle("flow-lit", on && (path.dataset.sourceId === id || path.dataset.targetId === id));
+    for (const path of this.overlay.querySelectorAll<SVGElement>(".connection-path, .wire-band")) {
+      const src = path.dataset.sourceId ?? "";
+      const tgt = path.dataset.targetId ?? "";
+      const direct = on && (src === id || tgt === id);
+      const trail = on && !direct && pinnedIds.size > 0 && (pinnedIds.has(src) || pinnedIds.has(tgt));
+      path.classList.toggle("flow-lit", direct);
+      path.classList.toggle("quiet-revealed", direct);
+      path.classList.toggle("hop-trail", trail);
     }
-    for (const card of this.container.querySelectorAll<HTMLElement>(".node-card")) card.classList.toggle("flow-lit", lit !== null && lit.has(card.dataset.id ?? ""));
+    for (const card of this.container.querySelectorAll<HTMLElement>(".node-card")) {
+      const cardId = card.dataset.id ?? "";
+      const isLit = lit !== null && lit.has(cardId);
+      card.classList.toggle("flow-lit", isLit);
+      card.classList.toggle("hop-focused", this.activeHopId !== null && cardId === this.activeHopId);
+      card.classList.toggle("hop-trail-card", on && !isLit && pinnedIds.has(cardId));
+    }
+    if (this.isQuietIsolate() && this.runtime.wires?.conduitElements.size) {
+      let litConduits = 0;
+      for (const [key, el] of this.runtime.wires.conduitElements) {
+        const matchesDir = this.closedDirectoryHover !== null && key.includes(`"dir",${JSON.stringify(this.closedDirectoryHover)}`);
+        const matchesFile = id !== null && key.includes(`"file",${JSON.stringify(id)}`);
+        const litConduit = matchesDir || matchesFile;
+        el.classList.toggle("conduit-lit", litConduit);
+        if (litConduit) litConduits++;
+      }
+      this.runtime.wires.conduitsGroup.classList.toggle("conduit-hover-active", litConduits > 0);
+    }
     syncWireFlowPulses(this.overlay);
     this.scheduleExitPortalsRefresh(this.lastPointerType !== "touch");
   }
@@ -1237,7 +1322,11 @@ export class LocalViewController implements LocalViewApi {
     const pinned = this.pins.entries.length
       ? [...new Set(this.pins.entries.map(pin => pin.nodeId))].sort().join("\0")
       : "";
-    const hasPinnedOrSelected = this.subject !== null || this.pins.entries.length > 0;
+    const effectiveLayout = this.getEffectiveLayout();
+    const showConnections = isShowConnectionsEnabled(
+      this.options.state.showConnections,
+      effectiveLayout === "structure" ? "2d-structure" : "2d-flow"
+    );
     return {
       runtime: this.runtime,
       state: this.options.state,
@@ -1251,8 +1340,10 @@ export class LocalViewController implements LocalViewApi {
       includeNode: (node: ExplorerNodePayload) => this.shouldIncludeNode(node),
       includeSignature: `${filters.showCode === false ? 0 : 1}:${filters.showTests ? 1 : 0}:${filters.showAssets ? 1 : 0}:${filters.showDocs === false ? 0 : 1}:${filters.showUnsupported === false ? 0 : 1}:${this.subject?.id ?? ""}:${pinned}`,
       hoveredClosedDirectory: this.closedDirectoryHover,
-      effectiveLayout: this.getEffectiveLayout(),
-      structureHoverId: this.branches?.structure && hasPinnedOrSelected ? this.flowHover : null
+      effectiveLayout,
+      showConnections,
+      structureHoverId: this.branches?.structure ? this.activeCardFocus() : null,
+      activeHopId: this.activeHopId
     };
   }
 
@@ -1276,10 +1367,13 @@ export class LocalViewController implements LocalViewApi {
     // light again: the frames of a move report nothing, and its final frame reports the picture it arrived at (2026-11-15).
     if (!this.stage?.move) {
       this.options.onBackwardConnections?.(backward);
-      this.options.onUnshownConnections?.(this.branches?.unshownConnections ?? 0);
+      this.options.onUnshownConnections?.(Number(this.overlay.dataset.unshownConnections ?? "0"));
     }
-    if (this.flowHover) this.applyFlowHover(false);
-    else syncWireFlowPulses(this.overlay);
+    if (this.activeCardFocus()) this.applyFlowHover(false);
+    else {
+      this.applyFlowHover(false);
+      syncWireFlowPulses(this.overlay);
+    }
     this.wireAnswers.redrawn();
     this.refreshExitPortals(false);
     // The picture at rest says its cut again from its cards as now drawn; a move's frames wait for its end.
@@ -1294,8 +1388,11 @@ export class LocalViewController implements LocalViewApi {
     const branches = this.branches;
     if (!branches) return { source: "none", wires: [] };
 
-    const hasSymbolHover = this.overlay.classList.contains("symbol-hover-active");
-    const hasFlowHover = this.overlay.classList.contains("flow-hover") && !!this.flowHover;
+    // A finger has no hover: when the latest input is touch, skip ephemeral hover portal sources so an explicit
+    // FROM/TO path portal is never cleared mid-tap by a stale mouse hover left behind on a symbol or card (2026-12-15).
+    const allowHover = this.lastPointerType !== "touch";
+    const hasSymbolHover = allowHover && this.overlay.classList.contains("symbol-hover-active");
+    const hasFlowHover = allowHover && this.overlay.classList.contains("flow-hover") && !!this.activeCardFocus();
     const activePath = this.getActivePath();
     const hasPath = !!activePath && activePath.nodeIds.length >= 2;
     // Fast exit before touching layout (`getBoundingClientRect` / `framePlace`) when nothing is focused.
@@ -1378,9 +1475,9 @@ export class LocalViewController implements LocalViewApi {
       return { source: wires.length ? "hover" : "none", wires };
     }
 
-    // 2. Flow / Structure card hover or keyboard focus
+    // 2. Flow / Structure card hover, keyboard focus, or card-body hop focus
     if (hasFlowHover) {
-      const focusedId = this.flowHover!;
+      const focusedId = this.activeCardFocus()!;
       const seen = new Set<string>();
       const hoverLinks = branches.unshownPairs.length
         ? [...branches.subgraph.links, ...branches.unshownPairs]
@@ -3514,6 +3611,11 @@ export class LocalViewController implements LocalViewApi {
       if (event.altKey) return;
       // Only hijack bare WASD/F/[ ] when focus is on the viewport or a non-button card surface.
       const onInteractiveControl = Boolean(target?.closest("button, a, [role='button'], [role='menuitem']"));
+      if ((event.key === "Enter" || event.key === " ") && !onInteractiveControl && target?.classList.contains("node-card") && target.dataset.id) {
+        event.preventDefault();
+        this.toggleActiveHop(target.dataset.id);
+        return;
+      }
       switch (event.key) {
         case "ArrowLeft":
           event.preventDefault();
@@ -3578,7 +3680,12 @@ export class LocalViewController implements LocalViewApi {
           return;
       }
     };
-    const escape = (event: KeyboardEvent): void => { if (event.key === "Escape") cancel(); };
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        cancel();
+        if (this.activeHopId !== null) this.setActiveHop(null);
+      }
+    };
     const focusIn = (event: FocusEvent): void => {
       const target = htmlTarget(event.target);
       this.keyboardFocusTarget = target?.closest(".node-card") && target.matches(":focus-visible") ? target : null;
@@ -3672,6 +3779,20 @@ export class LocalViewController implements LocalViewApi {
         this.exitPortals.clear();
       }
       if (event.pointerType !== "touch" && event.button === 0) this.beginSelectionPress(event, target);
+      const cardBodyInteractive = "button, a, [role=button], input, select, textarea, .local-file-name, .symbol-label, .local-disclosure, .local-card-actions, .local-symbol-pin, .local-symbol-more, .type-badge, .local-reading-more";
+      if (event.button === 0 || event.pointerType === "touch") {
+        const hitCard = target?.closest<HTMLElement>(".node-card");
+        if (hitCard && this.container.contains(hitCard) && hitCard.dataset.id && !target?.closest(cardBodyInteractive)) {
+          this.cardBodyTap = { pointerId: event.pointerId, cardId: hitCard.dataset.id, x: event.clientX, y: event.clientY };
+          this.groundTap = null;
+        } else if (!hitCard && !target?.closest(".local-directory-closed, .local-directory-label, .perspective-controls, .pin-tray, .wire-answer, .map-exit-portals, .map-cut-signs, button, a, input, select")) {
+          this.groundTap = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+          this.cardBodyTap = null;
+        } else {
+          this.cardBodyTap = null;
+          this.groundTap = null;
+        }
+      }
       // Mouse presses on cards select text, as on a page. Touch can pan from prose after movement, while commands
       // keep their native activation; neither a command nor a mouse's other button starts a drag.
       // A drag marks the camera as the person's own, after which no render re-fits

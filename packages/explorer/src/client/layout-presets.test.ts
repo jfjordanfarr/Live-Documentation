@@ -258,21 +258,13 @@ describe("shared packing preferences", () => {
     expect(applyLayoutSettings(chosen, unsaid.layout).localMap.wayDown).toBe("alone");
   });
 
-  it("carries Structure Lines only when away from its default, and restores the default when omitted (2026-11-25)", () => {
-    const plain = getDefaultTuning();
-    expect(plain.forceGraph.structureLines).toBe("hover-file");
-    expect(layoutSettingsOf(plain).forceGraph).not.toHaveProperty("structureLines");
-    expect(readLayoutSettings({ forceGraph: { structureLines: "hover-file" } })).toBeUndefined();
-    expect(readLayoutSettings({ forceGraph: { structureLines: "all" } })).toBeUndefined();
-
-    for (const mode of ["on-demand", "none"] as const) {
-      const chosen = getDefaultTuning();
-      chosen.forceGraph.structureLines = mode;
-      const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(chosen) }));
-      expect(carried.layout?.forceGraph?.structureLines).toBe(mode);
-      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).forceGraph.structureLines).toBe(mode);
-      expect(applyLayoutSettings(chosen, layoutSettingsOf(plain)).forceGraph.structureLines).toBe("hover-file");
-      expect(applyLayoutSettings(chosen, undefined).forceGraph.structureLines).toBe(mode);
+  it("harmlessly ignores retired Structure Lines values in legacy links now that Show Connections governs wires (2026-12-15)", () => {
+    const base = snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d" });
+    for (const structureLines of ["hover-file", "on-demand", "none"]) {
+      const opened = payloadToSnapshot({ ...base, l: { forceGraph: { structureLines, gravity: 0.1 } } as CompressedPayload["l"] });
+      expect(opened.perspective, structureLines).toBe("3d");
+      expect(opened.layout, structureLines).toEqual({ forceGraph: { gravity: 0.1 } });
+      expect(readLayoutSettings({ forceGraph: { structureLines } }), structureLines).toBeUndefined();
     }
   });
 

@@ -10,7 +10,7 @@
 
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../../shared/types";
 import { syncLocalGatheredLegend } from "../../panels/spatial-legend";
-import type { BezierTuning, DirectionMarks, DirectoryLayout, ExplorerState, LocalMapTuning, MapReads } from "../../types";
+import { isShowConnectionsEnabled, type BezierTuning, type DirectionMarks, type DirectoryLayout, type ExplorerState, type LocalMapTuning, type MapReads } from "../../types";
 import { computeSelfLoopStubs, DEFAULT_SELF_LOOP_PARAMS, type LaceEdges, type SelfLoopParams } from "../connection-geometry";
 import { normalizeSymbolIdentifier } from "../symbolAnchors";
 import { canThreadDuringMove, curveTo, LANE_MARGIN, routeBacktracks, threadedRoute, type Clearance, type Passage, type RoutePiece } from "./branch-routing";
@@ -64,8 +64,12 @@ export interface ConnectionsContext {
   hoveredClosedDirectory?: string | null;
   /** Effective 2D layout (`"structure"` or `"flow"`) from the controller. */
   effectiveLayout?: DirectoryLayout;
-  /** Currently hovered or focused card ID when 2D Structure shows on-demand hover wires (pinned/selected scope). */
+  /** Whether Show Connections is enabled for the active 2D surface (`2d-structure` or `2d-flow`). */
+  showConnections?: boolean;
+  /** Currently hovered or focused card ID (or card-body hop focus) for 2D Structure gutter wires. */
   structureHoverId?: string | null;
+  /** Card id currently focused for hop-by-hop highlight via card-body click or keyboard Enter/Space. */
+  activeHopId?: string | null;
 }
 
 interface AnchorMeasurement {
@@ -309,14 +313,28 @@ export function drawConnections(context: ConnectionsContext): number {
   }
   layer.fileWiresDrawn = drawn;
 
-  const backward = (branches ? settledReturning(context, branches).total : 0) + doubling;
-  const foldedCycles = cachedFoldedCycleConnections(context);
+  const effectiveLayout = context.effectiveLayout ?? state.tuning.localMap.directoryLayout;
+  const showConns = context.showConnections ?? isShowConnectionsEnabled(state.showConnections, effectiveLayout === "structure" ? "2d-structure" : "2d-flow");
+  const quietIsolate = !context.activePath && effectiveLayout !== "structure" && !showConns && Boolean(branches && !branches.structure);
+
+  const backward = (branches && !quietIsolate) ? settledReturning(context, branches).total + doubling : 0;
+  const foldedCycles = quietIsolate ? 0 : cachedFoldedCycleConnections(context);
+  const unshownCount = context.activePath
+    ? 0
+    : branches?.structure
+      ? (showConns ? 0 : branches.unshownConnections)
+      : quietIsolate
+        ? drawn
+        : 0;
   runtime.overlay.classList.toggle("path-active", pathPairs !== null);
+  runtime.overlay.classList.toggle("quiet-isolate", quietIsolate);
+  // Keep `#map-connections` active (`opacity: 1`) during Quiet Isolate so individual `.quiet-revealed`, `.hop-trail`,
+  // hovered-symbol, and path wires remain visible even in leaf folders with zero closed-directory conduits (2026-12-15).
   runtime.overlay.dataset.active = String(drawn > 0 || conduitsDrawn > 0 || hoverWiresDrawn > 0);
   syncLocalGatheredLegend();
   runtime.overlay.dataset.backwardConnections = String(backward);
   runtime.overlay.dataset.foldedCycleConnections = String(foldedCycles);
-  runtime.overlay.dataset.unshownConnections = String(branches?.unshownConnections ?? 0);
+  runtime.overlay.dataset.unshownConnections = String(unshownCount);
   syncWireFlowPulses(runtime.overlay);
   return backward;
 }
@@ -1152,13 +1170,14 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
   if (!graph || activePath) return null;
 
   const mode = (context.effectiveLayout ?? state.tuning.localMap.directoryLayout) === "structure" ? "grid" : "flow";
+  const showConns = context.showConnections ?? isShowConnectionsEnabled(state.showConnections, mode === "grid" ? "2d-structure" : "2d-flow");
   // Under the hub trial a pinned file's conduits to the closed folders stand at rest (directory-conduits.ts), and so do
   // those of every file the picture folded around, the subject landed on among them (2026-12-04: a search's landing,
   // folded as a pin is, stood among its counted folders with no line to any).
   const resting = new Set(state.tuning.localMap.hubPins === "folders"
     ? [...(state.pins?.entries ?? []).map(pin => pin.nodeId), ...(context.branches?.foldedAround ?? [])] : []);
-  // Folder Grid stays 100% calm at rest (0 conduits drawn) until a closed directory box is hovered/focused.
-  if (mode === "grid" && !hoveredDir && !resting.size) return null;
+  // Folder Grid stays 100% calm at rest (0 conduits drawn) until Show Connections is On or a closed directory is hovered/focused.
+  if (mode === "grid" && !showConns && !hoveredDir && !resting.size) return null;
 
   const closedBoxes = new Map<string, HTMLElement>();
   runtime.container.querySelectorAll<HTMLElement>(".local-directory-closed[data-directory]").forEach(el => {
@@ -1188,14 +1207,15 @@ function prepareDirectoryConduits(context: ConnectionsContext): PreparedDirector
     includeNode,
     context.includeSignature
   );
-  const includeOpenFileConduits = mode === "flow" && (state.openDirectories?.size ?? 0) > 0;
-  const { shown, litKeys } = visibleDirectoryConduits(allConduits, mode, hoveredDir, resting, { includeOpenFileConduits });
-  // When hovering a card in pinned 2D Structure, also illuminate any shown conduit touching that card so the reader sees
-  // both its card-to-card wires and its connections into folded folders at once (2026-12-05).
-  if (context.structureHoverId) {
+  const conduitMode = mode === "grid" && showConns ? "flow" : mode;
+  const includeOpenFileConduits = conduitMode === "flow" && (state.openDirectories?.size ?? 0) > 0;
+  const { shown, litKeys } = visibleDirectoryConduits(allConduits, conduitMode, hoveredDir, resting, { includeOpenFileConduits });
+  // When hovering or hop-focusing a card in 2D Structure or Quiet Isolate, illuminate any shown conduit touching that card.
+  const activeCardId = context.structureHoverId ?? context.activeHopId ?? null;
+  if (activeCardId) {
     for (const conduit of shown) {
-      if ((conduit.fromKind === "file" && conduit.fromId === context.structureHoverId)
-        || (conduit.toKind === "file" && conduit.toId === context.structureHoverId)) {
+      if ((conduit.fromKind === "file" && conduit.fromId === activeCardId)
+        || (conduit.toKind === "file" && conduit.toId === activeCardId)) {
         litKeys.add(conduitKey(conduit));
       }
     }
@@ -1242,14 +1262,20 @@ interface PreparedStructureHoverWires {
 }
 
 /**
- * Resolves on-demand card-to-card hover wires in 2D Structure when pins or a subject exist (2026-12-05):
- * zero wires at rest; hovering any card draws clean Offers → Uses wires only between that card and its
- * connected partners on screen, answering why pulled-in cards appear across directories without resting clutter.
+ * Resolves card-to-card gutter wires in 2D Structure:
+ * - When `Show Connections` is Off (default): zero wires at rest; hovering, focusing, or clicking a card body draws
+ *   clean Offers → Uses gutter wires only between that card and its connected partners on screen (even in unpinned
+ *   open folders!).
+ * - When `Show Connections` is On: draws all resting `branches.unshownPairs` gutter wires without reflowing cards.
  */
 function prepareStructureHoverWires(context: ConnectionsContext): PreparedStructureHoverWires | null {
-  const { branches, activePath, structureHoverId, runtime } = context;
-  if (activePath || !branches?.structure || !structureHoverId || !branches.unshownPairs.length) return null;
-  const pairs = branches.unshownPairs.filter(edge => edge.sourceId === structureHoverId || edge.targetId === structureHoverId);
+  const { branches, activePath, structureHoverId, runtime, state } = context;
+  if (activePath || !branches?.structure || !branches.unshownPairs.length) return null;
+  const showConns = context.showConnections ?? isShowConnectionsEnabled(state.showConnections, "2d-structure");
+  if (!showConns && !structureHoverId) return null;
+  const pairs = showConns
+    ? branches.unshownPairs
+    : branches.unshownPairs.filter(edge => edge.sourceId === structureHoverId || edge.targetId === structureHoverId);
   if (!pairs.length) return null;
   const cards = new Map<string, HTMLElement>();
   runtime.container.querySelectorAll<HTMLElement>(".node-card[data-id]").forEach(el => {
@@ -1416,7 +1442,7 @@ function writeStructureHoverWires(
     let path = own.elements.get(key);
     if (!path) {
       path = document.createElementNS(svgNamespace, "path") as SVGPathElement;
-      path.classList.add("connection-path", "structure-hover-wire", "flow-lit");
+      path.classList.add("connection-path", "structure-hover-wire");
       path.setAttribute("stroke", `url(#${gradientId})`);
       path.dataset.kind = edge.kind;
       path.dataset.sourceId = edge.sourceId;
@@ -1424,6 +1450,10 @@ function writeStructureHoverWires(
       own.group.appendChild(path);
       own.elements.set(key, path);
     }
+    const hoverId = context.structureHoverId ?? null;
+    const isLit = hoverId !== null && (edge.sourceId === hoverId || edge.targetId === hoverId);
+    path.classList.toggle("flow-lit", isLit);
+    path.classList.toggle("structure-resting-wire", hoverId === null);
     path.setAttribute("d", routed.d);
     registerWireRoute(path, routed.d);
     const count = edge.gathered ?? edge.referenceCount ?? 1;
@@ -1456,9 +1486,9 @@ export function refreshStructureHoverWires(context: ConnectionsContext): void {
   const hoverPlan = prepareStructureHoverWires(context);
   const { runtime, state } = context;
 
-  // Sync conduit highlighting for any resting closed-directory conduits touching the hovered card.
+  // Sync conduit highlighting for any resting closed-directory conduits touching the hovered or hop-focused card.
   if (existing.conduitElements.size > 0) {
-    const hoverId = context.structureHoverId ?? null;
+    const hoverId = context.structureHoverId ?? context.activeHopId ?? null;
     let litCount = 0;
     for (const [key, el] of existing.conduitElements) {
       const hoveredDir = context.hoveredClosedDirectory ?? null;

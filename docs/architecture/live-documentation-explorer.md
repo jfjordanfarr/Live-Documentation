@@ -25,7 +25,7 @@ The October–November 2026 Explorer visual remediation checklists were complete
 
 ### Independent exploration
 
-Pin retention, subject/evidence separation, directory opening, and URL persistence live in [Explorer Shell](explorer-shell.md#2-persistence-shared-links-s-and-viewer-isolation) and [2D Local Map](explorer-2d-local-map.md#1-modes-structure-and-flow-including-on-pinned-files).
+Pin retention, subject/evidence separation, directory opening, and URL persistence live in [Explorer Shell](explorer-shell.md#2-persistence-shared-links-s-and-viewer-isolation) and [2D Local Map](explorer-2d-local-map.md#1-modes-structure-flow-and-show-connections-including-on-pinned-files).
 
 ### Native portrait reading
 

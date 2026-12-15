@@ -37,15 +37,15 @@ test("two boards named board.md keep separate places on one site, including alia
   expect(initial.positions.portal).toEqual([1, 1]);
   await page.evaluate(() => {
     window.__worldMap!.move("portal", 2, 4);
-    window.__worldMap!.layout("structure");
+    window.__worldMap!.connections(false);
     window.__worldMap!.theme("dark");
   });
-  const moved = { layout: "structure", positions: { portal: [2, 4] } };
+  const moved = { connections: false, positions: { portal: [2, 4] } };
   expect(await board(alias)).toMatchObject(moved);
-  expect.soft(await board("/")).toMatchObject({ layout: "flow", theme: "dark" });
+  expect.soft(await board("/")).toMatchObject({ connections: true, theme: "dark" });
   await page.evaluate(() => {
     window.__worldMap!.move("live-documentation", 4, 3);
-    window.__worldMap!.layout("flow");
+    window.__worldMap!.connections(true);
   });
   expect.soft(await board(estate)).toMatchObject(moved);
   await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();

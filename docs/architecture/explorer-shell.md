@@ -23,10 +23,10 @@ The Explorer renders three peer views inside `#main` (`packages/explorer/src/sha
 
 ### Viewer-local storage (`persistence/local-storage.ts`)
 Stored inside guarded `try/catch` blocks so blocked storage degrades cleanly to defaults:
-- `live-docs-explorer:ui:v2`: Display filters, scene-wide `showDescriptions`, and Tuning levers that differ from shipped defaults, plus viewer-only preferences (`palette`, `marbles`, `frame`, 2D `reads` mirror preference).
+- `live-docs-explorer:ui:v2`: Display filters, scene-wide `showDescriptions`, per-surface `showConnections` overrides (`3d-flow`, `3d-structure`, `2d-structure`, `2d-flow`), and Tuning levers that differ from shipped defaults, plus viewer-only preferences (`palette`, `marbles`, `frame`, 2D `reads` mirror preference).
 - `live-docs-explorer:nav:v1:<data path>` holds the hosted Explorer's active view, 2D/3D perspective, 3D layout, subject, opened directories, evidence reader target, discovery target and reading choices.
 - `live-docs.world.theme`: World Map sky (`"light"` or `"dark"`, synced to `html[data-world-sky]`).
-- `<board key>.positions` and `.layout` hold manual piece coordinates and Structure or Flow on the World Map. A newly scanned board, including one extended with Add Folder, keeps these in the tab until closed or replaced.
+- `<board key>.positions` and `.connections` hold manual piece coordinates and the World Map's `Show connections` preference. A newly scanned board, including one extended with Add Folder, keeps these in the tab until closed or replaced.
 
 **Hosted bundles** use the resolved pathname of the data file. Opening a sample directly or pointing the site's Explorer at it with `?data=` returns to the same place. The board key combines that pathname with the board's own path. Two bundles served from the same data pathname at different times share a place.
 
@@ -60,7 +60,8 @@ Everything needed to reproduce an exploration travels in a single `lz-string` co
 | `h`, `b` | Historical commit SHA (`h`) and author-display toggle (`b`) |
 | `u` | Deliberate card reading-disclosure overrides (open/folded descriptions) |
 | `D` | Scene-wide inline descriptions toggle (`false` when folded globally; omitted when shown by default) |
-| `wm` | World Map state: pinned target (`p`), `Built on` layer (`u`), and Structure/Flow board layout (`l`). Retained when following a reference into either Local Map perspective. |
+| `sc` | Local Map `Show connections` override (`boolean`, omitted when matching the active surface default: `3d-flow: false`, `3d-structure: false`, `2d-structure: false`, `2d-flow: true`) |
+| `wm` | World Map state: active pinned target (`p`), ordered multi-pin trail (`ps`), `Built on` layer (`u`), and `Show connections` toggle (`c`, omitted when `true` default). Retained when following a reference into either Local Map perspective. |
 | `l` | Layout settings from Tuning. When omitted, use the recipient’s own settings. |
 
 **Context-aware Share popover, portable View Code (`ld:<compressed>`), and host-safe URLs (`persistence/view-code.ts`, `panels/share-popover.ts`, added 2026-12-10):**
@@ -114,7 +115,7 @@ The legacy `Compact` / `Relaxed` preset buttons were retired in November 2026, a
   - *Discovery:* `Group Wrappers` (`Skin` default / `Off`), `Shell Depth` (`2`), `Reveal Frames` (`60`), `Scan Growth` (`Off` / `Path order` / `First-commit order`), `Scan Pace` (`As measured` / `Four times slower`).
   - *Forces:* `Repulsion` (`160`), `Spring Strength` (`0.3`), `Flow Polarity` (`Hyphae` default / `Gentle` / `Outward` / `Off`), `Door Pull` (`4`), `Gravity` (`0.015`), `Group Separation` (`0.2`), `Tether` (`0.02`), `Settle Hold` (`0.02`), `Citing Pull` (`1`), `Repulsion Reach` (`0`), `Update Energy` (`1`), `Approximation` (`0.3`).
   - *Spacing:* `Link Gap` (`110`), `Coupling` (`1.6`), `Clearance` (`8`).
-  - *Appearance:* `Base Radius` (`4`), `Symbol Scaling` (`1`), `Wire Thickness` (`1.5`), `Node Zoom Resistance` (`0.3`), `Name At` (`12`), `Wire Zoom Resistance` (`0.9`), `Membrane Frost` (`0.65`), `Structure Lines` (`Hover + Path` default / `On Demand` / `None`), `Chamber` (`Terrarium` default / `Off`), `While Moving` (`Full Size` / `Half When Slow` / `Two Thirds When Slow`).
+  - *Appearance:* `Base Radius` (`4`), `Symbol Scaling` (`1`), `Wire Thickness` (`1.5`), `Node Zoom Resistance` (`0.3`), `Name At` (`12`), `Wire Zoom Resistance` (`0.9`), `Membrane Frost` (`0.65`), `Chamber` (`Terrarium` default / `Off`), `While Moving` (`Full Size` / `Half When Slow` / `Two Thirds When Slow`). (`Structure Lines` was retired on 2026-12-15 when the unified toolbar `Show connections` toggle replaced it across all views.)
 - **History:** `Axis` (`By date` default / `By step`), `Ticks` (`Automatic`), `Play Rate` (`2`), `Changed Files` (`Dim the rest` default / `Glow` / `Glow and dim the rest` / `No emphasis`).
 - **Page:** `Frame` (`Sidebar` default / `Bare`).
 

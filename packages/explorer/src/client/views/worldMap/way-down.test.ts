@@ -382,23 +382,8 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
 });
 
 describe("scale-consistent World Map → Local Map entry routing for system tiles", () => {
-  it("enters 3D Structure when World Map is in Structure mode and no wire-bearing question overrides", () => {
+  it("lands in 2D Flow whenever Tuning's Way Down carries wire-bearing files, even from 3D", () => {
     expect(resolveWorldThingEntry({
-      worldLayout: "structure",
-      wireFilesCount: 0,
-      currentPerspective: "2d",
-      currentSpatialLayout: "flow",
-      directoryLayout: "flow"
-    })).toEqual({
-      perspective: "3d",
-      localLayout: "structure",
-      spatialLayout: "structure"
-    });
-  });
-
-  it("lands in 2D Flow whenever Tuning's Way Down carries wire-bearing files, even from World Map Structure or 3D", () => {
-    expect(resolveWorldThingEntry({
-      worldLayout: "structure",
       wireFilesCount: 2,
       currentPerspective: "3d",
       currentSpatialLayout: "structure",
@@ -410,7 +395,6 @@ describe("scale-consistent World Map → Local Map entry routing for system tile
     });
 
     expect(resolveWorldThingEntry({
-      worldLayout: "flow",
       wireFilesCount: 1,
       currentPerspective: "3d",
       currentSpatialLayout: "flow",
@@ -422,9 +406,8 @@ describe("scale-consistent World Map → Local Map entry routing for system tile
     });
   });
 
-  it("preserves remembered perspective and viewer layout in World Map Flow mode without wire files", () => {
+  it("preserves remembered perspective and viewer layout under Folder Alone without wire files", () => {
     expect(resolveWorldThingEntry({
-      worldLayout: "flow",
       wireFilesCount: 0,
       currentPerspective: "2d",
       currentSpatialLayout: "structure",
@@ -436,7 +419,6 @@ describe("scale-consistent World Map → Local Map entry routing for system tile
     });
 
     expect(resolveWorldThingEntry({
-      worldLayout: "flow",
       wireFilesCount: 0,
       currentPerspective: "3d",
       currentSpatialLayout: "flow",

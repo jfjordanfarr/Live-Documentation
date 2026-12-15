@@ -162,16 +162,16 @@ describe("transition near-plane guards and travelling label separation (2026-12-
     expect(capturedSphereScreenRadius(500, 4, 0.1, 0.5)).toBe(0.5);
   });
 
-  it("nudges overlapping sibling travelling labels vertically while keeping fixed landmarks anchored", () => {
+  it("nudges overlapping sibling travelling labels symmetrically within bounds while keeping fixed anchors in place", () => {
     const offsets = resolveTravellingLabelOffsets([
-      { x: 200, y: 120, width: 100, height: 20, fixed: true },
-      { x: 210, y: 124, width: 90, height: 20 },
-      { x: 215, y: 128, width: 85, height: 20 },
-      { x: 520, y: 124, width: 90, height: 20 }
-    ], 4);
+      { x: 200, y: 120, width: 100, height: 18, fixed: true },
+      { x: 210, y: 124, width: 90, height: 18 },
+      { x: 215, y: 126, width: 85, height: 18 },
+      { x: 520, y: 124, width: 90, height: 18 }
+    ], 2, 28);
     expect(offsets[0]).toBe(0);
-    expect(offsets[1]).toBe(20);
-    expect(offsets[2]).toBe(40);
+    expect(offsets[1]).toBe(16);
+    expect(offsets[2]).toBe(-26);
     expect(offsets[3]).toBe(0);
   });
 });

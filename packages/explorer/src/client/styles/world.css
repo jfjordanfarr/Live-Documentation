@@ -390,6 +390,19 @@
   opacity: 0.12;
 }
 
+/* Earlier hops in a multi-pin trail stay gently visible beneath the active hop rather than snapping off. */
+.world .w-road-group.dim-trail {
+  opacity: 0.30;
+}
+
+.world text.w-tag.dim-trail {
+  opacity: 0.42;
+}
+
+.world .dim-trail-piece {
+  opacity: 0.68;
+}
+
 .world .dim-soft {
   opacity: 0.35;
 }
@@ -1014,6 +1027,28 @@
   margin-top: 8px;
   font-weight: 600;
   color: var(--w-offers);
+}
+
+/* Plain non-toggle multi-pin reset in the pinned panel header: never styled as pressed/active. */
+.world-evidence .world-clear-pins {
+  flex: none;
+  min-height: 24px;
+  padding: 2px 7px;
+  margin-top: -2px;
+  border: 1px solid var(--w-line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--w-muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.world-evidence .world-clear-pins:hover,
+.world-evidence .world-clear-pins:focus-visible {
+  color: var(--w-text);
+  border-color: var(--w-muted);
 }
 
 .world-evidence .close {

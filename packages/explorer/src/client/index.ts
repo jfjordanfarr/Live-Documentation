@@ -36,7 +36,7 @@ import { createGamepadController } from "./input/gamepad";
 import { applyLayoutSettings, layoutSettingsOf } from "./layout-presets";
 import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
 import type { CrumbSubject } from "./panels/frame-crumbs";
-import { FLOW_ICON, iconButton, SHARE_ICON, STRUCTURE_ICON } from "./panels/icon-button";
+import { CONNECTIONS_ICON, FLOW_ICON, iconButton, SHARE_ICON, STRUCTURE_ICON } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
 import { createPinTray } from "./panels/pin-tray";
 import { createSharePopover } from "./panels/share-popover";
@@ -68,7 +68,7 @@ import { referenceIndex, referenceKey, referenceRowName } from "./reference";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedHistory, readEmbeddedScan } from "./stored-scan";
-import { fileAllowedByFilters, type DirectoryLayout, type DiscoveryTarget, type ExplorerState, type InspectionTarget, type LocalMapPerspective, type PathDestination, type SpatialLayout, type ViewName } from "./types";
+import { defaultShowConnections, fileAllowedByFilters, isShowConnectionsEnabled, type ConnectionSurface, type DirectoryLayout, type DiscoveryTarget, type ExplorerState, type InspectionTarget, type LocalMapPerspective, type PathDestination, type ShowConnectionsMap, type SpatialLayout, type ViewName } from "./types";
 import type { ChamberShape } from "./views/forceGraphLighting";
 import { canExpandConnected } from "./views/forceGraphScope";
 import { createForceGraphView, formatDoorTooltipParts, type WorldDoorExitTarget } from "./views/forceGraphView";
@@ -83,7 +83,7 @@ import { clearRetainedDirectory, describeRetained, newestRetained, reconcileReta
 import { birthSteps } from "./views/scanGrowth";
 import { createScanGrowthPlay } from "./views/scanGrowthPlay";
 import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
-import { createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldLayout } from "./views/worldMap";
+import { createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing } from "./views/worldMap";
 import { readStoredWorldTheme, syncWorldSky } from "./views/worldMap/controller";
 
 // The scanning page's scan runs in a worker made from the page's own script, which holds this module too and has no
@@ -259,6 +259,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const persistedUi = readPersistedUi();
   let savedDirectoryLayout: DirectoryLayout | undefined = persistedUi?.tuning?.localMap?.directoryLayout;
   let ownShowDescriptions: boolean = persistedUi?.showDescriptions ?? true;
+  let ownShowConnections: ShowConnectionsMap = { ...(persistedUi?.showConnections ?? {}) };
   const initialUi = applyPersistedUi(defaults, persistedUi);
 
   const { hosted } = mountOptions;
@@ -326,11 +327,18 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const hasUrlSnapshot = readLocationParam(window.location, "s") !== null;
   if (hasUrlSnapshot) state.filters = { ...state.filters, ...initialExploration.filters };
   state.showDescriptions = hasUrlSnapshot ? initialExploration.descriptions !== false : ownShowDescriptions;
+  const initialSurface: ConnectionSurface = state.perspective === "3d"
+    ? (state.spatialLayout === "flow" ? "3d-flow" : "3d-structure")
+    : ((resolveSharedLocalLayout(initialExploration, savedDirectoryLayout) ?? state.tuning.localMap.directoryLayout) === "structure" ? "2d-structure" : "2d-flow");
+  state.showConnections = { ...ownShowConnections };
+  if (hasUrlSnapshot && typeof initialExploration.showConnections === "boolean") {
+    state.showConnections[initialSurface] = initialExploration.showConnections;
+  }
   // What the address brought is shown and never saved: the reader's own settings are held apart from the screen, and
   // only what their own act on a control changes is written into them and saved (the owner, 2026-11-16: "Opening a sent
   // link shouldn't cause your local settings to change"; persistence/own-settings.ts).
   const ownSettings = createOwnSettings(initialUi, { filters: state.filters, tuning: state.tuning });
-  const persistUi = createPersistUiScheduler(() => ({ ...ownSettings.own(), showDescriptions: ownShowDescriptions }));
+  const persistUi = createPersistUiScheduler(() => ({ ...ownSettings.own(), showDescriptions: ownShowDescriptions, showConnections: ownShowConnections }));
   /** The reader acted on a control: what the act changed becomes theirs, and their own settings are saved. */
   const schedulePersistUi = (): void => {
     ownSettings.act({ filters: state.filters, tuning: state.tuning });
@@ -736,8 +744,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     files: readonly string[],
     directories: readonly string[],
     frame: { card: string } | { directory: string } | null,
-    left: string | null,
-    worldLayout: WorldLayout = "flow"
+    left: string | null
   ): void => {
     leavePath();
     state.discovery = null;
@@ -747,7 +754,6 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     state.selectedNode = null;
     closeInspection(false);
     const entry = resolveWorldThingEntry({
-      worldLayout,
       wireFilesCount: files.length,
       currentPerspective: state.perspective,
       currentSpatialLayout: state.spatialLayout,
@@ -796,8 +802,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       // Whole and tear open every folder in 3D before the reader has chosen a single file.
       thing.folder ? [thing.folder] : [],
       thing.wireFiles && thing.folder ? { directory: thing.folder } : null,
-      leftWords(held.files.length, held.total, `${thing.name}'s wires`),
-      thing.worldLayout ?? worldMapView.layout()
+      leftWords(held.files.length, held.total, `${thing.name}'s wires`)
     );
   };
 
@@ -1171,6 +1176,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   spatialStructureButton.addEventListener("click", () => changeSpatialLayout("structure"));
   const spatialFlowButton = iconButton("Flow", FLOW_ICON);
   spatialFlowButton.addEventListener("click", () => changeSpatialLayout("flow"));
+  // Dedicated Show Connections toggle across 2D & 3D (2026-12-15), orthogonal to [Structure | Flow] spatial layout:
+  // wears the quiet neutral dot and exact hidden count whenever resting connections are suppressed on the active surface.
+  const showConnectionsButton = iconButton("Show connections", CONNECTIONS_ICON);
+  showConnectionsButton.addEventListener("click", () => toggleShowConnections());
   // The history: beside the 3D layout's buttons for now, as those went beside 3D, until the consolidation pass the
   // owner expects decides where the control lives (the plan's C4). Offered only when the bundle carries a history.
   const historyButton = iconButton("History", '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>');
@@ -1227,7 +1236,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     return element;
   };
   perspectiveControls.append(group(fitButton, mirrorButton, descriptionsButton), group(connectedButton, wholeButton, keyButton, tuningButton), group(mapButton, graphButton),
-    group(directoryStructureButton, directoryFlowButton), group(spatialStructureButton, spatialFlowButton), group(historyButton));
+    group(directoryStructureButton, directoryFlowButton), group(spatialStructureButton, spatialFlowButton), group(showConnectionsButton), group(historyButton));
   requireElement("main").append(perspectiveControls);
   frame = createFrame({
     hasBoard: !!bundle.board,
@@ -1404,6 +1413,28 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (!localView.tryRefreshReading()) {
       localView.render();
       frame.afterRender();
+    }
+    persistExploration();
+  }
+
+  /** Active 2D/3D connection surface whose Show Connections default and preference apply right now. */
+  function activeConnectionSurface(): ConnectionSurface {
+    if (state.perspective === "3d") {
+      return state.spatialLayout === "flow" ? "3d-flow" : "3d-structure";
+    }
+    return localView.getEffectiveLayout() === "structure" ? "2d-structure" : "2d-flow";
+  }
+
+  /** Toggle resting connections on or off for the active surface with zero physics rerun or card reflow. */
+  function toggleShowConnections(): void {
+    const surface = activeConnectionSurface();
+    const next = !isShowConnectionsEnabled(state.showConnections, surface);
+    state.showConnections = { ...(state.showConnections ?? {}), [surface]: next };
+    ownShowConnections = { ...ownShowConnections, [surface]: next };
+    schedulePersistUi();
+    if (state.view === "map") {
+      if (state.perspective === "3d") forceGraphView.refreshConnections();
+      else localView.refreshConnections();
     }
     persistExploration();
   }
@@ -1789,7 +1820,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       ?? ([...(state.openDirectories ?? [])].map(path => (shownMoment?.directoryAt(path) ?? path) || "Scan root").join(", ") || discoveredPath || "Scan root"));
     perspectiveControls.hidden = state.view !== "map";
     frame?.sync();
-    for (const button of [fitButton, connectedButton, wholeButton, keyButton, tuningButton, mapButton, graphButton, directoryStructureButton, directoryFlowButton, spatialStructureButton, spatialFlowButton, historyButton]) button.disabled = changingPerspective;
+    for (const button of [fitButton, connectedButton, wholeButton, keyButton, tuningButton, mapButton, graphButton, directoryStructureButton, directoryFlowButton, spatialStructureButton, spatialFlowButton, showConnectionsButton, historyButton]) button.disabled = changingPerspective;
     const mirrored = isMirrored(effectiveReads(state));
     mirrorButton.hidden = state.perspective !== "2d";
     mirrorButton.disabled = changingPerspective;
@@ -1819,12 +1850,9 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
     historyButton.hidden = !historyControl.available;
     historyButton.setAttribute("aria-pressed", String(historyControl.isOpen()));
-    // The arrangement's two buttons, each map's pair shown in its own map. In both, a quiet neutral dot on Flow while
-    // Structure leaves connections among the shown files undrawn (2026-11-25), its count in the same words in both. In
-    // 2D, Structure is available on opened directories and pinned files alike (2026-12-05) and unavailable only while an
-    // explicit Path is shown, since a path is inherently a left-to-right chain.
-    const unshownWords = (count: number): string =>
-      `${count} ${count === 1 ? "connection" : "connections"} among shown files. Switch to Flow to arrange by them.`;
+    // The arrangement's two buttons ([Structure | Flow]) control spatial layout only; the orthogonal Show Connections
+    // toggle beside them controls resting wire visibility and wears the quiet neutral dot with the exact hidden count
+    // across all four 2D/3D surfaces (2026-12-15). In 2D, Structure is unavailable only while an explicit Path is shown.
     directoryStructureButton.hidden = directoryFlowButton.hidden = state.perspective !== "2d";
     const pathActive2D = !!localView.getActivePath();
     const isFlow2D = pathActive2D || localView.getEffectiveLayout() === "flow";
@@ -1832,9 +1860,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     directoryStructureButton.setAttribute("aria-pressed", String(!isFlow2D));
     if (!pathActive2D) directoryStructureButton.removeAttribute("aria-disabled");
     else directoryStructureButton.setAttribute("aria-disabled", "true");
-    const localUnshown = state.perspective === "2d" && !pathActive2D && !isFlow2D ? localUnshownConnections : 0;
     const refining2D = state.perspective === "2d" && isFlow2D && localRefiningFlow;
-    directoryFlowButton.classList.toggle("has-unshown-connections", localUnshown > 0 && !refining2D);
     if (refining2D) {
       directoryFlowButton.dataset.refining = "true";
       directoryFlowButton.setAttribute("aria-busy", "true");
@@ -1849,13 +1875,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       directoryStructureButton.title = unavailable;
       directoryStructureButton.setAttribute("aria-description", unavailable);
     } else {
-      directoryFlowButton.title = refining2D
-        ? "Refining Flow layout… click to stop"
-        : localUnshown > 0
-          ? unshownWords(localUnshown)
-          : FLOW_WORDS;
-      if (localUnshown > 0 && !refining2D) directoryFlowButton.setAttribute("aria-description", directoryFlowButton.title);
-      else directoryFlowButton.removeAttribute("aria-description");
+      directoryFlowButton.title = refining2D ? "Refining Flow layout… click to stop" : FLOW_WORDS;
+      directoryFlowButton.removeAttribute("aria-description");
       directoryStructureButton.title = STRUCTURE_WORDS;
       directoryStructureButton.removeAttribute("aria-description");
     }
@@ -1863,12 +1884,27 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const isFlow3D = state.spatialLayout === "flow";
     spatialFlowButton.setAttribute("aria-pressed", String(isFlow3D));
     spatialStructureButton.setAttribute("aria-pressed", String(!isFlow3D));
-    const spatialUnshown = state.perspective === "3d" && !isFlow3D ? spatialUnshownConnections : 0;
-    spatialFlowButton.classList.toggle("has-unshown-connections", spatialUnshown > 0);
-    spatialFlowButton.title = spatialUnshown > 0 ? unshownWords(spatialUnshown) : FLOW_WORDS;
-    if (spatialUnshown > 0) spatialFlowButton.setAttribute("aria-description", spatialFlowButton.title);
-    else spatialFlowButton.removeAttribute("aria-description");
+    spatialFlowButton.title = FLOW_WORDS;
+    spatialFlowButton.removeAttribute("aria-description");
     spatialStructureButton.title = STRUCTURE_WORDS;
+    const activeSurface = activeConnectionSurface();
+    const connectionsOn = isShowConnectionsEnabled(state.showConnections, activeSurface);
+    const pathActiveHere = state.perspective === "2d" ? pathActive2D : Boolean(state.destination);
+    const unshownHere = pathActiveHere ? 0 : (state.perspective === "3d" ? spatialUnshownConnections : localUnshownConnections);
+    showConnectionsButton.hidden = state.view !== "map";
+    showConnectionsButton.setAttribute("aria-pressed", String(connectionsOn));
+    showConnectionsButton.classList.toggle("has-unshown-connections", !connectionsOn && unshownHere > 0);
+    if (connectionsOn) {
+      showConnectionsButton.title = "Show connections: hide resting connections";
+      showConnectionsButton.removeAttribute("aria-description");
+    } else if (unshownHere > 0) {
+      const words = `${unshownHere} ${unshownHere === 1 ? "connection" : "connections"} hidden among shown files. Show connections to draw them.`;
+      showConnectionsButton.title = words;
+      showConnectionsButton.setAttribute("aria-description", words);
+    } else {
+      showConnectionsButton.title = "Show connections: draw resting connections";
+      showConnectionsButton.removeAttribute("aria-description");
+    }
     const whole = state.openDirectories?.has("") ?? false;
     const available = canExpandConnected(state);
     connectedButton.hidden = state.perspective !== "3d" || !isFlow3D;
@@ -2555,12 +2591,22 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const nextShowDescriptions = hasSnapshot ? exploration.descriptions !== false : ownShowDescriptions;
     const nextLocalLayout = resolveSharedLocalLayout(exploration, savedDirectoryLayout);
     const currentSnapshot = explorationSnapshot();
+    const targetSurface: ConnectionSurface = perspective === "3d"
+      ? ((place.spatialLayout ?? state.spatialLayout) === "flow" ? "3d-flow" : "3d-structure")
+      : ((nextLocalLayout ?? currentSnapshot.localLayout ?? nextTuning.localMap.directoryLayout) === "structure" ? "2d-structure" : "2d-flow");
+    const nextShowConnectionsMap: ShowConnectionsMap = { ...ownShowConnections };
+    if (hasSnapshot && typeof exploration.showConnections === "boolean") {
+      nextShowConnectionsMap[targetSurface] = exploration.showConnections;
+    }
+    const nextConnShown = isShowConnectionsEnabled(nextShowConnectionsMap, targetSurface);
+    const nextConnOverride = view === "map" && nextConnShown !== defaultShowConnections(targetSurface) ? nextConnShown : undefined;
     const nextMap = {
       ...exploration,
       view,
       perspective,
       spatialLayout: place.spatialLayout ?? state.spatialLayout,
       ...(perspective === "2d" ? { localLayout: nextLocalLayout ?? currentSnapshot.localLayout } : {}),
+      ...(nextConnOverride !== undefined ? { showConnections: nextConnOverride } : {}),
       selectedNodeId: place.nodeId ?? null,
       layout: layoutSettingsOf(nextTuning),
       filters: nextFilters,
@@ -2582,6 +2628,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     state.spatialLayout = place.spatialLayout ?? state.spatialLayout;
     state.inspection = exploration.inspection ?? null;
     state.showDescriptions = nextShowDescriptions;
+    state.showConnections = nextShowConnectionsMap;
     state.reading = exploration.reading;
     expandedCards.clear();
     for (const [id, level] of exploration.expandedCards ?? []) expandedCards.set(id, level);
@@ -2999,11 +3046,15 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   function explorationSnapshot(): UrlStateSnapshot {
     const poppedDirectories = state.perspective === "3d" ? forceGraphView.poppedGroups() : undefined;
     const worldMap = (state.view === "world" || pathReference) && bundle.board ? worldMapView.urlState() : undefined;
+    const surface = activeConnectionSurface();
+    const connShown = isShowConnectionsEnabled(state.showConnections, surface);
+    const connOverride = state.view === "map" && connShown !== defaultShowConnections(surface) ? connShown : undefined;
     return {
       view: state.view,
       perspective: state.perspective,
       spatialLayout: state.spatialLayout,
       ...(state.perspective === "2d" ? { localLayout: localView.getEffectiveLayout() } : {}),
+      ...(connOverride !== undefined ? { showConnections: connOverride } : {}),
       ...(worldMap ? { worldMap } : {}),
       ...(pathReference ? { reference: pathReference } : {}),
       ...(chosenHop() ? { pathStep } : {}),

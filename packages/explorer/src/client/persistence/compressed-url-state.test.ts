@@ -689,17 +689,17 @@ describe("shared link 2D Structure vs Flow layout preservation (2026-12-06)", ()
   });
 });
 
-describe("World Map exploration state in ?s= links (2026-12-10)", () => {
+describe("World Map exploration state in ?s= links (2026-12-10, updated 2026-12-15)", () => {
   it("omits wm for DEFAULT_SNAPSHOT and older links without wm decode cleanly", () => {
     expect(snapshotToPayload(DEFAULT_SNAPSHOT).wm).toBeUndefined();
     expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, view: "world" }).wm).toBeUndefined();
-    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, view: "world", worldMap: { pinned: null, under: false } }).wm).toBeUndefined();
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, view: "world", worldMap: { pinned: null, under: false, connections: true } }).wm).toBeUndefined();
     for (const version of [1, 2, 3]) {
       expect(payloadToSnapshot({ v: version, w: "world" }).worldMap).toBeUndefined();
     }
   });
 
-  it("round-trips every World Map pin kind, built on toggle, and Structure/Flow layout compactly", () => {
+  it("round-trips every World Map pin kind, multi-pin trail, built on toggle, and Show Connections compactly", () => {
     const pins = [
       { kind: "piece", id: "payments" },
       { kind: "region", id: "ON-PREM" },
@@ -712,24 +712,36 @@ describe("World Map exploration state in ?s= links (2026-12-10)", () => {
       const snap: UrlStateSnapshot = {
         ...DEFAULT_SNAPSHOT,
         view: "world",
-        worldMap: { pinned, under: true, layout: "structure" }
+        worldMap: { pinned, under: true, connections: false }
       };
       const payload = snapshotToPayload(snap);
-      expect(payload.wm).toEqual({ p: { k: pinned.kind, i: pinned.id }, u: true, l: "structure" });
+      expect(payload.wm).toEqual({ p: { k: pinned.kind, i: pinned.id }, u: true, c: false });
       const restored = decompressSnapshot(compressSnapshot(snap));
       expect(restored.view).toBe("world");
-      expect(restored.worldMap).toEqual({ pinned, under: true, layout: "structure" });
+      expect(restored.worldMap).toEqual({ pinned, under: true, connections: false });
     }
-    const flowOnly: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, view: "world", worldMap: { layout: "flow" } };
-    expect(snapshotToPayload(flowOnly).wm).toEqual({ l: "flow" });
-    expect(decompressSnapshot(compressSnapshot(flowOnly)).worldMap).toEqual({ layout: "flow" });
+    const trailSnap: UrlStateSnapshot = {
+      ...DEFAULT_SNAPSHOT,
+      view: "world",
+      worldMap: {
+        pinned: { kind: "piece", id: "gateway" },
+        pins: [{ kind: "piece", id: "portal" }, { kind: "piece", id: "gateway" }],
+        connections: false
+      }
+    };
+    expect(snapshotToPayload(trailSnap).wm).toEqual({
+      p: { k: "piece", i: "gateway" },
+      ps: [{ k: "piece", i: "portal" }],
+      c: false
+    });
+    expect(decompressSnapshot(compressSnapshot(trailSnap)).worldMap).toEqual(trailSnap.worldMap);
   });
 
   it("ignores malformed wm fields without losing valid navigation", () => {
     const bad = payloadToSnapshot({
       v: 3,
       w: "world",
-      wm: { p: { k: "unknown" as never, i: "x" }, u: "yes" as never, l: "grid" as never }
+      wm: { p: { k: "unknown" as never, i: "x" }, u: "yes" as never, c: "grid" as never }
     });
     expect(bad.view).toBe("world");
     expect(bad.worldMap).toBeUndefined();
@@ -737,19 +749,36 @@ describe("World Map exploration state in ?s= links (2026-12-10)", () => {
     const partial = payloadToSnapshot({
       v: 3,
       w: "world",
-      wm: { p: { k: "piece", i: "" }, u: true, l: "structure" }
+      wm: { p: { k: "piece", i: "" }, u: true, c: false }
     });
-    expect(partial.worldMap).toEqual({ under: true, layout: "structure" });
+    expect(partial.worldMap).toEqual({ under: true, connections: false });
   });
 
   it("preserves worldMap state across scrubSnapshot (board-level validation happens inside WorldMapController)", () => {
     const snap: UrlStateSnapshot = {
       ...DEFAULT_SNAPSHOT,
       view: "world",
-      worldMap: { pinned: { kind: "piece", id: "payments" }, under: true, layout: "flow" }
+      worldMap: { pinned: { kind: "piece", id: "payments" }, under: true, connections: false }
     };
     const scrubbed = scrubSnapshot(snap, new Map([["a.ts", {}]]));
     expect(scrubbed.worldMap).toEqual(snap.worldMap);
+  });
+
+  it("encodes Local Map showConnections (sc) only when it differs from the active surface default (2026-12-15)", () => {
+    // 3D Flow defaults to Off (C): omitting sc or passing false stays omitted; true encodes sc: true.
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", showConnections: false }).sc).toBeUndefined();
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", showConnections: true }).sc).toBe(true);
+    // 2D Flow (Isolate) defaults to On: true omits sc; false encodes sc: false (Quiet Isolate).
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "2d", localLayout: "flow", showConnections: true }).sc).toBeUndefined();
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "2d", localLayout: "flow", showConnections: false }).sc).toBe(false);
+    // 2D Structure defaults to Off: false omits sc; true encodes sc: true.
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "2d", localLayout: "structure", showConnections: false }).sc).toBeUndefined();
+    expect(snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "2d", localLayout: "structure", showConnections: true }).sc).toBe(true);
+
+    const quietIsolate: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, perspective: "2d", localLayout: "flow", showConnections: false };
+    expect(decompressSnapshot(compressSnapshot(quietIsolate)).showConnections).toBe(false);
+    const flow3dD: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", showConnections: true };
+    expect(decompressSnapshot(compressSnapshot(flow3dD)).showConnections).toBe(true);
   });
 });
 
@@ -792,7 +821,7 @@ describe("URL read/write passive hash fallback and foreign query-param preservat
   });
 
   it("reads #s= passively when ?s= is absent while preferring ?s= when both are present", () => {
-    const hashSnap: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, view: "world", worldMap: { under: true, layout: "structure" } };
+    const hashSnap: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, view: "world", worldMap: { under: true, connections: false } };
     const querySnap: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, selectedNodeId: "src/a.ts", descriptions: false };
 
     vi.stubGlobal("window", {

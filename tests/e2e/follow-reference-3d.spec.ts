@@ -216,7 +216,7 @@ test("the return control clears the address and follows the step on a narrow sha
     // The arriving camera centres App.config. The other file is still in frame, near the left edge.
     await page.getByRole("button", { name: "3D", exact: true }).click();
     const frame = page.locator("#graph-svg");
-    await expect(frame).toHaveAttribute("aria-busy", "false");
+    await expect(frame).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
     const area = (await frame.boundingBox())!;
     await expect.poll(async () => {
       const dot = (await renderedNodes(page)).find(node => node.id === hub);

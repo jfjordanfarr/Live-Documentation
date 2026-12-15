@@ -448,7 +448,8 @@
     right: calc(var(--detail-panel-width) + 12px);
 }
 #main[data-detail-drawer="open"] .perspective-controls {
-    left: calc((100% - var(--detail-panel-width)) / 2);
+    /* True midpoint between left zoom controls (~149 px) and right pin tray (~87 px) beside the open reader drawer. */
+    left: calc((100% - var(--detail-panel-width) + 56px) / 2);
     max-width: calc(100% - var(--detail-panel-width) - 24px);
     flex-wrap: wrap;
     justify-content: center;
@@ -459,6 +460,9 @@
    drawer (1280×800 leaves #main = 1020 px, uncovered = 660 px), lift the zoom controls and pin tray cleanly above the
    single-row toolbar (2026-11-24). */
 @container main (max-width: 1120px) {
+    #main[data-detail-drawer="open"] .perspective-controls {
+        left: calc((100% - var(--detail-panel-width)) / 2);
+    }
     #main[data-detail-drawer="open"] .pin-tray,
     #main[data-detail-drawer="open"] #controls {
         bottom: calc(74px + var(--history-room));
@@ -466,6 +470,9 @@
 }
 /* The bare frame adds Key and Tuning to the bottom toolbar (~470 px wide), so it lifts slightly earlier. */
 @container main (max-width: 1200px) {
+    :root[data-frame="bare"] #main[data-detail-drawer="open"] .perspective-controls {
+        left: calc((100% - var(--detail-panel-width)) / 2);
+    }
     :root[data-frame="bare"] #main[data-detail-drawer="open"] .pin-tray,
     :root[data-frame="bare"] #main[data-detail-drawer="open"] #controls {
         bottom: calc(74px + var(--history-room));

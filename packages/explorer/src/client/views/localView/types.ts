@@ -141,6 +141,8 @@ export interface LocalViewApi {
   /** Keep a newly opened side reader drawer from covering the inspected 2D file card or directory handle. */
   keepInspectionVisible(target: InspectionTarget): void;
   drawConnections(): void;
+  /** Re-applies 2D connection visibility in place (`Show Connections` toggle) with zero layout reflow. */
+  refreshConnections(): void;
   highlightSelection(): void;
   zoomIn(): void;
   zoomOut(): void;

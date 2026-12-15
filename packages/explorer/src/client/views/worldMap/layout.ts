@@ -445,6 +445,112 @@ export function dockScale(pieces: ScreenBox[], dock: ScreenBox, room: ScreenBox,
   );
 }
 
+/** Bounds and padding options for {@link framePinSubjects}. */
+export interface FramePinOptions {
+  /** Minimum relative zoom-out factor allowed when framing 1-hop neighbours (`0.45` on desktop, `0.80` on phones). */
+  minScale?: number;
+  /** Inset padding in pixels inside `room` / around `dock` when reframing off-screen neighbours. */
+  pad?: number;
+}
+
+/** Pure screen-space pan/zoom adjustment bringing a pinned subject and its 1-hop neighbours into clear view. */
+export interface PinFrameAdjustment {
+  scale: number;
+  dx: number;
+  dy: number;
+  anchor: Point2;
+}
+
+/**
+ * Frames a pinned World Map subject and its 1-hop neighbours (plus touching roads) at the current bearing without
+ * covering them with the lower-left pinned inspector dock:
+ * - Already inside `room` and clear of `dock`: no camera move (`scale = 1, dx = 0, dy = 0`).
+ * - Inside `room` but overlapped by `dock`: prefers minimal {@link clearDock} + {@link dockScale} pan.
+ * - Any 1-hop neighbour clipped outside `room` (or uncleared from `dock`): gently pans and zooms out (bounded by
+ *   `minScale`, never zooming in past `1`) into the largest dock-free region of `room`.
+ */
+export function framePinSubjects(
+  subjects: ScreenBox[],
+  allPieces: ScreenBox[],
+  dock: ScreenBox,
+  room: ScreenBox,
+  options: FramePinOptions = {}
+): PinFrameAdjustment | null {
+  if (!subjects.length) return null;
+  const minScale = clamp(options.minScale ?? 0.45, 0.25, 1);
+  const pad = Math.max(0, options.pad ?? 20);
+  const insideRoom = (box: ScreenBox): boolean =>
+    box.left >= room.left && box.right <= room.right && box.top >= room.top && box.bottom <= room.bottom;
+  const allInsideRoom = subjects.every(insideRoom);
+  const anyCoveredByDock = subjects.some((box) => overlap(box, dock) > 0);
+  if (allInsideRoom && !anyCoveredByDock) {
+    return null;
+  }
+
+  // When every 1-hop subject already fits in the viewport and only clears the bottom-left dock, keep the minimal pan.
+  if (allInsideRoom && anyCoveredByDock) {
+    const [cdx, cdy] = clearDock(subjects, dock, room);
+    if (cdx !== 0 || cdy !== 0) {
+      const scale = clamp(dockScale(allPieces, dock, room, [cdx, cdy]), minScale, 1);
+      return { scale, dx: cdx * scale, dy: cdy * scale, anchor: [dock.right, dock.top] };
+    }
+  }
+
+  // Otherwise gently pan + zoom out (bounded by minScale) so the union of 1-hop subjects fits in a dock-free region.
+  const union: ScreenBox = {
+    left: Math.min(...subjects.map((box) => box.left)),
+    top: Math.min(...subjects.map((box) => box.top)),
+    right: Math.max(...subjects.map((box) => box.right)),
+    bottom: Math.max(...subjects.map((box) => box.bottom))
+  };
+  const uw = Math.max(1, union.right - union.left);
+  const uh = Math.max(1, union.bottom - union.top);
+  const anchor: Point2 = [(union.left + union.right) / 2, (union.top + union.bottom) / 2];
+
+  const candidates: ScreenBox[] = [
+    { left: room.left + pad, top: room.top + pad, right: room.right - pad, bottom: Math.min(room.bottom - pad, dock.top - pad) },
+    { left: Math.max(room.left + pad, dock.right + pad), top: room.top + pad, right: room.right - pad, bottom: room.bottom - pad }
+  ].filter((rect) => rect.right - rect.left >= 120 && rect.bottom - rect.top >= 120);
+
+  const fallback: ScreenBox = {
+    left: room.left + pad,
+    top: room.top + pad,
+    right: room.right - pad,
+    bottom: room.bottom - pad
+  };
+  const pool = candidates.length ? candidates : [fallback];
+
+  let chosen = pool[0];
+  let bestRawScale = -1;
+  for (const target of pool) {
+    const tw = Math.max(1, target.right - target.left);
+    const th = Math.max(1, target.bottom - target.top);
+    const rawScale = Math.min(1, tw / uw, th / uh);
+    if (rawScale > bestRawScale) {
+      bestRawScale = rawScale;
+      chosen = target;
+    }
+  }
+
+  const scale = clamp(bestRawScale, minScale, 1);
+  const hw = (uw * scale) / 2;
+  const hh = (uh * scale) / 2;
+  const tw = chosen.right - chosen.left;
+  const th = chosen.bottom - chosen.top;
+  const targetCx = 2 * hw <= tw
+    ? clamp(anchor[0], chosen.left + hw, chosen.right - hw)
+    : (chosen.left + chosen.right) / 2;
+  const targetCy = 2 * hh <= th
+    ? clamp(anchor[1], chosen.top + hh, chosen.bottom - hh)
+    : (chosen.top + chosen.bottom) / 2;
+  const dx = targetCx - anchor[0];
+  const dy = targetCy - anchor[1];
+  if (Math.abs(scale - 1) < 1e-4 && Math.hypot(dx, dy) < 1) {
+    return null;
+  }
+  return { scale, dx, dy, anchor };
+}
+
 /** The part of a convex polygon inside a box (Sutherland and Hodgman's clipping), empty when they do not meet. */
 export function clipToBox(polygon: Point2[], box: ScreenBox): Point2[] {
   const sides: Array<[(p: Point2) => boolean, (a: Point2, b: Point2) => Point2]> = [

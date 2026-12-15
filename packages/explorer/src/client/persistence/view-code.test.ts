@@ -21,7 +21,7 @@ const richSnapshot: UrlStateSnapshot = {
   spatialLayout: "structure",
   selectedNodeId: "packages/explorer/src/client/index.ts",
   openDirectories: new Set(["packages/explorer/src/client"]),
-  worldMap: { pinned: { kind: "piece", id: "explorer" }, under: true, layout: "flow" }
+  worldMap: { pinned: { kind: "piece", id: "explorer" }, under: true, connections: false }
 };
 
 describe("view-code codec", () => {
@@ -94,7 +94,7 @@ describe("view-code codec", () => {
       perspective: "3d",
       spatialLayout: "structure",
       selectedNodeId: "packages/explorer/src/client/index.ts",
-      worldMap: { pinned: { kind: "piece", id: "explorer" }, under: true, layout: "flow" }
+      worldMap: { pinned: { kind: "piece", id: "explorer" }, under: true, connections: false }
     });
   });
 

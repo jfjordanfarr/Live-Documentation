@@ -65,31 +65,31 @@ const state = (page: Page) => page.evaluate(() => window.__worldMap!.state());
 
 test("two workbenches and a read-only copy keep separate boards and share the sky", async ({ page, context }) => {
   await world(page, workbench);
-  const { positions, layout, theme } = await state(page);
+  const { positions, connections, theme } = await state(page);
   const [x, y] = await page.evaluate(() => window.__worldMap!.screenPointOf("Portal"));
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x - 74, y + 82, { steps: 8 });
   await page.mouse.up();
-  await page.getByRole("button", { name: "Structure", exact: true }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Show connections", exact: true }).filter({ visible: true }).click();
   await page.keyboard.press("d");
   const moved = await state(page);
   expect(moved.positions.Portal).not.toEqual(positions.Portal);
-  expect(moved.layout).not.toBe(layout);
+  expect(moved.connections).not.toBe(connections);
   expect(moved.theme).not.toBe(theme);
-  await expect.poll(() => currentSnapshot(page).worldMap?.layout).toBe(moved.layout);
+  await expect.poll(() => currentSnapshot(page).worldMap?.connections).toBe(moved.connections);
   const shared = new URL(page.url()).search;
   const copy = await context.newPage();
   for (const file of [twin, snapshot]) {
     await world(copy, file);
-    expect.soft(await state(copy), file).toMatchObject({ positions, layout, theme: moved.theme });
+    expect.soft(await state(copy), file).toMatchObject({ positions, connections, theme: moved.theme });
     await copy.goto(address(file) + shared);
-    await expect.poll(async () => (await state(copy)).layout).toBe(moved.layout);
+    await expect.poll(async () => (await state(copy)).connections).toBe(moved.connections);
     await world(copy, file);
-    expect.soft((await state(copy)).layout, "a received layout stays in its link").toBe(layout);
+    expect.soft((await state(copy)).connections, "a received Show connections toggle stays in its link").toBe(connections);
   }
   await world(page, workbench);
-  expect(await state(page)).toMatchObject({ positions: moved.positions, layout: moved.layout });
+  expect(await state(page)).toMatchObject({ positions: moved.positions, connections: moved.connections });
 });
 
 test("standalone copies honour incoming places and leave the hosted navigation key alone", async ({ page }) => {

@@ -7,7 +7,7 @@ import { recognizeSharedViewInput } from "./search-bar";
 const sampleCompressed = compressSnapshot({
   ...DEFAULT_SNAPSHOT,
   view: "world",
-  worldMap: { pinned: { kind: "piece", id: "explorer" }, layout: "flow" }
+  worldMap: { pinned: { kind: "piece", id: "explorer" }, connections: false }
 });
 
 describe("recognizeSharedViewInput", () => {

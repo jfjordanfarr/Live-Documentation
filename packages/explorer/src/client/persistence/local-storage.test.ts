@@ -158,15 +158,13 @@ describe("persisted 3D discovery defaults", () => {
     expect(restoreTuning("forceGraph", `{"groupWrappers":${saved},"gravity":0.03}`).forceGraph).toMatchObject({ groupWrappers: "skin", gravity: 0.03 });
   });
 
-  it("defaults directoryLayout to structure and structureLines to hover-file while preserving explicit choices (2026-11-25)", () => {
+  it("defaults directoryLayout to structure, ignores retired structureLines, and clamps veilFrost (2026-12-15)", () => {
     const defaults = getDefaultTuning();
     expect(defaults.localMap.directoryLayout).toBe("structure");
     // Structure was called the grid until 2026-12-04, and was the default then too: a saved "grid" opens as it.
     expect(restoreLocalMap('{"directoryLayout":"grid"}').directoryLayout).toBe("structure");
-    expect(defaults.forceGraph.structureLines).toBe("hover-file");
     expect(restoreLocalMap('{"directoryLayout":"flow"}')).toMatchObject({ directoryLayout: "flow" });
-    expect(restoreTuning("forceGraph", '{"structureLines":"on-demand"}').forceGraph.structureLines).toBe("on-demand");
-    expect(restoreTuning("forceGraph", '{"structureLines":"none"}').forceGraph.structureLines).toBe("none");
+    expect(restoreTuning("forceGraph", '{"structureLines":"none","gravity":0.03}').forceGraph).toEqual({ ...defaults.forceGraph, gravity: 0.03 });
     expect(defaults.forceGraph.veilFrost).toBe(0.65);
     expect(restoreTuning("forceGraph", '{"veilFrost":0.25}').forceGraph.veilFrost).toBe(0.25);
     expect(restoreTuning("forceGraph", '{"veilFrost":1.8}').forceGraph.veilFrost).toBe(1);
@@ -221,6 +219,26 @@ describe("saving only what a person changed (2026-10-22)", () => {
     const restored = applyPersistedUi(defaults(), readPersistedUi());
     expect(restored.tuning.forceGraph.gravity).toBe(0.03);
     expect(restored.tuning.history.axis).toBe(getDefaultTuning().history.axis);
+  });
+
+  it("persists per-surface Show Connections overrides only when away from surface defaults (2026-12-15)", () => {
+    vi.useFakeTimers();
+    const store = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value), removeItem: (key: string) => store.delete(key) },
+      setTimeout,
+      clearTimeout
+    });
+    createPersistUiScheduler(() => ({
+      ...defaults(),
+      showConnections: { "3d-flow": true, "2d-flow": false, "2d-structure": false, "3d-structure": false }
+    })).schedule();
+    vi.advanceTimersByTime(150);
+    expect(JSON.parse(store.get(PERSISTED_UI_KEY)!)).toEqual({
+      version: PERSISTED_UI_VERSION,
+      showConnections: { "3d-flow": true, "2d-flow": false }
+    });
+    expect(readPersistedUi()?.showConnections).toEqual({ "3d-flow": true, "2d-flow": false });
   });
 
   it("keeps explicit Off and gravity through a save and reload without changing the storage version", () => {

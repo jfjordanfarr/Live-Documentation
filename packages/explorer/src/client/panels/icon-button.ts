@@ -45,6 +45,13 @@ export const STRUCTURE_ICON = '<rect x="3.5" y="3.5" width="7" height="7" rx="1.
  */
 export const FLOW_ICON = '<circle cx="5.5" cy="6.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M8 6.5c5.5 0 2.5 11 8 11"/>';
 
+/**
+ * Show Connections, resting connection visibility across World Map, 3D Local Map, and 2D Local Map (2026-12-15):
+ * one pin fanning smoothly into two partner pins via horizontal-tangent Bézier wires — visually distinct from
+ * Flow's diagonal S-curve, Structure's 2×2 grid, and Connected Group's five-node hub-and-spokes X.
+ */
+export const CONNECTIONS_ICON = '<circle cx="5.5" cy="12" r="2.2"/><circle cx="18" cy="7" r="2.1"/><circle cx="18" cy="17" r="2.1"/><path d="M7.7 12h1.8c2.6 0 2.9-5 6.4-5M9.5 12c2.6 0 2.9 5 6.4 5"/>';
+
 /** The item's additional commands. */
 export const MORE_ICON = '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></g>';
 

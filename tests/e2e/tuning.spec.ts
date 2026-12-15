@@ -69,8 +69,9 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Chamber joined 3D Layout -> Appearance on 2026-12-07 to toggle the settled World-Primitive Terrarium enclosure (74 controls).
   // Door Pull joined 3D Layout -> Forces on 2026-12-07 to tune exterior doorway outward tug live (75 controls).
   // Text Resistance, Name Growth, and Control Resistance left 2D Layout on 2026-12-11 when Pure-GPU Monotonic 2D Zoom
-  // retired discrete CSS zoom-look breakpoints (72 controls, matching tuning-levers.test.ts).
-  await expect(controls).toHaveCount(72);
+  // retired discrete CSS zoom-look breakpoints (72 controls).
+  // Structure Lines left 3D Layout -> Appearance on 2026-12-15 when the unified Show Connections toolbar toggle replaced it (71 controls).
+  await expect(controls).toHaveCount(71);
   // Palette display label renamed from "Today" to "Legacy" while keeping value="today" backwards-compatible.
   await expect(page.locator('#tuning-palette option[value="today"]')).toHaveText("Legacy");
   const facts = await controls.evaluateAll(elements => elements.map(element => {

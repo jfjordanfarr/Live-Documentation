@@ -427,11 +427,29 @@ export type DirectoryLayout = "structure" | "flow";
  */
 export const DIRECTORY_LAYOUTS: readonly DirectoryLayout[] = ["structure", "flow"];
 
-/** When 3D Structure draws file-to-file reference lines across the directory tree (a trial of 2026-11-24; Hover + Path default since 2026-11-25). */
-export type StructureLines = "on-demand" | "hover-file" | "none";
+/**
+ * The five independent view × arrangement surfaces for resting connection visibility (`Show Connections`, 2026-12-15):
+ * World Map and 2D Flow (Isolate) default `true` (on) because neither carries 3D membranes without wires;
+ * 3D Flow (`C`), 3D Structure, and 2D Structure default `false` (quiet rest with interactive reveal & honest hidden count).
+ */
+export type ConnectionSurface = "world" | "3d-flow" | "3d-structure" | "2d-flow" | "2d-structure";
 
-/** Every Structure Lines choice, in the order the control offers them; the first, hover-file (Hover + Path), is the default since 2026-11-25. */
-export const STRUCTURE_LINES: readonly StructureLines[] = ["hover-file", "on-demand", "none"];
+/** All valid connection-visibility surface keys. */
+export const CONNECTION_SURFACES: readonly ConnectionSurface[] = ["world", "3d-flow", "3d-structure", "2d-flow", "2d-structure"];
+
+/** Per-surface explicit overrides of `Show Connections`; omitted entries inherit {@link defaultShowConnections}. */
+export type ShowConnectionsMap = Partial<Record<ConnectionSurface, boolean>>;
+
+/** Canonical resting default for `Show Connections` on each view × arrangement surface (zero hidden thresholds). */
+export function defaultShowConnections(surface: ConnectionSurface): boolean {
+  return surface === "world" || surface === "2d-flow";
+}
+
+/** Resolve whether resting connections are enabled on `surface`, falling back to {@link defaultShowConnections}. */
+export function isShowConnectionsEnabled(overrides: ShowConnectionsMap | undefined, surface: ConnectionSurface): boolean {
+  const value = overrides?.[surface];
+  return typeof value === "boolean" ? value : defaultShowConnections(surface);
+}
 
 /**
  * Apical/basal vertical polarity and outward radial X-Z doorway pull in 3D Flow (a trial of 2026-12-07):
@@ -637,8 +655,6 @@ export interface ForceGraphTuning {
   scanGrowth: ScanGrowth;
   /** The rhythm the scan trial plays at (`ScanPace`). */
   scanPace: ScanPace;
-  /** When 3D Structure draws file-to-file reference lines across the directory tree (`StructureLines`, 2026-11-24). */
-  structureLines: StructureLines;
   /** Independent frostedness of veiled directory and cluster membranes (`0` = clear glass, `0.65` = etched frost, `1` = heavy frost, 2026-12-06). */
   veilFrost: number;
   /** 3D Flow apical/basal polarity regime (defaults to `FLOW_POLARITIES[0]` = `"hyphae"`, 2026-12-07). */
@@ -675,6 +691,11 @@ export interface ExplorerState {
    * symbols may still override it via `reading`.
    */
   showDescriptions?: boolean;
+  /**
+   * Per-surface explicit overrides for resting connection visibility (`Show Connections`, 2026-12-15).
+   * Omitted entries use {@link defaultShowConnections}.
+   */
+  showConnections?: ShowConnectionsMap;
   /** Deliberate reading overrides, shared independently of pinning; temporary hover is view-local. */
   reading?: readonly ReadingChoice[];
   /** Independent exploration branches, retained across perspectives. */

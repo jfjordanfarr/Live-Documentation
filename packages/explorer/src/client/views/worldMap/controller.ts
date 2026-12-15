@@ -14,7 +14,7 @@ import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/
 
 import { escapeHtml } from "../../graph-helpers";
 import { activePalette, mix, whenPaletteChanges, type WorldForm } from "../../palette";
-import { CLOSE_ICON, FLOW_ICON, STRUCTURE_ICON, iconButton } from "../../panels/icon-button";
+import { CLOSE_ICON, CONNECTIONS_ICON, iconButton } from "../../panels/icon-button";
 import type { WorldMapUrlState } from "../../persistence/compressed-url-state";
 import { parseInitialState } from "../../persistence/url-state";
 import { referenceKey, referenceRowName } from "../../reference";
@@ -24,12 +24,11 @@ import {
   GRID,
   autoPlace,
   clamp,
-  clearDock,
   corners,
   coveredArea,
-  dockScale,
   doorLabelGap,
   drawOrder,
+  framePinSubjects,
   groundCurve,
   hitPieceFootprint,
   inRect,
@@ -56,7 +55,7 @@ import {
   type ScreenBox,
   type Wall
 } from "./layout";
-import { quietConnections, regionsOf, roadCrosses, type WorldCrossing, type WorldFocus, type WorldLayout, type WorldModel, type WorldRoad } from "./model";
+import { focusConnectionIds, focusEquals, quietConnections, regionsOf, roadCrosses, type WorldCrossing, type WorldFocus, type WorldModel, type WorldRoad } from "./model";
 import {
   MIN_ELEVATION,
   REST_ELEVATION,
@@ -105,14 +104,13 @@ const LABEL_MOVES = [...labelMoves([0, -14], SHIFTS), ...labelMoves([0, 14], SHI
 /** The longest strand a piece hangs, in board pixels: the longest `drawStrands` draws. */
 const LONGEST_STRAND = 26;
 
-export type { WorldLayout };
-
-/** The same two ends as the Flow toolbar tool. Only the drawing is fixed, names and labels come from the graph. */
-const CONNECTION_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">${FLOW_ICON}</svg>`;
-const FLOW_WORDS = "Flow: show connections from files and the board";
+/** The shared connections glyph used on the toolbar and wire links. Only the drawing is fixed, names come from the graph. */
+const CONNECTION_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">${CONNECTIONS_ICON}</svg>`;
+const CONNECTIONS_ON_WORDS = "Show connections: hide resting connections on this board";
+const CONNECTIONS_OFF_WORDS = "Show connections: draw resting connections on this board";
 
 /**
- * The board's tools, four groups parted by rules: turning the camera, Structure or Flow, what else the board shows, and
+ * The board's tools, four groups parted by rules: turning the camera, Show connections, what else the board shows, and
  * the layout. Each is an icon with its name, and its key where it has one, in its tooltip (the owner, 2026-10-30:
  * "everything is an icon and text only appears when it is user-authored"). The drawings are the application's own.
  */
@@ -125,14 +123,10 @@ const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: bo
     { act: "rotr", label: "Turn right", key: "E", drawing: '<path d="M15.75 5.5A7.5 7.5 0 1 1 8.25 5.5"/><path d="M7.35 8.9 8.25 5.5 4.85 4.6"/>' },
     { act: "tilt", label: "Look straight down", key: "T", toggle: true, drawing: '<path d="M12 3 20 7.5 12 12 4 7.5Z" fill="currentColor"/><path d="M4 7.5v9L12 21l8-4.5v-9M12 12v9"/>' }
   ],
-  // Structure and Flow come all the way up to the World Map (the owner, 2026-12-05: "I outright _needed_ to have a view
-  // of the world map with no connectors drawn at all. And I suspect the 'Structure'/'Flow' idea comes allllll the way up
-  // to the world map."), with the same names and drawings as in the two Local Maps. The board does no rearranging
-  // between the two (2026-12-06: "the world map might do less rearranging or even no rearranging between the two"):
-  // every thing stays where it stands, and Structure only stops drawing the wires between them.
+  // One unified Show Connections toggle across World Map, 3D, and 2D (2026-12-15): nothing on the board moves when
+  // resting connections are hidden or drawn; hovering, focusing, or pinning reveals direct connections interactively.
   [
-    { act: "structure", label: "Structure", toggle: true, words: "Structure: the things where they stand, no connections drawn", drawing: STRUCTURE_ICON },
-    { act: "flow", label: "Flow", toggle: true, words: FLOW_WORDS, drawing: FLOW_ICON }
+    { act: "connections", label: "Show connections", toggle: true, words: CONNECTIONS_ON_WORDS, drawing: CONNECTIONS_ICON }
   ],
   [
     { act: "under", label: "Built on", key: "U", toggle: true, drawing: '<path d="M12 4 20 8.5 12 13 4 8.5Z"/><path d="m4 12.5 8 4.5 8-4.5M4 16.5 12 21l8-4.5"/>' },
@@ -153,7 +147,12 @@ export type Hover = WorldFocus;
 export type { WorldMapUrlState };
 
 /** A live board supplies defaults even for choices a shared link omits. */
-type BoardState = Required<WorldMapUrlState>;
+interface BoardState {
+  pinned: Hover | null;
+  pins: readonly Hover[];
+  under: boolean;
+  connections: boolean;
+}
 
 /** What the controller is given: where to draw, the board and its join, the graph, and the doors out of the view. */
 export interface WorldMapOptions {
@@ -171,8 +170,7 @@ export interface WorldMapOptions {
   onOpenReference?: (line: WireLine) => void;
   /**
    * Opens a thing's folder in the Local Map: the wheel past half the view, a double-click, or the link in its pinned
-   * panel. Where the way down carries the question, with the files that carry the thing's wires; carries the World
-   * Map's active Structure/Flow layout so entry routes scale-consistently.
+   * panel. Where the way down carries the question, with the files that carry the thing's wires.
    */
   onOpenThing?: (thing: OpenedThing) => void;
   /**
@@ -193,28 +191,22 @@ export interface WorldMapOptions {
   onPinnedThing?: (thing: { name: string; folder: string } | null) => void;
   /** Initial World Map state restored from a shared `?s=` link without overwriting viewer localStorage. */
   initialState?: WorldMapUrlState;
-  /** Notified when the pin, Built on or layout changes. */
+  /** Notified when pins, Built on, or Show Connections changes. */
   onStateChange?: (state: BoardState) => void;
 }
 
 /**
- * A thing as its way down hands it to the page: its board name, its folder, the World Map's active layout at entry,
- * and, where the question is carried, every file that carries its wires, in the order a picture should take them.
+ * A thing as its way down hands it to the page: its board name, its folder, and, where the question is carried, every
+ * file that carries its wires, in the order a picture should take them.
  */
 export interface OpenedThing {
   name: string;
   folder: string;
   wireFiles?: string[];
-  worldLayout?: WorldLayout;
 }
 
-/**
- * A door as its way down hands it to the page: resolved to its declaring (or calling) file and real public symbol,
- * together with the World Map's active layout at entry.
- */
-export interface OpenedDoor extends ResolvedDoorTarget {
-  worldLayout?: WorldLayout;
-}
+/** A door as its way down hands it to the page: resolved to its declaring (or calling) file and real public symbol. */
+export type OpenedDoor = ResolvedDoorTarget;
 
 interface Door {
   key: string;
@@ -289,6 +281,7 @@ export class WorldMapController {
   private readonly onPinnedThing?: WorldMapOptions["onPinnedThing"];
   private readonly onStateChange?: WorldMapOptions["onStateChange"];
   private pendingInitialPin: Hover | null = null;
+  private pendingInitialPins: Hover[] = [];
 
   private readonly world: HTMLElement;
   private readonly svg: SVGSVGElement;
@@ -330,17 +323,27 @@ export class WorldMapController {
   private touched: Hover | null = null;
   private rest: PointerRest = NO_REST;
   private restTimer = 0;
-  private pinned: Hover | null = null;
+  /** Ordered multi-pin trail; the active hop drives the evidence panel and lights its direct connections brightly. */
+  private pins: Hover[] = [];
+  private activePin: Hover | null = null;
+  /** Most recent canvas click target so double-clicking an already-active piece still enters it even after click 1 unpinned it. */
+  private lastClickTarget: { h: Hover; at: number } | null = null;
+  /** Incremented whenever manual camera input or a new pin cancels an active 1-hop framing tween. */
+  private frameToken = 0;
   private under = false;
   private snap = false;
   private theme: "light" | "dark" = "light";
-  /** Structure or Flow: whether the wires between things are drawn. Flow until a person chooses, kept per board. */
-  private layout: WorldLayout = "flow";
+  /** Whether resting connections between things are drawn (`true` by default on World Map, remembered per board). */
+  private showConnections = true;
   /**
-   * The roads and crossings Structure leaves undrawn at this moment: every one but those of the subject hovered, focused
-   * or pinned, and, while Built on is pressed, the dotted lines of one thing standing on another's code.
+   * The roads and crossings Show Connections (Off) leaves undrawn at this moment: every one but those of any active or
+   * trailed focus (hovered, focused, or pinned), and, while Built on is pressed, the dotted stand lines.
    */
   private quiet = new Set<string>();
+
+  private get pinned(): Hover | null {
+    return this.activePin;
+  }
   private instant = false;
   private drag: Drag | null = null;
   private lastPointer: Point2 = [0, 0];
@@ -374,6 +377,7 @@ export class WorldMapController {
     this.onPinnedThing = options.onPinnedThing;
     this.onStateChange = options.onStateChange;
     this.pendingInitialPin = options.initialState?.pinned ?? null;
+    this.pendingInitialPins = options.initialState?.pins ? [...options.initialState.pins] : [];
 
     this.root.innerHTML = "";
     this.world = element("div", "world", this.root);
@@ -441,10 +445,10 @@ export class WorldMapController {
     this.bench = this.benchAround();
     this.pivot = { x: this.bench.x + this.bench.w / 2, y: this.bench.y + this.bench.d / 2 };
     this.restoreTheme();
-    this.restoreLayout();
-    if (options.initialState?.layout) {
-      this.layout = options.initialState.layout;
-      this.world.dataset.layout = this.layout;
+    this.restoreConnections();
+    if (typeof options.initialState?.connections === "boolean") {
+      this.showConnections = options.initialState.connections;
+      this.world.dataset.connections = this.showConnections ? "on" : "off";
     }
     if (options.initialState?.under === true) {
       this.under = true;
@@ -473,16 +477,12 @@ export class WorldMapController {
   render(): void {
     this.draw();
     this.fit();
-    if (this.pendingInitialPin) {
+    if (this.pendingInitialPin || this.pendingInitialPins.length > 0) {
       const target = this.pendingInitialPin;
+      const trail = this.pendingInitialPins;
       this.pendingInitialPin = null;
-      if (this.isValidFocus(target)) {
-        this.pinned = target;
-        this.evidence.dataset.pin = "";
-        this.applyHover();
-        this.revealPin(target, false);
-        this.sayPinnedThing();
-      }
+      this.pendingInitialPins = [];
+      this.restorePinsFromUrl(target, trail, false);
     }
   }
 
@@ -1512,7 +1512,7 @@ export class WorldMapController {
     const tags = [...this.layers.labels.querySelectorAll<SVGElement>("text.w-tag")];
     const doorLabels = [...this.svg.querySelectorAll<SVGElement>("text.w-doorlabel")];
     for (const node of [...roads, ...pieces, ...tokens, ...tags]) {
-      node.classList.remove("dim", "dim-soft");
+      node.classList.remove("dim", "dim-soft", "dim-trail", "dim-trail-piece");
     }
     for (const node of doorLabels) {
       node.style.display = "none";
@@ -1648,6 +1648,56 @@ export class WorldMapController {
         }
       }
     }
+
+    // Earlier hops in a multi-pin trail stay gently visible beneath the active hop rather than snapping off.
+    if (this.pins.length > 1 && this.activePin) {
+      const doorRoads = new Map<string, readonly string[]>(this.doors.map((door) => [door.key, door.roads]));
+      const trailRoads = new Set<string>();
+      const trailPieces = new Set<string>();
+      for (const prior of this.pins) {
+        if (focusEquals(prior, this.activePin)) continue;
+        for (const id of focusConnectionIds(this.model, prior, doorRoads)) {
+          trailRoads.add(id);
+        }
+        if (prior.kind === "piece") {
+          trailPieces.add(prior.id);
+        } else if (prior.kind === "door") {
+          const door = this.doors.find((candidate) => candidate.key === prior.id);
+          if (door) trailPieces.add(door.piece);
+        } else if (prior.kind === "road") {
+          const road = this.model.roads.find((candidate) => candidate.id === prior.id);
+          if (road) {
+            trailPieces.add(road.from);
+            trailPieces.add(road.to);
+          }
+        } else if (prior.kind === "region") {
+          const region = this.model.regions.find((candidate) => candidate.name === prior.id);
+          for (const piece of region?.pieces ?? []) trailPieces.add(piece);
+        }
+      }
+      for (const node of roads) {
+        const id = node.dataset.road ?? node.dataset.crossing ?? "";
+        if (node.classList.contains("dim") && trailRoads.has(id)) {
+          node.classList.remove("dim");
+          node.classList.add("dim-trail");
+        }
+      }
+      for (const node of tags) {
+        const id = node.dataset.tagRoad ?? node.dataset.tagCrossing ?? "";
+        if (node.classList.contains("dim") && trailRoads.has(id)) {
+          node.classList.remove("dim");
+          node.classList.add("dim-trail");
+        }
+      }
+      for (const node of pieces) {
+        const piece = node.dataset.piece ?? "";
+        if (node.classList.contains("dim-soft") && trailPieces.has(piece)) {
+          node.classList.remove("dim-soft");
+          node.classList.add("dim-trail-piece");
+        }
+      }
+    }
+
     // A pin fixes the dock before placing door names. A peek fits around the names after they settle.
     this.quietRoads(h);
     if (this.pinned) this.showEvidence(h);
@@ -1656,44 +1706,49 @@ export class WorldMapController {
   }
 
   /**
-   * Structure's quiet board: every wire, dotted stand line and crossing goes undrawn, and the things stand where they
-   * stood. A thing hovered, focused or pinned shows its own connections and no others, and so does a door, a wire pinned
-   * from a panel or a crossing; a region, a token or nothing keeps the board calm. Built on, pressed, asks for what
-   * things are built on and draws the stand lines with its tokens. Flow draws everything, as the board always has.
+   * Quiet board when Show Connections is Off: every resting wire, dotted stand line and crossing goes undrawn while
+   * things stay where they stand. Any hovered, focused or pinned item (including earlier hops in a multi-pin trail)
+   * reveals its own connections, and Built on still shows stand lines with its tokens.
    */
   private quietRoads(h: Hover | null): void {
     const doorRoads = new Map<string, readonly string[]>(this.doors.map((door) => [door.key, door.roads]));
-    this.quiet = quietConnections(this.model, this.layout, this.under, h, doorRoads);
+    const focuses: readonly Hover[] = this.pins.length > 0 ? this.pins : (h ? [h] : []);
+    this.quiet = quietConnections(this.model, this.showConnections, this.under, focuses, doorRoads);
     for (const node of this.svg.querySelectorAll<SVGElement>(".w-road-group")) {
       node.classList.toggle("quiet", this.quiet.has(node.dataset.road ?? node.dataset.crossing ?? ""));
     }
     // A crossing's tag goes with its sleeve, by its own style, so that settling passes it by unread.
     for (const node of this.layers.labels.querySelectorAll<SVGElement>("text.w-tag")) {
-      const selected = (h?.kind === "piece" || h?.kind === "road" || h?.kind === "door") && !node.classList.contains("dim");
+      const selected = (h?.kind === "piece" || h?.kind === "road" || h?.kind === "door")
+        && !node.classList.contains("dim")
+        && !node.classList.contains("dim-trail");
       const hidden = this.quiet.has(node.dataset.tagRoad ?? node.dataset.tagCrossing ?? "");
       node.style.display = hidden || (node.classList.contains("caption") && !selected) ? "none" : "";
     }
-    this.syncFlowCue();
+    this.syncConnectionsCue();
   }
 
   /**
-   * Honest sign of hidden connections on the Flow button while Structure leaves wires undrawn, matching the 2D and 3D
-   * Local Maps' neutral dot cue and count in the tooltip and accessible description.
+   * Honest sign of hidden connections on the Show Connections button while resting wires are suppressed, matching the
+   * 2D and 3D Local Maps' neutral dot cue and exact hidden count in the tooltip and accessible description.
    */
-  private syncFlowCue(): void {
-    const flow = this.button("flow");
-    if (!flow) {
+  private syncConnectionsCue(): void {
+    const toggle = this.button("connections");
+    if (!toggle) {
       return;
     }
-    const hidden = this.layout === "structure" ? this.quiet.size : 0;
-    flow.classList.toggle("has-unshown-connections", hidden > 0);
-    if (hidden > 0) {
-      const words = `${hidden} ${hidden === 1 ? "connection" : "connections"} hidden on this board. Switch to Flow to draw them.`;
-      flow.title = words;
-      flow.setAttribute("aria-description", words);
+    const hidden = this.showConnections ? 0 : this.quiet.size;
+    toggle.classList.toggle("has-unshown-connections", hidden > 0);
+    if (this.showConnections) {
+      toggle.title = CONNECTIONS_ON_WORDS;
+      toggle.removeAttribute("aria-description");
+    } else if (hidden > 0) {
+      const words = `${hidden} ${hidden === 1 ? "connection" : "connections"} hidden on this board. Show connections to draw them.`;
+      toggle.title = words;
+      toggle.setAttribute("aria-description", words);
     } else {
-      flow.title = FLOW_WORDS;
-      flow.removeAttribute("aria-description");
+      toggle.title = CONNECTIONS_OFF_WORDS;
+      toggle.removeAttribute("aria-description");
     }
     this.syncTooltip();
   }
@@ -1706,13 +1761,15 @@ export class WorldMapController {
       return;
     }
     const pinned = this.pinned !== null && this.pinned.kind === h.kind && this.pinned.id === h.id;
-    if (pinned && box.dataset.pin === `${h.kind}:${h.id}`) {
+    const pinId = pinned ? `${h.kind}:${h.id}` : "";
+    const pinCount = pinned ? String(this.pins.length) : "";
+    if (pinned && box.dataset.pin === pinId && box.dataset.pinCount === pinCount) {
       return;
     }
     const keyboardWasHere = box.contains(document.activeElement);
     const lists: Array<() => string> = [];
     const { head, body } = this.evidenceFor(h, pinned, lists);
-    // The head holds what the panel is about and, pinned, its close control; it stays at the top while the rest scrolls.
+    // The head holds what the panel is about and, pinned, its clear-trail and close controls; sticky while the rest scrolls.
     box.innerHTML = `<div class="head">${head}</div>${body}`;
     // A system can own the entire scan. Build the lists of files and sample evidence only on first opening.
     for (const details of box.querySelectorAll<HTMLDetailsElement>("details[data-list]")) {
@@ -1721,14 +1778,23 @@ export class WorldMapController {
     }
     box.style.display = "block";
     box.classList.toggle("pinned", pinned);
-    box.dataset.pin = pinned ? `${h.kind}:${h.id}` : "";
+    box.dataset.pin = pinId;
+    box.dataset.pinCount = pinCount;
     if (pinned) {
+      const headEl = box.querySelector(".head");
+      if (this.pins.length > 1) {
+        const clear = element("button", "world-clear-pins", undefined, `Clear ${this.pins.length} pins`);
+        clear.type = "button";
+        clear.title = "Clear all pinned items (Esc)";
+        clear.addEventListener("click", () => this.unpin());
+        headEl?.append(clear);
+      }
       const close = iconButton("Close", CLOSE_ICON);
       close.className = "close";
       close.title = "Close (Esc)";
       close.setAttribute("aria-keyshortcuts", "Escape");
       close.addEventListener("click", () => this.unpin());
-      box.querySelector(".head")?.append(close);
+      headEl?.append(close);
       box.setAttribute("role", "region");
       box.setAttribute("aria-labelledby", "world-evidence-title");
     } else {
@@ -2148,9 +2214,13 @@ export class WorldMapController {
     return `<a class="file" href="${escapeHtml(localMapHref(file))}" data-file="${escapeHtml(file)}">${escapeHtml(text)}</a>`;
   }
 
-  /** Pins what the pointer is on, so the panel stays and every name in it is a link. */
+  /**
+   * Pins a target into the multi-pin hop trail and makes it the active hop (promoting it if already pinned). Earlier
+   * pinned targets remain in the trail with dimmed connections so hopping A → B → C keeps peripheral context.
+   */
   pin(h: Hover, alternatives: string[] = []): void {
-    this.pinned = h;
+    this.pins = [...this.pins.filter((item) => !focusEquals(item, h)), h];
+    this.activePin = h;
     this.evidence.dataset.pin = "";
     this.applyHover();
     // A near tie belongs to this press only. Following or sharing any one of these pins that wire alone.
@@ -2168,7 +2238,34 @@ export class WorldMapController {
     this.emitStateChange();
   }
 
-  /** Clear the dock only when pinning or arriving at a shared selection. A deliberate pan or orbit always wins. */
+  /** Click semantics on the board: clicking the active pinned item unpins it; clicking anything else hops to it. */
+  private togglePin(h: Hover, alternatives: string[] = []): void {
+    if (focusEquals(this.activePin, h)) {
+      this.removePin(h);
+      return;
+    }
+    this.pin(h, alternatives);
+  }
+
+  /** Removes one pin from the trail, promoting the previous pin (or clearing cleanly when none remain). */
+  private removePin(h: Hover): void {
+    const remaining = this.pins.filter((item) => !focusEquals(item, h));
+    if (remaining.length === 0) {
+      this.unpin();
+      return;
+    }
+    this.pins = remaining;
+    this.activePin = remaining[remaining.length - 1];
+    this.evidence.dataset.pin = "";
+    this.applyHover();
+    this.sayPinnedThing();
+    this.emitStateChange();
+  }
+
+  /**
+   * Frames the pinned subject and its 1-hop neighbours at the current bearing clear of the bottom-left dock. Cancels
+   * immediately on any manual pan, orbit, wheel, or camera key so deliberate camera moves always win.
+   */
   private revealPin(h: Hover, animate: boolean): void {
     if (this.tour.on || (h.kind !== "piece" && h.kind !== "road" && h.kind !== "door")) return;
     const rect = this.evidence.getBoundingClientRect();
@@ -2189,26 +2286,59 @@ export class WorldMapController {
       }
     }
     for (const name of pieces) subjects.push(this.pieceBox(name));
-    const dock = { left: 0, top: rect.top - this.svgTop() - 8, right: rect.right - this.svgLeft() + 8, bottom: this.viewport().height };
+    const { width, height } = this.viewport();
+    const dock = { left: 0, top: rect.top - this.svgTop() - 8, right: rect.right - this.svgLeft() + 8, bottom: height };
     const room = this.panelRoom();
-    const [dx, dy] = clearDock(subjects, dock, room);
-    if (!dx && !dy) return;
-    const scale = dockScale(this.model.pieces.map((piece) => this.pieceBox(piece.name)), dock, room, [dx, dy]);
+    const allPieces = this.model.pieces.map((piece) => this.pieceBox(piece.name));
+    const minScale = width <= 760 ? 0.8 : 0.45;
+    const frame = framePinSubjects(subjects, allPieces, dock, room, { minScale });
+    if (!frame) return;
+    const token = ++this.frameToken;
     const start = this.screen;
     let previous = start;
     const pan = (t: number): void => {
-      if (this.pinned !== h || this.drag || this.screen !== previous || !this.world.isConnected) return;
+      if (this.frameToken !== token || !focusEquals(this.pinned, h) || this.drag || this.screen !== previous || !this.world.isConnected) return;
       const step = smooth(t);
-      const factor = 1 + (scale - 1) * step;
+      const factor = 1 + (frame.scale - 1) * step;
       this.screen = previous = {
-        x: dock.right + (start.x - dock.right) * factor + dx * scale * step,
-        y: dock.top + (start.y - dock.top) * factor + dy * scale * step,
+        x: frame.anchor[0] + (start.x - frame.anchor[0]) * factor + frame.dx * step,
+        y: frame.anchor[1] + (start.y - frame.anchor[1]) * factor + frame.dy * step,
         k: start.k * factor
       };
       this.applyCamera();
     };
-    if (animate) void this.tween(200, pan);
+    if (animate) void this.tween(260, pan);
     else pan(1);
+  }
+
+  /** Restores pins from URL state without overwriting local preferences or emitting a redundant URL write. */
+  private restorePinsFromUrl(pinned: Hover | null | undefined, trail: readonly Hover[] | undefined, keepSameRoad: boolean): void {
+    const validTrail: Hover[] = [];
+    for (const item of trail ?? []) {
+      if (this.isValidFocus(item) && !validTrail.some((existing) => focusEquals(existing, item))) {
+        validTrail.push(item);
+      }
+    }
+    const validPin = pinned && this.isValidFocus(pinned) ? pinned : (validTrail.length ? validTrail[validTrail.length - 1] : null);
+    if (validPin) {
+      const nextPins = [...validTrail.filter((item) => !focusEquals(item, validPin)), validPin];
+      const sameRoad = keepSameRoad && validPin.kind === "road" && this.activePin?.kind === "road" && validPin.id === this.activePin.id && nextPins.length === this.pins.length;
+      this.pins = nextPins;
+      this.activePin = validPin;
+      if (!sameRoad) this.evidence.dataset.pin = "";
+      this.applyHover();
+      this.revealPin(validPin, false);
+      if (sameRoad && this.world.closest(".view-container.active")) {
+        this.evidence.querySelector<HTMLElement>(".follow[aria-current]")?.focus({ preventScroll: true });
+        this.hideTooltip();
+      }
+    } else {
+      this.pins = [];
+      this.activePin = null;
+      this.evidence.dataset.pin = "";
+      this.applyHover();
+    }
+    this.sayPinnedThing();
   }
 
   /** On a return or a colleague’s first visit, identify the checked reference within this exact wire. */
@@ -2233,7 +2363,7 @@ export class WorldMapController {
 
   /** Current shareable World Map state for `?s=` links. */
   urlState(): BoardState {
-    return { pinned: this.pinned, under: this.under, layout: this.layout };
+    return { pinned: this.activePin, pins: [...this.pins], under: this.under, connections: this.showConnections };
   }
 
   /**
@@ -2242,11 +2372,12 @@ export class WorldMapController {
    */
   applyUrlState(next?: WorldMapUrlState): void {
     this.pendingInitialPin = null;
-    if (next?.layout === "structure" || next?.layout === "flow") {
-      this.layout = next.layout;
-      this.world.dataset.layout = this.layout;
+    this.pendingInitialPins = [];
+    if (typeof next?.connections === "boolean") {
+      this.showConnections = next.connections;
+      this.world.dataset.connections = this.showConnections ? "on" : "off";
     } else {
-      this.restoreLayout();
+      this.restoreConnections();
     }
     const nextUnder = next?.under === true;
     const underChanged = this.under !== nextUnder;
@@ -2256,18 +2387,7 @@ export class WorldMapController {
     if (underChanged || this.doors.length === 0 || (nextUnder && this.tokens.length === 0)) {
       this.draw();
     }
-    const validPin = next?.pinned && this.isValidFocus(next.pinned) ? next.pinned : null;
-    // Returning to the same wire keeps its inspected row, keyboard target and scroll position.
-    const sameRoad = validPin?.kind === "road" && this.pinned?.kind === "road" && validPin.id === this.pinned.id;
-    this.pinned = validPin;
-    if (!sameRoad) this.evidence.dataset.pin = "";
-    this.applyHover();
-    if (validPin) this.revealPin(validPin, false);
-    if (sameRoad && this.world.closest(".view-container.active")) {
-      this.evidence.querySelector<HTMLElement>(".follow[aria-current]")?.focus({ preventScroll: true });
-      this.hideTooltip();
-    }
-    this.sayPinnedThing();
+    this.restorePinsFromUrl(next?.pinned, next?.pins, true);
   }
 
   private isValidFocus(h: Hover): boolean {
@@ -2317,17 +2437,19 @@ export class WorldMapController {
   }
 
   /**
-   * Lets go of the pinned thing. The keyboard returns from a panel to its piece (a wire's source), unless the
-   * caller is leaving the board.
+   * Lets go of every pinned item. The keyboard returns from a panel to its piece (a wire's source), unless the caller
+   * is leaving the board.
    */
   unpin(returnFocus = true): void {
-    const from = this.pinned;
+    const from = this.activePin;
+    const hadPins = this.pins.length > 0 || from !== null;
     const keyboardWasHere = this.evidence.contains(document.activeElement);
-    this.pinned = null;
+    this.pins = [];
+    this.activePin = null;
     this.evidence.dataset.pin = "";
     this.applyHover();
     this.sayPinnedThing();
-    if (from !== null) {
+    if (hadPins) {
       this.emitStateChange();
     }
     if (returnFocus && keyboardWasHere && from) {
@@ -2375,7 +2497,7 @@ export class WorldMapController {
       const centre = this.lidCorners(name).reduce<Point2>((sum, p) => [sum[0] + p[0] / 4, sum[1] + p[1] / 4], [0, 0]);
       this.zoomBy((0.3 * width) / span, centre[0], centre[1]);
     }
-    this.onOpenThing({ name: piece.name, folder: piece.folder, worldLayout: this.layout, ...(carries ? { wireFiles: wireFilesOf(this.model, piece.name) } : null) });
+    this.onOpenThing({ name: piece.name, folder: piece.folder, ...(carries ? { wireFiles: wireFilesOf(this.model, piece.name) } : null) });
   }
 
   /** Resolves a drawn door on the board to its declaring (or calling) file and real symbol in the graph. */
@@ -2405,7 +2527,7 @@ export class WorldMapController {
     if (!this.carriesQuestion()) {
       this.unpin(false);
     }
-    this.onOpenDoor({ ...target, worldLayout: this.layout });
+    this.onOpenDoor(target);
   }
 
   /** Enters a file-backed served door directly from a piece's pinned panel `offers` list. */
@@ -2417,7 +2539,7 @@ export class WorldMapController {
     if (!this.carriesQuestion()) {
       this.unpin(false);
     }
-    this.onOpenDoor({ name, ...(kind ? { kind } : {}), piece, role: "offers", file, ...(symbol ? { symbol } : {}), worldLayout: this.layout });
+    this.onOpenDoor({ name, ...(kind ? { kind } : {}), piece, role: "offers", file, ...(symbol ? { symbol } : {}) });
   }
 
   /** Opens a wire as the files at its two ends, from the link in its pinned panel; the wire stays pinned on the board. */
@@ -2463,6 +2585,7 @@ export class WorldMapController {
     on(svg, "contextmenu", (event: Event) => event.preventDefault());
 
     on(svg, "pointerdown", (event: PointerEvent) => {
+      this.frameToken++;
       const orbit = event.button === 2 || event.button === 1 || event.shiftKey;
       const target = event.target as Element;
       const origin: Point2 = [this.svgLeft(), this.svgTop()];
@@ -2559,8 +2682,10 @@ export class WorldMapController {
         const alternatives: string[] = [];
         const h = this.hoverAt(drag.target, [drag.x0 - drag.origin[0], drag.y0 - drag.origin[1]], alternatives);
         if (h) {
-          this.pin(h, alternatives);
+          this.lastClickTarget = { h, at: performance.now() };
+          this.togglePin(h, alternatives);
         } else {
+          this.lastClickTarget = null;
           this.unpin();
         }
       }
@@ -2571,9 +2696,11 @@ export class WorldMapController {
       this.rest = NO_REST;
       this.touched = null;
       svg.classList.remove("hover-piece");
-      if (!this.drag && !this.pinned) {
+      if (!this.drag) {
         this.hover = null;
-        this.applyHover();
+        if (!this.pinned) {
+          this.applyHover();
+        }
       }
     });
     this.disposers.push(() => window.clearTimeout(this.restTimer));
@@ -2582,6 +2709,7 @@ export class WorldMapController {
       if (event.target instanceof Element && event.target.closest(".world-help, .world-evidence, .world-tour")) {
         return;
       }
+      this.frameToken++;
       event.preventDefault();
       const sx = event.clientX - this.svgLeft();
       const sy = event.clientY - this.svgTop();
@@ -2592,9 +2720,12 @@ export class WorldMapController {
       }
     }, { passive: false });
 
-    on(svg, "dblclick", () => {
-      if (this.pinned?.kind === "door") this.enterDoor(this.pinned.id);
-      else if (this.pinned?.kind === "piece") this.enter(this.pinned.id);
+    on(svg, "dblclick", (event: MouseEvent) => {
+      const recent = this.lastClickTarget && performance.now() - this.lastClickTarget.at < 600 ? this.lastClickTarget.h : null;
+      const underPointer = this.hoverAt(event.target as Element, [event.clientX - this.svgLeft(), event.clientY - this.svgTop()]);
+      const target = recent ?? this.pinned ?? underPointer;
+      if (target?.kind === "door") this.enterDoor(target.id);
+      else if (target?.kind === "piece") this.enter(target.id);
     });
 
     // A key is the map's while the World Map is the view, outside any field where it types, and not used by another
@@ -2642,16 +2773,21 @@ export class WorldMapController {
         return;
       }
       if (key === "q") {
+        this.frameToken++;
         void this.rotateBy(-Math.PI / 2);
       } else if (key === "e") {
+        this.frameToken++;
         void this.rotateBy(Math.PI / 2);
       } else if (key === "f") {
+        this.frameToken++;
         this.fit();
       } else if (key === "t") {
+        this.frameToken++;
         void this.topDown();
       } else if (key === "u") {
         this.setUnder(!this.under);
       } else if (key === "r") {
+        this.frameToken++;
         this.resetLayout();
       } else if (key === "g") {
         this.setSnap(!this.snap);
@@ -2664,16 +2800,15 @@ export class WorldMapController {
         return;
       }
       const actions: Record<string, () => void> = {
-        rotl: () => void this.rotateBy(-Math.PI / 2),
-        rotr: () => void this.rotateBy(Math.PI / 2),
-        tilt: () => void this.topDown(),
-        structure: () => this.setLayout("structure"),
-        flow: () => this.setLayout("flow"),
+        rotl: () => { this.frameToken++; void this.rotateBy(-Math.PI / 2); },
+        rotr: () => { this.frameToken++; void this.rotateBy(Math.PI / 2); },
+        tilt: () => { this.frameToken++; void this.topDown(); },
+        connections: () => this.setConnections(!this.showConnections),
         under: () => this.setUnder(!this.under),
         snap: () => this.setSnap(!this.snap),
         theme: () => this.setTheme(this.theme === "dark" ? "light" : "dark"),
-        fit: () => this.fit(),
-        reset: () => this.resetLayout(),
+        fit: () => { this.frameToken++; this.fit(); },
+        reset: () => { this.frameToken++; this.resetLayout(); },
         save: () => this.saveBoard()
       };
       actions[button.dataset.act ?? ""]?.();
@@ -3003,7 +3138,7 @@ export class WorldMapController {
    */
   private syncButtons(): void {
     const resetStands = this.beforeReset !== null;
-    for (const [act, on] of [["tilt", looksDown(this.camera)], ["structure", this.layout === "structure"], ["flow", this.layout === "flow"], ["under", this.under], ["snap", this.snap], ["theme", this.theme === "dark"], ["reset", resetStands]] as Array<[string, boolean]>) {
+    for (const [act, on] of [["tilt", looksDown(this.camera)], ["connections", this.showConnections], ["under", this.under], ["snap", this.snap], ["theme", this.theme === "dark"], ["reset", resetStands]] as Array<[string, boolean]>) {
       this.button(act)?.setAttribute("aria-pressed", String(on));
     }
     const reset = this.button("reset");
@@ -3057,20 +3192,20 @@ export class WorldMapController {
     this.syncButtons();
   }
 
-  /** The board's active layout: Structure or Flow. */
-  currentLayout(): WorldLayout {
-    return this.layout;
+  /** Whether resting connections on this board are shown (`true`) or revealed interactively (`false`). */
+  showsConnections(): boolean {
+    return this.showConnections;
   }
 
   /**
-   * Draws the board as Structure, its things alone where they stand, or as Flow, with the wires between them; nothing
-   * moves between the two. Remembered for this board, as its things' places are.
+   * Toggles resting connections on or off without moving any piece on the board. Remembered per board, as its things'
+   * places are.
    */
-  setLayout(layout: WorldLayout): void {
-    this.layout = layout;
-    this.world.dataset.layout = layout;
+  setConnections(value: boolean): void {
+    this.showConnections = value;
+    this.world.dataset.connections = value ? "on" : "off";
     try {
-      if (this.storageKey) window.localStorage.setItem(`${this.storageKey}.layout`, layout);
+      if (this.storageKey) window.localStorage.setItem(`${this.storageKey}.connections`, value ? "on" : "off");
     } catch {
       // Storage may be unavailable; the choice lives for the page.
     }
@@ -3079,16 +3214,16 @@ export class WorldMapController {
     this.emitStateChange();
   }
 
-  private restoreLayout(): void {
+  private restoreConnections(): void {
     try {
-      const stored = this.storageKey && window.localStorage.getItem(`${this.storageKey}.layout`);
-      if (stored === "structure" || stored === "flow") {
-        this.layout = stored;
+      const stored = this.storageKey && window.localStorage.getItem(`${this.storageKey}.connections`);
+      if (stored === "on" || stored === "off") {
+        this.showConnections = stored === "on";
       }
     } catch {
       // Storage may be unavailable.
     }
-    this.world.dataset.layout = this.layout;
+    this.world.dataset.connections = this.showConnections ? "on" : "off";
     this.syncButtons();
   }
 
@@ -3208,10 +3343,10 @@ export class WorldMapController {
     const wanting = this.model.issues.length ? `<h4>Wanting</h4><p>What the join found wanting on this board, as <b>live-documentation:board</b> prints it.</p><ul class="w-wanting-list">${this.model.issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("")}</ul>` : "";
     this.help.innerHTML = `<h3>World Map</h3><p>Each thing on the board can represent a system, a database or a site. A hollow piece has no folder in this scan. It may be outside the scan or still planned. Click one for its facts. A tinted region holds the things inside it.</p>${wanting}
 <h4>Doors and wires</h4><p><i class="offers" style="border-color:var(--w-offers)"></i><b>offers</b>, <i style="border-color:var(--w-uses)"></i><b>uses</b>, as inside a system. A dot marks the using end of a dependency on the ground. A still dashed wire is a connection the board author drew. A warm sleeve marks a crossing. A reference alone cannot tell us what ran. A dashed door with a short stub marks an unmatched reference or an unused declaration.</p>
-<h4>Structure and Flow</h4><p><b>Flow</b> draws every wire, stand line and crossing. <b>Structure</b> draws none, and nothing on the board moves: a thing you hover or pin shows its own, and <b>built on</b> still lays out what things share.</p>
+<h4>Show connections</h4><p><b>Show connections</b> toggles resting wires, stand lines and crossings without moving anything on the board. Off keeps the board quiet and marks the button with a dot while connections stay hidden; hovering, focusing, or pinning a thing reveals its own, and <b>built on</b> still lays out what things share.</p>
 <h4>What a thing stands on</h4><p>Dotted lines join things whose files refer to one another. Longer dashes on the ground mark dependencies drawn by the author. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. <b>built on</b> lays out what two or more things share.</p>
-<h4>Pinned</h4><p>Click a thing to pin it. Choose a connected name to visit it, or its wire to see the evidence. Open either file or follow a reference into the Local Map to see both ends.</p>
-<h4>Inside a thing</h4><p>Wheel into a thing, double-click it, or follow <b>open</b> in its pinned panel: in <b>Structure</b> it opens in the 3D Local Map on its folder; in <b>Flow</b> it opens in the Local Map. Double-click a door, or follow <b>open</b> in its panel, to enter the 2D Local Map in <b>Flow</b> pinned straight to that doorway's symbol. Back or World Map in the sidebar leads back to the board.</p>
+<h4>Pinned trail</h4><p>Click a thing to pin it and hop across neighbours by clicking another thing or following names in its panel — earlier hops stay gently visible beneath the active hop. Click the active pinned thing again to unpin it, or click empty board / press <kbd>Esc</kbd> to clear all pins.</p>
+<h4>Inside a thing</h4><p>Wheel into a thing, double-click it, or follow <b>open</b> in its pinned panel to enter the Local Map. Double-click a door, or follow <b>open</b> in its panel, to enter the 2D Local Map in <b>Flow</b> pinned straight to that doorway's symbol. Back or World Map in the sidebar leads back to the board.</p>
 <h4>Moving around</h4><p>Drag to pan. Right-drag or <kbd>Shift</kbd>-drag to orbit. Wheel to zoom. Drag a thing to move it; <b>save board</b> writes the positions into the board text.</p>
 <p><kbd>Q</kbd> <kbd>E</kbd> turn · <kbd>T</kbd> top-down · <kbd>F</kbd> fit · <kbd>U</kbd> built on · <kbd>G</kbd> snap · <kbd>D</kbd> dark · <kbd>R</kbd> reset, and again to put back · <kbd>Esc</kbd> let go</p><p>The keys work while the board has the keyboard: click it, or <kbd>Tab</kbd> to it.</p>
 <button data-act="tour">walk me through it</button>`;
@@ -3322,7 +3457,7 @@ export class WorldMapController {
       tilt: () => this.topDown(),
       orbit: (azimuthDegrees, elevationDegrees, ms) => this.orbitTo((azimuthDegrees * Math.PI) / 180, (elevationDegrees * Math.PI) / 180, ms),
       under: (value) => this.setUnder(value),
-      layout: (layout) => this.setLayout(layout),
+      connections: (value) => this.setConnections(value),
       snap: (value) => this.setSnap(value),
       theme: (theme) => this.setTheme(theme),
       help: (value) => this.toggleHelp(value),
@@ -3344,7 +3479,7 @@ export class WorldMapController {
       move: (name, x, y) => { if (this.positions.has(name)) { this.positions.set(name, unitsToPixels([x, y])); this.forgetReset(); this.savePositions(); this.draw(); } },
       reset: () => this.resetLayout(),
       boardText: () => this.boardText(),
-      state: () => ({ theta: this.camera.theta, phi: this.camera.phi, k: this.screen.k, under: this.under, layout: this.layout, snap: this.snap, theme: this.theme, hover: this.hover, pinned: this.pinned, positions: Object.fromEntries([...this.positions].map(([name, pixels]) => [name, pixelsToUnits(pixels)])) }),
+      state: () => ({ theta: this.camera.theta, phi: this.camera.phi, k: this.screen.k, under: this.under, connections: this.showConnections, snap: this.snap, theme: this.theme, hover: this.hover, pinned: this.pinned, pins: [...this.pins], positions: Object.fromEntries([...this.positions].map(([name, pixels]) => [name, pixelsToUnits(pixels)])) }),
       pieces: () => this.model.pieces.map((piece) => piece.name),
       roads: () => this.model.roads.map((road) => road.id),
       doors: () => this.doors.map((door) => door.key),
@@ -3378,8 +3513,8 @@ export interface WorldMapApi {
   tilt: () => Promise<void>;
   orbit: (azimuthDegrees: number, elevationDegrees: number, ms?: number) => Promise<void>;
   under: (value: boolean) => void;
-  /** Draws the board as Structure or as Flow. */
-  layout: (layout: WorldLayout) => void;
+  /** Toggles resting connections on or off without moving pieces. */
+  connections: (value: boolean) => void;
   snap: (value: boolean) => void;
   theme: (theme: "light" | "dark") => void;
   help: (value?: boolean) => void;
@@ -3392,7 +3527,7 @@ export interface WorldMapApi {
   move: (name: string, x: number, y: number) => void;
   reset: () => void;
   boardText: () => string;
-  state: () => { theta: number; phi: number; k: number; under: boolean; layout: WorldLayout; snap: boolean; theme: string; hover: Hover | null; pinned: Hover | null; positions: Record<string, Point2> };
+  state: () => { theta: number; phi: number; k: number; under: boolean; connections: boolean; snap: boolean; theme: string; hover: Hover | null; pinned: Hover | null; pins: Hover[]; positions: Record<string, Point2> };
   pieces: () => string[];
   roads: () => string[];
   doors: () => string[];

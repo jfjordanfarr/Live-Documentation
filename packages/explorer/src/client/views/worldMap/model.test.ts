@@ -144,7 +144,7 @@ describe("buildWorldModel", () => {
       const alone = buildWorldModel(board, { ...joined, wires: [wire] }, graph);
       expect([...alone.roads, ...alone.crossings][0].id).toBe(ids[index]);
     }
-    expect(quietConnections(view, "structure", false, null).size).toBe(view.roads.length);
+    expect(quietConnections(view, false, false, null).size).toBe(view.roads.length);
   });
 
   it("makes a token of what two or more pieces stand on", () => {
@@ -176,53 +176,60 @@ describe("quietConnections", () => {
   const callInside = model.roads.find((road) => road.from === "portal" && road.to === "gateway")!;
   const doorRoads = new Map<string, readonly string[]>([["offers:gateway:POST api/pay", [callInside.id]]]);
 
-  it("draws every road and crossing in Flow", () => {
-    expect([...quietConnections(model, "flow", false, null, doorRoads)]).toEqual([]);
-    expect([...quietConnections(model, "flow", true, { kind: "piece", id: "portal" }, doorRoads)]).toEqual([]);
+  it("draws every road and crossing when Show Connections is On", () => {
+    expect([...quietConnections(model, true, false, null, doorRoads)]).toEqual([]);
+    expect([...quietConnections(model, true, true, { kind: "piece", id: "portal" }, doorRoads)]).toEqual([]);
   });
 
-  it("hides every road in Structure at rest, without double-counting crossings already carried by a call", () => {
+  it("hides every road when Show Connections is Off at rest, without double-counting crossings already carried by a call", () => {
     // CLOUD>ON-PREM is carried by gateway>warehouse, so only the three roads are quiet (exact count = 3).
-    expect([...quietConnections(model, "structure", false, null, doorRoads)].sort()).toEqual(
+    expect([...quietConnections(model, false, false, null, doorRoads)].sort()).toEqual(
       [standsRoad.id, callAcross.id, callInside.id].sort()
     );
   });
 
   it("also hides a standalone declared crossing that no call road carries", () => {
     const standalone = { ...model, roads: [standsRoad, callInside] };
-    expect([...quietConnections(standalone, "structure", false, null)].sort()).toEqual(
+    expect([...quietConnections(standalone, false, false, null)].sort()).toEqual(
       [model.crossings[0].id, standsRoad.id, callInside.id].sort()
     );
   });
 
-  it("reveals only the focused piece's own roads in Structure, including shared-library stand lines", () => {
+  it("reveals only the focused piece's own roads when Show Connections is Off, including shared-library stand lines", () => {
     // Hovering or pinning contracts (a shared library) reveals its stand line and leaves call roads hidden.
-    expect([...quietConnections(model, "structure", false, { kind: "piece", id: "contracts" }, doorRoads)].sort()).toEqual(
+    expect([...quietConnections(model, false, false, { kind: "piece", id: "contracts" }, doorRoads)].sort()).toEqual(
       [callAcross.id, callInside.id].sort()
     );
     // Hovering or pinning portal reveals only portal>gateway.
-    expect([...quietConnections(model, "structure", false, { kind: "piece", id: "portal" }, doorRoads)].sort()).toEqual(
+    expect([...quietConnections(model, false, false, { kind: "piece", id: "portal" }, doorRoads)].sort()).toEqual(
       [standsRoad.id, callAcross.id].sort()
+    );
+  });
+
+  it("keeps earlier hops' roads un-quiet across a multi-pin trail so hop dimming never snaps prior context off", () => {
+    // Trail [portal, contracts]: portal>gateway and gateway>contracts stay un-quiet; gateway>warehouse remains hidden.
+    expect([...quietConnections(model, false, false, [{ kind: "piece", id: "portal" }, { kind: "piece", id: "contracts" }], doorRoads)].sort()).toEqual(
+      [callAcross.id]
     );
   });
 
   it("reveals a focused door's, road's or crossing's own roads, and keeps regions/tokens calm", () => {
-    expect([...quietConnections(model, "structure", false, { kind: "door", id: "offers:gateway:POST api/pay" }, doorRoads)].sort()).toEqual(
+    expect([...quietConnections(model, false, false, { kind: "door", id: "offers:gateway:POST api/pay" }, doorRoads)].sort()).toEqual(
       [standsRoad.id, callAcross.id].sort()
     );
-    expect([...quietConnections(model, "structure", false, { kind: "road", id: callAcross.id }, doorRoads)].sort()).toEqual(
+    expect([...quietConnections(model, false, false, { kind: "road", id: callAcross.id }, doorRoads)].sort()).toEqual(
       [standsRoad.id, callInside.id].sort()
     );
-    expect([...quietConnections(model, "structure", false, { kind: "crossing", id: model.crossings[0].id }, doorRoads)].sort()).toEqual(
+    expect([...quietConnections(model, false, false, { kind: "crossing", id: model.crossings[0].id }, doorRoads)].sort()).toEqual(
       [standsRoad.id, callInside.id].sort()
     );
-    expect([...quietConnections(model, "structure", false, { kind: "region", id: "CLOUD" }, doorRoads)].sort()).toEqual(
+    expect([...quietConnections(model, false, false, { kind: "region", id: "CLOUD" }, doorRoads)].sort()).toEqual(
       [standsRoad.id, callAcross.id, callInside.id].sort()
     );
   });
 
-  it("keeps stand lines visible in Structure while Built on is pressed", () => {
-    expect([...quietConnections(model, "structure", true, null, doorRoads)].sort()).toEqual(
+  it("keeps stand lines visible when Show Connections is Off while Built on is pressed", () => {
+    expect([...quietConnections(model, false, true, null, doorRoads)].sort()).toEqual(
       [callAcross.id, callInside.id].sort()
     );
   });

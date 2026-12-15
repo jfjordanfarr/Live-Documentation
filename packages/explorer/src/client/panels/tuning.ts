@@ -8,7 +8,7 @@
 import { applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, DIRECTION_MARKS, FLOW_POLARITIES, FRAME_CHOICES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, STRUCTURE_LINES, WAY_DOWNS, WHILE_MOVING, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, DIRECTION_MARKS, FLOW_POLARITIES, FRAME_CHOICES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, WHILE_MOVING, type ExplorerState, type FrameChoice } from "../types";
 import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
 
@@ -106,7 +106,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const groupWrappersSelect = document.getElementById("tuning-force-group-wrappers") as HTMLSelectElement | null;
   const scanGrowthSelect = document.getElementById("tuning-force-scan-growth") as HTMLSelectElement | null;
   const scanPaceSelect = document.getElementById("tuning-force-scan-pace") as HTMLSelectElement | null;
-  const structureLinesSelect = document.getElementById("tuning-force-structure-lines") as HTMLSelectElement | null;
   const flowPolaritySelect = document.getElementById("tuning-force-flow-polarity") as HTMLSelectElement | null;
   const chamberStyleSelect = document.getElementById("tuning-force-chamber-style") as HTMLSelectElement | null;
 
@@ -221,7 +220,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     if (groupWrappersSelect) groupWrappersSelect.value = state.tuning.forceGraph.groupWrappers;
     if (scanGrowthSelect) scanGrowthSelect.value = state.tuning.forceGraph.scanGrowth;
     if (scanPaceSelect) scanPaceSelect.value = state.tuning.forceGraph.scanPace;
-    if (structureLinesSelect) structureLinesSelect.value = state.tuning.forceGraph.structureLines;
     if (flowPolaritySelect) flowPolaritySelect.value = state.tuning.forceGraph.flowPolarity;
     if (chamberStyleSelect) chamberStyleSelect.value = state.tuning.forceGraph.chamberStyle;
 
@@ -438,14 +436,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
       state.tuning.forceGraph.scanPace = SCAN_PACES.find(choice => choice === scanPaceSelect.value) ?? SCAN_PACES[0];
       onTuningChange();
       onScanGrowth();
-    });
-  }
-  // When 3D Structure draws file-to-file reference wires across the tree (2026-11-24): updates appearance without reheating.
-  if (structureLinesSelect) {
-    structureLinesSelect.addEventListener("change", () => {
-      state.tuning.forceGraph.structureLines = STRUCTURE_LINES.find(choice => choice === structureLinesSelect.value) ?? STRUCTURE_LINES[0];
-      onTuningChange();
-      if (state.view === "map" && state.perspective === "3d") onRender();
     });
   }
   // Apical/basal vertical polarity and outward doorway pull in 3D Flow (2026-12-07).

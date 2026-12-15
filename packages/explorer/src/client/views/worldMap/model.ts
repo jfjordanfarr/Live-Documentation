@@ -188,13 +188,20 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
   return { title: board.title, pieces, regions, roads, crossings, tokens, positions, issues };
 }
 
-/** Which of the board's two pictures is drawn: Structure, the things alone where they stand, or Flow, with what connects them. */
-export type WorldLayout = "structure" | "flow";
-
 /** What the pointer, keyboard or pin is on: enough for pure rules to tell which connections belong to it. */
 export interface WorldFocus {
   kind: "piece" | "road" | "token" | "door" | "region" | "crossing";
   id: string;
+}
+
+/** Stable identity key for a World Map focus target. */
+export function focusKey(focus: WorldFocus): string {
+  return `${focus.kind}:${focus.id}`;
+}
+
+/** Whether two World Map focus targets refer to the same board item. */
+export function focusEquals(left: WorldFocus | null | undefined, right: WorldFocus | null | undefined): boolean {
+  return Boolean(left && right && left.kind === right.kind && left.id === right.id);
 }
 
 /** The region a piece is in, at every depth, nearest first. */
@@ -219,41 +226,58 @@ export function roadCrosses(model: Pick<WorldModel, "pieces" | "regions">, road:
   return (from.includes(crossing.from) && to.includes(crossing.to)) || (from.includes(crossing.to) && to.includes(crossing.from));
 }
 
-/**
- * The road and standalone crossing ids left undrawn by Structure: none in Flow; in Structure, every road and standalone
- * crossing except those of the focused piece, door, road or crossing, and — while Built on is pressed — the dotted stand
- * lines of one piece standing on another's code. Crossings already carried on a call road are not listed separately, so
- * the set's size is the exact count of hidden connections for the Flow button's cue.
- */
-export function quietConnections(
+/** The road and crossing ids directly revealed by one focused piece, door, road or crossing. */
+export function focusConnectionIds(
   model: Pick<WorldModel, "pieces" | "regions" | "roads" | "crossings">,
-  layout: WorldLayout,
-  under: boolean,
-  focus: WorldFocus | null,
+  focus: WorldFocus,
   doorRoads: ReadonlyMap<string, readonly string[]> = new Map()
 ): Set<string> {
-  const quiet = new Set<string>();
-  if (layout !== "structure") {
-    return quiet;
-  }
   const shown = new Set<string>();
-  if (focus?.kind === "piece") {
+  if (focus.kind === "piece") {
     for (const road of model.roads) {
       if (road.from === focus.id || road.to === focus.id) {
         shown.add(road.id);
       }
     }
-  } else if (focus?.kind === "door") {
+  } else if (focus.kind === "door") {
     for (const id of doorRoads.get(focus.id) ?? []) {
       shown.add(id);
     }
-  } else if (focus?.kind === "road") {
+  } else if (focus.kind === "road") {
     shown.add(focus.id);
-  } else if (focus?.kind === "crossing") {
+  } else if (focus.kind === "crossing") {
     const crossing = model.crossings.find((candidate) => candidate.id === focus.id);
     shown.add(focus.id);
     for (const road of crossing ? model.roads.filter((candidate) => candidate.kind === "call" && roadCrosses(model, candidate, crossing)) : []) {
       shown.add(road.id);
+    }
+  }
+  return shown;
+}
+
+/**
+ * The road and standalone crossing ids left undrawn when Show Connections is Off: none when On; when Off, every road
+ * and standalone crossing except those belonging to any active or trailed focus (hovered, focused, or pinned), and —
+ * while Built on is pressed — the dotted stand lines of one piece standing on another's code. Crossings already carried
+ * on a call road are not listed separately, so the set's size is the exact count of hidden connections for the
+ * Show Connections button's cue.
+ */
+export function quietConnections(
+  model: Pick<WorldModel, "pieces" | "regions" | "roads" | "crossings">,
+  showConnections: boolean,
+  under: boolean,
+  focus: WorldFocus | readonly WorldFocus[] | null,
+  doorRoads: ReadonlyMap<string, readonly string[]> = new Map()
+): Set<string> {
+  const quiet = new Set<string>();
+  if (showConnections) {
+    return quiet;
+  }
+  const focuses: readonly WorldFocus[] = focus === null ? [] : Array.isArray(focus) ? focus : [focus];
+  const shown = new Set<string>();
+  for (const item of focuses) {
+    for (const id of focusConnectionIds(model, item, doorRoads)) {
+      shown.add(id);
     }
   }
   for (const road of model.roads) {

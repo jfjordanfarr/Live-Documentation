@@ -346,6 +346,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   }
   /** Rendered membrane group index for `nodeId` (`-1` when absent or membranes hidden). */
   membraneGroupOf(nodeId: string): number { return this.membranes.groupIndexOf(nodeId); }
+  /** Signature of the currently built membrane membership, updated whenever rendered membrane groups change. */
+  membraneMembershipSig(): string { return this.lastMembraneMembershipSig; }
   /** Defer large-graph membrane rebuilds until reveal & physics settle, flushing once cleanly at rest. */
   setMembraneDeferred(deferred: boolean): void {
     const next = Boolean(deferred);

@@ -97,15 +97,18 @@ test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, to
   await structureBtn.click();
   await settled2D(page);
 
-  await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
-  await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
-  expect(await cardIds(page), "Structure regroups the shown dependency cards without adding unasked sibling files").toEqual(flowCards);
+    const showConnectionsBtn = page.getByRole("button", { name: "Show connections", exact: true });
+    await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(showConnectionsBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
+    expect(await cardIds(page), "Structure regroups the shown dependency cards without adding unasked sibling files").toEqual(flowCards);
 
-  const unshownCount = Number(await page.locator("#map-connections").getAttribute("data-unshown-connections"));
-  expect(unshownCount, "hidden inter-file connections are counted honestly").toBeGreaterThan(0);
-  await expect(flowBtn).toHaveClass(/has-unshown-connections/);
-  await expect(flowBtn).toHaveAttribute("title", new RegExp(`^${unshownCount} connections? among shown files\\. Switch to Flow`, "u"));
+    const unshownCount = Number(await page.locator("#map-connections").getAttribute("data-unshown-connections"));
+    expect(unshownCount, "hidden inter-file connections are counted honestly").toBeGreaterThan(0);
+    await expect(showConnectionsBtn).toHaveClass(/has-unshown-connections/);
+    await expect(showConnectionsBtn).toHaveAttribute("title", new RegExp(`^${unshownCount} connections? hidden among shown files\\. Show connections`, "u"));
+    await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
 
   const cliCard = page.locator(`#map-container .node-card[data-id="${cli}"]`);
   await expect(cliCard).toHaveClass(/file-pinned/);
@@ -159,13 +162,25 @@ test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, to
   await settled2D(page);
   await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
   await expect(structureBtn).toHaveAttribute("aria-pressed", "false");
-  await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
+  await expect(showConnectionsBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(showConnectionsBtn).not.toHaveClass(/has-unshown-connections/);
   const returned = await page.locator("#map-connections .connection-path:not(.bundle-run)").evaluateAll(paths => ({
     wires: paths.length,
     references: paths.reduce((sum, el) => sum + (Number((el as SVGElement).dataset.references) || 1), 0)
   }));
   expect(returned.wires, "returning to Flow draws gathered pair wires among the shown files").toBeGreaterThan(20);
   expect(returned.references, "returning to Flow accounts for every wire Flow originally drew").toBeGreaterThanOrEqual(flowWireCount);
+
+  // Opt-in Quiet Isolate (2D Flow with Show Connections Off): suppresses resting wires with zero card movement, lights dot, and restores cleanly.
+  const cardsBeforeQuiet = await cardIds(page);
+  await showConnectionsBtn.click();
+  await expect(showConnectionsBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(showConnectionsBtn).toHaveClass(/has-unshown-connections/);
+  await expect(page.locator("#map-connections")).toHaveClass(/quiet-isolate/);
+  expect(await cardIds(page)).toEqual(cardsBeforeQuiet);
+  await showConnectionsBtn.click();
+  await expect(showConnectionsBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#map-connections")).not.toHaveClass(/quiet-isolate/);
 });
 
 test("Journey 2: pinning a file while already in 2D Structure stays calm with zero permanent wires and reveals hover wires plus folded conduits on demand", async ({ page }) => {
@@ -189,13 +204,15 @@ test("Journey 2: pinning a file while already in 2D Structure stays calm with ze
   await hubCard.locator(".local-file-pin").evaluate(button => (button as HTMLButtonElement).click());
   await settled2D(page);
 
-  // Stays in calm Structure: zero permanent file-to-file wires, types.ts clearly marked pinned, Flow dot lit.
+  // Stays in calm Structure: zero permanent file-to-file wires, types.ts clearly marked pinned, Show connections dot lit.
+  const showConnectionsBtn = page.getByRole("button", { name: "Show connections", exact: true });
   await expect(structureBtn).toHaveAttribute("aria-pressed", "true");
   await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
   await expect(hubCard).toHaveClass(/file-pinned/);
   await expect(hubCard.locator(".local-file-pin")).toHaveAttribute("aria-pressed", "true");
-  await expect(flowBtn).toHaveClass(/has-unshown-connections/);
+  await expect(showConnectionsBtn).toHaveClass(/has-unshown-connections/);
+  await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
   expect(Number(await page.locator("#map-connections").getAttribute("data-unshown-connections"))).toBeGreaterThan(0);
 
   // Fit and hover types.ts: draws clean on-demand hover wires and lights any closed-folder conduits touching it.

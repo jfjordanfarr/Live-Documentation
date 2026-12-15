@@ -11,7 +11,7 @@
 import { LAYOUT_PRESETS, readLayoutSettings, SEARCH_DEFAULTS } from "../layout-presets";
 import { DEFAULT_PALETTE, readPaletteName } from "../palette";
 import { readReadingChoices, type ReadingChoice } from "../reading-state";
-import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FLOW_POLARITIES, FRAME_CHOICES, FRAMINGS, HISTORY_GRANULARITIES, HUB_PINS, MAP_READS, MARBLE_CHOICES, STEPS, STRUCTURE_LINES, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, CONNECTION_SURFACES, defaultShowConnections, DIRECTORY_LAYOUTS, DIRECTION_MARKS, FLOW_POLARITIES, FRAME_CHOICES, FRAMINGS, HISTORY_GRANULARITIES, HUB_PINS, MAP_READS, MARBLE_CHOICES, STEPS, WAY_DOWNS, WHILE_MOVING, type ChangeEmphasis, type DiscoveryTarget, type HistoryAxis, type HistoryGranularity, type InspectionTarget, type LocalMapPerspective, type ExplorerFilters, type ShowConnectionsMap, type SpatialLayout, type SymbolOrder, type TuningConfig, type ViewName } from "../types";
 import { DEFAULT_DOOR_PULL } from "../views/forceGraphPolarity";
 import { ARRIVAL_REST_S } from "../views/localView/camera-intent";
 import { DEFAULT_RETURN_COST } from "../views/localView/cycle-order";
@@ -43,6 +43,8 @@ export type PersistedUi = {
   tuning?: SavedTuning;
   /** Whether inline card descriptions are shown by default; omitted when `true` (the default). */
   showDescriptions?: boolean;
+  /** Per-surface explicit overrides for resting connection visibility; only non-default entries are stored. */
+  showConnections?: ShowConnectionsMap;
 };
 
 /** Returns the factory-default filter set: all five Display checkboxes ticked (`true`). */
@@ -103,7 +105,7 @@ export const getDefaultTuning = (): TuningConfig => ({
     membraneDepth: null,
     ...LAYOUT_PRESETS.relaxed.localMap
   },
-  forceGraph: { ...LAYOUT_PRESETS.relaxed.forceGraph, coupling: 1.6, nodeSize: 4, symbolScale: 1, linkWidth: 1.5, nodeZoomResistance: 0.3, wireZoomResistance: 0.9, gravity: 0.015, componentSeparation: 0.2, chargeRange: 0, approximation: 0.3, linkStrength: 0.3, updateEnergy: 1, tether: 0.02, settleHold: 0.02, citedByPull: 1, revealFrames: 60, nameAt: 12, groupWrappers: "skin", shellDepth: 2, scanGrowth: "off", scanPace: "measured", structureLines: STRUCTURE_LINES[0], veilFrost: 0.65, flowPolarity: FLOW_POLARITIES[0], doorPull: DEFAULT_DOOR_PULL, chamberStyle: CHAMBER_STYLE_CHOICES[0] },
+  forceGraph: { ...LAYOUT_PRESETS.relaxed.forceGraph, coupling: 1.6, nodeSize: 4, symbolScale: 1, linkWidth: 1.5, nodeZoomResistance: 0.3, wireZoomResistance: 0.9, gravity: 0.015, componentSeparation: 0.2, chargeRange: 0, approximation: 0.3, linkStrength: 0.3, updateEnergy: 1, tether: 0.02, settleHold: 0.02, citedByPull: 1, revealFrames: 60, nameAt: 12, groupWrappers: "skin", shellDepth: 2, scanGrowth: "off", scanPace: "measured", veilFrost: 0.65, flowPolarity: FLOW_POLARITIES[0], doorPull: DEFAULT_DOOR_PULL, chamberStyle: CHAMBER_STYLE_CHOICES[0] },
   // The history's scrubber: steps laid out by date, linear time in which no month counts for more than another (the
   // owner, 2026-10-22), the ticks chosen by the number of steps, two steps a second when played, and, while the history
   // is shown, the files a step did not change dimmed so that the changed keep their own colour (Dim since 2026-11-15,
@@ -329,6 +331,18 @@ export const readPersistedUi = (): PersistedUi | null => {
     const showDescriptions = readBoolean(parsed.showDescriptions);
     if (showDescriptions !== undefined) {
       result.showDescriptions = showDescriptions;
+    }
+
+    const parsedConnections = getRecord(parsed, "showConnections");
+    if (parsedConnections) {
+      const overrides: ShowConnectionsMap = {};
+      for (const surface of CONNECTION_SURFACES) {
+        const val = readBoolean(parsedConnections[surface]);
+        if (val !== undefined && val !== defaultShowConnections(surface)) {
+          overrides[surface] = val;
+        }
+      }
+      if (Object.keys(overrides).length > 0) result.showConnections = overrides;
     }
 
     return result;
@@ -573,14 +587,24 @@ export const changedTuningFromDefaults = (tuning: TuningConfig, defaults: Tuning
  * Writes what of the filters and tuning differs from the defaults to localStorage after a 150ms debounce.
  */
 export const createPersistUiScheduler = (
-  getState: () => { filters: ExplorerFilters; tuning: TuningConfig; showDescriptions?: boolean }
+  getState: () => { filters: ExplorerFilters; tuning: TuningConfig; showDescriptions?: boolean; showConnections?: ShowConnectionsMap }
 ): PersistUiScheduler => delayedWrite(() => {
   try {
     const current = getState();
+    let showConnections: ShowConnectionsMap | undefined;
+    if (current.showConnections) {
+      const nonDefault: ShowConnectionsMap = {};
+      for (const surface of CONNECTION_SURFACES) {
+        const val = current.showConnections[surface];
+        if (typeof val === "boolean" && val !== defaultShowConnections(surface)) nonDefault[surface] = val;
+      }
+      if (Object.keys(nonDefault).length > 0) showConnections = nonDefault;
+    }
     const payload: PersistedUi = {
       version: PERSISTED_UI_VERSION,
       ...changedFromDefaults(current, { filters: getDefaultFilters(), tuning: getDefaultTuning() }),
-      ...(current.showDescriptions === false ? { showDescriptions: false } : null)
+      ...(current.showDescriptions === false ? { showDescriptions: false } : null),
+      ...(showConnections ? { showConnections } : null)
     };
     window.localStorage.setItem(PERSISTED_UI_KEY, JSON.stringify(payload));
   } catch {

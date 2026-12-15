@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlace, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, groundCurve, hitPieceFootprint, inRect, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
+import { autoPlace, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, framePinSubjects, groundCurve, hitPieceFootprint, inRect, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
 import { REST_ELEVATION, TOP_DOWN, bezierAt, pointInPolygon, project, ring, type Point2 } from "./projection";
 
 describe("solids and placement", () => {
@@ -386,6 +386,30 @@ describe("a pinned inspector", () => {
     expect(Math.abs(y)).toBe(0);
     expect(clearDock([{ ...clear, right: 990 }, obscured], dock, room)).toEqual([0, -90]);
     expect(clearDock([{ ...clear, right: 990, top: 100 }, obscured], dock, room)).toEqual([0, 0]);
+  });
+
+  it("frames off-screen 1-hop neighbours cleanly without zooming in, clamping gently on narrow/phone viewports", () => {
+    const inView = { left: 500, right: 600, top: 200, bottom: 300 };
+    expect(framePinSubjects([inView], [inView], dock, room)).toBeNull();
+
+    // Wide 1-hop span extending past the right edge: pans + zooms out cleanly within desktop [0.45, 1.0].
+    const leftEnd = { left: 420, right: 520, top: 200, bottom: 320 };
+    const offscreenRight = { left: 1320, right: 1440, top: 200, bottom: 320 };
+    const desktop = framePinSubjects([leftEnd, offscreenRight], [leftEnd, offscreenRight], dock, room, { minScale: 0.45 });
+    expect(desktop).not.toBeNull();
+    expect(desktop!.scale).toBeGreaterThanOrEqual(0.45);
+    expect(desktop!.scale).toBeLessThan(1);
+    const mapX = (x: number): number => desktop!.anchor[0] + (x - desktop!.anchor[0]) * desktop!.scale + desktop!.dx;
+    expect(mapX(leftEnd.left)).toBeGreaterThanOrEqual(room.left);
+    expect(mapX(offscreenRight.right)).toBeLessThanOrEqual(room.right);
+
+    // Narrow phone viewport clamps relative zoom-out to >= 0.80 so pieces stay legible.
+    const phoneRoom = { left: 8, top: 56, right: 382, bottom: 780 };
+    const phoneDock = { left: 0, top: 520, right: 336, bottom: 800 };
+    const phone = framePinSubjects([leftEnd, offscreenRight], [leftEnd, offscreenRight], phoneDock, phoneRoom, { minScale: 0.8 });
+    expect(phone).not.toBeNull();
+    expect(phone!.scale).toBeGreaterThanOrEqual(0.8);
+    expect(phone!.scale).toBeLessThanOrEqual(1);
   });
 });
 
