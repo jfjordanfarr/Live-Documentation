@@ -80,7 +80,20 @@ for (const pace of ["measured", "slower"] as const) {
 
     await observeGraph(page);
     await watchScan(page);
+    // The measured sample spends under 150 ms reading before the first file arrives. A busy renderer can
+    // jump that whole interval between frames. Step through the first reading, then let the real clock run.
+    if (pace === "measured") {
+      await page.clock.install({ time: new Date("2026-12-15T12:00:00Z") });
+      await page.clock.pauseAt(new Date("2026-12-15T12:01:00Z"));
+    }
     await page.goto(entry("/samples/estate/", "path", pace));
+    if (pace === "measured") {
+      await expect.poll(async () => {
+        await page.clock.runFor(32);
+        return (await scanLog(page)).some(seen => seen.scan === "reading");
+      }, { intervals: [0], timeout: 20_000 }).toBe(true);
+      await page.clock.resume();
+    }
     // The scan has played once its sign has been shown and is gone.
     await expect.poll(async () => { const log = await scanLog(page); return log.some(seen => seen.scan !== null) && log.at(-1)!.scan === null; },
       { timeout: 120_000, message: "the scan played to its end" }).toBe(true);
@@ -99,7 +112,7 @@ for (const pace of ["measured", "slower"] as const) {
     expect(listed, "the listing counts up").toEqual([...listed].sort((a, b) => a - b));
     expect(read[0], "the first pass finishes no file").toBe(0);
     expect(read, "the reading counts up").toEqual([...read].sort((a, b) => a - b));
-    // The estate's 36 files arrive within a third of a second at the measured pace, which the page may take in one
+    // The estate's 38 files arrive within a third of a second at the measured pace, which the page may take in one
     // cut; at the slower pace they are seen to arrive at several moments.
     expect(new Set(read).size, "the reading's count moved").toBeGreaterThan(pace === "slower" ? 2 : 1);
 

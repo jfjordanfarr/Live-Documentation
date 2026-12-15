@@ -61,6 +61,8 @@ const strength = (page: Page, selector: string, pseudo?: "::before" | "::after")
 test("an unsupported card stands back whole, its documentation's edge with it, and its name and Not supported yet stay readable", async ({ page }) => {
   await landOnTheTopLevel(page);
   const card = `#map-container .node-card[data-id="${UNSUPPORTED}"]`, read = `#map-container .node-card[data-id="${READ}"]`;
+  // Strength includes the enclosing view's entrance fade, outside the settled map.
+  await expect(page.locator("#view-map")).toHaveCSS("opacity", "1");
   // The unsupported card is documented, as the read one beside it is: its edge recedes with it, and the read card's does not.
   await expect(page.locator(card)).toHaveClass(/doc-backed/u);
   expect(await strength(page, card, "::after")).toBeLessThanOrEqual(0.5);
