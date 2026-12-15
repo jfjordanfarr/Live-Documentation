@@ -1,5 +1,5 @@
 /** Extract both calls on the controller and both uses of request types from the same stored form. */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, statSync } from "node:fs";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -89,9 +89,11 @@ const data = { scan: scan.name, role: GRAPHITE_VIVID.role, facts };
 const html = readFileSync(new URL("connections.html", import.meta.url), "utf8");
 const out = "dist/Journey/";
 mkdirSync(out, { recursive: true });
+const explorer = "../Print/Estate.html";
+assert.ok(statSync(out + explorer).isFile());
 writeFileSync(out + "connections.json", JSON.stringify(data, null, 2) + "\n");
 writeFileSync(
   out + "Connections.html",
-  html.replace("/* SCAN */ null", () => JSON.stringify(data).replaceAll("<", "\\u003c")),
+  html.replace("/* SCAN */ null", () => JSON.stringify({ ...data, explorer }).replaceAll("<", "\\u003c")),
 );
 console.log(scan.name, Object.keys(facts));

@@ -139,7 +139,7 @@ function draw(){
  s+=wire(type,707,q?202:353,807,356,q,active==="post");
  s+=label(X(363),145,types?"HTTP":route.toUpperCase(),"minor")+label(X(757),145,"Code","minor");
  $("map").innerHTML=s;
- $("live").href="../Print/Estate.html?s="+encodeURIComponent(current.location);
+ $("live").href=data.explorer+"?s="+encodeURIComponent(current.location);
  const notes={
    post:"<b>Gateway offers POST.</b> Choose PaymentRequest to see Post use a type on that same row. The dotted end in Portal stops at the file. The scan does not name the method that sent the request.",
    get:"<b>Same window, different operation.</b> Only the selected row changes. The code reference on the other side is independent. Try PaymentQuery and look for where the line ends.",

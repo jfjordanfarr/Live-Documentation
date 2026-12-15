@@ -48,11 +48,12 @@ body.original .trial{display:none}
 <figure><svg role="img" aria-label="The two files and their selected window"></svg><figcaption>3D</figcaption></figure>
 <figure><svg role="img" aria-label="From the client's Internals to the selected controller method"></svg><figcaption>2D</figcaption></figure>
 </section>
-<footer><span id="caption">One request and reply, illustrated from code. The three views show the same call.</span><a id="orbit" href="../Daylight/Start.html">Try lighting ↗</a><a id="live">Open in Explorer ↗</a><a id="sheet">Print sheet ↗</a></footer>
+<footer><span id="caption">One request and reply, illustrated from code. The three views show the same call.</span><a id="orbit">Try lighting ↗</a><a id="live">Open in Explorer ↗</a><a id="sheet">Print sheet ↗</a></footer>
 </main>
 <script>
-const {role,captures} = /* FRAMES */ null
+const {role,captures,orbit} = /* FRAMES */ null
 const id=x=>document.getElementById(x)
+id("orbit").href=orbit
 const svg=[...document.querySelectorAll("svg")]
 let verb="POST",near=true,bare=false,time=0,frame=0
 const rects={world:[400,118,394,241],closer:[304,80,556,292],room:[486,164,734,566],rows:[422,271,700,362],both:[422,271,700,362],file:[422,271,700,362],lock:[422,271,700,362],hold:[422,271,700,362]}
@@ -61,13 +62,12 @@ function draw(){
   id("live").href=captures[verb].link
   const layout=bare?"both":id("order").value
   id("order").disabled=bare
-  id("sheet").href=["lock","hold"].includes(layout)?"sight/"+verb+"-"+layout+".pdf":"read/"+verb.toLowerCase()+".pdf"
+  id("sheet").href=captures[verb].sheets[layout]
   id("post").setAttribute("aria-pressed",verb==="POST")
   id("get").setAttribute("aria-pressed",verb==="GET")
   id("near").setAttribute("aria-pressed",near)
   id("bare").setAttribute("aria-pressed",bare)
   document.body.classList.toggle("original",bare)
-  if(layout==="both")id("sheet").href="sight/"+verb+"-both.pdf"
   for(const [i,name] of [near?"closer":"world","room",(bare?"both":id("order").value)].entries()){
     const v=captures[verb][name], [x,y,w,h]=rects[name]
     const ink=i===0?"#131b26":"#f2f7ff"
@@ -77,8 +77,9 @@ function draw(){
     svg[i].setAttribute("viewBox",[x-(W-w)/2,y-(H-h)/2,W,H].join(" "))
     const picture = i===1 && !bare ? captures[verb].glaze : v.src
     const box = name==="room"?roomMarks(v):i===0?trace(v):""
-    svg[i].innerHTML='<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="'+[x,y,w,h].join(" ")+'"><image href="'+picture+'" width="1280" height="800"/><g class="trial">'+box+
+    svg[i].innerHTML='<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="'+[x,y,w,h].join(" ")+'"><image width="1280" height="800"/><g class="trial">'+box+
       '<g class="wave" visibility="hidden">'+[back,ink].map((c,j)=>'<path d="'+v.d+'" stroke="'+c+'" stroke-width="'+(j?4:8)+'" vector-effect="non-scaling-stroke"/>').join("")+'</g></g></svg>'
+    svg[i].querySelector("image").setAttribute("href",picture)
   }
   tick(time)
 }

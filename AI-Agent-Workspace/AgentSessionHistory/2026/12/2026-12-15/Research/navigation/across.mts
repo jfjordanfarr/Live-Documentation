@@ -1,9 +1,16 @@
 /** Package two recorded visits and their measured geometry as an offline, single-exchange illustration. */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, statSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const dir = "dist/Journey/";
 const read = (p: string) => JSON.parse(readFileSync(dir + p + ".json", "utf8"));
+// These links belong to the generated visit. Check each destination beside that page, including every row setting.
+function asset(path: string): string {
+  assert.ok(statSync(dir + path).isFile(), path);
+  return path;
+}
+const orbit = asset("../Daylight/Start.html");
+const explorer = asset("../Print/Estate.html");
 const { role, facts } = read("connections");
 const { results, errors } = read("sight/measurements");
 assert.deepEqual(errors, []);
@@ -19,7 +26,15 @@ for (const verb of ["POST", "GET"]) {
   assert.equal(trip.fold.reference, fact.key);
   assert.equal(trip.outside.pinned.id, "offers:gateway:" + fact.door);
   metrics[verb] = {};
-  captures[verb] = { link: "../Print/Estate.html?s=" + fact.location };
+  captures[verb] = {
+    link: explorer + "?s=" + encodeURIComponent(fact.location),
+    sheets: {
+      rows: asset("read/" + verb.toLowerCase() + ".pdf"),
+      both: asset("sight/" + verb + "-both.pdf"),
+      hold: asset("sight/" + verb + "-hold.pdf"),
+      lock: asset("sight/" + verb + "-lock.pdf"),
+    },
+  };
   for (const view of views) {
     const file = "sight/" + verb + "-" + view;
     const v = read(file);
@@ -50,5 +65,5 @@ writeFileSync(dir + "sight/ends.json", JSON.stringify(metrics, null, 2) + "\n");
 const source = readFileSync(new URL("across.html", import.meta.url), "utf8");
 writeFileSync(
   dir + "Across.html",
-  source.replace("/* FRAMES */ null", () => JSON.stringify({ role, captures })),
+  source.replace("/* FRAMES */ null", () => JSON.stringify({ role, captures, orbit })),
 );
