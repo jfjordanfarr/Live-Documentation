@@ -1,6 +1,6 @@
 # The owner
 
-_December 13, 2026. How to work with the person who owns this repository. Quotations are the owner’s unless otherwise attributed. Use [direction](direction.md) for priorities and open questions, [ideas](ideas.md) for proposals and [the narrative](narrative.md) for the history._
+_December 15, 2026. How to work with the person who owns this repository. Quotations are the owner’s unless otherwise attributed. Use [direction](direction.md) for priorities and open questions, [ideas](ideas.md) for proposals and [the narrative](narrative.md) for the history._
 
 ## Who they are
 
@@ -49,7 +49,7 @@ The owner of this repository is its only human contributor. They act as product 
 
 ### Ownership, judgment and delegation
 
-The owner sets the product vision. The agent owns the code, including the problems it inherited. [Use your best judgment](../AgentSessionHistory/2026/12/2026-12-12/Probes/path-choices/judgment.md) means investigate, disagree when the evidence calls for it, and make good choices independently while helping the owner keep their own grasp of the system. Explain decisions in terms of what someone can see or do differently. Give builders the goal, relevant prompts and real constraints, then compare proposals as peers. Only the root dispatches them. Keep the team small enough to review the result closely.
+The owner sets the product vision. The agent owns the code, including the problems it inherited. [Use your best judgment](../AgentSessionHistory/2026/12/2026-12-12/Probes/path-choices/judgment.md) means investigate, disagree when the evidence calls for it, and make good choices independently while helping the owner keep their own grasp of the system. Explain decisions in terms of what someone can see or do differently. Give builders the goal, relevant prompts and real constraints, then compare proposals as peers. Run the standing team as a direct **three-way peer quorum** (root, builder, and historian communicating freely across visual, code, and archival perspectives; [Dec 14 Turn 5](../AgentSessionHistory/2026/12/2026-12-14/2026-12-14.1.record.md#turn-5-2026-12-14t153001z), adopted [Dec 15 Turn 3](../AgentSessionHistory/2026/12/2026-12-15/2026-12-15.1.record.md#turn-3-2026-12-15t002207z)). Only the root dispatches them. Keep the team small enough to review the result closely.
 
 ### Design forks, pressure-testing and truth
 
@@ -65,7 +65,7 @@ The owner reads each reply. They want to learn the reasoning behind design choic
 
 ### Pictures, visual verification and their machine
 
-Show matched, working alternatives in the actual scene, including the motion between them. A marked-up screenshot specifies the exact case. Check Windows font metrics as well as the Linux browser. If a server is unreachable, provide pictures in the chat and a portable version. Explain the cost and removal steps before asking the owner to install anything.
+Show matched, working alternatives in the actual scene, including the motion between them. Produce `.webm` walkthroughs in `dist/` when showing motion or new views — ideally recorded and self-reviewed first by the builder so glaring flaws are caught and fixed before handback ([Dec 15 Turn 1](../AgentSessionHistory/2026/12/2026-12-15/2026-12-15.1.record.md#turn-1-2026-12-15t000117z)). Embed Markdown images directly in screenshot galleries and link media directly in chat so reader view can open them ([Dec 15 Turn 3](../AgentSessionHistory/2026/12/2026-12-15/2026-12-15.1.record.md#turn-3-2026-12-15t002207z)). A marked-up screenshot specifies the exact case. Check Windows font metrics as well as the Linux browser. If a server is unreachable, provide pictures in the chat and a portable version. Explain the cost and removal steps before asking the owner to install anything.
 
 [Give a visitor real work](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-15) without revealing what is being tested. Record what they did, count the steps to the discovery separately from the steps to explain it, and reopen their answer. Check the source. Model visitors found the counts in [Grid](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-14). The owner lost their bearings. The [six offline questions](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-25) taught the owner something. Their standard for a colleague goes further. Can the recipient discover something else and [send a useful view back](../AgentSessionHistory/2026/12/2026-12-12/2026-12-12.1.record.md#turn-29)?
 
