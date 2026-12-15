@@ -1,0 +1,347 @@
+{
+  "round": "round3",
+  "viewport": {
+    "width": 1366,
+    "height": 640
+  },
+  "fps": 25,
+  "errors": [],
+  "externalNetworkRequests": [],
+  "durationsSec": {
+    "estateDark": 20,
+    "estatePaper": 19.6,
+    "history": 20
+  },
+  "metrics": {
+    "estate": {
+      "perceptualQuanta": {
+        "fps": 60,
+        "frameCount": 85,
+        "tickMs": 16.67,
+        "cardUnitPx": 141.9,
+        "glanceMs": 250,
+        "totalGlances": 5.6
+      },
+      "leafDirCount": 4,
+      "maxEndpointErrorAtT0Px": 0,
+      "maxEndpointErrorAtT1Px": 0,
+      "sdfLoopsByDecile": [
+        {
+          "t": 0,
+          "B": 1,
+          "D": 1
+        },
+        {
+          "t": 0.1,
+          "B": 1,
+          "D": 1
+        },
+        {
+          "t": 0.2,
+          "B": 1,
+          "D": 1
+        },
+        {
+          "t": 0.3,
+          "B": 1,
+          "D": 1
+        },
+        {
+          "t": 0.4,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 0.5,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 0.6,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 0.7,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 0.8,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 0.9,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 1,
+          "B": 0,
+          "D": 0
+        }
+      ],
+      "avgFourQuadFrameMs": 25.8,
+      "variants": {
+        "A": {
+          "endpointErrorAtT0Px": 0,
+          "endpointErrorAtT1Px": 0,
+          "contourBlackoutMs": 917,
+          "contourBlackoutGlances": 3.67,
+          "maxSdfLoops": 1,
+          "leafDirCount": 4,
+          "monotonicFission": null,
+          "loopTransitions": [
+            "0.00:1"
+          ],
+          "maxSingleFrameAlphaStep": 0.1607,
+          "maxSingleFrameContourAreaJumpPct": 64.36,
+          "maxSingleFrameContourAreaJumpAtT": 0.143,
+          "labelOverlapFrames": 0,
+          "maxPillAnchorDistPx": 22.4,
+          "peakFocalSpeedCardsPerGlance": 0.74,
+          "peakLandmarkSpeedCardsPerGlance": {
+            "Portal/Controllers/PaymentsController.cs": 0.79,
+            "Portal/Services/GatewayClient.cs": 0.74,
+            "Gateway/Controllers/PaymentsController.cs": 1.08
+          }
+        },
+        "B": {
+          "endpointErrorAtT0Px": 0,
+          "endpointErrorAtT1Px": 0,
+          "contourBlackoutMs": 0,
+          "contourBlackoutGlances": 0,
+          "maxSdfLoops": 4,
+          "leafDirCount": 4,
+          "monotonicFission": true,
+          "loopTransitions": [
+            "0.00:1",
+            "0.37:3",
+            "0.38:4"
+          ],
+          "maxSingleFrameAlphaStep": 0.001,
+          "maxSingleFrameContourAreaJumpPct": 30.56,
+          "maxSingleFrameContourAreaJumpAtT": 0.369,
+          "labelOverlapFrames": 0,
+          "maxPillAnchorDistPx": 22.4,
+          "peakFocalSpeedCardsPerGlance": 0.74,
+          "peakLandmarkSpeedCardsPerGlance": {
+            "Portal/Controllers/PaymentsController.cs": 0.79,
+            "Portal/Services/GatewayClient.cs": 0.74,
+            "Gateway/Controllers/PaymentsController.cs": 1.08
+          }
+        },
+        "C": {
+          "endpointErrorAtT0Px": 0,
+          "endpointErrorAtT1Px": 0,
+          "contourBlackoutMs": 0,
+          "contourBlackoutGlances": 0,
+          "maxSdfLoops": 1,
+          "leafDirCount": 4,
+          "monotonicFission": null,
+          "loopTransitions": [
+            "0.00:1"
+          ],
+          "maxSingleFrameAlphaStep": 0.0568,
+          "maxSingleFrameContourAreaJumpPct": 37.58,
+          "maxSingleFrameContourAreaJumpAtT": 0.262,
+          "labelOverlapFrames": 0,
+          "maxPillAnchorDistPx": 22.4,
+          "peakFocalSpeedCardsPerGlance": 0.74,
+          "peakLandmarkSpeedCardsPerGlance": {
+            "Portal/Controllers/PaymentsController.cs": 0.79,
+            "Portal/Services/GatewayClient.cs": 0.74,
+            "Gateway/Controllers/PaymentsController.cs": 1.08
+          }
+        },
+        "D": {
+          "endpointErrorAtT0Px": 0,
+          "endpointErrorAtT1Px": 0,
+          "contourBlackoutMs": 0,
+          "contourBlackoutGlances": 0,
+          "maxSdfLoops": 4,
+          "leafDirCount": 4,
+          "monotonicFission": true,
+          "loopTransitions": [
+            "0.00:1",
+            "0.37:3",
+            "0.38:4"
+          ],
+          "maxSingleFrameAlphaStep": 0.001,
+          "maxSingleFrameContourAreaJumpPct": 30.56,
+          "maxSingleFrameContourAreaJumpAtT": 0.369,
+          "labelOverlapFrames": 0,
+          "maxPillAnchorDistPx": 22.4,
+          "peakFocalSpeedCardsPerGlance": 0.74,
+          "peakLandmarkSpeedCardsPerGlance": {
+            "Portal/Controllers/PaymentsController.cs": 0.79,
+            "Portal/Services/GatewayClient.cs": 0.74,
+            "Gateway/Controllers/PaymentsController.cs": 1.08
+          }
+        }
+      }
+    },
+    "history": {
+      "perceptualQuanta": {
+        "fps": 60,
+        "frameCount": 85,
+        "tickMs": 16.67,
+        "cardUnitPx": 94.8,
+        "glanceMs": 250,
+        "totalGlances": 5.6
+      },
+      "leafDirCount": 4,
+      "maxEndpointErrorAtT0Px": 0,
+      "maxEndpointErrorAtT1Px": 0,
+      "sdfLoopsByDecile": [
+        {
+          "t": 0,
+          "B": 1,
+          "D": 1
+        },
+        {
+          "t": 0.1,
+          "B": 1,
+          "D": 1
+        },
+        {
+          "t": 0.2,
+          "B": 1,
+          "D": 1
+        },
+        {
+          "t": 0.3,
+          "B": 1,
+          "D": 1
+        },
+        {
+          "t": 0.4,
+          "B": 1,
+          "D": 1
+        },
+        {
+          "t": 0.5,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 0.6,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 0.7,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 0.8,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 0.9,
+          "B": 4,
+          "D": 4
+        },
+        {
+          "t": 1,
+          "B": 0,
+          "D": 0
+        }
+      ],
+      "avgFourQuadFrameMs": 34.87,
+      "variants": {
+        "A": {
+          "endpointErrorAtT0Px": 0,
+          "endpointErrorAtT1Px": 0,
+          "contourBlackoutMs": 917,
+          "contourBlackoutGlances": 3.67,
+          "maxSdfLoops": 1,
+          "leafDirCount": 4,
+          "monotonicFission": null,
+          "loopTransitions": [
+            "0.00:1"
+          ],
+          "maxSingleFrameAlphaStep": 0.1607,
+          "maxSingleFrameContourAreaJumpPct": 63.42,
+          "maxSingleFrameContourAreaJumpAtT": 0.143,
+          "labelOverlapFrames": 0,
+          "maxPillAnchorDistPx": 38.7,
+          "peakFocalSpeedCardsPerGlance": 2.01,
+          "peakLandmarkSpeedCardsPerGlance": {
+            "packages/engine/src/live-docs/history/textStore.ts": 2.01
+          }
+        },
+        "B": {
+          "endpointErrorAtT0Px": 0,
+          "endpointErrorAtT1Px": 0,
+          "contourBlackoutMs": 0,
+          "contourBlackoutGlances": 0,
+          "maxSdfLoops": 4,
+          "leafDirCount": 4,
+          "monotonicFission": true,
+          "loopTransitions": [
+            "0.00:1",
+            "0.42:2",
+            "0.46:4"
+          ],
+          "maxSingleFrameAlphaStep": 0.001,
+          "maxSingleFrameContourAreaJumpPct": 8.61,
+          "maxSingleFrameContourAreaJumpAtT": 0.345,
+          "labelOverlapFrames": 0,
+          "maxPillAnchorDistPx": 38.7,
+          "peakFocalSpeedCardsPerGlance": 2.01,
+          "peakLandmarkSpeedCardsPerGlance": {
+            "packages/engine/src/live-docs/history/textStore.ts": 2.01
+          }
+        },
+        "C": {
+          "endpointErrorAtT0Px": 0,
+          "endpointErrorAtT1Px": 0,
+          "contourBlackoutMs": 0,
+          "contourBlackoutGlances": 0,
+          "maxSdfLoops": 1,
+          "leafDirCount": 4,
+          "monotonicFission": null,
+          "loopTransitions": [
+            "0.00:1"
+          ],
+          "maxSingleFrameAlphaStep": 0.0568,
+          "maxSingleFrameContourAreaJumpPct": 37.19,
+          "maxSingleFrameContourAreaJumpAtT": 0.262,
+          "labelOverlapFrames": 0,
+          "maxPillAnchorDistPx": 38.7,
+          "peakFocalSpeedCardsPerGlance": 2.01,
+          "peakLandmarkSpeedCardsPerGlance": {
+            "packages/engine/src/live-docs/history/textStore.ts": 2.01
+          }
+        },
+        "D": {
+          "endpointErrorAtT0Px": 0,
+          "endpointErrorAtT1Px": 0,
+          "contourBlackoutMs": 0,
+          "contourBlackoutGlances": 0,
+          "maxSdfLoops": 4,
+          "leafDirCount": 4,
+          "monotonicFission": true,
+          "loopTransitions": [
+            "0.00:1",
+            "0.42:2",
+            "0.46:4"
+          ],
+          "maxSingleFrameAlphaStep": 0.001,
+          "maxSingleFrameContourAreaJumpPct": 8.61,
+          "maxSingleFrameContourAreaJumpAtT": 0.345,
+          "labelOverlapFrames": 0,
+          "maxPillAnchorDistPx": 38.7,
+          "peakFocalSpeedCardsPerGlance": 2.01,
+          "peakLandmarkSpeedCardsPerGlance": {
+            "packages/engine/src/live-docs/history/textStore.ts": 2.01
+          }
+        }
+      }
+    }
+  }
+}
