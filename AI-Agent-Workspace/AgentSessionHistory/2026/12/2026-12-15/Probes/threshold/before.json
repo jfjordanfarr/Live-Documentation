@@ -1,0 +1,79 @@
+{
+  "shots": [
+    {
+      "scene": "Panel",
+      "key": "answer",
+      "mode": "wire",
+      "a": {
+        "x": 644.635498046875,
+        "y": 579.2479248046875
+      },
+      "b": {
+        "x": 598.955322265625,
+        "y": 597.0513916015625
+      },
+      "hit": true,
+      "name": "World Map · gateway · POST api/payments",
+      "error": 0,
+      "id": "Gateway/Controllers/PaymentsController.cs",
+      "symbol": "Post",
+      "doors": [
+        "POST api/payments"
+      ]
+    },
+    {
+      "scene": "Panel",
+      "key": "up",
+      "count": 63,
+      "visible": 0,
+      "lines": 0,
+      "min": null,
+      "first": {
+        "toGraph": true,
+        "t": 0,
+        "ms": 5429.100000008941
+      },
+      "last": {
+        "toGraph": true,
+        "t": 1,
+        "ms": 6836
+      }
+    },
+    {
+      "scene": "Panel",
+      "key": "again",
+      "eye": [
+        115.68934820397493,
+        139.11035428046344,
+        227.12543090338895
+      ],
+      "attention": [
+        null,
+        null
+      ]
+    },
+    {
+      "scene": "Panel",
+      "key": "return",
+      "count": 66,
+      "visible": 0,
+      "lines": 0,
+      "min": null,
+      "first": {
+        "toGraph": false,
+        "t": 0,
+        "ms": 9692.5
+      },
+      "last": {
+        "toGraph": false,
+        "t": 1,
+        "ms": 11102.79999999702
+      }
+    },
+    {
+      "scene": "Panel",
+      "key": "back"
+    }
+  ],
+  "errors": []
+}

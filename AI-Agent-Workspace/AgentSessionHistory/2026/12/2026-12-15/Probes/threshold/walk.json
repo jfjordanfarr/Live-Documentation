@@ -1,0 +1,86 @@
+{
+  "steps": [
+    {
+      "name": "01-wire",
+      "overflow": 0,
+      "wire": "Gateway/Controllers/PaymentsController.cs\nPost\nis used by\nFollow\nGatewayClient.cs\nInternals\nFrom contract · PaymentsController.POST api/payments\nWorld Map"
+    },
+    {
+      "name": "02-contract",
+      "overflow": 0,
+      "wire": "Gateway/Controllers/PaymentsController.cs\nPost\nis used by\nFollow\nGatewayClient.cs\nInternals\nFrom contract · PaymentsController.POST api/payments\nWorld Map",
+      "heading": "PaymentsController.cs",
+      "evidence": "Opening\nPOST api/payments (route)",
+      "visible": true
+    },
+    {
+      "name": "03-internals",
+      "overflow": 0,
+      "wire": "Gateway/Controllers/PaymentsController.cs\nPost\nis used by\nFollow\nGatewayClient.cs\nInternals\nFrom contract · PaymentsController.POST api/payments\nWorld Map",
+      "heading": "GatewayClient.cs"
+    },
+    {
+      "name": "04-outside",
+      "overflow": 0,
+      "pinned": "road:portal>gateway:POST api/payments:contract",
+      "selected": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map"
+    },
+    {
+      "name": "06-same-contract",
+      "overflow": 0,
+      "heading": "PaymentsController.cs",
+      "evidence": "Opening\nPOST api/payments (route)",
+      "visible": true,
+      "pinned": "road:portal>gateway:POST api/payments:contract",
+      "selected": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map"
+    },
+    {
+      "name": "07-follow",
+      "overflow": 0,
+      "selected": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map"
+    },
+    {
+      "name": "08-strip",
+      "overflow": 0,
+      "heading": "PaymentsController.cs",
+      "evidence": "Opening\nPOST api/payments (route)",
+      "visible": true,
+      "selected": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map"
+    },
+    {
+      "name": "09-3D",
+      "overflow": 0,
+      "selected": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map",
+      "frames": 53,
+      "glass": 53,
+      "inside": 53
+    },
+    {
+      "name": "09-2D",
+      "overflow": 0,
+      "selected": "Show GatewayClient.cs → PaymentsController.cs · Post in Local Map",
+      "frames": 57,
+      "glass": 57,
+      "inside": 57
+    },
+    {
+      "name": "10-out",
+      "overflow": 0,
+      "pinned": "door:offers:gateway:POST api/payments"
+    },
+    {
+      "name": "11-from-window",
+      "overflow": 0,
+      "heading": "PaymentsController.cs",
+      "evidence": "Opening\nPOST api/payments (route)",
+      "visible": true,
+      "pinned": "door:offers:gateway:POST api/payments"
+    },
+    {
+      "name": "pinned-link",
+      "overflow": 0,
+      "wire": "Gateway/Controllers/PaymentsController.cs\nPost\nis used by\nFollow\nGatewayClient.cs\nInternals\nFrom contract · PaymentsController.POST api/payments\nWorld Map"
+    }
+  ],
+  "errors": []
+}

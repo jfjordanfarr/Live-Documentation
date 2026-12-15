@@ -1,0 +1,36 @@
+.window-thread {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+.window-pane {
+  position: absolute;
+  width: 32px;
+  height: 40px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  z-index: 26;
+}
+.window-pane:hover,
+.window-pane:focus-visible {
+  outline: 1px solid var(--state-selected);
+  outline-offset: 1px;
+}
+#view-map .symbol-doorway-badge[data-window] {
+  cursor: pointer;
+  pointer-events: auto;
+}
+#view-map .symbol-doorway-badge[data-window]:is(:hover, :focus-visible) {
+  outline: 1px solid var(--state-selected);
+}
+@media print {
+  .window-thread,
+  .window-pane {
+    display: none;
+  }
+}

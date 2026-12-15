@@ -1,0 +1,363 @@
+{
+  "shots": [
+    {
+      "scene": "GetWire",
+      "key": "room",
+      "line": {
+        "id": "Gateway/Controllers/PaymentsController.cs",
+        "a": {
+          "x": 398.40670096750443,
+          "y": 13.078792629737647
+        },
+        "b": {
+          "x": 358.3333108810798,
+          "y": 245.94134421104954
+        },
+        "opening": "offers:gateway:GET api/payments/{paymentId}"
+      },
+      "eye": [
+        68.86165683662615,
+        124.34831289230512,
+        60.19236708196239
+      ],
+      "attention": [
+        null,
+        "Portal/Services/GatewayClient.cs"
+      ]
+    },
+    {
+      "scene": "GetWire",
+      "key": "down",
+      "count": 87,
+      "visible": 87,
+      "lines": 87,
+      "matched": 87,
+      "min": 40.16540086902479,
+      "first": {
+        "a": {
+          "x": 446.40670096750443,
+          "y": 176.26629262973762
+        },
+        "b": {
+          "x": 406.3333108810798,
+          "y": 409.12884421104957
+        },
+        "id": "Gateway/Controllers/PaymentsController.cs",
+        "len": 236.2855148374058,
+        "mode": "wire",
+        "toGraph": false,
+        "t": 0,
+        "ms": 6786.0999999940395
+      },
+      "last": {
+        "a": {
+          "x": 252.5,
+          "y": 468.6875
+        },
+        "b": {
+          "x": 307.5,
+          "y": 468.6875
+        },
+        "id": "Gateway/Controllers/PaymentsController.cs",
+        "len": 55,
+        "mode": "wire",
+        "toGraph": false,
+        "t": 1,
+        "ms": 8194.70000000298
+      },
+      "start": {
+        "line": {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "a": {
+            "x": 446.40670096750443,
+            "y": 176.26629262973765
+          },
+          "b": {
+            "x": 406.3333108810798,
+            "y": 409.12884421104957
+          },
+          "opening": "offers:gateway:GET api/payments/{paymentId}"
+        },
+        "flat": "Gateway/Controllers/PaymentsController.cs",
+        "door": {
+          "pieceName": "gateway",
+          "pieceFolder": "Gateway",
+          "doorKey": "offers:gateway:GET api/payments/{paymentId}",
+          "doorName": "GET api/payments/{paymentId}",
+          "doorKind": "route",
+          "filePath": "Gateway/Controllers/PaymentsController.cs",
+          "drawn": true
+        },
+        "visible": [
+          "Gateway/Controllers/PaymentsController.cs"
+        ],
+        "positions": [
+          "Gateway/Controllers/PaymentsController.cs",
+          "Gateway/GatewaySettings.cs",
+          "Gateway/Wcf/HubProxy.cs",
+          "Portal/Services/GatewayClient.cs"
+        ],
+        "cards": [
+          "Gateway/Controllers/PaymentsController.cs",
+          "Portal/Services/GatewayClient.cs"
+        ],
+        "active": "view-container has-path active"
+      }
+    },
+    {
+      "scene": "GetWire",
+      "key": "flat",
+      "mode": "wire",
+      "a": {
+        "x": 432,
+        "y": 444.1875
+      },
+      "b": {
+        "x": 487,
+        "y": 444.1875
+      },
+      "hit": true,
+      "name": "World Map · gateway · GET api/payments/{paymentId}",
+      "error": 0,
+      "id": "Gateway/Controllers/PaymentsController.cs",
+      "symbol": "Get",
+      "doors": [
+        "GET api/payments/{paymentId}"
+      ]
+    },
+    {
+      "scene": "GetWire",
+      "key": "mirror",
+      "mode": "wire",
+      "a": {
+        "x": 376.5,
+        "y": 444.1875
+      },
+      "b": {
+        "x": 321.5,
+        "y": 444.1875
+      },
+      "hit": true,
+      "name": "World Map · gateway · GET api/payments/{paymentId}",
+      "error": 0,
+      "id": "Gateway/Controllers/PaymentsController.cs",
+      "symbol": "Get",
+      "doors": [
+        "GET api/payments/{paymentId}"
+      ]
+    },
+    {
+      "scene": "GetWire",
+      "key": "up",
+      "count": 87,
+      "visible": 87,
+      "lines": 87,
+      "matched": 87,
+      "min": 46.88812641830393,
+      "first": {
+        "a": {
+          "x": 376.5,
+          "y": 444.1875
+        },
+        "b": {
+          "x": 321.5,
+          "y": 444.1875
+        },
+        "id": "Gateway/Controllers/PaymentsController.cs",
+        "len": 55,
+        "mode": "wire",
+        "toGraph": true,
+        "t": 0,
+        "ms": 10803
+      },
+      "last": {
+        "a": {
+          "x": 290.58196310499034,
+          "y": 154.998559607932
+        },
+        "b": {
+          "x": 228.6084662295679,
+          "y": 384.8720760031913
+        },
+        "id": "Gateway/Controllers/PaymentsController.cs",
+        "len": 238.08096911531908,
+        "mode": "wire",
+        "toGraph": true,
+        "t": 1,
+        "ms": 12211
+      },
+      "start": {
+        "line": {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "a": {
+            "x": 290.58196310499034,
+            "y": 154.998559607932
+          },
+          "b": {
+            "x": 228.6084662295679,
+            "y": 384.8720760031913
+          },
+          "opening": "offers:gateway:GET api/payments/{paymentId}"
+        },
+        "flat": "Gateway/Controllers/PaymentsController.cs",
+        "door": {
+          "pieceName": "gateway",
+          "pieceFolder": "Gateway",
+          "doorKey": "offers:gateway:GET api/payments/{paymentId}",
+          "doorName": "GET api/payments/{paymentId}",
+          "doorKind": "route",
+          "filePath": "Gateway/Controllers/PaymentsController.cs",
+          "drawn": true
+        },
+        "visible": [
+          "Gateway/Controllers/PaymentsController.cs"
+        ],
+        "positions": [
+          "Gateway/Controllers/PaymentsController.cs",
+          "Gateway/GatewaySettings.cs",
+          "Gateway/Wcf/HubProxy.cs",
+          "Portal/Services/GatewayClient.cs"
+        ],
+        "cards": [
+          "Gateway/Controllers/PaymentsController.cs",
+          "Portal/Services/GatewayClient.cs"
+        ],
+        "active": "view-container has-path perspective-held"
+      }
+    },
+    {
+      "scene": "GetWire",
+      "key": "again",
+      "line": {
+        "id": "Gateway/Controllers/PaymentsController.cs",
+        "a": {
+          "x": 398.40668845210627,
+          "y": 13.0788653554965
+        },
+        "b": {
+          "x": 358.33331031043764,
+          "y": 245.94134752699986
+        },
+        "opening": "offers:gateway:GET api/payments/{paymentId}"
+      },
+      "eye": [
+        68.86169799468732,
+        124.34834644923477,
+        60.19242586176553
+      ],
+      "attention": [
+        null,
+        "Portal/Services/GatewayClient.cs"
+      ]
+    },
+    {
+      "scene": "GetWire",
+      "key": "return",
+      "count": 86,
+      "visible": 86,
+      "lines": 86,
+      "matched": 86,
+      "min": 45.72704792326252,
+      "first": {
+        "a": {
+          "x": 446.40668845210627,
+          "y": 176.26636535549648
+        },
+        "b": {
+          "x": 406.33331031043764,
+          "y": 409.12884752699983
+        },
+        "id": "Gateway/Controllers/PaymentsController.cs",
+        "len": 236.2854444073077,
+        "mode": "wire",
+        "toGraph": false,
+        "t": 0,
+        "ms": 14488.59999999404
+      },
+      "last": {
+        "a": {
+          "x": 555.5,
+          "y": 468.6875
+        },
+        "b": {
+          "x": 500.5,
+          "y": 468.6875
+        },
+        "id": "Gateway/Controllers/PaymentsController.cs",
+        "len": 55,
+        "mode": "wire",
+        "toGraph": false,
+        "t": 1,
+        "ms": 15894.70000000298
+      },
+      "start": {
+        "line": {
+          "id": "Gateway/Controllers/PaymentsController.cs",
+          "a": {
+            "x": 446.40668845210627,
+            "y": 176.2663653554965
+          },
+          "b": {
+            "x": 406.33331031043764,
+            "y": 409.12884752699983
+          },
+          "opening": "offers:gateway:GET api/payments/{paymentId}"
+        },
+        "flat": "Gateway/Controllers/PaymentsController.cs",
+        "door": {
+          "pieceName": "gateway",
+          "pieceFolder": "Gateway",
+          "doorKey": "offers:gateway:GET api/payments/{paymentId}",
+          "doorName": "GET api/payments/{paymentId}",
+          "doorKind": "route",
+          "filePath": "Gateway/Controllers/PaymentsController.cs",
+          "drawn": true
+        },
+        "visible": [
+          "Gateway/Controllers/PaymentsController.cs"
+        ],
+        "positions": [
+          "Gateway/Controllers/PaymentsController.cs",
+          "Gateway/GatewaySettings.cs",
+          "Gateway/Wcf/HubProxy.cs",
+          "Portal/Services/GatewayClient.cs"
+        ],
+        "cards": [
+          "Gateway/Controllers/PaymentsController.cs",
+          "Portal/Services/GatewayClient.cs"
+        ],
+        "active": "view-container has-path active"
+      }
+    },
+    {
+      "scene": "GetWire",
+      "key": "back",
+      "mode": "wire",
+      "a": {
+        "x": 377,
+        "y": 444.1875
+      },
+      "b": {
+        "x": 322,
+        "y": 444.1875
+      },
+      "hit": true,
+      "name": "World Map · gateway · GET api/payments/{paymentId}",
+      "error": 0,
+      "id": "Gateway/Controllers/PaymentsController.cs",
+      "symbol": "Get",
+      "doors": [
+        "GET api/payments/{paymentId}"
+      ]
+    },
+    {
+      "scene": "GetWire",
+      "key": "outside",
+      "visit": {
+        "kind": "door",
+        "id": "offers:gateway:GET api/payments/{paymentId}"
+      }
+    }
+  ],
+  "errors": []
+}
