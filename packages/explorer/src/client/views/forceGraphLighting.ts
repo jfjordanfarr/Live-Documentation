@@ -509,9 +509,17 @@ if (vHollow <= 0.5) {
     float spSkySpec = pow(max(dot(spNormal, spSkyHalf), 0.0), 20.0) * smoothstep(-0.05, 0.55, spNdotSky);
     float spCrownRim = pow(1.0 - spNdotV, 2.0) * smoothstep(0.08, 0.72, spNdotSky);
     if (uGroundLight > 0.5) {
-      vec3 spDoorTop = mix(uDoorwayBeam, uDoorwayWash, 0.68);
-      outgoingLight = mix(outgoingLight, spDoorTop * 1.12, (0.64 * spApical + 0.24 * spCrownRim) * spDimGate);
-      outgoingLight += uDoorwayWash * (0.28 * spSkySpec * spDimGate);
+      // On Paper, keep the sphere's ink hue unmistakable: carve a crisp upper daylight
+      // crown crescent + tight specular catchlight with only a restrained apical sheen,
+      // never an opaque yellow cap over dark ink (2026-12-15).
+      vec3 spPaperSun = mix(uStageColor, uDoorwayWash, 0.44);
+      vec3 spPaperRim = mix(uDoorwayBeam, uDoorwayWash, 0.52);
+      float spGentleApical = pow(spApical, 1.85) * 0.17;
+      float spCrownCrescent = pow(1.0 - spNdotV, 2.05) * smoothstep(0.14, 0.84, spNdotSky);
+      float spCrispSpec = pow(max(dot(spNormal, spSkyHalf), 0.0), 28.0) * smoothstep(0.06, 0.65, spNdotSky);
+      outgoingLight = mix(outgoingLight, spPaperSun, spGentleApical * spDimGate);
+      outgoingLight = mix(outgoingLight, spPaperRim, clamp(spCrownCrescent * 0.62, 0.0, 0.62) * spDimGate);
+      outgoingLight += mix(uStageColor, uDoorwayWash, 0.55) * (0.42 * spCrispSpec * spDimGate);
     } else {
       vec3 spDoorCrown = mix(uDoorwayWash, uDoorwayBeam, 0.40);
       float spCapWeight = clamp((0.80 * spApical + 0.30 * spCrownRim) * spDimGate, 0.0, 0.90);

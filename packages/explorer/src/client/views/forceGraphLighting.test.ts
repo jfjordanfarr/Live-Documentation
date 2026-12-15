@@ -172,4 +172,10 @@ describe("3D spatial perspective lighting (2026-12-07)", () => {
     expect(SPATIAL_LIGHTING_FRAGMENT).toContain("smoothstep(0.35, 0.85, vSpatialOpacity)");
     expect(SPATIAL_LIGHTING_FRAGMENT).toContain("(dot(spNormal, spL) + 0.35) / 1.35");
   });
+
+  it("preserves ink body chroma on light-ground Paper doorways via a restrained crown crescent and crisp catchlight", () => {
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("spCrownCrescent");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("spCrispSpec");
+    expect(SPATIAL_LIGHTING_FRAGMENT).not.toContain("0.64 * spApical");
+  });
 });

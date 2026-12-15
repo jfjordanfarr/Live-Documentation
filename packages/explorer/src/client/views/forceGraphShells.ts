@@ -1328,7 +1328,7 @@ export function innerChamberSdf(
 
     const baked = bakeBodySdf(keptNodes, {
       margin,
-      maxGridAxis: veiled ? 10 : 12,
+      maxGridAxis: 12,
       edges,
       maxRadius: maxR * 0.992
     });
@@ -1357,7 +1357,7 @@ export function innerChamberSdf(
       z: dot.z * maxR,
       radius: Math.max(maxR * 0.08, dot.r * maxR)
     }));
-    const baked = bakeBodySdf(dotNodes, { margin: maxR * 0.08, maxGridAxis: 10, maxRadius: maxR * 0.992 });
+    const baked = bakeBodySdf(dotNodes, { margin: maxR * 0.08, maxGridAxis: 12, maxRadius: maxR * 0.992 });
     const positions = Float32Array.from(baked.positions);
     const normals = Float32Array.from(baked.normals);
     return {

@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tiltedMap, tokenLabelPresence } from "./perspectiveGeometry";
+import { capturedSphereScreenRadius, directoryOpacity, gatherWire, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence } from "./perspectiveGeometry";
 
 describe("one plane for cards and wires", () => {
   const pivot = { x: 764, y: 285 }, height = 500;
@@ -149,5 +149,29 @@ describe("a native wire's outline, read from its data", () => {
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(0.2);
     // A point alone is sampled as itself.
     expect(sampleOutline([{ x: 3, y: 4 }], 2)).toEqual([{ x: 3, y: 4 }, { x: 3, y: 4 }, { x: 3, y: 4 }]);
+  });
+});
+
+describe("transition near-plane guards and travelling label separation (2026-12-15)", () => {
+  it("culls spheres behind or intersecting the near plane and caps projected radii cleanly", () => {
+    expect(capturedSphereScreenRadius(-10, 6, 30, 0.5)).toBeNull();
+    expect(capturedSphereScreenRadius(0.8, 6, 160, 0.5)).toBeNull();
+    expect(capturedSphereScreenRadius(6.5, 6, 120, 0.5)).toBeNull();
+    expect(capturedSphereScreenRadius(40, 6, 95, 0.5)).toBe(MAX_TRANSITION_SPHERE_RADIUS);
+    expect(capturedSphereScreenRadius(120, 6, 14.5, 0.5)).toBe(14.5);
+    expect(capturedSphereScreenRadius(500, 4, 0.1, 0.5)).toBe(0.5);
+  });
+
+  it("nudges overlapping sibling travelling labels vertically while keeping fixed landmarks anchored", () => {
+    const offsets = resolveTravellingLabelOffsets([
+      { x: 200, y: 120, width: 100, height: 20, fixed: true },
+      { x: 210, y: 124, width: 90, height: 20 },
+      { x: 215, y: 128, width: 85, height: 20 },
+      { x: 520, y: 124, width: 90, height: 20 }
+    ], 4);
+    expect(offsets[0]).toBe(0);
+    expect(offsets[1]).toBe(20);
+    expect(offsets[2]).toBe(40);
+    expect(offsets[3]).toBe(0);
   });
 });

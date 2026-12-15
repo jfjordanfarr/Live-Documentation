@@ -181,15 +181,15 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
         float edge = pow(rim, mix(2.45, 2.75, uGroundLight));
         float sheen = pow(max(0.0, dot(n, keyView)), 7.0);
         float glaze = 0.5 + 0.5 * dot(n, normalize(vec3(-0.55, 0.82, 0.35)));
-        float sideFactor = gl_FrontFacing ? 1.0 : mix(0.44, 0.22, uGroundLight);
-        float nearFade = smoothstep(14.0, 72.0, vViewDist);
+        float sideFactor = gl_FrontFacing ? 1.0 : mix(0.22, 0.14, uGroundLight);
+        float nearFade = smoothstep(28.0, 112.0, vViewDist);
 
         vec3 col = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.32, 0.20, uGroundLight) + edge * mix(0.68, 0.80, uGroundLight), 0.0, 1.0));
         col += uSpecColor * sheen * mix(0.18, 0.04, uGroundLight);
 
-        float darkAlpha = 0.042 + 0.072 * glaze + 0.14 * sheen + 0.62 * edge;
-        float paperAlpha = 0.012 + 0.020 * glaze + 0.42 * edge;
-        float outAlpha = clamp(mix(darkAlpha, paperAlpha, uGroundLight) * vGroupAlpha * sideFactor * nearFade, 0.0, mix(0.68, 0.48, uGroundLight));
+        float darkAlpha = 0.020 + 0.038 * glaze + 0.09 * sheen + 0.50 * edge;
+        float paperAlpha = 0.008 + 0.014 * glaze + 0.40 * edge;
+        float outAlpha = clamp(mix(darkAlpha, paperAlpha, uGroundLight) * vGroupAlpha * sideFactor * nearFade, 0.0, mix(0.52, 0.42, uGroundLight));
         if (outAlpha < 0.004) discard;
         gl_FragColor = vec4(col, outAlpha);
         #include <colorspace_fragment>

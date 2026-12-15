@@ -200,6 +200,74 @@ export function outlineLength(outline: readonly TransitionPoint[]): number {
   return length;
 }
 
+/** Maximum screen-space radius (px) for a single captured file sphere during 3D ↔ 2D transitions. */
+export const MAX_TRANSITION_SPHERE_RADIUS = 44;
+
+/**
+ * Bound a 3D file sphere's projected screen radius during `captureScene()` so foreground spheres
+ * grazing or crossing the camera near plane never explode (`1/w → ∞`) into giant discs mid-tilt.
+ * Returns `null` when the sphere is behind the camera or intersects the near-plane exclusion zone.
+ */
+export function capturedSphereScreenRadius(
+  viewDepth: number,
+  worldRadius: number,
+  projectedRadiusPx: number,
+  nearPlane: number,
+  maxRadiusPx = MAX_TRANSITION_SPHERE_RADIUS
+): number | null {
+  if (!Number.isFinite(viewDepth) || !Number.isFinite(worldRadius) || !Number.isFinite(projectedRadiusPx)) return null;
+  const minDepth = Math.max(nearPlane * 2, worldRadius * 1.15);
+  if (!(viewDepth > minDepth)) return null;
+  return Math.max(0.5, Math.min(maxRadiusPx, projectedRadiusPx));
+}
+
+/** One travelling file-name pill box used for overlap-free vertical nudging during 3D ↔ 2D tilt. */
+export interface TravellingLabelBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Landmarks (held focus and path ends) keep their exact anchor while non-landmark siblings yield. */
+  fixed?: boolean;
+}
+
+/**
+ * Compute minimal vertical Y offsets (px, same index order as `labels`) so non-landmark travelling
+ * file-name pills never stack on top of each other or on fixed landmarks during 3D ↔ 2D tilt.
+ */
+export function resolveTravellingLabelOffsets(labels: readonly TravellingLabelBox[], gapPx = 4): number[] {
+  const offsets = new Array<number>(labels.length).fill(0);
+  if (labels.length <= 1) return offsets;
+  interface PlacedBox { left: number; right: number; top: number; bottom: number }
+  const placed: PlacedBox[] = [];
+  const order = labels.map((box, index) => ({ box, index }));
+  // Place fixed landmarks first so sibling pills yield cleanly around them, then top-to-bottom deterministically.
+  order.sort((a, b) => Number(Boolean(b.box.fixed)) - Number(Boolean(a.box.fixed)) || a.box.y - b.box.y || a.box.x - b.box.x || a.index - b.index);
+  for (const { box, index } of order) {
+    const halfW = box.width * 0.5;
+    const left = box.x - halfW;
+    const right = box.x + halfW;
+    let top = box.y;
+    if (!box.fixed) {
+      let moved = true;
+      let guard = 0;
+      while (moved && guard++ < labels.length) {
+        moved = false;
+        for (const other of placed) {
+          if (right + gapPx <= other.left || left - gapPx >= other.right) continue;
+          if (top < other.bottom + gapPx && top + box.height + gapPx > other.top) {
+            top = other.bottom + gapPx;
+            moved = true;
+          }
+        }
+      }
+      offsets[index] = top - box.y;
+    }
+    placed.push({ left, right, top, bottom: top + box.height });
+  }
+  return offsets;
+}
+
 /** `steps + 1` points at equal distances along an outline, its ends exact, as the browser's `getPointAtLength` gives them. */
 export function sampleOutline(outline: readonly TransitionPoint[], steps: number): TransitionPoint[] {
   const total = outlineLength(outline);

@@ -1134,16 +1134,18 @@ export function createSpatialChamber(
         float frame = 1.0 - smoothstep(0.0, fw * frameWidth, abs(d));
         float glow = (1.0 - smoothstep(0.0, mix(0.44, 0.58, hovered), max(d, 0.0))) * mix(0.24, 0.42, hovered);
         float verticalGrad = smoothstep(-0.70, 0.72, p.y);
-        vec3 openCol = mix(uWashColor, uCoreColor, clamp(0.35 + 0.55 * verticalGrad + 0.18 * hovered, 0.0, 1.0));
-        float fillStrength = mix(0.28, 0.32, uInteractive) + 0.18 * hovered;
-        float frameStrength = mix(mix(0.36, 0.44, uGroundLight), mix(0.50, 0.58, uGroundLight), uInteractive) + 0.30 * hovered;
-        vec3 frameCol = mix(uCoreColor, uSeamColor, mix(0.45, 0.18, max(uInteractive * 0.4, hovered)));
+        vec3 openCol = mix(uWashColor, uCoreColor, clamp(mix(0.35, 0.22, uGroundLight) + 0.55 * verticalGrad + 0.18 * hovered, 0.0, 1.0));
+        float fillStrength = mix(0.28, 0.34, uInteractive) + mix(0.0, 0.14, uGroundLight) + 0.18 * hovered;
+        float frameStrength = mix(mix(0.36, 0.64, uGroundLight), mix(0.50, 0.76, uGroundLight), uInteractive) + 0.26 * hovered;
+        vec3 darkFrameCol = mix(uCoreColor, uSeamColor, mix(0.45, 0.18, max(uInteractive * 0.4, hovered)));
+        vec3 paperFrameCol = mix(uSeamColor, uCoreColor, mix(0.55, 0.78, max(uInteractive * 0.4, hovered)));
+        vec3 frameCol = mix(darkFrameCol, paperFrameCol, uGroundLight);
         vec3 col = mix(uWashColor, openCol, inside);
-        col = mix(col, frameCol, frame * mix(0.65, 0.90, hovered));
+        col = mix(col, frameCol, frame * mix(mix(0.65, 0.86, uGroundLight), 0.94, hovered));
         float dim = mix(uBeamDim, 1.0, hovered);
-        float a = (inside * fillStrength * (0.65 + 0.35 * verticalGrad) + glow * mix(0.42, 0.36, uGroundLight) + frame * frameStrength) * vAlpha * dim;
+        float a = (inside * fillStrength * (0.65 + 0.35 * verticalGrad) + glow * mix(0.42, 0.30, uGroundLight) + frame * frameStrength) * vAlpha * dim;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(col, clamp(a, 0.0, mix(0.58, 0.84, hovered)));
+        gl_FragColor = vec4(col, clamp(a, 0.0, mix(mix(0.58, 0.72, uGroundLight), 0.88, hovered)));
         #include <colorspace_fragment>
       }`
   });
@@ -1213,11 +1215,13 @@ export function createSpatialChamber(
         float startFade = smoothstep(0.0, 0.12, vAlong);
         float endFade = pow(clamp(1.0 - vAlong, 0.0, 1.0), 1.40);
         float nearCam = smoothstep(18.0, 95.0, vViewDist);
-        float baseAlpha = mix(0.115, 0.135, uGroundLight) * mix(1.0, 1.55, hovered);
+        float baseAlpha = mix(0.115, 0.165, uGroundLight) * mix(1.0, 1.55, hovered);
         float dim = mix(uBeamDim, 1.0, hovered);
         float a = edge * startFade * endFade * nearCam * vOpacity * dim * baseAlpha;
         if (a < 0.002) discard;
-        vec3 col = mix(uShaftColor, uCoreColor, (1.0 - vAlong) * mix(0.52, 0.72, hovered));
+        vec3 darkShaft = mix(uShaftColor, uCoreColor, (1.0 - vAlong) * mix(0.52, 0.72, hovered));
+        vec3 paperShaft = mix(uShaftColor, uCoreColor, 0.45 + (1.0 - vAlong) * mix(0.32, 0.48, hovered));
+        vec3 col = mix(darkShaft, paperShaft, uGroundLight);
         gl_FragColor = vec4(col, clamp(a, 0.0, mix(0.34, 0.48, hovered)));
         #include <colorspace_fragment>
       }`

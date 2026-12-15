@@ -116,6 +116,7 @@ import { spatialSizeScale } from "./forceGraphSizing";
 import { BURST, burstProgress, ringedSpheres, wrappedSeeds, wrapperHull, type BodyUnit, type GroupShape, type WrapperHull } from "./forceGraphWrappers";
 import { parentDirectory } from "./localView/directory-bands";
 import { under } from "./localView/directory-state";
+import { capturedSphereScreenRadius } from "./perspectiveGeometry";
 import type { ForceScene, SceneFile } from "./perspectiveTransition";
 import { getVisibleConnections, EMPTY_PIN_SET, type PinSet } from "./pin-state";
 import { NO_REST, restAt, restedOn, type PointerRest } from "./pointerRest";
@@ -4262,16 +4263,19 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         radius: Math.max(0, ...body.boundary.map(point => point.y)), color: activePalette().scene.skin, body }];
       if (cells.has(node.id)) return [];
       const point = new Vector3(node.x, node.y, node.z);
-      const depth = point.clone().project(camera).z;
-      if (depth < -1 || depth > 1) return [];
+      const ndc = point.clone().project(camera);
+      if (ndc.z < -1 || ndc.z > 1 || Math.abs(ndc.x) > 1.35 || Math.abs(ndc.y) > 1.35) return [];
+      const viewDepth = -point.clone().applyMatrix4(camera.matrixWorldInverse).z;
       const center = instance.graph2ScreenCoords(point.x, point.y, point.z);
       const radius = spatialNodeRadius(node, state.tuning.forceGraph) * spatialSizeScale(instance.controls().target, camera, rect.height, state.tuning.forceGraph.nodeZoomResistance);
       const edge = point.clone().add(new Vector3(radius, 0, 0).applyQuaternion(camera.quaternion));
       const screenEdge = instance.graph2ScreenCoords(edge.x, edge.y, edge.z);
+      const screenRadius = capturedSphereScreenRadius(viewDepth, radius, Math.abs(screenEdge.x - center.x), camera.near);
+      if (screenRadius === null) return [];
       // A token carries its sphere's backing marks through the change of perspective (the trial of 2026-11-27).
       const backing = node.shellFiles === undefined ? backingOf(node, rimmed(changed.has(node.id), emphasis)) : undefined;
       return [{ id: node.id, name: node.name, x: rect.left + center.x, y: rect.top + center.y,
-        radius: Math.abs(screenEdge.x - center.x), color: typeof colorForNode === "function" ? colorForNode(node) : activePalette().kind.other,
+        radius: screenRadius, color: typeof colorForNode === "function" ? colorForNode(node) : activePalette().kind.other,
         ...(backing && (backing.rim || backing.rings.length) ? { backing } : null) }];
     });
     return { files, room: instance.captureRoom(rect), directoryRepresentatives: new Map(directoryRepresentatives), links: instance.captureLinks().map(link => ({ source: resolveLinkEndpoint(link.source as string | { id: string }), target: resolveLinkEndpoint(link.target as string | { id: string }) }))

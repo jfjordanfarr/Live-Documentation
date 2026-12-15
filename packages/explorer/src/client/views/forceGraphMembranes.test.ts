@@ -544,4 +544,59 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     }
     expect(outwardNormals / vCount).toBeGreaterThan(0.95);
   });
+
+  it("guarantees 100% outward triangle winding and watertight closed shells under tight maxRadius scaling in bakeBodySdf", () => {
+    for (const axis of [10, 12]) {
+      for (let trial = 0; trial < 40; trial++) {
+        const n = 2 + (trial % 11);
+        const maxR = 12 + (trial % 5) * 8;
+        const nodes = Array.from({ length: n }, (_, i) => {
+          const a = i * 2.39996 + trial;
+          const z = 1 - 2 * (i + 0.5) / n;
+          const r = Math.sqrt(Math.max(0, 1 - z * z));
+          const dist = maxR * (0.3 + 0.55 * ((i * 7 + trial) % 10) / 10);
+          return {
+            x: dist * r * Math.cos(a),
+            y: dist * z,
+            z: dist * r * Math.sin(a),
+            radius: maxR * (0.12 + 0.25 * ((i + trial) % 4) / 3)
+          };
+        });
+        const cap = maxR * 0.992;
+        const baked = bakeBodySdf(nodes, { margin: maxR * 0.14, maxGridAxis: axis, maxRadius: cap });
+        const tCount = baked.triangles.length / 3;
+        expect(tCount, `axis=${axis} trial=${trial} emits triangles`).toBeGreaterThan(0);
+        expect(baked.radius, `axis=${axis} trial=${trial} respects maxRadius`).toBeLessThanOrEqual(cap + 1e-6);
+
+        let inverted = 0;
+        const edgeCounts = new Map<string, number>();
+        for (let t = 0; t < tCount; t++) {
+          const a = baked.triangles[t * 3];
+          const b = baked.triangles[t * 3 + 1];
+          const c = baked.triangles[t * 3 + 2];
+          for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+            const key = u < v ? `${u},${v}` : `${v},${u}`;
+            edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);
+          }
+          const i0 = a * 3, i1 = b * 3, i2 = c * 3;
+          const e1x = baked.positions[i1] - baked.positions[i0];
+          const e1y = baked.positions[i1 + 1] - baked.positions[i0 + 1];
+          const e1z = baked.positions[i1 + 2] - baked.positions[i0 + 2];
+          const e2x = baked.positions[i2] - baked.positions[i0];
+          const e2y = baked.positions[i2 + 1] - baked.positions[i0 + 1];
+          const e2z = baked.positions[i2 + 2] - baked.positions[i0 + 2];
+          const fx = e1y * e2z - e1z * e2y;
+          const fy = e1z * e2x - e1x * e2z;
+          const fz = e1x * e2y - e1y * e2x;
+          const nx = baked.normals[i0] + baked.normals[i1] + baked.normals[i2];
+          const ny = baked.normals[i0 + 1] + baked.normals[i1 + 1] + baked.normals[i2 + 1];
+          const nz = baked.normals[i0 + 2] + baked.normals[i1 + 2] + baked.normals[i2 + 2];
+          if (fx * nx + fy * ny + fz * nz < 0) inverted++;
+        }
+        const openBoundaryEdges = [...edgeCounts.values()].filter(count => count === 1).length;
+        expect(inverted, `axis=${axis} trial=${trial} has zero inverted triangles`).toBe(0);
+        expect(openBoundaryEdges, `axis=${axis} trial=${trial} is watertight`).toBe(0);
+      }
+    }
+  });
 });

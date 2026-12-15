@@ -8,11 +8,11 @@
  */
 
 import { settleViews } from "../dom";
-import { activePalette, mix, rgba, whenPaletteChanges } from "../palette";
+import { activePalette, groundKey, mix, rgba, whenPaletteChanges } from "../palette";
 import { backingGap, backingLine, backingStrength, type SphereBacking } from "./forceGraphBackingMarks";
 import { directoryNodeId } from "./forceGraphData";
 import type { SceneBody } from "./perspectiveBodies";
-import { directoryOpacity, gatherWire, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, type TransitionPoint } from "./perspectiveGeometry";
+import { directoryOpacity, gatherWire, MAX_TRANSITION_SPHERE_RADIUS, outlineLength, parseCssContent, pathOutline, perspectiveCorrespondences, perspectivePhases, polygonOutline, resolveTravellingLabelOffsets, sampleOutline, tiltedMap, tokenLabelPresence, transitionEase, type TransitionPoint, type TravellingLabelBox } from "./perspectiveGeometry";
 
 /** Screen-space correspondence between native cards and native force positions. */
 export interface SceneFile {
@@ -399,20 +399,37 @@ export function animatePerspective(
       context.strokeStyle = path ? palette.scene.wire : inside ? palette.role.offers : palette.scene.unmatchedWire;
       context.beginPath(); context.moveTo(a.x - viewport.left, a.y - viewport.top); context.lineTo(b.x - viewport.left, b.y - viewport.top); context.stroke();
     }
+    const lightGround = groundKey(palette) === "light";
     context.lineWidth = 1;
     for (const file of positions.values()) {
       if (file.body) continue;
       context.globalAlpha = localForFile.has(file.id) ? fold : background;
       context.fillStyle = file.color;
-      const radius = Math.max(.5, Math.min(80, file.radius)), x = file.x - viewport.left, y = file.y - viewport.top;
+      const radius = Math.max(.5, Math.min(MAX_TRANSITION_SPHERE_RADIUS, file.radius)), x = file.x - viewport.left, y = file.y - viewport.top;
       const door = room?.doors.get(file.id);
-      if (room && light && door && door > .35) {
+      const isLitDoor = Boolean(room && light && door && door > .35);
+      if (isLitDoor && light) {
         const gradient = context.createLinearGradient(x, y - radius, x, y + radius);
-        gradient.addColorStop(0, mix(light.beam, light.wash, .4));
-        gradient.addColorStop(.8, file.color);
+        if (lightGround) {
+          // Match Paper 3D doorway lighting: keep the ink body unmistakable with a restrained apical sheen + crown arc.
+          gradient.addColorStop(0, mix(palette.scene.ground, light.wash, .42));
+          gradient.addColorStop(.30, file.color);
+        } else {
+          gradient.addColorStop(0, mix(light.beam, light.wash, .4));
+          gradient.addColorStop(.8, file.color);
+        }
         context.fillStyle = gradient;
       }
       context.beginPath(); context.arc(x, y, radius, 0, 2 * Math.PI); context.fill();
+      if (isLitDoor && light && lightGround && radius >= 4) {
+        context.save();
+        context.strokeStyle = mix(light.beam, light.wash, .52);
+        context.lineWidth = Math.max(1.2, Math.min(2.4, radius * 0.14));
+        context.beginPath();
+        context.arc(x, y, Math.max(0.5, radius - context.lineWidth * 0.5), -Math.PI * 0.85, -Math.PI * 0.15);
+        context.stroke();
+        context.restore();
+      }
       // The token wears its sphere's backing marks as the sphere does (the trial of 2026-11-27): the documentation's rim on
       // its edge, its rings outside it, held in pixels at the weight and strength its size gives them.
       const strength = file.backing ? backingStrength(radius) : 0;
@@ -455,7 +472,11 @@ export function animatePerspective(
       context.drawImage(room.scene, left - viewport.left, top - viewport.top, width, height);
     }
     context.globalAlpha = 1;
-    for (const { card, wrapper, label, title, held, landmark } of ghosts) {
+    const labelPlacements: Array<{ ghost: (typeof ghosts)[number]; counterpart: SceneFile | undefined; x: number; baseY: number; lift: number; presence: number; fade: number }> = [];
+    const collisionBoxes: TravellingLabelBox[] = [];
+    const collisionMap: number[] = [];
+    for (const ghost of ghosts) {
+      const { card, wrapper, held, landmark } = ghost;
       const counterpart = positions.get(correspondences.get(card.file.id) ?? "");
       const destination = counterpart ?? card.file;
       // A Structure folder travels to its cell hub or canonical sole file; an unmatched folder fades in/out;
@@ -471,20 +492,42 @@ export function animatePerspective(
         }
       }
       const x = destination.x - viewport.left;
-      label.style.left = `${x}px`;
-      const lift = destination.radius + 10;
-      label.style.top = `${destination.y - viewport.top + lift}px`;
-      // Hold a readable name over the shrinking title, then separate the two ends of the selected wire.
+      const lift = Math.min(MAX_TRANSITION_SPHERE_RADIUS, destination.radius) + 10;
+      const baseY = destination.y - viewport.top + lift;
       let presence = landmark ? transitionEase((progress - .14) / .08) : tokenLabelPresence(fold);
+      if (counterpart && landmark) {
+        presence *= transitionEase(Math.min(x, viewport.width - x) / 16);
+      }
+      const fade = held ? 0 : landmark ? transitionEase((progress - .67) / .12) : background;
+      const finalOpacity = counterpart ? presence * (1 - fade) : 0;
+      const entryIndex = labelPlacements.length;
+      labelPlacements.push({ ghost, counterpart, x, baseY, lift, presence, fade });
+      if (finalOpacity > 0.02) {
+        collisionMap.push(entryIndex);
+        collisionBoxes.push({
+          x,
+          y: baseY,
+          width: Math.max(44, Math.min(220, card.file.name.length * 6.8 + 14)),
+          height: 20,
+          fixed: landmark
+        });
+      }
+    }
+    const yOffsets = resolveTravellingLabelOffsets(collisionBoxes);
+    const nudgeByIndex = new Map<number, number>();
+    for (let i = 0; i < collisionMap.length; i++) nudgeByIndex.set(collisionMap[i], yOffsets[i]);
+    for (let i = 0; i < labelPlacements.length; i++) {
+      const { ghost: { label, title, held, landmark }, counterpart, x, baseY, lift, presence, fade } = labelPlacements[i];
+      label.style.left = `${x}px`;
+      label.style.top = `${baseY + (nudgeByIndex.get(i) ?? 0)}px`;
+      // Hold a readable name over the shrinking title, then separate the two ends of the selected wire.
       if (counterpart && landmark) {
         const offset = (held ? fold : -fold) - 1;
         // On a phone, let each name enter with its centre. Keep the whole name in bounds without a layout read.
         const across = `clamp(${4 - x}px, -50%, ${viewport.width - x - 4}px - 100%)`;
         label.style.transform = `translate(${across}, calc(${50 * offset}% + ${lift * offset}px))`;
-        presence *= transitionEase(Math.min(x, viewport.width - x) / 16);
         if (title) title.style.opacity = String(1 - presence);
       }
-      const fade = held ? 0 : landmark ? transitionEase((progress - .67) / .12) : background;
       label.style.opacity = String(counterpart ? presence * (1 - fade) : 0);
     }
     layer.dataset.progress = String(elapsed);

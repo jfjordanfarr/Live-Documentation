@@ -959,40 +959,8 @@ function rasterizePrimitives(primitives: readonly SdfPrimitive[], k: number, cel
     taubinStep(-0.53);
   }
 
-  // Triangulate each smoothed quad along its shorter diagonal while preserving outward CCW winding.
-  const quadCount = quads.length / 4;
-  const indices = new Uint32Array(quadCount * 6);
-  for (let q = 0, t = 0; q < quads.length; q += 4, t += 6) {
-    const a = quads[q];
-    const b = quads[q + 1];
-    const c = quads[q + 2];
-    const d = quads[q + 3];
-    const dAC =
-      (positions[a * 3] - positions[c * 3]) ** 2 +
-      (positions[a * 3 + 1] - positions[c * 3 + 1]) ** 2 +
-      (positions[a * 3 + 2] - positions[c * 3 + 2]) ** 2;
-    const dBD =
-      (positions[b * 3] - positions[d * 3]) ** 2 +
-      (positions[b * 3 + 1] - positions[d * 3 + 1]) ** 2 +
-      (positions[b * 3 + 2] - positions[d * 3 + 2]) ** 2;
-    if (dAC <= dBD) {
-      indices[t] = a;
-      indices[t + 1] = b;
-      indices[t + 2] = c;
-      indices[t + 3] = a;
-      indices[t + 4] = c;
-      indices[t + 5] = d;
-    } else {
-      indices[t] = b;
-      indices[t + 1] = c;
-      indices[t + 2] = d;
-      indices[t + 3] = b;
-      indices[t + 4] = d;
-      indices[t + 5] = a;
-    }
-  }
-
-  // Pass 4: Exact analytic SDF gradient normals (with trilinear voxel-field fallback for mega-groups > 96 primitives).
+  // Pass 4: Exact analytic SDF gradient normals (computed before quad triangulation so non-convex
+  // saddle quads created by Taubin smoothing always split along their outward-wound interior diagonal).
   const normals = new Float32Array(vertexCount * 3);
   const useAnalytic = primitives.length <= 96;
   for (let v = 0; v < vertexCount; v++) {
@@ -1004,6 +972,73 @@ function rasterizePrimitives(primitives: readonly SdfPrimitive[], k: number, cel
         positions[v3], positions[v3 + 1], positions[v3 + 2],
         field, nx, ny, nz, originX, originY, originZ, invStep, normals, v3
       );
+    }
+  }
+
+  // Outward orientation score `(v1 - v0) x (v2 - v0) · avgNormal` for one candidate triangle.
+  const triOutward = (u: number, v: number, w: number): number => {
+    const u3 = u * 3, v3 = v * 3, w3 = w * 3;
+    const e1x = positions[v3] - positions[u3];
+    const e1y = positions[v3 + 1] - positions[u3 + 1];
+    const e1z = positions[v3 + 2] - positions[u3 + 2];
+    const e2x = positions[w3] - positions[u3];
+    const e2y = positions[w3 + 1] - positions[u3 + 1];
+    const e2z = positions[w3 + 2] - positions[u3 + 2];
+    const fx = e1y * e2z - e1z * e2y;
+    const fy = e1z * e2x - e1x * e2z;
+    const fz = e1x * e2y - e1y * e2x;
+    return fx * (normals[u3] + normals[v3] + normals[w3])
+      + fy * (normals[u3 + 1] + normals[v3 + 1] + normals[w3 + 1])
+      + fz * (normals[u3 + 2] + normals[v3 + 2] + normals[w3 + 2]);
+  };
+
+  // Triangulate each smoothed quad while guaranteeing outward CCW winding (prevents front-face-only
+  // veiled leaf shaders from discarding inverted reflex-diagonal triangles as V-shaped holes, 2026-12-15).
+  const quadCount = quads.length / 4;
+  const indices = new Uint32Array(quadCount * 6);
+  const writeTri = (offset: number, u: number, v: number, w: number, outward: number): void => {
+    indices[offset] = u;
+    if (outward < 0) {
+      indices[offset + 1] = w;
+      indices[offset + 2] = v;
+    } else {
+      indices[offset + 1] = v;
+      indices[offset + 2] = w;
+    }
+  };
+  for (let q = 0, t = 0; q < quads.length; q += 4, t += 6) {
+    const a = quads[q];
+    const b = quads[q + 1];
+    const c = quads[q + 2];
+    const d = quads[q + 3];
+    const ac1 = triOutward(a, b, c);
+    const ac2 = triOutward(a, c, d);
+    const bd1 = triOutward(b, c, d);
+    const bd2 = triOutward(b, d, a);
+    const acOk = ac1 > 0 && ac2 > 0;
+    const bdOk = bd1 > 0 && bd2 > 0;
+    let useAC: boolean;
+    if (acOk !== bdOk) {
+      useAC = acOk;
+    } else if (!acOk && !bdOk) {
+      useAC = Math.min(ac1, ac2) >= Math.min(bd1, bd2);
+    } else {
+      const dAC =
+        (positions[a * 3] - positions[c * 3]) ** 2 +
+        (positions[a * 3 + 1] - positions[c * 3 + 1]) ** 2 +
+        (positions[a * 3 + 2] - positions[c * 3 + 2]) ** 2;
+      const dBD =
+        (positions[b * 3] - positions[d * 3]) ** 2 +
+        (positions[b * 3 + 1] - positions[d * 3 + 1]) ** 2 +
+        (positions[b * 3 + 2] - positions[d * 3 + 2]) ** 2;
+      useAC = dAC <= dBD;
+    }
+    if (useAC) {
+      writeTri(t, a, b, c, ac1);
+      writeTri(t + 3, a, c, d, ac2);
+    } else {
+      writeTri(t, b, c, d, bd1);
+      writeTri(t + 3, b, d, a, bd2);
     }
   }
 
@@ -1624,17 +1659,18 @@ export function bakeBodySdf(nodes: readonly BodySdfNode[], options: BodySdfOptio
   const positions = Float64Array.from(built.positions);
   const normals = Float64Array.from(built.normals);
   const capRadius = maxRadius !== undefined && maxRadius > 0 ? maxRadius : Infinity;
-  let radius = 0;
+  let maxDist = 0;
   for (let i = 0; i < positions.length; i += 3) {
-    let d = Math.hypot(positions[i], positions[i + 1], positions[i + 2]);
-    if (d > capRadius && d > 1e-9) {
-      const shrink = capRadius / d;
-      positions[i] *= shrink;
-      positions[i + 1] *= shrink;
-      positions[i + 2] *= shrink;
-      d = capRadius;
-    }
-    if (d > radius) radius = d;
+    const d = Math.hypot(positions[i], positions[i + 1], positions[i + 2]);
+    if (d > maxDist) maxDist = d;
+  }
+  // Uniform positive scaling keeps the body inside `capRadius` while strictly preserving outward
+  // triangle winding, analytic normals, and concave proportions (unlike per-vertex radial clamping).
+  let radius = maxDist;
+  if (maxDist > capRadius && maxDist > 1e-9) {
+    const shrink = capRadius / maxDist;
+    for (let i = 0; i < positions.length; i++) positions[i] *= shrink;
+    radius = capRadius;
   }
   return { positions, normals, triangles: built.indices, radius };
 }

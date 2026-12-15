@@ -237,14 +237,12 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     const spatialLit = lit && marbled;
     material.onBeforeCompile = shader => {
       shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", `#include <common>\nattribute float spatialOpacity;\nvarying float vSpatialOpacity;${marbled ? `\nattribute vec2 spatialChanged;\nattribute float spatialHollow;\nvarying vec2 vChanged;\nvarying float vHollow;${spatialLit ? SPATIAL_LIGHTING_VERTEX_PARS : ""}${MARBLE_VERTEX_PARS}\n${MARBLE_LOCAL_PARS}` : ""}${fogged ? "\nattribute float spatialFogExempt;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
-        .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;${marbled ? `\nvChanged = spatialChanged;\nvHollow = spatialHollow;${spatialLit ? SPATIAL_LIGHTING_VERTEX : ""}${MARBLE_VERTEX}\n#ifdef MARBLES\nvMarbleLocal = position;\n#endif` : ""}${fogged ? "\nvFogExempt = spatialFogExempt;" : ""}`);
-      if (fogged) {
-        shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvViewDepth = -mvPosition.z;");
-      }
+        .replace("#include <common>", `#include <common>\nattribute float spatialOpacity;\nvarying float vSpatialOpacity;\nvarying float vViewDepth;${marbled ? `\nattribute vec2 spatialChanged;\nattribute float spatialHollow;\nvarying vec2 vChanged;\nvarying float vHollow;${spatialLit ? SPATIAL_LIGHTING_VERTEX_PARS : ""}${MARBLE_VERTEX_PARS}\n${MARBLE_LOCAL_PARS}` : ""}${fogged ? "\nattribute float spatialFogExempt;\nvarying float vFogExempt;" : ""}`)
+        .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;${marbled ? `\nvChanged = spatialChanged;\nvHollow = spatialHollow;${spatialLit ? SPATIAL_LIGHTING_VERTEX : ""}${MARBLE_VERTEX}\n#ifdef MARBLES\nvMarbleLocal = position;\n#endif` : ""}${fogged ? "\nvFogExempt = spatialFogExempt;" : ""}`)
+        .replace("#include <project_vertex>", "#include <project_vertex>\nvViewDepth = -mvPosition.z;");
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;${marbled ? `\nuniform vec3 uChanged;\nuniform vec3 uDocumented;\nvarying vec2 vChanged;\nvarying float vHollow;${spatialLit ? SPATIAL_LIGHTING_FRAGMENT_PARS : ""}${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;\nvarying float vViewDepth;" : ""}`)
-        .replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= vSpatialOpacity;${marbled ? MARBLE_COLOUR : ""}`);
+        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;\nvarying float vViewDepth;${marbled ? `\nuniform vec3 uChanged;\nuniform vec3 uDocumented;\nvarying vec2 vChanged;\nvarying float vHollow;${spatialLit ? SPATIAL_LIGHTING_FRAGMENT_PARS : ""}${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;" : ""}`)
+        .replace("#include <color_fragment>", `#include <color_fragment>\nfloat spNearLensFade = smoothstep(8.0, 32.0, vViewDepth);\ndiffuseColor.a *= vSpatialOpacity * spNearLensFade;\nif (diffuseColor.a < 0.006) discard;${marbled ? MARBLE_COLOUR : ""}`);
       const fogFragment = fogged
         ? "\nfloat fogFactor = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * 0.52;\noutgoingLight = mix(outgoingLight, uSceneGround, fogFactor);"
         : "";
@@ -255,7 +253,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         if (fogged) Object.assign(shader.uniforms, fogUniforms);
       }
     };
-    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rims-hollow" : ""}${spatialLit ? "-spatial-lit" : ""}${fogged ? "-fog" : ""}`;
+    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rims-hollow" : ""}${spatialLit ? "-spatial-lit" : ""}${fogged ? "-fog" : ""}-nearfade`;
     return material;
   };
   /** A marbled mesh's two instance attributes beside its colour: each marble's glass, and its veins (`MARBLE_VALUES`). */
@@ -1898,10 +1896,14 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number): ShaderMat
           float wrap = 0.48 + 0.52 * clamp(0.5 + 0.5 * dot(n, keyView), 0.0, 1.0);
           float sheen = pow(max(0.0, dot(n, keyView)), mix(22.0, 7.0, frost));
           vec3 darkCol = mix(kindCol * wrap, mix(kindCol, uRimColor, 0.62), fresnel * (0.44 + 0.24 * frost)) + uSpecColor * sheen * 0.22;
-          vec3 paperCol = mix(mix(kindCol * (0.86 + 0.14 * wrap), uBodyColor, 0.12 + 0.14 * frost), uRimColor, fresnel * (0.45 + 0.25 * frost));
+          // Preserve rich ink chroma in linear space on Paper instead of washing dark navy/green
+          // into neutral grey via linear mixing with high-luminance uBodyColor (2026-12-15).
+          vec3 paperTint = kindCol * (0.90 + 0.34 * wrap);
+          vec3 paperEdge = mix(kindCol * 1.45, uRimColor, 0.35);
+          vec3 paperCol = mix(paperTint, paperEdge, fresnel * (0.42 + 0.22 * frost)) + uSpecColor * sheen * 0.06;
           color = mix(darkCol, paperCol, uGroundLight);
           float darkAlpha = clamp(mix(0.32, 0.64, frost) + mix(0.28, 0.34, frost) * fresnel + 0.08 * sheen, 0.0, 0.90);
-          float paperAlpha = clamp(mix(0.34, 0.60, frost) + mix(0.26, 0.34, frost) * fresnel, 0.0, 0.86);
+          float paperAlpha = clamp(mix(0.32, 0.56, frost) + mix(0.26, 0.32, frost) * fresnel, 0.0, 0.84);
           alpha = mix(darkAlpha, paperAlpha, uGroundLight);
         } else {
           // Unveiled inner concave chambers stay ultra-clear (~0.015 interior wash) so nested embryos remain legible.
@@ -1957,7 +1959,7 @@ function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { val
         // Two gaps and two lines, the glow, and a pixel to spare.
         float reach = 1.0 + ((2.0 * ${gapLines} + 2.0 + ${glowLines}) * line + 1.0) / pixels;
         vLocal = position.xy * reach;
-        vAlpha = spatialOpacity * spatialBacking.w;
+        vAlpha = spatialOpacity * spatialBacking.w * smoothstep(8.0, 32.0, -centre.z);
         vBacking = spatialBacking;
         gl_Position = projectionMatrix * (centre + vec4(position.xy * reach * radius, 0.0, 0.0));
       }`,
@@ -2043,14 +2045,14 @@ function screenWireMaterial(
     .replace("#include <color_fragment>", "")
     .replace("uniform float opacity;", "uniform float opacity;\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nuniform float uGroundLight;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;\nvarying float vFogExempt;\nvarying float vViewDepth;")
     // A wire keeps its one colour whole and fades smoothly into scene ground across cluster depth unless exempt.
-    // On Paper's light ground, soften fog washout and gently lift quiet structural wires (while leaving hover-dimmed
-    // wires <= 0.07 ultra-quiet) so ink lines remain legible without jagged glare (2026-12-07).
+    // On Paper's light ground, soften fog washout and gently lift direct structural wires (> 0.125)
+    // while leaving hover-dimmed (<= 0.08) and D-mode whispered peer wires (0.105) genuinely quiet (2026-12-15).
     // Semi-transparent wires run with `depthWrite: false` and `depthTest: true` after solid spheres, so crossing wire
     // clusters blend smoothly with zero GPU z-fighting while spheres cleanly occlude wires behind them.
     .replace("gl_FragColor = vec4( diffuseColor.rgb, alpha );", `
       float wireFog = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * mix(0.76, 0.54, uGroundLight);
       vec3 wireColor = mix(diffuseColor.rgb * vSpatialColor, uSceneGround, wireFog);
-      float wireOpacity = uGroundLight > 0.5 && vSpatialOpacity > 0.07 ? mix(vSpatialOpacity, min(0.92, pow(vSpatialOpacity, 0.80) * 1.18), 0.72) : vSpatialOpacity;
+      float wireOpacity = uGroundLight > 0.5 && vSpatialOpacity > 0.125 ? mix(vSpatialOpacity, min(0.92, pow(vSpatialOpacity, 0.80) * 1.18), 0.72) : vSpatialOpacity;
       float outAlpha = alpha * wireOpacity * (1.0 - mix(0.70, 0.46, uGroundLight) * wireFog);
       gl_FragColor = vec4( wireColor, outAlpha );`);
   return material;
