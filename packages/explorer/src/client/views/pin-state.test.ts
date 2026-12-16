@@ -65,7 +65,7 @@ describe("pin manipulation", () => {
   it("addPin adds a new entry", () => {
     const set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
     expect(set.entries).toHaveLength(1);
-    expect(set.entries[0]).toEqual({ nodeId: "a.ts", symbol: "fnA", hopIndex: undefined });
+    expect(set.entries[0]).toStrictEqual({ nodeId: "a.ts", symbol: "fnA" });
   });
 
   it("addPin is idempotent for the same (nodeId, symbol)", () => {
@@ -84,11 +84,6 @@ describe("pin manipulation", () => {
     let set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
     set = addPin(set, "b.ts", "fnA");
     expect(set.entries).toHaveLength(2);
-  });
-
-  it("addPin preserves hopIndex when provided", () => {
-    const set = addPin(EMPTY_PIN_SET, "a.ts", "fnA", 3);
-    expect(set.entries[0].hopIndex).toBe(3);
   });
 
   it("removePin removes by exact (nodeId, symbol) match", () => {
@@ -269,19 +264,13 @@ describe("serialization roundtrip", () => {
     expect(deserialized.entries).toEqual(set.entries);
   });
 
-  it("roundtrips path pins with hop indices", () => {
-    const set = addPin(addPin(EMPTY_PIN_SET, "a.ts", "fnA", 0), "b.ts", "fnB", 1);
-    const serialized = serializePins(set);
-    expect(serialized[0].h).toBe(0);
-    expect(serialized[1].h).toBe(1);
-    const deserialized = deserializePins(serialized);
-    expect(deserialized.entries).toEqual(set.entries);
+  it("writes a pin as its file and symbol alone", () => {
+    expect(serializePins(addPin(EMPTY_PIN_SET, "a.ts", "fnA"))).toStrictEqual([{ n: "a.ts", s: "fnA" }]);
   });
 
-  it("omits hop index from serialization when undefined", () => {
-    const set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
-    const serialized = serializePins(set);
-    expect(serialized[0]).not.toHaveProperty("h");
+  it("reads the pin of a link made when pins carried a path-order number, and drops the number", () => {
+    const earlier: Array<{ n: string; s: string; h?: number }> = [{ n: "a.ts", s: "fnA", h: 0 }, { n: "b.ts", s: "fnB", h: 1 }];
+    expect(deserializePins(earlier).entries).toStrictEqual([{ nodeId: "a.ts", symbol: "fnA" }, { nodeId: "b.ts", symbol: "fnB" }]);
   });
 });
 

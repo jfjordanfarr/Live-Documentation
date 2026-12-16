@@ -200,6 +200,49 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
     expect(resolveDoorSymbol(overloaded, "POST api/send/batch", "route")).toBe("Send (method overload 2)");
   });
 
+  it("names no row when two rows of one file serve the same door, whichever comes first in the file", () => {
+    // Two methods of one controller each serve POST api/test. Before 2026-12-16 the first in file order was taken,
+    // so reversing the two rows changed the answer from First to Second.
+    const first = symbol("First", "method", [{ name: "POST api/test", kind: "route" }]);
+    const second = symbol("Second", "method", [{ name: "POST api/test", kind: "route" }]);
+    const other = symbol("Third", "method", [{ name: "GET api/test", kind: "route" }]);
+    for (const rows of [[first, second, other], [second, first, other], [other, second, first]]) {
+      const twice = graphFile("Api/TestController.cs", rows);
+      expect(resolveDoorSymbol(twice, "POST api/test", "route")).toBeUndefined();
+      expect(resolveDoorSymbol(twice, "POST api/test")).toBeUndefined();
+      expect(resolveDoorSymbol(twice, "GET api/test", "route")).toBe("Third");
+    }
+    // The door's own kind still decides between a route and another opening of the same name.
+    const mixed = graphFile("Api/Mixed.cs", [
+      symbol("Listen", "method", [{ name: "payments", kind: "address" }]),
+      symbol("Serve", "method", [{ name: "payments", kind: "route" }])
+    ]);
+    expect(resolveDoorSymbol(mixed, "payments", "route")).toBe("Serve");
+    expect(resolveDoorSymbol(mixed, "payments", "address")).toBe("Listen");
+    expect(resolveDoorSymbol(mixed, "payments")).toBeUndefined();
+    // One serving row whose heading another row shares cannot be pinned by that heading.
+    const namesakes = graphFile("Api/Namesakes.cs", [
+      symbol("Send", "method", [{ name: "POST api/send", kind: "route" }]),
+      symbol("Send", "method")
+    ]);
+    expect(resolveDoorSymbol(namesakes, "POST api/send", "route")).toBeUndefined();
+  });
+
+  it("opens the file without a row when a door's two serving rows cannot be told apart", () => {
+    const twice = graphFile("Api/TestController.cs", [
+      symbol("First", "method", [{ name: "POST api/test", kind: "route" }]),
+      symbol("Second", "method", [{ name: "POST api/test", kind: "route" }])
+    ]);
+    const files = { ...graph.files, [twice.codePath]: twice };
+    const model = {
+      pieces: [{ name: "api", doors: [{ name: "POST api/test", kind: "route", file: twice.codePath }] }],
+      roads: []
+    } as unknown as Parameters<typeof resolveDoorTarget>[0];
+    expect(resolveDoorTarget(model, { files }, { piece: "api", role: "offers", label: "POST api/test", roads: [] })).toEqual({
+      name: "POST api/test", kind: "route", piece: "api", role: "offers", file: twice.codePath
+    });
+  });
+
   it("matches standalone opening symbols (SQL procedures, config addresses) directly", () => {
     expect(resolveDoorSymbol(hubConfig, "net.tcp://hub.onprem.example:8731/PaymentHub", "address")).toBe("net.tcp://hub.onprem.example:8731/PaymentHub");
     expect(resolveDoorSymbol(storedProc, "dbo.usp_PostPayment", "procedure")).toBe("dbo.usp_PostPayment");

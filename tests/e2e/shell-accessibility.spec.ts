@@ -143,17 +143,17 @@ test("no heading in the reading dialog is smaller than the prose it heads", asyn
 test("the shortcut's hint names the platform's key, and the field says its shortcut", async ({ page }) => {
   await page.goto("/");
   await started(page);
-  await expect(page.locator(".search-shortcut")).toHaveText("Ctrl+P");
-  await expect(page.locator("#search-subject")).toHaveAttribute("aria-keyshortcuts", "Control+P");
+  await expect(page.locator(".search-shortcut")).toHaveText("Ctrl+K");
+  await expect(page.locator("#search-subject")).toHaveAttribute("aria-keyshortcuts", "Control+K /");
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "platform", { get: () => "MacIntel" });
     Object.defineProperty(navigator, "userAgentData", { get: () => undefined });
   });
   await page.goto("/");
   await started(page);
-  await expect(page.locator(".search-shortcut")).toHaveText("⌘P");
-  await expect(page.locator("#search-subject")).toHaveAttribute("aria-keyshortcuts", "Meta+P");
-  await page.keyboard.press("Meta+p");
+  await expect(page.locator(".search-shortcut")).toHaveText("⌘K");
+  await expect(page.locator("#search-subject")).toHaveAttribute("aria-keyshortcuts", "Meta+K /");
+  await page.keyboard.press("Meta+k");
   await expect(page.locator("#search-subject")).toBeFocused();
 });
 
@@ -176,10 +176,10 @@ test("the sidebar's toggle says what a press does by its name alone, with no sta
   expect(await toggle.getAttribute("aria-expanded"), "no state beside the name").toBeNull();
 });
 
-test("Ctrl+P reaches the search with Caps Lock on, where the key arrives as a capital", async ({ page }) => {
+test("Ctrl+K reaches the search with Caps Lock on, where the key arrives as a capital", async ({ page }) => {
   await page.goto("/");
   await started(page);
-  // With Caps Lock on, the key is "P"; before 2026-11-19 the shortcut compared it with "p" and Print took it.
-  await page.keyboard.press("Control+P");
+  // With Caps Lock on, the key is "K"; matching case-insensitively ensures Caps Lock never breaks search.
+  await page.keyboard.press("Control+K");
   await expect(page.locator("#search-subject")).toBeFocused();
 });

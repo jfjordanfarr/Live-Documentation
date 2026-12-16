@@ -1,0 +1,42 @@
+--- scripts/oracle/csharp-compiler.cs
++++ csharp-compiler-fields.cs
+@@ -220,6 +220,20 @@
+             foreach (var p in Parameters(line, @delegate.ParameterList)) yield return p;
+             break;
+         }
++        // PROBE (field-types, 2026-12-16): the type a field, a property, an indexer or an event writes, as `own`, at
++        // the line of each name it declares (a field declaration may declare several).
++        case BaseFieldDeclarationSyntax field:
++            foreach (var variable in field.Declaration.Variables) yield return (LineOf(variable.Identifier), "own", field.Declaration.Type);
++            break;
++        case PropertyDeclarationSyntax property:
++            yield return (LineOf(property.Identifier), "own", property.Type);
++            break;
++        case EventDeclarationSyntax @event:
++            yield return (LineOf(@event.Identifier), "own", @event.Type);
++            break;
++        case IndexerDeclarationSyntax indexer:
++            yield return (LineOf(indexer.ThisKeyword), "own", indexer.Type);
++            break;
+     }
+ }
+ var declared = new SortedDictionary<string, string[]>(StringComparer.Ordinal);
+@@ -275,7 +289,17 @@
+                             .SelectMany(s => s.DeclaringSyntaxReferences.Select(r => r.SyntaxTree.FilePath))
+                             .Where(f => !string.IsNullOrEmpty(f)).Select(Rel).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToArray();
+                         var outcome = typeParameter ? "type parameter" : info.Symbol != null ? "bound" : found.Length > 0 ? info.CandidateReason.ToString() : "unbound";
+-                        signatures.Add(new { from, line, place, written, at = node.GetLocation().GetLineSpan().StartLinePosition.Line + 1, outcome, files });
++                        // PROBE (field-types, 2026-12-16): each declaration's file and the line of its name, to grade the row as well as the file.
++                        int NameLine(SyntaxNode declaration) => (declaration switch
++                        {
++                            BaseTypeDeclarationSyntax t => t.Identifier.GetLocation(),
++                            DelegateDeclarationSyntax d => d.Identifier.GetLocation(),
++                            _ => declaration.GetLocation()
++                        }).GetLineSpan().StartLinePosition.Line + 1;
++                        var declarations = typeParameter ? Array.Empty<object>() : found.Select(s => s is INamedTypeSymbol named ? named.OriginalDefinition : s)
++                            .SelectMany(s => s.DeclaringSyntaxReferences).Where(r => !string.IsNullOrEmpty(r.SyntaxTree.FilePath))
++                            .Select(r => (object)new { file = Rel(r.SyntaxTree.FilePath), line = NameLine(r.GetSyntax()) }).ToArray();
++                        signatures.Add(new { from, line, place, written, at = node.GetLocation().GetLineSpan().StartLinePosition.Line + 1, outcome, files, declarations });
+                     }
+                 }
+             }

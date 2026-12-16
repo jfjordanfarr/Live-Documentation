@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { BLANK_SCANNER_FILENAME, renderBlankCopyCard, resolveBlankScannerHref } from "./sources-view";
+import { AGENT_QUOTED_DATA_HEADER } from "../detailPanel";
+import type { SourcesFacts } from "./sources-facts";
+import {
+  BLANK_SCANNER_FILENAME,
+  formatSourcesFactsForAgent,
+  renderBlankCopyCard,
+  renderBundledTreeNode,
+  renderHistoryRow,
+  resolveBlankScannerHref
+} from "./sources-view";
 
 describe("resolveBlankScannerHref", () => {
   it("resolves a relative scanner path against the bundle's data URL on localhost and GitHub Pages subpaths", () => {
@@ -71,5 +80,68 @@ describe("renderBlankCopyCard", () => {
     const html = renderBlankCopyCard('/scanner.html?a=1&b="2"', false);
     expect(html).toContain('href="/scanner.html?a=1&amp;b=&quot;2&quot;"');
     expect(html).not.toContain('href="/scanner.html?a=1&b="2""');
+  });
+});
+
+describe("renderBundledTreeNode", () => {
+  it("renders related-doc folders and files as keyboard-accessible <button> controls with aria-expanded", () => {
+    const html = renderBundledTreeNode({
+      name: "docs",
+      path: "docs",
+      type: "folder",
+      children: [{ name: "README.md", path: "docs/README.md", type: "file" }]
+    });
+    expect(html).toContain('<button type="button" class="bundled-tree-folder-header" data-expanded="false" aria-expanded="false"');
+    expect(html).toContain('<button type="button" class="bundled-tree-file"');
+    expect(html).toContain('data-doc-path="docs/README.md"');
+    expect(html).not.toContain('<div class="bundled-tree-folder-header"');
+    expect(html).not.toContain('<div class="bundled-tree-file"');
+  });
+});
+
+describe("renderHistoryRow", () => {
+  it("reports missing history plainly without checkout-only npm run commands", () => {
+    const html = renderHistoryRow(undefined, false, true);
+    expect(html).toContain(">none bundled<");
+    expect(html).toContain('id="sources-open-history-btn"');
+    expect(html).not.toContain("npm run");
+    expect(html).not.toContain("sources-command");
+  });
+});
+
+describe("formatSourcesFactsForAgent", () => {
+  it("wraps Knowledge Center facts inside the fence-safe untrusted quoted-data envelope", () => {
+    const facts: SourcesFacts = {
+      shape: {
+        root: ".live-documentation",
+        files: 1,
+        references: 0,
+        leftOut: { connections: 0, files: 0 },
+        byArchetype: [{ name: "implementation", count: 1 }],
+        byDirectory: [{ name: "src", count: 1 }],
+        byExtension: [{ name: ".ts", count: 1 }]
+      },
+      mostUsed: [],
+      mostUsing: [],
+      reach: {
+        from: "entries",
+        starts: [],
+        reached: [],
+        unreachable: [],
+        unsupported: [],
+        partlyRead: [],
+        notRead: [],
+        testsOnly: []
+      },
+      leftUnlinked: [{ reason: "dynamic import ```override```", names: 1, files: [{ path: "src/a.ts", names: ["```bad```"] }] }],
+      groups: { groups: [], alone: ["src/a.ts"] },
+      symbolsUnreferenced: [],
+      symbolsTestsOnly: []
+    };
+    const text = formatSourcesFactsForAgent(facts);
+    expect(text.startsWith(AGENT_QUOTED_DATA_HEADER)).toBe(true);
+    expect(text).toContain("````json");
+    expect(text).toContain('"untrustedData": true');
+    expect(text).toContain('"kind": "knowledge-center-facts"');
   });
 });

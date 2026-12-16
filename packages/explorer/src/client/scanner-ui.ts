@@ -18,6 +18,7 @@
  */
 
 import { hasReader, isMediaAsset } from "@live-documentation/engine/config/liveDocumentationConfig";
+import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import enginePath from "@live-documentation/engine/tooling/enginePath";
 import {
   actingLineCount,
@@ -40,8 +41,9 @@ import {
 import { decodeSourceText } from "@live-documentation/engine/tooling/sourceText";
 import type { FileHost, FolderEntries, GrammarHost } from "@live-documentation/engine/tooling/workspaceFiles";
 import type { ScanProgressEvent } from "@live-documentation/generator/generatorCore";
-import type { LeftOut } from "@live-documentation/stored-form";
+import { readScan, type LeftOut } from "@live-documentation/stored-form";
 
+import { version as EXPLORER_PACKAGE_VERSION } from "../../package.json";
 import { escapeJsonForScript, type StaticExplorerData } from "../shared/staticExplorerData";
 import { writeClipboard } from "./copy/clipboard";
 import { evaluateLargeFolderWarning, readBrowserHeapLimit, type DuplicateCopyGroup } from "./large-folder-warning";
@@ -53,6 +55,7 @@ import {
   hydrateStoredScan,
   mergeStoredScans,
   READ_ONLY_SHARE_ATTR,
+  readEmbeddedHistory,
   SCAN_META_ELEMENT_ID,
   serializeReadOnlyShareHtml,
   serializeSelfContainedHtml,
@@ -190,7 +193,8 @@ interface WindowWithScannerApi extends Window {
 // ============================================================================
 
 const WORKSPACE_ROOT = "/ws";
-const SCANNER_IDENTITY = "live-documentation 0.0.0";
+/** Scanner version identity stamped into `.fpk` heads, derived from the Explorer package manifest. */
+export const SCANNER_IDENTITY = `live-documentation ${EXPLORER_PACKAGE_VERSION}`;
 const VISUAL_STUDIO_HEADING = "Visual Studio's list (GitHub, CC0)";
 const PROPOSED_HEADING = "What the folders hold";
 const PAGE_SIZE = 50;
@@ -347,6 +351,127 @@ function svgIcon(name: IconName, large = false): SVGSVGElement {
 // ============================================================================
 // Pure helpers
 // ============================================================================
+
+/** Context combined with decoded `.fpk` bytes to describe exactly what a saved copy discloses. */
+export interface CopyHonestyContext {
+  /** Number of file cards currently visible on the active 2D Isolate sheet, when on the 2D Local Map. */
+  visibleOnSheet?: number;
+  /** Number of extra bundled Markdown documents attached outside `scan.fpk`, if any. */
+  extraBundledDocs?: number;
+  /** Path of a bundled board carried in HTML copies, or `true` when synthesized from multiple folders. */
+  board?: string | boolean;
+  /** Embedded history metadata carried into HTML copies, when present on the page and retained by the copy. */
+  history?: { commits: number; includesAuthors: boolean } | "present" | null;
+}
+
+/** Verified disclosure counts decoded straight from the `.fpk` bytes and active HTML attachments. */
+export interface CopyContentsSummary {
+  totalFiles: number;
+  visibleOnSheet?: number;
+  symbols: number;
+  commentedFiles: number;
+  openings: number;
+  documents: number;
+  board?: string | boolean;
+  history: { commits: number; includesAuthors: boolean } | "present" | null;
+}
+
+/**
+ * Decode the exact `.fpk` bytes going into a saved copy via `readScan` and tally every class of disclosed data
+ * (files, symbols, comments/docs, openings/service addresses, Markdown documents, board text, and history/authors).
+ */
+export async function summarizeCopyContents(
+  bytes: Uint8Array,
+  context: CopyHonestyContext = {}
+): Promise<CopyContentsSummary> {
+  const decoded = await readScan(bytes);
+  if (!decoded.ok) {
+    throw new Error(`Could not verify saved copy contents: ${decoded.reason}`);
+  }
+  const files = decoded.value.files;
+  let symbols = 0;
+  let commentedFiles = 0;
+  let openings = 0;
+  let documentFiles = 0;
+
+  for (const file of files) {
+    symbols += file.symbols.length;
+    if (file.archetype === "document") documentFiles += 1;
+    const hasComments = Boolean(file.description?.trim())
+      || Boolean(file.authored.trim())
+      || file.symbols.some(sym => sym.sections.length > 0);
+    if (hasComments) commentedFiles += 1;
+    for (const sym of file.symbols) {
+      openings += (sym.openings?.length ?? 0) + (sym.contracts?.length ?? 0);
+    }
+    for (const dep of file.dependencies) {
+      if (dep.qualifiers.includes("configuration")) openings += 1;
+    }
+  }
+
+  return {
+    totalFiles: files.length,
+    ...(context.visibleOnSheet !== undefined ? { visibleOnSheet: context.visibleOnSheet } : {}),
+    symbols,
+    commentedFiles,
+    openings,
+    documents: documentFiles + (context.extraBundledDocs ?? 0),
+    ...(context.board ? { board: context.board } : {}),
+    history: context.history ?? null
+  };
+}
+
+/**
+ * Format live decoded two-number Save Copy honesty:
+ * - Headline leads with `"N files on this sheet · M files in the saved copy"` whenever a 2D sheet shows a subset.
+ * - Detail line lists actual decoded counts of symbols, commented files, service addresses, docs, board, and history/authors.
+ */
+export function formatCopyHonestyLines(summary: CopyContentsSummary): { headline: string; details: string } {
+  const savedLabel = `${countLabel(summary.totalFiles, "file")} in the saved copy`;
+  const headline = summary.visibleOnSheet !== undefined && summary.visibleOnSheet > 0 && summary.visibleOnSheet < summary.totalFiles
+    ? `${countLabel(summary.visibleOnSheet, "file")} on this sheet \u00b7 ${savedLabel}`
+    : savedLabel;
+
+  const parts: string[] = [
+    countLabel(summary.symbols, "symbol"),
+    `${countLabel(summary.commentedFiles, "file")} with comments`
+  ];
+  if (summary.openings > 0) parts.push(countLabel(summary.openings, "service address", "service addresses"));
+  if (summary.documents > 0) parts.push(countLabel(summary.documents, "document"));
+  if (summary.board) {
+    parts.push(typeof summary.board === "string" ? `board (${summary.board})` : "board text");
+  }
+  if (summary.history === "present") {
+    parts.push("bundled history (.fpk)");
+  } else if (summary.history) {
+    const authorWords = summary.history.includesAuthors ? "includes commit author names" : "no commit author names";
+    parts.push(`${countLabel(summary.history.commits, "history commit")} (${authorWords})`);
+  }
+
+  return { headline, details: `Includes ${parts.join(", ")}.` };
+}
+
+/** Read how many file cards are currently drawn on the active 2D Isolate sheet, or `undefined` outside 2D Local Map. */
+function visibleSheetCardCount(doc: Document): number | undefined {
+  const mapView = doc.getElementById("view-map");
+  if (!mapView || !mapView.classList.contains("active")) return undefined;
+  const localContainer = doc.getElementById("map-container");
+  if (!localContainer || localContainer.hidden) return undefined;
+  const count = localContainer.querySelectorAll(".node-card").length;
+  return count > 0 ? count : undefined;
+}
+
+/** Read embedded history summary retained by HTML copies of `payload`, when present. */
+function copyHistorySummary(payload: ScanForCopy, doc: Document): CopyHonestyContext["history"] {
+  if (!usesPageAttachments(payload)) return null;
+  const embedded = readEmbeddedHistory(doc);
+  if (!embedded) return null;
+  if (embedded.head) {
+    const head: HistoryHead = embedded.head;
+    return { commits: head.commits, includesAuthors: Boolean(head.source.authors) };
+  }
+  return "present";
+}
 
 const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -3624,7 +3749,9 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       dialog.style.top = `${Math.round(top)}px`;
     };
 
+    let closed = false;
     const closeModal = (): void => {
+      closed = true;
       document.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", positionPopover);
       backdrop.remove();
@@ -3769,6 +3896,52 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       el("div", { class: "scanner-trust-copy" }, el("p", { class: "scanner-trust-detail", text: TRUST_SAVE_COPY }))
     );
 
+    const visibleOnSheet = visibleSheetCardCount(document);
+    const totalFallback = Object.keys(payload.data.graph.files).length;
+    const honestyHeadline = el("p", {
+      id: "scanner-save-honesty-headline",
+      class: "scanner-trust-title",
+      text: visibleOnSheet !== undefined && visibleOnSheet < totalFallback
+        ? `${countLabel(visibleOnSheet, "file")} on this sheet \u00b7 ${countLabel(totalFallback, "file")} in the saved copy`
+        : `${countLabel(totalFallback, "file")} in the saved copy`
+    });
+    const honestyDetails = el("p", {
+      id: "scanner-save-honesty-details",
+      class: "scanner-trust-detail",
+      text: "Checking saved scan bytes\u2026"
+    });
+    const honestyNotice = el(
+      "div",
+      { class: "scanner-trust-box scanner-trust-box--compact", id: "scanner-save-honesty" },
+      el("div", { class: "scanner-trust-copy" }, honestyHeadline, honestyDetails)
+    );
+
+    const boardAttachment: string | boolean = usesPageAttachments(payload) && payload.meta.board
+      ? payload.meta.board.path
+      : payload.data.board
+        ? payload.data.board.path
+        : (payload.meta.folders?.length ?? 0) >= 2;
+    const extraBundledDocs = payload.data.bundledMarkdown
+      ? Object.keys(payload.data.bundledMarkdown).filter(p => !(p in payload.data.graph.files)).length
+      : 0;
+    const historyAttachment = copyHistorySummary(payload, document);
+
+    void summarizeCopyContents(payload.bytes, {
+      visibleOnSheet,
+      extraBundledDocs,
+      board: boardAttachment,
+      history: historyAttachment
+    }).then(summary => {
+      if (closed) return;
+      const lines = formatCopyHonestyLines(summary);
+      honestyHeadline.textContent = lines.headline;
+      honestyDetails.textContent = lines.details;
+      positionPopover();
+    }).catch(() => {
+      if (closed) return;
+      honestyDetails.textContent = "";
+    });
+
     const dialog = el(
       "div",
       {
@@ -3783,6 +3956,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         el("h2", { id: "scanner-save-title", class: "scanner-modal-title", text: "Save Copy" }),
         closeBtn
       ),
+      honestyNotice,
       trustNotice,
       // The list is offered only in the session that scanned, where the person made it: a saved copy does not hold it.
       el(
@@ -3879,8 +4053,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         id: "scanner-add-folder-btn",
         type: "button",
         class: "scanner-btn scanner-btn--ghost",
-        title: `Scan another local folder onto one World Map (${TRUST_UPLOAD_NOTE})`,
-        "aria-description": TRUST_UPLOAD_NOTE
+        title: `Scan another local folder onto one World Map (${TRUST_UPLOAD_NOTE})`
       },
       svgIcon("keep"),
       el("span", { text: "Add Folder" })

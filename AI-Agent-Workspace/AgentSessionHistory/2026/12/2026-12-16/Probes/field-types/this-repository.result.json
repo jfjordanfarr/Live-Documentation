@@ -1,0 +1,815 @@
+{
+ "folder": "/tmp/ft/snap",
+ "scan": "/tmp/ft/repo.patched.fpk",
+ "scanFiles": 2020,
+ "typeScriptFiles": 1109,
+ "programs": 14,
+ "oracleReferences": 7032,
+ "oracleSeconds": 18.585,
+ "rowsRecorded": 2624,
+ "rowsGraded": 2282,
+ "rowsNotTypeScript": 342,
+ "keptWiresTotal": 856,
+ "rowEdgeWiresTotal": 856,
+ "groups": {
+  "kept": {
+   "references": 2689,
+   "crossFile": 914,
+   "sameFile": 1350,
+   "unlinked": 425,
+   "verdicts": {
+    "confirmed row": 2246,
+    "confirmed file": 0,
+    "one hop short, at a re-export": 18,
+    "wrong file": 0,
+    "linked, compiler binds outside": 0,
+    "unlinked, rightly": 394,
+    "unlinked, no row for it": 31,
+    "missed": 0,
+    "not seen by the oracle": 0
+   },
+   "crossFileVerdicts": {
+    "confirmed row": 896,
+    "confirmed file": 0,
+    "one hop short, at a re-export": 18,
+    "wrong file": 0,
+    "linked, compiler binds outside": 0,
+    "unlinked, rightly": 0,
+    "unlinked, no row for it": 0,
+    "missed": 0,
+    "not seen by the oracle": 0
+   },
+   "wires": 856,
+   "wiresBeyondKept": 0,
+   "wiresBeyondEveryRowEdge": 0,
+   "filePairsNotInScan": 0
+  },
+  "typeArgument": {
+   "references": 353,
+   "crossFile": 151,
+   "sameFile": 153,
+   "unlinked": 49,
+   "verdicts": {
+    "confirmed row": 303,
+    "confirmed file": 0,
+    "one hop short, at a re-export": 1,
+    "wrong file": 0,
+    "linked, compiler binds outside": 0,
+    "unlinked, rightly": 44,
+    "unlinked, no row for it": 5,
+    "missed": 0,
+    "not seen by the oracle": 0
+   },
+   "crossFileVerdicts": {
+    "confirmed row": 150,
+    "confirmed file": 0,
+    "one hop short, at a re-export": 1,
+    "wrong file": 0,
+    "linked, compiler binds outside": 0,
+    "unlinked, rightly": 0,
+    "unlinked, no row for it": 0,
+    "missed": 0,
+    "not seen by the oracle": 0
+   },
+   "wires": 151,
+   "wiresBeyondKept": 142,
+   "wiresBeyondEveryRowEdge": 142,
+   "filePairsNotInScan": 4
+  },
+  "property": {
+   "references": 206,
+   "crossFile": 92,
+   "sameFile": 78,
+   "unlinked": 36,
+   "verdicts": {
+    "confirmed row": 170,
+    "confirmed file": 0,
+    "one hop short, at a re-export": 0,
+    "wrong file": 0,
+    "linked, compiler binds outside": 0,
+    "unlinked, rightly": 32,
+    "unlinked, no row for it": 4,
+    "missed": 0,
+    "not seen by the oracle": 0
+   },
+   "crossFileVerdicts": {
+    "confirmed row": 92,
+    "confirmed file": 0,
+    "one hop short, at a re-export": 0,
+    "wrong file": 0,
+    "linked, compiler binds outside": 0,
+    "unlinked, rightly": 0,
+    "unlinked, no row for it": 0,
+    "missed": 0,
+    "not seen by the oracle": 0
+   },
+   "wires": 92,
+   "wiresBeyondKept": 88,
+   "wiresBeyondEveryRowEdge": 88,
+   "filePairsNotInScan": 1
+  },
+  "memberField": {
+   "references": 1190,
+   "crossFile": 434,
+   "sameFile": 628,
+   "unlinked": 128,
+   "verdicts": {
+    "confirmed row": 1051,
+    "confirmed file": 0,
+    "one hop short, at a re-export": 11,
+    "wrong file": 0,
+    "linked, compiler binds outside": 0,
+    "unlinked, rightly": 113,
+    "unlinked, no row for it": 15,
+    "missed": 0,
+    "not seen by the oracle": 0
+   },
+   "crossFileVerdicts": {
+    "confirmed row": 423,
+    "confirmed file": 0,
+    "one hop short, at a re-export": 11,
+    "wrong file": 0,
+    "linked, compiler binds outside": 0,
+    "unlinked, rightly": 0,
+    "unlinked, no row for it": 0,
+    "missed": 0,
+    "not seen by the oracle": 0
+   },
+   "wires": 432,
+   "wiresBeyondKept": 431,
+   "wiresBeyondEveryRowEdge": 431,
+   "filePairsNotInScan": 0
+  },
+  "memberMethod": {
+   "references": 260,
+   "crossFile": 116,
+   "sameFile": 103,
+   "unlinked": 41,
+   "verdicts": {
+    "confirmed row": 219,
+    "confirmed file": 0,
+    "one hop short, at a re-export": 0,
+    "wrong file": 0,
+    "linked, compiler binds outside": 0,
+    "unlinked, rightly": 40,
+    "unlinked, no row for it": 1,
+    "missed": 0,
+    "not seen by the oracle": 0
+   },
+   "crossFileVerdicts": {
+    "confirmed row": 116,
+    "confirmed file": 0,
+    "one hop short, at a re-export": 0,
+    "wrong file": 0,
+    "linked, compiler binds outside": 0,
+    "unlinked, rightly": 0,
+    "unlinked, no row for it": 0,
+    "missed": 0,
+    "not seen by the oracle": 0
+   },
+   "wires": 116,
+   "wiresBeyondKept": 116,
+   "wiresBeyondEveryRowEdge": 116,
+   "filePairsNotInScan": 2
+  }
+ },
+ "unions": {
+  "droppedToday": {
+   "wires": 241,
+   "wiresBeyondKept": 228,
+   "wiresBeyondEveryRowEdge": 228,
+   "rowsGainingAWire": 173
+  },
+  "neverRead": {
+   "wires": 543,
+   "wiresBeyondKept": 542,
+   "wiresBeyondEveryRowEdge": 542,
+   "rowsGainingAWire": 267
+  },
+  "everythingNew": {
+   "wires": 784,
+   "wiresBeyondKept": 770,
+   "wiresBeyondEveryRowEdge": 770,
+   "rowsGainingAWire": 438
+  }
+ },
+ "compilerSide": {
+  "crossFileNames": 1750,
+  "readBy": {
+   "kept": 856,
+   "typeArgument": 142,
+   "property": 86,
+   "memberField": 431,
+   "memberMethod": 111,
+   "none": 124
+  },
+  "unreadUnderATypeOperator": 122,
+  "unreadOtherwise": 2
+ },
+ "unreadExamples": [
+  "packages/explorer/src/client/panels/pin-tray.ts:39 RetainedState",
+  "packages/explorer/src/client/panels/pin-tray.ts:39 RetainedItem"
+ ],
+ "disagreements": [
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/adapters/treeSitter.ts",
+   "row": "joinedSpans",
+   "line": 157,
+   "name": "LineSpan",
+   "ours": "packages/engine/src/live-docs/coreTypes.ts#symbol-linespan",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/engine/src/live-docs/document.ts",
+      "line": 73
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/adapters/treeSitter.ts",
+   "row": "unreadLines",
+   "line": 175,
+   "name": "LineSpan",
+   "ours": "packages/engine/src/live-docs/coreTypes.ts#symbol-linespan",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/engine/src/live-docs/document.ts",
+      "line": 73
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "typeArgument",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/boardGraph.ts",
+   "row": "WireLine (interface)",
+   "line": 39,
+   "name": "GraphEdge",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphedge",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1741
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/boardGraph.ts",
+   "row": "wireLine (function)",
+   "line": 47,
+   "name": "GraphEdge",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphedge",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1741
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/boardGraph.ts",
+   "row": "Ghost",
+   "line": 85,
+   "name": "EdgeBasis",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-edgebasis",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1738
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/boardGraph.ts",
+   "row": "doorsOf",
+   "line": 313,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/history/queries.ts",
+   "row": "entryMarked",
+   "line": 81,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/history/rows.ts",
+   "row": "RowLink",
+   "line": 366,
+   "name": "EdgeKind",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-edgekind",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1735
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/history/summary.ts",
+   "row": "DependencyRow",
+   "line": 71,
+   "name": "EdgeBasis",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-edgebasis",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1738
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/pathfind.ts",
+   "row": "isEntry",
+   "line": 178,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/pathfind.ts",
+   "row": "reachability (function)",
+   "line": 240,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/pathfind.ts",
+   "row": "UnansweredName",
+   "line": 289,
+   "name": "EdgeBasis",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-edgebasis",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1738
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/pathfind.ts",
+   "row": "matchingSymbols",
+   "line": 562,
+   "name": "GraphSymbol",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphsymbol",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1767
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/live-docs/pathfind.ts",
+   "row": "matchingSymbols",
+   "line": 562,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/tooling/workspaceProbes.ts",
+   "row": "pathKind",
+   "line": 20,
+   "name": "PathKind",
+   "ours": "packages/engine/src/tooling/workspaceListing.ts#symbol-pathkind",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/engine/src/tooling/workspaceFiles.ts",
+      "line": 37
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/engine/src/tooling/workspaceProbes.ts",
+   "row": "folderChildren",
+   "line": 25,
+   "name": "FolderChildren",
+   "ours": "packages/engine/src/tooling/workspaceListing.ts#symbol-folderchildren",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/engine/src/tooling/workspaceFiles.ts",
+      "line": 40
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/detailPanel.ts",
+   "row": "buildFileAgentData",
+   "line": 68,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/detailPanel.ts",
+   "row": "DetailPanelOptions",
+   "line": 121,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/detailPanel.ts",
+   "row": "renderDocumentation",
+   "line": 568,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/detailPanel.ts",
+   "row": "renderBundledDocumentNode",
+   "line": 644,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/detailPanel.ts",
+   "row": "symbolBlockHtml",
+   "line": 730,
+   "name": "GraphSymbol",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphsymbol",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1767
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/download.ts",
+   "row": "DownloadContext",
+   "line": 31,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/reader-links.ts",
+   "row": "ReaderLinkContext",
+   "line": 21,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/scanner-ui.ts",
+   "row": "LiveDocsScannerHandle",
+   "line": 88,
+   "name": "EmbeddedScanMeta",
+   "ours": "packages/explorer/src/client/stored-scan.ts#symbol-embeddedscanmeta",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/explorer/src/shared/staticExplorerData.ts",
+      "line": 89
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/scanner-ui.ts",
+   "row": "ScannerController",
+   "line": 124,
+   "name": "EmbeddedScanMeta",
+   "ours": "packages/explorer/src/client/stored-scan.ts#symbol-embeddedscanmeta",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/explorer/src/shared/staticExplorerData.ts",
+      "line": 89
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/views/localView/card-reading.ts",
+   "row": "purposeOf",
+   "line": 659,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/views/worldMap/index.ts",
+   "row": "WorldMapViewOptions",
+   "line": 19,
+   "name": "WorldMapUrlState",
+   "ours": "packages/explorer/src/client/views/worldMap/controller.ts#symbol-worldmapurlstate",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/explorer/src/client/persistence/compressed-url-state.ts",
+      "line": 40
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "memberField",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/views/worldMap/index.ts",
+   "row": "WorldMapView",
+   "line": 64,
+   "name": "WorldMapUrlState",
+   "ours": "packages/explorer/src/client/views/worldMap/controller.ts#symbol-worldmapurlstate",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/explorer/src/client/persistence/compressed-url-state.ts",
+      "line": 40
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "packages/explorer/src/client/views/worldMap/way-down.ts",
+   "row": "resolveDoorSymbol",
+   "line": 153,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "one hop short, at a re-export",
+   "file": "scripts/live-documentation/inspect/emit.ts",
+   "row": "buildSymbolDescriptors",
+   "line": 87,
+   "name": "GraphFile",
+   "ours": "packages/engine/src/live-docs/graph.ts#symbol-graphfile",
+   "compiler": {
+    "declared": [
+     {
+      "file": "packages/stored-form/src/storedForm.ts",
+      "line": 1787
+     }
+    ],
+    "outside": false,
+    "typeParameter": false,
+    "onlyUnderOperator": false
+   }
+  }
+ ]
+}

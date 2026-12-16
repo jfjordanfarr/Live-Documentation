@@ -10,7 +10,9 @@ import {
   formatTestBadgeLabel,
   isSymbolDoorway,
   partitionRuntimeEntries,
-  type CardContext
+  typeBadgeTargets,
+  type CardContext,
+  type TypeBadgeTarget
 } from "./card-factory";
 
 describe("doorway symbol predicate and badge formatting", () => {
@@ -435,5 +437,136 @@ describe("unsupported and partly-read 2D card rendering", () => {
       expect(card.findAll(el => el.classList.contains("local-symbol-read"))).toHaveLength(0);
       expect(card.findAll(el => el.classList.contains("local-file-more"))).toHaveLength(1);
     }
+  });
+});
+
+describe("a type badge that leads to more than one file", () => {
+  // The engine's own `resolveArchetype`: its parameters name a configuration type in one file and a test index in
+  // another. On 2026-12-15 its badge was read in the browser as "Inspect LiveDocumentationConfig", and a press opened
+  // that file even while a path through WorkspaceTestIndex was selected.
+  const config = "packages/engine/src/config/liveDocumentationConfig.ts";
+  const coreTypes = "packages/engine/src/live-docs/coreTypes.ts";
+  const parameters = [
+    { typeName: "LiveDocumentationConfig", role: "parameter" as const, parameterName: "config", isResolved: true, targetId: config },
+    { typeName: "WorkspaceTestIndex", role: "parameter" as const, parameterName: "tests", isResolved: true, targetId: coreTypes }
+  ];
+
+  it("lists each file once in the order written, with the names it holds, and never a type no file answers", () => {
+    expect(typeBadgeTargets(parameters)).toEqual([
+      { targetId: config, typeNames: ["LiveDocumentationConfig"] },
+      { targetId: coreTypes, typeNames: ["WorkspaceTestIndex"] }
+    ]);
+    expect(typeBadgeTargets([...parameters].reverse()).map(target => target.targetId)).toEqual([coreTypes, config]);
+    expect(typeBadgeTargets([
+      { typeName: "string", role: "parameter", isResolved: false },
+      { typeName: "LineSpan", role: "return", isResolved: true, targetId: coreTypes },
+      { typeName: "ProgramEntry", role: "return", isResolved: true, targetId: coreTypes },
+      { typeName: "LineSpan", role: "return", isResolved: true, targetId: coreTypes }
+    ])).toEqual([{ targetId: coreTypes, typeNames: ["LineSpan", "ProgramEntry"] }]);
+  });
+
+  class PressableElement {
+    className = "";
+    type = "";
+    title = "";
+    innerHTML = "";
+    tabIndex = 0;
+    dataset: Record<string, string> = {};
+    children: Array<PressableElement | string> = [];
+    attrs = new Map<string, string>();
+    presses: Array<(event: { stopPropagation(): void }) => void> = [];
+    constructor(public tagName: string) {}
+    get classList() {
+      const classes = (): string[] => this.className.split(/\s+/u).filter(Boolean);
+      return {
+        add: (...names: string[]) => { this.className = [...new Set([...classes(), ...names])].join(" "); },
+        toggle: (name: string, force?: boolean) => {
+          const on = force ?? !classes().includes(name);
+          this.className = (on ? [...new Set([...classes(), name])] : classes().filter(c => c !== name)).join(" ");
+          return on;
+        },
+        contains: (name: string) => classes().includes(name)
+      };
+    }
+    setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
+    getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
+    append(...nodes: Array<PressableElement | string>): void { this.children.push(...nodes); }
+    replaceChildren(...nodes: Array<PressableElement | string>): void { this.children = [...nodes]; }
+    appendChild<T extends PressableElement | string>(node: T): T { this.children.push(node); return node; }
+    addEventListener(type: string, listener: (event: { stopPropagation(): void }) => void): void { if (type === "click") this.presses.push(listener); }
+    getBoundingClientRect(): { left: number; width: number; bottom: number } { return { left: 100, width: 12, bottom: 40 }; }
+    get textContent(): string { return this.children.map(child => (typeof child === "string" ? child : child.textContent)).join(""); }
+    set textContent(value: string) { this.children = [value]; }
+    findAll(predicate: (el: PressableElement) => boolean): PressableElement[] {
+      return [...(predicate(this) ? [this] : []), ...this.children.flatMap(child => child instanceof PressableElement ? child.findAll(predicate) : [])];
+    }
+    press(): void { for (const listener of this.presses) listener({ stopPropagation: () => {} }); }
+  }
+
+  function badgesOf(typeReferences: NonNullable<NonNullable<ExplorerNodePayload["publicSymbolsExtended"]>[number]["typeReferences"]>) {
+    const inspected: string[] = [];
+    const offered: Array<{ targets: readonly TypeBadgeTarget[]; anchor: { x: number; y: number }; title: string }> = [];
+    const prev = globalThis.document;
+    (globalThis as unknown as { document: unknown }).document = {
+      createElement: (tag: string) => new PressableElement(tag),
+      createTextNode: (text: string) => text
+    };
+    const context: CardContext = {
+      presentation: () => ({
+        subject: false, retained: false, filePinned: false, expanded: false, showTests: false, symbolOrder: "appearance",
+        testBacking: [], docBacking: [], isPinned: () => false, isDirectlyPinned: () => false
+      }),
+      registerAnchor: () => {}, closeNode: () => {}, unpinNode: () => {}, openDirectory: () => {}, recenterNode: () => {},
+      togglePinnedSymbol: () => {}, inspectNode: () => {}, readNode: () => {}, showNodeActions: () => {},
+      showDirectoryActions: () => {}, highlightSymbolConnections: () => {}, clearSymbolHighlight: () => {},
+      focusTypeTarget: targetId => { inspected.push(targetId); },
+      chooseTypeTarget: (targets, anchor, title) => { offered.push({ targets, anchor, title }); }
+    };
+    try {
+      const card = createNodeCard(context, {
+        id: "packages/engine/src/live-docs/archetype.ts", name: "archetype.ts",
+        codePath: "packages/engine/src/live-docs/archetype.ts", codeRelativePath: "packages/engine/src/live-docs/archetype.ts",
+        archetype: "implementation", dependencies: [], dependents: [], missingDependencies: [],
+        publicSymbols: ["resolveArchetype"],
+        publicSymbolsExtended: [{ name: "resolveArchetype", kind: "function", typeReferences }]
+      }, "center") as unknown as PressableElement;
+      return { badges: card.findAll(el => el.classList.contains("type-badge")), inspected, offered };
+    } finally {
+      (globalThis as unknown as { document: Document }).document = prev;
+    }
+  }
+
+  it("names both files and offers both on a press, opening neither by itself", () => {
+    const { badges, inspected, offered } = badgesOf(parameters);
+    expect(badges).toHaveLength(1);
+    const [badge] = badges;
+    expect(badge.tagName).toBe("button");
+    expect(badge.title).toBe("param: LiveDocumentationConfig, WorkspaceTestIndex");
+    expect(badge.getAttribute("aria-label")).toBe("Inspect LiveDocumentationConfig or WorkspaceTestIndex");
+    expect(badge.getAttribute("aria-haspopup")).toBe("menu");
+    // No single destination is written on a badge that has two.
+    expect(badge.dataset.targetId).toBeUndefined();
+    badge.press();
+    expect(inspected).toEqual([]);
+    expect(offered).toEqual([{
+      targets: [{ targetId: config, typeNames: ["LiveDocumentationConfig"] }, { targetId: coreTypes, typeNames: ["WorkspaceTestIndex"] }],
+      anchor: { x: 106, y: 40 },
+      title: "Parameters"
+    }]);
+  });
+
+  it("still opens the one file directly when a badge leads to one, and stays inert when it leads to none", () => {
+    const one = badgesOf([parameters[1], { typeName: "string", role: "parameter", isResolved: false }]);
+    expect(one.badges[0].getAttribute("aria-label")).toBe("Inspect WorkspaceTestIndex");
+    expect(one.badges[0].getAttribute("aria-haspopup")).toBeNull();
+    expect(one.badges[0].dataset.targetId).toBe(coreTypes);
+    one.badges[0].press();
+    expect(one.inspected).toEqual([coreTypes]);
+    expect(one.offered).toEqual([]);
+
+    const none = badgesOf([{ typeName: "string", role: "return", isResolved: false }]);
+    expect(none.badges[0].tagName).toBe("span");
+    expect(none.badges[0].presses).toEqual([]);
+    expect(none.badges[0].classList.contains("clickable")).toBe(false);
   });
 });

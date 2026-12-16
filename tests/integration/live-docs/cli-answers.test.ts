@@ -99,21 +99,23 @@ describe("live-documentation:inspect, a route between two files", () => {
     assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from Portal\/Pages\/Default\.aspx to Database\/SqlServer\/dbo\.Payment\.sql, 11 hop\(s\): each file uses the next\.\n {2}1\. Portal\/Pages\/Default\.aspx uses Portal\/Scripts\/portal\.js\n/u);
   });
 
-  it("kept to one way by --direction, says in one line that none runs and gives the command for the way back, which answers", () => {
+  it("kept to one way by --direction, says in one line that none runs and gives the command for the way back, which answers, then what was not read", () => {
     const result = cli("inspect.ts", estate, ["--from", "Database/SqlServer/dbo.Payment.sql", "--to", "Portal/Pages/Default.aspx", "--direction", "outbound"]);
     assert.strictEqual(result.status, 1);
     assert.strictEqual(result.stdout,
-      "No path runs from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx (outbound); one runs the other way, 11 hop(s): npm run live-documentation:inspect -- --from Portal/Pages/Default.aspx --to Database/SqlServer/dbo.Payment.sql\n");
-    const offered = result.stdout.slice(result.stdout.indexOf("-- ") + 3).trim().split(" ");
+      "No path runs from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx (outbound); one runs the other way, 11 hop(s): npm run live-documentation:inspect -- --from Portal/Pages/Default.aspx --to Database/SqlServer/dbo.Payment.sql\n"
+      // The table uses nothing, so the walk outward from it had one file to pass through, and that file was read whole.
+      + "Nothing reported unread on the 1 file a path could pass through.\n");
+    const offered = result.stdout.split("\n")[0].slice(result.stdout.indexOf("-- ") + 3).trim().split(" ");
     const back = cli("inspect.ts", estate, offered);
     assert.strictEqual(back.status, 0, back.stderr);
     assert.match(back.stdout, /^Path from Portal\/Pages\/Default\.aspx to Database\/SqlServer\/dbo\.Payment\.sql, 11 hop\(s\): each file uses the next\./u);
   });
 
-  it("says in one line that none runs either way when none does", () => {
+  it("says in one line that none runs either way when none does, then what was not read", () => {
     const result = cli("inspect.ts", estate, ["--from", "Estate.sln", "--to", "Hub/ServiceRouting.cs"]);
     assert.strictEqual(result.status, 1);
-    assert.strictEqual(result.stdout, "No path runs between Estate.sln and Hub/ServiceRouting.cs, either way.\n");
+    assert.strictEqual(result.stdout, "No path runs between Estate.sln and Hub/ServiceRouting.cs, either way.\nNothing reported unread on the 7 files a path could pass through.\n");
   });
 });
 
@@ -180,7 +182,11 @@ describe("live-documentation:inspect, an author's documentation reference", () =
     assert.deepStrictEqual(reached.reached.map((way) => way.files.length), [0, 0]);
     for (const to of namedFiles) {
       const route = cli("inspect.ts", names, ["--from", "App/Documented.cs", "--to", to]);
-      assert.strictEqual(route.stdout, `No path runs between App/Documented.cs and ${to}, either way.\n`, to);
+      // The answer's sentence, then the one line that says what was not read where a path could have run.
+      const [answer, notRead, ...rest] = route.stdout.split("\n");
+      assert.strictEqual(answer, `No path runs between App/Documented.cs and ${to}, either way.`, to);
+      assert.match(notRead, /^Nothing reported unread on the \d+ files? a path could pass through\.$/u, to);
+      assert.deepStrictEqual(rest, [""], to);
     }
   });
 });

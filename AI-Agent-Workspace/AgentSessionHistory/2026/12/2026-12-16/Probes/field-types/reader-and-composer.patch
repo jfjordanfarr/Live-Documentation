@@ -1,0 +1,135 @@
+diff -ru src.orig/live-docs/adapters/csharp.ts src/live-docs/adapters/csharp.ts
+--- packages/engine/src/live-docs/adapters/csharp.ts
++++ packages/engine/src/live-docs/adapters/csharp.ts
+@@ -2108,6 +2108,7 @@
+           if (!nameNode) continue;
+           names.push(nameNode);
+         }
++        typeReferences = typeReferencesOf(declaration?.childForFieldName("type") ?? null, "property"); // PROBE (field-types, 2026-12-16)
+         break;
+       }
+       case "method_declaration": {
+@@ -2140,6 +2141,10 @@
+       default: {
+         const nameNode = node.childForFieldName("name");
+         if (nameNode) names.push(nameNode);
++        // PROBE (field-types, 2026-12-16): a property's, an indexer's or an event's own type.
++        if (node.type === "property_declaration" || node.type === "indexer_declaration" || node.type === "event_declaration") {
++          typeReferences = typeReferencesOf(node.childForFieldName("type"), "property");
++        }
+       }
+     }
+ 
+diff -ru src.orig/live-docs/compose.ts src/live-docs/compose.ts
+--- packages/engine/src/live-docs/compose.ts
++++ packages/engine/src/live-docs/compose.ts
+@@ -224,10 +224,45 @@
+       sections,
+       documentation
+     };
++    probeRecord(info, block, args); // PROBE (field-types, 2026-12-16)
+     return block;
+   });
+ }
+ 
++/**
++ * PROBE (field-types, 2026-12-16): hands a sink, when the run set one, every row with what each group of roles
++ * resolves to, each resolved by the shipped rule for a signature type (`composeTypeRef`): `kept` (what is stored
++ * today), `typeArgument` and `property` (read today, dropped here), `memberField` and `memberMethod` (read by the
++ * probe's reader patch only).
++ */
++function probeRecord(
++  info: PublicSymbolHeadingInfo,
++  block: StoredSymbol,
++  args: { sourceRelativePath: string; symbolIndex?: WorkspaceSymbolIndex; dependencies?: readonly DependencyEntry[] }
++): void {
++  const sink = (globalThis as { __fieldTypesSink?: (row: unknown) => void }).__fieldTypesSink;
++  if (!sink) return;
++  const all = info.symbol.typeReferences ?? [];
++  const group = (match: (role: string) => boolean): StoredType[] => {
++    const refs = all.filter((ref) => match(ref.role)).map((ref) => ({ ...ref, role: "return" as const, parameterName: undefined }));
++    return composeReferences(refs, args).flatMap((line) => (line.role === "Parameters" ? [] : line.types));
++  };
++  const kept = block.references.flatMap((line) => (line.role === "Parameters" ? line.parameters.flatMap((parameter) => parameter.types) : line.types));
++  const row = {
++    file: args.sourceRelativePath,
++    name: info.displayName,
++    slug: info.slug,
++    kind: info.symbol.kind,
++    line: info.symbol.location?.line,
++    kept,
++    typeArgument: group((role) => role === "type-argument"),
++    property: group((role) => role === "property"),
++    memberField: group((role) => role.startsWith("member-field:")),
++    memberMethod: group((role) => role.startsWith("member-method:"))
++  };
++  if (row.kept.length + row.typeArgument.length + row.property.length + row.memberField.length + row.memberMethod.length > 0) sink(row);
++}
++
+ // ============================================================================
+ // Type References
+ // ============================================================================
+diff -ru src.orig/live-docs/symbolExtraction.ts src/live-docs/symbolExtraction.ts
+--- packages/engine/src/live-docs/symbolExtraction.ts
++++ packages/engine/src/live-docs/symbolExtraction.ts
+@@ -643,6 +643,42 @@
+ }
+ 
+ /**
++ * PROBE (field-types, 2026-12-16): the types a class's or an interface's members write, which the shipped reader does
++ * not read. A property's type is tagged `member-field:<role>`, a method-like member's parameter and return types
++ * `member-method:<role>`, so that the composer's sink can count each apart from what is read today. A class's private
++ * and `#` members are skipped: they are no part of what the row offers.
++ */
++function probeMemberTypeReferences(
++  members: ts.NodeArray<ts.ClassElement | ts.TypeElement>,
++  bindingOf: TypeBindingResolver
++): TypeReference[] {
++  const references: TypeReference[] = [];
++  const tag = (prefix: string, found: TypeReference[]): void => {
++    for (const reference of found) references.push({ ...reference, role: `${prefix}:${reference.role}` as never });
++  };
++  for (const member of members) {
++    const modifiers = ts.canHaveModifiers(member) ? ts.getModifiers(member) ?? [] : [];
++    if (modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.PrivateKeyword)) continue;
++    if ("name" in member && member.name && ts.isPrivateIdentifier(member.name)) continue;
++    if ((ts.isPropertyDeclaration(member) || ts.isPropertySignature(member)) && member.type) {
++      tag("member-field", extractTypeReferencesFromTypeNode(member.type, "property", bindingOf));
++    } else if (ts.isGetAccessorDeclaration(member) && member.type) {
++      tag("member-field", extractTypeReferencesFromTypeNode(member.type, "property", bindingOf));
++    } else if (ts.isMethodDeclaration(member) || ts.isMethodSignature(member) || ts.isCallSignatureDeclaration(member)
++      || ts.isConstructSignatureDeclaration(member) || ts.isConstructorDeclaration(member) || ts.isIndexSignatureDeclaration(member)) {
++      for (const typeParam of member.typeParameters ?? []) {
++        if (typeParam.constraint) tag("member-method", extractTypeReferencesFromTypeNode(typeParam.constraint, "generic-constraint", bindingOf));
++      }
++      for (const param of member.parameters) {
++        if (param.type) tag("member-method", extractTypeReferencesFromTypeNode(param.type, "parameter", bindingOf));
++      }
++      if (member.type) tag("member-method", extractTypeReferencesFromTypeNode(member.type, "return", bindingOf));
++    }
++  }
++  return references;
++}
++
++/**
+  * Extracts type references from a function declaration's signature.
+  *
+  * @param declaration - The function declaration to analyze.
+@@ -738,6 +774,8 @@
+     }
+   }
+ 
++  references.push(...probeMemberTypeReferences(declaration.members, bindingOf)); // PROBE
++
+   return references;
+ }
+ 
+@@ -794,6 +832,8 @@
+     }
+   }
+ 
++  references.push(...probeMemberTypeReferences(declaration.members, bindingOf)); // PROBE
++
+   return references;
+ }
+ 

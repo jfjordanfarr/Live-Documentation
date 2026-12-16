@@ -41,14 +41,14 @@ describe("snapshotToPayload", () => {
     const pinSet: PinSet = {
       entries: [
         { nodeId: "a.ts", symbol: "Foo" },
-        { nodeId: "b.ts", symbol: "Bar", hopIndex: 2 },
+        { nodeId: "b.ts", symbol: "Bar" },
       ],
     };
     const snap: UrlStateSnapshot = { ...DEFAULT_SNAPSHOT, pinSet };
     const payload = snapshotToPayload(snap);
-    expect(payload.p).toEqual([
+    expect(payload.p).toStrictEqual([
       { n: "a.ts", s: "Foo" },
-      { n: "b.ts", s: "Bar", h: 2 },
+      { n: "b.ts", s: "Bar" },
     ]);
   });
 
@@ -132,7 +132,7 @@ describe("payloadToSnapshot", () => {
       v: 3,
       q: "3d",
       n: "foo.ts",
-      p: [{ n: "a.ts", s: "X", h: 0 }],
+      p: [{ n: "a.ts", s: "X" }],
       d: ["dir1", "dir2"],
       f: [1, 0, 1, 0, 1],
     };
@@ -140,9 +140,7 @@ describe("payloadToSnapshot", () => {
     expect(snap.view).toBe("map");
     expect(snap.perspective).toBe("3d");
     expect(snap.selectedNodeId).toBe("foo.ts");
-    expect(snap.pinSet.entries).toHaveLength(1);
-    expect(snap.pinSet.entries[0].nodeId).toBe("a.ts");
-    expect(snap.pinSet.entries[0].hopIndex).toBe(0);
+    expect(snap.pinSet.entries).toStrictEqual([{ nodeId: "a.ts", symbol: "X" }]);
     expect(snap.openDirectories).toEqual(new Set(["dir1", "dir2"]));
     expect(snap.filters).toEqual({ showCode: true, showTests: false, showAssets: true, showDocs: false, showUnsupported: true });
   });
@@ -199,8 +197,8 @@ describe("compress/decompress round-trip", () => {
       pinSet: {
         entries: [
           { nodeId: "a.ts", symbol: "ClassA" },
-          { nodeId: "b.ts", symbol: "fnB", hopIndex: 1 },
-          { nodeId: "c.ts", symbol: "TypeC", hopIndex: 2 },
+          { nodeId: "b.ts", symbol: "fnB" },
+          { nodeId: "c.ts", symbol: "TypeC" },
         ],
       },
       openDirectories: new Set(["packages/server/src", "packages/client"]),
@@ -223,8 +221,7 @@ describe("compress/decompress round-trip", () => {
     expect(restored.destination).toEqual(original.destination);
     expect(restored.reachFrom).toEqual(original.reachFrom);
     expect([...restored.openDirectories].sort()).toEqual(["packages/client", "packages/server/src"]);
-    expect(restored.pinSet.entries).toHaveLength(3);
-    expect(restored.pinSet.entries[1].hopIndex).toBe(1);
+    expect(restored.pinSet.entries).toStrictEqual(original.pinSet.entries);
     expect(restored.openDirectories).toEqual(original.openDirectories);
     expect(restored.filters).toEqual({ showCode: true, showTests: false, showAssets: false, showDocs: false, showUnsupported: true });
   });

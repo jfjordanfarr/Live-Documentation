@@ -1,0 +1,752 @@
+{
+ "scan": "/tmp/fg/dnn-library.fpk",
+ "files": 1413,
+ "spheresInStructure": 1597,
+ "links": 12386,
+ "hide": "none",
+ "hiddenFiles": 0,
+ "replicates": 3,
+ "jitterInRadii": 0.25,
+ "structure": {
+  "ticks": 272,
+  "still": true,
+  "seconds": 6.736,
+  "diagonal": 11347.880386558174,
+  "neighboursSharingTheFolder": 0.90276008492569
+ },
+ "medianRadius": 6.349604207872798,
+ "tuning": {
+  "linkGap": 110,
+  "charge": 160,
+  "collisionGap": 8,
+  "coupling": 1.6,
+  "nodeSize": 4,
+  "symbolScale": 1,
+  "linkWidth": 1.5,
+  "nodeZoomResistance": 0.3,
+  "wireZoomResistance": 0.9,
+  "gravity": 0.015,
+  "componentSeparation": 0.2,
+  "chargeRange": 0,
+  "approximation": 0.3,
+  "linkStrength": 0.3,
+  "updateEnergy": 1,
+  "tether": 0.02,
+  "settleHold": 0.02,
+  "citedByPull": 1,
+  "revealFrames": 60,
+  "nameAt": 12,
+  "groupWrappers": "skin",
+  "shellDepth": 2,
+  "scanGrowth": "off",
+  "scanPace": "measured",
+  "veilFrost": 0.65,
+  "flowPolarity": "hyphae",
+  "doorPull": 4,
+  "chamberStyle": "terrarium"
+ },
+ "runs": [
+  {
+   "gain": 0,
+   "foldersPulling": 0,
+   "filesPulled": 0,
+   "replicates": [
+    {
+     "ticks": 764,
+     "still": true,
+     "seconds": 28.497,
+     "structureToFlow": {
+      "n": 1413,
+      "median": 2912.206191232579,
+      "mean": 2870.9285292058153,
+      "p90": 3991.0496786316353,
+      "max": 5661.373263227442
+     },
+     "wires": 6785,
+     "wireLength": {
+      "n": 6785,
+      "median": 584.3257576860849,
+      "mean": 715.1092233694518,
+      "p90": 1417.4510591637588,
+      "max": 3661.5940920672606
+     },
+     "wireTotal": 4852016.080561744,
+     "wireOverRest": {
+      "n": 6785,
+      "median": 5.965143294829705,
+      "mean": 7.233759139745022,
+      "p90": 13.485986182140582,
+      "max": 44.43694508534494
+     },
+     "nearest": {
+      "files": 1413,
+      "wired": 324,
+      "sameFolderUnwired": 324,
+      "otherFolderUnwired": 765,
+      "ofThoseInAnotherGroup": 25
+     },
+     "nearestDistance": {
+      "n": 1413,
+      "median": 125.84024302868517,
+      "mean": 155.13993594538096,
+      "p90": 243.01399688169283,
+      "max": 1872.9566050703372
+     },
+     "near": {
+      "unwiredPairsWithinSkinReach": 11,
+      "ofThoseSameFolder": 2,
+      "ofThoseOtherFolder": 9
+     },
+     "structureNeighboursKept": 0.1462137296532201,
+     "neighboursSharingTheFolder": 0.2996461429582449,
+     "diagonal": 13065.84903592021
+    },
+    {
+     "ticks": 764,
+     "still": true,
+     "seconds": 27.295,
+     "structureToFlow": {
+      "n": 1413,
+      "median": 2911.8320356275995,
+      "mean": 2870.9108860403494,
+      "p90": 3991.117503867842,
+      "max": 5661.481330058964
+     },
+     "wires": 6785,
+     "wireLength": {
+      "n": 6785,
+      "median": 584.396848449082,
+      "mean": 715.1101166947284,
+      "p90": 1417.4355615321565,
+      "max": 3661.5746526872185
+     },
+     "wireTotal": 4852022.141773746,
+     "wireOverRest": {
+      "n": 6785,
+      "median": 5.965368841999087,
+      "mean": 7.233769901188703,
+      "p90": 13.486429355287601,
+      "max": 44.43681046500351
+     },
+     "nearest": {
+      "files": 1413,
+      "wired": 324,
+      "sameFolderUnwired": 324,
+      "otherFolderUnwired": 765,
+      "ofThoseInAnotherGroup": 25
+     },
+     "nearestDistance": {
+      "n": 1413,
+      "median": 125.92799613269501,
+      "mean": 155.13714054214074,
+      "p90": 243.07428570356691,
+      "max": 1878.6042528998362
+     },
+     "near": {
+      "unwiredPairsWithinSkinReach": 11,
+      "ofThoseSameFolder": 2,
+      "ofThoseOtherFolder": 9
+     },
+     "structureNeighboursKept": 0.14663835810332626,
+     "neighboursSharingTheFolder": 0.2997876857749469,
+     "diagonal": 13066.273310686109
+    },
+    {
+     "ticks": 750,
+     "still": true,
+     "seconds": 26.983,
+     "structureToFlow": {
+      "n": 1413,
+      "median": 2907.847755760309,
+      "mean": 2870.0337290819307,
+      "p90": 3989.237527812246,
+      "max": 5659.72329892724
+     },
+     "wires": 6785,
+     "wireLength": {
+      "n": 6785,
+      "median": 584.9344703766913,
+      "mean": 715.1059808978355,
+      "p90": 1417.2988865757825,
+      "max": 3661.772571643586
+     },
+     "wireTotal": 4851994.080391808,
+     "wireOverRest": {
+      "n": 6785,
+      "median": 5.969087516601985,
+      "mean": 7.233738832751346,
+      "p90": 13.483918573823448,
+      "max": 44.43695209535288
+     },
+     "nearest": {
+      "files": 1413,
+      "wired": 325,
+      "sameFolderUnwired": 324,
+      "otherFolderUnwired": 764,
+      "ofThoseInAnotherGroup": 25
+     },
+     "nearestDistance": {
+      "n": 1413,
+      "median": 126.17739565342141,
+      "mean": 155.37417286485592,
+      "p90": 243.2761296550971,
+      "max": 1857.7839910169146
+     },
+     "near": {
+      "unwiredPairsWithinSkinReach": 11,
+      "ofThoseSameFolder": 2,
+      "ofThoseOtherFolder": 9
+     },
+     "structureNeighboursKept": 0.14607218683651804,
+     "neighboursSharingTheFolder": 0.2996461429582449,
+     "diagonal": 13077.918730825631
+    }
+   ],
+   "across": {
+    "ticks": {
+     "mean": 759.3333333333334,
+     "low": 750,
+     "high": 764
+    },
+    "allStill": true,
+    "moveMedian": {
+     "mean": 2910.628660873496,
+     "low": 2907.847755760309,
+     "high": 2912.206191232579
+    },
+    "moveMean": {
+     "mean": 2870.6243814426984,
+     "low": 2870.0337290819307,
+     "high": 2870.9285292058153
+    },
+    "moveP90": {
+     "mean": 3990.468236770574,
+     "low": 3989.237527812246,
+     "high": 3991.117503867842
+    },
+    "wireMean": {
+     "mean": 715.1084403206719,
+     "low": 715.1059808978355,
+     "high": 715.1101166947284
+    },
+    "wireTotal": {
+     "mean": 4852010.767575767,
+     "low": 4851994.080391808,
+     "high": 4852022.141773746
+    },
+    "nearestWired": {
+     "mean": 324.3333333333333,
+     "low": 324,
+     "high": 325
+    },
+    "nearestSameFolderUnwired": {
+     "mean": 324,
+     "low": 324,
+     "high": 324
+    },
+    "nearestOtherFolderUnwired": {
+     "mean": 764.6666666666666,
+     "low": 764,
+     "high": 765
+    },
+    "structureNeighboursKept": {
+     "mean": 0.14630809153102145,
+     "low": 0.14607218683651804,
+     "high": 0.14663835810332626
+    },
+    "neighboursSharingTheFolder": {
+     "mean": 0.29969332389714554,
+     "low": 0.2996461429582449,
+     "high": 0.2997876857749469
+    },
+    "unwiredPairsWithinSkinReach": {
+     "mean": 11,
+     "low": 11,
+     "high": 11
+    },
+    "nearestDistanceMedian": {
+     "mean": 125.98187827160052,
+     "low": 125.84024302868517,
+     "high": 126.17739565342141
+    }
+   },
+   "backToStructure": {
+    "n": 1413,
+    "median": 3108.4700824377373,
+    "mean": 3108.5195409378493,
+    "p90": 4933.881009312631,
+    "max": 6656.389064158685,
+    "ticks": 268,
+    "still": true
+   }
+  },
+  {
+   "gain": 0.005,
+   "foldersPulling": 170,
+   "filesPulled": 1367,
+   "replicates": [
+    {
+     "ticks": 505,
+     "still": true,
+     "seconds": 64.873,
+     "structureToFlow": {
+      "n": 1413,
+      "median": 2885.8496448997744,
+      "mean": 2844.5544155011567,
+      "p90": 3961.6416163195663,
+      "max": 5689.866312872441
+     },
+     "wires": 6785,
+     "wireLength": {
+      "n": 6785,
+      "median": 584.294557104231,
+      "mean": 711.7591282602197,
+      "p90": 1415.4435389224177,
+      "max": 3639.780097450731
+     },
+     "wireTotal": 4829285.685245592,
+     "wireOverRest": {
+      "n": 6785,
+      "median": 5.92178250479667,
+      "mean": 7.198790335330115,
+      "p90": 13.424812192165867,
+      "max": 43.864702588677375
+     },
+     "nearest": {
+      "files": 1413,
+      "wired": 328,
+      "sameFolderUnwired": 328,
+      "otherFolderUnwired": 757,
+      "ofThoseInAnotherGroup": 21
+     },
+     "nearestDistance": {
+      "n": 1413,
+      "median": 123.64398613737637,
+      "mean": 159.25025051638525,
+      "p90": 240.42069709739616,
+      "max": 2148.6663868114956
+     },
+     "near": {
+      "unwiredPairsWithinSkinReach": 9,
+      "ofThoseSameFolder": 1,
+      "ofThoseOtherFolder": 8
+     },
+     "structureNeighboursKept": 0.14777070063694267,
+     "neighboursSharingTheFolder": 0.30389242745930645,
+     "diagonal": 13308.964880505167
+    },
+    {
+     "ticks": 504,
+     "still": true,
+     "seconds": 81.197,
+     "structureToFlow": {
+      "n": 1413,
+      "median": 2885.8150158644266,
+      "mean": 2844.566086412835,
+      "p90": 3961.656501059388,
+      "max": 5689.836457653055
+     },
+     "wires": 6785,
+     "wireLength": {
+      "n": 6785,
+      "median": 584.2922518942719,
+      "mean": 711.7600384724402,
+      "p90": 1415.4070178446045,
+      "max": 3639.8212358526707
+     },
+     "wireTotal": 4829291.861035505,
+     "wireOverRest": {
+      "n": 6785,
+      "median": 5.921850812907562,
+      "mean": 7.198798845377958,
+      "p90": 13.424722436161781,
+      "max": 43.86403085027461
+     },
+     "nearest": {
+      "files": 1413,
+      "wired": 328,
+      "sameFolderUnwired": 328,
+      "otherFolderUnwired": 757,
+      "ofThoseInAnotherGroup": 21
+     },
+     "nearestDistance": {
+      "n": 1413,
+      "median": 123.69342639500633,
+      "mean": 159.24616867983408,
+      "p90": 240.42007938734102,
+      "max": 2150.0200529024028
+     },
+     "near": {
+      "unwiredPairsWithinSkinReach": 9,
+      "ofThoseSameFolder": 1,
+      "ofThoseOtherFolder": 8
+     },
+     "structureNeighboursKept": 0.14777070063694267,
+     "neighboursSharingTheFolder": 0.3037508846426044,
+     "diagonal": 13308.964567693329
+    },
+    {
+     "ticks": 505,
+     "still": true,
+     "seconds": 74.332,
+     "structureToFlow": {
+      "n": 1413,
+      "median": 2886.505243772971,
+      "mean": 2844.524601950984,
+      "p90": 3961.5047116332576,
+      "max": 5689.204227685791
+     },
+     "wires": 6785,
+     "wireLength": {
+      "n": 6785,
+      "median": 584.3312356091998,
+      "mean": 711.7578974081549,
+      "p90": 1415.3973436771635,
+      "max": 3639.8197139121376
+     },
+     "wireTotal": 4829277.333914331,
+     "wireOverRest": {
+      "n": 6785,
+      "median": 5.921899097027795,
+      "mean": 7.198778137501964,
+      "p90": 13.425171077461707,
+      "max": 43.86498041629705
+     },
+     "nearest": {
+      "files": 1413,
+      "wired": 328,
+      "sameFolderUnwired": 331,
+      "otherFolderUnwired": 754,
+      "ofThoseInAnotherGroup": 21
+     },
+     "nearestDistance": {
+      "n": 1413,
+      "median": 123.63921162153143,
+      "mean": 159.26962706856528,
+      "p90": 240.41716542002766,
+      "max": 2149.633115047417
+     },
+     "near": {
+      "unwiredPairsWithinSkinReach": 9,
+      "ofThoseSameFolder": 1,
+      "ofThoseOtherFolder": 8
+     },
+     "structureNeighboursKept": 0.1483368719037509,
+     "neighboursSharingTheFolder": 0.30389242745930645,
+     "diagonal": 13309.620455550797
+    }
+   ],
+   "across": {
+    "ticks": {
+     "mean": 504.6666666666667,
+     "low": 504,
+     "high": 505
+    },
+    "allStill": true,
+    "moveMedian": {
+     "mean": 2886.0566348457237,
+     "low": 2885.8150158644266,
+     "high": 2886.505243772971
+    },
+    "moveMean": {
+     "mean": 2844.548367954992,
+     "low": 2844.524601950984,
+     "high": 2844.566086412835
+    },
+    "moveP90": {
+     "mean": 3961.6009430040704,
+     "low": 3961.5047116332576,
+     "high": 3961.656501059388
+    },
+    "wireMean": {
+     "mean": 711.7590213802715,
+     "low": 711.7578974081549,
+     "high": 711.7600384724402
+    },
+    "wireTotal": {
+     "mean": 4829284.960065142,
+     "low": 4829277.333914331,
+     "high": 4829291.861035505
+    },
+    "nearestWired": {
+     "mean": 328,
+     "low": 328,
+     "high": 328
+    },
+    "nearestSameFolderUnwired": {
+     "mean": 329,
+     "low": 328,
+     "high": 331
+    },
+    "nearestOtherFolderUnwired": {
+     "mean": 756,
+     "low": 754,
+     "high": 757
+    },
+    "structureNeighboursKept": {
+     "mean": 0.14795942439254542,
+     "low": 0.14777070063694267,
+     "high": 0.1483368719037509
+    },
+    "neighboursSharingTheFolder": {
+     "mean": 0.3038452465204058,
+     "low": 0.3037508846426044,
+     "high": 0.30389242745930645
+    },
+    "unwiredPairsWithinSkinReach": {
+     "mean": 9,
+     "low": 9,
+     "high": 9
+    },
+    "nearestDistanceMedian": {
+     "mean": 123.65887471797139,
+     "low": 123.63921162153143,
+     "high": 123.69342639500633
+    }
+   },
+   "backToStructure": {
+    "n": 1413,
+    "median": 3074.7635292648374,
+    "mean": 3102.647517405409,
+    "p90": 4914.867709270195,
+    "max": 6655.509980502058,
+    "ticks": 275,
+    "still": true
+   }
+  },
+  {
+   "gain": 0.02,
+   "foldersPulling": 170,
+   "filesPulled": 1367,
+   "replicates": [
+    {
+     "ticks": 372,
+     "still": true,
+     "seconds": 59.227,
+     "structureToFlow": {
+      "n": 1413,
+      "median": 2867.317239000567,
+      "mean": 2801.107421479871,
+      "p90": 3940.748295570891,
+      "max": 5594.411919024445
+     },
+     "wires": 6785,
+     "wireLength": {
+      "n": 6785,
+      "median": 572.6707729657301,
+      "mean": 700.667680472005,
+      "p90": 1406.9833672315517,
+      "max": 3645.741552358047
+     },
+     "wireTotal": 4754030.212002561,
+     "wireOverRest": {
+      "n": 6785,
+      "median": 5.821496297225455,
+      "mean": 7.082994803557224,
+      "p90": 13.231581363258394,
+      "max": 43.362248390763234
+     },
+     "nearest": {
+      "files": 1413,
+      "wired": 346,
+      "sameFolderUnwired": 347,
+      "otherFolderUnwired": 720,
+      "ofThoseInAnotherGroup": 21
+     },
+     "nearestDistance": {
+      "n": 1413,
+      "median": 121.75901178727007,
+      "mean": 157.2562074388601,
+      "p90": 242.8170959373421,
+      "max": 2400.0572713372435
+     },
+     "near": {
+      "unwiredPairsWithinSkinReach": 8,
+      "ofThoseSameFolder": 1,
+      "ofThoseOtherFolder": 7
+     },
+     "structureNeighboursKept": 0.15201698513800424,
+     "neighboursSharingTheFolder": 0.3159235668789809,
+     "diagonal": 13313.168282918174
+    },
+    {
+     "ticks": 372,
+     "still": true,
+     "seconds": 59.43,
+     "structureToFlow": {
+      "n": 1413,
+      "median": 2867.3232618984566,
+      "mean": 2801.11935691279,
+      "p90": 3940.744214099296,
+      "max": 5594.4401484299315
+     },
+     "wires": 6785,
+     "wireLength": {
+      "n": 6785,
+      "median": 572.6650951367899,
+      "mean": 700.6670861543676,
+      "p90": 1406.9734930537738,
+      "max": 3645.745500091136
+     },
+     "wireTotal": 4754026.179557392,
+     "wireOverRest": {
+      "n": 6785,
+      "median": 5.821582225042578,
+      "mean": 7.082989196872103,
+      "p90": 13.23167131851292,
+      "max": 43.36254266821839
+     },
+     "nearest": {
+      "files": 1413,
+      "wired": 346,
+      "sameFolderUnwired": 347,
+      "otherFolderUnwired": 720,
+      "ofThoseInAnotherGroup": 21
+     },
+     "nearestDistance": {
+      "n": 1413,
+      "median": 121.75907861666506,
+      "mean": 157.2484469891126,
+      "p90": 242.79569561847956,
+      "max": 2399.544006045591
+     },
+     "near": {
+      "unwiredPairsWithinSkinReach": 8,
+      "ofThoseSameFolder": 1,
+      "ofThoseOtherFolder": 7
+     },
+     "structureNeighboursKept": 0.1524416135881104,
+     "neighboursSharingTheFolder": 0.3159235668789809,
+     "diagonal": 13313.170657867298
+    },
+    {
+     "ticks": 374,
+     "still": true,
+     "seconds": 56.48,
+     "structureToFlow": {
+      "n": 1413,
+      "median": 2867.4454644482917,
+      "mean": 2801.220104662381,
+      "p90": 3940.766009172655,
+      "max": 5594.228532724325
+     },
+     "wires": 6785,
+     "wireLength": {
+      "n": 6785,
+      "median": 572.6090037702282,
+      "mean": 700.6667964182589,
+      "p90": 1406.938517992348,
+      "max": 3645.838070449736
+     },
+     "wireTotal": 4754024.213697893,
+     "wireOverRest": {
+      "n": 6785,
+      "median": 5.8216804609012165,
+      "mean": 7.0829890083038745,
+      "p90": 13.231502394845602,
+      "max": 43.36210287403168
+     },
+     "nearest": {
+      "files": 1413,
+      "wired": 346,
+      "sameFolderUnwired": 348,
+      "otherFolderUnwired": 719,
+      "ofThoseInAnotherGroup": 21
+     },
+     "nearestDistance": {
+      "n": 1413,
+      "median": 121.75941217057714,
+      "mean": 157.2589936041957,
+      "p90": 242.64769696768872,
+      "max": 2399.1838471746228
+     },
+     "near": {
+      "unwiredPairsWithinSkinReach": 8,
+      "ofThoseSameFolder": 1,
+      "ofThoseOtherFolder": 7
+     },
+     "structureNeighboursKept": 0.15201698513800424,
+     "neighboursSharingTheFolder": 0.316206652512385,
+     "diagonal": 13313.220049650272
+    }
+   ],
+   "across": {
+    "ticks": {
+     "mean": 372.6666666666667,
+     "low": 372,
+     "high": 374
+    },
+    "allStill": true,
+    "moveMedian": {
+     "mean": 2867.3619884491054,
+     "low": 2867.317239000567,
+     "high": 2867.4454644482917
+    },
+    "moveMean": {
+     "mean": 2801.148961018347,
+     "low": 2801.107421479871,
+     "high": 2801.220104662381
+    },
+    "moveP90": {
+     "mean": 3940.7528396142807,
+     "low": 3940.744214099296,
+     "high": 3940.766009172655
+    },
+    "wireMean": {
+     "mean": 700.6671876815439,
+     "low": 700.6667964182589,
+     "high": 700.667680472005
+    },
+    "wireTotal": {
+     "mean": 4754026.868419282,
+     "low": 4754024.213697893,
+     "high": 4754030.212002561
+    },
+    "nearestWired": {
+     "mean": 346,
+     "low": 346,
+     "high": 346
+    },
+    "nearestSameFolderUnwired": {
+     "mean": 347.3333333333333,
+     "low": 347,
+     "high": 348
+    },
+    "nearestOtherFolderUnwired": {
+     "mean": 719.6666666666666,
+     "low": 719,
+     "high": 720
+    },
+    "structureNeighboursKept": {
+     "mean": 0.1521585279547063,
+     "low": 0.15201698513800424,
+     "high": 0.1524416135881104
+    },
+    "neighboursSharingTheFolder": {
+     "mean": 0.31601792875678225,
+     "low": 0.3159235668789809,
+     "high": 0.316206652512385
+    },
+    "unwiredPairsWithinSkinReach": {
+     "mean": 8,
+     "low": 8,
+     "high": 8
+    },
+    "nearestDistanceMedian": {
+     "mean": 121.75916752483742,
+     "low": 121.75901178727007,
+     "high": 121.75941217057714
+    }
+   },
+   "backToStructure": {
+    "n": 1413,
+    "median": 3079.615592531902,
+    "mean": 3066.9282013773172,
+    "p90": 4900.510717720348,
+    "max": 6744.484283930898,
+    "ticks": 314,
+    "still": true
+   }
+  }
+ ]
+}

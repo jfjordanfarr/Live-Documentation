@@ -13,7 +13,7 @@ import { normalizeLiveDocumentationConfig, type LiveDocumentationConfig } from "
 import type { LiveDocGraph } from "../../../packages/engine/src/live-docs/graph";
 import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
 import { layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
-import { decompressSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
+import { compressSnapshot, decompressSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../../packages/explorer/src/client/persistence/local-storage";
 import { retainedKey } from "../../../packages/explorer/src/client/views/retained-state";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
@@ -343,10 +343,32 @@ describe("addressOf", () => {
     expect(addressOf(made(), "/samples/estate")).toBe(`/samples/estate/${query}`);
   });
 
-  it("refuses a base that is no address, is not served over http, or carries a query or fragment of its own", () => {
+  it("supports file:// bases with #s= fragments and standalone --view-code ld:... outputs", () => {
+    const view = made();
+    const compressed = compressSnapshot(view);
+    const fileUrl = addressOf(view, "file:///tmp/review-share.html");
+    expect(fileUrl).toBe(`file:///tmp/review-share.html#s=${compressed}`);
+    expect(stateOf(fileUrl)).toEqual(state("--pin", "src/a.ts"));
+
+    const windowsFileUrl = addressOf(view, "file:///C:/Users/Alice/review.html");
+    expect(windowsFileUrl).toBe(`file:///C:/Users/Alice/review.html#s=${compressed}`);
+    expect(stateOf(windowsFileUrl)).toEqual(state("--pin", "src/a.ts"));
+
+    const viewCode = addressOf(view, undefined, { viewCode: true });
+    expect(viewCode).toBe(`ld:${compressed}`);
+    expect(stateOf(viewCode)).toEqual(state("--pin", "src/a.ts"));
+    expect(parseLinkArgs(["--pin", "src/a.ts", "--view-code"]).viewCode).toBe(true);
+    expect(() => parseLinkArgs(["--pin", "src/a.ts", "--view-code", "--base", "http://localhost:8766"])).toThrow("--view-code");
+    expect(() => addressOf(view, "http://localhost:8766", { viewCode: true })).toThrow("--view-code");
+  });
+
+  it("refuses a base that is no address, uses an unsupported scheme, or carries a query or fragment of its own", () => {
     expect(() => addressOf(made(), "localhost")).toThrow("--base takes a web address");
-    expect(() => addressOf(made(), "file:///tmp/explorer")).toThrow("--base takes an http or https address");
+    expect(() => addressOf(made(), "ftp://example.org/explorer")).toThrow("--base takes an http, https, or file address");
+    expect(() => addressOf(made(), "javascript:alert(1)")).toThrow("--base takes an http, https, or file address");
     expect(() => addressOf(made(), "http://localhost:8766/?data=x")).toThrow("carries a query or fragment of its own");
+    expect(() => addressOf(made(), "file:///tmp/share.html#existing")).toThrow("carries a query or fragment of its own");
+    expect(() => addressOf(made(), "file:///tmp/share.html?foo=1")).toThrow("carries a query or fragment of its own");
     expect(() => addressOf(made(), "/samples/#top")).toThrow("carries a query or fragment of its own");
   });
 

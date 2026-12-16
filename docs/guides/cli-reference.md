@@ -63,7 +63,7 @@ npm run live-documentation:generate -- --workspace <folder> --leave-out .live-do
 | `--stored-form <file>` | Write the compact binary stored form (`.fpk`) to `<file>` instead of `<root>/scan.fpk` |
 | `--dry-run` | Scan in memory and report summary stats without writing (exits `0`) |
 | `--check` | Compare a fresh scan against the existing `.fpk` on disk without writing; exit `1` if missing or different |
-| `--changed` | Scan only Git-modified source files using full workspace context (requires Git) |
+| `--changed` | Scan only the source files that differ from the last commit, using full workspace context (requires Git). Git says what the last commit holds; the tool compares the files itself, so every committed file below the folder is read once |
 | `--cache <file>` | Read and write the local per-file extraction cache at `<file>` |
 | `--no-cache` | Ignore and do not write the local per-file extraction cache at `<root>/cache/` |
 | `--verbose` | After each reader notice summary, list the affected subjects |
@@ -75,6 +75,8 @@ npm run live-documentation:generate -- --workspace <folder> --leave-out .live-do
 - **Inside a Git repository (without `--leave-out`):** Git's own ignore verdict (`git ls-files --others --ignored --exclude-standard --directory`) governs every file, including nested `.gitignore`, sparse-checkout excludes, `.git/info/exclude`, and global excludes; tracked files are never left out. Submodules and nested Git repositories are judged by their own Git instance. Symlinked directories and repositories whose Git refuses to answer fall back to that folder's own `.gitignore` with a warning.
 - **Outside a Git repository:** only the folder's root `.gitignore` and `exclude` apply, while nested folders containing `.git` are still asked directly.
 - **Unreadable folders:** skipped if ignored by Git or fully covered by `exclude`; otherwise the run stops and names the folder, OS error, and remediation options.
+- **Links out of the folder:** a symbolic link is followed only when it leads to a place inside the scanned folder. One that leads anywhere else is not listed and not read, and the run ends by saying how many there were, by the links' own paths. A scan also refuses to write when its output folder is itself reached through a link.
+- **What Git is allowed to do:** every question the tool puts to Git is asked with the settings by which a repository can make Git start a program set aside (`core.fsmonitor`, hooks, the repository's own filters, submodules, fetching). A scan asks Git only which names it ignores and, with `--changed`, what the last commit holds, so Git reads no file's contents. `live-documentation:history` is the one command that has Git compare the folder's files. See [SECURITY.md](../../SECURITY.md#the-scanned-folder-is-read-never-run).
 - **Per-file extraction cache:** scans persist pure per-file syntax facts and reading metadata in `<root>/cache/extraction-v1.json` (self-ignored via `<root>/cache/.gitignore`, never committed, and never written during `--dry-run`, `--check`, or `--no-cache`). Cross-file resolution always runs fresh across the whole current workspace, and entries are invalidated automatically by tool fingerprint, file size/mtime (with a 2-second racy-mtime guard), and SHA-256 content hash without requiring Git.
 
 **End-of-run coverage report:**
@@ -221,7 +223,7 @@ npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --
 
 - **Direct neighbours (`--from` alone):** lists outbound and/or inbound neighbours sorted by path, capped at 200 per direction with any remainder counted. Also prints `Left Unlinked` reasons (`leftUnlinked` in `--json`), author documentation references (`documentation.names` and `documentation.namedBy`, which `--reachable` and paths never traverse), and related Markdown (`Cites:` / `Cited by:`, `documents` in `--json`).
 - **Two-way paths (`--from` + `--to`):** without `--direction`, checks `outbound` first and then `inbound`, telling the shortest chain from `--from` to `--to` with `each file uses the next` or `each file is used by the next` (`direction` and `each` in `--json`). Request `--direction both` for separate answers in each direction. For a named question these are `forward` and `reverse` under `kind: "dual-direction-symbol"`. With an explicit single `--direction`, a missing forward route reports the reverse command if one exists; a fully disconnected pair exits `1`.
-- **Named endpoints** accept a unique displayed name or stored anchor. Quote the argument if it contains spaces. Both `inspect` and `link` reject ambiguous names. A symbol path needs a reference on each named row and continuity through each intermediate row. The search tries all permitted directions for that evidence before falling back to files. In JSON, `hops[].references` holds the evidence. A file route alone for a named question exits 1 with `found: false`, `filePath` and `unproved` (`from`, `to` or `through`). See [two worked examples](tracing-impact.md#symbol-level-pathfinding).
+- **Named endpoints** accept a unique displayed name or stored anchor. Quote the argument if it contains spaces. Both `inspect` and `link` reject ambiguous names. A symbol path needs a reference on each named row and continuity through each intermediate row. The search tries all permitted directions for that evidence before falling back to files. In JSON, `hops[].references` holds the evidence. A file route alone for a named question exits 1 with `found: false`, `filePath` and `unproved` (`from`, `to` or `through`). Whenever a `--to` query falls short of the question asked (file path only or no path found), plain text prints what was not read on the files a path could pass through (partly read, not read, unsupported, unanswered names, left unlinked, left out) and `--json` carries the structured `notRead` report; no path found is never proof that nothing connects. See [two worked examples](tracing-impact.md#symbol-level-pathfinding).
 - **Directory endpoints:** trailing slashes are optional and `.` / `./` names the scan root. Case-insensitive matching resolves unique directories and refuses ambiguous case collisions. When one directory contains the other, the outer directory excludes the inner one so the path crosses the boundary cleanly (`asked` in `--json`).
 - **History inspection (`--at`, `--between`):** reads the derived history written by `live-documentation:history`.
 
@@ -327,6 +329,11 @@ npx http-server dist/explorer -a 127.0.0.1 -p 8766 -c-1
 
 With `--from-stored-form`, give `--workspace` or `--config` to identify configured sample folders. The scan alone has no list of those folders. A single file includes the requested board text, including its notes. Check what you are sharing. It does not gather the contents of linked documents from disk.
 
+**What a site build reads beside the scan:**
+
+- **Linked documents.** A site carries the whole text of each Markdown document in the scan, and of a document a kept file links to when the configuration's `exclude` is what kept that document out of the scan (trim those with `bundleExclude`). It never reads a document that an ignore file or Git's own rules leave out, nor one reached through a link out of the workspace. The build says how many linked documents it left out, without naming them. A leave-out list given to `generate --leave-out` is not known to this command: if a folder is covered by both `exclude` and your list, add it to `bundleExclude` as well.
+- **History.** A site build refuses to export a history whose last step names files that are on disk and that the scan leaves out. That happens when something was left out of the scan after the history was built. The refusal gives the count, never the names. Run `live-documentation:history` again after the scan, or pass `--history none`.
+
 ### `live-documentation:link`
 
 Prints an Explorer share URL (`/?s=…`) using the Explorer's own state encoder. Refuses unknown files, directories, symbols, or conflicting options on `stderr` with exit `1`. Palette and Mirror state are viewer-local and never encoded in links.
@@ -362,7 +369,8 @@ npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.
 | `--assets <shown\|hidden>` | Show or hide binary assets (default: `shown`) |
 | `--docs <shown\|hidden>` | Show or hide related/citing Markdown documents in 2D and 3D (default: `shown`; `Documented` backing marks remain when hidden) |
 | `--unsupported <shown\|hidden>` | Show or hide unsupported files in 2D and 3D (default: `shown`; pins/subjects still show) |
-| `--base <address>` | Base URL or site path without query/fragment (default: none, outputting `/?s=…`) |
+| `--base <address>` | Base URL (`http://`, `https://`, or `file://`) or site path without query/fragment (default: none, outputting `/?s=…`; `file://` uses `#s=…`; cannot combine with `--view-code`) |
+| `--view-code` | Emit a portable `ld:…` view code instead of a URL (cannot combine with `--base`) |
 | `--json` | Emit `{ kind: "link", address, state }` read back through the Explorer decoder |
 | `--workspace`, `--config`, `--root`, `-v`/`--version` | Locate `<root>/scan.fpk` and print engine version |
 

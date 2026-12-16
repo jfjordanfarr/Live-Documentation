@@ -1,11 +1,11 @@
 /**
- * A moment of the history as the 2D Local Map would draw it at file level, the first rung of the history in 2D (the
+ * A moment of the history as the 2D Local Map draws it at file level, the first rung of the history in 2D (the
  * owner, 2026-11-19: "We should be able to scrub through history in the same shared control whose state is continuous
  * in 2D and 3D local map"). The history carries files, their directories, one count per directed pair of files and
  * each file's symbol count, and no symbol's name, so the 2D picture of a moment is the Flow look's files-only cards: a
  * card per file with its kind and its count, the directories that hold them, and one line per pair of files each way
  * between the cards' node-level hubs, carrying the pair's count of references, as an opened directory's pair lines do
- * today (`directory-flow.ts`). Nothing here is drawn yet; the 2D map does not show the history.
+ * today (`directory-flow.ts`).
  *
  * Pure-function module: no DOM.
  *

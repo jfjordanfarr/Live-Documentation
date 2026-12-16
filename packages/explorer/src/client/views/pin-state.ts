@@ -4,8 +4,7 @@
  * Pure-function module: no DOM, no side effects.
  *
  * Pins retain independent file and symbol neighborhoods in both Local Map
- * representations. Explicit paths have their own scope; hop indices remain
- * readable only to preserve earlier shared snapshots.
+ * representations. A followed path is not a set of pins: it has its own scope.
  *
  * @module pin-state
  */
@@ -21,11 +20,6 @@ import { normalizeSymbolIdentifier } from "./symbolAnchors";
 export interface PinEntry {
   readonly nodeId: string;
   readonly symbol: string;
-  /**
-   * Legacy path order, preserved when reading earlier shared snapshots.
-   * Undefined for manually pinned symbols.
-   */
-  readonly hopIndex?: number;
 }
 
 /**
@@ -64,12 +58,12 @@ function pinKey(nodeId: string, symbol: string): string {
  * Add a pin. If the exact (nodeId, symbol) already exists, returns
  * the same PinSet unchanged.
  */
-export function addPin(set: PinSet, nodeId: string, symbol: string, hopIndex?: number): PinSet {
+export function addPin(set: PinSet, nodeId: string, symbol: string): PinSet {
   const key = pinKey(nodeId, symbol);
   if (set.entries.some(e => pinKey(e.nodeId, e.symbol) === key)) {
     return set;
   }
-  return { entries: [...set.entries, { nodeId, symbol, hopIndex }] };
+  return { entries: [...set.entries, { nodeId, symbol }] };
 }
 
 /**
@@ -252,23 +246,14 @@ export function getVisibleConnections(
 /**
  * Serialize pin set to a plain JSON-friendly array for lz-string compression.
  */
-export function serializePins(set: PinSet): Array<{ n: string; s: string; h?: number }> {
-  return set.entries.map(e => {
-    const item: { n: string; s: string; h?: number } = { n: e.nodeId, s: e.symbol };
-    if (e.hopIndex !== undefined) item.h = e.hopIndex;
-    return item;
-  });
+export function serializePins(set: PinSet): Array<{ n: string; s: string }> {
+  return set.entries.map(e => ({ n: e.nodeId, s: e.symbol }));
 }
 
 /**
- * Deserialize pin set from URL state.
+ * Deserialize pin set from URL state. Only the file and the symbol are read: anything else an entry carries, as a
+ * link made before 2026-12-16 could carry a path-order number, is dropped rather than kept unread.
  */
-export function deserializePins(data: ReadonlyArray<{ n: string; s: string; h?: number }>): PinSet {
-  return {
-    entries: data.map(d => ({
-      nodeId: d.n,
-      symbol: d.s,
-      hopIndex: d.h,
-    })),
-  };
+export function deserializePins(data: ReadonlyArray<{ n: string; s: string }>): PinSet {
+  return { entries: data.map(d => ({ nodeId: d.n, symbol: d.s })) };
 }

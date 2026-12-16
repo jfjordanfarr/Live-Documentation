@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphEdge, GraphFile, LiveDocGraph } from "./graph";
-import { components, fileGroups, getNeighbors, isEntry, pathTo, reachFrom, reachability, routeBetween, searchGraph, searchSymbolPath, symbolReach, under, walk, walkBetween } from "./pathfind";
+import { components, fileGroups, getNeighbors, isEntry, notReadOn, pathTo, reachFrom, reachability, routeBetween, searchGraph, searchSymbolPath, symbolReach, under, walk, walkBetween } from "./pathfind";
 
 /** A graph from the files each file depends on, and the dependencies of each that resolved to no file. */
 function graphOf(dependencies: Record<string, string[]>, unresolved: Record<string, string[]> = {}): LiveDocGraph {
@@ -380,5 +380,103 @@ describe("continuous evidence between named rows", () => {
       expect(routeBetween(graph, changed, c)).toMatchObject({ match: "files", unproved: ["from"] });
       expect(symbolReach(graph, changed, "outbound").files.size).toBe(0);
     }
+  });
+});
+
+describe("what a walk could not see", () => {
+  // a uses b, b uses c and d; e uses f; g stands apart. Nothing joins a's side to e's.
+  const gapped = (): LiveDocGraph => {
+    const graph = graphOf({ a: ["b"], b: ["c", "d"], e: ["f"], g: [] }, { a: ["node:fs"] });
+    graph.files.b.edges.push(
+      { kind: "import", label: "POST api/nothing", basis: "contract", opening: "route" } as GraphEdge,
+      { kind: "import", label: "POST api/nothing", basis: "contract", opening: "route" } as GraphEdge,
+      { kind: "import", label: "./gone", unresolved: true } as GraphEdge,
+      { kind: "import", label: "a file left out", leftOut: true } as GraphEdge,
+      { kind: "import", label: "a file left out", leftOut: true } as GraphEdge
+    );
+    graph.files.b.leftUnlinked = [{ reason: "names several scripts create, left unlinked", names: ["dbo.One", "dbo.Two"] }];
+    graph.files.c.unreadLines = [{ from: 3, to: 9 }];
+    graph.files.d.unreadLines = [{ from: 1, to: 40 }];
+    graph.files.d.unreadWhole = true;
+    graph.files.d.archetype = "unsupported";
+    graph.files.f.archetype = "unsupported";
+    return graph;
+  };
+
+  it("lists what was partly read, not read, unsupported, unanswered, left unlinked and left out, and never a package", () => {
+    const graph = gapped();
+    expect(notReadOn(graph, ["d", "c", "b", "a", "f", "b", "no such file"])).toEqual({
+      examined: 5,
+      partlyRead: ["c"],
+      notRead: ["d"],
+      unsupported: ["f"],
+      unanswered: [
+        { file: "b", label: "./gone" },
+        { file: "b", label: "POST api/nothing", basis: "contract", opening: "route" }
+      ],
+      leftUnlinked: [{ file: "b", reason: "names several scripts create, left unlinked", names: 2 }],
+      leftOut: [{ file: "b", connections: 2 }]
+    });
+    // The package import on a is outside every scan, so it marks no gap within this one.
+    expect(notReadOn(graph, ["a"])).toMatchObject({ examined: 1, unanswered: [] });
+  });
+
+  it("says nothing when the path is found at the precision asked", () => {
+    expect(routeBetween(gapped(), { codePath: "a" }, { codePath: "d" }).notRead).toBeUndefined();
+    const rows = connectedBy(["a", "one", "b", "two"]);
+    expect(routeBetween(rows, { codePath: "a", symbol: "one" }, { codePath: "b", symbol: "two" }).notRead).toBeUndefined();
+  });
+
+  it("says nothing when the two ends are the same files, which is no walk", () => {
+    const graph = gapped();
+    // c is partly read, and a path from c would have c to pass through; asked of itself, nothing was walked.
+    expect(routeBetween(graph, { codePath: "c" }, { codePath: "c" })).toMatchObject({ match: "none" });
+    expect(routeBetween(graph, { codePath: "c" }, { codePath: "c" }).notRead).toBeUndefined();
+    expect(routeBetween(graph, { codePath: "c", symbol: "row" }, { codePath: "c" }).notRead).toBeUndefined();
+    // The same file against another is a walk, and says what it could not see.
+    expect(routeBetween(graph, { codePath: "c" }, { codePath: "g" }).notRead).toMatchObject({ partlyRead: ["c"] });
+  });
+
+  it("covers every file a path could have passed through when none is found: all that the using end of each way uses", () => {
+    const graph = gapped();
+    // Outbound alone: a path from a follows what a uses, so a, b, c and d are examined, never e's side.
+    expect(routeBetween(graph, { codePath: "a" }, { codePath: "g" }, "outbound")).toMatchObject({
+      match: "none", notRead: { examined: 4, partlyRead: ["c"], notRead: ["d"], unsupported: [], leftOut: [{ file: "b", connections: 2 }] }
+    });
+    // Inbound alone: a path would run from the destination's uses toward a, so e's side is examined.
+    expect(routeBetween(graph, { codePath: "g" }, { codePath: "e" }, "inbound")).toMatchObject({
+      match: "none", notRead: { examined: 2, partlyRead: [], notRead: [], unsupported: ["f"] }
+    });
+    // Either way: both using ends, each file once.
+    expect(routeBetween(graph, { codePath: "a" }, { codePath: "e" })).toMatchObject({
+      match: "none", notRead: { examined: 6, partlyRead: ["c"], notRead: ["d"], unsupported: ["f"] }
+    });
+    // The depth limits the files a path could pass through as it limits the walk.
+    expect(routeBetween(graph, { codePath: "a" }, { codePath: "g" }, "outbound", 1).notRead).toMatchObject({ examined: 2, partlyRead: [], notRead: [] });
+  });
+
+  it("covers the files of the route shown when files answer a question about rows", () => {
+    const graph = connectedBy(["a", undefined, "b", "two"], ["b", "one", "c", "two"]);
+    graph.files.b.unreadLines = [{ from: 2, to: 4 }];
+    graph.files.c.unreadLines = [{ from: 1, to: 2 }];
+    expect(routeBetween(graph, { codePath: "a", symbol: "one" }, { codePath: "b", symbol: "two" }, "outbound")).toMatchObject({
+      match: "files", unproved: ["from"], notRead: { examined: 2, partlyRead: ["b"] }
+    });
+  });
+
+  it("gives no report on a past moment's picture, which holds neighbours alone", () => {
+    const none = (): string[] => [];
+    expect(routeBetween({ outbound: none, inbound: none }, { codePath: "a" }, { codePath: "b" })).toEqual({
+      direction: "outbound", match: "none", steps: [], unproved: [], search: expect.anything()
+    });
+  });
+
+  it("keeps one partition of how a file was read for the entry walk and for a path", () => {
+    const graph = gapped();
+    const walked = reachability(graph, ["g"]);
+    const seen = notReadOn(graph, Object.keys(graph.files));
+    expect(walked.partlyRead).toEqual(seen.partlyRead);
+    expect(walked.notRead).toEqual(seen.notRead);
+    expect(walked.unsupported).toEqual(seen.unsupported);
   });
 });

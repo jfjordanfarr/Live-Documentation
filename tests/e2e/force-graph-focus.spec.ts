@@ -436,7 +436,7 @@ test("search moves focus smoothly, survives filtering, and resizes with its cont
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(`/?view=local&mode=3d&node=${encodeURIComponent(GRAPH)}`);
   await expectFocused(page, GRAPH);
-  await page.keyboard.press("Control+p");
+  await page.keyboard.press("Control+k");
   await expect(page.locator("#search-subject")).toBeFocused();
   await page.keyboard.type("document.ts");
   await page.locator(`#search-subject-results .search-row--file:has(.search-row-context:text-is("${DOCUMENT}"))`).click();

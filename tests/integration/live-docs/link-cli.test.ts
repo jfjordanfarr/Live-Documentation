@@ -99,11 +99,34 @@ describe("live-documentation:link", () => {
     expect(run.stderr).toContain(`${PROCESSOR} exposes no symbol absent; it exposes run, summarize.`);
   }, 60_000);
 
+  it("supports --base file:// offline URLs and --view-code ld:... outputs, refusing their combination", () => {
+    const fileRun = link(["--pin", MAIN, "--base", "file:///tmp/review.html", "--json"]);
+    expect(fileRun.status, fileRun.stderr).toBe(0);
+    const fileAnswer = JSON.parse(fileRun.stdout) as { kind: string; address: string; state: { pins: unknown } };
+    expect(fileAnswer.address).toMatch(/^file:\/\/\/tmp\/review\.html#s=[A-Za-z0-9+$-]+$/u);
+    expect(fileAnswer.state.pins).toEqual([{ file: MAIN }]);
+
+    const codeRun = link(["--pin", MAIN, "--view-code"]);
+    expect(codeRun.status, codeRun.stderr).toBe(0);
+    const codeLine = codeRun.stdout.trimEnd();
+    expect(codeLine).toMatch(/^ld:[A-Za-z0-9+$-]+$/u);
+
+    const codeJsonRun = link(["--pin", MAIN, "--view-code", "--json"]);
+    expect(codeJsonRun.status, codeJsonRun.stderr).toBe(0);
+    const codeAnswer = JSON.parse(codeJsonRun.stdout) as { kind: string; address: string; state: { pins: unknown } };
+    expect(codeAnswer.address).toBe(codeLine);
+    expect(codeAnswer.state.pins).toEqual([{ file: MAIN }]);
+
+    const conflict = link(["--pin", MAIN, "--view-code", "--base", "file:///tmp/review.html"]);
+    expect(conflict.status).toBe(1);
+    expect(conflict.stderr).toContain("--view-code");
+  }, 60_000);
+
   it("prints its options on --help and exits 0", () => {
     const run = link(["--help"]);
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("Usage: npm run live-documentation:link -- --pin <path>[#Symbol] [options]");
-    for (const flag of ["--pin", "--open", "--subject", "--to", "--step", "--show-symbols", "--3d", "--layout", "--connections", "--without-tuning", "--code", "--tests", "--assets", "--docs", "--unsupported", "--base", "--json"]) {
+    for (const flag of ["--pin", "--open", "--subject", "--to", "--step", "--show-symbols", "--3d", "--layout", "--connections", "--without-tuning", "--code", "--tests", "--assets", "--docs", "--unsupported", "--base", "--view-code", "--json"]) {
       expect(run.stdout).toContain(flag);
     }
   }, 60_000);

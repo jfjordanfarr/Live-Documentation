@@ -5,6 +5,11 @@
  *
  * Link discovery itself lives in the engine's `relatedDocsOf` so current
  * exports and historical commits follow the same authored-link rule.
+ *
+ * This is the one step after a scan that reads the disk again, and it puts a
+ * file's whole text into what gets published. So it reads only the paths its
+ * caller hands it, which the caller has held to the scan (`staticBuilder.ts`),
+ * and never through a link that leads out of the workspace.
  */
 
 import * as fs from "fs/promises";
@@ -108,21 +113,31 @@ export interface BundleRelatedDocsOptions {
 
 /**
  * Bundle every scanned and linked document once, single hop: a document's own links are not followed here. A link to a
- * document that cannot be read is dropped with it, so that Related Docs name only what the bundle carries.
+ * document that cannot be read is dropped with it, so that Related Docs name only what the bundle carries. A document
+ * whose path is a link to a place outside the workspace is not read: it is counted and dropped the same way.
  */
 export async function bundleRelatedDocs(options: BundleRelatedDocsOptions): Promise<BundledMarkdownResult> {
     const { links, documentPaths = [], workspaceRoot, logger = console } = options;
     const bundledMarkdown: Record<string, string> = {};
     const unreadable = new Set<string>();
+    let outside = 0;
     const allPaths = [...new Set([...documentPaths, ...links.map(link => link.targetPath)])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    const realRoot = allPaths.length > 0 ? await fs.realpath(workspaceRoot) : workspaceRoot;
     for (const documentPath of allPaths) {
         try {
-            bundledMarkdown[documentPath] = await fs.readFile(path.join(workspaceRoot, documentPath), "utf-8");
+            const real = await fs.realpath(path.join(workspaceRoot, documentPath));
+            if (real !== realRoot && !real.startsWith(realRoot.endsWith(path.sep) ? realRoot : `${realRoot}${path.sep}`)) {
+                outside += 1;
+                unreadable.add(documentPath);
+                continue;
+            }
+            bundledMarkdown[documentPath] = await fs.readFile(real, "utf-8");
         } catch {
             unreadable.add(documentPath);
         }
     }
     const relatedDocLinks = links.filter(link => !unreadable.has(link.targetPath));
-    logger.log(`Bundled ${Object.keys(bundledMarkdown).length} documents${unreadable.size > 0 ? `; ${unreadable.size} documents could not be read` : ""}`);
+    const unread = unreadable.size - outside;
+    logger.log(`Bundled ${Object.keys(bundledMarkdown).length} documents${unread > 0 ? `; ${unread} documents could not be read` : ""}${outside > 0 ? `; ${outside} lead out of the workspace and were not read` : ""}`);
     return { bundledMarkdown, bundledMarkdownTree: buildMarkdownTree(Object.keys(bundledMarkdown)), relatedDocLinks };
 }

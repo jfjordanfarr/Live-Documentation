@@ -67,7 +67,7 @@ import { layoutSettingsOf } from "../layout-presets";
 import { activePalette, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { renderSpatialLegend } from "../panels/spatial-legend";
-import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, isShowConnectionsEnabled, type ChamberStyleChoice, type DocCoverageMap, type ExplorerState, type TestCoverageMap } from "../types";
+import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, isShowConnectionsEnabled, type ChamberStyleChoice, type DocCoverageMap, type ExplorerState, type ForceGraphTuning, type TestCoverageMap } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
@@ -337,6 +337,54 @@ export interface ForceGraphViewApi {
   packing(): boolean;
 }
 
+interface PackedBodyPlan {
+  id: string;
+  files: readonly string[];
+  centre?: string;
+  directory?: string;
+  subCommunities?: EmergentCommunityShell["subCommunities"];
+}
+
+/**
+ * Partition internal Flow bonds once, before consulting either the finished or the in-progress cache.
+ * A history step can rewire the same files. Record both ends and the count, using local file indices
+ * so a busy file's full path need not be copied into the key for every reference.
+ */
+export function bodyPackingInputs(
+  plans: readonly PackedBodyPlan[],
+  byId: ReadonlyMap<string, SpatialGraphNode>,
+  links: SpatialGraphData["links"],
+  tuning: ForceGraphTuning,
+  priorityOf?: (file: SpatialGraphNode) => number
+) {
+  const owner = new Map<string, PackedBodyPlan>();
+  const bonds = new Map<PackedBodyPlan, BodyFlowEdge[]>();
+  if (priorityOf && plans.length) {
+    for (const plan of plans) for (const id of plan.files) owner.set(id, plan);
+    for (const { source, target, kind, count } of links) {
+      if (kind === "containment" || kind === "related-doc" || kind === "cited-by") continue;
+      const plan = owner.get(source);
+      if (!plan || plan !== owner.get(target)) continue;
+      let edges = bonds.get(plan);
+      if (!edges) { edges = []; bonds.set(plan, edges); }
+      edges.push({ source, target, count });
+    }
+  }
+  return plans.map(plan => {
+    const files = plan.files.flatMap(id => byId.get(id) ?? []);
+    const edges = bonds.get(plan);
+    const index = edges && new Map(files.map((file, i) => [file.id, i]));
+    const key = JSON.stringify([
+      plan.id, plan.centre, plan.directory, tuning.collisionGap,
+      plan.subCommunities?.map(sub => [sub.id, sub.files]),
+      files.map(file => [file.id, file.codeRelativePath === file.id ? null : file.codeRelativePath,
+        file.archetype, spatialNodeRadius(file, tuning), priorityOf?.(file)]),
+      edges?.map(edge => [index!.get(edge.source), index!.get(edge.target), edge.count])
+    ]);
+    return { ...plan, key, files, edges };
+  });
+}
+
 /** Creates the Force Graph (3D) view for the Live Documentation Explorer. */
 export function createForceGraphView(options: ForceGraphViewOptions): ForceGraphViewApi {
   const {
@@ -488,8 +536,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let frontierHop = Infinity;
   /**
    * The wrappers, the Group Wrappers experiment (2026-11-05): each wrapped body's phantom packing and hull, by a key of its
-   * files and the sizes the tuning gives them, built as the picture asks for them; the nodes wrapped in the picture with
-   * their keys, a group's seed or a directory shell; the wrappers bursting open, with the place a popped shell stood; the
+   * packing inputs, built as the picture asks for them; the nodes wrapped in the picture with their keys,
+   * a group's seed or a directory shell; the wrappers bursting open, with the place a popped shell stood; the
    * places the files and shells a pop releases are born at; and the directories popped open, the view's own memory for
    * this experiment rather than the URL's.
    */
@@ -501,7 +549,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    */
   let packing = new Map<string, BodyBuilding>();
   let packingFrame = 0;
-  let releasedBodies = new Map<string, GroupShape>();
+  const releasedBodies = new Map<string, GroupShape>();
+  // A popped child can inherit its parent's packing only within the same snapshot and size settings.
+  let wrappedSettings = "";
   /** The bodies with veiled chambers under the picture's outside-in fair budget (`allocatePictureUnits`, 2026-12-06). */
   let pictureVeiled = new Set<string>();
   /** Per-body unit allocations from the outside-in fair budget allocator (`allocatePictureUnits`, 2026-12-06). */
@@ -2447,6 +2497,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     };
     const activeChamberShape = resolveChamberShape();
     if (polaritySource !== source) {
+      wrappedSettings = "";
       polaritySource = source;
       baseFilePolarities = computeFilePolarities(source.nodes, source.links);
       doorwayShape = activeChamberShape;
@@ -2580,7 +2631,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // its seed, of two files or more, and, inside the groups it shows in part, the directory shells of the files it leaves
     // out, each one body of the picture with its members' references bundled into its wires; the files a pop releases
     // join the picture one past the hops shown, as the unreached groups' seeds stand. Each body's packing is built once
-    // for its files and sizes before the picture that names it, and its hull a few a frame after (`buildBodies`); the
+    // per set of packing inputs before the picture that names it, and its hull a few a frame after (`buildBodies`); the
     // page's timeline measures this partition as "live-docs:shells" and each frame's hulls as "live-docs:wrapper-hulls".
     // In the structure layout (2026-11-07) the bodies are the bubbles of its hubs at the frontier (`cells`), packed alike.
     const building = performance.now();
@@ -2598,15 +2649,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     chamberedGroups = new Set();
     flowNodeWeights = new Map();
     if (wrapping() && !connected) {
-      const tuning = { ...state.tuning.forceGraph }, sizes = JSON.stringify([tuning.nodeSize, tuning.symbolScale]);
+      const tuning = { ...state.tuning.forceGraph };
+      const settings = JSON.stringify([state.spatialLayout, activeChamberShape, tuning.nodeSize, tuning.symbolScale, tuning.collisionGap]);
       const byId = new Map(data.nodes.map(node => [node.id, node]));
-      const packTag = state.spatialLayout === "flow" ? `flow:${activeChamberShape}` : "structure";
-      const keyOf = (files: readonly string[]): string =>
-        `${packTag}\0${sizes}\0${files.map(file => {
-          const n = byId.get(file);
-          return `${file}\u0001${n ? symbolCountOf(n) : 0}\u0001${n?.fileBytes ?? ""}\u0001${n?.scaleRef ? `${n.scaleRef.medianSymbols},${n.scaleRef.medianBytes}` : ""}`;
-        }).join("\0")}`;
-      const named: Array<{ id: string; key: string; files: readonly string[]; centre?: string; directory?: string; subCommunities?: readonly EmergentCommunityShell["subCommunities"][number][] }> = [];
+      const plans: PackedBodyPlan[] = [];
       let held: ReturnType<typeof shellPicture> | null = null, heldCells: StructureCell[] = [], lone: ReturnType<typeof structureCells>["lone"] = [];
       let heldCommunities: ReturnType<typeof communityPicture> | null = null;
       let removedMainSeed: string | null = null;
@@ -2622,7 +2668,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           // rather than cramming multi-level children into departing bubble shells (2026-11-24).
           if (!wholeRoot) for (const id of cells.keys()) if (!still.has(id) && scope.hops.has(id)) popCell(id);
         }
-        for (const cell of heldCells) named.push({ id: cell.id, key: `cell\0${cell.directory}\0${keyOf(cell.files)}`, files: cell.files, directory: cell.directory });
+        for (const cell of heldCells) plans.push({ id: cell.id, files: cell.files, directory: cell.directory });
       } else if (scanRootFlow) {
         // Scan-root 3D Flow (2026-12-06): partition the main connected component purely from its weighted reference
         // graph via the shared deterministic Leiden engine (zero directory stamps, modularity Q >= 0.15 guard,
@@ -2636,10 +2682,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           : [];
         const pushIsland = (seed: string, files: readonly string[]): void => {
           if (files.length >= 12) {
-            named.push({ id: seed, key: `group-chamber\0${seed}\0${keyOf(files)}`, files, directory: "" });
+            plans.push({ id: seed, files, directory: "" });
             chamberedGroups.add(seed);
           } else {
-            named.push({ id: seed, key: `group\0${seed}\0${keyOf(files)}`, files, centre: seed });
+            plans.push({ id: seed, files, centre: seed });
           }
         };
         if (mainSeed && communities.length >= 2) {
@@ -2657,9 +2703,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             bundles: link => pulls(link) && (!hasCodeInMain || (link.kind !== "related-doc" && link.kind !== "cited-by"))
           });
           for (const comm of heldCommunities.shells) {
-            named.push({
+            plans.push({
               id: comm.id,
-              key: `comm\0${comm.id}\0${comm.subCommunities.length}\0${keyOf(comm.files)}`,
               files: comm.files,
               subCommunities: comm.subCommunities
             });
@@ -2679,14 +2724,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       } else {
         for (const seed of wrappedSeeds(scope.groups)) {
           const files = scope.groupFiles.get(seed) ?? [];
-          named.push({ id: seed, key: `group\0${seed}\0${keyOf(files)}`, files, centre: seed });
+          plans.push({ id: seed, files, centre: seed });
         }
         held = shellPicture({ nodes: byId, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden,
           depth: tuning.shellDepth, popped, beside: scope.beside,
           expandPops: !(hasQuestion && hopsShown === 0),
           bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by",
           pinned: pinnedRoots.map(directory => ({ directory, files: [...members].filter(id => !asked.has(id) && under(byId.get(id)?.codeRelativePath ?? id, directory)).sort() })), pinnedPopped });
-        for (const shell of [...held.shells, ...held.pinned.shells]) named.push({ id: shell.id, key: `shell\0${shell.directory}\0${keyOf(shell.files)}`, files: shell.files, directory: shell.directory });
+        for (const shell of [...held.shells, ...held.pinned.shells]) plans.push({ id: shell.id, files: shell.files, directory: shell.directory });
       }
       // A body's packing is built from the leaves before the picture that names it, since its radius is its node's size in
       // the field (2026-11-07, third round): what fits in the frame's budget at once, the rest a few bubbles a frame while
@@ -2699,42 +2744,24 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             return p ? Math.max(-0.85, Math.min(0.45, p.vertical * 0.7)) : 0;
           }
         : undefined;
-      // In 3D Flow, pre-partition internal reference edges per uncached body in one O(|E|) pass so component-aware
-      // packing and bond-weighted SDF skins stay linear even on 45k-file repositories.
-      const flowEdgesByBody = new Map<string, BodyFlowEdge[]>();
-      if (state.spatialLayout === "flow") {
-        const ownerOfFile = new Map<string, string>();
-        for (const body of named) {
-          if (bodies.has(body.key) || packing.has(body.key)) continue;
-          for (const fileId of body.files) ownerOfFile.set(fileId, body.key);
-        }
-        if (ownerOfFile.size > 0) {
-          for (const link of data.links) {
-            if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") continue;
-            const kA = ownerOfFile.get(link.source);
-            if (kA === undefined || kA !== ownerOfFile.get(link.target)) continue;
-            let list = flowEdgesByBody.get(kA);
-            if (!list) { list = []; flowEdgesByBody.set(kA, list); }
-            list.push({ source: link.source, target: link.target, count: link.count });
-          }
-        }
-      }
+      const named = bodyPackingInputs(plans, byId, data.links, tuning, flowPriorityOf);
       const next = new Map<string, BodyBuilding>();
       for (const body of named) {
         if (bodies.has(body.key) || next.has(body.key)) continue;
-        const kept = releasedBodies.get(body.id), files = kept && new Set(body.files);
-        if (kept && files && kept.members.length === files.size && kept.members.every(member => files.has(member.id))) {
-          bodies.set(body.key, { shape: kept });
-          continue;
+        const kept = settings === wrappedSettings ? releasedBodies.get(body.id) : undefined;
+        if (kept && kept.members.length === body.files.length) {
+          const ids = new Set(body.files.map(file => file.id));
+          if (kept.members.every(member => ids.has(member.id))) {
+            bodies.set(body.key, { shape: kept });
+            continue;
+          }
         }
-        const resolvedFiles = body.files.flatMap(file => byId.get(file) ?? []);
-        const bodyFlowEdges = flowEdgesByBody.get(body.key);
         next.set(body.key, packing.get(body.key) ?? (body.subCommunities
-          ? communityBodySteps(body.id, resolvedFiles, body.subCommunities, tuning, flowPriorityOf, bodyFlowEdges)
-          : bodySteps(body.id, resolvedFiles, tuning, body.centre, body.directory, flowPriorityOf, bodyFlowEdges)));
+          ? communityBodySteps(body.id, body.files, body.subCommunities, tuning, flowPriorityOf, body.edges)
+          : bodySteps(body.id, body.files, tuning, body.centre, body.directory, flowPriorityOf, body.edges)));
       }
       packing = next;
-      releasedBodies = new Map();
+      releasedBodies.clear();
       if (!packBodies()) {
         pendingEnergy = energy;
         container.setAttribute("aria-busy", "true");
@@ -2742,6 +2769,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (!packingFrame) packingFrame = requestAnimationFrame(packOn);
         return;
       }
+      wrappedSettings = settings;
       const hulling = performance.now();
       for (const body of named) {
         nextWrapped.set(body.id, body.key);

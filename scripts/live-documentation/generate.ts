@@ -7,6 +7,10 @@
  * Resolves workspace configuration and `--leave-out` / `--cache` flags, verifies
  * written `.fpk` output through `readScan`, and reports unsupported file kinds,
  * non-UTF-8 reads, unread lines, and machine vs. tool failures separately.
+ *
+ * Says aloud where a scan would have reached past the folder it was given: how
+ * many links led out of the folder and were not followed, and that it will not
+ * write through an output folder that is itself a link to another place.
  */
 
 import * as fs from "node:fs/promises";
@@ -26,6 +30,7 @@ import {
 import { lineSpansWords, NOT_READ, PARTLY_READ } from "@live-documentation/engine/live-docs/document";
 import { machineFailure } from "@live-documentation/engine/live-docs/processMark";
 import { compareText } from "@live-documentation/engine/tooling/compareText";
+import { linksNotFollowed } from "@live-documentation/engine/tooling/nodeHost";
 import { readScan } from "@live-documentation/stored-form";
 
 import { generateLiveDocs, type LiveDocGeneratorResult } from "../../packages/generator/src/generator";
@@ -202,7 +207,7 @@ function usage(): string {
     `  --stored-form <file>      Write the compact binary stored form (.fpk) to <file> instead of <root>/scan.fpk.\n` +
     `  --dry-run                 Scan in memory and report summary stats; write nothing.\n` +
     `  --check                   Compare a fresh scan against the existing .fpk on disk without writing; exit 1 if missing or different.\n` +
-    `  --changed                 Only the files git reports as changed.\n` +
+    `  --changed                 Only the files that differ from the last commit.\n` +
     `  --cache <file>            Read and write the per-file extraction cache at <file>.\n` +
     `  --no-cache                Ignore and do not write the per-file extraction cache.\n` +
     `  --verbose                 After each reason a reader gave for what it left undrawn, list the subjects.\n` +
@@ -258,6 +263,31 @@ function formatBytes(bytes: number): string {
 
 function normalizeRelativeFolder(folder: string): string {
   return folder.replace(/\\/gu, "/").replace(/^(?:\.\/|\/)+/u, "").replace(/\/+$/u, "");
+}
+
+/**
+ * Refuses an output folder that is a symbolic link, or lies beyond one: the scan and its cache would be written
+ * wherever the link leads, outside the folder being scanned, and a scanned folder can carry such a link with it. A
+ * root that is absolute or climbs out is refused by the stored form itself; one that does not exist yet is made as an
+ * ordinary folder.
+ */
+async function refuseOutputThroughALink(workspaceRoot: string, root: string): Promise<void> {
+  const relative = normalizeRelativeFolder(root);
+  if (relative === "" || path.isAbsolute(root) || relative.split("/").includes("..")) return;
+  let at = workspaceRoot;
+  for (const segment of relative.split("/")) {
+    at = path.join(at, segment);
+    let isLink: boolean;
+    try {
+      isLink = (await fs.lstat(at)).isSymbolicLink();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+      throw error;
+    }
+    if (isLink) {
+      throw new Error(`the output folder ${relative} is reached through a link (${path.relative(workspaceRoot, at).split(path.sep).join("/")}), so the scan would be written outside the folder it scans. Remove the link, or name another folder with --root.`);
+    }
+  }
 }
 
 async function main(): Promise<void> {
@@ -324,6 +354,8 @@ async function main(): Promise<void> {
       ownOutput: ownOutputFolder ? [ownOutputFolder] : []
     };
   }
+
+  await refuseOutputThroughALink(workspaceRoot, normalizedConfig.root);
 
   const targetStoredFormPath = args.storedFormFile !== undefined
     ? typedPath(args.storedFormFile)
@@ -398,6 +430,12 @@ async function main(): Promise<void> {
   console.log(
     `${LIVE_DOCUMENTATION_LOG_PREFIX} Processed ${result.processed} file(s)${dryRunSuffix}: ${result.written} mapped, ${result.skipped} skipped.`
   );
+
+  // Links that lead out of the folder were not followed, listed or read; said by the links' own paths, never by where they lead.
+  const outward = [...new Set(linksNotFollowed().map((link) => path.relative(workspaceRoot, link).split(path.sep).join("/")))].filter((link) => !link.startsWith("../")).sort(compareText);
+  if (outward.length > 0) {
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${outward.length === 1 ? "1 link leads" : `${outward.length} links lead`} out of the folder and ${outward.length === 1 ? "was" : "were"} not followed: ${listed(outward)}.`);
+  }
 
   const unreadPaths = new Set(result.unreadLines.map(({ sourcePath }) => sourcePath));
   const unsupported = unsupportedKinds(

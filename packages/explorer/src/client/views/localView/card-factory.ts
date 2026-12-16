@@ -15,6 +15,7 @@ import type { ExplorerEntryPoint, ExplorerNodePayload, ExplorerPublicSymbol, Exp
 import { setSeamedText } from "../../dom";
 import { filePathOf, isRelatedDocId } from "../../graph-helpers";
 import { MASK_FADE, MASK_KEEP } from "../../palette";
+import { createItemMenu } from "../../panels/item-menu";
 import { NOT_SUPPORTED_YET, parseErrorCardLabel, parseErrorDetailText, UNSUPPORTED_COUNT, unsupportedReason } from "../../panels/sources-facts";
 import type { DocBackingEntry, SymbolOrder } from "../../types";
 import { spatialKindOf } from "../forceGraphAppearance";
@@ -120,6 +121,11 @@ export interface CardContext {
   highlightSymbolConnections(nodeId: string, symbol: string): void;
   clearSymbolHighlight(): void;
   focusTypeTarget(targetId: string): void | Promise<void>;
+  /**
+   * Offer the files one type badge leads to, each by its own names, when it leads to more than one. A host with a
+   * menu of its own shows them there; without this, the card shows them in a menu it keeps for the purpose.
+   */
+  chooseTypeTarget?(targets: readonly TypeBadgeTarget[], anchor: { x: number; y: number }, title: string): void;
   /** The reading surface receives canonical documentation separately from the graph's render projection. */
   attachReading?(card: HTMLElement, node: ExplorerNodePayload): void;
 }
@@ -1840,8 +1846,40 @@ function createTypeReferenceIndicator(
   return indicator;
 }
 
+/** One file a type badge can lead to, with the names of the types it holds for that badge, in the order written. */
+export interface TypeBadgeTarget {
+  targetId: string;
+  typeNames: string[];
+}
+
+/**
+ * The distinct files a group of type references leads to, in the order written. A type the scan resolved to no file
+ * leads nowhere and stays in the tooltip alone. Two types of one file are one destination, since a badge inspects a
+ * file.
+ */
+export function typeBadgeTargets(refs: readonly ExplorerTypeReference[]): TypeBadgeTarget[] {
+  const byFile = new Map<string, TypeBadgeTarget>();
+  for (const ref of refs) {
+    if (!ref.isResolved || !ref.targetId) continue;
+    const target = byFile.get(ref.targetId) ?? { targetId: ref.targetId, typeNames: [] };
+    if (!target.typeNames.includes(ref.typeName)) target.typeNames.push(ref.typeName);
+    byFile.set(ref.targetId, target);
+  }
+  return [...byFile.values()];
+}
+
+/** The stored form's own word for each group of type references, which names the menu of a badge's several files. */
+const TYPE_GROUP_WORDS = { return: "Returns", param: "Parameters", extends: "Extends", implements: "Implements" } as const;
+
+let typeTargetMenu: ReturnType<typeof createItemMenu> | undefined;
+
 /**
  * Creates a single type badge element for a group of type references.
+ *
+ * A badge that leads to one file inspects it. A badge that leads to several offers each by its own names and its
+ * path, since nothing on the card says which was meant. Until 2026-12-16 it opened the first, so `resolveArchetype`,
+ * whose parameters name `LiveDocumentationConfig` and `WorkspaceTestIndex` in two files, could only ever reach the
+ * first, even while a path through the second was selected.
  *
  * @param context - The card's live actions
  * @param refs - The type references for this badge
@@ -1853,28 +1891,45 @@ function createTypeBadge(
   context: CardContext,
   refs: ExplorerTypeReference[],
   icon: string,
-  kind: string
+  kind: keyof typeof TYPE_GROUP_WORDS
 ): HTMLElement {
-  const firstResolved = refs.find(r => r.isResolved && r.targetId);
-  const badge = document.createElement(firstResolved ? "button" : "span");
+  const targets = typeBadgeTargets(refs);
+  const badge = document.createElement(targets.length > 0 ? "button" : "span");
   badge.className = `type-badge type-badge-${kind}`;
-  if (firstResolved) {
-    badge.classList.add("type-badge-resolved");
-  }
 
   const typeNames = refs.map(r => r.typeName).join(", ");
   badge.title = `${kind}: ${typeNames}`;
   badge.textContent = icon;
+  if (targets.length === 0) return badge;
 
   // Only the badge inspects the referenced file. It never pins its source row.
-  if (firstResolved?.targetId) {
-    const targetId = firstResolved.targetId;
-    badge.classList.add("clickable");
-    badge.dataset.targetId = targetId;
-    badge.setAttribute("aria-label", `Inspect ${firstResolved.typeName}`);
-    if (badge instanceof HTMLButtonElement) badge.type = "button";
-    badge.addEventListener("click", event => { event.stopPropagation(); void context.focusTypeTarget(targetId); });
+  badge.classList.add("type-badge-resolved", "clickable");
+  (badge as HTMLButtonElement).type = "button";
+  if (targets.length === 1) {
+    const [only] = targets;
+    badge.dataset.targetId = only.targetId;
+    badge.setAttribute("aria-label", `Inspect ${only.typeNames.join(", ")}`);
+    badge.addEventListener("click", event => { event.stopPropagation(); void context.focusTypeTarget(only.targetId); });
+    return badge;
   }
+
+  badge.setAttribute("aria-haspopup", "menu");
+  badge.setAttribute("aria-label", `Inspect ${targets.map(target => target.typeNames.join(", ")).join(" or ")}`);
+  badge.addEventListener("click", event => {
+    event.stopPropagation();
+    const anchor = actionAnchor(badge);
+    const title = TYPE_GROUP_WORDS[kind];
+    if (context.chooseTypeTarget) {
+      context.chooseTypeTarget(targets, anchor, title);
+      return;
+    }
+    typeTargetMenu ??= createItemMenu();
+    typeTargetMenu.show(anchor, targets.map(target => ({
+      label: target.typeNames.join(", "),
+      detail: target.targetId,
+      run: () => { void context.focusTypeTarget(target.targetId); }
+    })), undefined, title);
+  });
 
   return badge;
 }

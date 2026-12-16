@@ -3,7 +3,8 @@
  * Live Documentation inspect CLI.
  * 
  * Provides pathfinding capabilities across the Live Doc dependency graph.
- * Supports both file-level and symbol-level searches, and the walk from the
+ * Supports both file-level and symbol-level searches, each saying what the
+ * scan did not read when it finds no path, and the walk from the
  * entry points and the disconnected groups of the files that the Knowledge
  * Sources panel shows; and, from the history
  * the history command computed, a file's wires and the walk from the entries
@@ -233,12 +234,13 @@ async function main(): Promise<void> {
     if (named) {
       emitSymbolRoutes(ref(start), ref(end), routes, graph, args.json, way ?? "both", reverse, args.maxDepth);
     } else if (other) {
-      emitDualDirectionResult(fromId, toId, result.search!, other.search!, graph, args.json, args.verbose, asked, args.maxDepth);
+      emitDualDirectionResult(fromId, toId, result.search!, other.search!, graph, args.json, args.verbose, asked, args.maxDepth,
+        { forward: result.notRead, reverse: other.notRead });
     } else if (result.search!.path) {
       emitPathResult(result.search!.path, result.direction, graph, args.json, args.verbose, asked);
     } else {
       emitNotFound(fromId, toId, direction, graph, result.search!, args.json, args.verbose, reverse,
-        !args.directionGiven || asked.narrowed === "same", asked, args.maxDepth);
+        !args.directionGiven || asked.narrowed === "same", asked, args.maxDepth, result.notRead);
     }
     // Allow long JSON answers to finish writing even on a miss.
     if (!success) process.exitCode = 1;
@@ -507,6 +509,9 @@ function usage(): string {
     `                           and what its doc says it left unlinked, by reason.\n` +
     `                           A named path follows the same row through each intermediate file.\n` +
     `                           If only files connect, prints their route and exits 1.\n` +
+    `                           An answer that falls short also says what the scan did not read on the\n` +
+    `                           files a path could pass through (with --json: notRead). No path found\n` +
+    `                           is never proof that nothing connects.\n` +
     `  --reachable              List every file a path reaches from --from, nearest first, with its hops.\n` +
     `                           Without --from: the entry points, what they reach, what nothing reaches,\n` +
     `                           what only a test reaches, and the names the docs say were left unlinked,\n` +

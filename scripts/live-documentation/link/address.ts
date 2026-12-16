@@ -16,6 +16,7 @@ import { routeBetween, under, type PathEnd } from "@live-documentation/engine/li
 import { layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultFilters, getDefaultTuning } from "../../../packages/explorer/src/client/persistence/local-storage";
+import { encodeViewCode, extractCompressedFromInput } from "../../../packages/explorer/src/client/persistence/view-code";
 import type { DirectoryLayout, PathDestination, SpatialLayout } from "../../../packages/explorer/src/client/types";
 import type { StoredExpansionLevel } from "../../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { retainedItems, retainedKey, type RetainedItem } from "../../../packages/explorer/src/client/views/retained-state";
@@ -64,8 +65,10 @@ export interface LinkArgs extends LinkRequest {
   fromStoredForm?: string;
   configPath?: string;
   root?: string;
-  /** The address the query is printed after, as `http://localhost:8766`; none prints the path and query alone. */
+  /** The address the query or fragment follows, as `http://localhost:8766` or `file:///tmp/share.html`; none prints the path and query alone. */
   base?: string;
+  /** Print a standalone `ld:...` view code (for offline files, SharePoint, or pasting into the Explorer search bar) instead of a URL. */
+  viewCode?: boolean;
 }
 
 const SWITCHES = {
@@ -119,6 +122,7 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
         break;
       }
       case "--base": parsed.base = once(parsed.base, current, optionValue(args, ++index, current)); break;
+      case "--view-code": parsed.viewCode = true; break;
       case "--connected": parsed.connectedGroup = true; break;
       case "--without-tuning": parsed.withoutTuning = true; break;
       case "--3d": parsed.threeD = true; break;
@@ -160,6 +164,9 @@ export function parseLinkArgs(argv: readonly string[]): LinkArgs {
   if (openConnected.length) parsed.openConnected = openConnected;
   if (!parsed.help && !parsed.version && parsed.fromStoredForm !== undefined && parsed.root !== undefined) {
     throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
+  }
+  if (!parsed.help && !parsed.version && parsed.viewCode && parsed.base !== undefined) {
+    throw new UsageError("--view-code prints a standalone ld:... code and cannot be combined with --base.");
   }
   return parsed;
 }
@@ -364,27 +371,40 @@ function notHeld(typed: string): UsageError {
 }
 
 /**
- * The address: the base given, then the page's query. A base is a web address or a path of the site, with no query or
- * fragment of its own, since the page reads only its own; with none, the path and query alone, `/?s=…`.
+ * The address: a standalone `ld:...` view code when `options.viewCode` is set, or the base given followed by the
+ * page's state (`#s=…` for local `file://` HTML snapshots, `/?s=…` for `http(s)://` and site paths). With no base,
+ * returns the path and query alone, `/?s=…`.
  */
-export function addressOf(snapshot: UrlStateSnapshot, base?: string): string {
-  const query = `?s=${compressSnapshot(snapshot)}`;
+export function addressOf(snapshot: UrlStateSnapshot, base?: string, options?: { viewCode?: boolean }): string {
+  const compressed = compressSnapshot(snapshot);
+  if (options?.viewCode) {
+    if (base !== undefined) {
+      throw new UsageError("--view-code prints a standalone ld:... code and cannot be combined with --base.");
+    }
+    return encodeViewCode(compressed);
+  }
+  const query = `?s=${compressed}`;
   if (base === undefined) {
     return `/${query}`;
   }
+  let protocol: string | undefined;
   if (!base.startsWith("/")) {
     let url: URL;
     try {
       url = new URL(base);
     } catch {
-      throw new UsageError(`--base takes a web address, as http://localhost:8766, or a path of the site, as /samples/estate/; ${base} is neither.`);
+      throw new UsageError(`--base takes a web address (http:// or https://), a local file URL (file:///...), or a path of the site (/samples/estate/); ${base} is none of those.`);
     }
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
-      throw new UsageError(`--base takes an http or https address, since the page must be served: ${base} is not one.`);
+    protocol = url.protocol;
+    if (protocol !== "http:" && protocol !== "https:" && protocol !== "file:") {
+      throw new UsageError(`--base takes an http, https, or file address: ${base} is not one.`);
     }
   }
   if (/[?#]/u.test(base)) {
     throw new UsageError(`--base is the address before the page's query; ${base} carries a query or fragment of its own, which the page would not read: leave it off.`);
+  }
+  if (protocol === "file:") {
+    return `${base}#s=${compressed}`;
   }
   return `${base.replace(/\/+$/u, "")}/${query}`;
 }
@@ -414,10 +434,11 @@ export interface LinkState {
   display: { code: boolean; tests: boolean; assets: boolean; docs: boolean; unsupported: boolean };
 }
 
-/** The view an address opens, read back from its query by the page's own reader. */
+/** The view an address or `ld:...` view code opens, read back by the page's own reader. */
 export function stateOf(address: string): LinkState {
-  const query = address.slice(address.indexOf("?"));
-  const snapshot = decompressSnapshot(new URLSearchParams(query).get("s") ?? "");
+  const compressed = extractCompressedFromInput(address)
+    ?? (address.includes("?") ? new URLSearchParams(address.slice(address.indexOf("?"))).get("s") ?? "" : "");
+  const snapshot = decompressSnapshot(compressed);
   const threeD = snapshot.perspective === "3d";
   const pins = retainedItems({ pins: snapshot.pinSet, openDirectories: snapshot.openDirectories, retentionOrder: snapshot.retentionOrder })
     .map(item => item.kind === "directory" ? { directory: item.directory }

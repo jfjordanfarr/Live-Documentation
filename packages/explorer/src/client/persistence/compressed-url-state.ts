@@ -68,8 +68,8 @@ export interface CompressedPayload {
   i?: ({ n: string; s?: string } | { m: string; a?: string } | { d: string }) & { r?: boolean };
   /** The last discovered file or directory, independent of whether its reader is open. */
   g?: { n: string } | { d: string };
-  /** Pin entries (compact: `{ n, s, h? }[]`). */
-  p?: Array<{ n: string; s: string; h?: number }>;
+  /** Pin entries: file `n` and symbol `s`. */
+  p?: Array<{ n: string; s: string }>;
   /**
    * Filters: [showCode, showTests, showAssets, showDocs, showUnsupported] as 0/1 bits in Display sidebar order.
    * Omitted when all five are ticked (`true`), matching {@link DEFAULT_SNAPSHOT}.

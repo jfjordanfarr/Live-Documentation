@@ -139,35 +139,35 @@ export interface ResolvedDoorTarget {
 }
 
 /**
- * Resolves a door's name (and optional opening kind) to the real public symbol on `file` that declares it:
+ * Resolves a door's name (and optional opening kind) to the one public symbol on `file` that declares it:
  * matches both standalone opening symbols (SQL procedures/tables, config addresses) and real symbols carrying
  * `openings` (controller actions, WCF/ASMX services) via {@link symbolDoors}, returning the full documented
  * heading (`symbol.name`) used by Local Map symbol pins and rows.
+ *
+ * The door's own kind is asked first, then its name under any kind, then a row that merely carries the name. The
+ * first of these that any row answers decides. When two or more rows answer it (two methods of one controller both
+ * serving `POST api/test`), or the one row's heading is shared with another row, nothing in the scan says which was
+ * meant, so no row is named and the file stands for the door. Until 2026-12-16 the first row in the file's order was
+ * taken, and reordering two methods changed which one a door opened.
  */
 export function resolveDoorSymbol(file: GraphFile | undefined, doorName: string, doorKind?: string): string | undefined {
   if (!file) {
     return undefined;
   }
-  if (doorKind) {
-    const exact = file.symbols.find((symbol) =>
-      symbolDoors(symbol).some((door) => door.name === doorName && door.kind === doorKind)
-    );
-    if (exact) {
-      return exact.name;
+  const answers: Array<(symbol: GraphFile["symbols"][number]) => boolean> = [
+    ...(doorKind ? [(symbol: GraphFile["symbols"][number]) => symbolDoors(symbol).some((door) => door.name === doorName && door.kind === doorKind)] : []),
+    (symbol) => symbolDoors(symbol).some((door) => door.name === doorName),
+    (symbol) => symbol.name === doorName || symbolName(symbol) === doorName || (symbol.openings ?? []).some((opening) => opening.name === doorName)
+  ];
+  for (const answer of answers) {
+    const rows = file.symbols.filter(answer);
+    if (rows.length === 0) {
+      continue;
     }
+    const heading = rows[0].name;
+    return rows.length === 1 && file.symbols.filter((symbol) => symbol.name === heading).length === 1 ? heading : undefined;
   }
-  const byDoor = file.symbols.find((symbol) =>
-    symbolDoors(symbol).some((door) => door.name === doorName)
-  );
-  if (byDoor) {
-    return byDoor.name;
-  }
-  const byName = file.symbols.find((symbol) =>
-    symbol.name === doorName
-    || symbolName(symbol) === doorName
-    || (symbol.openings ?? []).some((opening) => opening.name === doorName)
-  );
-  return byName?.name;
+  return undefined;
 }
 
 /**

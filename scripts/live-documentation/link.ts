@@ -62,7 +62,7 @@ async function main(): Promise<void> {
     }
   }
 
-  const address = addressOf(snapshotOf(args, graph, workspaceRoot, config), args.base);
+  const address = addressOf(snapshotOf(args, graph, workspaceRoot, config), args.base, { viewCode: args.viewCode });
   console.log(args.json ? JSON.stringify({ kind: "link", address, state: stateOf(address) }, null, 2) : address);
 }
 
@@ -102,8 +102,11 @@ function usage(): string {
     `  --without-tuning         Use the recipient's layout settings for this visit (default: send a fresh page's\n` +
     `                           settings). The link always keeps Structure or Flow and every display switch.\n` +
     `Where and how it is printed:\n` +
-    `  --base <address>         The address the query follows, as http://localhost:8766 or /samples/estate/\n` +
-    `                           (default: none, so the path and query alone, /?s=...).\n` +
+    `  --base <address>         The address the state follows, as http://localhost:8766, /samples/estate/, or\n` +
+    `                           file:///path/to/share.html (default: none, so /?s=...). Local file:// URLs receive\n` +
+    `                           a #s=... fragment so standalone HTML copies open directly offline.\n` +
+    `  --view-code              Print a standalone ld:... view code (for offline snapshots, SharePoint, or pasting\n` +
+    `                           into the Explorer search bar) instead of a URL. Cannot be combined with --base.\n` +
     `  --json                   Print { kind: "link", address, state }, the state as the page reads it back from the\n` +
     `                           address: perspective, layout, subject, pins (oldest first, as { file, symbol? } or\n` +
     `                           { directory }), destination and display. Includes step, expandedCards, popped,\n` +
@@ -119,6 +122,8 @@ function usage(): string {
     `  -h, --help               Print this help.\n` +
     `\nExamples:\n` +
     `  npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base http://localhost:8766\n` +
+    `  npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --base file:///tmp/share.html\n` +
+    `  npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --view-code\n` +
     `  npm run live-documentation:link -- --pin packages/explorer/src/client/palette.ts --3d --layout flow\n` +
     `  npm run live-documentation:link -- --pin packages/engine/src/live-docs/graph.ts#GraphFile --open packages/explorer/src/shared\n` +
     `  npm run live-documentation:link -- --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --json\n`;

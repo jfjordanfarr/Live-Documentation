@@ -43,14 +43,14 @@
  * @module
  */
 
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { lstatSync, promises as fs, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { runGit, spawnGit, type GitReads } from "../../tooling/gitRunner";
 import { NAME_FAILURES } from "../../tooling/pathUtils";
-import { execFileAsync } from "../gitUtils";
 import type { MainlineChange, MainlineEnd, VersionChanges, VersionControl, WorkingTree, WorkingTreeOptions } from "./versionControl";
 
 // A listing of a large repository's history or of a large change runs to many megabytes.
@@ -160,12 +160,14 @@ class GitRepository implements VersionControl {
 
   async changesBetween(from: string, to: string): Promise<VersionChanges> {
     return parseNameStatus(
-      await this.git(["-c", "diff.relative=false", "diff", "--no-ext-diff", "--name-status", "-z", "-M50%", "-l0", from, to])
+      // Two stored trees are compared and no working file is read, so nothing a call that reads working files sets aside
+      // applies here: a submodule's changed commit stays a change of the tree.
+      await this.git(["-c", "diff.relative=false", "diff", "--no-ext-diff", "--name-status", "-z", "-M50%", "-l0", from, to], "objects")
     );
   }
 
-  private git(args: readonly string[]): Promise<string> {
-    return historyGit(["-C", this.root, ...args], { cwd: this.root });
+  private git(args: readonly string[], reads?: GitReads): Promise<string> {
+    return historyGit(["-C", this.root, ...args], { cwd: this.root, ...(reads !== undefined ? { reads } : {}) });
   }
 }
 
@@ -283,10 +285,13 @@ function storeEnvironment(store: string): Record<string, string> {
  * (since 2026-11-20), and the tree's environment pins it to the value keyed ({@link treeSettings}); `core.splitIndex`,
  * `core.sparseCheckout` and `index.sparse`, which a test set in the repository and found to change nothing these calls
  * write or answer (`read-tree` without `-u` applies no sparse pattern, and writes no shared index into the repository's
- * git directory); `core.untrackedCache`, a cache of what is untracked that changes no answer; `core.hooksPath`, since
- * no call of the history is one that runs a hook; and the repository's `info/exclude`, which no setting turns off: it
- * too can call the generator's writes ignored (a review put `*.mdmd.md` there, and `check-ignore` in a tree said so),
- * and it is harmless for the same reason, since nothing asks git about them.
+ * git directory); `core.untrackedCache`, a cache of what is untracked that changes no answer; and the repository's
+ * `info/exclude`, which no setting turns off: it too can call the generator's writes ignored (a review put `*.mdmd.md`
+ * there, and `check-ignore` in a tree said so), and it is harmless for the same reason, since nothing asks git about
+ * them. `core.hooksPath` stood in this list until 2026-12-16 in the belief that no call of the tree runs a hook. Measured
+ * that day, the belief was false: `read-tree` writing the tree's own index ran the repository's `post-index-change`
+ * hook. The product's runner now points every call at an empty hooks folder, and sets `core.fsmonitor` aside for every
+ * call as this does for the tree's (`tooling/gitRunner.ts`).
  */
 function setAside(): ReadonlyArray<[name: string, value: string]> {
   return [
@@ -342,14 +347,19 @@ export const HISTORY_GIT_ENVIRONMENT: Readonly<Record<string, string>> = { GIT_N
  * Runs git as every call of the history command runs it, with {@link HISTORY_GIT_ENVIRONMENT} over the process's own
  * environment and `env`, and returns what it writes. A guard holds that no module of the history command starts git
  * otherwise (`git.test.ts`, "every git call of the history command").
+ *
+ * Git itself is started by the product's one runner (`tooling/gitRunner.ts`, since 2026-12-16), which sets aside what
+ * a repository can configure to make a read-only question start a program. A call that reads working files, as the
+ * check of a clean tree's `status` does, is recognised by its command and has the repository's own filters and its
+ * submodules set aside as well; `reads` says so outright where the command alone cannot (a `diff` of two stored trees).
  */
-export async function historyGit(args: readonly string[], options: { cwd: string; env?: Record<string, string> }): Promise<string> {
-  return (await execFileAsync("git", args, { cwd: options.cwd, maxBuffer: LARGEST_OUTPUT, env: { ...options.env, ...HISTORY_GIT_ENVIRONMENT } })).stdout;
+export async function historyGit(args: readonly string[], options: { cwd: string; env?: Record<string, string>; reads?: GitReads }): Promise<string> {
+  return (await runGit(args, { cwd: options.cwd, maxBuffer: LARGEST_OUTPUT, env: { ...options.env, ...HISTORY_GIT_ENVIRONMENT }, ...(options.reads !== undefined ? { reads: options.reads } : {}) })).stdout;
 }
 
 /** Starts `git` with `args` as {@link historyGit} runs it, its three streams piped, for a reader fed through its input. */
 export function spawnHistoryGit(args: readonly string[], options: { cwd: string; env?: Record<string, string> }): ChildProcessWithoutNullStreams {
-  return spawn("git", args, { cwd: options.cwd, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, ...options.env, ...HISTORY_GIT_ENVIRONMENT } });
+  return spawnGit(args, { cwd: options.cwd, env: { ...options.env, ...HISTORY_GIT_ENVIRONMENT } });
 }
 
 /** The modes of a tree's entries: a file, an executable file, a symbolic link, and another repository's commit. */

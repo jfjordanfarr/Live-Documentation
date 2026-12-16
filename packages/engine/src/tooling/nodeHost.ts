@@ -9,6 +9,12 @@
  * the check that the engine runs in a page hands it one; a reader called with no run's reads (as a reader's own tests
  * call it) reads through it directly (`readSourceReading` in `sourceText.ts`).
  *
+ * A symbolic link is followed only to a place inside the folder being scanned (since 2026-12-16). Until then a link in
+ * a scanned folder to a file anywhere on the machine was listed as a file of the folder and read: its headings, first
+ * paragraph, setting names and service addresses were recorded under the link's own name, with nothing to say they
+ * came from elsewhere. Such a link is now left unlisted and remembered ({@link linksNotFollowed}) for the command to
+ * say. The history's trees have held to the same rule since 2026-11-19 (`history/git.ts`).
+ *
  * @module
  */
 import { promises as fs, readdirSync, statSync } from "node:fs";
@@ -49,25 +55,74 @@ export async function readFileStat(absolutePath: string): Promise<{ size: number
 }
 
 /**
+ * Where each walk of the disk began, by real path: every folder listed that lay inside no folder listed before it. A
+ * walk lists its top folder first and only folders beneath it afterwards, so the outermost of these that holds a folder
+ * is the folder being scanned. The host is handed folders one at a time and is never told which is the top; this is how
+ * it knows. Its limit: a process that scans a folder and later, on its own, a folder inside it judges the second scan's
+ * links by the first folder.
+ */
+const walkStarts = new Set<string>();
+
+/** Whether `inner` is `outer` or lies beneath it, both real absolute paths. */
+function liesWithin(inner: string, outer: string): boolean {
+  return inner === outer || inner.startsWith(outer.endsWith(path.sep) ? outer : `${outer}${path.sep}`);
+}
+
+/** The folder being scanned, for a folder a walk lists: the outermost walk start that holds it, or the folder itself as a new one. */
+async function scannedFolderOf(absoluteFolder: string): Promise<string> {
+  const real = await fs.realpath(absoluteFolder);
+  let start: string | undefined;
+  for (const candidate of walkStarts) {
+    if (liesWithin(real, candidate) && (start === undefined || candidate.length < start.length)) start = candidate;
+  }
+  if (start === undefined) {
+    walkStarts.add(real);
+    start = real;
+  }
+  return start;
+}
+
+/** The links met that lead out of the folder being scanned, by absolute path, in the order met. */
+const notFollowed: string[] = [];
+
+/**
+ * The symbolic links this process has met that lead to a place outside the folder being scanned, by their own absolute
+ * paths: none was followed, listed or read. For the command to say how many, so that what a scan did not read is said.
+ */
+export function linksNotFollowed(): readonly string[] {
+  return notFollowed;
+}
+
+/**
  * A folder's immediate files and subfolders on the disk, sorted by name. Symbolic links are inspected with `stat`: a
  * link to a file joins `files`, a link to a folder joins `linkedFolders`, a link whose target is absent, loops or
  * passes through a file is skipped, and a failure of the machine's (permission denied, too many open files) is thrown.
+ * A link whose target lies outside the folder being scanned is neither: it is left unlisted and remembered
+ * ({@link linksNotFollowed}).
  */
 export async function listFolderEntries(absoluteFolder: string): Promise<FolderEntries> {
   const dirents = await fs.readdir(absoluteFolder, { withFileTypes: true });
   const files: string[] = [];
   const folders: string[] = [];
   const linkedFolders: string[] = [];
+  // Every folder a walk lists counts towards where the walk began, whether or not it holds a link.
+  const scanned = await scannedFolderOf(absoluteFolder);
   for (const entry of dirents) {
     if (entry.isFile()) {
       files.push(entry.name);
     } else if (entry.isDirectory()) {
       folders.push(entry.name);
     } else if (entry.isSymbolicLink()) {
+      const link = path.join(absoluteFolder, entry.name);
       try {
-        const stats = await fs.stat(path.join(absoluteFolder, entry.name));
+        const stats = await fs.stat(link);
+        if (!stats.isFile() && !stats.isDirectory()) continue;
+        if (!liesWithin(await fs.realpath(link), scanned)) {
+          if (!notFollowed.includes(link)) notFollowed.push(link);
+          continue;
+        }
         if (stats.isFile()) files.push(entry.name);
-        else if (stats.isDirectory()) linkedFolders.push(entry.name);
+        else linkedFolders.push(entry.name);
       } catch (error) {
         throwIfMachineFailure(error);
       }

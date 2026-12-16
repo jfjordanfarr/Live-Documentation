@@ -2,7 +2,7 @@
  * What the inspect CLI prints: node descriptors, and the text or JSON of a
  * path, a symbol path, a fan-out, the files a path reaches from a file or from
  * the entry points, the disconnected groups of the files, a dual-direction
- * search, or a miss.
+ * search, or a miss with what the scan did not read where a path could have run.
  *
  * @module
  */
@@ -14,6 +14,7 @@ import { leftUnlinkedByReason } from "@live-documentation/engine/live-docs/leftU
 import {
   type Direction,
   type FileGroups,
+  type NotRead,
   type OneWay,
   type PathSearchResult,
   type Reachability,
@@ -191,7 +192,8 @@ export function emitNotFound(
   reverse?: { hops: number },
   eitherWay = false,
   asked?: AskedEnds,
-  maxDepth?: number
+  maxDepth?: number,
+  notRead?: NotRead
 ): void {
   const command = reverseCommand(from, to, direction, maxDepth);
   const limit = depthLimit(maxDepth);
@@ -208,7 +210,8 @@ export function emitNotFound(
       node: describeNode(graph, entry.node, verbose),
       reason: entry.reason,
       missingDependency: entry.missingDependency
-    }))
+    })),
+    ...(notRead ? { notRead } : {})
   };
 
   if (json) {
@@ -223,6 +226,49 @@ export function emitNotFound(
     : reverse
     ? `No path runs from ${from} to ${to} (${direction})${limit}${narrowedClause(asked)}; one runs the other way, ${reverse.hops} hop(s): ${command}`
     : `No path runs from ${from} to ${to} (${direction}), nor the other way${limit}${narrowedClause(asked)}.`);
+  for (const line of notReadLines(notRead, "a path could pass through")) console.log(line);
+}
+
+/** How many entries of each list a not-read report prints before the rest are counted. */
+export const NOT_READ_LISTED = 10;
+
+/**
+ * What the scan did not read where a path could have run, as bounded lines of text: one line that says nothing was
+ * reported, or a heading and one line for each kind of gap with its count, its first entries and how many were cut.
+ * A found path prints none. "No path found" beside an empty report is still no proof that nothing connects: a use no
+ * reader recognises leaves no line.
+ *
+ * @param where - Which files were examined, to finish "the N files …".
+ */
+export function notReadLines(report: NotRead | undefined, where: string, indent = ""): string[] {
+  if (!report) return [];
+  const files = `the ${report.examined} file${report.examined === 1 ? "" : "s"} ${where}`;
+  const listed = (entries: string[]): string => {
+    const cut = entries.length - NOT_READ_LISTED;
+    return `${entries.slice(0, NOT_READ_LISTED).join(", ")}${cut > 0 ? `, … and ${cut} more, not listed` : ""}`;
+  };
+  const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
+  const lines: string[] = [];
+  if (report.partlyRead.length) lines.push(`  ${PARTLY_READ}: ${count(report.partlyRead.length, "file")} (${listed(report.partlyRead)})`);
+  if (report.notRead.length) lines.push(`  ${NOT_READ}: ${count(report.notRead.length, "file")} (${listed(report.notRead)})`);
+  if (report.unsupported.length) lines.push(`  Unsupported: ${count(report.unsupported.length, "file")} (${listed(report.unsupported)})`);
+  if (report.unanswered.length) {
+    lines.push(`  Names nothing in the scan answers: ${report.unanswered.length} (${listed(report.unanswered.map((name) =>
+      `${name.label}${name.basis ? ` (${[name.basis, name.opening].filter(Boolean).join(", ")})` : ""} in ${name.file}`))})`);
+  }
+  if (report.leftUnlinked.length) {
+    const names = report.leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
+    const byFile = new Map<string, number>();
+    for (const entry of report.leftUnlinked) byFile.set(entry.file, (byFile.get(entry.file) ?? 0) + entry.names);
+    lines.push(`  Left unlinked by a reader: ${count(names, "name")} in ${count(byFile.size, "file")} (${listed([...byFile].map(([file, n]) => `${file}: ${n}`))})`);
+  }
+  if (report.leftOut.length) {
+    const connections = report.leftOut.reduce((sum, entry) => sum + entry.connections, 0);
+    lines.push(`  Connections to files left out of the scan: ${connections} from ${count(report.leftOut.length, "file")} (${listed(report.leftOut.map((entry) => `${entry.file}: ${entry.connections}`))})`);
+  }
+  return (lines.length
+    ? [`Not read on ${files}:`, ...lines]
+    : [`Nothing reported unread on ${files}.`]).map((line) => `${indent}${line}`);
 }
 
 /** The two ends of a path as asked, and which gave way when one held the other (see the engine's `endsApart`). */
@@ -584,16 +630,17 @@ export function emitDualDirectionResult(
   json: boolean,
   verbose: boolean,
   asked?: AskedEnds,
-  maxDepth?: number
+  maxDepth?: number,
+  notRead: { forward?: NotRead; reverse?: NotRead } = {}
 ): void {
   // One answer shape with a path's: what was asked, and for each way the files that answered (the engine review's
   // second pass, 2026-11-22). A way that finds nothing says what that walk tested, and no more.
   const ends = asked ?? { from, to };
-  const way = (result: PathSearchResult, direction: OneWay) => result.path
+  const way = (result: PathSearchResult, direction: OneWay, unread?: NotRead) => result.path
     ? { found: true, ...filePath(graph, result.path, direction, verbose) }
-    : { found: false, direction, maxDepth };
+    : { found: false, direction, maxDepth, ...(unread ? { notRead: unread } : {}) };
   if (json) {
-    console.log(JSON.stringify({ kind: "dual-direction" as const, asked: askedOf(ends), forward: way(outboundResult, "outbound"), reverse: way(inboundResult, "inbound") }, null, 2));
+    console.log(JSON.stringify({ kind: "dual-direction" as const, asked: askedOf(ends), forward: way(outboundResult, "outbound", notRead.forward), reverse: way(inboundResult, "inbound", notRead.reverse) }, null, 2));
     return;
   }
 
@@ -616,6 +663,7 @@ export function emitDualDirectionResult(
     // The walk ran from --from along what it uses, and did not meet --to.
     console.log(`  FORWARD PATH (outbound): No path found${depthLimit(maxDepth)}.`);
     if (maxDepth === undefined) console.log(`    ${noneOf(from) === from ? `${from} does not use` : `${noneOf(from)} uses`} ${filesOf(to)}, directly or through other files.`);
+    for (const line of notReadLines(notRead.forward, "a path could pass through", "    ")) console.log(line);
     console.log();
   }
 
@@ -630,6 +678,7 @@ export function emitDualDirectionResult(
     // The walk ran from --from along what uses it, and did not meet --to: so --to does not use --from.
     console.log(`  REVERSE PATH (inbound): No path found${depthLimit(maxDepth)}.`);
     if (maxDepth === undefined) console.log(`    ${noneOf(to) === to ? `${to} does not use` : `${noneOf(to)} uses`} ${filesOf(from)}, directly or through other files.`);
+    for (const line of notReadLines(notRead.reverse, "a path could pass through", "    ")) console.log(line);
     console.log();
   }
 
@@ -688,7 +737,8 @@ export function emitSymbolRoutes(
     const path = { direction: route.direction, each, length: hops.length, hops };
     const found = match === "symbols";
     const result = found ? { found, ...path }
-      : { found, direction: dual ? route.direction : direction, maxDepth, unproved, filePath: match === "files" ? path : undefined };
+      : { found, direction: dual ? route.direction : direction, maxDepth, unproved, filePath: match === "files" ? path : undefined,
+        ...(route.notRead ? { notRead: route.notRead } : {}) };
     if (!json) {
       if (found) {
         console.log(`Symbol path from ${first} to ${last} (${hops.length} hop(s), ${route.direction}).`);
@@ -701,6 +751,7 @@ export function emitSymbolRoutes(
         }
       }
       hops.forEach((hop, i) => console.log(`  ${i + 1}. ${formatRef(hop.from)} ${each} ${formatRef(hop.to)}`));
+      if (!found) for (const line of notReadLines(route.notRead, match === "files" ? "of this route" : "a path could pass through")) console.log(line);
       if (back) console.log(`The requested rows connect in reverse. ${back.command}`);
     }
     return result;

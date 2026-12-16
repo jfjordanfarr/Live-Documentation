@@ -119,8 +119,8 @@ test("one search finds directories, files and symbols, grouped; a chosen one is 
   await expect(page.locator("#search-destination-field"), "no path can be asked before anything is pinned").toBeHidden();
   await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
 
-  // Ctrl+P goes to the field; a word finds a directory by its name, and files under group headings
-  await page.keyboard.press("Control+p");
+  // Ctrl+K (or `/` outside inputs) goes to the field, leaving Ctrl+P free for Print; a word finds a directory by its name, and files under group headings
+  await page.keyboard.press("Control+k");
   await expect(page.locator("#search-subject")).toBeFocused();
   await page.keyboard.type("views");
   const results = page.locator("#search-subject-results");

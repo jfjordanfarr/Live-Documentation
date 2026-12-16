@@ -39,7 +39,7 @@ import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/histor
 import { firstStepForWindow } from "@live-documentation/engine/live-docs/history/window";
 import { under } from "@live-documentation/engine/live-docs/pathfind";
 import { buildScannerHtml, type BuildScannerHtmlResult } from "@live-documentation/explorer/shared/scannerBuilder";
-import { buildStaticExplorer, readBundledBoard, type ExportedHistory } from "@live-documentation/explorer/shared/staticBuilder";
+import { buildStaticExplorer, historyNamesWhatTheScanLeavesOut, readBundledBoard, type ExportedHistory } from "@live-documentation/explorer/shared/staticBuilder";
 import { graphOf, graphViewOf } from "@live-documentation/stored-form";
 import { memoryByteRangeSource, openHistoryPack, windowHistoryPack, type HistoryPackHead } from "@live-documentation/stored-form/history";
 
@@ -192,7 +192,13 @@ async function main(): Promise<void> {
             if (options.history !== undefined && options.history.rule !== "none") {
                 const historyPath = path.join(resolvedWorkspaceRoot, config.root, HISTORY_DIRECTORY, HISTORY_FILE);
                 const selection = options.history;
+                const singleFileGraph = graphOf(scan);
+                const where = path.relative(resolvedWorkspaceRoot, historyPath).split(path.sep).join("/");
                 embedHistory = await withNodeHistoryPack(historyPath, async (reader) => {
+                    const leftOut = await historyNamesWhatTheScanLeavesOut(reader, singleFileGraph, resolvedWorkspaceRoot);
+                    if (leftOut > 0) {
+                        throw new Error(`the history at ${where} names ${leftOut} ${leftOut === 1 ? "file" : "files"} that this scan leaves out, so it is not exported beside the scan. Run \`npm run live-documentation:history\` again after the scan, or export with \`--history none\`.`);
+                    }
                     if (selection.rule === "all") {
                         const bytes = new Uint8Array(await fs.readFile(historyPath));
                         return { bytes, head: reader.head };

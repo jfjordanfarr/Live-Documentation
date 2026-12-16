@@ -145,9 +145,12 @@ export interface ExplorerNodePayload {
     dependencies: ExplorerDependencyReference[];
     dependents: string[];
     missingDependencies: ExplorerDependencyReference[];
-    /** Simple symbol names for backward compatibility. */
+    /**
+     * The documented headings of the file's public rows, in the doc's order: the `name` of each entry of
+     * `publicSymbolsExtended`, held a second time. Empty at a step of the history (see `symbolCount`).
+     */
     publicSymbols: string[];
-    /** Extended symbol information with type references. */
+    /** The same rows with their anchor, kind, openings, contracts and type references. */
     publicSymbolsExtended?: ExplorerPublicSymbol[];
     /**
      * The public-symbol count alone, when the names are not at hand: a file at
@@ -186,7 +189,10 @@ export interface ExplorerLinkPayload {
     kind: ExplorerLinkKind;
     sourceSymbol?: string;
     targetSymbol?: string;
-    /** Number of documented references represented by this endpoint/kind pair; one for older payloads. */
+    /**
+     * Number of documented references this link stands for. Every projection that builds a link sets it; a reader
+     * that meets a link without one counts one.
+     */
     referenceCount?: number;
 }
 

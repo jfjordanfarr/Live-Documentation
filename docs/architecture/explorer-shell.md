@@ -43,7 +43,7 @@ On a published map the `lz-string` compressed `?s=` query parameter describes an
 | `n` | Selected subject node ID |
 | `i` | Open evidence reader target (`{ n, s? }`, `{ m, a? }`, or `{ d }`, plus `{ r?: true }` for reading dialog) |
 | `g` | Last discovered file or directory (independent of reader open state) |
-| `p` | Pin entries (`{ n, s, h? }[]`) |
+| `p` | Pin entries (`{ n, s }[]`: file and symbol) |
 | `d` | Opened directories in the Local Map. An explicit empty path selects Whole. Entering the scan root from the board leaves Whole off. |
 | `cg` | Connected group in 3D Flow. Expand indirect neighbours of a chosen file or folder. Incompatible with Whole or a path. |
 | `o` | Oldest-first interleaved retention order across pins and opened directories |

@@ -5,6 +5,9 @@
  * The Explorer and inspect use the same breadth-first walk. A file step can
  * follow any dependency. A symbol step can continue only from the row where
  * the preceding reference landed. A file answer keeps those limits visible.
+ * An answer that falls short of the question also says what the scan did not
+ * read on the files a path could have passed through, so that "no path found"
+ * is never read as "no connection".
  *
  * @module
  */
@@ -13,7 +16,7 @@ import type { StoredEntry } from "@live-documentation/stored-form";
 
 import { isDocumentArchetype, isUnsupported } from "../config/liveDocumentationConfig";
 import { symbolName } from "./document";
-import { fileAt, type GraphFile, type GraphSymbol, type LiveDocGraph } from "./graph";
+import { fileAt, type EdgeBasis, type GraphFile, type GraphSymbol, type LiveDocGraph } from "./graph";
 
 /** Traversal direction for graph searches. */
 export type Direction = "outbound" | "inbound" | "both";
@@ -249,11 +252,11 @@ export function reachability(
   const reached = [...fromAll].map(([codePath, hops]) => ({ codePath, hops })).sort((a, b) => a.hops - b.hops || compare(a.codePath, b.codePath));
   const startSet = new Set(startPaths);
   const unreached = files.filter((id) => !startSet.has(id) && !fromAll.has(id));
-  const withUnreadLines = unreached.filter((id) => (graph.files[id].unreadLines?.length ?? 0) > 0);
-  const notRead = withUnreadLines.filter((id) => graph.files[id].unreadWhole === true);
-  const partlyRead = withUnreadLines.filter((id) => graph.files[id].unreadWhole !== true);
-  const unsupported = unreached.filter((id) => isUnsupported(graph.files[id]) && (graph.files[id].unreadLines?.length ?? 0) === 0);
-  const apart = new Set([...unsupported, ...withUnreadLines]);
+  const read = (reading: Reading): string[] => unreached.filter((id) => readingOf(graph.files[id]) === reading);
+  const notRead = read("none");
+  const partlyRead = read("partly");
+  const unsupported = read("unsupported");
+  const apart = new Set([...unsupported, ...partlyRead, ...notRead]);
   const unreachable = unreached.filter((id) => !apart.has(id) && !isDocumentArchetype(graph.files[id]));
   let testsOnly: string[] = [];
   if (!asked) {
@@ -265,6 +268,91 @@ export function reachability(
 
 function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * How much of a file its reader read. Unread lines are asked first, so a file whose reader failed keeps its own word
+ * (`partly`, or `none` when every line went unread) although its archetype also says unsupported.
+ */
+type Reading = "read" | "partly" | "none" | "unsupported";
+
+function readingOf(file: GraphFile): Reading {
+  if ((file.unreadLines?.length ?? 0) > 0) return file.unreadWhole === true ? "none" : "partly";
+  return isUnsupported(file) ? "unsupported" : "read";
+}
+
+// ============================================================================
+// What a walk could not see
+// ============================================================================
+
+/** A name a file uses that the scan joins to no file: a call nothing here answers, or a path where the scan holds no file. */
+export interface UnansweredName {
+  file: string;
+  /** The name as the file's dependency line writes it. */
+  label: string;
+  /** How the name was observed, where the reader said: a contract both sides would share, or configuration. */
+  basis?: EdgeBasis;
+  /** The kind of opening the name says, where it says one: a route, a procedure, a service contract, a database object. */
+  opening?: string;
+}
+
+/**
+ * What the scan did not read on a set of files. A walk follows only the lines the readers drew. Each list here is a
+ * place where a line may be missing, so a walk that found no path through these files has not shown there is none.
+ * An empty report is no proof either: a use no reader recognises leaves no line and no mark.
+ */
+export interface NotRead {
+  /** How many files were examined. */
+  examined: number;
+  /** Files whose reader could not read some of their lines, in path order. */
+  partlyRead: string[];
+  /** Files whose reader read none of their lines, in path order. */
+  notRead: string[];
+  /** Files of a kind no reader reads, in path order. */
+  unsupported: string[];
+  /** Names the files use that the scan joins to no file, in path order then by name. Packages and builtins are not listed. */
+  unanswered: UnansweredName[];
+  /** Names a reader read and drew no line for, counted by file and by the reader's reason. */
+  leftUnlinked: Array<{ file: string; reason: string; names: number }>;
+  /** Connections to files the scan was told to leave out, counted by file. The left-out files are never named. */
+  leftOut: Array<{ file: string; connections: number }>;
+}
+
+/** What the scan did not read on the files given. A path the graph does not hold is skipped. */
+export function notReadOn(graph: LiveDocGraph, files: Iterable<string>): NotRead {
+  const report: NotRead = { examined: 0, partlyRead: [], notRead: [], unsupported: [], unanswered: [], leftUnlinked: [], leftOut: [] };
+  for (const id of [...new Set(files)].sort(compare)) {
+    const file = fileAt(graph.files, id);
+    if (!file) continue;
+    report.examined += 1;
+    const reading = readingOf(file);
+    if (reading === "partly") report.partlyRead.push(id);
+    else if (reading === "none") report.notRead.push(id);
+    else if (reading === "unsupported") report.unsupported.push(id);
+    let leftOut = 0;
+    const named = new Map<string, UnansweredName>();
+    for (const edge of file.edges) {
+      if (edge.to !== undefined) continue;
+      if (edge.leftOut) leftOut += 1;
+      // A package or a builtin lies outside every scan. Only a name observed under a basis, or a path of the scan's
+      // own that leads to no file, marks a place where a line within the scan may be missing.
+      else if (edge.basis !== undefined || edge.unresolved) {
+        named.set(`${edge.label}\0${edge.basis ?? ""}\0${edge.opening ?? ""}`, {
+          file: id, label: edge.label, ...(edge.basis ? { basis: edge.basis } : {}), ...(edge.opening ? { opening: edge.opening } : {})
+        });
+      }
+    }
+    report.unanswered.push(...[...named.values()].sort((a, b) => compare(a.label, b.label) || compare(a.opening ?? "", b.opening ?? "")));
+    for (const group of file.leftUnlinked ?? []) report.leftUnlinked.push({ file: id, reason: group.reason, names: group.names.length });
+    if (leftOut > 0) report.leftOut.push({ file: id, connections: leftOut });
+  }
+  return report;
+}
+
+/** The files a path could pass through from the files that use: themselves, and all they use within the depth. */
+function usedFrom(graph: LiveDocGraph, users: readonly string[], maxDepth: number): string[] {
+  const present = users.filter((id) => fileAt(graph.files, id) !== undefined);
+  return [...walk(present, (id) => getNeighbors(graph, id, "outbound"), maxDepth).hops.keys()];
 }
 
 // ============================================================================
@@ -376,6 +464,12 @@ export interface Route {
   unproved: Unproved[];
   /** The file search, for reporting how far an unsuccessful walk got. */
   search?: PathSearchResult;
+  /**
+   * Present when the answer falls short of the question, on a scan (a past moment's picture carries no such facts).
+   * When no path was found: every file a path each way tried could have passed through, which is whatever the using
+   * end uses within the depth. When files answered a question about rows: the files of the route shown.
+   */
+  notRead?: NotRead;
 }
 
 // ============================================================================
@@ -665,7 +759,15 @@ export function routeBetween(
       else if (to.symbol !== undefined) unproved.push("to");
       if (!unproved.length) unproved.push("through");
     }
-    return { direction: way, match: "files", steps, unproved, search };
+    const notRead = named && "files" in graph ? notReadOn(graph, search.path) : undefined;
+    return { direction: way, match: "files", steps, unproved, search, ...(notRead ? { notRead } : {}) };
   }
-  return { direction: ways[0], match: "none", steps: [], unproved: [], search: missed };
+  // Two ends that are the same files are no walk (`endsApart`), so there is no step an unread line could be hiding.
+  if (!("files" in graph) || endsApart(pathsOf(from), pathsOf(to)).narrowed === "same") {
+    return { direction: ways[0], match: "none", steps: [], unproved: [], search: missed };
+  }
+  // A path that follows what files use starts at the using end: the start for an outbound way, the destination for
+  // an inbound one. A missing line on any file that end reaches could be the missing step.
+  const passable = ways.flatMap(way => usedFrom(graph, pathsOf(way === "outbound" ? from : to), maxDepth));
+  return { direction: ways[0], match: "none", steps: [], unproved: [], search: missed, notRead: notReadOn(graph, passable) };
 }

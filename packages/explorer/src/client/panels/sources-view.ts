@@ -23,6 +23,7 @@
 
 import type { BundledHistory, BundledMarkdownTreeNode } from "../../shared/staticExplorerData";
 import { writeClipboard } from "../copy/clipboard";
+import { formatAgentQuotedData } from "../detailPanel";
 import { requireElement } from "../dom";
 import { escapeHtml } from "../graph-helpers";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
@@ -223,29 +224,31 @@ function fileButton(path: string): string {
  */
 const SCOPE_WORDS = "the whole scan today, unfiltered by Display";
 
-/** The command a person copies to compute a history the bundle lacks. */
-export const HISTORY_COMMAND = "npm run live-documentation:history";
-
 /**
- * The row that says what the bundle carries of its history: how much and from when to when; or, when none was
- * computed, the command that computes it beside a copy of it, as the entry points' field offers its declaration.
+ * The row that says what the bundle carries of its history: how much and from when to when, or that none is bundled,
+ * alongside optional local file attachment controls (never checkout-only `npm run` shell commands).
  */
-function historyRow(history: BundledHistory | undefined, scannedInPage = false, canAttach = false): string {
+export function renderHistoryRow(history: BundledHistory | undefined, scannedInPage = false, canAttach = false): string {
   const attachControls = canAttach
     ? `<button type="button" id="sources-open-history-btn" class="action-btn sources-open-history">Open history (.fpk)</button><input type="file" id="sources-open-history-input" accept=".fpk" hidden><span id="sources-open-history-status" class="sources-copy-status" aria-live="polite"></span>`
     : "";
   if (!history && scannedInPage) {
     // A scan made in the scanning page has no version-control port (`FileHost.git` is absent in a page), so it reads
-    // the folder's files and never their history; and nobody at the page can run the command that would compute one.
+    // the folder's files and never their history.
     return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none: a scan made in this page reads the folder's files, not its version history</span>${attachControls}</div>`;
   }
   if (!history) {
-    return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none computed; <code class="sources-command">${HISTORY_COMMAND}</code> computes it, then rebuild the bundle</span><button type="button" class="action-btn sources-copy" data-copy="${escapeHtml(HISTORY_COMMAND)}">Copy</button><span class="sources-copy-status" aria-live="polite"></span>${attachControls}</div>`;
+    return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none bundled</span>${attachControls}</div>`;
   }
   const { head } = history;
   const window = head.window ? (head.window.rule === "last" ? `, the last ${Number(head.window.count)}` : `, since ${escapeHtml(head.window.since)}`) : "";
   const truncated = head.source.shallow ? "; the clone is shallow" : "";
   return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(plural(head.commits, "commit"))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span>${attachControls}</div>`;
+}
+
+/** Format Knowledge Center facts inside the shared untrusted quoted-data envelope for AI agents. */
+export function formatSourcesFactsForAgent(facts: SourcesFacts): string {
+  return formatAgentQuotedData("knowledge-center-facts", facts);
 }
 
 function mapLink(config: SourcesViewConfig, style: string, search: string, label: string): string {
@@ -286,7 +289,7 @@ function renderShape(config: SourcesViewConfig): string {
   }).join("")}
       ${shape.leftOut.connections === 0 ? "" : `<div class="sources-row" data-row="left-out"><span class="sources-row-label">Left out</span><span class="sources-row-value">${escapeHtml(`${leftOutWords(shape.leftOut.connections)}, from ${plural(shape.leftOut.files, "file")}`)}</span></div>`}
       ${generated === undefined ? "" : `<div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>`}
-      ${historyRow(history, scannedInPage, Boolean(config.onAttachHistory))}
+      ${renderHistoryRow(history, scannedInPage, Boolean(config.onAttachHistory))}
       <h3><span class="sources-title">By directory</span></h3>
       <ul class="sources-counts">${directories}</ul>
       <h3><span class="sources-title">By extension</span></h3>
@@ -473,10 +476,14 @@ function renderLeftUnlinked(facts: SourcesFacts): string {
           <ul class="sources-symbols">${file.names.map(name => `<li><code>${escapeHtml(name)}</code></li>`).join("")}</ul>
         </details>`).join("")}
       </details>`).join("");
+  const copyControl = facts.leftUnlinked.length > 0
+    ? `<div class="sources-declare"><button type="button" class="action-btn" id="copy-left-unlinked-agent-btn">Copy for agent</button><span id="copy-left-unlinked-agent-status" class="sources-copy-status" aria-live="polite"></span></div>`
+    : "";
   return `
     <section class="sources-panel" data-section="left-unlinked">
       <h2><span class="sources-title">${LEFT_UNLINKED_TITLE}</span><span class="sources-count">${names.toLocaleString()}</span></h2>
       <div class="sources-files" data-list="left-unlinked">${reasons || '<p class="sources-empty">None.</p>'}</div>
+      ${copyControl}
       <p class="sources-note">Their readers read these names and drew no line for them, for the reason given.</p>
     </section>`;
 }
@@ -547,23 +554,24 @@ function renderSymbols(facts: SourcesFacts): string {
     </section>`;
 }
 
-function renderBundledTreeNode(node: BundledMarkdownTreeNode, depth = 0): string {
+/** Render a folder or document row in the related-documentation tree using keyboard-accessible `<button>` elements. */
+export function renderBundledTreeNode(node: BundledMarkdownTreeNode, depth = 0): string {
   const indent = depth * 16;
   if (node.type === "folder") {
     const children = (node.children ?? []).map(child => renderBundledTreeNode(child, depth + 1)).join("");
     return `
       <div class="bundled-tree-folder" style="padding-left: ${indent}px;">
-        <div class="bundled-tree-folder-header" data-expanded="false">
-          <span class="bundled-tree-toggle">▶</span>
+        <button type="button" class="bundled-tree-folder-header" data-expanded="false" aria-expanded="false" style="width: 100%; background: transparent; border: 0; text-align: left; font: inherit;">
+          <span class="bundled-tree-toggle" aria-hidden="true">▶</span>
           <span class="bundled-tree-name">${escapeHtml(node.name)}</span>
-        </div>
+        </button>
         <div class="bundled-tree-children" style="display: none;">${children}</div>
       </div>`;
   }
   return `
-    <div class="bundled-tree-file" style="padding-left: ${indent}px;" data-doc-path="${escapeHtml(node.path)}">
+    <button type="button" class="bundled-tree-file" style="padding-left: ${indent}px; width: 100%; background: transparent; border: 0; text-align: left; font: inherit;" data-doc-path="${escapeHtml(node.path)}">
       <span class="bundled-tree-name">${escapeHtml(node.name)}</span>
-    </div>`;
+    </button>`;
 }
 
 function renderRelated(bundledDocs: SourcesViewConfig["bundledDocs"]): string {
@@ -607,6 +615,8 @@ function renderExport(facts: SourcesFacts, bundledDocs: SourcesViewConfig["bundl
         <div class="export-actions">
           <button id="download-btn" type="button" class="action-btn primary">Download</button>
           <button id="download-facts-btn" type="button" class="action-btn">This panel as JSON</button>
+          <button id="copy-facts-agent-btn" type="button" class="action-btn">Copy for agent</button>
+          <span id="copy-facts-agent-status" class="sources-copy-status" aria-live="polite"></span>
         </div>
       </div>
     </section>`;
@@ -666,6 +676,18 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   container.querySelector<HTMLButtonElement>("#sources-declare-copy")?.addEventListener("click", () => {
     copyLine(container.querySelector<HTMLElement>(".sources-declare-line")?.textContent ?? "", container.querySelector<HTMLElement>(".sources-declare-status"));
   });
+  container.querySelector<HTMLButtonElement>("#copy-left-unlinked-agent-btn")?.addEventListener("click", () => {
+    copyLine(
+      formatAgentQuotedData("left-unlinked", facts.leftUnlinked),
+      container.querySelector<HTMLElement>("#copy-left-unlinked-agent-status")
+    );
+  });
+  container.querySelector<HTMLButtonElement>("#copy-facts-agent-btn")?.addEventListener("click", () => {
+    copyLine(
+      formatSourcesFactsForAgent(facts),
+      container.querySelector<HTMLElement>("#copy-facts-agent-status")
+    );
+  });
   container.querySelectorAll<HTMLButtonElement>(".sources-copy").forEach(button => {
     button.addEventListener("click", () => copyLine(button.dataset.copy ?? "", button.nextElementSibling as HTMLElement | null));
   });
@@ -699,21 +721,23 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   });
   container.querySelector<HTMLButtonElement>("#download-facts-btn")?.addEventListener("click", () => onDownloadFacts(facts));
 
-  container.querySelectorAll<HTMLElement>(".bundled-tree-folder-header").forEach(header => {
+  container.querySelectorAll<HTMLButtonElement>(".bundled-tree-folder-header").forEach(header => {
     header.addEventListener("click", () => {
       const folder = header.parentElement;
       if (!folder) return;
       const expanded = header.dataset.expanded === "true";
+      const nextExpanded = !expanded;
       const toggle = header.querySelector<HTMLSpanElement>(".bundled-tree-toggle");
       const children = folder.querySelector<HTMLDivElement>(".bundled-tree-children");
-      if (toggle) toggle.textContent = expanded ? "▶" : "▼";
-      if (children) children.style.display = expanded ? "none" : "block";
-      header.dataset.expanded = expanded ? "false" : "true";
+      if (toggle) toggle.textContent = nextExpanded ? "▼" : "▶";
+      if (children) children.style.display = nextExpanded ? "block" : "none";
+      header.dataset.expanded = String(nextExpanded);
+      header.setAttribute("aria-expanded", String(nextExpanded));
     });
   });
 
   if (onViewBundledDoc) {
-    container.querySelectorAll<HTMLElement>(".bundled-tree-file").forEach(fileEl => {
+    container.querySelectorAll<HTMLButtonElement>(".bundled-tree-file").forEach(fileEl => {
       fileEl.addEventListener("click", () => {
         const docPath = fileEl.dataset.docPath;
         if (docPath) onViewBundledDoc(docPath);

@@ -48,6 +48,22 @@ const VIEWS_ICON = '<path d="m7 10 5 5 5-5"/>';
 export const FRAME_KEY_ICON = KEY_ICON;
 
 /**
+ * Sidebar control bars that must never vanish when the sidebar is hidden in Bare mode:
+ * the single-file scanner controls (`#scanner-explorer-bar`) and the hosted blank-copy bar (`#hosted-blank-copy-bar`).
+ */
+export const BARE_PRESERVED_SIDEBAR_IDS = ["scanner-explorer-bar", "hosted-blank-copy-bar"] as const;
+
+/** Find any preserved scanner or blank-copy control bars currently sitting inside `sidebar`. */
+export function findPreservedSidebarBars(sidebar: Pick<ParentNode, "querySelector">): Element[] {
+  const found: Element[] = [];
+  for (const id of BARE_PRESERVED_SIDEBAR_IDS) {
+    const bar = sidebar.querySelector(`#${id}`);
+    if (bar) found.push(bar);
+  }
+  return found;
+}
+
+/**
  * Makes the page's frame: under Bare it moves the sidebar's own elements (the views, the Display switches, the legend and
  * Tuning) to the top bar and the strip's two panels, and under Sidebar puts each back where it stood.
  */
@@ -64,8 +80,18 @@ export function createFrame(config: FrameConfig): Frame {
   };
   const restore = (): void => {
     // In reverse, so that each element's remembered next sibling is home again before it is put back before it.
-    for (const [element, home] of [...homes].reverse()) home.parent.insertBefore(element, home.next && home.next.parentNode === home.parent ? home.next : null);
+    // Skip any element already detached (for instance a replaced `#scanner-explorer-bar` after Add Folder).
+    for (const [element, home] of [...homes].reverse()) {
+      if (element.isConnected === false) continue;
+      home.parent.insertBefore(element, home.next && home.next.parentNode === home.parent ? home.next : null);
+    }
     homes.clear();
+  };
+  const adoptPreservedBars = (): void => {
+    for (const [element] of homes) {
+      if (element.isConnected === false) homes.delete(element);
+    }
+    for (const bar of findPreservedSidebarBars(sidebar)) move(bar, views);
   };
 
   const nav = document.createElement("nav");
@@ -140,8 +166,12 @@ export function createFrame(config: FrameConfig): Frame {
     toggleViews();
     if (!views.hidden) views.querySelector<HTMLElement>(".nav-item.active, .nav-item")?.focus();
   });
-  // A view chosen from the menu closes it; a press anywhere else closes it too, as a menu does.
-  views.addEventListener("click", event => { if ((event.target as Element).closest(".nav-item")) toggleViews(false); });
+  // A view, link, or scan reset chosen from the menu closes it; Save Copy stays open long enough to anchor its popover.
+  views.addEventListener("click", event => {
+    if ((event.target as Element).closest(".nav-item, #scanner-new-scan-btn, #scanner-add-folder-btn, #hosted-blank-copy-bar a")) {
+      toggleViews(false);
+    }
+  });
   document.addEventListener("pointerdown", event => {
     if (!views.hidden && !(event.target instanceof Node && (views.contains(event.target) || viewsButton.contains(event.target)))) toggleViews(false);
   });
@@ -185,8 +215,17 @@ export function createFrame(config: FrameConfig): Frame {
     return button;
   };
 
+  // Scanner and blank-copy bars can mount into `#sidebar` after `apply("bare")` runs (for instance after a fresh scan
+  // or Add Folder). Watch `#sidebar` so they move into `#frame-views` immediately and return cleanly on `restore()`.
+  if (typeof MutationObserver === "function") {
+    new MutationObserver(() => {
+      if (choice === "bare") adoptPreservedBars();
+    }).observe(sidebar, { childList: true });
+  }
+
   const sync = (): void => {
     if (choice !== "bare") return;
+    adoptPreservedBars();
     const crumbs = crumbsOf({ view: config.view(), hasBoard: config.hasBoard, subject: config.subject() });
     const signature = JSON.stringify(crumbs);
     if (signature !== JSON.stringify(shown)) {
@@ -220,6 +259,7 @@ export function createFrame(config: FrameConfig): Frame {
       move(document.getElementById("history-back"), arrows);
       move(document.getElementById("history-forward"), arrows);
       for (const item of sidebar.querySelectorAll(".nav-item")) move(item, views);
+      adoptPreservedBars();
       move(document.getElementById("filter-toggle-tests")?.closest(".sidebar-section") ?? null, key);
       move(document.getElementById("map-legend"), key);
       move(sidebar.querySelector(".tuning-content"), sheet);
