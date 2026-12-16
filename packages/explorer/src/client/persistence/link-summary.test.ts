@@ -294,4 +294,28 @@ describe("summarizeLinkCode", () => {
       expect(summarizeLinkCode(bad), bad.slice(0, 32)).toBeNull();
     }
   });
+
+  it("counts ask.slice seeds as board items and deduplicates them against ask.held", () => {
+    const packed = packLink({
+      ask: {
+        held: ["system:gateway"],
+        slice: { of: ["system:gateway", "region:ON-PREM"], show: "both" }
+      },
+      start: { picture: "world" }
+    });
+    const summary = summarizeLinkCode(packed);
+    expect(summary).toEqual({
+      files: 0,
+      rows: 0,
+      rowsWithParameters: 0,
+      folders: 0,
+      boardItems: 2,
+      commits: 0,
+      includesLook: false,
+      includesAuthors: false,
+      authorsLabel: null,
+      absentNames: [],
+      absentCount: 0
+    });
+  });
 });

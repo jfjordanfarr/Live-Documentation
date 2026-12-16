@@ -1382,7 +1382,9 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
     cursor: auto;
 }
 .wire-answer[hidden] { display: none; }
-.wire-answer-content { overflow: auto; overscroll-behavior: contain; padding: 4px; margin: -4px; }
+.wire-answer-content { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 4px; margin: -4px; }
+.wire-answer-content.wire-answers-body { display: flex; flex-direction: column; overflow: hidden; }
+.wire-detail { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
 .wire-answer.pinned { border-color: var(--state-selected); border-left-width: 3px; padding-right: 30px; }
 .wire-answer .head { display: flex; align-items: flex-start; gap: 8px; }
 .wire-answer .h { flex: 1; font-weight: 600; font-size: 13px; margin-bottom: 3px; color: var(--text-muted); }
@@ -1393,18 +1395,22 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .wire-answer .reference-pair + .reference-pair { margin-top: 10px; border-top: 1px solid var(--line-interactive); padding-top: 10px; }
 .wire-answer .follow {
     display: inline-flex;
-    flex: none;
+    flex: 0 1 auto;
     gap: 5px;
     align-items: center;
     min-height: 30px;
+    max-width: 100%;
     padding: 3px 10px;
     background: var(--ground-card);
     border: 1px solid var(--line-interactive);
     border-radius: 5px;
     color: var(--text-normal);
     font: inherit;
+    text-align: left;
     cursor: pointer;
 }
+.wire-answer .follow svg { flex: none; }
+.wire-answer .follow span { overflow-wrap: anywhere; }
 .wire-answer .follow:hover { border-color: var(--state-selected); }
 .wire-answer .follow:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
 /* The shared run of a bundle beneath its wires, as wide as their number; it carries no reference and never highlights. */
@@ -1739,22 +1745,39 @@ html[data-ground="light"] .directory-conduit {
 #local-legend .legend-row--roles[data-mirrored] .legend-roles { scale: -1 1; }
 
 .wire-choices {
+    flex: 0 0 auto;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-block: 8px;
+    grid-template-columns: 1fr;
+    margin: 0;
     gap: 4px;
 }
-.wire-choices > :is(select, [role="status"]) { grid-column: 1 / -1; }
+.wire-detail + .wire-choices,
+.wire-choices + .wire-detail {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line-border);
+}
+.wire-choices[data-peeled="true"] {
+    grid-template-columns: auto auto 1fr;
+}
+.wire-choices > [hidden] { display: none; }
+.wire-choices > :is(select, [role="status"], .wire-choices-isolate) { grid-column: 1 / -1; }
 .wire-choices > [role="status"] { font-variant-numeric: tabular-nums; color: var(--text-normal); }
 .wire-choices :is(select, button) {
     min-width: 0;
     min-height: 32px;
+    padding-inline: 10px;
     font: inherit;
     background: var(--ground-surface);
     border: 1px solid var(--line-interactive);
     border-radius: 4px;
     color: var(--text-normal);
     cursor: pointer;
+}
+.wire-choices .wire-choices-step {
+    min-width: 36px;
+    padding-inline: 10px;
+    font-weight: 600;
 }
 .wire-choices select {
     box-sizing: border-box;
@@ -1766,6 +1789,7 @@ html[data-ground="light"] .directory-conduit {
 .wire-choices :focus-visible { outline: 2px solid var(--state-selected); }
 @media (any-pointer: coarse) {
     .wire-choices :is(select, button), .wire-answer .follow { min-height: 44px; }
+    .wire-choices .wire-choices-step { min-width: 44px; }
 }
 #map-connections .connection-path[data-remainder] {
     opacity: .5;

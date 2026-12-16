@@ -16,7 +16,7 @@
  */
 
 import { isDocumentArchetype } from "../config/liveDocumentationConfig";
-import { doorLandedOn, symbolDoors, type Board, type BoardIssue, type Door, type Thing } from "./board";
+import { doorLandedOn, safeBoardLinks, symbolDoors, type Board, type BoardIssue, type BoardLink, type Door, type Thing } from "./board";
 import type { EstateGraph } from "./estateGraph";
 import type { EdgeBasis, GraphEdge, GraphFile, LiveDocGraph } from "./graph";
 import { MANIFEST_KINDS } from "./openings";
@@ -117,6 +117,8 @@ export interface BoardThing extends BoardEvidence {
   folder?: string;
   /** The files of the graph under that folder, minus those under a thing nested inside it, sorted. */
   files: string[];
+  /** Safe external web links authored for this thing on the board (`http://` and `https://` only). */
+  links?: BoardLink[];
   /** Evidence inside tests and samples. Files stay available for exploration and keep all actual references. */
   incidental?: BoardEvidence;
 }
@@ -145,7 +147,15 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
   const issues: BoardIssue[] = [];
 
   const things: BoardThing[] = board.things.map((thing) => {
-    const entry: BoardThing = { thing, files: [], doors: [], standsOn: [], ghosts: [] };
+    const links = safeBoardLinks(thing.links);
+    const entry: BoardThing = {
+      thing,
+      files: [],
+      doors: [],
+      standsOn: [],
+      ghosts: [],
+      ...(links.length > 0 ? { links } : {})
+    };
     if (thing.from !== undefined) {
       const folder = folderOf(thing.from, boardPath);
       if (folder === undefined) {

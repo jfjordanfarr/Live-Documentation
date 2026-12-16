@@ -223,6 +223,7 @@ export function summarizeLinkPayload(
     if (absentKeys.has(ask.when)) matchedAbsent.add(ask.when);
     else commits.add(ask.when);
   }
+  for (const seed of ask.slice?.of ?? []) countEntry(seed);
 
   if (look !== undefined) {
     for (const entry of look.rows ?? []) countEntry(entry.of);

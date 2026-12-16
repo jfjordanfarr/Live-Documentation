@@ -10,10 +10,12 @@ import {
   clusterDoorwayLoci,
   computeChamberApertures,
   computeChamberBounds,
+  computeClusterFootprints,
   computeContactShadows,
   countDistinctDoorways,
   createSpatialChamber,
   MAX_CHAMBER_APERTURES,
+  MAX_CHAMBER_FOOTPRINTS,
   MAX_CHAMBER_SHADOWS,
   normalizeChamberStyle,
   type ChamberBody,
@@ -498,6 +500,58 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(shadowMesh.visible).toBe(true);
     expect(scene.children).toHaveLength(4);
 
+    // Pure-optical DoF mode keeps wall shafts at full physical luminance even under hover/path attention isolation,
+    // while still splitting focused vs unfocused shafts via aShaftFocus.
+    chamber.sync({
+      bodies: sampleBodies,
+      doorways: [{ x: -50, y: 30, z: 10, radius: 6, opacity: 0.14, fileId: "client/entry.ts" }],
+      dimmingActive: true,
+      attentionIsolated: true
+    });
+    expect(shaftMat.uniforms.uBeamDim.value).toBeCloseTo(0.42, 4);
+    chamber.setPureOpticalMode(true);
+    expect(shaftMat.uniforms.uBeamDim.value).toBe(1);
+    expect(shaftMesh.geometry.getAttribute("aShaftParams").getZ(0)).toBeCloseTo(0.88, 5);
+    expect(shaftMesh.geometry.getAttribute("aShaftFocus").getX(0)).toBe(0);
+    chamber.setPureOpticalMode(false);
+    expect(shaftMat.uniforms.uBeamDim.value).toBeCloseTo(0.42, 4);
+
+    chamber.dispose();
+  });
+
+  it("projects cluster footprints onto the chamber floor shader with zero extra draw calls and caps at 16", () => {
+    const clustered: ChamberBody[] = [
+      { x: -120, y: 30, z: -60, radius: 34, opacity: 0.94, isCluster: true },
+      { x: 110, y: 20, z: 80, radius: 26, opacity: 0.38, isCluster: true },
+      { x: 0, y: 12, z: 0, radius: 7, opacity: 0.94 },
+      { x: 18, y: 14, z: 12, radius: 7, opacity: 0.94 }
+    ];
+    const bounds = computeChamberBounds(clustered, "cube")!;
+    const footprints = computeClusterFootprints(clustered, bounds);
+    // 2 explicit cluster shells + 1 grouped XZ pair of loose spheres = 3 footprints.
+    expect(footprints).toHaveLength(3);
+    expect(footprints[0].radius).toBeGreaterThanOrEqual(footprints[1].radius);
+
+    // Cap never exceeds MAX_CHAMBER_FOOTPRINTS even with 24 top-level clusters.
+    const manyClusters: ChamberBody[] = Array.from({ length: 24 }, (_, i) => ({
+      x: (i % 6) * 80, y: 20, z: Math.floor(i / 6) * 80, radius: 20 + (i % 5), opacity: 0.9, isCluster: true
+    }));
+    const manyBounds = computeChamberBounds(manyClusters, "cube")!;
+    expect(computeClusterFootprints(manyClusters, manyBounds).length).toBeLessThanOrEqual(MAX_CHAMBER_FOOTPRINTS);
+
+    // Rendered directly in shellMaterial floor shader -> strictly 4 chamber meshes and <= 4 draw calls.
+    const scene = new Scene();
+    const chamber = createSpatialChamber(scene, "terrarium", "cube");
+    chamber.sync({ bodies: clustered, doorways: [], dimmingActive: false });
+    const state = chamber.getState();
+    const shell = scene.getObjectByName("Spatial chamber shell") as Mesh;
+    const shellMat = shell.material as ShaderMaterial;
+    expect(scene.children).toHaveLength(4);
+    expect(state.footprintCount).toBe(3);
+    expect(state.drawCalls).toBe(2);
+    expect(shellMat.uniforms.uFootprintCount.value).toBe(3);
+    expect(shellMat.fragmentShader).toContain("uFootprints");
+    expect(shellMat.fragmentShader).toContain("vWorldPos.xz");
     chamber.dispose();
   });
 });

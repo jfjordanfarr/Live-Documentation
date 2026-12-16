@@ -670,4 +670,37 @@ describe("scan tag independence, link-strictness, documents, history, commits, a
       { field: "held", text: "internals:src/Orders.cs", why: "not known at this precision" }
     ]);
   });
+
+  it("resolves ask.slice seeds strictly against board systems and regions and drops absent seeds honestly", () => {
+    const ground = makeFixtureGround();
+    const resolved = resolveLink({
+      v: 4,
+      ask: {
+        held: ["system:gateway"],
+        slice: { of: ["system:gateway", "region:payments", "system:missing"], show: "both" }
+      },
+      start: { picture: "world" }
+    }, ground);
+    expect(resolved.state.slice).toEqual({
+      of: [
+        { kind: "system", name: "gateway" },
+        { kind: "region", name: "payments" }
+      ],
+      show: "both"
+    });
+    expect(resolved.notFound).toEqual([
+      { field: "slice", text: "system:missing", why: "not in this scan" }
+    ]);
+
+    // When every slice seed is absent, state.slice stays null rather than fabricating an empty slice.
+    const allMissing = resolveLink({
+      v: 4,
+      ask: { slice: { of: ["region:GONE"], show: "only" } },
+      start: { picture: "world" }
+    }, ground);
+    expect(allMissing.state.slice).toBeNull();
+    expect(allMissing.notFound).toEqual([
+      { field: "slice", text: "region:GONE", why: "not in this scan" }
+    ]);
+  });
 });

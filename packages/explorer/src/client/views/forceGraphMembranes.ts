@@ -207,6 +207,8 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         vec3 keyView = normalize((viewMatrix * vec4(uKeyLightDir, 0.0)).xyz);
         float ndotv = clamp(abs(dot(n, v)), 0.0, 1.0);
         float rim = 1.0 - ndotv;
+        bool isOriginal = uDefocusMode > 2.5 && uDefocusMode < 3.5;
+        bool isDofPure = uDefocusMode > 3.5;
         bool isFrost = uDefocusMode > 0.5 && uDefocusMode < 1.5 && uDimmingActive > 0.5 && vGroupAlpha < uFocusCutoff;
         float frostAmt = isFrost ? (1.0 - smoothstep(0.10, uFocusCutoff, vGroupAlpha)) : 0.0;
         float edge = pow(rim, mix(mix(2.45, 2.75, uGroundLight), mix(2.05, 2.35, uGroundLight), frostAmt));
@@ -223,7 +225,7 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
         float baseAlpha = mix(darkAlpha, paperAlpha, uGroundLight);
 
         // Internal fluorescent doorway bounce softly warms enclosing glass rims from within.
-        if (uDefocusMode < 2.5 && uNeighborBounce > 0.5 && uDoorLightCount > 0) {
+        if (!isOriginal && uNeighborBounce > 0.5 && uDoorLightCount > 0) {
           vec3 doorGlow = vec3(0.0);
           for (int di = 0; di < ${MAX_DOOR_LIGHTS}; di++) {
             if (di >= uDoorLightCount) break;
@@ -239,16 +241,17 @@ export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLig
           float glowMag = length(doorGlow);
           if (glowMag > 0.001) {
             if (uGroundLight > 0.5) {
-              float paperMix = clamp(glowMag * 0.22 * (0.35 + 0.65 * edge), 0.0, 0.22);
+              float paperMix = clamp(glowMag * 0.26 * (0.35 + 0.65 * edge), 0.0, 0.25);
               col = mix(col, mix(uRimColor, uDoorwayWash, 0.55), paperMix);
             } else {
-              col += doorGlow * (0.24 + 0.62 * edge);
-              baseAlpha += clamp(glowMag * (0.035 + 0.14 * edge), 0.0, 0.14);
+              col += doorGlow * (0.30 + 0.74 * edge);
+              baseAlpha += clamp(glowMag * (0.042 + 0.16 * edge), 0.0, 0.16);
             }
           }
         }
 
-        float outAlpha = clamp(baseAlpha * vGroupAlpha * sideFactor * nearFade, 0.0, mix(0.54, 0.44, uGroundLight));
+        float effectiveAlpha = isDofPure ? max(vGroupAlpha, 0.90 * smoothstep(0.02, 0.08, vGroupAlpha)) : vGroupAlpha;
+        float outAlpha = clamp(baseAlpha * effectiveAlpha * sideFactor * nearFade, 0.0, mix(0.54, 0.44, uGroundLight));
         if (outAlpha < 0.004) discard;
         gl_FragColor = vec4(col, outAlpha);
         #include <colorspace_fragment>

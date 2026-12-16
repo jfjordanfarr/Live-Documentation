@@ -160,7 +160,7 @@ import { addPin, EMPTY_PIN_SET, INTERNAL_SYMBOL, isSymbolPinned, type PinSet } f
 import { birthSteps } from "./views/scanGrowth";
 import { createScanGrowthPlay } from "./views/scanGrowthPlay";
 import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
-import { createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldMapUrlState } from "./views/worldMap";
+import { createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldMapUrlState, type WorldSlice } from "./views/worldMap";
 import { readStoredWorldTheme, syncWorldSky } from "./views/worldMap/controller";
 import { buildWorldModel, focusHeld, ghostDoorId, heldFocus, offersDoorId, onThisBoard, usesDoorId, type WorldFocus, type WorldModel } from "./views/worldMap/model";
 import { resolveWindowExit, type WindowExitSelection } from "./views/worldMap/way-down";
@@ -372,6 +372,7 @@ async function loadExplorerData(): Promise<{ bundle: StaticExplorerData; synthes
 interface ArrivalForward {
   subject?: string;
   held: string[];
+  slice?: { of: string[]; show: WorldSlice["show"] };
   to?: string;
   via?: string;
   at?: { step: number; address: string };
@@ -652,6 +653,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const forward: ArrivalForward | null = hasIssues ? {
       ...(result.state.subject === null && payload.ask.subject !== undefined ? { subject: payload.ask.subject } : {}),
       held: absentHeld,
+      ...(result.state.slice === null && payload.ask.slice !== undefined
+        ? { slice: { of: [...payload.ask.slice.of], show: payload.ask.slice.show } }
+        : {}),
       ...(result.state.to === null && payload.ask.to !== undefined ? { to: payload.ask.to } : {}),
       ...(result.state.via === null && payload.ask.via !== undefined ? { via: payload.ask.via } : {}),
       ...(result.state.at === null && payload.ask.at !== undefined ? { at: payload.ask.at } : {}),
@@ -824,6 +828,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
         : null))
     : null;
   const initialHeld: HeldList = initialResolved ? { things: initialResolved.held } : NOTHING_HELD;
+  const worldSliceFromResolved = (resolved: ResolvedLink["slice"]): WorldSlice | null =>
+    resolved && resolved.of.length > 0
+      ? { of: resolved.of.map(formatAddress), show: resolved.show }
+      : null;
+  let worldSlice: WorldSlice | null = initialResolved ? worldSliceFromResolved(initialResolved.slice) : null;
   const initialCompare: CompareState | null = initialResolved?.compare
     ? {
         rows: [formatAddress(initialResolved.compare.rows[0]), formatAddress(initialResolved.compare.rows[1])],
@@ -1271,6 +1280,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       showBundledDocInDetailPanel(docPath);
     },
     onToggleNode: toggleSpatialNode,
+    onInspectNode: focusSidebar,
     onTogglePin: toggleSpatialPin,
     onRecenterNode: recentreOn,
     onShowNodeActions: showNodeActions,
@@ -1393,11 +1403,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.held = { things: [...boardThings, ...nextLocal] };
   };
 
-  /** Projects the board entries of a held list plus Built on and Show Connections into WorldMapController's URL state. */
+  /** Projects the board entries of a held list plus Built on, Show Connections, and derived slice into WorldMapController's URL state. */
   const worldUrlStateOf = (
     heldList: HeldList,
     builtOn: boolean | undefined,
-    connections: boolean | undefined
+    connections: boolean | undefined,
+    slice: WorldSlice | null = worldSlice
   ): WorldMapUrlState | undefined => {
     if (!bundle.board) return undefined;
     const focuses: WorldFocus[] = [];
@@ -1409,12 +1420,13 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const pinned = focuses.length > 0 ? focuses[focuses.length - 1] : null;
     const pins = focuses.length > 1 ? focuses.slice(0, -1) : [];
     const underLayer = builtOn === true;
-    if (!pinned && !underLayer && connections === undefined) return undefined;
+    if (!pinned && !underLayer && connections === undefined && !slice) return undefined;
     return {
       ...(pinned ? { pinned } : {}),
       ...(pins.length > 0 ? { pins } : {}),
       ...(underLayer ? { under: true } : {}),
-      ...(connections !== undefined ? { connections } : {})
+      ...(connections !== undefined ? { connections } : {}),
+      slice
     };
   };
 
@@ -1568,7 +1580,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onReadBoard: boardPath && bundledMarkdown?.[boardPath] === bundle.board?.text
       ? () => openInspection({ kind: "bundled-doc", path: boardPath })
       : undefined,
-    initialState: worldUrlStateOf(state.held, state.builtOn, initialWorldConnections),
+    initialState: worldUrlStateOf(state.held, state.builtOn, initialWorldConnections, worldSlice),
+    initialSlice: worldSlice,
+    onSliceChange: next => {
+      worldSlice = next;
+      if (state.view === "world") persistExploration();
+    },
     onStateChange: boardState => {
       const localThings = state.held.things.filter(thing => !isBoardHeld(thing));
       const boardFocuses: WorldFocus[] = [
@@ -4097,6 +4114,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       openDirectories: nextDrawn.openDirectories
     });
     const nextBuiltOn = resolved.builtOn || undefined;
+    const nextWorldSlice = worldSliceFromResolved(resolved.slice);
     const nextCommit = resolved.when;
     const nextAuthors = look?.authors === true;
 
@@ -4107,6 +4125,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       localLayout: nextLocalLayout,
       explicitLocalLayout: nextExplicitLocalLayout,
       held: nextHeld,
+      worldSlice: nextWorldSlice,
       selectedNode: nextNode,
       destination: nextDestination,
       pathReferenceValue: nextPathReferenceValue,
@@ -4185,7 +4204,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     pathReference = nextPathReference;
     pathReferenceValue = nextPathReferenceValue;
     pathReferenceMissing = nextPathReferenceMissing;
-    const nextWorldState = worldUrlStateOf(nextHeld, nextBuiltOn, nextWorldConn);
+    worldSlice = nextWorldSlice;
+    const nextWorldState = worldUrlStateOf(nextHeld, nextBuiltOn, nextWorldConn, nextWorldSlice);
     if (bundle.board && nextView !== "world") worldMapView.applyUrlState(nextWorldState);
     state.reachFrom = nextReachFrom;
     state.showAuthors = nextAuthors;
@@ -4638,6 +4658,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     localLayout: DirectoryLayout;
     explicitLocalLayout: DirectoryLayout | null;
     held: HeldList;
+    worldSlice: WorldSlice | null;
     selectedNode: ExplorerNodePayload | null;
     destination: PathDestination | null;
     pathReferenceValue: Reference | null;
@@ -4702,6 +4723,15 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       heldTexts.push(text);
     }
     if (heldTexts.length > 0) ask.held = heldTexts;
+    const sliceCandidate = source.worldSlice
+      ? {
+          of: source.worldSlice.of.map(seed => (seed.startsWith("system:") || seed.startsWith("region:") ? seed : `system:${seed}`)),
+          show: source.worldSlice.show
+        }
+      : forward?.slice ?? null;
+    if (sliceCandidate && sliceCandidate.of.length > 0) {
+      ask.slice = { of: [...sliceCandidate.of], show: sliceCandidate.show };
+    }
 
     const hasPathStart = heldTexts.some(text => {
       if (text.includes(" -> ")) return false;
@@ -4868,6 +4898,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       localLayout: localView.getEffectiveLayout(),
       explicitLocalLayout: localView.getExplicitLayout(),
       held: state.held,
+      worldSlice: bundle.board ? worldMapView.getSlice() : worldSlice,
       selectedNode: state.selectedNode,
       destination: state.destination ?? null,
       pathReferenceValue,

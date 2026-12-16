@@ -1387,6 +1387,10 @@ export interface PictureBodySpec {
   shape: GroupShape;
   hop?: number;
   whole?: boolean;
+  /** Optional projected screen radius in CSS pixels used to prioritize approached shells under budget pressure. */
+  screenRadius?: number;
+  /** Optional camera frustum visibility flag (`false` yields budget slots to visible shells when over budget). */
+  inFrustum?: boolean;
 }
 
 /** Allocation result for one body: the exact units to render, how many file dots it drew, and whether any chamber is veiled. */
@@ -1696,7 +1700,28 @@ export function allocatePictureUnits(bodies: ReadonlyArray<PictureBodySpec>, lim
     if (!group) { group = []; tiers.set(key, group); tierKeys.push({ hop, sub, key }); }
     group.push(item);
   };
-  for (const item of items) addTier(item.hop, item.spec.id === mainWholeId ? 0 : 1, item);
+  const hasCameraPriority = items.some(item => item.spec.screenRadius !== undefined || item.spec.inFrustum !== undefined);
+  if (hasCameraPriority) {
+    const approached = items
+      .filter(item => item.spec.inFrustum !== false && (item.spec.screenRadius ?? 0) >= 75)
+      .sort((a, b) => (b.spec.screenRadius ?? 0) - (a.spec.screenRadius ?? 0) || (a.spec.id < b.spec.id ? -1 : a.spec.id > b.spec.id ? 1 : 0));
+    const approachedRank = new Map<string, number>();
+    approached.forEach((item, rank) => approachedRank.set(item.spec.id, rank));
+    for (const item of items) {
+      const rank = approachedRank.get(item.spec.id);
+      if (rank !== undefined) {
+        // Shells approached closely in frustum unpack their interior spheres first, largest on screen first.
+        addTier(-2, rank, item);
+      } else if (item.spec.inFrustum === false) {
+        // Off-screen shells yield their file-dot budget to visible shells when total scene demand exceeds limit.
+        addTier(1_000_000 + (Number.isFinite(item.hop) ? item.hop : 100_000), 1, item);
+      } else {
+        addTier(item.hop, item.spec.id === mainWholeId ? 0 : 1, item);
+      }
+    }
+  } else {
+    for (const item of items) addTier(item.hop, item.spec.id === mainWholeId ? 0 : 1, item);
+  }
   tierKeys.sort((a, b) => (a.hop - b.hop) || (a.sub - b.sub));
 
   let remainingGlobal = Math.max(0, limit);

@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import {
   advanceSpatialLabelGesture,
   beginSpatialLabelGesture,
+  executePeekedFilePress,
   fallbackSpatialLabelBox,
+  flowClusterLandmarkName,
+  INTERIOR_PEEK_ENTER_PX,
+  INTERIOR_PEEK_EXIT_PX,
+  INTERIOR_PEEK_ZOOM_ENTER_RATIO,
+  INTERIOR_PEEK_ZOOM_EXIT_RATIO,
+  isGenericClusterName,
+  isPeekInspectionKeptInPlace,
   isSpatialLabelOrbitButton,
   MIN_SPATIAL_HIT_RADIUS,
   pickNearestProjectedNode,
@@ -12,6 +20,9 @@ import {
   resolveSpatialLabelRightUp,
   SPATIAL_LABEL_DRAG_THRESHOLD,
   spatialLabelAttention,
+  updatePeekingShells,
+  updatePeekZoomGate,
+  type PeekedFileSelection,
   type ProjectedHitCandidate,
   type SpatialLabel,
   type SpatialLabelBody,
@@ -472,4 +483,192 @@ it("crosses only a competing enclosing shell before covering a neighbouring core
   expect(place()).toBeUndefined();
   expect(place(new Set(["history", "other"]))).toBeUndefined();
   expect(place(new Set(["history", "explorer"]))).toMatchObject({ x: 201, y: 227, side: 0 });
+});
+
+describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow cluster landmarks", () => {
+  it("enters In-Place Interior Peek at >= 95 px and collapses only below 75 px without flicker", () => {
+    expect(INTERIOR_PEEK_ENTER_PX).toBe(95);
+    expect(INTERIOR_PEEK_EXIT_PX).toBe(75);
+    const eligible = new Set(["shell:client", "shell:history"]);
+
+    // Below 95 px does not enter.
+    let peeking = updatePeekingShells(new Set(), new Map([["shell:client", 94.9], ["shell:history", 50]]), eligible);
+    expect([...peeking]).toEqual([]);
+
+    // Crossing >= 95 px enters cleanly.
+    peeking = updatePeekingShells(peeking, new Map([["shell:client", 95], ["shell:history", 60]]), eligible);
+    expect([...peeking]).toEqual(["shell:client"]);
+
+    // Backing away into the hysteresis band (75..94 px) keeps peeking stable with zero flicker.
+    peeking = updatePeekingShells(peeking, new Map([["shell:client", 82], ["shell:history", 94]]), eligible);
+    expect([...peeking]).toEqual(["shell:client"]);
+    peeking = updatePeekingShells(peeking, new Map([["shell:client", 75]]), eligible);
+    expect([...peeking]).toEqual(["shell:client"]);
+
+    // Dropping strictly below 75 px exits back to overview mode.
+    peeking = updatePeekingShells(peeking, new Map([["shell:client", 74.9]]), eligible);
+    expect([...peeking]).toEqual([]);
+
+    // Ineligible shells drop immediately even if large.
+    peeking = updatePeekingShells(new Set(["shell:client"]), new Map([["shell:client", 140]]), new Set(["shell:history"]));
+    expect([...peeking]).toEqual([]);
+
+    // Resting overview shells (zoomEngaged = false) stay closed even when projected radius is large.
+    expect([...updatePeekingShells(new Set(["shell:client"]), new Map([["shell:client", 180]]), eligible, false)]).toEqual([]);
+  });
+
+  it("gates In-Place Interior Peek on zooming closer than arrival framing with hysteresis", () => {
+    expect(INTERIOR_PEEK_ZOOM_ENTER_RATIO).toBe(0.85);
+    expect(INTERIOR_PEEK_ZOOM_EXIT_RATIO).toBe(0.94);
+
+    // At arrival framing (1.0x) or slight drift (0.86x), peek stays disengaged so large overview bubbles stay calm.
+    expect(updatePeekZoomGate(false, 400, 400)).toBe(false);
+    expect(updatePeekZoomGate(false, 344, 400)).toBe(false);
+
+    // Zooming at least 15% closer (<= 0.85x) unlocks interior peek.
+    expect(updatePeekZoomGate(false, 340, 400)).toBe(true);
+    expect(updatePeekZoomGate(false, 220, 400)).toBe(true);
+
+    // Backing out inside the hysteresis deadband (0.85..0.94x) holds engaged without flicker.
+    expect(updatePeekZoomGate(true, 360, 400)).toBe(true);
+    expect(updatePeekZoomGate(true, 376, 400)).toBe(true);
+
+    // Backing out past 0.94x returns to calm overview mode.
+    expect(updatePeekZoomGate(true, 377, 400)).toBe(false);
+    expect(updatePeekZoomGate(true, 420, 400)).toBe(false);
+
+    // Unset arrival distance fails open cleanly; non-positive live distance stays disengaged.
+    expect(updatePeekZoomGate(false, 300, Number.NaN)).toBe(true);
+    expect(updatePeekZoomGate(false, 300, 0)).toBe(true);
+    expect(updatePeekZoomGate(true, 0, 400)).toBe(false);
+  });
+
+  it("derives readable Flow cluster landmark names from dominant folders or hub files and never emits 'Cluster N'", () => {
+    expect(isGenericClusterName("")).toBe(true);
+    expect(isGenericClusterName("Cluster 1")).toBe(true);
+    expect(isGenericClusterName("cluster_12")).toBe(true);
+    expect(isGenericClusterName("Community 3")).toBe(true);
+    expect(isGenericClusterName("history")).toBe(false);
+
+    // Dominant folder prefix (>= 60% of files).
+    expect(flowClusterLandmarkName([
+      "packages/explorer/src/client/history/moment.ts",
+      "packages/explorer/src/client/history/rekey.ts",
+      "packages/explorer/src/client/history/scrubber.ts"
+    ])).toBe("history");
+
+    // Skips boilerplate folder segments (`src`, `packages`) to surface meaningful package/subsystem name.
+    expect(flowClusterLandmarkName([
+      "packages/engine/src/index.ts",
+      "packages/engine/src/config.ts"
+    ])).toBe("engine");
+
+    // Qualifies generic leaf folder (`shared`) with its parent for disambiguation.
+    expect(flowClusterLandmarkName([
+      "packages/explorer/src/shared/graph.ts",
+      "packages/explorer/src/shared/types.ts"
+    ])).toBe("explorer/shared");
+
+    // Cross-cutting Flow cluster spanning unrelated folders falls back to hub file stem.
+    expect(flowClusterLandmarkName([
+      "api/PaymentsController.cs",
+      "domain/Ledger.cs",
+      "infra/SqlStore.cs",
+      "tests/PaymentsTest.cs"
+    ], "api/PaymentsController.cs", "Cluster 4")).toBe("PaymentsController");
+
+    // Cross-cutting cluster with generic hub stem (`index.ts`) promotes its descriptive parent folder.
+    expect(flowClusterLandmarkName([
+      "packages/billing/src/index.ts",
+      "packages/shipping/src/carrier.ts"
+    ], "packages/billing/src/index.ts")).toBe("billing");
+
+    // Even with a synthetic fallback and empty file list, never outputs "Cluster N".
+    const fallbackName = flowClusterLandmarkName([], undefined, "Cluster 7");
+    expect(isGenericClusterName(fallbackName)).toBe(false);
+    expect(fallbackName).not.toMatch(/^cluster/i);
+  });
+
+  it("inspects a clicked interior peek file strictly in place without mutating pins or extracting it from its closed shell", () => {
+    const events: string[] = [];
+    let selected: PeekedFileSelection | null = null;
+    const indexNode = { id: "packages/explorer/src/client/index.ts", name: "index.ts" };
+
+    // With direct inspection callback wired: selects in place FIRST, then opens Evidence Reader without toggling pins.
+    const inspected = executePeekedFilePress({
+      fileId: indexNode.id,
+      seedId: "shell:packages/explorer/src/client",
+      hasBundledDoc: () => false,
+      resolveFileNode: id => (id === indexNode.id ? indexNode : undefined),
+      onShowBundledDoc: path => events.push(`doc:${path}`),
+      onSelectInPlace: sel => {
+        selected = sel;
+        events.push(`select:${sel.seed}:${sel.id}`);
+      },
+      onInspectNode: node => {
+        // When openInspection synchronously triggers forceGraphView.render(), selected is ALREADY set so
+        // isPeekInspectionKeptInPlace keeps the closed shell intact (0 px jump, unchanged membership).
+        expect(isPeekInspectionKeptInPlace({
+          selectedUnit: selected,
+          discoveredFileId: node.id,
+          pinnedIds: new Set(["packages/explorer/src/client/history/moment.ts"]),
+          subjectId: null
+        })).toBe(true);
+        events.push(`inspect:${node.id}`);
+      },
+      onShowNodeActions: node => events.push(`actions:${node.id}`)
+    });
+    expect(inspected.kind).toBe("inspected-in-place");
+    expect(selected).toEqual({
+      seed: "shell:packages/explorer/src/client",
+      id: indexNode.id,
+      openedInspection: true
+    });
+    expect(events).toEqual([
+      `select:shell:packages/explorer/src/client:${indexNode.id}`,
+      `inspect:${indexNode.id}`
+    ]);
+
+    // Explicitly pinning or centring on the file releases in-place suppression cleanly.
+    expect(isPeekInspectionKeptInPlace({
+      selectedUnit: selected,
+      discoveredFileId: indexNode.id,
+      pinnedIds: new Set([indexNode.id]),
+      subjectId: null
+    })).toBe(false);
+    expect(isPeekInspectionKeptInPlace({
+      selectedUnit: selected,
+      discoveredFileId: indexNode.id,
+      pinnedIds: new Set(),
+      subjectId: indexNode.id
+    })).toBe(false);
+
+    // Without direct inspection callback: still selects in place and opens actions menu (Inspect / Pin) without pinning.
+    events.length = 0;
+    const fallback = executePeekedFilePress({
+      fileId: indexNode.id,
+      seedId: "shell:packages/explorer/src/client",
+      hasBundledDoc: () => false,
+      resolveFileNode: id => (id === indexNode.id ? indexNode : undefined),
+      onShowBundledDoc: path => events.push(`doc:${path}`),
+      onSelectInPlace: sel => { selected = sel; events.push(`select:${sel.id}`); },
+      onShowNodeActions: node => events.push(`actions:${node.id}`)
+    });
+    expect(fallback.kind).toBe("actions-in-place");
+    expect(events).toEqual([`select:${indexNode.id}`, `actions:${indexNode.id}`]);
+
+    // Bundled related docs open directly without mutating shell selection.
+    events.length = 0;
+    const doc = executePeekedFilePress({
+      fileId: "related:docs/vision.md",
+      seedId: "shell:docs",
+      hasBundledDoc: path => path === "docs/vision.md",
+      resolveFileNode: () => undefined,
+      onShowBundledDoc: path => events.push(`doc:${path}`),
+      onSelectInPlace: sel => events.push(`select:${sel.id}`),
+      onShowNodeActions: () => events.push("actions")
+    });
+    expect(doc.kind).toBe("bundled-doc");
+    expect(events).toEqual(["doc:docs/vision.md"]);
+  });
 });

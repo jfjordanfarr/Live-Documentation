@@ -678,6 +678,7 @@ export interface HeldList {
 export type LinkField =
   | "subject"
   | "held"
+  | "slice"
   | "to"
   | "via"
   | "at"

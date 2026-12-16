@@ -616,6 +616,9 @@ describe("3D electron-density membranes (2026-12-14)", () => {
     expect(mat.uniforms.uFocusPass).toBe(shared.uFocusPass);
     expect(mat.fragmentShader).toContain("uDoorLightPosRad");
     expect(mat.fragmentShader).toContain("uFocusPass");
+    expect(mat.fragmentShader).toContain("bool isOriginal = uDefocusMode > 2.5 && uDefocusMode < 3.5;");
+    expect(mat.fragmentShader).toContain("bool isDofPure = uDefocusMode > 3.5;");
+    expect(mat.fragmentShader).toContain("float effectiveAlpha = isDofPure");
     expect(scene.children).toHaveLength(1);
 
     membranes.dispose();

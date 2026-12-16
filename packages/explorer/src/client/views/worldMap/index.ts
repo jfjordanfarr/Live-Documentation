@@ -10,9 +10,10 @@ import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import { WorldMapController, type WorldMapApi, type WorldMapOptions, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
-import { buildWorldModel } from "./model";
+import { buildWorldModel, type WorldSlice } from "./model";
 
 export type { OpenedDoor, OpenedThing, WorldMapUrlState } from "./controller";
+export type { WorldSlice } from "./model";
 export { heldFiles, resolveDoorSymbol, resolveDoorTarget, resolveWorldThingEntry } from "./way-down";
 
 /** What the World Map view is given: where to draw, the graph, the bundle's board when it carries one, and the doors into the other views. */
@@ -46,8 +47,12 @@ export interface WorldMapViewOptions {
   scannedInPage?: boolean;
   /** Initial World Map state restored from a shared `?s=` link. */
   initialState?: WorldMapUrlState;
+  /** Initial derived board slice restored from `ask.slice`. */
+  initialSlice?: WorldSlice | null;
   /** Notified whenever user interaction changes the World Map's shareable state (pinned target, Built on, or layout). */
   onStateChange?: WorldMapOptions["onStateChange"];
+  /** Notified whenever the user focuses or clears a derived World Map slice. */
+  onSliceChange?: WorldMapOptions["onSliceChange"];
 }
 
 /** One file-backed exterior door served by a board piece, keyed identically to `WorldMapController`'s drawn doors. */
@@ -80,6 +85,10 @@ export interface WorldMapView {
   urlState: () => WorldMapUrlState | undefined;
   /** Restores World Map state from a shared `?s=` link or Back/Forward entry without overwriting viewer localStorage. */
   applyUrlState: (state?: WorldMapUrlState) => void;
+  /** Current derived World Map slice, or `null` when showing the full board. */
+  getSlice: () => WorldSlice | null;
+  /** Apply or clear a derived World Map slice without touching held pins or localStorage. */
+  setSlice: (slice: WorldSlice | null) => void;
   /** Draws the pinned panel again, for a setting that changes what it offers. */
   refresh: () => void;
   /** The handle a test drives; absent when the bundle carries no board. */
@@ -88,7 +97,7 @@ export interface WorldMapView {
 
 /** Creates the World Map over the bundle's board, or a note saying the bundle has none. */
 export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
-  const { root, graph, board, rootName, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, onStateChange } = options;
+  const { root, graph, board, rootName, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, initialSlice, onStateChange, onSliceChange } = options;
   if (!board) {
     return noBoard(
       root,
@@ -137,10 +146,11 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   let rendered = false;
   let pendingReference: WireLine | undefined;
   let pendingState: WorldMapUrlState | undefined = initialState;
+  let pendingSlice: WorldSlice | null | undefined = initialSlice;
   const render = (): void => {
     if (!controller) {
       controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
-        model, graph, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, onStateChange });
+        model, graph, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, initialSlice: pendingSlice, onStateChange, onSliceChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
     }
     if (!rendered) {
@@ -170,9 +180,15 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
     urlState: () => controller?.urlState() ?? pendingState,
     applyUrlState: (next) => {
       pendingState = next;
+      if (next && "slice" in next) pendingSlice = next.slice ?? null;
       if (controller && rendered) {
         controller.applyUrlState(next);
       }
+    },
+    getSlice: () => controller?.getSlice() ?? (pendingSlice ?? null),
+    setSlice: (slice) => {
+      pendingSlice = slice;
+      if (controller && rendered) controller.setSlice(slice);
     },
     refresh: () => controller?.redrawPanel(),
     get api() {
@@ -183,7 +199,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => true, urlState: () => undefined, applyUrlState: () => undefined, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => true, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, refresh: () => undefined };
 }
 
 function escape(text: string): string {

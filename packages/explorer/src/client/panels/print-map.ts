@@ -154,9 +154,12 @@ export function planPrintAction(sheets: { pages: readonly unknown[]; message?: s
 
 /** Capture the drawing while its screen geometry is intact, then leave the Explorer untouched behind the dialog. */
 export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal): void {
-  const button = iconButton("Print visible map", '<path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6zM17 11.5h1"/>');
+  const button = iconButton(
+    "Export to PDF",
+    '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M12 12v6m-3-3 3 3 3-3"/>'
+  );
   button.id = "print-map-btn";
-  button.title = "Print visible map. Fit the map first to include everything.";
+  button.title = "Export visible map to PDF (via browser Print \u2192 Save as PDF)";
   share.after(button);
 
   const host = document.createElement("section");
@@ -300,7 +303,7 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     popover.id = "print-map-notice";
     popover.className = "print-map-notice";
     popover.setAttribute("role", "dialog");
-    popover.setAttribute("aria-label", comparing ? "Print comparison sheets" : "Print map sheets");
+    popover.setAttribute("aria-label", comparing ? "Export comparison to PDF" : "Export map to PDF");
     // Style through CSSOM with the active theme tokens so it needs no separate stylesheet rule or inline style attribute.
     popover.style.position = "fixed";
     popover.style.zIndex = "260";
@@ -322,6 +325,13 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     status.setAttribute("role", "status");
     status.style.margin = "0";
     status.style.color = "var(--text-panel-muted)";
+
+    const hint = document.createElement("p");
+    hint.className = "print-map-notice__hint";
+    hint.textContent = "Choose Save as PDF in the print dialog for posters or sharing.";
+    hint.style.margin = "0";
+    hint.style.fontSize = "12px";
+    hint.style.color = "var(--text-panel-subtle)";
 
     const actions = document.createElement("div");
     actions.className = "print-map-notice__actions";
@@ -351,8 +361,8 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
       measured = measureCurrent();
       const count = measured.pages.length;
       if (count === 0) {
-        status.textContent = measured.message?.trim() || "Nothing on the map to print.";
-        confirmBtn.textContent = "Print";
+        status.textContent = measured.message?.trim() || "Nothing on the map to export.";
+        confirmBtn.textContent = "Export to PDF";
         confirmBtn.disabled = true;
       } else {
         const noun = count === 1 ? "sheet" : "sheets";
@@ -365,7 +375,7 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
           comparing,
           compareMode: selectedCompareMode
         });
-        confirmBtn.textContent = `Print ${count} ${noun}`;
+        confirmBtn.textContent = count === 1 ? "Export to PDF" : `Export ${count} ${noun}`;
         confirmBtn.disabled = false;
       }
       if (popover.isConnected) positionNotice(popover);
@@ -380,7 +390,7 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
       compareFieldset.style.flexDirection = "column";
       compareFieldset.style.gap = "4px";
       const compareLegend = document.createElement("legend");
-      compareLegend.textContent = "Print comparison";
+      compareLegend.textContent = "Export comparison";
       compareLegend.style.fontWeight = "600";
       compareLegend.style.color = "var(--text-strong)";
       compareLegend.style.marginBottom = "2px";
@@ -487,7 +497,7 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
       if (measured.pages.length > 0) triggerPrint(measured, preferences);
     });
     actions.append(cancelBtn, confirmBtn);
-    popover.append(sizeRow, orientationFieldset, inkFieldset, status, actions);
+    popover.append(sizeRow, orientationFieldset, inkFieldset, status, hint, actions);
     document.body.append(popover);
     activeNotice = popover;
     button.setAttribute("aria-expanded", "true");

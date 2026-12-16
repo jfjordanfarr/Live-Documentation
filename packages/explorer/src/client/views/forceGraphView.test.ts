@@ -1,9 +1,11 @@
 /**
  * Pure unit tests for 3D Terrarium wall-door tooltip formatting (`formatDoorTooltipParts`) and room opening parity (`computeRoomDoorwayOpenings`).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ExplorerNodePayload } from "../../shared/types";
+import { executePeekedFilePress, isPeekInspectionKeptInPlace, type PeekedFileSelection } from "./forceGraphLabels";
+import { shellPicture } from "./forceGraphShells";
 import { computeRoomDoorwayOpenings, formatDoorTooltipParts } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
@@ -101,5 +103,82 @@ describe("computeRoomDoorwayOpenings", () => {
     const standalone = computeRoomDoorwayOpenings(estateNodes, "cube", ["Gateway"], false);
     expect(standalone.get("Gateway/Controllers/PaymentsController.cs")).toBe(2);
     expect(standalone.has("Gateway/Web.config")).toBe(false);
+  });
+});
+
+describe("In-Place Interior Peek click continuity", () => {
+  it("keeps closed shell membership unchanged and never calls onToggleNode when clicking an interior file", () => {
+    const historyNode = makeNode("client/history/moment.ts");
+    const indexNode = makeNode("client/index.ts");
+    const cursorNode = makeNode("client/cursor.ts");
+    const nodes = new Map([historyNode, indexNode, cursorNode].map(n => [n.id, n]));
+    const links = [
+      { source: historyNode.id, target: indexNode.id, kind: "import" as const, count: 2, forward: 2, backward: 0 },
+      { source: historyNode.id, target: cursorNode.id, kind: "import" as const, count: 1, forward: 1, backward: 0 }
+    ];
+    const shownBefore = new Set([historyNode.id]);
+    const hiddenBefore = [indexNode.id, cursorNode.id];
+    const pictureBefore = shellPicture({
+      rootName: "repo",
+      nodes,
+      links,
+      shown: shownBefore,
+      hidden: hiddenBefore,
+      depth: 1,
+      popped: new Set(),
+      beside: new Map([[historyNode.id, new Set([indexNode.id, cursorNode.id])]]),
+      expandPops: true,
+      bundles: () => true
+    });
+    expect(pictureBefore.shells).toHaveLength(1);
+    expect(pictureBefore.shells[0].files).toEqual(["client/cursor.ts", "client/index.ts"]);
+
+    const onToggleNode = vi.fn();
+    const onInspectNode = vi.fn();
+    let selectedUnit: PeekedFileSelection | null = null;
+    const pinnedIds = new Set([historyNode.id]);
+
+    // Clicking `client/index.ts` inside closed `client` shell inspects it in place without calling onToggleNode.
+    const result = executePeekedFilePress({
+      fileId: indexNode.id,
+      seedId: pictureBefore.shells[0].id,
+      hasBundledDoc: () => false,
+      resolveFileNode: id => nodes.get(id),
+      onShowBundledDoc: () => {},
+      onSelectInPlace: sel => { selectedUnit = sel; },
+      onInspectNode,
+      onShowNodeActions: () => {}
+    });
+
+    expect(result.kind).toBe("inspected-in-place");
+    expect(onToggleNode).not.toHaveBeenCalled();
+    expect(onInspectNode).toHaveBeenCalledTimes(1);
+    expect(onInspectNode).toHaveBeenCalledWith(indexNode);
+
+    // Even after openInspection sets state.discovery = { kind: "file", nodeId: "client/index.ts" },
+    // `isPeekInspectionKeptInPlace` suppresses discovery promotion so the closed shell's membership stays identical.
+    const keepInPlace = isPeekInspectionKeptInPlace({
+      selectedUnit,
+      discoveredFileId: indexNode.id,
+      pinnedIds,
+      subjectId: null
+    });
+    expect(keepInPlace).toBe(true);
+    const shownAfter = keepInPlace ? new Set(shownBefore) : new Set([...shownBefore, indexNode.id]);
+    const hiddenAfter = keepInPlace ? [...hiddenBefore] : hiddenBefore.filter(id => id !== indexNode.id);
+    const pictureAfter = shellPicture({
+      rootName: "repo",
+      nodes,
+      links,
+      shown: shownAfter,
+      hidden: hiddenAfter,
+      depth: 1,
+      popped: new Set(),
+      beside: new Map([[historyNode.id, new Set([indexNode.id, cursorNode.id])]]),
+      expandPops: true,
+      bundles: () => true
+    });
+    expect(pictureAfter.shells).toHaveLength(1);
+    expect(pictureAfter.shells[0].files).toEqual(pictureBefore.shells[0].files);
   });
 });

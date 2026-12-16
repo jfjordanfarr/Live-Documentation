@@ -11,13 +11,17 @@ import {
   focusHeld,
   ghostDoorId,
   heldFocus,
+  isSafeExternalUrl,
   offersDoorId,
   onThisBoard,
   quietConnections,
   regionsOf,
   roadCrosses,
+  sanitizeExternalLinks,
+  sliceWorldModel,
   usesDoorId,
-  type WorldFocus
+  type WorldFocus,
+  type WorldModel
 } from "./model";
 
 const location = { root: ".live-documentation", extension: ".md" };
@@ -440,5 +444,119 @@ describe("board focus and held address round-trip laws", () => {
       outcome: "one",
       focus: { kind: "road", id: callInside.id }
     });
+  });
+});
+
+describe("external board links", () => {
+  it("accepts clean http/https links and rejects unsafe schemes, credentials, and control characters", () => {
+    expect(isSafeExternalUrl("https://github.com/org/repo")).toBe(true);
+    expect(isSafeExternalUrl("http://docs.internal.example/runbook")).toBe(true);
+    expect(isSafeExternalUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeExternalUrl("data:text/html,<script>alert(1)</script>")).toBe(false);
+    expect(isSafeExternalUrl("file:///etc/passwd")).toBe(false);
+    expect(isSafeExternalUrl("https://user:secret@github.com/org/repo")).toBe(false);
+    expect(isSafeExternalUrl("https://github.com/org/repo\nLocation: evil")).toBe(false);
+
+    expect(sanitizeExternalLinks([
+      { label: "Repository", url: "https://github.com/org/repo" },
+      { label: "Bad JS", url: "javascript:void(0)" },
+      { label: "   ", url: "https://example.com" },
+      { label: "Runbook", url: "http://runbooks.example/payments" }
+    ])).toEqual([
+      { label: "Repository", url: "https://github.com/org/repo" },
+      { label: "Runbook", url: "http://runbooks.example/payments" }
+    ]);
+  });
+
+  it("carries safe authored links onto both scanned pieces and hollow third-party pieces", () => {
+    const withLinks: Board = {
+      ...board,
+      things: board.things.map((thing) => {
+        if (thing.name === "portal") {
+          return { ...thing, links: [{ label: "Portal repo", url: "https://github.com/org/portal" }] };
+        }
+        if (thing.name === "warehouse") {
+          return {
+            ...thing,
+            links: [
+              { label: "SQL Server docs", url: "https://learn.microsoft.com/sql/" },
+              { label: "Unsafe", url: "javascript:alert(1)" }
+            ]
+          };
+        }
+        return thing;
+      })
+    };
+    const model = buildWorldModel(withLinks, deriveBoardGraph(withLinks, graph, "board.md"), graph);
+    expect(model.pieces.find((p) => p.name === "portal")?.links).toEqual([
+      { label: "Portal repo", url: "https://github.com/org/portal" }
+    ]);
+    const warehouse = model.pieces.find((p) => p.name === "warehouse");
+    expect(warehouse?.imagined).toBe(true);
+    expect(warehouse?.links).toEqual([
+      { label: "SQL Server docs", url: "https://learn.microsoft.com/sql/" }
+    ]);
+    expect(model.pieces.find((p) => p.name === "gateway")?.links).toBeUndefined();
+  });
+});
+
+describe("sliceWorldModel derived board subsets", () => {
+  const full = buildWorldModel(board, deriveBoardGraph(board, graph, "board.md"), graph);
+
+  it("derives region-only slices, prunes empty regions, and reports honest boundary roads", () => {
+    const sliced = sliceWorldModel(full, { of: ["region:CLOUD"], show: "only" });
+    expect(sliced.totalCount).toBe(5);
+    expect(sliced.shownCount).toBe(3);
+    expect(sliced.hiddenCount).toBe(2);
+    expect(sliced.model.pieces.map((p) => p.name)).toEqual(["portal", "gateway", "contracts"]);
+    expect(sliced.model.regions.map((r) => r.name)).toEqual(["CLOUD", "INNER"]);
+    expect(sliced.model.crossings).toEqual([]);
+    expect(sliced.model.positions.get("portal")).toEqual([1, 1]);
+    expect(sliced.boundaryRoads).toHaveLength(1);
+    expect(sliced.boundaryRoads[0]).toMatchObject({ inside: "gateway", outside: "warehouse", direction: "outgoing" });
+  });
+
+  it("walks directed uses and usedBy closures accurately", () => {
+    const uses = sliceWorldModel(full, { of: ["system:portal"], show: "uses" });
+    expect(uses.model.pieces.map((p) => p.name)).toEqual(["portal", "gateway", "contracts", "warehouse"]);
+    expect(uses.hiddenCount).toBe(1);
+    expect(uses.boundaryRoads).toEqual([]);
+
+    const usedBy = sliceWorldModel(full, { of: ["warehouse"], show: "usedBy" });
+    expect(usedBy.model.pieces.map((p) => p.name)).toEqual(["portal", "gateway", "warehouse"]);
+    expect(usedBy.hiddenCount).toBe(2);
+    expect(usedBy.model.regions.map((r) => r.name)).toEqual(["CLOUD", "ON-PREM"]);
+    expect(usedBy.boundaryRoads).toHaveLength(1);
+    expect(usedBy.boundaryRoads[0]).toMatchObject({ inside: "gateway", outside: "contracts", direction: "outgoing" });
+  });
+
+  it("computes bidirectional closure without sideways bleed through a shared hub", () => {
+    const hubModel: WorldModel = {
+      title: "Hub",
+      pieces: ["clientA", "clientB", "hub", "db", "isolated"].map((name) => ({
+        name, shape: "cube", files: [], doors: [], standsOn: [], ghosts: [], symbols: 0, imagined: false
+      })),
+      regions: [],
+      roads: [
+        { id: "clientA>hub", from: "clientA", to: "hub", kind: "call", basis: "contract", count: 1, lines: [] },
+        { id: "clientB>hub", from: "clientB", to: "hub", kind: "call", basis: "contract", count: 1, lines: [] },
+        { id: "hub>db", from: "hub", to: "db", kind: "call", basis: "contract", count: 1, lines: [] }
+      ],
+      crossings: [],
+      tokens: [],
+      positions: new Map([["clientA", [0, 0]], ["hub", [2, 0]], ["db", [4, 0]]]),
+      issues: []
+    };
+    const both = sliceWorldModel(hubModel, { of: ["clientA"], show: "both" });
+    expect(both.model.pieces.map((p) => p.name)).toEqual(["clientA", "hub", "db"]);
+    expect(both.hiddenCount).toBe(2);
+    expect(both.boundaryRoads).toHaveLength(1);
+    expect(both.boundaryRoads[0]).toMatchObject({ inside: "hub", outside: "clientB", direction: "incoming" });
+  });
+
+  it("reports shownCount 0 cleanly when no seed matches the board", () => {
+    const empty = sliceWorldModel(full, { of: ["system:nonexistent"], show: "both" });
+    expect(empty.shownCount).toBe(0);
+    expect(empty.hiddenCount).toBe(full.pieces.length);
   });
 });

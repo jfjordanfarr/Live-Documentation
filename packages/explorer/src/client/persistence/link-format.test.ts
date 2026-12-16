@@ -532,7 +532,13 @@ describe("strict shape, name-count ceiling, and address safety", () => {
       { v: 4, ask: { subject: "src/a.ts#Row" }, start: { picture: "cards" } },
       { v: 4, ask: {}, start: { picture: "cards" }, look: { rows: [{ of: "src/", show: "all" }] } },
       { v: 4, ask: {}, start: { picture: "cards" }, look: { unfolded: ["src/a.ts"] } },
-      { v: 4, ask: {}, start: { picture: "cards" }, look: { described: [{ of: "src/", open: true }] } }
+      { v: 4, ask: {}, start: { picture: "cards" }, look: { described: [{ of: "src/", open: true }] } },
+      // Invalid `ask.slice` shapes, seed kinds, or show modes
+      { v: 4, ask: { slice: { of: [], show: "only" } }, start: { picture: "world" } },
+      { v: 4, ask: { slice: { of: ["src/a.ts"], show: "only" } }, start: { picture: "world" } },
+      { v: 4, ask: { slice: { of: ["door:gateway.POST api/payments"], show: "only" } }, start: { picture: "world" } },
+      { v: 4, ask: { slice: { of: ["system:gateway"], show: "all" } }, start: { picture: "world" } },
+      { v: 4, ask: { slice: { of: ["system:gateway"], show: "both", extra: true } }, start: { picture: "world" } }
     ];
 
     for (const bad of malformedPayloads) {
@@ -542,6 +548,26 @@ describe("strict shape, name-count ceiling, and address safety", () => {
         expect(read.why).toBe("malformed");
         expect(read.line).not.toContain(SENTINEL);
       }
+    }
+  });
+
+  it("round-trips ask.slice across all four traversal modes and deduplicates repeated seeds", () => {
+    for (const show of ["only", "uses", "usedBy", "both"] as const) {
+      const packed = packLink({
+        ask: {
+          held: ["system:gateway"],
+          slice: { of: ["region:ON-PREM", "system:portal", "region:ON-PREM"], show }
+        },
+        start: { picture: "world" }
+      });
+      const read = readLinkText(packed);
+      expect(read.ok).toBe(true);
+      if (!read.ok) continue;
+      expect(read.payload.ask.slice).toEqual({
+        of: ["region:ON-PREM", "system:portal"],
+        show
+      });
+      expect(packLink(read.payload)).toBe(packed);
     }
   });
 });

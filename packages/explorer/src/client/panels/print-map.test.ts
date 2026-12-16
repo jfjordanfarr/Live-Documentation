@@ -69,6 +69,9 @@ describe("planPrintAction", () => {
     expect(source).toContain('boxSizing = "border-box"');
     expect(source).toContain('document.addEventListener("focusin"');
     expect(source).toContain('PRINT_PAGE_STYLE_ID = "map-print-page-style"');
+    expect(source).toContain('"Export to PDF"');
+    expect(source).toContain("Save as PDF");
+    expect(source).not.toContain("pdf-writer");
   });
 
   it("remembers paper, orientation, and ink locally and rejects invalid stored values safely", () => {

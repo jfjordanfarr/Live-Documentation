@@ -36,12 +36,12 @@ import { activePalette, PALETTES } from "../palette";
 import type { SpatialLayout } from "../types";
 import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
-import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type SpatialDrawLink, type SpatialDrawStyle, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
+import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type DrawnUnitFileInfo, type SpatialDrawLink, type SpatialDrawStyle, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
 import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { OPTICAL_DEFOCUS_TREATMENTS, spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type OpticalDefocusTreatment, type WorldSky } from "./forceGraphLighting";
-import { createSpatialMembranes, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
+import { createSpatialMembranes, type MembraneGroup, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
 import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
@@ -166,6 +166,7 @@ export interface SpatialVisualStudyState {
   windowCount: number;
   openingCount: number;
   openingLight: number;
+  footprintCount: number;
   chamberDrawCalls: number;
   sky: WorldSky;
   palette: string;
@@ -429,7 +430,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       this.buffers.update(this.eye, this.viewWidth, this.viewHeight, resistance.nodes, resistance.wires, this.orbit.target);
       this.syncChamber();
       this.syncMembranes();
-      if (this.buffers.defocusTreatment() === "dof" && this.buffers.hasDefocusedContext()) {
+      const treatment = this.buffers.defocusTreatment();
+      if ((treatment === "dof" || treatment === "dof-pure") && this.buffers.hasDefocusedContext()) {
         this.renderDualKawaseDof();
       } else {
         this.buffers.lightingUniforms.uFocusPass.value = 0;
@@ -557,7 +559,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
 
   /** Hidden views release captured nodes and suspend camera input until the view is shown again. */
   setActive(active: boolean): void {
-    if (!active) { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); }
+    if (!active) { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); this.setHoveredUnit(null); }
     this.orbit.enabled = active && !this.drag;
   }
 
@@ -656,6 +658,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   }
   /** Rendered membrane group index for `nodeId` (`-1` when absent or membranes hidden). */
   membraneGroupOf(nodeId: string): number { return this.membranes.groupIndexOf(nodeId); }
+  /** Active Flow membrane clusters currently visible on screen (used for Flow cluster landmarks). */
+  flowMembraneGroups(): readonly MembraneGroup[] { return this.membranes.captureTunnels(); }
   /** Signature of the currently built membrane membership, updated whenever rendered membrane groups change. */
   membraneMembershipSig(): string { return this.membraneDraw.membershipSig(); }
   /** Defer large-graph membrane rebuilds until reveal & physics settle, flushing once cleanly at rest. */
@@ -763,14 +767,15 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     }
   }
 
-  /** Active optical defocus treatment (`"clear"`, `"frost"`, `"dof"`, or `"original"`). */
+  /** Active optical defocus treatment (`"clear"`, `"frost"`, `"dof"`, `"dof-pure"`, or `"original"`). */
   defocusTreatment(): OpticalDefocusTreatment { return this.buffers.defocusTreatment(); }
   /** Switch the optical defocus treatment live with zero re-layout. */
   setDefocusTreatment(mode: OpticalDefocusTreatment): this {
     if (!OPTICAL_DEFOCUS_TREATMENTS.includes(mode)) return this;
     const changed = this.buffers.setDefocusTreatment(mode);
     this.chamber.setOriginalMode(mode === "original");
-    if (mode !== "dof" && this.dofRig) {
+    this.chamber.setPureOpticalMode(mode === "dof-pure");
+    if (mode !== "dof" && mode !== "dof-pure" && this.dofRig) {
       disposeDualKawaseDofRig(this.dofRig);
       this.dofRig = null;
       this.lastDofActive = false;
@@ -816,6 +821,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       windowCount: this.buffers.windowCount(),
       openingCount: chamberState.openingCount,
       openingLight: chamberState.openingLight,
+      footprintCount: chamberState.footprintCount,
       chamberDrawCalls: chamberState.drawCalls,
       sky: this.sky,
       palette: Object.entries(PALETTES).find(([, p]) => p === activePalette())?.[0] ?? "custom"
@@ -992,6 +998,32 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   nodeAt(clientX: number, clientY: number): N | undefined {
     this.setRay(clientX, clientY);
     return pickedAt(this.buffers.pickNodeHit(this.raycaster), this.buffers.pickWrapper(this.raycaster), seed => this.byId.get(seed));
+  }
+  /** Pick the nearest drawn interior file sphere inside a shell currently in In-Place Interior Peek, yielding to closer free spheres. */
+  unitFileAt(clientX: number, clientY: number, peekingSeeds: ReadonlySet<string>): { seed: string; id: string; distance: number } | undefined {
+    if (peekingSeeds.size === 0) return undefined;
+    this.setRay(clientX, clientY);
+    const unitHit = this.buffers.pickUnitFile(this.raycaster, peekingSeeds);
+    if (!unitHit) return undefined;
+    const freeHit = this.buffers.pickNodeHit(this.raycaster);
+    if (freeHit && freeHit.distance < unitHit.distance) return undefined;
+    return unitHit;
+  }
+  /** Highlight one interior file sphere inside a peeking shell on hover (`null` clears highlight). */
+  setHoveredUnit(id: string | null): boolean {
+    if (!this.buffers.setHoveredUnit(id)) return false;
+    this.appearance++;
+    return true;
+  }
+  /** Keep one clicked interior file sphere highlighted in place inside its closed peeking shell (`null` clears). */
+  setSelectedUnit(id: string | null): boolean {
+    if (!this.buffers.setSelectedUnit(id)) return false;
+    this.appearance++;
+    return true;
+  }
+  /** Live world-space positions of drawn interior files belonging to shells currently in In-Place Interior Peek. */
+  peekingUnitFiles(peekingSeeds: ReadonlySet<string>): DrawnUnitFileInfo[] {
+    return this.buffers.getUnitFilePositions(peekingSeeds);
   }
   /** Only a primary press on a directory skin asks for the folders behind it. */
   directoryShellsAt(clientX: number, clientY: number, accepts: (seed: string) => boolean): string[] {

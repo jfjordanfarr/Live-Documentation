@@ -5,7 +5,7 @@
  * what they return.
  */
 
-import { bezierAt, depthOf, facing, pointInPolygon, project, ring, type Box, type Camera, type Pivot, type Point2, type Point3 } from "./projection";
+import { bezierAt, depthOf, facing, pointInPolygon, project, ring, type Box, type Camera, type Pivot, type Point2, type Point3, type Screen } from "./projection";
 
 /** One board unit, the unit of a board's Layout lines, in board pixels. */
 export const UNIT = 60;
@@ -749,4 +749,79 @@ function convexHull(points: Point2[]): Point2[] {
 /** The value held within the bounds. */
 export function clamp(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(high, value));
+}
+
+/**
+ * Whether cached piece-label slots should be cleared before re-settling.
+ * Constant-scale orbiting preserves prior slots to prevent jitter, while switching LOD band or changing
+ * zoom scale by more than 8% from the cached baseline invalidates stale screen-pixel offsets so labels
+ * always return cleanly to their pieces on zoom-out.
+ */
+export function shouldResetLabelSlots(
+  prevK: number,
+  nextK: number,
+  prevLod: string,
+  nextLod: string
+): boolean {
+  if (prevLod !== nextLod) return true;
+  if (!Number.isFinite(prevK) || prevK <= 0 || !Number.isFinite(nextK) || nextK <= 0) return true;
+  return Math.abs(nextK - prevK) / prevK > 0.08;
+}
+
+/**
+ * Whether a settled label move is safe to cache across frames.
+ * Nearby resting slots and moderate beside-piece moves stay cached for calm orbiting; extreme zoomed or
+ * off-screen side shifts are never cached so they cannot strand a label away from its piece later.
+ */
+export function isCacheableLabelMove(move: LabelMove): boolean {
+  return Math.abs(move.shift) <= 2.5 && Math.abs(move.rise) <= 120;
+}
+
+/**
+ * Adjusts a fitted screen transform when any visible piece's fixed-size label above its 3D silhouette would
+ * clip above `minTopPx` (for example on a small 2-piece slice). Shifts downward cleanly when room exists below
+ * `maxBottomPx`, or scales down around the horizontal center so both top label headroom and bottom clearance hold.
+ */
+export function ensureTopLabelClearance(
+  camera: Camera,
+  pivot: Pivot,
+  screen: Screen,
+  pieces: readonly Placed[],
+  minTopPx: number,
+  maxBottomPx: number,
+  viewportWidth: number,
+  labelHeadroomPx = 44,
+  bottomPadPx = 12
+): Screen {
+  if (pieces.length === 0) {
+    return screen;
+  }
+  let minPy = Number.POSITIVE_INFINITY;
+  let maxPy = Number.NEGATIVE_INFINITY;
+  for (const placed of pieces) {
+    const sil = silhouette(camera, pivot, placed);
+    for (const point of sil) {
+      if (point[1] < minPy) minPy = point[1];
+      if (point[1] > maxPy) maxPy = point[1];
+    }
+  }
+  const topLabelY = minPy * screen.k + screen.y - labelHeadroomPx;
+  if (topLabelY >= minTopPx) {
+    return screen;
+  }
+  const deficit = minTopPx - topLabelY;
+  const bottomY = maxPy * screen.k + screen.y + bottomPadPx;
+  if (bottomY + deficit <= maxBottomPx) {
+    return { ...screen, y: screen.y + deficit };
+  }
+  const safeTop = minTopPx + labelHeadroomPx;
+  const safeBottom = maxBottomPx - bottomPadPx;
+  const availSpan = Math.max(40, safeBottom - safeTop);
+  const boardSpan = Math.max(1, maxPy - minPy);
+  const nextK = Math.min(screen.k, availSpan / boardSpan);
+  const ratio = nextK / Math.max(1e-6, screen.k);
+  const nextX = viewportWidth / 2 - (viewportWidth / 2 - screen.x) * ratio;
+  const centeredY = (safeTop + safeBottom) / 2 - nextK * (minPy + maxPy) / 2;
+  const nextY = Math.max(centeredY, safeTop - minPy * nextK);
+  return { k: nextK, x: nextX, y: nextY };
 }

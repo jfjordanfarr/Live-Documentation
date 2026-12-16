@@ -43,7 +43,7 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
   await expect(panel).toBeVisible();
 
   // Check names independently of the scan. A duplicate must not stand in for a missing symbol.
-  // (`MAX_VIEW_STATE_CHARACTERS` and `unpacksWithin` are re-exported from `./lz-bound` and appear under Re-Exports.)
+  // (`MAX_VIEW_STATE_CHARACTERS` and `unpacksWithin` are re-exported from `./lz-bound` and render as bare rows.)
   const names = [
     "SNAPSHOT_VERSION", "VIEW_CODE_PREFIX", "EXPLORER_QUERY_KEYS",
     "LocationQueryLike",
@@ -51,9 +51,13 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
     "isValidCompressedSnapshot", "parseHashParams", "hasExplorerParams", "readLocationParam",
     "extractCompressedFromInput", "mergeExplorerSearchParams", "isShareableWebSurface"
   ];
+  const bareReExports = ["MAX_VIEW_STATE_CHARACTERS", "unpacksWithin"];
   const entries = body.locator(".reader-symbol-entry[data-reader-symbol]");
   await expect(entries).toHaveCount(names.length);
   expect(await entries.evaluateAll(rows => rows.map(row => row.getAttribute("data-reader-symbol")).sort())).toEqual(names.sort());
+  const bareRows = body.locator(".reader-symbol-row[data-reader-symbol]");
+  await expect(bareRows).toHaveCount(bareReExports.length);
+  expect(await bareRows.evaluateAll(rows => rows.map(row => row.getAttribute("data-reader-symbol")).sort())).toEqual(bareReExports.sort());
   await expect(body.locator('[data-reader-symbol="encodeViewCode"]')).toContainText("Wrap a packed link string");
   await expect(body.locator('[data-reader-symbol="isShareableWebSurface"]')).toContainText("origin");
   await expect(body.locator('[data-reader-symbol="encodeViewCode"] .reader-symbol-line')).toHaveText(/^L\d+$/u);
@@ -64,7 +68,7 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
   const index = body.locator("details.reader-symbol-index");
   await expect(index).toBeVisible();
   expect(await index.evaluate(el => (el as HTMLDetailsElement).open)).toBe(false);
-  await expect(index.locator(".reader-symbol-index__count")).toHaveText(String(names.length));
+  await expect(index.locator(".reader-symbol-index__count")).toHaveText(String(names.length + bareReExports.length));
 
   // Opening Jump to symbol and picking a lower symbol highlights it in place without a duplicate top Inspected block.
   await index.locator("summary").click();

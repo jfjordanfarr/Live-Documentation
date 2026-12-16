@@ -79,6 +79,17 @@ export interface SourcesViewConfig {
   blankScannerHref?: string;
   /** What the scan says of what it left out, from its own record: a row each, counts only. */
   leftOut?: ReadonlyArray<{ reason: string; count: number; detail: string }>;
+  /** Optional explicit curated walkthrough links on hosted static sites. */
+  walkthroughs?: readonly SampleWalkthrough[];
+}
+
+/** One curated sample walkthrough link offered inside Knowledge Center on hosted multi-sample static sites. */
+export interface SampleWalkthrough {
+  readonly id: string;
+  readonly title: string;
+  readonly detail: string;
+  readonly href: string;
+  readonly current?: boolean;
 }
 
 /** Suggested filename when downloading a blank self-contained scanner copy from a hosted Explorer. */
@@ -135,6 +146,99 @@ export function renderBlankCopyCard(blankScannerHref: string | undefined, scanne
         </a>
       </div>
       <p class="sources-note">Everything runs locally in your browser. Your code is read as text, never built, never sent anywhere.</p>
+    </section>`;
+}
+
+const SAMPLE_SUBPATH_RE = /^(.*)\/samples\/(estate|history|rosetta\/[^/]+)(?:\/(?:index\.html)?)?$/u;
+
+function normalizeDirectoryPath(pathname: string): string {
+  const withoutIndex = pathname.replace(/\/index\.html$/u, "");
+  return withoutIndex.endsWith("/") ? withoutIndex : `${withoutIndex}/`;
+}
+
+/**
+ * Resolves curated static-site sample walkthrough links strictly on hosted HTTP(S) multi-sample sites.
+ * Returns `[]` on `file://` standalone copies, in-page browser scans, read-only shares, or third-party
+ * repos that do not carry the published `samples/` directories, preventing broken links.
+ */
+export function resolveStaticWalkthroughs(input: {
+  blankScannerHref?: string;
+  scannedInPage?: boolean;
+  readOnlyShare?: boolean;
+  locationHref?: string;
+  rootName?: string;
+  hasSampleStarts?: boolean;
+  explicit?: readonly SampleWalkthrough[];
+}): SampleWalkthrough[] {
+  if (input.scannedInPage || input.readOnlyShare) return [];
+
+  let pageUrl: URL | null = null;
+  if (input.locationHref) {
+    try {
+      pageUrl = new URL(input.locationHref);
+    } catch {
+      return [];
+    }
+    if (pageUrl.protocol !== "http:" && pageUrl.protocol !== "https:") return [];
+  }
+
+  if (input.explicit) {
+    if (!pageUrl) return [];
+    const origin = pageUrl.origin;
+    const valid: SampleWalkthrough[] = [];
+    for (const item of input.explicit) {
+      if (!isSafeBlankScannerHref(item.href)) continue;
+      const safe = resolveBlankScannerHref(item.href, pageUrl, origin);
+      if (!safe) continue;
+      valid.push({ ...item, href: safe });
+    }
+    return valid;
+  }
+
+  if (!pageUrl || !input.blankScannerHref || !isSafeBlankScannerHref(input.blankScannerHref)) return [];
+  const safeScanner = resolveBlankScannerHref(input.blankScannerHref, pageUrl, pageUrl.origin);
+  if (!safeScanner) return [];
+
+  const currentDir = normalizeDirectoryPath(pageUrl.pathname);
+  const sampleMatch = SAMPLE_SUBPATH_RE.exec(pageUrl.pathname);
+  let siteRoot: string | null = null;
+  if (sampleMatch) {
+    siteRoot = normalizeDirectoryPath(sampleMatch[1] || "/");
+  } else if (input.hasSampleStarts || input.rootName === "Live-Documentation") {
+    const slash = safeScanner.lastIndexOf("/");
+    siteRoot = normalizeDirectoryPath(slash >= 0 ? safeScanner.slice(0, slash + 1) : "/");
+  }
+  if (!siteRoot) return [];
+
+  const entries: Omit<SampleWalkthrough, "current">[] = [
+    { id: "live-documentation", title: "Live Documentation", detail: "This repository · 2D/3D maps & World Map", href: siteRoot },
+    { id: "estate", title: "Multi-Service Estate", detail: "6 services · World Map & cross-system doors", href: `${siteRoot}samples/estate/` },
+    { id: "history", title: "Codebase History", detail: "Commit-by-commit growth timeline", href: `${siteRoot}samples/history/` },
+    { id: "rosetta-typescript", title: "TypeScript Rosetta", detail: "Focused TypeScript symbol wiring", href: `${siteRoot}samples/rosetta/typescript/` }
+  ];
+  return entries.map(entry => ({
+    ...entry,
+    current: normalizeDirectoryPath(entry.href) === currentDir
+  }));
+}
+
+/** Renders the calm compact Knowledge Center Walkthroughs card for hosted multi-sample static sites. */
+export function renderWalkthroughsSection(walkthroughs: readonly SampleWalkthrough[]): string {
+  if (walkthroughs.length === 0) return "";
+  const rows = walkthroughs.map(entry => {
+    const safeHref = isSafeBlankScannerHref(entry.href) ? escapeHtml(entry.href) : "";
+    if (!safeHref) return "";
+    const title = entry.current
+      ? `<span class="sources-file" aria-current="page">${escapeHtml(entry.title)}</span>`
+      : `<a class="sources-file" href="${safeHref}">${escapeHtml(entry.title)}</a>`;
+    const badge = entry.current ? '<span class="sources-count">Here</span>' : "";
+    return `<li data-walkthrough="${escapeHtml(entry.id)}">${title}<span class="sources-path">${escapeHtml(entry.detail)}</span>${badge}</li>`;
+  }).filter(Boolean).join("");
+  if (!rows) return "";
+  return `
+    <section class="sources-panel sources-walkthroughs" data-section="walkthroughs">
+      <h2><span class="sources-title">Walkthroughs</span><span class="sources-count">${walkthroughs.length}</span></h2>
+      <ul class="sources-list">${rows}</ul>
     </section>`;
 }
 
@@ -708,6 +812,15 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   const scopeBadge = config.momentLabel
     ? `<span class="sources-scope-badge sources-scope-badge--moment">${escapeHtml(config.momentLabel)}</span><span class="sources-scope-badge">Today</span>`
     : '<span class="sources-scope-badge">Today</span>';
+  const walkthroughs = resolveStaticWalkthroughs({
+    blankScannerHref: config.blankScannerHref,
+    scannedInPage: config.scannedInPage,
+    readOnlyShare: typeof document !== "undefined" && document.body?.dataset.readOnlyShare === "true",
+    locationHref: typeof window !== "undefined" ? window.location.href : undefined,
+    rootName,
+    hasSampleStarts: facts.reach.starts.some(start => start.sample !== undefined),
+    explicit: config.walkthroughs
+  });
 
   container.innerHTML = `
     <div class="sources-header">
@@ -721,6 +834,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
     <div class="sources-body">
       ${renderReadingStops(facts.stops, selectedStop, stopShownLimit)}
       ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
+      ${renderWalkthroughsSection(walkthroughs)}
       ${renderShape(config, rootName)}
       ${renderUse(facts)}
       ${renderEntries(config, rootName)}

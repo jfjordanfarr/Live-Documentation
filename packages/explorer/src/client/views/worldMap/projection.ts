@@ -141,8 +141,106 @@ export function orbitFrame(
   return { camera, screen: { k, x: between(a[0], b[0]) - k * x, y: between(a[1], b[1]) - k * y } };
 }
 
+/** The lowest zoom scale allowed on the World Map, wide enough to fit 50–200 piece enterprise boards. */
+export const WORLD_MIN_ZOOM = 0.08;
+/** The highest zoom scale allowed on the World Map. */
+export const WORLD_MAX_ZOOM = 12;
+/** Reference board-pixel width of a standard cube piece, used to compute screen-space piece span (`84 * k`). */
+export const WORLD_LOD_BASE_PIECE_PX = 84;
+
+/** Continuous semantic zoom level-of-detail bands on the World Map. */
+export type WorldZoomLodBand = "L0" | "L1" | "L2" | "L3";
+
+/** Reference viewport width below which narrow phone screens normalize LOD span so small boards stay legible. */
+export const WORLD_LOD_PHONE_REF_WIDTH = 760;
+
+/**
+ * Normalizes projected piece screen span for narrow viewports (`< 760 px`): desktop screens (`>= 760 px`) keep
+ * exact `1.0x` piece span, while phones avoid dropping resting small boards into dense-enterprise `L0` macro culling.
+ */
+export function worldEffectivePiecePx(piecePx: number, viewportWidth?: number): number {
+  const span = Number.isFinite(piecePx) ? Math.max(0, piecePx) : 0;
+  if (viewportWidth === undefined || !Number.isFinite(viewportWidth) || viewportWidth <= 0 || viewportWidth >= WORLD_LOD_PHONE_REF_WIDTH) {
+    return span;
+  }
+  return span * (WORLD_LOD_PHONE_REF_WIDTH / Math.max(240, viewportWidth));
+}
+
+/**
+ * Classifies projected piece screen span (`piecePx = 84 * screen.k`) into a continuous zoom LOD band
+ * (`L0` Macro `< 26 px`, `L1` Neighborhood `26–39 px`, `L2` Building `39–150 px`, `L3` Close-up `>= 150 px`)
+ * with hysteresis around each boundary so slow wheel scrubbing never chatters.
+ */
+export function worldZoomLodBand(piecePx: number, previousBand?: WorldZoomLodBand): WorldZoomLodBand {
+  const span = Number.isFinite(piecePx) ? Math.max(0, piecePx) : 0;
+  if (previousBand === "L0") {
+    if (span <= 29) return "L0";
+    if (span < 39) return "L1";
+    if (span < 150) return "L2";
+    return "L3";
+  }
+  if (previousBand === "L1") {
+    if (span < 23) return "L0";
+    if (span <= 42) return "L1";
+    if (span < 150) return "L2";
+    return "L3";
+  }
+  if (previousBand === "L2") {
+    if (span < 23) return "L0";
+    if (span < 36) return "L1";
+    if (span <= 160) return "L2";
+    return "L3";
+  }
+  if (previousBand === "L3") {
+    if (span < 23) return "L0";
+    if (span < 36) return "L1";
+    if (span < 140) return "L2";
+    return "L3";
+  }
+  if (span < 26) return "L0";
+  if (span < 39) return "L1";
+  if (span < 150) return "L2";
+  return "L3";
+}
+
+/**
+ * Continuous rendered CSS-pixel half-size of a building wall door port for the active zoom LOD band:
+ * compact (`3.5 → 5 px`) across `L1`, standard (`5 px`) across `L2`, and scaling physically with the building
+ * wall (`5 * piecePx / 150`, capped at `28 px`) across `L3` so close-up wall openings grow seamlessly with zoom.
+ */
+export function worldDoorPortRadiusPx(piecePx: number, band: WorldZoomLodBand, baseRadius = 5): number {
+  const span = Number.isFinite(piecePx) ? Math.max(0, piecePx) : 0;
+  if (band === "L0") {
+    return baseRadius * 0.7;
+  }
+  if (band === "L1") {
+    const t = Math.max(0, Math.min(1, (span - 26) / (39 - 26)));
+    return baseRadius * (0.7 + 0.3 * t);
+  }
+  if (band === "L3") {
+    return Math.min(28, Math.max(baseRadius, baseRadius * (span / 150)));
+  }
+  return baseRadius;
+}
+
+/**
+ * Decides whether a camera update needs to rescale `[data-fixed]` glyphs or re-run synchronous label settling.
+ * Pure pan moves (`isPanning && prevK === nextK`) skip both so 50–200 piece boards pan with zero DOM reflows.
+ */
+export function cameraUpdateNeedsSettle(
+  prevK: number,
+  nextK: number,
+  isPanning: boolean
+): { updateFixed: boolean; settleLabels: boolean } {
+  const scaleChanged = !Number.isFinite(prevK) || Math.abs(prevK - nextK) >= 1e-9;
+  if (isPanning && !scaleChanged) {
+    return { updateFixed: false, settleLabels: false };
+  }
+  return { updateFixed: scaleChanged, settleLabels: true };
+}
+
 /** The pan and zoom after zooming by a factor about a screen point, within limits. */
-export function zoomAt(screen: Screen, factor: number, px: number, py: number, min = 0.2, max = 12): Screen {
+export function zoomAt(screen: Screen, factor: number, px: number, py: number, min = WORLD_MIN_ZOOM, max = WORLD_MAX_ZOOM): Screen {
   const k = Math.max(min, Math.min(max, screen.k * factor));
   const f = k / screen.k;
   return { k, x: px - (px - screen.x) * f, y: py - (py - screen.y) * f };
@@ -341,4 +439,45 @@ export function projectWallAperture(
     glyphCorners,
     wallNormal: [nx, ny, 0]
   };
+}
+
+/**
+ * Computes the SVG `transform` attribute in camera-group coordinates for a building wall door port.
+ * Across `L0`–`L2` this keeps a uniform screen-pixel port size; across `L3` (`piecePx >= 150`), it smoothly grows
+ * and shears the port into the building wall plane using {@link projectWallAperture} screen geometry whenever the
+ * wall is viewed front-on (falling back cleanly to uniform scaling when viewed edge-on or straight top-down).
+ */
+export function doorPortSvgTransform(
+  camera: Camera,
+  pivot: Pivot,
+  screen: Screen,
+  anchor: Point3,
+  outwardNormal: Point2,
+  band: WorldZoomLodBand,
+  baseRadius = 5
+): string {
+  const piecePx = WORLD_LOD_BASE_PIECE_PX * screen.k;
+  const halfPx = worldDoorPortRadiusPx(piecePx, band, baseRadius);
+  const s = project(camera, pivot, anchor[0], anchor[1], anchor[2]);
+  const denom = Math.max(1e-6, baseRadius * screen.k);
+  if (band !== "L3") {
+    return `translate(${s[0]} ${s[1]}) scale(${halfPx / denom})`;
+  }
+  const aperture = projectWallAperture(camera, pivot, screen, anchor, outwardNormal, halfPx);
+  const [tl, tr, , bl] = aperture.corners;
+  const wallRightX = (tr[0] - tl[0]) / 2;
+  const wallRightY = (tr[1] - tl[1]) / 2;
+  const wallDownX = (bl[0] - tl[0]) / 2;
+  const wallDownY = (bl[1] - tl[1]) / 2;
+  const det = wallRightX * wallDownY - wallRightY * wallDownX;
+  const rightRatio = Math.hypot(wallRightX, wallRightY) / Math.max(1e-6, halfPx);
+  const downRatio = Math.hypot(wallDownX, wallDownY) / Math.max(1e-6, halfPx);
+  const visibility = det > 0 ? Math.max(0, Math.min(1, (Math.min(rightRatio, downRatio) - 0.35) / 0.25)) : 0;
+  const zoomBlend = Math.max(0, Math.min(1, (piecePx - 150) / 80));
+  const t = zoomBlend * visibility;
+  const rx = halfPx * (1 - t) + wallRightX * t;
+  const ry = wallRightY * t;
+  const dx = wallDownX * t;
+  const dy = halfPx * (1 - t) + wallDownY * t;
+  return `matrix(${rx / denom} ${ry / denom} ${dx / denom} ${dy / denom} ${s[0]} ${s[1]})`;
 }

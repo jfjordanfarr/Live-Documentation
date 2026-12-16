@@ -46,6 +46,20 @@ export type FileKind = typeof FILE_KINDS[number];
 /** How a Local Map picture is arranged. */
 export type Arrangement = "structure" | "flow";
 
+/** How a derived World Map slice expands from its seeded systems or regions. */
+export const SLICE_SHOWS = ["only", "uses", "usedBy", "both"] as const;
+
+/** One traversal mode for a derived World Map slice. */
+export type SliceShow = typeof SLICE_SHOWS[number];
+
+/** A derived World Map subset carried in a link, orthogonal to `ask.held` and scan leave-out redaction. */
+export interface LinkSlice {
+  /** One or more canonical `system:` or `region:` addresses that seed the slice. */
+  of: string[];
+  /** Strictly the seeds (`only`), downstream (`uses`), upstream (`usedBy`), or directed both (`both`). */
+  show: SliceShow;
+}
+
 /** What is held and what is asked. Each text is an address unless said otherwise. */
 export interface LinkAsk {
   /** The file the Local Map is about. It need not be held. */
@@ -74,6 +88,8 @@ export interface LinkAsk {
   hidden?: FileKind[];
   /** The board's Built on layer. */
   builtOn?: true;
+  /** A derived subset of the World Map board, orthogonal to pinned items and scan leave-out rules. */
+  slice?: LinkSlice;
 }
 
 /** Where the link opens. */
@@ -143,6 +159,7 @@ const ROW: readonly Kind[] = ["row"];
 const PATH_END: readonly Kind[] = ["file", "row", "folder"];
 const READABLE: readonly Kind[] = ["file", "row", "internals", "folder"];
 const DESCRIBED: readonly Kind[] = ["file", "row", "internals"];
+const SLICE_SEED: readonly Kind[] = ["system", "region"];
 const ANYTHING: readonly Kind[] = ["file", "folder", "row", "internals", ...BOARD_KINDS];
 const ARROW = " -> ";
 
@@ -255,7 +272,7 @@ function settings(value: unknown): { kept?: LayoutSettings; dropped: string[] } 
 }
 
 function askOf(value: unknown, names: Names): LinkAsk {
-  const given = group(value, "what is asked", ["subject", "held", "to", "via", "at", "compare", "read", "found", "reachFrom", "group", "when", "hidden", "builtOn"]);
+  const given = group(value, "what is asked", ["subject", "held", "to", "via", "at", "compare", "read", "found", "reachFrom", "group", "when", "hidden", "builtOn", "slice"]);
   const ask: LinkAsk = {};
   if (given.subject !== undefined) ask.subject = address(given.subject, "the subject", FILE, names);
   if (given.held !== undefined) {
@@ -317,6 +334,13 @@ function askOf(value: unknown, names: Names): LinkAsk {
     if (kinds.length > 0) ask.hidden = kinds;
   }
   if (given.builtOn !== undefined) ask.builtOn = only(given.builtOn, "the Built on layer", true);
+  if (given.slice !== undefined) {
+    const slice = group(given.slice, "the board slice", ["of", "show"]);
+    const seeds = [...new Set(list(slice.of, "the slice's seeds").map(each => address(each, "a slice seed", SLICE_SEED, names)))];
+    if (seeds.length === 0) refuse("a board slice names at least one system or region");
+    const show = word(slice.show, "how the board slice reaches", SLICE_SHOWS);
+    ask.slice = { of: seeds, show };
+  }
   return ask;
 }
 

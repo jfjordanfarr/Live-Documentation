@@ -1,8 +1,10 @@
 /** The pinned answer must leave the selected reference and its two ports visible. */
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { expect, it } from "vitest";
 
 import { panelBeside } from "../worldMap/layout";
-import { wirePanelRoom } from "./wire-answers";
+import { wireChoiceCopy, wireFollowLabel, wirePanelRoom } from "./wire-answers";
 
 const phone = { left: 12, top: 12, right: 378, bottom: 547 };
 const size = { width: 366, height: 283.17 };
@@ -28,4 +30,35 @@ it("clears the whole long lane even when that puts the answer over other cards",
 it("keeps controls beside a tall lane if neither horizontal strip is usable", () => {
   const room = { ...phone, right: 720 };
   expect(wirePanelRoom(room, { left: 320, right: 456, top: 20, bottom: 537 }, size)).toEqual({ ...room, right: 320 });
+});
+
+it("uses plain destination-named actions and self-evident stepping labels with zero invented jargon", () => {
+  const go = wireFollowLabel("Globals.cs", "PaymentsController.cs · Post → Globals.cs · PaymentsEnabled (Read)");
+  expect(go.label).toBe("Go to Globals.cs");
+  expect(go.ariaLabel).toContain("→ Globals.cs · PaymentsEnabled");
+  expect(go.label).not.toMatch(/\bFollow\b/u);
+
+  const bundled = wireChoiceCopy(4, -1);
+  expect(bundled.allOption).toBe("All 4 references");
+  expect(bundled.isolateLabel).toBe("One at a time");
+  expect(bundled.showAllLabel).toBe("Show all");
+  expect(bundled.prevAriaLabel).toBe("Previous connection");
+  expect(bundled.nextAriaLabel).toBe("Next connection");
+  expect(bundled.status).toBe("");
+  expect(JSON.stringify(bundled)).not.toMatch(/\bGather\b/u);
+
+  const isolated = wireChoiceCopy(4, 1);
+  expect(isolated.status).toBe("2 of 4 · 3 remaining");
+});
+
+it("pins .wire-choices outside the scrollable .wire-detail container so phone controls never sit below the fold", () => {
+  const ts = fs.readFileSync(path.join(__dirname, "wire-answers.ts"), "utf8");
+  expect(ts).toContain('body.classList.add("wire-answers-body")');
+  expect(ts).toContain('detail.className = "wire-detail"');
+  expect(ts).toContain("detail.scrollTop = 0");
+
+  const css = fs.readFileSync(path.join(__dirname, "../../styles/local.css"), "utf8");
+  expect(css).toMatch(/\.wire-answer-content\.wire-answers-body\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*overflow:\s*hidden;/u);
+  expect(css).toMatch(/\.wire-detail\s*\{[^}]*flex:\s*0 1 auto;[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;/u);
+  expect(css).toMatch(/\.wire-choices\s*\{[^}]*flex:\s*0 0 auto;/u);
 });

@@ -7,7 +7,7 @@ import { localMapStill } from "./still-picture";
 
 const client = "Portal/Services/GatewayClient.cs";
 const controller = "Gateway/Controllers/PaymentsController.cs";
-const printer = (page: Page) => page.getByRole("button", { name: "Print visible map" });
+const printer = (page: Page) => page.getByRole("button", { name: "Export to PDF" });
 
 async function openMap(page: Page, selectedNodeId = client, pinned = false): Promise<void> {
   const snapshot = linkCode({
@@ -129,7 +129,7 @@ test("a larger Structure map reports the sheet count and prints without folding 
   await expect(notice).toBeVisible();
   await expect(notice).toHaveAttribute("role", "dialog");
   await expect(notice).toContainText(`${printed.length} sheets`);
-  await expect(notice.getByRole("button", { name: `Print ${printed.length} sheets`, exact: true })).toBeVisible();
+  await expect(notice.getByRole("button", { name: `Export ${printed.length} sheets`, exact: true })).toBeVisible();
   await notice.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(notice).toHaveCount(0);
   expect(sawNativeDialog).toBe(false);

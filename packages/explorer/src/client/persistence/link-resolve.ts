@@ -28,7 +28,7 @@ import {
 } from "@live-documentation/engine/live-docs/address";
 
 import type { LinkAmbiguous, LinkField, LinkIssue, LinkIssueReason, ScanMismatch } from "../types";
-import type { FileKind, Format4Payload, LinkLook, LinkReading, LinkStart } from "./link-format";
+import type { FileKind, Format4Payload, LinkLook, LinkReading, LinkStart, SliceShow } from "./link-format";
 
 export type { Held, LinkAmbiguous, LinkField, LinkIssue, LinkIssueReason, ScanMismatch };
 
@@ -72,6 +72,12 @@ export type ResolvedLook = Omit<LinkLook, "rows" | "unfolded" | "popped" | "desc
   described: Array<{ of: Address & { kind: "file" | "row" | "internals" }; open: boolean }>;
 };
 
+/** Resolved World Map subset in recipient scan spellings, strictly containing uniquely resolved systems and regions. */
+export interface ResolvedSlice {
+  of: Array<Address & { kind: "system" | "region" }>;
+  show: SliceShow;
+}
+
 /** What resolved uniquely in this scan's own spelling. Pictures read only this, never raw link text. */
 export interface ResolvedLink {
   subject: (Address & { kind: "file" }) | null;
@@ -91,6 +97,8 @@ export interface ResolvedLink {
   when: string | null;
   hidden: ReadonlySet<FileKind>;
   builtOn: boolean;
+  /** Resolved derived World Map subset (`null` when unsliced or when zero seeds resolved). */
+  slice: ResolvedSlice | null;
   start: LinkStart;
   /** Null when the link carried no arrangement state, leaving the recipient's own preferences intact. */
   look: ResolvedLook | null;
@@ -117,6 +125,8 @@ export type ResolvableLink = Format4Payload | Extract<LinkReading, { ok: true }>
 const ARROW = " -> ";
 const SCAN_TAG = /^[0-9a-f]{8}$/u;
 const PATH_START_KINDS: ReadonlySet<Address["kind"]> = new Set(["file", "row", "folder"]);
+// Reported under `held` until `"slice"` is added to `LinkField` in `client/types.ts`.
+const SLICE_ISSUE_FIELD: LinkField = "slice";
 
 function isPathStartAddress(address: Address): address is Address & { kind: "file" | "row" | "folder" } {
   return PATH_START_KINDS.has(address.kind);
@@ -503,6 +513,32 @@ export function resolveLink(
     }
   }
 
+  // 10b. `slice` (derived World Map subset; strictly resolved `system:` / `region:` seeds only)
+  let slice: ResolvedSlice | null = null;
+  if (ask.slice !== undefined) {
+    const resolvedSeeds: Array<Address & { kind: "system" | "region" }> = [];
+    const seenSeeds = new Set<string>();
+    for (const seedText of ask.slice.of) {
+      const parsed = parseAddress(seedText);
+      if (!parsed.ok || (parsed.value.kind !== "system" && parsed.value.kind !== "region")) {
+        notFound.push({ field: SLICE_ISSUE_FIELD, text: seedText, why: "not in this scan" });
+        continue;
+      }
+      const resolved = resolveAddr(parsed.value, seedText, SLICE_ISSUE_FIELD, { allowPast: false, allowDocument: false });
+      if (resolved && (resolved.kind === "system" || resolved.kind === "region")) {
+        const seed: Address & { kind: "system" | "region" } = { kind: resolved.kind, name: resolved.name };
+        const key = formatAddress(seed);
+        if (!seenSeeds.has(key)) {
+          seenSeeds.add(key);
+          resolvedSeeds.push(seed);
+        }
+      }
+    }
+    if (resolvedSeeds.length > 0) {
+      slice = { of: resolvedSeeds, show: ask.slice.show };
+    }
+  }
+
   // 11. `look` (optional as a whole; resolves rows, unfolded, popped, described)
   let look: ResolvedLook | null = null;
   if (payload.look !== undefined) {
@@ -598,6 +634,7 @@ export function resolveLink(
       when,
       hidden: new Set(ask.hidden ?? []),
       builtOn: ask.builtOn === true,
+      slice,
       start: { ...payload.start },
       look
     },

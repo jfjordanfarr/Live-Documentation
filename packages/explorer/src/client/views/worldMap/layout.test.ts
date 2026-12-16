@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlace, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, framePinSubjects, groundCurve, hitPieceFootprint, inRect, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, tokenLabelSteps, unitsToPixels, wallOf, wallPoint } from "./layout";
-import { REST_ELEVATION, TOP_DOWN, bezierAt, fitScreen, pointInPolygon, project, ring, toScreen, type Point2 } from "./projection";
+import { autoPlace, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, framePinSubjects, groundCurve, hitPieceFootprint, inRect, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, shouldResetLabelSlots, silhouette, solidFor, spanWithin, spreadTokens, tokenLabelSteps, unitsToPixels, wallOf, wallPoint } from "./layout";
+import { REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, bezierAt, fitScreen, pointInPolygon, project, ring, toScreen, worldZoomLodBand, type Point2, type WorldZoomLodBand } from "./projection";
 
 describe("solids and placement", () => {
   it("gives every shape word a solid, the tile flat and the drum round", () => {
@@ -474,5 +474,82 @@ describe("a docked hover peek panel", () => {
     for (const box of cornersBlocked) {
       expect(covers(at, box)).toBe(false);
     }
+  });
+});
+
+describe("zoom round-trip label-slot reset and slice top clearance", () => {
+  it("preserves cached label slots across constant-scale orbiting and resets on LOD change or >8% zoom drift", () => {
+    const startK = 56.07 / WORLD_LOD_BASE_PIECE_PX;
+    // Constant-k orbiting keeps prior slots to avoid jitter.
+    expect(shouldResetLabelSlots(startK, startK, "L1", "L1")).toBe(false);
+    expect(shouldResetLabelSlots(startK, startK * 1.05, "L1", "L1")).toBe(false);
+
+    // Relative zoom change > 8% or LOD change invalidates cached offsets.
+    expect(shouldResetLabelSlots(startK, startK * 1.09, "L1", "L1")).toBe(true);
+    expect(shouldResetLabelSlots(startK, startK * 0.91, "L1", "L1")).toBe(true);
+    expect(shouldResetLabelSlots(startK, startK, "L1", "L2")).toBe(true);
+    expect(shouldResetLabelSlots(Number.NaN, startK, "L2", "L1")).toBe(true);
+
+    // Gradual 5% wheel steps from 56.07 px (L2) -> 300.85 px (L3) -> 56.07 px (L2) accumulate against baseline lastSlotK and reset cleanly.
+    const startLod = worldZoomLodBand(WORLD_LOD_BASE_PIECE_PX * startK);
+    let baselineK = startK;
+    let baselineLod: WorldZoomLodBand = startLod;
+    let resets = 0;
+    const zoomSteps: number[] = [];
+    for (let i = 0; i <= 35; i += 1) zoomSteps.push(startK * Math.pow(300.85 / 56.07, i / 35));
+    for (let i = 34; i >= 0; i -= 1) zoomSteps.push(startK * Math.pow(300.85 / 56.07, i / 35));
+    for (const k of zoomSteps) {
+      const lod = worldZoomLodBand(WORLD_LOD_BASE_PIECE_PX * k, baselineLod);
+      if (shouldResetLabelSlots(baselineK, k, baselineLod, lod)) {
+        resets += 1;
+        baselineK = k;
+        baselineLod = lod;
+      }
+    }
+    expect(resets).toBeGreaterThanOrEqual(10);
+    expect(baselineLod).toBe(startLod);
+  });
+
+  it("refuses to cache extreme zoomed/off-screen side shifts while keeping normal label moves cacheable", () => {
+    for (const move of [...labelMoves([0, -14], [0, -0.25, 0.25, -0.5, 0.5]), { rise: 60, shift: 1.5 }]) {
+      expect(isCacheableLabelMove(move)).toBe(true);
+    }
+    expect(isCacheableLabelMove({ rise: 264, shift: -4.2 })).toBe(false);
+    expect(isCacheableLabelMove({ rise: 0, shift: 3.1 })).toBe(false);
+    expect(isCacheableLabelMove({ rise: 140, shift: 0 })).toBe(false);
+  });
+
+  it("keeps a small 2-piece Cloud slice's top piece label clear of the top HUD and bottom dock", () => {
+    const camera = { theta: 0, phi: REST_ELEVATION };
+    const portal = placePiece("portal", "cube", [120, 120]);
+    const gateway = placePiece("gateway", "cube", [360, 180]);
+    const pieces = [portal, gateway];
+    const pivot = { x: 240, y: 150 };
+    const bounds = pieces.flatMap((piece) => corners(piece));
+    const width = 1280;
+    const height = 720;
+    const hudBottom = 56;
+    const dockHeight = 220;
+    const minTop = hudBottom + 8;
+    const maxBottom = height - dockHeight - 8;
+
+    // Raw fitScreen over ground corners clips portal's floating cube label above minTop when pinned dock is open.
+    const raw = fitScreen(camera, pivot, bounds, { width, height: height - hudBottom - dockHeight }, 40);
+    raw.y += hudBottom;
+    const rawTopLabel = Math.min(...pieces.map((p) => toScreen(raw, labelAnchor(camera, pivot, p))[1] - 44));
+    expect(rawTopLabel).toBeLessThan(minTop);
+
+    // ensureTopLabelClearance guarantees every piece label sits >= minTop and every silhouette sits <= maxBottom.
+    const safe = ensureTopLabelClearance(camera, pivot, raw, pieces, minTop, maxBottom, width);
+    for (const piece of pieces) {
+      const labelTop = toScreen(safe, labelAnchor(camera, pivot, piece))[1] - 44;
+      const silBottom = Math.max(...silhouette(camera, pivot, piece).map((pt) => toScreen(safe, pt)[1])) + 12;
+      expect(labelTop).toBeGreaterThanOrEqual(minTop - 1e-6);
+      expect(silBottom).toBeLessThanOrEqual(maxBottom + 1e-6);
+    }
+
+    // A full board whose labels already clear minTop is left completely unchanged.
+    const alreadyClear = { ...safe, k: safe.k * 0.5, y: safe.y + 80 };
+    expect(ensureTopLabelClearance(camera, pivot, alreadyClear, pieces, minTop, maxBottom, width)).toBe(alreadyClear);
   });
 });

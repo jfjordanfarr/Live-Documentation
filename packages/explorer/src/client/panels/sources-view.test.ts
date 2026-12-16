@@ -11,7 +11,9 @@ import {
   renderBundledTreeNode,
   renderHistoryRow,
   renderReadingStops,
-  resolveBlankScannerHref
+  renderWalkthroughsSection,
+  resolveBlankScannerHref,
+  resolveStaticWalkthroughs
 } from "./sources-view";
 
 describe("resolveBlankScannerHref", () => {
@@ -197,5 +199,76 @@ describe("formatSourcesFactsForAgent", () => {
     expect(text).toContain("````json");
     expect(text).toContain('"untrustedData": true');
     expect(text).toContain('"kind": "knowledge-center-facts"');
+  });
+});
+
+describe("resolveStaticWalkthroughs and renderWalkthroughsSection", () => {
+  it("resolves curated sample walkthroughs cleanly on localhost and GitHub Pages subpaths and marks the current page", () => {
+    const atRoot = resolveStaticWalkthroughs({
+      blankScannerHref: "/Live-Documentation/live-documentation-scanner.html",
+      locationHref: "https://example.github.io/Live-Documentation/?view=sources",
+      rootName: "Live-Documentation",
+      hasSampleStarts: true
+    });
+    expect(atRoot.map(item => [item.id, item.href, item.current])).toEqual([
+      ["live-documentation", "/Live-Documentation/", true],
+      ["estate", "/Live-Documentation/samples/estate/", false],
+      ["history", "/Live-Documentation/samples/history/", false],
+      ["rosetta-typescript", "/Live-Documentation/samples/rosetta/typescript/", false]
+    ]);
+
+    const insideEstate = resolveStaticWalkthroughs({
+      blankScannerHref: "/Live-Documentation/samples/estate/live-documentation-scanner.html",
+      locationHref: "https://example.github.io/Live-Documentation/samples/estate/?view=world",
+      rootName: "estate"
+    });
+    expect(insideEstate.map(item => [item.id, item.href, item.current])).toEqual([
+      ["live-documentation", "/Live-Documentation/", false],
+      ["estate", "/Live-Documentation/samples/estate/", true],
+      ["history", "/Live-Documentation/samples/history/", false],
+      ["rosetta-typescript", "/Live-Documentation/samples/rosetta/typescript/", false]
+    ]);
+
+    const html = renderWalkthroughsSection(insideEstate);
+    expect(html).toContain('data-section="walkthroughs"');
+    expect(html).toContain('<a class="sources-file" href="/Live-Documentation/">Live Documentation</a>');
+    expect(html).toContain('<span class="sources-file" aria-current="page">Multi-Service Estate</span>');
+    expect(html).toContain(">Here<");
+    expect(html).toContain('href="/Live-Documentation/samples/history/"');
+    expect(html).toContain('href="/Live-Documentation/samples/rosetta/typescript/"');
+  });
+
+  it("never renders walkthrough links in standalone file:// copies, in-page scans, read-only shares, or unrelated repos", () => {
+    expect(resolveStaticWalkthroughs({
+      blankScannerHref: "./live-documentation-scanner.html",
+      locationHref: "file:///tmp/explorer/index.html",
+      rootName: "Live-Documentation",
+      hasSampleStarts: true
+    })).toEqual([]);
+
+    expect(resolveStaticWalkthroughs({
+      blankScannerHref: "/live-documentation-scanner.html",
+      locationHref: "http://127.0.0.1:8766/",
+      scannedInPage: true,
+      rootName: "Live-Documentation",
+      hasSampleStarts: true
+    })).toEqual([]);
+
+    expect(resolveStaticWalkthroughs({
+      blankScannerHref: "/live-documentation-scanner.html",
+      locationHref: "http://127.0.0.1:8766/",
+      readOnlyShare: true,
+      rootName: "Live-Documentation",
+      hasSampleStarts: true
+    })).toEqual([]);
+
+    expect(resolveStaticWalkthroughs({
+      blankScannerHref: "/live-documentation-scanner.html",
+      locationHref: "https://internal.corp.example/billing/",
+      rootName: "billing-service",
+      hasSampleStarts: false
+    })).toEqual([]);
+
+    expect(renderWalkthroughsSection([])).toBe("");
   });
 });

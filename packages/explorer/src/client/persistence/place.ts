@@ -15,7 +15,7 @@ import { formatAddress, parseAddress } from "@live-documentation/engine/live-doc
 import { readLinkText, type Format4Payload } from "./link-format";
 import { readPlainAddress } from "./plain-address";
 
-const EMPTY_PLACE = JSON.stringify(["", null, "", [], [], [], "", false, []]);
+const EMPTY_PLACE = JSON.stringify(["", null, "", [], [], [], "", false, [], []]);
 
 function payloadFromSearch(search: string): Format4Payload | null {
   const params = new URLSearchParams(search);
@@ -60,6 +60,9 @@ export function placeOf(search: string): string {
   const compare = ask.compare !== undefined
     ? [ask.compare.rows[0], ask.compare.rows[1], ask.compare.with]
     : [];
+  const slice = ask.slice !== undefined
+    ? [ask.slice.show, ...ask.slice.of]
+    : [];
 
-  return JSON.stringify([start.picture, roomArranged, subject, folders, path, reader, found, group, compare]);
+  return JSON.stringify([start.picture, roomArranged, subject, folders, path, reader, found, group, compare, slice]);
 }

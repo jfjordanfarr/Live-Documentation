@@ -270,11 +270,11 @@ describe("3D spatial perspective lighting (2026-12-07)", () => {
     expect(uniforms.uWindowCount.value).toBe(MAX_WINDOW_ANCHORS);
     expect(uniforms.uWindowPos.value[3].x).toBe(30);
 
-    expect(OPTICAL_DEFOCUS_TREATMENTS).toEqual(["clear", "frost", "dof", "original"]);
-    expect(OPTICAL_DEFOCUS_TREATMENTS.map(defocusTreatmentCode)).toEqual([0, 1, 2, 3]);
+    expect(OPTICAL_DEFOCUS_TREATMENTS).toEqual(["clear", "frost", "dof", "dof-pure", "original"]);
+    expect(OPTICAL_DEFOCUS_TREATMENTS.map(defocusTreatmentCode)).toEqual([0, 1, 2, 4, 3]);
   });
 
-  it("includes continuous window-anchor aiming, dim-receiver rest crown lift, neighbor bounce with olive-drab guard, and switchable defocus modes in the sphere shader", () => {
+  it("includes continuous window-anchor aiming, dim-receiver rest crown lift, neighbor bounce with olive-drab guard, and switchable defocus modes including pure-optical DoF", () => {
     expect(DOOR_BOUNCE_OPACITY_FLOOR).toBe(0.20);
     expect(MAX_DOOR_LIGHTS).toBe(8);
     expect(SPATIAL_LIGHTING_FRAGMENT).toContain("uWindowPos");
@@ -287,5 +287,32 @@ describe("3D spatial perspective lighting (2026-12-07)", () => {
     expect(SPATIAL_LIGHTING_FRAGMENT).toContain("uDefocusMode");
     expect(SPATIAL_LIGHTING_FRAGMENT).toContain("uFocusPass");
     expect(SPATIAL_LIGHTING_FRAGMENT).toContain("smoothstep(0.08, 0.32, vSpatialOpacity)");
+    // Pure-optical DoF separates spOriginal (3) from spDofPure (4), keeps full physical opacity with near-lens calm,
+    // skips Step 5 desaturation/dimming, and gently lifts bounce visibility while keeping Paper cap <= 0.28.
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("bool spOriginal = uDefocusMode > 2.5 && uDefocusMode < 3.5;");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("bool spDofPure = uDefocusMode > 3.5;");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("0.92 * spVisGate * spLensCalm");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("if (!spOriginal && !spDofPure && uDimmingActive > 0.5 && vSpatialOpacity < uFocusCutoff)");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("clamp(length(spCleanLight) * 0.30 * spRimLift * spBounceRecv * spEmitterDamp, 0.0, 0.28)");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("1.22 * spRimLift * spBounceRecv * spEmitterDamp");
+  });
+
+  it("keeps dimmed unfocused doorways and clusters physically emitting in pure-optical DoF mode", () => {
+    const dimmedDoor = { x: 100, y: 20, z: -40, radius: 6, r: 0.2, g: 0.6, b: 0.9, opacity: 0.14 };
+    const invisibleDoor = { x: -100, y: 20, z: -40, radius: 6, r: 0.2, g: 0.6, b: 0.9, opacity: 0.005 };
+    expect(computeDoorLights([dimmedDoor, invisibleDoor], GRAPHITE_VIVID, "sun")).toEqual([]);
+    const pureDoors = computeDoorLights([dimmedDoor, invisibleDoor], GRAPHITE_VIVID, "sun", MAX_DOOR_LIGHTS, { pureOptical: true });
+    expect(pureDoors).toHaveLength(1);
+    expect(pureDoors[0].x).toBeCloseTo(100, 4);
+    expect(pureDoors[0].intensity).toBeGreaterThan(0.8);
+
+    const dimmedCluster = [
+      { x: 50, y: 10, z: 20, radius: 6, r: 0.1, g: 0.5, b: 0.9, opacity: 0.14 },
+      { x: 58, y: 12, z: 24, radius: 6, r: 0.1, g: 0.5, b: 0.9, opacity: 0.14 }
+    ];
+    expect(computeClusterLights(dimmedCluster)).toEqual([]);
+    const pureClusters = computeClusterLights(dimmedCluster, 6, { pureOptical: true });
+    expect(pureClusters).toHaveLength(1);
+    expect(pureClusters[0].intensity).toBeGreaterThan(0.5);
   });
 });

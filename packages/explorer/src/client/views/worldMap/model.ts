@@ -9,7 +9,7 @@
  */
 
 import { isReference, type Address, type Held } from "@live-documentation/engine/live-docs/address";
-import { legendFor, SHAPES, TINTS, type Board } from "@live-documentation/engine/live-docs/board";
+import { isSafeExternalBoardUrl, legendFor, safeBoardLinks, SHAPES, TINTS, type Board, type BoardLink } from "@live-documentation/engine/live-docs/board";
 import { declaredWireId, type BoardGraph, type BoardThing, type Wire, type WireBasis, type WireDoor, type WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
@@ -18,6 +18,28 @@ import type { Point2 } from "./projection";
 
 /** The tints a region may be drawn in, light on the white board and deep on the dark one. */
 export type Tint = "blue" | "orange" | "green" | "grey" | "violet" | "rose";
+
+/** An authored external hyperlink on a board piece (validated strictly to `http:` / `https:`). */
+export type ExternalLink = BoardLink;
+
+/** Validates that an external link satisfies the board's strict `http://` / `https://` web-link contract. */
+export function isSafeExternalUrl(raw: string): boolean {
+  return isSafeExternalBoardUrl(raw);
+}
+
+/** Filters an optional authored `links` list to clean `{ label, url }` entries passing {@link isSafeExternalBoardUrl}. */
+export function sanitizeExternalLinks(raw: unknown): ExternalLink[] {
+  if (!Array.isArray(raw)) return [];
+  const candidates: BoardLink[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) continue;
+    const record = item as { label?: unknown; url?: unknown };
+    if (typeof record.label === "string" && typeof record.url === "string") {
+      candidates.push({ label: record.label, url: record.url });
+    }
+  }
+  return safeBoardLinks(candidates);
+}
 
 /** A thing drawn as a solid on the board. */
 export interface WorldPiece extends Pick<BoardThing, "folder" | "files" | "doors" | "standsOn" | "ghosts" | "incidental"> {
@@ -29,6 +51,8 @@ export interface WorldPiece extends Pick<BoardThing, "folder" | "files" | "doors
   symbols: number;
   /** No From clause. The board can describe a plan or an existing system outside this scan. */
   imagined: boolean;
+  /** Authored external hyperlinks (`http:` / `https:`), rendered distinctly from in-map navigation pills. */
+  links?: readonly ExternalLink[];
 }
 
 /** A thing that holds things, drawn as a tinted region around them. */
@@ -131,6 +155,7 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
     .map((entry) => {
       const legend = legendFor(board, entry.thing.kind);
       const shape = legend && SHAPES.has(legend.as) ? (legend.as as Shape) : "cube";
+      const links = sanitizeExternalLinks(entry.links ?? entry.thing.links);
       return {
         name: entry.thing.name,
         kind: entry.thing.kind,
@@ -143,7 +168,8 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
         standsOn: entry.standsOn,
         ghosts: entry.ghosts,
         incidental: entry.incidental,
-        imagined: entry.thing.from === undefined
+        imagined: entry.thing.from === undefined,
+        ...(links.length > 0 ? { links } : {})
       };
     });
   const pieceNames = new Set(pieces.map((piece) => piece.name));
@@ -187,6 +213,166 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
   }
 
   return { title: board.title, pieces, regions, roads, crossings, tokens, positions, issues };
+}
+
+/** How a derived World Map slice expands from its seeded systems or regions. */
+export type WorldSliceShow = "only" | "uses" | "usedBy" | "both";
+
+/** A derived subset of a World Map board, orthogonal to pinned items and scan leave-out rules. */
+export interface WorldSlice {
+  /** Seed names: bare piece/region names or canonical `system:<name>` / `region:<name>` addresses. */
+  of: readonly string[];
+  /** Strictly the seeds (`only`), downstream (`uses`), upstream (`usedBy`), or directed both (`both`). */
+  show: WorldSliceShow;
+}
+
+/** A wire crossing the boundary of a derived slice: one endpoint stands inside, the other outside. */
+export interface BoundaryRoad {
+  road: WorldRoad;
+  /** The piece inside the slice. */
+  inside: string;
+  /** The piece outside the slice. */
+  outside: string;
+  /** Whether the inside piece calls/depends on the outside piece (`"outgoing"`) or vice versa (`"incoming"`). */
+  direction: "outgoing" | "incoming";
+}
+
+/** Result of deriving a subset from a full {@link WorldModel}, preserving exact IDs, coordinates, and honest hidden counts. */
+export interface SlicedWorldModel {
+  model: WorldModel;
+  /** Resolved seed piece names that started the slice. */
+  seedPieces: string[];
+  /** Total pieces on the full unsliced board. */
+  totalCount: number;
+  /** Pieces kept in the derived slice. */
+  shownCount: number;
+  /** Pieces excluded outside the slice (`totalCount - shownCount`). */
+  hiddenCount: number;
+  /** Roads crossing between an included piece and an excluded piece, for honest boundary indicators. */
+  boundaryRoads: BoundaryRoad[];
+}
+
+/**
+ * Derives a subset of `model` for `slice`, using directed BFS (`uses` downstream, `usedBy` upstream, or `both` as
+ * the union of both directed walks without sideways bleed across shared hubs). Prunes empty regions cleanly, preserves
+ * exact piece IDs and coordinates, and reports exact hidden counts and boundary crossings.
+ */
+export function sliceWorldModel(model: WorldModel, slice: WorldSlice): SlicedWorldModel {
+  const pieceNames = new Set(model.pieces.map((piece) => piece.name));
+  const regionByName = new Map(model.regions.map((region) => [region.name, region]));
+  const seedSet = new Set<string>();
+
+  for (const raw of slice.of) {
+    if (raw.startsWith("system:")) {
+      const name = raw.slice("system:".length);
+      if (pieceNames.has(name)) seedSet.add(name);
+    } else if (raw.startsWith("region:")) {
+      const name = raw.slice("region:".length);
+      const region = regionByName.get(name);
+      if (region) {
+        for (const piece of region.pieces) seedSet.add(piece);
+      }
+    } else if (pieceNames.has(raw)) {
+      seedSet.add(raw);
+    } else {
+      const region = regionByName.get(raw);
+      if (region) {
+        for (const piece of region.pieces) seedSet.add(piece);
+      }
+    }
+  }
+
+  const included = new Set(seedSet);
+  if (slice.show !== "only" && seedSet.size > 0) {
+    const outgoing = new Map<string, string[]>();
+    const incoming = new Map<string, string[]>();
+    for (const road of model.roads) {
+      if (road.incidental) continue;
+      let outs = outgoing.get(road.from);
+      if (!outs) { outs = []; outgoing.set(road.from, outs); }
+      outs.push(road.to);
+      let ins = incoming.get(road.to);
+      if (!ins) { ins = []; incoming.set(road.to, ins); }
+      ins.push(road.from);
+    }
+    const walk = (adj: ReadonlyMap<string, readonly string[]>): void => {
+      const visited = new Set(seedSet);
+      const queue = [...seedSet];
+      for (let i = 0; i < queue.length; i += 1) {
+        const current = queue[i];
+        for (const next of adj.get(current) ?? []) {
+          if (!visited.has(next)) {
+            visited.add(next);
+            included.add(next);
+            queue.push(next);
+          }
+        }
+      }
+    };
+    if (slice.show === "uses" || slice.show === "both") walk(outgoing);
+    if (slice.show === "usedBy" || slice.show === "both") walk(incoming);
+  }
+
+  const pieces = model.pieces.filter((piece) => included.has(piece.name));
+  const roads: WorldRoad[] = [];
+  const boundaryRoads: BoundaryRoad[] = [];
+  for (const road of model.roads) {
+    const fromIn = included.has(road.from);
+    const toIn = included.has(road.to);
+    if (fromIn && toIn) {
+      roads.push(road);
+    } else if (fromIn !== toIn) {
+      boundaryRoads.push({
+        road,
+        inside: fromIn ? road.from : road.to,
+        outside: fromIn ? road.to : road.from,
+        direction: fromIn ? "outgoing" : "incoming"
+      });
+    }
+  }
+
+  // Prune empty regions cleanly (including nested child regions) and rewrite each kept region's holds/pieces.
+  const keptRegionNames = new Set(
+    model.regions
+      .filter((region) => region.pieces.some((piece) => included.has(piece)))
+      .map((region) => region.name)
+  );
+  const regions: WorldRegion[] = model.regions
+    .filter((region) => keptRegionNames.has(region.name))
+    .map((region) => ({
+      ...region,
+      holds: region.holds.filter((name) => included.has(name) || keptRegionNames.has(name)),
+      pieces: region.pieces.filter((piece) => included.has(piece))
+    }));
+
+  const crossings = model.crossings.filter(
+    (crossing) => keptRegionNames.has(crossing.from) && keptRegionNames.has(crossing.to)
+  );
+  const tokens: WorldToken[] = model.tokens
+    .map((token) => ({ ...token, users: token.users.filter((user) => included.has(user)) }))
+    .filter((token) => token.users.length > 1);
+  const positions = new Map<string, Point2>();
+  for (const [name, point] of model.positions) {
+    if (included.has(name)) positions.set(name, point);
+  }
+
+  return {
+    model: {
+      title: model.title,
+      pieces,
+      regions,
+      roads,
+      crossings,
+      tokens,
+      positions,
+      issues: [...model.issues]
+    },
+    seedPieces: [...seedSet],
+    totalCount: model.pieces.length,
+    shownCount: pieces.length,
+    hiddenCount: model.pieces.length - pieces.length,
+    boundaryRoads
+  };
 }
 
 /** What the pointer, keyboard or pin is on: enough for pure rules to tell which connections belong to it. */

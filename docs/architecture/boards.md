@@ -1,6 +1,6 @@
 # Boards
 
-_Current as of 2026-12-14. Audience: contributors. Defines the board markdown file grammar, lint rules, and how `boardGraph.ts` and `estateGraph.ts` join a board to scanned graphs. For the World Map UI, sky theme, and multi-repository onboarding, see [World Map](world-map.md)._
+_Current as of 2026-12-16. Audience: contributors. Defines the board markdown file grammar, lint rules, and how `boardGraph.ts` and `estateGraph.ts` join a board to scanned graphs. For the World Map UI, sky theme, and multi-repository onboarding, see [World Map](world-map.md)._
 
 ## Purpose
 
@@ -21,7 +21,7 @@ Describe the board text: what a person declares about an estate in one small mar
 | --- | --- | --- |
 | Metadata | `- Layer: 3` | One layer above a file's Live Doc. |
 | Authored | `### Purpose`, `### Notes`, prose | What the board is for and what a reader must know. |
-| Things | `` #### `name` `` then `- Kind:`, `- From:`, `- Serves:`, `- Holds:` in order | Name of letters, digits, `_`, `-`; kind of the same characters; path in backticks; doors as `` `name` (kind) ``; held names in backticks. Every field is optional. |
+| Things | `` #### `name` `` then `- Kind:`, `- From:`, `- Serves:`, `- Holds:`, `- Links:` in order | Name of letters, digits, `_`, `-`; kind of the same characters; path in backticks; doors as `` `name` (kind) ``; held names in backticks; external web links as `[label](https://...)` or bare `https://...` separated by `, ` (strict `http://`/`https://` without credentials or control characters). Every field is optional. |
 | Connections | `` - `a` to `b` `` or `` - `a` to `b.door` ``, optionally `` over `technology` `` | Declared wire (`basis: "declared"`). The first dot splits piece name from door name. |
 | Connections | `` - `a` depends on `b` ``, optionally `` over `technology` `` | Declared dependency between pieces, drawn on the ground. It cannot join regions or name a door. |
 | Legend | `` - `kind` as word `` | Built-in shape or tint name. Omitted when empty. |
@@ -31,7 +31,7 @@ Empty `Things` or `Connections` sections read `_No things declared_` or `_No con
 
 ## What lint checks
 
-`lintBoard` checks syntactic and structural invariants: unique names; every name referenced by `Holds`, `Connections`, or `Layout` is declared; a piece is held by at most one region with no cycles; door kinds are valid opening kinds; legend words are built-in shapes or tints; layout names each piece at most once; no self-connections. Graph-dependent checks run during the join and report issues without refusing the board: a `From` with no docs, a `From` outside the workspace, or a declared connection targeting a door the target neither serves nor declares.
+`lintBoard` checks syntactic and structural invariants: unique names; every name referenced by `Holds`, `Connections`, or `Layout` is declared; a piece is held by at most one region with no cycles; door kinds are valid opening kinds; external `- Links:` entries use safe labels and `http://`/`https://` URLs with no embedded credentials, whitespace, backslashes, or control/bidi characters (rejected silently from `BoardThing.links` in `boardGraph.ts` too, without echoing hostile payloads); legend words are built-in shapes or tints; layout names each piece at most once; no self-connections. Graph-dependent checks run during the join and report issues without refusing the board: a `From` with no docs, a `From` outside the workspace, or a declared connection targeting a door the target neither serves nor declares.
 
 ## Where a board meets the graph
 

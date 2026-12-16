@@ -1,7 +1,20 @@
 /** Check the board a person writes against the parser, writer and consistency checks. */
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_LEGEND, legendFor, lintBoard, parseBoard, renderBoard, type Board } from "./board";
+import {
+  DEFAULT_LEGEND,
+  isSafeExternalBoardUrl,
+  legendFor,
+  lintBoard,
+  MAX_BOARD_LINK_LABEL_LENGTH,
+  MAX_BOARD_LINK_URL_LENGTH,
+  parseBoard,
+  renderBoard,
+  safeBoardLinks,
+  type Board
+} from "./board";
 
 const AUTHORED = "### Purpose\nThe estate.\n\n### Notes\nNone.";
 
@@ -188,5 +201,238 @@ describe("legendFor", () => {
     expect(legendFor(board, "database")).toEqual(DEFAULT_LEGEND.find((entry) => entry.kind === "database"));
     expect(legendFor(board, "storefront")).toBeUndefined();
     expect(legendFor(board, undefined)).toBeUndefined();
+  });
+});
+
+describe("authored external links on board things", () => {
+  it("round-trips - Links: on scanned pieces, dark unscanned third-party pieces, and regions", () => {
+    const board: Board = {
+      title: "Delivery",
+      layer: 3,
+      authored: AUTHORED,
+      things: [
+        {
+          name: "CLOUD",
+          kind: "cloud",
+          serves: [],
+          holds: ["portal", "third-party-idp"],
+          links: [{ label: "Cloud overview", url: "https://example.com/wiki/cloud" }]
+        },
+        {
+          name: "portal",
+          kind: "web",
+          from: "Portal",
+          serves: [],
+          holds: [],
+          links: [
+            { label: "Repository (main)", url: "https://tfs.example.com:8443/DefaultCollection/Pay/_git/Portal?version=GBmain" },
+            { label: "Topic (v2)", url: "https://example.com/wiki/Payments_(v2)?tags=a,b" }
+          ]
+        },
+        {
+          name: "third-party-idp",
+          kind: "service",
+          serves: [{ name: "POST oauth/token", kind: "route" }],
+          holds: [],
+          links: [
+            { label: "Vendor status", url: "https://status.example.com/" },
+            { label: "Runbook", url: "https://example.com/runbooks/idp#failover" }
+          ]
+        }
+      ],
+      connections: [{ from: "portal", to: "third-party-idp", door: "POST oauth/token" }],
+      legend: [],
+      layout: []
+    };
+
+    const rendered = renderBoard(board);
+    expect(rendered).toContain("- Links: [Repository (main)](https://tfs.example.com:8443/DefaultCollection/Pay/_git/Portal?version=GBmain), [Topic (v2)](https://example.com/wiki/Payments_(v2)?tags=a,b)");
+    expect(rendered).toContain("- Links: [Vendor status](https://status.example.com/), [Runbook](https://example.com/runbooks/idp#failover)");
+    const reparsed = parseBoard(rendered);
+    expect(reparsed).toEqual(board);
+    expect(renderBoard(reparsed)).toBe(rendered);
+    expect(lintBoard(reparsed)).toEqual([]);
+  });
+
+  it("accepts multiple - Links: lines and bare http(s) URLs without leaking query parameters into derived labels", () => {
+    const text = [
+      "# Links variants",
+      "",
+      "## Metadata",
+      "- Layer: 3",
+      "",
+      "## Authored",
+      "### Purpose",
+      "Test variants.",
+      "",
+      "## Declared",
+      "",
+      "### Things",
+      "",
+      "#### `vendor-api`",
+      "- Kind: service",
+      "- Links: https://example.com/docs/api/?token=secret_query, [Main branch](https://example.com/org/vendor)",
+      "- Links: http://intranet.example.com/runbooks/vendor",
+      "",
+      "### Connections",
+      "_No connections declared_",
+      ""
+    ].join("\n");
+
+    const parsed = parseBoard(text);
+    expect(parsed.things[0].links).toEqual([
+      { label: "example.com/docs/api", url: "https://example.com/docs/api/?token=secret_query" },
+      { label: "Main branch", url: "https://example.com/org/vendor" },
+      { label: "intranet.example.com/runbooks/vendor", url: "http://intranet.example.com/runbooks/vendor" }
+    ]);
+    expect(lintBoard(parsed)).toEqual([]);
+    expect(parseBoard(renderBoard(parsed))).toEqual(parsed);
+  });
+
+  it.each([
+    ["empty label", "- Links: [](https://example.com)\n", "empty link label or URL"],
+    ["empty url", "- Links: [Repo]()\n", "empty link label or URL"],
+    ["unclosed parenthesis", "- Links: [Repo](https://example.com\n", "unclosed link URL"],
+    ["trailing comma", "- Links: [Repo](https://example.com), \n", "expected \", \" between links"],
+    ["bare non-url text", "- Links: not a link\n", "unexpected link"],
+    ["bare javascript scheme", "- Links: javascript:alert(1)\n", "unexpected link"],
+    ["bare protocol-relative UNC", "- Links: //corp-server/share\n", "unexpected link"]
+  ])("refuses malformed Links syntax (%s)", (_label, line, detail) => {
+    const text = [
+      "# Bad links",
+      "",
+      "## Metadata",
+      "- Layer: 3",
+      "",
+      "## Authored",
+      "### Purpose",
+      "X.",
+      "",
+      "## Declared",
+      "",
+      "### Things",
+      "",
+      "#### `svc`",
+      line.trimEnd(),
+      "",
+      "### Connections",
+      "_No connections declared_",
+      ""
+    ].join("\n");
+    expect(() => parseBoard(text)).toThrow(detail);
+  });
+
+  it("enforces the strict http/https allowlist in isSafeExternalBoardUrl and safeBoardLinks", () => {
+    for (const allowed of [
+      "https://github.com/jfjordanfarr/Live-Documentation",
+      "HTTPS://example.com/path/to/doc?a=1&b=2#section",
+      "http://intranet.example.com:8080/tfs/DefaultCollection/_git/Payments",
+      "https://example.com/wiki/Payments_(v2)"
+    ]) {
+      expect(isSafeExternalBoardUrl(allowed), allowed).toBe(true);
+    }
+
+    const rejected = [
+      "javascript:alert(1)",
+      "JavaScript:void(0)",
+      "data:text/html,<script>alert(1)</script>",
+      "file:///etc/passwd",
+      "file://corp-server/share/readme.md",
+      "vbscript:msgbox(1)",
+      "blob:https://example.com/1234",
+      "mailto:ops@example.com",
+      "vscode://file/etc/passwd",
+      "ms-word:ofe|u|https://example.com/a.docx",
+      "ftp://example.com/archive.zip",
+      "git://example.com/repo.git",
+      "ssh://git@example.com/repo.git",
+      "//corp-server/share",
+      "///etc/passwd",
+      "https:no-slashes.example.com",
+      "http:///empty-host",
+      "../relative.md",
+      "/root-relative",
+      "",
+      "   ",
+      "https://user:secret@example.com/repo",
+      "https://token@example.com/repo",
+      "https://example.com/a\r\nInjected: yes",
+      "https://example.com/a\nb",
+      "https://example.com/a\tb",
+      "https://example.com/has space",
+      "https://example.com\\backslash",
+      "https://example.com/\u0000nul",
+      "https://example.com/\u001b[31mansi",
+      "https://example.com/\u202ebidi",
+      " https://example.com/leading",
+      "https://example.com/trailing ",
+      `https://example.com/${"a".repeat(MAX_BOARD_LINK_URL_LENGTH)}`
+    ];
+
+    for (const url of rejected) {
+      expect(isSafeExternalBoardUrl(url), JSON.stringify(url.slice(0, 48))).toBe(false);
+    }
+
+    const filtered = safeBoardLinks([
+      { label: "  Good repo  ", url: "https://example.com/good" },
+      { label: "XSS", url: "javascript:alert(1)" },
+      { label: "UNC", url: "//corp/share" },
+      { label: "Creds", url: "https://user:pass@example.com/repo" },
+      { label: "   ", url: "https://example.com/empty-label" },
+      { label: "Bad\u202elabel", url: "https://example.com/bidi-label" },
+      { label: "x".repeat(MAX_BOARD_LINK_LABEL_LENGTH + 1), url: "https://example.com/long-label" }
+    ]);
+    expect(filtered).toEqual([{ label: "Good repo", url: "https://example.com/good" }]);
+  });
+
+  it("reports unsafe or invalid URLs and labels in lintBoard without echoing credentials or raw hostile URLs", () => {
+    const board: Board = {
+      title: "Hostile board",
+      layer: 3,
+      authored: AUTHORED,
+      things: [
+        {
+          name: "third-party",
+          kind: "service",
+          serves: [],
+          holds: [],
+          links: [
+            { label: "Runbook", url: "https://example.com/ok" },
+            { label: "Script", url: "javascript:alert(1)" },
+            { label: "Data", url: "data:text/html,boom" },
+            { label: "Local", url: "file:///etc/passwd" },
+            { label: "Share", url: "//corp-server/share" },
+            { label: "Creds", url: "https://alice:TOP_SECRET_TOKEN_99@example.com/repo" },
+            { label: "CRLF", url: "https://example.com/path\r\nFake: header" },
+            { label: "Spoof\u202eLabel", url: "https://example.com/ok-url" }
+          ]
+        }
+      ],
+      connections: [],
+      legend: [],
+      layout: []
+    };
+
+    const messages = lintBoard(board).map((issue) => issue.message);
+    expect(messages).toHaveLength(7); // 6 unsafe URLs + 1 invalid bidi label
+    const joined = messages.join("\n");
+    expect(joined).toContain('third-party has link "Script"');
+    expect(joined).toContain('third-party has link "Creds"');
+    expect(joined).toContain("third-party has a link with an invalid label");
+    expect(joined).not.toContain("TOP_SECRET_TOKEN_99");
+    expect(joined).not.toContain("javascript:");
+    expect(joined).not.toContain("Fake: header");
+    expect(joined).not.toContain("\u202e");
+  });
+
+  it("keeps the checked-in repository board and estate fixture board valid and round-trippable", () => {
+    const rootDir = path.resolve(__dirname, "..", "..", "..", "..");
+    for (const rel of ["board.md", "tests/integration/programs/csharp/estate/board.md"]) {
+      const raw = fs.readFileSync(path.join(rootDir, rel), "utf8");
+      const parsed = parseBoard(raw);
+      expect(lintBoard(parsed), rel).toEqual([]);
+      expect(renderBoard(parsed), rel).toBe(raw);
+      expect(parsed.things.some((thing) => (thing.links?.length ?? 0) > 0), `${rel} carries authored external links`).toBe(true);
+    }
   });
 });

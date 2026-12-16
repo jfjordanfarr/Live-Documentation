@@ -28,6 +28,7 @@ Only the repository has a folder in this scan. The other pieces and their connec
 #### `live-documentation`
 - Kind: repository
 - From: `.`
+- Links: [GitHub repository](https://github.com/jfjordanfarr/Live-Documentation), [Main branch](https://github.com/jfjordanfarr/Live-Documentation/tree/main)
 
 #### `github-actions`
 - Kind: runner
@@ -35,6 +36,7 @@ Only the repository has a folder in this scan. The other pieces and their connec
 #### `github-pages`
 - Kind: site
 - Serves: `https://jfjordanfarr.github.io/Live-Documentation/live-documentation-scanner.html` (address)
+- Links: [Live Explorer](https://jfjordanfarr.github.io/Live-Documentation/)
 
 #### `browser`
 - Kind: local-scanner
@@ -44,6 +46,7 @@ Only the repository has a folder in this scan. The other pieces and their connec
 
 #### `web-tree-sitter`
 - Kind: library
+- Links: [Tree-sitter docs](https://tree-sitter.github.io/tree-sitter/)
 
 #### `grammars`
 - Kind: library

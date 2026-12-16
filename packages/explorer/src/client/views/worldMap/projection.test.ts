@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { REST_ELEVATION, TOP_DOWN, bezierAt, cuboidFaces, depthOf, facing, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, projectWallAperture, screenPointOf3D, shade, squaredAzimuth, toScreen, unproject, zoomAt } from "./projection";
+import { REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, WORLD_LOD_PHONE_REF_WIDTH, WORLD_MIN_ZOOM, bezierAt, cameraUpdateNeedsSettle, cuboidFaces, depthOf, doorPortSvgTransform, facing, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, projectWallAperture, screenPointOf3D, shade, squaredAzimuth, toScreen, unproject, worldDoorPortRadiusPx, worldEffectivePiecePx, worldZoomLodBand, zoomAt, type WorldZoomLodBand } from "./projection";
 
 const pivot = { x: 700, y: 450 };
 
@@ -61,7 +61,7 @@ describe("the camera", () => {
     const zoomed = zoomAt(screen, 2, 400, 300);
     expect(fromScreen(zoomed, 400, 300)).toEqual(fromScreen(screen, 400, 300));
     expect(zoomAt(screen, 100, 0, 0).k).toBe(12);
-    expect(zoomAt(screen, 0.001, 0, 0).k).toBe(0.2);
+    expect(zoomAt(screen, 0.001, 0, 0).k).toBe(WORLD_MIN_ZOOM);
   });
 
   it("knows top-down", () => {
@@ -240,5 +240,115 @@ describe("wall door aperture projection", () => {
     expect(aperture.corners[3][1] - aperture.corners[0][1]).toBeCloseTo(0, 9);
     expect(aperture.glyphCorners[2][0] - aperture.glyphCorners[0][0]).toBeCloseTo(10, 10);
     expect(aperture.glyphCorners[2][1] - aperture.glyphCorners[0][1]).toBeCloseTo(10, 10);
+  });
+});
+
+describe("continuous semantic zoom LOD and pan-frame settle gating", () => {
+  it("classifies projected piece span into L0-L3 with hysteresis around every boundary", () => {
+    expect(worldZoomLodBand(16)).toBe("L0");
+    expect(worldZoomLodBand(25.9)).toBe("L0");
+    expect(worldZoomLodBand(26)).toBe("L1");
+    expect(worldZoomLodBand(38.9)).toBe("L1");
+    expect(worldZoomLodBand(39)).toBe("L2");
+    expect(worldZoomLodBand(149.9)).toBe("L2");
+    expect(worldZoomLodBand(150)).toBe("L3");
+
+    // Hysteresis holds inside deadbands so slow wheel scrubbing never chatters.
+    expect(worldZoomLodBand(27.5, "L0")).toBe("L0");
+    expect(worldZoomLodBand(29, "L0")).toBe("L0");
+    expect(worldZoomLodBand(29.1, "L0")).toBe("L1");
+    expect(worldZoomLodBand(24, "L1")).toBe("L1");
+    expect(worldZoomLodBand(22.9, "L1")).toBe("L0");
+    expect(worldZoomLodBand(41, "L1")).toBe("L1");
+    expect(worldZoomLodBand(42.1, "L1")).toBe("L2");
+    expect(worldZoomLodBand(37, "L2")).toBe("L2");
+    expect(worldZoomLodBand(35.9, "L2")).toBe("L1");
+    expect(worldZoomLodBand(159, "L2")).toBe("L2");
+    expect(worldZoomLodBand(160.1, "L2")).toBe("L3");
+    expect(worldZoomLodBand(142, "L3")).toBe("L3");
+    expect(worldZoomLodBand(139.9, "L3")).toBe("L2");
+
+    // Large programmatic jumps cross multiple bands directly.
+    expect(worldZoomLodBand(220, "L0")).toBe("L3");
+    expect(worldZoomLodBand(16, "L3")).toBe("L0");
+  });
+
+  it("scales door port radius continuously across L1-L3 and caps extreme zoom cleanly", () => {
+    expect(worldDoorPortRadiusPx(26, "L1")).toBeCloseTo(3.5, 10);
+    expect(worldDoorPortRadiusPx(39, "L1")).toBeCloseTo(5, 10);
+    expect(worldDoorPortRadiusPx(39, "L2")).toBeCloseTo(5, 10);
+    expect(worldDoorPortRadiusPx(150, "L2")).toBeCloseTo(5, 10);
+    expect(worldDoorPortRadiusPx(150, "L3")).toBeCloseTo(5, 10);
+    expect(worldDoorPortRadiusPx(300, "L3")).toBeCloseTo(10, 10);
+    expect(worldDoorPortRadiusPx(600, "L3")).toBeCloseTo(20, 10);
+    expect(worldDoorPortRadiusPx(2000, "L3")).toBe(28);
+  });
+
+  it("aligns L3 wall door SVG transforms to projectWallAperture corners and stays non-degenerate at top-down", () => {
+    const camera = { theta: 0, phi: REST_ELEVATION };
+    const anchor: [number, number, number] = [640, 420, 88];
+    const normal: [number, number] = [1, 0];
+
+    // At L2, emits uniform translate+scale.
+    const l2Screen = { x: 100, y: 80, k: 120 / WORLD_LOD_BASE_PIECE_PX };
+    expect(doorPortSvgTransform(camera, pivot, l2Screen, anchor, normal, "L2")).toMatch(/^translate\(/u);
+
+    // At deep L3 (piecePx >= 260), the SVG matrix maps (-5,-5)..(+5,+5) exactly onto projectWallAperture corners.
+    const l3Screen = { x: 240, y: 150, k: 300 / WORLD_LOD_BASE_PIECE_PX };
+    const halfPx = worldDoorPortRadiusPx(300, "L3", 5);
+    const aperture = projectWallAperture(camera, pivot, l3Screen, anchor, normal, halfPx);
+    const matrixText = doorPortSvgTransform(camera, pivot, l3Screen, anchor, normal, "L3", 5);
+    const match = /^matrix\(([-0-9.e+]+) ([-0-9.e+]+) ([-0-9.e+]+) ([-0-9.e+]+) ([-0-9.e+]+) ([-0-9.e+]+)\)$/u.exec(matrixText);
+    expect(match).not.toBeNull();
+    const [a, b, c, d, e, f] = match!.slice(1).map(Number);
+    const mapCorner = (u: number, v: number): [number, number] => toScreen(l3Screen, [a * u + c * v + e, b * u + d * v + f]);
+    const mapped = [mapCorner(-5, -5), mapCorner(5, -5), mapCorner(5, 5), mapCorner(-5, 5)];
+    for (let i = 0; i < 4; i += 1) {
+      expect(mapped[i][0]).toBeCloseTo(aperture.corners[i][0], 8);
+      expect(mapped[i][1]).toBeCloseTo(aperture.corners[i][1], 8);
+    }
+
+    // At top-down in L3, wall projection flattens vertically so transform stays uniform with positive determinant.
+    const topDownMatrix = doorPortSvgTransform({ theta: Math.PI / 4, phi: TOP_DOWN }, pivot, l3Screen, anchor, normal, "L3", 5);
+    const tdMatch = /^matrix\(([-0-9.e+]+) ([-0-9.e+]+) ([-0-9.e+]+) ([-0-9.e+]+) /u.exec(topDownMatrix);
+    expect(tdMatch).not.toBeNull();
+    const [ta, tb, tc, td] = tdMatch!.slice(1).map(Number);
+    expect(ta * td - tb * tc).toBeGreaterThan(0);
+  });
+
+  it("skips fixed-glyph rescaling and synchronous label settling on pure pan frames", () => {
+    expect(cameraUpdateNeedsSettle(0.85, 0.85, true)).toEqual({ updateFixed: false, settleLabels: false });
+    expect(cameraUpdateNeedsSettle(0.85, 0.9, true)).toEqual({ updateFixed: true, settleLabels: true });
+    expect(cameraUpdateNeedsSettle(0.85, 0.85, false)).toEqual({ updateFixed: false, settleLabels: true });
+    expect(cameraUpdateNeedsSettle(Number.NaN, 0.85, true)).toEqual({ updateFixed: true, settleLabels: true });
+
+    const bands: WorldZoomLodBand[] = ["L0", "L1", "L2", "L3"];
+    expect(bands).toHaveLength(4);
+  });
+
+  it("preserves exact 1x LOD span on desktop viewports while keeping resting small boards legible on narrow phones", () => {
+    expect(WORLD_LOD_PHONE_REF_WIDTH).toBe(760);
+
+    // Desktop (>= 760 px) and unspecified viewports keep exact 1.0x span.
+    expect(worldEffectivePiecePx(17.8, 1280)).toBeCloseTo(17.8, 10);
+    expect(worldEffectivePiecePx(25.9, 760)).toBeCloseTo(25.9, 10);
+    expect(worldEffectivePiecePx(22, undefined)).toBeCloseTo(22, 10);
+    expect(worldZoomLodBand(worldEffectivePiecePx(17.8, 1280))).toBe("L0");
+
+    // Narrow 390 px phone lifts resting small-board spans out of dense-enterprise L0 macro culling,
+    // while still entering L0 cleanly when the viewer zooms far out.
+    const phoneResting = worldEffectivePiecePx(17.8, 390);
+    const phoneEstate = worldEffectivePiecePx(23.3, 390);
+    const phoneFarOut = worldEffectivePiecePx(10, 390);
+    expect(phoneResting).toBeCloseTo(17.8 * (760 / 390), 8);
+    expect(worldZoomLodBand(phoneResting)).toBe("L1");
+    expect(worldZoomLodBand(phoneEstate)).toBe("L2");
+    expect(worldZoomLodBand(phoneFarOut)).toBe("L0");
+
+    // Extremely narrow widths clamp the scaling denominator at 240 px, and invalid inputs stay safe.
+    expect(worldEffectivePiecePx(20, 120)).toBeCloseTo(20 * (760 / 240), 8);
+    expect(worldEffectivePiecePx(-5, 390)).toBe(0);
+    expect(worldEffectivePiecePx(Number.NaN, 390)).toBe(0);
+    expect(worldEffectivePiecePx(24, 0)).toBe(24);
   });
 });

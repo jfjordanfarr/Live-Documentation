@@ -1229,4 +1229,40 @@ describe("door-bearing inner bag bubbling inside 3D shells (2026-12-08)", () => 
     expect(maxTest).toBeGreaterThan(0.35);
     expect(maxDoc).toBeGreaterThan(0.15);
   });
+
+  it("prioritizes approached in-frustum shells ahead of distant and off-screen shells under tight unit budgets", () => {
+    const makeDirShape = (prefix: string, count: number) => {
+      const files = Array.from({ length: count }, (_, i) => file(`${prefix}/${i < count / 2 ? "subA" : "subB"}/f${i}.ts`, 2));
+      return bodyShape(`shell:${prefix}`, files, tuning, undefined, prefix);
+    };
+    const nearHop0 = makeDirShape("alpha", 12);
+    const approachedHop2 = makeDirShape("beta", 12);
+    const offscreenHop0 = makeDirShape("gamma", 12);
+
+    // Without camera proximity, hop-0 bodies (alpha, gamma) consume the 24-file budget and hop-2 (beta) stays veiled.
+    const staticAlloc = allocatePictureUnits([
+      { id: "shell:alpha", shape: nearHop0, hop: 0, whole: false },
+      { id: "shell:gamma", shape: offscreenHop0, hop: 0, whole: false },
+      { id: "shell:beta", shape: approachedHop2, hop: 2, whole: false }
+    ], 24);
+    expect(staticAlloc.get("shell:alpha")!.drawnFiles).toBe(12);
+    expect(staticAlloc.get("shell:gamma")!.drawnFiles).toBe(12);
+    expect(staticAlloc.get("shell:beta")!.drawnFiles).toBe(0);
+    expect(staticAlloc.get("shell:beta")!.hasVeiled).toBe(true);
+
+    // Flying close to hop-2 shell `beta` (screenRadius: 112, inFrustum: true) while `gamma` moves off-screen
+    // unpacks `beta` completely inside the same 24-file cap while off-screen `gamma` yields its slots.
+    const dynamicAlloc = allocatePictureUnits([
+      { id: "shell:alpha", shape: nearHop0, hop: 0, whole: false, screenRadius: 24, inFrustum: true },
+      { id: "shell:gamma", shape: offscreenHop0, hop: 0, whole: false, screenRadius: 0, inFrustum: false },
+      { id: "shell:beta", shape: approachedHop2, hop: 2, whole: false, screenRadius: 112, inFrustum: true }
+    ], 24);
+    expect(dynamicAlloc.get("shell:beta")!.drawnFiles).toBe(12);
+    expect(dynamicAlloc.get("shell:beta")!.hasVeiled).toBe(false);
+    expect(dynamicAlloc.get("shell:alpha")!.drawnFiles).toBe(12);
+    expect(dynamicAlloc.get("shell:gamma")!.drawnFiles).toBe(0);
+    expect(dynamicAlloc.get("shell:gamma")!.hasVeiled).toBe(true);
+    const totalDrawn = [...dynamicAlloc.values()].reduce((sum, a) => sum + a.drawnFiles, 0);
+    expect(totalDrawn).toBeLessThanOrEqual(24);
+  });
 });

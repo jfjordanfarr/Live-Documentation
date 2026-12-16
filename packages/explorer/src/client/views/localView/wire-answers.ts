@@ -72,6 +72,38 @@ const BEFORE_A_WIRE = ".node-card, .local-directory-closed, .local-directory-joi
 /** A wire's reach on the screen, in pixels (local.css, `.wire-band`), and what a wire's own width adds where it is wider. */
 const REACH_PX = 12, REACH_OVER_WIRE = 6;
 
+/** Pure plain-English label for isolating one reference from a wire panel onto a focused path. */
+export function wireFollowLabel(targetName: string, description: string): { label: string; ariaLabel: string } {
+  const cleanTarget = targetName.trim();
+  const label = cleanTarget ? `Go to ${cleanTarget}` : "Open connection";
+  return { label, ariaLabel: `Go to ${description}` };
+}
+
+/** Pure plain-English copy for stepping through a bundled wire without invented jargon. */
+export function wireChoiceCopy(total: number, index: number): {
+  allOption: string;
+  isolateLabel: string;
+  isolateAriaLabel: string;
+  showAllLabel: string;
+  showAllAriaLabel: string;
+  prevAriaLabel: string;
+  nextAriaLabel: string;
+  status: string;
+} {
+  const noun = total === 1 ? "reference" : "references";
+  const remaining = Math.max(0, total - 1);
+  return {
+    allOption: `All ${total} ${noun}`,
+    isolateLabel: "One at a time",
+    isolateAriaLabel: `Inspect ${total} ${noun} one at a time`,
+    showAllLabel: "Show all",
+    showAllAriaLabel: `Show all ${total} ${noun}`,
+    prevAriaLabel: "Previous connection",
+    nextAriaLabel: "Next connection",
+    status: index >= 0 ? `${index + 1} of ${total} · ${remaining} remaining` : ""
+  };
+}
+
 /** A peeled path includes its ports. If the full answer fits on no side, scroll it in
  * the deeper clear edge band. Its close button stays outside the scrolling content. */
 export function wirePanelRoom(room: ScreenBox, lane: ScreenBox, size: { width: number; height: number }): ScreenBox {
@@ -320,9 +352,14 @@ export class WireAnswers {
     };
     const open = this.host.onOpenReference;
     const action = pinned && open && !this.host.following() ? (line: WireLine, description: string): HTMLElement => {
-      const button = iconButton(`Follow ${description}`, FLOW_ICON);
+      const targetName = names.get(line.to) ?? line.to;
+      const { label, ariaLabel } = wireFollowLabel(targetName, description);
+      const button = iconButton(ariaLabel, FLOW_ICON);
       button.className = "follow";
-      button.append("Follow");
+      button.title = ariaLabel;
+      const text = document.createElement("span");
+      text.textContent = label;
+      button.append(text);
       button.addEventListener("click", () => {
         this.close();
         this.host.view.focus({ preventScroll: true });
@@ -405,15 +442,17 @@ export class WireAnswers {
     this.lane = path;
   }
 
-  /** A native picker keeps a large bundle to one Tab stop. A short list keeps its direct Follow actions. */
+  /** A native picker keeps a large bundle to one Tab stop. A short list keeps its direct Go-to actions. */
   private choices(body: HTMLElement, answer: WireAnswer, pairs: readonly (readonly WireLine[])[],
     graph: NonNullable<LocalViewOptions["readingLinks"]>): void {
     const lines = pairs.flat(), keys = lines.map(referenceKey);
+    const copy = wireChoiceCopy(lines.length, -1);
+    body.classList.add("wire-answers-body");
     const bar = document.createElement("div");
     bar.className = "wire-choices";
     const list = document.createElement("select");
-    list.setAttribute("aria-label", "Separate a reference");
-    list.add(new Option(referencesText(lines.length), ""));
+    list.setAttribute("aria-label", "Choose a connection");
+    list.add(new Option(copy.allOption, ""));
     for (const [i, line] of lines.entries()) {
       const end = (file: string, slug?: string) =>
         [answer.names.get(file) ?? file, referenceRowName(graph, file, slug)].filter(Boolean).join(" · ");
@@ -422,27 +461,50 @@ export class WireAnswers {
       list.add(new Option((i + 1) + ". " + name, String(i)));
     }
     const detail = document.createElement("div");
+    detail.className = "wire-detail";
     const status = document.createElement("div");
     status.setAttribute("role", "status");
-    const button = (text: string, delta: number) => {
+    const stepButton = (text: string, ariaLabel: string, delta: number, className: string) => {
       const el = document.createElement("button");
       el.type = "button";
+      el.className = className;
       el.textContent = text;
+      el.setAttribute("aria-label", ariaLabel);
+      el.title = ariaLabel;
       el.addEventListener("click", () => {
         const index = list.selectedIndex - 1;
-        select(delta ? (index < 0 ? delta > 0 ? 0 : lines.length - 1 : (index + delta + lines.length) % lines.length) : -1);
+        select(delta ? (index < 0 ? (delta > 0 ? 0 : lines.length - 1) : (index + delta + lines.length) % lines.length) : -1);
         if (!delta) list.focus({ preventScroll: true });
       });
       return el;
     };
-    const gather = button("Gather", 0);
+    const isolateBtn = document.createElement("button");
+    isolateBtn.type = "button";
+    isolateBtn.className = "wire-choices-isolate";
+    isolateBtn.textContent = copy.isolateLabel;
+    isolateBtn.setAttribute("aria-label", copy.isolateAriaLabel);
+    isolateBtn.title = copy.isolateAriaLabel;
+    const prevBtn = stepButton("‹", copy.prevAriaLabel, -1, "wire-choices-step");
+    const nextBtn = stepButton("›", copy.nextAriaLabel, 1, "wire-choices-step");
+    const showAllBtn = stepButton(copy.showAllLabel, copy.showAllAriaLabel, 0, "wire-choices-all");
+    showAllBtn.title = `${copy.showAllAriaLabel} (Esc)`;
+    isolateBtn.addEventListener("click", () => {
+      select(0);
+      nextBtn.focus({ preventScroll: true });
+    });
     const select = (i: number) => {
       this.clearLane();
       list.selectedIndex = i + 1;
       this.chosen = keys[i];
-      gather.disabled = i < 0;
+      const peeled = i >= 0;
+      bar.dataset.peeled = String(peeled);
+      isolateBtn.hidden = peeled;
+      prevBtn.hidden = !peeled;
+      nextBtn.hidden = !peeled;
+      showAllBtn.hidden = !peeled;
       detail.replaceChildren();
-      if (i < 0) {
+      detail.scrollTop = 0;
+      if (!peeled) {
         status.textContent = "";
         if (lines.length <= 8) {
           for (const pair of pairs) detail.append(this.pair(pair, answer.names, graph, true));
@@ -450,14 +512,14 @@ export class WireAnswers {
       } else {
         const edge = memberAt(answer.carries, i)!;
         this.separate(edge, i + 1);
-        status.textContent = (i + 1) + " / " + lines.length + " · " + referencesText(lines.length - 1) + " remaining";
+        status.textContent = wireChoiceCopy(lines.length, i).status;
         detail.append(this.pair([lines[i]], answer.names, graph, true));
       }
       if (this.panel.contains(body)) this.light(answer);
       if (this.panel.contains(body) && this.shown) this.place(this.shown.anchor);
     };
     list.addEventListener("change", () => select(list.selectedIndex - 1));
-    bar.append(list, button("Prev", -1), button("Next", 1), gather, status);
+    bar.append(list, isolateBtn, prevBtn, nextBtn, showAllBtn, status);
     // Preserve direct keyboard traversal for the small diagrams.
     if (lines.length <= 8) body.append(detail, bar);
     else body.append(bar, detail);

@@ -7,9 +7,9 @@ import {
   resolveBoardClick,
   type DoorPortalSource
 } from "./controller";
-import { placePiece, wallOf, wallPoint } from "./layout";
+import { isCacheableLabelMove, placePiece, shouldResetLabelSlots, wallOf, wallPoint, type LabelMove } from "./layout";
 import { offersDoorId, usesDoorId, type WorldFocus, type WorldRoad } from "./model";
-import { REST_ELEVATION, screenPointOf3D, type Camera, type Pivot, type Screen } from "./projection";
+import { REST_ELEVATION, WORLD_LOD_BASE_PIECE_PX, screenPointOf3D, worldZoomLodBand, type Camera, type Pivot, type Screen, type WorldZoomLodBand } from "./projection";
 
 describe("World Map safe background click and active-pin toggle", () => {
   const hub: WorldFocus = { kind: "piece", id: "hub" };
@@ -130,5 +130,58 @@ describe("World Map door-portal screen frame projection", () => {
     expect(computeDoorPortalFrame({ kind: "piece", id: "gateway" }, doors, roads, camera, pivot, screen, origin)).toBeNull();
     expect(computeDoorPortalFrame({ kind: "region", id: "CLOUD" }, doors, roads, camera, pivot, screen, origin)).toBeNull();
     expect(computeDoorPortalFrame({ kind: "door", id: "offers:gateway:missing" }, doors, roads, camera, pivot, screen, origin)).toBeNull();
+  });
+
+  it("scales wall-plane and glyph corners cleanly when an L3 close-up passes an enlarged portRadiusPx", () => {
+    const closeUpRadius = 12;
+    const baseFrame = computeDoorPortalFrame({ kind: "door", id: postKey }, doors, roads, camera, pivot, screen, origin);
+    const scaledFrame = computeDoorPortalFrame(
+      { kind: "door", id: postKey }, doors, roads, camera, pivot, screen, origin, null, closeUpRadius
+    );
+    expect(scaledFrame).not.toBeNull();
+    expect(scaledFrame!.portRadiusPx).toBe(closeUpRadius);
+    expect(scaledFrame!.center[0]).toBeCloseTo(baseFrame!.center[0], 10);
+    expect(scaledFrame!.center[1]).toBeCloseTo(baseFrame!.center[1], 10);
+    expect(scaledFrame!.glyphCorners[1][0] - scaledFrame!.glyphCorners[0][0]).toBeCloseTo(closeUpRadius * 2, 10);
+    expect(scaledFrame!.glyphCorners[3][1] - scaledFrame!.glyphCorners[0][1]).toBeCloseTo(closeUpRadius * 2, 10);
+    const [tl, tr, br, bl] = scaledFrame!.corners;
+    expect((tl[0] + tr[0] + br[0] + bl[0]) / 4).toBeCloseTo(scaledFrame!.center[0], 10);
+    expect((tl[1] + tr[1] + br[1] + bl[1]) / 4).toBeCloseTo(scaledFrame!.center[1], 10);
+    const ratio = closeUpRadius / DOOR_PORT_RADIUS;
+    expect(tr[0] - tl[0]).toBeCloseTo((baseFrame!.corners[1][0] - baseFrame!.corners[0][0]) * ratio, 10);
+    expect(bl[1] - tl[1]).toBeCloseTo((baseFrame!.corners[3][1] - baseFrame!.corners[0][1]) * ratio, 10);
+  });
+
+  it("never retains stale L3 off-screen label offsets across a 56 -> 300 -> 56 px zoom round-trip", () => {
+    const startK = 56.07 / WORLD_LOD_BASE_PIECE_PX;
+    const peakK = 300.85 / WORLD_LOD_BASE_PIECE_PX;
+    const slots = new Map<string, LabelMove>();
+    let lastSlotK = Number.NaN;
+    let lastSlotLod: WorldZoomLodBand = "L2";
+
+    const step = (k: number, candidateMove: LabelMove): LabelMove => {
+      const lod = worldZoomLodBand(WORLD_LOD_BASE_PIECE_PX * k, lastSlotLod);
+      if (shouldResetLabelSlots(lastSlotK, k, lastSlotLod, lod)) {
+        slots.clear();
+        lastSlotK = k;
+        lastSlotLod = lod;
+      }
+      const chosen = slots.get("payments") ?? candidateMove;
+      if (isCacheableLabelMove(chosen)) {
+        slots.set("payments", chosen);
+      } else {
+        slots.delete("payments");
+      }
+      return chosen;
+    };
+
+    // Start settled at resting home at 56.07 px.
+    expect(step(startK, { rise: 0, shift: 0 })).toEqual({ rise: 0, shift: 0 });
+    // Zoom into gateway at 300.85 px where off-screen payments picks an extreme side move.
+    const atL3 = step(peakK, { rise: 264, shift: -4.2 });
+    expect(atL3).toEqual({ rise: 264, shift: -4.2 });
+    expect(slots.has("payments")).toBe(false);
+    // Wheel back out to 56.07 px: label settles straight back to resting home with 0 px detachment.
+    expect(step(startK, { rise: 0, shift: 0 })).toEqual({ rise: 0, shift: 0 });
   });
 });

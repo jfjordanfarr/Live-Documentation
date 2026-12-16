@@ -16,12 +16,12 @@
  * 4. **Local fluorescence neighbor bounce (`computeDoorLights`)**: up to 8 local fluorescent doorway emitters cast
  *    short-range wrap-diffuse bounce light onto immediate facing neighbor spheres and softly illuminate enclosing clear
  *    glass rims and frosted veiled shells from within — zero extra draw calls, zero shadow maps, zero orbit CPU cost,
- *    linear-space olive-drab guard on dimmed green spheres, and restrained Paper mixing (`<= 0.25`).
+ *    linear-space olive-drab guard on dimmed green spheres, and restrained Paper mixing (`<= 0.28`).
  * 5. **Cluster-emitted bounce illumination (`computeClusterLights`)**: in dark palettes, up to 6 prominent settled
  *    cluster centroids (spatial-grid binned in O(N) once layout settles, never per camera orbit frame) act as soft area
  *    bounce emitters in the sphere fragment shader (`max(0.0, (dot(N, L) + 0.35) / 1.35)`).
  * 6. **Switchable optical defocus treatments (`OpticalDefocusTreatment`)**: instant zero-relayout shader and render-pass
- *    modes (`"clear"`, `"frost"`, `"dof"`, and `"original"` A/B reference).
+ *    modes (`"clear"`, `"frost"`, `"dof"`, `"dof-pure"` pure-optical blur without dimming, and `"original"` reference).
  *
  * Pure module: no DOM.
  */
@@ -49,10 +49,10 @@ export type WorldSky = "sun" | "moon";
 export type ChamberShape = "cube" | "tile" | "drum";
 
 /** Switchable optical defocus treatment for unrelated context in the 3D Local Map. */
-export type OpticalDefocusTreatment = "clear" | "frost" | "dof" | "original";
+export type OpticalDefocusTreatment = "clear" | "frost" | "dof" | "dof-pure" | "original";
 
 /** All supported optical defocus treatments in canonical studio order. */
-export const OPTICAL_DEFOCUS_TREATMENTS: readonly OpticalDefocusTreatment[] = ["clear", "frost", "dof", "original"] as const;
+export const OPTICAL_DEFOCUS_TREATMENTS: readonly OpticalDefocusTreatment[] = ["clear", "frost", "dof", "dof-pure", "original"] as const;
 
 /** Numeric shader code for each {@link OpticalDefocusTreatment}. */
 export function defocusTreatmentCode(mode: OpticalDefocusTreatment): number {
@@ -60,6 +60,7 @@ export function defocusTreatmentCode(mode: OpticalDefocusTreatment): number {
     case "frost": return 1;
     case "dof": return 2;
     case "original": return 3;
+    case "dof-pure": return 4;
     default: return 0;
   }
 }
@@ -321,16 +322,19 @@ interface GridBin {
  */
 export function computeClusterLights(
   bodies: readonly ClusterLightBody[],
-  maxLights: number = MAX_CLUSTER_LIGHTS
+  maxLights: number = MAX_CLUSTER_LIGHTS,
+  options?: { pureOptical?: boolean }
 ): ClusterBounceLight[] {
   const cap = Math.max(0, Math.min(MAX_CLUSTER_LIGHTS, Math.floor(maxLights)));
   if (cap === 0 || bodies.length === 0) return [];
+  const pureOptical = Boolean(options?.pureOptical);
+  const opacityFloor = pureOptical ? 0.01 : CLUSTER_EMIT_OPACITY_FLOOR;
 
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
   let activeCount = 0;
   for (let i = 0; i < bodies.length; i++) {
     const body = bodies[i];
-    if (!(body.opacity > CLUSTER_EMIT_OPACITY_FLOOR) || !(body.radius > 0)) continue;
+    if (!(body.opacity > opacityFloor) || !(body.radius > 0)) continue;
     if (!Number.isFinite(body.x) || !Number.isFinite(body.y) || !Number.isFinite(body.z)) continue;
     activeCount++;
     if (body.x < minX) minX = body.x;
@@ -349,10 +353,10 @@ export function computeClusterLights(
 
   for (let i = 0; i < bodies.length; i++) {
     const body = bodies[i];
-    if (!(body.opacity > CLUSTER_EMIT_OPACITY_FLOOR) || !(body.radius > 0)) continue;
+    if (!(body.opacity > opacityFloor) || !(body.radius > 0)) continue;
     if (!Number.isFinite(body.x) || !Number.isFinite(body.y) || !Number.isFinite(body.z)) continue;
-    // Scale emission weight smoothly by opacity above the dimming gate and surface area (`radius^2`).
-    const opWeight = Math.min(1, (body.opacity - CLUSTER_EMIT_OPACITY_FLOOR) / (0.85 - CLUSTER_EMIT_OPACITY_FLOOR));
+    // Scale emission weight smoothly by opacity above the dimming gate (or keep full physical weight in pure-optical DoF).
+    const opWeight = pureOptical ? 1 : Math.min(1, (body.opacity - opacityFloor) / (0.85 - opacityFloor));
     const weight = opWeight * (body.weight ?? 1) * body.radius * body.radius;
     if (!(weight > 0)) continue;
     const gx = Math.floor((body.x - minX) * invCell);
@@ -520,15 +524,18 @@ export function computeDoorLights(
   bodies: readonly DoorwayLightBody[],
   palette: Palette,
   sky: WorldSky,
-  maxLights: number = MAX_DOOR_LIGHTS
+  maxLights: number = MAX_DOOR_LIGHTS,
+  options?: { pureOptical?: boolean }
 ): DoorwayBounceLight[] {
   const cap = Math.max(0, Math.min(MAX_DOOR_LIGHTS, Math.floor(maxLights)));
   if (cap === 0 || bodies.length === 0) return [];
+  const pureOptical = Boolean(options?.pureOptical);
+  const opacityFloor = pureOptical ? 0.01 : DOOR_BOUNCE_OPACITY_FLOOR;
 
   const valid: DoorwayLightBody[] = [];
   for (let i = 0; i < bodies.length; i++) {
     const b = bodies[i];
-    if (!(b.opacity > DOOR_BOUNCE_OPACITY_FLOOR) || !(b.radius > 0)) continue;
+    if (!(b.opacity > opacityFloor) || !(b.radius > 0)) continue;
     if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.z)) continue;
     valid.push(b);
   }
@@ -611,7 +618,8 @@ export function computeDoorLights(
   }
 
   // Rank by optical prominence (brightest/largest local doorway loci first), keeping deterministic tie-breaks.
-  const score = (c: LocalAcc): number => c.weight * (0.45 + 0.55 * smooth01(DOOR_BOUNCE_OPACITY_FLOOR, 0.82, c.maxOpacity)) * (1 + 0.25 * Math.log2(c.count));
+  const score = (c: LocalAcc): number =>
+    c.weight * (pureOptical ? 1 : (0.45 + 0.55 * smooth01(DOOR_BOUNCE_OPACITY_FLOOR, 0.82, c.maxOpacity))) * (1 + 0.25 * Math.log2(c.count));
   accs.sort((a, b) => score(b) - score(a) || (a.sumX / a.weight) - (b.sumX / b.weight) || (a.sumY / a.weight) - (b.sumY / b.weight));
   const kept = accs.slice(0, cap);
 
@@ -647,7 +655,7 @@ export function computeDoorLights(
     const g = Math.min(1, normG * 0.85 + tintG * 0.15);
     const b = Math.min(1, normB * 0.85 + tintB * 0.15);
 
-    const opScale = 0.48 + 0.52 * smooth01(DOOR_BOUNCE_OPACITY_FLOOR, 0.82, c.maxOpacity);
+    const opScale = pureOptical ? 1 : 0.48 + 0.52 * smooth01(DOOR_BOUNCE_OPACITY_FLOOR, 0.82, c.maxOpacity);
     const groupScale = 0.85 + 0.18 * Math.log2(c.count);
     const intensity = Math.min(1.20, opScale * groupScale * (lightGround ? 0.55 : 1.0));
     return { x: cx, y: cy, z: cz, radius, r, g, b, intensity };
@@ -840,17 +848,25 @@ if (vHollow <= 0.5) {
   vec3 spViewDir = normalize(vViewPosition);
   vec3 spFragView = -vViewPosition;
   float spNdotV = clamp(dot(spNormal, spViewDir), 0.0, 1.0);
-  float spDimGate = smoothstep(0.35, 0.85, vSpatialOpacity);
-  bool spOriginal = uDefocusMode > 2.5;
+  bool spOriginal = uDefocusMode > 2.5 && uDefocusMode < 3.5;
+  bool spDofPure = uDefocusMode > 3.5;
   bool spFrost = uDefocusMode > 0.5 && uDefocusMode < 1.5;
   bool spClear = uDefocusMode < 0.5;
+  // In pure-optical DoF, unfocused bodies keep full physical illumination and opacity while optical blur alone
+  // separates attention from background; near-lens grazing fade stays active so close context spheres dissolve cleanly.
+  if (spDofPure) {
+    float spVisGate = smoothstep(0.02, 0.08, vSpatialOpacity);
+    float spLensCalm = smoothstep(22.0, 88.0, length(vViewPosition));
+    diffuseColor.a = max(diffuseColor.a, 0.92 * spVisGate * spLensCalm);
+  }
+  float spDimGate = spDofPure ? 1.0 : smoothstep(0.35, 0.85, vSpatialOpacity);
   vec3 spUpView = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
   vec3 spKeyView = normalize((viewMatrix * vec4(uKeyLightDir, 0.0)).xyz);
 
   // 1. Light-ground (Paper) stage bounce: wrap the bright surrounding paper light onto dark spheres via
   //    energy-conserving dielectric Fresnel sheen, underside paper bounce, and a broad studio softbox highlight.
   if (uGroundLight > 0.5 && uStageBounce > 0.001) {
-    float spPaperGate = smoothstep(0.18, 0.85, vSpatialOpacity);
+    float spPaperGate = spDofPure ? 1.0 : smoothstep(0.18, 0.85, vSpatialOpacity);
     float spFresnel = pow(1.0 - spNdotV, 2.1);
     float spWorldY = dot(spNormal, spUpView);
     float spUnderBounce = smoothstep(0.38, -0.82, spWorldY);
@@ -894,11 +910,13 @@ if (vHollow <= 0.5) {
   //    Physical visibility is separated from resting frontier dimming so unhovered resting doorways inside frontier
   //    shells remain visibly sunlit while hover-isolated clutter still quiets down cleanly.
   if (vDoorway > 0.5) {
-    float spDimReceiver = 1.0 - smoothstep(0.34, 0.45, vSpatialOpacity);
+    float spDimReceiver = spDofPure ? 0.0 : (1.0 - smoothstep(0.34, 0.45, vSpatialOpacity));
     float spDoorFloor = mix(0.84, 1.00, spDimReceiver);
     float spDoorGate = spOriginal
       ? spDimGate
-      : smoothstep(0.14, 0.28, vSpatialOpacity) * mix(spDoorFloor, 1.0, smoothstep(0.30, 0.82, vSpatialOpacity));
+      : spDofPure
+        ? smoothstep(0.02, 0.08, vSpatialOpacity)
+        : smoothstep(0.14, 0.28, vSpatialOpacity) * mix(spDoorFloor, 1.0, smoothstep(0.30, 0.82, vSpatialOpacity));
     if (spDoorGate > 0.001) {
       vec3 spSkyDir = normalize(spUpView * 0.86 + spKeyView * 0.14);
       if (!spOriginal && uWindowCount > 0) {
@@ -948,9 +966,9 @@ if (vHollow <= 0.5) {
 
   // 4. Local fluorescence neighbor bounce: up to 8 sunlit/moonlit doorways illuminate immediate facing neighbors
   //    (zero extra draw calls, zero shadow maps, decoupled from spDimGate, olive-drab guard on dimmed green spheres,
-  //    and restrained Paper mix <= 0.25).
+  //    and restrained Paper mix <= 0.28).
   if (!spOriginal && uNeighborBounce > 0.5 && uDoorLightCount > 0) {
-    float spBounceRecv = smoothstep(0.08, 0.32, vSpatialOpacity);
+    float spBounceRecv = spDofPure ? smoothstep(0.02, 0.08, vSpatialOpacity) : smoothstep(0.08, 0.32, vSpatialOpacity);
     if (spBounceRecv > 0.001) {
       vec3 spDoorBounce = vec3(0.0);
       vec3 spDoorSpecCol = vec3(0.0);
@@ -980,20 +998,21 @@ if (vHollow <= 0.5) {
       vec3 spCleanLight = mix(spDoorBounce, mix(spDoorBounce, vec3(spBounceLum), 0.58), spGreenDom * 0.78);
       float spRimLift = 0.74 + 0.54 * pow(1.0 - spNdotV, 1.7);
       if (uGroundLight > 0.5) {
-        float spPaperMix = clamp(length(spCleanLight) * 0.24 * spRimLift * spBounceRecv * spEmitterDamp, 0.0, 0.24);
+        float spPaperMix = clamp(length(spCleanLight) * 0.30 * spRimLift * spBounceRecv * spEmitterDamp, 0.0, 0.28);
         vec3 spPaperWarm = mix(uStageColor, uDoorwayWash, 0.62);
         outgoingLight = mix(outgoingLight, max(outgoingLight, spPaperWarm), spPaperMix);
-        outgoingLight += spDoorSpecCol * (0.14 * spBounceRecv * spEmitterDamp);
+        outgoingLight += spDoorSpecCol * (0.18 * spBounceRecv * spEmitterDamp);
       } else {
         vec3 spRecvTint = mix(vec3(0.58), diffuseColor.rgb, 0.42);
-        outgoingLight += spCleanLight * spRecvTint * (0.95 * spRimLift * spBounceRecv * spEmitterDamp);
-        outgoingLight += spDoorSpecCol * (0.28 * spBounceRecv * spEmitterDamp);
+        outgoingLight += spCleanLight * spRecvTint * (1.22 * spRimLift * spBounceRecv * spEmitterDamp);
+        outgoingLight += spDoorSpecCol * (0.35 * spBounceRecv * spEmitterDamp);
       }
     }
   }
 
-  // 5. Switchable optical defocus treatments on unrelated context bodies (zero FBO passes for clear & frost).
-  if (!spOriginal && uDimmingActive > 0.5 && vSpatialOpacity < uFocusCutoff) {
+  // 5. Switchable optical defocus treatments on unrelated context bodies (zero FBO passes for clear & frost;
+  //    skipped in dof-pure so optical Depth-of-Field sharpness alone separates focus from context).
+  if (!spOriginal && !spDofPure && uDimmingActive > 0.5 && vSpatialOpacity < uFocusCutoff) {
     float spUnrelated = 1.0 - smoothstep(0.34, uFocusCutoff + 0.05, vSpatialOpacity);
     float spCompress = spUnrelated * mix(1.0, 0.30, step(0.5, vDoorway));
     float spLum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
