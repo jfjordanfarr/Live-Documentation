@@ -619,8 +619,8 @@
 
 .world-help-btn {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
+  right: 18px;
+  bottom: 68px;
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -641,12 +641,12 @@
 
 .world-help {
   position: absolute;
-  right: 16px;
-  bottom: 56px;
+  right: 18px;
+  bottom: 108px;
   box-sizing: border-box;
   width: 390px;
   max-width: calc(100% - 32px);
-  max-height: calc(100% - 116px);
+  max-height: calc(100% - 172px);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;

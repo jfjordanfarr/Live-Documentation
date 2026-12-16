@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { REST_ELEVATION, TOP_DOWN, bezierAt, cuboidFaces, depthOf, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, shade, squaredAzimuth, toScreen, unproject, zoomAt } from "./projection";
+import { REST_ELEVATION, TOP_DOWN, bezierAt, cuboidFaces, depthOf, facing, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, projectWallAperture, screenPointOf3D, shade, squaredAzimuth, toScreen, unproject, zoomAt } from "./projection";
 
 const pivot = { x: 700, y: 450 };
 
@@ -176,5 +176,69 @@ describe("curves and polygons", () => {
     const square: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10]];
     expect(pointInPolygon(square, [5, 5])).toBe(true);
     expect(pointInPolygon(square, [15, 5])).toBe(false);
+  });
+});
+
+describe("wall door aperture projection", () => {
+  it("projects 3D board points to viewport coordinates with SVG origin offset", () => {
+    const camera = { theta: 0.4, phi: REST_ELEVATION };
+    const screen = { x: 180, y: 120, k: 1.35 };
+    const origin: [number, number] = [24, 56];
+    const point: [number, number, number] = [520, 310, 88];
+    const expected = toScreen(screen, project(camera, pivot, point[0], point[1], point[2]));
+    const actual = screenPointOf3D(camera, pivot, screen, point, origin);
+    expect(actual[0]).toBeCloseTo(expected[0] + origin[0], 10);
+    expect(actual[1]).toBeCloseTo(expected[1] + origin[1], 10);
+  });
+
+  it("returns exact co-centered wall-plane corners and 10x10 glyph corners across walls and camera bearings", () => {
+    const screen = { x: 240, y: 150, k: 0.9 };
+    const origin: [number, number] = [12, 48];
+    const anchor: [number, number, number] = [640, 420, 88];
+    const cases: Array<{ camera: { theta: number; phi: number }; normal: [number, number] }> = [
+      { camera: { theta: 0, phi: REST_ELEVATION }, normal: [1, 0] },
+      { camera: { theta: 0, phi: REST_ELEVATION }, normal: [0, 1] },
+      { camera: { theta: Math.PI, phi: REST_ELEVATION }, normal: [-1, 0] },
+      { camera: { theta: Math.PI, phi: REST_ELEVATION }, normal: [0, -1] },
+      { camera: { theta: 0.35, phi: 0.85 }, normal: [3, 4] }
+    ];
+
+    for (const { camera, normal } of cases) {
+      expect(facing(camera, normal)).toBeGreaterThan(0);
+      const aperture = projectWallAperture(camera, pivot, screen, anchor, normal, 5, origin);
+      const [tl, tr, br, bl] = aperture.corners;
+      const [gtl, gtr, gbr, gbl] = aperture.glyphCorners;
+
+      // Exact centroid match against anchor center (< 1e-10 px error).
+      expect((tl[0] + tr[0] + br[0] + bl[0]) / 4).toBeCloseTo(aperture.center[0], 10);
+      expect((tl[1] + tr[1] + br[1] + bl[1]) / 4).toBeCloseTo(aperture.center[1], 10);
+      expect((gtl[0] + gtr[0] + gbr[0] + gbl[0]) / 4).toBeCloseTo(aperture.center[0], 10);
+      expect((gtl[1] + gtr[1] + gbr[1] + gbl[1]) / 4).toBeCloseTo(aperture.center[1], 10);
+
+      // Glyph corners form the exact 10x10 px fixed-size SVG port box.
+      expect(gtr[0] - gtl[0]).toBeCloseTo(10, 10);
+      expect(gbl[1] - gtl[1]).toBeCloseTo(10, 10);
+
+      // Wall-plane corners run left-to-right and top-to-bottom with parallel opposite edges.
+      expect(tr[0]).toBeGreaterThan(tl[0]);
+      expect(bl[1]).toBeGreaterThan(tl[1]);
+      expect(br[0] - bl[0]).toBeCloseTo(tr[0] - tl[0], 10);
+      expect(br[1] - bl[1]).toBeCloseTo(tr[1] - tl[1], 10);
+      expect(bl[0]).toBeCloseTo(tl[0], 10);
+      expect(bl[1] - tl[1]).toBeCloseTo(10 * Math.cos(camera.phi), 10);
+
+      // Normalized outward horizontal normal.
+      expect(Math.hypot(aperture.wallNormal[0], aperture.wallNormal[1])).toBeCloseTo(1, 10);
+      expect(aperture.wallNormal[2]).toBe(0);
+    }
+  });
+
+  it("collapses vertical wall span cleanly at top-down while keeping fixed-size glyph corners intact", () => {
+    const camera = { theta: Math.PI / 4, phi: TOP_DOWN };
+    const screen = { x: 100, y: 100, k: 1 };
+    const aperture = projectWallAperture(camera, pivot, screen, [700, 450, 88], [1, 0], 5);
+    expect(aperture.corners[3][1] - aperture.corners[0][1]).toBeCloseTo(0, 9);
+    expect(aperture.glyphCorners[2][0] - aperture.glyphCorners[0][0]).toBeCloseTo(10, 10);
+    expect(aperture.glyphCorners[2][1] - aperture.glyphCorners[0][1]).toBeCloseTo(10, 10);
   });
 });

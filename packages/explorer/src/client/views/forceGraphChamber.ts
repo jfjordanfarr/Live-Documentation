@@ -106,6 +106,8 @@ export interface ChamberDoorwayPoint {
   opacity: number;
   /** Graph file identifier backing this doorway locus (used to map wall doors back to World Map doors). */
   fileId?: string;
+  /** Number of distinct exterior openings carried by this doorway file (defaults to 1). */
+  openingCount?: number;
 }
 
 /** Settled scene geometry summary fed from `forceGraphBatches` when positions or membership change. */
@@ -114,6 +116,8 @@ export interface ChamberSceneInput {
   doorways: readonly ChamberDoorwayPoint[];
   /** True when hover/selection dimming is active in the scene. */
   dimmingActive: boolean;
+  /** True only under explicit hover or path isolation (distinct from resting frontier dimming). */
+  attentionIsolated?: boolean;
 }
 
 /** Computed architectural room dimensions in world coordinates. */
@@ -232,6 +236,10 @@ export interface SpatialChamber {
   sync(input: ChamberSceneInput): void;
   setInteractive(interactive: boolean): void;
   setHoveredAperture(index: number): boolean;
+  /** Toggle pre-fix legacy shaft dimming for direct side-by-side comparison. */
+  setOriginalMode(original: boolean): void;
+  /** Gate chamber meshes across single-pass (`0`), DoF context (`1`), and DoF foreground (`2`) passes. */
+  setFocusPass(pass: 0 | 1 | 2): void;
   pickAperture(raycaster: Raycaster, camera: Camera): ChamberPickedAperture | null;
   getApertures(): readonly ChamberAperture[];
   getState(): SpatialChamberState;
@@ -377,20 +385,28 @@ export function computeChamberBounds(bodies: readonly ChamberBody[], shape: Cham
 }
 
 /**
- * Count distinct visible doorway loci (`opacity > 0.01`, finite coordinates) deduplicated by `fileId` (or rounded
- * world coordinates when `fileId` is absent) before `clusterDoorwayLoci` caps rendered wall apertures at 12.
+ * Count distinct visible exterior openings (`opacity > 0.01`, finite coordinates) deduplicated by `fileId` (or
+ * rounded world coordinates when `fileId` is absent) before `clusterDoorwayLoci` caps rendered wall apertures at 12.
+ * Each file contributes its `openingCount` (default 1) so controllers serving multiple routes (e.g. `GET` + `POST`)
+ * are counted accurately rather than collapsed into a single opening.
  */
 export function countDistinctDoorways(doorways: readonly ChamberDoorwayPoint[]): number {
   if (doorways.length === 0) return 0;
-  const seen = new Set<string>();
+  const counts = new Map<string, number>();
   for (let i = 0; i < doorways.length; i++) {
     const d = doorways[i];
     if (!Number.isFinite(d.x) || !Number.isFinite(d.y) || !Number.isFinite(d.z)) continue;
     if (!(d.opacity > 0.01)) continue;
     const key = d.fileId ? `f:${d.fileId}` : `p:${Math.round(d.x)},${Math.round(d.y)},${Math.round(d.z)}`;
-    seen.add(key);
+    const openings = d.openingCount !== undefined && Number.isFinite(d.openingCount)
+      ? Math.max(1, Math.floor(d.openingCount))
+      : 1;
+    const prev = counts.get(key) ?? 0;
+    if (openings > prev) counts.set(key, openings);
   }
-  return seen.size;
+  let total = 0;
+  for (const n of counts.values()) total += n;
+  return total;
 }
 
 /**
@@ -445,7 +461,8 @@ export function clusterDoorwayLoci(
   for (let i = 0; i < valid.length; i++) {
     const d = valid[i];
     const r = Math.max(3, Number.isFinite(d.radius) ? d.radius : 4);
-    const w = Math.max(0.2, d.opacity) * r;
+    // Weight cluster centroids strictly by physical radius so hover/attention opacity never shifts a wall window.
+    const w = r;
     let best: Acc | undefined;
     let bestDistSq = mergeDistSq;
     for (let j = 0; j < accs.length; j++) {
@@ -1078,7 +1095,7 @@ export function createSpatialChamber(
 
   // 3. Exterior wall doorway apertures mesh: crisp recessed openings on visible interior walls with interactive hover glow.
   const apertureGeometry = new PlaneGeometry(1, 1);
-  apertureGeometry.setAttribute("aApertureInfo", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES * 2), 2).setUsage(DynamicDrawUsage));
+  apertureGeometry.setAttribute("aApertureInfo", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES * 3), 3).setUsage(DynamicDrawUsage));
   const apertureUniforms = {
     uCoreColor: { value: new Color() },
     uWashColor: { value: new Color() },
@@ -1086,7 +1103,8 @@ export function createSpatialChamber(
     uGroundLight: { value: 0 },
     uBeamDim: { value: 1 },
     uInteractive: { value: 0 },
-    uHoveredIndex: { value: -1 }
+    uHoveredIndex: { value: -1 },
+    uFocusPass: { value: 0 }
   };
   const apertureMaterial = new ShaderMaterial({
     transparent: true,
@@ -1095,14 +1113,16 @@ export function createSpatialChamber(
     side: DoubleSide,
     uniforms: apertureUniforms,
     vertexShader: `
-      attribute vec2 aApertureInfo;
+      attribute vec3 aApertureInfo;
       varying vec2 vUv;
       varying float vAlpha;
       varying float vIndex;
+      varying float vFocus;
       void main() {
         vUv = uv;
         vAlpha = aApertureInfo.x;
         vIndex = aApertureInfo.y;
+        vFocus = aApertureInfo.z;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `
@@ -1113,9 +1133,11 @@ export function createSpatialChamber(
       uniform float uBeamDim;
       uniform float uInteractive;
       uniform float uHoveredIndex;
+      uniform float uFocusPass;
       varying vec2 vUv;
       varying float vAlpha;
       varying float vIndex;
+      varying float vFocus;
 
       float sdRoundedBox(vec2 p, vec2 b, float r) {
         vec2 q = abs(p) - b + r;
@@ -1126,6 +1148,11 @@ export function createSpatialChamber(
         // Wall apertures cull automatically on vanished front walls during 360° orbit.
         if (!gl_FrontFacing) discard;
         float hovered = (uHoveredIndex >= -0.5 && abs(vIndex - uHoveredIndex) < 0.5) ? 1.0 : 0.0;
+        if (uFocusPass > 0.5) {
+          bool isFocused = hovered > 0.5 || vFocus > 0.5;
+          if (uFocusPass < 1.5 && isFocused) discard;
+          if (uFocusPass > 1.5 && !isFocused) discard;
+        }
         vec2 p = vUv * 2.0 - 1.0;
         float d = sdRoundedBox(p, vec2(0.46, 0.66), 0.10);
         float fw = max(fwidth(d), 0.015);
@@ -1160,12 +1187,15 @@ export function createSpatialChamber(
   // Shift unit cylinder from y in [-0.5, +0.5] to y in [0, 1] (0 = aperture mouth, 1 = doorway target).
   shaftGeometry.translate(0, 0.5, 0);
   shaftGeometry.setAttribute("aShaftParams", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES * 4), 4).setUsage(DynamicDrawUsage));
+  shaftGeometry.setAttribute("aShaftFocus", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES), 1).setUsage(DynamicDrawUsage));
   const shaftUniforms = {
     uShaftColor: { value: new Color() },
     uCoreColor: { value: new Color() },
     uGroundLight: { value: 0 },
     uBeamDim: { value: 1 },
-    uHoveredIndex: { value: -1 }
+    uHoveredIndex: { value: -1 },
+    uOriginalMode: { value: 0 },
+    uFocusPass: { value: 0 }
   };
   const shaftMaterial = new ShaderMaterial({
     transparent: true,
@@ -1175,12 +1205,14 @@ export function createSpatialChamber(
     uniforms: shaftUniforms,
     vertexShader: `
       attribute vec4 aShaftParams;
+      attribute float aShaftFocus;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vAlong;
       varying float vOpacity;
       varying float vViewDist;
       varying float vIndex;
+      varying float vFocus;
       void main() {
         float along = clamp(position.y, 0.0, 1.0);
         float rad = mix(aShaftParams.x, aShaftParams.y, along);
@@ -1193,6 +1225,7 @@ export function createSpatialChamber(
         vAlong = along;
         vOpacity = aShaftParams.z;
         vIndex = aShaftParams.w;
+        vFocus = aShaftFocus;
         gl_Position = projectionMatrix * mvPos;
       }`,
     fragmentShader: `
@@ -1201,28 +1234,37 @@ export function createSpatialChamber(
       uniform float uGroundLight;
       uniform float uBeamDim;
       uniform float uHoveredIndex;
+      uniform float uOriginalMode;
+      uniform float uFocusPass;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vAlong;
       varying float vOpacity;
       varying float vViewDist;
       varying float vIndex;
+      varying float vFocus;
       void main() {
         float hovered = (uHoveredIndex >= -0.5 && abs(vIndex - uHoveredIndex) < 0.5) ? 1.0 : 0.0;
+        if (uFocusPass > 0.5) {
+          bool isFocused = hovered > 0.5 || vFocus > 0.5;
+          if (uFocusPass < 1.5 && isFocused) discard;
+          if (uFocusPass > 1.5 && !isFocused) discard;
+        }
         vec3 n = normalize(vViewNormal);
         vec3 v = normalize(vViewDir);
         float edge = pow(clamp(abs(dot(n, v)), 0.0, 1.0), 1.85);
         float startFade = smoothstep(0.0, 0.12, vAlong);
         float endFade = pow(clamp(1.0 - vAlong, 0.0, 1.0), 1.40);
         float nearCam = smoothstep(18.0, 95.0, vViewDist);
-        float baseAlpha = mix(0.115, 0.165, uGroundLight) * mix(1.0, 1.55, hovered);
+        float restBase = mix(mix(0.145, 0.175, uGroundLight), mix(0.115, 0.165, uGroundLight), uOriginalMode);
+        float baseAlpha = restBase * mix(1.0, 1.50, hovered);
         float dim = mix(uBeamDim, 1.0, hovered);
         float a = edge * startFade * endFade * nearCam * vOpacity * dim * baseAlpha;
         if (a < 0.002) discard;
         vec3 darkShaft = mix(uShaftColor, uCoreColor, (1.0 - vAlong) * mix(0.52, 0.72, hovered));
         vec3 paperShaft = mix(uShaftColor, uCoreColor, 0.45 + (1.0 - vAlong) * mix(0.32, 0.48, hovered));
         vec3 col = mix(darkShaft, paperShaft, uGroundLight);
-        gl_FragColor = vec4(col, clamp(a, 0.0, mix(0.34, 0.48, hovered)));
+        gl_FragColor = vec4(col, clamp(a, 0.0, mix(0.36, 0.50, hovered)));
         #include <colorspace_fragment>
       }`
   });
@@ -1243,6 +1285,8 @@ export function createSpatialChamber(
   const tmpAxisY = new Vector3();
   const tmpBasis = new Matrix4();
   let skyDir: readonly [number, number, number] = [-0.38, 0.86, 0.48];
+  let originalMode = false;
+  let currentFocusPass: 0 | 1 | 2 = 0;
 
   /** Right-handed orthonormal basis `(axisX, axisY, dir)` matching `PlaneGeometry(1, 1)` facing inward along `normal`. */
   const apertureBasis = (normal: readonly [number, number, number]): void => {
@@ -1312,7 +1356,7 @@ export function createSpatialChamber(
     shellMesh.position.set(bounds.cx, bounds.floorY, bounds.cz);
     shellMesh.scale.set(bounds.halfW, bounds.height, bounds.halfD);
     shellMesh.updateMatrixWorld();
-    shellMesh.visible = true;
+    shellMesh.visible = currentFocusPass !== 2;
 
     // 2. Upload analytical contact shadows.
     const shadows = computeContactShadows(lastInput.bodies, bounds, currentStyle, skyDir, MAX_CHAMBER_SHADOWS);
@@ -1331,7 +1375,7 @@ export function createSpatialChamber(
       shadowInfoAttr.setXY(i, s.opacity, s.softness);
     }
     shadowMesh.count = shadowCount;
-    shadowMesh.visible = shadowCount > 0;
+    shadowMesh.visible = shadowCount > 0 && currentFocusPass !== 2;
     if (shadowCount > 0) {
       shadowMesh.instanceMatrix.needsUpdate = true;
       shadowInfoAttr.needsUpdate = true;
@@ -1345,18 +1389,34 @@ export function createSpatialChamber(
     apertureCount = apertures.length;
     shaftCount = apertures.length;
 
-    // Gently calm light shafts when hover/selection dims the graph and no doorway is active.
-    const anyActiveDoorway = clusters.some(c => c.opacity > ACTIVE_OPACITY_FLOOR);
-    const beamDim = lastInput.dimmingActive && !anyActiveDoorway ? 0.24 : 1.0;
+    // Separate physical resting visibility from explicit hover/path isolation:
+    // Resting frontier shells keep legible shafts without requiring hover, while active hover/path isolation
+    // calms unrelated shafts cleanly. Original mode reproduces the pre-fix dimming behavior for A/B study.
+    let beamDim: number;
+    if (originalMode) {
+      const anyActiveDoorway = clusters.some(c => c.opacity > ACTIVE_OPACITY_FLOOR);
+      beamDim = lastInput.dimmingActive && !anyActiveDoorway ? 0.24 : 1.0;
+    } else if (lastInput.attentionIsolated) {
+      const anyAttendedDoorway = clusters.some(c => c.opacity > 0.22);
+      beamDim = anyAttendedDoorway ? 1.0 : 0.42;
+    } else {
+      beamDim = 1.0;
+    }
     apertureUniforms.uBeamDim.value = beamDim;
     shaftUniforms.uBeamDim.value = beamDim;
 
     const apertureInfoAttr = apertureMesh.geometry.getAttribute("aApertureInfo") as InstancedBufferAttribute;
     const shaftParamsAttr = shaftMesh.geometry.getAttribute("aShaftParams") as InstancedBufferAttribute;
+    const shaftFocusAttr = shaftMesh.geometry.getAttribute("aShaftFocus") as InstancedBufferAttribute;
 
     for (let i = 0; i < apertures.length; i++) {
       const ap = apertures[i];
-      const alpha = Math.max(0.25, ap.opacity);
+      const alpha = originalMode
+        ? Math.max(0.25, ap.opacity)
+        : lastInput.attentionIsolated
+          ? (ap.opacity > 0.22 ? Math.max(0.76, ap.opacity) : 0.24)
+          : Math.max(0.76, ap.opacity);
+      const inFocus = ap.opacity >= 0.45 ? 1 : 0;
 
       tmpPos.set(
         ap.anchor[0] + ap.normal[0] * APERTURE_WALL_INSET,
@@ -1369,7 +1429,7 @@ export function createSpatialChamber(
       tmpScale.set(ap.width, ap.height, 1);
       tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
       apertureMesh.setMatrixAt(i, tmpMatrix);
-      apertureInfoAttr.setXY(i, alpha, i);
+      apertureInfoAttr.setXYZ(i, alpha, i, inFocus);
 
       // Orient tapered light shaft along `+Y` from wall aperture anchor to target doorway cluster.
       tmpPos.set(ap.anchor[0], ap.anchor[1], ap.anchor[2]);
@@ -1386,6 +1446,7 @@ export function createSpatialChamber(
       tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
       shaftMesh.setMatrixAt(i, tmpMatrix);
       shaftParamsAttr.setXYZW(i, ap.shaftStartRadius, ap.shaftEndRadius, alpha, i);
+      shaftFocusAttr.setX(i, inFocus);
     }
 
     apertureMesh.count = apertureCount;
@@ -1399,6 +1460,7 @@ export function createSpatialChamber(
     if (shaftCount > 0) {
       shaftMesh.instanceMatrix.needsUpdate = true;
       shaftParamsAttr.needsUpdate = true;
+      shaftFocusAttr.needsUpdate = true;
     }
   };
 
@@ -1442,6 +1504,21 @@ export function createSpatialChamber(
       apertureUniforms.uHoveredIndex.value = next;
       shaftUniforms.uHoveredIndex.value = next;
       return true;
+    },
+    setOriginalMode(original: boolean): void {
+      const next = Boolean(original);
+      if (next === originalMode) return;
+      originalMode = next;
+      shaftUniforms.uOriginalMode.value = next ? 1 : 0;
+      if (currentStyle !== "off" && lastInput.bodies.length > 0) rebuild();
+    },
+    setFocusPass(pass: 0 | 1 | 2): void {
+      if (pass === currentFocusPass) return;
+      currentFocusPass = pass;
+      apertureUniforms.uFocusPass.value = pass;
+      shaftUniforms.uFocusPass.value = pass;
+      shellMesh.visible = currentBounds !== null && pass !== 2;
+      shadowMesh.visible = currentBounds !== null && shadowCount > 0 && pass !== 2;
     },
     pickAperture(raycaster: Raycaster, camera: Camera): ChamberPickedAperture | null {
       if (!isInteractive || currentStyle === "off" || currentApertures.length === 0) return null;

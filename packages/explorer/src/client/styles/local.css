@@ -531,6 +531,8 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .pin-tray-context { color: var(--text-panel-subtle); }
 /* At a moment of the history a pin whose file does not stand there says so, faint, where the pin's words are. */
 .pin-tray-absent { color: var(--text-panel-subtle); font-style: italic; }
+.pin-tray-divider { padding: 6px 10px 4px; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-panel-subtle); border-top: 1px solid var(--line-border); }
+.pin-tray-scale { font-size: 11px; color: var(--text-panel-subtle); }
 .pin-tray-empty { padding: 0 12px 12px; margin: 0; color: var(--text-panel-subtle); }
 
 .directory-ancestry { position: fixed; inset: auto; margin: 0; width: min(290px, calc(100vw - 32px)); max-height: min(60vh, 460px); overflow: auto; padding: 12px; color: var(--text-normal); border: 1px solid var(--line-border); border-radius: 9px; background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.533333); font-size: 13px; }

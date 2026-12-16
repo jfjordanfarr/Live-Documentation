@@ -19,7 +19,35 @@ import { MARBLE_COLOUR, MARBLE_FRAGMENT_PARS, MARBLE_SHINE, MARBLE_VERTEX, MARBL
 import { BACKING_GAP_LINES, BACKING_GLOW_LINES, backingLine, backingRingCode, backingStrength, NO_BACKING, type SphereBacking } from "./forceGraphBackingMarks";
 import type { ChamberBody, ChamberDoorwayPoint, ChamberSceneInput } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
-import { applySpatialLightingUniforms, computeClusterLights, createSpatialLightingUniforms, hasExternalDoorway, SPATIAL_LIGHTING_FRAGMENT, SPATIAL_LIGHTING_FRAGMENT_PARS, SPATIAL_LIGHTING_VERTEX, SPATIAL_LIGHTING_VERTEX_PARS, spatialLightRig, uploadClusterLights, type ChamberShape, type ClusterBounceLight, type ClusterLightBody, type DoorwayCandidateNode, type WorldSky } from "./forceGraphLighting";
+import {
+  applySpatialLightingUniforms,
+  computeClusterLights,
+  computeDoorLights,
+  createSpatialLightingUniforms,
+  defocusTreatmentCode,
+  DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS,
+  DOOR_BOUNCE_OPACITY_FLOOR,
+  externalDoorwayOpeningCount,
+  MAX_DOOR_LIGHTS,
+  SPATIAL_LIGHTING_FRAGMENT,
+  SPATIAL_LIGHTING_FRAGMENT_PARS,
+  SPATIAL_LIGHTING_VERTEX,
+  SPATIAL_LIGHTING_VERTEX_PARS,
+  spatialLightRig,
+  uploadClusterLights,
+  uploadDoorLights,
+  uploadWindowAnchors,
+  type ChamberShape,
+  type ClusterBounceLight,
+  type ClusterLightBody,
+  type DoorwayBounceLight,
+  type DoorwayCandidateNode,
+  type DoorwayLightBody,
+  type OpticalDefocusTreatment,
+  type SpatialLightingUniforms,
+  type WindowAnchorPoint,
+  type WorldSky
+} from "./forceGraphLighting";
 import { collectMembraneGroups, membranePaletteTokens, type MembraneCollectLink, type MembraneCollectNode, type MembraneSceneInput } from "./forceGraphMembranes";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { computeKindWeights, hullExit, mergeWrappers, unitChamberSdf, wrapperAt, type ChamberSdfMesh, type GroupWrappers, type VeiledBagContents, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
@@ -70,6 +98,8 @@ export interface SpatialDrawBatch<T> {
   hollow?: Uint8Array;
   /** Whether each sphere carries an external World Map doorway (2026-12-07), in membership order. */
   doorway?: Uint8Array;
+  /** Distinct exterior opening count carried by each doorway sphere, in membership order. */
+  doorwayOpenings?: Uint16Array;
   /** Whether each instance is exempt from distant aerial-perspective depth fog (2026-11-25), in membership order. */
   fogExempt?: Uint8Array;
 }
@@ -101,6 +131,8 @@ export interface SpatialDrawStyle<N, L> {
   hollow?: (node: N) => boolean;
   /** Whether a sphere carries an external World Map doorway (defaults to reading `node.publicSymbolsExtended`, 2026-12-07). */
   doorway?: (node: N) => boolean;
+  /** Distinct exterior opening count carried by a sphere (defaults to `externalDoorwayOpeningCount`). */
+  doorwayOpenings?: (node: N) => number;
   /**
    * The marks of its backing a sphere wears (the trial of 2026-11-27, `forceGraphBackingMarks.ts`): the documentation's rim
    * on its silhouette, drawn unless it wears the history's, and its rings outside it, held in pixels on screen and drawn
@@ -171,6 +203,8 @@ export interface SpatialWrapperUnit {
   hollow?: boolean;
   /** Whether a file inside a shell serves an external World Map doorway (2026-12-07). */
   doorway?: boolean;
+  /** Distinct exterior opening count carried by a doorway file inside a shell (defaults to 1 when `doorway` is true). */
+  openingCount?: number;
   /** Semantic `#rrggbb` tint for dark-ground cluster bounce emitters, derived from `activePalette().kind` (2026-12-06). */
   veilTint?: string;
   /** Hidden interior dot summary for spatially localized 3D kind-density veiled leaf weights (2026-12-06; 3D SDF 2026-12-14). */
@@ -194,12 +228,21 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   const lightingUniforms = createSpatialLightingUniforms();
   let worldSky: WorldSky = "sun";
   let roomShape: ChamberShape = "cube";
+  let defocusTreatment: OpticalDefocusTreatment = "clear";
+  let neighborBounceEnabled = true;
+  let attentionIsolatedState = false;
+  let sceneHasDefocusedContext = false;
   let explicitClusterLights: readonly ClusterBounceLight[] | null = null;
   let computedClusterLights: ClusterBounceLight[] = [];
+  let computedDoorLights: DoorwayBounceLight[] = [];
   let lightRevision = 0;
   let lastLightSignature = "";
   let lastLightComputeAt = -Infinity;
   let clusterLightsPending = false;
+  let lastDoorLightSignature = "";
+  let lastDoorLightComputeAt = -Infinity;
+  let doorLightsPending = false;
+  let lastWindowCount = 0;
   let lastLightGround = false;
   let lastChamberSignature = "";
   let membraneDataRevision = 0;
@@ -209,6 +252,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   let lastMembraneFlowLinks = 0;
   let lastMembraneFlowLinkHash = 0;
   let lastUnitDoorways: ChamberDoorwayPoint[] = [];
+  let lastUnitDoorLightBodies: DoorwayLightBody[] = [];
   let lastWrapperBodies: Array<ChamberBody & { seed: string }> = [];
   const paintSpheres = (): void => {
     const palette = activePalette();
@@ -224,6 +268,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     fogUniforms.uGroundLight.value = rig.lightGround ? 1 : 0;
     lastLightGround = rig.lightGround;
     uploadClusterLights(lightingUniforms, explicitClusterLights ?? computedClusterLights, rig.lightGround);
+    lastDoorLightSignature = "";
+    lastDoorLightComputeAt = -Infinity;
   };
   paintSpheres();
   /**
@@ -240,20 +286,24 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         .replace("#include <common>", `#include <common>\nattribute float spatialOpacity;\nvarying float vSpatialOpacity;\nvarying float vViewDepth;${marbled ? `\nattribute vec2 spatialChanged;\nattribute float spatialHollow;\nvarying vec2 vChanged;\nvarying float vHollow;${spatialLit ? SPATIAL_LIGHTING_VERTEX_PARS : ""}${MARBLE_VERTEX_PARS}\n${MARBLE_LOCAL_PARS}` : ""}${fogged ? "\nattribute float spatialFogExempt;\nvarying float vFogExempt;" : ""}`)
         .replace("#include <begin_vertex>", `#include <begin_vertex>\nvSpatialOpacity = spatialOpacity;${marbled ? `\nvChanged = spatialChanged;\nvHollow = spatialHollow;${spatialLit ? SPATIAL_LIGHTING_VERTEX : ""}${MARBLE_VERTEX}\n#ifdef MARBLES\nvMarbleLocal = position;\n#endif` : ""}${fogged ? "\nvFogExempt = spatialFogExempt;" : ""}`)
         .replace("#include <project_vertex>", "#include <project_vertex>\nvViewDepth = -mvPosition.z;");
+      const focusPars = spatialLit ? "" : "\nuniform float uFocusPass;\nuniform float uFocusCutoff;";
+      const focusGate = spatialLit ? "" : "\nif (uFocusPass > 0.5) { bool spInFocus = vSpatialOpacity >= uFocusCutoff; if (uFocusPass < 1.5 && spInFocus) discard; if (uFocusPass > 1.5 && !spInFocus) discard; }";
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;\nvarying float vViewDepth;${marbled ? `\nuniform vec3 uChanged;\nuniform vec3 uDocumented;\nvarying vec2 vChanged;\nvarying float vHollow;${spatialLit ? SPATIAL_LIGHTING_FRAGMENT_PARS : ""}${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;" : ""}`)
+        .replace("#include <common>", `#include <common>\nvarying float vSpatialOpacity;\nvarying float vViewDepth;${focusPars}${marbled ? `\nuniform vec3 uChanged;\nuniform vec3 uDocumented;\nvarying vec2 vChanged;\nvarying float vHollow;${spatialLit ? SPATIAL_LIGHTING_FRAGMENT_PARS : ""}${MARBLE_FRAGMENT_PARS}\n${MARBLE_LOCAL_PARS}\n#define MARBLE_LOCAL normalize(vMarbleLocal)` : ""}${fogged ? "\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nvarying float vFogExempt;" : ""}`)
         .replace("#include <color_fragment>", `#include <color_fragment>\ndiffuseColor.a *= vSpatialOpacity;${marbled ? MARBLE_COLOUR : ""}`);
       const fogFragment = fogged
         ? "\nfloat fogFactor = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * 0.52;\noutgoingLight = mix(outgoingLight, uSceneGround, fogFactor);"
         : "";
-      if (marbled || fogged) {
-        shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `${marbled ? `${spatialLit ? SPATIAL_LIGHTING_FRAGMENT : ""}${MARBLE_SHINE}${HOLLOW_SPHERE_FRAGMENT}${CHANGED_RIM_FRAGMENT}` : ""}${fogFragment}\n#include <opaque_fragment>`);
-        if (marbled) Object.assign(shader.uniforms, sphereColours);
-        if (spatialLit) Object.assign(shader.uniforms, lightingUniforms);
-        if (fogged) Object.assign(shader.uniforms, fogUniforms);
+      shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `${focusGate}${marbled ? `${spatialLit ? SPATIAL_LIGHTING_FRAGMENT : ""}${MARBLE_SHINE}${HOLLOW_SPHERE_FRAGMENT}${CHANGED_RIM_FRAGMENT}` : ""}${fogFragment}\n#include <opaque_fragment>`);
+      if (marbled) Object.assign(shader.uniforms, sphereColours);
+      if (spatialLit) Object.assign(shader.uniforms, lightingUniforms);
+      else {
+        shader.uniforms.uFocusPass = lightingUniforms.uFocusPass;
+        shader.uniforms.uFocusCutoff = lightingUniforms.uFocusCutoff;
       }
+      if (fogged) Object.assign(shader.uniforms, fogUniforms);
     };
-    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rims-hollow" : ""}${spatialLit ? "-spatial-lit" : ""}${fogged ? "-fog" : ""}`;
+    material.customProgramCacheKey = () => `spatial-instance-alpha-${lit ? "lit" : "flat"}${marbled ? "-marbled-rims-hollow" : ""}${spatialLit ? "-spatial-lit-v2" : "-focus-gate"}${fogged ? "-fog" : ""}`;
     return material;
   };
   /** A marbled mesh's two instance attributes beside its colour: each marble's glass, and its veins (`MARBLE_VALUES`). */
@@ -286,7 +336,11 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     if (batch.marbles) { marbleAttributes(mesh.geometry, batch.capacity); batch.marbles = new Float64Array(MARBLE_VALUES * batch.capacity); }
     if (batch.changed) { mesh.geometry.setAttribute("spatialChanged", new InstancedBufferAttribute(new Float32Array(2 * batch.capacity), 2).setUsage(DynamicDrawUsage)); batch.changed = new Float32Array(2 * batch.capacity); }
     if (batch.hollow) { mesh.geometry.setAttribute("spatialHollow", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.hollow = new Uint8Array(batch.capacity); }
-    if (batch.doorway) { mesh.geometry.setAttribute("spatialDoorway", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.doorway = new Uint8Array(batch.capacity); }
+    if (batch.doorway) {
+      mesh.geometry.setAttribute("spatialDoorway", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage));
+      batch.doorway = new Uint8Array(batch.capacity);
+      batch.doorwayOpenings = new Uint16Array(batch.capacity);
+    }
     // A backing ring's code, its line's width, its sphere's radius on screen and its strength (2026-11-27).
     if (mesh.geometry.getAttribute("spatialBacking")) mesh.geometry.setAttribute("spatialBacking", new InstancedBufferAttribute(new Float32Array(4 * batch.capacity), 4).setUsage(DynamicDrawUsage));
     if (batch.fogExempt) { mesh.geometry.setAttribute("spatialFogExempt", new InstancedBufferAttribute(new Float32Array(batch.capacity), 1).setUsage(DynamicDrawUsage)); batch.fogExempt = new Uint8Array(batch.capacity); }
@@ -298,7 +352,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     mesh.name = `Spatial ${kind}`; mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = renderOrder;
     const batch: SpatialDrawBatch<T> = { mesh, entries: [], ordered: [], visible: [], unseen: [], depths: new Float64Array(),
       serials: new Float64Array(), appearance: new Float64Array(), enabled: new Uint8Array(), capacity: 0,
-      ...(marbled ? { marbles: new Float64Array(), changed: new Float32Array(), hollow: new Uint8Array(), doorway: new Uint8Array() } : null),
+      ...(marbled ? { marbles: new Float64Array(), changed: new Float32Array(), hollow: new Uint8Array(), doorway: new Uint8Array(), doorwayOpenings: new Uint16Array() } : null),
       ...(fogged ? { fogExempt: new Uint8Array() } : null) };
     mesh.userData.spatialBatch = { kind, entries: batch.entries };
     mesh.raycast = () => {};
@@ -314,7 +368,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   // spheres, and dense crossing wire clusters never z-fight (2026-12-07).
   const nodes = make<N>("nodes", new SphereGeometry(1, 12, 12), alphaMaterial(true, true, true), 8, true, true);
   const lineSource = new MeshLambertMaterial({ transparent: true, depthWrite: false, depthTest: true });
-  const lines = make<L>("links", new BufferGeometry().copy(new LineSegmentsGeometry()), screenWireMaterial(lineSource, fogUniforms), 9, false, true);
+  const lines = make<L>("links", new BufferGeometry().copy(new LineSegmentsGeometry()), screenWireMaterial(lineSource, fogUniforms, lightingUniforms), 9, false, true);
   lineSource.dispose();
   const arrows = make<L>("arrows", new ConeGeometry(.25, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), alphaMaterial(), 8);
   // A ring around a sphere that has more behind it (the owner's choice of 2026-11-02): flat, turned to the camera, unlit
@@ -326,7 +380,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   // the sign of more is drawn in its sphere's radii, so it has a shader of its own; it takes no pointer, as no ring does.
   const backingGeometry = new PlaneGeometry(2, 2);
   backingGeometry.setAttribute("spatialBacking", new InstancedBufferAttribute(new Float32Array(4), 4));
-  const backing = make<N>("backing", backingGeometry, backingRingMaterial(backingColours), 11);
+  const backing = make<N>("backing", backingGeometry, backingRingMaterial(backingColours, lightingUniforms), 11);
   const nodeEntries = new WeakMap<N, SpatialDrawEntry<N>>(), linkEntries = new WeakMap<L, SpatialDrawEntry<L>>(), arrowEntries = new WeakMap<L, SpatialDrawEntry<L>>();
   const ringEntries = new WeakMap<N, SpatialDrawEntry<N>>(), backingEntries = new WeakMap<N, SpatialDrawEntry<N>>();
   /** Each sphere's rim by the style (`changed`'s codes, the documentation's as 2) and its backing rings' code, in membership order. */
@@ -362,7 +416,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     return tex;
   };
   let wrapperDataTex = makeWrapperDataTex(wrapperDataArray, wrapperDataCap);
-  const wrapperMaterial = wrapperSkinShader(wrapperDataTex, wrapperDataCap);
+  const wrapperMaterial = wrapperSkinShader(wrapperDataTex, wrapperDataCap, lightingUniforms);
   const applyWrapperPalette = (): void => {
     const palette = activePalette();
     const tokens = membranePaletteTokens(palette);
@@ -425,7 +479,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   let balloonDataCap = 16;
   let balloonDataArray = new Float32Array(balloonDataCap * 2 * 4);
   let balloonDataTex = makeWrapperDataTex(balloonDataArray, balloonDataCap);
-  const balloonMaterial = balloonChamberShader(balloonDataTex, balloonDataCap);
+  const balloonMaterial = balloonChamberShader(balloonDataTex, balloonDataCap, lightingUniforms);
   const applyBalloonPalette = (): void => {
     const palette = activePalette();
     const tokens = membranePaletteTokens(palette);
@@ -514,14 +568,20 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     };
     read(nodes, style.nodeColor, style.radius, style.sphere ?? (() => true), .94);
     // A marble's glass and veins, in linear light as the instance colour is; a plain sphere's all zero.
-    const marbles = nodes.marbles!, hollow = nodes.hollow!, doorway = nodes.doorway!, fogExempt = nodes.fogExempt!;
+    const marbles = nodes.marbles!, hollow = nodes.hollow!, doorway = nodes.doorway!, doorwayOpenings = nodes.doorwayOpenings!, fogExempt = nodes.fogExempt!;
     for (let i = 0; i < nodes.entries.length; i++) {
       const node = nodes.entries[i].data, marks = style.backing?.(node) ?? NO_BACKING;
       // The history's rim wins the sphere's edge; the documentation's is drawn where the sphere is large enough (`update`).
       nodeRims[i] = style.changed?.(node) ? 1 : marks.rim ? 2 : 0;
       ringCodes[i] = backingRingCode(marks.rings);
       hollow[i] = style.hollow?.(node) ? 1 : 0;
-      doorway[i] = (style.doorway ? style.doorway(node) : hasExternalDoorway(node as DoorwayCandidateNode, { roomShape })) ? 1 : 0;
+      const openings = style.doorwayOpenings
+        ? Math.max(0, Math.floor(style.doorwayOpenings(node)))
+        : style.doorway
+          ? (style.doorway(node) ? 1 : 0)
+          : externalDoorwayOpeningCount(node as DoorwayCandidateNode, { roomShape });
+      doorway[i] = openings > 0 ? 1 : 0;
+      doorwayOpenings[i] = Math.min(65535, openings);
       fogExempt[i] = style.fogExempt?.(node) ? 1 : 0;
       const marble = style.marble?.(node) ?? null, at = MARBLE_VALUES * i;
       if (!marble) { marbles.fill(0, at, at + MARBLE_VALUES); continue; }
@@ -813,13 +873,31 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     const material = lines.mesh.material as LineMaterial;
     material.resolution.copy(viewport); material.uniforms.spatialWidthScale.value = wireScale;
     updateWrappers(camera);
+    // Track whether the current visible scene actually splits into focused foreground and defocused context,
+    // so optical treatments (and Dual-Kawase DoF's 0-pass-when-unscoped guarantee) stay automatic and exact.
+    const focusCutoff = lightingUniforms.uFocusCutoff.value;
+    let focusedBodies = 0;
+    let defocusedBodies = 0;
+    for (let k = 0; k < nodes.visible.length; k++) {
+      const i = nodes.visible[k];
+      if (nodes.appearance[i * 5 + 3] < focusCutoff) defocusedBodies++;
+      else focusedBodies++;
+    }
+    for (let k = 0; k < lastWrapperBodies.length; k++) {
+      const wb = lastWrapperBodies[k];
+      if (wb.opacity < focusCutoff && wrapperStyle.hovered !== wb.seed) defocusedBodies++;
+      else focusedBodies++;
+    }
+    sceneHasDefocusedContext = defocusedBodies > 0 && focusedBodies > 0;
+    lightingUniforms.uDimmingActive.value = (defocusedBodies > 0 || attentionIsolatedState) ? 1 : 0;
     lastMembraneEnabledNodes = membraneEnabledNodes;
     lastMembranePosHash = membranePosHash;
     lastMembraneRadHash = membraneRadHash;
     lastMembraneFlowLinks = membraneFlowLinks;
     lastMembraneFlowLinkHash = membraneFlowLinkHash;
-    lastChamberSignature = `${lightRevision}|${roomShape}|${nodes.entries.length}|${Math.fround(nodePosHash)}|${lastWrapperBodies.length}|${lastUnitDoorways.length}|${Math.fround(lastUnitPosHash)}`;
+    lastChamberSignature = `${lightRevision}|${roomShape}|${attentionIsolatedState ? 1 : 0}|${nodes.entries.length}|${Math.fround(nodePosHash)}|${lastWrapperBodies.length}|${lastUnitDoorways.length}|${Math.fround(lastUnitPosHash)}`;
     syncClusterLights(nodePosHash);
+    syncDoorLights(nodePosHash);
   };
   /** Recompute up to 6 prominent cluster bounce light sources ONLY when settled positions or appearance change (never per camera orbit frame). */
   const srgbToLinear = (value: number): number => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
@@ -858,12 +936,47 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     computedClusterLights = computeClusterLights(bodies);
     uploadClusterLights(lightingUniforms, computedClusterLights, false);
   };
+  /** Recompute up to 8 local fluorescent doorway bounce emitters ONLY when settled positions or appearance change (0 orbit CPU cost). */
+  const syncDoorLights = (nodePosHash: number): void => {
+    const signature = `${lightRevision}|${worldSky}|${lastLightGround ? 1 : 0}|${nodes.entries.length}|${Math.fround(nodePosHash)}|${lastUnitDoorLightBodies.length}|${Math.fround(lastUnitPosHash)}`;
+    const now = typeof performance !== "undefined" ? performance.now() : 0;
+    if (signature === lastDoorLightSignature) {
+      if (!doorLightsPending) return;
+    } else {
+      lastDoorLightSignature = signature;
+      if (now - lastDoorLightComputeAt < 110) {
+        doorLightsPending = true;
+        return;
+      }
+    }
+    doorLightsPending = false;
+    lastDoorLightComputeAt = now;
+    const bodies: DoorwayLightBody[] = [];
+    const hollow = nodes.hollow!;
+    const doorway = nodes.doorway!;
+    for (let i = 0; i < nodes.entries.length; i++) {
+      if (!nodes.enabled[i] || hollow[i] || !doorway[i]) continue;
+      const at = i * 5, opacity = nodes.appearance[at + 3];
+      if (!(opacity > DOOR_BOUNCE_OPACITY_FLOOR)) continue;
+      const p = i * 3;
+      bodies.push({
+        x: positions[p], y: positions[p + 1], z: positions[p + 2],
+        radius: drawnRadii[i] || nodes.appearance[at + 4],
+        r: nodes.appearance[at], g: nodes.appearance[at + 1], b: nodes.appearance[at + 2],
+        opacity
+      });
+    }
+    for (let i = 0; i < lastUnitDoorLightBodies.length; i++) bodies.push(lastUnitDoorLightBodies[i]);
+    computedDoorLights = computeDoorLights(bodies, activePalette(), worldSky, MAX_DOOR_LIGHTS);
+    uploadDoorLights(lightingUniforms, computedDoorLights, neighborBounceEnabled && defocusTreatment !== "original");
+  };
   /** Update zero-copy local-space concave SDF wrappers: upload vertices only on membership change, stream DataTexture per frame. */
   const updateWrappers = (camera: Camera): void => {
     // Off, with nothing drawn, is the picture as it was before wrappers: nothing is written.
     if (wrapperLook === "off" && !wrappers.visible && !unitFiles.visible && !unitBalloons.visible) {
       lastUnitLightBodies = [];
       lastUnitDoorways = [];
+      lastUnitDoorLightBodies = [];
       lastWrapperBodies = [];
       lastUnitPosHash = 0;
       return;
@@ -1036,7 +1149,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   const updateUnits = (): void => {
     type DrawnFile = {
       seed: string; id: string; kind: "file"; x: number; y: number; z: number; radius: number;
-      color: Color; alpha: number; lit: number; hollow: number; doorway: number; depth: number;
+      color: Color; alpha: number; lit: number; hollow: number; doorway: number; openingCount: number; depth: number;
       parent?: string; level?: number; marble?: Marble;
     };
     type DrawnBalloon = {
@@ -1086,11 +1199,13 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         const x = centre.x + unit.x * scale, y = centre.y + unit.y * scale, z = centre.z + unit.z * scale;
         if (unit.kind === "file") {
           const tint = colorOf(unit.color ?? palette.history.changed);
+          const isDoor = Boolean(unit.doorway);
+          const openingCount = isDoor ? Math.max(1, Math.floor(unit.openingCount ?? 1)) : 0;
           files.push({
             seed, id: unit.id, kind: "file", x, y, z,
             radius: Math.min(unit.radius * sphereScale, unit.reach) * scale,
             color: tint.color, alpha: .82 * tint.alpha * alpha, lit: unit.lit ? 1 : 0,
-            hollow: unit.hollow ? 1 : 0, doorway: unit.doorway ? 1 : 0,
+            hollow: unit.hollow ? 1 : 0, doorway: isDoor ? 1 : 0, openingCount,
             depth: depthOf(x, y, z), parent: unit.parent, level: unit.depth,
             ...(unit.marble ? { marble: unit.marble } : null)
           });
@@ -1289,6 +1404,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     // plus wrapper bodies and contained doorway positions for the architectural chamber.
     const unitBodies: ClusterLightBody[] = [];
     const unitDoors: ChamberDoorwayPoint[] = [];
+    const unitDoorLights: DoorwayLightBody[] = [];
     const wrapperBodies: Array<ChamberBody & { seed: string }> = [];
     let uHash = 0;
     for (let i = 0; i < wrapperDrawn.ranges.length; i++) {
@@ -1302,7 +1418,14 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       if (f.doorway > 0 && f.alpha > 0.01) {
-        unitDoors.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, opacity: f.alpha, fileId: f.id });
+        uHash += Math.fround(f.x) * 1.13 + Math.fround(f.y) * 2.37 + Math.fround(f.z) * 3.71;
+        unitDoors.push({ x: f.x, y: f.y, z: f.z, radius: f.radius, opacity: f.alpha, fileId: f.id, openingCount: f.openingCount });
+        if (!f.hollow && f.alpha > DOOR_BOUNCE_OPACITY_FLOOR) {
+          unitDoorLights.push({
+            x: f.x, y: f.y, z: f.z, radius: f.radius,
+            r: f.color.r, g: f.color.g, b: f.color.b, opacity: f.alpha
+          });
+        }
       }
       if (f.hollow || f.alpha <= 0.35) continue;
       uHash += Math.fround(f.x) * 1.13 + Math.fround(f.y) * 2.37 + Math.fround(f.z) * 3.71;
@@ -1324,6 +1447,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     }
     lastUnitLightBodies = unitBodies;
     lastUnitDoorways = unitDoors;
+    lastUnitDoorLightBodies = unitDoorLights;
     lastWrapperBodies = wrapperBodies;
     lastUnitPosHash = uHash;
   };
@@ -1492,6 +1616,34 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     applySpatialLightingUniforms(lightingUniforms, activePalette(), worldSky);
     applyWrapperPalette();
     applyBalloonPalette();
+    lastDoorLightSignature = "";
+    lastDoorLightComputeAt = -Infinity;
+  };
+  const setWindowAnchors = (anchors: readonly WindowAnchorPoint[]): void => {
+    lastWindowCount = anchors.length;
+    uploadWindowAnchors(lightingUniforms, anchors);
+  };
+  const setDefocusTreatment = (mode: OpticalDefocusTreatment): boolean => {
+    if (mode === defocusTreatment) return false;
+    defocusTreatment = mode;
+    lightingUniforms.uDefocusMode.value = defocusTreatmentCode(mode);
+    uploadDoorLights(lightingUniforms, computedDoorLights, neighborBounceEnabled && defocusTreatment !== "original");
+    return true;
+  };
+  const setNeighborBounce = (enabled: boolean): boolean => {
+    const next = Boolean(enabled);
+    if (next === neighborBounceEnabled) return false;
+    neighborBounceEnabled = next;
+    lightingUniforms.uNeighborBounce.value = next ? 1 : 0;
+    uploadDoorLights(lightingUniforms, computedDoorLights, neighborBounceEnabled && defocusTreatment !== "original");
+    return true;
+  };
+  const setAttentionIsolated = (isolated: boolean): boolean => {
+    const next = Boolean(isolated);
+    if (next === attentionIsolatedState) return false;
+    attentionIsolatedState = next;
+    lightRevision++;
+    return true;
   };
   const setRoomShape = (shape: ChamberShape): void => {
     if (shape === roomShape) return;
@@ -1515,6 +1667,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     }
     const doorways: ChamberDoorwayPoint[] = lastUnitDoorways.slice();
     const doorwayFlags = nodes.doorway!;
+    const openingCounts = nodes.doorwayOpenings!;
     for (let i = 0; i < nodes.entries.length; i++) {
       const entry = nodes.entries[i];
       const p = i * 3;
@@ -1524,7 +1677,11 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const isDoor = doorwayFlags[i] > 0;
       if (nodes.enabled[i]) {
         if (isDoor && opacity > 0.01) {
-          doorways.push({ x: positions[p], y: positions[p + 1], z: positions[p + 2], radius, opacity, fileId: entry.data.id });
+          doorways.push({
+            x: positions[p], y: positions[p + 1], z: positions[p + 2],
+            radius, opacity, fileId: entry.data.id,
+            openingCount: Math.max(1, openingCounts[i])
+          });
         }
         if (!wrappedSet.has(entry.data.id)) {
           bodies.push({ x: positions[p], y: positions[p + 1], z: positions[p + 2], radius, opacity, doorway: isDoor });
@@ -1535,7 +1692,8 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     return {
       bodies,
       doorways,
-      dimmingActive: dimmedCount > 0 && dimmedCount >= activeCount
+      dimmingActive: dimmedCount > 0 && dimmedCount >= activeCount,
+      attentionIsolated: attentionIsolatedState
     };
   };
   const membraneGeometrySignature = (mode: SpatialLayout): string =>
@@ -1613,7 +1771,17 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       uploadClusterLights(lightingUniforms, computedClusterLights, lastLightGround);
     }
   };
-  return { nodes, lines, arrows, rings, backing, wrappers, lightingUniforms, captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper, setWrappers, styleWrappers, setVeilFrost, setWorldSky, setRoomShape, chamberSignature, collectChamberScene, membraneGeometrySignature, collectMembraneScene, nodeAlphaOf, setClusterLights, invalidateAppearance: (): void => { appearanceDirty = true; lightRevision++; lastLightComputeAt = -Infinity; },
+  return {
+    nodes, lines, arrows, rings, backing, wrappers, lightingUniforms,
+    captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper,
+    setWrappers, styleWrappers, setVeilFrost, setWorldSky, setRoomShape,
+    setWindowAnchors, setDefocusTreatment, defocusTreatment: () => defocusTreatment,
+    setNeighborBounce, neighborBounce: () => neighborBounceEnabled,
+    setAttentionIsolated, hasDefocusedContext: () => sceneHasDefocusedContext,
+    doorLightCount: () => lightingUniforms.uDoorLightCount.value,
+    windowCount: () => lastWindowCount,
+    chamberSignature, collectChamberScene, membraneGeometrySignature, collectMembraneScene, nodeAlphaOf, setClusterLights,
+    invalidateAppearance: (): void => { appearanceDirty = true; lightRevision++; lastLightComputeAt = -Infinity; lastDoorLightComputeAt = -Infinity; },
     /** The skins' colours again from the palette in force, and every accessor read again. */
     recolour: (): void => {
       paintSpheres(); compileMarbles();
@@ -1622,6 +1790,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       appearanceDirty = true;
       lightRevision++;
       lastLightComputeAt = -Infinity;
+      lastDoorLightComputeAt = -Infinity;
     },
     dispose(): void {
     for (const batch of [nodes, lines, arrows, rings, backing]) { batch.mesh.removeFromParent(); batch.mesh.dispose(); batch.mesh.geometry.dispose(); batch.mesh.material.dispose(); }
@@ -1727,7 +1896,7 @@ export function pickedAt<N>(sphere: { node: N; distance: number } | undefined, w
  * across dark palettes and `Paper` light ground, dissolves center haze on camera approach, and preserves
  * screen-space `fwidth(facing)` History solar-gold `vLit` rims and subtle hover rim lift.
  */
-function wrapperSkinShader(dataTex: DataTexture, capacity: number): ShaderMaterial {
+function wrapperSkinShader(dataTex: DataTexture, capacity: number, lighting: SpatialLightingUniforms): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
     uniforms: {
@@ -1739,12 +1908,22 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number): ShaderMateri
       uSpecColor: { value: new Color() },
       uChanged: { value: new Color() },
       uHoverRim: { value: new Color() },
-      uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() }
+      uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() },
+      uDoorLightCount: lighting.uDoorLightCount,
+      uDoorLightPosRad: lighting.uDoorLightPosRad,
+      uDoorLightColInt: lighting.uDoorLightColInt,
+      uDoorwayWash: lighting.uDoorwayWash,
+      uNeighborBounce: lighting.uNeighborBounce,
+      uDefocusMode: lighting.uDefocusMode,
+      uDimmingActive: lighting.uDimmingActive,
+      uFocusPass: lighting.uFocusPass,
+      uFocusCutoff: lighting.uFocusCutoff
     },
     vertexShader: `
       attribute float wrapperGroup;
       uniform sampler2D uWrapperData;
       uniform float uWrapperDataInvWidth;
+      varying vec3 vWorldPos;
       varying vec3 vNormal;
       varying vec3 vView;
       varying float vAlpha;
@@ -1756,6 +1935,7 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number): ShaderMateri
         vec4 xform = texture2D(uWrapperData, vec2(u, 0.25));
         vec4 style = texture2D(uWrapperData, vec2(u, 0.75));
         vec3 worldPos = xform.xyz + position * xform.w;
+        vWorldPos = worldPos;
         vec4 view = modelViewMatrix * vec4(worldPos, 1.0);
         vNormal = normalize(normalMatrix * normal);
         vView = normalize(-view.xyz);
@@ -1773,6 +1953,8 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number): ShaderMateri
       uniform vec3 uChanged;
       uniform vec3 uHoverRim;
       uniform vec3 uKeyLightDir;
+      ${DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS}
+      varying vec3 vWorldPos;
       varying vec3 vNormal;
       varying vec3 vView;
       varying float vAlpha;
@@ -1781,13 +1963,20 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number): ShaderMateri
       varying float vHover;
       void main() {
         if (vAlpha < 0.004) discard;
+        if (uFocusPass > 0.5) {
+          bool inFocus = vAlpha >= uFocusCutoff || vHover > 0.5;
+          if (uFocusPass < 1.5 && inFocus) discard;
+          if (uFocusPass > 1.5 && !inFocus) discard;
+        }
         vec3 n = normalize(vNormal);
         if (!gl_FrontFacing) n = -n;
         vec3 v = normalize(vView);
         vec3 keyView = normalize((viewMatrix * vec4(uKeyLightDir, 0.0)).xyz);
         float facing = clamp(abs(dot(n, v)), 0.0, 1.0);
         float rim = 1.0 - facing;
-        float fresnel = pow(rim, mix(2.45, 2.75, uGroundLight));
+        bool isFrost = uDefocusMode > 0.5 && uDefocusMode < 1.5 && uDimmingActive > 0.5 && vAlpha < uFocusCutoff && vHover < 0.5;
+        float frostAmt = isFrost ? (1.0 - smoothstep(0.10, uFocusCutoff, vAlpha)) : 0.0;
+        float fresnel = pow(rim, mix(mix(2.45, 2.75, uGroundLight), mix(2.05, 2.35, uGroundLight), frostAmt));
         float sheen = pow(max(0.0, dot(n, keyView)), 7.0);
         float glaze = 0.5 + 0.5 * dot(n, normalize(vec3(-0.55, 0.82, 0.35)));
         float sideFactor = gl_FrontFacing ? 1.0 : mix(0.36, 0.20, uGroundLight);
@@ -1795,11 +1984,38 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number): ShaderMateri
         vec3 color = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.32, 0.20, uGroundLight) + fresnel * mix(0.68, 0.80, uGroundLight), 0.0, 1.0));
         color += uSpecColor * sheen * mix(0.18, 0.04, uGroundLight) * (1.0 - 0.65 * vDissolve);
 
-        float darkFace = (0.032 + 0.056 * glaze) * (1.0 - 0.78 * vDissolve) + 0.12 * sheen * (1.0 - 0.65 * vDissolve);
-        float paperFace = (0.010 + 0.016 * glaze) * (1.0 - 0.78 * vDissolve);
+        float faceFrost = mix(0.085, 0.045, uGroundLight) * frostAmt * (1.0 - 0.60 * vDissolve);
+        float darkFace = (0.032 + 0.056 * glaze) * (1.0 - 0.78 * vDissolve) + 0.12 * sheen * (1.0 - 0.65 * vDissolve) + faceFrost;
+        float paperFace = (0.010 + 0.016 * glaze) * (1.0 - 0.78 * vDissolve) + faceFrost;
         float darkAlpha = darkFace + 0.56 * fresnel;
         float paperAlpha = paperFace + 0.40 * fresnel;
-        float alpha = clamp(mix(darkAlpha, paperAlpha, uGroundLight) * sideFactor, 0.0, mix(0.66, 0.48, uGroundLight));
+        float alpha = clamp(mix(darkAlpha, paperAlpha, uGroundLight) * sideFactor, 0.0, mix(0.68, 0.50, uGroundLight));
+
+        // Internal fluorescent doorway bounce softly illuminates clear glass rims from within.
+        if (uDefocusMode < 2.5 && uNeighborBounce > 0.5 && uDoorLightCount > 0) {
+          vec3 doorGlow = vec3(0.0);
+          for (int di = 0; di < ${MAX_DOOR_LIGHTS}; di++) {
+            if (di >= uDoorLightCount) break;
+            vec3 dVec = vWorldPos - uDoorLightPosRad[di].xyz;
+            float d2 = dot(dVec, dVec);
+            float rad = max(uDoorLightPosRad[di].w, 16.0);
+            if (d2 > rad * rad * 5.2) continue;
+            float dist = sqrt(max(d2, 0.0001));
+            float cut = 1.0 - smoothstep(0.55 * rad, 2.2 * rad, dist);
+            float prox = ((rad * rad) / (d2 + rad * rad * 0.55)) * cut;
+            doorGlow += uDoorLightColInt[di].rgb * (uDoorLightColInt[di].w * prox);
+          }
+          float glowMag = length(doorGlow);
+          if (glowMag > 0.001) {
+            if (uGroundLight > 0.5) {
+              float paperMix = clamp(glowMag * 0.22 * (0.35 + 0.65 * fresnel), 0.0, 0.22);
+              color = mix(color, mix(uRimColor, uDoorwayWash, 0.58), paperMix);
+            } else {
+              color += doorGlow * (0.28 + 0.66 * fresnel);
+              alpha = clamp(alpha + glowMag * (0.045 + 0.16 * fresnel) * sideFactor, 0.0, 0.78);
+            }
+          }
+        }
 
         float hoverRim = vHover * pow(rim, 2.6);
         color = mix(color, uHoverRim, hoverRim * 0.55);
@@ -1828,7 +2044,7 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number): ShaderMateri
  * - Unveiled inner chambers render ultra-clear Fresnel glass (`membranePaletteTokens`) with attenuated back faces so
  *   deeply nested embryos stay legible inside outer `"Spatial wrappers"` while preserving per-chamber History `vLit`.
  */
-function balloonChamberShader(dataTex: DataTexture, capacity: number): ShaderMaterial {
+function balloonChamberShader(dataTex: DataTexture, capacity: number, lighting: SpatialLightingUniforms): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: true, side: DoubleSide,
     uniforms: {
@@ -1844,13 +2060,23 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number): ShaderMat
       uKindImpl: { value: new Color() },
       uKindTest: { value: new Color() },
       uKindDoc: { value: new Color() },
-      uKindOther: { value: new Color() }
+      uKindOther: { value: new Color() },
+      uDoorLightCount: lighting.uDoorLightCount,
+      uDoorLightPosRad: lighting.uDoorLightPosRad,
+      uDoorLightColInt: lighting.uDoorLightColInt,
+      uDoorwayWash: lighting.uDoorwayWash,
+      uNeighborBounce: lighting.uNeighborBounce,
+      uDefocusMode: lighting.uDefocusMode,
+      uDimmingActive: lighting.uDimmingActive,
+      uFocusPass: lighting.uFocusPass,
+      uFocusCutoff: lighting.uFocusCutoff
     },
     vertexShader: `
       attribute float aChamberGroup;
       attribute vec4 aKindWeights;
       uniform sampler2D uBalloonData;
       uniform float uBalloonDataInvWidth;
+      varying vec3 vWorldPos;
       varying vec3 vNormal;
       varying vec3 vView;
       varying vec4 vKindWeights;
@@ -1863,6 +2089,7 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number): ShaderMat
         vec4 xform = texture2D(uBalloonData, vec2(u, 0.25));
         vec4 style = texture2D(uBalloonData, vec2(u, 0.75));
         vec3 worldPos = xform.xyz + position * xform.w;
+        vWorldPos = worldPos;
         vec4 view = modelViewMatrix * vec4(worldPos, 1.0);
         vNormal = normalize(normalMatrix * normal);
         vView = normalize(-view.xyz);
@@ -1885,6 +2112,8 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number): ShaderMat
       uniform vec3 uKindTest;
       uniform vec3 uKindDoc;
       uniform vec3 uKindOther;
+      ${DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS}
+      varying vec3 vWorldPos;
       varying vec3 vNormal;
       varying vec3 vView;
       varying vec4 vKindWeights;
@@ -1894,6 +2123,11 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number): ShaderMat
       varying float vDepthFactor;
       void main() {
         if (vAlpha < 0.004) discard;
+        if (uFocusPass > 0.5) {
+          bool inFocus = vAlpha >= uFocusCutoff;
+          if (uFocusPass < 1.5 && inFocus) discard;
+          if (uFocusPass > 1.5 && !inFocus) discard;
+        }
         vec3 n = normalize(vNormal);
         if (!gl_FrontFacing) n = -n;
         vec3 v = normalize(vView);
@@ -1901,22 +2135,30 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number): ShaderMat
         float facing = clamp(abs(dot(n, v)), 0.0, 1.0);
         float rim = 1.0 - facing;
         float glaze = 0.5 + 0.5 * dot(n, normalize(vec3(-0.55, 0.82, 0.35)));
+        bool isFrost = uDefocusMode > 0.5 && uDefocusMode < 1.5 && uDimmingActive > 0.5 && vAlpha < uFocusCutoff;
+        float frostAmt = isFrost ? (1.0 - smoothstep(0.10, uFocusCutoff, vAlpha)) : 0.0;
         vec3 color;
         float alpha;
+        float activeFrost = clamp(uFrost, 0.0, 1.0);
+        float activeFresnel = 0.0;
         if (vVeil > 0.5) {
           // Veiled concave leaf chambers draw front-face only with spatially localized 3D kind density and tunable frost.
           if (!gl_FrontFacing) discard;
-          float frost = clamp(uFrost, 0.0, 1.0);
+          float frost = clamp(activeFrost + 0.24 * frostAmt, 0.0, 1.0);
+          activeFrost = frost;
           float wSum = vKindWeights.x + vKindWeights.y + vKindWeights.z + vKindWeights.w;
           vec3 kindCol = wSum > 0.001
             ? (uKindImpl * vKindWeights.x + uKindTest * vKindWeights.y + uKindDoc * vKindWeights.z + uKindOther * vKindWeights.w) / wSum
             : uBodyColor;
+          if (frostAmt > 0.001) {
+            float kLum = dot(kindCol, vec3(0.2126, 0.7152, 0.0722));
+            kindCol = mix(kindCol, vec3(kLum), 0.45 * frostAmt);
+          }
           float fresnel = pow(rim, mix(2.8, 1.85, frost));
+          activeFresnel = fresnel;
           float wrap = 0.48 + 0.52 * clamp(0.5 + 0.5 * dot(n, keyView), 0.0, 1.0);
           float sheen = pow(max(0.0, dot(n, keyView)), mix(22.0, 7.0, frost));
           vec3 darkCol = mix(kindCol * wrap, mix(kindCol, uRimColor, 0.62), fresnel * (0.44 + 0.24 * frost)) + uSpecColor * sheen * 0.22;
-          // Preserve rich ink chroma in linear space on Paper instead of washing dark navy/green
-          // into neutral grey via linear mixing with high-luminance uBodyColor (2026-12-15).
           vec3 paperTint = kindCol * (0.90 + 0.34 * wrap);
           vec3 paperEdge = mix(kindCol * 1.45, uRimColor, 0.35);
           vec3 paperCol = mix(paperTint, paperEdge, fresnel * (0.42 + 0.22 * frost)) + uSpecColor * sheen * 0.06;
@@ -1926,16 +2168,52 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number): ShaderMat
           alpha = mix(darkAlpha, paperAlpha, uGroundLight);
         } else {
           // Unveiled inner concave chambers stay ultra-clear (~0.015 interior wash) so nested embryos remain legible.
-          float fresnel = pow(rim, mix(2.7, 2.9, uGroundLight));
+          float fresnel = pow(rim, mix(mix(2.7, 2.9, uGroundLight), mix(2.2, 2.4, uGroundLight), frostAmt));
+          activeFresnel = fresnel;
           float sheen = pow(max(0.0, dot(n, keyView)), 8.0);
           float sideFactor = gl_FrontFacing ? 1.0 : mix(0.28, 0.18, uGroundLight);
           float depthStep = 1.0 / (1.0 + 0.14 * vDepthFactor);
           color = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.28, 0.18, uGroundLight) + fresnel * mix(0.72, 0.82, uGroundLight), 0.0, 1.0));
           color += uSpecColor * sheen * mix(0.14, 0.03, uGroundLight);
-          float darkInner = (0.015 + 0.022 * glaze + 0.07 * sheen + 0.36 * fresnel) * depthStep;
-          float paperInner = (0.006 + 0.010 * glaze + 0.28 * fresnel) * depthStep;
-          alpha = clamp(mix(darkInner, paperInner, uGroundLight) * sideFactor, 0.0, mix(0.46, 0.36, uGroundLight));
+          float darkInner = (0.015 + 0.022 * glaze + 0.07 * sheen + 0.36 * fresnel + 0.045 * frostAmt) * depthStep;
+          float paperInner = (0.006 + 0.010 * glaze + 0.28 * fresnel + 0.022 * frostAmt) * depthStep;
+          alpha = clamp(mix(darkInner, paperInner, uGroundLight) * sideFactor, 0.0, mix(0.48, 0.38, uGroundLight));
         }
+
+        // Local fluorescent doorway bounce: warms unveiled glass rims and diffuses softly through uFrost veiled shells.
+        if (uDefocusMode < 2.5 && uNeighborBounce > 0.5 && uDoorLightCount > 0) {
+          vec3 doorGlow = vec3(0.0);
+          for (int di = 0; di < ${MAX_DOOR_LIGHTS}; di++) {
+            if (di >= uDoorLightCount) break;
+            vec3 dVec = vWorldPos - uDoorLightPosRad[di].xyz;
+            float d2 = dot(dVec, dVec);
+            float rad = max(uDoorLightPosRad[di].w, 16.0);
+            if (d2 > rad * rad * 5.2) continue;
+            float dist = sqrt(max(d2, 0.0001));
+            float cut = 1.0 - smoothstep(0.55 * rad, 2.2 * rad, dist);
+            float prox = ((rad * rad) / (d2 + rad * rad * 0.55)) * cut;
+            doorGlow += uDoorLightColInt[di].rgb * (uDoorLightColInt[di].w * prox);
+          }
+          float glowMag = length(doorGlow);
+          if (glowMag > 0.001) {
+            if (vVeil > 0.5) {
+              float scatter = 0.28 + 0.58 * activeFrost;
+              if (uGroundLight > 0.5) {
+                color = mix(color, max(color, uDoorwayWash), clamp(glowMag * 0.22 * scatter, 0.0, 0.22));
+              } else {
+                color += doorGlow * (0.46 * scatter + 0.32 * activeFresnel);
+              }
+            } else {
+              if (uGroundLight > 0.5) {
+                color = mix(color, mix(uRimColor, uDoorwayWash, 0.55), clamp(glowMag * 0.22 * (0.35 + 0.65 * activeFresnel), 0.0, 0.22));
+              } else {
+                color += doorGlow * (0.24 + 0.58 * activeFresnel);
+                alpha = clamp(alpha + glowMag * (0.03 + 0.13 * activeFresnel), 0.0, 0.58);
+              }
+            }
+          }
+        }
+
         float edge = 1.0 - smoothstep(0.0, 2.5 * fwidth(facing), facing);
         if (vLit > 0.0) {
           color = mix(color, uChanged, vLit);
@@ -1960,16 +2238,17 @@ function balloonChamberShader(dataTex: DataTexture, capacity: number): ShaderMat
  * round the whole, as Rings draws a card with both. Unlit, so that it reads the same from every side; it writes no depth,
  * so it cuts no wire, and is drawn after the spheres, which hide what of it stands behind them.
  */
-function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { value: Vector3 } }): ShaderMaterial {
+function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { value: Vector3 } }, lighting: SpatialLightingUniforms): ShaderMaterial {
   const gapLines = BACKING_GAP_LINES.toFixed(3), glowLines = BACKING_GLOW_LINES.toFixed(3);
   return new ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { ...colours },
+    uniforms: { ...colours, uFocusPass: lighting.uFocusPass, uFocusCutoff: lighting.uFocusCutoff },
     vertexShader: `
       attribute float spatialOpacity;
       attribute vec4 spatialBacking;
       varying vec2 vLocal;
       varying float vAlpha;
+      varying float vRawOpacity;
       varying vec4 vBacking;
       void main() {
         mat4 placed = modelViewMatrix * instanceMatrix;
@@ -1979,17 +2258,26 @@ function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { val
         float reach = 1.0 + ((2.0 * ${gapLines} + 2.0 + ${glowLines}) * line + 1.0) / pixels;
         vLocal = position.xy * reach;
         vAlpha = spatialOpacity * spatialBacking.w * smoothstep(8.0, 32.0, -centre.z);
+        vRawOpacity = spatialOpacity;
         vBacking = spatialBacking;
         gl_Position = projectionMatrix * (centre + vec4(position.xy * reach * radius, 0.0, 0.0));
       }`,
     fragmentShader: `
       uniform vec3 uTests;
       uniform vec3 uDocs;
+      uniform float uFocusPass;
+      uniform float uFocusCutoff;
       varying vec2 vLocal;
       varying float vAlpha;
+      varying float vRawOpacity;
       varying vec4 vBacking;
       float band(float d, float from, float to) { return clamp(d - from + 0.5, 0.0, 1.0) * clamp(to - d + 0.5, 0.0, 1.0); }
       void main() {
+        if (uFocusPass > 0.5) {
+          bool inFocus = vRawOpacity >= uFocusCutoff;
+          if (uFocusPass < 1.5 && inFocus) discard;
+          if (uFocusPass > 1.5 && !inFocus) discard;
+        }
         // Pixels outside the sphere's silhouette.
         float d = (length(vLocal) - 1.0) * vBacking.z;
         float line = vBacking.y, gap = ${gapLines} * line;
@@ -2014,11 +2302,14 @@ function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { val
  */
 function screenWireMaterial(
   source: MeshLambertMaterial,
-  fogUniforms: { uSceneGround: { value: Color }; uFogNear: { value: number }; uFogFar: { value: number }; uGroundLight: { value: number } }
+  fogUniforms: { uSceneGround: { value: Color }; uFogNear: { value: number }; uFogFar: { value: number }; uGroundLight: { value: number } },
+  lighting: SpatialLightingUniforms
 ): LineMaterial {
   const material = new LineMaterial();
   material.uniforms.spatialWidthScale = { value: 1 };
   Object.assign(material.uniforms, fogUniforms);
+  material.uniforms.uFocusPass = lighting.uFocusPass;
+  material.uniforms.uFocusCutoff = lighting.uFocusCutoff;
   // Copy the base material's blending/depth/clipping rules without replacing the line shader or its uniforms.
   Material.prototype.copy.call(material, source);
   material.vertexColors = false; // RGB comes from the instance attribute, not the line addon's endpoint colours.
@@ -2062,13 +2353,13 @@ function screenWireMaterial(
     .replace("vec4 mvPosition = ( position.y < 0.5 ) ? start : end; // this is an approximation", "vec4 mvPosition = ( position.y < 0.5 ) ? start : end;\nvViewDepth = -mvPosition.z;");
   material.fragmentShader = material.fragmentShader
     .replace("#include <color_fragment>", "")
-    .replace("uniform float opacity;", "uniform float opacity;\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nuniform float uGroundLight;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;\nvarying float vFogExempt;\nvarying float vViewDepth;")
-    // A wire keeps its one colour whole and fades smoothly into scene ground across cluster depth unless exempt.
-    // On Paper's light ground, soften fog washout and gently lift direct structural wires (> 0.125)
-    // while leaving hover-dimmed (<= 0.08) and D-mode whispered peer wires (0.105) genuinely quiet (2026-12-15).
-    // Semi-transparent wires run with `depthWrite: false` and `depthTest: true` after solid spheres, so crossing wire
-    // clusters blend smoothly with zero GPU z-fighting while spheres cleanly occlude wires behind them.
+    .replace("uniform float opacity;", "uniform float opacity;\nuniform vec3 uSceneGround;\nuniform float uFogNear;\nuniform float uFogFar;\nuniform float uGroundLight;\nuniform float uFocusPass;\nuniform float uFocusCutoff;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;\nvarying float vFogExempt;\nvarying float vViewDepth;")
     .replace("gl_FragColor = vec4( diffuseColor.rgb, alpha );", `
+      if (uFocusPass > 0.5) {
+        bool wireInFocus = vFogExempt > 0.5 || vSpatialOpacity >= 0.14;
+        if (uFocusPass < 1.5 && wireInFocus) discard;
+        if (uFocusPass > 1.5 && !wireInFocus) discard;
+      }
       float wireFog = (1.0 - vFogExempt) * clamp((vViewDepth - uFogNear) / max(1.0, uFogFar - uFogNear), 0.0, 1.0) * mix(0.76, 0.54, uGroundLight);
       vec3 wireColor = mix(diffuseColor.rgb * vSpatialColor, uSceneGround, wireFog);
       float wireOpacity = uGroundLight > 0.5 && vSpatialOpacity > 0.125 ? mix(vSpatialOpacity, min(0.92, pow(vSpatialOpacity, 0.80) * 1.18), 0.72) : vSpatialOpacity;

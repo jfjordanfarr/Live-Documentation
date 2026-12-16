@@ -32,7 +32,7 @@ export function comparisonPanel(frame: Frame) {
 /** Both ends of a row comparison must fit, even below the scale at which ordinary pins become pills. */
 export function rowComparisonFrame(cards: Bounds, frame: Frame, panel: Frame, ceiling: number): MapTransform {
   const { beside } = comparisonPanel(frame);
-  const left = beside ? panel.width + 8 : 0, top = beside ? 0 : panel.height + 8;
+  const left = beside ? panel.width + 20 : 0, top = beside ? 0 : panel.height + 20;
   const pose = wholeTransform(cards, {
     width: Math.max(17, frame.width - left), height: Math.max(17, frame.height - top)
   }, ceiling);

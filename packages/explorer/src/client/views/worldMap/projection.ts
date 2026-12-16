@@ -37,6 +37,20 @@ export interface Viewport {
 export type Point3 = [number, number, number];
 /** A point on the board plane, or on the screen, in whichever units the caller says. */
 export type Point2 = [number, number];
+/** Four screen-space corners in clockwise order: `[topLeft, topRight, bottomRight, bottomLeft]`. */
+export type ScreenQuad = [Point2, Point2, Point2, Point2];
+
+/** Projected geometry of a vertical wall aperture in viewport/client CSS pixels and board coordinates. */
+export interface WallApertureProjection {
+  /** Exact screen-space center of the aperture. */
+  center: Point2;
+  /** Exact 4 screen-space corners `[topLeft, topRight, bottomRight, bottomLeft]` lying in the building wall plane. */
+  corners: ScreenQuad;
+  /** Exact 4 screen-space corners `[topLeft, topRight, bottomRight, bottomLeft]` of the axis-aligned fixed-size port glyph. */
+  glyphCorners: ScreenQuad;
+  /** Normalized horizontal outward normal of the wall in 3D board coordinates (`[nx, ny, 0]`). */
+  wallNormal: Point3;
+}
 
 /** The elevation the board is seen at when nothing has moved it. */
 export const REST_ELEVATION = Math.PI / 6;
@@ -269,4 +283,62 @@ export function pointInPolygon(polygon: Point2[], point: Point2): boolean {
 /** A smooth step from 0 to 1. */
 export function smooth(t: number): number {
   return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+}
+
+/** Projects a 3D board-space point directly to viewport/client CSS pixels using the active camera, screen transform, and SVG origin. */
+export function screenPointOf3D(
+  camera: Camera,
+  pivot: Pivot,
+  screen: Screen,
+  point: Point3,
+  origin: Point2 = [0, 0]
+): Point2 {
+  const projected = toScreen(screen, project(camera, pivot, point[0], point[1], point[2]));
+  return [projected[0] + origin[0], projected[1] + origin[1]];
+}
+
+/**
+ * Projects a rectangular door aperture centered at `anchor` on a vertical building wall with horizontal outward
+ * normal `outwardNormal` onto the screen.
+ *
+ * The wall's right tangent `R = [ny, -nx, 0]` satisfies `dpx / K = facing(camera, outwardNormal)`, so `topLeft → topRight`
+ * runs left-to-right on screen whenever the wall faces the viewer, while `U = [0, 0, 1]` runs bottom-to-top.
+ * `halfPx` is the rendered CSS-pixel half-size of the fixed-size port glyph (`5` for a 10×10 px door); its board-space
+ * equivalent `halfPx / screen.k` keeps the wall-plane quad co-centered with and scaled to the drawn door opening.
+ */
+export function projectWallAperture(
+  camera: Camera,
+  pivot: Pivot,
+  screen: Screen,
+  anchor: Point3,
+  outwardNormal: Point2,
+  halfPx: number,
+  origin: Point2 = [0, 0]
+): WallApertureProjection {
+  const length = Math.hypot(outwardNormal[0], outwardNormal[1]);
+  const nx = length > 1e-12 ? outwardNormal[0] / length : 1;
+  const ny = length > 1e-12 ? outwardNormal[1] / length : 0;
+  // Horizontal wall tangent pointing right when standing outside looking into the building along -normal.
+  const rx = ny;
+  const ry = -nx;
+  const halfBoard = halfPx / Math.max(1e-6, screen.k);
+  const [ax, ay, az] = anchor;
+  const center = screenPointOf3D(camera, pivot, screen, anchor, origin);
+  const topLeft = screenPointOf3D(camera, pivot, screen, [ax - rx * halfBoard, ay - ry * halfBoard, az + halfBoard], origin);
+  const topRight = screenPointOf3D(camera, pivot, screen, [ax + rx * halfBoard, ay + ry * halfBoard, az + halfBoard], origin);
+  const bottomRight = screenPointOf3D(camera, pivot, screen, [ax + rx * halfBoard, ay + ry * halfBoard, az - halfBoard], origin);
+  const bottomLeft = screenPointOf3D(camera, pivot, screen, [ax - rx * halfBoard, ay - ry * halfBoard, az - halfBoard], origin);
+  const [cx, cy] = center;
+  const glyphCorners: ScreenQuad = [
+    [cx - halfPx, cy - halfPx],
+    [cx + halfPx, cy - halfPx],
+    [cx + halfPx, cy + halfPx],
+    [cx - halfPx, cy + halfPx]
+  ];
+  return {
+    center,
+    corners: [topLeft, topRight, bottomRight, bottomLeft],
+    glyphCorners,
+    wallNormal: [nx, ny, 0]
+  };
 }

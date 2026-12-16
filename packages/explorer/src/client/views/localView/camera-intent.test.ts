@@ -741,4 +741,20 @@ describe("stationary comparison inside the measured space above the dock", () =>
       }
     }
   });
+
+  it("clears enclosing folder labels above compared cards beneath .row-comparison at 1280×800 and mirrored", () => {
+    const room = { width: 1280, height: 632 };
+    const panelHeight = 82;
+    const { width: panelWidth } = comparisonPanel(room);
+    for (const mirror of [false, true]) {
+      const folderLabel = box(238, 140, 154, 24);
+      const cards = [box(238, 174, 243, 212), box(734, 264, 257, 261)];
+      const subjects = [folderLabel, ...cards].map(b => mirror ? box(-b.right, b.top, b.width, b.height) : b);
+      const pose = rowComparisonFrame(unionOf(subjects)!, room, { width: panelWidth, height: panelHeight }, 1.45);
+      const drawnLabel = onScreen(subjects[0], pose);
+      // `.row-comparison` sits at room.top + 8 with height `panelHeight`, so bottom edge is `panelHeight + 8`.
+      // Requiring at least `panelHeight + 23.99` guarantees an explicit >= 16px buffer below the comparison bar.
+      expect(drawnLabel.top).toBeGreaterThanOrEqual(panelHeight + 23.99);
+    }
+  });
 });

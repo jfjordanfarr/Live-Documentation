@@ -1,7 +1,21 @@
 /** A printed map must cover the requested area continuously and leave its ruled space clear. */
 import { describe, expect, it } from "vitest";
 
-import { DRAWING, extent, intersects, locatorPositions, notesArea, printCardInsets, printLayout, seamLocators } from "./print-layout";
+import {
+  buildPrintPageCss,
+  DRAWING,
+  extent,
+  intersects,
+  locatorPositions,
+  notesArea,
+  PRINT_PAPER_PRESETS,
+  printCardInsets,
+  printLayout,
+  printSheetGeometry,
+  seamLocators,
+  sharedNotesArea,
+  shouldDrawPrintNotes
+} from "./print-layout";
 
 describe("Local Map on paper", () => {
   it("registers title and route text against the same pin union on both facing sheets", () => {
@@ -139,5 +153,87 @@ describe("continuations between sheets", () => {
     expect(result.gutterX).toBeGreaterThan(0);
     expect(result.gutterY).toBe(0);
     expect(result.tiles[0].w * result.scaleX + 2 * result.gutterX).toBeCloseTo(DRAWING.w);
+  });
+});
+
+describe("poster and office paper presets", () => {
+  it("keeps Auto landscape identical to the 1000×690 office drawing and swaps cleanly in portrait", () => {
+    const autoLand = printSheetGeometry("auto", "landscape");
+    expect(autoLand.pageW).toBe(1000);
+    expect(autoLand.pageH).toBe(690);
+    expect(autoLand.drawing).toEqual(DRAWING);
+    expect(autoLand.paddingMm).toBe(9);
+
+    const autoPort = printSheetGeometry("auto", "portrait");
+    expect(autoPort.pageW).toBe(690);
+    expect(autoPort.pageH).toBe(1000);
+    expect(autoPort.drawing.w).toBeLessThan(autoPort.drawing.h);
+  });
+
+  it("scales Arch D to wall-reading ~18 pt body and ~28 pt headings, fitting wider maps on one sheet before tiling", () => {
+    const archD = printSheetGeometry("arch-d", "landscape");
+    expect(archD.paddingMm).toBe(16);
+    expect(archD.bodyPt).toBeGreaterThanOrEqual(17.5);
+    expect(archD.bodyPt).toBeLessThanOrEqual(18.5);
+    expect(archD.headingPt).toBeGreaterThanOrEqual(27.5);
+    expect(archD.headingPt).toBeLessThanOrEqual(28.8);
+    expect(archD.compareHeadingUnits).toBe(archD.headingUnits);
+    expect(archD.pageW).toBeGreaterThan(archD.pageH);
+
+    // Office sheets still apply a compact comparison heading ceiling for narrower letter/A4 headers.
+    expect(printSheetGeometry("letter", "landscape").compareHeadingUnits).toBeLessThanOrEqual(22);
+
+    // A wide map that tiles onto multiple Letter sheets fits on a single Arch D sheet at readable wall scale.
+    const wide = { x: 0, y: 0, w: 1700, h: 900 };
+    const onAuto = printLayout(wide, [], 1, false, true, DRAWING)!;
+    const onArchD = printLayout(wide, [], 1, false, true, archD.drawing)!;
+    expect(onAuto.tiles.length).toBeGreaterThan(1);
+    expect(onArchD.tiles).toHaveLength(1);
+
+    // An even larger map still tiles across Arch D sheets with seam gutters instead of shrinking below legibility.
+    const huge = { x: 0, y: 0, w: 3600, h: 2000 };
+    const tiledArchD = printLayout(huge, [], 1, false, true, archD.drawing)!;
+    expect(tiledArchD.tiles.length).toBeGreaterThan(1);
+    expect(tiledArchD.gutterX).toBeGreaterThan(0);
+  });
+
+  it("emits closed-table @page rules that ALWAYS keep margin: 0 across every preset and orientation", () => {
+    expect(PRINT_PAPER_PRESETS.map(p => p.id)).toEqual([
+      "auto", "letter", "a4", "tabloid", "a3", "arch-c", "arch-d", "arch-e", "a2", "a1", "a0"
+    ]);
+    for (const preset of PRINT_PAPER_PRESETS) {
+      for (const orientation of ["landscape", "portrait"] as const) {
+        const css = buildPrintPageCss(preset.id, orientation);
+        expect(css).toMatch(/@page local-map \{ size: [^;{}]+; margin: 0; \}/u);
+        expect(css).toContain(`--print-sheet-pad: ${preset.paddingMm}mm;`);
+        const geom = printSheetGeometry(preset.id, orientation);
+        if (orientation === "portrait") expect(geom.pageH).toBeGreaterThan(geom.pageW);
+        else expect(geom.pageW).toBeGreaterThan(geom.pageH);
+      }
+    }
+    expect(buildPrintPageCss("arch-d", "landscape")).toContain("size: 36in 24in; margin: 0;");
+    expect(buildPrintPageCss("arch-d", "portrait")).toContain("size: 24in 36in; margin: 0;");
+    expect(buildPrintPageCss("a0", "landscape")).toContain("size: 1189mm 841mm; margin: 0;");
+  });
+
+  it("omits ruled NOTES on poster presets and aligns facing office NOTES to 0.00 pt across partner wires", () => {
+    for (const preset of PRINT_PAPER_PRESETS) {
+      expect(shouldDrawPrintNotes(preset), preset.id).toBe(preset.group !== "poster");
+    }
+    const letter = printSheetGeometry("letter", "landscape");
+    const cards = [{ x: 40, y: 120, w: 300, h: 240 }, { x: 600, y: 120, w: 300, h: 240 }];
+    // Sheet 1's wire drops lower than Sheet 2's wire; independent notesArea would shift y between sheets.
+    const sheet1Obstacles = [...cards, { x: 340, y: 200, w: 260, h: 290 }];
+    const sheet2Obstacles = [...cards, { x: 340, y: 160, w: 260, h: 120 }];
+    const solo1 = notesArea(sheet1Obstacles, letter.drawing)!;
+    const solo2 = notesArea(sheet2Obstacles, letter.drawing)!;
+    expect(solo1.y).not.toBe(solo2.y);
+
+    const shared = sharedNotesArea([sheet1Obstacles, sheet2Obstacles], letter.drawing)!;
+    expect(shared).toBeDefined();
+    for (const box of [...sheet1Obstacles, ...sheet2Obstacles]) {
+      expect(intersects(shared, box)).toBe(false);
+    }
+    expect(sharedNotesArea([sheet2Obstacles, sheet1Obstacles], letter.drawing)).toEqual(shared);
   });
 });

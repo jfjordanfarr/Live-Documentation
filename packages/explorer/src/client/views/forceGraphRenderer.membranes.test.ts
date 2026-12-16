@@ -3,7 +3,7 @@ import { Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { createSpatialMembranes, type MembraneSceneInput } from "./forceGraphMembranes";
-import { MembraneDraw } from "./forceGraphRenderer";
+import { DUAL_KAWASE_DOWN_OFFSET, DUAL_KAWASE_UP_OFFSET, MembraneDraw } from "./forceGraphRenderer";
 
 function scene(mode: "structure" | "flow", file: string): MembraneSceneInput {
   return { enabled: true, mode, groups: [{
@@ -82,5 +82,14 @@ describe("membrane lifetime", () => {
     expect(mesh.getState()).toMatchObject({ mode: "flow", visible: true });
     expect(collect).toHaveBeenCalledTimes(2);
     mesh.dispose();
+  });
+
+  it("keeps calibrated Dual-Kawase DoF blur offsets gentle enough for unfocused doorways and bounce glints to remain legible", () => {
+    expect(DUAL_KAWASE_DOWN_OFFSET).toBeCloseTo(0.72, 4);
+    expect(DUAL_KAWASE_UP_OFFSET).toBeCloseTo(0.60, 4);
+    expect(DUAL_KAWASE_DOWN_OFFSET).toBeGreaterThan(0.5);
+    expect(DUAL_KAWASE_DOWN_OFFSET).toBeLessThan(0.8);
+    expect(DUAL_KAWASE_UP_OFFSET).toBeGreaterThan(0.45);
+    expect(DUAL_KAWASE_UP_OFFSET).toBeLessThan(0.7);
   });
 });

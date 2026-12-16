@@ -84,6 +84,12 @@ test("the button opens Print and the search shortcut remains available after clo
   await printer(page).focus();
   const before = await place(page);
   await printer(page).press("Enter");
+  const notice = page.locator("#print-map-notice");
+  await expect(notice).toBeVisible();
+  await expect(notice.getByLabel("Size")).toBeVisible();
+  await expect(notice.getByLabel("Color")).toBeVisible();
+  await expect(notice.locator("button.primary")).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.locator("body")).toHaveAttribute("data-printed", "GatewayClient.cs");
   await expect(page.locator("#map-print")).toHaveCount(0);
   expect(await place(page)).toEqual(before);

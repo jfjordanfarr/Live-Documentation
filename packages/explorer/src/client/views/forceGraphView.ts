@@ -106,9 +106,9 @@ import {
   type SpatialLabelGesture
 } from "./forceGraphLabels";
 import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed, type SpatialNodeWeights } from "./forceGraphLayout";
-import { hasExternalDoorway, type ChamberShape } from "./forceGraphLighting";
+import { externalDoorwayOpeningCount, hasServedOpening, OPTICAL_DEFOCUS_TREATMENTS, type ChamberShape, type OpticalDefocusTreatment } from "./forceGraphLighting";
 import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
-import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
+import { SPATIAL_DRAG_SLOP, SpatialRenderer, type SpatialVisualStudyState } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
 import { canExpandConnected, componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isConnectionsReferenceVisibleAtRest, mostConnectedFirst, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
 import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, innerChamberSdf, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type BodyFlowEdge, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
@@ -234,6 +234,72 @@ export interface ForceGraphData {
 // ─────────────────────────────────────────────────────────────────────────
 // Factory
 // ─────────────────────────────────────────────────────────────────────────
+
+/** Live zero-relayout studio handle mounted on `window.__spatialVisualStudy` while the 3D Local Map is active. */
+export interface SpatialVisualStudyHandle {
+  readonly modes: readonly OpticalDefocusTreatment[];
+  getState(): SpatialVisualStudyState | null;
+  setTreatment(mode: OpticalDefocusTreatment): SpatialVisualStudyState | null;
+  setNeighborBounce(enabled: boolean): SpatialVisualStudyState | null;
+}
+
+declare global {
+  interface Window {
+    __spatialVisualStudy?: SpatialVisualStudyHandle;
+  }
+}
+
+/**
+ * Compute per-file exterior opening counts for a room:
+ * 1. Every served opening and runtime entry on each node (`externalDoorwayOpeningCount`, preserving multi-route
+ *    controllers such as `GET` + `POST` on `PaymentsController.cs` instead of collapsing them to `1`).
+ * 2. When viewing inside a scoped World Map piece room (`hasBoard && roomDirs.length > 0`), outgoing cross-room
+ *    calls targeting a served opening outside the room (e.g. `Gateway/Web.config` calling `Hub/App.config`),
+ *    deduplicated per external target directory to match the World Map's outgoing door count (`uses:<from>:<to>`).
+ */
+export function computeRoomDoorwayOpenings(
+  nodes: readonly ExplorerNodePayload[],
+  roomShape: ChamberShape,
+  roomDirs: readonly string[],
+  hasBoard: boolean
+): Map<string, number> {
+  const openings = new Map<string, number>();
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    const served = externalDoorwayOpeningCount(n, { roomShape });
+    if (served > 0) openings.set(n.id, served);
+  }
+  if (!hasBoard || roomDirs.length === 0) return openings;
+
+  const byId = new Map<string, ExplorerNodePayload>();
+  const insideRoom: ExplorerNodePayload[] = [];
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    byId.set(n.id, n);
+    if (roomDirs.some(dir => under(n.codeRelativePath, dir))) insideRoom.push(n);
+  }
+  insideRoom.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+  const seenExternalTargetDirs = new Set<string>();
+  for (let i = 0; i < insideRoom.length; i++) {
+    const n = insideRoom[i];
+    const deps = n.dependencies;
+    if (!deps?.length) continue;
+    for (let j = 0; j < deps.length; j++) {
+      const dep = deps[j];
+      if (!dep.resolved || !dep.targetId || dep.kind !== "dependency") continue;
+      const target = byId.get(dep.targetId);
+      if (!target || target.id === n.id) continue;
+      if (roomDirs.some(dir => under(target.codeRelativePath, dir))) continue;
+      if (!hasServedOpening(target, true)) continue;
+      const targetDir = parentDirectory(target.codeRelativePath) || target.id;
+      if (seenExternalTargetDirs.has(targetDir)) continue;
+      seenExternalTargetDirs.add(targetDir);
+      openings.set(n.id, (openings.get(n.id) ?? 0) + 1);
+    }
+  }
+  return openings;
+}
 
 /** Exterior World Map destination resolved for a hovered or clicked Terrarium wall doorway. */
 export interface WorldDoorExitTarget {
@@ -649,11 +715,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let chamberedGroups = new Set<string>();
   /** Mass-weighted per-node charge/gravity/files overrides active in Scan-root 3D Flow overview. */
   let flowNodeWeights = new Map<string, SpatialNodeWeights>();
-  /** Cached per-file apical/basal polarity and external doorway ids derived once per source graph snapshot (2026-12-07). */
+  /** Cached per-file apical/basal polarity and external doorway opening counts derived once per source/room snapshot. */
   let polaritySource: ExplorerGraphPayload | null = null;
   let doorwayShape: ChamberShape = "cube";
+  let doorwayScopeKey = "";
   let baseFilePolarities = new Map<string, SpatialNodePolarity>();
-  let doorwayFileIds = new Set<string>();
+  let doorwayOpeningsById = new Map<string, number>();
+  /** Live studio visual study state preserved across renderer construction and toggled synchronously with zero re-layout. */
+  let studyTreatment: OpticalDefocusTreatment = "clear";
+  let studyNeighborBounce = true;
   /** Active per-node polarities (files + macro/directory/island shells) for the current 3D Flow render. */
   let flowNodePolarities = new Map<string, SpatialNodePolarity>();
   /** Popped emergent-community wrap-back chips. */
@@ -763,8 +833,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     const look = fileLook(unit.id, unit.archetype);
     const hollow = Boolean(spatialNodeStyle(unit.archetype).hollow);
-    const doorway = doorwayFileIds.has(unit.id);
-    return { ...unit, color: look.color, ...(look.marble ? { marble: look.marble } : null), ...(hollow ? { hollow: true } : null), ...(doorway ? { doorway: true } : null) };
+    const openings = doorwayOpeningsById.get(unit.id) ?? 0;
+    return {
+      ...unit, color: look.color,
+      ...(look.marble ? { marble: look.marble } : null),
+      ...(hollow ? { hollow: true } : null),
+      ...(openings > 0 ? { doorway: true, openingCount: openings } : null)
+    };
   });
   /** What a wrapped body's skin shows within it: every allocated file, in its kind's colour, and every inner or veiled concave SDF chamber. */
   const plainUnitsOf = (id: string): readonly SpatialWrapperUnit[] | undefined => {
@@ -2624,21 +2699,24 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       return unified ?? "cube";
     };
     const activeChamberShape = resolveChamberShape();
+    const hasBoard = Boolean(options.hasWorldMap ? options.hasWorldMap() : false);
+    const nextDoorwayScopeKey = hasBoard ? JSON.stringify(directories) : "";
     if (polaritySource !== source) {
       wrappedSettings = "";
       polaritySource = source;
       baseFilePolarities = computeFilePolarities(source.nodes, source.links);
       doorwayShape = activeChamberShape;
-      doorwayFileIds = new Set();
-      for (const n of source.nodes) if (hasExternalDoorway(n, { roomShape: activeChamberShape })) doorwayFileIds.add(n.id);
+      doorwayScopeKey = nextDoorwayScopeKey;
+      doorwayOpeningsById = computeRoomDoorwayOpenings(source.nodes, activeChamberShape, directories, hasBoard);
       shownUnits = new WeakMap();
       allocatedShown = new WeakMap();
-    } else if (doorwayShape !== activeChamberShape) {
+    } else if (doorwayShape !== activeChamberShape || doorwayScopeKey !== nextDoorwayScopeKey) {
       doorwayShape = activeChamberShape;
-      doorwayFileIds = new Set();
-      for (const n of source.nodes) if (hasExternalDoorway(n, { roomShape: activeChamberShape })) doorwayFileIds.add(n.id);
+      doorwayScopeKey = nextDoorwayScopeKey;
+      doorwayOpeningsById = computeRoomDoorwayOpenings(source.nodes, activeChamberShape, directories, hasBoard);
       shownUnits = new WeakMap();
       allocatedShown = new WeakMap();
+      forceGraphInstance?.invalidateAppearance();
     }
     const discovery = state.discovery === undefined ? state.inspection : state.discovery;
     const discoveredFile = discovery?.kind === "file" ? fileAt(discovery.nodeId) : undefined;
@@ -2867,7 +2945,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // packed as the popped body packed it, so a pop waits for nothing.
       const flowPriorityOf = state.spatialLayout === "flow"
         ? (file: SpatialGraphNode): number => {
-            if (doorwayFileIds.has(file.id)) return 1;
+            if (doorwayOpeningsById.has(file.id)) return 1;
             const p = baseFilePolarities.get(file.id);
             return p ? Math.max(-0.85, Math.min(0.45, p.vertical * 0.7)) : 0;
           }
@@ -3844,6 +3922,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         : (askedAbout.size > 0 && shells.has(id)) ? 0.38
         : (scanRootFlowActive && flowRootMainIds.size > 0 && !flowRootMainIds.has(id)) ? 0.78
         : frontier(id) ? 0.6 : 1;
+      forceGraphInstance?.setAttentionIsolated(Boolean(attention));
       styleWrappers();
       forceGraphInstance?.nodeColor((node: ForceGraphNode) => {
         const color = fileLook(node.id, node.archetype).color;
@@ -4094,6 +4173,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         nodeColor: node => fileLook(node.id, node.archetype).color,
         marble: node => fileLook(node.id, node.archetype).marble,
         hollow: node => Boolean(spatialNodeStyle(node.archetype).hollow),
+        doorwayOpenings: node => doorwayOpeningsById.get(node.id) ?? 0,
         changed: () => false,
         fogExempt: () => false,
         linkColor: () => rgba(activePalette().scene.wire, 0.14),
@@ -4160,6 +4240,31 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     forceGraphInstance.setChamberStyle(shownChamberStyle);
     forceGraphInstance.setChamberShape(shownChamberShape);
     forceGraphInstance.setChamberInteractive(Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true)));
+    forceGraphInstance.setDefocusTreatment(studyTreatment);
+    forceGraphInstance.setNeighborBounce(studyNeighborBounce);
+    if (typeof window !== "undefined") {
+      window.__spatialVisualStudy = {
+        modes: OPTICAL_DEFOCUS_TREATMENTS,
+        getState: (): SpatialVisualStudyState | null => forceGraphInstance?.visualStudyState() ?? null,
+        setTreatment: (mode: OpticalDefocusTreatment): SpatialVisualStudyState | null => {
+          if (!OPTICAL_DEFOCUS_TREATMENTS.includes(mode)) return forceGraphInstance?.visualStudyState() ?? null;
+          studyTreatment = mode;
+          if (!forceGraphInstance) return null;
+          forceGraphInstance.setDefocusTreatment(mode);
+          pictureChanged();
+          forceGraphInstance.draw(pictureRevision);
+          return forceGraphInstance.visualStudyState();
+        },
+        setNeighborBounce: (enabled: boolean): SpatialVisualStudyState | null => {
+          studyNeighborBounce = Boolean(enabled);
+          if (!forceGraphInstance) return null;
+          forceGraphInstance.setNeighborBounce(studyNeighborBounce);
+          pictureChanged();
+          forceGraphInstance.draw(pictureRevision);
+          return forceGraphInstance.visualStudyState();
+        }
+      };
+    }
     updateForces(true);
     setPiece(firstPiece);
     refreshWrappers();

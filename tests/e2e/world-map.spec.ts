@@ -759,7 +759,7 @@ test.describe("World Map", () => {
     await expect(sign).toHaveCount(0);
   });
 
-  test("a name in the pinned panel pins the thing it names, and a click on the board lets go", async ({ page }) => {
+  test("a name in the pinned panel pins the thing it names, an empty click keeps the pin, and Escape lets go", async ({ page }) => {
     await openWorldMap(page, "/samples/estate/");
     await page.evaluate(() => window.__worldMap!.pin("piece", "gateway"));
     const evidence = page.locator("#view-world .world-evidence");
@@ -768,6 +768,8 @@ test.describe("World Map", () => {
     await expect(evidence).toContainText("used by");
     const box = (await page.locator("#view-world svg.world-svg").boundingBox())!;
     await page.mouse.click(box.x + 8, box.y + box.height - 8);
+    expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "contracts" });
+    await page.keyboard.press("Escape");
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
   });
 

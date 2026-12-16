@@ -57,7 +57,7 @@ import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
 import type { CrumbSubject } from "./panels/frame-crumbs";
 import { CONNECTIONS_ICON, FLOW_ICON, iconButton, SHARE_ICON, STRUCTURE_ICON } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
-import { createPinTray, type PinTrayCompareCandidate } from "./panels/pin-tray";
+import { createPinTray, shouldShowPinTray, type PinTrayCompareCandidate } from "./panels/pin-tray";
 import { installMapPrinting } from "./panels/print-map";
 import { createSharePopover } from "./panels/share-popover";
 import { SHOW_UNSUPPORTED_FILES, sourcesFacts } from "./panels/sources-facts";
@@ -163,7 +163,7 @@ import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEB
 import { createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldMapUrlState } from "./views/worldMap";
 import { readStoredWorldTheme, syncWorldSky } from "./views/worldMap/controller";
 import { buildWorldModel, focusHeld, ghostDoorId, heldFocus, offersDoorId, onThisBoard, usesDoorId, type WorldFocus, type WorldModel } from "./views/worldMap/model";
-import { selectedWindowDoor } from "./views/worldMap/way-down";
+import { resolveWindowExit, type WindowExitSelection } from "./views/worldMap/way-down";
 
 // The scanning page's scan runs in a worker made from the page's own script, which holds this module too and has no
 // document (`scan-worker.ts`, 2026-12-04): there this module only declares.
@@ -1663,8 +1663,25 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const row = pathReference
         ? activePathHops.length === 2 && state.destination?.kind === "file" ? state.destination : undefined
         : !state.destination && state.pins?.entries.length === 1 ? state.pins.entries[0] : undefined;
-      const selected = shownMoment ? undefined : selectedWindowDoor(matchedDoors, files, row);
-      const first = selected ?? doorsOnPiece[0];
+      const exitSelection: WindowExitSelection | undefined = !row ? undefined
+        : row.symbol && row.symbol !== "*" && row.symbol !== INTERNAL_SYMBOL
+          ? { kind: "row", nodeId: row.nodeId, symbol: row.symbol }
+          : { kind: "file", nodeId: row.nodeId };
+      const exit = shownMoment ? null : resolveWindowExit(matchedDoors, files, exitSelection);
+      if (exit?.kind === "door") {
+        const parts = formatDoorTooltipParts(exit.door.pieceName, exit.door.doorName, matchedDoors.length - 1);
+        return { pieceName: exit.door.pieceName, doorKey: exit.door.doorKey, ...parts };
+      }
+      if (exit?.kind === "file") {
+        const doorsForFile = doorsOnPiece.filter(door => door.filePath === exit.filePath);
+        if (doorsForFile.length === 1) {
+          const only = doorsForFile[0];
+          const parts = formatDoorTooltipParts(only.pieceName, only.doorName, matchedDoors.length - 1);
+          return { pieceName: only.pieceName, doorKey: only.doorKey, ...parts };
+        }
+        return { pieceName: exit.pieceName, label: exit.pieceName };
+      }
+      const first = doorsOnPiece[0];
       const parts = formatDoorTooltipParts(first.pieceName, first.doorName, matchedDoors.length - 1);
       return {
         pieceName: first.pieceName,
@@ -1985,7 +2002,17 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     parent: requireElement("main"),
     nodes: nodesById,
     rootName,
-    onRelease: item => applyHeldChange(release(state.held, item)),
+    onRelease: item => {
+      const next = release(state.held, item);
+      if (isBoardHeld(item)) {
+        state.held = next;
+        if (bundle.board) worldMapView.applyUrlState(worldUrlStateOf(next, state.builtOn, worldMapView.connections()));
+        syncRetainedWords();
+        persistExploration();
+        return;
+      }
+      applyHeldChange(next);
+    },
     onClearDirectory: directory => applyHeldChange(
       releaseFolder(state.held, directory, heldDisplayPath),
       !!state.selectedNode && under(shownMoment?.fileAt(state.selectedNode.id) ?? state.selectedNode.codeRelativePath, shownMoment?.directoryAt(directory) ?? directory)
@@ -1997,6 +2024,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       syncArrivalBar();
       state.compare = null;
       clearRowComparisonOverlay();
+      if (state.view === "world") {
+        const next: HeldList = { things: state.held.things.filter(thing => !isBoardHeld(thing)) };
+        state.held = next;
+        if (bundle.board) worldMapView.applyUrlState(worldUrlStateOf(next, state.builtOn, worldMapView.connections()));
+        syncRetainedWords();
+        persistExploration();
+        return;
+      }
       applyHeldChange({ things: state.held.things.filter(isBoardHeld) }, true);
     },
     othersCommands: item => othersCommands(item),
@@ -2884,7 +2919,31 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   }
 
   function focusHeldItem(item: Held): void {
+    if (isBoardHeld(item)) {
+      if (!bundle.board) return;
+      const focus = heldFocus(item);
+      if (!focus) return;
+      closeInspection(false);
+      if (state.view !== "world") {
+        closeKnowledgeCenter(false, { navigate: false });
+        historyControl.leave();
+        viewBehindSources = "world";
+        setActiveView("world", state.perspective);
+        state.view = "world";
+        renderCurrentView("show");
+      }
+      worldMapView.api?.pin(focus.kind, focus.id);
+      persistExploration();
+      return;
+    }
     if (isReference(item)) return;
+    if (state.view !== "map") {
+      closeKnowledgeCenter(false, { navigate: false });
+      viewBehindSources = "map";
+      setActiveView("map", state.perspective);
+      state.view = "map";
+      renderCurrentView("show");
+    }
     if (item.kind === "folder") {
       closeInspection(false);
       (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(item.path);
@@ -3287,8 +3346,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       if (item.kind === "row") return `${item.path}#${rowHeadingOf(item) ?? item.row}`;
       return "";
     };
-    pinTray.sync(state.held, state.view === "map", changingPerspective,
-      item => historyControl.absence(item) ?? (outside.has(outsideKey(item)) ? "Outside the frame" : null));
+    pinTray.sync(state.held, shouldShowPinTray(state.view), changingPerspective,
+      item => historyControl.absence(item) ?? (outside.has(outsideKey(item)) ? "Outside the frame" : null),
+      state.view === "world" ? "world" : "map");
     const newest = activePathOrigin();
     const key = newest ? JSON.stringify([formatHeld(newest), shownMoment?.step ?? null]) : null;
     if (key !== reachKey) {

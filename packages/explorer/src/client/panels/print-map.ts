@@ -1,9 +1,70 @@
 /** Offer the same 2D map sheets through the Explorer button and the browser's Print menu. */
+import {
+  buildPrintPageCss,
+  isPrintInkMode,
+  isPrintOrientation,
+  isPrintPaperId,
+  paperPreset,
+  PRINT_PAPER_PRESETS,
+  type PrintInkMode,
+  type PrintOrientation,
+  type PrintPaperId
+} from "../views/localView/print-layout";
 import { renderLocalPrintSheets } from "../views/localView/print-sheets";
 import { iconButton } from "./icon-button";
 
 /** Print mode offered when a stationary two-row comparison is mounted on the 2D map. */
 export type PrintCompareMode = "facing" | "visible";
+
+/** Viewer-local print sheet preferences remembered across prints (never encoded into share links). */
+export interface PrintPreferences {
+  paper: PrintPaperId;
+  orientation: PrintOrientation;
+  ink: PrintInkMode;
+}
+
+/** Office-friendly default print preferences matching monochrome landscape output. */
+export const DEFAULT_PRINT_PREFERENCES: PrintPreferences = {
+  paper: "auto",
+  orientation: "landscape",
+  ink: "monochrome"
+};
+
+const PRINT_PREFS_STORAGE_KEY = "live-docs:print-options";
+const PRINT_PAGE_STYLE_ID = "map-print-page-style";
+
+/** Read remembered viewer-local print preferences, ignoring unknown or corrupted values. */
+export function readPrintPreferences(storage?: Pick<Storage, "getItem"> | null): PrintPreferences {
+  try {
+    const store = storage === undefined ? (typeof window !== "undefined" ? window.localStorage : null) : storage;
+    const raw = store?.getItem(PRINT_PREFS_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_PRINT_PREFERENCES };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return { ...DEFAULT_PRINT_PREFERENCES };
+    const record = parsed as Record<string, unknown>;
+    return {
+      paper: isPrintPaperId(record.paper) ? record.paper : DEFAULT_PRINT_PREFERENCES.paper,
+      orientation: isPrintOrientation(record.orientation) ? record.orientation : DEFAULT_PRINT_PREFERENCES.orientation,
+      ink: isPrintInkMode(record.ink) ? record.ink : DEFAULT_PRINT_PREFERENCES.ink
+    };
+  } catch {
+    return { ...DEFAULT_PRINT_PREFERENCES };
+  }
+}
+
+/** Save viewer-local print preferences without ever putting them into shareable links. */
+export function writePrintPreferences(prefs: PrintPreferences, storage?: Pick<Storage, "setItem"> | null): void {
+  try {
+    const store = storage === undefined ? (typeof window !== "undefined" ? window.localStorage : null) : storage;
+    store?.setItem(PRINT_PREFS_STORAGE_KEY, JSON.stringify({
+      paper: prefs.paper,
+      orientation: prefs.orientation,
+      ink: prefs.ink
+    }));
+  } catch {
+    // Opaque or restricted origins simply keep the in-memory choice for this tab.
+  }
+}
 
 /** Row labels read from the live `.row-comparison` control group on the 2D map. */
 export interface ActiveComparisonLabels {
@@ -23,6 +84,28 @@ export function comparisonPrintOptions(labels: ActiveComparisonLabels): readonly
     { mode: "facing", label: `Facing sheets \u00b7 ${labels.rows[0]} + ${labels.rows[1]}` },
     { mode: "visible", label: `Visible answer \u00b7 ${labels.activeRow}` }
   ];
+}
+
+/** Format the live sheet count, oriented dimensions, effective text size, and ink label shown in the print popover. */
+export function formatPrintSummary(input: {
+  count: number;
+  paper: PrintPaperId;
+  orientation: PrintOrientation;
+  ink: PrintInkMode;
+  bodyPt: number;
+  comparing?: ActiveComparisonLabels | null;
+  compareMode?: PrintCompareMode;
+}): string {
+  const preset = paperPreset(input.paper);
+  const noun = input.count === 1 ? "sheet" : "sheets";
+  const lead = input.comparing
+    ? (input.compareMode === "facing" ? `${input.count} facing ${noun}` : `${input.count} ${noun} for ${input.comparing.activeRow}`)
+    : `${input.count} ${noun}`;
+  const dims = input.orientation === "portrait" ? preset.portraitSize : preset.landscapeSize;
+  const sizeText = `${preset.label} (${dims})`;
+  const ptText = `~${Math.round(input.bodyPt)} pt`;
+  const inkText = input.ink === "color" ? "Color" : "Monochrome";
+  return `${lead} \u00b7 ${sizeText} \u00b7 ${ptText} \u00b7 ${inkText}`;
 }
 
 /** Reads the active row comparison labels from the live 2D map DOM, or `null` when none is mounted. */
@@ -79,10 +162,26 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
   const host = document.createElement("section");
   host.id = "map-print";
   let requested: ReturnType<typeof renderLocalPrintSheets> | undefined;
+  let requestedPrefs: PrintPreferences | undefined;
   let activeNotice: HTMLElement | null = null;
   let noticeAbort: AbortController | null = null;
   let lastPairKey: string | null = null;
   let selectedCompareMode: PrintCompareMode = "facing";
+  let preferences: PrintPreferences = readPrintPreferences();
+
+  const applyPrintPageStyle = (prefs: PrintPreferences): void => {
+    let style = document.getElementById(PRINT_PAGE_STYLE_ID) as HTMLStyleElement | null;
+    if (!style) {
+      style = document.createElement("style");
+      style.id = PRINT_PAGE_STYLE_ID;
+      (document.head ?? document.documentElement).append(style);
+    }
+    style.textContent = buildPrintPageCss(prefs.paper, prefs.orientation);
+  };
+
+  const removePrintPageStyle = (): void => {
+    document.getElementById(PRINT_PAGE_STYLE_ID)?.remove();
+  };
 
   const syncComparePair = (labels: ActiveComparisonLabels | null): PrintCompareMode => {
     const key = labels ? `${labels.rows[0]}\u0000${labels.rows[1]}` : null;
@@ -104,13 +203,16 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     if (restoreFocus) button.focus({ preventScroll: true });
   };
 
-  const triggerPrint = (sheets: ReturnType<typeof renderLocalPrintSheets>): void => {
-    dismissNotice(false);
+  const triggerPrint = (sheets: ReturnType<typeof renderLocalPrintSheets>, prefs: PrintPreferences): void => {
+    dismissNotice(true);
     requested = sheets;
+    requestedPrefs = { ...prefs };
+    applyPrintPageStyle(prefs);
     try {
       window.print();
     } finally {
       requested = undefined;
+      requestedPrefs = undefined;
     }
   };
 
@@ -120,6 +222,8 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     const initialWidth = Math.min(300, Math.max(180, window.innerWidth - margin * 2));
     popover.style.boxSizing = "border-box";
     popover.style.maxWidth = `calc(100vw - ${margin * 2}px)`;
+    popover.style.maxHeight = `calc(100vh - ${margin * 2}px)`;
+    popover.style.overflowY = "auto";
     popover.style.width = `${initialWidth}px`;
     const rect = popover.getBoundingClientRect();
     const placed = clampPrintNoticePosition(
@@ -133,21 +237,70 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     popover.style.top = `${placed.top}px`;
   };
 
-  const showInlinePopover = (
-    plan: Exclude<PrintPromptAction, { kind: "print" }>,
-    sheets: ReturnType<typeof renderLocalPrintSheets>
-  ): void => {
+  const buildInlineRadios = <T extends string>(
+    legendText: string,
+    name: string,
+    options: readonly { value: T; label: string }[],
+    current: T,
+    onChange: (value: T) => void
+  ): HTMLFieldSetElement => {
+    const fieldset = document.createElement("fieldset");
+    fieldset.style.border = "0";
+    fieldset.style.margin = "0";
+    fieldset.style.padding = "0";
+    fieldset.style.display = "flex";
+    fieldset.style.flexDirection = "column";
+    fieldset.style.gap = "4px";
+
+    const legend = document.createElement("legend");
+    legend.textContent = legendText;
+    legend.style.fontWeight = "600";
+    legend.style.color = "var(--text-strong)";
+    legend.style.marginBottom = "2px";
+    fieldset.append(legend);
+
+    const rowWrap = document.createElement("div");
+    rowWrap.style.display = "flex";
+    rowWrap.style.flexWrap = "wrap";
+    rowWrap.style.gap = "12px";
+
+    for (const option of options) {
+      const label = document.createElement("label");
+      label.style.display = "inline-flex";
+      label.style.alignItems = "center";
+      label.style.gap = "6px";
+      label.style.minHeight = "28px";
+      label.style.cursor = "pointer";
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = name;
+      radio.value = option.value;
+      radio.checked = option.value === current;
+      radio.style.margin = "0";
+      radio.style.accentColor = "var(--state-selected)";
+      radio.addEventListener("change", () => {
+        if (!radio.checked) return;
+        onChange(option.value);
+      });
+      const text = document.createElement("span");
+      text.textContent = option.label;
+      label.append(radio, text);
+      rowWrap.append(label);
+    }
+    fieldset.append(rowWrap);
+    return fieldset;
+  };
+
+  const showPrintPopover = (comparing: ActiveComparisonLabels | null): void => {
     dismissNotice(false);
+    preferences = readPrintPreferences();
+    if (comparing) syncComparePair(comparing);
+
     const popover = document.createElement("div");
     popover.id = "print-map-notice";
     popover.className = "print-map-notice";
-    if (plan.kind === "confirm") {
-      popover.setAttribute("role", "dialog");
-      popover.setAttribute("aria-label", "Print multiple sheets");
-    } else {
-      popover.setAttribute("role", "status");
-      popover.setAttribute("aria-live", "polite");
-    }
+    popover.setAttribute("role", "dialog");
+    popover.setAttribute("aria-label", comparing ? "Print comparison sheets" : "Print map sheets");
     // Style through CSSOM with the active theme tokens so it needs no separate stylesheet rule or inline style attribute.
     popover.style.position = "fixed";
     popover.style.zIndex = "260";
@@ -163,116 +316,6 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     popover.style.gap = "10px";
     popover.style.fontSize = "13px";
     popover.style.lineHeight = "1.4";
-
-    const copy = document.createElement("p");
-    copy.className = "print-map-notice__message";
-    copy.textContent = plan.message;
-    copy.style.margin = "0";
-
-    const actions = document.createElement("div");
-    actions.className = "print-map-notice__actions";
-    actions.style.display = "flex";
-    actions.style.justifyContent = "flex-end";
-    actions.style.gap = "8px";
-
-    let focusTarget: HTMLButtonElement;
-    if (plan.kind === "confirm") {
-      const cancelBtn = document.createElement("button");
-      cancelBtn.type = "button";
-      cancelBtn.className = "action-btn ghost";
-      cancelBtn.textContent = "Cancel";
-      cancelBtn.addEventListener("click", () => dismissNotice(true));
-
-      const confirmBtn = document.createElement("button");
-      confirmBtn.type = "button";
-      confirmBtn.className = "action-btn primary";
-      confirmBtn.textContent = plan.confirmLabel;
-      confirmBtn.addEventListener("click", () => triggerPrint(sheets));
-
-      actions.append(cancelBtn, confirmBtn);
-      focusTarget = confirmBtn;
-    } else {
-      const dismissBtn = document.createElement("button");
-      dismissBtn.type = "button";
-      dismissBtn.className = "action-btn ghost";
-      dismissBtn.textContent = "Dismiss";
-      dismissBtn.addEventListener("click", () => dismissNotice(true));
-
-      actions.append(dismissBtn);
-      focusTarget = dismissBtn;
-    }
-
-    popover.append(copy, actions);
-    document.body.append(popover);
-    activeNotice = popover;
-    button.setAttribute("aria-expanded", "true");
-    positionNotice(popover);
-    focusTarget.focus({ preventScroll: true });
-
-    const localAbort = new AbortController();
-    noticeAbort = localAbort;
-    const localSignal = localAbort.signal;
-    let pointerDownOnButton = false;
-    window.addEventListener("resize", () => positionNotice(popover), { signal: localSignal });
-    document.addEventListener("pointerdown", event => {
-      const onButton = event.target instanceof Node && button.contains(event.target);
-      pointerDownOnButton = onButton;
-      if (!(event.target instanceof Node) || (!popover.contains(event.target) && !onButton)) {
-        dismissNotice(false);
-      }
-    }, { capture: true, signal: localSignal });
-    document.addEventListener("pointerup", () => { pointerDownOnButton = false; }, { capture: true, signal: localSignal });
-    document.addEventListener("focusin", event => {
-      if (event.target instanceof Node && !popover.contains(event.target) && !(pointerDownOnButton && button.contains(event.target))) {
-        dismissNotice(false);
-      }
-    }, { capture: true, signal: localSignal });
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        dismissNotice(true);
-      }
-    }, { capture: true, signal: localSignal });
-  };
-
-  const showComparisonPopover = (labels: ActiveComparisonLabels): void => {
-    dismissNotice(false);
-    syncComparePair(labels);
-    const popover = document.createElement("div");
-    popover.id = "print-map-notice";
-    popover.className = "print-map-notice";
-    popover.setAttribute("role", "dialog");
-    popover.setAttribute("aria-label", "Print comparison sheets");
-    popover.style.position = "fixed";
-    popover.style.zIndex = "260";
-    popover.style.boxSizing = "border-box";
-    popover.style.padding = "12px 14px";
-    popover.style.borderRadius = "8px";
-    popover.style.background = "var(--ground-card)";
-    popover.style.color = "var(--text-normal)";
-    popover.style.border = "1px solid var(--line-border)";
-    popover.style.boxShadow = "0 12px 32px rgba(var(--ground-shade-rgb), 0.42)";
-    popover.style.display = "flex";
-    popover.style.flexDirection = "column";
-    popover.style.gap = "10px";
-    popover.style.fontSize = "13px";
-    popover.style.lineHeight = "1.4";
-
-    const fieldset = document.createElement("fieldset");
-    fieldset.style.border = "0";
-    fieldset.style.margin = "0";
-    fieldset.style.padding = "0";
-    fieldset.style.display = "flex";
-    fieldset.style.flexDirection = "column";
-    fieldset.style.gap = "6px";
-
-    const legend = document.createElement("legend");
-    legend.textContent = "Print comparison";
-    legend.style.fontWeight = "600";
-    legend.style.color = "var(--text-strong)";
-    legend.style.marginBottom = "4px";
-    fieldset.append(legend);
 
     const status = document.createElement("p");
     status.className = "print-map-notice__message";
@@ -296,9 +339,16 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     confirmBtn.type = "button";
     confirmBtn.className = "action-btn primary";
 
-    let measured = renderLocalPrintSheets(selectedCompareMode);
+    const measureCurrent = (): ReturnType<typeof renderLocalPrintSheets> => renderLocalPrintSheets({
+      mode: comparing ? selectedCompareMode : "facing",
+      paper: preferences.paper,
+      orientation: preferences.orientation,
+      ink: preferences.ink
+    });
+
+    let measured = measureCurrent();
     const updateMeasurement = (): void => {
-      measured = renderLocalPrintSheets(selectedCompareMode);
+      measured = measureCurrent();
       const count = measured.pages.length;
       if (count === 0) {
         status.textContent = measured.message?.trim() || "Nothing on the map to print.";
@@ -306,45 +356,138 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
         confirmBtn.disabled = true;
       } else {
         const noun = count === 1 ? "sheet" : "sheets";
-        status.textContent = selectedCompareMode === "facing"
-          ? `${count} facing ${noun} at shared scale.`
-          : `${count} ${noun} for ${labels.activeRow}.`;
+        status.textContent = formatPrintSummary({
+          count,
+          paper: preferences.paper,
+          orientation: preferences.orientation,
+          ink: preferences.ink,
+          bodyPt: measured.geometry.bodyPt,
+          comparing,
+          compareMode: selectedCompareMode
+        });
         confirmBtn.textContent = `Print ${count} ${noun}`;
         confirmBtn.disabled = false;
       }
       if (popover.isConnected) positionNotice(popover);
     };
 
-    for (const option of comparisonPrintOptions(labels)) {
-      const row = document.createElement("label");
-      row.style.display = "flex";
-      row.style.alignItems = "center";
-      row.style.gap = "8px";
-      row.style.minHeight = "32px";
-      row.style.cursor = "pointer";
-      const radio = document.createElement("input");
-      radio.type = "radio";
-      radio.name = "print-compare-mode";
-      radio.value = option.mode;
-      radio.checked = option.mode === selectedCompareMode;
-      radio.style.margin = "0";
-      radio.style.accentColor = "var(--state-selected)";
-      radio.addEventListener("change", () => {
-        if (!radio.checked) return;
-        selectedCompareMode = option.mode;
-        updateMeasurement();
-      });
-      const text = document.createElement("span");
-      text.textContent = option.label;
-      row.append(radio, text);
-      fieldset.append(row);
+    if (comparing) {
+      const compareFieldset = document.createElement("fieldset");
+      compareFieldset.style.border = "0";
+      compareFieldset.style.margin = "0";
+      compareFieldset.style.padding = "0";
+      compareFieldset.style.display = "flex";
+      compareFieldset.style.flexDirection = "column";
+      compareFieldset.style.gap = "4px";
+      const compareLegend = document.createElement("legend");
+      compareLegend.textContent = "Print comparison";
+      compareLegend.style.fontWeight = "600";
+      compareLegend.style.color = "var(--text-strong)";
+      compareLegend.style.marginBottom = "2px";
+      compareFieldset.append(compareLegend);
+      for (const option of comparisonPrintOptions(comparing)) {
+        const row = document.createElement("label");
+        row.style.display = "flex";
+        row.style.alignItems = "center";
+        row.style.gap = "8px";
+        row.style.minHeight = "28px";
+        row.style.cursor = "pointer";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "print-compare-mode";
+        radio.value = option.mode;
+        radio.checked = option.mode === selectedCompareMode;
+        radio.style.margin = "0";
+        radio.style.accentColor = "var(--state-selected)";
+        radio.addEventListener("change", () => {
+          if (!radio.checked) return;
+          selectedCompareMode = option.mode;
+          updateMeasurement();
+        });
+        const text = document.createElement("span");
+        text.textContent = option.label;
+        row.append(radio, text);
+        compareFieldset.append(row);
+      }
+      popover.append(compareFieldset);
     }
 
+    const sizeRow = document.createElement("div");
+    sizeRow.style.display = "flex";
+    sizeRow.style.flexDirection = "column";
+    sizeRow.style.gap = "4px";
+    const sizeLabel = document.createElement("label");
+    sizeLabel.htmlFor = "print-paper-select";
+    sizeLabel.textContent = "Size";
+    sizeLabel.style.fontWeight = "600";
+    sizeLabel.style.color = "var(--text-strong)";
+    const sizeSelect = document.createElement("select");
+    sizeSelect.id = "print-paper-select";
+    sizeSelect.style.width = "100%";
+    sizeSelect.style.boxSizing = "border-box";
+    sizeSelect.style.padding = "5px 8px";
+    sizeSelect.style.borderRadius = "4px";
+    sizeSelect.style.border = "1px solid var(--line-interactive)";
+    sizeSelect.style.background = "var(--ground-control)";
+    sizeSelect.style.color = "var(--text-normal)";
+    sizeSelect.style.font = "inherit";
+    const officeGroup = document.createElement("optgroup");
+    officeGroup.label = "Office";
+    const posterGroup = document.createElement("optgroup");
+    posterGroup.label = "Poster";
+    for (const preset of PRINT_PAPER_PRESETS) {
+      const option = document.createElement("option");
+      option.value = preset.id;
+      option.textContent = preset.id === "auto"
+        ? "Auto (printer default)"
+        : `${preset.label} (${preset.portraitSize})`;
+      option.selected = preset.id === preferences.paper;
+      (preset.group === "poster" ? posterGroup : officeGroup).append(option);
+    }
+    sizeSelect.append(officeGroup, posterGroup);
+    sizeSelect.addEventListener("change", () => {
+      if (!isPrintPaperId(sizeSelect.value)) return;
+      preferences = { ...preferences, paper: sizeSelect.value };
+      writePrintPreferences(preferences);
+      updateMeasurement();
+    });
+    sizeRow.append(sizeLabel, sizeSelect);
+
+    const orientationFieldset = buildInlineRadios<PrintOrientation>(
+      "Orientation",
+      "print-orientation",
+      [
+        { value: "landscape", label: "Landscape" },
+        { value: "portrait", label: "Portrait" }
+      ],
+      preferences.orientation,
+      value => {
+        preferences = { ...preferences, orientation: value };
+        writePrintPreferences(preferences);
+        updateMeasurement();
+      }
+    );
+
+    const inkFieldset = buildInlineRadios<PrintInkMode>(
+      "Ink",
+      "print-ink",
+      [
+        { value: "monochrome", label: "Monochrome" },
+        { value: "color", label: "Color" }
+      ],
+      preferences.ink,
+      value => {
+        preferences = { ...preferences, ink: value };
+        writePrintPreferences(preferences);
+        updateMeasurement();
+      }
+    );
+
     confirmBtn.addEventListener("click", () => {
-      if (measured.pages.length > 0) triggerPrint(measured);
+      if (measured.pages.length > 0) triggerPrint(measured, preferences);
     });
     actions.append(cancelBtn, confirmBtn);
-    popover.append(fieldset, status, actions);
+    popover.append(sizeRow, orientationFieldset, inkFieldset, status, actions);
     document.body.append(popover);
     activeNotice = popover;
     button.setAttribute("aria-expanded", "true");
@@ -384,18 +527,7 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
       dismissNotice(true);
       return;
     }
-    const comparing = readActiveComparisonLabels();
-    if (comparing) {
-      showComparisonPopover(comparing);
-      return;
-    }
-    const sheets = renderLocalPrintSheets();
-    const plan = planPrintAction(sheets);
-    if (plan.kind === "print") {
-      triggerPrint(sheets);
-      return;
-    }
-    showInlinePopover(plan, sheets);
+    showPrintPopover(readActiveComparisonLabels());
   }, { signal });
 
   window.addEventListener("beforeprint", () => {
@@ -403,7 +535,14 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     if (!document.querySelector("#view-map.active")) return;
     const comparing = readActiveComparisonLabels();
     const mode = comparing ? syncComparePair(comparing) : "facing";
-    const { pages, message } = requested ?? renderLocalPrintSheets(mode);
+    const activePrefs = requestedPrefs ?? readPrintPreferences();
+    applyPrintPageStyle(activePrefs);
+    const { pages, message } = requested ?? renderLocalPrintSheets({
+      mode,
+      paper: activePrefs.paper,
+      orientation: activePrefs.orientation,
+      ink: activePrefs.ink
+    });
     host.replaceChildren();
     for (const page of pages) {
       const sheet = document.createElement("div");
@@ -417,6 +556,7 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
   const clear = (): void => {
     host.remove();
     host.replaceChildren();
+    removePrintPageStyle();
   };
   window.addEventListener("afterprint", clear, { signal });
   signal.addEventListener("abort", () => {

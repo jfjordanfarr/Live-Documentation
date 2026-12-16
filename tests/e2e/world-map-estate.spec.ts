@@ -308,10 +308,12 @@ test.describe("The estate on the World Map", () => {
     await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "hub" });
     await expect(clearPinsBtn).toHaveCount(0);
 
-    // Clicking empty board canvas clears all remaining pins cleanly.
+    // Clicking empty board canvas leaves held pins intact (clearing transient focus only); Escape clears explicitly.
     const worldSvgBox = await page.locator("#view-world svg.world-svg").boundingBox();
     expect(worldSvgBox).not.toBeNull();
     await page.mouse.click(worldSvgBox!.x + worldSvgBox!.width - 36, worldSvgBox!.y + 120);
+    await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "hub" });
+    await page.keyboard.press("Escape");
     await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
     await expect.poll(drawn).toEqual([]);
 

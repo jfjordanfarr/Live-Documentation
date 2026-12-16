@@ -1,5 +1,5 @@
 /** Compare two one-hop questions with a common camera and a fixed pair of measured cards. */
-import { comparisonPanel, unionOf } from "./camera-intent";
+import { comparisonPanel, rowComparisonFrame, unionOf } from "./camera-intent";
 import type { FramePlace } from "./edge-signs";
 import type { Bounds, Frame } from "./layout-measure";
 import { READS_ATTRIBUTE } from "./reading-direction";
@@ -92,6 +92,82 @@ export function comparisonCurve(start: Point, end: Point, mirrored: boolean,
   return ["M", start.x, start.y, "C", mid, start.y, mid, end.y, end.x, end.y].join(" ");
 }
 
+/**
+ * Union the two compared cards with their direct enclosing folder labels, horizontally nearby
+ * ancestor labels, visible card controls, and wire ends so `.row-comparison` never clips them.
+ */
+export function comparisonSubjectBounds(
+  cards: readonly Bounds[],
+  directLabels: readonly Bounds[] = [],
+  ancestorLabels: readonly Bounds[] = [],
+  extras: readonly Bounds[] = []
+): Bounds | null {
+  const base = unionOf(cards.filter(b => b.width > 0 && b.height > 0));
+  if (!base) return null;
+  const subjects: Bounds[] = [base];
+  for (const label of directLabels) {
+    if (label.width > 0 && label.height > 0) subjects.push(label);
+  }
+  const padX = 24;
+  for (const label of ancestorLabels) {
+    if (label.width > 0 && label.height > 0 && label.right >= base.left - padX && label.left <= base.right + padX) {
+      subjects.push(label);
+    }
+  }
+  for (const extra of extras) {
+    if (extra.width > 0 && extra.height > 0) subjects.push(extra);
+  }
+  return unionOf(subjects);
+}
+
+/**
+ * Expand framed comparison bounds to clear any visible adjacent `.local-directory-label`
+ * (such as a sibling expanded folder's `+N files` header) whose projected screen hit rect
+ * would come within `clearancePx` of `.row-comparison`. Runs once for both compared rows so
+ * switching between rows keeps the shared camera completely stationary.
+ */
+export function comparisonClearanceBounds(
+  subjects: Bounds,
+  otherLabels: readonly Bounds[],
+  room: Frame,
+  panel: Frame,
+  clearancePx = 12
+): Bounds {
+  if (!otherLabels.length) return subjects;
+  const layout = comparisonPanel(room);
+  const safeBand = layout.beside
+    ? { left: 0, right: 8 + panel.width + clearancePx, top: 0, bottom: room.height }
+    : { left: 0, right: room.width, top: 0, bottom: 8 + panel.height + clearancePx };
+  const encroaches = (label: Bounds, pose: { x: number; y: number; k: number }): boolean => {
+    const l = pose.x + label.left * pose.k;
+    const r = pose.x + label.right * pose.k;
+    const t = pose.y + label.top * pose.k;
+    const b = pose.y + label.bottom * pose.k;
+    if (b < -clearancePx || t > room.height || r < 0 || l > room.width) return false;
+    return r > safeBand.left && l < safeBand.right && b > safeBand.top && t < safeBand.bottom;
+  };
+  let framed = subjects;
+  for (let pass = 0; pass < 2; pass++) {
+    const poses = [
+      rowComparisonFrame(framed, room, panel, 1),
+      rowComparisonFrame(framed, room, panel, 1.45)
+    ];
+    const additions: Bounds[] = [];
+    for (const label of otherLabels) {
+      if (!(label.width > 0 && label.height > 0)) continue;
+      if (framed.bottom - label.top > Math.max(800, framed.height * 2.5)) continue;
+      if (poses.some(pose => encroaches(label, pose))) additions.push(label);
+    }
+    if (!additions.length) break;
+    const next = unionOf([framed, ...additions]);
+    if (!next || (next.left === framed.left && next.right === framed.right && next.top === framed.top && next.bottom === framed.bottom)) {
+      break;
+    }
+    framed = next;
+  }
+  return framed;
+}
+
 /** Measure both drawings together. Selection only changes which path and row are lit. */
 export function compareRows(view: HTMLElement, layer: HTMLElement, pair: RowComparison,
   roomForMap: () => FramePlace, fit: (cards: Bounds, room: FramePlace, panel: Frame) => void
@@ -154,8 +230,56 @@ export function compareRows(view: HTMLElement, layer: HTMLElement, pair: RowComp
         width: r.width / k + 2 * pad, height: r.height / k + 2 * pad
       };
     };
-    const cards = unionOf([local(source), local(target)]);
+    const isVisible = (element: Element | null): element is Element => {
+      if (!element || !element.getClientRects().length) return false;
+      const r = element.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0)) return false;
+      const style = getComputedStyle(element);
+      return style.visibility !== "hidden" && Number(style.opacity) > 0;
+    };
+    const labelHitBounds = (labelEl: Element): Bounds | null => {
+      const parts: Bounds[] = [local(labelEl, 2)];
+      for (const child of labelEl.querySelectorAll("button, .local-directory-handle, .local-directory-caption, .local-disclosure")) {
+        if (isVisible(child)) parts.push(local(child, 2));
+      }
+      return unionOf(parts);
+    };
+    const seenLabels = new Set<Element>();
+    const directLabels: Bounds[] = [];
+    const ancestorLabels: Bounds[] = [];
+    for (const cardEl of [source, target]) {
+      let band = cardEl.closest<HTMLElement>(".local-directory-band:not(.local-directory-root)");
+      let direct = true;
+      while (band) {
+        const labelEl = band.querySelector(":scope > .local-directory-label");
+        if (labelEl && !seenLabels.has(labelEl) && isVisible(labelEl)) {
+          seenLabels.add(labelEl);
+          const hit = labelHitBounds(labelEl);
+          if (hit) (direct ? directLabels : ancestorLabels).push(hit);
+        }
+        direct = false;
+        band = band.parentElement?.closest<HTMLElement>(".local-directory-band:not(.local-directory-root)") ?? null;
+      }
+    }
+    const otherLabels: Bounds[] = [];
+    for (const labelEl of layer.querySelectorAll(".local-directory-label")) {
+      if (seenLabels.has(labelEl) || !isVisible(labelEl)) continue;
+      const hit = labelHitBounds(labelEl);
+      if (hit) otherLabels.push(hit);
+    }
+    const extras: Bounds[] = [];
+    for (const anchor of anchors.flat()) {
+      if (isVisible(anchor)) extras.push(local(anchor));
+    }
+    for (const cardEl of [source, target]) {
+      for (const control of cardEl.querySelectorAll(":scope > .card-actions, :scope > .card-doorway-badge")) {
+        if (isVisible(control)) extras.push(local(control));
+      }
+    }
+    const cards = comparisonSubjectBounds([local(source), local(target)], directLabels, ancestorLabels, extras);
     if (!cards?.width || !cards.height) return false;
+    const panelRect = controls.getBoundingClientRect();
+    const framed = comparisonClearanceBounds(cards, otherLabels, room, panelRect, 12);
     const obstacles = Array.from(layer.querySelectorAll(".node-card, .local-directory-closed"))
       .filter(element => element !== source && element !== target).map(element => local(element, 2));
     const center = (r: Bounds) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -172,7 +296,7 @@ export function compareRows(view: HTMLElement, layer: HTMLElement, pair: RowComp
         clear = false;
       }
     }
-    if (clear) fit(cards, room, controls.getBoundingClientRect());
+    if (clear) fit(framed, room, panelRect);
     return clear;
   };
   const observer = new ResizeObserver(reframe);
@@ -256,5 +380,6 @@ export function compareRows(view: HTMLElement, layer: HTMLElement, pair: RowComp
   observer.observe(target);
   observer.observe(controls);
   observer.observe(layer);
+  observer.observe(view);
   return handle;
 }
