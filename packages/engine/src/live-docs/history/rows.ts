@@ -40,6 +40,13 @@ export interface RowSymbol {
   kind: string;
   /** `default`, `type-only`. */
   flags: string[];
+  /**
+   * What holds it inside its file, and its reduced parameter types: the two facts that tell it from another symbol of
+   * its name without counting their order. Each is there only for a symbol that shares its name, as in a scan, so a
+   * row's address resolves at a past moment by the resolver a scan uses (`resolveAddress`).
+   */
+  owner?: string;
+  reducedParameters?: string;
   /** Its type references in the doc's order. */
   references: RowReference[];
   /** The id of its description's text, when it has one. */
@@ -114,6 +121,8 @@ export function rowsOfSummary(summary: CommitSummary, textId: (hash: string) => 
         slug: symbol.slug,
         kind: symbol.kind,
         flags: [...(symbol.flags ?? [])],
+        ...(symbol.owner !== undefined ? { owner: symbol.owner } : {}),
+        ...(symbol.reducedParameters !== undefined ? { reducedParameters: symbol.reducedParameters } : {}),
         references: (symbol.references ?? []).map((reference) => ({ ...reference })),
         ...(symbol.text !== undefined ? { text: textId(symbol.text) } : {})
       })),

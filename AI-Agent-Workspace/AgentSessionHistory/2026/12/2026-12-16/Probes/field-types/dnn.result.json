@@ -1,0 +1,1301 @@
+{
+ "scan": "/tmp/ft/dnn.patched.fpk",
+ "tool": "Microsoft.CodeAnalysis.CSharp 4.12.0.0",
+ "compilerFiles": 3973,
+ "projects": 82,
+ "projectsReadFromXml": 34,
+ "scanFiles": 10854,
+ "csharpRowsRecorded": 16224,
+ "rowEdgeWires": 12147,
+ "groups": {
+  "kept": {
+   "rows": 12811,
+   "references": 18595,
+   "crossFile": 11449,
+   "sameFile": 504,
+   "unlinked": 6642,
+   "verdicts": {
+    "confirmed row": 11859,
+    "confirmed file": 1,
+    "wrong file": 0,
+    "linked, compiler binds a type parameter": 0,
+    "linked, compiler does not bind": 3,
+    "unlinked, compiler does not bind either": 5768,
+    "unlinked, a type parameter": 837,
+    "missed": 1,
+    "not seen by the oracle": 126
+   },
+   "crossFileVerdicts": {
+    "confirmed row": 11359,
+    "confirmed file": 0,
+    "wrong file": 0,
+    "linked, compiler binds a type parameter": 0,
+    "linked, compiler does not bind": 2,
+    "unlinked, compiler does not bind either": 0,
+    "unlinked, a type parameter": 0,
+    "missed": 0,
+    "not seen by the oracle": 88
+   },
+   "wires": 11261,
+   "wiresBeyondKept": 0,
+   "wiresBeyondEveryRowEdge": 0,
+   "filePairsNotInScan": 0,
+   "rowsGainingAWire": 0
+  },
+  "property": {
+   "rows": 3413,
+   "references": 3450,
+   "crossFile": 1458,
+   "sameFile": 144,
+   "unlinked": 1848,
+   "verdicts": {
+    "confirmed row": 1597,
+    "confirmed file": 0,
+    "wrong file": 0,
+    "linked, compiler binds a type parameter": 0,
+    "linked, compiler does not bind": 1,
+    "unlinked, compiler does not bind either": 1807,
+    "unlinked, a type parameter": 37,
+    "missed": 0,
+    "not seen by the oracle": 8
+   },
+   "crossFileVerdicts": {
+    "confirmed row": 1456,
+    "confirmed file": 0,
+    "wrong file": 0,
+    "linked, compiler binds a type parameter": 0,
+    "linked, compiler does not bind": 0,
+    "unlinked, compiler does not bind either": 0,
+    "unlinked, a type parameter": 0,
+    "missed": 0,
+    "not seen by the oracle": 2
+   },
+   "wires": 1458,
+   "wiresBeyondKept": 1458,
+   "wiresBeyondEveryRowEdge": 1458,
+   "filePairsNotInScan": 0,
+   "rowsGainingAWire": 1456
+  }
+ },
+ "kindsGaining": {
+  "property": 1038,
+  "field": 381,
+  "event": 37
+ },
+ "filePairsThePropertyWiresWouldAdd": [],
+ "compilerSide": {
+  "ownTypes": 8160,
+  "ownBoundInFolder": 3944,
+  "ownBoundToAnotherFile": 3710,
+  "ofThoseOnARowOfTheScan": 1456,
+  "ofThoseReadByThePatch": 1456,
+  "ofThoseOnNoRow": 2254
+ },
+ "disagreements": [
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/AspNetTraceAppender.cs",
+   "row": "AspNetTraceAppender (class)",
+   "line": 57,
+   "name": "AppenderSkeleton",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/AppenderSkeleton.cs#symbol-appenderskeleton-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/AspNetTraceAppender.cs",
+   "row": "Append",
+   "line": 82,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "property",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/AspNetTraceAppender.cs",
+   "row": "Category",
+   "line": 127,
+   "name": "PatternLayout",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/PatternLayout.cs#symbol-patternlayout-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+   "row": "EventLogAppender (class)",
+   "line": 90,
+   "name": "AppenderSkeleton",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/AppenderSkeleton.cs#symbol-appenderskeleton-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+   "row": "EventLogAppender (constructor overload 2)",
+   "line": 118,
+   "name": "ILayout",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/ILayout.cs#symbol-ilayout"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+   "row": "AddMapping",
+   "line": 192,
+   "name": "Level2EventLogEntryType",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs#symbol-level2eventlogentrytype"
+  },
+  {
+   "group": "property",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+   "row": "SecurityContext",
+   "line": 214,
+   "name": "SecurityContext",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/SecurityContext.cs#symbol-securitycontext"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+   "row": "Append",
+   "line": 373,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+   "row": "GetEntryType",
+   "line": 492,
+   "name": "EventLogEntryType"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+   "row": "GetEntryType",
+   "line": 492,
+   "name": "Level",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/Level.cs#symbol-level-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+   "row": "Level2EventLogEntryType",
+   "line": 563,
+   "name": "LevelMappingEntry",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Util/LevelMappingEntry.cs#symbol-levelmappingentry-class"
+  },
+  {
+   "group": "property",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/EventLogAppender.cs",
+   "row": "EventLogEntryType",
+   "line": 576,
+   "name": "EventLogEntryType"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/RemotingAppender.cs",
+   "row": "RemotingAppender (class)",
+   "line": 80,
+   "name": "BufferingAppenderSkeleton",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/BufferingAppenderSkeleton.cs#symbol-bufferingappenderskeleton-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/RemotingAppender.cs",
+   "row": "SendBuffer",
+   "line": 155,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/RemotingAppender.cs",
+   "row": "LogEvents",
+   "line": 285,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/SmtpAppender.cs",
+   "row": "SmtpAppender (class)",
+   "line": 71,
+   "name": "BufferingAppenderSkeleton",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/BufferingAppenderSkeleton.cs#symbol-bufferingappenderskeleton-class"
+  },
+  {
+   "group": "property",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/SmtpAppender.cs",
+   "row": "Authentication",
+   "line": 229,
+   "name": "SmtpAuthentication",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/SmtpAppender.cs#symbol-smtpauthentication"
+  },
+  {
+   "group": "property",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/SmtpAppender.cs",
+   "row": "Priority",
+   "line": 294,
+   "name": "MailPriority"
+  },
+  {
+   "group": "property",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/SmtpAppender.cs",
+   "row": "SubjectEncoding",
+   "line": 326,
+   "name": "Encoding"
+  },
+  {
+   "group": "property",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/SmtpAppender.cs",
+   "row": "BodyEncoding",
+   "line": 336,
+   "name": "Encoding"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/SmtpAppender.cs",
+   "row": "SendBuffer",
+   "line": 344,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "Configure (method overload 2)",
+   "line": 94,
+   "name": "ILoggerRepository",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs#symbol-iloggerrepository"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "Configure (method overload 3)",
+   "line": 111,
+   "name": "XmlElement"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "Configure (method overload 4)",
+   "line": 130,
+   "name": "ILoggerRepository",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs#symbol-iloggerrepository"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "Configure (method overload 4)",
+   "line": 130,
+   "name": "XmlElement"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "Configure (method overload 5)",
+   "line": 178,
+   "name": "FileInfo"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "Configure (method overload 7)",
+   "line": 251,
+   "name": "ILoggerRepository",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs#symbol-iloggerrepository"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "Configure (method overload 7)",
+   "line": 251,
+   "name": "FileInfo"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "Configure (method overload 8)",
+   "line": 277,
+   "name": "ILoggerRepository",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs#symbol-iloggerrepository"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "ConfigureAndWatch (method overload 1)",
+   "line": 309,
+   "name": "FileInfo"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "ConfigureAndWatch (method overload 2)",
+   "line": 341,
+   "name": "ILoggerRepository",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs#symbol-iloggerrepository"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/DOMConfigurator.cs",
+   "row": "ConfigureAndWatch (method overload 2)",
+   "line": 341,
+   "name": "FileInfo"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/Log4NetConfigurationSectionHandler.cs",
+   "row": "Log4NetConfigurationSectionHandler (class)",
+   "line": 51,
+   "name": "IConfigurationSectionHandler"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Config/Log4NetConfigurationSectionHandler.cs",
+   "row": "Create",
+   "line": 73,
+   "name": "XmlNode"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetCachePatternConverter.cs",
+   "row": "AspNetCachePatternConverter",
+   "line": 42,
+   "name": "AspNetPatternLayoutConverter",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs#symbol-aspnetpatternlayoutconverter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetCachePatternConverter.cs",
+   "row": "Convert",
+   "line": 58,
+   "name": "TextWriter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetCachePatternConverter.cs",
+   "row": "Convert",
+   "line": 58,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetCachePatternConverter.cs",
+   "row": "Convert",
+   "line": 58,
+   "name": "HttpContext"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetContextPatternConverter.cs",
+   "row": "AspNetContextPatternConverter",
+   "line": 41,
+   "name": "AspNetPatternLayoutConverter",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs#symbol-aspnetpatternlayoutconverter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetContextPatternConverter.cs",
+   "row": "Convert",
+   "line": 56,
+   "name": "TextWriter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetContextPatternConverter.cs",
+   "row": "Convert",
+   "line": 56,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetContextPatternConverter.cs",
+   "row": "Convert",
+   "line": 56,
+   "name": "HttpContext"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs",
+   "row": "AspNetPatternLayoutConverter",
+   "line": 59,
+   "name": "PatternLayoutConverter",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/PatternLayoutConverter.cs#symbol-patternlayoutconverter-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs",
+   "row": "Convert (method overload 1)",
+   "line": 61,
+   "name": "TextWriter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs",
+   "row": "Convert (method overload 1)",
+   "line": 61,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs",
+   "row": "Convert (method overload 2)",
+   "line": 80,
+   "name": "TextWriter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs",
+   "row": "Convert (method overload 2)",
+   "line": 80,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs",
+   "row": "Convert (method overload 2)",
+   "line": 80,
+   "name": "HttpContext"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetRequestPatternConverter.cs",
+   "row": "AspNetRequestPatternConverter",
+   "line": 42,
+   "name": "AspNetPatternLayoutConverter",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs#symbol-aspnetpatternlayoutconverter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetRequestPatternConverter.cs",
+   "row": "Convert",
+   "line": 57,
+   "name": "TextWriter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetRequestPatternConverter.cs",
+   "row": "Convert",
+   "line": 57,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetRequestPatternConverter.cs",
+   "row": "Convert",
+   "line": 57,
+   "name": "HttpContext"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetSessionPatternConverter.cs",
+   "row": "AspNetSessionPatternConverter",
+   "line": 42,
+   "name": "AspNetPatternLayoutConverter",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetPatternConverter.cs#symbol-aspnetpatternlayoutconverter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetSessionPatternConverter.cs",
+   "row": "Convert",
+   "line": 58,
+   "name": "TextWriter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetSessionPatternConverter.cs",
+   "row": "Convert",
+   "line": 58,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/AspNetSessionPatternConverter.cs",
+   "row": "Convert",
+   "line": 58,
+   "name": "HttpContext"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTraceDetailPatternConverter.cs",
+   "row": "StackTraceDetailPatternConverter",
+   "line": 39,
+   "name": "StackTracePatternConverter",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs#symbol-stacktracepatternconverter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTraceDetailPatternConverter.cs",
+   "row": "GetMethodInformation",
+   "line": 41,
+   "name": "MethodItem",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/MethodItem.cs#symbol-methoditem-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs",
+   "row": "StackTracePatternConverter",
+   "line": 38,
+   "name": "PatternLayoutConverter",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/PatternLayoutConverter.cs#symbol-patternlayoutconverter-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs",
+   "row": "StackTracePatternConverter",
+   "line": 38,
+   "name": "IOptionHandler",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/IOptionHandler.cs#symbol-ioptionhandler"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs",
+   "row": "Convert",
+   "line": 93,
+   "name": "TextWriter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs",
+   "row": "Convert",
+   "line": 93,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Layout/Pattern/StackTracePatternConverter.cs",
+   "row": "GetMethodInformation",
+   "line": 126,
+   "name": "MethodItem",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/MethodItem.cs#symbol-methoditem-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs",
+   "row": "RemoteLoggingServerPlugin (class)",
+   "line": 48,
+   "name": "PluginSkeleton",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/PluginSkeleton.cs#symbol-pluginskeleton-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs",
+   "row": "Attach",
+   "line": 106,
+   "name": "ILoggerRepository",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs#symbol-iloggerrepository"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs",
+   "row": "RemoteLoggingSinkImpl (class)",
+   "line": 159,
+   "name": "MarshalByRefObject"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs",
+   "row": "RemoteLoggingSinkImpl (class)",
+   "line": 159,
+   "name": "IRemoteLoggingSink",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Appender/RemotingAppender.cs#symbol-iremoteloggingsink"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs",
+   "row": "RemoteLoggingSinkImpl (constructor)",
+   "line": 169,
+   "name": "ILoggerRepository",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Repository/ILoggerRepository.cs#symbol-iloggerrepository"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Plugin/RemoteLoggingServerPlugin.cs",
+   "row": "LogEvents",
+   "line": 181,
+   "name": "LoggingEvent",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/LoggingEvent.cs#symbol-loggingevent-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "DebugExt (method overload 1)",
+   "line": 78,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "DebugExt (method overload 2)",
+   "line": 110,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "DebugExt (method overload 3)",
+   "line": 151,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "DebugExt (method overload 4)",
+   "line": 183,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "DebugFormatExt (method overload 1)",
+   "line": 218,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "DebugFormatExt (method overload 2)",
+   "line": 253,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "DebugFormatExt (method overload 3)",
+   "line": 289,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "DebugFormatExt (method overload 3)",
+   "line": 289,
+   "name": "IFormatProvider"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "DebugFormatExt (method overload 4)",
+   "line": 325,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "DebugFormatExt (method overload 5)",
+   "line": 362,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "InfoExt (method overload 1)",
+   "line": 402,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "InfoExt (method overload 2)",
+   "line": 434,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "InfoExt (method overload 3)",
+   "line": 475,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "InfoExt (method overload 4)",
+   "line": 507,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "InfoFormatExt (method overload 1)",
+   "line": 542,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "InfoFormatExt (method overload 2)",
+   "line": 577,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "InfoFormatExt (method overload 3)",
+   "line": 613,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "InfoFormatExt (method overload 3)",
+   "line": 613,
+   "name": "IFormatProvider"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "InfoFormatExt (method overload 4)",
+   "line": 649,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "InfoFormatExt (method overload 5)",
+   "line": 686,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "WarnExt (method overload 1)",
+   "line": 726,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "WarnExt (method overload 2)",
+   "line": 758,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "WarnExt (method overload 3)",
+   "line": 799,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "WarnExt (method overload 4)",
+   "line": 831,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "WarnFormatExt (method overload 1)",
+   "line": 866,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "WarnFormatExt (method overload 2)",
+   "line": 901,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "WarnFormatExt (method overload 3)",
+   "line": 937,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "WarnFormatExt (method overload 3)",
+   "line": 937,
+   "name": "IFormatProvider"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "WarnFormatExt (method overload 4)",
+   "line": 973,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "WarnFormatExt (method overload 5)",
+   "line": 1010,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "ErrorExt (method overload 1)",
+   "line": 1050,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "ErrorExt (method overload 2)",
+   "line": 1082,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "ErrorExt (method overload 3)",
+   "line": 1123,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "ErrorExt (method overload 4)",
+   "line": 1155,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "ErrorFormatExt (method overload 1)",
+   "line": 1190,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "ErrorFormatExt (method overload 2)",
+   "line": 1225,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "ErrorFormatExt (method overload 3)",
+   "line": 1261,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "ErrorFormatExt (method overload 3)",
+   "line": 1261,
+   "name": "IFormatProvider"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "ErrorFormatExt (method overload 4)",
+   "line": 1297,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "ErrorFormatExt (method overload 5)",
+   "line": 1334,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "FatalExt (method overload 1)",
+   "line": 1374,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "FatalExt (method overload 2)",
+   "line": 1406,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "FatalExt (method overload 3)",
+   "line": 1447,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "FatalExt (method overload 4)",
+   "line": 1479,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "FatalFormatExt (method overload 1)",
+   "line": 1514,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "FatalFormatExt (method overload 2)",
+   "line": 1549,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "FatalFormatExt (method overload 3)",
+   "line": 1585,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "FatalFormatExt (method overload 3)",
+   "line": 1585,
+   "name": "IFormatProvider"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "FatalFormatExt (method overload 4)",
+   "line": 1621,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ILogExtensions.cs",
+   "row": "FatalFormatExt (method overload 5)",
+   "line": 1658,
+   "name": "ILog",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/ILog.cs#symbol-ilog"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/LogicalThreadContextStack.cs",
+   "row": "TwoArgAction (delegate overload 1)",
+   "line": 32,
+   "name": "T1"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/LogicalThreadContextStack.cs",
+   "row": "TwoArgAction (delegate overload 1)",
+   "line": 32,
+   "name": "T2"
+  },
+  {
+   "group": "kept",
+   "verdict": "confirmed file",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/LogicalThreadContextStack.cs",
+   "row": "LogicalThreadContextStack (constructor)",
+   "line": 74,
+   "name": "TwoArgAction",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Util/LogicalThreadContextStack.cs#symbol-twoargaction-delegate-overload-1",
+   "compiler": {
+    "outcome": [
+     "bound"
+    ],
+    "declarations": [
+     {
+      "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/LogicalThreadContextStack.cs",
+      "line": 34
+     }
+    ]
+   }
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/PatternStringConverters/AppSettingPatternConverter.cs",
+   "row": "AppSettingPatternConverter",
+   "line": 56,
+   "name": "PatternConverter",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Util/PatternConverter.cs#symbol-patternconverter-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/PatternStringConverters/AppSettingPatternConverter.cs",
+   "row": "Convert",
+   "line": 93,
+   "name": "TextWriter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/PatternStringConverters/EnvironmentFolderPathPatternConverter.cs",
+   "row": "EnvironmentFolderPathPatternConverter",
+   "line": 40,
+   "name": "PatternConverter",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Util/PatternConverter.cs#symbol-patternconverter-class"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/PatternStringConverters/EnvironmentFolderPathPatternConverter.cs",
+   "row": "Convert",
+   "line": 55,
+   "name": "TextWriter"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/SystemInfo.cs",
+   "row": "CryptAcquireContext",
+   "line": 1151,
+   "name": "IntPtr"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/SystemInfo.cs",
+   "row": "CryptReleaseContext",
+   "line": 1156,
+   "name": "IntPtr"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/SystemInfo.cs",
+   "row": "CryptGenRandom",
+   "line": 1160,
+   "name": "IntPtr"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ThreadContextStack.cs",
+   "row": "Stack",
+   "line": 312,
+   "name": "Stack"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ThreadContextStack.cs",
+   "row": "Clone",
+   "line": 335,
+   "name": "Stack",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Util/ThreadContextStack.cs#symbol-stack"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/WindowsSecurityContext.cs",
+   "row": "WindowsSecurityContext (class)",
+   "line": 51,
+   "name": "SecurityContext",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/SecurityContext.cs#symbol-securitycontext"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/WindowsSecurityContext.cs",
+   "row": "WindowsSecurityContext (class)",
+   "line": 51,
+   "name": "IOptionHandler",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Core/IOptionHandler.cs#symbol-ioptionhandler"
+  },
+  {
+   "group": "property",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/WindowsSecurityContext.cs",
+   "row": "Credentials",
+   "line": 111,
+   "name": "ImpersonationMode",
+   "ours": "DNN Platform/DotNetNuke.Log4net/log4net/Util/WindowsSecurityContext.cs#symbol-impersonationmode"
+  },
+  {
+   "group": "kept",
+   "verdict": "not seen by the oracle",
+   "file": "DNN Platform/DotNetNuke.Log4net/log4net/Util/WindowsSecurityContext.cs",
+   "row": "DisposableImpersonationContext (constructor)",
+   "line": 323,
+   "name": "WindowsImpersonationContext"
+  },
+  {
+   "group": "kept",
+   "verdict": "missed",
+   "file": "DNN Platform/Library/Services/Personalization/Personalization.cs",
+   "row": "GetUserMode",
+   "line": 239,
+   "name": "Mode",
+   "compiler": {
+    "outcome": [
+     "bound"
+    ],
+    "declarations": [
+     {
+      "file": "DNN Platform/Library/Entities/Portals/PortalSettings.cs",
+      "line": 98
+     }
+    ]
+   }
+  }
+ ]
+}

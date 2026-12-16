@@ -116,7 +116,7 @@ import {
 } from "@live-documentation/stored-form/history";
 
 import { generatorIdentity, sequenceCodeIdentity } from "./generatorIdentity";
-import { headDifferences, leftOutAtHead, workingTreeCleanAtHead, workspaceScanGraph } from "./headCheck";
+import { headDifferences, leftOutAtHead, workingTreeAtHead, workspaceScanGraph } from "./headCheck";
 import { indexPath, regenerate, Scratch, summaryPath } from "./regenerate";
 
 /** What to compute. */
@@ -1201,13 +1201,16 @@ interface HeadCheckContext {
  */
 async function checkHead(moment: Moment, context: HeadCheckContext): Promise<{ applied: boolean; line: string }> {
   const scanLabel = path.posix.join(context.configuration.root, STORED_FORM_FILENAME);
+  const treeNotCompared = new Map<string, string>();
   if (!context.asked) {
     if (!context.ownConfiguration) {
       return { applied: false, line: `the check at the head was skipped: ${HEAD_CHECK_RULE}, and here the configuration was given with --config` };
     }
-    if (!(await workingTreeCleanAtHead(context.workspaceRoot, context.configuration))) {
+    const tree = await workingTreeAtHead(context.workspaceRoot, context.configuration);
+    if (!tree.clean) {
       return { applied: false, line: `the check at the head was skipped: ${HEAD_CHECK_RULE}, and here the working tree has uncommitted changes` };
     }
+    for (const [file, reason] of tree.notCompared) treeNotCompared.set(file, reason);
   }
   let scanGraph: LiveDocGraph | undefined;
   try {
@@ -1222,18 +1225,23 @@ async function checkHead(moment: Moment, context: HeadCheckContext): Promise<{ a
     return { applied: false, line: `the check at the head was skipped: no scan stands at ${scanLabel}` };
   }
   const notCompared = NOT_READ_KINDS.map((kind) => [kind, leftOutAtHead(scanGraph, new Map(context.leftOut[kind]))] as const);
+  const treeNotComparedInScan = new Map([...treeNotCompared].filter(([file]) => Object.prototype.hasOwnProperty.call(scanGraph.files, file)));
   const differences = headDifferences(
     moment,
     scanGraph,
     context.textOf,
-    new Set(notCompared.flatMap(([, files]) => [...files.keys()])),
+    new Set([...notCompared.flatMap(([, files]) => [...files.keys()]), ...treeNotComparedInScan.keys()]),
     context.configuration.bundleExclude
   );
   // What the history did not read at the head is named, with why, so that nothing the check passes over is passed over silently.
-  const passedOver = notCompared
-    .filter(([, files]) => files.size > 0)
-    .map(([kind, files]) => `; not compared, since ${NOT_READ[kind].atHead} and so the history does not read them: ${[...files].map(([file, reason]) => `${file} (${reason})`).join("; ")}`)
-    .join("");
+  const passedOver = [
+    ...notCompared
+      .filter(([, files]) => files.size > 0)
+      .map(([kind, files]) => `; not compared, since ${NOT_READ[kind].atHead} and so the history does not read them: ${[...files].map(([file, reason]) => `${file} (${reason})`).join("; ")}`),
+    ...(treeNotComparedInScan.size > 0
+      ? [`; not compared, since git stores them in another form than their bytes: ${[...treeNotComparedInScan].map(([file, reason]) => `${file} (${reason})`).join("; ")}`]
+      : [])
+  ].join("");
   if (differences.length > 0) {
     throw new Error(
       `the history's last step is not the graph of ${scanLabel} at ${context.head.slice(0, 8)}: ${differences.slice(0, 5).join("; ")}${passedOver}. ` +

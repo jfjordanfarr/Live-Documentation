@@ -176,38 +176,32 @@ test("a press on the ground ends a standing selection, the owner's every card's 
   expect(await selectionNow(page), "a pan from the ground").toMatchObject({ collapsed: true, text: "" });
 });
 
-test("a press held on a card is let go when the window loses focus, its release never come: the card holds nothing and the sidebar's words stay selectable", async ({ page }) => {
+test("a press held on a card is let go when the window loses focus, its release never come: the card holds nothing and the page's words stay selectable", async ({ page }) => {
   const cards = await open(page);
   const path = cards.find(card => card.path)!.path!;
-  const line = page.locator("#context-bar > div:nth-child(2)");
   // Whatever holds a drag to its card: the pointer's capture by a card (since the second round of 2026-11-30), or a
   // class on the body that made the rest of the page unselectable (the first form, which this case was written against).
   const hold = () => page.evaluate(() => ({
     captured: [...document.querySelectorAll(".node-card")].some(card => card.hasPointerCapture(1)),
-    sidebarSelectable: getComputedStyle(document.querySelector("#context-bar > div:nth-child(2)")!).userSelect !== "none"
+    pageSelectable: getComputedStyle(document.body).userSelect !== "none"
   }));
   // A drag on a card's path: the card holds it.
   await page.mouse.move(path.x + 2, path.y + path.h / 2);
   await page.mouse.down();
   await page.mouse.move(path.x + 40, path.y + path.h / 2, { steps: 4 });
   const held = await hold();
-  expect(held.captured || !held.sidebarSelectable, "the drag is held to its card").toBe(true);
+  expect(held.captured || !held.pageSelectable, "the drag is held to its card").toBe(true);
   // The window loses focus before any release arrives: no release is sent, only the focus goes.
   await page.evaluate(() => window.dispatchEvent(new FocusEvent("blur")));
-  expect(await hold(), "the hold is let go").toEqual({ captured: false, sidebarSelectable: true });
+  expect(await hold(), "the hold is let go").toEqual({ captured: false, pageSelectable: true });
   await page.mouse.up();
-  // And the sidebar's context line is selected by a drag along its first line, as a page's words are.
-  const first = await line.evaluate(element => {
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const rect = range.getClientRects()[0];
-    return { x: rect.left, y: rect.top + rect.height / 2, right: rect.right };
-  });
-  await page.mouse.move(first.x + 1, first.y);
+  // And a fresh drag along the same path selects its words, as a page's words are.
+  await page.evaluate(() => getSelection()!.removeAllRanges());
+  await page.mouse.move(path.x + 2, path.y + path.h / 2);
   await page.mouse.down();
-  await page.mouse.move(first.right - 1, first.y, { steps: 8 });
+  await page.mouse.move(path.x + 40, path.y + path.h / 2, { steps: 8 });
   await page.mouse.up();
-  expect(await page.evaluate(() => getSelection()!.toString())).toContain("Context");
+  expect((await selectionNow(page)).text.length, "a drag after the abandoned press selects again").toBeGreaterThan(0);
 });
 
 /** The picture wheeled out to a mid-zoom scale (`k <= 0.7`), still, with the cards and their texts read afresh. */

@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+/**
+ * Standalone 5-verb `live-documentation` CLI router (`scan`, `inspect`, `link`, `pack`, `export`).
+ *
+ * Compiles via `scripts/build-cli.mjs` into `dist/cli/live-documentation.cjs` so users, agents, and
+ * pipelines can run every Live Documentation command directly through Node without `tsx`.
+ *
+ * @module bin
+ */
+import process from "node:process";
+
+import { run as runBoard } from "./board";
+import { run as runBuildScanner } from "./build-scanner";
+import { endQuietlyWhenThePipeCloses, isDirectEntry, packageVersion, runCommand, setCommandInvocation, UsageError } from "./cli";
+import { run as runExportMarkdown } from "./export-markdown";
+import { run as runGenerate } from "./generate";
+import { run as runHistory } from "./history";
+import { run as runInspect } from "./inspect";
+import { run as runLeaveOut } from "./leave-out";
+import { run as runLink } from "./link";
+import { run as runLint } from "./lint";
+import { run as runVisualizeStatic } from "./visualize-static";
+
+const PACK_SCOPE_REFUSAL = "--scope is not available until subset cut verification is complete.";
+
+function hasScopeFlag(argv: readonly string[]): boolean {
+  return argv.some((token) => token === "--scope" || token.startsWith("--scope="));
+}
+
+function usage(): string {
+  return [
+    "Usage: live-documentation <command> [options]",
+    "",
+    "Commands:",
+    "  scan [options]           Scan a folder into <root>/scan.fpk (or check freshness with --check).",
+    "    scan history           Compute commit-by-commit change history (<root>/history/history.fpk).",
+    "    scan leave-out         Preview and edit leave-out rules against a folder.",
+    "    scan board             Parse, lint, and inspect a World Map board file.",
+    "    scan lint              Check scan health, connectivity, and symbol addressability.",
+    "  inspect [options]        Query paths, neighbours, reachability, held sets, stops, communities,",
+    "                           history commits, or a shared link (--view).",
+    "  link [options]           Build a Format 4 Explorer URL or offline ld: view code.",
+    "  pack [options]           Build a self-contained static Explorer HTML site (or --blank / scanner",
+    "                           for the zero-CLI blank browser scanner).",
+    "  export [options]         Export Markdown Live Docs on demand from a scan.",
+    "",
+    "Options:",
+    "  -v, --version            Print the engine version.",
+    "  -h, --help               Print this help.",
+    "",
+    "Run `live-documentation <command> --help` for options on any command."
+  ].join("\n");
+}
+
+/** Runs the 5-verb `live-documentation` CLI with explicit argument tokens. */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
+  endQuietlyWhenThePipeCloses();
+  setCommandInvocation("live-documentation");
+
+  if (argv.length === 0 || argv[0] === "-h" || argv[0] === "--help") {
+    console.log(usage());
+    return;
+  }
+
+  if (argv[0] === "-v" || argv[0] === "--version") {
+    console.log(await packageVersion("engine"));
+    return;
+  }
+
+  const [verb, ...rest] = argv;
+
+  switch (verb) {
+    case "scan": {
+      const sub = rest[0];
+      if (sub === "history") {
+        setCommandInvocation("live-documentation scan history");
+        await runHistory(rest.slice(1));
+        return;
+      }
+      if (sub === "leave-out") {
+        setCommandInvocation("live-documentation scan leave-out");
+        await runLeaveOut(rest.slice(1));
+        return;
+      }
+      if (sub === "board") {
+        setCommandInvocation("live-documentation scan board");
+        await runBoard(rest.slice(1));
+        return;
+      }
+      if (sub === "lint") {
+        setCommandInvocation("live-documentation scan lint");
+        await runLint(rest.slice(1));
+        return;
+      }
+      setCommandInvocation("live-documentation scan");
+      await runGenerate(rest);
+      return;
+    }
+
+    case "inspect": {
+      setCommandInvocation("live-documentation inspect");
+      await runInspect(rest);
+      return;
+    }
+
+    case "link": {
+      setCommandInvocation("live-documentation link");
+      await runLink(rest);
+      return;
+    }
+
+    case "pack": {
+      if (hasScopeFlag(rest)) {
+        console.error(PACK_SCOPE_REFUSAL);
+        process.exitCode = 1;
+        return;
+      }
+      if (rest[0] === "scanner") {
+        setCommandInvocation("live-documentation pack scanner");
+        await runBuildScanner(rest.slice(1));
+        return;
+      }
+      if (rest.includes("--blank")) {
+        setCommandInvocation("live-documentation pack --blank");
+        await runBuildScanner(rest.filter((token) => token !== "--blank"));
+        return;
+      }
+      setCommandInvocation("live-documentation pack");
+      await runVisualizeStatic(rest);
+      return;
+    }
+
+    case "export": {
+      setCommandInvocation("live-documentation export");
+      await runExportMarkdown(rest);
+      return;
+    }
+
+    default:
+      throw new UsageError(`Unknown command "${verb}". Available commands: scan, inspect, link, pack, export.`);
+  }
+}
+
+if (isDirectEntry("bin.ts") || isDirectEntry("live-documentation.cjs")) {
+  runCommand("live-documentation", () => run());
+}

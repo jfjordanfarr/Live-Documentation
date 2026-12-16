@@ -33,7 +33,7 @@ import {
 } from "@live-documentation/generator/storedFormExport";
 import { comparePaths, type StoredFile } from "@live-documentation/stored-form";
 
-import { endQuietlyWhenThePipeCloses, optionValue, packageVersion, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 import { resolveArtifactIdentifier } from "./inspect/resolve";
 import { configForStoredForm, readStoredFormFile, readStoredFormGraph } from "./storedFormCli";
 
@@ -189,9 +189,10 @@ async function resolveInputStoredForm(args: ParsedArgs): Promise<string> {
   return storedFormPath(workspaceRoot, config);
 }
 
-async function main(): Promise<void> {
+/** Runs the on-demand Markdown export CLI (callable directly or via `live-documentation export`). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
   endQuietlyWhenThePipeCloses();
-  const args = parseArgs(process.argv.slice(2));
+  const args = parseArgs(argv);
 
   if (args.help) {
     console.log(usage());
@@ -347,4 +348,6 @@ async function main(): Promise<void> {
   console.log(`Exported ${rendered.length} Live Doc(s) from ${resolvedScanPath} into ${outputDir}`);
 }
 
-runCommand("live-documentation:export-markdown", main);
+if (isDirectEntry("export-markdown.ts")) {
+  runCommand("live-documentation:export-markdown", () => run());
+}

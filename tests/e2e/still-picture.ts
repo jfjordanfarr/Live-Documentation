@@ -19,13 +19,13 @@
 import type { Locator, Page } from "@playwright/test";
 
 import type { LayoutSettings } from "../../packages/explorer/src/client/layout-presets";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
 import { describeFaults, farLookNames, overlapsAmong, textBoxes, truncations, type Truncation, type TruncationCheck } from "./design-audit";
+import { linkAt } from "./link-state";
 import {
   crossings,
   flowOf,
@@ -190,13 +190,7 @@ export const SHELF_HUB = "src/commands/core/registry.ts";
 
 /** The address of the Local Map with every file of the set retained whole, the first as the subject, at the view's own fit. */
 export function localRetainUrl(base: string, files: readonly string[], layout?: LayoutSettings): string {
-  const place = compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    selectedNodeId: files[0] ?? null,
-    pinSet: { entries: files.map(nodeId => ({ nodeId, symbol: "*" })) },
-    ...(layout ? { layout } : {})
-  });
-  return `${base}?s=${place}`;
+  return linkAt(base, { subject: files[0] ?? null, held: files, ...(layout ? { settings: layout } : {}) });
 }
 
 /**

@@ -1,17 +1,19 @@
 /** The current map reaches the browser's printer without moving the picture underneath it. */
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { linkCode } from "./link-state";
+import { goToWorldMap } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
 const client = "Portal/Services/GatewayClient.cs";
 const controller = "Gateway/Controllers/PaymentsController.cs";
-const printer = (page: Page) => page.getByRole("button", { name: "Print visible map" });
+const printer = (page: Page) => page.getByRole("button", { name: "Export to PDF" });
 
 async function openMap(page: Page, selectedNodeId = client, pinned = false): Promise<void> {
-  const snapshot = compressSnapshot({
-    ...DEFAULT_SNAPSHOT, selectedNodeId, descriptions: selectedNodeId !== client,
-    pinSet: { entries: pinned ? [{ nodeId: selectedNodeId, symbol: "*" }] : [] }
+  const snapshot = linkCode({
+    subject: selectedNodeId,
+    descriptions: selectedNodeId !== client,
+    held: [...(pinned ? [selectedNodeId] : [])]
   });
   await page.goto("/samples/estate/?s=" + snapshot);
   await expect(printer(page)).toBeVisible();
@@ -27,7 +29,6 @@ async function fit(page: Page): Promise<void> {
 const place = (page: Page) => page.evaluate(() => ({
   url: location.href, entries: history.length, focus: document.activeElement?.id,
   palette: document.documentElement.dataset.ground,
-  sidebar: document.getElementById("sidebar")!.className,
   cards: [...document.querySelectorAll("#map-container .node-card")].map(card => card.getBoundingClientRect().toJSON())
 }));
 
@@ -83,15 +84,30 @@ test("the button opens Print and the search shortcut remains available after clo
   await printer(page).focus();
   const before = await place(page);
   await printer(page).press("Enter");
+  const notice = page.locator("#print-map-notice");
+  await expect(notice).toBeVisible();
+  await expect(notice.getByLabel("Size")).toBeVisible();
+  await expect(notice.getByLabel("Color")).toBeVisible();
+  await expect(notice.locator("button.primary")).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.locator("body")).toHaveAttribute("data-printed", "GatewayClient.cs");
   await expect(page.locator("#map-print")).toHaveCount(0);
   expect(await place(page)).toEqual(before);
-  for (const shortcut of ["Control+p", "Meta+p"]) {
+  for (const shortcut of ["Control+k", "Meta+k", "/"]) {
     await printer(page).focus();
     await page.keyboard.press(shortcut);
     await expect(page.locator("#search-subject")).toBeFocused();
   }
-  await page.locator('.nav-item[data-view="world"]').click();
+  // Ctrl+P stays free for native browser Print rather than jumping into search.
+  await printer(page).focus();
+  await page.evaluate(() => {
+    window.addEventListener("keydown", event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p") event.preventDefault();
+    }, { once: true });
+  });
+  await page.keyboard.press("Control+p");
+  await expect(page.locator("#search-subject")).not.toBeFocused();
+  await goToWorldMap(page);
   await expect(printer(page)).toBeHidden();
   expect(await sheets(page)).toEqual([]);
 });
@@ -102,15 +118,22 @@ test("a larger Structure map reports the sheet count and prints without folding 
   await fit(page);
   const printed = await sheets(page);
   expect(printed.length).toBeGreaterThan(1);
-  const question = page.waitForEvent("dialog");
-  const clicked = printer(page).click();
-  const dialog = await question;
-  await dialog.dismiss();
-  await clicked;
-  expect(dialog.type()).toBe("confirm");
-  expect(dialog.message()).toContain(`${printed.length} sheets`);
+  // Multi-sheet confirmation uses an inline non-blocking popover instead of window.confirm.
+  let sawNativeDialog = false;
+  page.on("dialog", dialog => {
+    sawNativeDialog = true;
+    void dialog.dismiss();
+  });
+  await printer(page).click();
+  const notice = page.locator("#print-map-notice");
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveAttribute("role", "dialog");
+  await expect(notice).toContainText(`${printed.length} sheets`);
+  await expect(notice.getByRole("button", { name: `Export ${printed.length} sheets`, exact: true })).toBeVisible();
+  await notice.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(notice).toHaveCount(0);
+  expect(sawNativeDialog).toBe(false);
   const before = await place(page);
-  expect(before.sidebar).not.toContain("collapsed");
   // Exercise Chromium's real change of media and page size. A second, blank page after each sheet
   // or an accidentally portrait page would escape the SVG checks above.
   const pdf = await page.pdf({ format: "Letter", preferCSSPageSize: true });
@@ -139,8 +162,10 @@ test("Share and Print stay beside the destination on a narrow pinned map", async
 });
 
 test("closed folders keep their dashed connections across sheets", async ({ page }) => {
-  const snapshot = compressSnapshot({
-    ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set([""]), localLayout: "flow"
+  const snapshot = linkCode({
+    start: "cards",
+    held: ["."],
+    cards: "flow"
   });
   await page.goto("/samples/estate/?s=" + snapshot);
   await expect(page.locator(".local-directory-closed").first()).toBeVisible();

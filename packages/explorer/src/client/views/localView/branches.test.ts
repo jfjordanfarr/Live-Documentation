@@ -11,6 +11,7 @@ import { fileAllowedByFilters } from "../../types";
 import { addPin, EMPTY_PIN_SET, removePin, getVisibleConnections, retainFile } from "../pin-state";
 import { arrangeExploration, buildBranches, commonDirectory, directoryIndex, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, membraneDirectory, orderExploration, placeMembers, rankBranches, UNSUPPORTED_KIND } from "./branches";
 import type { LocalEdge } from "./types";
+import { referencesOf } from "./wire-gathering";
 
 function node(id: string, archetype = "implementation"): ExplorerNodePayload {
   return { id, name: id, codePath: id, codeRelativePath: id,
@@ -447,9 +448,25 @@ describe("directories opening in the Local Map (2026-10-08)", () => {
 
   describe("under the directory flow trial (2026-11-12)", () => {
     const ids = (columns: readonly (readonly ExplorerNodePayload[])[]): string[][] => columns.map(column => column.map(file => file.id));
-    /** The links a card's lines stand for. */
+    /** The references a card's lines stand for. */
     const drawnAt = (links: readonly LocalEdge[], card: string): number =>
-      links.filter(edge => edge.sourceId === card || edge.targetId === card).reduce((sum, edge) => sum + (edge.gathered ?? 0), 0);
+      links.filter(edge => edge.sourceId === card || edge.targetId === card).reduce((sum, edge) => sum + referencesOf(edge), 0);
+
+    it("counts repeated references on both ends of a pair and on the link leaving the folder", () => {
+      const repeated = { ...graph, links: [{ ...treeLinks[0], referenceCount: 4 }, { ...treeLinks[1], referenceCount: 3 }],
+        stats: { ...graph.stats, references: 7 } };
+      const openDirectories = new Set(["a"]);
+      const grid = exploreBranches(null, repeated, EMPTY_PIN_SET, () => true, { openDirectories, structure: true });
+      const flow = exploreBranches(null, repeated, EMPTY_PIN_SET, () => true, { openDirectories, directoryFlow: true });
+      expect(grid.hiddenConnections.get("a/x.ts")).toBe(7);
+      expect(grid.hiddenConnections.get("a/y.ts")).toBe(3);
+      expect(flow.hiddenConnections.get("a/x.ts")).toBe(4);
+      expect(flow.subgraph.links[0].gathered).toBe(1);
+      for (const card of ["a/x.ts", "a/y.ts"]) {
+        expect(drawnAt(flow.subgraph.links, card)).toBe(3);
+        expect((flow.hiddenConnections.get(card) ?? 0) + drawnAt(flow.subgraph.links, card)).toBe(grid.hiddenConnections.get(card));
+      }
+    });
 
     it("joins each pair of cards by one line between their hubs, stands a file left of its users, and counts only what is not drawn", () => {
       const grid = exploreBranches(null, graph, EMPTY_PIN_SET, () => true, { openDirectories: new Set(["a"]) });

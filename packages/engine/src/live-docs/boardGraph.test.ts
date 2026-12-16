@@ -1,5 +1,5 @@
 /** Verify what a board may infer from the documents behind its pieces and what remains declared. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { lintBoard, parseBoard, renderBoard, type Board } from "./board";
 import { deriveBoardGraph } from "./boardGraph";
@@ -262,5 +262,83 @@ describe("deriveBoardGraph", () => {
       { name: "POST api/items", kind: "route", file: "svc/a.cs" },
       { name: "POST api/items", kind: "route", file: "svc/z.cs" }
     ]);
+  });
+
+  it("carries safe authored links on both scanned and dark unscanned pieces, strips hostile URLs, and never fetches", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      const linkedBoard: Board = {
+        title: "External links",
+        layer: 3,
+        authored: "### Purpose\nX.",
+        things: [
+          {
+            name: "Scanned",
+            kind: "service",
+            from: "../a",
+            serves: [],
+            holds: [],
+            links: [
+              { label: "Repository (main)", url: "https://example.com/org/scanned" },
+              { label: "Bad script", url: "javascript:alert(1)" },
+              { label: "Bad UNC", url: "//corp/share" }
+            ]
+          },
+          {
+            name: "ThirdPartyVendor",
+            kind: "service",
+            serves: [],
+            holds: [],
+            links: [
+              { label: "Vendor repo", url: "https://example.com/vendor/api" },
+              { label: "Runbook", url: "http://intranet.example.com/runbooks/vendor" },
+              { label: "Bad file", url: "file:///etc/passwd" },
+              { label: "Bad data", url: "data:text/html,<script>alert(1)</script>" },
+              { label: "Bad creds", url: "https://user:pass@example.com/private" },
+              { label: "Bad CRLF", url: "https://example.com/x\r\ny" }
+            ]
+          },
+          {
+            name: "OnlyHostileLinks",
+            kind: "service",
+            serves: [],
+            holds: [],
+            links: [
+              { label: "XSS", url: "javascript:alert(1)" },
+              { label: "Bidi\u202e", url: "https://example.com/ok" }
+            ]
+          }
+        ],
+        connections: [],
+        legend: [],
+        layout: []
+      };
+
+      const derived = deriveBoardGraph(linkedBoard, graph, "boards/test.md");
+      const scanned = derived.things.find((entry) => entry.thing.name === "Scanned")!;
+      const vendor = derived.things.find((entry) => entry.thing.name === "ThirdPartyVendor")!;
+      const onlyHostile = derived.things.find((entry) => entry.thing.name === "OnlyHostileLinks")!;
+
+      expect(scanned.files.length).toBeGreaterThan(0);
+      expect(scanned.links).toEqual([{ label: "Repository (main)", url: "https://example.com/org/scanned" }]);
+
+      // Dark third-party primitive has no From folder and zero scanned files, yet carries its safe authored links cleanly.
+      expect(vendor.folder).toBeUndefined();
+      expect(vendor.files).toEqual([]);
+      expect(vendor.doors).toEqual([]);
+      expect(vendor.ghosts).toEqual([]);
+      expect(vendor.standsOn).toEqual([]);
+      expect(vendor.links).toEqual([
+        { label: "Vendor repo", url: "https://example.com/vendor/api" },
+        { label: "Runbook", url: "http://intranet.example.com/runbooks/vendor" }
+      ]);
+
+      // Pieces whose links are all unsafe expose no links property.
+      expect(onlyHostile.links).toBeUndefined();
+      expect(derived.wires).toEqual([]);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

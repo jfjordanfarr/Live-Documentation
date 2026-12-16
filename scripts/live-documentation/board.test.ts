@@ -16,9 +16,12 @@ const derived = {
   issues: []
 } as unknown as BoardGraph;
 
+/** The workspace's own scan, as the join accounts for it. */
+const ONE_SCAN = [{ folder: "", files: LISTED + 5 }];
+
 describe("renderBoardReport with files", () => {
   it("lists a thing's files and a wire's edges, each at most LISTED, and counts the rest", () => {
-    const lines = renderBoardReport("board.md", "A board", [""], derived, [], true);
+    const lines = renderBoardReport("board.md", "A board", ONE_SCAN, 0, derived, [], true);
     expect(lines).toContain(`    files (${LISTED + 5}):`);
     expect(lines).toContain("      big/file00.ts uses small/a.ts (a)");
     expect(lines).toContain("      … and 5 more, not listed");
@@ -26,8 +29,16 @@ describe("renderBoardReport with files", () => {
     expect(lines.filter((line) => line.startsWith("      big/file")).length).toBe(LISTED * 2);
   });
 
+  it("says each scan with how many files it holds, and how many links the join made between scans", () => {
+    const lines = renderBoardReport("board.md", "A board", [{ folder: "Gateway", files: 3 }, { folder: "Hub", files: 1 }], 2, derived, []);
+    expect(lines).toContain("Scans (2): Gateway (3 files), Hub (1 file)");
+    expect(lines).toContain("Joined between scans: 2 links");
+    expect(renderBoardReport("board.md", "A board", ONE_SCAN, 1, derived, [])).toContain("Joined between scans: 1 link");
+    expect(renderBoardReport("board.md", "A board", ONE_SCAN, 0, derived, [])).toContain(`Scans (1): the workspace root (${LISTED + 5} files)`);
+  });
+
   it("lists neither without it", () => {
-    const lines = renderBoardReport("board.md", "A board", [""], derived, []);
+    const lines = renderBoardReport("board.md", "A board", ONE_SCAN, 0, derived, []);
     expect(lines.some((line) => line.startsWith("    files"))).toBe(false);
     expect(lines.some((line) => line.includes(" uses "))).toBe(false);
   });
@@ -49,7 +60,7 @@ describe("renderBoardReport with files", () => {
       wires: [],
       issues: []
     } as unknown as BoardGraph;
-    const lines = renderBoardReport("board.md", "A board", [""], dupDerived, []);
+    const lines = renderBoardReport("board.md", "A board", ONE_SCAN, 0, dupDerived, []);
     expect(lines).toContain("    serves POST api/items (route) in svc/a.cs");
     expect(lines).toContain("    serves POST api/items (route) in svc/b.cs");
     expect(lines).toContain("    serves GET api/health (route)");

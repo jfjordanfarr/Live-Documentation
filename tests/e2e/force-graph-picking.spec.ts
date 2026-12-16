@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { observeGraph, rayAt, renderedNodes, type RayReading } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { linkOf } from "./link-state";
 
 /**
  * What a press and a hover take where a translucent skin stands before a sphere in the 3D map (the root's ruling of
@@ -117,7 +117,7 @@ test("where a shell's skin stands before a file's sphere, a rest and a press tak
   expect(rested.opacity, `${SUBJECT} under the resting pointer is drawn at least as bright as it stood before (${subject.opacity})`).toBeGreaterThanOrEqual(subject.opacity);
   // A press there pins the sphere.
   await page.mouse.click(seen!.x, seen!.y);
-  await expect.poll(() => currentSnapshot(page).pinSet.entries, { message: `the press pins ${SUBJECT}` }).toContainEqual({ nodeId: SUBJECT, symbol: "*" });
+  await expect.poll(() => linkOf(page).pins, { message: `the press pins ${SUBJECT}` }).toContainEqual(SUBJECT);
 
   // On the bare skin, a rest offers the shell's actions and a press pops it.
   const again = await bareSkin(page, shell);

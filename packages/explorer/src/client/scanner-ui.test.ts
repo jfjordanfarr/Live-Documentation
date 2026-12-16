@@ -1,13 +1,21 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { GrammarHost } from "@live-documentation/engine/tooling/workspaceFiles";
+import { writeScan } from "@live-documentation/stored-form";
 
+import explorerPackage from "../../package.json";
 import {
   awaitDropHandle,
   createDirectoryHandleAdapter,
   createFileListAdapter,
   createWebkitDirectoryAdapter,
   estimateCopySizes,
+  formatCopyHonestyLines,
+  MULTI_FOLDER_LEAVE_OUT_NOTE,
+  SCANNER_IDENTITY,
+  summarizeCopyContents,
   type DirectoryHandleLike,
   type FileHandleLike,
   type WebkitDirectoryEntryLike,
@@ -192,13 +200,21 @@ describe("estimateCopySizes", () => {
 
     const bytes = new Uint8Array(100);
     const fromPage = estimateCopySizes(fakeRoot, {
-      bytes,
+      scans: [{ folderName: "App", bytes }],
       meta: { folderName: "App", board: { path: "board.md", text: "# Board\n" } },
       fromPage: true
     });
     const replaced = estimateCopySizes(fakeRoot, {
-      bytes,
+      scans: [{ folderName: "App", bytes }],
       meta: { folderName: "App", board: { path: "board.md", text: "# Board\n" } },
+      fromPage: false
+    });
+    const multiFolder = estimateCopySizes(fakeRoot, {
+      scans: [
+        { folderName: "Portal", bytes },
+        { folderName: "Gateway", bytes: new Uint8Array(60) }
+      ],
+      meta: { folderName: "Portal + Gateway", folders: ["Portal", "Gateway"] },
       fromPage: false
     });
 
@@ -216,5 +232,121 @@ describe("estimateCopySizes", () => {
       `<script id="${STORED_SCAN_ELEMENT_ID}" type="application/octet-stream">${"A".repeat(Math.ceil(100 / 3) * 4)}</script>` +
       `<script id="${SCAN_META_ELEMENT_ID}" type="application/json">${JSON.stringify({ folderName: "App", source: "saved", readOnly: true })}</script></body></html>`;
     expect(replaced.shareBytes).toBe(enc.encode(expectedShareReplaced).byteLength);
+
+    const expectedShareMulti =
+      `<!DOCTYPE html>\n<html><head><title>Portal + Gateway \u2014 Live Documentation</title><script>${unicodeBundle}</script></head>` +
+      `<body ${READ_ONLY_SHARE_ATTR}="true">` +
+      `<script id="${STORED_SCAN_ELEMENT_ID}" type="application/octet-stream">${"A".repeat(Math.ceil(100 / 3) * 4)}</script>` +
+      `<script id="${STORED_SCAN_ELEMENT_ID}-2" type="application/octet-stream">${"A".repeat(Math.ceil(60 / 3) * 4)}</script>` +
+      `<script id="${SCAN_META_ELEMENT_ID}" type="application/json">${JSON.stringify({ folderName: "Portal + Gateway", folders: ["Portal", "Gateway"], source: "saved", readOnly: true })}</script></body></html>`;
+    expect(multiFolder.shareBytes).toBe(enc.encode(expectedShareMulti).byteLength);
+  });
+});
+
+describe("scanner-ui manifest identity and live decoded Save Copy honesty", () => {
+  it("derives SCANNER_IDENTITY from the Explorer package manifest rather than a hardcoded string", () => {
+    expect(SCANNER_IDENTITY).toBe(`live-documentation ${explorerPackage.version}`);
+  });
+
+  it("decodes actual .fpk bytes to report two-number sheet vs saved totals plus symbols, comments, openings, docs, board, and history authors", async () => {
+    const written = await writeScan({
+      head: { root: "", scanner: SCANNER_IDENTITY, leftOut: [] },
+      files: [
+        {
+          codePath: "docs/README.md",
+          archetype: "document",
+          entries: [],
+          authored: "",
+          symbols: [],
+          dependencies: []
+        },
+        {
+          codePath: "src/api.ts",
+          archetype: "implementation",
+          entries: [],
+          authored: "",
+          description: "Payment API endpoint.",
+          symbols: [
+            {
+              name: "postPayment",
+              kind: "function",
+              flags: [],
+              openings: [{ name: "POST /payments", kind: "route" }],
+              references: [],
+              sections: [{ title: "Summary", body: ["Creates a payment."] }],
+              documentation: []
+            },
+            { name: "getPayment", kind: "function", flags: [], references: [], sections: [], documentation: [] }
+          ],
+          dependencies: [{ label: "https://hub.internal/api", qualifiers: ["configuration"] }]
+        },
+        {
+          codePath: "src/helper.ts",
+          archetype: "implementation",
+          entries: [],
+          authored: "",
+          symbols: [{ name: "formatMoney", kind: "function", flags: [], references: [], sections: [], documentation: [] }],
+          dependencies: []
+        }
+      ]
+    });
+    expect(written.ok).toBe(true);
+    if (!written.ok) return;
+
+    const summary = await summarizeCopyContents(written.value, {
+      visibleOnSheet: 1,
+      extraBundledDocs: 2,
+      board: "board.md",
+      history: { commits: 14, includesAuthors: true }
+    });
+    expect(summary).toEqual({
+      totalFiles: 3,
+      visibleOnSheet: 1,
+      symbols: 3,
+      commentedFiles: 1,
+      openings: 2,
+      documents: 3,
+      board: "board.md",
+      history: { commits: 14, includesAuthors: true }
+    });
+
+    const subsetLines = formatCopyHonestyLines(summary);
+    expect(subsetLines.headline).toBe("1 file on this sheet \u00b7 3 files in the saved copy");
+    expect(subsetLines.details).toBe(
+      "Includes 3 symbols, 1 file with comments, 2 service addresses, 3 documents, board (board.md), 14 history commits (includes commit author names)."
+    );
+
+    const noAuthors = formatCopyHonestyLines({
+      ...summary,
+      visibleOnSheet: 3,
+      board: undefined,
+      history: { commits: 4, includesAuthors: false }
+    });
+    expect(noAuthors.headline).toBe("3 files in the saved copy");
+    expect(noAuthors.details).toContain("4 history commits (no commit author names)");
+    expect(noAuthors.details).not.toContain("board");
+
+    // Multi-folder estates decode every folder's intact .fpk bytes and sum totals cleanly.
+    const multiSummary = await summarizeCopyContents([
+      { folderName: "Portal", bytes: written.value },
+      { folderName: "Gateway", bytes: written.value }
+    ]);
+    expect(multiSummary.folders).toBe(2);
+    expect(multiSummary.totalFiles).toBe(6);
+    expect(multiSummary.symbols).toBe(6);
+    const multiLines = formatCopyHonestyLines(multiSummary);
+    expect(multiLines.headline).toBe("6 files in the saved copy");
+    expect(multiLines.details).toContain("2 folders");
+  });
+
+  it("carries a plain multi-folder leave-out scope note for Add Folder scans", () => {
+    expect(MULTI_FOLDER_LEAVE_OUT_NOTE).toContain("applies only to this folder");
+    expect(MULTI_FOLDER_LEAVE_OUT_NOTE).toContain("apply the same rules to both");
+  });
+
+  it("uses the engine's leftOutRecord instead of a duplicate local summarizeLeftOut", () => {
+    const source = readFileSync(path.resolve(__dirname, "scanner-ui.ts"), "utf8");
+    expect(source).not.toContain("summarizeLeftOut");
+    expect(source).toContain("leftOutRecord(");
   });
 });

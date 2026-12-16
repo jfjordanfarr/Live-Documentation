@@ -619,3 +619,33 @@
     padding: 0 4px;
     white-space: nowrap;
 }
+
+/* Short viewports (landscape phones & 200% zoom): collapse hop cards behind the stepper count so the map keeps room */
+@media (max-height: 460px) {
+    .search-input {
+        padding-top: 5px;
+        padding-bottom: 5px;
+        min-height: 30px;
+    }
+    .path-report {
+        max-height: min(76px, 24dvh);
+    }
+    .pathfind-status {
+        margin: 3px 10px;
+        padding: 2px 8px;
+        font-size: 12px;
+        line-height: 1.3;
+    }
+    .pathfind-stepper {
+        padding: 3px 8px;
+        border-right: none;
+    }
+    .pathfind-step-btn {
+        min-width: 28px;
+        min-height: 28px;
+        font-size: 15px;
+    }
+    .pathfind-path {
+        display: none;
+    }
+}

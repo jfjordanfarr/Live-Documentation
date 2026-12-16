@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import type { LiveDocGraph } from "../../packages/engine/src/live-docs/graph";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
+import { linkCode } from "./link-state";
 import { arriveAtReadingSize, AT_READING_SIZE, LOCAL_MAP, localMapStill } from "./still-picture";
 
 /**
@@ -64,8 +64,9 @@ async function oracle(page: Page): Promise<{ connected: string[]; unconnected: s
 /**
  * The address with the file pinned whole and its subject, the lever carried by the link when it is not its default.
  */
-const address = (): string => `${BASE}?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, selectedNodeId: FILE, pinSet: { entries: [{ nodeId: FILE, symbol: "*" }] }
+const address = (): string => `${BASE}?s=${linkCode({
+  subject: FILE,
+  held: [FILE]
 })}`;
 
 const card = (page: Page) => page.locator(`#map-container .node-card[data-id="${FILE}"]`);
@@ -144,10 +145,9 @@ test("Folded, the default, draws only the connected rows, counts the rest truly,
 
 test("Case 4 card (hidden connected and unconnected) progresses cleanly L0 -> L1 -> L2 -> L1 -> L0 with honest DOM separation", async ({ page }) => {
   await arriveAtReadingSize(page);
-  await page.goto(`${BASE}?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    openDirectories: new Set(["Gateway/Controllers"]),
-    layout: { localMap: { ...AT_READING_SIZE } }
+  await page.goto(`${BASE}?s=${linkCode({
+    held: ["Gateway/Controllers/"],
+    settings: { localMap: { ...AT_READING_SIZE } }
   })}`);
   await card(page).waitFor();
   await localMapStill(page);
@@ -193,7 +193,7 @@ test("on the owner's 138-symbol file at default pull-back, +138 unconnected stan
   const owners = "tests/integration/programs/powershell/rollout/expected/powershell-ast.json";
   // Show Docs is off here so the extra citing doc (docs/architecture/sample-programs.md) does not push the combined
   // height past arrival pull-back's connections-look floor, keeping all 6 PowerShell neighbours wholly in view.
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: owners, pinSet: { entries: [{ nodeId: owners, symbol: "*" }] }, filters: { ...DEFAULT_SNAPSHOT.filters, showDocs: false } })}`);
+  await page.goto(`/?s=${linkCode({ subject: owners, held: [owners], display: { docs: false } })}`);
   const ownerCard = page.locator(`#map-container .node-card[data-id="${owners}"]`);
   await ownerCard.waitFor();
   await localMapStill(page);
@@ -305,7 +305,7 @@ test("on the owner's 138-symbol file at default pull-back, +138 unconnected stan
  */
 test("on the owner's file Folded draws no text that collides or is cut", async ({ page }) => {
   const owners = "tests/integration/programs/powershell/rollout/expected/powershell-ast.json";
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: owners, pinSet: { entries: [{ nodeId: owners, symbol: "*" }] } })}`);
+  await page.goto(`/?s=${linkCode({ subject: owners, held: [owners] })}`);
   await page.locator(`#map-container .node-card[data-id="${owners}"]`).waitFor();
   await localMapStill(page);
   const texts = await textBoxes(page, LOCAL_MAP.text), overlaps = overlapsAmong(texts), cut = await truncations(page, LOCAL_MAP.text);
@@ -315,7 +315,7 @@ test("on the owner's file Folded draws no text that collides or is cut", async (
 
 test("opening the Reader drawer keeps zoom controls in the bottom bar when wide and lifts them when narrow", async ({ page }) => {
   const file = "packages/engine/src/live-docs/archetype.ts";
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: file, inspection: { kind: "file", nodeId: file } })}`);
+  await page.goto(`/?s=${linkCode({ subject: file, read: file })}`);
   await page.locator("#detail-panel.visible").waitFor();
   await localMapStill(page);
   // At 1440x900 (#main ~1180px wide), #controls and .pin-tray sit in the bottom bar beside .perspective-controls.

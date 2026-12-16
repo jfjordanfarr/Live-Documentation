@@ -7,6 +7,15 @@
  * Resolves workspace configuration and `--leave-out` / `--cache` flags, verifies
  * written `.fpk` output through `readScan`, and reports unsupported file kinds,
  * non-UTF-8 reads, unread lines, and machine vs. tool failures separately.
+ *
+ * Says aloud where a scan would have reached past the folder it was given: how
+ * many links led out of the folder and were not followed, and that it will not
+ * write through an output folder that is itself a link to another place.
+ *
+ * A scan made with `--leave-out` records in its head what the list left out,
+ * as counts, by the same wording the scanning page uses (`leftOutRecord`). A
+ * scan made without a list records what git's ignore rules and the
+ * configuration's `exclude` left out, which the generator counts as it walks.
  */
 
 import * as fs from "node:fs/promises";
@@ -26,10 +35,12 @@ import {
 import { lineSpansWords, NOT_READ, PARTLY_READ } from "@live-documentation/engine/live-docs/document";
 import { machineFailure } from "@live-documentation/engine/live-docs/processMark";
 import { compareText } from "@live-documentation/engine/tooling/compareText";
-import { readScan } from "@live-documentation/stored-form";
+import { createFileHostLeaveOutSource, createLeaveOutSession, leftOutRecord } from "@live-documentation/engine/tooling/leaveOutModel";
+import { linksNotFollowed, NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
+import { generateLiveDocs, type LiveDocGeneratorResult } from "@live-documentation/generator/generator";
+import { readScan, type LeftOut } from "@live-documentation/stored-form";
 
-import { generateLiveDocs, type LiveDocGeneratorResult } from "../../packages/generator/src/generator";
-import { gitIgnoresUnasked, invocationFolder, optionValue, packageVersion, readConfiguration, runCommand, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
+import { getCommandInvocation, gitIgnoresUnasked, invocationFolder, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, stackOf, stackWanted, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -185,7 +196,8 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function usage(): string {
-  return `Usage: npm run live-documentation:generate -- [options] [glob ...]\n\n` +
+  const cmd = getCommandInvocation() ?? "npm run live-documentation:generate --";
+  return `Usage: ${cmd} [options] [glob ...]\n\n` +
     `Scans the workspace and writes the compact binary stored form (<root>/scan.fpk by default).\n\n` +
     `Options:\n` +
     `  --workspace <path>        The folder to document (default: the nearest folder, from the current\n` +
@@ -197,12 +209,12 @@ function usage(): string {
     `                            repeat); an argument that is not an option is taken as one too.\n` +
     `  --include <pattern>       Include only this file or glob, resolved against the whole workspace (can repeat).\n` +
     `  --leave-out <file>        Read a one-list leave-out file (.gitignore syntax), bypassing git ignore rules.\n` +
-    `  --ignore-case             Match --leave-out pattern names without regard to case.\n` +
-    `  --case-sensitive          Match --leave-out pattern names with regard to case (default).\n` +
+    `  --ignore-case             Match --leave-out pattern names without regard to case (default on Windows).\n` +
+    `  --case-sensitive          Match --leave-out pattern names with regard to case (default elsewhere).\n` +
     `  --stored-form <file>      Write the compact binary stored form (.fpk) to <file> instead of <root>/scan.fpk.\n` +
     `  --dry-run                 Scan in memory and report summary stats; write nothing.\n` +
     `  --check                   Compare a fresh scan against the existing .fpk on disk without writing; exit 1 if missing or different.\n` +
-    `  --changed                 Only the files git reports as changed.\n` +
+    `  --changed                 Only the files that differ from the last commit.\n` +
     `  --cache <file>            Read and write the per-file extraction cache at <file>.\n` +
     `  --no-cache                Ignore and do not write the per-file extraction cache.\n` +
     `  --verbose                 After each reason a reader gave for what it left undrawn, list the subjects.\n` +
@@ -260,8 +272,34 @@ function normalizeRelativeFolder(folder: string): string {
   return folder.replace(/\\/gu, "/").replace(/^(?:\.\/|\/)+/u, "").replace(/\/+$/u, "");
 }
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
+/**
+ * Refuses an output folder that is a symbolic link, or lies beyond one: the scan and its cache would be written
+ * wherever the link leads, outside the folder being scanned, and a scanned folder can carry such a link with it. A
+ * root that is absolute or climbs out is refused by the stored form itself; one that does not exist yet is made as an
+ * ordinary folder.
+ */
+async function refuseOutputThroughALink(workspaceRoot: string, root: string): Promise<void> {
+  const relative = normalizeRelativeFolder(root);
+  if (relative === "" || path.isAbsolute(root) || relative.split("/").includes("..")) return;
+  let at = workspaceRoot;
+  for (const segment of relative.split("/")) {
+    at = path.join(at, segment);
+    let isLink: boolean;
+    try {
+      isLink = (await fs.lstat(at)).isSymbolicLink();
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+      throw error;
+    }
+    if (isLink) {
+      throw new Error(`the output folder ${relative} is reached through a link (${path.relative(workspaceRoot, at).split(path.sep).join("/")}), so the scan would be written outside the folder it scans. Remove the link, or name another folder with --root.`);
+    }
+  }
+}
+
+/** Runs the `generate` / `scan` CLI with explicit argument tokens (used by both `bin.ts` and direct script execution). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
+  const args = parseArgs(argv);
 
   if (args.help) {
     console.log(usage());
@@ -320,16 +358,41 @@ async function main(): Promise<void> {
     const ownOutputFolder = normalizeRelativeFolder(normalizedConfig.root);
     leaveOutOption = {
       list,
-      ignoreCase: args.ignoreCaseFlag,
+      // As `leave-out` reads the same list, so that what a person previews there is what the scan applies: names
+      // without regard to case on Windows, whose disks do not tell case apart, unless a flag says.
+      ignoreCase: args.ignoreCaseFlag ? true : args.caseSensitiveFlag ? false : process.platform === "win32",
       ownOutput: ownOutputFolder ? [ownOutputFolder] : []
     };
   }
+
+  await refuseOutputThroughALink(workspaceRoot, normalizedConfig.root);
 
   const targetStoredFormPath = args.storedFormFile !== undefined
     ? typedPath(args.storedFormFile)
     : path.resolve(storedFormPath(workspaceRoot, normalizedConfig));
 
   const scanner = `live-documentation ${await packageVersion("generator")}`;
+
+  // What the list leaves out of this folder, for the scan's head: counted by the model the scanning page counts with,
+  // over the same list, case rule and output folders the scan itself is given, so the record is of this scan. The
+  // tool's own output is not in it: this command makes that folder, and a record of it would make a folder's first
+  // scan differ from its second, and `--check` fail after the first. Counted for a dry run and a check too, which
+  // write nothing and must come to the same scan.
+  let leftOut: LeftOut[] | undefined;
+  if (leaveOutOption !== undefined) {
+    const session = createLeaveOutSession({
+      source: createFileHostLeaveOutSource(NODE_FILE_HOST, workspaceRoot),
+      list: leaveOutOption.list,
+      ignoreCase: leaveOutOption.ignoreCase,
+      ownOutput: leaveOutOption.ownOutput,
+      yieldEveryMs: 0
+    });
+    try {
+      leftOut = leftOutRecord(await session.evaluate({ yieldEveryMs: 0 }), { ownOutput: false });
+    } finally {
+      session.dispose();
+    }
+  }
 
   const includePatterns = args.include
     .map((entry) => entry.trim())
@@ -349,7 +412,7 @@ async function main(): Promise<void> {
     storedFormPath: targetStoredFormPath,
     changedOnly: args.changedOnly,
     include: includePatterns,
-    storedForm: { scanner },
+    storedForm: { scanner, ...(leftOut !== undefined ? { leftOut } : {}) },
     ...(leaveOutOption !== undefined ? { leaveOut: leaveOutOption } : {}),
     ...(args.noCache ? { cache: false } : args.cacheFile !== undefined ? { cache: typedPath(args.cacheFile) } : {})
   });
@@ -398,6 +461,12 @@ async function main(): Promise<void> {
   console.log(
     `${LIVE_DOCUMENTATION_LOG_PREFIX} Processed ${result.processed} file(s)${dryRunSuffix}: ${result.written} mapped, ${result.skipped} skipped.`
   );
+
+  // Links that lead out of the folder were not followed, listed or read; said by the links' own paths, never by where they lead.
+  const outward = [...new Set(linksNotFollowed().map((link) => path.relative(workspaceRoot, link).split(path.sep).join("/")))].filter((link) => !link.startsWith("../")).sort(compareText);
+  if (outward.length > 0) {
+    console.log(`${LIVE_DOCUMENTATION_LOG_PREFIX} ${outward.length === 1 ? "1 link leads" : `${outward.length} links lead`} out of the folder and ${outward.length === 1 ? "was" : "were"} not followed: ${listed(outward)}.`);
+  }
 
   const unreadPaths = new Set(result.unreadLines.map(({ sourcePath }) => sourcePath));
   const unsupported = unsupportedKinds(
@@ -455,4 +524,6 @@ async function main(): Promise<void> {
   if (result.failed.length > 0) process.exitCode = 1;
 }
 
-runCommand("live-documentation:generate", main);
+if (isDirectEntry("generate.ts")) {
+  runCommand("live-documentation:generate", () => run());
+}

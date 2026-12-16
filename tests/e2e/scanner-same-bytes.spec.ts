@@ -4,6 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { copyFixture } from "../../scripts/oracle/fixture";
+import { openKnowledgeCenter } from "./shell-nav";
 
 /**
  * The same folder scanned twice in the scanning page gives the same stored form, byte for byte.
@@ -49,9 +50,9 @@ test("one folder scanned twice in the page gives the same stored form, byte for 
 
     // Nobody at the scanning page can run a command, and a scan in a page reads no version history: Knowledge
     // Sources' History row says so and offers no command (2026-12-03; until then it asked for `npm run live-docs:history`).
-    await page.locator('.nav-item[data-view="sources"]').click();
+    await openKnowledgeCenter(page);
     const history = page.locator('#view-sources [data-row="history"]');
-    await expect(history).toContainText("a scan made in this page reads the folder's files, not its version history");
+    await expect(history.locator(".sources-row-value")).toHaveText("none (scanned in browser)");
     await expect(history.locator(".sources-command, .sources-copy")).toHaveCount(0);
     // No file of a scan made in a page carries a time, so there is no Generated row, as the detail panel shows none
     // (2026-12-03; until then it said "Generated: unknown" on every such scan).

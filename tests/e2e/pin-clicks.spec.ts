@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { codeIn, inDialog, linkOf, readLink, rowAddress } from "./link-state";
+import { expectSubject, openKnowledgeCenter, subjectPath } from "./shell-nav";
 import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
 
 /**
@@ -26,12 +27,12 @@ test.use({ viewport: { width: 1600, height: 1000 } });
 /** These journeys press direct symbol Pin and Centre controls at reading size rather than testing pull-back arrival. */
 test.beforeEach(async ({ page }) => { await arriveAtReadingSize(page); });
 
-/** The pins the address carries, as file#symbol. */
+/** The pins the address carries: a whole file by its path, one row as file#Row. */
 const pins = (page: Page): string[] => {
-  const s = new URL(page.url()).searchParams.get("s");
-  return s ? decompressSnapshot(s).pinSet.entries.map(pin => `${pin.nodeId}#${pin.symbol}`) : [];
+  const code = codeIn(page.url());
+  return code ? readLink(code).pins : [];
 };
-const subject = (page: Page): Promise<string | null> => page.locator("#context-name").textContent();
+const subject = (page: Page): Promise<string | null> => subjectPath(page);
 const card = (page: Page, id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
 /** A symbol's row, which carries its fold and mute; it lays out its parts in the card's grid and has no box of its own. */
 const symbolRow = (page: Page, id: string, symbol: string) => card(page, id).locator(`.symbol-row[data-symbol="${symbol}"]`);
@@ -61,7 +62,7 @@ test("a file's direct Pin retains it whole; symbol pins narrow, add, release, an
   await panIntoView(page, card(page, MODELS));
   await card(page, MODELS).locator(".local-file-pin").click();
   await localMapSettled(page);
-  expect(pins(page)).toEqual([`${MODELS}#*`]);
+  expect(pins(page)).toEqual([MODELS]);
   await panIntoView(page, symbolPin(page, MODELS, "Report"));
   await symbolPin(page, MODELS, "Report").click();
   await localMapSettled(page);
@@ -85,7 +86,7 @@ test("a file's direct Pin retains it whole; symbol pins narrow, add, release, an
   await panIntoView(page, symbolPin(page, MODELS, "Record"));
   await symbolPin(page, MODELS, "Record").click();
   await localMapSettled(page);
-  expect(pins(page), "the last symbol released leaves the file pinned whole").toEqual([`${MODELS}#*`]);
+  expect(pins(page), "the last symbol released leaves the file pinned whole").toEqual([MODELS]);
   expect(await subject(page), "no pin moved the subject").toBe(MAIN);
   await expect(card(page, MODELS).locator(".local-file-close")).toHaveCount(1);
 });
@@ -98,7 +99,7 @@ test("a symbol pin discloses the rows its own file's references join to it, with
   await panIntoView(page, card(page, PY_MODELS));
   await card(page, PY_MODELS).locator(".local-file-pin").click();
   await localMapSettled(page);
-  expect(pins(page)).toEqual([`${PY_MODELS}#*`]);
+  expect(pins(page)).toEqual([PY_MODELS]);
   await panIntoView(page, row(page, PY_MODELS, "Record"));
   await symbolPin(page, PY_MODELS, "Record").click();
   await localMapSettled(page);
@@ -170,7 +171,7 @@ for (const gesture of [
     await expect(page.locator("#map-container .node-card.local-focus"), "a pin, reading or inspection must not move the subject").toHaveAttribute("data-id", GATEWAY_CLIENT);
     expect(pins(page), "neither click pins its source or target").toEqual([]);
     await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
-    await expect(page.locator("#context-name"), "context continues to name the map subject").toHaveText(GATEWAY_CLIENT);
+    await expectSubject(page, GATEWAY_CLIENT, "the top bar continues to name the map subject");
     if (gesture.inspectsType) {
       await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
       await expect(page.locator("#detail-title")).toHaveText("PaymentResultModel.cs");
@@ -178,15 +179,15 @@ for (const gesture of [
       // On fixed-slot cards, clicking a described symbol name opens its reading dialog without pinning or moving the subject.
       await expect(page.locator("#detail-panel")).toHaveClass(/reading-dialog/u);
       await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
-      const snapshot = decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-      expect(snapshot.inspection).toMatchObject({ kind: "file", nodeId: GATEWAY_CLIENT, symbol: "GetPaymentAsync", presentation: "reading" });
+      const snapshot = linkOf(page);
+      expect(snapshot.read).toMatchObject(inDialog(rowAddress(GATEWAY_CLIENT, "GetPaymentAsync")));
     }
   });
 }
 
 test("from Knowledge Center, one symbol of a far file is one pin in five clicks", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
+  await openKnowledgeCenter(page);
   const listed = page.locator("#view-sources").getByText("branches.ts", { exact: true }).first();
   // The panel folds its groups; each closed one above the file is clicked open
   await listed.evaluate(element => {

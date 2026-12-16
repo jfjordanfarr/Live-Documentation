@@ -13,6 +13,29 @@
   "type": "commonjs",
   "main": "dist/generator.js",
   "types": "dist/generator.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/generator.d.ts",
+      "default": "./dist/generator.js"
+    },
+    "./generator": {
+      "types": "./dist/generator.d.ts",
+      "default": "./dist/generator.js"
+    },
+    "./storedFormExport": {
+      "types": "./dist/storedFormExport.d.ts",
+      "default": "./dist/storedFormExport.js"
+    },
+    "./history/computeHistory": {
+      "types": "./dist/history/computeHistory.d.ts",
+      "default": "./dist/history/computeHistory.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist"
   ],

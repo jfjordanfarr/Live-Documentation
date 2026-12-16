@@ -73,6 +73,9 @@
     "packages/stored-form/tsconfig.json": [
       "tooling"
     ],
+    "scripts/build-cli.mjs": [
+      "command build of package.json"
+    ],
     "scripts/ci-status.mjs": [
       "command ci:status of package.json"
     ],
@@ -88,6 +91,9 @@
     ],
     "scripts/layout-lab/lab.ts": [
       "command layout:lab of package.json"
+    ],
+    "scripts/live-documentation/bin.ts": [
+      "declared"
     ],
     "scripts/live-documentation/board.ts": [
       "command live-documentation:board of package.json"

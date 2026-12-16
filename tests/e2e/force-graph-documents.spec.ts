@@ -1,12 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { buildDocCoverageMap, isDocumentArchetypeLike, resolveLinkEndpoint } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import { nodeScaleReferenceOf, nodeScaleValue } from "../../packages/explorer/src/client/views/forceGraphNodeScale";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { cameToRest, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { linkCode } from "./link-state";
+import { setDisplay } from "./shell-nav";
 
 /**
  * A document a switch shows can be seen (2026-11-27). The owner, of `types.ts` with its Documented rim on: "no
@@ -42,8 +43,7 @@ async function settled(page: Page, label: string): Promise<void> {
 
 /** Press the Show Docs switch as a person does, and wait for the picture it makes. */
 async function pressDocs(page: Page, on: boolean, label: string): Promise<void> {
-  const box = page.locator("#filter-toggle-docs");
-  if (on) await box.check(); else await box.uncheck();
+  await setDisplay(page, "docs", on);
   await settled(page, label);
 }
 
@@ -140,9 +140,7 @@ for (const [hops, groupWrappers] of [[0, "skin"], [1, "off"]] as const) {
     await observeGraph(page);
     const facts = await bundleFacts(page);
     // types.ts is the subject and pinned; palette.ts is pinned beside it. Both cite documents and are cited by some.
-    await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: TYPES,
-      layout: { forceGraph: { groupWrappers } }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-      pinSet: { entries: [{ nodeId: TYPES, symbol: "*" }, { nodeId: PALETTE, symbol: "*" }] } })}`);
+    await page.goto(`/?s=${linkCode({ start: "room", room: "flow", subject: TYPES, settings: { forceGraph: { groupWrappers } }, display: { assets: false, docs: false }, held: [TYPES, PALETTE] })}`);
     await settled(page, `types.ts and palette.ts at ${hops} hops, Show Docs off`);
     const asked = [TYPES, PALETTE];
     expect(await documentIds(page, facts.isDocId), "with Show Docs off, no document is drawn").toEqual([]);

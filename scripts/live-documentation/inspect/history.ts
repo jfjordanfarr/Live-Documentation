@@ -17,10 +17,12 @@
 import path from "node:path";
 
 import type { LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { addressOfRow, formatAddress, type AddressFile } from "@live-documentation/engine/live-docs/address";
+import { symbolName } from "@live-documentation/engine/live-docs/document";
 import { HISTORY_DIRECTORY, HISTORY_FILE, type CommitInfo } from "@live-documentation/engine/live-docs/history/format";
 import { openNodeHistoryPack, type OpenNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
-import { changesBetween, entryMarked, fileOfShape, graphOfShape, linksBetween, rowsOfFile, stepsMatching, symbolNamed } from "@live-documentation/engine/live-docs/history/queries";
-import type { RowLink } from "@live-documentation/engine/live-docs/history/rows";
+import { changesBetween, entryMarked, fileOfShape, graphOfShape, linksBetween, rowAtMoment, rowsOfFile, stepsMatching } from "@live-documentation/engine/live-docs/history/queries";
+import type { RowLink, Rows, RowSymbol } from "@live-documentation/engine/live-docs/history/rows";
 import { timelineOfReader, type Moment } from "@live-documentation/engine/live-docs/history/sequence";
 import { sectionsOfDescription } from "@live-documentation/engine/live-docs/history/summary";
 import { wordsDirectory, wordsOfFile } from "@live-documentation/engine/live-docs/history/words";
@@ -101,8 +103,16 @@ export async function emitFileAt(reader: HistoryPackReader, step: number, named:
   const rows = rowsOfFile(moment, codePath);
   const commit = reader.commits[step];
   const fromRows = file.exists ? rows.carried : moment.rows.size > 0;
+  const naming = namingAt(moment.rows);
   if (json) {
-    console.log(JSON.stringify({ kind: "at", answeredFrom: fromRows ? "rows" : "shape", step, commit, file, ...(rows.rows ? { rows: rows.rows, links: { outbound: rows.outbound, inbound: rows.inbound } } : {}) }, null, 2));
+    // The rows as the history keeps them, each symbol with the address that names it at this commit, and each link with the address of each end that names a row.
+    const addressed = rows.rows ? { ...rows.rows, symbols: rows.rows.symbols.map((symbol) => ({ ...symbol, address: naming.end(codePath, symbol.slug) })) } : undefined;
+    const linked = (links: readonly RowLink[] = []) => links.map((link) => ({
+      ...link,
+      ...(link.fromSymbol !== undefined ? { fromAddress: naming.end(link.from, link.fromSymbol) } : {}),
+      ...(link.toSymbol !== undefined ? { toAddress: naming.end(link.to, link.toSymbol) } : {})
+    }));
+    console.log(JSON.stringify({ kind: "at", answeredFrom: fromRows ? "rows" : "shape", step, commit, file, ...(addressed ? { rows: addressed, links: { outbound: linked(rows.outbound), inbound: linked(rows.inbound) } } : {}) }, null, 2));
     return;
   }
   console.log(`At ${where(reader, step, commit)}, ${fromRows ? ROWS : SHAPE_ALONE}.`);
@@ -119,17 +129,19 @@ export async function emitFileAt(reader: HistoryPackReader, step: number, named:
     console.log(`Symbols: ${count(own.symbols.length, "symbol")}, in the doc's order`);
     for (const symbol of own.symbols) {
       const flags = symbol.flags.length > 0 ? ` (${symbol.flags.join(", ")})` : "";
-      console.log(`  ${symbol.name}  ${symbol.kind}${flags}`);
+      // By the row part of its address at this commit: `Get(int)`, never its place among the symbols of its name.
+      console.log(`  ${naming.row(codePath, symbol)}  ${symbol.kind}${flags}`);
       for (const reference of symbol.references) {
         const type = `${reference.type}${reference.array ? "[]" : ""}${reference.promise ? " (promise)" : ""}`;
-        console.log(`    ${reference.role}${reference.parameter ? ` ${reference.parameter}` : ""}: ${type}${reference.to ? ` -> ${end(reference.to, reference.toSymbol)}` : ""}`);
+        console.log(`    ${reference.role}${reference.parameter ? ` ${reference.parameter}` : ""}: ${type}${reference.to ? ` -> ${naming.end(reference.to, reference.toSymbol)}` : ""}`);
       }
     }
     console.log(`Dependencies: ${count(own.dependencies.length, "line")}`);
     for (const line of own.dependencies) {
       const marks = [line.kind === "re-export" ? "re-export" : "", line.typeOnly ? "type-only" : "", line.basis ?? ""].filter(Boolean);
-      const source = line.from ? `#${line.from} ` : "";
-      console.log(`  ${source}${line.label}${marks.length > 0 ? ` (${marks.join(", ")})` : ""}${line.to ? ` -> ${end(line.to, line.toSymbol)}` : ""}${line.symbols ? `: ${line.symbols.join(", ")}` : ""}`);
+      const user = line.from === undefined ? undefined : own.symbols.find((symbol) => symbol.slug === line.from);
+      const source = line.from === undefined ? "" : `#${user ? naming.row(codePath, user) : line.from} `;
+      console.log(`  ${source}${line.label}${marks.length > 0 ? ` (${marks.join(", ")})` : ""}${line.to ? ` -> ${naming.end(line.to, line.toSymbol)}` : ""}${line.symbols ? `: ${line.symbols.join(", ")}` : ""}`);
     }
     if (own.reExports.length > 0) {
       console.log(`Re-exports: ${count(own.reExports.length, "anchor")}`);
@@ -137,7 +149,7 @@ export async function emitFileAt(reader: HistoryPackReader, step: number, named:
     }
     for (const [heading, links] of [["Links out", rows.outbound ?? []], ["Links in", rows.inbound ?? []]] as const) {
       console.log(`${heading}: ${count(links.length, "link")}`);
-      for (const link of links) console.log(`  ${linkWords(link)}`);
+      for (const link of links) console.log(`  ${linkWords(link, naming)}`);
     }
   } else {
     for (const [heading, neighbours] of [["Outbound", file.outbound ?? []], ["Inbound", file.inbound ?? []]] as const) {
@@ -160,43 +172,94 @@ export async function emitFileAt(reader: HistoryPackReader, step: number, named:
 }
 
 /**
- * The links at a commit between two files, or two symbols named `path#Symbol` by their anchors or names, in both
- * directions, from the rows the history carries.
+ * The links at a commit between two files, or two rows named `path#Row`, in both directions, from the rows the
+ * history carries.
+ *
+ * A row is named by its address and resolved against that commit's own rows by the resolver every scan uses. A
+ * commit keeps what a scan keeps of a row that shares its name, so `#Get(int)` names there the overload it names
+ * today. An address that names several rows of the commit is refused with each one's own; none is chosen.
  */
 export async function emitLinksAt(
   reader: HistoryPackReader,
   step: number,
-  from: { codePath: string; symbol?: string },
-  to: { codePath: string; symbol?: string },
+  from: { codePath: string; row?: string },
+  to: { codePath: string; row?: string },
   json: boolean
 ): Promise<void> {
   const [shape, rowsMap] = await Promise.all([reader.shapeAt(step), reader.rowsAt(step)]);
   const moment: Moment = { shape, rows: rowsMap };
   const commit = reader.commits[step];
-  const ends = [from, to].map((named) => {
-    const given = { ...named, codePath: fileNamedAt(moment, named.codePath) };
-    const rows = moment.rows.get(given.codePath);
-    if (!moment.shape.files.has(given.codePath)) {
-      throw new HistoryRefusal(`${given.codePath} does not exist at ${commit.id.slice(0, 8)} (${day(commit)}).`);
+  const at = commit.id.slice(0, 8);
+  const naming = namingAt(moment.rows);
+  const ends: Array<{ codePath: string; symbol?: string; address: string }> = [];
+  for (const named of [from, to]) {
+    const codePath = fileNamedAt(moment, named.codePath);
+    const rows = moment.rows.get(codePath);
+    if (!moment.shape.files.has(codePath)) {
+      throw new HistoryRefusal(`${codePath} does not exist at ${at} (${day(commit)}).`);
     }
     if (!rows) {
-      throw new HistoryRefusal(`the history does not carry the rows of ${given.codePath}; run \`npm run live-documentation:history\` again.`);
+      throw new HistoryRefusal(`the history does not carry the rows of ${codePath}; run \`npm run live-documentation:history\` again.`);
     }
-    if (given.symbol === undefined) return { codePath: given.codePath };
-    const symbol = symbolNamed(rows, given.symbol);
-    if (!symbol) {
-      throw new HistoryRefusal(`${given.codePath} lists no one symbol ${given.symbol} at ${commit.id.slice(0, 8)}; it lists ${rows.symbols.map((row) => row.name).join(", ") || "none"}.`);
+    if (named.row === undefined) {
+      ends.push({ codePath, address: naming.end(codePath) });
+      continue;
     }
-    return { codePath: given.codePath, symbol: symbol.slug };
-  });
+    const found = rowAtMoment(codePath, rows, named.row);
+    if (found.outcome === "several") {
+      throw new HistoryRefusal(`${codePath} lists ${found.candidates.length} symbols named ${named.row} at ${at}: ${found.candidates.map((row) => naming.row(codePath, row)).join(", ")}; give one.`);
+    }
+    if (found.outcome === "not at this moment") {
+      throw new HistoryRefusal(`${codePath} lists no one symbol ${named.row} at ${at}; it lists ${rows.symbols.map((row) => naming.row(codePath, row)).join(", ") || "none"}.`);
+    }
+    ends.push({ codePath, symbol: found.row.slug, address: naming.end(codePath, found.row.slug) });
+  }
   const links = linksBetween(moment.rows, ends[0], ends[1]);
   if (json) {
     console.log(JSON.stringify({ kind: "at-links", answeredFrom: "rows", step, commit, from: ends[0], to: ends[1], links }, null, 2));
     return;
   }
   console.log(`At ${where(reader, step, commit)}, ${ROWS}.`);
-  console.log(`Links between ${end(ends[0].codePath, ends[0].symbol)} and ${end(ends[1].codePath, ends[1].symbol)}: ${count(links.length, "link")}`);
-  for (const link of links) console.log(`  ${linkWords(link)}`);
+  console.log(`Links between ${ends[0].address} and ${ends[1].address}: ${count(links.length, "link")}`);
+  for (const link of links) console.log(`  ${linkWords(link, naming)}`);
+}
+
+/** How an answer names things at a commit. */
+interface NamingAt {
+  /** The row part of a symbol's address among its file's rows at the commit; its heading where nothing tells it from another of its name. */
+  row(codePath: string, symbol: RowSymbol): string;
+  /** An end of a link: the file, or the address of the row an anchor names there. An anchor the commit's rows do not hold is said beside the file. */
+  end(codePath: string, slug?: string): string;
+}
+
+/** The naming of one commit's rows, each file's addresses worked out once. */
+function namingAt(rows: Rows): NamingAt {
+  const files = new Map<string, AddressFile<RowSymbol>>();
+  const fileAt = (codePath: string): AddressFile<RowSymbol> | undefined => {
+    const known = files.get(codePath);
+    if (known) return known;
+    const held = rows.get(codePath);
+    if (!held) return undefined;
+    const file = { codePath, symbols: held.symbols };
+    files.set(codePath, file);
+    return file;
+  };
+  const row = (codePath: string, symbol: RowSymbol): string => {
+    const file = fileAt(codePath);
+    const address = file && addressOfRow(file, symbol);
+    return address?.kind === "row" ? address.row : symbol.name;
+  };
+  return {
+    row,
+    end(codePath, slug) {
+      const whole = formatAddress({ kind: "file", path: codePath });
+      if (slug === undefined) return whole;
+      const symbol = fileAt(codePath)?.symbols.find((candidate) => candidate.slug === slug);
+      if (!symbol) return `${whole} (at ${slug}, which names no symbol of it at this commit)`;
+      const file = fileAt(codePath)!;
+      return formatAddress(addressOfRow(file, symbol) ?? { kind: "row", path: codePath, row: symbolName(symbol) });
+    }
+  };
 }
 
 /**
@@ -245,12 +308,8 @@ export async function emitWordsAt(reader: HistoryPackReader, step: number, named
   }
 }
 
-function end(codePath: string, symbol?: string): string {
-  return symbol === undefined ? codePath : `${codePath}#${symbol}`;
-}
-
-function linkWords(link: RowLink): string {
-  return `${end(link.from, link.fromSymbol)} -> ${end(link.to, link.toSymbol)}  ${link.kind}${link.count > 1 ? ` x${link.count}` : ""}`;
+function linkWords(link: RowLink, naming: NamingAt): string {
+  return `${naming.end(link.from, link.fromSymbol)} -> ${naming.end(link.to, link.toSymbol)}  ${link.kind}${link.count > 1 ? ` x${link.count}` : ""}`;
 }
 
 /** What the entries of a commit reach, by the pathfinder over the graph the commit's shape makes. */

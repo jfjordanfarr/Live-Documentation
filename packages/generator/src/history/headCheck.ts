@@ -26,9 +26,10 @@ import {
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { docsRootWithin } from "@live-documentation/engine/live-docs/discovery";
 import { DEFAULT_AUTHORED_BLOCK, UNSUPPORTED_AUTHORED_BLOCK } from "@live-documentation/engine/live-docs/document";
+import { filesAgainstLastCommit } from "@live-documentation/engine/live-docs/gitUtils";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
-import { historyGit } from "@live-documentation/engine/live-docs/history/git";
+import { HISTORY_GIT_ENVIRONMENT } from "@live-documentation/engine/live-docs/history/git";
 import { compareLinks, linksOf, type FileRows, type RowLink, type Rows } from "@live-documentation/engine/live-docs/history/rows";
 import type { Shape } from "@live-documentation/engine/live-docs/history/shape";
 import { excluded } from "@live-documentation/engine/live-docs/relatedDocs";
@@ -52,15 +53,31 @@ export async function workspaceScanGraph(
   return readLiveDocGraph({ workspaceRoot, config });
 }
 
+/** How the workspace's files stand against the commit the history ends at, outside Live Documentation's own outputs. */
+export interface WorkingTreeAtHead {
+  /** No file is known to differ from the commit: none changed, none new, none gone. */
+  clean: boolean;
+  /** Files whose bytes differ and that git stores in another form than their bytes, each with why it was not compared. */
+  notCompared: Map<string, string>;
+}
+
 /**
- * True when the workspace's working tree has no uncommitted or untracked changes relative to `HEAD` outside
- * Live Documentation's own derived outputs (`<root>/scan.fpk`, `<root>/cache/`, `<root>/history/`).
+ * How the workspace's working tree stands against `HEAD`, outside Live Documentation's own derived outputs
+ * (`<root>/scan.fpk`, `<root>/cache/`, `<root>/history/`), found by reading its files: git is asked what the commit
+ * holds and reads none of them (`filesAgainstLastCommit`). Until 2026-12-16 this asked `git status`, which has git
+ * compare the folder's files and so can start a program the folder names.
+ *
+ * A file git stores through a filter (as Git LFS stores a pointer), in another encoding, or with an `$Id$` line
+ * rewritten cannot be compared without running what the folder names. Such a file whose bytes differ from the stored
+ * ones is listed as not compared, with why, apart from the files known to differ.
+ *
+ * `workspaceRoot` is the repository's top level, as the history command requires of the folder it is given.
  */
-export async function workingTreeCleanAtHead(
+export async function workingTreeAtHead(
   workspaceRoot: string,
   config: Pick<LiveDocumentationConfig, "root">
-): Promise<boolean> {
-  const status = await historyGit(["-C", workspaceRoot, "status", "--porcelain=v1", "-z", "--untracked-files=all"], { cwd: workspaceRoot });
+): Promise<WorkingTreeAtHead> {
+  const against = await filesAgainstLastCommit(workspaceRoot, { env: HISTORY_GIT_ENVIRONMENT });
   const docsRoot = docsRootWithin(workspaceRoot, config);
   const derivedScan = docsRoot !== undefined ? `${docsRoot}/scan.fpk` : undefined;
   const derivedCache = docsRoot !== undefined ? `${docsRoot}/cache/` : undefined;
@@ -69,19 +86,24 @@ export async function workingTreeCleanAtHead(
     file === derivedScan
     || (derivedCache !== undefined && (file === derivedCache.slice(0, -1) || file.startsWith(derivedCache)))
     || (derivedHistory !== undefined && (file === derivedHistory.slice(0, -1) || file.startsWith(derivedHistory)));
+  return {
+    clean: [...against.changed].every(isDerivedOutput),
+    notCompared: new Map([...against.notCompared].filter(([file]) => !isDerivedOutput(file)))
+  };
+}
 
-  const fields = status.split("\0");
-  for (let index = 0; index < fields.length; index += 1) {
-    const entry = fields[index];
-    if (entry === "") continue;
-    const file = entry.slice(3);
-    if (!isDerivedOutput(file)) return false;
-    if (/^[RC]|^.[RC]/u.test(entry)) {
-      index += 1;
-      if (fields[index] && !isDerivedOutput(fields[index])) return false;
-    }
-  }
-  return true;
+/**
+ * True when every file of the workspace's working tree is known to stand as `HEAD` holds it, outside Live
+ * Documentation's own derived outputs ({@link workingTreeAtHead}): none changed, none new, none gone, and none that
+ * could not be compared. The check at the head holds a scan of the working files to the history of the commit, so a
+ * file that may differ from the commit is one the check cannot answer for.
+ */
+export async function workingTreeCleanAtHead(
+  workspaceRoot: string,
+  config: Pick<LiveDocumentationConfig, "root">
+): Promise<boolean> {
+  const tree = await workingTreeAtHead(workspaceRoot, config);
+  return tree.clean && tree.notCompared.size === 0;
 }
 
 /** A moment of the history, as replayed: its shape and its rows. */

@@ -77,7 +77,7 @@ describe("refusals the blind readers made", () => {
     ["wires-n0-with-first", (f) => change(f, 5, () => ({ raw: Buffer.from([1, 1, 1, 0, 0, 2]) })), /the wires has 1 bytes after its last fact/u],
     ["wires-self", (f) => change(f, 5, () => ({ raw: Buffer.from([1, 0, 1, 0, 0]) })), /a wire of file 0 names file 0/u],
     ["head-version-2", (f) => change(f, 1, (h) => ({ raw: Buffer.concat([Buffer.from([2]), h.raw.subarray(1)]) })), /version is 2/u],
-    ["head-version-5", (f) => change(f, 1, (h) => ({ raw: Buffer.concat([Buffer.from([5]), h.raw.subarray(1)]) })), /version is 5/u],
+    ["head-version-6", (f) => change(f, 1, (h) => ({ raw: Buffer.concat([Buffer.from([6]), h.raw.subarray(1)]) })), /version is 6/u],
     ["head-count-1", (f) => change(f, 1, () => ({ count: 1 })), /the first section is not the head/u],
     ["kind-7", (f) => [...f.slice(0, at(f, 4)), { kind: 7, count: 0, raw: new Uint8Array(0) }, ...f.slice(at(f, 4))], /a section of kind 7/u],
     ["strings-count-0", (f) => [...f.slice(0, at(f, 2)), { kind: 2, count: 0, raw: new Uint8Array(0) }, ...f.slice(at(f, 2))], /a section of no strings/u],

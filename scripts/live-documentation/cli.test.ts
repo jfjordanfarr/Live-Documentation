@@ -10,7 +10,16 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { invocationFolder, nearestConfiguredFolder, readConfiguration } from "./cli";
+import {
+  formatHelpCommand,
+  getCommandInvocation,
+  invocationFolder,
+  isDirectEntry,
+  nearestConfiguredFolder,
+  packageVersion,
+  readConfiguration,
+  setCommandInvocation
+} from "./cli";
 
 const folders: string[] = [];
 
@@ -159,5 +168,35 @@ describe("nearestConfiguredFolder", () => {
     folders.push(bare);
     fs.mkdirSync(path.join(bare, "sub", ".live-documentation.config.json"), { recursive: true });
     expect(nearestConfiguredFolder(path.join(bare, "sub"))).toBeUndefined();
+  });
+});
+
+describe("standalone CLI helpers", () => {
+  it("resolves workspace package versions via Node module resolution", async () => {
+    expect(await packageVersion("engine")).toMatch(/^\d+\.\d+\.\d+/u);
+    expect(await packageVersion("generator")).toMatch(/^\d+\.\d+\.\d+/u);
+  });
+
+  it("identifies direct script entry without firing when bundled into live-documentation.cjs or imported by tests", () => {
+    expect(isDirectEntry("lint.ts", "/repo/scripts/live-documentation/lint.ts")).toBe(true);
+    expect(isDirectEntry("lint.ts", "file:///repo/scripts/live-documentation/lint.ts")).toBe(true);
+    expect(isDirectEntry("lint.ts", "/repo/dist/cli/live-documentation.cjs")).toBe(false);
+    expect(isDirectEntry("lint.ts", "/usr/local/bin/live-documentation")).toBe(false);
+    expect(isDirectEntry("lint.ts", "/repo/node_modules/vitest/dist/workers/forks.js")).toBe(false);
+    expect(isDirectEntry("lint.ts", undefined)).toBe(false);
+  });
+
+  it("formats --help hints according to whether a standalone invocation is active", () => {
+    try {
+      setCommandInvocation(null);
+      expect(getCommandInvocation()).toBeNull();
+      expect(formatHelpCommand("live-documentation:lint")).toBe("npm run live-documentation:lint -- --help");
+
+      setCommandInvocation("live-documentation scan lint");
+      expect(getCommandInvocation()).toBe("live-documentation scan lint");
+      expect(formatHelpCommand("live-documentation:lint")).toBe("live-documentation scan lint --help");
+    } finally {
+      setCommandInvocation(null);
+    }
   });
 });

@@ -25,6 +25,7 @@ import { NODE_HUB } from "./wire-gathering";
 
 /** A link of the graph between two file cards on screen that the picture draws no wire for. */
 export interface UndrawnLink {
+  referenceCount?: number;
   /** The file that uses. */
   sourceId: string;
   /** The file that offers. */
@@ -43,11 +44,13 @@ export interface UndrawnLink {
  * no pair of cards and make no line.
  */
 export function pairLines(undrawn: readonly UndrawnLink[]): LocalEdge[] {
-  const pairs = new Map<string, LocalEdge & { gathered: number; standsFor: Array<Pick<LocalEdge, "sourceSymbol" | "targetSymbol">> }>();
+  const pairs = new Map<string, LocalEdge & { gathered: number; standsFor: Array<NonNullable<LocalEdge["standsFor"]>[number]> }>();
   for (const link of undrawn) {
     if (link.sourceId === link.targetId) continue;
     const key = JSON.stringify([link.targetId, link.sourceId]);
-    const ends = { sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol };
+    const ends = { sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol,
+      ...(link.referenceCount && link.referenceCount > 1 ? { referenceCount: link.referenceCount } : {}),
+      ...(link.kind === "related-doc" || link.kind === "cited-by" ? { kind: link.kind } : {}) };
     const pair = pairs.get(key);
     if (pair) { pair.gathered++; pair.standsFor.push(ends); }
     else pairs.set(key, { sourceId: link.sourceId, targetId: link.targetId, sourceSymbol: NODE_HUB, targetSymbol: NODE_HUB, kind: link.kind, direction: "inbound", gathered: 1, standsFor: [ends] });

@@ -1,7 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
@@ -9,8 +8,9 @@ import { spatialScope, startHops, startOf } from "../../packages/explorer/src/cl
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { expectActionsOf, observeGraph, renderedNodes } from "./force-graph-observation";
+import { linkCode, linkOf } from "./link-state";
 import { framesDuring, recordFrames, restsOn, sweepThrough } from "./pointer-frames";
-import { currentSnapshot } from "./search-bar";
+import { setDisplay } from "./shell-nav";
 
 const GRAPH = "packages/engine/src/live-docs/graph.ts";
 const DOCUMENT = "packages/engine/src/live-docs/document.ts";
@@ -154,9 +154,9 @@ test("a focused URL centers its node, direct clicks pin it, and More opens its d
   // Hit the rendered sphere, not the HTML label, to verify the camera's target.
   const point = await uncover(page, GRAPH);
   await page.mouse.click(point.x, point.y);
-  expect(currentSnapshot(page).selectedNodeId).toBe(GRAPH);
-  expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: GRAPH, symbol: "*" }]);
-  expect(currentSnapshot(page).inspection).toBeNull();
+  expect(linkOf(page).subject).toBe(GRAPH);
+  expect(linkOf(page).pins).toEqual([GRAPH]);
+  expect(linkOf(page).read).toBeNull();
   // Once any actions are offered, in the case's own time as the press of More waited before, they are held to be the
   // file's before More is pressed by its name: the landing of 2026-11-22 found a directory shell's offered here once,
   // and the case said only that graph.ts's More was not found in thirty seconds.
@@ -323,7 +323,7 @@ const SHOWN = { shown: true, held: false, inert: false, hidden: "false", drawn: 
 test("a view leaving is not made inert while it is still drawn, and a view put away is not drawn and is inert", async ({ page }) => {
   // Making a drawn view inert has the browser work out the style of every element in it again: about 180 ms of the
   // press of 3D on this picture's 14,810 elements, paid at the next read of a box (measured 2026-11-22). A view not
-  // drawn costs nothing to make inert, so the order is held here, for a held view and for one the sidebar leaves.
+  // drawn costs nothing to make inert, so the order is held here, for a held view and for one the top bar leaves.
   test.setTimeout(120_000);
   await page.goto(`/?view=local&mode=3d&node=${encodeURIComponent(GRAPH)}`);
   await expectFocused(page, GRAPH);
@@ -339,21 +339,24 @@ test("a view leaving is not made inert while it is still drawn, and a view put a
   expect(await page.evaluate(() => document.querySelector("#view-graph canvas")?.checkVisibility()), "the 3D picture's canvas is not drawn").toBe(false);
   expect(await page.evaluate(VIEW_STATE, "view-map"), "the 2D map, shown").toEqual(SHOWN);
   await expect(page.locator(".perspective-transition")).toHaveCount(0, { timeout: 30_000 });
-  // The sidebar puts a view away the same way: it fades, drawn and not inert, and is put away when the fade is over.
-  // Focus that stood in the map goes to the sidebar's control of the view shown, since a view fading is not inert and
-  // would keep it. (The switch is made without a press on the control, as a link or the address makes one.)
+  // Going out to the board puts the map away the same way: it fades, drawn and not inert, and is put away when the
+  // fade is over. Focus that stood in the map goes to the top bar's control of the place shown, since a view fading is
+  // not inert and would keep it. (The switch is made without a press on the crumb, as a link or the address makes one.)
   const fading = await page.evaluate(() => {
     const view = document.getElementById("view-map")!;
     view.querySelector<HTMLElement>(".node-card button:not([disabled])")!.focus();
     const stood = !!document.activeElement?.closest("#view-map");
-    [...document.querySelectorAll<HTMLButtonElement>(".nav-item[data-view]")].find(each => each.dataset.view !== "map")!.click();
+    const crumb = [...document.querySelectorAll<HTMLButtonElement>("#frame-crumbs .frame-crumb")].find(each => (each.getAttribute("aria-label") ?? each.textContent) === "World Map")!;
+    // Arm browser history just as a real pointer press does before invoking click synchronously to inspect the leaving frame.
+    crumb.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    crumb.click();
     return { shown: view.classList.contains("active"), inert: view.inert, hidden: view.getAttribute("aria-hidden"), drawn: getComputedStyle(view).contentVisibility !== "hidden",
-      focusStoodInTheMap: stood, focusNow: document.activeElement?.matches(".nav-item.active") ? "the sidebar's control of the view shown" : document.activeElement?.closest(".view-container:not(.active)") ? "a view not shown" : document.activeElement === document.body ? "the page" : "elsewhere" };
+      focusStoodInTheMap: stood, focusNow: document.activeElement?.matches('#frame-crumbs [aria-current="location"], #knowledge-center-btn') ? "the top bar's control of the place shown" : document.activeElement?.closest(".view-container:not(.active)") ? "a view not shown" : document.activeElement === document.body ? "the page" : "elsewhere" };
   });
-  expect(fading, "the 2D map, as the sidebar's press returns").toEqual({ shown: false, inert: false, hidden: "true", drawn: true, focusStoodInTheMap: true, focusNow: "the sidebar's control of the view shown" });
+  expect(fading, "the 2D map, as the crumb's press returns").toEqual({ shown: false, inert: false, hidden: "true", drawn: true, focusStoodInTheMap: true, focusNow: "the top bar's control of the place shown" });
   await expect.poll(() => page.evaluate(VIEW_STATE, "view-map"), { message: "the 2D map, its fade over" }).toEqual(PUT_AWAY);
   expect(await page.evaluate(() => document.querySelector("#view-map .node-card")?.checkVisibility()), "the 2D map's cards are not drawn").toBe(false);
-  await page.locator('.nav-item[data-view="map"]').click();
+  await page.locator("#history-back").click();
   await expect.poll(() => page.evaluate(VIEW_STATE, "view-map"), { message: "the 2D map, shown again" }).toEqual(SHOWN);
   await expect(page.locator(`.node-card.local-focus[data-id="${GRAPH}"]`)).toBeVisible();
 });
@@ -436,13 +439,13 @@ test("search moves focus smoothly, survives filtering, and resizes with its cont
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(`/?view=local&mode=3d&node=${encodeURIComponent(GRAPH)}`);
   await expectFocused(page, GRAPH);
-  await page.keyboard.press("Control+p");
+  await page.keyboard.press("Control+k");
   await expect(page.locator("#search-subject")).toBeFocused();
   await page.keyboard.type("document.ts");
   await page.locator(`#search-subject-results .search-row--file:has(.search-row-context:text-is("${DOCUMENT}"))`).click();
   await expectFocused(page, DOCUMENT);
   await expect(page.locator(".pin-tray-toggle"), "a chosen file is pinned").toHaveText("1 pin");
-  await page.locator("#filter-toggle-tests").uncheck();
+  await setDisplay(page, "tests", false);
   await expectFocused(page, DOCUMENT);
   await page.setViewportSize({ width: 1100, height: 800 });
   await expectFocused(page, DOCUMENT);
@@ -457,13 +460,12 @@ test("direct labels release independent pins, preserve required neighbors, and s
   await observeGraph(page);
   const file = "Portal/Services/GatewayClient.cs", solution = "Estate.sln";
   // With Group Wrappers Off (1 hop), the file's neighbours stand as spheres of their own.
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: { forceGraph: { groupWrappers: "off" } },
-    pinSet: { entries: [{ nodeId: file, symbol: "*" }, { nodeId: solution, symbol: "*" }] } })}`);
+  await page.goto(`/samples/estate/?s=${linkCode({ start: "room", settings: { forceGraph: { groupWrappers: "off" } }, held: [file, solution] })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const label = (id: string) => page.locator(`.force-graph-label[data-node-id="${id}"], .force-graph-focus[data-node-id="${id}"]`);
   await expect(label(solution)).toHaveAttribute("aria-pressed", "true");
   await label(solution).click();
-  expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: file, symbol: "*" }]);
+  expect(linkOf(page).pins).toEqual([file]);
   // The pointer's preview still owns the released label until it leaves; then the released seed is dimmed as the frontier.
   const away = await emptyPoint(page);
   await page.mouse.move(away.x, away.y);
@@ -473,7 +475,7 @@ test("direct labels release independent pins, preserve required neighbors, and s
     await shared.goto(page.url());
     await shared.getByRole("button", { name: "2D", exact: true }).click();
     await expect(shared.locator(`.node-card[data-id="${file}"] .local-file-pin`)).toHaveAttribute("aria-pressed", "true");
-    expect(currentSnapshot(shared).pinSet.entries).toEqual(currentSnapshot(page).pinSet.entries);
+    expect(linkOf(shared).pins).toEqual(linkOf(page).pins);
   } finally { await shared.close(); }
   // A needed neighbor stays visible after withdrawing its own pin, and keyboard activation is the same toggle. A
   // neighbour is named at rest only when its sphere draws large enough (2026-11-02), so it is hovered to be named.
@@ -487,17 +489,17 @@ test("direct labels release independent pins, preserve required neighbors, and s
   await expect(label(neighbor)).toHaveAttribute("aria-pressed", "true");
   await label(neighbor).press("Enter");
   await expect(label(neighbor)).toHaveAttribute("aria-pressed", "false");
-  expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: file, symbol: "*" }]);
+  expect(linkOf(page).pins).toEqual([file]);
   expect((await renderedNodes(page)).some(node => node.id === neighbor)).toBe(true);
 });
 
 test("a second directory click withdraws discovery without retaining its subtree", async ({ page }) => {
   test.setTimeout(60_000);
   await observeGraph(page);
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", layout: { forceGraph: { groupWrappers: "off" } } })}`);
+  await page.goto(`/samples/estate/?s=${linkCode({ start: "room", room: "structure", settings: { forceGraph: { groupWrappers: "off" } } })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   // A hub not asked about is named at rest only when it draws large enough (2026-11-02): hovering it names it.
-  // If the 3D star places Contracts behind Scan root or its label pill along the initial +Z ray, orbit slightly to expose it.
+  // If the 3D star places Contracts behind the scanned folder or its label pill along the initial +Z ray, orbit slightly to expose it.
   const label = page.locator('.force-graph-label[data-node-id="directory:Contracts"]');
   let hub = (await renderedNodes(page)).find(node => node.id === "directory:Contracts")!;
   await page.mouse.move(hub.x, hub.y);
@@ -514,13 +516,13 @@ test("a second directory click withdraws discovery without retaining its subtree
     await page.mouse.move(hub.x, hub.y);
   }
   await label.click();
-  expect(currentSnapshot(page).discovery).toEqual({ kind: "directory", directory: "Contracts" });
-  expect(currentSnapshot(page).openDirectories.size).toBe(0);
+  expect(linkOf(page).found).toEqual("Contracts/");
+  expect(linkOf(page).openFolders.length).toBe(0);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   await label.click();
-  expect(currentSnapshot(page).discovery).toBeUndefined();
-  expect(currentSnapshot(page).inspection).toBeNull();
-  expect(currentSnapshot(page).openDirectories.size).toBe(0);
+  expect(linkOf(page).found).toBeUndefined();
+  expect(linkOf(page).read).toBeNull();
+  expect(linkOf(page).openFolders.length).toBe(0);
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/);
 });
 
@@ -593,7 +595,7 @@ test("keyboard More keeps its sphere's controls available until Escape restores 
   await expect(more).toBeFocused();
   expect(await more.evaluate(element => element.matches(":focus-visible"))).toBe(true);
   await page.mouse.move(30, 50);
-  const before = currentSnapshot(page);
+  const before = linkOf(page);
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu", { name: "Item actions" });
   await expect(menu).toBeVisible();
@@ -604,7 +606,7 @@ test("keyboard More keeps its sphere's controls available until Escape restores 
   await expect(menu).toBeHidden();
   await expect(more).toBeVisible();
   await expect(more).toBeFocused();
-  expect(currentSnapshot(page)).toEqual(before);
+  expect(linkOf(page)).toEqual(before);
 });
 
 test("mouse Unpin releases hover attention; real keyboard focus previews without retaining the file", async ({ page }) => {
@@ -612,12 +614,11 @@ test("mouse Unpin releases hover attention; real keyboard focus previews without
   await observeGraph(page);
   const subject = "Portal/Services/GatewayClient.cs";
   const retained = "Portal/Models/PaymentResultModel.cs";
-  await page.goto(`/samples/estate/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: subject,
-    pinSet: { entries: [{ nodeId: retained, symbol: "*" }] }
+  await page.goto(`/samples/estate/?s=${linkCode({
+    start: "cards",
+    room: "flow",
+    subject,
+    held: [retained]
   })}`);
   await expect(page.locator(".local-placed")).toBeVisible();
   await page.getByRole("button", { name: "3D", exact: true }).click();
@@ -640,10 +641,10 @@ test("mouse Unpin releases hover attention; real keyboard focus previews without
   const afterIds = (await renderedNodes(page)).map(node => node.id).sort();
   expect(afterIds).toContain(retained);
   expect(afterIds.length).toBeLessThanOrEqual(initialIds.length);
-  expect(currentSnapshot(page)).toMatchObject({ selectedNodeId: subject, inspection: null, pinSet: { entries: [] } });
+  expect(linkOf(page)).toMatchObject({ subject, read: null, pins: [] });
   await expect(primary).toBeVisible();
   await expect(primary).toBeFocused();
-  const afterUnpin = currentSnapshot(page);
+  const afterUnpin = linkOf(page);
 
   // Tab establishes a new deliberate keyboard preview even though the mouse preview has already ended.
   await page.keyboard.press("Tab");
@@ -657,7 +658,7 @@ test("mouse Unpin releases hover attention; real keyboard focus previews without
   // The new spatial names are also keyboard preview targets. Leave the map's names and controls deliberately.
   await page.getByRole("button", { name: "Fit current scope", exact: true }).focus();
   await expect.poll(leastOpacity).toBeGreaterThan(.25);
-  expect(currentSnapshot(page)).toEqual(afterUnpin);
+  expect(linkOf(page)).toEqual(afterUnpin);
 });
 
 test("dragging a sphere cancels a held action and the release does not inspect or pin it", async ({ page }) => {
@@ -668,7 +669,7 @@ test("dragging a sphere cancels a held action and the release does not inspect o
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const id = "Portal/Models/PaymentResultModel.cs";
   const point = await uncover(page, id);
-  const before = currentSnapshot(page);
+  const before = linkOf(page);
   const beforeWorld = (await renderedNodes(page)).find(node => node.id === id)!.world;
   await page.mouse.move(point.x, point.y);
   await page.mouse.down();
@@ -681,7 +682,7 @@ test("dragging a sphere cancels a held action and the release does not inspect o
   await page.mouse.up();
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/);
   await expect(page.getByRole("menu", { name: "Item actions" })).toBeHidden();
-  expect(currentSnapshot(page)).toEqual(before);
+  expect(linkOf(page)).toEqual(before);
 });
 
 test("a stationary pointer rechecks its sphere when wheel movement changes the camera", async ({ page }) => {
@@ -747,7 +748,7 @@ test("a pointer crossing spheres shows only that they can be pressed; a rest sho
   await sweepThrough(page, [point, { x: target.x + target.width / 2, y: target.y + target.height / 2 }], 6);
   await expect(strip).toHaveAttribute("data-node-id", id);
   await pin.click();
-  expect(currentSnapshot(page).pinSet.entries).toContainEqual({ nodeId: id, symbol: "*" });
+  expect(linkOf(page).pins).toContainEqual(id);
   // The keyboard is deliberate and waits for nothing: the subject's name, given focus from the keyboard, offers its
   // actions on the frame that follows.
   await page.mouse.move(empty.x, empty.y);
@@ -773,8 +774,8 @@ test.describe("touch pointer lifetime", () => {
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/);
     await expect(page.locator("#graph-svg")).toHaveAttribute("data-hovered-node", "false");
     await expect.poll(async () => Math.min(...(await renderedNodes(page)).map(node => node.opacity))).toBeGreaterThan(.25);
-    expect(currentSnapshot(page).inspection).toBeNull();
-    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: id, symbol: "*" }]);
+    expect(linkOf(page).read).toBeNull();
+    expect(linkOf(page).pins).toEqual([id]);
     await input.detach();
   });
 });
@@ -786,7 +787,7 @@ test("hover peeks outside the retained scope, leaving restores it, and clearing 
   await observeGraph(page);
   const subject = "tests/integration/programs/typescript/rosetta/src/helpers.ts";
   // This exact bare-sphere scope oracle excludes directory shells.
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: subject, pinSet: { entries: [{ nodeId: subject, symbol: "*" }] }, filters: { showCode: true, showTests: true, showAssets: true, showDocs: false, showUnsupported: true }, layout: { forceGraph: { groupWrappers: "off" } } })}`);
+  await page.goto(`/?s=${linkCode({ subject, held: [subject], room: "flow", display: { docs: false }, settings: { forceGraph: { groupWrappers: "off" } } })}`);
   // Compressed links carry their own representation; use the public control.
   if (await page.getByRole("button", { name: "3D", exact: true }).getAttribute("aria-pressed") !== "true") {
     await page.getByRole("button", { name: "3D", exact: true }).click();
@@ -866,7 +867,7 @@ test("hover peeks outside the retained scope, leaving restores it, and clearing 
   // nothing faded by attention and the frontier's own dimming (discovery, 2026-10-31).
   await expect.poll(async () => Math.min(...(await renderedNodes(page)).map(node => node.opacity))).toBeGreaterThan(.25);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
-  expect(currentSnapshot(page)).toMatchObject({ pinSet: { entries: [] } });
+  expect(linkOf(page)).toMatchObject({ pins: [] });
   const graph = explorerGraphOf((await (await page.request.get("/explorer-data.json")).json() as StaticExplorerData).graph);
   // The link sets showDocs: false with all other file kinds on: every non-document file is in the picture.
   const data = spatialGraphOf(graph, node => !isDocumentArchetypeLike(node.archetype), [], "flow");

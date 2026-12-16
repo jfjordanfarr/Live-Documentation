@@ -5,14 +5,24 @@ import {
   applySpatialLightingUniforms,
   CLUSTER_EMIT_OPACITY_FLOOR,
   computeClusterLights,
+  computeDoorLights,
   createSpatialLightingUniforms,
+  defocusTreatmentCode,
+  DOOR_BOUNCE_OPACITY_FLOOR,
+  externalDoorwayOpeningCount,
   hasExternalDoorway,
   MAX_CLUSTER_LIGHTS,
+  MAX_DOOR_LIGHTS,
+  MAX_WINDOW_ANCHORS,
+  OPTICAL_DEFOCUS_TREATMENTS,
   SPATIAL_LIGHTING_FRAGMENT,
   spatialLightRig,
   uploadClusterLights,
+  uploadDoorLights,
+  uploadWindowAnchors,
   worldSkyFromDataset,
-  type ClusterLightBody
+  type ClusterLightBody,
+  type DoorwayLightBody
 } from "./forceGraphLighting";
 
 describe("3D spatial perspective lighting (2026-12-07)", () => {
@@ -177,5 +187,132 @@ describe("3D spatial perspective lighting (2026-12-07)", () => {
     expect(SPATIAL_LIGHTING_FRAGMENT).toContain("spCrownCrescent");
     expect(SPATIAL_LIGHTING_FRAGMENT).toContain("spCrispSpec");
     expect(SPATIAL_LIGHTING_FRAGMENT).not.toContain("0.64 * spApical");
+  });
+
+  it("counts distinct served openings per file without collapsing multi-route controllers into one opening", () => {
+    expect(externalDoorwayOpeningCount(undefined)).toBe(0);
+    expect(externalDoorwayOpeningCount({ publicSymbolsExtended: [{ kind: "interface", openings: [] }] })).toBe(0);
+    // Multi-route controller (GET + POST on one file) reports 2 openings rather than collapsing to 1.
+    expect(externalDoorwayOpeningCount({
+      publicSymbolsExtended: [
+        { kind: "method", openings: [{ name: "POST api/payments", kind: "route" }] },
+        { kind: "method", openings: [{ name: "GET api/payments/{paymentId}", kind: "route" }] }
+      ]
+    })).toBe(2);
+    // Duplicate route declaration on the same file deduplicates cleanly.
+    expect(externalDoorwayOpeningCount({
+      publicSymbolsExtended: [
+        { kind: "method", openings: [{ name: "POST api/payments", kind: "route" }] },
+        { kind: "method", openings: [{ name: "POST api/payments", kind: "route" }] }
+      ]
+    })).toBe(1);
+    // SQL scripts count 0 in cube/tile rooms and their actual opening count inside a drum.
+    const sqlNode = { publicSymbolsExtended: [{ kind: "table" }, { kind: "procedure" }] };
+    expect(externalDoorwayOpeningCount(sqlNode, { roomShape: "cube" })).toBe(0);
+    expect(externalDoorwayOpeningCount(sqlNode, { roomShape: "drum" })).toBe(2);
+  });
+
+  it("computes local fluorescent doorway bounce emitters decoupled from rest-frontier dimming, invariant to hover shifts, and capped at 8", () => {
+    expect(computeDoorLights([], GRAPHITE_VIVID, "sun")).toEqual([]);
+    // Hover-isolated clutter (<= 0.20) emits nothing, while resting frontier shell doorways (~0.3116) DO emit!
+    const restFrontierShellDoor: DoorwayLightBody = {
+      x: 120, y: 30, z: -20, radius: 6, r: 0.05, g: 0.35, b: 0.95, opacity: 0.3116
+    };
+    const hoverIsolatedDoor: DoorwayLightBody = {
+      x: -200, y: 10, z: 0, radius: 6, r: 0.05, g: 0.35, b: 0.95, opacity: DOOR_BOUNCE_OPACITY_FLOOR
+    };
+    const lights = computeDoorLights([restFrontierShellDoor, hoverIsolatedDoor], GRAPHITE_VIVID, "sun");
+    expect(lights).toHaveLength(1);
+    expect(lights[0].x).toBeCloseTo(120, 4);
+    expect(lights[0].intensity).toBeGreaterThan(0.4);
+    expect(lights[0].radius).toBeGreaterThanOrEqual(16);
+    expect(lights[0].radius).toBeLessThanOrEqual(76);
+
+    // Hovering one member of a two-door local cluster never shifts its centroid.
+    const restPair: DoorwayLightBody[] = [
+      { x: 0, y: 0, z: 0, radius: 6, r: 0.1, g: 0.4, b: 0.9, opacity: 0.3116 },
+      { x: 10, y: 0, z: 0, radius: 6, r: 0.1, g: 0.4, b: 0.9, opacity: 0.3116 }
+    ];
+    const hoveredPair: DoorwayLightBody[] = [
+      { ...restPair[0], opacity: 0.94 },
+      restPair[1]
+    ];
+    const restCluster = computeDoorLights(restPair, GRAPHITE_VIVID, "sun");
+    const hoverCluster = computeDoorLights(hoveredPair, GRAPHITE_VIVID, "sun");
+    expect(restCluster).toHaveLength(1);
+    expect(hoverCluster).toHaveLength(1);
+    expect(hoverCluster[0].x).toBeCloseTo(restCluster[0].x, 5);
+    expect(hoverCluster[0].intensity).toBeGreaterThan(restCluster[0].intensity);
+
+    // Paper keeps doorway bounce restrained relative to dark palettes; moon hue differs from sun.
+    const paperLights = computeDoorLights([restFrontierShellDoor], PAPER, "sun");
+    const moonLights = computeDoorLights([restFrontierShellDoor], MOONLIT_INK, "moon");
+    expect(paperLights[0].intensity).toBeLessThan(lights[0].intensity);
+    expect(moonLights[0].b).toBeGreaterThan(lights[0].b);
+
+    // Never exceeds MAX_DOOR_LIGHTS even with 16 spread-out doorways.
+    const many = Array.from({ length: 16 }, (_, i) => ({
+      x: (i % 4) * 200, y: Math.floor(i / 4) * 200, z: 0, radius: 6, r: 0.2, g: 0.5, b: 0.9, opacity: 0.94
+    }));
+    expect(computeDoorLights(many, GRAPHITE_VIVID, "sun").length).toBeLessThanOrEqual(MAX_DOOR_LIGHTS);
+
+    // Uniform uploads & defocus mode helpers behave cleanly.
+    const uniforms = createSpatialLightingUniforms();
+    uploadDoorLights(uniforms, lights, true);
+    expect(uniforms.uDoorLightCount.value).toBe(1);
+    expect(uniforms.uDoorLightPosRad.value[0].x).toBeCloseTo(120, 4);
+    uploadDoorLights(uniforms, lights, false);
+    expect(uniforms.uDoorLightCount.value).toBe(0);
+    expect(uniforms.uDoorLightColInt.value[0].w).toBe(0);
+
+    const anchors = Array.from({ length: MAX_WINDOW_ANCHORS + 4 }, (_, i) => ({ x: i * 10, y: 50, z: -100 }));
+    uploadWindowAnchors(uniforms, anchors);
+    expect(uniforms.uWindowCount.value).toBe(MAX_WINDOW_ANCHORS);
+    expect(uniforms.uWindowPos.value[3].x).toBe(30);
+
+    expect(OPTICAL_DEFOCUS_TREATMENTS).toEqual(["clear", "frost", "dof", "dof-pure", "original"]);
+    expect(OPTICAL_DEFOCUS_TREATMENTS.map(defocusTreatmentCode)).toEqual([0, 1, 2, 4, 3]);
+  });
+
+  it("includes continuous window-anchor aiming, dim-receiver rest crown lift, neighbor bounce with olive-drab guard, and switchable defocus modes including pure-optical DoF", () => {
+    expect(DOOR_BOUNCE_OPACITY_FLOOR).toBe(0.20);
+    expect(MAX_DOOR_LIGHTS).toBe(8);
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("uWindowPos");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("normalize(spBestToWin) * 0.85 + spSkyDir * 0.15");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("1.0 - smoothstep(0.34, 0.45, vSpatialOpacity)");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("mix(0.84, 1.00, spDimReceiver)");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("mix(0.62, 0.74, spDimReceiver)");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("uDoorLightPosRad");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("spGreenDom");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("uDefocusMode");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("uFocusPass");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("smoothstep(0.08, 0.32, vSpatialOpacity)");
+    // Pure-optical DoF separates spOriginal (3) from spDofPure (4), keeps full physical opacity with near-lens calm,
+    // skips Step 5 desaturation/dimming, and gently lifts bounce visibility while keeping Paper cap <= 0.28.
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("bool spOriginal = uDefocusMode > 2.5 && uDefocusMode < 3.5;");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("bool spDofPure = uDefocusMode > 3.5;");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("0.92 * spVisGate * spLensCalm");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("if (!spOriginal && !spDofPure && uDimmingActive > 0.5 && vSpatialOpacity < uFocusCutoff)");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("clamp(length(spCleanLight) * 0.30 * spRimLift * spBounceRecv * spEmitterDamp, 0.0, 0.28)");
+    expect(SPATIAL_LIGHTING_FRAGMENT).toContain("1.22 * spRimLift * spBounceRecv * spEmitterDamp");
+  });
+
+  it("keeps dimmed unfocused doorways and clusters physically emitting in pure-optical DoF mode", () => {
+    const dimmedDoor = { x: 100, y: 20, z: -40, radius: 6, r: 0.2, g: 0.6, b: 0.9, opacity: 0.14 };
+    const invisibleDoor = { x: -100, y: 20, z: -40, radius: 6, r: 0.2, g: 0.6, b: 0.9, opacity: 0.005 };
+    expect(computeDoorLights([dimmedDoor, invisibleDoor], GRAPHITE_VIVID, "sun")).toEqual([]);
+    const pureDoors = computeDoorLights([dimmedDoor, invisibleDoor], GRAPHITE_VIVID, "sun", MAX_DOOR_LIGHTS, { pureOptical: true });
+    expect(pureDoors).toHaveLength(1);
+    expect(pureDoors[0].x).toBeCloseTo(100, 4);
+    expect(pureDoors[0].intensity).toBeGreaterThan(0.8);
+
+    const dimmedCluster = [
+      { x: 50, y: 10, z: 20, radius: 6, r: 0.1, g: 0.5, b: 0.9, opacity: 0.14 },
+      { x: 58, y: 12, z: 24, radius: 6, r: 0.1, g: 0.5, b: 0.9, opacity: 0.14 }
+    ];
+    expect(computeClusterLights(dimmedCluster)).toEqual([]);
+    const pureClusters = computeClusterLights(dimmedCluster, 6, { pureOptical: true });
+    expect(pureClusters).toHaveLength(1);
+    expect(pureClusters[0].intensity).toBeGreaterThan(0.5);
   });
 });

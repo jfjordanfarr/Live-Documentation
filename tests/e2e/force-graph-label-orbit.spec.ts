@@ -1,8 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { linkCode, linkOf } from "./link-state";
 
 /**
  * Pointer drags starting on a 3D `.force-graph-label` or `.force-graph-focus` button
@@ -57,13 +56,12 @@ test("dragging starting on a .force-graph-label or .force-graph-focus orbits the
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
 
   await observeGraph(page);
-  await page.goto(`/samples/estate/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    perspective: "3d",
-    spatialLayout: "flow",
-    selectedNodeId: SUBJECT,
-    layout: { forceGraph: { groupWrappers: "off" } },
-    pinSet: { entries: [{ nodeId: PINNED, symbol: "*" }] }
+  await page.goto(`/samples/estate/?s=${linkCode({
+    start: "room",
+    room: "flow",
+    subject: SUBJECT,
+    settings: { forceGraph: { groupWrappers: "off" } },
+    held: [PINNED]
   })}`);
   await waitSpatialAtRest(page);
   await page.mouse.move(10, 10);
@@ -74,7 +72,7 @@ test("dragging starting on a .force-graph-label or .force-graph-focus orbits the
   await expect(focus).toHaveAttribute("aria-pressed", "false");
 
   // 1. Primary-button drag starting directly on top of a visible .force-graph-label orbits cleanly without unpinning.
-  const pinsBefore = currentSnapshot(page).pinSet.entries;
+  const pinsBefore = linkOf(page).pins;
   const poseBefore = await cameraPose(page);
   const start = await labelCenter(page, label);
   await page.mouse.move(start.x, start.y);
@@ -85,7 +83,7 @@ test("dragging starting on a .force-graph-label or .force-graph-focus orbits the
 
   const poseAfterLabelDrag = await cameraPose(page);
   expect(angleDeg(poseBefore.bearing, poseAfterLabelDrag.bearing), "dragging from .force-graph-label rotates the 3D camera").toBeGreaterThan(8);
-  expect(currentSnapshot(page).pinSet.entries, "orbiting from .force-graph-label does not change the pin set").toEqual(pinsBefore);
+  expect(linkOf(page).pins, "orbiting from .force-graph-label does not change the pin set").toEqual(pinsBefore);
   await expect(label).toHaveAttribute("aria-pressed", "true");
 
   // 2. Dragging out past the threshold and releasing back over the same label still suppresses click activation.
@@ -96,7 +94,7 @@ test("dragging starting on a .force-graph-label or .force-graph-focus orbits the
   await page.mouse.move(startLoop.x, startLoop.y, { steps: 6 });
   await page.mouse.up();
   await page.waitForTimeout(250);
-  expect(currentSnapshot(page).pinSet.entries, "returning over the label after dragging still suppresses click").toEqual(pinsBefore);
+  expect(linkOf(page).pins, "returning over the label after dragging still suppresses click").toEqual(pinsBefore);
   // Clear pointer hover off `label` so hover emphasis does not hide `focus` before step 3.
   await page.mouse.move(10, 10);
   await expect(page.locator("#graph-svg")).not.toHaveAttribute("data-hovered-node", "true");
@@ -112,24 +110,24 @@ test("dragging starting on a .force-graph-label or .force-graph-focus orbits the
 
   const poseAfterFocusDrag = await cameraPose(page);
   expect(angleDeg(poseBeforeFocusDrag.bearing, poseAfterFocusDrag.bearing), "dragging from .force-graph-focus rotates the 3D camera").toBeGreaterThan(8);
-  expect(currentSnapshot(page).pinSet.entries, "orbiting from .force-graph-focus does not pin the subject").toEqual(pinsBefore);
+  expect(linkOf(page).pins, "orbiting from .force-graph-focus does not pin the subject").toEqual(pinsBefore);
   await expect(focus).toHaveAttribute("aria-pressed", "false");
 
   // 4. Clicking that same .force-graph-label without dragging still toggles (unpins) the node.
   const clickPt = await labelCenter(page, label);
   await page.mouse.click(clickPt.x, clickPt.y);
-  await expect.poll(() => currentSnapshot(page).pinSet.entries).toEqual([]);
+  await expect.poll(() => linkOf(page).pins).toEqual([]);
   await waitSpatialAtRest(page);
 
   // 5. Clicking .force-graph-focus without dragging still pins the subject, and Enter toggles it back off.
   const focusClickPt = await labelCenter(page, focus);
   await page.mouse.click(focusClickPt.x, focusClickPt.y);
-  await expect.poll(() => currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: SUBJECT, symbol: "*" }]);
+  await expect.poll(() => linkOf(page).pins).toEqual([SUBJECT]);
   await expect(focus).toHaveAttribute("aria-pressed", "true");
   await waitSpatialAtRest(page);
   await focus.focus();
   await page.keyboard.press("Enter");
-  await expect.poll(() => currentSnapshot(page).pinSet.entries).toEqual([]);
+  await expect.poll(() => linkOf(page).pins).toEqual([]);
   await expect(focus).toHaveAttribute("aria-pressed", "false");
 
   expect(errors).toEqual([]);
@@ -141,11 +139,10 @@ test("in default Skin mode, dragging on a shell label or popped wrap-back chip o
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
 
   await observeGraph(page);
-  await page.goto(`/samples/estate/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    perspective: "3d",
-    spatialLayout: "flow",
-    openDirectories: new Set(["Portal"])
+  await page.goto(`/samples/estate/?s=${linkCode({
+    start: "room",
+    room: "flow",
+    held: ["Portal/"]
   })}`);
   await waitSpatialAtRest(page);
   await page.mouse.move(10, 10);
@@ -198,13 +195,12 @@ test("right-drag starting on a .force-graph-label pans without opening a menu, w
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
 
   await observeGraph(page);
-  await page.goto(`/samples/estate/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    perspective: "3d",
-    spatialLayout: "flow",
-    selectedNodeId: SUBJECT,
-    layout: { forceGraph: { groupWrappers: "off" } },
-    pinSet: { entries: [{ nodeId: PINNED, symbol: "*" }] }
+  await page.goto(`/samples/estate/?s=${linkCode({
+    start: "room",
+    room: "flow",
+    subject: SUBJECT,
+    settings: { forceGraph: { groupWrappers: "off" } },
+    held: [PINNED]
   })}`);
   await waitSpatialAtRest(page);
   await page.mouse.move(10, 10);

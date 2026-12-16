@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
+import { type LinkAsk, linkCode, rowAddress } from "./link-state";
+import { openKey } from "./shell-nav";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 /**
@@ -14,8 +15,10 @@ import { AT_READING_SIZE, localMapStill } from "./still-picture";
  * a card's border; and each sample of the 2D legend is drawn in the colours and at the strength of the mark it names.
  */
 const payment = "PaymentService/PaymentService.cs";
-const estate = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `/samples/estate/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: payment, ...extra
+const estate = (extra: LinkAsk = {}): string => `/samples/estate/?s=${linkCode({
+  start: "cards",
+  subject: payment,
+  ...extra
 })}`;
 // A file of this repository whose card is test-backed, with few neighbours.
 const wordSeams = "packages/explorer/src/client/views/localView/word-seams.ts";
@@ -60,7 +63,7 @@ test("a card's text stands in three tones, names leading the prose, each legible
   });
   // Use an annotated file (word-seams.ts) that has both authored Purpose prose and described symbols; unannotated
   // estate files omit the empty .local-reading-purpose block (2026-11-24).
-  await open(page, `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: wordSeams })}`, wordSeams);
+  await open(page, `/?s=${linkCode({ start: "cards", subject: wordSeams })}`, wordSeams);
   const card = `.node-card[data-id="${wordSeams}"]`;
   const tones = {
     file: await toneOf(page, `${card} .local-file-name-text`),
@@ -113,7 +116,7 @@ test("zoomed far out, wires keep their resting opacity without any glow", async 
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
-  await open(page, estate({ pinSet: { entries: [{ nodeId: payment, symbol: "PaymentService" }] } }), payment);
+  await open(page, estate({ held: [rowAddress(payment, "PaymentService")] }), payment);
   await zoomOut(page, 7);
   const drawn = (await wires(page)).filter(wire => !wire.classes.includes("bundle-run"));
   expect(drawn.length, "wires remain drawn at far zoom").toBeGreaterThan(0);
@@ -142,7 +145,7 @@ test("an opened directory's outline can be seen against the map, is no stronger 
 
 /** This repository's folder grid of the client directory, which holds cards of every kind of backing, none the subject. */
 async function openClientGrid(page: Page): Promise<void> {
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set(["packages/explorer/src/client"]) })}`);
+  await page.goto(`/?s=${linkCode({ start: "cards", held: ["packages/explorer/src/client/"] })}`);
   await page.locator("#map-container .node-card.test-backed").first().waitFor({ timeout: 60_000 });
   await localMapStill(page);
   await page.mouse.move(700, 880);
@@ -184,9 +187,11 @@ const backingSamples = (page: Page) => page.evaluate(() => {
 
 test("each sample of the 2D legend is drawn as the mark it names", async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: wordSeams })}`);
+  await page.goto(`/?s=${linkCode({ start: "cards", subject: wordSeams })}`);
   await page.locator(`.node-card[data-id="${wordSeams}"]`).waitFor({ timeout: 60_000 });
   await localMapStill(page);
+  // The legend's samples are measured as drawn, so the key that holds them stands open.
+  await openKey(page);
   await page.mouse.move(700, 880);
   await page.waitForTimeout(300);
   const read = await page.evaluate(() => {

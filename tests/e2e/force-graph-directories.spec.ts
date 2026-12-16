@@ -1,23 +1,23 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { SpatialLayout } from "../../packages/explorer/src/client/types";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { folderAddress, type LinkAsk, linkCode, linkOf } from "./link-state";
 import { restsOn } from "./pointer-frames";
+import { closeTuning, openTuning } from "./shell-nav";
 import { localMapSettled } from "./still-picture";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-const entry = (spatialLayout: SpatialLayout, extra: Partial<typeof DEFAULT_SNAPSHOT> = {}) => `/samples/estate/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  perspective: "3d",
-  spatialLayout,
-  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
+const entry = (spatialLayout: SpatialLayout, extra: LinkAsk = {}) => `/samples/estate/?s=${linkCode({
+  start: "room",
+  room: spatialLayout,
+  display: { assets: false, docs: false },
   ...extra
 })}`;
 
 /** The whole estate: the root opened asks about every file, in either layout (discovery, 2026-10-31). */
-const whole = { openDirectories: new Set([""]) };
+const whole = { held: ["."] };
 
 type Rendered = Awaited<ReturnType<typeof renderedNodes>>;
 const referenceFacts = (links: Awaited<ReturnType<typeof renderedLinks>>) => links
@@ -51,14 +51,14 @@ test("the structure layout preserves files, uses uniform directory junctions, an
   test.setTimeout(90_000); // Two complete settlings of the native simulation and a hover search.
   await observeGraph(page);
   // Uniform junctions and subtree membership are the explicit bare-hub representation.
-  await page.goto(entry("flow", { ...whole, layout: { forceGraph: { groupWrappers: "off" } } }));
+  await page.goto(entry("flow", { ...whole, settings: { forceGraph: { groupWrappers: "off" } } }));
   // Uniform directory size is physical, with the same perspective treatment as files. Read the actual rendered
   // radii under explicit perspective sizing so different depths do not disguise unequal directory geometry.
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   const resistance = page.getByRole("slider", { name: /Node Zoom Resistance/ });
   await resistance.press("Home");
   await expect(resistance).toHaveValue("0");
-  await page.getByText("Tuning", { exact: true }).click();
+  await closeTuning(page);
   const graph = page.locator("#graph-svg");
   await expect(graph).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const network = await renderedNodes(page);
@@ -140,7 +140,7 @@ test("the structure layout preserves files, uses uniform directory junctions, an
   await expect.poll(async () => (await renderedLinks(page)).filter(link => link.kind !== "containment" && link.visible).length).toBe(0);
 
   // The choice rides the address as a step in the history and comes back with Back.
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s")!).spatialLayout).toBe("structure");
+  expect(linkOf(page).room).toBe("structure");
   await page.goBack();
   await expect(page.getByRole("button", { name: "Flow", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => (await renderedNodes(page)).filter(node => node.directory !== undefined).length).toBe(0);
@@ -152,7 +152,7 @@ test("a directory hub inspects, its Open action frames its members, and the shar
   test.setTimeout(45_000);
   await observeGraph(page);
   // A bare hub inspects; a Skin frontier cell instead opens its directory.
-  await page.goto(entry("structure", { layout: { forceGraph: { groupWrappers: "off" } } }));
+  await page.goto(entry("structure", { settings: { forceGraph: { groupWrappers: "off" } } }));
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const frame = (await page.locator("#graph-svg canvas").boundingBox())!;
   const nodes = await renderedNodes(page);
@@ -174,9 +174,9 @@ test("a directory hub inspects, its Open action frames its members, and the shar
   const directory = chosen!.directory!;
   await page.mouse.click(chosen!.x, chosen!.y);
   await expect(page.locator("#detail-panel")).toHaveClass(/visible/);
-  const inspected = decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-  expect(inspected.inspection).toEqual({ kind: "directory", directory });
-  expect(inspected.openDirectories.size, "inspecting a hub does not open it").toBe(0);
+  const inspected = linkOf(page);
+  expect(inspected.read).toEqual(folderAddress(directory));
+  expect(inspected.openFolders.length, "inspecting a hub does not open it").toBe(0);
   await page.getByRole("button", { name: "Close details", exact: true }).click();
   // Closing evidence keeps the discovered directory neighborhood independently of whole-directory retention.
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
@@ -214,9 +214,9 @@ test("a directory hub inspects, its Open action frames its members, and the shar
   await expect(page.getByRole("button", { name: "Structure", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: `Release directory ${directory}`, exact: true }).click();
   await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
-  const snapshot = decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-  expect(snapshot.openDirectories.size).toBe(0);
-  expect(snapshot.discovery).toEqual({ kind: "directory", directory });
+  const snapshot = linkOf(page);
+  expect(snapshot.openFolders.length).toBe(0);
+  expect(snapshot.found).toEqual(folderAddress(directory));
   // Release removes the whole-directory retention; discovery still stands until Clear or a new exploration.
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   await expect.poll(async () => Math.min(...(await renderedNodes(page)).map(node => node.opacity))).toBeGreaterThan(.25);
@@ -232,15 +232,13 @@ for (const representation of ["bare spheres", "default Skin"] as const) {
     await observeGraph(page);
     const directory = "Portal/Models";
     const file = "Contracts/IPaymentService.cs";
-    await page.goto(`/samples/estate/?s=${compressSnapshot({
-      ...DEFAULT_SNAPSHOT,
-      perspective: "3d",
-      spatialLayout: "structure",
-      selectedNodeId: file,
-      pinSet: { entries: [{ nodeId: file, symbol: "*" }] },
-      openDirectories: new Set([directory]),
-      ...(representation === "bare spheres" ? { layout: { forceGraph: { groupWrappers: "off" } } } : {}),
-      filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }
+    await page.goto(`/samples/estate/?s=${linkCode({
+      start: "room",
+      room: "structure",
+      subject: file,
+      held: [file, folderAddress(directory)],
+      ...(representation === "bare spheres" ? { settings: { forceGraph: { groupWrappers: "off" } } } : {}),
+      display: { assets: false, docs: false }
     })}`);
     await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
     const nodes = await renderedNodes(page);
@@ -295,14 +293,12 @@ test("wheel zoom stays anchored on the orbit pivot after manually panning away f
   await observeGraph(page);
   const directory = "Portal/Models";
   const file = "Contracts/IPaymentService.cs";
-  await page.goto(`/samples/estate/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    perspective: "3d",
-    spatialLayout: "structure",
-    selectedNodeId: file,
-    pinSet: { entries: [{ nodeId: file, symbol: "*" }] },
-    openDirectories: new Set([directory]),
-    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }
+  await page.goto(`/samples/estate/?s=${linkCode({
+    start: "room",
+    room: "structure",
+    subject: file,
+    held: [file, folderAddress(directory)],
+    display: { assets: false, docs: false }
   })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const framed = (await renderedNodes(page)).find(node => node.directory === directory)!;
@@ -349,7 +345,7 @@ test("wheel zoom stays anchored on the orbit pivot after manually panning away f
 test("switching from a single file into 3D Structure at 1 hop shows its parent directory, siblings, and child folder bubble", async ({ page }) => {
   test.setTimeout(60_000);
   await observeGraph(page);
-  await page.goto(entry("structure", { selectedNodeId: "PaymentService/PaymentService.cs" }));
+  await page.goto(entry("structure", { subject: "PaymentService/PaymentService.cs" }));
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const ids = (await renderedNodes(page)).map(node => node.id);
   expect(ids).toContain("PaymentService/PaymentService.cs");

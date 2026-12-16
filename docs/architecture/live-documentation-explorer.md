@@ -33,7 +33,7 @@ Portrait slot cards, tap-to-read descriptions, fixed map-space boxes, and pure-G
 
 ### Competing layout preferences
 
-2D Network Simplex placement, pre-picture/continuing search (`8 / 0.1`), and 3D conservative physics live in [2D Local Map](explorer-2d-local-map.md#2-layered-layout-pipeline-flow) and [3D Local Map](explorer-3d-local-map.md#4-conservative-physics-barnes-hut-approximation-and-pacing). Surviving Tuning controls (after the 2026-12-06 retirement of 20 settled controls and legacy `Compact`/`Relaxed` presets) are inventoried in [Explorer Shell](explorer-shell.md#5-display-filters-and-surviving-tuning-controls).
+2D Network Simplex placement, pre-picture/continuing search (`8 / 0.1`), and 3D conservative physics live in [2D Local Map](explorer-2d-local-map.md#2-layered-layout-pipeline-flow) and [3D Local Map](explorer-3d-local-map.md#4-conservative-physics-barnes-hut-approximation-and-pacing). Surviving Tuning controls (after the 2026-12-06 retirement of 20 settled controls and legacy `Compact`/`Relaxed` presets) are inventoried in [Explorer Shell](explorer-shell.md#5-segmented-key-appearance-show-legend-and-surviving-tuning-controls).
 
 ### Which way the 2D picture reads: the mirror (2026-11-22)
 

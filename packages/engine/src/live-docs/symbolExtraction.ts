@@ -12,6 +12,7 @@
 import ts from "typescript";
 
 import path from "../tooling/enginePath";
+import { reducedParameterList, UNSPELLED_TYPE } from "./address";
 import { isClassicScript, scriptGlobals } from "./classicScripts";
 import type { PublicSymbolEntry, TypeReference } from "./coreTypes";
 import {
@@ -137,7 +138,8 @@ export function collectExportedSymbols(sourceFile: ts.SourceFile): PublicSymbolE
         isDefault: hasDefaultModifier(statement),
         documentation: extractJsDocDocumentation(statement),
         location: getNodeLocation(statement.name ?? statement, sourceFile),
-        typeReferences: typeRefs.length > 0 ? typeRefs : undefined
+        typeReferences: typeRefs.length > 0 ? typeRefs : undefined,
+        reducedParameters: reducedParameterList(reducedParametersOf(statement.parameters), typeParameterNamesOf(statement))
       });
       continue;
     }
@@ -152,7 +154,8 @@ export function collectExportedSymbols(sourceFile: ts.SourceFile): PublicSymbolE
         isDefault: hasDefaultModifier(statement),
         documentation: extractJsDocDocumentation(statement),
         location: getNodeLocation(statement.name ?? statement, sourceFile),
-        typeReferences: typeRefs.length > 0 ? typeRefs : undefined
+        typeReferences: typeRefs.length > 0 ? typeRefs : undefined,
+        reducedParameters: reducedParameterList(undefined, typeParameterNamesOf(statement))
       });
       continue;
     }
@@ -165,7 +168,8 @@ export function collectExportedSymbols(sourceFile: ts.SourceFile): PublicSymbolE
         ...(hasDefaultModifier(statement) ? { isDefault: true } : {}),
         documentation: extractJsDocDocumentation(statement),
         location: getNodeLocation(statement.name, sourceFile),
-        typeReferences: typeRefs.length > 0 ? typeRefs : undefined
+        typeReferences: typeRefs.length > 0 ? typeRefs : undefined,
+        reducedParameters: reducedParameterList(undefined, typeParameterNamesOf(statement))
       });
       continue;
     }
@@ -177,7 +181,8 @@ export function collectExportedSymbols(sourceFile: ts.SourceFile): PublicSymbolE
         kind: "type",
         documentation: extractJsDocDocumentation(statement),
         location: getNodeLocation(statement.name, sourceFile),
-        typeReferences: typeRefs.length > 0 ? typeRefs : undefined
+        typeReferences: typeRefs.length > 0 ? typeRefs : undefined,
+        reducedParameters: reducedParameterList(undefined, typeParameterNamesOf(statement))
       });
       continue;
     }
@@ -640,6 +645,100 @@ function getQualifiedNameText(qualifiedName: ts.QualifiedName): string {
   }
 
   return parts.join(".");
+}
+
+// ============================================================================
+// Reduced parameter lists
+// ============================================================================
+
+/** The names of a declaration's own type parameters, in order. */
+function typeParameterNamesOf(declaration: { typeParameters?: ts.NodeArray<ts.TypeParameterDeclaration> }): string[] {
+  return (declaration.typeParameters ?? []).map((parameter) => parameter.name.text);
+}
+
+/**
+ * Each parameter's type as a row's address may hold it: {@link reducedTypeOf}, with `...` before a rest parameter and
+ * `?` after one that may be left out. A parameter with no declared type is one fixed mark, so a JavaScript function
+ * is told from another of its name by how many parameters it takes and nothing more. A parameter's name, its default
+ * value and its decorators are never read; a declared `this` is no parameter.
+ */
+function reducedParametersOf(parameters: ts.NodeArray<ts.ParameterDeclaration>): string[] {
+  return parameters
+    .filter((parameter) => !(ts.isIdentifier(parameter.name) && parameter.name.text === "this"))
+    .map((parameter) => `${parameter.dotDotDotToken ? "..." : ""}${reducedTypeOf(parameter.type)}${parameter.questionToken || parameter.initializer ? "?" : ""}`);
+}
+
+const KEYWORD_TYPES: ReadonlyMap<ts.SyntaxKind, string> = new Map([
+  [ts.SyntaxKind.AnyKeyword, "any"], [ts.SyntaxKind.UnknownKeyword, "unknown"], [ts.SyntaxKind.NumberKeyword, "number"],
+  [ts.SyntaxKind.BigIntKeyword, "bigint"], [ts.SyntaxKind.ObjectKeyword, "object"], [ts.SyntaxKind.BooleanKeyword, "boolean"],
+  [ts.SyntaxKind.StringKeyword, "string"], [ts.SyntaxKind.SymbolKeyword, "symbol"], [ts.SyntaxKind.VoidKeyword, "void"],
+  [ts.SyntaxKind.UndefinedKeyword, "undefined"], [ts.SyntaxKind.NeverKeyword, "never"]
+]);
+
+/** The last name of a dotted type name: `Models.Record` is `Record`. */
+function lastNameOf(name: ts.EntityName): string {
+  return ts.isIdentifier(name) ? name.text : name.right.text;
+}
+
+/**
+ * A type as a row's address may hold it: names and shape, never the text as written (the security review of
+ * 2026-12-16, section 4, measured on `import("../zzleftout/CanaryLambda").DeclaredLambda`, a literal type, an inline
+ * member and a default value, none of which a scan held before).
+ *
+ * - A named type is the last segment of its name with its type arguments; an `import("…")` type is the name after it
+ *   and never the module it names.
+ * - A literal is its base type (`"internal-eu-prod"` is `string`); a template literal is `string`.
+ * - An inline object type, of whatever members, is `{}`; a function type is `function`.
+ * - Arrays, tuples, unions and intersections keep their shape; `readonly` is not shape.
+ * - Anything else (a `typeof`, a `keyof`, an indexed or conditional type) is the one mark for a type not spelled.
+ */
+function reducedTypeOf(node: ts.TypeNode | undefined): string {
+  if (!node) return UNSPELLED_TYPE;
+  const keyword = KEYWORD_TYPES.get(node.kind);
+  if (keyword) return keyword;
+  // A union, intersection or function standing as an element keeps its parentheses, so `(A|B)[]` is not `A|B[]`.
+  const element = (inner: ts.TypeNode): string => {
+    const reduced = reducedTypeOf(inner);
+    const bare = ts.isParenthesizedTypeNode(inner) ? inner.type : inner;
+    return ts.isUnionTypeNode(bare) || ts.isIntersectionTypeNode(bare) ? `(${reduced})` : reduced;
+  };
+  if (ts.isTypeReferenceNode(node)) {
+    const args = node.typeArguments?.length ? `<${node.typeArguments.map((argument) => reducedTypeOf(argument)).join(",")}>` : "";
+    return `${lastNameOf(node.typeName)}${args}`;
+  }
+  if (ts.isImportTypeNode(node)) {
+    const args = node.typeArguments?.length ? `<${node.typeArguments.map((argument) => reducedTypeOf(argument)).join(",")}>` : "";
+    return node.qualifier ? `${lastNameOf(node.qualifier)}${args}` : UNSPELLED_TYPE;
+  }
+  if (ts.isArrayTypeNode(node)) return `${element(node.elementType)}[]`;
+  if (ts.isParenthesizedTypeNode(node)) return reducedTypeOf(node.type);
+  if (ts.isUnionTypeNode(node)) return [...new Set(node.types.map((part) => reducedTypeOf(part)))].join("|");
+  if (ts.isIntersectionTypeNode(node)) return [...new Set(node.types.map((part) => reducedTypeOf(part)))].join("&");
+  if (ts.isTupleTypeNode(node)) return `[${node.elements.map((part) => reducedTypeOf(part)).join(",")}]`;
+  if (ts.isNamedTupleMember(node)) return `${node.dotDotDotToken ? "..." : ""}${reducedTypeOf(node.type)}${node.questionToken ? "?" : ""}`;
+  if (ts.isOptionalTypeNode(node)) return `${element(node.type)}?`;
+  if (ts.isRestTypeNode(node)) return `...${reducedTypeOf(node.type)}`;
+  if (ts.isLiteralTypeNode(node)) {
+    switch (node.literal.kind) {
+      case ts.SyntaxKind.StringLiteral:
+      case ts.SyntaxKind.NoSubstitutionTemplateLiteral: return "string";
+      case ts.SyntaxKind.NumericLiteral:
+      case ts.SyntaxKind.PrefixUnaryExpression: return "number";
+      case ts.SyntaxKind.BigIntLiteral: return "bigint";
+      case ts.SyntaxKind.TrueKeyword:
+      case ts.SyntaxKind.FalseKeyword: return "boolean";
+      case ts.SyntaxKind.NullKeyword: return "null";
+      default: return UNSPELLED_TYPE;
+    }
+  }
+  if (ts.isTemplateLiteralTypeNode(node)) return "string";
+  if (ts.isTypeLiteralNode(node) || ts.isMappedTypeNode(node)) return "{}";
+  if (ts.isFunctionTypeNode(node) || ts.isConstructorTypeNode(node)) return "function";
+  if (ts.isTypeOperatorNode(node)) {
+    if (node.operator === ts.SyntaxKind.ReadonlyKeyword) return reducedTypeOf(node.type);
+    return node.operator === ts.SyntaxKind.UniqueKeyword ? "symbol" : UNSPELLED_TYPE;
+  }
+  return UNSPELLED_TYPE;
 }
 
 /**

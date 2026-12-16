@@ -1,13 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { nextRevealCount } from "../../packages/explorer/src/client/views/forceGraphReveal";
 import { spatialScope } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { cameToRest, caseClock, engineActivity, observeGraph, renderedNodes, renderedPieces } from "./force-graph-observation";
+import { linkCode } from "./link-state";
+import { setDisplay } from "./shell-nav";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -23,14 +24,12 @@ test.use({ viewport: { width: 1100, height: 700 } });
 
 const FRAMES = getDefaultTuning().forceGraph.revealFrames;
 
-const entry = (showTests: boolean, selectedNodeId?: string): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  perspective: "3d",
-  spatialLayout: "flow",
-  // Bare-file reveal waves need a second hop after the initial first-hop piece.
-  layout: { forceGraph: { groupWrappers: "off" } },
-  filters: { showCode: true, showTests, showAssets: true, showDocs: false, showUnsupported: true },
-  ...(selectedNodeId ? { selectedNodeId } : {})
+const entry = (showTests: boolean, selectedNodeId?: string): string => `/?s=${linkCode({
+  start: "room",
+  room: "flow",
+  settings: { forceGraph: { groupWrappers: "off" } },
+  display: { tests: showTests, docs: false },
+  ...(selectedNodeId ? { subject: selectedNodeId } : {})
 })}`;
 
 /** The sizes a reveal passes through from `shown` to `total`, by the page's own rule, `shown` included. */
@@ -99,7 +98,7 @@ test("a membership change keeps what is shown and brings the newcomers in pieces
   const was = scopeOf(false), is = scopeOf(true);
   const kept = [...was].filter(id => is.has(id));
   expect(shown, "the picture before the change is the subject's scope").toBe(was.size);
-  await page.getByLabel("Show Tests").check();
+  await setDisplay(page, "tests", true);
   await cameToRest(page, { label: "tests shown, the newcomers enter", substeps: REST_SUBSTEPS.change, seconds: REST_SECONDS });
   const sizes = (await renderedPieces(page)).slice(before.length - 1);
   const whole = sizes[sizes.length - 1];

@@ -39,6 +39,7 @@ import {
   Quaternion,
   ShaderMaterial,
   Vector3,
+  Vector4,
   type Camera,
   type Raycaster,
   type Scene
@@ -73,6 +74,9 @@ export const MAX_CHAMBER_SHADOWS = 256;
 /** Maximum grouped doorway apertures and light shafts drawn per scene. */
 export const MAX_CHAMBER_APERTURES = 12;
 
+/** Maximum floor-projected cluster footprints evaluated in the floor fragment shader (zero extra draw calls). */
+export const MAX_CHAMBER_FOOTPRINTS = 16;
+
 /** Normalize any persisted or legacy chamber style string cleanly to `"terrarium"` or `"off"`. */
 export function normalizeChamberStyle(style: string | undefined | null): ChamberStyle {
   return style === "off" ? "off" : "terrarium";
@@ -95,6 +99,8 @@ export interface ChamberBody {
   opacity: number;
   /** Whether this body itself carries an external World Map doorway. */
   doorway?: boolean;
+  /** Whether this body represents a top-level cluster or collapsed shell (anchors a floor-projected cluster footprint). */
+  isCluster?: boolean;
 }
 
 /** One visible doorway point (free sphere or interior shell file) sourcing an exterior wall aperture & shaft. */
@@ -106,6 +112,8 @@ export interface ChamberDoorwayPoint {
   opacity: number;
   /** Graph file identifier backing this doorway locus (used to map wall doors back to World Map doors). */
   fileId?: string;
+  /** Number of distinct exterior openings carried by this doorway file (defaults to 1). */
+  openingCount?: number;
 }
 
 /** Settled scene geometry summary fed from `forceGraphBatches` when positions or membership change. */
@@ -114,6 +122,8 @@ export interface ChamberSceneInput {
   doorways: readonly ChamberDoorwayPoint[];
   /** True when hover/selection dimming is active in the scene. */
   dimmingActive: boolean;
+  /** True only under explicit hover or path isolation (distinct from resting frontier dimming). */
+  attentionIsolated?: boolean;
 }
 
 /** Computed architectural room dimensions in world coordinates. */
@@ -180,6 +190,15 @@ export interface ChamberPickedAperture {
   distance: number;
 }
 
+/** One floor-projected cluster footprint drawn directly on the chamber floor slab (zero z-fighting, zero extra draw calls). */
+export interface ChamberFootprint {
+  x: number;
+  z: number;
+  radius: number;
+  /** Subtle normalized prominence weight in `[0, 1]`. */
+  alpha: number;
+}
+
 /** One analytical contact shadow instance on the chamber floor. */
 export interface ChamberShadow {
   x: number;
@@ -213,6 +232,8 @@ export interface SpatialChamberState {
   hoveredAperture: number;
   bounds: ChamberBounds | null;
   shadowCount: number;
+  /** Floor-projected cluster footprints drawn inside the chamber floor shader (0 extra draw calls). */
+  footprintCount: number;
   /** Distinct visible exterior doorways counted before `clusterDoorwayLoci` caps apertures at 12. */
   openingCount: number;
   /** Monotonic opening-scaled interior ambient lift `openingCount / (openingCount + 3)` in `[0, 1)`. */
@@ -232,6 +253,12 @@ export interface SpatialChamber {
   sync(input: ChamberSceneInput): void;
   setInteractive(interactive: boolean): void;
   setHoveredAperture(index: number): boolean;
+  /** Toggle pre-fix legacy shaft dimming for direct side-by-side comparison. */
+  setOriginalMode(original: boolean): void;
+  /** Toggle pure-optical DoF mode so apertures and light shafts keep full physical continuity while splitting focus passes. */
+  setPureOpticalMode(pure: boolean): void;
+  /** Gate chamber meshes across single-pass (`0`), DoF context (`1`), and DoF foreground (`2`) passes. */
+  setFocusPass(pass: 0 | 1 | 2): void;
   pickAperture(raycaster: Raycaster, camera: Camera): ChamberPickedAperture | null;
   getApertures(): readonly ChamberAperture[];
   getState(): SpatialChamberState;
@@ -377,20 +404,28 @@ export function computeChamberBounds(bodies: readonly ChamberBody[], shape: Cham
 }
 
 /**
- * Count distinct visible doorway loci (`opacity > 0.01`, finite coordinates) deduplicated by `fileId` (or rounded
- * world coordinates when `fileId` is absent) before `clusterDoorwayLoci` caps rendered wall apertures at 12.
+ * Count distinct visible exterior openings (`opacity > 0.01`, finite coordinates) deduplicated by `fileId` (or
+ * rounded world coordinates when `fileId` is absent) before `clusterDoorwayLoci` caps rendered wall apertures at 12.
+ * Each file contributes its `openingCount` (default 1) so controllers serving multiple routes (e.g. `GET` + `POST`)
+ * are counted accurately rather than collapsed into a single opening.
  */
 export function countDistinctDoorways(doorways: readonly ChamberDoorwayPoint[]): number {
   if (doorways.length === 0) return 0;
-  const seen = new Set<string>();
+  const counts = new Map<string, number>();
   for (let i = 0; i < doorways.length; i++) {
     const d = doorways[i];
     if (!Number.isFinite(d.x) || !Number.isFinite(d.y) || !Number.isFinite(d.z)) continue;
     if (!(d.opacity > 0.01)) continue;
     const key = d.fileId ? `f:${d.fileId}` : `p:${Math.round(d.x)},${Math.round(d.y)},${Math.round(d.z)}`;
-    seen.add(key);
+    const openings = d.openingCount !== undefined && Number.isFinite(d.openingCount)
+      ? Math.max(1, Math.floor(d.openingCount))
+      : 1;
+    const prev = counts.get(key) ?? 0;
+    if (openings > prev) counts.set(key, openings);
   }
-  return seen.size;
+  let total = 0;
+  for (const n of counts.values()) total += n;
+  return total;
 }
 
 /**
@@ -445,7 +480,8 @@ export function clusterDoorwayLoci(
   for (let i = 0; i < valid.length; i++) {
     const d = valid[i];
     const r = Math.max(3, Number.isFinite(d.radius) ? d.radius : 4);
-    const w = Math.max(0.2, d.opacity) * r;
+    // Weight cluster centroids strictly by physical radius so hover/attention opacity never shifts a wall window.
+    const w = r;
     let best: Acc | undefined;
     let bestDistSq = mergeDistSq;
     for (let j = 0; j < accs.length; j++) {
@@ -764,6 +800,97 @@ export function computeContactShadows(
   return ranked.map(({ x, z, radius, opacity, softness }) => ({ x, z, radius, opacity, softness }));
 }
 
+/**
+ * Compute up to `maxFootprints` (default 16) subtle floor-projected cluster footprints on `Y = floorY` beneath
+ * top-level clusters (wrapped shells/communities plus XZ-grouped loose sphere clusters) so 360° orbiting preserves
+ * immediate planar spatial orientation with zero extra draw calls and zero z-fighting.
+ */
+export function computeClusterFootprints(
+  bodies: readonly ChamberBody[],
+  bounds: ChamberBounds,
+  maxFootprints: number = MAX_CHAMBER_FOOTPRINTS
+): ChamberFootprint[] {
+  const cap = Math.max(0, Math.min(MAX_CHAMBER_FOOTPRINTS, Math.floor(maxFootprints)));
+  if (cap === 0 || bodies.length === 0) return [];
+
+  const maxRadius = Math.max(18, bounds.radius * 0.52);
+  const candidates: Array<ChamberFootprint & { score: number }> = [];
+  const loose: ChamberBody[] = [];
+
+  for (let i = 0; i < bodies.length; i++) {
+    const body = bodies[i];
+    if (!Number.isFinite(body.x) || !Number.isFinite(body.z) || !(body.radius > 0) || !(body.opacity > 0.04)) continue;
+    if (body.isCluster) {
+      const r = Math.min(maxRadius, Math.max(12, body.radius * 1.08));
+      const alpha = Math.min(0.92, Math.max(0.36, 0.34 + 0.56 * body.opacity));
+      candidates.push({ x: body.x, z: body.z, radius: r, alpha, score: r * r * (0.45 + 0.55 * body.opacity) });
+    } else {
+      loose.push(body);
+    }
+  }
+
+  // Group unwrapped/popped loose spheres into XZ floor clusters when at least 2 spheres stand near one another.
+  if (loose.length >= 2) {
+    const sortedLoose = loose.slice().sort((a, b) => b.radius - a.radius || a.x - b.x || a.z - b.z);
+    const mergeRadius = Math.max(42, Math.min(bounds.radius * 0.32, 160));
+    const mergeSq = mergeRadius * mergeRadius;
+    interface Acc {
+      sumX: number;
+      sumZ: number;
+      weight: number;
+      maxOpacity: number;
+      count: number;
+      members: ChamberBody[];
+    }
+    const groups: Acc[] = [];
+    for (let i = 0; i < sortedLoose.length; i++) {
+      const b = sortedLoose[i];
+      const w = Math.max(1, b.radius * b.radius);
+      let target: Acc | undefined;
+      let bestD2 = mergeSq;
+      for (let g = 0; g < groups.length; g++) {
+        const grp = groups[g];
+        const gx = grp.sumX / grp.weight;
+        const gz = grp.sumZ / grp.weight;
+        const d2 = (b.x - gx) * (b.x - gx) + (b.z - gz) * (b.z - gz);
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          target = grp;
+        }
+      }
+      if (target) {
+        target.sumX += b.x * w;
+        target.sumZ += b.z * w;
+        target.weight += w;
+        target.maxOpacity = Math.max(target.maxOpacity, b.opacity);
+        target.count++;
+        target.members.push(b);
+      } else {
+        groups.push({ sumX: b.x * w, sumZ: b.z * w, weight: w, maxOpacity: b.opacity, count: 1, members: [b] });
+      }
+    }
+    for (let g = 0; g < groups.length; g++) {
+      const grp = groups[g];
+      if (grp.count < 2) continue;
+      const cx = grp.sumX / grp.weight;
+      const cz = grp.sumZ / grp.weight;
+      let span = 0;
+      for (let m = 0; m < grp.members.length; m++) {
+        const mb = grp.members[m];
+        const reach = Math.hypot(mb.x - cx, mb.z - cz) + mb.radius;
+        if (reach > span) span = reach;
+      }
+      const r = Math.min(maxRadius, Math.max(16, span * 1.06));
+      const alpha = Math.min(0.84, Math.max(0.30, 0.28 + 0.50 * grp.maxOpacity));
+      candidates.push({ x: cx, z: cz, radius: r, alpha, score: r * r * grp.count * 0.35 });
+    }
+  }
+
+  candidates.sort((a, b) => b.score - a.score || a.x - b.x || a.z - b.z);
+  if (candidates.length > cap) candidates.length = cap;
+  return candidates.map(({ x, z, radius, alpha }) => ({ x, z, radius, alpha }));
+}
+
 /** Build a unit open-top cuboid (`x,z in [-1,1]`, `y in [0,1]`) with exact outward CCW normals for `THREE.BackSide`. */
 function createOpenCuboidGeometry(): BufferGeometry {
   const positions: number[] = [];
@@ -891,6 +1018,7 @@ export function createSpatialChamber(
   let isInteractive = false;
   let hoveredIndex = -1;
   let shadowCount = 0;
+  let footprintCount = 0;
   let openingCount = 0;
   let openingLight = 0;
   let apertureCount = 0;
@@ -910,7 +1038,9 @@ export function createSpatialChamber(
     uWallLitColor: { value: new Color() },
     uSeamColor: { value: new Color() },
     uApertureWashColor: { value: new Color() },
-    uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() }
+    uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() },
+    uFootprintCount: { value: 0 },
+    uFootprints: { value: Array.from({ length: MAX_CHAMBER_FOOTPRINTS }, () => new Vector4(0, 0, 1, 0)) }
   };
   const shellMaterial = new ShaderMaterial({
     transparent: true,
@@ -923,11 +1053,14 @@ export function createSpatialChamber(
       varying vec2 vUv;
       varying float vPart;
       varying vec3 vOutwardNormal;
+      varying vec3 vWorldPos;
       void main() {
         vUv = uv;
         vPart = aPart;
         vOutwardNormal = normalize(normal);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 world = modelMatrix * vec4(position, 1.0);
+        vWorldPos = world.xyz;
+        gl_Position = projectionMatrix * viewMatrix * world;
       }`,
     fragmentShader: `
       uniform float uIsDrum;
@@ -939,9 +1072,12 @@ export function createSpatialChamber(
       uniform vec3 uSeamColor;
       uniform vec3 uApertureWashColor;
       uniform vec3 uKeyLightDir;
+      uniform int uFootprintCount;
+      uniform vec4 uFootprints[${MAX_CHAMBER_FOOTPRINTS}];
       varying vec2 vUv;
       varying float vPart;
       varying vec3 vOutwardNormal;
+      varying vec3 vWorldPos;
 
       float hairline(float dist, float widthPx) {
         float fw = max(fwidth(dist), 0.0005);
@@ -975,6 +1111,26 @@ export function createSpatialChamber(
           vec3 floorCol = mix(uFloorColor, uWallLitColor, mix(0.16, 0.26, uGroundLight) * lightGrad);
           float floorOpenLift = uOpeningLight * mix(0.14 + 0.16 * lightGrad, 0.08 + 0.09 * lightGrad, uGroundLight);
           floorCol = mix(floorCol, skyAmbient, clamp(floorOpenLift, 0.0, 0.34));
+          // Subtle floor-projected cluster footprints (0 extra draw calls, 0 z-fighting, palette-tokenized).
+          if (uFootprintCount > 0) {
+            float fpFill = 0.0;
+            float fpRing = 0.0;
+            for (int fi = 0; fi < ${MAX_CHAMBER_FOOTPRINTS}; fi++) {
+              if (fi >= uFootprintCount) break;
+              vec4 fp = uFootprints[fi];
+              float rad = max(fp.z, 1.0);
+              float normD = length(vWorldPos.xz - fp.xy) / rad;
+              if (normD > 1.08) continue;
+              float fw = max(fwidth(normD), 0.008);
+              float inside = 1.0 - smoothstep(1.0 - fw * 1.5, 1.0 + fw * 0.5, normD);
+              float ring = 1.0 - smoothstep(fw * 0.45, fw * 1.85, abs(normD - 1.0));
+              fpFill = max(fpFill, inside * fp.w);
+              fpRing = max(fpRing, ring * fp.w);
+            }
+            vec3 fpFillCol = mix(uWallLitColor, uSeamColor, mix(0.24, 0.20, uGroundLight));
+            floorCol = mix(floorCol, fpFillCol, clamp(fpFill * mix(0.24, 0.20, uGroundLight), 0.0, 0.28));
+            floorCol = mix(floorCol, uSeamColor, clamp(fpRing * mix(0.24, 0.30, uGroundLight), 0.0, 0.34));
+          }
           float floorAlpha = mix(0.90, 0.92, uGroundLight);
           float borderAlpha = border * mix(0.15, 0.26, uGroundLight);
           vec3 outCol = mix(floorCol, uSeamColor, clamp(borderAlpha / max(floorAlpha, 0.25), 0.0, 0.72));
@@ -1078,7 +1234,7 @@ export function createSpatialChamber(
 
   // 3. Exterior wall doorway apertures mesh: crisp recessed openings on visible interior walls with interactive hover glow.
   const apertureGeometry = new PlaneGeometry(1, 1);
-  apertureGeometry.setAttribute("aApertureInfo", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES * 2), 2).setUsage(DynamicDrawUsage));
+  apertureGeometry.setAttribute("aApertureInfo", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES * 3), 3).setUsage(DynamicDrawUsage));
   const apertureUniforms = {
     uCoreColor: { value: new Color() },
     uWashColor: { value: new Color() },
@@ -1086,7 +1242,8 @@ export function createSpatialChamber(
     uGroundLight: { value: 0 },
     uBeamDim: { value: 1 },
     uInteractive: { value: 0 },
-    uHoveredIndex: { value: -1 }
+    uHoveredIndex: { value: -1 },
+    uFocusPass: { value: 0 }
   };
   const apertureMaterial = new ShaderMaterial({
     transparent: true,
@@ -1095,14 +1252,16 @@ export function createSpatialChamber(
     side: DoubleSide,
     uniforms: apertureUniforms,
     vertexShader: `
-      attribute vec2 aApertureInfo;
+      attribute vec3 aApertureInfo;
       varying vec2 vUv;
       varying float vAlpha;
       varying float vIndex;
+      varying float vFocus;
       void main() {
         vUv = uv;
         vAlpha = aApertureInfo.x;
         vIndex = aApertureInfo.y;
+        vFocus = aApertureInfo.z;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `
@@ -1113,9 +1272,11 @@ export function createSpatialChamber(
       uniform float uBeamDim;
       uniform float uInteractive;
       uniform float uHoveredIndex;
+      uniform float uFocusPass;
       varying vec2 vUv;
       varying float vAlpha;
       varying float vIndex;
+      varying float vFocus;
 
       float sdRoundedBox(vec2 p, vec2 b, float r) {
         vec2 q = abs(p) - b + r;
@@ -1126,6 +1287,11 @@ export function createSpatialChamber(
         // Wall apertures cull automatically on vanished front walls during 360° orbit.
         if (!gl_FrontFacing) discard;
         float hovered = (uHoveredIndex >= -0.5 && abs(vIndex - uHoveredIndex) < 0.5) ? 1.0 : 0.0;
+        if (uFocusPass > 0.5) {
+          bool isFocused = hovered > 0.5 || vFocus > 0.5;
+          if (uFocusPass < 1.5 && isFocused) discard;
+          if (uFocusPass > 1.5 && !isFocused) discard;
+        }
         vec2 p = vUv * 2.0 - 1.0;
         float d = sdRoundedBox(p, vec2(0.46, 0.66), 0.10);
         float fw = max(fwidth(d), 0.015);
@@ -1160,12 +1326,15 @@ export function createSpatialChamber(
   // Shift unit cylinder from y in [-0.5, +0.5] to y in [0, 1] (0 = aperture mouth, 1 = doorway target).
   shaftGeometry.translate(0, 0.5, 0);
   shaftGeometry.setAttribute("aShaftParams", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES * 4), 4).setUsage(DynamicDrawUsage));
+  shaftGeometry.setAttribute("aShaftFocus", new InstancedBufferAttribute(new Float32Array(MAX_CHAMBER_APERTURES), 1).setUsage(DynamicDrawUsage));
   const shaftUniforms = {
     uShaftColor: { value: new Color() },
     uCoreColor: { value: new Color() },
     uGroundLight: { value: 0 },
     uBeamDim: { value: 1 },
-    uHoveredIndex: { value: -1 }
+    uHoveredIndex: { value: -1 },
+    uOriginalMode: { value: 0 },
+    uFocusPass: { value: 0 }
   };
   const shaftMaterial = new ShaderMaterial({
     transparent: true,
@@ -1175,12 +1344,14 @@ export function createSpatialChamber(
     uniforms: shaftUniforms,
     vertexShader: `
       attribute vec4 aShaftParams;
+      attribute float aShaftFocus;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vAlong;
       varying float vOpacity;
       varying float vViewDist;
       varying float vIndex;
+      varying float vFocus;
       void main() {
         float along = clamp(position.y, 0.0, 1.0);
         float rad = mix(aShaftParams.x, aShaftParams.y, along);
@@ -1193,6 +1364,7 @@ export function createSpatialChamber(
         vAlong = along;
         vOpacity = aShaftParams.z;
         vIndex = aShaftParams.w;
+        vFocus = aShaftFocus;
         gl_Position = projectionMatrix * mvPos;
       }`,
     fragmentShader: `
@@ -1201,28 +1373,37 @@ export function createSpatialChamber(
       uniform float uGroundLight;
       uniform float uBeamDim;
       uniform float uHoveredIndex;
+      uniform float uOriginalMode;
+      uniform float uFocusPass;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vAlong;
       varying float vOpacity;
       varying float vViewDist;
       varying float vIndex;
+      varying float vFocus;
       void main() {
         float hovered = (uHoveredIndex >= -0.5 && abs(vIndex - uHoveredIndex) < 0.5) ? 1.0 : 0.0;
+        if (uFocusPass > 0.5) {
+          bool isFocused = hovered > 0.5 || vFocus > 0.5;
+          if (uFocusPass < 1.5 && isFocused) discard;
+          if (uFocusPass > 1.5 && !isFocused) discard;
+        }
         vec3 n = normalize(vViewNormal);
         vec3 v = normalize(vViewDir);
         float edge = pow(clamp(abs(dot(n, v)), 0.0, 1.0), 1.85);
         float startFade = smoothstep(0.0, 0.12, vAlong);
         float endFade = pow(clamp(1.0 - vAlong, 0.0, 1.0), 1.40);
         float nearCam = smoothstep(18.0, 95.0, vViewDist);
-        float baseAlpha = mix(0.115, 0.165, uGroundLight) * mix(1.0, 1.55, hovered);
+        float restBase = mix(mix(0.145, 0.175, uGroundLight), mix(0.115, 0.165, uGroundLight), uOriginalMode);
+        float baseAlpha = restBase * mix(1.0, 1.50, hovered);
         float dim = mix(uBeamDim, 1.0, hovered);
         float a = edge * startFade * endFade * nearCam * vOpacity * dim * baseAlpha;
         if (a < 0.002) discard;
         vec3 darkShaft = mix(uShaftColor, uCoreColor, (1.0 - vAlong) * mix(0.52, 0.72, hovered));
         vec3 paperShaft = mix(uShaftColor, uCoreColor, 0.45 + (1.0 - vAlong) * mix(0.32, 0.48, hovered));
         vec3 col = mix(darkShaft, paperShaft, uGroundLight);
-        gl_FragColor = vec4(col, clamp(a, 0.0, mix(0.34, 0.48, hovered)));
+        gl_FragColor = vec4(col, clamp(a, 0.0, mix(0.36, 0.50, hovered)));
         #include <colorspace_fragment>
       }`
   });
@@ -1243,6 +1424,9 @@ export function createSpatialChamber(
   const tmpAxisY = new Vector3();
   const tmpBasis = new Matrix4();
   let skyDir: readonly [number, number, number] = [-0.38, 0.86, 0.48];
+  let originalMode = false;
+  let pureOpticalMode = false;
+  let currentFocusPass: 0 | 1 | 2 = 0;
 
   /** Right-handed orthonormal basis `(axisX, axisY, dir)` matching `PlaneGeometry(1, 1)` facing inward along `normal`. */
   const apertureBasis = (normal: readonly [number, number, number]): void => {
@@ -1297,9 +1481,10 @@ export function createSpatialChamber(
     if (!bounds) {
       currentApertures = [];
       clearHover();
-      shadowCount = openingCount = apertureCount = shaftCount = 0;
+      shadowCount = footprintCount = openingCount = apertureCount = shaftCount = 0;
       openingLight = 0;
       shellUniforms.uOpeningLight.value = 0;
+      shellUniforms.uFootprintCount.value = 0;
       shellMesh.visible = shadowMesh.visible = apertureMesh.visible = shaftMesh.visible = false;
       shadowMesh.count = apertureMesh.count = shaftMesh.count = 0;
       return;
@@ -1309,10 +1494,20 @@ export function createSpatialChamber(
     openingCount = countDistinctDoorways(lastInput.doorways);
     openingLight = chamberOpeningLight(openingCount);
     shellUniforms.uOpeningLight.value = openingLight;
+    const footprints = computeClusterFootprints(lastInput.bodies, bounds, MAX_CHAMBER_FOOTPRINTS);
+    footprintCount = footprints.length;
+    shellUniforms.uFootprintCount.value = footprintCount;
+    for (let i = 0; i < footprintCount; i++) {
+      const fp = footprints[i];
+      shellUniforms.uFootprints.value[i].set(fp.x, fp.z, fp.radius, fp.alpha);
+    }
+    for (let i = footprintCount; i < MAX_CHAMBER_FOOTPRINTS; i++) {
+      shellUniforms.uFootprints.value[i].set(0, 0, 1, 0);
+    }
     shellMesh.position.set(bounds.cx, bounds.floorY, bounds.cz);
     shellMesh.scale.set(bounds.halfW, bounds.height, bounds.halfD);
     shellMesh.updateMatrixWorld();
-    shellMesh.visible = true;
+    shellMesh.visible = currentFocusPass !== 2;
 
     // 2. Upload analytical contact shadows.
     const shadows = computeContactShadows(lastInput.bodies, bounds, currentStyle, skyDir, MAX_CHAMBER_SHADOWS);
@@ -1331,7 +1526,7 @@ export function createSpatialChamber(
       shadowInfoAttr.setXY(i, s.opacity, s.softness);
     }
     shadowMesh.count = shadowCount;
-    shadowMesh.visible = shadowCount > 0;
+    shadowMesh.visible = shadowCount > 0 && currentFocusPass !== 2;
     if (shadowCount > 0) {
       shadowMesh.instanceMatrix.needsUpdate = true;
       shadowInfoAttr.needsUpdate = true;
@@ -1345,18 +1540,38 @@ export function createSpatialChamber(
     apertureCount = apertures.length;
     shaftCount = apertures.length;
 
-    // Gently calm light shafts when hover/selection dims the graph and no doorway is active.
-    const anyActiveDoorway = clusters.some(c => c.opacity > ACTIVE_OPACITY_FLOOR);
-    const beamDim = lastInput.dimmingActive && !anyActiveDoorway ? 0.24 : 1.0;
+    // Separate physical resting visibility from explicit hover/path isolation:
+    // Resting frontier shells keep legible shafts without requiring hover, while active hover/path isolation
+    // calms unrelated shafts cleanly. Original mode reproduces the pre-fix dimming behavior for A/B study.
+    let beamDim: number;
+    if (originalMode) {
+      const anyActiveDoorway = clusters.some(c => c.opacity > ACTIVE_OPACITY_FLOOR);
+      beamDim = lastInput.dimmingActive && !anyActiveDoorway ? 0.24 : 1.0;
+    } else if (pureOpticalMode) {
+      beamDim = 1.0;
+    } else if (lastInput.attentionIsolated) {
+      const anyAttendedDoorway = clusters.some(c => c.opacity > 0.22);
+      beamDim = anyAttendedDoorway ? 1.0 : 0.42;
+    } else {
+      beamDim = 1.0;
+    }
     apertureUniforms.uBeamDim.value = beamDim;
     shaftUniforms.uBeamDim.value = beamDim;
 
     const apertureInfoAttr = apertureMesh.geometry.getAttribute("aApertureInfo") as InstancedBufferAttribute;
     const shaftParamsAttr = shaftMesh.geometry.getAttribute("aShaftParams") as InstancedBufferAttribute;
+    const shaftFocusAttr = shaftMesh.geometry.getAttribute("aShaftFocus") as InstancedBufferAttribute;
 
     for (let i = 0; i < apertures.length; i++) {
       const ap = apertures[i];
-      const alpha = Math.max(0.25, ap.opacity);
+      const alpha = originalMode
+        ? Math.max(0.25, ap.opacity)
+        : pureOpticalMode
+          ? Math.max(0.88, ap.opacity)
+          : lastInput.attentionIsolated
+            ? (ap.opacity > 0.22 ? Math.max(0.76, ap.opacity) : 0.24)
+            : Math.max(0.76, ap.opacity);
+      const inFocus = ap.opacity >= 0.45 ? 1 : 0;
 
       tmpPos.set(
         ap.anchor[0] + ap.normal[0] * APERTURE_WALL_INSET,
@@ -1369,7 +1584,7 @@ export function createSpatialChamber(
       tmpScale.set(ap.width, ap.height, 1);
       tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
       apertureMesh.setMatrixAt(i, tmpMatrix);
-      apertureInfoAttr.setXY(i, alpha, i);
+      apertureInfoAttr.setXYZ(i, alpha, i, inFocus);
 
       // Orient tapered light shaft along `+Y` from wall aperture anchor to target doorway cluster.
       tmpPos.set(ap.anchor[0], ap.anchor[1], ap.anchor[2]);
@@ -1386,6 +1601,7 @@ export function createSpatialChamber(
       tmpMatrix.compose(tmpPos, tmpQuat, tmpScale);
       shaftMesh.setMatrixAt(i, tmpMatrix);
       shaftParamsAttr.setXYZW(i, ap.shaftStartRadius, ap.shaftEndRadius, alpha, i);
+      shaftFocusAttr.setX(i, inFocus);
     }
 
     apertureMesh.count = apertureCount;
@@ -1399,6 +1615,7 @@ export function createSpatialChamber(
     if (shaftCount > 0) {
       shaftMesh.instanceMatrix.needsUpdate = true;
       shaftParamsAttr.needsUpdate = true;
+      shaftFocusAttr.needsUpdate = true;
     }
   };
 
@@ -1442,6 +1659,27 @@ export function createSpatialChamber(
       apertureUniforms.uHoveredIndex.value = next;
       shaftUniforms.uHoveredIndex.value = next;
       return true;
+    },
+    setOriginalMode(original: boolean): void {
+      const next = Boolean(original);
+      if (next === originalMode) return;
+      originalMode = next;
+      shaftUniforms.uOriginalMode.value = next ? 1 : 0;
+      if (currentStyle !== "off" && lastInput.bodies.length > 0) rebuild();
+    },
+    setPureOpticalMode(pure: boolean): void {
+      const next = Boolean(pure);
+      if (next === pureOpticalMode) return;
+      pureOpticalMode = next;
+      if (currentStyle !== "off" && lastInput.bodies.length > 0) rebuild();
+    },
+    setFocusPass(pass: 0 | 1 | 2): void {
+      if (pass === currentFocusPass) return;
+      currentFocusPass = pass;
+      apertureUniforms.uFocusPass.value = pass;
+      shaftUniforms.uFocusPass.value = pass;
+      shellMesh.visible = currentBounds !== null && pass !== 2;
+      shadowMesh.visible = currentBounds !== null && shadowCount > 0 && pass !== 2;
     },
     pickAperture(raycaster: Raycaster, camera: Camera): ChamberPickedAperture | null {
       if (!isInteractive || currentStyle === "off" || currentApertures.length === 0) return null;
@@ -1509,6 +1747,7 @@ export function createSpatialChamber(
         hoveredAperture: hoveredIndex,
         bounds: currentBounds ? { ...currentBounds } : null,
         shadowCount,
+        footprintCount,
         openingCount,
         openingLight,
         apertureCount,

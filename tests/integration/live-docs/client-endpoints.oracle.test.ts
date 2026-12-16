@@ -11,7 +11,7 @@ import { deriveLiveDocGraph, type LiveDocGraph } from "@live-documentation/engin
 import { generateLiveDocs } from "@live-documentation/generator/generator";
 import { graphOf, readScan } from "@live-documentation/stored-form";
 
-import { mergeStoredScans } from "../../../packages/explorer/src/client/stored-scan";
+import { hydrateEstate } from "../../../packages/explorer/src/client/stored-scan";
 
 const gateway = "Gateway/Web.config";
 const hub = "Hub/App.config";
@@ -75,7 +75,7 @@ it("keeps the two names written with the addresses and never turns staging into 
   })), location);
   const parts = await Promise.all(["Gateway", "Hub", "PaymentService"].map(scan));
   const joined = deriveEstateGraph(parts, { root: graph.root });
-  const merged = await read((await mergeStoredScans(parts)).bytes);
+  const merged = (await hydrateEstate(parts)).bundle.graph;
   for (const view of [graph, exported, joined, merged]) {
     expect(references(view, gateway)).toEqual([[["endpoint", "PaymentHub"], hub, ["address", hubAddress]]]);
     expect(references(view, hub)).toEqual([
@@ -128,10 +128,12 @@ it("keeps multiple clients of one address separate on a sole listener and leaves
   const other = "Other/App.config";
   fs.mkdirSync(path.join(root, "Other"));
   fs.copyFileSync(path.join(root, hub), path.join(root, other));
+  // A listener of its own, not the same folder twice: the page refuses to join a scan to a second copy of itself.
+  fs.appendFileSync(path.join(root, other), "\n<!-- a second listener on the same address -->\n");
   const { graph } = await scan();
   const parts = await Promise.all(["Gateway", "Hub", "Other", "PaymentService"].map(scan));
   const joined = deriveEstateGraph(parts, { root: graph.root });
-  const merged = await read((await mergeStoredScans(parts)).bytes);
+  const merged = (await hydrateEstate(parts)).bundle.graph;
   const ambiguousExpected = [
     ...["Cookie.Session", "CookieSession", "AllowCookies", undefined].map(name =>
       [name && ["endpoint", name], undefined, hubAddress]),
@@ -209,7 +211,7 @@ it("does not join clients to an ambiguous or unsupported transport, even across 
   </system.serviceModel></configuration>`);
   const { graph } = await scan();
   const parts = await Promise.all(["Gateway", "Hub"].map(scan));
-  for (const view of [graph, deriveEstateGraph(parts, { root: graph.root }), await read((await mergeStoredScans(parts)).bytes)]) {
+  for (const view of [graph, deriveEstateGraph(parts, { root: graph.root }), (await hydrateEstate(parts)).bundle.graph]) {
     expect(references(view, gateway)).toEqual([
       [["endpoint", "First"], undefined, `${assumed}/one`],
       [["endpoint", "Second"], undefined, `${assumed}/two`]

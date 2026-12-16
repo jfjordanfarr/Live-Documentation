@@ -82,12 +82,15 @@ export function gatheredWidth(count: number): number {
   return Math.min(GATHERED_WIDTH.greatest, GATHERED_WIDTH.least + 1.6 * Math.log(count));
 }
 
-/**
- * How many references a gathered wire carries: one for each member wire, and for a member that is itself a pair line of
- * an opened directory, already gathered from the graph's links, as many as it stands for.
- */
+/** Count each recorded reference once, including repeated uses on one row pair inside a directory. */
 export function gatheredCount(wire: Pick<GatheredWire, "members">): number {
-  return wire.members.reduce((sum, member) => sum + (member.gathered ?? 1), 0);
+  return wire.members.reduce((sum, member) => sum + referencesOf(member), 0);
+}
+
+/** Layout counts links. A link can carry several references, even inside a folded directory. */
+export function referencesOf(edge: Pick<LocalEdge, "referenceCount" | "gathered" | "standsFor">): number {
+  if (edge.gathered === undefined) return edge.referenceCount ?? 1;
+  return edge.gathered + (edge.standsFor?.reduce((extra, link) => extra + (link.referenceCount ?? 1) - 1, 0) ?? 0);
 }
 
 /** The accessible description of a gathered wire: its two files and its count, by the names the cards show. */
@@ -109,3 +112,13 @@ export function wireDescription(edge: LocalEdge, nameOf: (nodeId: string) => str
   return `${end(edge.targetId, edge.targetSymbol)} offers ${end(edge.sourceId, edge.sourceSymbol)}`;
 }
 
+
+/** Index a reference in encounter order without treating a multi-reference row pair as one occurrence. */
+export function memberAt(edges: readonly LocalEdge[], index: number): LocalEdge | undefined {
+  if (!Number.isInteger(index) || index < 0) return undefined;
+  for (const edge of edges) {
+    index -= referencesOf(edge);
+    if (index < 0) return edge;
+  }
+  return undefined;
+}

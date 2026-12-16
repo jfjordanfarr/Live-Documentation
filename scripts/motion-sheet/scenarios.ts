@@ -4,7 +4,7 @@
  * reach its start, the act itself, which cards' places are logged, viewport & 1:1 close-up crop settings, and the
  * stepped clock's spacing between frames.
  */
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { packLink } from "../../packages/explorer/src/client/persistence/link-format";
 import { localRetainUrl } from "../../tests/e2e/still-picture";
 
 /** One wheel step batch in a continuous wheel-zoom sweep. */
@@ -99,14 +99,11 @@ export const CLOSING_LINK_EXPORT = CLOSING_LINK_PINS[1];
 /** Active subject and third pinned file of the 2026-12-10 closing link (`headCheck.ts`). */
 export const CLOSING_LINK_HEAD_CHECK = CLOSING_LINK_PINS[2];
 
-/** Build a deterministic compressed snapshot URL for the 3-pin closing link with a chosen active subject. */
+/** Build a deterministic Format 4 link URL for the 3-pin closing link with a chosen active subject. */
 export function closingLinkAddress(subject: string = CLOSING_LINK_HEAD_CHECK): string {
-  return `?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: subject,
-    pinSet: { entries: CLOSING_LINK_PINS.map(nodeId => ({ nodeId, symbol: "*" })) }
+  return `?s=${packLink({
+    ask: { subject, held: [...CLOSING_LINK_PINS] },
+    start: { picture: "cards" }
   })}`;
 }
 

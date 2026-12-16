@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { InspectionTarget } from "../types";
 import { DEFAULT_RETURN_COST } from "../views/localView/cycle-order";
-import { DEFAULT_SNAPSHOT, scrubSnapshot } from "./compressed-url-state";
+import { resolveLink } from "./link-resolve";
 import {
   applyPersistedUi,
   changedFromDefaults,
@@ -434,23 +434,48 @@ describe("remembered map subject and reader evidence", () => {
     }
   });
 
-  it("preserves a document section and the scan root while current-bundle validation removes stale targets", () => {
-    const nodes = new Map([["src/a.ts", { publicSymbols: ["start"] }]]);
-    for (const inspection of [
-      { kind: "directory", directory: "" } as const,
-      { kind: "bundled-doc", path: "docs/guide.notes", fragment: "turn-24" } as const
-    ]) {
+  it("preserves a document section and the scan root while current-bundle resolution removes stale targets", () => {
+    const ground = {
+      scan: {
+        files: { "src/a.ts": { codePath: "src/a.ts", symbols: [{ name: "start", kind: "function", flags: [], references: [], sections: [] }] } },
+        documents: new Set(["docs/guide.notes"])
+      },
+      sections: (doc: string) => (doc === "docs/guide.notes" ? new Set(["turn-24"]) : undefined)
+    };
+    const checks = [
+      {
+        inspection: { kind: "directory", directory: "" } as const,
+        askRead: { of: "." },
+        expectedRead: { of: { kind: "folder", path: "" } }
+      },
+      {
+        inspection: { kind: "bundled-doc", path: "docs/guide.notes", fragment: "turn-24" } as const,
+        askRead: { of: "docs/guide.notes", as: "document" as const, section: "turn-24" },
+        expectedRead: { of: { kind: "file", path: "docs/guide.notes" }, as: "document", section: "turn-24" }
+      }
+    ];
+    for (const { inspection, askRead, expectedRead } of checks) {
       saved.set(key, JSON.stringify({ version: 1, nodeId: "src/a.ts", inspection }));
       const remembered = readPersistedNav(key)!;
       expect(remembered.inspection).toEqual(inspection);
-      const live = scrubSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: remembered.nodeId ?? null, inspection: remembered.inspection },
-        nodes, { "docs/guide.notes": "" });
-      expect(live.inspection).toEqual(inspection);
-      expect(live.selectedNodeId).toBe("src/a.ts");
+      const resolved = resolveLink({
+        v: 4,
+        ask: { subject: remembered.nodeId ?? undefined, read: askRead },
+        start: { picture: "cards" }
+      }, ground);
+      expect(resolved.state.read).toEqual(expectedRead);
+      expect(resolved.state.subject).toEqual({ kind: "file", path: "src/a.ts" });
     }
     saved.set(key, JSON.stringify({ version: 1, nodeId: "src/a.ts", inspection: { kind: "file", nodeId: "removed.ts" } }));
     const remembered = readPersistedNav(key)!;
-    expect(scrubSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: remembered.nodeId ?? null, inspection: remembered.inspection }, nodes))
-      .toMatchObject({ selectedNodeId: "src/a.ts", inspection: null });
+    expect(remembered.inspection).toEqual({ kind: "file", nodeId: "removed.ts" });
+    const stale = resolveLink({
+      v: 4,
+      ask: { subject: remembered.nodeId ?? undefined, read: { of: "removed.ts" } },
+      start: { picture: "cards" }
+    }, ground);
+    expect(stale.state.subject).toEqual({ kind: "file", path: "src/a.ts" });
+    expect(stale.state.read).toBeNull();
+    expect(stale.notFound).toEqual([{ field: "read", text: "removed.ts", why: "not in this scan" }]);
   });
 });

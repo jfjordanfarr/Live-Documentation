@@ -8,31 +8,20 @@
  * to save filled or blank self-contained HTML copies whose executable `<script>` keeps the exact same SHA-256 CSP hash
  * across generations.
  *
+ * Several folders are held as several scans, each its own bytes, in memory and in every saved copy, and joined by the
+ * engine's one join (`estateGraph.ts`, {@link hydrateEstate}). Until 2026-12-16 this module joined them itself into one
+ * combined scan: it wrote each match between two folders into a file's own dependencies as if that folder had found
+ * it, kept only the first scan's head, and dropped the names several folders answer. A combined scan saved and opened
+ * again had no folders at all.
+ *
  * @module stored-scan
  */
 
 import { renderBoard, type Board, type Thing } from "@live-documentation/engine/live-docs/board";
-import { deriveBoardGraph, type BoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
-import { indexCrossScanTargets, landingKey, matchCrossScanTargets, type CrossScanFileLike } from "@live-documentation/engine/live-docs/estateGraph";
+import { deriveEstateGraph, type EstateGraph, type EstateJoin, type EstateUnjoined } from "@live-documentation/engine/live-docs/estateGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
-import { PROJECT_KINDS } from "@live-documentation/engine/live-docs/openings";
-import {
-  CHUNK,
-  comparePaths,
-  graphViewOf,
-  isLeftOutDependency,
-  KEPT_NAME_KINDS,
-  readScan,
-  writeScan,
-  type GraphFile,
-  type LeftOut,
-  type Scan,
-  type StoredDependency,
-  type StoredFile,
-  type StoredReference,
-  type StoredSymbol
-} from "@live-documentation/stored-form";
+import { CHUNK, graphViewOf, readScan, type GraphFile, type LeftOut, type Scan } from "@live-documentation/stored-form";
 import { base64ByteRangeSource, type ByteRangeSource } from "@live-documentation/stored-form/history";
 
 import { explorerGraphInTurns, STEPS_A_FILE } from "../shared/graph";
@@ -82,25 +71,46 @@ export const HISTORY_HEAD_ELEMENT_ID = "live-docs-history-head";
 /** Body attribute marking a lightweight read-only share snapshot (no scanner worker, grammars, or scan chrome). */
 export const READ_ONLY_SHARE_ATTR = "data-read-only-share";
 
-/** One scan handed to {@link mergeStoredScans}. */
-export interface StoredScanInput {
-  /** Display name of the scanned folder. */
+/** One folder's scan as the page holds it: never rewritten, and never combined with another's. */
+export interface NamedStoredScan {
+  /** The folder's name. {@link hydrateEstate} gives it back made safe to be a path's first segment and told apart from the others. */
   folderName: string;
-  /** Verified stored-form `.fpk` bytes for this scan. */
+  /** The scan's own verified `.fpk` bytes. */
   bytes: Uint8Array;
-  /**
-   * Existing root folder names when `bytes` is already a merged multi-folder scan, so adding another folder extends
-   * the existing roots without double-prefixing paths.
-   */
-  folders?: readonly string[];
 }
 
-/** Options controlling {@link hydrateStoredScan}. */
+/** What opening one or several scans gives. */
+export interface HydratedEstate {
+  /** What the Explorer draws: the joined graph, its board, and what each scan says of itself. */
+  bundle: StaticExplorerData;
+  /** The scans handed in, the same bytes, each under the name the graph's paths use for it. */
+  scans: readonly NamedStoredScan[];
+  /** Each link the join made between two scans; none for one scan. */
+  joined: readonly EstateJoin[];
+  /** Each name a file keeps that several other scans answer, joined to none. */
+  unjoined: readonly EstateUnjoined[];
+}
+
+/** Options for {@link hydrateEstate}. */
 export interface HydrateStoredScanOptions {
   /** Progress callback receiving `(done, total)` work units across reading, graph assembly, and Explorer projection. */
   step?: (done: number, total: number) => void | Promise<void>;
-  /** Root folder names for a multi-folder scan; when two or more folders are present, synthesizes a World Map board. */
-  folders?: readonly string[];
+}
+
+/**
+ * Two of the scans to open are the same scan: by the name each computes from its own contents, which a scan already
+ * holds. A folder joined to a second copy of itself would have every name answered by its own twin.
+ */
+export class DuplicateFolderScanError extends ExplorerRefusal {
+  constructor(
+    /** The folder refused. */
+    readonly folderName: string,
+    /** The folder already held whose scan is the same. */
+    readonly sameAs: string
+  ) {
+    super(`${folderName || "This folder"} is the same scan as ${sameAs || "one already here"}. It was not added.`);
+    this.name = "DuplicateFolderScanError";
+  }
 }
 
 /**
@@ -207,346 +217,187 @@ function boardThingNameOf(folder: string, usedLower: Set<string>): string {
   return disambiguateFolderName(sanitized, usedLower);
 }
 
-/** Rewrites every internal canonical path inside a {@link StoredFile} using `mapPath`. */
-function rewriteStoredFile(
-  file: StoredFile,
-  mapPath: (p: string) => string
-): StoredFile {
-  const mapRefs = (refs: StoredReference[]): StoredReference[] =>
-    refs.map((ref) =>
-      ref.role === "Parameters"
-        ? {
-            role: "Parameters" as const,
-            parameters: ref.parameters.map((param) => ({
-              name: param.name,
-              types: param.types.map((t) => (t.to !== undefined ? { ...t, to: mapPath(t.to) } : { ...t }))
-            }))
-          }
-        : {
-            role: ref.role,
-            types: ref.types.map((t) => (t.to !== undefined ? { ...t, to: mapPath(t.to) } : { ...t }))
-          }
-    );
-
-  const symbols: StoredSymbol[] = file.symbols.map((sym) => ({
-    ...sym,
-    flags: [...sym.flags],
-    ...(sym.openings ? { openings: sym.openings.map((o) => ({ ...o })) } : {}),
-    ...(sym.contracts ? { contracts: sym.contracts.map((c) => ({ ...c })) } : {}),
-    references: mapRefs(sym.references),
-    sections: sym.sections.map((sec) => ({ title: sec.title, body: [...sec.body] })),
-    documentation: sym.documentation.map((doc) => (doc.to !== undefined ? { ...doc, to: mapPath(doc.to) } : { ...doc }))
-  }));
-
-  const dependencies: StoredDependency[] = file.dependencies.map((dep) => ({
-    ...dep,
-    ...(dep.to !== undefined ? { to: mapPath(dep.to) } : {}),
-    ...(dep.symbols ? { symbols: [...dep.symbols] } : {}),
-    qualifiers: [...dep.qualifiers]
-  }));
-
-  return {
-    ...file,
-    codePath: mapPath(file.codePath),
-    entries: file.entries.map((entry) => ({
-      ...entry,
-      ...(entry.symbol ? { symbol: { ...entry.symbol } } : {}),
-      ...(entry.declarer !== undefined ? { declarer: mapPath(entry.declarer) } : {})
-    })),
-    symbols,
-    dependencies,
-    ...(file.citedBy ? { citedBy: file.citedBy.map(mapPath) } : {}),
-    ...(file.reExports ? { reExports: file.reExports.map((r) => ({ ...r, flags: [...r.flags], ...(r.from ? { from: { ...r.from, to: mapPath(r.from.to) } } : {}) })) } : {}),
-    ...(file.unreadLines ? { unreadLines: file.unreadLines.map((u) => ({ ...u })) } : {}),
-    ...(file.leftUnlinked ? { leftUnlinked: file.leftUnlinked.map((g) => ({ reason: g.reason, names: [...g.names] })) } : {})
-  };
-}
+/** The path a board made here is carried under: beside the folders, as a board written by hand would be. */
+const SYNTHESIZED_BOARD_PATH = "board.md";
 
 /**
- * Connects cross-folder openings, contracts, addresses, SQL objects, and .NET project references between independently
- * scanned folders inside a merged `StoredFile[]`, delegating directly to the engine's canonical cross-scan matcher
- * (`packages/engine/src/live-docs/estateGraph.ts`) so there is one implementation of cross-scan linking.
- */
-function linkCrossFolderDependencies(files: StoredFile[], scanOf: ReadonlyMap<string, number>): void {
-  const filesByPath = new Map<string, CrossScanFileLike>(files.map((file) => [file.codePath, file]));
-  const crossIndex = indexCrossScanTargets(files, scanOf);
-
-  for (const file of files) {
-    const scan = scanOf.get(file.codePath)!;
-    const dotnetProject = file.symbols.some((symbol) => PROJECT_KINDS.has(symbol.kind));
-    const landed = new Set(file.dependencies.map(dep => landingKey(dep)));
-    const additions: StoredDependency[] = [];
-
-    for (const dep of file.dependencies) {
-      if (isLeftOutDependency(dep)) continue;
-      const basis = dep.qualifiers.find((q): q is "contract" | "configuration" => q === "contract" || q === "configuration");
-      const opening = dep.to === undefined ? dep.qualifiers.find((q) => KEPT_NAME_KINDS.has(q)) : undefined;
-      const { targets } = matchCrossScanTargets(
-        {
-          label: dep.label,
-          basis,
-          opening,
-          to: dep.to,
-          toSymbol: dep.toSymbol,
-          isLinked: dep.to !== undefined
-        },
-        file,
-        scan,
-        dotnetProject,
-        filesByPath,
-        crossIndex
-      );
-
-      for (const target of targets) {
-        const key = landingKey(dep, target);
-        if (landed.has(key)) continue;
-        landed.add(key);
-        if (dep.to === undefined) {
-          dep.to = target.file;
-          if (target.slug !== undefined) dep.toSymbol = target.slug;
-          else delete dep.toSymbol;
-        } else {
-          // Construct explicitly rather than spreading `dep` so a `toSymbol` set on the first target (or on an
-          // already home-linked route call) never leaks onto subsequent targets that carry no symbol slug.
-          additions.push({
-            label: dep.label,
-            ...(dep.from !== undefined ? { from: dep.from } : {}),
-            to: target.file,
-            ...(target.slug !== undefined ? { toSymbol: target.slug } : {}),
-            ...(dep.symbols ? { symbols: [...dep.symbols] } : {}),
-            qualifiers: [...dep.qualifiers]
-          });
-        }
-      }
-    }
-
-    if (additions.length > 0) {
-      file.dependencies.push(...additions);
-    }
-  }
-}
-
-/** Combines `ScanHead.leftOut` counts across merged scans without ever introducing excluded paths or patterns. */
-function mergeLeftOutEntries(allLeftOut: ReadonlyArray<readonly LeftOut[]>, folderCount: number): LeftOut[] {
-  const byReason = new Map<string, { count: number; details: Set<string> }>();
-  for (const list of allLeftOut) {
-    for (const entry of list) {
-      const bucket = byReason.get(entry.reason) ?? { count: 0, details: new Set<string>() };
-      bucket.count += entry.count;
-      bucket.details.add(entry.detail);
-      byReason.set(entry.reason, bucket);
-    }
-  }
-  const merged: LeftOut[] = [];
-  for (const [reason, bucket] of byReason) {
-    if (bucket.count <= 0) continue;
-    const detail = bucket.details.size === 1 ? [...bucket.details][0] : `across ${folderCount} folders`;
-    merged.push({ reason, count: bucket.count, detail });
-  }
-  return merged;
-}
-
-/**
- * Merges two or more independently scanned `.fpk` stored-form payloads into ONE canonical `.fpk` stored-form binary
- * ("One source of facts": no private JSON side-channel for multi-folder graphs).
+ * A board with one piece for each scanned folder, for the World Map to draw where no board was written by hand.
  *
- * @remarks
- * - Disambiguates colliding root folder names case-insensitively (`app`, `app-2`, ...).
- * - Prefixes every file path and internal target inside each single-folder scan with `<folderRoot>/`, and preserves
- *   existing root prefixes when extending an already-merged multi-folder scan.
- * - Links cross-folder openings (HTTP routes, SOAP/WCF contracts, configuration addresses, SQL objects, and .NET
- *   projects) so `deriveBoardGraph` automatically draws interactive World Map roads between scanned folders.
+ * One folder's piece comes `From: .`: a lone scan's paths start at its own root, whatever the folder is called. Several
+ * folders' pieces each come from the folder's name, which is the first segment of that scan's paths in the joined
+ * graph. The board is framing only: no piece of it enters a scan, a count or a link.
+ *
+ * @param folders - The folders' names, one or more, as {@link hydrateEstate} gives them back.
+ * @param graph - The graph the board is for; unused by the pieces themselves, and kept so that a caller hands over what it draws.
  */
-export async function mergeStoredScans(
-  scans: ReadonlyArray<StoredScanInput>
-): Promise<{ bytes: Uint8Array; folders: string[] }> {
-  if (scans.length === 0) {
-    throw new ExplorerRefusal("Cannot combine zero scans.");
-  }
-
-  const decoded: Array<{ input: StoredScanInput; scan: Scan }> = [];
-  for (const input of scans) {
-    const read = await readScan(input.bytes);
-    if (!read.ok) {
-      throw new ExplorerRefusal(`The scan for ${input.folderName} could not be read: ${read.reason}`);
-    }
-    decoded.push({ input, scan: read.value });
-  }
-
-  const usedLower = new Set<string>();
-  const folders: string[] = [];
-  const mergedFiles: StoredFile[] = [];
-  const scanOf = new Map<string, number>();
-  let nextPartition = 0;
-
-  for (const { input, scan } of decoded) {
-    const existingRoots = input.folders && input.folders.length >= 2 ? input.folders : null;
-    if (existingRoots) {
-      // Extending an already-merged multi-folder scan: preserve its per-folder partitions without double-prefixing.
-      const remap = new Map<string, { nextRoot: string; partition: number }>();
-      for (const oldRoot of existingRoots) {
-        const sanitized = sanitizeFolderRootName(oldRoot);
-        const nextRoot = disambiguateFolderName(sanitized, usedLower);
-        const partition = nextPartition++;
-        folders.push(nextRoot);
-        remap.set(oldRoot, { nextRoot, partition });
-      }
-      const fallbackPartition = remap.values().next().value?.partition ?? nextPartition++;
-      const remapPath = (p: string): string => {
-        const slash = p.indexOf("/");
-        if (slash !== -1) {
-          const head = p.slice(0, slash);
-          const entry = remap.get(head);
-          if (entry) return entry.nextRoot === head ? p : `${entry.nextRoot}${p.slice(slash)}`;
-        }
-        return p;
-      };
-      for (const file of scan.files) {
-        const slash = file.codePath.indexOf("/");
-        const head = slash === -1 ? "" : file.codePath.slice(0, slash);
-        const entry = remap.get(head);
-        const rewritten = rewriteStoredFile(file, remapPath);
-        mergedFiles.push(rewritten);
-        scanOf.set(rewritten.codePath, entry?.partition ?? fallbackPartition);
-      }
-    } else {
-      const folderRoot = disambiguateFolderName(sanitizeFolderRootName(input.folderName), usedLower);
-      const partition = nextPartition++;
-      folders.push(folderRoot);
-      const prefixPath = (p: string): string => `${folderRoot}/${p}`;
-      for (const file of scan.files) {
-        const rewritten = rewriteStoredFile(file, prefixPath);
-        mergedFiles.push(rewritten);
-        scanOf.set(rewritten.codePath, partition);
-      }
-    }
-  }
-
-  linkCrossFolderDependencies(mergedFiles, scanOf);
-  mergedFiles.sort((a, b) => comparePaths(a.codePath, b.codePath));
-
-  const firstHead = decoded[0].scan.head;
-  const mergedScan: Scan = {
-    head: {
-      root: firstHead.root,
-      scanner: firstHead.scanner,
-      leftOut: mergeLeftOutEntries(
-        decoded.map((entry) => entry.scan.head.leftOut),
-        folders.length
-      )
-    },
-    files: mergedFiles
-  };
-
-  const written = await writeScan(mergedScan);
-  if (!written.ok) {
-    throw new ExplorerRefusal(`Could not save the combined scan: ${written.reason}`);
-  }
-  return { bytes: written.value, folders };
-}
-
-/**
- * Synthesizes a canonical World Map {@link Board} (one piece per root folder) and derives its {@link BoardGraph}
- * through the engine's own {@link deriveBoardGraph}.
- */
-export function synthesizeMultiFolderBoard(
-  folders: readonly string[],
-  graph: LiveDocGraph
-): { board: Board; boardGraph: BoardGraph; bundledBoard: BundledBoard } {
+export function synthesizeBoard(folders: readonly string[], graph: LiveDocGraph): Board {
+  void graph;
   const usedNames = new Set<string>();
+  const lone = folders.length === 1;
   const things: Thing[] = folders.map((folder) => ({
     name: boardThingNameOf(folder, usedNames),
-    from: folder,
+    from: lone ? "." : folder,
     serves: [],
     holds: []
   }));
-  const title = folders.join(" + ").replace(/[\r\n]+/gu, " ").trim() || "Multi-folder map";
-  const board: Board = {
+  const title = folders.join(" + ").replace(/[\r\n]+/gu, " ").trim() || "Scanned folder";
+  return {
     title,
     layer: 3,
-    authored: `### Purpose\nMulti-folder scan combining ${folders.join(", ")}.`,
+    authored: lone ? `### Purpose\nA scan of ${title}.` : `### Purpose\nMulti-folder scan combining ${folders.join(", ")}.`,
     things,
     connections: [],
     legend: [],
     layout: []
   };
-  const boardPath = "board.md";
-  const boardGraph = deriveBoardGraph(board, graph, boardPath);
-  return {
-    board,
-    boardGraph,
-    bundledBoard: { path: boardPath, text: renderBoard(board) }
-  };
+}
+
+/** One scan read and its graph made: the scan as stored, with the name it computes from its own contents, and its files as `graphOf` gives them. */
+interface ReadScan {
+  scan: Scan & { name: string };
+  graph: LiveDocGraph;
 }
 
 /**
- * Verifies raw stored-form (`.fpk`) bytes with {@link readScan} and projects them to {@link StaticExplorerData}, the
- * graph `graphOf` derives, made through {@link graphViewOf}. When `options.folders` carries two or more root folders,
- * synthesizes a canonical World Map board and derives its {@link BoardGraph} via {@link deriveBoardGraph}. Between
- * slices the page is given a turn, and `step` is told the work done of the whole, to draw it. Throws
- * {@link ExplorerRefusal} when the bytes are refused.
+ * The turns a long opening gives the page, and the work said as it goes: a turn about every {@link SLICE_MS}, and at
+ * the start and the end, with `step` told the work done of the whole then.
  */
-export async function hydrateStoredScan(
-  bytes: Uint8Array,
-  options: HydrateStoredScanOptions = {}
-): Promise<{ data: StaticExplorerData; scan: Scan; boardGraph?: BoardGraph }> {
-  // In slices, each its own task, with a turn for the page between them, and the work said as it goes: reading back
-  // a section of records (256 files) at a time, then the graph a file at a time for about a frame's length. Until
-  // 2026-12-03 the two were one task; until 2026-12-04 each was one task of its own, and on WebsitePanel's whole export
-  // (45,247 files) the page did not answer for 29 s, 16.7 of them in one task (`AI-Agent-Workspace/AgentSessionHistory/
-  // 2026/12/2026-12-04/Probes/large-folders/README.md`). The graph is `graphOf`'s, file by file through its view; and
-  // the Explorer's projection of it is made here in the same way, for the Explorer to take when it starts.
-  // The work of the whole, in files' worth: each section of records read as the files it holds, then each file of the
-  // graph, then the projection's steps. The sections are known when the reading begins, and the files are taken to
-  // fill them until the reading ends and says how many there are, so that the share done only ever grows (it fell
-  // back to nothing after the reading, until an independent review of 2026-12-04 found it).
-  let reading = CHUNK;
-  let files = CHUNK;
-  const total = (): number => reading + files + STEPS_A_FILE * files;
-  // A turn for the page about every `SLICE_MS`, and at the start and the end; `step` is told the work done then.
+function turns(options: HydrateStoredScanOptions, total: () => number): (done: number, now?: boolean) => Promise<void> {
   let since = -Infinity;
-  const due = (): boolean => performance.now() - since >= SLICE_MS;
-  const said = async (done: number, now = false): Promise<void> => {
-    if (!now && !due()) return;
+  return async (done, now = false) => {
+    if (!now && performance.now() - since < SLICE_MS) return;
     await options.step?.(done, total());
     await pageTurn();
     since = performance.now();
   };
-  await said(0, true);
+}
+
+/**
+ * Reads one scan's bytes and makes its graph, in slices: a section of records (256 files) at a time, then the graph a
+ * file at a time for about a frame's length. `said` is told the work done, in files' worth: each section read as the
+ * files it holds, then each file of the graph; `sized` is told how much there is once the reading says.
+ */
+async function readGraphInTurns(bytes: Uint8Array, refusal: (reason: string) => ExplorerRefusal, sized: (files: number) => void, said: (done: number) => Promise<void>): Promise<ReadScan> {
+  let reading = CHUNK;
   const read = await readScan(bytes, {
     step: (done, sections) => {
-      reading = files = sections * CHUNK;
+      reading = sections * CHUNK;
+      sized(reading);
       return said(done * CHUNK);
     }
   });
   if (!read.ok) {
-    throw new ExplorerRefusal(`The saved scan could not be opened: ${read.reason}`);
+    throw refusal(read.reason);
   }
   const view = graphViewOf(read.value);
-  files = view.paths.length;
+  const files = view.paths.length;
+  sized(files);
   const made = Object.create(null) as Record<string, GraphFile>;
   for (let i = 0; i < files; i += 1) {
     made[view.paths[i]] = view.file(view.paths[i])!;
-    if (due()) await said(reading + i + 1);
+    await said(reading + i + 1);
   }
-  const graph: LiveDocGraph = { root: view.root, files: made };
-  await explorerGraphInTurns(graph, (done) => said(reading + files + done), SLICE_MS);
-  await said(total(), true);
+  return { scan: read.value, graph: { root: view.root, files: made } };
+}
 
-  let board: BundledBoard | undefined;
-  let boardGraph: BoardGraph | undefined;
-  const folders = options.folders?.filter((folder) => folder.trim().length > 0);
-  if (folders && folders.length >= 2) {
-    const synthesized = synthesizeMultiFolderBoard(folders, graph);
-    board = synthesized.bundledBoard;
-    boardGraph = synthesized.boardGraph;
+/** Every scan's left-out counts together, one entry for each reason and detail: counts only, and no word of ours. */
+function leftOutTogether(scans: ReadonlyArray<{ head: { leftOut: readonly LeftOut[] } }>): LeftOut[] {
+  const together = new Map<string, LeftOut>();
+  for (const scan of scans) {
+    for (const entry of scan.head.leftOut) {
+      const key = `${entry.reason}\u0000${entry.detail}`;
+      const held = together.get(key);
+      if (held) held.count += entry.count;
+      else together.set(key, { ...entry });
+    }
+  }
+  return [...together.values()].filter((entry) => entry.count > 0);
+}
+
+/**
+ * Opens one scan or several: verifies each scan's bytes, makes each scan's graph, joins them with the engine's one
+ * join, and makes the board the World Map draws. No scan's bytes are changed, and none is written into another: what
+ * the join added is in `joined` and marked in the graph, and what it could not join is in `unjoined`.
+ *
+ * - **Names.** Each folder's name is made one safe path segment and told apart from the others without regard to case
+ *   (`app`, `app-2`). Naming the names it gives back again changes nothing, so a saved copy opens as it was saved.
+ * - **One scan** keeps its own paths, from its own root, and its board's one piece comes `From: .`.
+ * - **The same scan twice** is refused ({@link DuplicateFolderScanError}), by the name each scan computes from its
+ *   own contents.
+ *
+ * The join itself is one task: it holds each name against the few doors that could answer it (`estateGraph.ts`), and
+ * was not seen to need turns of its own on the folders measured.
+ *
+ * @throws {@link ExplorerRefusal} when a scan's bytes are refused, when there is none, and for the same scan twice.
+ */
+export async function hydrateEstate(scans: readonly NamedStoredScan[], options: HydrateStoredScanOptions = {}): Promise<HydratedEstate> {
+  if (scans.length === 0) {
+    throw new ExplorerRefusal("There is no scan to open.");
+  }
+  const several = scans.length > 1;
+  // The work of the whole, in a scan's bytes until its files are known: each scan read and its graph made, then the
+  // joined graph's projection, which is the larger part (`STEPS_A_FILE` to a file).
+  const bytesOfAll = scans.reduce((sum, scan) => sum + scan.bytes.byteLength, 0) || 1;
+  const SHARE = 1_000_000;
+  const readShare = (2 * SHARE) / (2 + STEPS_A_FILE);
+  const total = (): number => SHARE;
+  const said = turns(options, total);
+  await said(0, true);
+
+  const usedLower = new Set<string>();
+  const byIdentity = new Map<string, string>();
+  const opened: Array<{ name: string; bytes: Uint8Array; read: ReadScan }> = [];
+  let bytesBefore = 0;
+  for (const input of scans) {
+    let size = CHUNK;
+    const read = await readGraphInTurns(
+      input.bytes,
+      (reason) => new ExplorerRefusal(several ? `The scan for ${input.folderName || "a folder"} could not be read: ${reason}` : `The saved scan could not be opened: ${reason}`),
+      (files) => {
+        size = files;
+      },
+      // A scan's reading and its graph are each its files' worth: together twice that, of this scan's share by its bytes.
+      (done) => said(Math.floor(readShare * ((bytesBefore + input.bytes.byteLength * Math.min(1, done / (2 * size))) / bytesOfAll)))
+    );
+    bytesBefore += input.bytes.byteLength;
+    const safe = sanitizeFolderRootName(input.folderName);
+    const name = several ? disambiguateFolderName(safe, usedLower) : safe;
+    const same = byIdentity.get(read.scan.name);
+    if (same !== undefined) {
+      throw new DuplicateFolderScanError(name, same);
+    }
+    byIdentity.set(read.scan.name, name);
+    opened.push({ name, bytes: input.bytes, read });
   }
 
+  // One scan is its own graph. Several are joined: each scan's files under its folder's name, and the join's links marked.
+  const estate: EstateGraph = deriveEstateGraph(
+    opened.map(({ name, read }) => ({ folder: several ? name : "", graph: read.graph, scanner: read.scan.head.scanner, leftOut: read.scan.head.leftOut, name: read.scan.name })),
+    { root: opened[0].read.graph.root }
+  );
+  const { scans: scanFacts, joined, unjoined, scanHash, ...graph } = estate;
+  const files = Object.keys(graph.files).length || 1;
+  await explorerGraphInTurns(graph, (done) => said(Math.floor(readShare + (SHARE - readShare) * Math.min(1, done / (STEPS_A_FILE * files)))), SLICE_MS);
+  await said(SHARE, true);
+
+  const names = opened.map((each) => each.name);
+  const knownName = !several && scans[0].folderName.trim().length > 0;
+  const bundle: StaticExplorerData = {
+    graph,
+    // What the scans say of what they left out, counts only, for Knowledge Sources to say.
+    leftOut: several ? leftOutTogether(opened.map((each) => each.read.scan)) : opened[0].read.scan.head.leftOut,
+    // Each scan's own facts, as the join gives them: nothing here is counted a second time.
+    scans: scanFacts,
+    // The tag of these scans, from the names of the bytes read here, and never from a copy's metadata.
+    ...(scanHash !== undefined ? { scanHash } : {}),
+    ...(knownName ? { folderName: names[0] } : {}),
+    board: { path: SYNTHESIZED_BOARD_PATH, text: renderBoard(synthesizeBoard(names, graph)) }
+  };
   return {
-    // What the scan says of what it left out, counts only, for Knowledge Sources to say.
-    data: { graph, leftOut: read.value.head.leftOut, ...(board ? { board } : {}) },
-    scan: read.value,
-    ...(boardGraph ? { boardGraph } : {})
+    bundle,
+    scans: opened.map(({ name, bytes }) => ({ folderName: name, bytes })),
+    joined: joined ?? [],
+    unjoined: unjoined ?? []
   };
 }
 
@@ -609,26 +460,56 @@ export function readEmbeddedHistory(doc: Document = document): { source: ByteRan
 }
 
 /**
- * Reads an embedded stored-form scan and its metadata from `#live-docs-stored-scan` and `#live-docs-scan-meta`, or
- * returns `null` when no embedded scan bytes are present.
+ * The id of the data block that holds one of a page's scans: the first folder's is {@link STORED_SCAN_ELEMENT_ID}
+ * itself, as a page of one scan has always had it, and each further folder's is that with its number (`-2`, `-3`).
  */
-export function readEmbeddedScan(doc: Document = document): { bytes: Uint8Array; meta: EmbeddedScanMeta } | null {
-  const dataEl = doc.getElementById(STORED_SCAN_ELEMENT_ID);
-  const raw = dataEl?.textContent?.trim();
-  if (!raw) return null;
-  let bytes: Uint8Array;
-  try {
-    bytes = base64ToBytes(raw);
-  } catch {
-    throw new ExplorerRefusal("The saved scan could not be opened: the embedded data is not valid base64.");
-  }
-  const metaEl = doc.getElementById(SCAN_META_ELEMENT_ID);
-  const meta = parseEmbeddedMeta(metaEl?.textContent);
-  return { bytes, meta };
+export function storedScanBlockId(index: number): string {
+  return index === 0 ? STORED_SCAN_ELEMENT_ID : `${STORED_SCAN_ELEMENT_ID}-${index + 1}`;
 }
 
-/** Ensures `#live-docs-stored-scan` and `#live-docs-scan-meta` exist on a cloned root and returns them alongside `<body>`. */
-function ensureScanBlocks(clone: HTMLElement): { body: HTMLElement; dataEl: HTMLElement; metaEl: HTMLElement } {
+/** The scans a page carries, each folder's its own bytes, and the page's metadata. */
+export interface EmbeddedScanSet {
+  /** One scan, or one for each of `meta.folders` in their order. */
+  scans: readonly NamedStoredScan[];
+  meta: EmbeddedScanMeta;
+}
+
+/**
+ * Reads every scan a page carries, from `#live-docs-stored-scan` and the blocks numbered after it, with the page's
+ * metadata from `#live-docs-scan-meta`; `null` when the page carries none.
+ *
+ * @throws {@link ExplorerRefusal} when a block is not base64, and when the page names more or fewer folders than it holds scans.
+ */
+export function readEmbeddedScans(doc: Document = document): EmbeddedScanSet | null {
+  const blockOf = (index: number): Uint8Array | null => {
+    const raw = doc.getElementById(storedScanBlockId(index))?.textContent?.trim();
+    if (!raw) return null;
+    try {
+      return base64ToBytes(raw);
+    } catch {
+      throw new ExplorerRefusal("The saved scan could not be opened: the embedded data is not valid base64.");
+    }
+  };
+  const first = blockOf(0);
+  if (!first) return null;
+  const meta = parseEmbeddedMeta(doc.getElementById(SCAN_META_ELEMENT_ID)?.textContent);
+  const folders = meta.folders && meta.folders.length >= 2 ? meta.folders : null;
+  if (!folders) {
+    if (blockOf(1)) throw new ExplorerRefusal("The saved copy holds more scans than it names folders, and was not opened.");
+    return { scans: [{ folderName: meta.folderName ?? "", bytes: first }], meta };
+  }
+  const scans: NamedStoredScan[] = [];
+  for (const [index, folderName] of folders.entries()) {
+    const bytes = index === 0 ? first : blockOf(index);
+    if (!bytes) throw new ExplorerRefusal(`The saved copy names ${folders.length} folders and holds ${index} scans, and was not opened.`);
+    scans.push({ folderName, bytes });
+  }
+  if (blockOf(folders.length)) throw new ExplorerRefusal("The saved copy holds more scans than it names folders, and was not opened.");
+  return { scans, meta };
+}
+
+/** Ensures `#live-docs-stored-scan` and `#live-docs-scan-meta` exist on a cloned root, empty, with no numbered block left from a page of several folders, and returns `<body>`. */
+function ensureScanBlocks(clone: HTMLElement): HTMLElement {
   const doc = clone.ownerDocument;
   const body = clone.querySelector<HTMLElement>("body") ?? clone;
 
@@ -647,25 +528,63 @@ function ensureScanBlocks(clone: HTMLElement): { body: HTMLElement; dataEl: HTML
     metaEl.setAttribute("type", "application/json");
     body.append(metaEl);
   }
-
-  return { body, dataEl, metaEl };
+  dataEl.textContent = "";
+  metaEl.textContent = "";
+  // The page this is a copy of may itself hold several folders' scans: its numbered blocks go, and the copy's own are written.
+  for (let index = 1; ; index += 1) {
+    const numbered = clone.querySelector<HTMLElement>(`#${storedScanBlockId(index)}`);
+    if (!numbered) break;
+    numbered.remove();
+  }
+  return body;
 }
 
-/** Only the scan opened with the page can carry that page's board, sample folders and history. */
+/** What a saved copy is made of: its scans, each folder's its own, and its metadata. Only the scan opened with the page can carry that page's board, sample folders and history. */
 export interface ScanForCopy {
-  bytes: Uint8Array;
+  /** One scan, or one for each of `meta.folders` in their order. */
+  scans: readonly NamedStoredScan[];
   meta: EmbeddedScanMeta;
   /** Set at startup only. A newly chosen .fpk can have the same name and even the same bytes. */
   fromPage?: boolean;
 }
 
 /** A multi-folder copy rebuilds its own board. Only the page's single scan can reuse its board and history. */
-export function usesPageAttachments(scan: ScanForCopy): boolean {
+export function usesPageAttachments(scan: Pick<ScanForCopy, "meta" | "fromPage">): boolean {
   return scan.fromPage === true && (scan.meta.folders?.length ?? 0) < 2;
 }
 
+/**
+ * Fills a page's data blocks with scans, each folder's scan in a block of its own, and its metadata block. Text in,
+ * text out: the page's script is not touched, so its hash is the same for a blank page and one of any number of scans.
+ *
+ * The first scan goes into `#live-docs-stored-scan`, so that a page of one scan is byte for byte what it has always
+ * been; each further scan goes into a block of its own right after it ({@link storedScanBlockId}). No scan's bytes are
+ * changed and none is combined with another. With no scans both blocks are emptied: a blank page.
+ *
+ * @param html - The page's text, holding both blocks, which stand before the page's script. Blocks numbered after the
+ * first are replaced, as on a page that was itself a copy of several folders.
+ * @throws When the text holds no block for a scan or none for the metadata.
+ */
+export function fillCopyScans(html: string, scans: readonly NamedStoredScan[], meta: EmbeddedScanMeta): string {
+  // A block by its id, whatever else its tag carries: non-executable data, whose text holds no `<`.
+  const block = (id: string): RegExp => new RegExp(`(<script\\b(?:[^>]*\\s)?id="${id}"[^>]*>)[^<]*(</script>)`, "u");
+  let filled = html;
+  for (let index = 1; ; index += 1) {
+    const numbered = new RegExp(`\\s*\\x3cscript\\b(?:[^>]*\\s)?id="${storedScanBlockId(index)}"[^>]*>[^<]*\\x3c/script>`, "u");
+    if (!numbered.test(filled)) break;
+    filled = filled.replace(numbered, "");
+  }
+  if (!block(STORED_SCAN_ELEMENT_ID).test(filled) || !block(SCAN_META_ELEMENT_ID).test(filled)) {
+    throw new Error("The page has no place for a scan: its data blocks are missing.");
+  }
+  const further = scans.slice(1).map((scan, at) => `\x3cscript id="${storedScanBlockId(at + 1)}" type="application/octet-stream">${bytesToBase64(scan.bytes)}\x3c/script>`).join("");
+  // A function for each replacement, so that no `$` of the text put in is read as a pattern.
+  filled = filled.replace(block(STORED_SCAN_ELEMENT_ID), (_whole, open: string, close: string) => `${open}${scans.length > 0 ? bytesToBase64(scans[0].bytes) : ""}${close}${further}`);
+  return filled.replace(block(SCAN_META_ELEMENT_ID), (_whole, open: string, close: string) => `${open}${scans.length > 0 ? escapeJsonForScript(meta) : ""}${close}`);
+}
+
 function fillCopy(clone: HTMLElement, scan: ScanForCopy | null, readOnly: boolean): string {
-  const { body, dataEl, metaEl } = ensureScanBlocks(clone);
+  const body = ensureScanBlocks(clone);
   const meta: EmbeddedScanMeta | undefined = scan ? { ...scan.meta, source: "saved" } : undefined;
   if (!scan || !usesPageAttachments(scan)) {
     clone.querySelector(`#${HISTORY_ELEMENT_ID}`)?.remove();
@@ -682,11 +601,9 @@ function fillCopy(clone: HTMLElement, scan: ScanForCopy | null, readOnly: boolea
     if (meta) delete meta.readOnly;
     body.removeAttribute(READ_ONLY_SHARE_ATTR);
   }
-  dataEl.textContent = scan ? bytesToBase64(scan.bytes) : "";
-  metaEl.textContent = meta ? escapeJsonForScript(meta) : "";
   const titleEl = clone.querySelector("title");
-  if (titleEl) titleEl.textContent = meta?.folderName ? `${meta.folderName} \u2014 Live Documentation` : "Live Documentation";
-  return `<!DOCTYPE html>\n${clone.outerHTML}`;
+  if (titleEl) titleEl.textContent = meta?.folderName ? `${meta.folderName} — Live Documentation` : "Live Documentation";
+  return fillCopyScans(`<!DOCTYPE html>\n${clone.outerHTML}`, scan?.scans ?? [], meta ?? {});
 }
 
 /** Save this scan or make a blank scanner. The pristine executable script keeps its original CSP hash. */

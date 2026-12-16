@@ -5,6 +5,9 @@
  * The Explorer and inspect use the same breadth-first walk. A file step can
  * follow any dependency. A symbol step can continue only from the row where
  * the preceding reference landed. A file answer keeps those limits visible.
+ * An answer that falls short of the question also says what the scan did not
+ * read on the files a path could have passed through, so that "no path found"
+ * is never read as "no connection".
  *
  * @module
  */
@@ -12,8 +15,9 @@
 import type { StoredEntry } from "@live-documentation/stored-form";
 
 import { isDocumentArchetype, isUnsupported } from "../config/liveDocumentationConfig";
+import { addressOfRow, type Address } from "./address";
 import { symbolName } from "./document";
-import { fileAt, type GraphFile, type GraphSymbol, type LiveDocGraph } from "./graph";
+import { fileAt, type EdgeBasis, type GraphFile, type GraphSymbol, type LiveDocGraph } from "./graph";
 
 /** Traversal direction for graph searches. */
 export type Direction = "outbound" | "inbound" | "both";
@@ -249,11 +253,11 @@ export function reachability(
   const reached = [...fromAll].map(([codePath, hops]) => ({ codePath, hops })).sort((a, b) => a.hops - b.hops || compare(a.codePath, b.codePath));
   const startSet = new Set(startPaths);
   const unreached = files.filter((id) => !startSet.has(id) && !fromAll.has(id));
-  const withUnreadLines = unreached.filter((id) => (graph.files[id].unreadLines?.length ?? 0) > 0);
-  const notRead = withUnreadLines.filter((id) => graph.files[id].unreadWhole === true);
-  const partlyRead = withUnreadLines.filter((id) => graph.files[id].unreadWhole !== true);
-  const unsupported = unreached.filter((id) => isUnsupported(graph.files[id]) && (graph.files[id].unreadLines?.length ?? 0) === 0);
-  const apart = new Set([...unsupported, ...withUnreadLines]);
+  const read = (reading: Reading): string[] => unreached.filter((id) => readingOf(graph.files[id]) === reading);
+  const notRead = read("none");
+  const partlyRead = read("partly");
+  const unsupported = read("unsupported");
+  const apart = new Set([...unsupported, ...partlyRead, ...notRead]);
   const unreachable = unreached.filter((id) => !apart.has(id) && !isDocumentArchetype(graph.files[id]));
   let testsOnly: string[] = [];
   if (!asked) {
@@ -265,6 +269,91 @@ export function reachability(
 
 function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * How much of a file its reader read. Unread lines are asked first, so a file whose reader failed keeps its own word
+ * (`partly`, or `none` when every line went unread) although its archetype also says unsupported.
+ */
+type Reading = "read" | "partly" | "none" | "unsupported";
+
+function readingOf(file: GraphFile): Reading {
+  if ((file.unreadLines?.length ?? 0) > 0) return file.unreadWhole === true ? "none" : "partly";
+  return isUnsupported(file) ? "unsupported" : "read";
+}
+
+// ============================================================================
+// What a walk could not see
+// ============================================================================
+
+/** A name a file uses that the scan joins to no file: a call nothing here answers, or a path where the scan holds no file. */
+export interface UnansweredName {
+  file: string;
+  /** The name as the file's dependency line writes it. */
+  label: string;
+  /** How the name was observed, where the reader said: a contract both sides would share, or configuration. */
+  basis?: EdgeBasis;
+  /** The kind of opening the name says, where it says one: a route, a procedure, a service contract, a database object. */
+  opening?: string;
+}
+
+/**
+ * What the scan did not read on a set of files. A walk follows only the lines the readers drew. Each list here is a
+ * place where a line may be missing, so a walk that found no path through these files has not shown there is none.
+ * An empty report is no proof either: a use no reader recognises leaves no line and no mark.
+ */
+export interface NotRead {
+  /** How many files were examined. */
+  examined: number;
+  /** Files whose reader could not read some of their lines, in path order. */
+  partlyRead: string[];
+  /** Files whose reader read none of their lines, in path order. */
+  notRead: string[];
+  /** Files of a kind no reader reads, in path order. */
+  unsupported: string[];
+  /** Names the files use that the scan joins to no file, in path order then by name. Packages and builtins are not listed. */
+  unanswered: UnansweredName[];
+  /** Names a reader read and drew no line for, counted by file and by the reader's reason. */
+  leftUnlinked: Array<{ file: string; reason: string; names: number }>;
+  /** Connections to files the scan was told to leave out, counted by file. The left-out files are never named. */
+  leftOut: Array<{ file: string; connections: number }>;
+}
+
+/** What the scan did not read on the files given. A path the graph does not hold is skipped. */
+export function notReadOn(graph: LiveDocGraph, files: Iterable<string>): NotRead {
+  const report: NotRead = { examined: 0, partlyRead: [], notRead: [], unsupported: [], unanswered: [], leftUnlinked: [], leftOut: [] };
+  for (const id of [...new Set(files)].sort(compare)) {
+    const file = fileAt(graph.files, id);
+    if (!file) continue;
+    report.examined += 1;
+    const reading = readingOf(file);
+    if (reading === "partly") report.partlyRead.push(id);
+    else if (reading === "none") report.notRead.push(id);
+    else if (reading === "unsupported") report.unsupported.push(id);
+    let leftOut = 0;
+    const named = new Map<string, UnansweredName>();
+    for (const edge of file.edges) {
+      if (edge.to !== undefined) continue;
+      if (edge.leftOut) leftOut += 1;
+      // A package or a builtin lies outside every scan. Only a name observed under a basis, or a path of the scan's
+      // own that leads to no file, marks a place where a line within the scan may be missing.
+      else if (edge.basis !== undefined || edge.unresolved) {
+        named.set(`${edge.label}\0${edge.basis ?? ""}\0${edge.opening ?? ""}`, {
+          file: id, label: edge.label, ...(edge.basis ? { basis: edge.basis } : {}), ...(edge.opening ? { opening: edge.opening } : {})
+        });
+      }
+    }
+    report.unanswered.push(...[...named.values()].sort((a, b) => compare(a.label, b.label) || compare(a.opening ?? "", b.opening ?? "")));
+    for (const group of file.leftUnlinked ?? []) report.leftUnlinked.push({ file: id, reason: group.reason, names: group.names.length });
+    if (leftOut > 0) report.leftOut.push({ file: id, connections: leftOut });
+  }
+  return report;
+}
+
+/** The files a path could pass through from the files that use: themselves, and all they use within the depth. */
+function usedFrom(graph: LiveDocGraph, users: readonly string[], maxDepth: number): string[] {
+  const present = users.filter((id) => fileAt(graph.files, id) !== undefined);
+  return [...walk(present, (id) => getNeighbors(graph, id, "outbound"), maxDepth).hops.keys()];
 }
 
 // ============================================================================
@@ -353,29 +442,63 @@ export interface PathSearchResult {
   frontier: FrontierEntry[];
 }
 
-/** A reference that may include a symbol (e.g., "file.ts#SymbolName"). */
-export interface SymbolReference {
-  codePath: string;
-  symbol?: string;
+/**
+ * An end of a walk, already resolved: one file, one row of a file, or the files a folder stands for. A caller resolves
+ * what a person named (`resolveAddress`) and refuses where it names several things; the walk never chooses. A row end
+ * without `row` is a row asked of a picture that kept only files: the question is still about a row, and files alone
+ * can answer it no further than a file path.
+ */
+export type WalkEnd =
+  | { kind: "file"; path: string }
+  | { kind: "row"; path: string; row?: GraphSymbol }
+  | { kind: "folder"; path: string; files: readonly string[] };
+
+/** One step of a route: a file, and the row of it that the references on the route support, when they support one. */
+export interface Step {
+  path: string;
+  row?: GraphSymbol;
 }
 
-/** One file (optionally one row) or the files a directory stands for. */
-export type PathEnd = SymbolReference | { files: readonly string[]; symbol?: never };
+/**
+ * The address to print or keep for a step. A step with no row is its file. A row that nothing recorded tells from
+ * another of its name has no address of its own: it is given its group's, the bare name, with `own` false and how
+ * many rows share it, so that a caller can say so.
+ */
+export function stepAddress(graph: Pick<LiveDocGraph, "files">, step: Step): { address: Address; own: boolean; group?: number } {
+  if (!step.row) return { address: { kind: "file", path: step.path }, own: true };
+  const file = fileAt(graph.files, step.path);
+  const exact = file && addressOfRow(file, step.row);
+  if (exact) return { address: exact, own: true };
+  const name = symbolName(step.row);
+  const group = file?.symbols.filter(row => symbolName(row) === name).length ?? 1;
+  return { address: { kind: "row", path: step.path, row: name }, own: false, group };
+}
 
 /** A scan, or just the file neighbours available in a historical picture. */
 export type PathGraph = LiveDocGraph | Record<OneWay, Neighbours>;
 
-/** Which parts of a named question a file path leaves unsupported, in the order asked. */
+/** Which parts of a named question a file path leaves unconfirmed, in the order asked. */
 export type Unproved = "from" | "to" | "through";
+
+/** Structured verdict of a path search: continuous row evidence, file-level connection only, or no path found. */
+export type RouteVerdict = "found-rows" | "found-files" | "no-path";
 
 /** A route in the order asked. Only rows supported by the references on this route are named. */
 export interface Route {
   match: "symbols" | "files" | "none";
+  /** Structured verdict matching `match` (`found-rows`, `found-files`, or `no-path`). */
+  verdict: RouteVerdict;
   direction: OneWay;
-  steps: SymbolReference[];
+  steps: Step[];
   unproved: Unproved[];
   /** The file search, for reporting how far an unsuccessful walk got. */
   search?: PathSearchResult;
+  /**
+   * Present when the answer falls short of the question, on a scan (a past moment's picture carries no such facts).
+   * When no path was found: every file a path each way tried could have passed through, which is whatever the using
+   * end uses within the depth. When files answered a question about rows: the files of the route shown.
+   */
+  notRead?: NotRead;
 }
 
 // ============================================================================
@@ -462,23 +585,13 @@ export function neighboursOf(graph: PathGraph, direction: OneWay): Neighbours {
 // ============================================================================
 
 /**
- * Look a typed name up in the rows a file actually holds. A heading and a slug are both valid exact answers.
- * A shortened spelling comes next (walk and Walk), a different case last. Callers must reject ties.
- */
-export function matchingSymbols(file: GraphFile, typed: string): GraphSymbol[] {
-  const exact = file.symbols.filter(row => row.name === typed || row.slug === typed);
-  if (exact.length) return exact;
-  const bare = file.symbols.filter(row => symbolName(row) === typed);
-  if (bare.length) return bare;
-  const folded = typed.toLowerCase();
-  return file.symbols.filter(row => row.name.toLowerCase() === folded || symbolName(row).toLowerCase() === folded);
-}
-
-/**
  * A file end can be reached without a row, but cannot carry a named walk any further. Each named position
- * has one identity in both directions. Two rows of one file are different stops, even if they differ only in case.
+ * has one identity in both directions. Two rows of one file are different stops, even if they differ only in case
+ * or stand under one heading.
  */
-interface Position extends SymbolReference {
+interface Position {
+  codePath: string;
+  row?: GraphSymbol;
   outbound?: Position[];
   inbound?: Position[];
 }
@@ -503,16 +616,16 @@ function positionsOf(graph: LiveDocGraph, file: GraphFile): Positions {
   const existing = files.get(codePath);
   if (existing) return existing;
   const rows = new Map<string, Position>();
-  // A pin and a path step carry a heading. If two rows share a heading, neither can stand for it.
-  const names = new Map<string, string>();
-  for (const { slug, name } of symbols) {
-    if (!slug) continue;
-    const previous = names.get(name);
-    if (previous) rows.delete(previous);
-    else {
-      rows.set(slug, { codePath, symbol: name });
-      names.set(name, slug);
-    }
+  // References name a row by its anchor, which is exact inside one scan and never leaves it. Until 2026-12-16 a step
+  // travelled as a heading, so two rows under one heading were both dropped; each is now its own stop. Only an anchor
+  // two rows share can stand for neither.
+  const shared = new Set<string>();
+  for (const row of symbols) {
+    if (!row.slug || shared.has(row.slug)) continue;
+    if (rows.has(row.slug)) {
+      rows.delete(row.slug);
+      shared.add(row.slug);
+    } else rows.set(row.slug, { codePath, row });
   }
   const positions = { whole: { codePath }, rows };
   files.set(codePath, positions);
@@ -531,13 +644,13 @@ function indexSource(graph: LiveDocGraph, file: GraphFile): void {
     const target = positionsOf(graph, provider);
     const from = (edge.from && source.rows.get(edge.from)) || source.whole;
     const to = (edge.toSymbol && target.rows.get(edge.toSymbol)) || target.whole;
-    if (from.symbol !== undefined) (from.outbound ??= []).push(to);
-    if (to.symbol !== undefined) (to.inbound ??= []).push(from);
+    if (from.row !== undefined) (from.outbound ??= []).push(to);
+    if (to.row !== undefined) (to.inbound ??= []).push(from);
   }
 }
 
 function nextRows(graph: LiveDocGraph, row: Position, direction: OneWay): Position[] {
-  if (row.symbol === undefined) return [];
+  if (row.row === undefined) return [];
   const file = graph.files[row.codePath];
   if (direction === "outbound") indexSource(graph, file);
   else {
@@ -552,40 +665,30 @@ function nextRows(graph: LiveDocGraph, row: Position, direction: OneWay): Positi
   return row[direction] ?? [];
 }
 
-/** A saved pin names the exact heading it was made on. Only typed input may use aliases or ignore case. */
-function rowPosition(graph: LiveDocGraph, end: PathEnd, typed = false): Position | undefined {
-  if (end.symbol === undefined) return undefined;
-  const file = fileAt(graph.files, end.codePath);
-  if (!file) return undefined;
-  const matches = typed ? matchingSymbols(file, end.symbol) : file.symbols.filter(row => row.name === end.symbol);
-  const slug = matches.length === 1 ? matches[0].slug : undefined;
-  return slug ? positionsOf(graph, file).rows.get(slug) : undefined;
+/** The stop a row end stands at: the row the caller resolved, where the scan's references can name it by an anchor. */
+function rowPosition(graph: LiveDocGraph, end: WalkEnd): Position | undefined {
+  if (end.kind !== "row" || !end.row?.slug) return undefined;
+  const file = fileAt(graph.files, end.path);
+  return file && positionsOf(graph, file).rows.get(end.row.slug);
 }
 
-const pathsOf = (end: PathEnd): readonly string[] => "files" in end ? end.files : [end.codePath];
+const isRow = (end: WalkEnd): boolean => end.kind === "row";
+const pathsOf = (end: WalkEnd): readonly string[] => end.kind === "folder" ? end.files : [end.path];
 const opposite = (direction: OneWay): OneWay => direction === "outbound" ? "inbound" : "outbound";
-
-/** A single directed question using typed names or slugs, with no fallback to a file route. */
-export function searchSymbolPath(
-  graph: LiveDocGraph, from: PathEnd, to: PathEnd, direction: OneWay, maxDepth = Infinity
-): { found: boolean; path?: SymbolReference[] } {
-  const path = rowPath(graph, from, to, direction, maxDepth, true);
-  return path ? { found: true, path } : { found: false };
-}
 
 /**
  * Walk from a named end. With two named ends always follow the references from user to provider, so
  * reversing the question follows the same evidence. A missing anchor ends the walk at its file.
  */
 function rowPath(
-  graph: LiveDocGraph, from: PathEnd, to: PathEnd, direction: OneWay, maxDepth: number, typed = false
-): SymbolReference[] | undefined {
-  const reverse = from.symbol === undefined || (to.symbol !== undefined && direction === "inbound");
+  graph: LiveDocGraph, from: WalkEnd, to: WalkEnd, direction: OneWay, maxDepth: number
+): Step[] | undefined {
+  const reverse = !isRow(from) || (isRow(to) && direction === "inbound");
   const start = reverse ? to : from;
   const end = reverse ? from : to;
-  const origin = rowPosition(graph, start, typed);
-  const target = rowPosition(graph, end, typed);
-  if (!origin || (end.symbol !== undefined && !target)) return undefined;
+  const origin = rowPosition(graph, start);
+  const target = rowPosition(graph, end);
+  if (!origin || (isRow(end) && !target)) return undefined;
   const targets = new Set(pathsOf(end));
   targets.delete(origin.codePath);
   // Two distinct rows in one file can be joined through a second file. A row or a file is never its own path.
@@ -595,46 +698,46 @@ function rowPath(
     has: row => target ? row === target : targets.has(row.codePath)
   });
   if (!found.reached) return undefined;
-  const path = pathTo(found, found.reached).map(({ codePath, symbol }) => ({ codePath, symbol }));
+  const path = pathTo(found, found.reached).map(({ codePath, row }): Step => ({ path: codePath, ...(row ? { row } : {}) }));
   if (reverse) path.reverse();
   // A file end is not a request to single out one of its rows.
-  if (from.symbol === undefined) delete path[0].symbol;
-  if (to.symbol === undefined) delete path[path.length - 1].symbol;
+  if (!isRow(from)) delete path[0].row;
+  if (!isRow(to)) delete path[path.length - 1].row;
   return path;
 }
 
 /** A chain can return to another row of its starting file. That never makes a file its own destination. */
-export function symbolReach(graph: LiveDocGraph, from: SymbolReference, direction: OneWay) {
+export function symbolReach(graph: LiveDocGraph, from: WalkEnd, direction: OneWay): { files: Map<string, number>; returns: Set<GraphSymbol> } {
   const origin = rowPosition(graph, from);
   const files = new Map<string, number>();
-  const returns = new Set<string>();
+  const returns = new Set<GraphSymbol>();
   if (origin) {
-    for (const [row, hops] of walk([origin], row => nextRows(graph, row, direction)).hops) {
-      if (row.codePath === origin.codePath) {
-        if (hops && row.symbol !== undefined) returns.add(row.symbol);
-      } else if (!files.has(row.codePath)) files.set(row.codePath, hops);
+    for (const [stop, hops] of walk([origin], row => nextRows(graph, row, direction)).hops) {
+      if (stop.codePath === origin.codePath) {
+        if (hops && stop.row !== undefined) returns.add(stop.row);
+      } else if (!files.has(stop.codePath)) files.set(stop.codePath, hops);
     }
   }
   return { files, returns };
 }
 
 /**
- * The preferred route on both surfaces, given canonical row headings. First seek continuous evidence for each.
+ * The preferred route on both surfaces, given ends already resolved. First seek continuous evidence for each.
  * Only after both permitted directions fail may a file route answer instead. For both kinds of
  * question, try what the start uses before what uses it unless the caller chose one direction.
  */
 export function routeBetween(
-  graph: PathGraph, from: PathEnd, to: PathEnd, direction?: OneWay, maxDepth = Infinity
+  graph: PathGraph, from: WalkEnd, to: WalkEnd, direction?: OneWay, maxDepth = Infinity
 ): Route {
   const ways: OneWay[] = direction ? [direction] : ["outbound", "inbound"];
   if (!pathsOf(from).length || !pathsOf(to).length) {
-    return { direction: ways[0], match: "none", steps: [], unproved: [] };
+    return { direction: ways[0], match: "none", verdict: "no-path", steps: [], unproved: [] };
   }
-  const named = from.symbol !== undefined || to.symbol !== undefined;
+  const named = isRow(from) || isRow(to);
   if (named && "files" in graph) {
     for (const way of ways) {
       const steps = rowPath(graph, from, to, way, maxDepth);
-      if (steps) return { direction: way, match: "symbols", steps, unproved: [] };
+      if (steps) return { direction: way, match: "symbols", verdict: "found-rows", steps, unproved: [] };
     }
   }
 
@@ -649,23 +752,31 @@ export function routeBetween(
       }
       continue;
     }
-    const steps: SymbolReference[] = search.path.map(codePath => ({ codePath }));
+    const steps: Step[] = search.path.map(path => ({ path }));
     const unproved: Unproved[] = [];
     if (named) {
       // Only an actual incident edge can support a name. On a single hop the two names might
       // occur on different references of the same file pair. Never splice such a pair together.
       const start = "files" in graph ? rowPosition(graph, from) : undefined;
       const end = "files" in graph ? rowPosition(graph, to) : undefined;
-      const atStart = start && "files" in graph && nextRows(graph, start, way).some(row => row.codePath === steps[1].codePath);
-      const atEnd = end && "files" in graph && nextRows(graph, end, opposite(way)).some(row => row.codePath === steps[steps.length - 2].codePath);
+      const atStart = start && "files" in graph && nextRows(graph, start, way).some(row => row.codePath === steps[1].path);
+      const atEnd = end && "files" in graph && nextRows(graph, end, opposite(way)).some(row => row.codePath === steps[steps.length - 2].path);
       const separate = steps.length === 2 && atStart && atEnd;
-      if (start && atStart && !separate) steps[0].symbol = start.symbol;
-      else if (from.symbol !== undefined) unproved.push("from");
-      if (end && atEnd && !separate) steps[steps.length - 1].symbol = end.symbol;
-      else if (to.symbol !== undefined) unproved.push("to");
+      if (start && atStart && !separate) steps[0].row = start.row;
+      else if (isRow(from)) unproved.push("from");
+      if (end && atEnd && !separate) steps[steps.length - 1].row = end.row;
+      else if (isRow(to)) unproved.push("to");
       if (!unproved.length) unproved.push("through");
     }
-    return { direction: way, match: "files", steps, unproved, search };
+    const notRead = named && "files" in graph ? notReadOn(graph, search.path) : undefined;
+    return { direction: way, match: "files", verdict: "found-files", steps, unproved, search, ...(notRead ? { notRead } : {}) };
   }
-  return { direction: ways[0], match: "none", steps: [], unproved: [], search: missed };
+  // Two ends that are the same files are no walk (`endsApart`), so there is no step an unread line could be hiding.
+  if (!("files" in graph) || endsApart(pathsOf(from), pathsOf(to)).narrowed === "same") {
+    return { direction: ways[0], match: "none", verdict: "no-path", steps: [], unproved: [], search: missed };
+  }
+  // A path that follows what files use starts at the using end: the start for an outbound way, the destination for
+  // an inbound one. A missing line on any file that end reaches could be the missing step.
+  const passable = ways.flatMap(way => usedFrom(graph, pathsOf(way === "outbound" ? from : to), maxDepth));
+  return { direction: ways[0], match: "none", verdict: "no-path", steps: [], unproved: [], search: missed, notRead: notReadOn(graph, passable) };
 }

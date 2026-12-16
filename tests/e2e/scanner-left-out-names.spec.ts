@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { textOf } from "@live-documentation/stored-form";
 
 import { DECLARED_NAMES, LEAVE_OUT_LIST, PLANTED_PATH_NAMES, STILL_NAMED, writeLeftOutFixture } from "../integration/live-docs/left-out-fixture";
+import { goToLocalMap, openKnowledgeCenter } from "./shell-nav";
 
 /**
  * The scanning page's side of the owner's decision of 2026-12-03 that a file a person left out of a scan is never named,
@@ -64,7 +65,7 @@ test("a scan in the page never names what its list left out, in any view or anyt
     const totals = page.locator("#scanner-totals");
     await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended", { timeout: 60_000 });
     await page.locator("#scanner-list").fill(LEAVE_OUT_LIST);
-    await expect(totals).not.toContainText("0 files left out", { timeout: 30_000 });
+    await expect(totals).not.toContainText(/\b0 files left out/u, { timeout: 30_000 });
     await expect(totals).toContainText("left out");
     await page.locator("#scanner-start-scan").click();
     await page.waitForFunction(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state === "explorer", undefined, { timeout: 120_000 });
@@ -100,16 +101,16 @@ test("a scan in the page never names what its list left out, in any view or anyt
 
     // Knowledge Sources: the connections to files left out, and what the scan left out, counted from its own record.
     await page.locator("#detail-close").click();
-    await page.locator('.nav-item[data-view="sources"]').click();
+    await openKnowledgeCenter(page);
     const sources = page.locator("#view-sources");
-    await expect(sources).toContainText("11 connections to files left out, from 4 files", { timeout: 15_000 });
+    await expect(sources).toContainText("12 connections to files left out, from 5 files", { timeout: 15_000 });
     await expect(sources.locator('[data-row="scan"]')).toHaveCount(0);
     await expect.soft(sources.locator('[data-row="left-out-by-list"]'), "what the scan left out, counted in Knowledge Sources").toContainText(/\d+ files? left out/u);
     seen["Knowledge Sources"] = await viewText(page);
     if (STILLS) await page.screenshot({ path: path.join(STILLS, "m6-knowledge-sources.jpg"), type: "jpeg", quality: 90 });
 
     // The 3D map.
-    await page.locator('.nav-item[data-view="map"]').click();
+    await goToLocalMap(page);
     await page.getByRole("button", { name: "3D", exact: true }).click();
     await expect(page.locator("#graph-svg canvas")).toHaveCount(1, { timeout: 30_000 });
     await page.waitForTimeout(2000);
@@ -143,8 +144,8 @@ test("a scan in the page never names what its list left out, in any view or anyt
     await again.goto(pathToFileURL(savedFile).href);
     await again.waitForFunction(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state === "explorer", undefined, { timeout: 60_000 });
     await again.waitForFunction(() => !!document.querySelector("#map-container .local-placed, #map-container .empty-hint"), undefined, { timeout: 60_000 });
-    await again.locator('.nav-item[data-view="sources"]').click();
-    await expect(again.locator("#view-sources")).toContainText("11 connections to files left out, from 4 files", { timeout: 15_000 });
+    await openKnowledgeCenter(again);
+    await expect(again.locator("#view-sources")).toContainText("12 connections to files left out, from 5 files", { timeout: 15_000 });
     expect(plantedIn(await viewText(again)), "left-out names in the saved copy opened again").toEqual([]);
     // A saved copy does not know the list: it offers no "Save Leave-Out List".
     await again.locator("#scanner-save-copy-btn").click();

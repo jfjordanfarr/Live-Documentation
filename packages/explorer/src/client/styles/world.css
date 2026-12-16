@@ -224,6 +224,7 @@
   stroke-width: 2;
   fill: var(--w-board);
   cursor: pointer;
+  vector-effect: non-scaling-stroke;
 }
 
 .world .w-door.offers {
@@ -256,6 +257,12 @@
 /* A declared door nothing uses: its stub is in the offering colour, the side that offers. */
 .world .w-stub.offers {
   stroke: var(--w-offers);
+}
+
+/* Honest stub on a sliced piece whose connection crosses out of the active slice. */
+.world .w-stub.boundary {
+  stroke-dasharray: 3 4;
+  stroke-opacity: 0.78;
 }
 
 .world .w-ghost-end {
@@ -448,6 +455,63 @@
   transition: opacity 0.25s, visibility 0s linear 0.25s;
 }
 
+/* Pause dash flow animation on hidden or dimmed wires so off-focus roads incur zero compositor cost. */
+.world .w-road-group.quiet .w-flow,
+.world .w-road-group.dim .w-flow {
+  animation: none;
+}
+
+/* Continuous semantic zoom LOD bands (projection.ts `worldZoomLodBand`, driven by `piecePx = 84 * screen.k`). */
+.world[data-lod="L0"] .w-shadow {
+  filter: none;
+  opacity: 0.45;
+}
+
+.world[data-lod="L0"] .w-strands,
+.world[data-lod="L0"] .w-boundary-stub,
+.world[data-lod="L0"] .w-door-group:not(.is-focused),
+.world[data-lod="L0"] .w-label:not(.is-focused) text.w-name,
+.world[data-lod="L0"] text.w-sub,
+.world[data-lod="L0"] text.w-tag:not(.caption) {
+  display: none;
+}
+
+.world[data-lod="L0"] .w-road {
+  stroke-width: 1.5;
+  stroke-opacity: 0.65;
+}
+
+.world[data-lod="L0"] .w-road-group:not(.is-focused) .w-flow {
+  display: none;
+  animation: none;
+}
+
+.world[data-lod="L0"] text.w-zone {
+  fill: var(--w-text);
+}
+
+.world[data-lod="L1"] text.w-sub {
+  display: none;
+}
+
+.world[data-lod="L1"] .w-door {
+  stroke-width: 1.6;
+}
+
+.world[data-lod="L1"] .w-road {
+  stroke-width: 2.2;
+}
+
+/* At neighborhood zoom only actively hovered or pinned roads animate dashes, keeping idle compositor cost at zero. */
+.world[data-lod="L1"] .w-road-group:not(.is-focused) .w-flow {
+  animation: none;
+  stroke-opacity: 0;
+}
+
+.world[data-lod="L3"] .w-door {
+  stroke-width: 2.2;
+}
+
 /* The dark board's sky (controller.ts, `drawSky`): a crescent moon and three distant pinpoints of starlight far behind
    the board, lit thinly in the dark form's own text colour, high in the corner opposite the board's name and under the
    tools. The board passes in front of it; it takes no pointer, and the light board has none. */
@@ -505,6 +569,50 @@
   color: var(--w-warm);
   text-decoration: none;
   font-weight: 600;
+}
+
+/* Honest top indicator when the World Map is sliced to a derived subset (`Showing M of N · Show all`). */
+.world-crumbs .world-slice-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px 0 10px;
+  background: var(--w-panel);
+  color: var(--w-text);
+  border: 1px solid var(--w-offers);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.world-crumbs .world-slice-count {
+  white-space: nowrap;
+}
+
+.world-crumbs .world-slice-chip[hidden] {
+  display: none;
+}
+
+.world-crumbs .world-slice-chip .world-slice-reset {
+  width: auto;
+  min-width: 0;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--w-line);
+  background: transparent;
+  color: var(--w-offers);
+  font: 600 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  white-space: nowrap;
+}
+
+.world-crumbs .world-slice-chip .world-slice-reset:hover {
+  background: var(--w-pressed);
+  border-color: var(--w-offers);
 }
 
 .world-help .w-wanting-list {
@@ -619,8 +727,8 @@
 
 .world-help-btn {
   position: absolute;
-  right: 16px;
-  bottom: 16px;
+  right: 18px;
+  bottom: 68px;
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -641,12 +749,12 @@
 
 .world-help {
   position: absolute;
-  right: 16px;
-  bottom: 56px;
+  right: 18px;
+  bottom: 108px;
   box-sizing: border-box;
   width: 390px;
   max-width: calc(100% - 32px);
-  max-height: calc(100% - 116px);
+  max-height: calc(100% - 172px);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -867,6 +975,12 @@
     gap: 4px;
   }
 
+  .world-crumbs .world-slice-chip {
+    gap: 5px;
+    padding: 0 4px 0 8px;
+    font-size: 12px;
+  }
+
   .world-tools {
     display: grid;
     grid-template-columns: auto auto;
@@ -892,16 +1006,24 @@
     max-height: 33%;
     width: calc(100% - 54px);
     max-width: calc(100% - 54px);
-    padding-inline: 9px;
+    padding: 0 9px 6px;
+    line-height: 1.28;
+  }
+
+  .world-evidence.pinned .head {
+    padding-top: 6px;
   }
 
   .world-evidence .relations {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: 2px 5px;
+    gap: 0 5px;
+    margin: 2px 0;
   }
 
   .world .world-evidence .wire-link {
-    padding-inline: 0;
+    min-height: 20px;
+    padding: 1px 0;
+    line-height: 1.2;
   }
 
   .world .world-evidence .wire-link svg {
@@ -910,6 +1032,7 @@
 
   .world-evidence .relation .k {
     grid-column: 1 / -1;
+    line-height: 1.15;
   }
 
   .world-evidence .relation .k:empty {
@@ -1021,6 +1144,141 @@
 .world-evidence button.file:hover {
   color: var(--w-offers);
   text-decoration-color: var(--w-offers);
+}
+
+/* Internal in-map navigation targets: rounded pill chips (no underline) that pan/pin inside the board. */
+.world-evidence a.world-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border: 1px solid var(--w-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--w-text) 6%, var(--w-panel));
+  color: var(--w-text);
+  font-weight: 500;
+  line-height: 1.45;
+  text-decoration: none;
+}
+
+.world-evidence .relation a.world-nav-pill {
+  display: inline-flex;
+  min-height: 22px;
+  line-height: 1.45;
+  padding: 1px 8px;
+}
+
+.world-evidence .head a.world-nav-pill {
+  padding: 0 7px;
+  font-size: 12px;
+}
+
+.world-evidence a.world-nav-pill:hover,
+.world-evidence a.world-nav-pill:focus-visible {
+  color: var(--w-offers);
+  border-color: var(--w-offers);
+  background: var(--w-pressed);
+  text-decoration: none;
+}
+
+/* Authored external web links: unmistakable underlined hyperlinks with external-tab icon (never pill chips). */
+.world-evidence .world-external-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--w-line);
+}
+
+.world-evidence a.world-external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--w-offers);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1.25px;
+  text-decoration-color: currentColor;
+  text-underline-offset: 2.5px;
+}
+
+.world-evidence a.world-external-link:hover,
+.world-evidence a.world-external-link:focus-visible {
+  color: var(--w-text);
+  text-decoration-color: var(--w-offers);
+}
+
+.world-evidence .world-external-icon {
+  flex: none;
+  opacity: 0.85;
+}
+
+.world-evidence .world-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.world-evidence .world-panel-actions .open {
+  margin-top: 0;
+}
+
+.world-evidence .world-slice-btn {
+  min-height: 24px;
+  padding: 2px 9px;
+  border: 1px solid var(--w-line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--w-text);
+  font: 500 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+
+.world-evidence .world-slice-btn:hover,
+.world-evidence .world-slice-btn:focus-visible {
+  color: var(--w-offers);
+  border-color: var(--w-offers);
+  background: var(--w-pressed);
+}
+
+.world-evidence .world-slice-note {
+  margin-top: 6px;
+  color: var(--w-muted);
+  font-size: 12px;
+}
+
+.world-evidence .world-slice-inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--w-offers);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+@media (max-width: 550px) {
+  .world-evidence .relation a.world-nav-pill {
+    min-height: 20px;
+    padding: 0 6px;
+    line-height: 1.25;
+  }
+
+  .world-evidence .world-panel-actions {
+    margin-top: 3px;
+    gap: 6px;
+  }
+
+  .world-evidence .world-slice-btn {
+    min-height: 22px;
+    padding: 1px 8px;
+  }
 }
 
 .world-evidence .list {
@@ -1142,4 +1400,76 @@
 
 body.world-active #controls {
   display: none;
+}
+
+/* The local scanner uses the board's ground and sky before a map is loaded. */
+.empty-board {
+  --empty-ground: var(--world-light-board);
+  --empty-sky: var(--world-light-page);
+  --empty-ink: var(--world-light-text);
+  --empty-edge: var(--world-light-muted);
+  display: grid;
+  place-items: center;
+  padding: 16px 0;
+  width: 100%;
+  background: radial-gradient(ellipse closest-side, var(--empty-ground), transparent);
+}
+html[data-world-sky="dark"] .empty-board {
+  --empty-ground: var(--world-dark-board);
+  --empty-sky: var(--world-dark-page);
+  --empty-ink: var(--world-dark-text);
+  --empty-edge: var(--world-dark-muted);
+}
+.empty-board .empty-building {
+  position: relative;
+  width: min(208px, 100%);
+  height: 152px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--empty-ink);
+  cursor: pointer;
+  font: 600 14px/20px system-ui, sans-serif;
+}
+.empty-building svg:first-child {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: var(--empty-ground);
+  stroke: var(--empty-edge);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.empty-building polygon:first-child { fill: var(--empty-sky); }
+.empty-building polygon:nth-child(3) { fill: color-mix(in srgb, var(--empty-ink) 16%, var(--empty-ground)); }
+.empty-building polygon:last-child { fill: color-mix(in srgb, var(--empty-ink) 8%, var(--empty-ground)); }
+.empty-building svg + svg {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  top: 36%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.empty-building span {
+  position: absolute;
+  top: 68%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 5px;
+  background: var(--empty-ground);
+  border: 1px solid var(--empty-edge);
+}
+.empty-building:is(:hover, :focus-visible) svg:first-child,
+.empty-board.drag-over .empty-building svg:first-child { stroke: var(--state-selected); stroke-width: 3; }
+.empty-building:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .empty-board .empty-building { width: min(168px, 100%); height: 124px; }
 }

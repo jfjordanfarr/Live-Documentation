@@ -1,17 +1,42 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ExplorerNodePayload } from "../../../shared/types";
+import type { ItemCommand } from "../../panels/item-menu";
 import {
   createJoinedCounts,
   createNodeCard,
   describeJoinedCounts,
+  doorwayNeedsFocus,
   formatOpeningBadge,
   formatRuntimeEntryBadge,
   formatTestBadgeLabel,
   isSymbolDoorway,
   partitionRuntimeEntries,
+  typeBadgeTargets,
   type CardContext
 } from "./card-factory";
+
+describe("opening a route from a scaled card", () => {
+  it("brings an undersized pointer target into reading size first", () => {
+    const badge = (height: number) => ({ width: 89, height });
+    expect(doorwayNeedsFocus(badge(21.37), true, 1)).toBe(true);
+    expect(doorwayNeedsFocus(badge(11.85), true, 1)).toBe(true);
+    expect(doorwayNeedsFocus(badge(21.23), false, 1)).toBe(true);
+    expect(doorwayNeedsFocus(badge(44), true, 1)).toBe(false);
+    expect(doorwayNeedsFocus(badge(24), false, 1)).toBe(false);
+    expect(doorwayNeedsFocus(badge(11.85), true, 0)).toBe(false);
+  });
+});
+
+/** What the card's own menu was last asked to show: the shared menu builds real elements, which this file's stand-in document does not hold. */
+const shownMenus = vi.hoisted(() => [] as Array<{ anchor: { x: number; y: number }; commands: readonly ItemCommand[]; title?: string }>);
+vi.mock("../../panels/item-menu", () => ({
+  createItemMenu: () => ({
+    show: (anchor: { x: number; y: number }, commands: readonly ItemCommand[], _onClose?: () => void, title?: string) => { shownMenus.push({ anchor, commands, title }); },
+    close: () => {},
+    dispose: () => {}
+  })
+}));
 
 describe("doorway symbol predicate and badge formatting", () => {
   it("marks symbols with attached openings or OPENING_KINDS as doorways, never shared contracts without openings", () => {
@@ -435,5 +460,160 @@ describe("unsupported and partly-read 2D card rendering", () => {
       expect(card.findAll(el => el.classList.contains("local-symbol-read"))).toHaveLength(0);
       expect(card.findAll(el => el.classList.contains("local-file-more"))).toHaveLength(1);
     }
+  });
+});
+
+describe("a type badge that leads to more than one row", () => {
+  // The engine's own `resolveArchetype`: its parameters name a configuration type in one file and a test index in
+  // another. On 2026-12-15 its badge was read in the browser as "Inspect LiveDocumentationConfig", and a press opened
+  // that file even while a path through WorkspaceTestIndex was selected. On 2026-12-16 a choice of WorkspaceTestIndex
+  // was seen to open its file from the top, above 29 other rows.
+  const config = "packages/engine/src/config/liveDocumentationConfig.ts";
+  const coreTypes = "packages/engine/src/live-docs/coreTypes.ts";
+  const parameters = [
+    { typeName: "LiveDocumentationConfig", role: "parameter" as const, parameterName: "config", isResolved: true, targetId: config, targetAnchor: "symbol-livedocumentationconfig" },
+    { typeName: "WorkspaceTestIndex", role: "parameter" as const, parameterName: "tests", isResolved: true, targetId: coreTypes, targetAnchor: "symbol-workspacetestindex" }
+  ];
+
+  it("lists each row once in the order written, two rows of one file apart, and never a type no file answers", () => {
+    expect(typeBadgeTargets(parameters)).toEqual([
+      { targetId: config, typeName: "LiveDocumentationConfig", anchor: "symbol-livedocumentationconfig" },
+      { targetId: coreTypes, typeName: "WorkspaceTestIndex", anchor: "symbol-workspacetestindex" }
+    ]);
+    expect(typeBadgeTargets([...parameters].reverse()).map(target => target.targetId)).toEqual([coreTypes, config]);
+    expect(typeBadgeTargets([
+      { typeName: "string", role: "parameter", isResolved: false },
+      { typeName: "LineSpan", role: "return", isResolved: true, targetId: coreTypes, targetAnchor: "symbol-linespan" },
+      { typeName: "ProgramEntry", role: "return", isResolved: true, targetId: coreTypes, targetAnchor: "symbol-programentry" },
+      { typeName: "LineSpan", role: "return", isResolved: true, targetId: coreTypes, targetAnchor: "symbol-linespan" },
+      // The same row under a second spelling is still one place.
+      { typeName: "Core.LineSpan", role: "return", isResolved: true, targetId: coreTypes, targetAnchor: "symbol-linespan" }
+    ])).toEqual([
+      { targetId: coreTypes, typeName: "LineSpan", anchor: "symbol-linespan" },
+      { targetId: coreTypes, typeName: "ProgramEntry", anchor: "symbol-programentry" }
+    ]);
+    // A reference the scan resolved to a file and no row leads to the file, each name its own choice.
+    expect(typeBadgeTargets([
+      { typeName: "Alpha", role: "return", isResolved: true, targetId: coreTypes },
+      { typeName: "Beta", role: "return", isResolved: true, targetId: coreTypes }
+    ])).toEqual([{ targetId: coreTypes, typeName: "Alpha" }, { targetId: coreTypes, typeName: "Beta" }]);
+  });
+
+  class PressableElement {
+    className = "";
+    type = "";
+    title = "";
+    innerHTML = "";
+    tabIndex = 0;
+    dataset: Record<string, string> = {};
+    children: Array<PressableElement | string> = [];
+    attrs = new Map<string, string>();
+    presses: Array<(event: { stopPropagation(): void }) => void> = [];
+    constructor(public tagName: string) {}
+    get classList() {
+      const classes = (): string[] => this.className.split(/\s+/u).filter(Boolean);
+      return {
+        add: (...names: string[]) => { this.className = [...new Set([...classes(), ...names])].join(" "); },
+        toggle: (name: string, force?: boolean) => {
+          const on = force ?? !classes().includes(name);
+          this.className = (on ? [...new Set([...classes(), name])] : classes().filter(c => c !== name)).join(" ");
+          return on;
+        },
+        contains: (name: string) => classes().includes(name)
+      };
+    }
+    setAttribute(name: string, value: string): void { this.attrs.set(name, value); }
+    getAttribute(name: string): string | null { return this.attrs.get(name) ?? null; }
+    append(...nodes: Array<PressableElement | string>): void { this.children.push(...nodes); }
+    replaceChildren(...nodes: Array<PressableElement | string>): void { this.children = [...nodes]; }
+    appendChild<T extends PressableElement | string>(node: T): T { this.children.push(node); return node; }
+    addEventListener(type: string, listener: (event: { stopPropagation(): void }) => void): void { if (type === "click") this.presses.push(listener); }
+    getBoundingClientRect(): { left: number; width: number; bottom: number } { return { left: 100, width: 12, bottom: 40 }; }
+    get textContent(): string { return this.children.map(child => (typeof child === "string" ? child : child.textContent)).join(""); }
+    set textContent(value: string) { this.children = [value]; }
+    findAll(predicate: (el: PressableElement) => boolean): PressableElement[] {
+      return [...(predicate(this) ? [this] : []), ...this.children.flatMap(child => child instanceof PressableElement ? child.findAll(predicate) : [])];
+    }
+    press(): void { for (const listener of this.presses) listener({ stopPropagation: () => {} }); }
+  }
+
+  function badgesOf(typeReferences: NonNullable<NonNullable<ExplorerNodePayload["publicSymbolsExtended"]>[number]["typeReferences"]>) {
+    const inspected: Array<{ targetId: string; anchor?: string }> = [];
+    shownMenus.length = 0;
+    const prev = globalThis.document;
+    (globalThis as unknown as { document: unknown }).document = {
+      createElement: (tag: string) => new PressableElement(tag),
+      createTextNode: (text: string) => text
+    };
+    const context: CardContext = {
+      presentation: () => ({
+        subject: false, retained: false, filePinned: false, expanded: false, showTests: false, symbolOrder: "appearance",
+        testBacking: [], docBacking: [], isPinned: () => false, isDirectlyPinned: () => false
+      }),
+      registerAnchor: () => {}, closeNode: () => {}, unpinNode: () => {}, openDirectory: () => {}, recenterNode: () => {},
+      togglePinnedSymbol: () => {}, inspectNode: () => {}, readNode: () => {}, showNodeActions: () => {},
+      showDirectoryActions: () => {}, highlightSymbolConnections: () => {}, clearSymbolHighlight: () => {},
+      focusTypeTarget: (targetId, anchor) => { inspected.push({ targetId, ...(anchor !== undefined ? { anchor } : {}) }); }
+    };
+    try {
+      const card = createNodeCard(context, {
+        id: "packages/engine/src/live-docs/archetype.ts", name: "archetype.ts",
+        codePath: "packages/engine/src/live-docs/archetype.ts", codeRelativePath: "packages/engine/src/live-docs/archetype.ts",
+        archetype: "implementation", dependencies: [], dependents: [], missingDependencies: [],
+        publicSymbols: ["resolveArchetype"],
+        publicSymbolsExtended: [{ name: "resolveArchetype", kind: "function", typeReferences }]
+      }, "center") as unknown as PressableElement;
+      return { badges: card.findAll(el => el.classList.contains("type-badge")), inspected };
+    } finally {
+      (globalThis as unknown as { document: Document }).document = prev;
+    }
+  }
+
+  it("names both types and offers both on a press, opening neither by itself, then opens the row chosen", () => {
+    const { badges, inspected } = badgesOf(parameters);
+    expect(badges).toHaveLength(1);
+    const [badge] = badges;
+    expect(badge.tagName).toBe("button");
+    expect(badge.title).toBe("param: LiveDocumentationConfig, WorkspaceTestIndex");
+    expect(badge.getAttribute("aria-label")).toBe("Inspect LiveDocumentationConfig or WorkspaceTestIndex");
+    expect(badge.getAttribute("aria-haspopup")).toBe("menu");
+    // No single destination is written on a badge that has two.
+    expect(badge.dataset.targetId).toBeUndefined();
+    badge.press();
+    expect(inspected).toEqual([]);
+    expect(shownMenus).toHaveLength(1);
+    const [menu] = shownMenus;
+    expect(menu.anchor).toEqual({ x: 106, y: 40 });
+    expect(menu.title).toBe("Parameters");
+    expect(menu.commands.map(command => [command.label, command.detail])).toEqual([["LiveDocumentationConfig", config], ["WorkspaceTestIndex", coreTypes]]);
+    menu.commands[1].run();
+    expect(inspected, "the second choice opens its own row, not the file's top and not the first").toEqual([{ targetId: coreTypes, anchor: "symbol-workspacetestindex" }]);
+  });
+
+  it("offers two types of one file as two rows", () => {
+    const { badges, inspected } = badgesOf([
+      { typeName: "LineSpan", role: "parameter", parameterName: "span", isResolved: true, targetId: coreTypes, targetAnchor: "symbol-linespan" },
+      { typeName: "WorkspaceTestIndex", role: "parameter", parameterName: "tests", isResolved: true, targetId: coreTypes, targetAnchor: "symbol-workspacetestindex" }
+    ]);
+    expect(badges[0].getAttribute("aria-haspopup")).toBe("menu");
+    badges[0].press();
+    expect(shownMenus[0].commands.map(command => [command.label, command.detail])).toEqual([["LineSpan", coreTypes], ["WorkspaceTestIndex", coreTypes]]);
+    shownMenus[0].commands[0].run();
+    expect(inspected).toEqual([{ targetId: coreTypes, anchor: "symbol-linespan" }]);
+  });
+
+  it("still opens the one row directly when a badge leads to one, and stays inert when it leads to none", () => {
+    const one = badgesOf([parameters[1], { typeName: "string", role: "parameter", isResolved: false }]);
+    expect(one.badges[0].getAttribute("aria-label")).toBe("Inspect WorkspaceTestIndex");
+    expect(one.badges[0].getAttribute("aria-haspopup")).toBeNull();
+    expect(one.badges[0].dataset.targetId).toBe(coreTypes);
+    one.badges[0].press();
+    expect(one.inspected).toEqual([{ targetId: coreTypes, anchor: "symbol-workspacetestindex" }]);
+    expect(shownMenus).toEqual([]);
+
+    const none = badgesOf([{ typeName: "string", role: "return", isResolved: false }]);
+    expect(none.badges[0].tagName).toBe("span");
+    expect(none.badges[0].presses).toEqual([]);
+    expect(none.badges[0].classList.contains("clickable")).toBe(false);
   });
 });

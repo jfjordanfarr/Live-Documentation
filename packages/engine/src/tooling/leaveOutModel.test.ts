@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import path from "./enginePath";
 import {
@@ -6,14 +6,19 @@ import {
   asWalkedWhole,
   blocksOf,
   byKind,
+  CONFIGURATION_EXCLUDE,
   createFileHostLeaveOutSource,
   createLeaveOutSession,
   createMemoryLeaveOutSource,
   filePattern,
   folderPattern,
   formatLeaveOutSummary,
+  GIT_IGNORE,
   kindOf,
+  leftOutRecord,
+  NOT_LOOKED_INSIDE,
   OWN_OUTPUT,
+  walkLeftOutRecord,
   type LeaveOutEntry,
   type LeaveOutEvaluation,
   type LeaveOutGroup,
@@ -544,6 +549,96 @@ describe("createLeaveOutSession", () => {
     expect(aheadBin.folders).toEqual([expect.objectContaining({ path: "bin", files: 3 })]);
     expect(asWalkedWhole(aheadBin)).toEqual(asWalkedWhole(binLine));
     expect(asWalkedWhole(ahead.lines.find((group) => group.line.text === "*.dll")!)).toEqual(asWalkedWhole(dllLine));
+  });
+
+  it("words a scan's record of what it left out: counts by rule, never a path or a pattern, the same by either road", async () => {
+    const files = ["src/a.cs", "src/b.dll", "bin/Debug/c.dll", "bin/Debug/d.pdb", "bin/e.dll", ".git/config", ".git/objects/00/ab", `${OWN_OUTPUT}/scan.fpk`];
+    const list = "# built\nbin/\n\n*.dll\n";
+    const evaluated = async (lazy: boolean): Promise<LeaveOutEvaluation> =>
+      createLeaveOutSession({ source: createMemoryLeaveOutSource(files, { lazy }), list, ignoreCase: true, yieldEveryMs: 0 }).evaluate();
+    const record = leftOutRecord(await evaluated(true));
+    expect(NOT_LOOKED_INSIDE).toBe("folders not looked inside");
+    expect(record).toEqual([
+      { reason: "version control, folders not looked inside", count: 1, detail: "1 folder" },
+      { reason: "own output, folders not looked inside", count: 1, detail: "1 folder" },
+      { reason: "leave-out list", count: 1, detail: "2 patterns (case-insensitive)" },
+      { reason: "leave-out list, folders not looked inside", count: 1, detail: "1 folder" }
+    ]);
+    // Listed ahead, as a browser lists a chosen folder, the walk knows more and the record says the same.
+    expect(leftOutRecord(await evaluated(false))).toEqual(record);
+    // The command line leaves the tool's own output out of the record: it makes that folder itself.
+    expect(leftOutRecord(await evaluated(true), { ownOutput: false })).toEqual(record.filter((entry) => !entry.reason.startsWith("own output")));
+    // Nothing of a path or a pattern is in it.
+    const written = JSON.stringify(record);
+    for (const named of ["bin", "dll", "src", ".git", OWN_OUTPUT, "Debug"]) expect(written, named).not.toContain(named);
+    // With regard to case the detail says so; and no evaluation gives no record.
+    const sensitive = await createLeaveOutSession({ source: createMemoryLeaveOutSource(files), list, ignoreCase: false, yieldEveryMs: 0 }).evaluate();
+    expect(leftOutRecord(sensitive).find((entry) => entry.reason === "leave-out list")?.detail).toBe("2 patterns (case-sensitive)");
+    expect(leftOutRecord(undefined)).toEqual([]);
+  });
+
+  it("writes a record's counts one way whatever language the machine counts in", async () => {
+    const files = ["src/a.cs", ...Array.from({ length: 1234 }, (_unused, at) => `out${at}/built.bin`)];
+    const evaluation = await createLeaveOutSession({ source: createMemoryLeaveOutSource(files), list: "out*/\n", yieldEveryMs: 0 }).evaluate();
+    const plain = Number.prototype.toLocaleString;
+    // A machine whose own language groups a thousand with a point: a count worded with no language named would follow it.
+    const spy = vi.spyOn(Number.prototype, "toLocaleString").mockImplementation(function (this: number, locales?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions) {
+      return plain.call(this, locales ?? "de-DE", options);
+    });
+    try {
+      expect((1234).toLocaleString()).toBe("1.234");
+      expect(leftOutRecord(evaluation)).toEqual([{ reason: "leave-out list, folders not looked inside", count: 1234, detail: "1,234 folders" }]);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(leftOutRecord(evaluation)).toEqual([{ reason: "leave-out list, folders not looked inside", count: 1234, detail: "1,234 folders" }]);
+  });
+
+  it("words a no-list scan's record from the walk's counts: git ignore and configuration exclude, zero counts omitted", () => {
+    expect(GIT_IGNORE).toBe("git ignore");
+    expect(CONFIGURATION_EXCLUDE).toBe("configuration exclude");
+    expect(walkLeftOutRecord({
+      gitIgnore: { files: 0, folders: 0 },
+      configurationExclude: { files: 0, folders: 0, patterns: 3 }
+    })).toEqual([]);
+    expect(walkLeftOutRecord({
+      gitIgnore: { files: 1, folders: 1 },
+      configurationExclude: { files: 1, folders: 1, patterns: 1 }
+    })).toEqual([
+      { reason: "git ignore", count: 1, detail: "" },
+      { reason: "git ignore, folders not looked inside", count: 1, detail: "1 folder" },
+      { reason: "configuration exclude", count: 1, detail: "1 pattern" },
+      { reason: "configuration exclude, folders not looked inside", count: 1, detail: "1 folder" }
+    ]);
+    expect(walkLeftOutRecord({
+      gitIgnore: { files: 0, folders: 2 },
+      configurationExclude: { files: 5, folders: 0, patterns: 2 }
+    })).toEqual([
+      { reason: "git ignore, folders not looked inside", count: 2, detail: "2 folders" },
+      { reason: "configuration exclude", count: 5, detail: "2 patterns" }
+    ]);
+  });
+
+  it("writes walkLeftOutRecord counts with English grouping whatever language the machine counts in", () => {
+    const walk = {
+      gitIgnore: { files: 1234, folders: 1234 },
+      configurationExclude: { files: 1234, folders: 1234, patterns: 1234 }
+    };
+    const plain = Number.prototype.toLocaleString;
+    const spy = vi.spyOn(Number.prototype, "toLocaleString").mockImplementation(function (this: number, locales?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions) {
+      return plain.call(this, locales ?? "de-DE", options);
+    });
+    try {
+      expect((1234).toLocaleString()).toBe("1.234");
+      expect(walkLeftOutRecord(walk)).toEqual([
+        { reason: "git ignore", count: 1234, detail: "" },
+        { reason: "git ignore, folders not looked inside", count: 1234, detail: "1,234 folders" },
+        { reason: "configuration exclude", count: 1234, detail: "1,234 patterns" },
+        { reason: "configuration exclude, folders not looked inside", count: 1234, detail: "1,234 folders" }
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("ends a walk edited while it goes as the whole walk run with the list as it then stands", async () => {

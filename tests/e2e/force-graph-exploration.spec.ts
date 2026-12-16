@@ -1,10 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Scene } from "three";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { fileIn, folderAddress, linkCode, linkOf } from "./link-state";
 import { loadGraph, localMapSettled } from "./still-picture";
 
 test.use({ viewport: { width: 1440, height: 960 } });
@@ -38,7 +37,7 @@ test("whole overview finds isolated files and returns to the independent directo
   await settled(page);
   const everything = await renderedNodes(page);
   expect(everything.find(node => node.id === LONE)?.opacity, "the whole picture shows the lone file in full").toBeGreaterThan(0.6);
-  expect(currentSnapshot(page).openDirectories).toEqual(new Set([LONE_DIRECTORY, ""]));
+  expect(linkOf(page).openFolders).toEqual([folderAddress(LONE_DIRECTORY), "."]);
   // A lone file is named at rest only when its sphere draws large enough (2026-11-02); hovering it names it at once.
   const sphere = everything.find(node => node.id === LONE)!;
   await page.mouse.move(sphere.x, sphere.y);
@@ -49,7 +48,7 @@ test("whole overview finds isolated files and returns to the independent directo
   await whole.click();
   await expect(whole).toHaveAttribute("aria-pressed", "false");
   await settled(page);
-  expect(currentSnapshot(page)).toMatchObject({ selectedNodeId: null, openDirectories: new Set([LONE_DIRECTORY]), pinSet: { entries: [{ nodeId: LONE, symbol: "*" }] } });
+  expect(linkOf(page)).toMatchObject({ subject: null, openFolders: [folderAddress(LONE_DIRECTORY)], pins: [LONE] });
   // Back in the local picture the pinned lone file stands in full alongside the directory's local members.
   const returned = await renderedNodes(page);
   expect(returned.map(node => node.id).sort()).toEqual([...local, LONE].sort());
@@ -57,12 +56,12 @@ test("whole overview finds isolated files and returns to the independent directo
   // A portable pin set retains its independent directory and the newly discovered orphan after reload.
   await page.reload();
   await settled(page);
-  expect(currentSnapshot(page).openDirectories).toEqual(new Set([LONE_DIRECTORY]));
+  expect(linkOf(page).openFolders).toEqual([folderAddress(LONE_DIRECTORY)]);
   // The pinned file is named at rest; its name releases it as its sphere would.
   await expect(orphan).toBeVisible();
   await orphan.click();
   await settled(page);
-  expect(currentSnapshot(page).pinSet.entries).toEqual([]);
+  expect(linkOf(page).pins).toEqual([]);
   expect((await renderedNodes(page)).map(node => node.id).sort()).toEqual(local);
 });
 
@@ -70,7 +69,7 @@ test("directory discovery survives a layout switch without opening or pinning it
   test.setTimeout(60_000);
   await observeGraph(page);
   // Bare hubs discover; a Skin frontier cell instead opens its directory.
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", layout: { forceGraph: { groupWrappers: "off" } } })}`);
+  await page.goto(`/samples/estate/?s=${linkCode({ start: "room", room: "structure", settings: { forceGraph: { groupWrappers: "off" } } })}`);
   await settled(page);
   // A hub not asked about is named on approach or hover (2026-11-02): hovering it names it for the click.
   const hoverHub = async (id: string): Promise<void> => {
@@ -86,7 +85,7 @@ test("directory discovery survives a layout switch without opening or pinning it
   await settled(page);
   await page.getByRole("button", { name: "Flow", exact: true }).click();
   await settled(page);
-  expect(currentSnapshot(page)).toMatchObject({ discovery: { kind: "directory", directory: "Database" }, openDirectories: new Set(), pinSet: { entries: [] }, selectedNodeId: null });
+  expect(linkOf(page)).toMatchObject({ found: "Database/", openFolders: [], pins: [], subject: null });
   const nodes = await renderedNodes(page);
   expect(nodes.map(node => node.id)).toContain("Database/SqlServer/dbo.usp_PostPayment.sql");
   // A group the directory does not reach is not discovered with it; its seed stands dimmed (2026-11-02).
@@ -105,8 +104,8 @@ test("directory discovery survives a layout switch without opening or pinning it
   await settled(page);
   await hoverHub("directory:Database");
   await page.locator('.force-graph-label[data-node-id="directory:Database"]').click();
-  expect(currentSnapshot(page).discovery).toBeUndefined();
-  expect(currentSnapshot(page).openDirectories.size).toBe(0);
+  expect(linkOf(page).found).toBeUndefined();
+  expect(linkOf(page).openFolders.length).toBe(0);
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/);
 });
 
@@ -125,7 +124,7 @@ test("a lone file settles, small body jitter pins it, and a moving name releases
   await page.mouse.down();
   await page.mouse.move(only.x + 3, only.y + 1, { steps: 3 });
   await page.mouse.up();
-  expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: LONE, symbol: "*" }]);
+  expect(linkOf(page).pins).toEqual([LONE]);
   const name = page.locator(`.force-graph-focus[data-node-id="${LONE}"], .force-graph-label[data-node-id="${LONE}"]`);
   const box = (await name.boundingBox())!;
   const pressed = await name.elementHandle();
@@ -134,22 +133,21 @@ test("a lone file settles, small body jitter pins it, and a moving name releases
   // Reproduce a layout moving the name between the user's press and release, through real pointer capture.
   await pressed!.evaluate(element => { (element as HTMLElement).style.translate = "80px 0"; });
   await page.mouse.up();
-  expect(currentSnapshot(page).pinSet.entries).toEqual([]);
+  expect(linkOf(page).pins).toEqual([]);
   // The second press takes back the pin alone, and the file the link selected stays the subject (2026-11-27; until then
   // the release dropped the subject too, which the owner met as "clicking again to unpin makes it all disappear").
-  expect(currentSnapshot(page).selectedNodeId).toBe(LONE);
+  expect(linkOf(page).subject).toBe(LONE);
 });
 
 for (const scope of ["directory", "pins"] as const) {
   test(`${scope} without a selected subject keeps its identities through both perspective transitions`, async ({ page }) => {
     test.setTimeout(90_000);
     await observeGraph(page);
-    const snapshot = { ...DEFAULT_SNAPSHOT, spatialLayout: "structure" as const,
-      ...(scope === "directory" ? { openDirectories: new Set(["Portal"]), layout: { forceGraph: { groupWrappers: "off" as const, hops: 2 } } }
-        : { pinSet: { entries: [{ nodeId: "Portal/Services/GatewayClient.cs", symbol: "*" }, { nodeId: "Estate.sln", symbol: "*" }] } }) };
-    await page.goto(`/samples/estate/?s=${compressSnapshot(snapshot)}`);
+    const snapshot = { room: "structure" as const, ...(scope === "directory" ? { held: ["Portal/"], settings: { forceGraph: { groupWrappers: "off" as const } } }
+        : { held: ["Portal/Services/GatewayClient.cs", "Estate.sln"] }) };
+    await page.goto(`/samples/estate/?s=${linkCode(snapshot)}`);
     await localMapSettled(page);
-    const before = currentSnapshot(page);
+    const before = linkOf(page);
     const identities = await page.locator("#map-container .node-card, #map-container .local-directory-closed").evaluateAll(elements => elements.map(element => {
       const item = element as HTMLElement;
       return item.classList.contains("node-card") ? item.dataset.id! : `directory:${item.dataset.directory!}`;
@@ -160,7 +158,7 @@ for (const scope of ["directory", "pins"] as const) {
     await expect(bridge).toBeVisible();
     const presented = await renderedNodes(page);
     expect(presented.some(node => identities.includes(node.id))).toBe(true);
-    // This bare-hub journey explicitly uses Off and two hops; Skin cells and single-file representatives need their own correspondence checks.
+    // This bare-hub journey explicitly uses Off; Skin cells and single-file representatives need their own correspondence checks.
     if (scope === "directory") {
       const closed = identities.filter(id => id.startsWith("directory:Portal/"));
       expect(closed.length).toBeGreaterThan(0);
@@ -168,7 +166,7 @@ for (const scope of ["directory", "pins"] as const) {
     }
     await expect(bridge).toHaveCount(0);
     await settled(page);
-    const heldId = scope === "pins" ? before.pinSet.entries.at(-1)!.nodeId : null;
+    const heldId = scope === "pins" ? fileIn(before.pins.at(-1)!)! : null;
     const held = heldId ? (await renderedNodes(page)).find(node => node.id === heldId)! : null;
     await page.getByRole("button", { name: "2D", exact: true }).click();
     await expect(bridge).toBeVisible();
@@ -182,7 +180,7 @@ for (const scope of ["directory", "pins"] as const) {
     }
     await expect(bridge).toHaveCount(0);
     await localMapSettled(page);
-    expect(currentSnapshot(page)).toMatchObject({ selectedNodeId: null, pinSet: before.pinSet, openDirectories: before.openDirectories });
+    expect(linkOf(page)).toMatchObject({ subject: null, pins: before.pins, openFolders: before.openFolders });
     const after = await page.locator("#map-container .node-card, #map-container .local-directory-closed").evaluateAll(elements => elements.map(element => {
       const item = element as HTMLElement;
       return item.classList.contains("node-card") ? item.dataset.id! : `directory:${item.dataset.directory!}`;
@@ -195,13 +193,11 @@ for (const groupWrappers of ["skin", "off"] as const) {
   test(`Whole in Structure with ${groupWrappers} shows every file and hub, then restores independent local retention`, async ({ page }) => {
     test.setTimeout(60_000);
     await observeGraph(page);
-    const snapshot = { ...DEFAULT_SNAPSHOT, perspective: "3d" as const, spatialLayout: "structure" as const,
-      openDirectories: new Set(["Portal"]), pinSet: { entries: [{ nodeId: "Estate.sln", symbol: "*" }] },
-      layout: { forceGraph: { groupWrappers, hops: 1 } } };
-    await page.goto(`/samples/estate/?s=${compressSnapshot(snapshot)}`);
+    const snapshot = { start: "room" as const, room: "structure" as const, held: ["Estate.sln", "Portal/"], settings: { forceGraph: { groupWrappers } } };
+    await page.goto(`/samples/estate/?s=${linkCode(snapshot)}`);
     await settled(page);
     const local = (await renderedNodes(page)).map(node => node.id).sort();
-    const before = currentSnapshot(page);
+    const before = linkOf(page);
     const whole = page.getByRole("button", { name: "Whole", exact: true });
     await whole.click();
     await expect(whole).toHaveAttribute("aria-pressed", "true");
@@ -222,7 +218,7 @@ for (const groupWrappers of ["skin", "off"] as const) {
     await whole.click();
     await expect(whole).toHaveAttribute("aria-pressed", "false");
     await settled(page);
-    expect(currentSnapshot(page)).toMatchObject({ selectedNodeId: before.selectedNodeId, openDirectories: before.openDirectories, pinSet: before.pinSet });
+    expect(linkOf(page)).toMatchObject({ subject: before.subject, openFolders: before.openFolders, pins: before.pins });
     expect((await renderedNodes(page)).map(node => node.id).sort(), "local membership returns after withdrawing only the root opening").toEqual(local);
   });
 }

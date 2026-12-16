@@ -2,13 +2,136 @@
  * Print the part of the settled 2D map in view. Take positions and routed paths directly from
  * the live drawing before the browser changes media. Only map text is copied to the new SVGs.
  */
-import { mix, PAPER } from "../../palette";
-import { DRAWING, extent, intersects, notesArea, printLayout, type PrintBox, type PrintTile } from "./print-layout";
+import { activePalette, mix, PAPER, type Palette } from "../../palette";
+import {
+  extent,
+  intersects,
+  locatorPositions,
+  MAX_PAGES,
+  printCardInsets,
+  printLayout,
+  printSheetGeometry,
+  seamLocators,
+  sharedNotesArea,
+  shouldDrawPrintNotes,
+  type PrintBox,
+  type PrintInkMode,
+  type PrintOrientation,
+  type PrintPaperId,
+  type PrintSheetGeometry,
+  type PrintTile,
+  type SeamLocator
+} from "./print-layout";
 import { READS_ATTRIBUTE } from "./reading-direction";
+import { comparedRows, comparisonEnds, comparisonVerdict } from "./row-comparison";
+import { pathPoints } from "./wire-marks";
 
 const NS = "http://www.w3.org/2000/svg";
-const ink = PAPER.text.strong, secondary = PAPER.text.secondary, white = PAPER.line.flow;
-const rule = mix(secondary, white, 0.42);
+// Keep all channels equal on a monochrome printer, including fine rules and the notes area.
+const paperWhite = PAPER.line.flow;
+const grey = (colour: string) => "#" + colour.slice(3, 5).repeat(3);
+
+/** Resolved vector print palette for either office monochrome or white-paper colour output. */
+export interface PrintInkTokens {
+  readonly mode: PrintInkMode;
+  readonly paper: string;
+  readonly ink: string;
+  readonly secondary: string;
+  readonly rule: string;
+  readonly notesRule: string;
+  readonly cardFill: string;
+  readonly cardStroke: string;
+  readonly cardFocusStroke: string;
+  readonly folderFill: string;
+  readonly folderStroke: string;
+  readonly wire: string;
+  readonly wireSelected: string;
+  readonly wireConduit: string;
+  readonly offersMarkStroke: string;
+  readonly offersMarkFill: string;
+  readonly usesMarkStroke: string;
+  readonly usesMarkFill: string;
+  readonly internalsMarkStroke: string;
+  readonly doorwayText: string;
+  readonly doorwayFill: string;
+  readonly doorwayStroke: string;
+  readonly selectedRowStroke: string;
+  readonly selectedRowFill: string;
+}
+
+/**
+ * Derive print-safe SVG colours strictly from the palette table (never hardcoded literals).
+ * Monochrome keeps all RGB channels equal; colour projects the active palette's light-paper
+ * offering/using roles and restrained doorway tint onto clean paper ground.
+ */
+export function printInkTokens(mode: PrintInkMode = "monochrome", palette: Palette = activePalette()): PrintInkTokens {
+  if (mode === "color") {
+    const light = palette.world.light;
+    return {
+      mode,
+      paper: paperWhite,
+      ink: PAPER.text.strong,
+      secondary: PAPER.text.secondary,
+      rule: PAPER.line.border,
+      notesRule: PAPER.line.border,
+      cardFill: PAPER.ground.card,
+      cardStroke: PAPER.line.interactive,
+      cardFocusStroke: light.offers,
+      folderFill: mix(PAPER.line.membrane, paperWhite, 0.86),
+      folderStroke: PAPER.line.membrane,
+      wire: mix(PAPER.text.secondary, light.offers, 0.25),
+      wireSelected: light.offers,
+      wireConduit: light.warm,
+      offersMarkStroke: light.offers,
+      offersMarkFill: mix(light.offers, paperWhite, 0.82),
+      usesMarkStroke: light.uses,
+      usesMarkFill: mix(light.uses, paperWhite, 0.82),
+      internalsMarkStroke: PAPER.internals.pinLine,
+      doorwayText: PAPER.doorway.sun.text,
+      doorwayFill: mix(PAPER.doorway.sun.wash, paperWhite, 0.84),
+      doorwayStroke: PAPER.doorway.sun.beam,
+      selectedRowStroke: light.offers,
+      selectedRowFill: mix(light.offers, paperWhite, 0.9)
+    };
+  }
+  const ink = grey(PAPER.text.strong);
+  const secondary = grey(PAPER.text.secondary);
+  const rule = mix(secondary, paperWhite, 0.42);
+  return {
+    mode: "monochrome",
+    paper: paperWhite,
+    ink,
+    secondary,
+    rule,
+    notesRule: grey(PAPER.line.border),
+    cardFill: paperWhite,
+    cardStroke: secondary,
+    cardFocusStroke: ink,
+    folderFill: "none",
+    folderStroke: rule,
+    wire: secondary,
+    wireSelected: ink,
+    wireConduit: secondary,
+    offersMarkStroke: ink,
+    offersMarkFill: paperWhite,
+    usesMarkStroke: ink,
+    usesMarkFill: paperWhite,
+    internalsMarkStroke: secondary,
+    doorwayText: secondary,
+    doorwayFill: "none",
+    doorwayStroke: secondary,
+    selectedRowStroke: ink,
+    selectedRowFill: "none"
+  };
+}
+
+/** Options controlling sheet sizing, orientation, colour treatment, and comparison printing. */
+export interface PrintSheetOptions {
+  mode?: "facing" | "visible";
+  paper?: PrintPaperId;
+  orientation?: PrintOrientation;
+  ink?: PrintInkMode;
+}
 
 function box(element: Element): PrintBox {
   const { x, y, width: w, height: h } = element.getBoundingClientRect();
@@ -27,7 +150,12 @@ function words(element: Element | null): string {
   return element?.textContent?.replace(/[\u200b\u00ad]/gu, "").replace(/\s+/gu, " ").trim() ?? "";
 }
 
-function readCard(element: HTMLElement) {
+type Reading = ReturnType<typeof comparedRows>[number];
+
+function readCard(element: HTMLElement, comparison?: Reading) {
+  const controller = comparison && element.dataset.id === comparison.sourceId;
+  const provider = comparison && element.dataset.id === comparison.targetId;
+  const ends = comparison && comparisonEnds(comparison.answer);
   const folder = element.classList.contains("local-directory-closed");
   const title = element.querySelector(folder ? ".local-directory-closed__text" : ".local-file-name-text");
   const rows = Array.from(element.querySelectorAll(".symbol-row")).flatMap(row => {
@@ -35,11 +163,17 @@ function readCard(element: HTMLElement) {
     if (!name || !visible(name)) return [];
     const caption = row.querySelector(".symbol-label-text");
     return [{
-      ...box(name), title: words(caption ?? name), selected: row.classList.contains("symbol-pinned-named"),
+      ...box(name), title: words(caption ?? name), selected: comparison ? !!controller && row.getAttribute("data-symbol") === comparison.answer.symbol
+        : row.classList.contains("symbol-pinned-named"),
       badge: words(shown(row, ".symbol-doorway-badge")[0])
     }];
   });
-  const pins = shown(element, ".symbol-anchor").map(a => ({
+  const pins = Array.from(element.querySelectorAll<HTMLElement>(".symbol-anchor")).filter(a => {
+    if (!comparison) return visible(a);
+    if (!ends || (!controller && !provider) || a.classList.contains("inbound") !== controller) return false;
+    const symbol = controller ? ends.uses : ends.offers;
+    return symbol ? a.closest<HTMLElement>(".symbol-row")?.dataset.symbol === symbol : a.classList.contains("hub");
+  }).map(a => ({
     ...box(a), offers: a.classList.contains("outbound"), internals: a.classList.contains("internals-anchor")
   }));
   const counts = folder
@@ -48,44 +182,47 @@ function readCard(element: HTMLElement) {
       .filter(n => n.dataset.symbolDisclosure !== "fold" && !n.closest(".local-cells-picker"))
       .map(words).filter(Boolean);
   return {
-    ...box(element), folder, title: words(title), focus: element.matches(".local-focus, .file-pinned"),
+    ...box(element), folder, title: words(title), focus: comparison ? !!controller : element.matches(".local-focus, .file-pinned"),
     directory: words(shown(element, ".node-path")[0]).split("/").slice(0, -1).join(" / "),
-    badge: words(shown(element, ".card-doorway-badge")[0]), rows, pins, counts
+    badge: words(shown(element, ".card-doorway-badge")[0]), rows, pins, spacingPins: pins, counts
   };
 }
 
-function geometry(path: SVGPathElement) {
+function geometry(path: SVGPathElement, comparing = false) {
   const m = path.getScreenCTM();
   const d = path.getAttribute("d");
-  if (!m || !d || !visible(path)) return [];
+  if (!m || !d || (!comparing && !visible(path))) return [];
   const bounds = box(path);
   // Horizontal and vertical lines have no area. Give them their ink width for clipping and notes.
   return [{ ...bounds, w: Math.max(1, bounds.w), h: Math.max(1, bounds.h), d, m,
-    conduit: path.classList.contains("directory-conduit"), selected: path.dataset.pathWire === "true" }];
+    ordinal: Number(path.dataset.ordinal),
+    conduit: path.classList.contains("directory-conduit"),
+    selected: comparing || path.dataset.pathWire === "true" || path.classList.contains("peeled-wire") }];
 }
 
-function snapshot(view: HTMLElement, layer: HTMLElement) {
+function snapshot(view: HTMLElement, layer: HTMLElement, comparison?: Reading) {
   const viewport = box(view);
   const reader = document.querySelector("#detail-panel.visible");
   if (reader) viewport.w = Math.min(viewport.w, box(reader).x - viewport.x);
   const zoom = layer.getBoundingClientRect().width / layer.offsetWidth;
   const mirrored = layer.getAttribute(READS_ATTRIBUTE) === "usesFirst";
   const all = shown(layer, ".node-card, .local-directory-closed");
-  const selected = all.filter(e => intersects(viewport, box(e)));
-  const cards = selected.map(readCard);
-  const groups = shown(layer, ".local-directory-band:not(.local-directory-root)").flatMap(element => {
+  const selected = all.filter(e => comparison ? e.dataset.id === comparison.sourceId || e.dataset.id === comparison.targetId : intersects(viewport, box(e)));
+  const cards = selected.map(e => readCard(e, comparison));
+  const groups = comparison ? [] : shown(layer, ".local-directory-band:not(.local-directory-root)").flatMap(element => {
     const shape = element.querySelector<SVGPathElement>(":scope > .local-membrane .local-membrane-shape");
     const caption = element.querySelector(":scope > .local-directory-label .local-directory-caption");
     if (!shape || !intersects(viewport, box(element))) return [];
     const name = caption && visible(caption) ? { ...box(caption), text: words(caption) } : undefined;
     return geometry(shape).map(g => ({ ...g, name }));
   });
-  const wires = Array.from(layer.querySelectorAll<SVGPathElement>(
-    "#map-connections path:is(.connection-path:not(.bundle-run), .directory-conduit)"))
-    .filter(p => Number(getComputedStyle(p).strokeOpacity) > 0)
-    .flatMap(geometry);
+  const wires = comparison ? comparison.path ? geometry(comparison.path, true) : []
+    : Array.from(layer.querySelectorAll<SVGPathElement>(
+      "#map-connections path:is(.connection-path:not(.bundle-run), .directory-conduit, .peeled-wire)"))
+      .filter(p => p.dataset.remainder !== "0" && Number(getComputedStyle(p).strokeOpacity) > 0)
+      .flatMap(p => geometry(p));
   const bounds = extent([...cards, ...groups, ...wires]);
-  const partial = cards.length < all.length;
+  const partial = !comparison && cards.length < all.length;
   if (partial) {
     // Keep clipped folders and lines within the current field, extending it only to finish an edge card.
     const frame = extent([viewport, ...cards]);
@@ -97,41 +234,196 @@ function snapshot(view: HTMLElement, layer: HTMLElement) {
   }
   const hidden = Number(layer.querySelector<HTMLElement>("#map-connections")?.dataset.unshownConnections ?? 0);
   const quiet = !!document.querySelector('.perspective-controls [aria-label="Show connections"][aria-pressed="false"]');
-  return { cards, groups, wires: wires.filter(w => intersects(w, bounds)), bounds, zoom, mirrored, partial, hidden, quiet };
+  const scanFiles = view.dataset.scanFiles;
+  const peeled = layer.querySelector<SVGPathElement>(".peeled-wire")?.dataset.ordinal;
+  const remaining = view.querySelector<HTMLElement>(".wire-choices [role=status]")?.textContent;
+  const selectedPair = peeled && view.querySelector<HTMLSelectElement>(".wire-choices select")?.selectedOptions[0]?.text;
+  return { comparison, scanFiles, selectedPair, peel: peeled && remaining ? "R" + peeled + " · " + remaining : "", cards, groups, wires: wires.filter(w => intersects(w, bounds)), bounds, zoom, mirrored, partial, hidden, quiet };
 }
 
 type MapReading = ReturnType<typeof snapshot>;
 type Layout = NonNullable<ReturnType<typeof printLayout>>;
 
+interface PlacedSeamTag {
+  readonly cut: SeamLocator;
+  readonly edge: SeamLocator["edge"];
+  readonly cx: number;
+  readonly cy: number;
+  readonly end: number;
+  readonly tag: PrintBox;
+}
+
+function tileProjectors(layout: Layout, tile: PrintTile, drawing: PrintBox) {
+  const { scaleX: sx, scaleY: sy } = layout;
+  const x = (n: number): number => drawing.x + layout.gutterX + (n - tile.x) * sx + (layout.columns === 1 ? (drawing.w - tile.w * sx) / 2 : 0);
+  const y = (n: number): number => drawing.y + layout.gutterY + (n - tile.y) * sy;
+  const project = (b: PrintBox): PrintBox => ({ x: x(b.x), y: y(b.y), w: b.w * sx, h: b.h * sy });
+  return { x, y, project, frame: project(tile) };
+}
+
+function placeSeamTags(layout: Layout, tile: PrintTile, cuts: readonly SeamLocator[], drawing: PrintBox): PlacedSeamTag[] | null {
+  const { x, y, frame } = tileProjectors(layout, tile, drawing);
+  const placed: PlacedSeamTag[] = [];
+  for (const edge of ["left", "right", "top", "bottom"] as const) {
+    const vertical = edge === "left" || edge === "right";
+    const sorted = cuts.filter(c => c.edge === edge).sort((a, b) => a.at - b.at);
+    if (!sorted.length) continue;
+    const start = vertical ? frame.y : frame.x;
+    const wanted = sorted.map(c => (vertical ? y(c.at) : x(c.at)) - start);
+    const positions = locatorPositions(wanted, vertical ? frame.h : frame.w, vertical ? 20 : 82);
+    if (!positions) return null;
+    for (const [i, cut] of sorted.entries()) {
+      const cx = vertical ? (edge === "left" ? frame.x - 45 : frame.x + frame.w + 45) : frame.x + positions[i];
+      const cy = vertical ? frame.y + positions[i] : (edge === "top" ? frame.y - 15 : frame.y + frame.h + 15);
+      const tag: PrintBox = { x: cx - 39, y: cy - 9, w: 78, h: 18 };
+      const end = start + Math.max(0, Math.min(vertical ? frame.h : frame.w, wanted[i]));
+      placed.push({ cut, edge, cx, cy, end, tag });
+    }
+  }
+  return placed;
+}
+
+function collectTileObstacles(
+  scene: MapReading,
+  layout: Layout,
+  tile: PrintTile,
+  seamTags: readonly PlacedSeamTag[],
+  drawing: PrintBox
+): PrintBox[] {
+  const { project, frame } = tileProjectors(layout, tile, drawing);
+  const obstacles: PrintBox[] = [];
+  if (scene.partial || layout.tiles.length > 1) {
+    for (const side of [-1, 1]) for (const end of [-1, 1]) {
+      const cx = frame.x + (side > 0 ? frame.w + 4 : -4);
+      const cy = frame.y + (end > 0 ? frame.h + 4 : -4);
+      obstacles.push({ x: cx - 10, y: cy - 10, w: 20, h: 20 });
+    }
+  }
+  for (const group of scene.groups) {
+    if (intersects(tile, group)) obstacles.push(project(group));
+  }
+  for (const card of scene.cards) {
+    if (intersects(card, tile)) obstacles.push(project(card));
+  }
+  for (const wire of scene.wires) {
+    if (intersects(wire, tile)) obstacles.push(project(wire));
+  }
+  for (const placed of seamTags) obstacles.push(placed.tag);
+  return obstacles;
+}
+
 /** Produce one SVG per physical sheet. Empty results explain what must change before printing. */
-export function renderLocalPrintSheets(): { pages: SVGSVGElement[]; message?: string } {
+export function renderLocalPrintSheets(
+  options: "facing" | "visible" | PrintSheetOptions = "facing"
+): { pages: SVGSVGElement[]; message?: string; geometry: PrintSheetGeometry } {
+  const normalized: PrintSheetOptions = typeof options === "string" ? { mode: options } : options;
+  const mode = normalized.mode ?? "facing";
+  const geometry = printSheetGeometry(normalized.paper ?? "auto", normalized.orientation ?? "landscape");
+  const tokens = printInkTokens(normalized.ink ?? "monochrome");
   const view = document.querySelector<HTMLElement>("#view-map.active");
   const layer = view?.querySelector<HTMLElement>("#map-viewport");
   if (!view || !layer || !layer.querySelector(".local-placed") ||
       document.querySelector('[data-camera="moving"],[data-turning],[data-moving="true"],[data-directory-busy="true"],[data-search-status="running"],.local-look-fading,.perspective-transition')) {
-    return { pages: [], message: "Wait for the map to settle before printing." };
+    return { pages: [], message: "Wait for the map to settle before printing.", geometry };
   }
-  const scene = snapshot(view, layer);
+  const readings = comparedRows(layer, mode === "facing");
+  const scenes = readings.length ? readings.map(answer => snapshot(view, layer, answer)) : [snapshot(view, layer)];
+  const scene = scenes[0];
   if (!scene.cards.length && !scene.groups.length) {
-    return { pages: [], message: "Bring a file or folder into view to print it." };
+    return { pages: [], message: "Bring a file or folder into view to print it.", geometry };
   }
-  const layout = printLayout(scene.bounds, scene.cards, scene.zoom,
-    scene.cards.some(card => card.badge || card.rows.some(row => row.badge)));
-  if (!layout) return { pages: [], message: "This view needs more than 24 sheets. Zoom in to print a smaller area." };
-  const pages = layout.tiles.map(tile => drawPage(scene, layout, tile));
-  return { pages };
+  if (scenes.some(s => s.comparison && (s.cards.length !== 2 || s.comparison.path && !s.wires.length))) {
+    return { pages: [], message: "Bring both comparison cards into view.", geometry };
+  }
+  if (scenes.length === 2) {
+    // Both snapshots read the same two elements in DOM order. Keep their lettering
+    // registered while drawing only the active question's own pins and line.
+    for (const [i, card] of scene.cards.entries()) {
+      const partner = scenes[1].cards[i];
+      card.spacingPins = partner.spacingPins = [...card.pins, ...partner.pins];
+    }
+  }
+  const layout = printLayout(
+    extent(scenes.map(s => s.bounds)),
+    scene.cards,
+    scene.zoom,
+    scene.cards.some(card => card.badge || card.rows.some(row => row.badge)),
+    scenes.some(s => s.wires.length > 0),
+    geometry.drawing
+  );
+  if (!layout || layout.tiles.length * scenes.length > MAX_PAGES) {
+    return { pages: [], message: "This view needs more than 24 sheets. Zoom in to print a smaller area.", geometry };
+  }
+  const cutsBySide: SeamLocator[][][] = scenes.map((pose, side) => {
+    const sheet = (i: number) => i * scenes.length + side + 1;
+    const reserved = pose.wires.find(w => w.ordinal)?.ordinal;
+    let next = 0;
+    return layout.tiles.length > 1 ? seamLocators(layout.tiles, pose.wires.map(w => {
+      if (!w.ordinal && ++next === reserved) next++;
+      const { a, b, c, d, e, f } = w.m;
+      return { peeled: !!w.ordinal, number: w.ordinal || next, points: pathPoints(w.d).map(({ x, y }) => ({
+        x: a * x + c * y + e, y: b * x + d * y + f
+      })) };
+    }), sheet) : [];
+  });
+  const drawNotes = shouldDrawPrintNotes(geometry.preset);
+  const pages: SVGSVGElement[] = [];
+  for (const [i, tile] of layout.tiles.entries()) {
+    const seamTagsBySide: PlacedSeamTag[][] = [];
+    for (let side = 0; side < scenes.length; side++) {
+      const placed = placeSeamTags(layout, tile, cutsBySide[side][i] ?? [], geometry.drawing);
+      if (!placed) return { pages: [], message: "Too many wires cross one sheet edge. Zoom in to print a smaller area.", geometry };
+      seamTagsBySide.push(placed);
+    }
+    const sharedNotes = drawNotes
+      ? sharedNotesArea(
+        scenes.map((pose, side) => collectTileObstacles(pose, layout, tile, seamTagsBySide[side], geometry.drawing)),
+        geometry.drawing
+      )
+      : undefined;
+    for (const [side, pose] of scenes.entries()) {
+      const number = i * scenes.length + side + 1;
+      const partner = scenes.length === 2 ? number + (side ? -1 : 1) : undefined;
+      pages[number - 1] = drawPage(
+        pose,
+        layout,
+        tile,
+        seamTagsBySide[side],
+        sharedNotes,
+        number,
+        layout.tiles.length * scenes.length,
+        geometry,
+        tokens,
+        partner
+      );
+    }
+  }
+  return { pages, geometry };
 }
 
-function drawPage(scene: MapReading, layout: Layout, tile: PrintTile): SVGSVGElement {
+function drawPage(
+  scene: MapReading,
+  layout: Layout,
+  tile: PrintTile,
+  seamTags: readonly PlacedSeamTag[],
+  notes: PrintBox | undefined,
+  number: number,
+  total: number,
+  geometry: PrintSheetGeometry,
+  tokens: PrintInkTokens,
+  partner?: number
+): SVGSVGElement {
   const { scaleX: sx, scaleY: sy } = layout;
   const { mirrored } = scene;
+  const { pageW, pageH, drawing } = geometry;
+  const rightX = pageW - 18;
+  const footerRuleY = pageH - 34;
+  const footerTextY = pageH - 12;
   const page = document.createElementNS(NS, "svg");
-  page.setAttribute("viewBox", "0 0 1000 690");
+  page.setAttribute("viewBox", `0 0 ${pageW} ${pageH}`);
   page.setAttribute("font-family", "Arial, sans-serif");
-  page.setAttribute("fill", ink);
-  const x = (n: number): number => DRAWING.x + (n - tile.x) * sx + (layout.columns === 1 ? (DRAWING.w - tile.w * sx) / 2 : 0);
-  const y = (n: number): number => DRAWING.y + (n - tile.y) * sy;
-  const project = (b: PrintBox): PrintBox => ({ x: x(b.x), y: y(b.y), w: b.w * sx, h: b.h * sy });
+  page.setAttribute("fill", tokens.ink);
+  const { x, y, project, frame } = tileProjectors(layout, tile, drawing);
   let parent: SVGElement = page;
   function draw(tag: string, attrs: Record<string, string | number>): SVGElement {
     const node = document.createElementNS(NS, tag);
@@ -141,9 +433,8 @@ function drawPage(scene: MapReading, layout: Layout, tile: PrintTile): SVGSVGEle
   }
   // Measure before emitting, since the sheet isn't mounted until beforeprint.
   const ruler = document.createElement("canvas").getContext("2d")!;
-  const frame = project(tile);
   let shortened = false;
-  function label(left: number, top: number, text: string, room: number, size = 13, weight = 400, fill = ink, end = false): void {
+  function label(left: number, top: number, text: string, room: number, size = 13, weight = 400, fill = tokens.ink, end = false): void {
     if (!text || room < 16) return;
     // Repeat complete lines in the overlap at a seam. A print viewer can find even
     // invisible SVG words, so never emit hidden text from the other side of a cut.
@@ -169,19 +460,39 @@ function drawPage(scene: MapReading, layout: Layout, tile: PrintTile): SVGSVGEle
     }
     draw("text", { x: left, y: top, "font-size": size, "font-weight": weight, fill, "text-anchor": end ? "end" : "start" }).textContent = text;
   }
-  function line(x1: number, y1: number, x2: number, y2: number, stroke: string = ink, width = 1): void {
+  function line(x1: number, y1: number, x2: number, y2: number, stroke: string = tokens.ink, width = 1): void {
     draw("line", { x1, y1, x2, y2, stroke, "stroke-width": width });
   }
   function mark(cx: number, cy: number, offers: boolean, internals = false): void {
-    if (offers) draw("rect", { x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 0.5 });
-    else draw("circle", { cx, cy, r: 5, fill: white, stroke: internals ? secondary : ink,
-      "stroke-width": 1.8, "stroke-dasharray": internals ? "3 1.5" : "none" });
+    if (offers) {
+      draw("rect", {
+        x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 0.5,
+        fill: tokens.offersMarkFill, stroke: tokens.offersMarkStroke, "stroke-width": 1.8
+      });
+    } else {
+      draw("circle", {
+        cx, cy, r: 5,
+        fill: internals ? tokens.paper : tokens.usesMarkFill,
+        stroke: internals ? tokens.internalsMarkStroke : tokens.usesMarkStroke,
+        "stroke-width": 1.8,
+        "stroke-dasharray": internals ? "3 1.5" : "none"
+      });
+    }
   }
   function trace({ d, m, conduit, selected }: MapReading["wires"][number], folder: boolean): void {
     const weight = folder ? 1 : conduit ? 3.2 : selected ? 2.5 : 1.6;
-    draw("path", { d, fill: "none", stroke: folder ? rule : selected ? ink : secondary, "stroke-width": weight / (Math.abs(m.a) * sx || 1),
-      "stroke-dasharray": folder ? "4 3" : conduit ? "6 6" : "none", "stroke-linejoin": "round", "stroke-linecap": "round",
-      transform: `matrix(${m.a * sx} ${m.b * sy} ${m.c * sx} ${m.d * sy} ${x(m.e)} ${y(m.f)})` });
+    const ctmScale = Math.hypot(m.a * sx, m.b * sy) || 1;
+    const stroke = folder ? tokens.folderStroke : conduit ? tokens.wireConduit : selected ? tokens.wireSelected : tokens.wire;
+    draw("path", {
+      d,
+      fill: folder ? tokens.folderFill : "none",
+      stroke,
+      "stroke-width": weight / ctmScale,
+      "stroke-dasharray": folder ? "4 3" : conduit ? "6 6" : "none",
+      "stroke-linejoin": "round",
+      "stroke-linecap": "round",
+      transform: `matrix(${m.a * sx} ${m.b * sy} ${m.c * sx} ${m.d * sy} ${x(m.e)} ${y(m.f)})`
+    });
   }
 
   const files = scene.cards.filter(c => !c.folder);
@@ -191,98 +502,142 @@ function drawPage(scene: MapReading, layout: Layout, tile: PrintTile): SVGSVGEle
     files.length && (files.length === 1 ? "1 file" : `${files.length} files`),
     folders && (folders === 1 ? "1 closed folder" : `${folders} closed folders`)
   ].filter(Boolean).join(", ");
-  label(18, 22, focus?.directory || "LIVE DOCUMENTATION", 650, 12.6, 700, secondary);
-  label(16, 56, focus?.title || "Local Map", 696, 29, 700);
+  const question = scene.comparison;
+  const title = question ? question.sourceId + " · " + question.answer.symbol
+    : scene.selectedPair ? "R" + scene.selectedPair : focus?.directory || "LIVE DOCUMENTATION";
+  const scopeRoom = Math.min(300, Math.floor(drawing.w * 0.36));
+  const titleRoom = Math.max(120, drawing.w - scopeRoom - 14);
+  const headingRoom = Math.max(160, drawing.w - 268);
+  label(18, 22, title, titleRoom, 12.6, 700, tokens.secondary);
+  const headingText = question ? comparisonVerdict(question.answer) : focus?.title || "Local Map";
+  let headingSize = question ? geometry.compareHeadingUnits : geometry.headingUnits;
+  if (question && geometry.preset.group === "poster") {
+    ruler.font = `700 ${headingSize}px Arial, sans-serif`;
+    if (ruler.measureText(headingText).width > headingRoom) {
+      headingSize = Math.round(Math.max(17, headingSize * 0.86) * 10) / 10;
+    }
+  }
+  label(16, 56, headingText, headingRoom, headingSize, 700, tokens.ink);
   const scope = scene.partial ? "Visible area" : focus ? "Local Map" : "";
-  label(982, 23, [scope, `${count || "Folders"} shown`].filter(Boolean).join("   /   "), 300, 14, 700, secondary, true);
-  if (scene.wires.length) {
-    label(832, 54, mirrored ? "Uses" : "Offers", 90, 14, 700, ink, true);
-    line(848, 49, 920, 49, secondary, 1.6);
-    mark(848, 49, !mirrored);
-    mark(920, 49, mirrored);
-    label(936, 54, mirrored ? "Offers" : "Uses", 49, 14, 700);
-  } else label(982, 54, scene.quiet ? "Connections hidden" : "No connections shown", 232, 14, 700, ink, true);
-  line(18, 72, 982, 72, ink, 1.6);
+  label(rightX, 23, [scope, `${count || "Folders"} shown`].filter(Boolean).join("   /   "), scopeRoom, 14, 700, tokens.secondary, true);
+  if (scene.wires.length || question) {
+    const leftLegendFill = tokens.mode === "color" ? (mirrored ? tokens.usesMarkStroke : tokens.offersMarkStroke) : tokens.ink;
+    const rightLegendFill = tokens.mode === "color" ? (mirrored ? tokens.offersMarkStroke : tokens.usesMarkStroke) : tokens.ink;
+    label(rightX - 150, 54, mirrored ? "Uses" : "Offers", 90, 14, 700, leftLegendFill, true);
+    line(rightX - 134, 49, rightX - 62, 49, tokens.wire, 1.6);
+    mark(rightX - 134, 49, !mirrored);
+    mark(rightX - 62, 49, mirrored);
+    label(rightX - 46, 54, mirrored ? "Offers" : "Uses", 49, 14, 700, rightLegendFill);
+  } else label(rightX, 54, scene.quiet ? "Connections hidden" : "No connections shown", 232, 14, 700, tokens.ink, true);
+  line(18, 72, rightX, 72, tokens.ink, 1.6);
 
   // A nested viewport clips at a sheet seam. Keep all coordinates in the page's own units.
-  const obstacles: PrintBox[] = [];
   if (scene.partial || layout.tiles.length > 1) {
     for (const side of [-1, 1]) for (const end of [-1, 1]) {
       const cx = frame.x + (side > 0 ? frame.w + 4 : -4);
       const cy = frame.y + (end > 0 ? frame.h + 4 : -4);
-      line(cx, cy, cx - side * 10, cy, secondary);
-      line(cx, cy, cx, cy - end * 10, secondary);
-      obstacles.push({ x: cx - 10, y: cy - 10, w: 20, h: 20 });
+      line(cx, cy, cx - side * 10, cy, tokens.secondary);
+      line(cx, cy, cx, cy - end * 10, tokens.secondary);
     }
   }
   parent = draw("svg", { x: frame.x - 3, y: frame.y - 3, width: frame.w + 6, height: frame.h + 6,
     viewBox: `${frame.x - 3} ${frame.y - 3} ${frame.w + 6} ${frame.h + 6}`, overflow: "hidden" });
   for (const group of scene.groups.filter(g => intersects(tile, g))) {
     const b = project(group);
-    obstacles.push(b);
     trace(group, true);
     if (group.name && intersects(group.name, tile)) {
       // Nested folders can share an edge. Use the map's collision-free caption position.
       const name = project(group.name);
       const top = Math.max(frame.y + 15, name.y + name.h / 2 + 5);
       if (name.y + name.h >= frame.y) {
-        label(name.x, top, group.name.text.replaceAll("/", " / "), b.x + b.w - name.x - 8, 13.4, 700, secondary);
+        label(name.x, top, group.name.text.replaceAll("/", " / "), b.x + b.w - name.x - 8, 13.4, 700, tokens.secondary);
       }
     }
   }
   const cards = scene.cards.filter(c => intersects(c, tile));
   for (const card of cards) {
     const b = project(card);
-    obstacles.push(b);
-    draw("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 5, fill: white, "stroke-dasharray": card.folder ? "4 3" : "none",
-      stroke: card.focus ? ink : secondary, "stroke-width": card.focus ? 2.8 : 1.15 });
+    draw("rect", {
+      x: b.x, y: b.y, width: b.w, height: b.h, rx: 5,
+      fill: card.folder && tokens.folderFill !== "none" ? tokens.folderFill : tokens.cardFill,
+      "stroke-dasharray": card.folder ? "4 3" : "none",
+      stroke: card.focus ? tokens.cardFocusStroke : card.folder ? tokens.folderStroke : tokens.cardStroke,
+      "stroke-width": card.focus ? 2.8 : 1.15
+    });
   }
   for (const wire of scene.wires.filter(w => intersects(w, tile))) {
-    obstacles.push(project(wire));
     trace(wire, false);
   }
   for (const card of cards) {
     const b = project(card);
     const first = card.rows[0];
     const header = Math.min(31, first ? y(first.y + first.h / 2) - b.y - 12 : b.h - 4);
-    const pad = card.pins.some(p => y(p.y + p.h / 2) - b.y < header) ? 24 : 10;
-    label(b.x + pad, b.y + Math.min(header - 6, 22), card.title, b.w - pad * 2, 15.4, 700);
-    if (first) line(b.x + 1, b.y + header, b.x + b.w - 1, b.y + header, rule);
-    if (card.badge) label(b.x + 10, b.y + header + 15, card.badge, b.w - 20, 12.6, 700, secondary);
+    const { pad, inset } = printCardInsets(b, header, card.spacingPins.map(project));
+    label(b.x + pad, b.y + Math.min(header - 6, 22), card.title, b.w - pad * 2, 15.4, 700, tokens.ink);
+    if (first) line(b.x + 1, b.y + header, b.x + b.w - 1, b.y + header, tokens.rule);
+    if (card.badge) {
+      if (tokens.doorwayFill !== "none") {
+        draw("rect", { x: b.x + 6, y: b.y + header + 3, width: Math.max(0, b.w - 12), height: 15, rx: 2, fill: tokens.doorwayFill });
+      }
+      label(b.x + 10, b.y + header + 15, card.badge, b.w - 20, 12.6, 700, tokens.doorwayText);
+    }
     let bottom = b.y + header + (card.badge ? 15 : 0);
-    // Pins belong to the projected drawing, letters and the five-unit marks stay at print size.
-    const inset = card.pins.reduce((margin, p) => {
-      const offset = x(p.x + p.w / 2) - b.x;
-      return Math.max(margin, Math.min(offset, b.w - offset) + 11);
-    }, 12);
     for (const row of card.rows) {
       const cy = y(row.y + row.h / 2);
       const left = mirrored ? b.x + b.w - inset : b.x + inset;
-      label(left, cy + 4, row.title, b.w - 2 * inset, 13.2, row.selected ? 700 : 400, ink, mirrored);
-      if (row.badge) label(left, cy + 20, row.badge, b.w - inset - 8, 12.5, 700, secondary, mirrored);
+      if (row.badge && tokens.doorwayFill !== "none") {
+        draw("rect", {
+          x: b.x + 4, y: cy - 11, width: Math.max(0, b.w - 8), height: 35, rx: 2,
+          fill: tokens.doorwayFill
+        });
+        draw("line", {
+          x1: b.x + 5, y1: cy - 10, x2: b.x + 5, y2: cy + 23,
+          stroke: tokens.doorwayStroke, "stroke-width": 2.4
+        });
+      }
+      if (question && row.selected) draw("rect", { x: b.x + 5, y: cy - 11, width: b.w - 10,
+        height: row.badge ? 36 : 22, rx: 2, fill: tokens.selectedRowFill, stroke: tokens.selectedRowStroke, "stroke-width": 2 });
+      label(left, cy + 4, row.title, b.w - 2 * inset, 13.2, row.selected && !partner ? 700 : 400, tokens.ink, mirrored);
+      if (row.badge) label(left, cy + 20, row.badge, b.w - inset - 8, 12.5, 700, tokens.doorwayText, mirrored);
       bottom = cy + (row.badge ? 20 : 4);
     }
     for (const pin of card.pins) mark(x(pin.x + pin.w / 2), y(pin.y + pin.h / 2), pin.offers, pin.internals);
     const lines = card.counts.length > 1 && b.y + b.h - bottom >= 38
       ? [card.counts.slice(0, -1).join(" · "), card.counts[card.counts.length - 1]] : [card.counts.join(" · ")];
     if (b.y + b.h - bottom >= 21) {
-      lines.forEach((value, i) => label(b.x + 10, b.y + b.h - 8 - 15 * (lines.length - 1 - i), value, b.w - 20, 12.6, 400, secondary));
+      lines.forEach((value, i) => label(b.x + 10, b.y + b.h - 8 - 15 * (lines.length - 1 - i), value, b.w - 20, 12.6, 400, tokens.secondary));
     }
   }
   parent = page;
-  const notes = notesArea(obstacles);
-  if (notes) {
-    label(notes.x, notes.y + 14, "NOTES", notes.w, 12.6, 700, secondary);
-    for (let yy = notes.y + 47; yy <= notes.y + notes.h; yy += 32) line(notes.x, yy, notes.x + notes.w, yy, PAPER.line.border, 0.85);
+  for (const { cut, edge, cx, cy, end, tag } of seamTags) {
+    const vertical = edge === "left" || edge === "right";
+    line(
+      vertical ? (edge === "left" ? frame.x : frame.x + frame.w) : end,
+      vertical ? end : (edge === "top" ? frame.y : frame.y + frame.h),
+      cx,
+      cy,
+      tokens.secondary
+    );
+    draw("rect", { x: tag.x, y: tag.y, width: tag.w, height: tag.h, fill: tokens.paper, stroke: tokens.ink });
+    label(tag.x + 4, cy + 4, cut.text, tag.w - 8, 12, 700, tokens.ink);
   }
-  line(18, 656, 982, 656, rule);
-  label(18, 678, "Live Documentation", 150, 12.5, 700, secondary);
+  if (notes) {
+    label(notes.x, notes.y + 14, "NOTES", notes.w, 12.6, 700, tokens.secondary);
+    for (let yy = notes.y + 47; yy <= notes.y + notes.h; yy += 32) line(notes.x, yy, notes.x + notes.w, yy, tokens.notesRule, 0.85);
+  }
+  line(18, footerRuleY, rightX, footerRuleY, tokens.rule);
+  label(18, footerTextY, total > 1 ? "Sheet " + number + " of " + total + (partner ? " · Pair " + partner : "") : "Live Documentation", 165, 12.5, 700, tokens.secondary);
   const hints = [
+    scene.peel,
+    scene.scanFiles ? scene.scanFiles + " files in scan" : "",
     scene.hidden ? `${scene.hidden} hidden connection${scene.hidden === 1 ? "" : "s"}` : "",
     files.some(c => c.counts.length) ? "Folded rows omitted" : "",
-    shortened ? "Labels shortened" : "",
-    layout.tiles.length > 1 ? `Row ${tile.row} of ${layout.rows}   /   Column ${tile.column} of ${layout.columns}` : ""
+    shortened ? "Labels shortened" : ""
   ];
-  label(982, 678, hints.filter(Boolean).join("    /    "), 800, 12.5, 400, secondary, true);
+  const coordinates = layout.tiles.length > 1 ? `Row ${tile.row} of ${layout.rows}   /   Column ${tile.column} of ${layout.columns}` : "";
+  ruler.font = "400 12.5px Arial, sans-serif";
+  const reserved = coordinates ? Math.ceil(ruler.measureText(coordinates).width) + 16 : 0;
+  label(rightX, footerTextY, coordinates, reserved, 12.5, 400, tokens.secondary, true);
+  label(rightX - reserved, footerTextY, hints.filter(Boolean).join("    /    "), Math.max(120, drawing.w - 178 - reserved), 12.5, 400, tokens.secondary, true);
   return page;
 }

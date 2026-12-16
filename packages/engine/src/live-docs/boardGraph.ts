@@ -16,7 +16,7 @@
  */
 
 import { isDocumentArchetype } from "../config/liveDocumentationConfig";
-import { doorLandedOn, symbolDoors, type Board, type BoardIssue, type Door, type Thing } from "./board";
+import { doorLandedOn, safeBoardLinks, symbolDoors, type Board, type BoardIssue, type BoardLink, type Door, type Thing } from "./board";
 import type { EstateGraph } from "./estateGraph";
 import type { EdgeBasis, GraphEdge, GraphFile, LiveDocGraph } from "./graph";
 import { MANIFEST_KINDS } from "./openings";
@@ -117,6 +117,8 @@ export interface BoardThing extends BoardEvidence {
   folder?: string;
   /** The files of the graph under that folder, minus those under a thing nested inside it, sorted. */
   files: string[];
+  /** Safe external web links authored for this thing on the board (`http://` and `https://` only). */
+  links?: BoardLink[];
   /** Evidence inside tests and samples. Files stay available for exploration and keep all actual references. */
   incidental?: BoardEvidence;
 }
@@ -145,7 +147,15 @@ export function deriveBoardGraph(board: Board, graph: LiveDocGraph, boardPath: s
   const issues: BoardIssue[] = [];
 
   const things: BoardThing[] = board.things.map((thing) => {
-    const entry: BoardThing = { thing, files: [], doors: [], standsOn: [], ghosts: [] };
+    const links = safeBoardLinks(thing.links);
+    const entry: BoardThing = {
+      thing,
+      files: [],
+      doors: [],
+      standsOn: [],
+      ghosts: [],
+      ...(links.length > 0 ? { links } : {})
+    };
     if (thing.from !== undefined) {
       const folder = folderOf(thing.from, boardPath);
       if (folder === undefined) {
@@ -303,8 +313,15 @@ function evidence(files: readonly string[], graph: LiveDocGraph, declarations?: 
 /**
  * The workspace-relative folder a `From` line names, resolved against the board's folder;
  * undefined when it leaves the workspace.
+ *
+ * This is the spelling's half of the rule that a board reads nothing outside its workspace, the half a page and a
+ * command line share: a `From` that climbs out with `..` names no folder, and neither does one written with a
+ * backslash, which is a separator on Windows and would climb out there (`..\..\x`) while reading as one odd name
+ * here. The disk's half, a folder that is itself a link to another place, is asked where the disk is read
+ * (`graphFiles.ts`, since 2026-12-16).
  */
 export function folderOf(from: string, boardPath: string): string | undefined {
+  if (from.includes("\\")) return undefined;
   const folder = normalizePath(`${dirname(boardPath)}/${from}`);
   return folder.startsWith("../") || folder === ".." || folder.startsWith("/") ? undefined : folder;
 }

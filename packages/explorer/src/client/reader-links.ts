@@ -177,7 +177,10 @@ export function createReaderLinkHandler(fromPath: string, context: ReaderLinkCon
       }
       return readerLink(target, text);
     }
-    if (/^(?:https?:|mailto:|\/\/)/iu.test(href)) {
+    // Only an address that says where it goes. One beginning `//` takes its scheme from the page: on a page opened
+    // from disk that is `file://host/…`, a network share on Windows, which a click would offer the person's sign-in to
+    // (2026-12-16). It stays text, as every other scheme does.
+    if (/^(?:https?:|mailto:)/iu.test(href)) {
       return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
     }
     // A source-relative path unavailable in this static bundle has no truthful reader destination.

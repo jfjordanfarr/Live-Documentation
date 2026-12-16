@@ -1,13 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
 import type { Camera } from "three";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { documentTarget, inDialog, internalsAddress, linkCode, linkOf, rowAddress } from "./link-state";
+import { expectSubject } from "./shell-nav";
 import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
 
 const A = "Portal/Services/GatewayClient.cs";
 const B = "Portal/Models/PaymentResultModel.cs";
-const snapshot = (page: Page) => decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
+const snapshot = (page: Page) => linkOf(page);
 const card = (page: Page, id: string) => page.locator(`.node-card[data-id="${id}"]`);
 
 /** Wait for entry framing too: the layout's settled flag does not describe the camera's initial approach. */
@@ -52,8 +53,9 @@ test("inspection and Back preserve the map; direct pins and shared evidence rema
   await page.locator(`#detail-panel .node-link[data-node-id="${B}"]`).first().click();
   await expect(page.locator("#detail-panel.visible")).toContainText(B);
   expect(snapshot(page)).toMatchObject({
-    selectedNodeId: A, pinSet: { entries: [] },
-    inspection: { kind: "file", nodeId: B }
+    subject: A,
+    pins: [],
+    fileRead: B
   });
   expect(await geometry(page)).toEqual(before);
   expect(await originalMap!.evaluate(element => element === document.querySelector(".local-placed"))).toBe(true);
@@ -61,41 +63,41 @@ test("inspection and Back preserve the map; direct pins and shared evidence rema
   await page.goBack();
   await page.goBack();
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
-  expect(snapshot(page).inspection).toBeNull();
+  expect(snapshot(page).read).toBeNull();
   expect(await geometry(page)).toEqual(before);
   expect(await originalMap!.evaluate(element => element === document.querySelector(".local-placed"))).toBe(true);
 
   await row.locator(".local-symbol-pin").click();
   await localMapSettled(page);
-  const pinSet = { entries: [{ nodeId: A, symbol: "GetPaymentAsync" }] };
-  expect(snapshot(page)).toMatchObject({ selectedNodeId: A, pinSet, inspection: null });
+  const pins = [rowAddress(A, "GetPaymentAsync")];
+  expect(snapshot(page)).toMatchObject({ subject: A, pins, read: null });
   await card(page, A).locator(".local-file-more").click();
   await page.getByRole("menuitem", { name: "Inspect GatewayClient.cs", exact: true }).click();
   await page.locator(`#detail-panel .node-link[data-node-id="${B}"]`).first().click();
-  const inspection = snapshot(page).inspection;
-  expect(inspection).toEqual({ kind: "file", nodeId: B, symbol: "PaymentResultModel" });
+  const inspection = snapshot(page).read;
+  expect(inspection).toEqual(rowAddress(B, "PaymentResultModel"));
   const shared = page.url();
   await page.reload();
   await ready(page);
   await expect(page.locator("#detail-panel.visible")).toContainText(B);
-  expect(snapshot(page)).toMatchObject({ selectedNodeId: A, pinSet, inspection });
+  expect(snapshot(page)).toMatchObject({ subject: A, pins, read: inspection });
 
   const recipient = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
   try {
     const other = await recipient.newPage();
     await other.goto(shared);
     await expect(other.locator("#detail-panel.visible")).toContainText(B);
-    expect(snapshot(other)).toMatchObject({ selectedNodeId: A, pinSet, inspection });
+    expect(snapshot(other)).toMatchObject({ subject: A, pins, read: inspection });
   } finally { await recipient.close(); }
 
   await page.getByRole("button", { name: "Close details", exact: true }).click();
-  expect(snapshot(page).inspection).toBeNull();
+  expect(snapshot(page).read).toBeNull();
   await page.goBack();
   await expect(page.locator("#detail-panel.visible")).toContainText(B);
-  expect(snapshot(page)).toMatchObject({ selectedNodeId: A, pinSet, inspection });
+  expect(snapshot(page)).toMatchObject({ subject: A, pins, read: inspection });
   await page.locator("#detail-panel").getByRole("button", { name: "Centre on PaymentResultModel.cs", exact: true }).click();
-  await expect(page.locator("#context-name")).toHaveText(B);
-  expect(snapshot(page)).toMatchObject({ selectedNodeId: B, pinSet, inspection: null });
+  await expectSubject(page, B);
+  expect(snapshot(page)).toMatchObject({ subject: B, pins, read: null });
 });
 
 test("Internals inspection pins its own endpoint; centring an already open directory clears the subject", async ({ page }) => {
@@ -105,9 +107,9 @@ test("Internals inspection pins its own endpoint; centring an already open direc
   await panIntoView(page, internals.locator(".symbol-label-wrapper"));
   await internals.locator(".symbol-label").click();
   await expect(page.locator("#detail-panel.visible")).toContainText("Internal implementation");
-  expect(snapshot(page).inspection).toEqual({ kind: "file", nodeId: A, symbol: "__internals__" });
+  expect(snapshot(page).read).toEqual(internalsAddress(A));
   await page.getByRole("button", { name: "Pin Internals", exact: true }).click();
-  expect(snapshot(page).pinSet.entries).toEqual([{ nodeId: A, symbol: "__internals__" }]);
+  expect(snapshot(page).pins).toEqual([internalsAddress(A)]);
   await page.reload();
   await expect(page.getByRole("button", { name: "Unpin Internals", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Close details", exact: true }).click();
@@ -117,13 +119,13 @@ test("Internals inspection pins its own endpoint; centring an already open direc
   // A directory's evidence is behind its More, as a file's is: its label is the handle that opens and closes it (2026-11-15).
   await directory.getByRole("button", { name: "More actions for Portal/Services", exact: true }).click();
   await page.getByRole("menuitem", { name: "Inspect directory", exact: true }).click();
-  expect(snapshot(page)).toMatchObject({ selectedNodeId: A, inspection: { kind: "directory", directory: "Portal/Services" } });
+  expect(snapshot(page)).toMatchObject({ subject: A, readTarget: "Portal/Services/" });
   await page.locator("#detail-panel").getByRole("button", { name: "Centre on directory", exact: true }).click();
   await localMapSettled(page);
-  expect(snapshot(page)).toMatchObject({ selectedNodeId: null, inspection: null });
-  expect(snapshot(page).pinSet.entries).toEqual([{ nodeId: A, symbol: "__internals__" }]);
+  expect(snapshot(page)).toMatchObject({ subject: null, read: null });
+  expect(snapshot(page).pins).toEqual([internalsAddress(A)]);
   await expect(page.locator(".node-card.selected")).toHaveCount(0);
-  await expect(page.locator("#context-name")).toHaveText("Portal/Services");
+  await expectSubject(page, "Portal/Services");
 });
 
 test("keyboard reading keeps focus through links and an Inspect–Back–Forward–Close journey", async ({ page }) => {
@@ -155,7 +157,7 @@ test("at a wide window the reading dialog carries a Back and a Forward a person 
   // carries its own Back and Forward, as the full reader of a narrow screen does (2026-10-20).
   await page.setViewportSize({ width: 1440, height: 900 });
   const from = "packages/explorer/src/client/detailPanel.ts", to = "packages/explorer/src/client/dom.ts";
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: from, inspection: { kind: "file", nodeId: from, presentation: "reading" } })}`);
+  await page.goto(`/?s=${linkCode({ subject: from, read: inDialog(from) })}`);
   const reader = page.locator("#detail-panel.reading-dialog.visible");
   await expect(reader.locator("#detail-title")).toHaveText("detailPanel.ts");
   await reader.locator(`.node-link[data-node-id="${to}"]`).first().click();
@@ -186,7 +188,7 @@ test("the reader lists each dependency once, although a symbol's signature names
   // dom.ts imports two types from types.ts, which its doc's Dependencies lists once each, and setActiveView's parameters
   // name both again under the symbol: the reader drew each twice, identically (the first-visit review, 2026-11-12).
   const source = "packages/explorer/src/client/dom.ts";
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: source, inspection: { kind: "file", nodeId: source } })}`);
+  await page.goto(`/?s=${linkCode({ subject: source, read: source })}`);
   const rows = page.locator('#detail-body [data-reader-section="dependencies"] .dep-item');
   await expect(rows.first()).toBeVisible();
   const texts = (await rows.allInnerTexts()).map(text => text.replace(/\s+/gu, " ").trim());
@@ -198,15 +200,16 @@ test("the reader lists each dependency once, although a symbol's signature names
 test("a real bundled section link uses its canonical punctuation-bearing anchor through reload and Back", async ({ page }) => {
   const source = "docs/architecture/membrane-map.md";
   const targetDoc = "docs/architecture/architectural-decisions.md";
-  const symbol = "The Local Map's Many-File Layout: Ordered, Threaded, Honest About Cycles (Recorded 2026-10-05) (heading)";
+  const headingTitle = "The Local Map's Many-File Layout: Ordered, Threaded, Honest About Cycles (Recorded 2026-10-05)";
+  const symbol = `${headingTitle} (heading)`;
   const fragment = "the-local-maps-many-file-layout-ordered-threaded-honest-about-cycles-recorded-2026-10-05";
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: source,
-    inspection: { kind: "file", nodeId: source }
+  await page.goto(`/?s=${linkCode({
+    subject: source,
+    read: source
   })}`);
   await page.locator(`#detail-body a.node-link[data-node-id="${targetDoc}"][data-symbol="${symbol}"]`).first().click();
-  const target = { kind: "file", nodeId: targetDoc, symbol };
-  expect(snapshot(page)).toMatchObject({ selectedNodeId: source, inspection: target, pinSet: { entries: [] } });
+  const target = rowAddress(targetDoc, headingTitle);
+  expect(snapshot(page)).toMatchObject({ subject: source, read: target, pins: [] });
   const heading = page.locator(`#detail-body #${fragment}`);
   await expect(heading).toContainText("The Local Map's Many-File Layout");
   const atSection = async () => Math.abs((await heading.boundingBox())!.y - (await page.locator("#detail-body").boundingBox())!.y);
@@ -216,15 +219,15 @@ test("a real bundled section link uses its canonical punctuation-bearing anchor 
   await expect(heading).toBeVisible();
   await expect.poll(atSection).toBeLessThan(2);
   await expect(heading).toBeInViewport({ ratio: 1 });
-  expect(snapshot(page).inspection).toEqual(target);
+  expect(snapshot(page).read).toEqual(target);
   await page.goBack();
   await expect(page.locator("#detail-panel.visible")).toContainText(source);
-  expect(snapshot(page).selectedNodeId).toBe(source);
+  expect(snapshot(page).subject).toBe(source);
 });
 
 test("a file's evidence reads Description, then its facts, and a jump list at its top reaches each section", async ({ page }) => {
   const source = "packages/generator/src/generator.ts";
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: source, inspection: { kind: "file", nodeId: source } })}`);
+  await page.goto(`/?s=${linkCode({ subject: source, read: source })}`);
   const body = page.locator("#detail-body");
   const description = body.locator("h3#description");
   const symbols = body.locator('[data-reader-section="symbols"]');
@@ -270,7 +273,7 @@ test("a file's evidence reads Description, then its facts, and a jump list at it
 test("a bundled document reads like a file's description prose: their text size and colour, and no link in the browser's own colour", async ({ page }) => {
   const source = "packages/explorer/src/client/palette.ts";
   const visualFoundations = "docs/design-system/visual-foundations.md";
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "sources", inspection: { kind: "file", nodeId: source } })}`);
+  await page.goto(`/?s=${linkCode({ start: "sources", read: source })}`);
   const prose = (selector: string) => page.locator(selector).first().evaluate(element => {
     const style = getComputedStyle(element);
     return { fontSize: style.fontSize, color: style.color, lineHeight: style.lineHeight };
@@ -282,7 +285,7 @@ test("a bundled document reads like a file's description prose: their text size 
   // Before 2026-10-21 a bundled document matched no rule: 16 px text and links in the browser's rgb(0, 0, 238) on the dark panel.
   // The decisions log carries links of every kind the reader draws.
   const decisions = "docs/architecture/architectural-decisions.md";
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "sources", inspection: { kind: "bundled-doc", path: decisions } })}`);
+  await page.goto(`/?s=${linkCode({ start: "sources", read: documentTarget(decisions) })}`);
   await expect(page.locator("#detail-title")).toHaveText("architectural-decisions.md");
   expect(await prose("#detail-body p"), "a bundled document's paragraphs match description prose").toEqual(authored);
   const links = await page.locator("#detail-body a").evaluateAll(anchors => {
@@ -300,9 +303,9 @@ test("a bundled document reads like a file's description prose: their text size 
 for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
   test(`full reader at ${viewport.width}×${viewport.height} keeps keyboard focus and its own history controls`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.goto(`/samples/estate/?s=${compressSnapshot({
-      ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: A,
-      inspection: { kind: "file", nodeId: A }
+    await page.goto(`/samples/estate/?s=${linkCode({
+      subject: A,
+      read: A
     })}`);
     const reader = page.locator("#detail-panel");
     await expect(reader).toHaveAttribute("aria-modal", "true");
@@ -320,7 +323,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     await expect(reader.locator("#reader-forward")).toBeEnabled();
     await page.keyboard.press("Escape");
     await expect(reader).not.toHaveClass(/visible/u);
-    expect(snapshot(page).inspection).toBeNull();
+    expect(snapshot(page).read).toBeNull();
     await expect(page.locator("#view-map")).not.toHaveAttribute("inert", "");
     await expect(page.locator("#view-graph")).toHaveAttribute("inert", "");
     expect(await page.evaluate(() => !!document.activeElement?.getClientRects().length)).toBe(true);
@@ -335,11 +338,11 @@ test("a Pin pressed twice leaves the map as it was, and closing the reader finds
   const pin = () => card(page, A).locator(".local-file-pin");
   await pin().click();
   await localMapSettled(page);
-  expect(snapshot(page)).toMatchObject({ selectedNodeId: A, pinSet: { entries: [{ nodeId: A, symbol: "*" }] } });
+  expect(snapshot(page)).toMatchObject({ subject: A, pins: [A] });
   await expect(pin()).toHaveAttribute("aria-pressed", "true");
   await pin().click();
   await localMapSettled(page);
-  expect(snapshot(page), "Unpin undoes the Pin; it is not the card's close").toMatchObject({ selectedNodeId: A, pinSet: { entries: [] } });
+  expect(snapshot(page), "Unpin undoes the Pin; it is not the card's close").toMatchObject({ subject: A, pins: [] });
   await expect(card(page, A)).toBeVisible();
   await expect(pin()).toHaveAttribute("aria-pressed", "false");
 
@@ -350,13 +353,13 @@ test("a Pin pressed twice leaves the map as it was, and closing the reader finds
   await page.getByRole("menuitem", { name: "Inspect GatewayClient.cs", exact: true }).press("Enter");
   await page.locator("#detail-panel").getByRole("button", { name: "Pin file", exact: true }).click();
   await page.locator("#detail-panel").getByRole("button", { name: "Unpin file", exact: true }).click();
-  expect(snapshot(page)).toMatchObject({ selectedNodeId: A, pinSet: { entries: [] } });
+  expect(snapshot(page)).toMatchObject({ subject: A, pins: [] });
   await page.getByRole("button", { name: "Close details", exact: true }).click();
   await expect(card(page, A).locator(".local-file-more")).toBeFocused();
 });
 
 test("one Escape closes only the topmost surface: the search field, then the reader, then the World Map's help", async ({ page }) => {
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "world", inspection: { kind: "file", nodeId: A } })}`);
+  await page.goto(`/samples/estate/?s=${linkCode({ start: "world", read: A })}`);
   await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
   const reader = page.locator("#detail-panel");
   await expect(reader).toHaveClass(/visible/u);
@@ -379,7 +382,7 @@ test("one Escape closes only the topmost surface: the search field, then the rea
 
 test("keys typed in the full-screen reader do not reach the World Map behind it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "world", inspection: { kind: "file", nodeId: A } })}`);
+  await page.goto(`/samples/estate/?s=${linkCode({ start: "world", read: A })}`);
   await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
   await expect(page.locator("#detail-panel")).toHaveAttribute("aria-modal", "true");
   const world = page.locator("#view-world .world");
@@ -408,14 +411,16 @@ test("3D Pin keeps the camera, inspection preserves its bearing and stays clear 
   await page.mouse.move(point.x, point.y);
   await page.getByRole("button", { name: "Pin PaymentsController.cs", exact: true }).click();
   expect(snapshot(page)).toMatchObject({
-    selectedNodeId: A, pinSet: { entries: [{ nodeId: neighbor3D, symbol: "*" }] }, inspection: null
+    subject: A,
+    pins: [neighbor3D],
+    read: null
   });
   expect(await camera(), "Pin does not steer the camera").toEqual(beforePin);
   const before = await camera();
   await page.locator(".force-graph-actions").getByRole("button", { name: "More actions for PaymentsController.cs", exact: true }).click();
   await page.getByRole("menuitem", { name: "Inspect PaymentsController.cs", exact: true }).click();
   await expect(page.locator("#detail-panel.visible")).toContainText(neighbor3D);
-  expect(snapshot(page).selectedNodeId).toBe(A);
+  expect(snapshot(page).subject).toBe(A);
   const canvas = (await page.locator("#graph-svg").boundingBox())!;
   const readerLeft = await page.locator("#detail-panel").evaluate(element => {
     const panel = element as HTMLElement;
@@ -431,8 +436,10 @@ test("3D Pin keeps the camera, inspection preserves its bearing and stays clear 
   await expect(card(page, A)).toBeVisible();
   await expect(page.locator("#detail-panel.visible")).toContainText(neighbor3D);
   expect(snapshot(page)).toMatchObject({
-    selectedNodeId: A, perspective: "2d", inspection: { kind: "file", nodeId: neighbor3D },
-    pinSet: { entries: [{ nodeId: neighbor3D, symbol: "*" }] }
+    subject: A,
+    picture: "cards",
+    fileRead: neighbor3D,
+    pins: [neighbor3D]
   });
 });
 
@@ -440,7 +447,8 @@ test("2D reader drawer reveals a covered subject card without chrome collisions 
   test.setTimeout(60_000);
   const service = "PaymentService/PaymentService.cs";
   // 1. At 1280x800, PaymentService.cs stands near the right edge of its 2D frame; opening the reader drawer pans it clear
-  //    of the drawer and lifts #controls / .pin-tray cleanly above the bottom toolbar.
+  //    of the drawer. In the full-width frame (2026-12-16) #controls, the bottom toolbar and .pin-tray share one row
+  //    beside the drawer without touching; beside the sidebar there was no room and they stacked, as they still do at 900.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/samples/estate/?view=local&node=${encodeURIComponent(service)}`);
   await expect(card(page, service)).toBeVisible();
@@ -469,8 +477,12 @@ test("2D reader drawer reveals a covered subject card without chrome collisions 
     };
   }, service);
   expect(layout1280.card!.right, "inspected card clears the open reader drawer").toBeLessThanOrEqual(layout1280.readerLeft + 1);
-  expect(layout1280.controls!.bottom, "#controls sits clear above .perspective-controls").toBeLessThanOrEqual(layout1280.toolbar!.top);
-  expect(layout1280.pins!.bottom, ".pin-tray sits clear above .perspective-controls").toBeLessThanOrEqual(layout1280.toolbar!.top);
+  type Edges = { left: number; right: number; top: number; bottom: number };
+  const apart = (one: Edges, other: Edges): boolean => one.right <= other.left || other.right <= one.left || one.bottom <= other.top || other.bottom <= one.top;
+  expect(apart(layout1280.controls!, layout1280.toolbar!), "#controls stands clear of .perspective-controls").toBe(true);
+  expect(apart(layout1280.pins!, layout1280.toolbar!), ".pin-tray stands clear of .perspective-controls").toBe(true);
+  expect(apart(layout1280.controls!, layout1280.pins!), "#controls stands clear of .pin-tray").toBe(true);
+  expect(layout1280.pins!.right, ".pin-tray clears the open reader drawer").toBeLessThanOrEqual(layout1280.readerLeft + 1);
 
   // 2. At 900x700 with drawer open, wrapped toolbar groups drop left divider pipes and clear #controls / .pin-tray.
   await page.setViewportSize({ width: 900, height: 700 });

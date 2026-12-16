@@ -1,6 +1,6 @@
 # Tracing Impact with Live Documentation
 
-_Updated 2026-12-12. Example outputs are snapshots._
+_Updated 2026-12-16. Example outputs are snapshots._
 
 When you change a file, what else moves? Live Documentation answers with dependency pathfinding: the shortest chain between any two artifacts, every direct neighbour, or everything reachable from a file or from the system's entry points.
 
@@ -26,7 +26,7 @@ With no direction specified, both the Explorer and `inspect` look for what the s
 
 ### Symbol-level pathfinding
 
-Ask about public symbols with `path#Symbol` or `path:Symbol`. Try these two questions about the same function.
+Ask about a public symbol with `path#Symbol`. Try these two questions about the same function.
 
 ```bash
 npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/generator/src/generatorCore.ts#GenerateLiveDocsOptions --json
@@ -34,11 +34,45 @@ npm run live-documentation:inspect -- --from packages/generator/src/generator.ts
 npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/engine/src/live-docs/core.ts#analyzeSourceFile --json
 ```
 
-The first succeeds. The scan identifies `options` as a parameter on `generateLiveDocs` and connects it to `GenerateLiveDocsOptions`. Look under `hops[0].references`.
+The first succeeds and exits 0. The scan identifies `options` as a parameter on `generateLiveDocs` and connects it to `GenerateLiveDocsOptions`. Look under `hops[0].references`. Each end of the answer, and of every hop, is named by its address: `{ "address": "packages/generator/src/generator.ts#generateLiveDocs", "kind": "row", "path": "packages/generator/src/generator.ts" }`.
 
-The second exits 1. The file imports `analyzeSourceFile`, but the reference says nothing about which function uses it. The JSON gives you the import under `filePath` and lists `"from"` under `unproved`. A longer chain also needs evidence at every handoff. If one reference arrives at a row and the next leaves a different row, the two references alone cannot establish a path through those symbols.
+The second exits 2: a file path only. The file imports `analyzeSourceFile`, but the reference says nothing about which function uses it. The JSON gives you the import under `filePath` and lists `"from"` under `unconfirmed`. A longer chain also needs evidence at every handoff. If one reference arrives at a row and the next leaves a different row, the two references alone cannot establish a path through those symbols.
 
 For example, the [Payments hub](../../tests/integration/programs/csharp/estate/Hub/App.config#L12) names two WCF clients. Only `PaymentService.Consumer.Production` lists the address in [the payment service](../../tests/integration/programs/csharp/estate/PaymentService/App.config). You can follow that wire in either direction. Staging names a different address with no matching listener in this scan. The hub also offers its own address. A path through the file cannot tell you which client a running hub chooses.
+
+### Symbols that share a name
+
+A symbol's address is its file and its name. Where several symbols of one file share a name, the name alone names all of them, and `inspect` refuses it and lists each by the address that tells it from the others:
+
+```text
+…/Overloads.cs exposes 3 symbols named Mix: Mix(Mixer[]), Mix(ref Mixer), Mix(Mixer,Mixer); give one in full, as …/Overloads.cs#Mix(Mixer[]).
+```
+
+An address adds only what is needed: the kind (`#Widget~interface`), the type that holds the symbol (`#Order.OrderId`), or its parameter types (`#Get(string)`). It holds no position, so an overload added above another does not change what an address means. Put an address that holds a space in single quotes; a `#` in a path is written `%23`, a `'` `%27` and a `%` `%25`. A colon no longer names a symbol: `path:Symbol` is refused with the spelling to use.
+
+### What joins the things you hold
+
+`--held` answers what the maps draw for a set of pins and an opened folder: every reference among the things you name, and what joins them to other files.
+
+```bash
+npm run live-documentation:inspect -- --held packages/generator/src/generator.ts --held packages/generator/src/generatorCore.ts
+```
+
+```text
+Held: 2 files.
+  packages/generator/src/generator.ts
+  packages/generator/src/generatorCore.ts
+Among them: 9 references.
+  packages/generator/src/generator.ts uses packages/generator/src/generatorCore.ts#GenerateLiveDocsOptions  (import: generatorCore.GenerateLiveDocsOptions)
+  …
+  packages/generator/src/generator.ts#generateLiveDocs uses packages/generator/src/generatorCore.ts#GenerateLiveDocsOptions  (parameter options: GenerateLiveDocsOptions)
+Beyond them: 158 references to or from what is not held, in 93 files (--beyond lists them).
+  packages/generator/src/generator.ts: uses 12 files, is used by 59 files
+  packages/generator/src/generatorCore.ts: uses 21 files, is used by 10 files
+Nothing reported unread on the 2 files held.
+```
+
+A held thing is a file, a directory (`packages/generator/src/`), a symbol (`path#Symbol`) or a file's internals (`internals:path`): what the file does that none of its symbols names, where most references start. A held symbol shows its own references and its file's references that name no symbol, each printed as the file, never moved onto the symbol. `--beyond` lists the references to and from other files; `--json` carries every reference with its ends, kind, label and parameter.
 
 ### Direct neighbours (inbound or outbound)
 
@@ -85,6 +119,9 @@ npm run live-documentation:inspect -- --from packages/engine/src/tooling/pathUti
 # After adding a dependency: verify the chain
 npm run live-documentation:inspect -- --from scripts/live-documentation/inspect.ts --to packages/engine/src/live-docs/graphFiles.ts
 
+# Before moving a folder: every reference inside it, and what crosses its edge
+npm run live-documentation:inspect -- --held packages/engine/src/live-docs/history/ --beyond
+
 # Find tests covering a source file (tests import the code they exercise)
 npm run live-documentation:inspect -- --from packages/generator/src/generator.ts --to packages/generator/src/generator.test.ts --direction inbound
 ```
@@ -105,7 +142,7 @@ Both 2D and 3D tell the story from your start, using the words **uses** or **is 
 
 ## Complete CLI Options
 
-All `live-documentation:inspect` flags (`--from`, `--to`, `--reachable`, `--groups`, `--communities`, `--at`, `--words`, `--between`, `--direction`, `--max-depth`, `--json`, `--verbose`) live in one canonical place: [CLI Reference — `live-documentation:inspect`](cli-reference.md#live-documentationinspect).
+All `live-documentation:inspect` flags (`--from`, `--to`, `--held`, `--beyond`, `--reachable`, `--stops`, `--groups`, `--communities`, `--at`, `--words`, `--between`, `--direction`, `--max-depth`, `--json`, `--verbose`) live in one canonical place: [CLI Reference — `live-documentation:inspect`](cli-reference.md#live-documentationinspect).
 
 ---
 

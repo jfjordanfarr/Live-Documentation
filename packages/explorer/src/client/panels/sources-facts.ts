@@ -22,8 +22,8 @@ import { DOCUMENT_ARCHETYPE, hasReader, isUnsupported } from "@live-documentatio
 import { entryWords, lineSpansWords, type LineSpan } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
-import { leftUnlinkedByReason, type LeftUnlinkedReason } from "@live-documentation/engine/live-docs/leftUnlinked";
 import { fileGroups, reachability, type FileGroups } from "@live-documentation/engine/live-docs/pathfind";
+import { leftUnlinkedByReason, stopsOf, type LeftUnlinkedReason, type StopsReport } from "@live-documentation/engine/live-docs/stops";
 import type { StoredEntry } from "@live-documentation/stored-form";
 
 /** A name and how many of something it has. */
@@ -141,6 +141,8 @@ export interface SourcesFacts {
    * the "Reachable from" choice does not change it.
    */
   leftUnlinked: LeftUnlinkedReason[];
+  /** Unified eight-reason reading-stop inventory computed by `stopsOf(graph)` (exact parity with `inspect --stops`). */
+  stops: StopsReport;
 }
 
 /** What the facts are computed for. */
@@ -249,7 +251,8 @@ export function sourcesFacts(graph: LiveDocGraph, options: SourcesFactsOptions):
     groups: fileGroups(graph),
     symbolsUnreferenced,
     symbolsTestsOnly,
-    leftUnlinked: leftUnlinkedByReason(files)
+    leftUnlinked: leftUnlinkedByReason(files),
+    stops: stopsOf(graph)
   };
 }
 
@@ -430,9 +433,11 @@ export function scanLeftOutWords(entry: { reason: string; count: number }): { ro
   const unlisted = entry.reason.endsWith(", folders not looked inside");
   const reason = unlisted ? entry.reason.slice(0, -", folders not looked inside".length) : entry.reason;
   const by = reason === "leave-out list" ? { row: "left-out-by-list", label: "Left out by the list" }
-    : reason === "version control" ? { row: "left-out-version-control", label: "Left out: version control's own folder" }
-      : reason === "own output" ? { row: "left-out-own-output", label: "Left out: Live Documentation's own output" }
-        : { row: "left-out-other", label: `Left out: ${reason}` };
+    : reason === "git ignore" ? { row: "left-out-git-ignore", label: "Left out by Git ignore rules" }
+      : reason === "configuration exclude" ? { row: "left-out-config-exclude", label: "Left out by configuration exclude" }
+        : reason === "version control" ? { row: "left-out-version-control", label: "Left out: version control's own folder" }
+          : reason === "own output" ? { row: "left-out-own-output", label: "Left out: Live Documentation's own output" }
+            : { row: "left-out-other", label: `Left out: ${reason}` };
   const n = entry.count.toLocaleString();
   return unlisted
     ? { row: `${by.row}-folders`, label: by.label, value: entry.count === 1 ? "1 folder left out whole, not looked inside" : `${n} folders left out whole, not looked inside` }

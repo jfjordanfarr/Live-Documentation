@@ -2,24 +2,82 @@
  * What the inspect CLI prints: node descriptors, and the text or JSON of a
  * path, a symbol path, a fan-out, the files a path reaches from a file or from
  * the entry points, the disconnected groups of the files, a dual-direction
- * search, or a miss.
+ * search, or a miss with what the scan did not read where a path could have run.
  *
  * @module
  */
 
+import { addressOfRow, formatAddress } from "@live-documentation/engine/live-docs/address";
 import { type GraphCommunitiesResult } from "@live-documentation/engine/live-docs/communities";
 import { entryWords, lineSpansWords, NOT_READ, PARTLY_READ, symbolName } from "@live-documentation/engine/live-docs/document";
-import type { GraphEdge, GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { leftUnlinkedByReason } from "@live-documentation/engine/live-docs/leftUnlinked";
+import type { GraphEdge, GraphFile, GraphSymbol, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import {
+  stepAddress,
   type Direction,
   type FileGroups,
+  type NotRead,
   type OneWay,
   type PathSearchResult,
   type Reachability,
   type Route,
-  type SymbolReference
+  type RouteVerdict,
+  type Step,
+  type WalkEnd
 } from "@live-documentation/engine/live-docs/pathfind";
+import { leftUnlinkedByReason, type StopsReport } from "@live-documentation/engine/live-docs/stops";
+
+import { getCommandInvocation } from "../cli";
+
+/** Exit code when a path is found at the precision asked (or for non-path inspect queries). */
+export const EXIT_FOUND = 0;
+/** Exit code when a question could not be asked (unknown or ambiguous name, invalid flags, same ends, unreadable scan). */
+export const EXIT_COULD_NOT_ASK = 1;
+/** Exit code when a named symbol query finds a file-level path only without confirming row-to-row evidence. */
+export const EXIT_FILES_ONLY = 2;
+/** Exit code when a path walk finishes with no path found (3 is reserved by `history --stop-after`). */
+export const EXIT_NO_PATH = 4;
+/** Exit code when `inspect --view` decoded a valid link whose names are partly missing or ambiguous in this scan. */
+export const EXIT_VIEW_INCOMPLETE = 5;
+
+// Control bytes < 0x20 except newline (\n), DEL/C1 controls (0x7f-0x9f), and Unicode bidi overrides/isolates/marks.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_TERMINAL_CHARS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+// All ASCII controls (< 0x20 including \r and \n), DEL/C1 controls (0x7f-0x9f), Unicode line/paragraph separators, and bidi marks.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_SINGLE_LINE_CHARS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
+// C1/DEL controls, line/paragraph separators, and bidi marks left unescaped by JSON.stringify.
+const UNSAFE_JSON_TEXT_CHARS = /[\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
+
+/**
+ * Escape terminal control bytes (`< 0x20` except `\n`, DEL/C1) and Unicode bidi overrides before printing any
+ * repository-derived path, symbol, label, or description to a terminal.
+ */
+export function sanitizeTerminalText(text: string): string {
+  return text.replace(UNSAFE_TERMINAL_CHARS, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+/**
+ * Escape every control byte (`< 0x20` including `\r` and `\n`, DEL/C1 `0x7f-0x9f`), Unicode line/paragraph
+ * separator (`U+2028`, `U+2029`), and bidi override/isolate/mark so a single-line link or path label never
+ * injects newlines, fake lines, or terminal escape sequences.
+ */
+export function sanitizeSingleLineTerminalText(text: string): string {
+  return text.replace(UNSAFE_SINGLE_LINE_CHARS, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+/**
+ * Serializes JSON with standard `\uXXXX` escapes for DEL/C1 controls (`0x7f-0x9f`), Unicode line/paragraph
+ * separators, and bidi marks so raw terminal output never carries unsafe control or bidi bytes while
+ * `JSON.parse` recovers the exact original strings losslessly.
+ */
+export function stringifyTerminalSafeJson(value: unknown): string {
+  return JSON.stringify(value, null, 2).replace(
+    UNSAFE_JSON_TEXT_CHARS,
+    (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`
+  );
+}
+
+const clean = sanitizeTerminalText;
 
 /** Descriptor for a node in path output. */
 export interface NodeDescriptor {
@@ -28,9 +86,16 @@ export interface NodeDescriptor {
   symbols?: SymbolDescriptor[];
 }
 
-/** Descriptor for a public symbol. */
+/**
+ * Descriptor for a public symbol: one for each row of the file. `address` is the text that names this row and no
+ * other. A row that nothing recorded tells from another of its name has none of its own: it carries its group's, with
+ * how many rows share it (`group`) and the heading this scan gave it.
+ */
 export interface SymbolDescriptor {
   name: string;
+  address: string;
+  group?: number;
+  heading?: string;
   summary?: string;
   remarks?: string;
   parameters?: SymbolParameterDescriptor[];
@@ -77,24 +142,27 @@ export function describeNode(graph: LiveDocGraph, codePath: string, verbose: boo
 }
 
 /**
- * Builds symbol descriptors from a file's public symbols: one per name, with the
- * Summary, Remarks and Parameters sections of the first symbol that carries it.
+ * Builds symbol descriptors from a file's public symbols: one for each row, with its own Summary, Remarks and
+ * Parameters sections. Until 2026-12-16 there was one per name, with the sections of the first row that carried it, so
+ * two overloads read as one symbol with the first one's words.
  *
  * @param file - The file of the graph
  * @returns Array of symbol descriptors with documentation
  */
 export function buildSymbolDescriptors(file: GraphFile): SymbolDescriptor[] {
-  const seen = new Set<string>();
   const descriptors: SymbolDescriptor[] = [];
 
   for (const symbol of file.symbols) {
     const name = symbolName(symbol);
-    if (seen.has(name)) {
-      continue;
-    }
-    seen.add(name);
-
-    const descriptor: SymbolDescriptor = { name };
+    const own = addressOfRow(file, symbol);
+    const descriptor: SymbolDescriptor = own
+      ? { name, address: formatAddress(own) }
+      : {
+        name,
+        address: formatAddress({ kind: "row", path: file.codePath, row: name }),
+        group: file.symbols.filter((other) => symbolName(other) === name).length,
+        heading: symbol.name
+      };
     for (const section of symbol.sections) {
       if (section.title === "Summary") {
         descriptor.summary = section.body.join("\n");
@@ -152,6 +220,7 @@ export function emitPathResult(
   if (json) {
     const payload = {
       kind: "path" as const,
+      verdict: "found-files" as const,
       ...(asked ? { asked: askedOf(asked) } : {}),
       ...filePath(graph, pathNodes, direction, verbose)
     };
@@ -159,15 +228,15 @@ export function emitPathResult(
     return;
   }
   const each = direction === "inbound" ? "is used by" : "uses";
-  console.log(`Path from ${pathNodes[0]} to ${pathNodes[pathNodes.length - 1]}, ${pathNodes.length - 1} hop(s): each file ${each} the next${askedClause(asked, pathNodes[0], pathNodes[pathNodes.length - 1])}.`);
-  for (let i = 1; i < pathNodes.length; i++) console.log(`  ${i}. ${pathNodes[i - 1]} ${each} ${pathNodes[i]}`);
+  console.log(`Path from ${clean(pathNodes[0])} to ${clean(pathNodes[pathNodes.length - 1])}, ${pathNodes.length - 1} hop(s): each file ${each} the next${askedClause(asked, pathNodes[0], pathNodes[pathNodes.length - 1])}.`);
+  for (let i = 1; i < pathNodes.length; i++) console.log(`  ${i}. ${clean(pathNodes[i - 1])} ${each} ${clean(pathNodes[i])}`);
 }
 
 /** File routes always carry their scan references in JSON, including when both directions were requested. */
 function filePath(graph: LiveDocGraph, path: string[], direction: OneWay, verbose: boolean) {
   const nodes = path.map(id => describeNode(graph, id, verbose));
   const hops = nodes.slice(1).map((to, i) => ({
-    from: nodes[i], to, references: references(graph, direction, nodes[i], to)
+    from: nodes[i], to, references: references(graph, direction, { path: nodes[i].codePath }, { path: to.codePath })
   }));
   const each = direction === "inbound" ? "is used by" : "uses";
   return { direction, each, length: hops.length, from: nodes[0], to: nodes[nodes.length - 1], nodes, hops };
@@ -191,12 +260,14 @@ export function emitNotFound(
   reverse?: { hops: number },
   eitherWay = false,
   asked?: AskedEnds,
-  maxDepth?: number
+  maxDepth?: number,
+  notRead?: NotRead
 ): void {
-  const command = reverseCommand(from, to, direction, maxDepth);
+  const command = reverseCommand(labelAddress(from), labelAddress(to), direction, maxDepth);
   const limit = depthLimit(maxDepth);
   const payload = {
     kind: "not-found" as const,
+    verdict: "no-path" as const,
     maxDepth,
     direction: eitherWay ? ("both" as const) : direction,
     from: describeNode(graph, from, verbose),
@@ -208,7 +279,8 @@ export function emitNotFound(
       node: describeNode(graph, entry.node, verbose),
       reason: entry.reason,
       missingDependency: entry.missingDependency
-    }))
+    })),
+    ...(notRead ? { notRead } : {})
   };
 
   if (json) {
@@ -217,12 +289,55 @@ export function emitNotFound(
   }
 
   console.log(asked?.narrowed === "same"
-    ? `No path runs between ${from} and ${to}: the two ends are the same.`
+    ? `No path found between ${clean(from)} and ${clean(to)}: the two ends are the same.`
     : eitherWay
-    ? `No path runs between ${from} and ${to}, either way${limit}${narrowedClause(asked)}.`
+    ? `No path found between ${clean(from)} and ${clean(to)}, either way${limit}${narrowedClause(asked)}.`
     : reverse
-    ? `No path runs from ${from} to ${to} (${direction})${limit}${narrowedClause(asked)}; one runs the other way, ${reverse.hops} hop(s): ${command}`
-    : `No path runs from ${from} to ${to} (${direction}), nor the other way${limit}${narrowedClause(asked)}.`);
+    ? `No path found from ${clean(from)} to ${clean(to)} (${direction})${limit}${narrowedClause(asked)}; one runs the other way, ${reverse.hops} hop(s): ${clean(command)}`
+    : `No path found from ${clean(from)} to ${clean(to)} (${direction}), nor the other way${limit}${narrowedClause(asked)}.`);
+  for (const line of notReadLines(notRead, "a path could pass through")) console.log(line);
+}
+
+/** How many entries of each list a not-read report prints before the rest are counted. */
+export const NOT_READ_LISTED = 10;
+
+/**
+ * What the scan did not read where a path could have run, as bounded lines of text: one line that says nothing was
+ * reported, or a heading and one line for each kind of gap with its count, its first entries and how many were cut.
+ * A found path prints none. "No path found" beside an empty report is still no proof that nothing connects: a use no
+ * reader recognises leaves no line.
+ *
+ * @param where - Which files were examined, to finish "the N files …".
+ */
+export function notReadLines(report: NotRead | undefined, where: string, indent = ""): string[] {
+  if (!report) return [];
+  const files = `the ${report.examined} file${report.examined === 1 ? "" : "s"} ${where}`;
+  const listed = (entries: string[]): string => {
+    const cut = entries.length - NOT_READ_LISTED;
+    return `${entries.slice(0, NOT_READ_LISTED).map(clean).join(", ")}${cut > 0 ? `, … and ${cut} more, not listed` : ""}`;
+  };
+  const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? "" : "s"}`;
+  const lines: string[] = [];
+  if (report.partlyRead.length) lines.push(`  ${PARTLY_READ}: ${count(report.partlyRead.length, "file")} (${listed(report.partlyRead)})`);
+  if (report.notRead.length) lines.push(`  ${NOT_READ}: ${count(report.notRead.length, "file")} (${listed(report.notRead)})`);
+  if (report.unsupported.length) lines.push(`  Unsupported: ${count(report.unsupported.length, "file")} (${listed(report.unsupported)})`);
+  if (report.unanswered.length) {
+    lines.push(`  Names nothing in the scan answers: ${report.unanswered.length} (${listed(report.unanswered.map((name) =>
+      `${name.label}${name.basis ? ` (${[name.basis, name.opening].filter(Boolean).join(", ")})` : ""} in ${name.file}`))})`);
+  }
+  if (report.leftUnlinked.length) {
+    const names = report.leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
+    const byFile = new Map<string, number>();
+    for (const entry of report.leftUnlinked) byFile.set(entry.file, (byFile.get(entry.file) ?? 0) + entry.names);
+    lines.push(`  Left unlinked by a reader: ${count(names, "name")} in ${count(byFile.size, "file")} (${listed([...byFile].map(([file, n]) => `${file}: ${n}`))})`);
+  }
+  if (report.leftOut.length) {
+    const connections = report.leftOut.reduce((sum, entry) => sum + entry.connections, 0);
+    lines.push(`  Connections to files left out of the scan: ${connections} from ${count(report.leftOut.length, "file")} (${listed(report.leftOut.map((entry) => `${entry.file}: ${entry.connections}`))})`);
+  }
+  return (lines.length
+    ? [`Not read on ${files}:`, ...lines]
+    : [`Nothing reported unread on ${files}.`]).map((line) => `${indent}${line}`);
 }
 
 /** The two ends of a path as asked, and which gave way when one held the other (see the engine's `endsApart`). */
@@ -244,22 +359,36 @@ function askedOf(asked: AskedEnds): { from: string; to: string; narrowed: "from"
 function askedClause(asked: AskedEnds | undefined, first: string, last: string): string {
   if (!asked) return "";
   const parts: string[] = [];
-  if (asked.from !== first) parts.push(`from ${asked.from}${asked.narrowed === "from" ? ` without ${asked.to}` : ""}`);
-  if (asked.to !== last) parts.push(`to ${asked.to}${asked.narrowed === "to" ? ` without ${asked.from}` : ""}`);
+  if (asked.from !== first) parts.push(`from ${clean(asked.from)}${asked.narrowed === "from" ? ` without ${clean(asked.to)}` : ""}`);
+  if (asked.to !== last) parts.push(`to ${clean(asked.to)}${asked.narrowed === "to" ? ` without ${clean(asked.from)}` : ""}`);
   return parts.length ? `; asked ${parts.join(" ")}` : "";
 }
 
 /** The clause that says an outer end was taken without the inner one; empty when the ends were apart. */
 function narrowedClause(asked: AskedEnds | undefined): string {
-  if (asked?.narrowed === "from") return `; ${asked.from} taken without ${asked.to}`;
-  if (asked?.narrowed === "to") return `; ${asked.to} taken without ${asked.from}`;
+  if (asked?.narrowed === "from") return `; ${clean(asked.from)} taken without ${clean(asked.to)}`;
+  if (asked?.narrowed === "to") return `; ${clean(asked.to)} taken without ${clean(asked.from)}`;
   return "";
 }
 
-/** The command that asks the reverse question: from the end back to the start, the same way. */
+/**
+ * A file or a directory as the answers label it (`src/a.ts`, `src/`, `./`), written as the address that reads back
+ * to it: a `#`, a `'` and a `%` in its path are written `%23`, `%27` and `%25`.
+ */
+export function labelAddress(label: string): string {
+  if (label === "./" || label === ".") return ".";
+  return label.endsWith("/") ? formatAddress({ kind: "folder", path: label.slice(0, -1) }) : formatAddress({ kind: "file", path: label });
+}
+
+/**
+ * The command that asks the reverse question: from the end back to the start, the same way. Each end is an address
+ * as text. One that a shell would split or read is put in single quotes, which bash and PowerShell both take whole;
+ * an address never holds a single quote itself (it is written `%27`), so nothing inside needs escaping.
+ */
 export function reverseCommand(from: string, to: string, direction: Direction, maxDepth?: number): string {
-  const quoted = (value: string): string => (/^[\w./#:@+-]+$/u.test(value) ? value : `"${value.replace(/"/g, "\\\"")}"`);
-  return `npm run live-documentation:inspect -- --from ${quoted(to)} --to ${quoted(from)}${direction === "outbound" ? "" : ` --direction ${direction}`}${maxDepth ? ` --max-depth ${maxDepth}` : ""}`;
+  const quoted = (value: string): string => (/^[\w./#:@+-]+$/u.test(value) ? value : `'${value}'`);
+  const prefix = getCommandInvocation() ?? "npm run live-documentation:inspect --";
+  return `${prefix} --from ${quoted(to)} --to ${quoted(from)}${direction === "outbound" ? "" : ` --direction ${direction}`}${maxDepth ? ` --max-depth ${maxDepth}` : ""}`;
 }
 
 /** How many of a file's neighbours one way are listed before the rest are counted. */
@@ -303,9 +432,9 @@ export function emitNeighbourResult(
   }
   for (const way of listed) {
     const heading = way.direction === "inbound" ? "is used by" : "uses";
-    console.log(`${from} ${heading} ${way.count} file${way.count === 1 ? "" : "s"} directly (${way.direction}).`);
+    console.log(`${clean(from)} ${heading} ${way.count} file${way.count === 1 ? "" : "s"} directly (${way.direction}).`);
     for (const file of way.files) {
-      console.log(`  ${file.codePath}`);
+      console.log(`  ${clean(file.codePath)}`);
     }
     if (way.cut > 0) {
       console.log(`  … and ${way.cut} more, not listed`);
@@ -313,9 +442,9 @@ export function emitNeighbourResult(
   }
   if (word.names.count > 0) {
     const files = new Set(named.map((reference) => reference.to)).size;
-    console.log(`${from}'s documentation names ${word.names.count} declaration${word.names.count === 1 ? "" : "s"} in ${files} file${files === 1 ? "" : "s"} (the author's word, not a use).`);
+    console.log(`${clean(from)}'s documentation names ${word.names.count} declaration${word.names.count === 1 ? "" : "s"} in ${files} file${files === 1 ? "" : "s"} (the author's word, not a use).`);
     for (const reference of word.names.references) {
-      console.log(`  ${reference.label}${reference.element ? ` (${reference.element})` : ""} in ${reference.to}`);
+      console.log(`  ${clean(reference.label)}${reference.element ? ` (${clean(reference.element)})` : ""} in ${clean(reference.to)}`);
     }
     if (word.names.cut > 0) {
       console.log(`  … and ${word.names.cut} more, not listed`);
@@ -323,30 +452,30 @@ export function emitNeighbourResult(
   }
   if (leftUnlinked.length > 0) {
     const names = leftUnlinked.reduce((sum, group) => sum + group.names.length, 0);
-    console.log(`${from} left ${names} name${names === 1 ? "" : "s"} unlinked (not drawn), as its doc says why:`);
+    console.log(`${clean(from)} left ${names} name${names === 1 ? "" : "s"} unlinked (not drawn), as its doc says why:`);
     for (const group of leftUnlinked) {
-      console.log(`  ${group.reason}`);
-      for (const name of group.names.slice(0, NEIGHBOURS_LISTED)) console.log(`    ${name}`);
+      console.log(`  ${clean(group.reason)}`);
+      for (const name of group.names.slice(0, NEIGHBOURS_LISTED)) console.log(`    ${clean(name)}`);
       if (group.names.length > NEIGHBOURS_LISTED) console.log(`    … and ${group.names.length - NEIGHBOURS_LISTED} more, not listed`);
     }
   }
   if (word.namedBy.count > 0) {
-    console.log(`${from} is named by the documentation of ${word.namedBy.count} file${word.namedBy.count === 1 ? "" : "s"} (the author's word, not a use).`);
+    console.log(`${clean(from)} is named by the documentation of ${word.namedBy.count} file${word.namedBy.count === 1 ? "" : "s"} (the author's word, not a use).`);
     for (const by of word.namedBy.files) {
-      console.log(`  ${by}`);
+      console.log(`  ${clean(by)}`);
     }
     if (word.namedBy.cut > 0) {
       console.log(`  … and ${word.namedBy.cut} more, not listed`);
     }
   }
   if (documents?.cites.length) {
-    console.log(`Cites: ${documents.cites.join(", ")}`);
+    console.log(`Cites: ${documents.cites.map(clean).join(", ")}`);
   }
   if (documents?.citedBy.length) {
-    console.log(`Cited by: ${documents.citedBy.join(", ")}`);
+    console.log(`Cited by: ${documents.citedBy.map(clean).join(", ")}`);
   }
   if (verbose && file?.description) {
-    console.log(`Description:\n${file.description.split("\n").map((line) => `  ${line}`).join("\n")}`);
+    console.log(`Description:\n${clean(file.description).split("\n").map((line) => `  ${line}`).join("\n")}`);
   }
 }
 
@@ -400,13 +529,13 @@ export function emitReachableResult(
     return;
   }
 
-  console.log(`Files a path reaches from ${from} (max depth ${maxDepth}), nearest first.`);
+  console.log(`Files a path reaches from ${clean(from)} (max depth ${maxDepth}), nearest first.`);
   for (const entry of reached) {
     const way = entry.direction === "outbound" ? "what it depends on" : "what depends on it";
     console.log(`${entry.direction} (${way}): ${entry.files.length} ${entry.files.length === 1 ? "file" : "files"}`);
     for (const file of entry.files) {
       const descriptor = describeNode(graph, file.node, verbose);
-      console.log(`  ${file.hops} ${file.hops === 1 ? "hop " : "hops"}  ${descriptor.codePath}`);
+      console.log(`  ${file.hops} ${file.hops === 1 ? "hop " : "hops"}  ${clean(descriptor.codePath)}`);
     }
   }
 }
@@ -437,36 +566,36 @@ export function emitReachableFromEntries(result: Reachability, graph: LiveDocGra
   console.log(`Entry points: ${count(result.starts.length, "file")}`);
   for (const start of result.starts) {
     const reasons = [...start.entries.map(entryWords), ...(start.test ? ["test"] : [])].join("; ");
-    console.log(`  ${start.codePath}  ${reasons}`);
+    console.log(`  ${clean(start.codePath)}  ${clean(reasons)}`);
   }
   console.log(`Reached: ${count(result.reached.length, "file")}`);
   for (const file of result.reached) {
-    console.log(`  ${file.hops} ${file.hops === 1 ? "hop " : "hops"}  ${file.codePath}`);
+    console.log(`  ${file.hops} ${file.hops === 1 ? "hop " : "hops"}  ${clean(file.codePath)}`);
   }
   console.log(`Unreachable from any entry: ${count(result.unreachable.length, "file")}`);
   for (const codePath of result.unreachable) {
-    console.log(`  ${codePath}  ${graph.files[codePath]?.archetype ?? "implementation"}`);
+    console.log(`  ${clean(codePath)}  ${clean(graph.files[codePath]?.archetype ?? "implementation")}`);
   }
   console.log(`Unsupported, so neither reached nor unreachable (no reader read them): ${count(result.unsupported.length, "file")}`);
   for (const codePath of result.unsupported) {
-    console.log(`  ${codePath}`);
+    console.log(`  ${clean(codePath)}`);
   }
   console.log(`${PARTLY_READ}, so neither reached nor unreachable (lines their reader could not read): ${count(result.partlyRead.length, "file")}`);
   for (const codePath of result.partlyRead) {
-    console.log(`  ${codePath}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
+    console.log(`  ${clean(codePath)}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
   }
   console.log(`${NOT_READ}, so neither reached nor unreachable (their reader read none of their lines): ${count(result.notRead.length, "file")}`);
   for (const codePath of result.notRead) {
-    console.log(`  ${codePath}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
+    console.log(`  ${clean(codePath)}  lines ${lineSpansWords(graph.files[codePath]?.unreadLines ?? [])}`);
   }
   console.log(`Reached only from tests: ${count(result.testsOnly.length, "file")}`);
   for (const codePath of result.testsOnly) {
-    console.log(`  ${codePath}`);
+    console.log(`  ${clean(codePath)}`);
   }
   const names = leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
   console.log(`Left unlinked, so no line is drawn (by reason, as the docs say): ${count(names, "name")}`);
   for (const entry of leftUnlinked) {
-    console.log(`  ${entry.reason}: ${count(entry.names, "name")} in ${count(entry.files.length, "file")}`);
+    console.log(`  ${clean(entry.reason)}: ${count(entry.names, "name")} in ${count(entry.files.length, "file")}`);
   }
 }
 
@@ -497,17 +626,49 @@ export function emitGroups(result: FileGroups, graph: LiveDocGraph, json: boolea
   console.log(`${count(files - alone.length, "file")} in ${count(groups.length, "group")}; ${count(alone.length, "file")} alone.`);
   console.log("Groups, largest first, each by its most connected file:");
   for (const group of groups) {
-    console.log(`  ${String(group.size).padStart(width)} files  ${group.seed}`);
+    console.log(`  ${String(group.size).padStart(width)} files  ${clean(group.seed)}`);
   }
   console.log(`Alone: ${count(alone.length, "file")}`);
   for (const codePath of alone) {
-    console.log(`  ${codePath}`);
+    console.log(`  ${clean(codePath)}`);
+  }
+}
+
+/**
+ * Emits the unified eight-reason stop inventory across a scan or a subset of files.
+ * Left-out entries print counts only and never name excluded paths.
+ */
+export function emitStops(report: StopsReport, json: boolean): void {
+  if (json) {
+    console.log(JSON.stringify({ kind: "stops" as const, ...report }, null, 2));
+    return;
+  }
+  const files = `${report.examined} file${report.examined === 1 ? "" : "s"}`;
+  if (report.total === 0) {
+    console.log(`No reading stops reported across ${files}.`);
+    return;
+  }
+  console.log(`Where reading stopped across ${files}: ${report.total} stop${report.total === 1 ? "" : "s"}.`);
+  for (const group of report.groups) {
+    console.log(`  ${group.label} (${group.count}): ${group.detail}`);
+    for (const item of group.items.slice(0, NOT_READ_LISTED)) {
+      if (group.reason === "left-out") {
+        const n = item.count ?? 0;
+        console.log(`    ${clean(item.file)}: ${n} connection${n === 1 ? "" : "s"}`);
+      } else {
+        const namePart = item.name ? ` · ${clean(item.name)}` : "";
+        const detailPart = item.detail ? ` (${clean(item.detail)})` : "";
+        console.log(`    ${clean(item.file)}${namePart}${detailPart}`);
+      }
+    }
+    const cut = group.items.length - NOT_READ_LISTED;
+    if (cut > 0) console.log(`    … and ${cut} more, not listed`);
   }
 }
 
 /**
  * Emits the emergent Leiden communities of the graph's main connected component:
- * the headless CLI counterpart of 3D Local Map Flow at `Context: Scan root`,
+ * the headless CLI counterpart of 3D Local Map Flow at the scanned folder,
  * powered by the exact same shared engine (`@live-documentation/engine/live-docs/communities`).
  */
 export function emitCommunities(
@@ -544,10 +705,10 @@ export function emitCommunities(
     const subsNote = comm.subCommunities.length > 0
       ? `, ${count(comm.subCommunities.length, "sub-community", "sub-communities")}`
       : "";
-    console.log(`  ${String(comm.files.length).padStart(width)} files  ${comm.name}  (${comm.hub}${subsNote})`);
+    console.log(`  ${String(comm.files.length).padStart(width)} files  ${clean(comm.name)}  (${clean(comm.hub)}${subsNote})`);
     if (verbose && comm.subCommunities.length > 0) {
       for (const sub of comm.subCommunities) {
-        console.log(`      ${String(sub.files.length).padStart(width)} files  ${sub.name}  (${sub.hub})`);
+        console.log(`      ${String(sub.files.length).padStart(width)} files  ${clean(sub.name)}  (${clean(sub.hub)})`);
       }
     }
   }
@@ -555,7 +716,7 @@ export function emitCommunities(
     const limit = verbose ? crossLinks.length : Math.min(15, crossLinks.length);
     console.log(`Cross-community reference bundles (${crossLinks.length}):`);
     for (const link of crossLinks.slice(0, limit)) {
-      console.log(`  ${link.sourceName} <-> ${link.targetName}: ${count(link.references, "reference")}`);
+      console.log(`  ${clean(link.sourceName)} <-> ${clean(link.targetName)}: ${count(link.references, "reference")}`);
     }
     if (crossLinks.length > limit) {
       console.log(`  … and ${crossLinks.length - limit} more, pass --verbose to list all`);
@@ -584,38 +745,38 @@ export function emitDualDirectionResult(
   json: boolean,
   verbose: boolean,
   asked?: AskedEnds,
-  maxDepth?: number
+  maxDepth?: number,
+  notRead: { forward?: NotRead; reverse?: NotRead } = {}
 ): void {
   // One answer shape with a path's: what was asked, and for each way the files that answered (the engine review's
   // second pass, 2026-11-22). A way that finds nothing says what that walk tested, and no more.
   const ends = asked ?? { from, to };
-  const way = (result: PathSearchResult, direction: OneWay) => result.path
-    ? { found: true, ...filePath(graph, result.path, direction, verbose) }
-    : { found: false, direction, maxDepth };
+  const verdict: RouteVerdict = outboundResult.path || inboundResult.path ? "found-files" : "no-path";
+  const way = (result: PathSearchResult, direction: OneWay, unread?: NotRead) => result.path
+    ? { found: true, verdict: "found-files" as const, ...filePath(graph, result.path, direction, verbose) }
+    : { found: false, verdict: "no-path" as const, direction, maxDepth, ...(unread ? { notRead: unread } : {}) };
   if (json) {
-    console.log(JSON.stringify({ kind: "dual-direction" as const, asked: askedOf(ends), forward: way(outboundResult, "outbound"), reverse: way(inboundResult, "inbound") }, null, 2));
+    console.log(JSON.stringify({ kind: "dual-direction" as const, verdict, asked: askedOf(ends), forward: way(outboundResult, "outbound", notRead.forward), reverse: way(inboundResult, "inbound", notRead.reverse) }, null, 2));
     return;
   }
 
-  console.log(`Dual-direction search from ${from} to ${to}${narrowedClause(asked)}:\n`);
+  console.log(`Dual-direction search from ${clean(from)} to ${clean(to)}${narrowedClause(asked)}:\n`);
 
-  // An end named for the sentence: a file as itself, a directory as "a file of" it.
   // Each end as the walk took it: an outer end taken without the inner is named so (the review's fourth pass).
   const taken = (end: string): string => ((asked?.narrowed === "from" && end === from) || (asked?.narrowed === "to" && end === to) ? `${end} outside ${end === from ? to : from}` : end);
-  const filesOf = (end: string): string => (end.endsWith("/") ? `a file of ${taken(end)}` : end);
-  const noneOf = (end: string): string => (end.endsWith("/") ? `No file of ${taken(end)}` : end);
 
   if (outboundResult.path) {
     const pathNodes = outboundResult.path;
     console.log(`  FORWARD PATH (outbound, ${pathNodes.length - 1} hop(s)): each file uses the next.`);
     for (let i = 0; i < pathNodes.length - 1; i++) {
-      console.log(`    ${i + 1}. ${pathNodes[i]} uses ${pathNodes[i + 1]}`);
+      console.log(`    ${i + 1}. ${clean(pathNodes[i])} uses ${clean(pathNodes[i + 1])}`);
     }
     console.log();
   } else {
-    // The walk ran from --from along what it uses, and did not meet --to.
+    // The walk ran from --from along scanned references and did not meet --to.
     console.log(`  FORWARD PATH (outbound): No path found${depthLimit(maxDepth)}.`);
-    if (maxDepth === undefined) console.log(`    ${noneOf(from) === from ? `${from} does not use` : `${noneOf(from)} uses`} ${filesOf(to)}, directly or through other files.`);
+    if (maxDepth === undefined) console.log(`    No scanned reference leads from ${clean(taken(from))} to ${clean(taken(to))}.`);
+    for (const line of notReadLines(notRead.forward, "a path could pass through", "    ")) console.log(line);
     console.log();
   }
 
@@ -623,18 +784,19 @@ export function emitDualDirectionResult(
     const pathNodes = inboundResult.path;
     console.log(`  REVERSE PATH (inbound, ${pathNodes.length - 1} hop(s)): each file is used by the next.`);
     for (let i = 0; i < pathNodes.length - 1; i++) {
-      console.log(`    ${i + 1}. ${pathNodes[i]} is used by ${pathNodes[i + 1]}`);
+      console.log(`    ${i + 1}. ${clean(pathNodes[i])} is used by ${clean(pathNodes[i + 1])}`);
     }
     console.log();
   } else {
-    // The walk ran from --from along what uses it, and did not meet --to: so --to does not use --from.
+    // The walk ran from --from along scanned inbound references and did not meet --to.
     console.log(`  REVERSE PATH (inbound): No path found${depthLimit(maxDepth)}.`);
-    if (maxDepth === undefined) console.log(`    ${noneOf(to) === to ? `${to} does not use` : `${noneOf(to)} uses`} ${filesOf(from)}, directly or through other files.`);
+    if (maxDepth === undefined) console.log(`    No scanned reference leads from ${clean(taken(to))} to ${clean(taken(from))}.`);
+    for (const line of notReadLines(notRead.reverse, "a path could pass through", "    ")) console.log(line);
     console.log();
   }
 
   if (!outboundResult.path && !inboundResult.path) {
-    console.log(`  No path runs either way${depthLimit(maxDepth)}.`);
+    console.log(`  No path found either way${depthLimit(maxDepth)}.`);
   }
 }
 
@@ -642,8 +804,37 @@ export function emitDualDirectionResult(
 // Symbol-level results
 // ============================================================================
 
-function formatRef(ref: SymbolReference): string {
-  return ref.symbol ? `${ref.codePath}#${ref.symbol}` : ref.codePath;
+/** A thing an answer names: its address as text, what kind of thing it is, and the file or directory it is in. */
+export interface Named {
+  address: string;
+  kind: "file" | "row" | "folder" | "internals";
+  path: string;
+  /** For a row with no address of its own: how many rows of its file share the name the address spells. */
+  group?: number;
+  /** For such a row: the heading this scan gave it, which this scan alone takes. */
+  heading?: string;
+}
+
+/** A step of a route, or an end of a reference, as an answer names it. */
+export function namedStep(graph: LiveDocGraph, step: Step): Named {
+  const { address, own, group } = stepAddress(graph, step);
+  return {
+    address: formatAddress(address),
+    kind: step.row ? "row" : "file",
+    path: step.path,
+    ...(own ? {} : { group, heading: step.row!.name })
+  };
+}
+
+/** An end of a question as an answer names it. A row that was asked and could not be told is named by its file. */
+function namedEnd(graph: LiveDocGraph, end: WalkEnd): Named {
+  if (end.kind === "folder") return { address: formatAddress({ kind: "folder", path: end.path }), kind: "folder", path: end.path };
+  return namedStep(graph, { path: end.path, ...(end.kind === "row" && end.row ? { row: end.row } : {}) });
+}
+
+/** A named thing as a line of text says it: its address, and for a row with none of its own, that it is one of several. */
+export function said(named: Named): string {
+  return named.group === undefined ? clean(named.address) : `${clean(named.address)} (one of ${named.group} rows of that name: "${clean(named.heading ?? "")}")`;
 }
 
 function depthLimit(maxDepth?: number): string {
@@ -651,13 +842,11 @@ function depthLimit(maxDepth?: number): string {
 }
 
 /** Original scan references, always user to provider even when the command is reading the path backwards. */
-function references(graph: LiveDocGraph, direction: OneWay, from: SymbolReference, to: SymbolReference): GraphEdge[] {
+function references(graph: LiveDocGraph, direction: OneWay, from: { path: string; row?: GraphSymbol }, to: { path: string; row?: GraphSymbol }): GraphEdge[] {
   const [user, provider] = direction === "outbound" ? [from, to] : [to, from];
-  const anchor = (end: SymbolReference) => end.symbol === undefined ? undefined :
-    graph.files[end.codePath].symbols.find(row => row.name === end.symbol)?.slug;
-  const source = anchor(user);
-  const target = anchor(provider);
-  return graph.files[user.codePath].edges.filter(edge => edge.to === provider.codePath
+  const source = user.row?.slug;
+  const target = provider.row?.slug;
+  return graph.files[user.path].edges.filter(edge => edge.to === provider.path
     && (source === undefined || edge.from === source) && (target === undefined || edge.toSymbol === target));
 }
 
@@ -666,8 +855,8 @@ function references(graph: LiveDocGraph, direction: OneWay, from: SymbolReferenc
  * but it belongs under filePath, never in the hops of a successful symbol path.
  */
 export function emitSymbolRoutes(
-  from: SymbolReference,
-  to: SymbolReference,
+  from: WalkEnd,
+  to: WalkEnd,
   routes: Route[],
   graph: LiveDocGraph,
   json: boolean,
@@ -675,40 +864,48 @@ export function emitSymbolRoutes(
   reverse?: { hops: number },
   maxDepth?: number
 ): void {
-  const first = formatRef(from);
-  const last = formatRef(to);
-  const back = reverse ? { ...reverse, command: reverseCommand(first, last, direction, maxDepth) } : undefined;
+  const asked = { from: namedEnd(graph, from), to: namedEnd(graph, to) };
+  const first = said(asked.from);
+  const last = said(asked.to);
+  const back = reverse ? { ...reverse, command: reverseCommand(asked.from.address, asked.to.address, direction, maxDepth) } : undefined;
   const dual = routes.length > 1;
   const answer = (route: Route) => {
-    const { steps, match, unproved } = route;
+    const { steps, match, verdict, unproved: unconfirmed } = route;
     const each = route.direction === "inbound" ? "is used by" : "uses";
     const hops = steps.slice(1).map((step, i) => ({
-      from: steps[i], to: step, references: json ? references(graph, route.direction, steps[i], step) : undefined
+      from: namedStep(graph, steps[i]), to: namedStep(graph, step), references: json ? references(graph, route.direction, steps[i], step) : undefined
     }));
     const path = { direction: route.direction, each, length: hops.length, hops };
     const found = match === "symbols";
-    const result = found ? { found, ...path }
-      : { found, direction: dual ? route.direction : direction, maxDepth, unproved, filePath: match === "files" ? path : undefined };
+    const result = found ? { found, verdict, ...path }
+      : { found, verdict, direction: dual ? route.direction : direction, maxDepth, unconfirmed, filePath: match === "files" ? path : undefined,
+        ...(route.notRead ? { notRead: route.notRead } : {}) };
     if (!json) {
       if (found) {
         console.log(`Symbol path from ${first} to ${last} (${hops.length} hop(s), ${route.direction}).`);
+      } else if (match === "files") {
+        console.log(`File path only from ${first} to ${last} (${hops.length} hop(s), ${route.direction}).`);
+        console.log(`The files connect in ${hops.length} hop(s). ${unconfirmed.includes("through")
+          ? "The references do not follow one row through every file."
+          : "The references do not identify the requested " + (unconfirmed.length > 1 ? "pair of rows." : unconfirmed[0] === "from" ? "starting row." : "destination row.")}`);
       } else {
-        console.log(`No symbol path found from ${first} to ${last} (${result.direction})${depthLimit(maxDepth)}.`);
-        if (match === "files") {
-          console.log(`The files connect in ${hops.length} hop(s). ${unproved.includes("through")
-            ? "The references do not follow one row through every file."
-            : "The references do not identify the requested " + (unproved.length > 1 ? "pair of rows." : unproved[0] === "from" ? "starting row." : "destination row.")}`);
-        }
+        console.log(`No path found from ${first} to ${last} (${result.direction})${depthLimit(maxDepth)}.`);
       }
-      hops.forEach((hop, i) => console.log(`  ${i + 1}. ${formatRef(hop.from)} ${each} ${formatRef(hop.to)}`));
-      if (back) console.log(`The requested rows connect in reverse. ${back.command}`);
+      hops.forEach((hop, i) => console.log(`  ${i + 1}. ${said(hop.from)} ${each} ${said(hop.to)}`));
+      if (!found) for (const line of notReadLines(route.notRead, match === "files" ? "of this route" : "a path could pass through")) console.log(line);
+      if (back) console.log(`The requested rows connect in reverse. ${clean(back.command)}`);
     }
     return result;
   };
   const [forward, backward] = routes.map(answer);
+  const topVerdict: RouteVerdict = routes.some((r) => r.verdict === "found-rows")
+    ? "found-rows"
+    : routes.some((r) => r.verdict === "found-files")
+      ? "found-files"
+      : "no-path";
   if (json) {
     console.log(JSON.stringify(dual
-      ? { kind: "dual-direction-symbol", from, to, forward, reverse: backward }
-      : { kind: forward.found ? "symbol-path" : "symbol-not-found", from, to, ...forward, reverse: back }, null, 2));
+      ? { kind: "dual-direction-symbol", verdict: topVerdict, from: asked.from, to: asked.to, forward, reverse: backward }
+      : { kind: forward.found ? "symbol-path" : "symbol-not-found", from: asked.from, to: asked.to, ...forward, reverse: back }, null, 2));
   }
 }

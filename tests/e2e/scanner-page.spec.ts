@@ -10,6 +10,7 @@ import { textOf } from "@live-documentation/stored-form";
 import { copyFixture } from "../../scripts/oracle/fixture";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { dropFolder, SCANNER_HTML } from "./scanner-drop";
+import { goToWorldMap, scanAction } from "./shell-nav";
 
 /**
  * End-to-end regressions for the self-contained single-file scanning HTML page
@@ -110,7 +111,7 @@ test.describe("self-contained scanning page on file://", () => {
       await expect(page.locator('#map-container [data-directory="Database"]')).toHaveCount(0);
 
       // Add Folder explains where files are read. Save Copy names what the whole scan can disclose.
-      await expect(page.locator("#scanner-add-folder-btn")).toBeVisible();
+      await expect(await scanAction(page, "#scanner-add-folder-btn")).toBeVisible();
       await expect(page.locator("#scanner-add-folder-btn")).toHaveAttribute("title", /nothing leaves your machine/u);
       await page.locator("#scanner-save-copy-btn").click();
       await expect(page.locator("#scanner-save-dialog")).toBeVisible();
@@ -172,14 +173,13 @@ test.describe("self-contained scanning page on file://", () => {
       await page2.getByRole("button", { name: "3D", exact: true }).click();
       await expect(page2.locator("#graph-svg canvas")).toHaveCount(1, { timeout: 15_000 });
 
-      // Verify World Map empty state inside the zero-CLI scanning page uses honest local-first copy with no CLI command.
-      await page2.locator('.nav-item[data-view="world"]').click();
-      const worldEmpty = page2.locator("#view-world .world-empty");
-      await expect(worldEmpty).toBeVisible();
-      await expect(worldEmpty).toContainText("single-folder scan");
-      await expect(worldEmpty).toContainText("Local Map");
-      await expect(worldEmpty).not.toContainText("npm run");
-      await expect(worldEmpty).not.toContainText("live-documentation:visualize");
+      // A single folder has a World Map of its own inside the zero-CLI scanning page: one building, and no command to run.
+      await goToWorldMap(page2);
+      const world = page2.locator("#view-world");
+      await expect(world.locator(".world-empty")).toHaveCount(0);
+      await expect(world.locator(".w-label .w-name").first()).toBeVisible();
+      await expect(world).not.toContainText("npm run");
+      await expect(world).not.toContainText("live-documentation:visualize");
 
       // Self-save Blank Scanner HTML from the Filled copy and reopen it on a third fresh file:// tab.
       const blankHtml = await page2.evaluate(() => window.__liveDocsScanner!.serializeBlankHtml());
@@ -228,7 +228,7 @@ test.describe("self-contained scanning page on file://", () => {
       await page.locator("#scanner-start-scan").click();
       await page.waitForFunction(() => window.__liveDocsScanner?.state === "explorer", undefined, { timeout: 60_000 });
       await expect(page.locator("#scanner-explorer-bar .scanner-bar-folder")).toHaveText("Portal");
-      await expect(page.locator("#scanner-add-folder-btn")).toBeVisible();
+      await expect(await scanAction(page, "#scanner-add-folder-btn")).toBeVisible();
 
       // 2. Add Gateway in the SAME tab via + Add Folder.
       await page.setInputFiles("#scanner-add-folder-input", gatewayDir);

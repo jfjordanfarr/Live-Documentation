@@ -9,6 +9,7 @@ import { scannerDataBlocks } from "../../packages/explorer/src/shared/scannerBui
 import { memoryByteRangeSource, openHistoryPack } from "../../packages/stored-form/src/historyPack";
 import { writeScan } from "../../packages/stored-form/src/storedForm";
 import { SCANNER_HTML } from "./scanner-drop";
+import { goToLocalMap, scanAction } from "./shell-nav";
 
 test("the board, its book, sample attribution and history stay with the opening scan through Save Copy", async ({ page }, info) => {
   const scan = await writeScan({
@@ -58,7 +59,7 @@ test("the board, its book, sample attribution and history stay with the opening 
     await expect(book).toHaveAttribute("data-doc-path", "maps/board.md");
     await book.click();
     await expect(tab.getByText("The sample route belongs to the demonstration.")).toBeVisible();
-    await tab.locator('.nav-item[data-view="map"]').click();
+    await goToLocalMap(tab, "app");
     await expect(tab.getByRole("button", { name: "History", exact: true })).toBeVisible();
   };
   const share = async (name: string): Promise<string> => {
@@ -81,7 +82,7 @@ test("the board, its book, sample attribution and history stay with the opening 
   await checkBoard(copy);
   await copy.close();
 
-  await page.locator("#scanner-new-scan-btn").click();
+  await (await scanAction(page, "#scanner-new-scan-btn")).click();
   await page.setInputFiles("#scanner-fpk-input", {
     name: "app.fpk", mimeType: "application/octet-stream", buffer: Buffer.from(scan.value)
   });

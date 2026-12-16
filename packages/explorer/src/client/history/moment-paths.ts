@@ -16,11 +16,11 @@
  * @module moment-paths
  */
 
+import { isReference, type Held } from "@live-documentation/engine/live-docs/address";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { under } from "@live-documentation/engine/live-docs/pathfind";
 
 import type { ExplorerLinkPayload, ExplorerNodePayload } from "../../shared/types";
-import type { RetainedItem } from "../views/retained-state";
 import type { HistoryMoment } from "./moment";
 
 /** The files and wires a path is asked over, and the names of today's things on them. */
@@ -62,12 +62,16 @@ export function momentGround(moment: Pick<HistoryMoment, "graph" | "fileAt" | "d
   };
 }
 
-/** The files an end of a path stands for on the ground: its one file where it stands, or every file under its directory. */
-export function endFiles(item: RetainedItem, ground: PathGround): string[] {
-  if (item.kind === "pin") {
-    const at = ground.fileAt(item.pin.nodeId);
+/** The files an end of a path stands for on the ground: its one file where it stands, or every file under its folder. */
+export function endFiles(item: Held, ground: PathGround): string[] {
+  if (isReference(item)) return [];
+  if (item.kind === "file" || item.kind === "row" || item.kind === "internals") {
+    const at = ground.fileAt(item.path);
     return at === undefined ? [] : [at];
   }
-  const directory = ground.directoryAt(item.directory);
-  return [...ground.nodesById.keys()].filter(id => under(id, directory));
+  if (item.kind === "folder") {
+    const directory = ground.directoryAt(item.path);
+    return [...ground.nodesById.keys()].filter(id => under(id, directory));
+  }
+  return [];
 }

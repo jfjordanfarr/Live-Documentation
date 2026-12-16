@@ -54,7 +54,7 @@ const twoFiles = graphOf(
 describe("summarizeGraph", () => {
   it("keeps each file's rows in the doc's order, each type reference and dependency line with what it resolved to", () => {
     const { summary } = summarizeGraph(twoFiles, "lens", "abc");
-    expect(summary.format).toBe("live-docs-history-summary/6");
+    expect(summary.format).toBe("live-docs-history-summary/7");
     expect(summary.files.map((file) => file.path)).toEqual(["src/a.ts", "src/b.ts"]);
     const [a, b] = summary.files;
     expect(a.entries).toEqual([{ reason: "declared" }, { reason: "command", command: "make-a", declarer: "package.json" }]);
@@ -87,6 +87,21 @@ describe("summarizeGraph", () => {
     ]);
     expect(b.reExports).toBeUndefined();
     expect(b).toMatchObject({ path: "src/b.ts", entries: [], dependencies: [], symbols: [{ name: "Widget (interface)", slug: "widget", kind: "interface" }] });
+  });
+
+  it("keeps what holds a symbol and its reduced parameter types where its doc says them, and nothing where it says neither", () => {
+    const overload = (n: number, reducedParameters: string) => ({
+      name: `Get (method overload ${n})`, slug: `get-method-overload-${n}`, kind: "method", flags: [], owner: "Orders", reducedParameters, references: [], sections: []
+    });
+    const graph = graphOf(doc("src/Orders.cs", {
+      symbols: [overload(1, "(int)"), overload(2, "<T>(string,List<int>?)"), { name: "Total", slug: "total", kind: "property", flags: [], references: [], sections: [] }]
+    }));
+    const { summary } = summarizeGraph(graph, "lens", "abc");
+    expect(summary.files[0].symbols).toEqual([
+      { name: "Get (method overload 1)", slug: "get-method-overload-1", kind: "method", owner: "Orders", reducedParameters: "(int)" },
+      { name: "Get (method overload 2)", slug: "get-method-overload-2", kind: "method", owner: "Orders", reducedParameters: "<T>(string,List<int>?)" },
+      { name: "Total", slug: "total", kind: "property" }
+    ]);
   });
 
   it("names each text by the hash of its content and hands the texts over, each once", () => {

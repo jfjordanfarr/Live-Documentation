@@ -26,7 +26,7 @@ import {
 import { easeInOutCubic } from "./branch-motion";
 import { cancelFlowRefinement as stopFlowRefinement, createStage, dropStage, isRefiningFlow as stageIsRefiningFlow, pauseStageSearch, refreshReadingGeometry, refreshReadingPresentation, renderBranches, resumeStageSearch, type BranchStage } from "./branch-renderer";
 import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
-import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, comparisonFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
+import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, comparisonFrame, rowComparisonFrame, expandedCardsFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
 import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires } from "./connections";
@@ -76,6 +76,7 @@ import {
   startDrag
 } from "./pan-zoom";
 import { effectiveReads, isMirrored, READS_ATTRIBUTE, writeReads } from "./reading-direction";
+import { compareRows, type ComparisonHandle, type RowComparison } from "./row-comparison";
 import {
   clearAnchorRegistry,
   createRuntime,
@@ -246,6 +247,10 @@ export class LocalViewController implements LocalViewApi {
     recenterNode: node => this.recenterNode(node),
     togglePinnedSymbol: (nodeId, symbol) => this.options.onPressPin(nodeId, symbol),
     inspectNode: (node, symbol) => this.focusSidebar(node, symbol),
+    focusDoorway: badge => {
+      this.beginCameraGesture();
+      this.focusElement(badge);
+    },
     readNode: (node, symbol) => this.readNode(node, symbol),
     showNodeActions: (node, symbol, anchor) => this.showNodeActions(node, symbol, anchor),
     showDirectoryActions: (directory, anchor) => this.showDirectoryActions(directory, anchor),
@@ -253,9 +258,11 @@ export class LocalViewController implements LocalViewApi {
       if (this.lastPointerMove) this.highlightSymbolConnections(nodeId, symbol);
     },
     clearSymbolHighlight: () => this.clearSymbolHighlight(),
-    focusTypeTarget: targetId => {
+    focusTypeTarget: (targetId, anchor) => {
       const target = this.options.nodesById.get(targetId);
-      if (target) void this.focusSidebar(target);
+      // The row that declares the type, by the heading the reader opens rows by; the file from its top where the scan names no row.
+      const row = anchor === undefined ? undefined : target?.publicSymbolsExtended?.find(symbol => symbol.anchor === anchor)?.name;
+      if (target) void this.focusSidebar(target, row);
     },
     // Both maps draw a past moment from its shape alone. A tap on the name opens the reader, which says
     // whether it shows today's text or that moment's structure.
@@ -354,7 +361,10 @@ export class LocalViewController implements LocalViewApi {
    * card out of the frame (2026-11-19).
    */
   setMoment(moment: HistoryMoment | null, changes: HistoryChanges | null, settle: boolean): void {
-    if (this.moment !== moment) this.wireAnswers.close();
+    if (this.moment !== moment) {
+      this.comparison?.close();
+      this.wireAnswers.close();
+    }
     this.moment = moment;
     this.momentChanges = changes;
     if (!this.isShown()) {
@@ -510,6 +520,29 @@ export class LocalViewController implements LocalViewApi {
   private readonly exitPortals: ExitPortals;
   /** The Wire Answers trial (2026-11-21): a wire's words beside it, on a rest, a press or the keyboard's focus. */
   private readonly wireAnswers: WireAnswers;
+  private comparison?: ReturnType<typeof compareRows>;
+
+  /** Called after the two held rows and their common destination have a settled layout. */
+  showRowComparison(pair: RowComparison): ComparisonHandle | null {
+    const layer = this.container.parentElement;
+    if (!layer || !this.isShown() || this.stage?.move || this.mirrorMotion || this.moment || this.cameraMoving) return null;
+    this.comparison?.close();
+    this.wireAnswers.close();
+    const handle = compareRows(this.viewport, layer, pair, () => this.framePlace(), (cards, room, panel) => {
+      this.cancelArrival();
+      this.keyboardFocusTarget = null;
+      if (this.arrivalPins && "rows" in this.arrivalPins) {
+        this.arrivalPins = { rows: room, targets: this.framingTargets() };
+      }
+      this.mapTransform = rowComparisonFrame(cards, room, panel, this.readingReferenceScale);
+      this.mapInitialTransform = { ...this.mapTransform };
+      this.updateMapTransform();
+    });
+    if (!handle) return null;
+    if (this.stage) stopFlowRefinement(this.stage);
+    this.comparison = handle;
+    return handle;
+  }
   /** The width of a wire's band last written, in the map's units: twelve of the screen's pixels at the camera's scale. */
   private wireBand = 0;
   /** The band's width is owed but held back two frames after the camera stopped, clear of the frame a look changes in. */
@@ -635,6 +668,8 @@ export class LocalViewController implements LocalViewApi {
 
   constructor(options: LocalViewOptions) {
     this.options = options;
+    this.cardContext.rootName = options.rootName || ".";
+    this.cardContext.onOpenDeclaration = options.onOpenDeclaration;
     this.reading = options.readingLinks ? new CardReading(this.container, {
       links: options.readingLinks,
       choices: () => options.state.reading ?? [],
@@ -682,7 +717,7 @@ export class LocalViewController implements LocalViewApi {
       container: this.container,
       overlay: this.overlay,
       scale: () => this.mapTransform.k,
-      enabled: () => this.isShown(),
+      enabled: () => this.isShown() && !this.container.parentElement?.hasAttribute("data-comparing"),
       dragging: () => this.runtime.isDragging || this.pinch !== null,
       moving: () => this.cameraMoving || this.isArrivalEasing() || !!this.stage?.move || !!this.mirrorMotion
     });
@@ -699,6 +734,7 @@ export class LocalViewController implements LocalViewApi {
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
     this.subscribeToStateChanges();
     this.bindLayerObserver();
+    options.bindRowComparison?.(pair => this.showRowComparison(pair));
   }
 
   /** Whether the Local Map is the view the page shows: the map view in its 2D perspective. */
@@ -812,6 +848,7 @@ export class LocalViewController implements LocalViewApi {
    * Should be called when the controller is disposed.
    */
   dispose(): void {
+    this.comparison?.close();
     cancelAnimationFrame(this.cameraFrame);
     this.cameraFrame = 0;
     cancelAnimationFrame(this.portalRefreshFrame);
@@ -1009,6 +1046,8 @@ export class LocalViewController implements LocalViewApi {
    * otherwise the render is owed and {@link show} runs it when the map is shown again.
    */
   render(): void {
+    this.comparison?.close();
+    this.viewport.dataset.scanFiles = String((this.moment?.graph ?? this.options.graphData).stats.nodes);
     cancelAnimationFrame(this.pendingRender);
     this.pendingRender = 0;
     this.moveFramePlace = null;
@@ -1192,6 +1231,11 @@ export class LocalViewController implements LocalViewApi {
   /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration, or `null` to clear an override. */
   setEffectiveLayout(layout: DirectoryLayout | null): void {
     this.explicitLayout = layout;
+  }
+
+  /** The explicitly chosen 2D arrangement, or `null` when automatic defaults apply. */
+  getExplicitLayout(): DirectoryLayout | null {
+    return this.explicitLayout;
   }
 
   private structureGridHoverActive(): boolean {
@@ -1934,6 +1978,7 @@ export class LocalViewController implements LocalViewApi {
   settleArrival(): void {
     this.moveFramePlace = null;
     if (this.stage?.move || !this.isShown()) return;
+    if (this.comparison?.reframe()) return;
     if (this.pathFramePending) {
       this.fitMapToPath();
       return;
@@ -2278,6 +2323,7 @@ export class LocalViewController implements LocalViewApi {
    * @param path - The path result containing nodeIds and symbols, or null to exit path mode
    */
   setActivePath(path: PathResult | null): void {
+    this.comparison?.close();
     const previous = this.localMapState.getState().activePath;
     if (!path && !previous) {
       // Nothing to leave: the person's own pins and camera stay as they are.
@@ -2494,6 +2540,8 @@ export class LocalViewController implements LocalViewApi {
     // from the state wanted, so there is nothing more to do.
     if (this.mirrorMotion) return;
     if (layer.hasAttribute(READS_ATTRIBUTE) === mirrored) return;
+    const pairCenter = this.comparison?.centerX();
+    this.comparison?.close();
     // A turn needs the settled position of the marked step, even when the two presses come together.
     if (this.getActivePath() && this.runtime.mapAnimationTarget) return;
     const root = this.isShown() ? this.contentRoot : null;
@@ -2504,9 +2552,11 @@ export class LocalViewController implements LocalViewApi {
       ?? root.querySelector<HTMLElement>(".node-card.local-focus")
       ?? (newest ? root.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(newest)}"]`) : null);
     const path = this.getActivePath();
-    const held = path ? root.querySelector<HTMLElement>('[aria-current="step"]')?.closest<HTMLElement>(".node-card") ?? null : candidate;
+    const held = path ? root.querySelector<HTMLElement>('[aria-current="step"]')?.closest<HTMLElement>(".node-card") ?? null
+      : pairCenter === undefined ? candidate : null;
     const heldRect = held?.getBoundingClientRect();
-    const holdAt = heldRect ? heldRect.left + heldRect.width / 2 : frame.left + frame.width / 2;
+    // Reflect a comparison about the pair, including any space reserved beside it for the controls.
+    const holdAt = pairCenter ?? (heldRect ? heldRect.left + heldRect.width / 2 : frame.left + frame.width / 2);
     // The layout's own edge on the page: the root's box lies to its right as laid out and to its left mirrored.
     const rootEdge = mirrored ? rootRect.left : rootRect.right;
     const scale = this.mapTransform.k || 1;
@@ -2517,7 +2567,7 @@ export class LocalViewController implements LocalViewApi {
     const rawTargetX = mirrored ? axis.mirroredX : axis.laidOutX;
     const reflectedX = mirrored ? reflectAt.mirroredX : reflectAt.laidOutX;
     const currentBounds = this.measureLayoutExtents()?.content ?? null;
-    const targetX = currentBounds
+    const targetX = currentBounds && pairCenter === undefined
       ? clampMirrorX(reflectedX, reflectedSpan(currentBounds, rootEdgeInLayer), scale, frame)
       : reflectedX;
     const glide = targetX - rawTargetX;
@@ -2565,6 +2615,7 @@ export class LocalViewController implements LocalViewApi {
   fitWhole(): void {
     if (!this.runtime.contentRoot) return;
     this.beginCameraGesture();
+    if (this.comparison?.reframe()) return;
     if (this.followsPinsLever() && !this.getActivePath()) {
       this.setFollowing(true);
       if (this.reframePins(true)) return;
@@ -2837,7 +2888,7 @@ export class LocalViewController implements LocalViewApi {
     const fold = !!asked;
     const menu = document.querySelector<HTMLElement>('.item-menu[role="menu"]:not([hidden])');
     if (!menu) return;
-    const { shortLabel, fullLabel } = describeJoinedCounts(directory, counts, fold);
+    const { shortLabel, fullLabel } = describeJoinedCounts(directory, counts, fold, this.options.rootName);
     const button = document.createElement("button");
     button.type = "button";
     button.setAttribute("role", "menuitem");
@@ -2854,7 +2905,7 @@ export class LocalViewController implements LocalViewApi {
           `.local-directory-label[data-directory="${CSS.escape(directory)}"] .local-directory-actions, .local-directory-closed[data-directory="${CSS.escape(directory)}"] .local-directory-actions`
         );
         if (trigger) {
-          openConnectedPicker(trigger, directory, joinedFiles, path => this.options.onToggleOpenConnected(path), file => this.pinFromHandle(file, directory));
+          openConnectedPicker(trigger, directory, joinedFiles, path => this.options.onToggleOpenConnected(path), file => this.pinFromHandle(file, directory), this.options.rootName);
           return;
         }
       }
@@ -2951,6 +3002,7 @@ export class LocalViewController implements LocalViewApi {
   updateMapTransform(): void {
     const viewport = this.runtime.container.parentElement;
     if (viewport) {
+      viewport.toggleAttribute("data-below-reading", this.mapTransform.k < 1);
       viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
       if (this.revealKeyboardFocus()) {
         viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
@@ -3977,7 +4029,7 @@ export class LocalViewController implements LocalViewApi {
       const next = computeFitTransform(extents, frame, this.branches ? { minScale: 1 } : undefined);
       const cards = revealed && this.measureCardsBounds(this.expandedCards.keys());
       return cards && !boundsInsideFrame(cards, next, frame)
-        ? computePathFitTransform(extents.content, frame, cards)
+        ? expandedCardsFrame(extents.content, cards, frame, this.expandedCards.size)
         : next;
     });
   }

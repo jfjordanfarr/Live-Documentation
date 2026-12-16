@@ -6,6 +6,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { DEFAULT_RETURN_COST } from "../../packages/explorer/src/client/views/localView/cycle-order";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { DECK_SCOPES } from "./scopes";
+import { openTuning, setDisplay } from "./shell-nav";
 import { AT_READING_SIZE, localMapSettled, localRetainUrl } from "./still-picture";
 
 const generator = "packages/generator/src/generator.ts";
@@ -47,7 +48,7 @@ for (const [base, subject] of [["/", generator], ["/samples/estate/", "Contracts
     expect(await facts(page)).toEqual(before);
     await page.getByRole("button", { name: "3D", exact: true }).click();
     await page.locator("#view-graph.active canvas").waitFor();
-    await page.getByText("Tuning", { exact: true }).click();
+    await openTuning(page);
     const labels = ["details[data-tuning-perspective][open] .tuning-slider span", "details[data-tuning-perspective][open] output", ".perspective-controls button", ".tuning-export"];
     const boxes = await textBoxes(page, labels);
     expect(boxes.length).toBeGreaterThan(10);
@@ -71,7 +72,8 @@ for (const [base, subject] of [["/", generator], ["/samples/estate/", "Contracts
     await expect(page.locator("#tuning-force-link-width")).toHaveValue("1.6");
     await expect(page.locator("#tuning-force-node-zoom-resistance")).toHaveValue("0.35");
     await expect(page.locator("#tuning-force-wire-zoom-resistance")).toHaveValue("0.95");
-    await page.locator("#filter-toggle-docs").uncheck();
+    await setDisplay(page, "docs", false);
+    await openTuning(page);
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Export layout settings", exact: true }).click();
     const download = await downloadPromise;

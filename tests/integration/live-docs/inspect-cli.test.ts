@@ -155,7 +155,7 @@ describe("Live Docs inspect CLI", () => {
     const run = { codePath: "src/processor.ts", symbol: "run" };
     const record = { codePath: "src/models.ts", symbol: "Record" };
     const entry = { codePath: "src/types.ts", symbol: "Entry" };
-    const pin = ({ codePath: nodeId, symbol }: typeof run) => ({ kind: "pin" as const, pin: { nodeId, symbol } });
+    const pin = ({ codePath, symbol }: typeof run) => ({ kind: "row" as const, path: codePath, row: symbol });
     const ask = (start: typeof run, end: typeof run, ...options: string[]) =>
       runInspectCli(workspace, ["--from", start.codePath + "#" + start.symbol, "--to", end.codePath + "#" + end.symbol, "--json", ...options]);
 
@@ -167,18 +167,23 @@ describe("Live Docs inspect CLI", () => {
 
       const cli = ask(start, end);
       assert.equal(cli.exitCode, 0, cli.stderr);
-      const answer = JSON.parse(cli.stdout) as { direction: string; hops: { from: typeof run; to: typeof run; references: { kind: string }[] }[] };
+      // The command line names each end of a hop by its address; here every name is alone in its file, so it is `file#Name`.
+      const named = ({ codePath, symbol }: typeof run) => ({ address: `${codePath}#${symbol}`, kind: "row", path: codePath });
+      const answer = JSON.parse(cli.stdout) as { direction: string; from: unknown; to: unknown; hops: { from: unknown; to: unknown; references: { kind: string }[] }[] };
       assert.equal(answer.direction, direction);
-      assert.deepStrictEqual(answer.hops.map(hop => [hop.from, hop.to]), [[start, record], [record, end]]);
+      assert.deepStrictEqual([answer.from, answer.to], [named(start), named(end)]);
+      assert.deepStrictEqual(answer.hops.map(hop => [hop.from, hop.to]), [[named(start), named(record)], [named(record), named(end)]]);
       const kinds = answer.hops.map(hop => hop.references.map(ref => ref.kind));
       assert.deepStrictEqual(shown.against ? kinds : kinds.reverse(), [["parameter"], ["extends"]]);
     }
     const summarize = { ...run, symbol: "summarize" };
     assert.equal(findPath(pin(summarize), pin(entry), ground).match, "files");
     for (const cli of [ask(summarize, entry), ask(run, entry, "--max-depth", "1")]) {
-      assert.equal(cli.exitCode, 1);
-      const answer = JSON.parse(cli.stdout) as { kind: string; filePath: { length: number } };
+      assert.equal(cli.exitCode, 2);
+      const answer = JSON.parse(cli.stdout) as { kind: string; verdict: string; unconfirmed: string[]; filePath: { length: number } };
       assert.equal(answer.kind, "symbol-not-found");
+      assert.equal(answer.verdict, "found-files");
+      assert.ok(Array.isArray(answer.unconfirmed) && answer.unconfirmed.length > 0);
       assert.equal(answer.filePath.length, 1);
     }
   }, 60_000);
@@ -263,7 +268,16 @@ describe("Live Docs inspect CLI", () => {
 
     // No path runs to the second script: a name left unlinked is no line.
     const path = runInspectCli(fixtures.leftUnlinked, ["--from", "App/Orders.cs", "--to", "Db/upgrade.sql", "--json"]);
-    assert.strictEqual((JSON.parse(path.stdout) as { kind: string }).kind, "not-found");
+    assert.strictEqual(path.exitCode, 4);
+    assert.strictEqual((JSON.parse(path.stdout) as { kind: string; verdict: string }).kind, "not-found");
+    assert.strictEqual((JSON.parse(path.stdout) as { kind: string; verdict: string }).verdict, "no-path");
+
+    // Unified --stops reports the ambiguous SQL procedure under Ambiguous.
+    const stops = runInspectCli(fixtures.leftUnlinked, ["--stops", "--json"]);
+    assert.strictEqual(stops.exitCode, 0, stops.stderr);
+    const stopsPayload = JSON.parse(stops.stdout) as { kind: string; groups: Array<{ reason: string; label: string; count: number }> };
+    assert.strictEqual(stopsPayload.kind, "stops");
+    assert.ok(stopsPayload.groups.some(g => g.reason === "ambiguous" && g.label === "Ambiguous" && g.count === 1));
   });
 
   it("lists every file a path reaches, nearest first, one way or both, and a file's neighbours both ways", () => {
@@ -544,13 +558,15 @@ describe("Live Docs inspect CLI", () => {
       "--json"
     ]);
 
-    assert.strictEqual(run.exitCode, 1, `inspect exited ${run.exitCode}:\n${run.stderr || run.stdout}`);
+    assert.strictEqual(run.exitCode, 4, `inspect exited ${run.exitCode}:\n${run.stderr || run.stdout}`);
     const payload = JSON.parse(run.stdout) as {
       kind: string;
+      verdict: string;
       frontier: Array<{ reason: string }>;
     };
 
     assert.strictEqual(payload.kind, "not-found");
+    assert.strictEqual(payload.verdict, "no-path");
     assert.ok(
       payload.frontier.some(entry => entry.reason === "terminal"),
       "expected to surface terminal frontier entries"
@@ -570,13 +586,15 @@ describe("Live Docs inspect CLI", () => {
       "--json"
     ]);
 
-    assert.strictEqual(run.exitCode, 1, `inspect exited ${run.exitCode}:\n${run.stderr || run.stdout}`);
+    assert.strictEqual(run.exitCode, 4, `inspect exited ${run.exitCode}:\n${run.stderr || run.stdout}`);
     const payload = JSON.parse(run.stdout) as {
       kind: string;
+      verdict: string;
       frontier: Array<{ reason: string }>;
     };
 
     assert.strictEqual(payload.kind, "not-found");
+    assert.strictEqual(payload.verdict, "no-path");
     assert.ok(
       payload.frontier.some(entry => entry.reason === "max-depth"),
       "expected max-depth frontier marker"

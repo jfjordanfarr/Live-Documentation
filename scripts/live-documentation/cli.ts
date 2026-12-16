@@ -9,6 +9,7 @@
  */
 import { realpathSync, statSync } from "node:fs";
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -186,11 +187,52 @@ export function gitIgnoresUnasked(workspaceRoot: string): { warning: string } | 
   return { warning: `git could not be asked what it ignores in ${workspaceRoot}, though it lies in a repository (${unanswered?.reason ?? "git gave no reason"}): git may not be on the path, or may not trust the folder's owner, which "git status" there will say. So only ${own} is read, by which a file the repository tracks may be left out, and what another .gitignore, .git/info/exclude or the global excludes hide, such as bin/ and obj/, gets docs; name it in the configuration's exclude, or mend git.` };
 }
 
-/** The version of one of this repository's packages, from its manifest: a command prints its package's version, never a constant of its own. */
-export async function packageVersion(packageName: "engine" | "generator"): Promise<string> {
-  const manifest = path.resolve(__dirname, "..", "..", "packages", packageName, "package.json");
-  const { version } = JSON.parse(await fs.readFile(manifest, "utf8")) as { version: string };
-  return version;
+/**
+ * The version of one of this repository's packages, from its manifest: a command prints its package's version,
+ * never a constant of its own. Resolves through Node's package loader first so both source `tsx` runs and the
+ * compiled standalone binary find the manifest regardless of output directory depth.
+ */
+export async function packageVersion(packageName: "engine" | "generator" | "explorer" | "stored-form"): Promise<string> {
+  try {
+    const req = createRequire(typeof __filename === "string" ? __filename : path.join(process.cwd(), "package.json"));
+    const manifestPath = req.resolve(`@live-documentation/${packageName}/package.json`);
+    const { version } = JSON.parse(await fs.readFile(manifestPath, "utf8")) as { version: string };
+    return version;
+  } catch {
+    const manifest = path.resolve(__dirname, "..", "..", "packages", packageName, "package.json");
+    const { version } = JSON.parse(await fs.readFile(manifest, "utf8")) as { version: string };
+    return version;
+  }
+}
+
+/**
+ * Whether `scriptBasename` (for example `"lint.ts"`) is the directly executed CLI entry point.
+ * Compares the normalized script stem against `process.argv[1]` so subcommand modules bundled into
+ * `dist/cli/live-documentation.cjs` (where CJS `require.main === module` is true for every bundled file)
+ * never auto-execute when imported by the standalone router or by unit tests.
+ */
+export function isDirectEntry(scriptBasename: string, argv1: string | undefined = process.argv[1]): boolean {
+  if (!argv1) return false;
+  const stem = scriptBasename.replace(/\.(?:[cm]?[jt]s)$/u, "").toLowerCase();
+  const runningStem = path.basename(filePathOf(argv1)).replace(/\.(?:[cm]?[jt]s)$/u, "").toLowerCase();
+  return runningStem === stem;
+}
+
+let activeInvocation: string | null = null;
+
+/** Sets the active standalone CLI invocation label (for example `"live-documentation inspect"`), or `null` for `npm run`. */
+export function setCommandInvocation(invocation: string | null): void {
+  activeInvocation = invocation;
+}
+
+/** Returns the active standalone CLI invocation label, or `null` when running via checkout `npm run` scripts. */
+export function getCommandInvocation(): string | null {
+  return activeInvocation;
+}
+
+/** Formats the `--help` hint matching how the user actually invoked this command. */
+export function formatHelpCommand(scriptName: string): string {
+  return activeInvocation ? `${activeInvocation} --help` : `npm run ${scriptName} -- --help`;
 }
 
 /** Ends the process quietly when the reader closes the pipe before the listing is done, as `head` does, instead of dying with a stack trace. */
@@ -234,12 +276,13 @@ export function runCommand(name: string, main: () => Promise<void>): void {
   }
   stackAsked = withStack;
   main().catch((error: unknown) => {
+    const label = activeInvocation ?? name;
     if (error instanceof UsageError) {
-      console.error(`${name}: ${error.message} Run "npm run ${name} -- --help" to list the options.`);
+      console.error(`${label}: ${error.message} Run "${formatHelpCommand(name)}" to list the options.`);
     } else if (withStack) {
-      console.error(`${name} failed: ${stackOf(error)}`);
+      console.error(`${label} failed: ${stackOf(error)}`);
     } else {
-      console.error(`${name} failed: ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`${label} failed: ${error instanceof Error ? error.message : String(error)}`);
       console.error(`To see where it failed, run the command again with ${STACK_OPTION}.`);
     }
     process.exitCode = 1;

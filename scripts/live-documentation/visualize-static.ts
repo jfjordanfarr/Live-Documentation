@@ -34,16 +34,14 @@ import {
     DEFAULT_LIVE_DOCUMENTATION_CONFIG,
     normalizeLiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { HISTORY_DIRECTORY, HISTORY_FILE } from "@live-documentation/engine/live-docs/history/format";
-import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
-import { firstStepForWindow } from "@live-documentation/engine/live-docs/history/window";
+import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import { under } from "@live-documentation/engine/live-docs/pathfind";
+import { accountLines, gatherPublishedCopy, type ExportedHistory } from "@live-documentation/explorer/shared/publishedCopy";
 import { buildScannerHtml, type BuildScannerHtmlResult } from "@live-documentation/explorer/shared/scannerBuilder";
-import { buildStaticExplorer, readBundledBoard, type ExportedHistory } from "@live-documentation/explorer/shared/staticBuilder";
+import { buildStaticExplorer } from "@live-documentation/explorer/shared/staticBuilder";
 import { graphOf, graphViewOf } from "@live-documentation/stored-form";
-import { memoryByteRangeSource, openHistoryPack, windowHistoryPack, type HistoryPackHead } from "@live-documentation/stored-form/history";
 
-import { invocationFolder, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { invocationFolder, isDirectEntry, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 import { configForStoredForm, readStoredFormFile } from "./storedFormCli";
 
 interface CliOptions {
@@ -160,8 +158,9 @@ function typed(folder: string): string {
     return /\s/u.test(shown) ? `"${shown}"` : shown;
 }
 
-async function main(): Promise<void> {
-    const options = parseArgs(process.argv.slice(2));
+/** Runs the static Explorer pack CLI with explicit arguments (callable directly or via `live-documentation pack`). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
+    const options = parseArgs(argv);
     if (options.help) {
         console.log(usage());
         return;
@@ -184,27 +183,21 @@ async function main(): Promise<void> {
         const { workspaceRoot: resolvedWorkspaceRoot, config } = await configForStoredForm(scan.head, options);
         if (options.singleFile !== undefined) {
             const outputFile = typedPath(options.singleFile);
-            const board = options.boardPath === undefined ? undefined : await readBundledBoard(options.boardPath, resolvedWorkspaceRoot);
+            // The board and the history a single file carries are gathered where a site's are, by the same rules. A
+            // single file carries a history only when asked, and no document's text.
+            const copy = await gatherPublishedCopy({
+                workspaceRoot: resolvedWorkspaceRoot,
+                config,
+                graph: graphOf(scan),
+                boardPath: options.boardPath,
+                history: options.history ?? { rule: "none" },
+                documents: false
+            });
+            const board = copy.board;
             // Only name sample folders actually represented in the scan. Other rules can name private omissions.
             const paths = config.sampleRoots.length ? graphViewOf(scan).paths : [];
             const sampleRoots = config.sampleRoots.filter(root => paths.some(file => under(file, root)));
-            let embedHistory: { bytes: Uint8Array; head: HistoryPackHead } | undefined;
-            if (options.history !== undefined && options.history.rule !== "none") {
-                const historyPath = path.join(resolvedWorkspaceRoot, config.root, HISTORY_DIRECTORY, HISTORY_FILE);
-                const selection = options.history;
-                embedHistory = await withNodeHistoryPack(historyPath, async (reader) => {
-                    if (selection.rule === "all") {
-                        const bytes = new Uint8Array(await fs.readFile(historyPath));
-                        return { bytes, head: reader.head };
-                    }
-                    const startStep = firstStepForWindow(reader.commits, selection);
-                    const windowed = await windowHistoryPack(reader, startStep, selection);
-                    if (!windowed.ok) throw new Error(`Cannot window ${historyPath}: ${windowed.reason}`);
-                    const reopened = await openHistoryPack(memoryByteRangeSource(windowed.value));
-                    if (!reopened.ok) throw new Error(`Windowed history failed verification: ${reopened.reason}`);
-                    return { bytes: windowed.value, head: reopened.value.head };
-                });
-            }
+            const embedHistory = copy.history ? { bytes: await copy.history.read(), head: copy.history.head } : undefined;
             const built = await buildScannerHtml({
                 outputFile,
                 readOnly: options.readOnly,
@@ -223,6 +216,9 @@ async function main(): Promise<void> {
                 ...(embedHistory ? { embedHistory } : {})
             });
             console.log(`Wrote self-contained Explorer HTML: ${built.outputFile} (${formatBytes(built.sizeBytes)}${embedHistory ? `, ${embedHistory.head.commits} history commits` : ""})`);
+            for (const line of accountLines(copy.account, false).filter(each => !each.startsWith("Scans: "))) {
+                console.log(`  ${line}`);
+            }
             return;
         }
         const graph = graphOf(scan);
@@ -240,6 +236,7 @@ async function main(): Promise<void> {
             buildStaticExplorer({
                 workspaceRoot,
                 graph,
+                scanHash: scanTagOf([{ folder: "", name: scan.name }]),
                 outputDir,
                 config,
                 prettyPrint: options.prettyPrint,
@@ -318,4 +315,6 @@ function formatBytes(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-runCommand("live-documentation:visualize", main);
+if (isDirectEntry("visualize-static.ts")) {
+    runCommand("live-documentation:visualize", () => run());
+}

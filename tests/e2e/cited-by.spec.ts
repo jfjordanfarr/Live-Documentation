@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { linkCode, linkOf } from "./link-state";
+import { setDisplay } from "./shell-nav";
 
 /**
  * First-class Markdown documents and any legacy `Cited By` / `related:` documents:
@@ -52,7 +52,7 @@ test("the 3D picture draws both citing and related documents under unified Show 
 
   await observeGraph(page);
   // The root opened: every file asked about, and all 5 Display switches default ON (Show Docs checked).
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "3d", openDirectories: new Set([""]) })}`);
+  await page.goto(`/?s=${linkCode({ start: "room", held: ["."] })}`);
   await page.locator("#view-graph.active canvas").waitFor();
   await expect(page.locator("#filter-toggle-docs")).toBeChecked();
   const documents = async (): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).filter(isDocId).sort();
@@ -74,10 +74,10 @@ test("the 3D picture draws both citing and related documents under unified Show 
   ).toBe(true);
 
   // The filter rides the address, and unchecking it takes every document away.
-  expect(currentSnapshot(page).filters.showDocs).toBe(true);
-  await page.locator("#filter-toggle-docs").uncheck();
+  expect(linkOf(page).display.docs).toBe(true);
+  await setDisplay(page, "docs", false);
   await expect.poll(documents, { timeout: 30_000 }).toEqual([]);
-  expect(currentSnapshot(page).filters.showDocs).toBe(false);
+  expect(linkOf(page).display.docs).toBe(false);
 });
 
 test("the reader lists the documents that cite a file and opens full Markdown prose for a citing document", async ({ page }) => {
@@ -91,7 +91,7 @@ test("the reader lists the documents that cite a file and opens full Markdown pr
   });
   expect(file, "a cited code file whose first-class citing document is bundled").toBeDefined();
   const document = (files[file!].inbound ?? []).find(docId => isDocumentArchetypeLike(files[docId]?.archetype) && carried(docId))!;
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: file!, inspection: { kind: "file", nodeId: file! } })}`);
+  await page.goto(`/?s=${linkCode({ subject: file!, read: file! })}`);
   const panel = page.locator("#detail-panel");
   // The citing document appears under Cited By, not under Dependents.
   const section = panel.locator(".detail-section").filter({ has: page.locator(".detail-label", { hasText: "Cited By" }) });
@@ -103,7 +103,7 @@ test("the reader lists the documents that cite a file and opens full Markdown pr
   const link = section.locator(`a.node-link[data-node-id="${document}"]`);
   await expect(link).toHaveText(document);
   await link.click();
-  await expect.poll(() => currentSnapshot(page).inspection).toEqual({ kind: "file", nodeId: document });
+  await expect.poll(() => linkOf(page).read).toEqual(document);
   await expect(panel).toContainText(document.slice(document.lastIndexOf("/") + 1));
   await expect(panel.locator('[data-reader-section="document"]')).toHaveCount(1);
 });

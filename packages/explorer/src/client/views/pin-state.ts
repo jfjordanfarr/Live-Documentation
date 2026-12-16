@@ -4,8 +4,7 @@
  * Pure-function module: no DOM, no side effects.
  *
  * Pins retain independent file and symbol neighborhoods in both Local Map
- * representations. Explicit paths have their own scope; hop indices remain
- * readable only to preserve earlier shared snapshots.
+ * representations. A followed path is not a set of pins: it has its own scope.
  *
  * @module pin-state
  */
@@ -21,11 +20,6 @@ import { normalizeSymbolIdentifier } from "./symbolAnchors";
 export interface PinEntry {
   readonly nodeId: string;
   readonly symbol: string;
-  /**
-   * Legacy path order, preserved when reading earlier shared snapshots.
-   * Undefined for manually pinned symbols.
-   */
-  readonly hopIndex?: number;
 }
 
 /**
@@ -64,12 +58,12 @@ function pinKey(nodeId: string, symbol: string): string {
  * Add a pin. If the exact (nodeId, symbol) already exists, returns
  * the same PinSet unchanged.
  */
-export function addPin(set: PinSet, nodeId: string, symbol: string, hopIndex?: number): PinSet {
+export function addPin(set: PinSet, nodeId: string, symbol: string): PinSet {
   const key = pinKey(nodeId, symbol);
   if (set.entries.some(e => pinKey(e.nodeId, e.symbol) === key)) {
     return set;
   }
-  return { entries: [...set.entries, { nodeId, symbol, hopIndex }] };
+  return { entries: [...set.entries, { nodeId, symbol }] };
 }
 
 /**
@@ -83,20 +77,9 @@ export function removePin(set: PinSet, nodeId: string, symbol: string): PinSet {
 }
 
 /**
- * Toggle a pin: add if absent, remove if present.
- */
-export function togglePin(set: PinSet, nodeId: string, symbol: string): PinSet {
-  const key = pinKey(nodeId, symbol);
-  if (set.entries.some(e => pinKey(e.nodeId, e.symbol) === key)) {
-    return removePin(set, nodeId, symbol);
-  }
-  return addPin(set, nodeId, symbol);
-}
-
-/**
  * Remove all pins for a specific node.
  */
-export function removePinsForNode(set: PinSet, nodeId: string): PinSet {
+function removePinsForNode(set: PinSet, nodeId: string): PinSet {
   const filtered = set.entries.filter(e => e.nodeId !== nodeId);
   if (filtered.length === set.entries.length) return set;
   return { entries: filtered };
@@ -108,27 +91,7 @@ export function retainFile(set: PinSet, nodeId: string): PinSet {
   return addPin(removePinsForNode(set, nodeId), nodeId, "*");
 }
 
-/**
- * The pin set after a symbol of a file is pressed. A file pinned whole narrows to that symbol; a symbol not pinned is
- * added beside the file's other pinned symbols; a pinned symbol is released; and releasing the file's last symbol
- * leaves the file pinned whole rather than dropping it, so that a card leaves the picture only by its close or the
- * tray (the owner's rule of 2026-10-15).
- */
-export function pressSymbol(set: PinSet, nodeId: string, symbol: string): PinSet {
-  if (isSymbolPinned(set, nodeId, "*")) return addPin(removePinsForNode(set, nodeId), nodeId, symbol);
-  if (!isSymbolPinned(set, nodeId, symbol)) return addPin(set, nodeId, symbol);
-  const released = removePin(set, nodeId, symbol);
-  return released.entries.some(pin => pin.nodeId === nodeId) ? released : addPin(released, nodeId, "*");
-}
-
 // ─── Queries ───────────────────────────────────────────────────────
-
-/**
- * Get the set of distinct node IDs that have at least one pin.
- */
-export function getPinnedNodeIds(set: PinSet): ReadonlySet<string> {
-  return new Set(set.entries.map(e => e.nodeId));
-}
 
 /**
  * Check whether a specific (nodeId, symbol) is pinned.
@@ -245,30 +208,4 @@ export function getVisibleConnections(
   }
 
   return result;
-}
-
-// ─── Serialization (for URL state) ─────────────────────────────────
-
-/**
- * Serialize pin set to a plain JSON-friendly array for lz-string compression.
- */
-export function serializePins(set: PinSet): Array<{ n: string; s: string; h?: number }> {
-  return set.entries.map(e => {
-    const item: { n: string; s: string; h?: number } = { n: e.nodeId, s: e.symbol };
-    if (e.hopIndex !== undefined) item.h = e.hopIndex;
-    return item;
-  });
-}
-
-/**
- * Deserialize pin set from URL state.
- */
-export function deserializePins(data: ReadonlyArray<{ n: string; s: string; h?: number }>): PinSet {
-  return {
-    entries: data.map(d => ({
-      nodeId: d.n,
-      symbol: d.s,
-      hopIndex: d.h,
-    })),
-  };
 }

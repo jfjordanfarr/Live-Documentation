@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { currentSnapshot } from "./search-bar";
+import { linkCode, linkOf, type Reading, rowAddress } from "./link-state";
 
 /**
  * The Explorer opens what the engine counted. The link-targets sample (`tests/integration/fixtures/link-targets`)
@@ -17,7 +16,7 @@ interface Bundle {
 
 const FILE = "src/plan.ts";
 const SAMPLE = "/samples/link-targets/";
-const at = (inspection: object): string => `${SAMPLE}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: FILE, inspection } as typeof DEFAULT_SNAPSHOT)}`;
+const at = (read: Reading): string => `${SAMPLE}?s=${linkCode({ subject: FILE, read })}`;
 
 test.use({ viewport: { width: 1400, height: 900 } });
 
@@ -26,7 +25,7 @@ test("a link whose target holds parentheses opens its document in the reader, wr
   const counted = (bundle.relatedDocLinks ?? []).filter(link => link.sourceId === FILE && link.direction === "cites").map(link => link.targetPath).sort();
   expect(counted, "the engine counts both documents the Purpose names").toEqual(["app/(auth)/notes.md", "notes/plan (draft).md"]);
 
-  await page.goto(at({ kind: "file", nodeId: FILE }));
+  await page.goto(at(FILE));
   const purpose = page.locator("#detail-panel .doc-authored").filter({ hasText: "Drafts the plan in" });
   const links = purpose.locator("a.node-link");
   // Angle brackets, bare, encoded, escaped, a title in quotes, a title in parentheses; the route group; and a
@@ -41,13 +40,13 @@ test("a link whose target holds parentheses opens its document in the reader, wr
   await expect(purpose).not.toContainText(".md");
 
   await links.filter({ hasText: "escaped" }).click();
-  await expect.poll(() => currentSnapshot(page).inspection).toEqual({ kind: "file", nodeId: "notes/plan (draft).md" });
+  await expect.poll(() => linkOf(page).read).toEqual("notes/plan (draft).md");
   await expect(page.locator("#detail-panel")).toContainText("The plan, in draft");
   await expect(page.locator('#detail-panel [data-reader-section="document"]')).toHaveCount(1);
 });
 
 test("the inspected symbol shows what the doc's reader reads: a docstring line written behind a backslash is its own markdown again", async ({ page }) => {
-  await page.goto(at({ kind: "file", nodeId: FILE, symbol: "draftPlan" }));
+  await page.goto(at(rowAddress(FILE, "draftPlan")));
   const symbol = page.locator("#detail-panel [data-reader-symbol=\"draftPlan\"]");
   // The docstring's own heading, which the Live Doc writes behind a backslash so that it is not read as a symbol's.
   await expect(symbol.locator("h4", { hasText: "notes" })).toHaveCount(1);

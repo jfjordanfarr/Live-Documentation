@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Scene } from "three";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { observeGraph, renderedBodyCarriers, renderedNodes } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { linkCode, linkOf } from "./link-state";
+import { setDisplay } from "./shell-nav";
 import { localMapSettled } from "./still-picture";
 
 // These arrivals must have no saved UI entry, including the suite's usual partial search preference.
@@ -78,10 +78,10 @@ test("sparse preferences inherit Skin without losing independent saved tuning", 
 
 test("saved Off survives a link without layout settings, a preference write and reload", async ({ page }) => {
   await saved(page, { forceGraph: { groupWrappers: "off" } });
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure" })}`);
+  await page.goto(`/samples/estate/?s=${linkCode({ start: "room", room: "structure" })}`);
   await settled(page);
   await choices(page, "off");
-  await page.getByRole("checkbox", { name: "Show Tests", exact: true }).uncheck();
+  await setDisplay(page, "tests", false);
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), PERSISTED_UI_KEY))
     .toMatchObject({ version: 2, tuning: { forceGraph: { groupWrappers: "off" } } });
   await page.reload();
@@ -92,7 +92,7 @@ test("saved Off survives a link without layout settings, a preference write and 
 for (const [stored, shared] of [["skin", "off"], ["off", "skin"]] as const) {
   test(`a shared ${shared} setting overrides saved ${stored}`, async ({ page }) => {
     await saved(page, { forceGraph: { groupWrappers: stored } });
-    await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", layout: { forceGraph: { groupWrappers: shared } } })}`);
+    await page.goto(`/samples/estate/?s=${linkCode({ start: "room", room: "structure", settings: { forceGraph: { groupWrappers: shared } } })}`);
     await settled(page);
     await choices(page, shared);
     await page.reload();
@@ -104,9 +104,9 @@ for (const [stored, shared] of [["skin", "off"], ["off", "skin"]] as const) {
 test("Skin directory cards visibly travel to their real cell or sole file in both directions", async ({ page }) => {
   await observeGraph(page);
   await page.clock.install();
-  await page.goto(`/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, spatialLayout: "structure", openDirectories: new Set(["Portal"]) })}`);
+  await page.goto(`/samples/estate/?s=${linkCode({ room: "structure", held: ["Portal/"] })}`);
   await localMapSettled(page);
-  const before = currentSnapshot(page);
+  const before = linkOf(page);
   // These are the canonical contents of the estate fixture, not names guessed from the rendered labels.
   const representatives = new Map([
     ["directory:Portal/App_Code", "Portal/App_Code/Globals.cs"],
@@ -213,5 +213,5 @@ test("Skin directory cards visibly travel to their real cell or sole file in bot
     if (toGraph) await settled(page);
     else await localMapSettled(page);
   }
-  expect(currentSnapshot(page)).toMatchObject({ selectedNodeId: before.selectedNodeId, pinSet: before.pinSet, openDirectories: before.openDirectories });
+  expect(linkOf(page)).toMatchObject({ subject: before.subject, pins: before.pins, openFolders: before.openFolders });
 });

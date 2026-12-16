@@ -15,9 +15,29 @@
  */
 import type { ArrivalWait } from "../../types";
 import { easeInOutCubic } from "./branch-motion";
-import { clamp, framePadding, type Bounds, type Frame } from "./layout-measure";
+import { clamp, computePathFitTransform, framePadding, wholeTransform, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
 import { LAST_STEP, STEP_RATIO } from "./zoom-limits";
+
+/** On short landscapes the switch belongs beside the map so the cards still have vertical room. */
+export function comparisonPanel(frame: Frame) {
+  const beside = frame.width >= 540 && frame.height < 260;
+  return {
+    beside,
+    width: Math.max(0, Math.min(beside ? 264 : 432, frame.width - 16)),
+    maxHeight: Math.max(0, Math.min(frame.height - 16, beside ? frame.height : frame.height * 0.45))
+  };
+}
+
+/** Both ends of a row comparison must fit, even below the scale at which ordinary pins become pills. */
+export function rowComparisonFrame(cards: Bounds, frame: Frame, panel: Frame, ceiling: number): MapTransform {
+  const { beside } = comparisonPanel(frame);
+  const left = beside ? panel.width + 20 : 0, top = beside ? 0 : panel.height + 20;
+  const pose = wholeTransform(cards, {
+    width: Math.max(17, frame.width - left), height: Math.max(17, frame.height - top)
+  }, ceiling);
+  return { ...pose, x: pose.x + left, y: pose.y + top };
+}
 
 /**
  * The default of Tuning's Arrival Rest: how long, in seconds, an arrival that pulls back stays on the subject at reading
@@ -103,6 +123,17 @@ export function boundsInsideFrame(bounds: Bounds, camera: MapTransform, frame: F
     && camera.x + bounds.right * camera.k <= frame.width + 0.5
     && camera.y + bounds.top * camera.k >= -0.5
     && camera.y + bounds.bottom * camera.k <= frame.height + 0.5;
+}
+
+/**
+ * A restored folder opens at reading size. When several explicitly expanded cards just miss fitting together
+ * above the controls, allow up to one zoom step to keep their rows together. Keep the title-first reading
+ * frame for a single tall card or a spread too large to read together.
+ */
+export function expandedCardsFrame(content: Bounds, cards: Bounds, frame: Frame, count: number): MapTransform {
+  const reading = computePathFitTransform(content, frame, cards);
+  if (count < 2 || boundsInsideFrame(cards, reading, frame)) return reading;
+  return stepWholeFrame(cards, reading, frame, 1 / STEP_RATIO) ?? reading;
 }
 
 /**

@@ -22,7 +22,14 @@ import {
 
 import { activePalette, channels, groundKey, type Palette } from "../palette";
 import type { SpatialLayout } from "../types";
-import { spatialLightRig, type WorldSky } from "./forceGraphLighting";
+import {
+  createSpatialLightingUniforms,
+  DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS,
+  MAX_DOOR_LIGHTS,
+  spatialLightRig,
+  type SpatialLightingUniforms,
+  type WorldSky
+} from "./forceGraphLighting";
 import {
   buildMembraneGeometry,
   MAX_MEMBRANE_GROUPS,
@@ -123,7 +130,7 @@ export function membranePaletteTokens(palette: Palette): MembranePaletteTokens {
  * Create the single-draw-call `"Spatial membranes"` mesh attached directly to `scene`,
  * isolated from raycast picking and pixel-exact wire/sphere test oracles.
  */
-export function createSpatialMembranes(scene: Scene): SpatialMembranes {
+export function createSpatialMembranes(scene: Scene, sharedLighting?: SpatialLightingUniforms): SpatialMembranes {
   let currentMode: SpatialLayout = "structure";
   let currentRanges: MembraneGroupRange[] = [];
   let tunnels: readonly MembraneGroup[] = [];
@@ -132,13 +139,23 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
   let lastBuildMs = 0;
 
   const groupAlphas = new Float32Array(MAX_MEMBRANE_GROUPS).fill(1);
+  const lighting = sharedLighting ?? createSpatialLightingUniforms();
   const uniforms = {
     uGroundLight: { value: 0 },
     uBodyColor: { value: new Color() },
     uRimColor: { value: new Color() },
     uSpecColor: { value: new Color() },
     uKeyLightDir: { value: new Vector3(-0.38, 0.86, 0.48).normalize() },
-    uGroupAlpha: { value: groupAlphas }
+    uGroupAlpha: { value: groupAlphas },
+    uDoorLightCount: lighting.uDoorLightCount,
+    uDoorLightPosRad: lighting.uDoorLightPosRad,
+    uDoorLightColInt: lighting.uDoorLightColInt,
+    uDoorwayWash: lighting.uDoorwayWash,
+    uNeighborBounce: lighting.uNeighborBounce,
+    uDefocusMode: lighting.uDefocusMode,
+    uDimmingActive: lighting.uDimmingActive,
+    uFocusPass: lighting.uFocusPass,
+    uFocusCutoff: lighting.uFocusCutoff
   };
 
   const material = new ShaderMaterial({
@@ -150,11 +167,13 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
     vertexShader: `
       attribute float aGroup;
       uniform float uGroupAlpha[${MAX_MEMBRANE_GROUPS}];
+      varying vec3 vWorldPos;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vViewDist;
       varying float vGroupAlpha;
       void main() {
+        vWorldPos = position;
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         vViewNormal = normalize(normalMatrix * normal);
         vViewDir = normalize(-mvPos.xyz);
@@ -169,19 +188,30 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
       uniform vec3 uRimColor;
       uniform vec3 uSpecColor;
       uniform vec3 uKeyLightDir;
+      ${DOOR_BOUNCE_MEMBRANE_UNIFORMS_PARS}
+      varying vec3 vWorldPos;
       varying vec3 vViewNormal;
       varying vec3 vViewDir;
       varying float vViewDist;
       varying float vGroupAlpha;
       void main() {
         if (vGroupAlpha < 0.004) discard;
+        if (uFocusPass > 0.5) {
+          bool inFocus = vGroupAlpha >= uFocusCutoff;
+          if (uFocusPass < 1.5 && inFocus) discard;
+          if (uFocusPass > 1.5 && !inFocus) discard;
+        }
         vec3 n = normalize(vViewNormal);
         if (!gl_FrontFacing) n = -n;
         vec3 v = normalize(vViewDir);
         vec3 keyView = normalize((viewMatrix * vec4(uKeyLightDir, 0.0)).xyz);
         float ndotv = clamp(abs(dot(n, v)), 0.0, 1.0);
         float rim = 1.0 - ndotv;
-        float edge = pow(rim, mix(2.45, 2.75, uGroundLight));
+        bool isOriginal = uDefocusMode > 2.5 && uDefocusMode < 3.5;
+        bool isDofPure = uDefocusMode > 3.5;
+        bool isFrost = uDefocusMode > 0.5 && uDefocusMode < 1.5 && uDimmingActive > 0.5 && vGroupAlpha < uFocusCutoff;
+        float frostAmt = isFrost ? (1.0 - smoothstep(0.10, uFocusCutoff, vGroupAlpha)) : 0.0;
+        float edge = pow(rim, mix(mix(2.45, 2.75, uGroundLight), mix(2.05, 2.35, uGroundLight), frostAmt));
         float sheen = pow(max(0.0, dot(n, keyView)), 7.0);
         float glaze = 0.5 + 0.5 * dot(n, normalize(vec3(-0.55, 0.82, 0.35)));
         float sideFactor = gl_FrontFacing ? 1.0 : mix(0.22, 0.14, uGroundLight);
@@ -190,9 +220,38 @@ export function createSpatialMembranes(scene: Scene): SpatialMembranes {
         vec3 col = mix(uBodyColor, uRimColor, clamp(glaze * mix(0.32, 0.20, uGroundLight) + edge * mix(0.68, 0.80, uGroundLight), 0.0, 1.0));
         col += uSpecColor * sheen * mix(0.18, 0.04, uGroundLight);
 
-        float darkAlpha = 0.020 + 0.038 * glaze + 0.09 * sheen + 0.50 * edge;
-        float paperAlpha = 0.008 + 0.014 * glaze + 0.40 * edge;
-        float outAlpha = clamp(mix(darkAlpha, paperAlpha, uGroundLight) * vGroupAlpha * sideFactor * nearFade, 0.0, mix(0.52, 0.42, uGroundLight));
+        float darkAlpha = 0.020 + 0.038 * glaze + 0.09 * sheen + 0.50 * edge + 0.045 * frostAmt;
+        float paperAlpha = 0.008 + 0.014 * glaze + 0.40 * edge + 0.025 * frostAmt;
+        float baseAlpha = mix(darkAlpha, paperAlpha, uGroundLight);
+
+        // Internal fluorescent doorway bounce softly warms enclosing glass rims from within.
+        if (!isOriginal && uNeighborBounce > 0.5 && uDoorLightCount > 0) {
+          vec3 doorGlow = vec3(0.0);
+          for (int di = 0; di < ${MAX_DOOR_LIGHTS}; di++) {
+            if (di >= uDoorLightCount) break;
+            vec3 dVec = vWorldPos - uDoorLightPosRad[di].xyz;
+            float d2 = dot(dVec, dVec);
+            float rad = max(uDoorLightPosRad[di].w, 16.0);
+            if (d2 > rad * rad * 5.2) continue;
+            float dist = sqrt(max(d2, 0.0001));
+            float cut = 1.0 - smoothstep(0.55 * rad, 2.2 * rad, dist);
+            float prox = ((rad * rad) / (d2 + rad * rad * 0.55)) * cut;
+            doorGlow += uDoorLightColInt[di].rgb * (uDoorLightColInt[di].w * prox);
+          }
+          float glowMag = length(doorGlow);
+          if (glowMag > 0.001) {
+            if (uGroundLight > 0.5) {
+              float paperMix = clamp(glowMag * 0.26 * (0.35 + 0.65 * edge), 0.0, 0.25);
+              col = mix(col, mix(uRimColor, uDoorwayWash, 0.55), paperMix);
+            } else {
+              col += doorGlow * (0.30 + 0.74 * edge);
+              baseAlpha += clamp(glowMag * (0.042 + 0.16 * edge), 0.0, 0.16);
+            }
+          }
+        }
+
+        float effectiveAlpha = isDofPure ? max(vGroupAlpha, 0.90 * smoothstep(0.02, 0.08, vGroupAlpha)) : vGroupAlpha;
+        float outAlpha = clamp(baseAlpha * effectiveAlpha * sideFactor * nearFade, 0.0, mix(0.54, 0.44, uGroundLight));
         if (outAlpha < 0.004) discard;
         gl_FragColor = vec4(col, outAlpha);
         #include <colorspace_fragment>

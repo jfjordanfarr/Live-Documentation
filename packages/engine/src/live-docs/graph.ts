@@ -49,6 +49,18 @@ export type {
 // The model
 // ============================================================================
 
+declare module "@live-documentation/stored-form" {
+  interface GraphEdge {
+    /**
+     * True for a link that no scan found: the join of several scans made it, from a name one scan kept to what another
+     * scan publishes (`estateGraph.ts`). It exists only in a joined graph. A scan never stores it, so what one folder's
+     * scan found and what the join added can always be told apart (since 2026-12-16; until then the page wrote such a
+     * match into the scan as if the folder had found it).
+     */
+    across?: true;
+  }
+}
+
 /** Where on-demand exported Markdown Live Docs sit relative to a workspace, and what suffix they carry. */
 export interface ExportLocation {
   root: string;
@@ -268,6 +280,8 @@ export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDo
         ...(symbol.source !== undefined ? { sourceLine: symbol.source.line } : {}),
         ...(symbol.openings !== undefined ? { openings: symbol.openings.map((b) => ({ name: b.name, kind: b.kind })) } : {}),
         ...(symbol.contracts !== undefined ? { contracts: symbol.contracts.map((b) => ({ name: b.name, kind: b.kind })) } : {}),
+        ...(symbol.owner !== undefined ? { owner: symbol.owner } : {}),
+        ...(symbol.reducedParameters !== undefined ? { reducedParameters: symbol.reducedParameters } : {}),
         references,
         sections
       });

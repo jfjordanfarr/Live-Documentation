@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { closeTuning, expectShownInKey, keyPanel, openTuning, tuningControl } from "./shell-nav";
 
 /**
  * The Tuning block at the size the remediation checklist names, 1280×800: every control explains itself on hover and to
@@ -8,17 +10,12 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 const generator = "packages/generator/src/generator.ts";
 
-/** Open Tuning the way a person does, from the map's toolbar. */
-async function openTuning(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
-  await expect(page.locator(".sidebar-details")).toHaveAttribute("open", "");
-}
-
 test("every tuning control explains what changing it does, as its tooltip and its description", async ({ page }) => {
   await page.goto(`/?view=local&node=${generator}`);
   await page.locator(".local-placed").waitFor();
   await openTuning(page);
-  const controls = page.locator(".tuning-content input[type=range], .tuning-content select");
+  // Every lever of the Tuning sheet, and the palette, which stands in the key's Appearance since the page has one frame.
+  const controls = page.locator(".tuning-content input[type=range], .tuning-content select, #frame-key-appearance select");
   // Card Text, Slot Lines, Text Resistance, Name Growth and Control Resistance joined the 2D layout group on 2026-11-05
   // (the card composition comparison and its ladder); Group Wrappers and then Shell Depth joined the 3D layout group the
   // same day. Zoom Looks joined the 2D layout group on 2026-11-10 (the trial of three looks beside the card ladder), and
@@ -71,7 +68,9 @@ test("every tuning control explains what changing it does, as its tooltip and it
   // Text Resistance, Name Growth, and Control Resistance left 2D Layout on 2026-12-11 when Pure-GPU Monotonic 2D Zoom
   // retired discrete CSS zoom-look breakpoints (72 controls).
   // Structure Lines left 3D Layout -> Appearance on 2026-12-15 when the unified Show Connections toolbar toggle replaced it (71 controls).
-  await expect(controls).toHaveCount(71);
+  // Frame left on 2026-12-16 with the sidebar it chose against, when the page became one frame (70 controls); the
+  // palette moved from Tuning to the key's Appearance the same day and is counted there.
+  await expect(controls).toHaveCount(70);
   // Palette display label renamed from "Today" to "Legacy" while keeping value="today" backwards-compatible.
   await expect(page.locator('#tuning-palette option[value="today"]')).toHaveText("Legacy");
   const facts = await controls.evaluateAll(elements => elements.map(element => {
@@ -149,32 +148,35 @@ test("marbles on and off each compile, and the 3D picture changes with the choic
   page.on("console", message => { if (message.type() === "error" || /shader|program/i.test(message.text())) said.push(message.text().slice(0, 300)); });
   await page.goto("/samples/estate/?view=local&mode=3d&node=Portal/Services/GatewayClient.cs");
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25000 });
-  await openTuning(page);
-  await page.locator(".sidebar-details summary", { hasText: /^Colour$/ }).click();
   const marbles = page.locator("#tuning-marbles");
+  // Each choice is made in the sheet and the sheet closed again: it stands over the picture the case compares.
+  const choose = async (value: "on" | "off"): Promise<void> => {
+    await (await tuningControl(page, "#tuning-marbles")).selectOption(value);
+    await closeTuning(page);
+  };
   // Off is the default again since 2026-11-19 (on was on 2026-11-18 and 19), so the picture opens plain and the case
   // turns the marbles on and off again.
   await expect(marbles).toHaveValue("off");
   // The pointer parked off the picture, and a moment for the frame the choice asks for.
   const drawn = async (): Promise<Buffer> => { await page.mouse.move(640, 30); await page.waitForTimeout(800); return page.locator("#graph-svg canvas").first().screenshot(); };
   const plain = await drawn();
-  await marbles.selectOption("on");
+  await choose("on");
   const marbled = await drawn();
   expect(marbled.equals(plain), "the spheres are drawn as marbles").toBe(false);
-  await marbles.selectOption("off");
+  await choose("off");
   const plainAgain = await drawn();
   expect(plainAgain.equals(marbled), "and as plain spheres again").toBe(false);
   expect(said, "neither choice's programs fail to compile").toEqual([]);
 });
 
-test("the legend stands before Tuning, and Export reads at the panel's type size", async ({ page }) => {
+test("the key with its legend stands before Tuning, and Export reads at the sheet's type size", async ({ page }) => {
   await page.goto(`/?view=local&node=${generator}`);
   await page.locator(".local-placed").waitFor();
+  await expectShownInKey(page, page.locator("#local-legend"));
+  const order = await keyPanel(page).evaluate(panel =>
+    panel.compareDocumentPosition(document.getElementById("frame-sheet")!) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(order, "Tuning follows the key").toBeTruthy();
   await openTuning(page);
-  await expect(page.locator("#local-legend")).toBeVisible();
-  const order = await page.locator("#map-legend").evaluate(legend =>
-    legend.compareDocumentPosition(document.querySelector(".sidebar-details")!) & Node.DOCUMENT_POSITION_FOLLOWING);
-  expect(order, "Tuning follows the legend").toBeTruthy();
   const exportButton = page.getByRole("button", { name: "Export layout settings", exact: true });
   await exportButton.scrollIntoViewIfNeeded();
   await expect(exportButton).toBeVisible();

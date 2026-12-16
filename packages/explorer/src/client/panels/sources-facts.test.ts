@@ -293,5 +293,35 @@ describe("whether a file was read", () => {
     const { reach } = factsWithTotal(graph, { references: 0 });
     expect(reach.unsupported.map(entry => entry.path).sort()).toEqual(files.filter(each => unsupportedReason(each) !== null).map(each => each.codePath).sort());
     expect(reach.unsupported.map(entry => entry.path).sort()).toEqual(["LICENSE", "Schema.xsd", "ci.yml"]);
+    expect(factsWithTotal(graph, { references: 0 }).stops.groups).toEqual([
+      expect.objectContaining({
+        reason: "unsupported",
+        label: "Unsupported",
+        count: 3
+      })
+    ]);
+  });
+
+  it("formats no-list CLI scan left-out reasons for Git ignore rules and configuration exclude", () => {
+    expect(scanLeftOutWords({ reason: "git ignore", count: 14 })).toEqual({
+      row: "left-out-git-ignore",
+      label: "Left out by Git ignore rules",
+      value: "14 files left out"
+    });
+    expect(scanLeftOutWords({ reason: "git ignore, folders not looked inside", count: 2 })).toEqual({
+      row: "left-out-git-ignore-folders",
+      label: "Left out by Git ignore rules",
+      value: "2 folders left out whole, not looked inside"
+    });
+    expect(scanLeftOutWords({ reason: "configuration exclude", count: 1 })).toEqual({
+      row: "left-out-config-exclude",
+      label: "Left out by configuration exclude",
+      value: "1 file left out"
+    });
+    expect(scanLeftOutWords({ reason: "configuration exclude, folders not looked inside", count: 3 })).toEqual({
+      row: "left-out-config-exclude-folders",
+      label: "Left out by configuration exclude",
+      value: "3 folders left out whole, not looked inside"
+    });
   });
 });

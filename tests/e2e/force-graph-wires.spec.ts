@@ -3,7 +3,8 @@ import type { InstancedMesh, Vector3, Scene, Camera, PerspectiveCamera, WebGLRen
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { clearStroke, engineActivity, observeGraph, referenceWire, renderedLinks, renderedNodes } from "./force-graph-observation";
-import { pathAddress } from "./search-bar";
+import { pathLink } from "./link-state";
+import { closeTuning, openTuning } from "./shell-nav";
 import { AT_READING_SIZE } from "./still-picture";
 
 type WireIsolation = { wire: InstancedMesh; setEnds(start: Vector3, end: Vector3): void; restore(): void };
@@ -155,7 +156,7 @@ for (const [base, subject] of [["/", "packages/generator/src/generator.ts"], ["/
     for (let i = 1; i < counts.length; i++) expect(byCount.get(counts[i])!).toBeGreaterThanOrEqual(byCount.get(counts[i - 1])! - 0.00001);
     expect(byCount.get(counts[counts.length - 1])!).toBeGreaterThan(1.2 * byCount.get(1)!);
 
-    await page.getByText("Tuning", { exact: true }).click();
+    await openTuning(page);
     const slider = page.getByRole("slider", { name: /Wire Thickness/ });
     await expect(slider).toHaveValue("1");
     const before = await renderedNodes(page);
@@ -181,6 +182,8 @@ for (const [base, subject] of [["/", "packages/generator/src/generator.ts"], ["/
     await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
 
     // Exercise ordinary zoom: weights and actual endpoints survive camera motion without waking the layout.
+    // The sheet is closed first: it stands over the picture, and a wheel over it would scroll the sheet.
+    await closeTuning(page);
     await page.mouse.move(900, 450);
     await page.mouse.wheel(0, -400);
     await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === subject)!.screenRadius)
@@ -197,7 +200,7 @@ test("node and wire resistance controls are independent, preserve placement, and
   await observeGraph(page); await seedSizing(page);
   await page.goto("/samples/estate/?view=local&mode=3d&node=Portal/Services/GatewayClient.cs");
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   await page.mouse.move(5, 5);
   const nodeSlider = page.getByRole("slider", { name: /Node Zoom Resistance/ });
   const wireSlider = page.getByRole("slider", { name: /Wire Zoom Resistance/ });
@@ -255,7 +258,7 @@ for (const dpr of [1, 2]) {
       await seedSizing(page);
       await page.goto("/samples/estate/?view=local&mode=3d&node=Portal/Services/GatewayClient.cs");
       await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
-      await page.getByText("Tuning", { exact: true }).click();
+      await openTuning(page);
       const slider = page.getByRole("slider", { name: /Wire Thickness/ });
       await slider.focus();
       for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowRight");
@@ -314,7 +317,7 @@ for (const dpr of [1, 2]) {
       await observeGraph(page); await seedSizing(page);
       await page.goto("/samples/estate/?view=local&mode=3d&node=Portal/Services/GatewayClient.cs");
       await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
-      await page.getByText("Tuning", { exact: true }).click();
+      await openTuning(page);
       await setSlider(page.getByRole("slider", { name: /Wire Thickness/ }), 4);
       await expect.poll(async () => Math.min(...(await renderedLinks(page)).filter(link => link.count === 1).map(link => link.width))).toBe(4);
       const pictures = new Map<number, Awaited<ReturnType<typeof resistancePixels>>>();
@@ -394,7 +397,7 @@ test("a path's wires are drawn at full strength and double width, and the key sa
   await page.setViewportSize({ width: 1280, height: 800 });
   await observeGraph(page); await seedSizing(page);
   // The estate's route from IPaymentHub.cs to GatewayClient.cs, as the 2D path spec walks it: four files, three hops.
-  await page.goto(pathAddress("/samples/estate/", "Contracts/IPaymentHub.cs", { kind: "file", nodeId: "Portal/Services/GatewayClient.cs" }, "Contracts/IPaymentHub.cs", { perspective: "3d" }));
+  await page.goto(pathLink("/samples/estate/", "Contracts/IPaymentHub.cs", "Portal/Services/GatewayClient.cs", { start: "room" }));
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   await page.mouse.move(5, 5);
   const links = (await renderedLinks(page)).filter(link => link.visible && referenceWire(link));

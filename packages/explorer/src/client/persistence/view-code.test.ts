@@ -1,7 +1,7 @@
 import { compressToEncodedURIComponent } from "lz-string";
 import { describe, expect, it } from "vitest";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT, decompressSnapshot, type UrlStateSnapshot } from "./compressed-url-state";
+import { packLink, type Format4Payload } from "./link-format";
 import {
   encodeViewCode,
   EXPLORER_QUERY_KEYS,
@@ -11,33 +11,36 @@ import {
   isValidCompressedSnapshot,
   mergeExplorerSearchParams,
   parseHashParams,
+  readCompressedPayload,
   readLocationParam,
+  SNAPSHOT_VERSION,
   VIEW_CODE_PREFIX
 } from "./view-code";
 
-const richSnapshot: UrlStateSnapshot = {
-  ...DEFAULT_SNAPSHOT,
-  view: "map",
-  perspective: "3d",
-  spatialLayout: "structure",
-  selectedNodeId: "packages/explorer/src/client/index.ts",
-  openDirectories: new Set(["packages/explorer/src/client"]),
-  worldMap: { pinned: { kind: "piece", id: "explorer" }, under: true, connections: false }
+const richPayload: Omit<Format4Payload, "v"> = {
+  ask: {
+    subject: "packages/explorer/src/client/index.ts",
+    held: ["packages/explorer/src/client/", "system:explorer"],
+    builtOn: true
+  },
+  start: { picture: "room", arranged: "structure" },
+  look: { connections: { world: false } }
 };
 
 describe("view-code codec", () => {
-  it("prefixes compressed snapshots with ld: without introducing a second format or double-prefixing", () => {
-    const compressed = compressSnapshot(richSnapshot);
+  it("prefixes packed links with ld: without introducing a second format or double-prefixing", () => {
+    const compressed = packLink(richPayload);
+    expect(SNAPSHOT_VERSION).toBe(4);
     expect(VIEW_CODE_PREFIX).toBe("ld:");
     expect(encodeViewCode(compressed)).toBe(`ld:${compressed}`);
     expect(encodeViewCode(`ld:${compressed}`)).toBe(`ld:${compressed}`);
     expect(encodeViewCode(`  LD:${compressed}  `)).toBe(`ld:${compressed}`);
   });
 
-  it("validates genuine compressed snapshots and rejects ordinary words, paths, and corrupted strings", () => {
-    const valid = compressSnapshot(richSnapshot);
+  it("validates genuine format-4 links and rejects ordinary words, paths, and corrupted strings", () => {
+    const valid = packLink(richPayload);
     expect(isValidCompressedSnapshot(valid)).toBe(true);
-    expect(isValidCompressedSnapshot(compressSnapshot(DEFAULT_SNAPSHOT))).toBe(true);
+    expect(isValidCompressedSnapshot(packLink({ ask: {}, start: { picture: "cards" } }))).toBe(true);
 
     const nonSnapshots = [
       "",
@@ -51,7 +54,7 @@ describe("view-code codec", () => {
       "N4Ig",
       "not-a-valid-snapshot",
       "{}",
-      '{"v":3}',
+      '{"v":4}',
       "1234567890"
     ];
     for (const sample of nonSnapshots) {
@@ -59,19 +62,19 @@ describe("view-code codec", () => {
     }
   });
 
-  it("refuses unsupported versions in pasted codes, links and search input", () => {
-    for (const v of [undefined, "3", -1, 0, 1, 2, 2.5, 4]) {
-      const compressed = compressToEncodedURIComponent(JSON.stringify({ v, n: "elsewhere.ts" }));
+  it("refuses unsupported versions including format 3 in pasted codes, links, and search input", () => {
+    for (const v of [undefined, "4", -1, 0, 1, 2, 3, 3.5, 5]) {
+      const compressed = compressToEncodedURIComponent(JSON.stringify({ v, ask: {}, start: { picture: "cards" } }));
       expect(isValidCompressedSnapshot(compressed)).toBe(false);
+      expect(readCompressedPayload(compressed)).toBeNull();
       for (const input of [compressed, `ld:${compressed}`, `?s=${compressed}`, `#s=${compressed}`]) {
         expect(extractCompressedFromInput(input)).toBeNull();
       }
-      expect(decompressSnapshot(compressed)).toEqual(DEFAULT_SNAPSHOT);
     }
   });
 
-  it("extracts compressed snapshots from ld: view codes, full/relative URLs (?s= and #s=), and bare snapshots", () => {
-    const compressed = compressSnapshot(richSnapshot);
+  it("extracts packed links from ld: view codes, full/relative URLs (?s= and #s=), and bare codes", () => {
+    const compressed = packLink(richPayload);
     const code = encodeViewCode(compressed);
 
     // View codes (case-insensitive prefix, whitespace, angle brackets)
@@ -95,26 +98,22 @@ describe("view-code codec", () => {
     expect(extractCompressedFromInput(`#s=${compressed}`)).toBe(compressed);
     expect(extractCompressedFromInput(`#?s=${compressed}`)).toBe(compressed);
 
-    // Bare compressed snapshot
+    // Bare packed link
     expect(extractCompressedFromInput(compressed)).toBe(compressed);
 
-    // Round-trips cleanly back to the original snapshot
+    // Round-trips cleanly back to the original Format 4 payload
     const extracted = extractCompressedFromInput(code);
     expect(extracted).not.toBeNull();
-    expect(decompressSnapshot(extracted!)).toMatchObject({
-      view: "map",
-      perspective: "3d",
-      spatialLayout: "structure",
-      selectedNodeId: "packages/explorer/src/client/index.ts",
-      worldMap: { pinned: { kind: "piece", id: "explorer" }, under: true, connections: false }
-    });
+    expect(readCompressedPayload(extracted!)).toEqual({ v: 4, ...richPayload });
   });
 
   it("restores literal + signs in unencoded ?s= and #s= URLs", () => {
-    // Build a snapshot whose lz-string output contains `+`
     let compressedWithPlus = "";
     for (let i = 0; i < 64; i++) {
-      const candidate = compressSnapshot({ ...richSnapshot, selectedNodeId: `packages/pkg-${i}/src/file-${i}.ts` });
+      const candidate = packLink({
+        ...richPayload,
+        ask: { ...richPayload.ask, subject: `packages/pkg-${i}/src/file-${i}.ts` }
+      });
       if (candidate.includes("+")) {
         compressedWithPlus = candidate;
         break;

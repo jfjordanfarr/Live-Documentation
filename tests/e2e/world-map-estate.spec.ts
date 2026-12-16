@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { describeFaults, outlines, overlapsAmong, textBoxes, textOverShapes, truncations, type TextBox } from "./design-audit";
-import { currentSnapshot } from "./search-bar";
+import { boardAddress, linkOf } from "./link-state";
+import { expectSubject, setDisplay } from "./shell-nav";
 import { LOCAL_MAP, localMapStill } from "./still-picture";
 
 
@@ -307,10 +308,12 @@ test.describe("The estate on the World Map", () => {
     await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "hub" });
     await expect(clearPinsBtn).toHaveCount(0);
 
-    // Clicking empty board canvas clears all remaining pins cleanly.
+    // Clicking empty board canvas leaves held pins intact (clearing transient focus only); Escape clears explicitly.
     const worldSvgBox = await page.locator("#view-world svg.world-svg").boundingBox();
     expect(worldSvgBox).not.toBeNull();
     await page.mouse.click(worldSvgBox!.x + worldSvgBox!.width - 36, worldSvgBox!.y + 120);
+    await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "piece", id: "hub" });
+    await page.keyboard.press("Escape");
     await expect.poll(() => page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
     await expect.poll(drawn).toEqual([]);
 
@@ -398,12 +401,12 @@ test.describe("The estate on the World Map", () => {
     await expect(page.getByRole("button", { name: "2D", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".perspective-controls").getByRole("button", { name: "Flow", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".perspective-controls").getByRole("button", { name: "Structure", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "false");
-    const snapshot = currentSnapshot(page);
-    expect(snapshot.perspective).toBe("2d");
-    expect(snapshot.localLayout).toBe("flow");
-    expect(snapshot.selectedNodeId).toBe("Gateway/Controllers/PaymentsController.cs");
-    expect([...snapshot.openDirectories]).toEqual([]);
-    expect(snapshot.pinSet.entries).toEqual([{ nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Post" }]);
+    const snapshot = linkOf(page);
+    expect(snapshot.picture).toBe("cards");
+    expect(snapshot.cards).toBe("flow");
+    expect(snapshot.subject).toBe("Gateway/Controllers/PaymentsController.cs");
+    expect([...snapshot.openFolders]).toEqual([]);
+    expect(snapshot.pins).toEqual(["Gateway/Controllers/PaymentsController.cs#Post"]);
     const postRow = page.locator('#view-map .node-card[data-id="Gateway/Controllers/PaymentsController.cs"] .symbol-row[data-symbol="Post"]');
     await expect(postRow).toHaveCount(1);
     await expect(postRow.getByRole("button", { name: "Unpin Post in PaymentsController.cs", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -416,7 +419,7 @@ test.describe("The estate on the World Map", () => {
     await expect(page.locator("#view-world.active")).toBeVisible();
     await page.goForward();
     await expect(page.locator("#view-map.active")).toBeVisible();
-    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Post" }]);
+    expect(linkOf(page).pins).toEqual(["Gateway/Controllers/PaymentsController.cs#Post"]);
 
     // 2. Double-clicking a standalone SQL procedure door enters 2D Flow pinned to dbo.usp_PostPayment.
     await page.goBack();
@@ -427,10 +430,10 @@ test.describe("The estate on the World Map", () => {
     await page.mouse.dblclick(procPt![0], procPt![1]);
     await expect(page.locator("#view-map.active")).toBeVisible();
     await localMapStill(page);
-    const procSnapshot = currentSnapshot(page);
-    expect(procSnapshot.perspective).toBe("2d");
-    expect(procSnapshot.localLayout).toBe("flow");
-    expect(procSnapshot.pinSet.entries).toEqual([{ nodeId: "Database/SqlServer/dbo.usp_PostPayment.sql", symbol: "dbo.usp_PostPayment" }]);
+    const procSnapshot = linkOf(page);
+    expect(procSnapshot.picture).toBe("cards");
+    expect(procSnapshot.cards).toBe("flow");
+    expect(procSnapshot.pins).toEqual(["Database/SqlServer/dbo.usp_PostPayment.sql#dbo.usp_PostPayment"]);
     await expect(page.locator('#view-map .node-card[data-id="PaymentService/Data/PaymentsContext.cs"]')).toHaveCount(1);
 
     // 3. Clicking a served WCF service-contract door in a pinned piece panel resolves to the real C# service class.
@@ -442,7 +445,7 @@ test.describe("The estate on the World Map", () => {
     await wcfLink.click();
     await expect(page.locator("#view-map.active")).toBeVisible();
     await localMapStill(page);
-    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: "Hub/PaymentHub.cs", symbol: "PaymentHub" }]);
+    expect(linkOf(page).pins).toEqual(["Hub/PaymentHub.cs#PaymentHub"]);
     await page.goBack();
     await expect(page.locator("#view-world.active")).toBeVisible();
   });
@@ -460,14 +463,14 @@ test.describe("The estate on the World Map", () => {
     await page.locator('#view-world .world-evidence a[data-open="hub"]').click();
     await expect(page.locator("#view-map.active")).toBeVisible();
     await expect(page.locator('#view-map .local-directory-label[data-directory="Hub"]')).toHaveCount(1);
-    await expect(page.locator("#context-name")).toHaveText("Hub");
+    await expectSubject(page, "Hub");
 
-    const snapshot = currentSnapshot(page);
-    expect(snapshot.view).toBe("map");
-    expect(snapshot.perspective).toBe("2d");
-    expect([...snapshot.openDirectories]).toEqual(["Hub"]);
-    expect(snapshot.pinSet.entries).toEqual([]);
-    expect(snapshot.selectedNodeId).toBeNull();
+    const snapshot = linkOf(page);
+    expect(snapshot.place).toBe("map");
+    expect(snapshot.picture).toBe("cards");
+    expect([...snapshot.openFolders]).toEqual(["Hub/"]);
+    expect(snapshot.pins).toEqual([]);
+    expect(snapshot.subject).toBeNull();
 
     // Back returns cleanly to the World Map (still with Show connections Off); Forward returns to Hub.
     await page.goBack();
@@ -576,9 +579,9 @@ test.describe("The estate on the World Map", () => {
     await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
     await expect(page.getByRole("button", { name: "2D", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator(".perspective-controls").getByRole("button", { name: "Flow", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true");
-    const postSnap = currentSnapshot(page);
-    expect(postSnap.selectedNodeId).toBe("Portal/Controllers/PaymentsController.cs");
-    expect(postSnap.pinSet.entries).toEqual([{ nodeId: "Portal/Controllers/PaymentsController.cs", symbol: "Post" }]);
+    const postSnap = linkOf(page);
+    expect(postSnap.subject).toBe("Portal/Controllers/PaymentsController.cs");
+    expect(postSnap.pins).toEqual(["Portal/Controllers/PaymentsController.cs#Post"]);
     const postRow = page.locator('#view-map .node-card[data-id="Portal/Controllers/PaymentsController.cs"] .symbol-row[data-symbol="Post"]');
     await expect(postRow.getByRole("button", { name: "Unpin Post in PaymentsController.cs", exact: true })).toHaveAttribute("aria-pressed", "true");
 
@@ -592,7 +595,7 @@ test.describe("The estate on the World Map", () => {
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await localMapStill(page);
     await expect(page.locator("#pin-tray-count")).toHaveText("1 pin");
-    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: "Portal/Controllers/PaymentsController.cs", symbol: "Get" }]);
+    expect(linkOf(page).pins).toEqual(["Portal/Controllers/PaymentsController.cs#Get"]);
   });
 
   test("clicking a piece's lower footprint selects the piece rather than its enclosing region, and toolbar buttons show accessible visible tooltips", async ({ page }) => {
@@ -654,9 +657,9 @@ test.describe("The estate on the World Map", () => {
     await page.locator("#view-world .world-tools").getByRole("button", { name: "Built on", exact: true }).click();
     await page.evaluate(() => window.__worldMap!.pin("piece", "payments"));
 
-    await expect.poll(() => currentSnapshot(page).worldMap).toEqual({
-      pinned: { kind: "piece", id: "payments" },
-      under: true,
+    await expect.poll(() => linkOf(page).board).toEqual({
+      pinned: boardAddress("piece", "payments"),
+      builtOn: true,
       connections: false
     });
     const sharedUrl = page.url();
@@ -695,13 +698,13 @@ test.describe("The estate on the World Map", () => {
     // Wire pin also round-trips cleanly in ?s=.
     const roadId = await page.evaluate(() => window.__worldMap!.roads().find((id) => id.startsWith("gateway>hub:"))!);
     await page.evaluate((id) => window.__worldMap!.pin("road", id), roadId);
-    await expect.poll(() => currentSnapshot(page).worldMap?.pinned).toEqual({ kind: "road", id: roadId });
+    await expect.poll(() => linkOf(page).board?.pinned).toEqual(boardAddress("road", roadId));
     await page.reload();
     await page.waitForFunction(() => window.__worldMap?.ready === true, null, { timeout: 20_000 });
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "road", id: roadId });
   });
 
-  test("2D Local Map sidebar stats line shows honest filtered counts when Display filters are unchecked and stays clean when all are checked", async ({ page }) => {
+  test("the 2D Local Map's line of counts shows honest filtered counts when Display filters are unchecked and stays clean when all are checked", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/?view=local&mode=2d&dir=packages/explorer/src/client");
     await page.locator("#map-container .branch-mode").waitFor({ timeout: 30_000 });
@@ -712,22 +715,22 @@ test.describe("The estate on the World Map", () => {
     await expect(stats).not.toContainText("shown");
 
     // Unchecking Show Code displays "· X of Y files shown" matching 3D phrasing.
-    await page.locator("#filter-toggle-code").uncheck();
+    await setDisplay(page, "code", false);
     await expect(stats).toHaveText(/· [\d,]+ of [\d,]+ files shown$/u);
 
     // Unchecking all file kinds except Show Docs displays "· X of Y documents shown" matching 3D docs-only mode.
-    await page.locator("#filter-toggle-tests").uncheck();
-    await page.locator("#filter-toggle-assets").uncheck();
-    await page.locator("#filter-toggle-unsupported").uncheck();
+    await setDisplay(page, "tests", false);
+    await setDisplay(page, "assets", false);
+    await setDisplay(page, "unsupported", false);
     await expect(stats).toHaveText(/· [1-9][\d,]* of [1-9][\d,]* documents? shown$/u);
 
     // Unchecking Show Docs too (all 5 off) shows "· 0 of Y files shown".
-    await page.locator("#filter-toggle-docs").uncheck();
+    await setDisplay(page, "docs", false);
     await expect(stats).toHaveText(/· 0 of [\d,]+ files shown$/u);
 
     // Re-checking all 5 restores the clean default footer.
-    for (const id of ["code", "tests", "assets", "docs", "unsupported"]) {
-      await page.locator(`#filter-toggle-${id}`).check();
+    for (const kind of ["code", "tests", "assets", "docs", "unsupported"] as const) {
+      await setDisplay(page, kind, true);
     }
     await expect(stats).not.toContainText("shown");
   });

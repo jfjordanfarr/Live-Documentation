@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+
+import type { HeldList } from "../views/held-list";
+import { INTERNAL_SYMBOL } from "../views/pin-state";
+import { describeCompareControl, pinTrayRows, shouldShowPinTray, type PinTrayCompareCandidate } from "./pin-tray";
+
+describe("pinTrayRows", () => {
+  const mixedList: HeldList = {
+    things: [
+      { kind: "folder", path: "" },
+      { kind: "file", path: "src/app.ts" },
+      { kind: "system", name: "gateway" },
+      { kind: "internals", path: "src/app.ts" },
+      { kind: "row", path: "src/Orders.cs", row: "Get(string)" },
+      { from: { kind: "system", name: "portal" }, to: { kind: "door", name: "gateway.POST api/pay" }, kind: "contract" },
+      { kind: "folder", path: "src/api" }
+    ]
+  };
+  const names = (path: string): string | undefined => (path === "src/app.ts" ? "app.ts" : undefined);
+
+  it("projects both Local Map and World Map holds newest-first, grouping Local Map items ahead of World Map items on Local Map", () => {
+    const rows = pinTrayRows(mixedList, names, "Live-Documentation", "map");
+
+    expect(rows.map(r => r.key)).toEqual([
+      "src/api/",
+      "src/Orders.cs#Get(string)",
+      "internals:src/app.ts",
+      "src/app.ts",
+      ".",
+      "system:portal -> door:gateway.POST api/pay -> contract",
+      "system:gateway"
+    ]);
+    expect(rows[0]).toMatchObject({ name: "api", context: "src/api", description: "directory src/api", scale: "map", isBoard: false, isDirectory: true, copyDirectory: "src/api" });
+    expect(rows[1]).toMatchObject({ name: "Get(string)", context: "src/Orders.cs", description: "Get(string) in src/Orders.cs", scale: "map", isBoard: false, symbol: "Get(string)", copyFile: "src/Orders.cs", copySymbol: "Get(string)" });
+    expect(rows[2]).toMatchObject({ name: "Internals", context: "src/app.ts", description: "Internals in src/app.ts", scale: "map", isBoard: false, symbol: "Internals", copyFile: "src/app.ts", copySymbol: INTERNAL_SYMBOL });
+    expect(rows[3]).toMatchObject({ name: "app.ts", context: "src/app.ts", description: "src/app.ts", scale: "map", isBoard: false, symbol: null, copyFile: "src/app.ts" });
+    expect(rows[3].copySymbol).toBeUndefined();
+    expect(rows[4]).toMatchObject({ name: "Live-Documentation", context: "Directory", description: "directory Live-Documentation", scale: "map", isBoard: false, isDirectory: true, copyDirectory: "" });
+    expect(rows[5]).toMatchObject({ scale: "world", isBoard: true, isDirectory: false });
+    expect(rows[5].copyFile).toBeUndefined();
+    expect(rows[6]).toMatchObject({ name: "gateway", context: "System", scale: "world", isBoard: true, isDirectory: false });
+    expect(rows[6].copyFile).toBeUndefined();
+  });
+
+  it("puts World Map holds ahead of Local Map holds when the active scale is World Map", () => {
+    const rows = pinTrayRows(mixedList, names, "Live-Documentation", "world");
+    expect(rows.map(r => r.key)).toEqual([
+      "system:portal -> door:gateway.POST api/pay -> contract",
+      "system:gateway",
+      "src/api/",
+      "src/Orders.cs#Get(string)",
+      "internals:src/app.ts",
+      "src/app.ts",
+      "."
+    ]);
+    expect(rows.slice(0, 2).every(r => r.scale === "world" && r.isBoard)).toBe(true);
+    expect(rows.slice(2).every(r => r.scale === "map" && !r.isBoard)).toBe(true);
+  });
+
+  it("reports pin tray visibility for both Local Map and World Map views", () => {
+    expect(shouldShowPinTray("map")).toBe(true);
+    expect(shouldShowPinTray("world")).toBe(true);
+    expect(shouldShowPinTray("sources")).toBe(false);
+  });
+
+  it("describes #pin-tray-compare-btn cleanly for zero, one, and multiple eligible pairs", () => {
+    expect(describeCompareControl([])).toEqual({ visible: false, hasMenu: false, description: "" });
+    const first: PinTrayCompareCandidate = {
+      sourceId: "Portal/Controllers/PaymentsController.cs",
+      targetId: "Portal/App_Code/Globals.cs",
+      targetAddress: "Portal/App_Code/Globals.cs#PaymentsEnabled",
+      symbols: ["Post", "Get"],
+      rowAddresses: [
+        "Portal/Controllers/PaymentsController.cs#Post",
+        "Portal/Controllers/PaymentsController.cs#Get"
+      ],
+      label: "Compare Post and Get with Globals.cs · PaymentsEnabled",
+      targetLabel: "Globals.cs · PaymentsEnabled"
+    };
+    expect(describeCompareControl([first])).toEqual({
+      visible: true,
+      hasMenu: false,
+      description: first.label
+    });
+    const second: PinTrayCompareCandidate = {
+      ...first,
+      targetId: "Portal/Services/GatewayClient.cs",
+      targetAddress: "Portal/Services/GatewayClient.cs",
+      label: "Compare Post and Get with GatewayClient.cs",
+      targetLabel: "GatewayClient.cs"
+    };
+    expect(describeCompareControl([first, second])).toEqual({
+      visible: true,
+      hasMenu: true,
+      description: "Choose among 2 row comparisons (Globals.cs · PaymentsEnabled, GatewayClient.cs)"
+    });
+  });
+});

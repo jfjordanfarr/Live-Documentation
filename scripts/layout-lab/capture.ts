@@ -437,8 +437,7 @@ function readCapture(page: Page): Promise<PageCapture & { titleChecks: TitleChec
           result.pre = JSON.parse(JSON.stringify(pretext.prepareWithSegments(element.textContent ?? "", font.font,
             { whiteSpace: "pre-wrap", letterSpacing: font.letterSpacing })));
         } else if (items.some(item => item.text.trim())) {
-          const serialized = JSON.parse(JSON.stringify(pretext.prepareRichInline(items))) as PreparedRichInline
-            & { items: Array<{ prepared: PreparedTextWithSegments } | null> };
+          const serialized = JSON.parse(JSON.stringify(pretext.prepareRichInline(items))) as NonNullable<ReadingFlow["inline"]>;
           // Normal prose lets an over-wide word overflow; names with break-word may split it.
           // Pretext supplies emergency grapheme breaks by default, so remove those where CSS does not.
           if (style.overflowWrap === "normal" && style.wordBreak === "normal") {

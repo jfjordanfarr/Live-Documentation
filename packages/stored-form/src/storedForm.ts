@@ -121,6 +121,19 @@ export interface StoredSymbol {
   openings?: StoredBinding[];
   /** The contracts the symbol declares without serving them (a WCF `[ServiceContract]`): the doc's `Contract:` lines. Present only when there is one. */
   contracts?: StoredBinding[];
+  /**
+   * The names of what holds the symbol inside its file, outermost first and joined by `.` (`Order` for a property of the
+   * class `Order`): the doc's `Owner:` line. Written only on a symbol whose name another symbol of the file has, where it
+   * can tell the two apart without their order (layout 5, 2026-12-16). Never empty.
+   */
+  owner?: string;
+  /**
+   * The symbol's parameter list reduced to type names and their shape, with its own type parameters before it
+   * (`<T>(string,List<int>)`): the doc's `Parameter Types:` line. Written only on a symbol whose name another symbol of
+   * the file has. It is never source text: no parameter name, default, literal value, inline member or module path, and
+   * never a hash of any of them (layout 5, 2026-12-16). Never empty.
+   */
+  reducedParameters?: string;
   references: StoredReference[];
   sections: { title: string; body: string[] }[];
   /**
@@ -217,7 +230,7 @@ export interface Scan {
 export const SIGNATURE = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** The layout's version, written in the head; a reader refuses any other. */
-export const LAYOUT_VERSION = 4;
+export const LAYOUT_VERSION = 5;
 
 /** Files per section of records. */
 export const CHUNK = 256;
@@ -375,7 +388,8 @@ function walkType(c: Codec, t: StoredType | undefined): StoredType {
 
 function walkSymbol(c: Codec, s: StoredSymbol | undefined): StoredSymbol {
   const name = c.str(s?.name, `a symbol's name`);
-  const bits = c.bits(s && (+(s.slug !== undefined) | (+(s.sourceLine !== undefined) << 1) | (+(s.openings !== undefined) << 2) | (+(s.contracts !== undefined) << 3)), 0b1111, `a symbol`);
+  const bits = c.bits(s && (+(s.slug !== undefined) | (+(s.sourceLine !== undefined) << 1) | (+(s.openings !== undefined) << 2) | (+(s.contracts !== undefined) << 3)
+    | (+(s.owner !== undefined) << 4) | (+(s.reducedParameters !== undefined) << 5)), 0b111111, `a symbol`);
   const symbol: StoredSymbol = { name, kind: "", flags: [], references: [], sections: [], documentation: [] };
   if (bits & 1) symbol.slug = c.anchor(s?.slug, `a symbol's slug`);
   symbol.kind = c.str(s?.kind, `a symbol's kind`);
@@ -388,6 +402,14 @@ function walkSymbol(c: Codec, s: StoredSymbol | undefined): StoredSymbol {
   const binding = (b: StoredBinding | undefined, what: string): StoredBinding => ({ name: c.str(b?.name, `${what}'s name`), kind: c.str(b?.kind, `${what}'s kind`) });
   if (bits & 4) symbol.openings = c.list(s?.openings, `a symbol's openings`, (b) => binding(b, `an opening`));
   if (bits & 8) symbol.contracts = c.list(s?.contracts, `a symbol's contracts`, (b) => binding(b, `a contract`));
+  if (bits & 16) {
+    symbol.owner = c.str(s?.owner, `a symbol's owner`);
+    if (symbol.owner === "") refuse(`a symbol's owner is marked and empty`);
+  }
+  if (bits & 32) {
+    symbol.reducedParameters = c.str(s?.reducedParameters, `a symbol's reduced parameters`);
+    if (symbol.reducedParameters === "") refuse(`a symbol's reduced parameters are marked and empty`);
+  }
   symbol.references = c.list(s?.references, `a symbol's references`, (r) => {
     const role = c.num(r && ROLES.indexOf(r.role), `a reference's role`);
     if (role < 0 || role >= ROLES.length) refuse(`a reference's role is not one the layout names`);
@@ -1391,6 +1413,8 @@ function symbolText(s: StoredSymbol): unknown {
     sourceLine: s.sourceLine,
     openings: s.openings?.map((b) => ({ name: b.name, kind: b.kind })),
     contracts: s.contracts?.map((b) => ({ name: b.name, kind: b.kind })),
+    owner: s.owner,
+    reducedParameters: s.reducedParameters,
     references: s.references.map((r) => (r.role === "Parameters" ? { role: r.role, parameters: r.parameters.map((x) => ({ name: x.name, types: x.types.map(typeText) })) } : { role: r.role, types: r.types.map(typeText) })),
     sections: s.sections.map((x) => ({ title: x.title, body: x.body })),
     documentation: s.documentation.map((d) => ({ name: d.name, element: d.element, to: d.to, toSymbol: d.toSymbol }))
@@ -1772,6 +1796,10 @@ export interface GraphSymbol {
   sourceLine?: number;
   openings?: StoredBinding[];
   contracts?: StoredBinding[];
+  /** What holds the symbol inside its file (`StoredSymbol.owner`); present only where the scan keeps it. */
+  owner?: string;
+  /** The symbol's reduced parameter list (`StoredSymbol.reducedParameters`); present only where the scan keeps it. */
+  reducedParameters?: string;
   references: StoredReference[];
   sections: { title: string; body: string[] }[];
 }
@@ -1973,6 +2001,8 @@ function graphFileOf(f: StoredFile, index: Map<string, number>, paths: readonly 
       ...(s.sourceLine !== undefined ? { sourceLine: s.sourceLine } : {}),
       ...(s.openings !== undefined ? { openings: s.openings } : {}),
       ...(s.contracts !== undefined ? { contracts: s.contracts } : {}),
+      ...(s.owner !== undefined ? { owner: s.owner } : {}),
+      ...(s.reducedParameters !== undefined ? { reducedParameters: s.reducedParameters } : {}),
       references: s.references,
       sections: s.sections
     });

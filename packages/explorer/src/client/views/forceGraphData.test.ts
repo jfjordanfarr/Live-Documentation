@@ -65,7 +65,7 @@ it("in the structure layout, hangs everything drawn from its directory and every
   expect(data.nodes.filter(file => file.directoryPath !== undefined).map(file => file.directoryPath).sort()).toEqual(["", "a", "a/nested", "deep/chain", "docs"]);
   expect(hub("deep")).toBeUndefined();
   expect(hub("deep/chain")).toMatchObject({ name: "deep/chain", directoryFileCount: 1 });
-  expect(hub("")).toMatchObject({ name: "Scan root", directoryFileCount: 4 });
+  expect(hub("")).toMatchObject({ name: ".", directoryFileCount: 4 });
   // The document hangs from its own directory, but is not counted as a source file.
   expect(hub("a")!.directoryFileCount).toBe(2);
   expect(hub("docs")).toMatchObject({ directoryFileCount: 0 });
@@ -120,7 +120,7 @@ it("shortens a folder landmark only when the two ends still identify the file in
 });
 
 it("names a directory hub by its path and the scan root by name, counting hubs among the names a file must differ from", () => {
-  expect(labels(hub(""), hub("src/views"), file("src/views/map.ts"))).toEqual(["Scan root", "src/views", "map.ts"]);
+  expect(labels(hub(""), hub("src/views"), file("src/views/map.ts"))).toEqual([".", "src/views", "map.ts"]);
   expect(labels(hub("docs/notes"), file("docs/notes"), file("other/docs/notes"))).toEqual(["docs/notes", "docs/notes", "other/docs/notes"]);
 });
 
@@ -231,4 +231,10 @@ it("preserves direction and kind for first-class document links without flipping
   const rootHub = data.nodes.find(n => n.id === directoryNodeId(""));
   expect(docsHub?.directoryFileCount).toBe(0);
   expect(rootHub?.directoryFileCount).toBe(1);
+});
+
+it("names the root without changing its directory address", () => {
+  const data = spatialGraphOf(graph(), () => true, [], "structure", "Portal");
+  expect(labelNamesOf(data.nodes).get(directoryNodeId(""))).toBe("Portal");
+  expect(data.nodes.find(n => n.directoryPath === "")?.codeRelativePath).toBe("");
 });

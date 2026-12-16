@@ -4,15 +4,56 @@ Live Documentation is built for environments that need offline, auditable toolin
 
 ## No network access
 
-The generator, the CLI and the static-site builder open no sockets. They read source files, write markdown, and write a folder of static files. The Explorer page, once served, reads only the site it was loaded from: its own script and styles, its bundled data and its history. Its Content-Security-Policy refuses every other request, whatever a doc, an address or the page's own code asks for. A doc's raw HTML is shown as text, never run. An image written in a doc is shown as a link to the image and is never fetched. The `?data=` parameter must name a path on the page's own site. Every library the page uses, the force graph's included, is bundled into it at build time. A link to a web page written in a doc opens only when someone clicks it.
+The generator, the CLI and the static-site builder open no sockets. They read source files, write markdown, and write a folder of static files. The Explorer page, once served, reads only the site it was loaded from: its own script and styles, its bundled data and its history. Its Content-Security-Policy refuses every other request, whatever a doc, an address or the page's own code asks for. A doc's raw HTML is shown as text, never run. An image written in a doc is shown as a link to the image and is never fetched. The `?data=` parameter must name a path on the page's own site. Every library the page uses, the force graph's included, is bundled into it at build time. A link to a web page written in a doc opens only when someone clicks it. Only `http`, `https` and `mailto` addresses become links. Anything else a doc writes as an address, one beginning `//` included, is shown as text.
 
 There is no LLM integration, no telemetry, and no update check.
+
+## The scanned folder is read, never run
+
+A scan reads files as text. It never builds, imports or executes what it maps, and it treats the folder's own contents as untrusted. Four places need saying, because each is where a folder could otherwise reach past its text.
+
+**Git.** The command line asks the `git` program which names a repository ignores and what its commits hold, and Git can be made to start a program by the repository it is asked about. Every question the tool puts to Git therefore goes through one runner ([`gitRunner.ts`](packages/engine/src/tooling/gitRunner.ts)), which holds two things.
+
+*Only questions about what Git has stored are asked.* The runner keeps a short list of them, each in the one form the tool uses: Git's stored objects, its index, its configuration, the attributes of a path, and the names in its folders. Anything else is refused before Git is started. In particular Git is never asked to compare a file of the folder with what is committed (`git status`, `git hash-object`, a `git diff` against the folder). That comparison is where a folder's own files start a program: a filter named in `.git/config` and switched on by `.gitattributes`, the filter of a nested repository, one line of `.gitmodules` that undoes the setting which would have skipped the nested repository. Each of those was found on an invented folder after the one before it was thought to be the last, so the tool stopped guarding the question and stopped asking it. Where it needs to know whether a file stands as committed (`generate --changed`, and the history command's check before it holds a scan to the last commit), it reads the file itself and hashes it as Git would ([`gitUtils.ts`](packages/engine/src/live-docs/gitUtils.ts)). A file Git stores in another form than its bytes, as Git LFS does, is reported as not compared, because only the folder's own filter could say.
+
+*Every question is asked the same way*, with what remains set aside:
+
+| What a repository can set | What it would do | What the runner does |
+| --- | --- | --- |
+| `core.fsmonitor` in `.git/config` | Runs a named program whenever Git reads its index | Set to `false` for every call |
+| `.git/hooks/post-index-change` | Runs when Git writes an index, as the history command writes one of its own | Every call is pointed at an empty hooks folder |
+| A partial clone, or a remote that names a transport | Fetches, which can start the named transport | No call fetches, no transport is allowed, and nothing asks for credentials |
+| An option `-c` on the command | Would override the three rows above | No question may carry one. A commit is named by its whole id, so no value can be read as an option |
+
+Each way found is kept as a test that first shows the planted program running under plain Git ([`gitRunner.test.ts`](packages/engine/src/tooling/gitRunner.test.ts)), and the scan and history commands are each run whole over a repository with every one of them planted ([`scan-stays-in-its-folder.test.ts`](tests/integration/live-docs/scan-stays-in-its-folder.test.ts)). A further test fails if any other part of the product starts Git. The scanning page in the browser uses no Git at all.
+
+**Links.** A symbolic link is followed only to a place inside the folder being scanned. A link that leads anywhere else is not listed and not read, and the command says how many it met. The history command has held to the same rule for the trees it writes. Reading a scan back holds to it too: a folder's scan is read only from inside that folder, so a workspace whose output folder is a link to another project's is refused by every command that reads it. A scan you name outright with `--from-stored-form` is read wherever it lies.
+
+**Output.** A scan writes only under its output folder inside the scanned folder. A configured output folder that is absolute or climbs out is refused. So is one that is itself reached through a link.
+
+**The folder's own configuration.** A scanned folder's `.live-documentation.config.json` is read. It can choose what is scanned and what is excluded. It cannot move output outside the folder.
+
+Not covered: a file large or strange enough to make one parser slow. A scan has no time limit per file.
 
 ## Local scans and sharing
 
 When you choose a folder, a saved scan or a history file in the browser, Explorer keeps subsequent navigation out of the page address. This matters even for a page that reads all files locally. Reloading a web address can send its query string to the site. A published map with its own data supports ordinary bookmarks. The [navigation checks](tests/e2e/scanner-navigation.spec.ts) exercise the local case with synthetic files.
 
-Review a scan before sharing it. A read-only HTML copy contains the full scan, including facts outside the current view. These can include relative paths, symbol names, service addresses, documentation and links. An embedded board or history can carry additional text. View codes can name selected files and commits. Compression provides no confidentiality. See [Sharing and Exporting](docs/guides/visualizing-codebase.md#sharing-and-exporting) for ways to limit what you share.
+Review a scan before sharing it. A read-only HTML copy contains the full scan, including facts outside the current view. These can include relative paths, symbol names, service addresses, documentation and links. An embedded board or history can carry additional text. A history carries each commit's message and, unless it was built with `--no-authors`, its author's name. View codes can name selected files and commits. Compression provides no confidentiality. See [Sharing and Exporting](docs/guides/visualizing-codebase.md#sharing-and-exporting) for ways to limit what you share.
+
+A published copy takes four things from a workspace: its scan or scans, its board, the whole text of its documents, and its history. A site and a single-file copy are both made from one gathering of them ([`publishedCopy.ts`](packages/explorer/src/shared/publishedCopy.ts)), by one set of rules, and a test fails if any other part of the site builder opens a file of the workspace:
+
+- **Nothing through a link that leads out of the workspace.** That holds for the board file, each folder a board names with `From` and its scan, each document, and the history. A folder or a history reached that way is left out and the build says so. A board file or the workspace's own scan reached that way refuses the build, and nothing of the file is quoted.
+- **Documents by today's ignore rules.** A document's whole text is read from the disk when the copy is made, so it is read only where the ignore rules of that moment keep it, whatever an older scan says. The build says how many it passed over. The scan itself still names such a document, with its headings and first paragraph, until you scan again.
+- **Linked documents no further than the scan.** A document a kept file links to is carried whole only when it is a file of the scan, or when the configuration's `exclude` is what kept it out of the scan and no ignore rule covers it. `bundleExclude` trims the rest. A leave-out list passed to one scan is not recorded anywhere the builder can see: for a folder that is in both `exclude` and your list, name it in `bundleExclude` too.
+- **History.** A history built before something was left out of the scan still names it. A copy refuses a history whose last step names files that are on disk and that the scan does not hold. It reports the count and never the names.
+- **A board's folders are your word.** An estate's board may name a folder that an ignore file above it covers, as a folder of separately cloned projects does. Each named folder that holds a scan of its own is carried, and the build lists every scan it carries with its number of files. A folder's scan that lies inside the workspace's own scan is never read.
+
+A view code or link is unpacked only after the length it would unpack to has been worked out, and one that would pass about a million characters is refused.
+
+A link can carry an 8-character `scan` tag naming the scan or scans it was made on, so a page opened on a different scan can note it calmly. Nothing is decided by the tag: reading a link gives the same result whether the tag matches, differs or is absent. Because the tag is 32 bits of a hash of the whole scan (or, for an estate, of each scan's folder name and full content hash), someone who already holds everything else in a scan could test a guess about the rest at the cost of a scan per guess. Three limits keep that narrow: the tag is always 8 lower-case hexadecimal characters and never more; there is one tag for the whole copy and never one per file or per folder; and a scan's full 64-character content hash never leaves its `.fpk`.
+
+**Local extraction cache.** Command-line scans keep a local per-file cache at `<root>/cache/extraction-v1.json` (the scanning page keeps none). It ignores itself for Git and no command copies it into a scan, a published site or a single-file share. It stores what each language reader extracted from a kept file before resolution: files whose readings named a left-out path written as a path are dropped from the cache, while names that kept code writes with dots or colons (such as a namespace or module prefix spelling a left-out folder) remain in the cache as written. Pass `--no-cache` to read and write no cache.
 
 ### How to verify
 
@@ -79,4 +120,4 @@ Include a description, reproduction steps, and the impact you expect. Critical i
 
 ---
 
-_Last updated 2026-12-15._
+_Last updated 2026-12-16._

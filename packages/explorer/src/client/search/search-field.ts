@@ -8,6 +8,7 @@ import { announce, withdraw } from "../announce";
 import { escapeHtml } from "../graph-helpers";
 import { DIRECTORY_ICON, FILE_ICON } from "../panels/icon-button";
 import { UNSUPPORTED, unsupportedReason } from "../panels/sources-facts";
+import { activeRootName, displayDirectoryName } from "../root-name";
 import { DIRECTORY_LIMIT, FILE_LIMIT, namedMatches, searchGraph, searchRows, type SearchHit, type SearchResult, type SearchRow, type SearchScope } from "./graph-search";
 
 /** What a search field is made from: its input and its results element, the scope it searches, and what is done with the thing chosen. */
@@ -18,6 +19,8 @@ export interface SearchFieldOptions {
   scope: () => SearchScope;
   /** The thing chosen; the field then shows what the next `show` gives it. */
   onChoose: (hit: SearchHit) => void;
+  /** Sanitized display basename for the scan root (defaults to active root basename or `"."`). */
+  rootName?: string;
 }
 
 /** A search field as the bar drives it: show words while nobody types, take focus, and settle back to the shown words. */
@@ -70,11 +73,11 @@ const plural = (count: number, one: string, many: string): string => `${count} $
  * The words of a fold for a screen reader and a resting pointer: what it counts, and what a press shows. On the
  * screen it is an arrow and the count, and the kind's glyph where its place does not say the kind.
  */
-export function foldName(fold: CountFold): string {
+export function foldName(fold: CountFold, rootName?: string): string {
   const them = (count: number, step: number): string => count <= step ? (count === 1 ? "show it" : "show them") : `show the next ${step}`;
   switch (fold.kind) {
     case "more": return `${plural(fold.count, "more symbol", "more symbols")} of ${fold.node.name}: ${them(fold.count, fold.count)}`;
-    case "more-files": return `${plural(fold.count, "more file", "more files")} in ${fold.directory || "the scan root"}: ${them(fold.count, fold.count)}`;
+    case "more-files": return `${plural(fold.count, "more file", "more files")} in ${displayDirectoryName(fold.directory, rootName ?? activeRootName())}: ${them(fold.count, fold.count)}`;
     case "elsewhere": return `${plural(fold.count, "more file", "more files")} in other directories: ${them(fold.count, FILE_LIMIT)}`;
     case "more-directories": return `${plural(fold.count, "more directory", "more directories")}: ${them(fold.count, DIRECTORY_LIMIT)}`;
   }
@@ -143,7 +146,7 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
 
   /** A fold: an arrow, the count and, where its place does not say the kind, the kind's glyph; its words on hover and to a screen reader. */
   const foldRow = (fold: CountFold, apart: boolean): string => {
-    const name = escapeHtml(foldName(fold));
+    const name = escapeHtml(foldName(fold, options.rootName));
     const glyph = fold.kind === "elsewhere" ? foldGlyph(FILE_ICON) : fold.kind === "more-directories" ? foldGlyph(DIRECTORY_ICON) : "";
     return `<div class="search-row search-row--fold search-row--${fold.kind}${apart ? " is-apart" : ""}" role="option" aria-selected="false" aria-label="${name}" title="${name}">`
       + `<span class="search-fold">${FOLD_ARROW}<span class="search-fold-count">${fold.count}</span>${glyph}</span></div>`;
@@ -185,8 +188,9 @@ export function createSearchField(options: SearchFieldOptions): SearchField {
     const list: FieldRow[] = [];
     const words = !!scope.badge;
     const section = (result: SearchResult, badgeOf: (hit: SearchHit) => string, isApart: boolean): void => {
+      const rootLabel = options.rootName ?? activeRootName();
       for (const group of result.groups) {
-        const heading = group.directory || "Scan root";
+        const heading = displayDirectoryName(group.directory, rootLabel);
         if (group.matched) html.push(row("directory", heading, badgeOf({ kind: "directory", directory: group.directory }), "", isApart, words));
         else html.push(`<div class="search-group${isApart ? " is-apart" : ""}" role="presentation">${escapeHtml(heading)}</div>`);
         for (const file of group.files) {

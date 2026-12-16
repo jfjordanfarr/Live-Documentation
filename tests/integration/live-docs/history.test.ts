@@ -557,8 +557,9 @@ describe("inspect's history questions", () => {
     ]);
     const symbols = runInspect(repository, ["--at", commits[1], "--from", "src/app/view.ts#renderAll", "--to", "src/engine/model.ts#Model"]);
     expect(symbols.exitCode, symbols.stderr).toBe(0);
-    expect(symbols.stdout).toContain("Links between src/app/view.ts#symbol-renderall and src/engine/model.ts#");
-    expect(symbols.stdout).toContain(": 1 link\n  src/app/view.ts#symbol-renderall -> src/engine/model.ts#");
+    // A symbol at a commit is printed by its address, the spelling a person typed, never by the doc's heading anchor.
+    expect(symbols.stdout).toContain("Links between src/app/view.ts#renderAll and src/engine/model.ts#Model: 1 link\n  src/app/view.ts#renderAll -> src/engine/model.ts#Model  parameter");
+    expect(symbols.stdout).not.toContain("#symbol-");
     const missing = runInspect(repository, ["--at", commits[1], "--from", "src/app/view.ts#nothing", "--to", "src/engine/model.ts"]);
     expect(missing.exitCode).toBe(1);
     expect(missing.stderr).toContain("lists no one symbol nothing");

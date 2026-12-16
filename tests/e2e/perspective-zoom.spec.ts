@@ -4,10 +4,10 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope } from "../../packages/explorer/src/client/views/forceGraphScope";
-import { retainedKey } from "../../packages/explorer/src/client/views/retained-state";
 import { WORLD_THEME_STORAGE_KEY } from "../../packages/explorer/src/client/views/worldMap/controller";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
-import { currentSnapshot, newestKey, pathAddress } from "./search-bar";
+import { linkOf, newestHeld, pathLink } from "./link-state";
+import { focusEndOfTopBar } from "./shell-nav";
 import { loadGraph, localMapSettled, panIntoView } from "./still-picture";
 
 const ROOT = "tests/integration/programs/typescript/rosetta/src/";
@@ -168,7 +168,7 @@ test("a thirteen-file path keeps its ordered steps and constrained symbols throu
   await page.setViewportSize({ width: 1280, height: 800 });
   const root = "tests/integration/programs/csharp/estate/";
   const from = `${root}Database/Oracle/CENTRAL.ACCOUNT.sql`, to = `${root}Portal/Pages/Default.aspx`;
-  await page.goto(pathAddress("/", from, { kind: "file", nodeId: to }));
+  await page.goto(pathLink("/", from, to));
   await expect(page.locator("#pathfind-status")).toContainText("Path found: 13 files");
   await expect(page.locator("#pathfind-status")).toContainText("3 references between these files run the other way and are not drawn in 2D");
   const ids = () => page.locator("#map-container .path-node .node-card").evaluateAll(cards => cards
@@ -188,7 +188,7 @@ test("a thirteen-file path keeps its ordered steps and constrained symbols throu
   await expect(page.locator("#pathfind-status")).toBeInViewport({ ratio: 1 });
   await expect(page.locator("#pathfind-status")).toContainText("not drawn in 2D");
   await expect(page.locator("#pathfind-path .pathfind-path-hop-name")).toHaveText(before.map(id => id.split("/").at(-1)!));
-  const question = currentSnapshot(page);
+  const question = linkOf(page);
   const list = page.locator("#pathfind-path");
   expect(await list.evaluate(element => element.scrollWidth > element.clientWidth), "the long route needs horizontal navigation").toBe(true);
   await expect(list).toHaveAttribute("data-scroll-end", "true");
@@ -196,8 +196,8 @@ test("a thirteen-file path keeps its ordered steps and constrained symbols throu
   await page.locator("#search-destination").focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Clear the path", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
+  // The path's report follows the top bar in the keyboard's order, whatever else the bar holds before its end.
+  await focusEndOfTopBar(page);
   // At hop 1 of 13, Previous hop is disabled so Tab lands on Next hop before walking the hop chips.
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Next hop in path", exact: true })).toBeFocused();
@@ -220,15 +220,17 @@ test("a thirteen-file path keeps its ordered steps and constrained symbols throu
   await expect(list).toHaveAttribute("data-scroll-start", "true");
   await page.keyboard.press("Enter");
   await expect(page.locator("#detail-panel.visible")).toContainText(to);
-  expect(currentSnapshot(page)).toMatchObject({
-    selectedNodeId: question.selectedNodeId, pinSet: question.pinSet, destination: question.destination,
-    inspection: { kind: "file", nodeId: to }
+  expect(linkOf(page)).toMatchObject({
+    subject: question.subject,
+    pins: question.pins,
+    to: question.to,
+    fileRead: to
   });
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await expect(page.locator("#view-map")).toHaveClass(/active/);
   expect(await ids()).toEqual(before);
-  expect(currentSnapshot(page).destination).toEqual({ kind: "file", nodeId: to });
-  expect(newestKey(currentSnapshot(page))).toBe(retainedKey({ kind: "pin", pin: { nodeId: from, symbol: "*" } }));
+  expect(linkOf(page).to).toEqual(to);
+  expect(newestHeld(linkOf(page))).toBe(from);
 });
 
 test("native symbol wires gather by file pair and directory shells reverse their containment order", async ({ page }) => {
@@ -370,7 +372,7 @@ for (const sky of ["light", "dark"]) test(`the wired map tilts as one plane on d
   const from = "Portal/Controllers/PaymentsController.cs", client = "Portal/Services/GatewayClient.cs";
   const to = "Gateway/Controllers/PaymentsController.cs";
   await page.clock.install();
-  await page.goto(pathAddress("/samples/estate/", from, { kind: "file", nodeId: to }, from, { pathStep: { index: 1, nodeId: client } }));
+  await page.goto(pathLink("/samples/estate/", from, to, { at: { step: 1, address: client } }));
   await localMapSettled(page);
   const layer = page.locator(".perspective-transition[data-graph-files]");
   for (const direction of ["3D", "2D"]) {

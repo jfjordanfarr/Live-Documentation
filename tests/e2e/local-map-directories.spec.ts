@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { NOMINAL_CARD } from "../../packages/explorer/src/client/views/localView/directory-flow";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
+import { folderAddress, linkCode, linkIn, linkOf } from "./link-state";
+import { expectSubject, openTuning, parkPointer } from "./shell-nav";
 import { askEveryCard, AT_READING_SIZE, LOCAL_MAP, localMapSettled, localMapStill, localRetainUrl } from "./still-picture";
 
 /**
@@ -21,9 +22,10 @@ import { askEveryCard, AT_READING_SIZE, LOCAL_MAP, localMapSettled, localMapStil
 const ENGINE = "packages/engine/src";
 const CLIENT = "packages/explorer/src/client";
 /** The page's link for a directory opened with nothing pinned, in the layout named or, without one, as a link says nothing of it. */
-const opened = (directory: string, layout?: "flow" | "structure"): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set([directory]),
-  ...(layout ? { layout: { localMap: { directoryLayout: layout } } } : {})
+const opened = (directory: string, layout?: "flow" | "structure"): string => `/?s=${linkCode({
+  start: "cards",
+  held: [folderAddress(directory)],
+  ...(layout ? { settings: { localMap: { directoryLayout: layout } } } : {})
 })}`;
 
 const LIVE_DOCS = `${ENGINE}/live-docs`;
@@ -83,7 +85,7 @@ test("a directory entered with nothing pinned is a grid of compact cards and clo
   await expect(cards(page)).toHaveCount(0);
   await expect(wires(page)).toHaveCount(0);
   await expect(label(page, ENGINE).locator(".local-directory-close")).toBeVisible();
-  await expect(page.locator("#context-name")).toHaveText(ENGINE);
+  await expectSubject(page, ENGINE);
   await expect(page.locator("#map-container .node-card.local-focus")).toHaveCount(0);
   // The whole picture is in the frame: nothing to focus on, so the fit keeps it visible.
   const frame = (await page.locator("#view-map").boundingBox())!;
@@ -212,6 +214,9 @@ for (const layout of ["flow", "structure"] as const) test(`a closed box opens in
     requestAnimationFrame(look);
   }), LIVE_DOCS);
   await box(page, LIVE_DOCS).locator(".local-directory-open").click();
+  // The pointer leaves the map: left where the handle was, it stands on whichever card the opened picture brings
+  // under it, and that card's hover draws wires the grid does not draw at rest.
+  await parkPointer(page);
   await moveStarted;
   // Early in the move the new membrane stands where the box stood, no wider than the box was, and grows from there.
   const early = await firstFrame;
@@ -294,7 +299,7 @@ for (const layout of ["flow", "structure"] as const) test(`an encasing membrane 
   expect(Number(await hiddenCells.getAttribute("data-hidden-count"))).toBeGreaterThan(2);
   await expect(label(page, LIVE_DOCS).locator(".local-directory-close")).toHaveCount(0);
   const partyCards = await cards(page).count();
-  // The map does not scroll and the encased picture may be wider than the frame, with its label under the sidebar, so
+  // The map does not scroll and the encased picture may be wider than the frame, with its label outside it, so
   // the click is dispatched to Open rather than aimed at the frame, as the member's Pin and the X are below.
   await label(page, LIVE_DOCS).locator(".local-directory-open").evaluate(button => (button as HTMLButtonElement).click());
   await settled(page);
@@ -568,13 +573,13 @@ test("Opened Directory defaults to Structure, Flow is chosen in Tuning and trave
   await flowBtn.click();
   await settled(page);
   expect(await linesOf(page).count()).toBeGreaterThan(3);
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").localLayout).toBe("flow");
+  expect(linkOf(page).cards).toBe("flow");
   const flowCount = await linesOf(page).count();
   const flowLink = page.url();
   await structureBtn.click();
   await settled(page);
   await expect(linesOf(page)).toHaveCount(0);
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").localLayout).toBe("structure");
+  expect(linkOf(page).cards).toBe("structure");
   const gridLink = page.url();
   // The Flow link shows Flow to a visitor with no saved choice.
   const fresh = await page.context().browser()!.newContext({ viewport: { width: 1800, height: 1100 } });
@@ -611,7 +616,7 @@ test("with Opened Directory at Flow, the price chooses how a directory stands, W
     };
   });
   const layoutOf = (address: string): Record<string, unknown> | undefined =>
-    decompressSnapshot(new URL(address).searchParams.get("s") ?? "").layout?.localMap as Record<string, unknown> | undefined;
+    linkIn(address).settings?.localMap as Record<string, unknown> | undefined;
   await page.goto(`/samples/estate${opened(CONTRACTS, "flow")}`);
   await settled(page);
   const chosen = await shapeOf(page);
@@ -620,7 +625,7 @@ test("with Opened Directory at Flow, the price chooses how a directory stands, W
   const cheapest = chosen.priced.reduce((best, each) => (each.price < best.price ? each : best));
   expect(chosen.shape).toEqual({ rows: cheapest.rows, boxRows: cheapest.boxRows, looseColumns: cheapest.looseColumns });
   // With the width free the same directory stands wider, in more columns.
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
+  await openTuning(page);
   const lever = page.getByRole("slider", { name: /^Width Cost/ });
   await lever.focus();
   await page.keyboard.press("Home");

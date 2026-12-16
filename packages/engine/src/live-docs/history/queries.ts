@@ -15,6 +15,7 @@
  */
 
 import type { LiveDocumentationConfig } from "../../config/liveDocumentationConfig";
+import { resolveAddress } from "../address";
 import { type GraphFile, graphFilesByPath, type LiveDocGraph } from "../graph";
 import { directoryRenames } from "./directories";
 import type { CommitInfo } from "./format";
@@ -163,29 +164,50 @@ export function rowsOfFile(moment: Moment, codePath: string): RowsAtChange {
   return { codePath, exists, carried: true, rows, outbound: links.filter((link) => link.from === codePath), inbound: links.filter((link) => link.to === codePath) };
 }
 
-/** One end of a link as a person names it: a file, and a symbol of it by its anchor or its name, or the file whole. */
-export interface LinkEnd {
+/** One end of a link at a moment, already resolved: a file, and one row of it by its anchor in that moment's rows, or the file whole. */
+export interface MomentEnd {
   codePath: string;
   symbol?: string;
 }
 
 /**
- * The symbol of a file's rows a person names: by its anchor, by its heading, or by its heading's name without the
- * kind the heading adds (`Widget` for `Widget (interface)`), when exactly one symbol answers.
+ * What a row's address names among a file's rows at a past moment. A moment keeps what a scan keeps of a row that
+ * shares its name (the type that holds it, its reduced parameter types), so an address means there what it means
+ * today:
+ *
+ * - `one`: the address, or the heading or anchor that moment gave a row, names one row of it.
+ * - `several`: it names several rows of that moment, which a caller names back and never chooses among.
+ * - `not at this moment`: no row answers.
  */
-export function symbolNamed(file: FileRows, name: string): RowSymbol | undefined {
-  const exact = file.symbols.filter((symbol) => symbol.slug === name || symbol.name === name);
-  if (exact.length === 1) return exact[0];
-  const bare = file.symbols.filter((symbol) => symbol.name.replace(/\s+\([^)]*\)$/u, "") === name);
-  return bare.length === 1 ? bare[0] : undefined;
+export type MomentRow =
+  | { outcome: "one"; row: RowSymbol }
+  | { outcome: "several"; candidates: RowSymbol[] }
+  | { outcome: "not at this moment" };
+
+/**
+ * Resolves the row part of an address against a file's rows at a moment, by the resolver every scan uses
+ * (`resolveAddress`). Until 2026-12-16 a moment kept only a row's name, anchor and kind, and an address that told two
+ * overloads apart could be answered there only by name.
+ *
+ * @param codePath - The file, as the moment holds it.
+ * @param rows - The file's rows at the moment.
+ * @param row - The row part of the address, as written after the `#`.
+ */
+export function rowAtMoment(codePath: string, rows: FileRows, row: string): MomentRow {
+  const resolved = resolveAddress({ files: { [codePath]: { codePath, symbols: rows.symbols } } }, { kind: "row", path: codePath, row });
+  if (resolved.outcome === "one" && resolved.thing.kind === "row") return { outcome: "one", row: resolved.thing.row };
+  if (resolved.outcome === "several") {
+    return { outcome: "several", candidates: resolved.candidates.flatMap((thing) => (thing.kind === "row" ? [thing.row] : [])) };
+  }
+  return { outcome: "not at this moment" };
 }
 
 /**
  * The links at a moment from one end to another, in both directions: from a file or a symbol of it to a file or a
  * symbol of it. Each named end must match the recorded anchor of the reference or dependency.
  */
-export function linksBetween(rows: Rows, one: LinkEnd, other: LinkEnd): RowLink[] {
-  const touches = (link: RowLink, from: LinkEnd, to: LinkEnd): boolean =>
+export function linksBetween(rows: Rows, one: MomentEnd, other: MomentEnd): RowLink[] {
+  const touches = (link: RowLink, from: MomentEnd, to: MomentEnd): boolean =>
     link.from === from.codePath && link.to === to.codePath && (from.symbol === undefined || link.fromSymbol === from.symbol) && (to.symbol === undefined || link.toSymbol === to.symbol);
   return linksOf(rows, new Set([one.codePath, other.codePath])).filter((link) => touches(link, one, other) || touches(link, other, one));
 }

@@ -54,7 +54,7 @@ export interface SpatialGraphData {
  * into it, as the 2D bands collapse such chains; the scan root stands whatever it holds.
  */
 export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: ExplorerNodePayload) => boolean,
-  relatedDocLinks: readonly RelatedDocLink[] = [], layout: SpatialLayout = "flow"): SpatialGraphData {
+  relatedDocLinks: readonly RelatedDocLink[] = [], layout: SpatialLayout = "flow", rootName = "."): SpatialGraphData {
   const scaleRef = nodeScaleReferenceOf(graph.nodes);
   const nodes: SpatialGraphNode[] = graph.nodes.filter(include).map(node => ({ ...node, scaleRef }));
   const allowed = new Set(nodes.map(node => node.id));
@@ -98,7 +98,7 @@ export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: Expl
       if (existing) return existing;
       const hub: SpatialGraphNode = {
         id: directoryNodeId(path),
-        name: path.split("/").pop() || "Scan root",
+        name: path.split("/").pop() || rootName,
         codePath: path,
         codeRelativePath: path,
         archetype: "directory",
@@ -154,7 +154,7 @@ export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: Expl
 export type LabelledNode = Pick<SpatialGraphNode, "id" | "name" | "codeRelativePath" | "directoryPath">;
 
 /**
- * The name each sphere's label shows, by node id: a directory hub its path, the scan root "Scan root"; a file its name,
+ * The name each sphere's label shows, by node id: a directory hub its path, the root its display name; a file its name,
  * or, when another node in the picture has that name, the shortest ending of its path that no other node's path ends
  * with, up to its whole path. The names and every path ending are counted once, so that naming the T3 bundle's 21,720
  * files costs a tenth of a second where asking every file about every other cost seventeen (measured 2026-10-27).
@@ -171,7 +171,7 @@ export function labelNamesOf(nodes: readonly LabelledNode[], landmarks?: Readonl
     if (short) for (const folder of parts.slice(0, -2)) count(short, `${folder}/…/${parts.at(-1)}`);
   }
   return new Map(nodes.map(node => {
-    if (node.directoryPath !== undefined) return [node.id, node.directoryPath || "Scan root"];
+    if (node.directoryPath !== undefined) return [node.id, node.directoryPath || node.name || "."];
     let name = node.name;
     if ((names.get(name) ?? 0) > 1) {
       const parts = node.codeRelativePath.split("/");

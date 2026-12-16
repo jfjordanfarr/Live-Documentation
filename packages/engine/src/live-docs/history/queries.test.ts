@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "../../config/liveDocumentationConfig";
 import { reachability } from "../pathfind";
 import type { CommitInfo } from "./format";
-import { changesBetween, entryMarked, fileOfShape, followChanges, graphOfShape, stepsMatching } from "./queries";
+import { changesBetween, entryMarked, fileOfShape, followChanges, graphOfShape, linksBetween, rowAtMoment, stepsMatching } from "./queries";
+import { emptyFileRows, type FileRows, type Rows, type RowSymbol } from "./rows";
 import { seek, SequenceBuilder } from "./sequence";
 import { edgeKey, emptyChange, type Shape } from "./shape";
 import type { VersionChanges } from "./versionControl";
@@ -190,5 +191,64 @@ describe("followChanges", () => {
     expect(followed.dead).toEqual(["old.ts"]);
     // The file born at the old path after its death is another file, born since.
     expect([...followed.born]).toEqual(["old.ts"]);
+  });
+});
+
+describe("a row's address at a past moment", () => {
+  // What a moment keeps of a row: its heading, its anchor and its kind, and, for a row that shares its name, the type
+  // that holds it and its reduced parameter types, as a scan does.
+  const row = (name: string, slug: string, kind: string, more: Pick<RowSymbol, "owner" | "reducedParameters"> = {}): RowSymbol => ({ name, slug, kind, flags: [], references: [], ...more });
+  const rows: FileRows = {
+    ...emptyFileRows(),
+    symbols: [
+      row("Widget (interface)", "symbol-widget-interface", "interface"),
+      row("Widget (function)", "symbol-widget-function", "function"),
+      row("Get (method overload 1)", "symbol-get-method-overload-1", "method", { owner: "Orders", reducedParameters: "(int)" }),
+      row("Get (method overload 2)", "symbol-get-method-overload-2", "method", { owner: "Orders", reducedParameters: "(string)" }),
+      row("Get (method overload 3)", "symbol-get-method-overload-3", "method", { owner: "Lines", reducedParameters: "(int)" }),
+      row("Total", "symbol-total", "property"),
+      row("Sum (function overload 1)", "symbol-sum-function-overload-1", "function"),
+      row("Sum (function overload 2)", "symbol-sum-function-overload-2", "function")
+    ]
+  };
+  const at = (address: string) => rowAtMoment("src/Orders.cs", rows, address);
+
+  it("is the one row an address names, by its parameter types or its holder as in today's scan", () => {
+    expect(at("Total")).toEqual({ outcome: "one", row: rows.symbols[5] });
+    expect(at("Widget~function")).toEqual({ outcome: "one", row: rows.symbols[1] });
+    expect(at("Get(string)")).toEqual({ outcome: "one", row: rows.symbols[3] });
+    expect(at("Lines.Get")).toEqual({ outcome: "one", row: rows.symbols[4] });
+    expect(at("Orders.Get(int)")).toEqual({ outcome: "one", row: rows.symbols[2] });
+  });
+
+  it("still takes the heading or the anchor that moment gave a row, when typed", () => {
+    expect(at("Get (method overload 2)")).toEqual({ outcome: "one", row: rows.symbols[3] });
+    expect(at("symbol-widget-interface")).toEqual({ outcome: "one", row: rows.symbols[0] });
+  });
+
+  it("is several where the address names several rows of that moment, never the first", () => {
+    expect(at("Widget")).toEqual({ outcome: "several", candidates: [rows.symbols[0], rows.symbols[1]] });
+    expect(at("Get")).toEqual({ outcome: "several", candidates: [rows.symbols[2], rows.symbols[3], rows.symbols[4]] });
+    expect(at("Get(int)")).toEqual({ outcome: "several", candidates: [rows.symbols[2], rows.symbols[4]] });
+    // Two rows nothing kept tells apart have no address of their own, at a past moment as today.
+    expect(at("Sum")).toEqual({ outcome: "several", candidates: [rows.symbols[6], rows.symbols[7]] });
+  });
+
+  it("is not at this moment where no row answers", () => {
+    expect(at("Missing")).toEqual({ outcome: "not at this moment" });
+    expect(at("Get(bool)")).toEqual({ outcome: "not at this moment" });
+    expect(at("total")).toEqual({ outcome: "not at this moment" });
+  });
+
+  it("finds the links between two resolved ends by their anchors at that moment", () => {
+    const moment: Rows = new Map([
+      ["src/Orders.cs", { ...rows, dependencies: [{ label: "./Money", to: "src/Money.cs", from: "symbol-get-method-overload-2", kind: "import" as const }] }],
+      ["src/Money.cs", emptyFileRows()]
+    ]);
+    const second = at("Get(string)");
+    const slug = second.outcome === "one" ? second.row.slug : undefined;
+    expect(slug).toBe("symbol-get-method-overload-2");
+    expect(linksBetween(moment, { codePath: "src/Orders.cs", symbol: slug }, { codePath: "src/Money.cs" })).toHaveLength(1);
+    expect(linksBetween(moment, { codePath: "src/Orders.cs", symbol: "symbol-get-method-overload-1" }, { codePath: "src/Money.cs" })).toEqual([]);
   });
 });

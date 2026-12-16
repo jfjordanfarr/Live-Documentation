@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { SpatialLayout } from "../../packages/explorer/src/client/types";
 import { directoryNodeId, spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
@@ -9,7 +8,8 @@ import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLa
 import { spatialScope, structureSeeds } from "../../packages/explorer/src/client/views/forceGraphScope";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
 import { observeGraph, renderedNodes, wireEndsAtSkins } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { filesHeld, folderAddress, type LinkAsk, linkCode, linkOf } from "./link-state";
+import { closeTuning, openTuning } from "./shell-nav";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -27,10 +27,14 @@ test.use({ viewport: { width: 1280, height: 800 } });
 const DIRECTORY = "packages/explorer/src/client";
 const HUB = "packages/engine/src/config/liveDocumentationConfig.ts";
 const FILE = "packages/explorer/src/client/pathfind.ts";
-const FILTERS = { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true };
+const DISPLAY = { assets: false, docs: false };
 
-const entry = (extra: Partial<UrlStateSnapshot>): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: FILTERS, ...extra })}`;
+const entry = (extra: LinkAsk): string => `/?s=${linkCode({
+  start: "room",
+  room: "flow",
+  display: DISPLAY,
+  ...extra
+  })}`;
 
 const end = (endpoint: string | { id: string }): string => typeof endpoint === "string" ? endpoint : endpoint.id;
 const parent = (path: string): string => path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
@@ -88,9 +92,9 @@ async function settled(page: Page): Promise<void> {
 }
 
 const subjects = [
-  { name: "a file", subject: { file: FILE }, snapshot: { selectedNodeId: FILE } },
-  { name: "a file that is its group's seed", subject: { file: HUB }, snapshot: { selectedNodeId: HUB } },
-  { name: "a directory", subject: { directory: DIRECTORY }, snapshot: { openDirectories: new Set([DIRECTORY]) } }
+  { name: "a file", subject: { file: FILE }, snapshot: { subject: FILE } },
+  { name: "a file that is its group's seed", subject: { file: HUB }, snapshot: { subject: HUB } },
+  { name: "a directory", subject: { directory: DIRECTORY }, snapshot: { held: [folderAddress(DIRECTORY)] } }
 ] as const;
 
 for (const { name, subject, snapshot } of subjects) {
@@ -157,7 +161,7 @@ for (const { name, subject, snapshot } of subjects) {
       }
       await expect(label).toHaveText(`${subject.directory.split("/").pop()} · ${expected.asked.size.toLocaleString("en-US")}`);
     }
-    // The sidebar counts the files drawn as spheres of their own.
+    // The top bar counts the files drawn as spheres of their own.
     await expect(page.locator("#stats-line")).toContainText(`· ${expected.free.length.toLocaleString("en-US")} of `);
   });
 }
@@ -165,7 +169,7 @@ for (const { name, subject, snapshot } of subjects) {
 test("a click on the directory's bubble at zero hops opens it one level: its own files stand free, its subdirectories stay bubbles", async ({ page }) => {
   test.setTimeout(150_000);
   await observeGraph(page);
-  await page.goto(entry({ openDirectories: new Set([DIRECTORY]) }));
+  await page.goto(entry({ held: [folderAddress(DIRECTORY)] }));
   await settled(page);
   const graph = await loadGraph(page, "/");
   const expected = zeroHopsOf(graph, { directory: DIRECTORY });
@@ -202,7 +206,7 @@ test("a wire to a bubble ends on its skin, around the directory and around a fil
   test.setTimeout(150_000);
   await observeGraph(page);
   const near = 3;
-  await page.goto(entry({ openDirectories: new Set([DIRECTORY]) }));
+  await page.goto(entry({ held: [folderAddress(DIRECTORY)] }));
   await settled(page);
   const pinned = `shell:${DIRECTORY}`;
   // The skins are built a few a frame after the picture stands; the reading waits for the directory's and a neighbour's.
@@ -213,7 +217,7 @@ test("a wire to a bubble ends on its skin, around the directory and around a fil
   for (const end of await wireEndsAtSkins(page)) {
     expect(end.pixels, `the wire from ${end.other} ends ${end.pixels.toFixed(1)} px outside the skin of ${end.seed}`).toBeLessThanOrEqual(near);
   }
-  await page.goto(entry({ selectedNodeId: HUB }));
+  await page.goto(entry({ subject: HUB }));
   await settled(page);
   await expect.poll(async () => (await wireEndsAtSkins(page)).length, { timeout: 30_000, message: "wires end at bubbles around the hub" }).toBeGreaterThan(5);
   for (const end of await wireEndsAtSkins(page)) {
@@ -226,7 +230,7 @@ test("a wire to a bubble ends on its skin, around the directory and around a fil
  * default left there): Off has no bubble to stand for what is one step away, so at zero a file stood alone with the
  * other groups' seeds, and a click on it only pinned it. Turning wrappers back on restores zero hops.
  */
-const off = (extra: Partial<UrlStateSnapshot>): string => entry({ ...extra, layout: { forceGraph: { groupWrappers: "off" } } });
+const off = (extra: LinkAsk): string => entry({ ...extra, settings: { forceGraph: { groupWrappers: "off" } } });
 
 /** The scope the page draws with the wrappers Off around what was asked about, at the hops given, from the bundle alone. */
 async function offScope(page: Page, layout: SpatialLayout, asked: ReadonlySet<string>, hops: number) {
@@ -236,15 +240,10 @@ async function offScope(page: Page, layout: SpatialLayout, asked: ReadonlySet<st
   return { data, scope: spatialScope(data.nodes, data.links, seeds, hops, pulls) };
 }
 
-async function openTuning(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
-  await expect(page.locator(".sidebar-details")).toHaveAttribute("open", "");
-}
-
 test("with Group Wrappers Off, Flow draws a file with its neighbours one hop out; Skin brings zero hops back; clicking a dimmed neighbour grows the picture", async ({ page }) => {
   test.setTimeout(240_000);
   await observeGraph(page);
-  await page.goto(off({ selectedNodeId: FILE }));
+  await page.goto(off({ subject: FILE }));
   await settled(page);
   const { scope: one } = await offScope(page, "flow", new Set([FILE]), 1);
   const neighbours = [...one.hops].filter(([, hop]) => hop === 1).map(([id]) => id);
@@ -265,6 +264,8 @@ test("with Group Wrappers Off, Flow draws a file with its neighbours one hop out
   // Off again: one hop; and a click on a dimmed neighbour grows the picture by its own hop.
   await wrappers.selectOption("off");
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...one.hops.keys()].sort());
+  // The sheet stands over the middle of the picture: closed, a press reaches the sphere under it.
+  await closeTuning(page);
   await settled(page);
   await page.mouse.move(2, 2);
   const spheres = await renderedNodes(page);
@@ -282,19 +283,19 @@ test("with Group Wrappers Off, Flow draws a file with its neighbours one hop out
   expect(target, "a dimmed neighbour with more beyond it can be pressed").toBeDefined();
   await page.mouse.click(target!.x, target!.y);
   await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
-  const snapshot = currentSnapshot(page);
-  expect(snapshot.pinSet.entries.map(pin => pin.nodeId)).toEqual([target!.id]);
-  const asked = new Set([...snapshot.pinSet.entries.map(pin => pin.nodeId), ...(snapshot.selectedNodeId ? [snapshot.selectedNodeId] : [])]);
+  const snapshot = linkOf(page);
+  expect(filesHeld(snapshot)).toEqual([target!.id]);
+  const asked = new Set([...filesHeld(snapshot), ...(snapshot.subject ? [snapshot.subject] : [])]);
   const { scope: grown } = await offScope(page, "flow", asked, 1);
   expect(grown.hops.size, "the press grows the picture").toBeGreaterThan(one.hops.size);
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...grown.hops.keys()].sort());
-  expect(currentSnapshot(page).layout?.forceGraph).toMatchObject({ groupWrappers: "off" });
+  expect(linkOf(page).settings?.forceGraph).toMatchObject({ groupWrappers: "off" });
 });
 
 test("with Group Wrappers Off, a directory asked about and a file in Structure draw at one hop", async ({ page }) => {
   test.setTimeout(240_000);
   await observeGraph(page);
-  await page.goto(off({ openDirectories: new Set([DIRECTORY]) }));
+  await page.goto(off({ held: [folderAddress(DIRECTORY)] }));
   await settled(page);
   const graph = await loadGraph(page, "/");
   const members = graph.nodes.filter(node => node.id.startsWith(`${DIRECTORY}/`) && (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype)).map(node => node.id);
@@ -303,7 +304,7 @@ test("with Group Wrappers Off, a directory asked about and a file in Structure d
   await expect.poll(async () => (await drawn(page)).free, { timeout: 60_000 }).toEqual([...directory.hops.keys()].sort());
   expect((await drawn(page)).bubbles).toEqual([]);
 
-  await page.goto(off({ selectedNodeId: FILE, spatialLayout: "structure" }));
+  await page.goto(off({ subject: FILE, room: "structure" }));
   await settled(page);
   const { scope: tree } = await offScope(page, "structure", new Set([FILE]), 1);
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...tree.hops.keys()].sort());
@@ -338,7 +339,7 @@ function oneLevelOf(graph: ExplorerGraphPayload, file: string): { free: string[]
 test("in Structure with Skin, draws a file with its folder's one level; a press on a bubble opens it and on the frontier hub grows it; Flow brings zero hops back", async ({ page }) => {
   test.setTimeout(240_000);
   await observeGraph(page);
-  await page.goto(entry({ selectedNodeId: FILE, spatialLayout: "structure" }));
+  await page.goto(entry({ subject: FILE, room: "structure" }));
   await settled(page);
   const graph = await loadGraph(page, "/");
   const level = oneLevelOf(graph, FILE);
@@ -377,7 +378,7 @@ test("in Structure with Skin, draws a file with its folder's one level; a press 
   const bubble = page.locator(`.force-graph-label[data-node-id="${directoryNodeId(largest[0])}"]`);
   await expect(bubble, "the largest subdirectory's bubble is named").toHaveCount(1);
   await bubble.evaluate(element => (element as HTMLElement).click());
-  await expect.poll(() => [...currentSnapshot(page).openDirectories], { timeout: 10_000 }).toEqual([largest[0]]);
+  await expect.poll(() => [...linkOf(page).openFolders], { timeout: 10_000 }).toEqual([folderAddress(largest[0])]);
   await expect.poll(async () => (await drawn(page)).free.includes(directoryNodeId(largest[0])), { timeout: 30_000, message: "the bubble opens: its hub stands" }).toBe(true);
   expect((await drawn(page)).free.length, "and the picture grows by what stands under it").toBeGreaterThan(grown.free.length);
 });

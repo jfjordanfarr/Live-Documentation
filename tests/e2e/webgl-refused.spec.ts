@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { persistedNavKey, PERSISTED_NAV_VERSION, PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
 import { WEBGL_REFUSED } from "../../packages/explorer/src/client/views/webgl-support";
 import { commitsOf } from "./history-fixture";
+import { linkCode, linkOf } from "./link-state";
+import { openTuning } from "./shell-nav";
 import { localMapSettled } from "./still-picture";
 
 /**
@@ -56,9 +57,9 @@ async function expectTwoDOf(page: Page, file: string, faults: string[]): Promise
   await expect(page.locator("#view-graph canvas")).toHaveCount(0);
   await localMapSettled(page);
   await expect(card(page, file)).toBeVisible();
-  const shown = decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-  expect(shown.perspective, "the address says what is shown").toBe("2d");
-  expect(shown.selectedNodeId, "the address keeps the subject").toBe(file);
+  const shown = linkOf(page);
+  expect(shown.picture, "the address says what is shown").toBe("cards");
+  expect(shown.subject, "the address keeps the subject").toBe(file);
   expect(faults, "no error reached the page").toEqual([]);
 }
 
@@ -119,7 +120,7 @@ test("Tuning's 3D layout is not offered and says why, and its stored settings ar
   await page.goto(`${subject.base}?view=local&node=${encodeURIComponent(subject.file)}`);
   await expectTwoDOf(page, subject.file, faults);
   const stored = await page.evaluate(key => window.localStorage.getItem(key), PERSISTED_UI_KEY);
-  await page.locator(".sidebar-details > summary").click();
+  await openTuning(page);
   const group = page.locator("details[data-tuning-perspective='3d']:has(#tuning-force-charge)");
   const heading = group.locator(":scope > summary");
   await expect(heading).toBeVisible();
@@ -160,7 +161,7 @@ test("Back or Forward to an entry whose address names 3D shows that place in 2D"
   await expectTwoDOf(page, subject.file, faults);
   // The page writes 2D into every entry it makes here, so an entry that names 3D is one the page did not write: pushed
   // by hand, then left and returned to, as Forward returns to it.
-  const threeDPlace = `${subject.base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "3d", selectedNodeId: other })}`;
+  const threeDPlace = `${subject.base}?s=${linkCode({ start: "room", subject: other })}`;
   await page.evaluate(address => { window.history.pushState({ liveDocsPosition: 1 }, "", address); }, threeDPlace);
   await page.goBack();
   await expect(card(page, subject.file)).toBeVisible();
@@ -177,12 +178,12 @@ test("Back or Forward to an entry that differs from the place shown only by nami
   const faults = watchFaults(page);
   await page.goto(`${subject.base}?view=local&node=${encodeURIComponent(subject.file)}`);
   await expectTwoDOf(page, subject.file, faults);
-  const shown = decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-  await page.evaluate(address => { window.history.pushState({ liveDocsPosition: 1 }, "", address); }, `${subject.base}?s=${compressSnapshot({ ...shown, perspective: "3d" })}`);
+  const shown = linkOf(page);
+  await page.evaluate(address => { window.history.pushState({ liveDocsPosition: 1 }, "", address); }, `${subject.base}?s=${linkCode({ ...shown, start: "room" })}`);
   await page.goBack();
   await page.goForward();
   await expect(card(page, subject.file)).toBeVisible();
-  await expect.poll(() => decompressSnapshot(new URL(page.url()).searchParams.get("s")!).perspective, { timeout: 3_000 }).toBe("2d");
+  await expect.poll(() => linkOf(page).picture, { timeout: 3_000 }).toBe("cards");
 });
 
 test("a 3D link to a moment of the history shows that moment in 2D", async ({ page }) => {
@@ -192,11 +193,10 @@ test("a 3D link to a moment of the history shows that moment in 2D", async ({ pa
   // The scripted history's second step, where src/core has become src/engine; its main file stands at every step.
   const commit = commits[2].id;
   const file = "src/app/main.ts";
-  await page.goto(`${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "3d", selectedNodeId: file, commit,
-    pinSet: { entries: [{ nodeId: file, symbol: "*" }] }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true } })}`);
+  await page.goto(`${base}?s=${linkCode({ start: "room", subject: file, when: commit, held: [file], display: { assets: false, docs: false } })}`);
   await expectTwoDOf(page, file, faults);
   await expectThreeDRefused(page);
   await expect(page.locator(".history-track")).toHaveAttribute("aria-valuenow", "2");
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s")!).commit).toBe(commit);
+  expect(linkOf(page).when).toBe(commit);
   expect(faults).toEqual([]);
 });

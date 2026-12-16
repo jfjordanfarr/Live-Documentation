@@ -1,12 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { SpatialLayout } from "../../packages/explorer/src/client/types";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope, startHops, startOf } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { cameToRest, caseClock, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { type LinkAsk, linkCode } from "./link-state";
+import { expectShownInKey, openTuning, parkPointer } from "./shell-nav";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -18,14 +19,18 @@ import { loadGraph } from "./still-picture";
  * (../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-02/2026-11-02.1.record.md#turn-3)). The spheres are read from the rendered scene and the expected picture is
  * computed from the bundle by the same pure scope the page uses, so that the test says what the picture must hold and
  * not merely that it holds something. These bare-file scope checks explicitly share Off and two hops;
- * fresh Skin and one-hop arrivals are covered separately. On this repository's bundle; the counts are read from the sidebar's line.
+ * fresh Skin and one-hop arrivals are covered separately. On this repository's bundle; the counts are read from the top bar's line.
  */
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const FULL = 0.94, FRONTIER_STRUCTURE = 0.4 * FULL, FRONTIER_CONNECTIONS = 0.36 * FULL;
 
-const entry = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", layout: { forceGraph: { groupWrappers: "off" } }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }, ...extra
+const entry = (extra: LinkAsk = {}): string => `/?s=${linkCode({
+  start: "room",
+  room: "flow",
+  settings: { forceGraph: { groupWrappers: "off" } },
+  display: { assets: false, docs: false },
+  ...extra
 })}`;
 
 async function settled(page: Page): Promise<void> {
@@ -45,12 +50,12 @@ async function expected(page: Page, layout: SpatialLayout, attention: ReadonlySe
 /** Whether a shown sphere is drawn dimmed: at the last hop shown, or an unreached group's seed one past it. */
 const dimmed = (hop: number, hops: number): boolean => hop > 0 && hop >= hops;
 
-/** What is on screen: every sphere's id and alpha, and the sidebar's counts of files shown, groups and lone files. */
+/** What is on screen: every sphere's id and alpha, and the top bar's counts of files shown, groups and lone files. */
 async function shown(page: Page): Promise<{ ids: Set<string>; alpha: Map<string, number>; counts: { shown: number; total: number; groups: number; alone: number } }> {
   const nodes = await renderedNodes(page);
   const text = (await page.locator("#stats-line").textContent()) ?? "";
   const counts = /([\d,]+) of ([\d,]+) files shown · ([\d,]+) groups?, ([\d,]+) alone/.exec(text);
-  expect(counts, `the sidebar says how many files are shown, in how many groups, and how many stand alone: ${text}`).not.toBeNull();
+  expect(counts, `the top bar says how many files are shown, in how many groups, and how many stand alone: ${text}`).not.toBeNull();
   const number = (index: number): number => Number(counts![index].replace(/,/g, ""));
   return { ids: new Set(nodes.map(node => node.id)), alpha: new Map(nodes.map(node => [node.id, node.opacity])),
     counts: { shown: number(1), total: number(2), groups: number(3), alone: number(4) } };
@@ -85,7 +90,7 @@ test("with nothing asked about, the connections layout starts at the archipelago
   const picture = await shown(page);
   expect([...picture.ids].sort(), "the picture is exactly the seeds").toEqual([...asked].sort());
   for (const id of asked) expect(picture.alpha.get(id), `${id}, a seed, in full`).toBeCloseTo(FULL, 2);
-  // The sidebar counts the groups of two or more files and the lone files apart, as Knowledge Center and `inspect --groups` do.
+  // The top bar counts the groups of two or more files and the lone files apart, as Knowledge Center and `inspect --groups` do.
   const alone = [...asked].filter(id => !scope.groups.has(id)).length, groups = asked.size - alone;
   expect(picture.counts).toEqual({ shown: asked.size, total: files, groups, alone });
   expect(picture.counts.shown, "a start is a part of the whole").toBeLessThan(files / 2);
@@ -97,7 +102,7 @@ test("with nothing asked about, the connections layout starts at the archipelago
   // start does not show, and on no lone file; the key says what the ring means.
   for (const node of seeds) expect(node.ring, `${node.id}: a ring only where the picture leaves connections out`).toBe((scope.beyond.get(node.id) ?? 0) > 0);
   expect(seeds.filter(node => node.ring).length, "the groups' seeds wear rings, the lone files none").toBe(groups);
-  await expect(page.locator("#spatial-legend .legend-row").filter({ hasText: /^More connected$/ })).toBeVisible();
+  await expectShownInKey(page, page.locator("#spatial-legend .legend-row").filter({ hasText: /^More connected$/ }));
   // No name is shown. A sphere drawn large enough to be named is given a name element, which stays in the page, hidden,
   // whenever the names' placing does not place it (2026-11-21: `tests/page-scan/node-needs.json`, a lone file of 132 symbols new
   // that day, has one made 1.1 s into the page and never shown; until then no sphere was large enough, and the case
@@ -116,7 +121,7 @@ test("with nothing asked about, the connections layout starts at the archipelago
   // the group grew around it, and a hover fades everything but the hovered file's connections. Measured on 2026-11-11,
   // when this repository's picture first settled so: the actions of scripts/layout-lab/verify.ts stood under the
   // pointer and held the hover, with no sphere under it, and 237 of the 245 spheres were drawn at .15.
-  await page.mouse.move(130, 700);
+  await parkPointer(page);
   await expect(page.locator("#graph-svg")).toHaveAttribute("data-hovered-node", "false");
   await expect(page.locator(".force-graph-actions")).toBeHidden();
   const grown = await expected(page, "flow", new Set([seed.id]));
@@ -156,7 +161,7 @@ test("with nothing asked about, the connections layout starts at the archipelago
   for (const node of await renderedNodes(page)) expect(node.ring, `${node.id}: a ring only where the picture leaves connections out`).toBe((grown.scope.beyond.get(node.id) ?? 0) > 0);
   expect(grown.scope.groups.size, "every other group stands by its seed").toBe(asked.size - 1);
   expect(after.counts).toEqual({ shown: grown.scope.hops.size, total: files, groups, alone });
-  await expect(page.locator("#spatial-legend .legend-row").filter({ hasText: /^Beyond$/ })).toBeVisible();
+  await expectShownInKey(page, page.locator("#spatial-legend .legend-row").filter({ hasText: /^Beyond$/ }));
   // Unpinned peer-to-peer chords are hidden at rest; direct wires touching the pinned seed stay visible and brighter than frontier wires.
   const frontier = (id: string): boolean => dimmed(grown.scope.hops.get(id) ?? 0, 1);
   const visibleWires = wires.filter(wire => wire.visible);
@@ -173,7 +178,7 @@ test("with nothing asked about, the connections layout starts at the archipelago
   // The amount omitted stays visible in a short viewport, including while the person scrolls through Tuning.
   await page.setViewportSize({ width: 1065, height: 530 });
   await expect(page.locator("#stats-line")).toBeInViewport({ ratio: 1 });
-  await page.locator(".sidebar-details > summary").click();
+  await openTuning(page);
   await page.locator(".tuning-export").scrollIntoViewIfNeeded();
   await expect(page.locator("#stats-line")).toBeInViewport({ ratio: 1 });
   await page.locator(".tuning-export").click({ trial: true });
@@ -185,7 +190,7 @@ test("a pin is asked about: its one-hop neighbourhood is the picture, and the st
   test.setTimeout(300_000);
   const pin = "packages/generator/src/generator.ts";
   await observeGraph(page);
-  await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } }));
+  await page.goto(entry({ held: [pin] }));
   await settled(page);
   const one = await expected(page, "flow", new Set([pin]), 1);
   const pinned = await shown(page);
@@ -204,7 +209,7 @@ test("a pin is asked about: its one-hop neighbourhood is the picture, and the st
   await expect(page.locator("#tuning-force-hops")).toHaveCount(0);
 
   // The structure layout, with nothing asked about, starts at the scan root: its immediate children at hop 1.
-  await page.goto(entry({ spatialLayout: "structure" }));
+  await page.goto(entry({ room: "structure" }));
   await settled(page);
   const tree = await expected(page, "structure", new Set());
   expect([...tree.asked]).toEqual(["directory:"]);
@@ -220,7 +225,7 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   test.setTimeout(300_000);
   const pin = "packages/generator/src/generator.ts";
   await observeGraph(page);
-  await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } }));
+  await page.goto(entry({ held: [pin] }));
   await settled(page);
   const before = await shown(page);
   // A file at the pin's frontier, one hop out, with connections of its own beyond it.
@@ -228,7 +233,7 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   const frontierFile = [...around.scope.hops].filter(([id, hop]) => hop === 1 && (around.scope.beyond.get(id) ?? 0) > 0).map(([id]) => id).sort()[0];
   expect(frontierFile, "the pin's frontier has a file with more beyond it").toBeDefined();
   expect(before.alpha.get(frontierFile), "the file stands dimmer than the pin before it is inspected").toBeLessThan(FULL);
-  await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] }, inspection: { kind: "file", nodeId: frontierFile } }));
+  await page.goto(entry({ held: [pin], read: frontierFile }));
   await settled(page);
   const grown = await shown(page);
   const both = await expected(page, "flow", new Set([pin, frontierFile]));
@@ -246,7 +251,7 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
   expect([...(await shown(page)).ids].sort(), "the closed-reader address keeps discovery independently").toEqual([...grown.ids].sort());
 
-  await page.goto(entry({ openDirectories: new Set(["packages/explorer/src/client/views"]) }));
+  await page.goto(entry({ held: ["packages/explorer/src/client/views/"] }));
   await settled(page);
   const graph = await loadGraph(page, "/");
   const members = graph.nodes.filter(node => node.id.startsWith("packages/explorer/src/client/views/") && (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype)).map(node => node.id);

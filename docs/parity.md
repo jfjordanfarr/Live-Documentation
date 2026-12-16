@@ -1,6 +1,6 @@
 # Parity: the page, the command line and the pipeline
 
-_Current, authored. As of 2026-12-12. The generated parity table below is held to the commands by `tests/integration/live-docs/parity.test.ts` (do not hand-edit between the table markers). The post-table summary tracks newer CLI parity additions awaiting ledger rows. Audience: the owner, the root agent ranking work, and builders adding to the page or the command line._
+_Current, authored. As of 2026-12-16. The generated parity table below is held to the commands by `tests/integration/live-docs/parity.test.ts` (do not hand-edit between the table markers). The post-table summary tracks newer CLI parity additions awaiting ledger rows. Audience: the owner, the root agent ranking work, and builders adding to the page or the command line._
 
 ## Why it exists
 
@@ -34,13 +34,13 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | A file's direct users and uses | `inspect --from <file> --reachable --direction inbound` (or `outbound`) `--max-depth 1` | yes |
 | A file's neighbourhood a few hops out | the same with `--max-depth <n>` | yes |
 | Which rows carry each reference between two files | `inspect --from A --to B --json` lists each hop's `references` with the anchors and parameters the scan recorded | yes, as JSON only |
-| A folder opened: its files and how they connect inside and out | none | no: no command |
-| Several pinned files with every reference among them | none | no: no command |
+| A folder opened: its files and how they connect inside and out | `inspect --held <directory>/` lists every reference among its files, and counts the other files they use and are used by; `--beyond` lists those references | yes |
+| Several pinned files with every reference among them | `inspect --held A --held B --held C#Symbol` lists every reference among the held files and symbols, and counts for each what joins it to other files. A held symbol also shows its file's references that name no symbol, each printed as the file; `--held internals:A` holds only those | yes |
 | **Search and the path** | | |
 | Find a directory, file or symbol by a few words | none; `grep` over exported Markdown or source | no: no command |
 | The shortest path in the preferred direction, in the order asked | `inspect --from A --to B` | yes |
 | The path between two symbols | `inspect --from A#S --to B#T` follows references through the same row at each intermediate file | yes |
-| A file route when the named connection cannot be established | `inspect --from A#S --to B#T` exits 1, names the missing evidence and gives the file route separately | yes |
+| A file route when the named connection cannot be established | `inspect --from A#S --to B#T` exits 2, names the missing evidence and gives the file route separately | yes |
 | A path to or from a directory | `inspect --from A --to <directory>` (or a directory as `--from`): the nearest file under it answers | yes |
 | A route asked against the direction of dependency, told as asked | `inspect --from A --to B` finds it either way and says each file uses, or is used by, the next; with `--direction` kept to one way, it gives the command for the other | yes |
 | When the files use one another, follow what the first file uses | `inspect --from A --to B` tries outbound first. Use `--direction both` to ask for both answers. | yes |
@@ -55,32 +55,34 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | Who made a step (the authors toggle) | none | no: no command |
 | **Links** | | |
 | Share a Local Map view with or without layout settings | `link --pin <file>` accepts pins, folders, subject, perspective, Structure or Flow, Display switches, a destination and `--step`, and opened rows with `--show-symbols`. Add `--without-tuning` to use the recipient’s settings. | yes |
+| Open or inspect a shared view link, `ld:` view code, or plain address against this scan | `inspect --view <link>` (or pipe via stdin; `--json`) decodes Format 4 links and plain addresses through the page's own gate, exiting 0 when complete, 5 when names are missing or ambiguous, and 1 on refusal | yes |
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
 
-**26 of 35 rows have an equivalent**, including 3 available only as files or JSON. Of the 8 gaps, 6 have no command and 2 have a partial answer. The command line alone answers 1 more.
+**29 of 36 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 1 more.
 
 <!-- end of the parity table -->
 
 ## The gaps by cause
 
-- **No command exists** (6): most used; symbols nothing references; a folder and how its files connect; the pinned set's references; search by words; the authors of a step. The seventh, an Explorer link for a view, was mended on 2026-11-29 by `link`, which prints the page's own share link with its pins, after links an agent handed the owner on 2026-11-27 opened with none (the owner that day: "Link loaded without the pin set though").
+- **No command exists** (4): most used; symbols nothing references; search by words; the authors of a step. Two were mended on 2026-12-16 by `inspect --held`, which answers a folder and how its files connect, and the pinned set's references, from the rule the maps draw by (twenty seeded sets give the same connections as the page: `tests/integration/live-docs/held-parity.test.ts`). The seventh, an Explorer link for a view, was mended on 2026-11-29 by `link`, which prints the page's own share link with its pins, after links an agent handed the owner on 2026-11-27 opened with none (the owner that day: "Link loaded without the pin set though").
 - **A command exists and lacks part** (2): the totals of links and references; a path at a moment. Five were mended on 2026-11-22: the reverse question, which became the answer itself when the owner chose that a route is told as asked; a wire's files and a thing's files, which `board --files` lists; and a directory as a path's start and end and as the start of a reach, by the engine's `under`, the rule the Explorer's path ends read, checked in the built page (Knowledge Center: "PaymentService reaches 8 of the other 30 files.", as `inspect --from PaymentService --reachable` counts 8).
 - **Output not of a stable or bounded shape:** none now. Two were mended on 2026-11-22: `lint` printed its warnings in another order each run, and now reports in the order of the docs' paths; `inspect --from <file>` without `--to` or `--reachable` printed every terminal path whole (ten paths of up to eleven files for one estate file, limit 200), and now lists the file's direct neighbours, counted, at most 200 a way.
 - **Asks a question mid-run or needs a network:** none found. Every command finished with its input closed, opened no network connection under `strace`, and gave the same exit in a namespace with no network.
-- **Only a script of this repository** (2): every command is an npm script of this checkout, so a stranger's agent gets no command on its path and its `--help` begins `npm run live-documentation:inspect --`; the SlopCop audits (`slopcop:*`) are this repository's own checks.
+- **Only a script of this repository** (1): the SlopCop audits (`slopcop:*`) remain this repository's own checks. Every user-facing command now runs through the standalone compiled 5-verb `live-documentation` CLI (`dist/cli/live-documentation.cjs`, exposed via root `package.json` `"bin"`, requiring Node only and zero `tsx`), with invocation-aware `--help` and reverse commands alongside the checkout `npm run live-documentation:*` aliases.
 - **The command line can do what the page cannot** (5): since 2026-11-22, an author's documentation reference, which the page does not draw yet and which the table lists as the command line's own; `generate --check`, which fails when `<root>/scan.fpk` is missing or differs from source; `lint`; `--between` any two commits, where the page steps; and `--json` of every answer.
 
-## Recent CLI additions (2026-11-25 to 2026-12-09, awaiting ledger rows)
+## Recent CLI additions (2026-11-25 to 2026-12-16, awaiting ledger rows)
 
 These user-facing CLI equivalents landed after the 2026-11-29 ledger pass and are documented in full in [CLI Reference](guides/cli-reference.md); add ledger entries to `tests/integration/live-docs/parity-ledger.json` and regenerate the table with `parity-table.ts --write` when extending the test suite:
 
 | In the page | CLI / Pipeline equivalent | Status |
 | --- | --- | --- |
-| Scanning page one-list leave-out screen | `live-documentation:leave-out` (`--use-gitignore`, `--propose`, `--explain`, `--write`, `--json`) and `generate --leave-out` | equivalent shipped (2026-11-25) |
-| Compact binary `.fpk` scan save/open and on-demand Markdown export | `generate` (writes `<root>/scan.fpk`, or `--stored-form <file>`), `export-markdown`, `visualize --from-stored-form <file> --single-file <html>`, `live-documentation:scanner --embed <file.fpk>` | equivalent shipped (2026-11-25; sole substrate 2026-12-09) |
-| 3D Flow emergent Leiden communities | `inspect --communities` (`--json`) | equivalent shipped (2026-12-06) |
-| Popped 3D directory shells & all 5 Display toggles in share links | `link --pop <dir>`, `--code`, `--tests`, `--assets`, `--docs`, `--unsupported` | equivalent shipped (2026-12-01 to 2026-12-06) |
+| Scanning page one-list leave-out screen | `live-documentation scan leave-out` (`--use-gitignore`, `--propose`, `--explain`, `--write`, `--json`) and `scan --leave-out` | equivalent shipped (2026-11-25) |
+| Compact binary `.fpk` scan save/open and on-demand Markdown export | `live-documentation scan` (writes `<root>/scan.fpk`, or `--stored-form <file>`), `export`, `pack --from-stored-form <file> --single-file <html>`, `pack --blank` | equivalent shipped (2026-11-25; sole substrate 2026-12-09) |
+| 3D Flow emergent Leiden communities | `live-documentation inspect --communities` (`--json`) | equivalent shipped (2026-12-06) |
+| Knowledge Center unified 8-reason reading-stop inventory | `live-documentation inspect --stops [--from <file\|dir>]` (`--json`) | equivalent shipped (2026-12-16) |
+| Popped 3D directory shells, all 5 Display toggles, offline `ld:` codes, and `file://` links | `live-documentation link --pop <dir>`, `--code`, `--tests`, `--assets`, `--docs`, `--unsupported`, `--view-code`, `--base file://...` (`link --compare` is not yet a CLI flag) | equivalent shipped (2026-12-01 to 2026-12-16) |
 
 When the two files use one another, the Explorer and `inspect` both prefer what the first file uses. A named question seeks a chain of references that identifies the requested rows, in either direction by default, before offering a file route. For example, the estate's `PaymentHub` implements `IPaymentHub`. The scan attributes the import of `IPaymentService` to the file alone. [The reference checks](../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-12/Probes/follow-reference/routes/README.md) also cover the address and staging cases.
 
@@ -106,7 +108,7 @@ Each command run twice on the same input, with its input closed (2026-11-22, est
 | `generate --check` | 0 current; 1 missing or different | yes | no | no |
 | `generate --dry-run` | 0, stale or not | yes | no | no |
 | `lint` | 0; 1 on a missing/invalid scan or link violation | yes, since 2026-11-22 (before, warnings in another order each run) | no | no |
-| `inspect` (any, `--json`) | 0 on success, 1 for a missing route, unsupported named route or invalid input | yes | no | no |
+| `inspect` (any, `--json`) | 0 on success. For a path asked with `--to`: 0 found at the precision asked, 2 a file path only where a symbol was asked, 4 no path found. 1 when the question could not be asked: an unknown name, a name several symbols share, the same two ends, an unreadable scan or invalid input | yes | no | no |
 | `link` (`--json`; 2026-11-29, this repository) | 0; 1 on a name the docs do not hold, a symbol not exposed, Hops the layout does not draw or contradicting options | yes | no | no: its only sockets under `strace` were its runner's local pipe, and it gave the same bytes in a namespace with no network |
 | `board <file>` | 0; 1 on a missing or malformed board, with the line | yes | no | no |
 | `history` | 0 | yes, resumed and from nothing | no | no |

@@ -24,6 +24,7 @@ import path from "../../tooling/enginePath";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
+import { reducedParameterList, UNSPELLED_TYPE } from "../address";
 import type { DependencyEntry, PublicSymbolEntry, SourceAnalysisResult, SymbolDocumentation, TypeReference } from "../core";
 import type { LineSpan, ProgramEntry } from "../coreTypes";
 import type { LanguageAdapter, WorkspaceFileIndex } from "./index";
@@ -49,12 +50,16 @@ interface DeclaredMember {
   documentation?: SymbolDocumentation;
   typeReferences: TypeReference[];
   published:      boolean;
+  /** A method's or constructor's parameter list reduced to type names and their shape ({@link reducedType}), which tells one overload's row from another's. */
+  reducedParameters?: string;
 }
 
 interface DeclaredType {
   name:           string;
   /** Package-qualified, with enclosing types: `com.acme.store.Inventory.Listener`. */
   qualifiedName:  string;
+  /** Its own type parameters' names, in order: `Box<T>` and `Box` are two types of one name. */
+  typeParameters: string[];
   kind:           string;
   line:           number;
   character:      number;
@@ -273,6 +278,7 @@ class FileExtractor {
 
     const declared: DeclaredType = {
       name, qualifiedName, kind, line, character,
+      typeParameters: this.typeParameterNames(node),
       documentation: javadocOf(node),
       typeReferences,
       members: [],
@@ -339,7 +345,8 @@ class FileExtractor {
           ...position(nameNode),
           documentation: javadocOf(node),
           typeReferences,
-          published
+          published,
+          reducedParameters: reducedParameterList(formalParameters(node).map(reducedParameter), this.typeParameterNames(node))
         });
         const body = node.childForFieldName("body");
         if (body) this.visitExpressions(body, scope, ownTypeParameters);
@@ -619,6 +626,43 @@ function resolveChain(chain: string[], enclosing: string[], facts: FileFacts, ta
   return records;
 }
 
+/**
+ * A type as a row's address may hold it: names and shape, never the text as written. A qualified name is its last
+ * segment, so that no package, and with it no folder's name, is kept (`com.acme.billing.Invoice` is `Invoice`); a
+ * wildcard is `?` whatever bounds it; an annotation on a type is not read.
+ */
+function reducedType(node: SyntaxNode | null | undefined): string {
+  switch (node?.type) {
+    case "type_identifier":
+    case "integral_type":
+    case "floating_point_type":
+    case "boolean_type":
+    case "void_type":
+      return node.text;
+    case "scoped_type_identifier":
+      return reducedType(node.namedChildren.filter((child) => child.type === "type_identifier").pop());
+    case "generic_type": {
+      const named = node.namedChildren.find((child) => child.type === "type_identifier" || child.type === "scoped_type_identifier");
+      const list = node.namedChildren.find((child) => child.type === "type_arguments");
+      return `${reducedType(named)}<${(list?.namedChildren ?? []).map((argument) => reducedType(argument)).join(",")}>`;
+    }
+    case "array_type":
+      return `${reducedType(node.childForFieldName("element"))}${(node.childForFieldName("dimensions")?.text ?? "[]").replace(/[^[\]]/gu, "")}`;
+    case "annotated_type":
+      return reducedType(node.namedChildren.filter((child) => child.type !== "annotation" && child.type !== "marker_annotation").pop());
+    case "wildcard":
+      return "?";
+    default:
+      return UNSPELLED_TYPE;
+  }
+}
+
+/** One declared parameter's reduced type; a variable-arity parameter keeps its `...`. Its name and annotations are not read. */
+function reducedParameter(parameter: SyntaxNode): string {
+  const type = parameter.childForFieldName("type") ?? parameter.namedChildren.find((child) => child.type.endsWith("type") || child.type === "type_identifier" || child.type === "scoped_type_identifier");
+  return `${reducedType(type)}${parameter.type === "spread_parameter" ? "..." : ""}`;
+}
+
 // ---------------------------------------------------------------------------
 // Adapter output
 // ---------------------------------------------------------------------------
@@ -626,13 +670,17 @@ function resolveChain(chain: string[], enclosing: string[], facts: FileFacts, ta
 function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
   const entries: PublicSymbolEntry[] = [];
   const add = (type: DeclaredType): void => {
+    // What holds a row is types only: the type with the types it is nested in, its package left off.
+    const chain = facts.package && type.qualifiedName.startsWith(`${facts.package}.`) ? type.qualifiedName.slice(facts.package.length + 1) : type.qualifiedName;
     entries.push({
       name:           type.name,
       kind:           type.kind,
       qualifiedName:  type.qualifiedName !== type.name ? type.qualifiedName : undefined,
       location:       { line: type.line, character: type.character },
       documentation:  type.documentation,
-      typeReferences: type.typeReferences.length > 0 ? type.typeReferences : undefined
+      typeReferences: type.typeReferences.length > 0 ? type.typeReferences : undefined,
+      owner:          chain.includes(".") ? chain.slice(0, chain.lastIndexOf(".")) : "",
+      reducedParameters: reducedParameterList(undefined, type.typeParameters)
     });
     for (const member of type.members) {
       if (!member.published) continue;
@@ -641,7 +689,9 @@ function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
         kind:           member.kind,
         location:       { line: member.line, character: member.character },
         documentation:  member.documentation,
-        typeReferences: member.typeReferences.length > 0 ? member.typeReferences : undefined
+        typeReferences: member.typeReferences.length > 0 ? member.typeReferences : undefined,
+        owner:          chain,
+        reducedParameters: member.reducedParameters
       });
     }
     for (const nested of type.nested) add(nested);

@@ -6,12 +6,12 @@ import { pathToFileURL } from "node:url";
 import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "../../packages/engine/src/config/liveDocumentationConfig";
 import { packInputOfSequence, SequenceBuilder } from "../../packages/engine/src/live-docs/history/sequence";
 import type { Shape } from "../../packages/engine/src/live-docs/history/shape";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import type { InspectionTarget } from "../../packages/explorer/src/client/types";
 import { buildScannerHtml } from "../../packages/explorer/src/shared/scannerBuilder";
 import { memoryByteRangeSource, openHistoryPack, writeHistoryPack } from "../../packages/stored-form/src/historyPack";
 import { writeScan } from "../../packages/stored-form/src/storedForm";
 import { commitsOf, loadHistoryReader } from "./history-fixture";
+import { documentTarget, type LinkAsk, linkCode, type Reading, readLink } from "./link-state";
+import { expectPlace, goToLocalMap, goToWorldMap, knowledgeCenter, openKnowledgeCenter } from "./shell-nav";
 
 /**
  * The Explorer reads only its own site: "Tests proving that Live Documentation cannot and will not ever access the
@@ -78,31 +78,31 @@ async function settled3d(page: Page): Promise<void> {
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 90_000 });
 }
 
-const address = (base: string, snapshot: Partial<typeof DEFAULT_SNAPSHOT>): string =>
-  `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, ...snapshot })}`;
+const address = (base: string, snapshot: LinkAsk): string =>
+  `${base}?s=${linkCode({ ...snapshot })}`;
 
-const reading = (base: string, inspection: InspectionTarget, selectedNodeId: string | null = null): string =>
-  address(base, { view: "map", selectedNodeId, inspection });
+const reading = (base: string, read: Reading, subject: string | null = null): string =>
+  address(base, { subject, read });
 
 /** Walks a bundle's views: Knowledge Sources, the World Map where it has a board, the Local Map in 2D and 3D, and a bundled doc in the reader. */
 async function walk(page: Page, base: string, landing: string): Promise<void> {
   await page.goto(base);
   await started(page);
-  await page.locator('.nav-item[data-view="sources"]').click();
-  await expect(page.locator("#view-sources")).toBeVisible();
+  await openKnowledgeCenter(page);
+  await expect(knowledgeCenter(page)).toBeVisible();
   const data = await (await page.request.get(`${base}explorer-data.json`)).json() as { board?: unknown; bundledMarkdown?: Record<string, string> };
   if (data.board) {
-    await page.locator('.nav-item[data-view="world"]').click();
+    await goToWorldMap(page);
     await expect(page.locator("#world-root .world")).toBeVisible();
   }
-  await page.goto(address(base, { view: "map", selectedNodeId: landing }));
+  await page.goto(address(base, { subject: landing }));
   await started(page);
   await expect(page.locator(`#map-container .node-card[data-id="${landing}"]`)).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await settled3d(page);
   const doc = Object.keys(data.bundledMarkdown ?? {})[0];
   if (doc) {
-    await page.goto(reading(base, { kind: "bundled-doc", path: doc }));
+    await page.goto(reading(base, documentTarget(doc)));
     await expect(page.locator("#detail-panel.visible #detail-title")).toContainText(doc.slice(doc.lastIndexOf("/") + 1));
   }
 }
@@ -127,7 +127,7 @@ test("the history sample's bundle asks nothing of another site, its history open
   await walk(page, "/samples/history/", "src/app/main.ts");
   const commits = await commitsOf(page, "/samples/history/");
   const step = commits[1];
-  await page.goto(address("/samples/history/", { view: "map", perspective: "3d", spatialLayout: "structure", selectedNodeId: "src/app/main.ts", commit: step.id }));
+  await page.goto(address("/samples/history/", { start: "room", room: "structure", subject: "src/app/main.ts", when: step.id }));
   await settled3d(page);
   await expect(page.locator(".history-scrubber")).toBeVisible();
   await expect(page.locator(".history-step-panel h2")).toHaveText(step.subject);
@@ -163,8 +163,8 @@ test("a doc's raw HTML, outside image and links are shown as text and links, and
   const watched = await watch(page);
   await serveHostile(page);
   const reader = page.locator("#detail-body");
-  for (const inspection of [{ kind: "file", nodeId: "src/app/main.ts" }, { kind: "bundled-doc", path: "docs/design.md" }] as const) {
-    await page.goto(reading("/samples/history/", inspection, "src/app/main.ts"));
+  for (const read of ["src/app/main.ts", documentTarget("docs/design.md")]) {
+    await page.goto(reading("/samples/history/", read, "src/app/main.ts"));
     await started(page);
     await expect(reader).toContainText(`Raw <img src="https://example.com/raw.png" onerror="window.hostile = 'img'"> and <script>`);
     await expect(reader).toContainText(`<iframe src="https://example.com/frame"></iframe>`);
@@ -175,7 +175,7 @@ test("a doc's raw HTML, outside image and links are shown as text and links, and
     expect(await reader.locator('a[href^="javascript:"]').count()).toBe(0);
     expect(await page.evaluate(() => (window as unknown as { hostile?: string }).hostile)).toBeUndefined();
   }
-  await page.goto(reading("/samples/history/", { kind: "file", nodeId: "src/app/main.ts" }, "src/app/main.ts"));
+  await page.goto(reading("/samples/history/", "src/app/main.ts", "src/app/main.ts"));
   await expect(page.locator("#detail-body .archetype-badge")).toHaveAttribute("class", "archetype-badge archetype-implementation-visible-loading-indicator");
   await expectNothingAsked(watched);
 });
@@ -193,7 +193,7 @@ test("a tampered binary history.fpk is refused via SHA-256 verification and host
   await page.route("**/samples/history/explorer-history.fpk", async route => {
     await route.fulfill({ status: 200, contentType: "application/octet-stream", body: Buffer.from(tampered) });
   });
-  await page.goto(address("/samples/history/", { view: "map", perspective: "3d", spatialLayout: "structure", commit: targetCommit }));
+  await page.goto(address("/samples/history/", { start: "room", room: "structure", when: targetCommit }));
   await expect(page.locator("#views > #explorer-refusal")).toContainText(/hash|checksum|SHA-256|match|deflate|inflate/iu);
   await page.unroute("**/samples/history/explorer-history.fpk");
 
@@ -220,7 +220,7 @@ test("a tampered binary history.fpk is refused via SHA-256 verification and host
   await page.route("**/samples/history/explorer-history.fpk", async route => {
     await route.fulfill({ status: 200, contentType: "application/octet-stream", body: Buffer.from(hostilePack.value) });
   });
-  await page.goto(address("/samples/history/", { view: "map", perspective: "3d", spatialLayout: "structure", commit: "c1".padEnd(40, "0") }));
+  await page.goto(address("/samples/history/", { start: "room", room: "structure", when: "c1".padEnd(40, "0") }));
   await settled3d(page);
   await expect(page.locator(".history-step-panel h2")).toHaveText(hostileSubject);
   await page.getByRole("button", { name: "Show the whole step", exact: true }).click();
@@ -260,7 +260,7 @@ test("a bundle naming a history on another site is refused before anything is as
   const watched = await watch(page);
   await serveHostile(page, data => { (data.history as { file: string }).file = "https://example.com/explorer-history.fpk"; });
   const commits = await commitsOf(page, "/samples/history/");
-  await page.goto(address("/samples/history/", { view: "map", perspective: "3d", selectedNodeId: "src/app/main.ts", commit: commits[0].id }));
+  await page.goto(address("/samples/history/", { start: "room", subject: "src/app/main.ts", when: commits[0].id }));
   await expect(page.locator("#stats-line")).toHaveText(REFUSED);
   await refusedInTheMainArea(page, REFUSAL);
   await expectNothingAsked(watched);
@@ -294,9 +294,15 @@ test("Knowledge Center attaches a local history.fpk via File.slice and refuses a
   const fpkPath = path.resolve(__dirname, "../../dist/explorer/samples/history/explorer-history.fpk");
   await page.locator("#sources-open-history-input").setInputFiles(fpkPath);
   await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("7 commits, 2026-01-05 to 2026-01-11");
-  await page.locator('.nav-item[data-view="map"]').click();
+  await goToLocalMap(page);
+  // The Knowledge Center stood over the board. Closing it left the board as a place of its own, which Back and
+  // Forward pass between the Knowledge Center and the map.
   await page.click("#history-back");
-  await expect(page.locator("#view-sources.active")).toBeVisible();
+  await expectPlace(page, "world");
+  await page.click("#history-back");
+  await expectPlace(page, "sources");
+  await page.click("#history-forward");
+  await expectPlace(page, "world");
   await page.click("#history-forward");
   await expect(page.locator("#view-map.active")).toBeVisible();
   await page.getByRole("button", { name: "History", exact: true }).click();
@@ -305,7 +311,7 @@ test("Knowledge Center attaches a local history.fpk via File.slice and refuses a
   await page.click("#share-view-btn");
   const code = await page.getByRole("textbox", { name: "Copy view code", exact: true }).inputValue();
   const [first] = await commitsOf(page, "/samples/history/");
-  expect(decompressSnapshot(code.slice(3)).commit).toBe(first.id);
+  expect(readLink(code).when).toBe(first.id);
   await expect(page.getByLabel("Share link", { exact: true })).toHaveCount(0);
   expect(page.url()).toBe(published);
   const request = page.waitForRequest(next => next.isNavigationRequest());

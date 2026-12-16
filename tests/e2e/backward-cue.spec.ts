@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { persistedNavKey, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { backwardStrength } from "../../packages/explorer/src/client/views/localView/returning-connections";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
+import { linkCode, linkOf } from "./link-state";
 import { askEveryCard, AT_READING_SIZE, EVERY_CARD, localMapStill, localRetainUrl } from "./still-picture";
 
 /**
@@ -174,11 +174,10 @@ test("the lit 3D button pressed with Structure chosen opens Flow, chosen and rem
   test.setTimeout(90_000);
   const flow = page.getByRole("button", { name: "Flow", exact: true });
   const structure = page.getByRole("button", { name: "Structure", exact: true });
-  const address = () => decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
+  const address = () => linkOf(page);
   const savedLayout = (): Promise<unknown> => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "{}").spatialLayout, persistedNavKey("/samples/estate/explorer-data.json"));
   // A 2D link as the link command writes one: the 3D choice it carries is Structure, a fresh page's.
-  const linked = (file: string): string => `/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d",
-    spatialLayout: "structure", selectedNodeId: file, pinSet: { entries: [{ nodeId: file, symbol: "*" }] }, retentionOrder: [file] })}`;
+  const linked = (file: string): string => `/samples/estate/?s=${linkCode({ start: "cards", room: "structure", subject: file, held: [file], orderStated: true })}`;
 
   await page.goto(linked("PaymentService/PaymentService.cs"));
   await still(page);
@@ -188,8 +187,8 @@ test("the lit 3D button pressed with Structure chosen opens Flow, chosen and rem
   await expect(flow, "the cue's press enters Flow").toHaveAttribute("aria-pressed", "true");
   await expect(structure).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#graph-svg")).toHaveAttribute("data-spatial-layout", "flow");
-  await expect.poll(() => address().spatialLayout, { message: "the address carries Flow" }).toBe("flow");
-  expect(address().selectedNodeId, "the subject stays the subject").toBe("PaymentService/PaymentService.cs");
+  await expect.poll(() => address().room, { message: "the address carries Flow" }).toBe("flow");
+  expect(address().subject, "the subject stays the subject").toBe("PaymentService/PaymentService.cs");
   await expect.poll(savedLayout, { message: "remembered as a press of Flow is" }).toBe("flow");
 
   // A picture with no returning connection: the button is dark, and its press keeps the Structure the link carries.
@@ -204,11 +203,9 @@ test("the lit 3D button pressed with Structure chosen opens Flow, chosen and rem
 
 test("switching 2D Structure to Flow on a cycle-free folder produces zero transient amber flash on wires or the 3D button (2026-12-05)", async ({ page }) => {
   await tuning(page, { directoryLayout: "structure" });
-  const snapshot = compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    openDirectories: new Set(["packages/explorer/src/client/panels"])
+  const snapshot = linkCode({
+    start: "cards",
+    held: ["packages/explorer/src/client/panels/"]
   });
   await page.goto(`/?s=${snapshot}`);
   await still(page);
@@ -250,11 +247,9 @@ test("switching 2D Structure to Flow on a cycle-free folder produces zero transi
 
 test("the amber 3D cue stays dark in 2D Structure on a cyclic folder, lights cleanly in 2D Flow without mid-move doubling spikes, and clears immediately back in Structure (2026-12-05)", async ({ page }) => {
   await tuning(page, { directoryLayout: "structure" });
-  const snapshot = compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    openDirectories: new Set(["packages/explorer/src/client/views/localView"])
+  const snapshot = linkCode({
+    start: "cards",
+    held: ["packages/explorer/src/client/views/localView/"]
   });
   await page.goto(`/?s=${snapshot}`);
   await still(page);

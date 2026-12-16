@@ -41,6 +41,12 @@ export interface Board {
   layout: Placement[];
 }
 
+/** An authored external hyperlink attached to a thing on the board (for example a repository, branch, or runbook). */
+export interface BoardLink {
+  label: string;
+  url: string;
+}
+
 /** Anything on the board: a system, a database, a person, a region that holds others. */
 export interface Thing {
   /** Unique on the board; letters, digits, `_` and `-`. */
@@ -53,6 +59,8 @@ export interface Thing {
   serves: Door[];
   /** The things inside this one, which is drawn around them. */
   holds: string[];
+  /** External web links authored on the board (for example a repo, primary branch, or runbook). */
+  links?: BoardLink[];
 }
 
 /** An opening a thing serves: its name and the opening kind the docs use. */
@@ -145,10 +153,73 @@ const SERVES_LINE = /^- Serves: (.+)$/u;
 const SERVES_ITEM = /^`([^`]+)` \(([A-Za-z-]+)\)$/u;
 const HOLDS_LINE = /^- Holds: (.+)$/u;
 const HOLDS_ITEM = new RegExp(`^\`(${NAME})\`$`, "u");
+const LINKS_LINE = /^- Links: (.+)$/u;
 const CONNECTION_LINE = new RegExp(`^- \`(${NAME})\` (to|depends on) \`(${NAME})(?:\\.([^\`]+))?\`(?: over \`([^\`]+)\`)?$`, "u");
 const LEGEND_LINE = new RegExp(`^- \`(${NAME})\` as ([a-z]+)$`, "u");
 const NUMBER = "-?\\d+(?:\\.\\d+)?";
 const PLACEMENT_LINE = new RegExp(`^- \`(${NAME})\` at (${NUMBER}), (${NUMBER})$`, "u");
+
+/** Maximum character length accepted for an external board link URL. */
+export const MAX_BOARD_LINK_URL_LENGTH = 2048;
+
+/** Maximum character length accepted for an external board link label. */
+export const MAX_BOARD_LINK_LABEL_LENGTH = 160;
+
+// C0/C1 control characters, DEL, line/paragraph separators, and Unicode bidi overrides/isolates/marks.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_BOARD_LINK_CHARS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+
+/**
+ * Checks whether an authored external board URL satisfies the strict web-link contract:
+ * literal `http://` or `https://` scheme parsed via `URL` with a non-empty hostname,
+ * no embedded credentials, no whitespace or backslashes, no control/newline/bidi characters,
+ * and within {@link MAX_BOARD_LINK_URL_LENGTH}.
+ */
+export function isSafeExternalBoardUrl(url: string): boolean {
+  if (typeof url !== "string" || url.length === 0 || url.length > MAX_BOARD_LINK_URL_LENGTH) {
+    return false;
+  }
+  if (url !== url.trim() || UNSAFE_BOARD_LINK_CHARS.test(url) || /[\s\\]/u.test(url)) {
+    return false;
+  }
+  if (!/^https?:\/\/[^/]/iu.test(url)) {
+    return false;
+  }
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return false;
+    }
+    if (!parsed.hostname) {
+      return false;
+    }
+    if (parsed.username !== "" || parsed.password !== "") {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isSafeBoardLinkLabel(label: string): boolean {
+  const trimmed = label.trim();
+  return trimmed.length > 0 && trimmed.length <= MAX_BOARD_LINK_LABEL_LENGTH && !UNSAFE_BOARD_LINK_CHARS.test(label);
+}
+
+/** Filters authored board links down to entries with a safe label and a safe `http://` or `https://` URL. */
+export function safeBoardLinks(links: readonly BoardLink[] | undefined): BoardLink[] {
+  if (!links || links.length === 0) {
+    return [];
+  }
+  const safe: BoardLink[] = [];
+  for (const link of links) {
+    if (isSafeBoardLinkLabel(link.label) && isSafeExternalBoardUrl(link.url)) {
+      safe.push({ label: link.label.trim(), url: link.url });
+    }
+  }
+  return safe;
+}
 
 // ============================================================================
 // Rendering
@@ -174,6 +245,9 @@ export function renderBoard(board: Board): string {
     }
     if (thing.holds.length) {
       lines.push(`- Holds: ${thing.holds.map((name) => `\`${name}\``).join(", ")}`);
+    }
+    if (thing.links?.length) {
+      lines.push(`- Links: ${thing.links.map((link) => `[${link.label}](${link.url})`).join(", ")}`);
     }
   }
   lines.push("", "### Connections", ...(board.connections.length ? board.connections.map(renderConnection) : [NO_CONNECTIONS]));
@@ -283,6 +357,13 @@ function parseThings(reader: Reader): Thing[] {
         return held[1];
       });
     }
+    const links: BoardLink[] = [];
+    for (let linkLine = reader.take(LINKS_LINE); linkLine; linkLine = reader.take(LINKS_LINE)) {
+      links.push(...parseLinksLine(linkLine[1], thing.name, reader.lineNumber() - 1));
+    }
+    if (links.length > 0) {
+      thing.links = links;
+    }
     if (reader.peek(0) !== "") {
       reader.fail(`unexpected line ${JSON.stringify(reader.peek(0))} under ${thing.name}`);
     }
@@ -292,6 +373,74 @@ function parseThings(reader: Reader): Thing[] {
     reader.fail(`the Things section is empty; say ${NO_THINGS}`);
   }
   return things;
+}
+
+/** Derives a safe display label (`host/path`, never credentials or query parameters) for a bare `http(s)://` URL. */
+function deriveBareLinkLabel(raw: string): string {
+  try {
+    const parsed = new URL(raw);
+    const cleanPath = parsed.pathname.replace(/\/+$/u, "");
+    const base = `${parsed.hostname}${cleanPath}`;
+    if (base) {
+      return base.length > MAX_BOARD_LINK_LABEL_LENGTH ? base.slice(0, MAX_BOARD_LINK_LABEL_LENGTH) : base;
+    }
+  } catch {
+    // Fall through to generic label when bare URL fails URL parsing.
+  }
+  return "link";
+}
+
+/**
+ * Parses one `- Links:` detail value into {@link BoardLink} entries.
+ * Accepts comma-separated Markdown links (`[Label](url)`) and bare `http(s)://` URLs.
+ */
+function parseLinksLine(rest: string, thingName: string, lineNumber: number): BoardLink[] {
+  const parsed: BoardLink[] = [];
+  let pos = 0;
+  while (pos < rest.length) {
+    if (rest[pos] === "[") {
+      const closeBracket = rest.indexOf("]", pos + 1);
+      if (closeBracket === -1 || rest[closeBracket + 1] !== "(") {
+        throw new LiveDocSyntaxError(lineNumber, `unexpected link ${JSON.stringify(rest.slice(pos))} on ${thingName}`);
+      }
+      const label = rest.slice(pos + 1, closeBracket).trim();
+      let depth = 1;
+      let cursor = closeBracket + 2;
+      while (cursor < rest.length && depth > 0) {
+        if (rest[cursor] === "(") depth += 1;
+        else if (rest[cursor] === ")") depth -= 1;
+        if (depth > 0) cursor += 1;
+      }
+      if (depth !== 0) {
+        throw new LiveDocSyntaxError(lineNumber, `unclosed link URL ${JSON.stringify(rest.slice(pos))} on ${thingName}`);
+      }
+      const url = rest.slice(closeBracket + 2, cursor).trim();
+      if (!label || !url) {
+        throw new LiveDocSyntaxError(lineNumber, `empty link label or URL on ${thingName}`);
+      }
+      parsed.push({ label, url });
+      pos = cursor + 1;
+    } else {
+      const nextSep = rest.indexOf(", ", pos);
+      const raw = (nextSep === -1 ? rest.slice(pos) : rest.slice(pos, nextSep)).trim();
+      if (!/^https?:\/\/\S+$/iu.test(raw)) {
+        throw new LiveDocSyntaxError(lineNumber, `unexpected link ${JSON.stringify(raw)} on ${thingName}`);
+      }
+      const label = deriveBareLinkLabel(raw);
+      parsed.push({ label, url: raw });
+      pos = nextSep === -1 ? rest.length : nextSep;
+    }
+    if (pos < rest.length) {
+      if (rest.slice(pos, pos + 2) !== ", " || pos + 2 >= rest.length) {
+        throw new LiveDocSyntaxError(lineNumber, `expected ", " between links on ${thingName}`);
+      }
+      pos += 2;
+    }
+  }
+  if (parsed.length === 0) {
+    throw new LiveDocSyntaxError(lineNumber, `empty Links line on ${thingName}`);
+  }
+  return parsed;
 }
 
 /** A section of `- ` lines running to a blank line or the end; `placeholder` is what an empty section says, when it may be empty. */
@@ -392,6 +541,18 @@ export function lintBoard(board: Board): BoardIssue[] {
       }
       heldBy.set(held, thing.name);
       holds.set(thing.name, [...(holds.get(thing.name) ?? []), held]);
+    }
+    for (const link of thing.links ?? []) {
+      const labelOk = isSafeBoardLinkLabel(link.label);
+      if (!labelOk) {
+        issues.push({ message: `${thing.name} has a link with an invalid label` });
+      }
+      if (!isSafeExternalBoardUrl(link.url)) {
+        const ref = labelOk ? `link "${link.label.trim()}"` : "a link";
+        issues.push({
+          message: `${thing.name} has ${ref} with an unsafe or invalid external URL (only http:// and https:// URLs without credentials or control characters are allowed)`
+        });
+      }
     }
   }
   for (const name of names) {

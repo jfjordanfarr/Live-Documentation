@@ -5,15 +5,9 @@ import {
   EMPTY_PIN_SET,
   addPin,
   removePin,
-  togglePin,
-  removePinsForNode,
   retainFile,
-  pressSymbol,
-  getPinnedNodeIds,
   isSymbolPinned,
-  getVisibleConnections,
-  serializePins,
-  deserializePins,
+  getVisibleConnections
 } from "./pin-state";
 
 // ─── Helpers ───────────────────────────────────────────────────────
@@ -36,26 +30,12 @@ function link(
 // ─── Pin Manipulation ──────────────────────────────────────────────
 
 describe("pin manipulation", () => {
-  it("narrows a whole file to the symbol pressed, adds the next, releases a pressed one, and falls back to the whole file after the last", () => {
+  it("retains every interface of a file in place of its symbol pins and stays idempotent", () => {
     const other = addPin(EMPTY_PIN_SET, "other.ts", "kept");
-    const all = retainFile(other, "a.ts");
-    expect(retainFile(all, "a.ts")).toEqual(all);
-    const one = pressSymbol(all, "a.ts", "first");
-    expect(one.entries.map(pin => [pin.nodeId, pin.symbol])).toEqual([["other.ts", "kept"], ["a.ts", "first"]]);
-    const two = pressSymbol(one, "a.ts", "second");
-    expect(two.entries.map(pin => [pin.nodeId, pin.symbol])).toEqual([["other.ts", "kept"], ["a.ts", "first"], ["a.ts", "second"]]);
-    const back = pressSymbol(two, "a.ts", "first");
-    expect(back.entries.map(pin => [pin.nodeId, pin.symbol])).toEqual([["other.ts", "kept"], ["a.ts", "second"]]);
-    const whole = pressSymbol(back, "a.ts", "second");
-    expect(whole.entries.map(pin => [pin.nodeId, pin.symbol])).toEqual([["other.ts", "kept"], ["a.ts", "*"]]);
-    expect(retainFile(two, "a.ts").entries.map(pin => [pin.nodeId, pin.symbol]), "a file click pins the whole file again").toEqual([["other.ts", "kept"], ["a.ts", "*"]]);
-    expect(removePinsForNode(whole, "a.ts")).toEqual(other);
-  });
-
-  it("pins a symbol of an unpinned file alone, and nothing else", () => {
-    const one = pressSymbol(EMPTY_PIN_SET, "a.ts", "first");
-    expect(one.entries.map(pin => [pin.nodeId, pin.symbol])).toEqual([["a.ts", "first"]]);
-    expect(pressSymbol(one, "a.ts", "first").entries.map(pin => [pin.nodeId, pin.symbol]), "the last symbol released leaves the file whole").toEqual([["a.ts", "*"]]);
+    const specific = addPin(addPin(other, "a.ts", "first"), "a.ts", "second");
+    const all = retainFile(specific, "a.ts");
+    expect(all.entries.map(pin => [pin.nodeId, pin.symbol])).toEqual([["other.ts", "kept"], ["a.ts", "*"]]);
+    expect(retainFile(all, "a.ts")).toBe(all);
   });
 
   it("starts with an empty pin set", () => {
@@ -65,7 +45,7 @@ describe("pin manipulation", () => {
   it("addPin adds a new entry", () => {
     const set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
     expect(set.entries).toHaveLength(1);
-    expect(set.entries[0]).toEqual({ nodeId: "a.ts", symbol: "fnA", hopIndex: undefined });
+    expect(set.entries[0]).toStrictEqual({ nodeId: "a.ts", symbol: "fnA" });
   });
 
   it("addPin is idempotent for the same (nodeId, symbol)", () => {
@@ -86,11 +66,6 @@ describe("pin manipulation", () => {
     expect(set.entries).toHaveLength(2);
   });
 
-  it("addPin preserves hopIndex when provided", () => {
-    const set = addPin(EMPTY_PIN_SET, "a.ts", "fnA", 3);
-    expect(set.entries[0].hopIndex).toBe(3);
-  });
-
   it("removePin removes by exact (nodeId, symbol) match", () => {
     let set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
     set = addPin(set, "a.ts", "fnB");
@@ -104,43 +79,11 @@ describe("pin manipulation", () => {
     const result = removePin(set, "a.ts", "noSuchSymbol");
     expect(result).toBe(set);
   });
-
-  it("togglePin adds when absent, removes when present", () => {
-    const set1 = togglePin(EMPTY_PIN_SET, "a.ts", "fnA");
-    expect(set1.entries).toHaveLength(1);
-    const set2 = togglePin(set1, "a.ts", "fnA");
-    expect(set2.entries).toHaveLength(0);
-  });
-
-  it("removePinsForNode removes all pins on one node, keeps others", () => {
-    let set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
-    set = addPin(set, "a.ts", "fnB");
-    set = addPin(set, "b.ts", "fnC");
-    set = removePinsForNode(set, "a.ts");
-    expect(set.entries).toHaveLength(1);
-    expect(set.entries[0].nodeId).toBe("b.ts");
-  });
-
-  it("removePinsForNode returns same set if no pins match", () => {
-    const set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
-    const result = removePinsForNode(set, "noSuchNode");
-    expect(result).toBe(set);
-  });
 });
 
 // ─── Queries ───────────────────────────────────────────────────────
 
 describe("queries", () => {
-  it("getPinnedNodeIds returns distinct node IDs", () => {
-    let set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
-    set = addPin(set, "a.ts", "fnB");
-    set = addPin(set, "b.ts", "fnC");
-    const ids = getPinnedNodeIds(set);
-    expect(ids.size).toBe(2);
-    expect(ids.has("a.ts")).toBe(true);
-    expect(ids.has("b.ts")).toBe(true);
-  });
-
   it("isSymbolPinned checks exact match", () => {
     const set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
     expect(isSymbolPinned(set, "a.ts", "fnA")).toBe(true);
@@ -258,54 +201,24 @@ describe("getVisibleConnections", () => {
   });
 });
 
-// ─── Serialization ─────────────────────────────────────────────────
-
-describe("serialization roundtrip", () => {
-  it("roundtrips manually pinned symbols", () => {
-    let set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
-    set = addPin(set, "b.ts", "fnB");
-    const serialized = serializePins(set);
-    const deserialized = deserializePins(serialized);
-    expect(deserialized.entries).toEqual(set.entries);
-  });
-
-  it("roundtrips path pins with hop indices", () => {
-    const set = addPin(addPin(EMPTY_PIN_SET, "a.ts", "fnA", 0), "b.ts", "fnB", 1);
-    const serialized = serializePins(set);
-    expect(serialized[0].h).toBe(0);
-    expect(serialized[1].h).toBe(1);
-    const deserialized = deserializePins(serialized);
-    expect(deserialized.entries).toEqual(set.entries);
-  });
-
-  it("omits hop index from serialization when undefined", () => {
-    const set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
-    const serialized = serializePins(set);
-    expect(serialized[0]).not.toHaveProperty("h");
-  });
-});
-
 // ─── Continuous Spectrum Assertions ────────────────────────────────
 
 describe("continuous spectrum", () => {
   it("0 pins = Browse state", () => {
     expect(EMPTY_PIN_SET.entries).toHaveLength(0);
-    expect(getPinnedNodeIds(EMPTY_PIN_SET).size).toBe(0);
   });
 
   it("1 pin = Partial Pins state (connections for one symbol)", () => {
     const set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
     expect(set.entries).toHaveLength(1);
-    expect(getPinnedNodeIds(set).size).toBe(1);
   });
 
   it("all symbols on one node ≡ full Local Map neighborhood", () => {
     const set = addPin(EMPTY_PIN_SET, "a.ts", "*");
-    expect(getPinnedNodeIds(set).size).toBe(1);
     // Wildcard pin reveals all connections for the node
     const links: ExplorerLinkPayload[] = [
       link("a.ts", "b.ts", "fnA", "fnB"),
-      link("c.ts", "a.ts", "fnC", "fnA"),
+      link("c.ts", "a.ts", "fnC", "fnA")
     ];
     const visible = getVisibleConnections(set, links);
     expect(visible).toHaveLength(2);
@@ -314,10 +227,6 @@ describe("continuous spectrum", () => {
   it("pins on 2+ nodes = Multi-focal / Compare", () => {
     let set = addPin(EMPTY_PIN_SET, "a.ts", "fnA");
     set = addPin(set, "b.ts", "fnB");
-    expect(getPinnedNodeIds(set).size).toBe(2);
+    expect(set.entries).toHaveLength(2);
   });
-
-
 });
-
-// ─── Hop Labels ────────────────────────────────────────────────────

@@ -72,9 +72,11 @@ it("writes the existing folder bundle and removes its temporary assets", async (
     expect(script.startsWith('"use strict";(()=>{')).toBe(true);
     const data = JSON.parse(await fs.readFile(path.join(output, "explorer-data.json"), "utf8")) as {
         graph: { files: Record<string, unknown> };
+        folderName?: string;
         blankScannerHref?: string;
     };
     expect(data.graph.files).toEqual({});
+    expect(data.folderName).toBe("workspace");
     expect(data.blankScannerHref).toBeUndefined();
     expect(result.stats.bundleSizeBytes).toBeGreaterThan(0);
 }, BUNDLE_BUDGET_MS);

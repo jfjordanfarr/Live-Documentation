@@ -59,8 +59,9 @@ import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import { filesAgainstLastCommit, gitBlobId } from "@live-documentation/engine/live-docs/gitUtils";
 import type { GeneratorIdentity } from "@live-documentation/engine/live-docs/history/format";
-import { historyGit } from "@live-documentation/engine/live-docs/history/git";
+import { HISTORY_GIT_ENVIRONMENT, historyGit } from "@live-documentation/engine/live-docs/history/git";
 
 // This module lies in `src/history` of the generator package, or in `dist/history` once built: the package is two folders up.
 const PACKAGE_ROOT = path.resolve(__dirname, "..", "..");
@@ -385,12 +386,18 @@ export async function checkoutOf(packageRoot: string, keyed: (file: string) => b
   const committedLock = lockIdentity(committedText);
   const code = createHash("sha256").update(files.join("\n")).update("tool-lock\0").update(committedLock).digest("hex").slice(0, 16);
   // The working lock counts only where its keyed entries differ from the committed lock's, not wherever its bytes do.
-  const workingBlob = await workingLockBlob(topLevel);
-  const workingText = workingBlob === committedBlob ? committedText : workingBlob === null ? null : await fs.readFile(path.join(topLevel, TOOL_DEPENDENCY_LOCK), "utf8");
-  const workingLock = workingBlob === committedBlob ? committedLock : lockIdentity(workingText);
+  // Its bytes are hashed here as git hashes a blob: the same id as the committed lock's is the same file, and any
+  // other id only sends the comparison on to the keyed entries (until 2026-12-16 `git hash-object` gave the id, which
+  // has git read the file through whatever filter the checkout names).
+  const workingText = await readIfPresent(path.join(topLevel, TOOL_DEPENDENCY_LOCK));
+  const unchangedLock = workingText !== null && committedBlob !== null && gitBlobId(Buffer.from(workingText, "utf8"), committedBlob) === committedBlob;
+  const workingLock = unchangedLock ? committedLock : lockIdentity(workingText);
   // The installation counts where npm's record of it differs from the working lock in a keyed entry (a pull without `npm ci`).
   const installed = installationDifference(workingText, await readIfPresent(path.join(topLevel, INSTALLATION_RECORD)));
-  const changed = changedPaths(await git(topLevel, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", ...GENERATOR_FOLDERS, ...GENERATOR_FILES])).filter(keyed);
+  // The keyed files that do not stand as committed, found by reading them, with git reading none (`gitUtils.ts`; until
+  // 2026-12-16 `git status` was asked). A file git stores in another form than its bytes counts as changed.
+  const against = await filesAgainstLastCommit(topLevel, { within: [...GENERATOR_FOLDERS, ...GENERATOR_FILES], env: HISTORY_GIT_ENVIRONMENT });
+  const changed = [...new Set([...against.changed, ...against.notCompared.keys()])].filter(keyed).sort();
   if (changed.length === 0 && workingLock === committedLock && installed === null) {
     return { code, commit, modified: null };
   }
@@ -419,34 +426,6 @@ async function readIfPresent(file: string): Promise<string | null> {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw error;
   }
-}
-
-/** Every path `git status --porcelain=v1 -z` names, a rename's both, sorted and each once. */
-function changedPaths(status: string): string[] {
-  const paths = new Set<string>();
-  const fields = status.split("\0");
-  for (let index = 0; index < fields.length; index += 1) {
-    const entry = fields[index];
-    if (entry === "") continue;
-    paths.add(entry.slice(3));
-    // A rename or a copy is followed by the field of its original path.
-    if (/^[RC]|^.[RC]/u.test(entry)) {
-      index += 1;
-      if (fields[index]) paths.add(fields[index]);
-    }
-  }
-  return [...paths].sort();
-}
-
-/** The working lock's Git blob id, regardless of whether Git tracks or ignores the file. */
-async function workingLockBlob(topLevel: string): Promise<string | null> {
-  try {
-    await fs.access(path.join(topLevel, TOOL_DEPENDENCY_LOCK));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
-  return (await git(topLevel, ["hash-object", "--", TOOL_DEPENDENCY_LOCK])).trim();
 }
 
 async function git(cwd: string, args: readonly string[]): Promise<string> {

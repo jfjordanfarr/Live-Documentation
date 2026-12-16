@@ -34,14 +34,24 @@
  * probe of 2026-11-20 under
  * `AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/walk-prune/`.
  *
+ * Every question is put through the product's one way of starting git
+ * (`gitRunner.ts`), so that nothing a repository configures can make these
+ * read-only questions start a program (since 2026-12-16; until then a
+ * `core.fsmonitor` in a scanned folder's `.git/config` was run by the listing,
+ * in the folder itself and in every repository nested in it). None of the
+ * questions reads a working file's contents.
+ *
  * @module
  */
 import type { FSOption } from "glob";
-import { spawnSync } from "node:child_process";
+import type { SpawnSyncReturns } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
+import { runGitSync } from "./gitRunner";
+import { fromGitignores, leaveOut } from "./leaveOut";
+import { throwIfMachineFailure } from "./sourceText";
 import type { GitIgnoreAnswer, GitIgnores, GitUnanswered } from "./workspaceFiles";
 
 export type { GitIgnoreAnswer, GitIgnores, GitUnanswered };
@@ -192,13 +202,52 @@ export function gitIgnored(workspaceRoot: string, relativePaths: readonly string
 }
 
 /**
+ * The paths among `relativePaths` (relative to `workspaceRoot`, forward slashes) that the workspace's ignore rules
+ * leave out, judged as a scan with no leave-out list of its own judges them: by git's word where git answers for the
+ * path ({@link gitIgnores}), and by the workspace's root `.gitignore` where git has none (the workspace lies in no
+ * repository, git cannot be asked, or the path lies beyond a link git does not follow).
+ *
+ * For a step that runs after a scan and reads the disk again, as the static site's bundling of linked documents does:
+ * it must never read a file the scan's ignore rules left out (2026-12-16; until then a document under an ignored
+ * folder was bundled whole when a kept file's comment linked to it). A leave-out list given to one scan is not known
+ * here; a caller that cannot rule one out reads only what the scan itself holds.
+ */
+export function leftOutByIgnoreRules(workspaceRoot: string, relativePaths: readonly string[]): Set<string> {
+  const leftOut = new Set<string>();
+  if (relativePaths.length === 0) return leftOut;
+  const git = gitIgnores(workspaceRoot);
+  const foldCase = git !== null && gitIgnoresCase(workspaceRoot);
+  const answer = git?.answer(relativePaths, foldCase) ?? null;
+  let root: ReturnType<typeof leaveOut> | null | undefined;
+  const byRootIgnoreFile = (relative: string): boolean => {
+    if (root === undefined) {
+      try {
+        const text = fs.readFileSync(path.join(workspaceRoot, ".gitignore"), "utf8");
+        root = leaveOut({ list: fromGitignores([{ path: ".gitignore", text }]).lines.join("\n"), ignoreCase: foldCase });
+      } catch (error) {
+        // A failure of the machine's must not read as "nothing is left out".
+        throwIfMachineFailure(error);
+        // No root `.gitignore`: it leaves nothing out.
+        root = null;
+      }
+    }
+    return root !== null && !root.file(relative).kept;
+  };
+  for (const relative of relativePaths) {
+    const byGit = answer !== null && !answer.unjudged.has(relative) && !answer.outside.has(relative) ? answer.ignored.has(relative) : undefined;
+    if (byGit ?? byRootIgnoreFile(relative)) leftOut.add(relative);
+  }
+  return leftOut;
+}
+
+/**
  * Whether git matches names without regard to case in the repository that
  * holds `workspaceRoot`: its `core.ignorecase`, which git sets true on a clone
  * made where the file system does not tell case apart, as on Windows. False
  * when the setting is false or absent, or git cannot answer.
  */
 export function gitIgnoresCase(workspaceRoot: string): boolean {
-  const result = spawnSync("git", ["-C", workspaceRoot, "config", "--type=bool", "--get", "core.ignorecase"], { encoding: "utf8" });
+  const result = runGitSync(["-C", workspaceRoot, "config", "--type=bool", "--get", "core.ignorecase"]);
   return !result.error && result.status === 0 && result.stdout.trim() === "true";
 }
 
@@ -252,9 +301,10 @@ const KEPT_IN_A_SUBMODULE: ReadonlySet<string> = new Set(["GIT_CONFIG_PARAMETERS
 let localVariables: readonly string[] | undefined;
 
 /**
- * The environment of a git call: the process's own, and for a nested repository less the variables that tie git to a
- * repository but {@link KEPT_IN_A_SUBMODULE}, so that git finds the nested repository by its own `.git` and still
- * reads the person's command-line configuration. Git's messages stay in the person's language: none is parsed.
+ * What a git call sets over the process's own environment: nothing, and for a nested repository the variables that tie
+ * git to a repository, but {@link KEPT_IN_A_SUBMODULE}, each unset, so that git finds the nested repository by its own
+ * `.git` and still reads the person's command-line configuration. Git's messages stay in the person's language: none
+ * is parsed. What every call of the product sets besides is the runner's (`gitRunner.ts`).
  *
  * @remarks
  * Git's own `prepare_submodule_repo_env` keeps the same two and also sets `GIT_DIR=.git`, and a repository named by
@@ -264,13 +314,14 @@ let localVariables: readonly string[] | undefined;
  * so a nested repository whose owner git does not trust, a submodule among them, is not asked, its paths are unjudged,
  * and the caller warns (2026-11-20).
  */
-function gitEnvironment(nested: boolean): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env };
+function gitEnvironment(nested: boolean): Record<string, string | undefined> {
+  const unset: Record<string, string | undefined> = {};
   if (nested) {
-    localVariables ??= spawnSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" }).stdout?.split("\n").filter((name) => name.length > 0) ?? [];
-    for (const name of localVariables) if (!KEPT_IN_A_SUBMODULE.has(name)) delete env[name];
+    localVariables ??= runGitSync(["rev-parse", "--local-env-vars"]).stdout?.split("\n").filter((name) => name.length > 0) ?? [];
+    // A variable given as undefined is left out of the call's environment, whatever the process's own holds.
+    for (const name of localVariables) if (!KEPT_IN_A_SUBMODULE.has(name) && process.env[name] !== undefined) unset[name] = undefined;
   }
-  return env;
+  return unset;
 }
 
 /**
@@ -300,7 +351,7 @@ function gitEnvironment(nested: boolean): NodeJS.ProcessEnv {
  * it, then) is ignored all the same.
  */
 function anotherRepository(around: string, folder: string, nested: boolean): boolean | null {
-  const result = spawnSync("git", ["--literal-pathspecs", "-C", around, "ls-files", "-z", "--stage", "--others", "--exclude-standard", "--", folder, ".git"], { encoding: "utf8", env: gitEnvironment(nested), maxBuffer: 1 << 16 });
+  const result = runGitSync(["--literal-pathspecs", "-C", around, "ls-files", "-z", "--stage", "--others", "--exclude-standard", "--", folder, ".git"], { env: gitEnvironment(nested), maxBuffer: 1 << 16 });
   if (result.error && Reflect.get(result.error, "code") === "ENOBUFS") return false;
   if (result.error || result.status !== 0) return null;
   const printed = result.stdout.split("\0").filter((entry) => entry.length > 0);
@@ -334,7 +385,7 @@ export function liesInNoRepository(folder: string): boolean {
  */
 function listing(folder: string, nested: boolean, top: boolean): { entries: Set<string>; folders: Set<string> } | GitUnanswered {
   const env = gitEnvironment(nested);
-  const failure = (result: ReturnType<typeof spawnSync>): GitUnanswered => ({
+  const failure = (result: SpawnSyncReturns<string>): GitUnanswered => ({
     reason: !result.error
       ? String(result.stderr ?? "").split("\n")[0].trim() || `git exited with ${result.status ?? result.signal}`
       : Reflect.get(result.error, "code") === "ENOBUFS" ? `git's answer was longer than the buffer that reads it (${result.error.message})` : `git could not be started (${result.error.message})`
@@ -342,14 +393,14 @@ function listing(folder: string, nested: boolean, top: boolean): { entries: Set<
   // Where git stands in `folder`: inside a work tree or not, the way up to its top, and the folder's place below it. A
   // repository whose work tree is elsewhere, or that has none, answers for no file of the folder, the workspace's own
   // among them (2026-11-20).
-  const where = spawnSync("git", ["-C", folder, "rev-parse", "--is-inside-work-tree", "--show-cdup", "--show-prefix"], { encoding: "utf8", env });
+  const where = runGitSync(["-C", folder, "rev-parse", "--is-inside-work-tree", "--show-cdup", "--show-prefix"], { env });
   if (where.error || where.status !== 0) return failure(where);
   const [inside, cdup = "", above = ""] = where.stdout.split("\n");
   if (inside !== "true") return { reason: `${folder} lies outside the work tree of the repository git finds there` };
   if (top && above !== "") return { reason: `${folder} is not the top of the repository git finds there, but its folder ${above}` };
   let failed: GitUnanswered | undefined;
   const listed = (at: readonly string[]): string[] | null => {
-    const result = spawnSync("git", [...at, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], { encoding: "utf8", env, maxBuffer: 1 << 28 });
+    const result = runGitSync([...at, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], { env, maxBuffer: 1 << 28 });
     if (!result.error && result.status === 0) return result.stdout.split("\0").filter((entry) => entry.length > 0);
     failed = failure(result);
     return null;

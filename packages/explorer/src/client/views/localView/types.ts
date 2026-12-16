@@ -11,12 +11,14 @@ import type {
   ExplorerGraphPayload,
   ExplorerLinkKind,
   ExplorerLinkPayload,
-  ExplorerNodePayload
+  ExplorerNodePayload,
+  ExplorerSymbolBinding
 } from "../../../shared/types";
 import type { HistoryChanges, HistoryMoment } from "../../history/moment";
 import type { PathHop } from "../../pathfind";
 import type { ReaderLinkContext } from "../../reader-links";
 import type { DirectoryLayout, DocCoverageMap, ExplorerState, InspectionTarget, TestCoverageMap } from "../../types";
+import type { ShowComparison } from "./row-comparison";
 import type { LocalMapState, PathResult, StateStore } from "./state";
 import type { StoredExpansionLevel } from "./unconnected-symbols";
 
@@ -33,6 +35,11 @@ import type { StoredExpansionLevel } from "./unconnected-symbols";
  * click-to-navigate type references in the Local Map symbol cards.
  */
 export interface LocalViewOptions {
+  rootName?: string;
+  /** Bind the pin tray to a settled pair without adding selection to the layout state. */
+  bindRowComparison?: (show: ShowComparison) => void;
+  /** Resolve the exact file, row and opening against the board. Return false to read the local declaration. */
+  onOpenDeclaration?: (node: ExplorerNodePayload, symbol: string, binding: ExplorerSymbolBinding) => boolean;
   state: ExplorerState;
   /** Explicit symbol disclosures travel with the map but never retain a file. */
   expandedCards: Map<string, StoredExpansionLevel>;
@@ -174,6 +181,7 @@ export interface LocalViewApi {
 
   /** Effective 2D arrangement (`"structure"` or `"flow"`) for the current scope. */
   getEffectiveLayout(): DirectoryLayout;
+  getExplicitLayout(): DirectoryLayout | null;
 
   /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration, or `null` to clear an override. */
   setEffectiveLayout(layout: DirectoryLayout | null): void;
@@ -224,7 +232,7 @@ export interface LocalEdge {
    * On a pair line: the symbols at the two ends of each link it stands for, in the graph's order, so that a hovered row
    * keeps the line that carries one of its links (2026-11-19); an unnamed offering end is the file itself.
    */
-  standsFor?: ReadonlyArray<Pick<LocalEdge, "sourceSymbol" | "targetSymbol">>;
+  standsFor?: ReadonlyArray<Partial<Pick<LocalEdge, "sourceSymbol" | "targetSymbol" | "referenceCount" | "kind">>>;
 }
 
 /**

@@ -12,7 +12,7 @@ import { measureRichInlineStats, type PreparedRichInline } from "@chenglou/prete
 
 /** A normal-flow reading box, with independently prepared mixed-font text and the stylesheet's spacing. */
 export interface ReadingFlow {
-  inline?: PreparedRichInline;
+  inline?: PreparedRichInline & { items: Array<{ prepared: PreparedTextWithSegments } | null | undefined> };
   pre?: PreparedTextWithSegments;
   lineHeight: number;
   children: ReadingFlow[];
@@ -33,7 +33,11 @@ function readingMetrics(flow: ReadingFlow, width: number, forceMore = false): { 
   if (flow.pre) {
     height = layout(flow.pre, contentWidth + 1 / 64, flow.lineHeight).height;
   } else if (flow.inline) {
-    height = measureRichInlineStats(flow.inline, contentWidth + 1 / 64).lineCount * flow.lineHeight;
+    // Pretext keeps an undefined slot for each whitespace-only run, with the gap on the next run.
+    // Both the page transfer and saved JSON turn those slots into null. Restore them without changing indices.
+    const { items } = flow.inline;
+    const inline = items.includes(null) ? { ...flow.inline, items: items.map(item => item ?? undefined) } : flow.inline;
+    height = measureRichInlineStats(inline, contentWidth + 1 / 64).lineCount * flow.lineHeight;
   } else {
     for (const child of flow.children) {
       const measured = readingMetrics(child, contentWidth);

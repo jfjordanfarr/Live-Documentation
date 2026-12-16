@@ -118,7 +118,8 @@ export function placeSpatialLabels(
   obstacles: readonly LabelBox[],
   previous: ReadonlyMap<string, number>,
   bodies: readonly SpatialLabelBody[] = labels,
-  focus?: { hold: boolean; travel?: number; pixels: number }
+  focus?: { hold: boolean; travel?: number; pixels: number },
+  choices?: ReadonlySet<string>
 ): Map<string, PlacedLabel> {
   const placed = new Map<string, PlacedLabel>();
   const occupied = [...obstacles];
@@ -154,21 +155,22 @@ export function placeSpatialLabels(
     }
     const fitsViewport = (box: LabelBox): boolean =>
       box.x >= 8 && box.y >= 8 && box.x + width <= viewport.width - 8 && box.y + height <= viewport.height - 8;
-    const hitsBody = (box: LabelBox, ignoreLowerPriority: boolean): boolean => bodies.some(other => {
+    const choosing = choices?.has(label.id);
+    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "priority"): boolean => bodies.some(other => {
       if (other.id === label.id) return false;
-      if (ignoreLowerPriority && other.priority > label.priority) return false;
+      if (pass !== "all" && choosing && choices?.has(other.id)
+        && Math.hypot(other.x - label.x, other.y - label.y) + label.radius < other.radius) return false;
+      if (pass === "priority" && other.priority > label.priority && !choices?.has(other.id)) return false;
       const radius = other.clear ?? other.radius;
       if (radius <= 0) return false;
       const dx = Math.max(box.x, Math.min(other.x, box.x + width)) - other.x;
       const dy = Math.max(box.y, Math.min(other.y, box.y + height)) - other.y;
       return dx * dx + dy * dy < (radius + 2) ** 2;
     });
-    // Pass 1: seek a side that clears every visible body regardless of priority, so pinned/focused names never bury
-    // clickable directory shells or neighbour spheres beneath them when open space exists (2026-12-01).
-    // Pass 2: only when no side clears all bodies, fall back to the priority rule so an important label can still
-    // claim space over lower-priority bodies without covering an equal or more important body.
+    // Before covering a neighbour, let an enclosed name sit inside the other candidate's skin.
+    // Two shells that merely overlap keep their ordinary clearance.
     let chosen: PlacedLabel | null = null;
-    for (const ignoreLowerPriority of [false, true]) {
+    for (const pass of choosing ? ["all", "inner", "priority"] as const : ["all", "priority"] as const) {
       for (const side of sides) {
         const box = { ...candidates[side], width, height, side };
         if (!fitsViewport(box)) continue;
@@ -176,7 +178,7 @@ export function placeSpatialLabels(
         // A sphere crossing the subject in motion must not flip its name to the opposite side for a frame.
         // Background bodies may pass behind that one name. Resolve all clearances again when motion stops.
         const hold = focus?.hold === true && label.priority === 0 && side === remembered;
-        if (hitsBody(box, ignoreLowerPriority || hold)) continue;
+        if (hitsBody(box, hold ? "priority" : pass)) continue;
         chosen = box;
         break;
       }
@@ -411,4 +413,231 @@ export function resolveSpatialLabelRightUp(
   if (!gesture || gesture.pointerId !== input.pointerId || gesture.button !== 2 || input.button !== 2) return "ignore";
   if (gesture.moved || input.building) return "suppress";
   return "open-menu";
+}
+
+/** Projected screen radius (CSS px) at which a closed shell enters In-Place Interior Peek. */
+export const INTERIOR_PEEK_ENTER_PX = 95;
+
+/** Projected screen radius (CSS px) below which an In-Place Interior Peek shell exits back to overview mode. */
+export const INTERIOR_PEEK_EXIT_PX = 75;
+
+/** Selected interior file inspected in place inside a closed peeking shell (never extracted into pinned scope). */
+export interface PeekedFileSelection {
+  readonly seed: string;
+  readonly id: string;
+  /** True once the Evidence Reader (`state.inspection`) has opened for this in-place selection. */
+  readonly openedInspection: boolean;
+}
+
+/**
+ * Whether an active file discovery/inspection belongs to an interior file currently inspected in place inside a
+ * closed peeking shell and must therefore stay packed inside its shell instead of entering top-level `asked` scope.
+ * Returns `false` the instant the user explicitly pins or centres on the file.
+ */
+export function isPeekInspectionKeptInPlace(input: {
+  readonly selectedUnit: PeekedFileSelection | null;
+  readonly discoveredFileId: string | undefined;
+  readonly pinnedIds: ReadonlySet<string>;
+  readonly subjectId: string | null;
+}): boolean {
+  const { selectedUnit, discoveredFileId, pinnedIds, subjectId } = input;
+  if (!selectedUnit || !discoveredFileId || discoveredFileId !== selectedUnit.id) return false;
+  if (pinnedIds.has(discoveredFileId) || subjectId === discoveredFileId) return false;
+  return true;
+}
+
+/** Result of clicking a packed interior file during In-Place Interior Peek (never calls `onToggleNode` or pops shells). */
+export interface PeekedFilePressResult {
+  readonly kind: "bundled-doc" | "inspected-in-place" | "actions-in-place" | "noop";
+  readonly selection: PeekedFileSelection | null;
+}
+
+/**
+ * Resolve a primary click on an interior file inside a closed peeking shell strictly in place:
+ * opens bundled documents directly, or selects the file in place inside its closed shell and opens its Evidence
+ * Reader (or action menu offering Inspect / Pin when no direct inspection callback is supplied) without ever
+ * pinning it into scope or mutating the enclosing shell's membership.
+ */
+export function executePeekedFilePress<T>(input: {
+  readonly fileId: string;
+  readonly seedId: string;
+  readonly hasBundledDoc: (docPath: string) => boolean;
+  readonly resolveFileNode: (fileId: string) => T | undefined;
+  readonly onShowBundledDoc: (docPath: string) => void;
+  readonly onSelectInPlace: (selection: PeekedFileSelection) => void;
+  readonly onInspectNode?: (node: T) => void;
+  readonly onShowNodeActions: (node: T) => void;
+}): PeekedFilePressResult {
+  if (input.fileId.startsWith("related:")) {
+    const docPath = input.fileId.slice(8);
+    if (input.hasBundledDoc(docPath)) {
+      input.onShowBundledDoc(docPath);
+      return { kind: "bundled-doc", selection: null };
+    }
+    return { kind: "noop", selection: null };
+  }
+  const node = input.resolveFileNode(input.fileId);
+  if (!node) return { kind: "noop", selection: null };
+  const selection: PeekedFileSelection = {
+    seed: input.seedId,
+    id: input.fileId,
+    openedInspection: Boolean(input.onInspectNode)
+  };
+  input.onSelectInPlace(selection);
+  if (input.onInspectNode) {
+    input.onInspectNode(node);
+    return { kind: "inspected-in-place", selection };
+  }
+  input.onShowNodeActions(node);
+  return { kind: "actions-in-place", selection };
+}
+
+/** Camera distance ratio relative to arrival framing at which In-Place Interior Peek unlocks on zoom-in. */
+export const INTERIOR_PEEK_ZOOM_ENTER_RATIO = 0.85;
+
+/** Camera distance ratio relative to arrival framing above which In-Place Interior Peek exits on zoom-out. */
+export const INTERIOR_PEEK_ZOOM_EXIT_RATIO = 0.94;
+
+/**
+ * Hysteresis gate keeping In-Place Interior Peek calm at resting overview/arrival (even for large resting shells)
+ * and unlocking interior labels & picking only once the viewer zooms closer than arrival framing.
+ */
+export function updatePeekZoomGate(
+  engaged: boolean,
+  liveDistance: number,
+  arrivalDistance: number
+): boolean {
+  if (!Number.isFinite(arrivalDistance) || arrivalDistance <= 0) return true;
+  if (!Number.isFinite(liveDistance) || liveDistance <= 0) return false;
+  const ratio = liveDistance / arrivalDistance;
+  return engaged ? ratio <= INTERIOR_PEEK_ZOOM_EXIT_RATIO : ratio <= INTERIOR_PEEK_ZOOM_ENTER_RATIO;
+}
+
+/**
+ * Update the set of closed shells currently in In-Place Interior Peek using screen-radius hysteresis
+ * (`>= 95 px` to enter, `< 75 px` to exit) gated on zooming closer than resting arrival so overview shells
+ * remain calm closed folders until approached.
+ */
+export function updatePeekingShells(
+  current: ReadonlySet<string>,
+  screenRadii: ReadonlyMap<string, number>,
+  eligible: ReadonlySet<string>,
+  zoomEngaged = true
+): Set<string> {
+  const next = new Set<string>();
+  if (!zoomEngaged) return next;
+  for (const id of eligible) {
+    const radius = screenRadii.get(id) ?? 0;
+    if (!Number.isFinite(radius) || radius <= 0) continue;
+    const threshold = current.has(id) ? INTERIOR_PEEK_EXIT_PX : INTERIOR_PEEK_ENTER_PX;
+    if (radius >= threshold) next.add(id);
+  }
+  return next;
+}
+
+const GENERIC_CLUSTER_NAME_PATTERN = /^(?:cluster|community|group)[\s:#_-]*\d*$/iu;
+const GENERIC_DIR_SEGMENTS = new Set(["src", "lib", "pkg", "packages", "internal", "source", "sources", "app", "modules", "module"]);
+const GENERIC_SUB_SEGMENTS = new Set(["shared", "common", "utils", "helpers", "core", "types", "internal"]);
+const GENERIC_FILE_STEMS = new Set(["index", "mod", "main", "init", "__init__", "types", "constants", "utils", "helpers", "program", "app"]);
+
+/** Whether a candidate cluster label is empty or a synthetic placeholder such as `"Cluster 1"`. */
+export function isGenericClusterName(name: string | undefined | null): boolean {
+  if (!name) return true;
+  const trimmed = name.trim();
+  return trimmed.length === 0 || GENERIC_CLUSTER_NAME_PATTERN.test(trimmed);
+}
+
+/** Normalize a workspace path for landmark extraction (strips `related:` prefix and leading/trailing slashes). */
+function normalizeLandmarkPath(raw: string): string {
+  return raw.replace(/^related:/u, "").replace(/\\/gu, "/").replace(/^\/+|\/+$/gu, "");
+}
+
+/** Strip extension from a filename segment while preserving dotfiles cleanly. */
+function fileStemOf(filename: string): string {
+  const dot = filename.lastIndexOf(".");
+  return dot > 0 ? filename.slice(0, dot) : filename;
+}
+
+/** Pick the last descriptive directory label from a segment chain, qualifying generic leaf folders with their parent. */
+function folderLabelFromSegments(segments: readonly string[]): string | null {
+  for (let i = segments.length - 1; i >= 0; i--) {
+    const seg = segments[i];
+    if (!seg || GENERIC_DIR_SEGMENTS.has(seg.toLowerCase())) continue;
+    if (GENERIC_SUB_SEGMENTS.has(seg.toLowerCase()) && i > 0) {
+      for (let j = i - 1; j >= 0; j--) {
+        const parent = segments[j];
+        if (parent && !GENERIC_DIR_SEGMENTS.has(parent.toLowerCase())) {
+          return `${parent}/${seg}`;
+        }
+      }
+    }
+    return seg;
+  }
+  return null;
+}
+
+/**
+ * Derive a readable Flow cluster landmark name from its member files' dominant folder prefix or hub file.
+ * Never returns a synthetic placeholder like `"Cluster 1"`.
+ */
+export function flowClusterLandmarkName(
+  files: readonly string[],
+  hubPath?: string,
+  fallback?: string
+): string {
+  const normalized = files
+    .map(normalizeLandmarkPath)
+    .filter(p => p.length > 0)
+    .sort();
+
+  // 1. Prefer the deepest folder prefix shared by >= 60% of cluster files when the cluster has >= 2 files.
+  if (normalized.length >= 2) {
+    const threshold = Math.ceil(normalized.length * 0.6);
+    const prefixCounts = new Map<string, { depth: number; count: number; segments: string[] }>();
+    for (let i = 0; i < normalized.length; i++) {
+      const parts = normalized[i].split("/").filter(Boolean);
+      const dirs = parts.slice(0, -1);
+      let acc = "";
+      for (let d = 0; d < dirs.length; d++) {
+        acc = d === 0 ? dirs[0] : `${acc}/${dirs[d]}`;
+        const existing = prefixCounts.get(acc);
+        if (existing) existing.count++;
+        else prefixCounts.set(acc, { depth: d + 1, count: 1, segments: dirs.slice(0, d + 1) });
+      }
+    }
+    let best: { label: string; depth: number; count: number } | null = null;
+    for (const entry of prefixCounts.values()) {
+      if (entry.count < threshold) continue;
+      const label = folderLabelFromSegments(entry.segments);
+      if (!label) continue;
+      if (!best
+        || entry.depth > best.depth
+        || (entry.depth === best.depth && (entry.count > best.count || (entry.count === best.count && label < best.label)))) {
+        best = { label, depth: entry.depth, count: entry.count };
+      }
+    }
+    if (best) return best.label;
+  }
+
+  // 2. Otherwise name the cluster from its hub file (qualifying generic stems like `index` with their folder).
+  const sourcePath = hubPath ? normalizeLandmarkPath(hubPath) : (normalized[0] ?? "");
+  if (sourcePath) {
+    const parts = sourcePath.split("/").filter(Boolean);
+    const filename = parts[parts.length - 1] ?? "";
+    const dirs = parts.slice(0, -1);
+    const stem = fileStemOf(filename);
+    if (stem && !GENERIC_FILE_STEMS.has(stem.toLowerCase())) {
+      return stem;
+    }
+    const dirLabel = folderLabelFromSegments(dirs);
+    if (dirLabel) {
+      return stem && stem.toLowerCase() !== "index" && stem.toLowerCase() !== "mod" && stem.toLowerCase() !== "__init__"
+        ? `${dirLabel}/${stem}`
+        : dirLabel;
+    }
+    if (stem) return stem;
+  }
+
+  if (fallback && !isGenericClusterName(fallback)) return fallback.trim();
+  return "workspace";
 }

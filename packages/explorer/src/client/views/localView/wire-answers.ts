@@ -42,12 +42,15 @@ import type { WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 
 import { CLOSE_ICON, FLOW_ICON, iconButton } from "../../panels/icon-button";
 import { referencePair } from "../../panels/reference-pair";
+import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, onTheWay, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
-import { panelBeside, type Avoid } from "../worldMap/layout";
+import { panelBeside, type Avoid, type ScreenBox } from "../worldMap/layout";
 import type { FramePlace } from "./edge-signs";
 import { layoutEndAt, READS_ATTRIBUTE, type LayoutEnd } from "./reading-direction";
 import { clearSymbolHighlightDOM, lightConnections } from "./symbol-highlight";
 import type { LocalEdge, LocalViewOptions } from "./types";
+import { memberAt } from "./wire-gathering";
+import { remainderWidth, splitLane } from "./wire-peel";
 import { reachOf, wireAt, type Reach } from "./wire-reach";
 import { headText, listText, referencesText, sentence, subjectText, wireReferences, type WireWords } from "./wire-words";
 
@@ -69,10 +72,59 @@ const BEFORE_A_WIRE = ".node-card, .local-directory-closed, .local-directory-joi
 /** A wire's reach on the screen, in pixels (local.css, `.wire-band`), and what a wire's own width adds where it is wider. */
 const REACH_PX = 12, REACH_OVER_WIRE = 6;
 
+/** Pure plain-English label for isolating one reference from a wire panel onto a focused path. */
+export function wireFollowLabel(targetName: string, description: string): { label: string; ariaLabel: string } {
+  const cleanTarget = targetName.trim();
+  const label = cleanTarget ? `Go to ${cleanTarget}` : "Open connection";
+  return { label, ariaLabel: `Go to ${description}` };
+}
+
+/** Pure plain-English copy for stepping through a bundled wire without invented jargon. */
+export function wireChoiceCopy(total: number, index: number): {
+  allOption: string;
+  isolateLabel: string;
+  isolateAriaLabel: string;
+  showAllLabel: string;
+  showAllAriaLabel: string;
+  prevAriaLabel: string;
+  nextAriaLabel: string;
+  status: string;
+} {
+  const noun = total === 1 ? "reference" : "references";
+  const remaining = Math.max(0, total - 1);
+  return {
+    allOption: `All ${total} ${noun}`,
+    isolateLabel: "One at a time",
+    isolateAriaLabel: `Inspect ${total} ${noun} one at a time`,
+    showAllLabel: "Show all",
+    showAllAriaLabel: `Show all ${total} ${noun}`,
+    prevAriaLabel: "Previous connection",
+    nextAriaLabel: "Next connection",
+    status: index >= 0 ? `${index + 1} of ${total} · ${remaining} remaining` : ""
+  };
+}
+
+/** A peeled path includes its ports. If the full answer fits on no side, scroll it in
+ * the deeper clear edge band. Its close button stays outside the scrolling content. */
+export function wirePanelRoom(room: ScreenBox, lane: ScreenBox, size: { width: number; height: number }): ScreenBox {
+  const above = lane.top - room.top, below = room.bottom - lane.bottom;
+  if (Math.max(above, below) >= size.height || Math.max(lane.left - room.left, room.right - lane.right) >= size.width) return room;
+  if (Math.max(above, below) >= 56) {
+    return above >= below ? { ...room, bottom: lane.top } : { ...room, top: lane.bottom };
+  }
+  // A steep wire may leave only a vertical strip. Keep room for the three buttons.
+  if (Math.max(lane.left - room.left, room.right - lane.right) >= 224) {
+    return lane.left - room.left >= room.right - lane.right ? { ...room, right: lane.left } : { ...room, left: lane.right };
+  }
+  return room;
+}
+
+const strokes = new WeakMap<SVGElement, SVGElement>();
 const answers = new WeakMap<Element, WireAnswer>();
 
 /** Gives a wire's band its answer, and its spoken name the same sentence, written only when it changes. */
-export function setAnswer(band: SVGElement, answer: WireAnswer): void {
+export function setAnswer(band: SVGElement, answer: WireAnswer, stroke: SVGElement): void {
+  strokes.set(band, stroke);
   answers.set(band, answer);
   const name = sentence(answer.words);
   if (band.getAttribute("aria-label") !== name) band.setAttribute("aria-label", name);
@@ -111,6 +163,9 @@ export interface WireAnswersHost extends Pick<LocalViewOptions, "readingLinks" |
 /** The wires' answers on one 2D map: the panel, and the pointer, the press and the keyboard that ask for it. */
 export class WireAnswers {
   readonly panel: HTMLDivElement;
+  private lane: SVGPathElement | null = null;
+  private readonly remainders: SVGElement[] = [];
+  private chosen?: string;
   private rest: PointerRest = NO_REST;
   private restTimer = 0;
   private touched: SVGElement | null = null;
@@ -119,7 +174,7 @@ export class WireAnswers {
    * The band whose words stand, rested on, focused or pinned, where they were asked for, and where the panel stands from
    * that point on the screen, chosen once so that it keeps its side as the picture moves.
    */
-  private shown: { band: SVGElement; anchor: Anchor; pinned: boolean; offset: { x: number; y: number } | null } | null = null;
+  private shown: { band: SVGElement; anchor: Anchor; pinned: boolean; offset: { x: number; y: number; width: number; height: number } | null } | null = null;
   private press: { pointerId: number; x: number; y: number; band: SVGElement | null } | null = null;
   /** The card a keyboard's walk along wires began from, to which Escape returns. */
   private walkFrom: HTMLElement | null = null;
@@ -191,7 +246,10 @@ export class WireAnswers {
     if (moving && !shown.pinned && fresh !== document.activeElement) { this.close(); return; }
     if (fresh !== shown.band) shown.band = fresh;
     const answer = answerOf(fresh);
-    if (answer) this.write(answer, shown.pinned);
+    if (answer) {
+      this.write(answer, shown.pinned);
+      if (!moving && this.chosen) this.light(answer);
+    }
     this.place(shown.anchor);
   }
 
@@ -216,6 +274,8 @@ export class WireAnswers {
 
   /** Takes the words away and puts out the wire's light, if it is still the answers' own. */
   close(): void {
+    this.clearLane();
+    this.chosen = undefined;
     const leaving = this.shown;
     this.shown = null;
     this.panel.hidden = true;
@@ -239,7 +299,9 @@ export class WireAnswers {
 
   private light(answer: WireAnswer): void {
     const { container, overlay } = this.host;
-    lightConnections(container, overlay, answer.carries);
+    const selected = this.chosen && this.shown ? this.panel.querySelector("select") : undefined;
+    const edge = selected ? memberAt(answer.carries, selected.selectedIndex - 1) : undefined;
+    lightConnections(container, overlay, edge ? [edge] : answer.carries);
     container.classList.add(WIRE_LIT);
   }
 
@@ -290,9 +352,14 @@ export class WireAnswers {
     };
     const open = this.host.onOpenReference;
     const action = pinned && open && !this.host.following() ? (line: WireLine, description: string): HTMLElement => {
-      const button = iconButton(`Follow ${description}`, FLOW_ICON);
+      const targetName = names.get(line.to) ?? line.to;
+      const { label, ariaLabel } = wireFollowLabel(targetName, description);
+      const button = iconButton(ariaLabel, FLOW_ICON);
       button.className = "follow";
-      button.append("Follow");
+      button.title = ariaLabel;
+      const text = document.createElement("span");
+      text.textContent = label;
+      button.append(text);
       button.addEventListener("click", () => {
         this.close();
         this.host.view.focus({ preventScroll: true });
@@ -323,15 +390,156 @@ export class WireAnswers {
     body.append(head, used);
   }
 
+  /** Dim only the strokes carrying this exact member. The original hit bands never move. */
+  private clearLane(): void {
+    if (this.lane && this.shown) this.shown.offset = null;
+    this.lane?.remove();
+    this.lane = null;
+    for (const stroke of this.remainders) {
+      stroke.style.removeProperty("--remaining-width");
+      stroke.removeAttribute("data-remainder");
+    }
+    this.remainders.length = 0;
+  }
+
+  private separate(edge: LocalEdge, ordinal: number): void {
+    const { overlay, container } = this.host;
+    const affected: { wire: SVGElement; count: number }[] = [];
+    let member: SVGElement | undefined;
+    for (const band of overlay.querySelectorAll<SVGElement>(".wire-band")) {
+      const answer = answerOf(band);
+      if (!answer?.carries.includes(edge)) continue;
+      const wire = strokes.get(band);
+      if (!wire) continue;
+      affected.push({ wire, count: answer.words.references - 1 });
+      if (!band.classList.contains("run-band")) member = band;
+    }
+    const svg = member?.ownerSVGElement;
+    const matrix = svg?.getScreenCTM()?.inverse();
+    if (!svg || !member || !matrix || this.isMoving()) return;
+    const obstacles = [];
+    for (const card of container.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed")) {
+      if (card.dataset.id === edge.sourceId || card.dataset.id === edge.targetId) continue;
+      const box = card.getBoundingClientRect();
+      const a = new DOMPoint(box.left, box.top).matrixTransform(matrix);
+      const b = new DOMPoint(box.right, box.bottom).matrixTransform(matrix);
+      obstacles.push({ left: Math.min(a.x, b.x) - 2, right: Math.max(a.x, b.x) + 2, top: a.y - 2, bottom: b.y + 2 });
+    }
+    const d = splitLane(member.getAttribute("d") ?? "", obstacles, Math.max(10, 6 / this.host.scale()));
+    if (!d) return;
+    for (const { wire, count } of affected) {
+      wire.dataset.remainder = String(count);
+      wire.style.setProperty("--remaining-width", remainderWidth(count));
+      this.remainders.push(wire);
+    }
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("class", "peeled-wire");
+    path.setAttribute("d", d);
+    path.setAttribute("stroke", strokes.get(member)?.getAttribute("stroke") ?? "currentColor");
+    path.setAttribute("aria-hidden", "true");
+    path.dataset.ordinal = String(ordinal);
+    svg.append(path);
+    this.lane = path;
+  }
+
+  /** A native picker keeps a large bundle to one Tab stop. A short list keeps its direct Go-to actions. */
+  private choices(body: HTMLElement, answer: WireAnswer, pairs: readonly (readonly WireLine[])[],
+    graph: NonNullable<LocalViewOptions["readingLinks"]>): void {
+    const lines = pairs.flat(), keys = lines.map(referenceKey);
+    const copy = wireChoiceCopy(lines.length, -1);
+    body.classList.add("wire-answers-body");
+    const bar = document.createElement("div");
+    bar.className = "wire-choices";
+    const list = document.createElement("select");
+    list.setAttribute("aria-label", "Choose a connection");
+    list.add(new Option(copy.allOption, ""));
+    for (const [i, line] of lines.entries()) {
+      const end = (file: string, slug?: string) =>
+        [answer.names.get(file) ?? file, referenceRowName(graph, file, slug)].filter(Boolean).join(" · ");
+      const name = [end(line.from, line.fromSymbol) + " → " + end(line.to, line.toSymbol),
+        line.parameter ?? line.basis ?? line.kind, line.label].filter(Boolean).join(" · ");
+      list.add(new Option((i + 1) + ". " + name, String(i)));
+    }
+    const detail = document.createElement("div");
+    detail.className = "wire-detail";
+    const status = document.createElement("div");
+    status.setAttribute("role", "status");
+    const stepButton = (text: string, ariaLabel: string, delta: number, className: string) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = className;
+      el.textContent = text;
+      el.setAttribute("aria-label", ariaLabel);
+      el.title = ariaLabel;
+      el.addEventListener("click", () => {
+        const index = list.selectedIndex - 1;
+        select(delta ? (index < 0 ? (delta > 0 ? 0 : lines.length - 1) : (index + delta + lines.length) % lines.length) : -1);
+        if (!delta) list.focus({ preventScroll: true });
+      });
+      return el;
+    };
+    const isolateBtn = document.createElement("button");
+    isolateBtn.type = "button";
+    isolateBtn.className = "wire-choices-isolate";
+    isolateBtn.textContent = copy.isolateLabel;
+    isolateBtn.setAttribute("aria-label", copy.isolateAriaLabel);
+    isolateBtn.title = copy.isolateAriaLabel;
+    const prevBtn = stepButton("‹", copy.prevAriaLabel, -1, "wire-choices-step");
+    const nextBtn = stepButton("›", copy.nextAriaLabel, 1, "wire-choices-step");
+    const showAllBtn = stepButton(copy.showAllLabel, copy.showAllAriaLabel, 0, "wire-choices-all");
+    showAllBtn.title = `${copy.showAllAriaLabel} (Esc)`;
+    isolateBtn.addEventListener("click", () => {
+      select(0);
+      nextBtn.focus({ preventScroll: true });
+    });
+    const select = (i: number) => {
+      this.clearLane();
+      list.selectedIndex = i + 1;
+      this.chosen = keys[i];
+      const peeled = i >= 0;
+      bar.dataset.peeled = String(peeled);
+      isolateBtn.hidden = peeled;
+      prevBtn.hidden = !peeled;
+      nextBtn.hidden = !peeled;
+      showAllBtn.hidden = !peeled;
+      detail.replaceChildren();
+      detail.scrollTop = 0;
+      if (!peeled) {
+        status.textContent = "";
+        if (lines.length <= 8) {
+          for (const pair of pairs) detail.append(this.pair(pair, answer.names, graph, true));
+        } else this.summary(detail, answer.words);
+      } else {
+        const edge = memberAt(answer.carries, i)!;
+        this.separate(edge, i + 1);
+        status.textContent = wireChoiceCopy(lines.length, i).status;
+        detail.append(this.pair([lines[i]], answer.names, graph, true));
+      }
+      if (this.panel.contains(body)) this.light(answer);
+      if (this.panel.contains(body) && this.shown) this.place(this.shown.anchor);
+    };
+    list.addEventListener("change", () => select(list.selectedIndex - 1));
+    bar.append(list, isolateBtn, prevBtn, nextBtn, showAllBtn, status);
+    // Preserve direct keyboard traversal for the small diagrams.
+    if (lines.length <= 8) body.append(detail, bar);
+    else body.append(bar, detail);
+    select(this.chosen ? keys.indexOf(this.chosen) : -1);
+  }
+
   private write(answer: WireAnswer, pinned: boolean): void {
+    this.clearLane();
+    const focusIndex = [...this.panel.querySelectorAll("select, button")].findIndex(b => b === document.activeElement);
     const { words } = answer;
     const { readingLinks, referencesFor } = this.host;
     const pairs = readingLinks && referencesFor && (pinned || words.references === 1)
       ? wireReferences(answer.carries, referencesFor) : [];
     const count = pairs.reduce((sum, lines) => sum + lines.length, 0);
+    if (!pinned || count < 2 || count !== words.references) this.chosen = undefined;
     const body = document.createElement("div");
     body.className = "wire-answer-content";
-    if (readingLinks && count && (pinned || count === 1)) {
+    if (readingLinks && pinned && count > 1 && count === words.references) {
+      this.choices(body, answer, pairs, readingLinks);
+    } else if (readingLinks && count && (pinned || count === 1)) {
       if (count > 1) body.append(referencesText(count));
       for (const lines of pairs) body.append(this.pair(lines, answer.names, readingLinks, pinned));
     } else {
@@ -349,14 +557,15 @@ export class WireAnswers {
       this.panel.append(close);
       this.panel.setAttribute("role", "region");
       this.panel.setAttribute("aria-label", headText(words));
+      if (focusIndex >= 0) this.panel.querySelectorAll<HTMLElement>("select, button")[focusIndex]?.focus({ preventScroll: true });
     } else {
       this.panel.removeAttribute("role");
       this.panel.removeAttribute("aria-label");
     }
   }
 
-  /** Keep the point on the wire clear first, then the two file titles, then as much of the cards as possible.
-   * Keep the chosen side while the picture moves. */
+  /** Protect the peeled route first, then both file titles and as much of the cards as possible.
+   * Reuse a moving panel's position only while its measured size and clearance still hold. */
   private place(anchor: Anchor): void {
     const shown = this.shown;
     const rect = this.host.layer()?.getBoundingClientRect();
@@ -365,11 +574,27 @@ export class WireAnswers {
     const k = this.host.scale() || 1;
     const x = rect.left + anchor.x * k - view.left, y = rect.top + anchor.y * k - view.top;
     const frame = this.host.room();
-    const room = { left: frame.left + 12, top: frame.top + 12, right: frame.left + frame.width - 12, bottom: frame.top + frame.height - 12 };
-    this.panel.style.maxWidth = `${Math.min(496, room.right - room.left)}px`;
-    this.panel.style.maxHeight = `${Math.min(440, room.bottom - room.top)}px`;
-    const size = { width: this.panel.offsetWidth, height: this.panel.offsetHeight };
-    if (!shown.offset) {
+    const available = { left: frame.left + 12, top: frame.top + 12, right: frame.left + frame.width - 12, bottom: frame.top + frame.height - 12 };
+    const path = this.lane?.getBoundingClientRect();
+    const subject = path ? {
+      left: path.left - view.left - REACH_PX, right: path.right - view.left + REACH_PX,
+      top: path.top - view.top - REACH_PX, bottom: path.bottom - view.top + REACH_PX
+    } : { left: x - 6, top: y - 6, right: x + 6, bottom: y + 6 };
+    const measure = (region: ScreenBox) => {
+      this.panel.style.maxWidth = Math.max(0, Math.min(496, region.right - region.left)) + "px";
+      this.panel.style.maxHeight = Math.max(0, Math.min(440, region.bottom - region.top)) + "px";
+      const box = this.panel.getBoundingClientRect();
+      return { width: box.width, height: box.height };
+    };
+    const full = measure(available);
+    const room = path ? wirePanelRoom(available, subject, full) : available;
+    const size = room === available ? full : measure(room);
+    const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
+    const offset = shown.offset;
+    let left = clamp(x + (offset?.x ?? 0), room.left, room.right - size.width);
+    let top = clamp(y + (offset?.y ?? 0), room.top, room.bottom - size.height);
+    const covered = left < subject.right && left + size.width > subject.left && top < subject.bottom && top + size.height > subject.top;
+    if (!offset || size.width !== offset.width || size.height !== offset.height || (path && covered)) {
       const ends = new Set([shown.band.dataset.sourceId, shown.band.dataset.targetId]);
       const avoid: Avoid[] = [];
       const inView = (box: DOMRect) => ({ left: box.left - view.left, top: box.top - view.top, right: box.right - view.left, bottom: box.bottom - view.top });
@@ -386,12 +611,11 @@ export class WireAnswers {
             : endpoint ? 4 : 1;
         avoid.push({ box: inView(box), weight });
       }
-      const at = panelBeside({ left: x - 6, top: y - 6, right: x + 6, bottom: y + 6 }, size, room, avoid);
-      shown.offset = { x: at.left - x, y: at.top - y };
+      ({ left, top } = panelBeside(subject, size, room, avoid));
+      shown.offset = { x: left - x, y: top - y, ...size };
     }
-    const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
-    this.panel.style.left = `${clamp(x + shown.offset.x, room.left, room.right - size.width)}px`;
-    this.panel.style.top = `${clamp(y + shown.offset.y, room.top, room.bottom - size.height)}px`;
+    this.panel.style.left = left + "px";
+    this.panel.style.top = top + "px";
   }
 
   /** The band the keyboard's focus or a key is on: the band itself, which is the wire's focusable element. */
@@ -500,7 +724,7 @@ export class WireAnswers {
     if (shown?.pinned) {
       // A pin's light outlives another hover's: once nothing else is lit, it is lit again.
       this.relight();
-      if (!rested || rested === shown.band) return;
+      if (this.chosen || !rested || rested === shown.band) return;
     }
     if (rested && rested !== shown?.band && rested !== this.dismissed && this.touchedAt) this.show(rested, this.anchorAt(this.touchedAt.x, this.touchedAt.y), false);
     else if (!rested && shown && !shown.pinned && shown.band !== document.activeElement && !this.keepsWords(at, target)) this.close();
@@ -585,7 +809,7 @@ export class WireAnswers {
     const side: LayoutEnd = band.dataset.walk === "start" ? "start" : "end";
     const cardId = side === "end" ? band.dataset.targetId : band.dataset.sourceId;
     if (event.key === "Tab" && !event.shiftKey && this.shown?.pinned) {
-      const first = this.panel.querySelector("button");
+      const first = this.panel.querySelector<HTMLElement>("select, button");
       if (first) { event.preventDefault(); first.focus({ preventScroll: true }); }
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -632,7 +856,12 @@ export class WireAnswers {
   private readonly escape = (event: KeyboardEvent): void => {
     if (event.key !== "Escape" || event.defaultPrevented || !this.shown?.pinned) return;
     event.preventDefault();
-    this.dismissPin();
+    const list = this.panel.querySelector("select");
+    if (this.chosen && list) {
+      list.selectedIndex = 0;
+      list.dispatchEvent(new Event("change"));
+      list.focus({ preventScroll: true });
+    } else this.dismissPin();
   };
 
   /** Dropping a pin by keyboard resumes the walk at the same wire, including from inside its panel. */

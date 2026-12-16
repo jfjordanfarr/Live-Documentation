@@ -48,6 +48,7 @@ export function createLocalView(options: LocalViewOptions): LocalViewApi {
     getActivePath: () => controller.getActivePath(),
     fitMapToPath: () => controller.fitMapToPath(),
     getEffectiveLayout: () => controller.getEffectiveLayout(),
+    getExplicitLayout: () => controller.getExplicitLayout(),
     setEffectiveLayout: layout => controller.setEffectiveLayout(layout),
     isRefiningFlow: () => controller.isRefiningFlow(),
     cancelFlowRefinement: () => controller.cancelFlowRefinement(),

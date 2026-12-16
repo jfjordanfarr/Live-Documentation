@@ -5,6 +5,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { seamBefore } from "../../packages/explorer/src/client/views/localView/word-seams";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { clearStroke, observeGraph, referenceWire, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { frameCrumbs, knowledgeCenterButton } from "./shell-nav";
 import { AT_READING_SIZE } from "./still-picture";
 
 /**
@@ -128,7 +129,7 @@ test("the toolbar's groups stand parted by rules, each choice group with one cho
     rule: getComputedStyle(element).borderLeftWidth
   })));
   // This file opens in its 3D Flow neighbourhood, with neither Connected group nor Whole selected, and Show connections Off (`C` default).
-  expect(facts.map(group => group.buttons)).toEqual([["Fit current scope"], ["Connected group", "Whole", "Layout tuning"], ["2D", "3D"], ["Structure", "Flow"], ["Show connections"]]);
+  expect(facts.map(group => group.buttons)).toEqual([["Fit current scope"], ["Connected group", "Whole", "Key", "Layout tuning"], ["2D", "3D"], ["Structure", "Flow"], ["Show connections"]]);
   expect(facts.map(group => group.pressed)).toEqual([0, 0, 1, 1, 0]);
   expect(facts.map(group => group.rule)).toEqual(["0px", "1px", "1px", "1px", "1px"]);
   await expect(page.locator(".scene-nav-info")).toHaveCount(0);
@@ -247,14 +248,13 @@ test("a card's connections outside the view are the same framed control in Flow,
   await expectConnectionsControls(page, 2);
 });
 
-test("every view in the navigation has an icon, and the application's name is whole", async ({ page }) => {
+test("the top bar's two ways out each have an icon, and the page keeps the application's name", async ({ page }) => {
   await page.goto(`/?view=local&node=${generator}`);
   await page.locator(".local-placed").waitFor();
-  await expect(page.locator(".nav-item svg.nav-icon")).toHaveCount(3);
-  const title = page.locator(".sidebar-title");
-  await expect(title).toHaveText("Live Documentation");
-  const box = await title.evaluate(element => ({ fits: element.scrollWidth <= element.clientWidth + 1, overflow: getComputedStyle(element).overflow }));
-  expect(box).toEqual({ fits: true, overflow: "visible" });
+  await expect(knowledgeCenterButton(page).locator("svg")).toHaveCount(1);
+  await expect(frameCrumbs(page).first(), "the outermost crumb is the board").toHaveAccessibleName("World Map");
+  await expect(frameCrumbs(page).first().locator("svg")).toHaveCount(1);
+  await expect(page).toHaveTitle("Live Documentation");
 });
 
 test("the wire tooltip stands clear of every name", async ({ page }) => {

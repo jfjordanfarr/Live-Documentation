@@ -20,10 +20,9 @@ export interface ChangedSetting {
 /** Every Tuning setting that differs from `defaults`, group by group in the order the tuning holds them. */
 export function changedSettings(tuning: TuningConfig, defaults: TuningConfig): ChangedSetting[] {
   const changed = changedTuningFromDefaults(tuning, defaults) ?? {};
-  // The frame is where the page puts its controls, not how the picture is drawn: it is neither counted nor reset (the
-  // Bare frame's trial, 2026-11-19), so that a viewer under Bare is not told of a change and Reset does not take the
-  // sheet it stands in away. Which way the 2D picture reads (Mirror) and the 2D Structure/Flow layout toggle live on
-  // the main map toolbar rather than inside Tuning: neither is reported as a changed Tuning setting nor reset by it.
+  // Palette (Appearance inside Key) and reading direction (Mirror on the toolbar) are viewer-owned preferences rather
+  // than Tuning levers: neither is counted as a changed Tuning setting nor overwritten by Tuning Reset. The 2D
+  // Structure/Flow layout toggle lives on the main map toolbar and is likewise excluded from Tuning.
   return (Object.keys(changed) as Array<keyof TuningConfig>).flatMap(group =>
     Object.keys(changed[group] ?? {})
       .filter(key => !(group === "appearance" && VIEWERS_OWN.has(key)) && !(group === "localMap" && TOOLBAR_LOCAL_MAP.has(key)))
@@ -31,7 +30,7 @@ export function changedSettings(tuning: TuningConfig, defaults: TuningConfig): C
 }
 
 /** The appearance settings that are the viewer's own and no lever of Tuning's: neither counted nor reset. */
-const VIEWERS_OWN: ReadonlySet<string> = new Set<keyof TuningConfig["appearance"]>(["frame", "reads"]);
+const VIEWERS_OWN: ReadonlySet<string> = new Set<keyof TuningConfig["appearance"]>(["palette", "reads"]);
 /** The 2D layout toggle owned by the main toolbar (retired from Tuning): neither counted nor reset by Tuning. */
 const TOOLBAR_LOCAL_MAP: ReadonlySet<string> = new Set<keyof TuningConfig["localMap"]>(["directoryLayout"]);
 
@@ -40,10 +39,10 @@ const TOOLBAR_LOCAL_MAP: ReadonlySet<string> = new Set<keyof TuningConfig["local
  * viewer's own and not counted stays as they have it. A reset and its taking back both go through here.
  */
 export function takeTuning(into: TuningConfig, next: TuningConfig): void {
-  const { frame, reads } = into.appearance;
+  const { palette, reads } = into.appearance;
   const { directoryLayout } = into.localMap;
   for (const group of Object.keys(next) as Array<keyof TuningConfig>) Object.assign(into[group], next[group]);
-  Object.assign(into.appearance, { frame, reads });
+  Object.assign(into.appearance, { palette, reads });
   into.localMap.directoryLayout = directoryLayout;
 }
 

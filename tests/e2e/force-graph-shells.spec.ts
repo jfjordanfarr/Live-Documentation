@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { GroupWrappers } from "../../packages/explorer/src/client/types";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
@@ -9,7 +8,9 @@ import { linkPulls, spatialNodeRadius } from "../../packages/explorer/src/client
 import { connectedNeighbours, spatialScope, withoutUnreachedSeeds } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { shellPicture, type ShellPicture } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { folderAddress, linkCode } from "./link-state";
 import { choose as chooseSubject } from "./search-bar";
+import { expectShownInKey } from "./shell-nav";
 import { loadGraph, localMapSettled } from "./still-picture";
 
 /**
@@ -30,8 +31,7 @@ const REPO_MULTI_SHELL_PIN = "packages/engine/src/live-docs/graph.ts";
 const HOPS = 0;
 /** A file whose zero-hop frontier in the estate forms a `Portal` shell holding both files and a `Portal/Models` sub-shell. */
 const ESTATE_PIN = "Portal/Controllers/PaymentsController.cs";
-const entry = (base: string, pin: string): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
-  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }, pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } })}`;
+const entry = (base: string, pin: string): string => `${base}?s=${linkCode({ start: "room", room: "flow", display: { assets: false, docs: false }, held: [pin] })}`;
 
 /** Choose the wrappers and the shells' depth before the page starts, as saved Tuning choices. */
 async function choose(page: Page, look: GroupWrappers, shellDepth = getDefaultTuning().forceGraph.shellDepth): Promise<void> {
@@ -201,7 +201,7 @@ test("the skin holds this repository's hidden files in a shell per directory two
   const expectedFromPin = expected.wires.filter(wire => wire.source === REPO_MULTI_SHELL_PIN || wire.target === REPO_MULTI_SHELL_PIN);
   expect((await drawnShells(page)).shellWires, "one wire from the pin to each shell its members reference").toBe(expectedFromPin.length);
   for (const shell of expected.shells) expect(expectedFromPin.some(wire => wire.source === shell.id || wire.target === shell.id), shell.directory).toBe(true);
-  await expect(legendRow(page, SHELL_ROW)).toBeVisible();
+  await expectShownInKey(page, legendRow(page, SHELL_ROW));
 });
 
 test("a click pops a shell into its own files and a shell of a subdirectory, and its directory's name wraps it again", async ({ page }) => {
@@ -431,8 +431,7 @@ test("a shell over a chain shows every file it holds, and its pop leaves more th
     localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { searchStarts: 0, arrival: "reading" }, forceGraph: { groupWrappers: "skin", shellDepth: 4 } } }));
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
   await page.clock.install();
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
-    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }, openDirectories: new Set([java]) })}`);
+  await page.goto(`/?s=${linkCode({ start: "room", room: "flow", display: { assets: false, docs: false }, held: [folderAddress(java)] })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 200_000 });
   const id = `shell:${java}`;
   await expect.poll(async () => (await shownUnits(page)).filter(unit => unit.seed === id && unit.kind === "file").length, { timeout: 10_000 }).toBe(14);

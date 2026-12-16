@@ -2,17 +2,20 @@
  * Portable view-code codec (`ld:<compressed>`), passive hash fallback, foreign
  * query-parameter preservation, and honest share-surface detection.
  *
- * Reuses the exact compressed snapshot payload carried by `?s=` so there is one
+ * Reuses the exact format-4 packed payload carried by `?s=` so there is one
  * canonical serialization across hosted links, standalone read-only HTML exports,
  * `file://` opens, SharePoint viewers, and in-page scans.
+ *
+ * @module view-code
  */
 
-import { decompressFromEncodedURIComponent } from "lz-string";
+import { LINK_FORMAT, readLinkText, type Format4Payload } from "./link-format";
+import { MAX_VIEW_STATE_CHARACTERS, unpacksWithin } from "./lz-bound";
 
-import type { CompressedPayload } from "./compressed-url-state";
+export { MAX_VIEW_STATE_CHARACTERS, unpacksWithin };
 
 /** One format for pasted codes, links and navigation history. */
-export const SNAPSHOT_VERSION = 3;
+export const SNAPSHOT_VERSION = LINK_FORMAT;
 
 /** Canonical prefix distinguishing a copyable Live Docs view code from ordinary text. */
 export const VIEW_CODE_PREFIX = "ld:";
@@ -49,8 +52,8 @@ export interface WebSurfaceOptions {
 }
 
 /**
- * Wrap a compressed snapshot string in the `ld:` view-code prefix.
- * Accepts either a raw compressed string or an already-prefixed `ld:` code without double-prefixing.
+ * Wrap a packed link string in the `ld:` view-code prefix.
+ * Accepts either a raw packed string or an already-prefixed `ld:` code without double-prefixing.
  */
 export function encodeViewCode(compressed: string): string {
   const trimmed = compressed.trim();
@@ -60,21 +63,18 @@ export function encodeViewCode(compressed: string): string {
   return `${VIEW_CODE_PREFIX}${trimmed}`;
 }
 
-/** Reject unreadable or unsupported data before a pasted code can move the reader to another view. */
-export function readCompressedPayload(compressed: string): CompressedPayload | null {
-  try {
-    const json = decompressFromEncodedURIComponent(compressed);
-    if (!json) return null;
-    const payload = JSON.parse(json) as CompressedPayload | null;
-    return payload?.v === SNAPSHOT_VERSION ? payload : null;
-  } catch {
-    return null;
-  }
+/**
+ * Reject unreadable, unsupported-version, or oversized data before a pasted code can move the reader to another view.
+ * Returns the validated format-4 payload, or `null` on any refusal.
+ */
+export function readCompressedPayload(compressed: string): Format4Payload | null {
+  const reading = readLinkText(compressed);
+  return reading.ok ? reading.payload : null;
 }
 
-/** Check the URI-safe alphabet and the same payload version used to open a link. */
+/** Check the URI-safe alphabet and strict format-4 validity used to open a link. */
 export function isValidCompressedSnapshot(compressed: string): boolean {
-  return URI_SAFE_LZ_PATTERN.test(compressed) && readCompressedPayload(compressed) !== null;
+  return URI_SAFE_LZ_PATTERN.test(compressed) && readLinkText(compressed).ok;
 }
 
 /**
@@ -116,12 +116,12 @@ export function readLocationParam(location: LocationQueryLike, name: string): st
 }
 
 /**
- * Extract a validated compressed snapshot string from user input, accepting:
+ * Extract a validated packed link string from user input, accepting:
  * - a view code (`ld:<compressed>`, case-insensitive prefix),
  * - a full or relative URL carrying `?s=<compressed>` or `#s=<compressed>` (or `#?s=<compressed>`), or
- * - a bare compressed snapshot string.
+ * - a bare packed link string.
  *
- * Returns `null` when the input does not carry a valid snapshot according to `validate`
+ * Returns `null` when the input does not carry a valid link according to `validate`
  * (which defaults to {@link isValidCompressedSnapshot}).
  */
 export function extractCompressedFromInput(
@@ -162,7 +162,7 @@ export function extractCompressedFromInput(
     return null;
   }
 
-  // 3. Bare compressed snapshot string (URI-safe lz-string alphabet only, verified by `validate`).
+  // 3. Bare packed link string (URI-safe lz-string alphabet only, verified by `validate`).
   if (URI_SAFE_LZ_PATTERN.test(candidate) && validate(candidate)) {
     return candidate;
   }

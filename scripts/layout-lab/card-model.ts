@@ -180,7 +180,7 @@ export function cardMetrics(capture: Capture, card: CardCapture, width: number, 
         const slotRowGap = card.slot.rowGap ?? 3;
         const slotHeight = !row.short && row.reading ? readingHeight(row.reading, cell) : 0;
         if (row.doorway) {
-          const badgeH = row.doorwayBadgeHeight ?? (17 + (row.short ? 1 : 0));
+          const badgeH = row.doorwayBadgeHeight ?? (24 + (row.short ? 1 : 0));
           height = Math.max(minRowHeight, natural + slotRowGap + badgeH + slotRowGap + slotHeight);
         } else {
           height = Math.max(minRowHeight, natural + slotRowGap + slotHeight);

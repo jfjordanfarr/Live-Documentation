@@ -25,10 +25,12 @@ Written by hand as the first board. The integration tests generate the docs over
 #### `portal`
 - Kind: web
 - From: `Portal`
+- Links: [Repository (main)](https://example.com/estate/portal), [Portal runbook](https://example.com/wiki/portal-runbook)
 
 #### `gateway`
 - Kind: web
 - From: `Gateway`
+- Links: [Repository (main)](https://example.com/estate/gateway), [Payments API docs](https://example.com/wiki/payments-api)
 
 #### `contracts`
 - Kind: library
@@ -45,11 +47,13 @@ Written by hand as the first board. The integration tests generate the docs over
 #### `sqlserver`
 - Kind: database
 - From: `Database/SqlServer`
+- Links: [Schema repository](https://example.com/estate/sqlserver), [DBA runbook](https://example.com/wiki/sqlserver-ops)
 
 #### `oracle`
 - Kind: database
 - From: `Database/Oracle`
 - Serves: `CENTRAL.ACCOUNT` (table)
+- Links: [Ledger documentation](https://example.com/wiki/central-account-ledger)
 
 ### Connections
 - `CLOUD` to `ON-PREM` over `IPsec tunnel`

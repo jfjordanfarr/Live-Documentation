@@ -32,7 +32,7 @@ export const FIVE_REPOSITORY = [
 
 export const CHAIN_REPOSITORY = [
   "packages/explorer/src/client/index.ts",
-  "packages/explorer/src/client/persistence/compressed-url-state.ts",
+  "packages/explorer/src/client/views/held-list.ts",
   "packages/explorer/src/client/views/pin-state.ts",
   "packages/explorer/src/client/views/symbolAnchors.ts"
 ];

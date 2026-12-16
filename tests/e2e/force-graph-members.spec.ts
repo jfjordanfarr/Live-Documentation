@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { directoryNodeId } from "../../packages/explorer/src/client/views/forceGraphData";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { linkCode } from "./link-state";
 
 /**
  * Structure Members (settled on Hand, 2026-12-06): an open hub's members stand in a hand in front of it, away from
@@ -13,8 +13,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 const ESTATE = "/samples/estate/";
 const PORTAL = directoryNodeId("Portal"), ROOT = directoryNodeId("");
-const entry = (): string => `${ESTATE}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure",
-  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }, openDirectories: new Set(["Portal"]) })}`;
+const entry = (): string => `${ESTATE}?s=${linkCode({ start: "room", room: "structure", display: { assets: false, docs: false }, held: ["Portal/"] })}`;
 
 /** The suite's still Local Map search and its arrival at reading size, and the wrappers' skin, as saved Tuning choices. */
 async function choose(page: Page): Promise<void> {

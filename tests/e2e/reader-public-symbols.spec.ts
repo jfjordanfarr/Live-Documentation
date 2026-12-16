@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { type LinkAsk, linkCode, rowAddress } from "./link-state";
 import { AT_READING_SIZE, localMapStill, panIntoView } from "./still-picture";
 
 /**
@@ -20,8 +20,8 @@ const TEMPLATE_HTML = "packages/explorer/src/shared/template.html";
 const TOOLS_PSD1 = "tests/integration/fixtures/powershell-wires/Tools/Tools.psd1";
 const PAYMENTS_CONTROLLER = "Gateway/Controllers/PaymentsController.cs";
 
-const url = (state: Partial<UrlStateSnapshot>, base = "/"): string =>
-  `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", ...state })}`;
+const url = (state: LinkAsk, base = "/"): string =>
+  `${base}?s=${linkCode({ start: "cards", ...state })}`;
 
 test.use({ viewport: { width: 1440, height: 960 } });
 
@@ -34,8 +34,8 @@ test.beforeEach(async ({ page }) => {
 
 test("Reader shows every public symbol's full documentation in one scroll, with a collapsed Jump index and non-circular L<line>", async ({ page }) => {
   await page.goto(url({
-    selectedNodeId: VIEW_CODE,
-    inspection: { kind: "file", nodeId: VIEW_CODE }
+    subject: VIEW_CODE,
+    read: VIEW_CODE
   }));
 
   const panel = page.locator("#detail-panel.visible");
@@ -43,16 +43,22 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
   await expect(panel).toBeVisible();
 
   // Check names independently of the scan. A duplicate must not stand in for a missing symbol.
+  // (`MAX_VIEW_STATE_CHARACTERS` and `unpacksWithin` are re-exported from `./lz-bound` and render as bare rows.)
   const names = [
-    "SNAPSHOT_VERSION", "VIEW_CODE_PREFIX", "EXPLORER_QUERY_KEYS", "LocationQueryLike",
+    "SNAPSHOT_VERSION", "VIEW_CODE_PREFIX", "EXPLORER_QUERY_KEYS",
+    "LocationQueryLike",
     "WebSurfaceLocationLike", "WebSurfaceOptions", "encodeViewCode", "readCompressedPayload",
     "isValidCompressedSnapshot", "parseHashParams", "hasExplorerParams", "readLocationParam",
     "extractCompressedFromInput", "mergeExplorerSearchParams", "isShareableWebSurface"
   ];
+  const bareReExports = ["MAX_VIEW_STATE_CHARACTERS", "unpacksWithin"];
   const entries = body.locator(".reader-symbol-entry[data-reader-symbol]");
   await expect(entries).toHaveCount(names.length);
   expect(await entries.evaluateAll(rows => rows.map(row => row.getAttribute("data-reader-symbol")).sort())).toEqual(names.sort());
-  await expect(body.locator('[data-reader-symbol="encodeViewCode"]')).toContainText("Wrap a compressed snapshot string");
+  const bareRows = body.locator(".reader-symbol-row[data-reader-symbol]");
+  await expect(bareRows).toHaveCount(bareReExports.length);
+  expect(await bareRows.evaluateAll(rows => rows.map(row => row.getAttribute("data-reader-symbol")).sort())).toEqual(bareReExports.sort());
+  await expect(body.locator('[data-reader-symbol="encodeViewCode"]')).toContainText("Wrap a packed link string");
   await expect(body.locator('[data-reader-symbol="isShareableWebSurface"]')).toContainText("origin");
   await expect(body.locator('[data-reader-symbol="encodeViewCode"] .reader-symbol-line')).toHaveText(/^L\d+$/u);
   await expect(body.locator('[data-reader-symbol="encodeViewCode"]')).not.toContainText("Source: source");
@@ -62,7 +68,7 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
   const index = body.locator("details.reader-symbol-index");
   await expect(index).toBeVisible();
   expect(await index.evaluate(el => (el as HTMLDetailsElement).open)).toBe(false);
-  await expect(index.locator(".reader-symbol-index__count")).toHaveText(String(names.length));
+  await expect(index.locator(".reader-symbol-index__count")).toHaveText(String(names.length + bareReExports.length));
 
   // Opening Jump to symbol and picking a lower symbol highlights it in place without a duplicate top Inspected block.
   await index.locator("summary").click();
@@ -83,8 +89,8 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
 test("large bare-symbol files fold cleanly past 32 chips, auto-open folded inspected targets, and show Openings and Re-Exports", async ({ page }) => {
   // 1. template.html has 187 bare element symbols: omit redundant Jump index, fold tail past 32.
   await page.goto(url({
-    selectedNodeId: TEMPLATE_HTML,
-    inspection: { kind: "file", nodeId: TEMPLATE_HTML }
+    subject: TEMPLATE_HTML,
+    read: TEMPLATE_HTML
   }));
   const body = page.locator("#detail-body");
   await expect(page.locator("#detail-panel.visible")).toBeVisible();
@@ -97,8 +103,8 @@ test("large bare-symbol files fold cleanly past 32 chips, auto-open folded inspe
 
   // Direct inspection of a symbol inside the folded tail auto-opens the disclosure and highlights it.
   await page.goto(url({
-    selectedNodeId: TEMPLATE_HTML,
-    inspection: { kind: "file", nodeId: TEMPLATE_HTML, symbol: foldedSymbol! }
+    subject: TEMPLATE_HTML,
+    read: rowAddress(TEMPLATE_HTML, foldedSymbol!)
   }));
   await expect(page.locator("#detail-panel.visible")).toBeVisible();
   expect(await body.locator("details.reader-symbol-more-bare").evaluate(el => (el as HTMLDetailsElement).open)).toBe(true);
@@ -108,8 +114,8 @@ test("large bare-symbol files fold cleanly past 32 chips, auto-open folded inspe
 
   // 2. Estate PaymentsController.cs displays Openings + signature references on Post/Get directly in Public Symbols.
   await page.goto(url({
-    selectedNodeId: PAYMENTS_CONTROLLER,
-    inspection: { kind: "file", nodeId: PAYMENTS_CONTROLLER }
+    subject: PAYMENTS_CONTROLLER,
+    read: PAYMENTS_CONTROLLER
   }, "/samples/estate/"));
   await expect(page.locator("#detail-panel.visible")).toBeVisible();
   await expect(body.locator('[data-reader-symbol="Post"]')).toContainText("POST api/payments");
@@ -118,8 +124,8 @@ test("large bare-symbol files fold cleanly past 32 chips, auto-open folded inspe
 
   // 3. PowerShell manifest Tools.psd1 renders navigable Re-Exports.
   await page.goto(url({
-    selectedNodeId: TOOLS_PSD1,
-    inspection: { kind: "file", nodeId: TOOLS_PSD1 }
+    subject: TOOLS_PSD1,
+    read: TOOLS_PSD1
   }));
   await expect(page.locator("#detail-panel.visible")).toBeVisible();
   const reExports = body.locator('[data-reader-section="re-exports"]');
@@ -132,8 +138,8 @@ test("large bare-symbol files fold cleanly past 32 chips, auto-open folded inspe
 
 test("2D fixed-slot cards mark truncated slots with a quiet 24x24 Reader door, open on clean prose click, and preserve drag-to-select", async ({ page }) => {
   await page.goto(url({
-    selectedNodeId: VIEW_CODE,
-    pinSet: { entries: [{ nodeId: VIEW_CODE, symbol: "*" }] }
+    subject: VIEW_CODE,
+    held: [VIEW_CODE]
   }));
   const subject = page.locator(`.node-card[data-id="${VIEW_CODE}"]`);
   await subject.waitFor();

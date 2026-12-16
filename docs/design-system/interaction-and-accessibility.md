@@ -306,7 +306,8 @@ These are stated so a builder does not mistake them for accidents. Each is in [t
 
 | Key | Where | Does | Source |
 | --- | --- | --- | --- |
-| Ctrl+P, or ⌘+P | everywhere | Focuses the search (replaces the browser's Print), the letter in either case since 2026-11-19, so that Caps Lock does not hand it to Print | `search/search-bar.ts` |
+| Ctrl+K, ⌘+K, or `/` | everywhere (outside inputs for `/`) | Focuses the search bar (freed `Ctrl+P` / `⌘+P` back to browser-native Print / Save as PDF on 2026-12-16) | `search/search-bar.ts` |
+| Ctrl+P, or ⌘+P | 2D Local Map | Opens the browser's native Print / Save as PDF dialog using the same formatted `@page local-map` sheets | `panels/print-map.ts` |
 | Enter, Space | a focused control | Activates it; on a World Map piece, pins it and moves focus into its panel | `views/worldMap/controller.ts:1842-1850` |
 | Arrows, Home, End | menu, search results, scrubber, cells | Move within the group | 4.1 |
 | Page Up, Page Down | the scrubber's slider | The next and previous marked commit, as the coarse buttons beside play do, so that hand and keyboard agree (since 2026-11-19); the arrows, as the fine buttons, a commit; both pass the range's ends, which slide to hold the step | `history/scrubber.ts` |
@@ -324,7 +325,7 @@ These are stated so a builder does not mistake them for accidents. Each is in [t
 - Status: holds since 2026-11-19. Before, the World Map's letters acted whenever it was the active view, from any focus outside an `input` or `textarea`, with Ctrl, ⌘ or Alt held as well: Ctrl+R reloaded the page and also reset and saved the layout, and R discarded every moved position without undo.
 
 **Rule: a shortcut is announced** with `aria-keyshortcuts` and named in its control's tooltip.
-- Status: holds for the World Map's tools (`views/worldMap/controller.ts:283-284`), whose help panel also lists every key (`:2018`); and for the search since 2026-11-19: its hint (a `<kbd>` hidden from screen readers) shows the platform's key, "⌘P" on Apple's systems and "Ctrl+P" elsewhere, and its field carries `aria-keyshortcuts` to match (`search/search-bar.ts`); checked by `tests/e2e/shell-accessibility.spec.ts` ("the shortcut's hint names the platform's key, and the field says its shortcut"). Ctrl+P has a recorded reason, "the Explorer's search shortcut since the dialog it replaced" (`search/search-bar.ts:95`).
+- Status: holds for the World Map's tools (`views/worldMap/controller.ts:283-284`), whose help panel also lists every key (`:2018`); and for the search: its hint (a `<kbd>` hidden from screen readers) shows the platform's key (`⌘K` on Apple systems, `Ctrl+K` elsewhere) and its field carries `aria-keyshortcuts` (`Control+K Meta+K /`) to match (`search/search-bar.ts`), leaving `Ctrl+P` / `⌘+P` free for native Print / Export to PDF; checked by `tests/e2e/shell-accessibility.spec.ts`.
 
 ### 4.3 Escape, in order
 

@@ -1458,7 +1458,7 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
     handle.setAttribute("aria-expanded", "true");
     handle.title = `Close ${directory}; what other pins need stays`;
   } else if (foldConnectedOnHandle && asked) {
-    const info = describeJoinedCounts(directory, asked, true);
+    const info = describeJoinedCounts(directory, asked, true, controller.options.rootName);
     handle.setAttribute("aria-label", info.fullLabel);
     handle.setAttribute("aria-expanded", "true");
     handle.title = info.fullLabel;
@@ -1492,7 +1492,7 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
     const counted = `+${countsOf(disclosure.hiddenFiles, disclosure.hiddenDirectories)}`;
     handle.title = `${handle.title}\n${counted}`;
     handle.setAttribute("aria-description", counted);
-    const actions = { pin: (file: string) => controller.pinFromHandle(file, directory), open: (path: string) => controller.options.onOpenDirectory(path) };
+    const actions = { rootName: controller.options.rootName, pin: (file: string) => controller.pinFromHandle(file, directory), open: (path: string) => controller.options.onOpenDirectory(path) };
     cells = createHiddenCells(directory, disclosure.hidden, actions);
     field = createHiddenField(directory, disclosure.hidden, actions);
     // The count's words, laid out unseen in the line's own type, for the room the marks may claim against the parent's
@@ -1522,6 +1522,7 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
   // the border) and inline beside the name at far/overview zoom when room allows.
   const counts = asked
     ? createJoinedCounts({
+        rootName: controller.options.rootName,
         path: directory,
         joined: asked,
         fold: true,
@@ -1530,6 +1531,7 @@ function fillLabel(controller: LocalViewController, label: HTMLElement, director
       })
     : joined
       ? createJoinedCounts({
+          rootName: controller.options.rootName,
           path: directory,
           joined,
           alreadyOpen: true,

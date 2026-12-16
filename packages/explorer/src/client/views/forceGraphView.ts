@@ -66,8 +66,9 @@ import { composedRenames, hasRenames, NO_RENAMES, rekeyedCaches, renamedId, type
 import { layoutSettingsOf } from "../layout-presets";
 import { activePalette, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
+import { createItemMenu } from "../panels/item-menu";
 import { renderSpatialLegend } from "../panels/spatial-legend";
-import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, isShowConnectionsEnabled, type ChamberStyleChoice, type DocCoverageMap, type ExplorerState, type TestCoverageMap } from "../types";
+import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, isShowConnectionsEnabled, type ChamberStyleChoice, type DocCoverageMap, type ExplorerState, type ForceGraphTuning, type TestCoverageMap } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
 import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
@@ -83,7 +84,8 @@ import {
   screenAnchorTranslation,
   subjectCentroid,
   wheelZoomCamera,
-  type CameraPoint
+  type CameraPoint,
+  type CameraSphere
 } from "./forceGraphCamera";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
 import { documentsBesideAsked } from "./forceGraphDocuments";
@@ -91,22 +93,31 @@ import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasize
 import {
   advanceSpatialLabelGesture,
   beginSpatialLabelGesture,
+  executePeekedFilePress,
   fallbackSpatialLabelBox,
+  flowClusterLandmarkName,
+  INTERIOR_PEEK_ENTER_PX,
+  INTERIOR_PEEK_EXIT_PX,
+  isGenericClusterName,
+  isPeekInspectionKeptInPlace,
   pickNearestProjectedNode,
   placeSpatialLabels,
   resolveSpatialLabelClick,
   resolveSpatialLabelRightUp,
   spatialLabelAttention,
+  updatePeekingShells,
+  updatePeekZoomGate,
   type LabelBox,
+  type PeekedFileSelection,
   type ProjectedHitCandidate,
   type SpatialLabel,
   type SpatialLabelBody,
   type SpatialLabelGesture
 } from "./forceGraphLabels";
 import { ARRIVED_PACE, FILTER_RETURN_STEPS, FilterPoseCache, linkPulls, motionForce, motionFrameBudget, placeNewSpheres, spatialNodeRadius, symbolCountOf, type MemberLift, type MotionForce, type MotionStart, type Placed, type SpatialNodeWeights } from "./forceGraphLayout";
-import { hasExternalDoorway, type ChamberShape } from "./forceGraphLighting";
+import { externalDoorwayOpeningCount, hasServedOpening, OPTICAL_DEFOCUS_TREATMENTS, type ChamberShape, type OpticalDefocusTreatment } from "./forceGraphLighting";
 import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
-import { SPATIAL_DRAG_SLOP, SpatialRenderer } from "./forceGraphRenderer";
+import { SPATIAL_DRAG_SLOP, SpatialRenderer, type SpatialVisualStudyState } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
 import { canExpandConnected, componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isConnectionsReferenceVisibleAtRest, mostConnectedFirst, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
 import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, innerChamberSdf, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type BodyFlowEdge, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
@@ -141,6 +152,51 @@ const WRAPPER_BUDGET = 8;
  * how the packing is spread over frames changes nothing of the picture or its motion, only when it begins.
  */
 const PACKING_BUDGET = 24;
+
+/**
+ * A requested folder is bright at rest. Preview it first if it appears inside every
+ * nearer shell. Compare the angular bounds of the hulls from this camera, since two
+ * unrelated folders can line up. Only actual triangle hits can enter the menu.
+ */
+export function shellPickerOrder(
+  hits: readonly string[], pinned: ReadonlySet<string>, eye: CameraPoint,
+  bounds: (id: string) => CameraSphere | undefined
+): readonly string[] {
+  const bright = hits.filter(id => pinned.has(id));
+  if (bright.length !== 1 || bright[0] === hits[0]) return hits;
+  const projection = (id: string) => {
+    const sphere = bounds(id);
+    if (!sphere) return;
+    const direction = new Vector3().copy(sphere.center).sub(eye);
+    const distance = direction.length();
+    if (!(sphere.radius > 0 && distance > sphere.radius && Number.isFinite(distance))) return;
+    return { direction, halfAngle: Math.asin(sphere.radius / distance) };
+  };
+  const inner = projection(bright[0]);
+  if (!inner) return hits;
+  for (const id of hits) {
+    if (id === bright[0]) break;
+    const outer = projection(id);
+    if (!outer || inner.direction.angleTo(outer.direction) + inner.halfAngle >= outer.halfAngle) return hits;
+  }
+  return [bright[0], ...hits.filter(id => id !== bright[0])];
+}
+
+/** Keep the choice beside the press and clear of the names it offers, even at the edge of the map. */
+export function shellPickerPosition(
+  press: { x: number; y: number }, size: { width: number; height: number },
+  viewport: { width: number; height: number }, labels: readonly LabelBox[]
+): { x: number; y: number } {
+  const menu = { ...press, width: size.width, height: size.height, id: "picker", priority: 1, radius: 56 };
+  const obstacles = [...labels, { x: press.x - 12, y: press.y - 12, width: 24, height: 24 }];
+  // Prefer the side, leaving the contents above and below the press exposed.
+  const preferred = new Map([[menu.id, 2]]);
+  for (let radius = menu.radius; radius < Math.max(viewport.width, viewport.height); radius += 32) {
+    const spot = placeSpatialLabels([{ ...menu, radius }], viewport, obstacles, preferred).get(menu.id);
+    if (spot) return spot;
+  }
+  return fallbackSpatialLabelBox(menu, viewport, obstacles) ?? { x: 8, y: 8 };
+}
 
 /** The pin's glyph a pinned file's name carries (2026-11-27), the application's own drawing, hidden from assistive technology, which hears `aria-pressed`. */
 function pinGlyph(): HTMLSpanElement {
@@ -188,6 +244,74 @@ export interface ForceGraphData {
 // Factory
 // ─────────────────────────────────────────────────────────────────────────
 
+/** Live zero-relayout studio handle mounted on `window.__spatialVisualStudy` while the 3D Local Map is active. */
+export interface SpatialVisualStudyHandle {
+  readonly modes: readonly OpticalDefocusTreatment[];
+  getState(): SpatialVisualStudyState | null;
+  setTreatment(mode: OpticalDefocusTreatment): SpatialVisualStudyState | null;
+  setNeighborBounce(enabled: boolean): SpatialVisualStudyState | null;
+  peekingShells(): readonly string[];
+  selectedUnitFile(): string | null;
+}
+
+declare global {
+  interface Window {
+    __spatialVisualStudy?: SpatialVisualStudyHandle;
+  }
+}
+
+/**
+ * Compute per-file exterior opening counts for a room:
+ * 1. Every served opening and runtime entry on each node (`externalDoorwayOpeningCount`, preserving multi-route
+ *    controllers such as `GET` + `POST` on `PaymentsController.cs` instead of collapsing them to `1`).
+ * 2. When viewing inside a scoped World Map piece room (`hasBoard && roomDirs.length > 0`), outgoing cross-room
+ *    calls targeting a served opening outside the room (e.g. `Gateway/Web.config` calling `Hub/App.config`),
+ *    deduplicated per external target directory to match the World Map's outgoing door count (`uses:<from>:<to>`).
+ */
+export function computeRoomDoorwayOpenings(
+  nodes: readonly ExplorerNodePayload[],
+  roomShape: ChamberShape,
+  roomDirs: readonly string[],
+  hasBoard: boolean
+): Map<string, number> {
+  const openings = new Map<string, number>();
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    const served = externalDoorwayOpeningCount(n, { roomShape });
+    if (served > 0) openings.set(n.id, served);
+  }
+  if (!hasBoard || roomDirs.length === 0) return openings;
+
+  const byId = new Map<string, ExplorerNodePayload>();
+  const insideRoom: ExplorerNodePayload[] = [];
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    byId.set(n.id, n);
+    if (roomDirs.some(dir => under(n.codeRelativePath, dir))) insideRoom.push(n);
+  }
+  insideRoom.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+  const seenExternalTargetDirs = new Set<string>();
+  for (let i = 0; i < insideRoom.length; i++) {
+    const n = insideRoom[i];
+    const deps = n.dependencies;
+    if (!deps?.length) continue;
+    for (let j = 0; j < deps.length; j++) {
+      const dep = deps[j];
+      if (!dep.resolved || !dep.targetId || dep.kind !== "dependency") continue;
+      const target = byId.get(dep.targetId);
+      if (!target || target.id === n.id) continue;
+      if (roomDirs.some(dir => under(target.codeRelativePath, dir))) continue;
+      if (!hasServedOpening(target, true)) continue;
+      const targetDir = parentDirectory(target.codeRelativePath) || target.id;
+      if (seenExternalTargetDirs.has(targetDir)) continue;
+      seenExternalTargetDirs.add(targetDir);
+      openings.set(n.id, (openings.get(n.id) ?? 0) + 1);
+    }
+  }
+  return openings;
+}
+
 /** Exterior World Map destination resolved for a hovered or clicked Terrarium wall doorway. */
 export interface WorldDoorExitTarget {
   pieceName: string;
@@ -224,6 +348,7 @@ export function formatDoorTooltipParts(pieceName: string, doorName: string, extr
 
 /** Options passed to the Force Graph view factory. */
 export interface ForceGraphViewOptions {
+  rootName?: string;
   state: ExplorerState;
   graphData: ExplorerGraphPayload;
   nodesById: Map<string, ExplorerNodePayload>;
@@ -239,6 +364,10 @@ export interface ForceGraphViewOptions {
   onToggleNode: (nodeId: string) => void;
   /** Explicit Pin retains even a file already discovered through inspection; Unpin takes back that pin alone. */
   onTogglePin: (nodeId: string) => void;
+  /** Open the Evidence Reader for a file inspected in place (e.g. inside a closed peeking shell) without altering pins. */
+  onInspectNode?: (node: ExplorerNodePayload) => void;
+  /** Optional alias for in-place file inspection when provided by the shell host. */
+  onSelectNode?: (node: ExplorerNodePayload) => void;
   onRecenterNode: (node: ExplorerNodePayload) => void;
   onShowNodeActions: (node: ExplorerNodePayload, symbol: string | undefined, point: { x: number; y: number }, onClose?: () => void) => void;
   onShowDirectoryActions: (directory: string, point: { x: number; y: number }, onClose?: () => void) => void;
@@ -337,8 +466,57 @@ export interface ForceGraphViewApi {
   packing(): boolean;
 }
 
+interface PackedBodyPlan {
+  id: string;
+  files: readonly string[];
+  centre?: string;
+  directory?: string;
+  subCommunities?: EmergentCommunityShell["subCommunities"];
+}
+
+/**
+ * Partition internal Flow bonds once, before consulting either the finished or the in-progress cache.
+ * A history step can rewire the same files. Record both ends and the count, using local file indices
+ * so a busy file's full path need not be copied into the key for every reference.
+ */
+export function bodyPackingInputs(
+  plans: readonly PackedBodyPlan[],
+  byId: ReadonlyMap<string, SpatialGraphNode>,
+  links: SpatialGraphData["links"],
+  tuning: ForceGraphTuning,
+  priorityOf?: (file: SpatialGraphNode) => number
+) {
+  const owner = new Map<string, PackedBodyPlan>();
+  const bonds = new Map<PackedBodyPlan, BodyFlowEdge[]>();
+  if (priorityOf && plans.length) {
+    for (const plan of plans) for (const id of plan.files) owner.set(id, plan);
+    for (const { source, target, kind, count } of links) {
+      if (kind === "containment" || kind === "related-doc" || kind === "cited-by") continue;
+      const plan = owner.get(source);
+      if (!plan || plan !== owner.get(target)) continue;
+      let edges = bonds.get(plan);
+      if (!edges) { edges = []; bonds.set(plan, edges); }
+      edges.push({ source, target, count });
+    }
+  }
+  return plans.map(plan => {
+    const files = plan.files.flatMap(id => byId.get(id) ?? []);
+    const edges = bonds.get(plan);
+    const index = edges && new Map(files.map((file, i) => [file.id, i]));
+    const key = JSON.stringify([
+      plan.id, plan.centre, plan.directory, tuning.collisionGap,
+      plan.subCommunities?.map(sub => [sub.id, sub.files]),
+      files.map(file => [file.id, file.codeRelativePath === file.id ? null : file.codeRelativePath,
+        file.archetype, spatialNodeRadius(file, tuning), priorityOf?.(file)]),
+      edges?.map(edge => [index!.get(edge.source), index!.get(edge.target), edge.count])
+    ]);
+    return { ...plan, key, files, edges };
+  });
+}
+
 /** Creates the Force Graph (3D) view for the Live Documentation Explorer. */
 export function createForceGraphView(options: ForceGraphViewOptions): ForceGraphViewApi {
+  const rootName = options.rootName || ".";
   const {
     state,
     graphData,
@@ -488,8 +666,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let frontierHop = Infinity;
   /**
    * The wrappers, the Group Wrappers experiment (2026-11-05): each wrapped body's phantom packing and hull, by a key of its
-   * files and the sizes the tuning gives them, built as the picture asks for them; the nodes wrapped in the picture with
-   * their keys, a group's seed or a directory shell; the wrappers bursting open, with the place a popped shell stood; the
+   * packing inputs, built as the picture asks for them; the nodes wrapped in the picture with their keys,
+   * a group's seed or a directory shell; the wrappers bursting open, with the place a popped shell stood; the
    * places the files and shells a pop releases are born at; and the directories popped open, the view's own memory for
    * this experiment rather than the URL's.
    */
@@ -501,11 +679,33 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    */
   let packing = new Map<string, BodyBuilding>();
   let packingFrame = 0;
-  let releasedBodies = new Map<string, GroupShape>();
+  const releasedBodies = new Map<string, GroupShape>();
+  // A popped child can inherit its parent's packing only within the same snapshot and size settings.
+  let wrappedSettings = "";
   /** The bodies with veiled chambers under the picture's outside-in fair budget (`allocatePictureUnits`, 2026-12-06). */
   let pictureVeiled = new Set<string>();
   /** Per-body unit allocations from the outside-in fair budget allocator (`allocatePictureUnits`, 2026-12-06). */
   let pictureAllocations = new Map<string, PictureBodyAllocation>();
+  /** Per-body hop priority saved from the last render so dynamic frustum re-allocation preserves hop tiers. */
+  let bodyHops = new Map<string, number>();
+  /** True when the current picture exceeded `DRAWN_FILES` so camera-proximity unit prioritization stays active. */
+  let hadBudgetPressure = false;
+  let lastProximityAllocKey = "";
+  let lastProximityAllocAt = -Infinity;
+  let lastShellScreenRadii = new Map<string, number>();
+  let lastShellInFrustum = new Map<string, boolean>();
+  /** Closed shells currently expanded for In-Place Interior Peek (`R_px >= 95`, collapse hysteresis `< 75`). */
+  let peekingShells = new Set<string>();
+  /** Camera-to-target distance at the last auto-framed arrival/fit pose; peek unlocks only when zooming closer. */
+  let peekArrivalDistance = Number.NaN;
+  /** Hysteresis latch recording whether the camera has zoomed closer than resting arrival framing. */
+  let peekZoomEngaged = false;
+  /** Interior file currently hovered inside a peeking shell (`null` when none). */
+  let hoveredUnitFile: { seed: string; id: string } | null = null;
+  /** Interior file currently selected / inspected in place inside a closed peeking shell (`null` when none). */
+  let selectedUnitFile: PeekedFileSelection | null = null;
+  const peekLabels = new Map<string, HTMLButtonElement>();
+  const flowLandmarkChips = new Map<string, HTMLButtonElement>();
   let allocatedShown = new WeakMap<readonly BodyUnit[], SpatialWrapperUnit[]>();
   let wrapped = new Map<string, string>();
   /** A burst's clock starts at the first frame after its pop, since the pop's own render can outlast the burst (found 2026-11-05). */
@@ -544,17 +744,21 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let macroCommunities: readonly EmergentCommunityShell[] = [];
   /** Popped emergent community and sub-community shell ids. */
   let poppedCommunities = new Set<string>();
-  /** Node ids belonging to the main connected mass at Scan root (for Kuiper-belt physics and smart framing). */
+  /** Node ids belonging to the main connected mass at the root (for Kuiper-belt physics and smart framing). */
   let flowRootMainIds = new Set<string>();
   /** Wrapped group seeds packed with internal `bubbleOf` chambers (`centre: undefined`), whose duplicate center dot is hidden. */
   let chamberedGroups = new Set<string>();
   /** Mass-weighted per-node charge/gravity/files overrides active in Scan-root 3D Flow overview. */
   let flowNodeWeights = new Map<string, SpatialNodeWeights>();
-  /** Cached per-file apical/basal polarity and external doorway ids derived once per source graph snapshot (2026-12-07). */
+  /** Cached per-file apical/basal polarity and external doorway opening counts derived once per source/room snapshot. */
   let polaritySource: ExplorerGraphPayload | null = null;
   let doorwayShape: ChamberShape = "cube";
+  let doorwayScopeKey = "";
   let baseFilePolarities = new Map<string, SpatialNodePolarity>();
-  let doorwayFileIds = new Set<string>();
+  let doorwayOpeningsById = new Map<string, number>();
+  /** Live studio visual study state preserved across renderer construction and toggled synchronously with zero re-layout. */
+  let studyTreatment: OpticalDefocusTreatment = "clear";
+  let studyNeighborBounce = true;
   /** Active per-node polarities (files + macro/directory/island shells) for the current 3D Flow render. */
   let flowNodePolarities = new Map<string, SpatialNodePolarity>();
   /** Popped emergent-community wrap-back chips. */
@@ -664,8 +868,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     const look = fileLook(unit.id, unit.archetype);
     const hollow = Boolean(spatialNodeStyle(unit.archetype).hollow);
-    const doorway = doorwayFileIds.has(unit.id);
-    return { ...unit, color: look.color, ...(look.marble ? { marble: look.marble } : null), ...(hollow ? { hollow: true } : null), ...(doorway ? { doorway: true } : null) };
+    const openings = doorwayOpeningsById.get(unit.id) ?? 0;
+    return {
+      ...unit, color: look.color,
+      ...(look.marble ? { marble: look.marble } : null),
+      ...(hollow ? { hollow: true } : null),
+      ...(openings > 0 ? { doorway: true, openingCount: openings } : null)
+    };
   });
   /** What a wrapped body's skin shows within it: every allocated file, in its kind's colour, and every inner or veiled concave SDF chamber. */
   const plainUnitsOf = (id: string): readonly SpatialWrapperUnit[] | undefined => {
@@ -732,6 +941,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /** Role of each reference partner of a hovered file sphere (`offers` = partner offers to hovered, `uses` = partner uses hovered, `both` = reciprocal; 2026-11-25). */
   let hoverPartnerRoles = new Map<string, "offers" | "uses" | "both">();
   let menuTargetId: string | null = null;
+  let shellPicker: { ids: ReadonlySet<string>; close(): void } | null = null;
   let menuEpoch = 0;
   let inspectedActionId: string | null = null;
   let seenInspectionKey = "";
@@ -884,6 +1094,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (phase === "idle") delete container.dataset.building;
     else container.dataset.building = phase;
     if (!began) return;
+    shellPicker?.close();
     movedSinceBuilding = false;
     window.clearTimeout(hideActionsTimer);
     overFocusLabel = false;
@@ -918,6 +1129,82 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
   }
 
+  function clearUnitFileHover(): void {
+    if (hoveredUnitFile !== null) {
+      hoveredUnitFile = null;
+      placedNames = "";
+      if (forceGraphInstance?.setHoveredUnit(null)) pictureChanged();
+    }
+  }
+
+  function setSelectedUnitFile(next: PeekedFileSelection | null): void {
+    const same = selectedUnitFile?.id === next?.id
+      && selectedUnitFile?.seed === next?.seed
+      && selectedUnitFile?.openedInspection === next?.openedInspection;
+    if (same) return;
+    selectedUnitFile = next;
+    placedNames = "";
+    if (forceGraphInstance?.setSelectedUnit(next?.id ?? null)) pictureChanged();
+  }
+
+  /**
+   * Inspect/select a packed interior file strictly in place inside its closed peeking shell:
+   * opens its Evidence Reader (or action menu offering Inspect & explicit Pin) with 0 px layout jump,
+   * never calling `onToggleNode` or popping/repacking the enclosing shell.
+   */
+  function activatePeekedFile(fileId: string, seedId: string, anchor?: { x: number; y: number }): void {
+    const inspectNode = options.onInspectNode ?? options.onSelectNode;
+    const fallbackAnchor = anchor ?? pointerPosition ?? (() => {
+      const rect = requireElement("graph-svg").getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    })();
+    executePeekedFilePress({
+      fileId,
+      seedId,
+      hasBundledDoc,
+      resolveFileNode: id => {
+        const todayId = moment ? moment.fileReference(id) : id;
+        return todayId ? nodesById.get(todayId) : undefined;
+      },
+      onShowBundledDoc,
+      onSelectInPlace: selection => {
+        setSelectedUnitFile(selection);
+      },
+      ...(inspectNode ? { onInspectNode: inspectNode } : {}),
+      onShowNodeActions: node => {
+        const epoch = ++menuEpoch;
+        menuTargetId = fileId;
+        refreshActionStrip();
+        options.onShowNodeActions(node, undefined, fallbackAnchor, () => {
+          if (epoch !== menuEpoch) return;
+          menuTargetId = null;
+          refreshActionStrip();
+          deferHoverExit();
+        });
+      }
+    });
+    syncInspectionAction();
+    placedNames = "";
+    refreshActionStrip();
+  }
+
+  /** Open the file action menu for an interior file right-clicked inside a peeking shell. */
+  function showPeekedFileActions(fileId: string, at: { x: number; y: number }): void {
+    if (fileId.startsWith("related:")) return;
+    const todayId = moment ? moment.fileReference(fileId) : fileId;
+    const node = todayId ? nodesById.get(todayId) : undefined;
+    if (!node) return;
+    const epoch = ++menuEpoch;
+    menuTargetId = fileId;
+    refreshActionStrip();
+    options.onShowNodeActions(node, undefined, at, () => {
+      if (epoch !== menuEpoch) return;
+      menuTargetId = null;
+      refreshActionStrip();
+      deferHoverExit();
+    });
+  }
+
   let doorTooltipKey = "";
   function showDoorTooltip(target: WorldDoorExitTarget, clientX: number, clientY: number): void {
     if (!doorTooltip) return;
@@ -948,7 +1235,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function updatePointerHover(): void {
-    if (!forceGraphInstance || !pointerPosition || draggingNode || draggingCamera) return;
+    if (shellPicker || !forceGraphInstance || !pointerPosition || draggingNode || draggingCamera) return;
     // While the map builds, and after it until the pointer moves, nothing under the pointer begins a hover.
     if (!pointerMay().hover) { forceGraphInstance.hideWire(); clearApertureHover(); return; }
     pickPointer();
@@ -977,6 +1264,38 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     pickedCamera = camera.matrixWorld.elements.map(Math.fround);
     pickedProjection = camera.projectionMatrix.elements.map(Math.fround);
     const pointedLabel = pointed instanceof Element ? pointed.closest<HTMLElement>(".force-graph-focus, .force-graph-label") : null;
+    const pointedPeekId = pointedLabel?.dataset.peekFileId ?? null;
+    const pointedPeekSeed = pointedLabel?.dataset.peekSeed ?? null;
+    if (peekingShells.size > 0) {
+      // Contested overlapping shells stay shell-addressable rather than reaching through an outer shell to a packed file.
+      const contestedShells = onCanvas && instance.directoryShellsAt(at.x, at.y, isDirectorySkin).length > 1;
+      const unitHit = onCanvas
+        ? (contestedShells ? undefined : instance.unitFileAt(at.x, at.y, peekingShells))
+        : (pointedPeekId && pointedPeekSeed && peekingShells.has(pointedPeekSeed)
+            ? { seed: pointedPeekSeed, id: pointedPeekId, distance: 0 }
+            : undefined);
+      if (unitHit) {
+        clearApertureHover();
+        touchedWire = null;
+        const container = requireElement("graph-svg");
+        if (container.dataset.hoveredNode !== "true") container.dataset.hoveredNode = "true";
+        const pressable = String(unitHit.id.startsWith("related:") ? hasBundledDoc(unitHit.id.slice(8)) : Boolean(nodesById.get(moment ? (moment.fileReference(unitHit.id) ?? unitHit.id) : unitHit.id)));
+        if (container.dataset.pressableNode !== pressable) container.dataset.pressableNode = pressable;
+        markCanvas(onCanvas ? unitHit.id : null);
+        if (hoveredUnitFile?.id !== unitHit.id) {
+          hoveredUnitFile = { seed: unitHit.seed, id: unitHit.id };
+          placedNames = "";
+          if (instance.setHoveredUnit(unitHit.id)) pictureChanged();
+        }
+        if (pointerHoverId !== null) {
+          const rim = isWrapped(pointerHoverId);
+          pointerHoverId = null;
+          if (rim) { styleWrappers(); pictureChanged(); }
+        }
+        return;
+      }
+    }
+    clearUnitFileHover();
     const id = onCanvas ? nodeAt(at.x, at.y) ?? null
       : pointed && actionStrip?.contains(pointed) ? actionTargetId
       : pointedLabel ? pointedLabel.dataset.nodeId ?? null : null;
@@ -1055,8 +1374,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function releasePointerHover(): void {
+    // A touch lifts and the pointer leaves the canvas as the menu takes focus. Keep its preview.
+    if (shellPicker) return;
     forceGraphInstance?.hideWire();
     clearApertureHover();
+    clearUnitFileHover();
     pointerPosition = null;
     const rim = pointerHoverId !== null && isWrapped(pointerHoverId);
     pointerHoverId = null;
@@ -1119,7 +1441,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (focusLabel) {
       focusLabel.textContent = node.name;
       focusLabel.dataset.nodeId = nodeId;
-      focusLabel.title = focusedDirectory !== null ? `Inspect ${focusedDirectory || "Scan root"}` : `${node.codeRelativePath} — Show details`;
+      focusLabel.title = focusedDirectory !== null ? `Inspect ${focusedDirectory || rootName}` : `${node.codeRelativePath} — Show details`;
     }
     // Track a still-running simulation without introducing a second camera flight.
     if (focusLabel) { focusLabel.style.left = `${anchor.x - rect.left}px`; focusLabel.style.top = `${anchor.y - rect.top}px`; }
@@ -1235,7 +1557,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (motionHeld && !simulationRunning) { drawnPlaces = shownPlaces(instance.graphData().nodes); motionHeld = false; pictureChanged(); }
     ready = true;
     requireElement("graph-svg").setAttribute("aria-busy", String(simulationRunning || packing.size > 0));
-    instance.setMembraneDeferred((simulationRunning || reveal.shown < reveal.order.length || packing.size > 0) && reveal.order.length > 120);
+    instance.setMembraneDeferred(deferMembranes());
     frameDirectory();
     buildBodies();
     advanceBursts();
@@ -1304,7 +1626,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             : (scanRootFlowActive ? wrapperRoom.get(node.id) ?? 0 : 0);
           return { id: node.id, center: { x: node.x!, y: node.y!, z: node.z! }, radius: Math.max(drawn, wrappedRadius) };
         });
-      // At Scan root in 3D Flow (when not explicitly pressing Fit), frame the main connected mass with breathing room
+      // At the root in 3D Flow (when not explicitly pressing Fit), frame the main connected mass with breathing room
       // for perimeter labels and the surrounding Kuiper belt, without letting distant outer specks shrink the main codebase.
       let spheres = rawSpheres;
       let frameMargin = 36;
@@ -1335,6 +1657,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const framing = camera instanceof PerspectiveCamera
         ? frameCameraSpheres(camera, spheres, { width: instance.width(), height: instance.height(), insets }, frameMargin, centered) : null;
       if (framing) {
+        peekArrivalDistance = Math.hypot(
+          framing.camera.x - framing.target.x,
+          framing.camera.y - framing.target.y,
+          framing.camera.z - framing.target.z
+        );
+        peekZoomEngaged = false;
         if (!focusMotion) focusMotion = { started: now, camera: { ...instance.cameraPosition() },
           target: { x: controls.target.x, y: controls.target.y, z: controls.target.z },
           anchor: centered && changingExtent ? trackingAnchor ?? centered : undefined };
@@ -1413,7 +1741,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     camera.updateMatrixWorld();
     const obstacles: LabelBox[] = [];
     const targetIsShell = !!actionTargetId && nodeCache.get(actionTargetId)?.shellFiles !== undefined;
-    for (const element of document.querySelectorAll<HTMLElement>(".perspective-controls, .pin-tray, .pin-tray-toggle, #detail-panel.visible, .history-scrubber, .history-step-panel, .force-graph-actions, .spatial-wire-tooltip, .scan-progress")) {
+    for (const element of document.querySelectorAll<HTMLElement>(".perspective-controls, .pin-tray, .pin-tray-toggle, #detail-panel.visible, .history-scrubber, .history-step-panel, .force-graph-actions, .force-graph-picker, .spatial-wire-tooltip, .scan-progress")) {
       // A shell's action strip anchors beside its own placed label pill, so it must not push that label away on the next frame.
       if (targetIsShell && element === actionStrip) continue;
       const box = element.getBoundingClientRect();
@@ -1421,6 +1749,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     const keepFocusSide = (changingExtent && (simulationRunning || following)) || (showingConnected && draggingCamera);
     const nameState = JSON.stringify([pictureRevision, keepFocusSide, focusedId, hoveredId, inspectedActionId, actionTargetId,
+      hoveredUnitFile?.id ?? null,
+      selectedUnitFile?.id ?? null,
+      peekingShells.size ? [...peekingShells].sort() : null,
+      shellPicker ? [...shellPicker.ids] : null,
       attentionNodes ? [...attentionNodes].sort() : null,
       hoverPartnerRoles.size ? [...hoverPartnerRoles.entries()].sort() : null,
       state.tuning.forceGraph.nodeZoomResistance, frame.x, frame.y, frame.width, frame.height,
@@ -1431,6 +1763,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const labelBodies: SpatialLabelBody[] = [];
     const measuring: Array<Omit<SpatialLabel, "width" | "height"> & { label: HTMLButtonElement; name: string }> = [];
     const buttons = new Map<string, HTMLButtonElement>();
+    const shellScreenRadii = new Map<string, number>();
+    const shellInFrustum = new Map<string, boolean>();
+    const eligiblePeekShells = new Set<string>();
     // A directory's framing scope includes its entire subtree, but its deep descendants are not all label priorities.
     const projection = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const point = new Vector3(), projected = new Vector3(), edge = new Vector3();
@@ -1441,7 +1776,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       point.set(node.x!, node.y!, node.z);
       projected.copy(point).applyMatrix4(projection);
       const x = (projected.x + 1) * frame.width / 2, y = (1 - projected.y) * frame.height / 2;
-      if (projected.z < -1 || projected.z > 1) continue;
+      const inDepth = projected.z >= -1 && projected.z <= 1;
       const baseWorldRadius = spatialNodeRadius(node, state.tuning.forceGraph);
       const wrappedWorldRadius = isWrapped(node.id)
         ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? wrapperRoom.get(node.id) ?? 0) * fitOf(node.id)
@@ -1449,18 +1784,32 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const effectiveWorldRadius = Math.max(baseWorldRadius, wrappedWorldRadius);
       const isWrappedBody = node.shellFiles !== undefined || wrappedWorldRadius > baseWorldRadius;
       edge.copy(point).addScaledVector(right, effectiveWorldRadius).applyMatrix4(projection);
-      const perspectiveRadius = Math.abs(edge.x - projected.x) * frame.width / 2;
+      const perspectiveRadius = inDepth ? Math.abs(edge.x - projected.x) * frame.width / 2 : 0;
+      const isClosedWrappedShell = isWrapped(node.id) && !bursts.has(node.id) && !poppingCells.has(node.id);
+      if (isClosedWrappedShell) {
+        const inView = inDepth && x + perspectiveRadius >= 0 && y + perspectiveRadius >= 0
+          && x - perspectiveRadius <= frame.width && y - perspectiveRadius <= frame.height;
+        shellScreenRadii.set(node.id, inView ? perspectiveRadius : 0);
+        shellInFrustum.set(node.id, inView);
+        if (inView && state.tuning.forceGraph.groupWrappers === "skin"
+          && (unitsOf(node.id)?.some(unit => unit.kind === "file") ?? false)) {
+          eligiblePeekShells.add(node.id);
+        }
+      }
+      if (!inDepth) continue;
+      // During a choice the other names stay in place as the preview moves through them.
+      const candidate = shellPicker?.ids.has(node.id);
       const { isHovered, isPartner, isFadedByHover, priority } = spatialLabelAttention({
         id: node.id,
-        basePriority: labelPriorities.get(node.id) ?? 5,
+        basePriority: candidate ? 1 : labelPriorities.get(node.id) ?? 5,
         focusedId,
-        hoveredId,
+        hoveredId: candidate && node.id !== hoveredId ? null : hoveredId,
         inspectedActionId,
         actionTargetId,
         attentionNodes
       });
-      // Exclude faded non-partners from both label candidates and blocking bodies while hovering so lit partners get named (2026-11-25).
-      if (priority === null) continue;
+      // A choice must keep the same physical obstacles while the preview changes.
+      if (priority === null && !shellPicker) continue;
       // A shell or wrapped body is drawn at its body's size, whatever the zoom's resistance does to a sphere. A ring belongs to the
       // same visible identity and extends beyond its sphere; use the renderer's outer edge for both label clearances.
       const radius = (isWrappedBody ? perspectiveRadius
@@ -1468,12 +1817,19 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         * (hasRing(node.id) ? SPATIAL_RING_OUTER_RADIUS : 1);
       // Bodies reserve room even without an eligible name, including a body whose edge enters the viewport.
       if (x + radius < 0 || y + radius < 0 || x - radius > frame.width || y - radius > frame.height) continue;
+      // When a closed shell enters In-Place Interior Peek (R_px >= 95, collapse < 75), drop its outer clearance
+      // so interior file labels place cleanly right over the dissolved shell footprint without popping the shell.
+      const willPeek = eligiblePeekShells.has(node.id)
+        && perspectiveRadius >= (peekingShells.has(node.id) ? INTERIOR_PEEK_EXIT_PX : INTERIOR_PEEK_ENTER_PX);
       // Giant translucent concave skins protect their interior core while letting nearby sibling shells, lone
       // neighbours, and cited documents place collision-free labels cleanly outside their concave waists.
-      const clear = node.shellFiles !== undefined && radius > 88
-        ? radius * 0.72
-        : undefined;
-      labelBodies.push({ id: node.id, x, y, radius, ...(clear !== undefined ? { clear } : {}), priority });
+      const clear = willPeek
+        ? 0
+        : node.shellFiles !== undefined && radius > 88
+          ? radius * 0.72
+          : undefined;
+      labelBodies.push({ id: node.id, x, y, radius, clear, priority: priority ?? 5 });
+      if (priority === null) continue;
       if (x < 0 || y < 0 || x > frame.width || y > frame.height) continue;
       // Disclosure follows proximity, at the tuning's size (2026-11-02; six pixels before, which named far too much):
       // resistance changes the sphere's outline, not when a name becomes useful. In Scan-root 3D Flow, tiny peripheral
@@ -1510,8 +1866,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const community = communityShells.get(node.id);
       const title = community
         ? `Emergent cluster around ${community.hub.replace(/^related:/, "")} · ${community.files.length.toLocaleString("en-US")} files · Open this cluster`
-        : (node.shellFiles !== undefined ? `${node.codeRelativePath || "Scan root"} · ${node.shellFiles.toLocaleString("en-US")} ${action ? "files" : "documents"}`
-        : node.directoryPath !== undefined ? `${node.directoryPath || "Scan root"} · ${node.directoryFileCount} visible files`
+        : (node.shellFiles !== undefined ? `${node.codeRelativePath || rootName} · ${node.shellFiles.toLocaleString("en-US")} ${action ? "files" : "documents"}`
+        : node.directoryPath !== undefined ? `${node.directoryPath || rootName} · ${node.directoryFileCount} visible files`
         : node.id.startsWith("related:") ? `${node.codeRelativePath}${hasBundledDoc(node.id.slice(8)) ? "" : " · not in this bundle"}`
         : `${node.codeRelativePath} · ${count} public ${count === 1 ? "symbol" : "symbols"}`)
         + (scopeGroups.has(node.id) && scopeGroups.get(node.id)! > 1 ? ` · ${scopeGroups.get(node.id)!.toLocaleString("en-US")} files in this group` : "")
@@ -1528,12 +1884,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       else label.removeAttribute("aria-pressed");
       if (isPressable(node.id)) label.removeAttribute("aria-disabled");
       else label.setAttribute("aria-disabled", "true");
+      label.toggleAttribute("data-picker-choice", !!candidate);
       label.dataset.priority = String(priority);
       label.dataset.hovered = String(isHovered);
       label.dataset.lit = String(isHovered || isPartner);
       const isFrontierShell = node.shellFiles !== undefined && askedAbout.size > 0 && !askedAbout.has(node.id);
       const isCoreLandmark = priority <= 4 && node.shellFiles === undefined;
-      label.dataset.context = String(isHovered || isPartner ? false : isFadedByHover || isFrontierShell || (!isCoreLandmark && atFrontier(node.id)));
+      label.dataset.context = String(isHovered || isPartner ? false : candidate || isFadedByHover || isFrontierShell || (!isCoreLandmark && atFrontier(node.id)));
       const hoverRole = isPartner ? (hoverPartnerRoles.get(node.id) ?? "") : "";
       if ((label.dataset.hoverRole ?? "") !== hoverRole) {
         if (hoverRole) label.dataset.hoverRole = hoverRole;
@@ -1574,7 +1931,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         chip.dataset.kind = "popped";
         chip.dataset.context = "true";
         chip.dataset.directory = directory;
-        const whole = directory || "Scan root";
+        const whole = directory || rootName;
         chip.title = `${whole} · opened · Wrap its files again`;
         chip.setAttribute("aria-label", `Wrap ${whole} again`);
         bindSpatialLabel(chip, { onActivate: () => wrapShell(directory) });
@@ -1623,6 +1980,205 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       measuring.push({ id, x, y, radius, clear: 0, priority: 1.5, label: chip, name });
       buttons.set(id, chip);
     }
+    // Dynamic frustum/distance unit budget prioritization: under tight scenes (> DRAWN_FILES), flying close to any
+    // veiled shell smoothly unpacks its packed interior file spheres in place (zero physics reheat, zero pop mutation).
+    const nowPeek = performance.now();
+    if (hadBudgetPressure && wrapping() && state.tuning.forceGraph.groupWrappers === "skin" && wrapped.size > 1) {
+      const approachedKey = [...wrapped.keys()]
+        .map(id => {
+          const r = shellScreenRadii.get(id) ?? 0;
+          const inV = shellInFrustum.get(id) ? 1 : 0;
+          const bucket = r >= INTERIOR_PEEK_ENTER_PX ? 2 : r >= INTERIOR_PEEK_EXIT_PX ? 1 : 0;
+          return `${id}:${inV}:${bucket}`;
+        })
+        .sort()
+        .join("|");
+      if (approachedKey !== lastProximityAllocKey && nowPeek - lastProximityAllocAt >= 140) {
+        lastProximityAllocKey = approachedKey;
+        lastProximityAllocAt = nowPeek;
+        pictureAllocations = allocatePictureUnits([...wrapped].map(([id, key]) => ({
+          id,
+          shape: bodies.get(key)!.shape,
+          hop: bodyHops.get(id),
+          whole: !shells.has(id) && !communityShells.has(id) && !cells.has(id),
+          screenRadius: shellScreenRadii.get(id) ?? 0,
+          inFrustum: shellInFrustum.get(id) ?? false
+        })));
+        pictureVeiled = new Set([...pictureAllocations.entries()].filter(([, alloc]) => alloc.hasVeiled).map(([id]) => id));
+        emphasizeBodies(instance.graphData().nodes);
+        refreshWrappers();
+        for (const id of wrapped.keys()) {
+          if (shellInFrustum.get(id) && (unitsOf(id)?.some(unit => unit.kind === "file") ?? false)) {
+            eligiblePeekShells.add(id);
+          }
+        }
+      }
+    }
+    lastShellScreenRadii = shellScreenRadii;
+    lastShellInFrustum = shellInFrustum;
+    const controlsTarget = (instance.controls() as { target: Vector3 }).target;
+    const liveCameraDistance = camera.position.distanceTo(controlsTarget);
+    if (!Number.isFinite(peekArrivalDistance) && Number.isFinite(liveCameraDistance) && liveCameraDistance > 0) {
+      peekArrivalDistance = liveCameraDistance;
+      peekZoomEngaged = false;
+    }
+    peekZoomEngaged = updatePeekZoomGate(peekZoomEngaged, liveCameraDistance, peekArrivalDistance);
+    peekingShells = updatePeekingShells(peekingShells, shellScreenRadii, eligiblePeekShells, peekZoomEngaged);
+    if (hoveredUnitFile && !peekingShells.has(hoveredUnitFile.seed)) clearUnitFileHover();
+    if (selectedUnitFile && !peekingShells.has(selectedUnitFile.seed)) setSelectedUnitFile(null);
+    // In-Place Interior Peek labels: surface readable, priority-culled filenames directly on packed interior spheres
+    // of approached closed shells (R_px >= 95 px, collapse < 75 px) without popping or reheating layout physics.
+    const activePeekIds = new Set<string>();
+    if (peekingShells.size > 0 && !shellPicker) {
+      const unitInfos = instance.peekingUnitFiles(peekingShells);
+      const bySeed = new Map<string, Array<{
+        seed: string; id: string; x: number; y: number; sr: number;
+        hovered: boolean; selected: boolean; doorway: boolean; retained: boolean;
+      }>>();
+      for (let i = 0; i < unitInfos.length; i++) {
+        const u = unitInfos[i];
+        point.set(u.x, u.y, u.z);
+        projected.copy(point).applyMatrix4(projection);
+        if (projected.z < -1 || projected.z > 1) continue;
+        const ux = (projected.x + 1) * frame.width / 2;
+        const uy = (1 - projected.y) * frame.height / 2;
+        if (ux < 8 || uy < 8 || ux > frame.width - 8 || uy > frame.height - 8) continue;
+        edge.copy(point).addScaledVector(right, u.radius).applyMatrix4(projection);
+        const sr = Math.abs(edge.x - projected.x) * frame.width / 2;
+        const isHov = hoveredUnitFile?.id === u.id;
+        const isSel = selectedUnitFile?.id === u.id;
+        if (!isHov && !isSel && sr < 4.5) continue;
+        const todayId = moment ? (moment.fileReference(u.id) ?? u.id) : u.id;
+        const retained = isRetainedFile(todayId);
+        let list = bySeed.get(u.seed);
+        if (!list) { list = []; bySeed.set(u.seed, list); }
+        list.push({ seed: u.seed, id: u.id, x: ux, y: uy, sr, hovered: isHov, selected: isSel, doorway: u.doorway, retained });
+      }
+      for (const list of bySeed.values()) {
+        list.sort((a, b) =>
+          Number(b.hovered) - Number(a.hovered)
+          || Number(b.selected) - Number(a.selected)
+          || Number(b.retained) - Number(a.retained)
+          || Number(b.doorway) - Number(a.doorway)
+          || b.sr - a.sr
+          || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+        );
+        const top = list.slice(0, 24);
+        for (let i = 0; i < top.length; i++) {
+          const item = top[i];
+          const key = `peek:${item.id}`;
+          activePeekIds.add(key);
+          const todayId = moment ? (moment.fileReference(item.id) ?? item.id) : item.id;
+          const fileNode = nodesById.get(todayId) ?? dataById.get(item.id);
+          const displayName = fileNode?.name ?? item.id.replace(/^related:/u, "").split("/").pop() ?? item.id;
+          const fullPath = fileNode?.codeRelativePath ?? item.id.replace(/^related:/u, "");
+          const priority = (item.hovered || item.selected) ? 1 : (item.retained || item.doorway) ? 3.2 : 4.4;
+          labelBodies.push({ id: key, x: item.x, y: item.y, radius: Math.max(4, item.sr), priority });
+          let chip = peekLabels.get(key);
+          if (!chip) {
+            chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "force-graph-label";
+            chip.dataset.kind = "peek-file";
+            bindSpatialLabel(chip, {
+              captureId: () => chip!.dataset.peekFileId,
+              onActivate: id => {
+                if (!id) return;
+                const rect = chip!.getBoundingClientRect();
+                activatePeekedFile(id, chip!.dataset.peekSeed ?? "", { x: rect.left + rect.width / 2, y: rect.bottom });
+              },
+              onRightClick: id => {
+                if (!id) return;
+                const rect = chip!.getBoundingClientRect();
+                showPeekedFileActions(id, { x: rect.left + rect.width / 2, y: rect.bottom });
+              }
+            });
+            container.append(chip);
+            peekLabels.set(key, chip);
+          }
+          chip.dataset.peekFileId = item.id;
+          chip.dataset.peekSeed = item.seed;
+          chip.dataset.nodeId = item.id;
+          chip.dataset.priority = String(priority);
+          chip.dataset.hovered = String(item.hovered);
+          chip.dataset.selected = String(item.selected);
+          chip.dataset.lit = String(item.hovered || item.selected);
+          chip.dataset.context = String(!item.hovered && !item.selected && !item.retained);
+          chip.title = `${fullPath} · Inspect in place`;
+          writeName(chip, displayName, item.retained);
+          const size = labelSizes.get(chip);
+          if (!size || size.text !== displayName || size.availableWidth !== frame.width) chip.hidden = false;
+          measuring.push({ id: key, x: item.x, y: item.y, radius: Math.max(4, item.sr), priority, label: chip, name: displayName });
+          buttons.set(key, chip);
+        }
+      }
+    }
+    for (const [key, chip] of peekLabels) {
+      if (!activePeekIds.has(key)) { chip.remove(); peekLabels.delete(key); labelSizes.delete(chip); }
+    }
+    // Flow cluster landmarks: give multi-file unwrapped Flow membrane clusters a readable, priority-culled landmark name
+    // derived from their dominant folder prefix or hub file (never synthetic "Cluster N").
+    const activeLandmarkIds = new Set<string>();
+    if (state.spatialLayout === "flow" && !scanRootFlowActive && !shellPicker) {
+      const flowGroups = instance.flowMembraneGroups();
+      for (let g = 0; g < flowGroups.length; g++) {
+        const grp = flowGroups[g];
+        if (grp.nodes.length < 3) continue;
+        if (focusedId && grp.alphaMemberIds.includes(focusedId)) continue;
+        let sx = 0, sy = 0, sz = 0;
+        let hubNode = grp.nodes[0];
+        for (let m = 0; m < grp.nodes.length; m++) {
+          const n = grp.nodes[m];
+          sx += n.x; sy += n.y; sz += n.z;
+          if (n.radius > hubNode.radius) hubNode = n;
+        }
+        const cx = sx / grp.nodes.length, cy = sy / grp.nodes.length, cz = sz / grp.nodes.length;
+        point.set(cx, cy, cz);
+        projected.copy(point).applyMatrix4(projection);
+        if (projected.z < -1 || projected.z > 1) continue;
+        const lx = (projected.x + 1) * frame.width / 2;
+        const ly = (1 - projected.y) * frame.height / 2;
+        if (lx < 16 || ly < 16 || lx > frame.width - 16 || ly > frame.height - 16) continue;
+        let span = 0;
+        for (let m = 0; m < grp.nodes.length; m++) {
+          const n = grp.nodes[m];
+          const d = Math.hypot(n.x - cx, n.y - cy, n.z - cz) + n.radius;
+          if (d > span) span = d;
+        }
+        edge.copy(point).addScaledVector(right, span).applyMatrix4(projection);
+        const lr = Math.abs(edge.x - projected.x) * frame.width / 2;
+        if (lr < 26) continue;
+        const memberPaths = grp.alphaMemberIds.map(id => dataById.get(id)?.codeRelativePath ?? nodeCache.get(id)?.codeRelativePath ?? id);
+        const hubPath = dataById.get(hubNode.id)?.codeRelativePath ?? nodeCache.get(hubNode.id)?.codeRelativePath ?? hubNode.id;
+        const landmarkName = flowClusterLandmarkName(memberPaths, hubPath);
+        const key = `flow-landmark:${grp.id}`;
+        activeLandmarkIds.add(key);
+        let chip = flowLandmarkChips.get(key);
+        if (!chip) {
+          chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "force-graph-label";
+          chip.dataset.kind = "flow-landmark";
+          chip.dataset.context = "true";
+          bindSpatialLabel(chip, {
+            captureId: () => chip!.dataset.hubId,
+            onActivate: id => { if (id && isPressable(id)) activateNode(id); }
+          });
+          container.append(chip);
+          flowLandmarkChips.set(key, chip);
+        }
+        chip.dataset.hubId = hubNode.id;
+        chip.title = `${landmarkName} · ${grp.nodes.length.toLocaleString("en-US")} connected files`;
+        if (chip.textContent !== landmarkName) { chip.textContent = landmarkName; labelSizes.delete(chip); }
+        const size = labelSizes.get(chip);
+        if (!size || size.text !== landmarkName || size.availableWidth !== frame.width) chip.hidden = false;
+        measuring.push({ id: key, x: lx, y: ly, radius: Math.min(lr, 72), clear: 0, priority: 4.3, label: chip, name: landmarkName });
+        buttons.set(key, chip);
+      }
+    }
+    for (const [key, chip] of flowLandmarkChips) {
+      if (!activeLandmarkIds.has(key)) { chip.remove(); flowLandmarkChips.delete(key); labelSizes.delete(chip); }
+    }
     // Finish all DOM writes before measuring any new name. A large reveal otherwise forces a layout per new label.
     for (const { label, name, ...candidate } of measuring) {
       const role = label.dataset.hoverRole ?? "";
@@ -1637,7 +2193,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const prior = movingName?.id === focusedId ? movingName : undefined;
     const move = (changingExtent || showingConnected || prior) && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const placements = placeSpatialLabels(candidates, { width: frame.width, height: frame.height }, obstacles, labelSides, labelBodies,
-      move ? { hold: keepFocusSide, travel: prior?.travel, pixels: prior ? Math.min(20, (now - prior.at) * .7) : 11 } : undefined);
+      move && !shellPicker ? { hold: keepFocusSide, travel: prior?.travel, pixels: prior ? Math.min(20, (now - prior.at) * .7) : 11 } : undefined,
+      shellPicker?.ids);
     const travel = focusedId ? placements.get(focusedId)?.travel : undefined;
     movingName = focusedId && travel !== undefined ? { id: focusedId, at: now, travel } : undefined;
     if (!simulationRunning && !following) changingExtent = false;
@@ -1667,6 +2224,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     for (const [directory, chip] of poppedChips) chip.hidden = !placements.has(`popped:${directory}`);
     for (const [cid, chip] of poppedCommunityChips) chip.hidden = !placements.has(`popped-comm:${cid}`);
+    for (const [key, chip] of peekLabels) chip.hidden = !placements.has(key);
+    for (const [key, chip] of flowLandmarkChips) chip.hidden = !placements.has(key);
     for (const item of candidates) {
       const box = placements.get(item.id);
       if (!box) continue;
@@ -1729,9 +2288,19 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (key === seenInspectionKey) return false;
     seenInspectionKey = key;
     const inspection = state.inspection;
-    inspectedActionId = inspection?.kind === "file" ? fileAt(inspection.nodeId) ?? null
-      : inspection?.kind === "directory" && state.spatialLayout === "structure"
-        ? directoryNodeId(directoryAt(inspection.directory)) : null;
+    const inspectedFile = inspection?.kind === "file" ? fileAt(inspection.nodeId) ?? null : null;
+    if (selectedUnitFile) {
+      if (inspectedFile === selectedUnitFile.id) {
+        if (!selectedUnitFile.openedInspection) {
+          selectedUnitFile = { ...selectedUnitFile, openedInspection: true };
+        }
+      } else if (selectedUnitFile.openedInspection) {
+        setSelectedUnitFile(null);
+      }
+    }
+    inspectedActionId = inspectedFile
+      ?? (inspection?.kind === "directory" && state.spatialLayout === "structure"
+        ? directoryNodeId(directoryAt(inspection.directory)) : null);
     return true;
   }
 
@@ -1747,8 +2316,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     zoomMotion = null;
     focusMotion = null;
     if (focusLabel) {
-      focusLabel.textContent = directory.split("/").pop() || "Scan root";
-      focusLabel.title = `Inspect ${directory || "Scan root"}`;
+      focusLabel.textContent = directory.split("/").pop() || rootName;
+      focusLabel.title = `Inspect ${directory || rootName}`;
       focusLabel.dataset.nodeId = focusedId ?? "";
       focusLabel.hidden = true;
     }
@@ -1789,7 +2358,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /** Act on the file at the displayed moment, retaining its historical identity when it no longer exists today. */
   function currentAction(id: string): { kind: "file"; node: ExplorerNodePayload } | { kind: "directory"; directory: string } | { kind: "shell"; directory: string } | { kind: "community"; id: string; name: string } | null {
     const rendered = nodeCache.get(id);
-    if (!rendered || !forceGraphInstance?.hasNode(id)) return null;
+    if (!rendered || !forceGraphInstance?.hasNode(id)) {
+      if (selectedUnitFile?.id === id && peekingShells.has(selectedUnitFile.seed) && !id.startsWith("related:")) {
+        const todayId = moment ? moment.fileReference(id) : id;
+        const node = todayId ? nodesById.get(todayId) : undefined;
+        return node ? { kind: "file", node } : null;
+      }
+      return null;
+    }
     const community = communityShells.get(id);
     if (community) return { kind: "community", id: community.id, name: community.name };
     const shell = shells.get(id);
@@ -1807,6 +2383,73 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /** Whether a press on this sphere does anything (`activateNode`): a document its reader opens, or any other action. */
   function isPressable(id: string): boolean {
     return id.startsWith("related:") ? hasBundledDoc(id.slice(8)) : currentAction(id) !== null;
+  }
+
+  /** Only real directory skins compete. Communities, wrapped file seeds and bare hubs keep their own gestures. */
+  function isDirectorySkin(id: string): boolean {
+    return (shells.has(id) || cells.has(id)) && isPressable(id);
+  }
+
+  /** Reuse the map's command menu for keyboard, touch, outside dismissal and focus return. */
+  function chooseDirectory(at: { x: number; y: number }, ids: readonly string[]): void {
+    const container = requireElement("graph-svg");
+    container.focus({ preventScroll: true });
+    releasePointerHover();
+    const menu = createItemMenu();
+    shellPicker = { ids: new Set(ids), close: () => menu.close() };
+    refreshActionStrip();
+    const folders = ids.map(id => ({
+      id, label: labelNames.get(id) ?? nodeCache.get(id)!.name,
+      path: (shells.get(id) ?? cells.get(id))!.directory || rootName
+    }));
+    // Two Structure chains can have the same short name and count. A touch has no tooltip.
+    menu.show(at, folders.map(({ id, label, path }) => ({
+      label,
+      detail: folders.some(other => other.id !== id && other.label === label) ? path : undefined,
+      run: () => { if (active && pointerMay().press && isDirectorySkin(id)) activateNode(id); }
+    })), () => {
+      shellPicker = null;
+      menu.dispose();
+      releasePointerHover();
+    }, "Open folder");
+
+    // show() focuses the first command. Measure the actual panel before placing it, including
+    // wrapped names, then keep it fixed while the pointer crosses from the map to a command.
+    const panel = document.activeElement?.closest<HTMLElement>(".item-menu");
+    if (!panel) { menu.close(); return; }
+    // The shared menu has already announced its accessible name. Show only the folder choices.
+    panel.querySelector(".item-menu-heading")?.remove();
+    const room = cameraRoom(), frame = container.getBoundingClientRect();
+    const left = frame.left + room.left, top = frame.top + room.top;
+    panel.style.boxSizing = "border-box";
+    panel.style.width = "max-content";
+    panel.style.maxWidth = `min(320px, ${Math.max(0, room.width - 16)}px)`;
+    panel.style.maxHeight = `${Math.min(room.height - 16, Math.max(132, room.height * .55))}px`;
+    panel.style.overflowWrap = "anywhere";
+    panel.style.overscrollBehavior = "contain";
+    const preview = (id: string): void => {
+      hoveredId = id;
+      updateAttention();
+      positionNames();
+    };
+    panel.querySelectorAll<HTMLButtonElement>("button").forEach((button, index) => {
+      const { id, path } = folders[index];
+      button.style.minHeight = "44px";
+      button.title = path;
+      button.addEventListener("focus", () => preview(id));
+    });
+    preview(ids[0]);
+    const labels: LabelBox[] = [];
+    for (const id of ids) {
+      const pill = id === focusedId ? focusLabel : nameLabels.get(id);
+      if (!pill || pill.hidden) continue;
+      const box = pill.getBoundingClientRect();
+      labels.push({ x: box.left - left, y: box.top - top, width: box.width, height: box.height });
+    }
+    const spot = shellPickerPosition({ x: at.x - left, y: at.y - top }, panel.getBoundingClientRect(), room, labels);
+    panel.style.left = `${left + spot.x}px`;
+    panel.style.top = `${top + spot.y}px`;
+    panel.classList.add("force-graph-picker");
   }
 
   function isRetainedFile(id: string): boolean {
@@ -2083,14 +2726,36 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (!actionStrip.hidden && (menuTargetId || pointerOverActions)) return;
     const focusHeld = !actionStrip.hidden && actionStrip.contains(document.activeElement);
     const node = nodeCache.get(actionTargetId);
-    if (!node || !Number.isFinite(node.x) || !Number.isFinite(node.y) || !Number.isFinite(node.z)) {
-      if (!focusHeld) actionStrip.hidden = true;
-      return;
-    }
     const instance = forceGraphInstance;
     const camera = instance.camera();
     camera.lookAt((instance.controls() as { target: Vector3 }).target);
     camera.updateMatrixWorld();
+    if (!node || !Number.isFinite(node.x) || !Number.isFinite(node.y) || !Number.isFinite(node.z)) {
+      if (selectedUnitFile?.id === actionTargetId && peekingShells.has(selectedUnitFile.seed)) {
+        const unit = instance.peekingUnitFiles(peekingShells).find(u => u.id === actionTargetId);
+        if (unit) {
+          const point = new Vector3(unit.x, unit.y, unit.z);
+          const depth = point.clone().project(camera).z;
+          const screen = instance.graph2ScreenCoords(point.x, point.y, point.z);
+          if (depth >= -1 && depth <= 1 && screen.x >= 0 && screen.y >= 0 && screen.x <= instance.width() && screen.y <= instance.height()) {
+            actionStrip.hidden = false;
+            const edge = point.clone().add(new Vector3(unit.radius, 0, 0).applyQuaternion(camera.quaternion));
+            const radius = Math.abs(instance.graph2ScreenCoords(edge.x, edge.y, edge.z).x - screen.x);
+            const width = actionStrip.offsetWidth;
+            const height = actionStrip.offsetHeight;
+            const x = Math.max(width / 2 + 8, Math.min(instance.width() - width / 2 - 8, screen.x));
+            const clearance = Math.max(10, radius + 10);
+            const above = screen.y - clearance - height;
+            const below = screen.y + clearance;
+            actionStrip.style.left = `${x}px`;
+            actionStrip.style.top = `${Math.max(8, Math.min(instance.height() - height - 8, above >= 8 ? above : below))}px`;
+            return;
+          }
+        }
+      }
+      if (!focusHeld) actionStrip.hidden = true;
+      return;
+    }
     // Anchor a shell's single Open button directly beside its placed label pill rather than floating hundreds of
     // pixels away over the huge translucent sphere cloud (2026-11-24).
     if (node.shellFiles !== undefined) {
@@ -2172,9 +2837,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /** An inspection persists as a named target; a hover is only a temporary offer of actions. */
   function refreshActionStrip(): void {
     if (!actionStrip || !primaryAction || !centreAction || !moreAction) return;
+    if (shellPicker) { actionTargetId = null; actionStrip.hidden = true; return; }
     if (draggingNode || draggingCamera) { actionStrip.hidden = true; return; }
     const held = pointerOverActions || actionStrip.contains(document.activeElement);
-    const id = menuTargetId ?? (held ? actionTargetId : keyboardActionTarget() ?? restedId ?? inspectedActionId ?? (document.activeElement === focusLabel ? focusedId : null));
+    const id = menuTargetId ?? (held ? actionTargetId : keyboardActionTarget() ?? restedId ?? inspectedActionId ?? selectedUnitFile?.id ?? (document.activeElement === focusLabel ? focusedId : null));
     const action = id ? currentAction(id) : null;
     if (!id || !action) {
       actionStrip.hidden = true;
@@ -2190,23 +2856,27 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       actionStrip.setAttribute("aria-label", `Actions for the cluster around ${action.name}`);
       primaryAction.setAttribute("aria-label", `Open the cluster around ${action.name}`);
       primaryAction.setAttribute("aria-pressed", "false");
-      primaryAction.title = "Open this emergent cluster into its sub-clusters and wired files";
+      primaryAction.title = peekingShells.has(id)
+        ? "Unpack for room — spread this cluster into its sub-clusters and wired files"
+        : "Open this emergent cluster into its sub-clusters and wired files";
     } else if (action.kind === "shell") {
-      const name = action.directory || "Scan root";
+      const name = action.directory || rootName;
       actionStrip.setAttribute("aria-label", `Actions for the shell of ${name}`);
       primaryAction.setAttribute("aria-label", `Open the shell of ${name}`);
       primaryAction.setAttribute("aria-pressed", "false");
-      primaryAction.title = "Open this shell into its files and the shells of its subdirectories";
+      primaryAction.title = peekingShells.has(id)
+        ? "Unpack for room — spread this shell's files and subdirectories out into the room"
+        : "Open this shell into its files and the shells of its subdirectories";
     } else if (action.kind === "directory") {
       // Open and Close as the 2D label offers them, by the directory's state.
       const opened = state.openDirectories?.has(action.directory) ?? false;
-      actionStrip.setAttribute("aria-label", `Actions for ${action.directory || "Scan root"}`);
-      primaryAction.setAttribute("aria-label", `${opened ? "Close" : "Open"} ${action.directory || "Scan root"}`);
+      actionStrip.setAttribute("aria-label", `Actions for ${action.directory || rootName}`);
+      primaryAction.setAttribute("aria-label", `${opened ? "Close" : "Open"} ${action.directory || rootName}`);
       primaryAction.setAttribute("aria-pressed", String(opened));
       primaryAction.title = opened ? "Close this directory; what other pins need stays" : "Open this directory on the map";
-      centreAction.setAttribute("aria-label", `Centre on ${action.directory || "Scan root"}`);
+      centreAction.setAttribute("aria-label", `Centre on ${action.directory || rootName}`);
       centreAction.title = "Centre the map on this directory";
-      moreAction.setAttribute("aria-label", `More actions for ${action.directory || "Scan root"}`);
+      moreAction.setAttribute("aria-label", `More actions for ${action.directory || rootName}`);
     } else {
       const pinned = isRetainedFile(action.node.id);
       actionStrip.setAttribute("aria-label", `Actions for ${action.node.name}`);
@@ -2233,7 +2903,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   function deferHoverExit(): void {
     window.clearTimeout(hideActionsTimer);
     hideActionsTimer = window.setTimeout(() => {
-      if (restedId || pointerOverActions || overFocusLabel) return;
+      if (shellPicker || restedId || pointerOverActions || overFocusLabel) return;
       hoveredId = menuTargetId ?? keyboardActionTarget();
       updateAttention();
       refreshActionStrip();
@@ -2390,6 +3060,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function render(): void {
+    shellPicker?.close();
     const container = requireElement<HTMLDivElement>("graph-svg");
     placedNames = "";
     pointerPickNeeded = true;
@@ -2408,6 +3079,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (menuTargetId) menuTargetId = renamedId(menuTargetId, pendingRenames);
       if (inspectedActionId) inspectedActionId = renamedId(inspectedActionId, pendingRenames);
       if (focusedId) focusedId = renamedId(focusedId, pendingRenames);
+      if (selectedUnitFile) setSelectedUnitFile(null);
     }
     pendingRenames = NO_RENAMES;
     const energy = pendingEnergy;
@@ -2446,23 +3118,38 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       return unified ?? "cube";
     };
     const activeChamberShape = resolveChamberShape();
+    const hasBoard = Boolean(options.hasWorldMap ? options.hasWorldMap() : false);
+    const nextDoorwayScopeKey = hasBoard ? JSON.stringify(directories) : "";
     if (polaritySource !== source) {
+      wrappedSettings = "";
       polaritySource = source;
       baseFilePolarities = computeFilePolarities(source.nodes, source.links);
       doorwayShape = activeChamberShape;
-      doorwayFileIds = new Set();
-      for (const n of source.nodes) if (hasExternalDoorway(n, { roomShape: activeChamberShape })) doorwayFileIds.add(n.id);
+      doorwayScopeKey = nextDoorwayScopeKey;
+      doorwayOpeningsById = computeRoomDoorwayOpenings(source.nodes, activeChamberShape, directories, hasBoard);
       shownUnits = new WeakMap();
       allocatedShown = new WeakMap();
-    } else if (doorwayShape !== activeChamberShape) {
+    } else if (doorwayShape !== activeChamberShape || doorwayScopeKey !== nextDoorwayScopeKey) {
       doorwayShape = activeChamberShape;
-      doorwayFileIds = new Set();
-      for (const n of source.nodes) if (hasExternalDoorway(n, { roomShape: activeChamberShape })) doorwayFileIds.add(n.id);
+      doorwayScopeKey = nextDoorwayScopeKey;
+      doorwayOpeningsById = computeRoomDoorwayOpenings(source.nodes, activeChamberShape, directories, hasBoard);
       shownUnits = new WeakMap();
       allocatedShown = new WeakMap();
+      forceGraphInstance?.invalidateAppearance();
     }
     const discovery = state.discovery === undefined ? state.inspection : state.discovery;
-    const discoveredFile = discovery?.kind === "file" ? fileAt(discovery.nodeId) : undefined;
+    const rawDiscoveredFile = discovery?.kind === "file" ? fileAt(discovery.nodeId) : undefined;
+    const pinnedIdSet = new Set(pins.entries.map(pin => pin.nodeId));
+    if (selectedUnitFile && (pinnedIdSet.has(selectedUnitFile.id) || subjectAt === selectedUnitFile.id)) {
+      setSelectedUnitFile(null);
+    }
+    const peekInspected = isPeekInspectionKeptInPlace({
+      selectedUnit: selectedUnitFile,
+      discoveredFileId: rawDiscoveredFile,
+      pinnedIds: pinnedIdSet,
+      subjectId: subjectAt
+    });
+    const discoveredFile = peekInspected ? undefined : rawDiscoveredFile;
     const directoryScope = directories.length && !state.selectedNode && !path?.length ? JSON.stringify(directories) : "";
     container.dataset.directoryScope = directoryScope;
     container.dataset.historyStep = moment ? String(moment.step) : "";
@@ -2482,7 +3169,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const shownDocLinks = state.filters.showDocs !== false
       ? (moment ? moment.relatedDocLinks : relatedDocLinks ?? [])
       : [];
-    const data = spatialGraphOf(source, includeNode, shownDocLinks, state.spatialLayout);
+    const data = spatialGraphOf(source, includeNode, shownDocLinks, state.spatialLayout, rootName);
     dataById = new Map(data.nodes.map(node => [node.id, node]));
     // What is shown (discovery, the owner's direction of 2026-10-31): what was asked about, directly (the pins, the
     // subject, the inspected file or hub, a path) or as a set (an open directory's files), and the tuning's hops of
@@ -2505,7 +3192,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (hops === 0) {
         for (const node of data.nodes) if (node.directoryPath === undefined && under(node.codeRelativePath, explored)) members.add(node.id);
       } else {
-        const tree = spatialGraphOf(source, includeNode, shownDocLinks, "structure");
+        const tree = spatialGraphOf(source, includeNode, shownDocLinks, "structure", rootName);
         for (const id of discoveredDirectoryMembers(tree.nodes, tree.links, explored, hops)) members.add(id);
       }
     }
@@ -2526,7 +3213,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (path?.length) { asked.clear(); members.clear(); for (const id of path) asked.add(id); }
     const inPicture = new Set(data.nodes.map(node => node.id));
     for (const id of asked) if (!inPicture.has(id)) asked.delete(id);
-    const hasQuestion = todayPins.entries.length > 0 || !!subject || (directories.length > 0 && (!cellsMode || wholeRoot)) || !!discovery || !!path?.length;
+    const hasQuestion = todayPins.entries.length > 0 || !!subject || (directories.length > 0 && (!cellsMode || wholeRoot)) || (!!discovery && !peekInspected) || !!path?.length;
     const absentRequest = hasQuestion && asked.size === 0 && members.size === 0;
     askedAbout = hasQuestion ? new Set(asked) : new Set();
     if (!hasQuestion) for (const id of startOf(data.nodes, data.links, state.spatialLayout, pulls)) asked.add(id);
@@ -2580,7 +3267,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // its seed, of two files or more, and, inside the groups it shows in part, the directory shells of the files it leaves
     // out, each one body of the picture with its members' references bundled into its wires; the files a pop releases
     // join the picture one past the hops shown, as the unreached groups' seeds stand. Each body's packing is built once
-    // for its files and sizes before the picture that names it, and its hull a few a frame after (`buildBodies`); the
+    // per set of packing inputs before the picture that names it, and its hull a few a frame after (`buildBodies`); the
     // page's timeline measures this partition as "live-docs:shells" and each frame's hulls as "live-docs:wrapper-hulls".
     // In the structure layout (2026-11-07) the bodies are the bubbles of its hubs at the frontier (`cells`), packed alike.
     const building = performance.now();
@@ -2598,15 +3285,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     chamberedGroups = new Set();
     flowNodeWeights = new Map();
     if (wrapping() && !connected) {
-      const tuning = { ...state.tuning.forceGraph }, sizes = JSON.stringify([tuning.nodeSize, tuning.symbolScale]);
+      const tuning = { ...state.tuning.forceGraph };
+      const settings = JSON.stringify([state.spatialLayout, activeChamberShape, tuning.nodeSize, tuning.symbolScale, tuning.collisionGap]);
       const byId = new Map(data.nodes.map(node => [node.id, node]));
-      const packTag = state.spatialLayout === "flow" ? `flow:${activeChamberShape}` : "structure";
-      const keyOf = (files: readonly string[]): string =>
-        `${packTag}\0${sizes}\0${files.map(file => {
-          const n = byId.get(file);
-          return `${file}\u0001${n ? symbolCountOf(n) : 0}\u0001${n?.fileBytes ?? ""}\u0001${n?.scaleRef ? `${n.scaleRef.medianSymbols},${n.scaleRef.medianBytes}` : ""}`;
-        }).join("\0")}`;
-      const named: Array<{ id: string; key: string; files: readonly string[]; centre?: string; directory?: string; subCommunities?: readonly EmergentCommunityShell["subCommunities"][number][] }> = [];
+      const plans: PackedBodyPlan[] = [];
       let held: ReturnType<typeof shellPicture> | null = null, heldCells: StructureCell[] = [], lone: ReturnType<typeof structureCells>["lone"] = [];
       let heldCommunities: ReturnType<typeof communityPicture> | null = null;
       let removedMainSeed: string | null = null;
@@ -2622,7 +3304,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           // rather than cramming multi-level children into departing bubble shells (2026-11-24).
           if (!wholeRoot) for (const id of cells.keys()) if (!still.has(id) && scope.hops.has(id)) popCell(id);
         }
-        for (const cell of heldCells) named.push({ id: cell.id, key: `cell\0${cell.directory}\0${keyOf(cell.files)}`, files: cell.files, directory: cell.directory });
+        for (const cell of heldCells) plans.push({ id: cell.id, files: cell.files, directory: cell.directory });
       } else if (scanRootFlow) {
         // Scan-root 3D Flow (2026-12-06): partition the main connected component purely from its weighted reference
         // graph via the shared deterministic Leiden engine (zero directory stamps, modularity Q >= 0.15 guard,
@@ -2636,10 +3318,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           : [];
         const pushIsland = (seed: string, files: readonly string[]): void => {
           if (files.length >= 12) {
-            named.push({ id: seed, key: `group-chamber\0${seed}\0${keyOf(files)}`, files, directory: "" });
+            plans.push({ id: seed, files, directory: "" });
             chamberedGroups.add(seed);
           } else {
-            named.push({ id: seed, key: `group\0${seed}\0${keyOf(files)}`, files, centre: seed });
+            plans.push({ id: seed, files, centre: seed });
           }
         };
         if (mainSeed && communities.length >= 2) {
@@ -2657,9 +3339,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
             bundles: link => pulls(link) && (!hasCodeInMain || (link.kind !== "related-doc" && link.kind !== "cited-by"))
           });
           for (const comm of heldCommunities.shells) {
-            named.push({
+            plans.push({
               id: comm.id,
-              key: `comm\0${comm.id}\0${comm.subCommunities.length}\0${keyOf(comm.files)}`,
               files: comm.files,
               subCommunities: comm.subCommunities
             });
@@ -2672,21 +3353,21 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           poppedCommunities = new Set();
           if (mainSeed) flowRootMainIds.add(mainSeed);
           for (const seed of seeds) pushIsland(seed, scope.groupFiles.get(seed) ?? []);
-          held = shellPicture({ nodes: byId, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden,
+          held = shellPicture({ rootName, nodes: byId, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden,
             depth: tuning.shellDepth, popped, beside: scope.beside, expandPops: true,
             bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by" });
         }
       } else {
         for (const seed of wrappedSeeds(scope.groups)) {
           const files = scope.groupFiles.get(seed) ?? [];
-          named.push({ id: seed, key: `group\0${seed}\0${keyOf(files)}`, files, centre: seed });
+          plans.push({ id: seed, files, centre: seed });
         }
-        held = shellPicture({ nodes: byId, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden,
+        held = shellPicture({ rootName, nodes: byId, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden,
           depth: tuning.shellDepth, popped, beside: scope.beside,
           expandPops: !(hasQuestion && hopsShown === 0),
           bundles: link => pulls(link) && link.kind !== "related-doc" && link.kind !== "cited-by",
           pinned: pinnedRoots.map(directory => ({ directory, files: [...members].filter(id => !asked.has(id) && under(byId.get(id)?.codeRelativePath ?? id, directory)).sort() })), pinnedPopped });
-        for (const shell of [...held.shells, ...held.pinned.shells]) named.push({ id: shell.id, key: `shell\0${shell.directory}\0${keyOf(shell.files)}`, files: shell.files, directory: shell.directory });
+        for (const shell of [...held.shells, ...held.pinned.shells]) plans.push({ id: shell.id, files: shell.files, directory: shell.directory });
       }
       // A body's packing is built from the leaves before the picture that names it, since its radius is its node's size in
       // the field (2026-11-07, third round): what fits in the frame's budget at once, the rest a few bubbles a frame while
@@ -2694,47 +3375,29 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // packed as the popped body packed it, so a pop waits for nothing.
       const flowPriorityOf = state.spatialLayout === "flow"
         ? (file: SpatialGraphNode): number => {
-            if (doorwayFileIds.has(file.id)) return 1;
+            if (doorwayOpeningsById.has(file.id)) return 1;
             const p = baseFilePolarities.get(file.id);
             return p ? Math.max(-0.85, Math.min(0.45, p.vertical * 0.7)) : 0;
           }
         : undefined;
-      // In 3D Flow, pre-partition internal reference edges per uncached body in one O(|E|) pass so component-aware
-      // packing and bond-weighted SDF skins stay linear even on 45k-file repositories.
-      const flowEdgesByBody = new Map<string, BodyFlowEdge[]>();
-      if (state.spatialLayout === "flow") {
-        const ownerOfFile = new Map<string, string>();
-        for (const body of named) {
-          if (bodies.has(body.key) || packing.has(body.key)) continue;
-          for (const fileId of body.files) ownerOfFile.set(fileId, body.key);
-        }
-        if (ownerOfFile.size > 0) {
-          for (const link of data.links) {
-            if (link.kind === "containment" || link.kind === "related-doc" || link.kind === "cited-by") continue;
-            const kA = ownerOfFile.get(link.source);
-            if (kA === undefined || kA !== ownerOfFile.get(link.target)) continue;
-            let list = flowEdgesByBody.get(kA);
-            if (!list) { list = []; flowEdgesByBody.set(kA, list); }
-            list.push({ source: link.source, target: link.target, count: link.count });
-          }
-        }
-      }
+      const named = bodyPackingInputs(plans, byId, data.links, tuning, flowPriorityOf);
       const next = new Map<string, BodyBuilding>();
       for (const body of named) {
         if (bodies.has(body.key) || next.has(body.key)) continue;
-        const kept = releasedBodies.get(body.id), files = kept && new Set(body.files);
-        if (kept && files && kept.members.length === files.size && kept.members.every(member => files.has(member.id))) {
-          bodies.set(body.key, { shape: kept });
-          continue;
+        const kept = settings === wrappedSettings ? releasedBodies.get(body.id) : undefined;
+        if (kept && kept.members.length === body.files.length) {
+          const ids = new Set(body.files.map(file => file.id));
+          if (kept.members.every(member => ids.has(member.id))) {
+            bodies.set(body.key, { shape: kept });
+            continue;
+          }
         }
-        const resolvedFiles = body.files.flatMap(file => byId.get(file) ?? []);
-        const bodyFlowEdges = flowEdgesByBody.get(body.key);
         next.set(body.key, packing.get(body.key) ?? (body.subCommunities
-          ? communityBodySteps(body.id, resolvedFiles, body.subCommunities, tuning, flowPriorityOf, bodyFlowEdges)
-          : bodySteps(body.id, resolvedFiles, tuning, body.centre, body.directory, flowPriorityOf, bodyFlowEdges)));
+          ? communityBodySteps(body.id, body.files, body.subCommunities, tuning, flowPriorityOf, body.edges)
+          : bodySteps(body.id, body.files, tuning, body.centre, body.directory, flowPriorityOf, body.edges)));
       }
       packing = next;
-      releasedBodies = new Map();
+      releasedBodies.clear();
       if (!packBodies()) {
         pendingEnergy = energy;
         container.setAttribute("aria-busy", "true");
@@ -2742,6 +3405,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (!packingFrame) packingFrame = requestAnimationFrame(packOn);
         return;
       }
+      wrappedSettings = settings;
       const hulling = performance.now();
       for (const body of named) {
         nextWrapped.set(body.id, body.key);
@@ -2866,13 +3530,21 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (through !== undefined && through + 1 < (bodyHop.get(shell) ?? Infinity)) { bodyHop.set(shell, through + 1); settled = false; }
       }
     }
+    bodyHops = bodyHop;
+    const keepCameraAlloc = hadBudgetPressure && peekingShells.size > 0 && lastShellScreenRadii.size > 0;
     pictureAllocations = allocatePictureUnits([...wrapped].map(([id, key]) => ({
       id,
       shape: bodies.get(key)!.shape,
       hop: bodyHop.get(id),
-      whole: !shells.has(id) && !communityShells.has(id) && !cells.has(id)
+      whole: !shells.has(id) && !communityShells.has(id) && !cells.has(id),
+      ...(keepCameraAlloc ? { screenRadius: lastShellScreenRadii.get(id) ?? 0, inFrustum: lastShellInFrustum.get(id) ?? false } : null)
     })));
     pictureVeiled = new Set([...pictureAllocations.entries()].filter(([, alloc]) => alloc.hasVeiled).map(([id]) => id));
+    hadBudgetPressure = hadBudgetPressure || pictureVeiled.size > 0;
+    if (!keepCameraAlloc) {
+      lastProximityAllocKey = "";
+      lastProximityAllocAt = -Infinity;
+    }
     const wanted = new Set(wrapped.values());
     bodyWork = bodyWork.filter(key => wanted.has(key)).sort((a, b) => (bodies.get(a)!.shape.files ?? 0) - (bodies.get(b)!.shape.files ?? 0) || (a < b ? -1 : a > b ? 1 : 0));
     if (wrapped.size) performance.measure("live-docs:shells", { start: building });
@@ -2995,9 +3667,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       : "No files from this selection are present here.";
     openDeeper.hidden = deeperDirectory === null;
     const deeperPath = deeperDirectory === null ? "" : directoryAt(deeperDirectory);
-    openDeeper.textContent = `Open ${deeperPath.split("/").pop() || "Scan root"}`;
-    openDeeper.setAttribute("aria-label", `Open ${deeperPath || "Scan root"}`);
-    openDeeper.title = `Show every eligible file under ${deeperPath || "the scan root"}`;
+    openDeeper.textContent = `Open ${deeperPath.split("/").pop() || rootName}`;
+    openDeeper.setAttribute("aria-label", `Open ${deeperPath || rootName}`);
+    openDeeper.title = `Show every eligible file under ${deeperPath || rootName}`;
     options.onShown?.(
       docsOnly ? picture.nodes.filter(isDoc).length : picture.nodes.filter(isScannedFile).length,
       docsOnly ? totalDocs : totalScannedFiles,
@@ -3331,21 +4003,35 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
     }
     const openBubbles = shelling() && !connected ? [...poppedNow()].map(directory => ({
-      id: `popped:${directory}`, codeRelativePath: directory, name: directory.split("/").pop() || "Scan root"
+      id: `popped:${directory}`, codeRelativePath: directory, name: directory.split("/").pop() || rootName
     })) : [];
     labelNames = labelNamesOf(openBubbles.length ? [...graphNodes, ...openBubbles] : graphNodes, coreLandmarks);
     // Keep the distinguishing folder on a Flow shell when adding its count. Structure bubbles use the tree's compact chain.
+    // Ensure any unnamed or synthetic Flow community shell receives a real folder/hub landmark name (never "Cluster N").
     for (const node of graphNodes) if (node.shellFiles !== undefined) {
-      const name = node.directoryPath === undefined ? labelNames.get(node.id) : node.name;
+      const comm = communityShells.get(node.id);
+      let name = node.directoryPath === undefined ? labelNames.get(node.id) : node.name;
+      if (comm && isGenericClusterName(name)) {
+        const commPaths = comm.files.map(fid => dataById.get(fid)?.codeRelativePath ?? fid);
+        const hubPath = dataById.get(comm.hub)?.codeRelativePath ?? comm.hub;
+        name = flowClusterLandmarkName(commPaths, hubPath);
+      }
       labelNames.set(node.id, `${name} · ${node.shellFiles.toLocaleString("en-US")}`);
     }
     for (const [id, name] of loneNames) labelNames.set(id, name);
     // A group the picture's budget veils is named with the files its veil hides, as a shell is (2026-11-22): a veil is
-    // an honest sign only if it says how many. In Scan-root 3D Flow every wrapped multi-file island carries its count.
+    // an honest sign only if it says how many. In Scan-root 3D Flow every wrapped multi-file island carries its count
+    // and derives a descriptive landmark name if its seed name is generic.
     for (const id of scanRootFlow ? wrapped.keys() : pictureVeiled) {
       const files = scopeGroups.get(id);
       if (files !== undefined && files >= 2 && !shells.has(id) && !communityShells.has(id) && !cells.has(id)) {
-        labelNames.set(id, `${labelNames.get(id) ?? id} · ${files.toLocaleString("en-US")}`);
+        let baseName = labelNames.get(id) ?? id;
+        if (isGenericClusterName(baseName) || /^(?:index|mod|main|__init__)(?:\.[^.]+)?$/iu.test(baseName)) {
+          const groupPaths = (scope.groupFiles.get(id) ?? []).map(fid => dataById.get(fid)?.codeRelativePath ?? fid);
+          const seedPath = dataById.get(id)?.codeRelativePath ?? id;
+          baseName = flowClusterLandmarkName(groupPaths, seedPath, baseName);
+        }
+        labelNames.set(id, `${baseName} · ${files.toLocaleString("en-US")}`);
       }
     }
     const changedNames = new Set(historyChanges?.changedFiles ?? []);
@@ -3642,6 +4328,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           }
         }
       }
+      // Two candidates can be wired together. Keep only the one being previewed bright.
+      if (shellPicker && attention) {
+        for (const id of shellPicker.ids) if (id !== hovered) attention.delete(id);
+      }
       const counts = referenceCounts(hovered, hoveredDirectory);
       opaqueReferences = counts.opaque;
       reportUnshown(counts.unshown);
@@ -3684,6 +4374,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         : (askedAbout.size > 0 && shells.has(id)) ? 0.38
         : (scanRootFlowActive && flowRootMainIds.size > 0 && !flowRootMainIds.has(id)) ? 0.78
         : frontier(id) ? 0.6 : 1;
+      forceGraphInstance?.setAttentionIsolated(Boolean(attention));
       styleWrappers();
       forceGraphInstance?.nodeColor((node: ForceGraphNode) => {
         const color = fileLook(node.id, node.archetype).color;
@@ -3891,7 +4582,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       return;
     }
 
-    let press: { x: number; y: number; id: string | undefined; apertureExit: WorldDoorExitTarget | null; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
+    let press: { x: number; y: number; id: string | undefined; peekFileId?: string; peekSeedId?: string; choices?: readonly string[]; apertureExit: WorldDoorExitTarget | null; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
     let holdTimer = 0;
     cancelPress = (): void => {
       window.clearTimeout(holdTimer);
@@ -3900,6 +4591,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pendingLabelPress = null;
     };
     interrupt = (releaseTracking = false): void => {
+      shellPicker?.close();
       following = false;
       historyCameraIntent = null;
       focusMotion = null;
@@ -3911,6 +4603,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
     };
     cancelGesture = (): void => {
+      shellPicker?.close();
       cancelPress();
       window.clearTimeout(clearContextMenuSuppressionTimer);
       clearContextMenuSuppressionTimer = 0;
@@ -3932,6 +4625,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         nodeColor: node => fileLook(node.id, node.archetype).color,
         marble: node => fileLook(node.id, node.archetype).marble,
         hollow: node => Boolean(spatialNodeStyle(node.archetype).hollow),
+        doorwayOpenings: node => doorwayOpeningsById.get(node.id) ?? 0,
         changed: () => false,
         fogExempt: () => false,
         linkColor: () => rgba(activePalette().scene.wire, 0.14),
@@ -3966,8 +4660,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (actionStrip) actionStrip.hidden = true;
       },
       onDragEnd: () => { draggingNode = false; pointerPickNeeded = true; refreshActionStrip(); move(1, "hold"); },
-      // A sphere is not grabbed while the map builds or when a label drag hands off to orbit (2026-11-15, 2026-12-10).
-      grabs: () => !isBuilding() && !forwardingLabelOrbit,
+      // A sphere is not grabbed while the map builds, while hovering an interior peeked file, or when a label drag hands off to orbit.
+      grabs: () => !isBuilding() && !forwardingLabelOrbit && hoveredUnitFile === null,
       // While Moving, a trial of 2026-12-04 (`forceGraphResolution.ts`): paced by the drawing's own time a frame.
       drawScale: () => ({ choice: state.tuning.appearance.whileMoving, drawingMs })
     });
@@ -3978,8 +4672,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // Allow canvas focus for WCAG 2.1.1 keyboard orbit/pan/zoom without adding a surprise focus ring on mouse click.
     if (!container.hasAttribute("tabindex")) container.tabIndex = 0;
     // Manual camera orbit/dolly hands wheel-zoom back to the orbit pivot while preserving damped subject tracking.
-    forceGraphInstance.controls().addEventListener("start", () => { wheelTracksFocus = false; });
+    forceGraphInstance.controls().addEventListener("start", () => { shellPicker?.close(); wheelTracksFocus = false; });
     canvas.addEventListener("webglcontextlost", () => {
+      shellPicker?.close();
       container.dataset.contextLost = "true";
       releasePointerHover();
       options.onContextLost?.(true);
@@ -3997,6 +4692,33 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     forceGraphInstance.setChamberStyle(shownChamberStyle);
     forceGraphInstance.setChamberShape(shownChamberShape);
     forceGraphInstance.setChamberInteractive(Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true)));
+    forceGraphInstance.setDefocusTreatment(studyTreatment);
+    forceGraphInstance.setNeighborBounce(studyNeighborBounce);
+    if (typeof window !== "undefined") {
+      window.__spatialVisualStudy = {
+        modes: OPTICAL_DEFOCUS_TREATMENTS,
+        getState: (): SpatialVisualStudyState | null => forceGraphInstance?.visualStudyState() ?? null,
+        setTreatment: (mode: OpticalDefocusTreatment): SpatialVisualStudyState | null => {
+          if (!OPTICAL_DEFOCUS_TREATMENTS.includes(mode)) return forceGraphInstance?.visualStudyState() ?? null;
+          studyTreatment = mode;
+          if (!forceGraphInstance) return null;
+          forceGraphInstance.setDefocusTreatment(mode);
+          pictureChanged();
+          forceGraphInstance.draw(pictureRevision);
+          return forceGraphInstance.visualStudyState();
+        },
+        setNeighborBounce: (enabled: boolean): SpatialVisualStudyState | null => {
+          studyNeighborBounce = Boolean(enabled);
+          if (!forceGraphInstance) return null;
+          forceGraphInstance.setNeighborBounce(studyNeighborBounce);
+          pictureChanged();
+          forceGraphInstance.draw(pictureRevision);
+          return forceGraphInstance.visualStudyState();
+        },
+        peekingShells: (): readonly string[] => [...peekingShells],
+        selectedUnitFile: (): string | null => selectedUnitFile?.id ?? null
+      };
+    }
     updateForces(true);
     setPiece(firstPiece);
     refreshWrappers();
@@ -4040,6 +4762,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (state.openDirectories?.has(action.directory)) options.onCloseDirectory(action.directory);
         else options.onOpenDirectory(action.directory);
       } else if (action?.kind === "file") {
+        if (selectedUnitFile?.id === actionTargetId) setSelectedUnitFile(null);
         if (isWrapped(actionTargetId!) && !isRetainedFile(action.node.id)) popWrapper(actionTargetId!);
         activeHopId = isRetainedFile(action.node.id)
           ? (activeHopId === action.node.id ? null : activeHopId)
@@ -4053,7 +4776,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (refused(event)) return;
       const action = actionTargetId ? currentAction(actionTargetId) : null;
       if (action?.kind === "directory") options.onCentreDirectory(action.directory);
-      else if (action?.kind === "file") options.onRecenterNode(action.node);
+      else if (action?.kind === "file") {
+        if (selectedUnitFile?.id === actionTargetId) setSelectedUnitFile(null);
+        options.onRecenterNode(action.node);
+      }
       refreshActionStrip();
     });
     moreAction.addEventListener("click", event => {
@@ -4112,16 +4838,38 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // Once built, a press is the pointer's own act, as a move is.
       const may = pointerMay().press;
       if (may) movedSinceBuilding = true;
-      const pressedId = may ? nodeAt(event.clientX, event.clientY) : undefined;
+      // Contested overlapping shells always yield to the contested-press picker rather than picking a packed file through an outer shell.
+      const shellHits = may && event.button === 0 && forceGraphInstance
+        ? forceGraphInstance.directoryShellsAt(event.clientX, event.clientY, isDirectorySkin)
+        : [];
+      const peekHit = may && peekingShells.size > 0 && shellHits.length <= 1
+        ? forceGraphInstance?.unitFileAt(event.clientX, event.clientY, peekingShells)
+        : undefined;
+      const pressedId = peekHit ? undefined : (may ? nodeAt(event.clientX, event.clientY) : undefined);
       let apertureExit: WorldDoorExitTarget | null = null;
       const canExit = Boolean(options.resolveWorldDoorExit && options.onExitToWorldMap && (options.hasWorldMap ? options.hasWorldMap() : true));
-      if (may && !pressedId && event.button === 0 && canExit) {
+      if (may && !peekHit && !pressedId && event.button === 0 && canExit) {
         const wire = forceGraphInstance?.wireAt(event.clientX, event.clientY);
         const ap = !wire ? forceGraphInstance?.apertureAt(event.clientX, event.clientY) : null;
         if (ap) apertureExit = options.resolveWorldDoorExit!(ap.fileIds, [...(state.openDirectories ?? [])]);
       }
-      press = { x: event.clientX, y: event.clientY, id: pressedId, apertureExit,
+      press = { x: event.clientX, y: event.clientY, id: pressedId,
+        ...(peekHit ? { peekFileId: peekHit.id, peekSeedId: peekHit.seed } : null),
+        apertureExit,
         pointerId: event.pointerId, button: event.button, held: false, dropped: !may };
+      // Capture depth in the same picture as the press, before the layout can drift. A
+      // projected fallback alone cannot start a choice. Leave drag and hold handling intact.
+      if (event.button === 0 && pressedId && isDirectorySkin(pressedId)) {
+        if (shellHits.length > 1 && shellHits[0] === pressedId) {
+          press.choices = shellPickerOrder(shellHits, pinnedShells, forceGraphInstance.cameraPosition(), id => {
+            const node = nodeCache.get(id), hull = hullOf(id);
+            if (!hull || node?.x === undefined || node.y === undefined || node.z === undefined) return;
+            return { center: { x: node.x, y: node.y, z: node.z }, radius: hull.radius };
+          });
+          // Suppress the touch's synthetic mouse-down at lift, which would take focus back from the menu.
+          if (event.pointerType === "touch") event.preventDefault();
+        }
+      }
       const started = press;
       if (started.button === 0 && started.id && currentAction(started.id)) {
         holdTimer = window.setTimeout(() => {
@@ -4161,6 +4909,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       // A press that the map began building under, or that was made while it built, does nothing.
       if (press.dropped || !pointerMay().press) return;
       // The sphere pressed is the one acted on: a settling layout can carry it a little way under a still pointer.
+      if (press.peekFileId) {
+        if (press.button === 2) {
+          showPeekedFileActions(press.peekFileId, { x: event.clientX, y: event.clientY });
+          return;
+        }
+        if (press.button === 0) {
+          activatePeekedFile(press.peekFileId, press.peekSeedId ?? "", { x: event.clientX, y: event.clientY });
+          return;
+        }
+        return;
+      }
       const id = press.id;
       if (press.button === 2) {
         if (id) showActions(id, { x: event.clientX, y: event.clientY });
@@ -4174,9 +4933,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           options.onExitToWorldMap(exitTarget);
           return;
         }
+        setSelectedUnitFile(null);
         inspectedActionId = null; refreshActionStrip(); return;
       }
-      activateNode(id);
+      const choices = press.choices?.filter(isDirectorySkin);
+      if (choices && choices.length > 1 && choices.includes(id)) chooseDirectory(press, choices);
+      else activateNode(id);
     });
     const finishPointer = (event: PointerEvent): void => {
       if (event.type === "lostpointercapture" && event.target !== forceGraphInstance?.renderer().domElement) return;
@@ -4200,7 +4962,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     window.addEventListener("pointercancel", finishPointer);
     container.addEventListener("lostpointercapture", finishPointer);
     window.addEventListener("blur", cancelGesture);
-    window.addEventListener("keydown", event => { if (event.key === "Escape") cancelPress(); });
+    window.addEventListener("keydown", event => {
+      if (event.key === "Escape") { shellPicker?.close(); cancelPress(); }
+    });
     // A right press opens on release so a right drag can orbit/pan without opening a menu first.
     container.addEventListener("contextmenu", event => {
       event.preventDefault();
@@ -4693,6 +5457,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     else { styleWrappers(); pictureChanged(); }
   }
 
+  /** Packing can still be displaying the previous layout, regardless of the previous node count. */
+  function deferMembranes(): boolean {
+    return packing.size > 0 || reveal.shown < reveal.order.length || (simulationRunning && reveal.order.length > 120);
+  }
+
   /** Sync mode-symmetric 3D electron-density membrane context without forcing geometry rebuilds on pure hover/History changes. */
   function syncMembraneContext(): void {
     const instance = forceGraphInstance;
@@ -4715,7 +5484,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       askedHubIds,
       directDeletedDirs
     });
-    instance.setMembraneDeferred((simulationRunning || reveal.shown < reveal.order.length || packing.size > 0) && reveal.order.length > 120);
+    instance.setMembraneDeferred(deferMembranes());
   }
 
   /**

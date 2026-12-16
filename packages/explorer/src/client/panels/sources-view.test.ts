@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { BLANK_SCANNER_FILENAME, renderBlankCopyCard, resolveBlankScannerHref } from "./sources-view";
+import type { StopsReport } from "@live-documentation/engine/live-docs/stops";
+
+import { AGENT_QUOTED_DATA_HEADER } from "../detailPanel";
+import type { SourcesFacts } from "./sources-facts";
+import {
+  BLANK_SCANNER_FILENAME,
+  formatSourcesFactsForAgent,
+  renderBlankCopyCard,
+  renderBundledTreeNode,
+  renderHistoryRow,
+  renderReadingStops,
+  renderWalkthroughsSection,
+  resolveBlankScannerHref,
+  resolveStaticWalkthroughs
+} from "./sources-view";
 
 describe("resolveBlankScannerHref", () => {
   it("resolves a relative scanner path against the bundle's data URL on localhost and GitHub Pages subpaths", () => {
@@ -71,5 +85,190 @@ describe("renderBlankCopyCard", () => {
     const html = renderBlankCopyCard('/scanner.html?a=1&b="2"', false);
     expect(html).toContain('href="/scanner.html?a=1&amp;b=&quot;2&quot;"');
     expect(html).not.toContain('href="/scanner.html?a=1&b="2""');
+  });
+});
+
+describe("renderReadingStops", () => {
+  const sampleStops: StopsReport = {
+    examined: 10,
+    total: 5,
+    groups: [
+      {
+        reason: "not-read",
+        label: "Not read",
+        detail: "File not read or partly read",
+        count: 2,
+        items: [
+          { file: "src/broken.cs", name: "lines 10-18", detail: "partly read" },
+          { file: "src/whole.json", name: "lines 1-5", detail: "whole file" }
+        ]
+      },
+      {
+        reason: "left-out",
+        label: "Left out",
+        detail: "Left out by your list (count only, never a name)",
+        count: 3,
+        items: [{ file: "App/Orders.cs", count: 3 }]
+      }
+    ]
+  };
+
+  it("renders non-empty stop chips with <= 2-word labels, counts, tooltips, and aria-describedby without fabricating dormant reasons", () => {
+    const html = renderReadingStops(sampleStops, null);
+    expect(html).toContain('data-section="stops"');
+    expect(html).toContain('data-stop-reason="not-read"');
+    expect(html).toContain('aria-describedby="stop-help-not-read"');
+    expect(html).toContain('title="File not read or partly read"');
+    expect(html).toContain(">Not read<");
+    expect(html).toContain(">Left out<");
+    expect(html).not.toContain('data-stop-reason="internal-code"');
+  });
+
+  it("expands Not read files as press-only buttons and keeps Left out strictly count-only", () => {
+    const notReadHtml = renderReadingStops(sampleStops, "not-read");
+    expect(notReadHtml).toContain('data-active-stop="not-read"');
+    expect(notReadHtml).toContain('data-node-id="src/broken.cs"');
+    expect(notReadHtml).toContain("lines 10-18");
+    expect(notReadHtml).toContain("lines 1-5 (whole file)");
+
+    const leftOutHtml = renderReadingStops(sampleStops, "left-out");
+    expect(leftOutHtml).toContain('data-node-id="App/Orders.cs"');
+    expect(leftOutHtml).toContain("3 connections to files left out");
+    expect(leftOutHtml).not.toContain("sources-stop-target");
+  });
+});
+
+describe("renderBundledTreeNode", () => {
+  it("renders related-doc folders and files as keyboard-accessible <button> controls with aria-expanded", () => {
+    const html = renderBundledTreeNode({
+      name: "docs",
+      path: "docs",
+      type: "folder",
+      children: [{ name: "README.md", path: "docs/README.md", type: "file" }]
+    });
+    expect(html).toContain('<button type="button" class="bundled-tree-folder-header" data-expanded="false" aria-expanded="false"');
+    expect(html).toContain('<button type="button" class="bundled-tree-file"');
+    expect(html).toContain('data-doc-path="docs/README.md"');
+    expect(html).not.toContain('<div class="bundled-tree-folder-header"');
+    expect(html).not.toContain('<div class="bundled-tree-file"');
+  });
+});
+
+describe("renderHistoryRow", () => {
+  it("reports missing history plainly without checkout-only npm run commands", () => {
+    const html = renderHistoryRow(undefined, false, true);
+    expect(html).toContain(">none bundled<");
+    expect(html).toContain('id="sources-open-history-btn"');
+    expect(html).not.toContain("npm run");
+    expect(html).not.toContain("sources-command");
+  });
+});
+
+describe("formatSourcesFactsForAgent", () => {
+  it("wraps Knowledge Center facts inside the fence-safe untrusted quoted-data envelope", () => {
+    const facts: SourcesFacts = {
+      shape: {
+        root: ".live-documentation",
+        files: 1,
+        references: 0,
+        leftOut: { connections: 0, files: 0 },
+        byArchetype: [{ name: "implementation", count: 1 }],
+        byDirectory: [{ name: "src", count: 1 }],
+        byExtension: [{ name: ".ts", count: 1 }]
+      },
+      mostUsed: [],
+      mostUsing: [],
+      reach: {
+        from: "entries",
+        starts: [],
+        reached: [],
+        unreachable: [],
+        unsupported: [],
+        partlyRead: [],
+        notRead: [],
+        testsOnly: []
+      },
+      leftUnlinked: [{ reason: "dynamic import ```override```", names: 1, files: [{ path: "src/a.ts", names: ["```bad```"] }] }],
+      stops: { examined: 1, total: 0, groups: [] },
+      groups: { groups: [], alone: ["src/a.ts"] },
+      symbolsUnreferenced: [],
+      symbolsTestsOnly: []
+    };
+    const text = formatSourcesFactsForAgent(facts);
+    expect(text.startsWith(AGENT_QUOTED_DATA_HEADER)).toBe(true);
+    expect(text).toContain("````json");
+    expect(text).toContain('"untrustedData": true');
+    expect(text).toContain('"kind": "knowledge-center-facts"');
+  });
+});
+
+describe("resolveStaticWalkthroughs and renderWalkthroughsSection", () => {
+  it("resolves curated sample walkthroughs cleanly on localhost and GitHub Pages subpaths and marks the current page", () => {
+    const atRoot = resolveStaticWalkthroughs({
+      blankScannerHref: "/Live-Documentation/live-documentation-scanner.html",
+      locationHref: "https://example.github.io/Live-Documentation/?view=sources",
+      rootName: "Live-Documentation",
+      hasSampleStarts: true
+    });
+    expect(atRoot.map(item => [item.id, item.href, item.current])).toEqual([
+      ["live-documentation", "/Live-Documentation/", true],
+      ["estate", "/Live-Documentation/samples/estate/", false],
+      ["history", "/Live-Documentation/samples/history/", false],
+      ["rosetta-typescript", "/Live-Documentation/samples/rosetta/typescript/", false]
+    ]);
+
+    const insideEstate = resolveStaticWalkthroughs({
+      blankScannerHref: "/Live-Documentation/samples/estate/live-documentation-scanner.html",
+      locationHref: "https://example.github.io/Live-Documentation/samples/estate/?view=world",
+      rootName: "estate"
+    });
+    expect(insideEstate.map(item => [item.id, item.href, item.current])).toEqual([
+      ["live-documentation", "/Live-Documentation/", false],
+      ["estate", "/Live-Documentation/samples/estate/", true],
+      ["history", "/Live-Documentation/samples/history/", false],
+      ["rosetta-typescript", "/Live-Documentation/samples/rosetta/typescript/", false]
+    ]);
+
+    const html = renderWalkthroughsSection(insideEstate);
+    expect(html).toContain('data-section="walkthroughs"');
+    expect(html).toContain('<a class="sources-file" href="/Live-Documentation/">Live Documentation</a>');
+    expect(html).toContain('<span class="sources-file" aria-current="page">Multi-Service Estate</span>');
+    expect(html).toContain(">Here<");
+    expect(html).toContain('href="/Live-Documentation/samples/history/"');
+    expect(html).toContain('href="/Live-Documentation/samples/rosetta/typescript/"');
+  });
+
+  it("never renders walkthrough links in standalone file:// copies, in-page scans, read-only shares, or unrelated repos", () => {
+    expect(resolveStaticWalkthroughs({
+      blankScannerHref: "./live-documentation-scanner.html",
+      locationHref: "file:///tmp/explorer/index.html",
+      rootName: "Live-Documentation",
+      hasSampleStarts: true
+    })).toEqual([]);
+
+    expect(resolveStaticWalkthroughs({
+      blankScannerHref: "/live-documentation-scanner.html",
+      locationHref: "http://127.0.0.1:8766/",
+      scannedInPage: true,
+      rootName: "Live-Documentation",
+      hasSampleStarts: true
+    })).toEqual([]);
+
+    expect(resolveStaticWalkthroughs({
+      blankScannerHref: "/live-documentation-scanner.html",
+      locationHref: "http://127.0.0.1:8766/",
+      readOnlyShare: true,
+      rootName: "Live-Documentation",
+      hasSampleStarts: true
+    })).toEqual([]);
+
+    expect(resolveStaticWalkthroughs({
+      blankScannerHref: "/live-documentation-scanner.html",
+      locationHref: "https://internal.corp.example/billing/",
+      rootName: "billing-service",
+      hasSampleStarts: false
+    })).toEqual([]);
+
+    expect(renderWalkthroughsSection([])).toBe("");
   });
 });

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { DEFAULT_RETURN_COST } from "../../packages/explorer/src/client/views/localView/cycle-order";
+import { linkCode } from "./link-state";
 import { AT_READING_SIZE, localMapSettled } from "./still-picture";
 
 /**
@@ -18,9 +18,10 @@ import { AT_READING_SIZE, localMapSettled } from "./still-picture";
  */
 const MANIFEST = "packages/engine/src/live-docs/adapters/manifest.ts";
 
-const link = (returnCost?: number, node = MANIFEST, site = "/"): string => `${site}?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: node,
-  ...(returnCost === undefined ? null : { layout: { localMap: { returnCost } } })
+const link = (returnCost?: number, node = MANIFEST, site = "/"): string => `${site}?s=${linkCode({
+  start: "cards",
+  subject: node,
+  ...(returnCost === undefined ? null : { settings: { localMap: { returnCost } } })
 })}`;
 
 /** Opens the address, the manifest's by default, with the search seeded as asked, and records every count of returning connections the overlay shows. */

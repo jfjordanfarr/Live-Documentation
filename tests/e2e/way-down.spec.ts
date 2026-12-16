@@ -5,8 +5,10 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import type { WayDown } from "../../packages/explorer/src/client/types";
 import { WAY_DOWN_CARDS } from "../../packages/explorer/src/client/views/worldMap/way-down";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
+import { filesHeld, folderAddress, linkOf } from "./link-state";
 import { usePackageBoard } from "./package-board";
-import { choose, currentSnapshot } from "./search-bar";
+import { choose } from "./search-bar";
+import { goToWorldMap } from "./shell-nav";
 import { LOCAL_MAP, localMapStill } from "./still-picture";
 
 /**
@@ -41,7 +43,7 @@ async function visit(browser: Browser, wayDown: WayDown, packages = false): Prom
 }
 
 const evidence = (page: Page) => page.locator("#view-world .world-evidence");
-const pinnedFiles = (page: Page): string[] => currentSnapshot(page).pinSet.entries.map(pin => pin.nodeId).sort();
+const pinnedFiles = (page: Page): string[] => filesHeld(linkOf(page)).sort();
 const boardPin = (page: Page) => page.evaluate(() => window.__worldMap!.state().pinned);
 
 /** Whether an element's box lies wholly inside the Local Map's view. */
@@ -59,7 +61,7 @@ test.describe("The way down from the World Map", () => {
     await evidence(page).locator("a[data-open]").click();
     await page.waitForSelector("#view-map.active .node-card");
     expect(pinnedFiles(page)).toEqual([]);
-    expect([...currentSnapshot(page).openDirectories]).toEqual(["Hub"]);
+    expect([...linkOf(page).openFolders]).toEqual(["Hub/"]);
     expect(await boardPin(page)).toBeNull();
     // A wire's panel offers no way down of its own.
     await page.goBack();
@@ -78,7 +80,7 @@ test.describe("The way down from the World Map", () => {
     // The hub's own end of its calls: one file serves the gateway and calls the payment service. What it stands on,
     // the shared contracts, is not a call and is not pinned.
     expect(pinnedFiles(page)).toEqual(["Hub/App.config"]);
-    expect([...currentSnapshot(page).openDirectories]).toEqual(["Hub"]);
+    expect([...linkOf(page).openFolders]).toEqual(["Hub/"]);
     // The files of the things the board wires it to stand in the picture, in folders of their own.
     for (const neighbour of ["Gateway/Web.config", "PaymentService/App.config"]) {
       await expect(page.locator(`#view-map .node-card[data-id="${neighbour}"]`), neighbour).toHaveCount(1);
@@ -99,14 +101,14 @@ test.describe("The way down from the World Map", () => {
     await expect(cold.locator('#view-map .node-card[data-id="Gateway/Web.config"]')).toHaveCount(1);
     await cold.close();
 
-    // Back returns to the board with the hub still pinned there; so does the sidebar's World Map.
+    // Back returns to the board with the hub still pinned there; so does the World Map's crumb.
     await page.goBack();
     await expect(page.locator("#view-world")).toHaveClass(/active/);
     expect(await boardPin(page)).toEqual({ kind: "piece", id: "hub" });
     await expect(evidence(page)).toHaveClass(/pinned/);
     await page.goForward();
     await page.waitForSelector("#view-map.active .node-card");
-    await page.click('.nav-item[data-view="world"]');
+    await goToWorldMap(page);
     expect(await boardPin(page)).toEqual({ kind: "piece", id: "hub" });
     await close();
   });
@@ -282,9 +284,9 @@ test.describe("The way down from the World Map", () => {
       expect(firstFit.scale, `path from ${from} to ${to} arrives at reading scale`).toBeCloseTo(1, 2);
       expect(firstFit.whole, `first card ${hops[0]} is whole inside unobstructed frame`).toBe(true);
       // The address is the Local Map's own: the thing asked from its one retained thing, the other its destination.
-      const snapshot = currentSnapshot(page);
-      expect([...snapshot.openDirectories]).toEqual([folder[from]]);
-      expect(snapshot.destination).toEqual({ kind: "directory", directory: folder[to] });
+      const snapshot = linkOf(page);
+      expect([...snapshot.openFolders]).toEqual([folderAddress(folder[from])]);
+      expect(snapshot.to).toEqual(folderAddress(folder[to]));
       // Cold, in a browser whose own tuning says nothing of Way Down, the link draws the same path and says the same of
       // it: the lever rides among the link's layout settings.
       const elsewhere = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
@@ -331,11 +333,11 @@ test.describe("The way down from the World Map", () => {
     await evidence(page).locator("a[data-open]").click();
     await page.waitForSelector("#view-map.active .node-card");
     await localMapStill(page);
-    const snapshot = currentSnapshot(page);
-    expect(snapshot.perspective).toBe("2d");
-    expect(snapshot.localLayout).toBe("flow");
+    const snapshot = linkOf(page);
+    expect(snapshot.picture).toBe("cards");
+    expect(snapshot.cards).toBe("flow");
     expect(pinnedFiles(page)).toEqual(["Hub/App.config"]);
-    expect([...snapshot.openDirectories]).toEqual(["Hub"]);
+    expect([...snapshot.openFolders]).toEqual(["Hub/"]);
     await expect(page.locator('#view-map .node-card[data-id="Gateway/Web.config"]')).toHaveCount(1);
     await expect(page.locator('#view-map .node-card[data-id="PaymentService/App.config"]')).toHaveCount(1);
     await page.goBack();

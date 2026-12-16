@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { parseLiveDoc, renderLiveDoc } from "../../packages/engine/src/live-docs/document";
 import { deriveLiveDocGraph } from "../../packages/engine/src/live-docs/graph";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { packLink } from "../../packages/explorer/src/client/persistence/link-format";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import { SpatialField } from "../../packages/explorer/src/client/views/forceGraphPhysics";
-import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/pin-state";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import type { ExplorerGraphPayload, ExplorerNodePayload } from "../../packages/explorer/src/shared/types";
 import { firstTick, forceErrors, renderApproximationReport, restPictures, restSubject, savedPicture, seatedPrefix, timeEvaluations, type ApproximationReport } from "./approximation";
@@ -40,8 +39,11 @@ const run: ScopeRun = { bundle: "repository", base: "/", scopeName: "ring", scop
 
 describe("the approximation's measure", () => {
   it("pictures a large bundle as its saved address shows it: the filters it names, its pins kept whatever their type, its layout settings", () => {
-    const pins = addPin(EMPTY_PIN_SET, "a/one.test.ts", "*");
-    const address = `http://lab.local/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", pinSet: pins, filters: { showTests: false, showAssets: false }, layout: { forceGraph: { charge: 30, approximation: 0.45 } } })}`;
+    const address = `http://lab.local/?s=${packLink({
+      ask: { held: ["a/one.test.ts"], hidden: ["tests", "assets"] },
+      start: { picture: "room", arranged: "flow" },
+      look: { settings: { forceGraph: { charge: 30, approximation: 0.45 } } }
+    })}`;
     const picture = savedPicture(bundle(), address);
     // The tests hidden but the pinned one, the files all shown.
     expect(picture.nodes.map(file => file.id).sort()).toEqual(["a/one.test.ts", "a/one.ts", "a/three.ts", "a/two.ts", "b/five.ts", "b/four.ts", "b/six.ts"]);
@@ -56,7 +58,7 @@ describe("the approximation's measure", () => {
   });
 
   it("times each setting's evaluation and the first tick, and leaves the field as it found it", () => {
-    const picture = savedPicture(bundle(), `http://lab.local/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d" })}`);
+    const picture = savedPicture(bundle(), `http://lab.local/?s=${packLink({ ask: {}, start: { picture: "room", arranged: "flow" } })}`);
     const rows = timeEvaluations(picture, [4, 100], [0.5], 2);
     expect(rows.map(row => [row.spheres, row.approximation])).toEqual([[4, 0], [4, 0.5], [8, 0], [8, 0.5]]);
     expect(rows.every(row => row.ms >= 0 && row.runs === 2 && Number.isFinite(row.stiffness))).toBe(true);

@@ -1,13 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { layoutSettingsOf } from "../../packages/explorer/src/client/layout-presets";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { codeIn, linkCode, readLink } from "./link-state";
+import { openTuning, openTuningGroup, tuningSheet } from "./shell-nav";
 
 /**
  * Reset to defaults (the owner, 2026-11-19: "a way for me to quickly reset my visual tuning preferences to their default
- * values so that the links you send me are perceived by both of us in the same way"). The count beside Tuning's heading
- * says, with the section folded, how many settings differ from the defaults; a dot marks each changed lever and the
+ * values so that the links you send me are perceived by both of us in the same way"). The count at the head of the
+ * Tuning sheet, before Reset, says how many settings differ from the defaults; a dot marks each changed lever and the
  * heading of each group that holds one; the reset puts every setting back and, pressed again before a lever moves, puts
  * them back as they were, as the World Map's Reset layout does.
  */
@@ -33,7 +34,8 @@ async function opened(page: Page, address = PAGE): Promise<void> {
   await page.locator(".local-placed").first().waitFor({ timeout: 20_000 });
 }
 
-const heading = (page: Page) => page.locator(".sidebar-details > summary");
+/** The sentence a screen reader hears for the count of changed settings. */
+const countWords = (page: Page) => page.locator("#tuning-changed-words");
 const reset = (page: Page) => page.getByRole("button", { name: "Reset to defaults", exact: true });
 const marked = (page: Page) => page.locator("[data-tuning-changed]").evaluateAll(elements => elements.map(element =>
   (element.matches("summary") ? element.textContent : element.querySelector("span")?.textContent)?.trim()));
@@ -44,25 +46,27 @@ const storedTuning = (page: Page) => page.evaluate(key => {
 }, PERSISTED_UI_KEY);
 const pageStatus = (page: Page) => page.locator("#page-status");
 
-test("the count beside Tuning says how many settings differ, a dot marks each changed lever and its groups, and Reset to defaults puts them all back", async ({ page }) => {
+test("the count at the sheet's head says how many settings differ, a dot marks each changed lever and its groups, and Reset to defaults puts them all back", async ({ page }) => {
   await saved(page, MOVED);
   await opened(page);
-  // Folded, the heading says it: a numeral to the eye, the sentence to a screen reader.
-  await expect(page.locator(".sidebar-details")).not.toHaveAttribute("open", "");
+  // The sheet's head says it, before Reset: a numeral to the eye, the sentence to a screen reader.
+  await expect(tuningSheet(page)).toBeHidden();
+  await openTuning(page);
   await expect(page.locator("#tuning-changed")).toBeVisible();
   await expect(page.locator("#tuning-changed-count")).toHaveText("4");
-  await expect(heading(page)).toHaveAccessibleName(/^Tuning\s*4 settings changed from their defaults$/);
-
-  await heading(page).click();
+  await expect(countWords(page)).toHaveText("4 settings changed from their defaults");
   await expect(reset(page)).toBeEnabled();
   await expect(reset(page)).toHaveAttribute("aria-pressed", "false");
-  // Search Starts, which the suite turns off, is the fourth, in the 2D layout group beside Column Gap.
-  expect((await marked(page)).sort()).toEqual(["2D Layout", "2D Wires", "Colour", "Column Gap", "Marbles", "Search Starts", "Stub Min"].sort());
+  // Search Starts, which the suite turns off, is the fourth, in the 2D layout group beside Column Gap. Marbles stands
+  // in the 3D layout's Appearance; a group inside a group may be marked alone or with the group that holds it.
+  const dotted = await marked(page);
+  expect(dotted).toEqual(expect.arrayContaining(["2D Layout", "2D Wires", "Appearance", "Column Gap", "Marbles", "Search Starts", "Stub Min"]));
+  expect(dotted.filter(name => !["2D Layout", "2D Wires", "3D Layout", "Appearance", "Column Gap", "Marbles", "Search Starts", "Stub Min"].includes(name ?? "")), "nothing else is marked").toEqual([]);
   // The dot is read where a person sees it: Stub Min stands in the 2D wires' group, folded by default, and the box of
   // something inside a folded group is not drawn, so its reading is whatever the browser last laid out. Read folded,
   // it gave 5px on 2026-11-20 and 0px on 2026-11-21, with the same code and the same browser; opened, the group's levers
   // are drawn and the dot's box is the one on the screen.
-  await page.locator(".sidebar-details summary", { hasText: "2D Wires" }).click();
+  await openTuningGroup(page, "2D Wires");
   await expect(page.locator("#tuning-stub-min")).toBeVisible();
   const dot = await page.locator("#tuning-stub-min").evaluate(input => {
     const style = getComputedStyle(input.closest(".tuning-slider")!.querySelector("span")!, "::after");
@@ -118,9 +122,8 @@ test("the count beside Tuning says how many settings differ, a dot marks each ch
 test("at the defaults Reset is disabled in the disabled tone and nothing is counted; a lever moved enables it", async ({ page }) => {
   await saved(page, {});
   await opened(page);
+  await openTuning(page);
   await expect(page.locator("#tuning-changed")).toBeHidden();
-  await expect(heading(page)).toHaveAccessibleName("Tuning");
-  await heading(page).click();
   await expect(reset(page)).toBeDisabled();
   const tones = await reset(page).evaluate(button => ({ drawn: getComputedStyle(button).color, disabled: (() => {
     const probe = document.createElement("span"); probe.style.color = "var(--text-disabled)"; document.body.append(probe);
@@ -130,7 +133,7 @@ test("at the defaults Reset is disabled in the disabled tone and nothing is coun
   expect(await marked(page)).toEqual([]);
   await page.locator("#tuning-column-gap").fill("120");
   await expect(page.locator("#tuning-changed-count")).toHaveText("1");
-  await expect(heading(page)).toHaveAccessibleName(/1 setting changed from its default$/);
+  await expect(countWords(page)).toHaveText(/1 setting changed from its default$/);
   await expect(reset(page)).toBeEnabled();
   const box = await reset(page).boundingBox();
   expect(box!.width).toBeGreaterThanOrEqual(24);
@@ -140,21 +143,22 @@ test("at the defaults Reset is disabled in the disabled tone and nothing is coun
 test("after a reset a reload shows the defaults, with nothing of tuning kept or in the address, and a link's own choice still opens in it", async ({ page }) => {
   await saved(page, MOVED);
   await opened(page);
-  await heading(page).click();
+  await openTuning(page);
   await reset(page).click();
   await expect.poll(() => storedTuning(page)).toBeNull();
   await page.reload();
   await page.locator(".local-placed").first().waitFor({ timeout: 20_000 });
+  await openTuning(page);
   await expect(page.locator("#tuning-changed")).toBeHidden();
   await expect(page.locator("#tuning-column-gap")).toHaveValue("100");
   expect(await storedTuning(page)).toBeNull();
   // The address carries the layout's settings, as every link does, and they are the defaults.
-  const carried = new URL(page.url()).searchParams.get("s");
+  const carried = codeIn(page.url());
   expect(carried).not.toBeNull();
-  expect(decompressSnapshot(carried!).layout).toEqual(layoutSettingsOf(getDefaultTuning()));
+  expect(readLink(carried!).settings).toEqual(layoutSettingsOf(getDefaultTuning()));
 
   // A link that names a choice opens in it: the link's settings are shown, and counted, without becoming the viewer's.
-  await opened(page, `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: "packages/generator/src/generator.ts", layout: { localMap: { hubPins: "cards" } } })}`);
+  await opened(page, `/?s=${linkCode({ start: "cards", subject: "packages/generator/src/generator.ts", settings: { localMap: { hubPins: "cards" } } })}`);
   await expect(page.locator("#tuning-hub-pins")).toHaveValue("cards");
   await expect(page.locator("#tuning-changed-count")).toHaveText("1");
   expect(await storedTuning(page)).toBeNull();

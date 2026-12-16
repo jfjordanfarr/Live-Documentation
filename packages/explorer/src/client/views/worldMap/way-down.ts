@@ -9,6 +9,7 @@
  * the controller hands what this returns to the page, which pins it in the Local Map.
  */
 
+import { addressOfRow, resolveAddress, type Address } from "@live-documentation/engine/live-docs/address";
 import { symbolDoors } from "@live-documentation/engine/live-docs/board";
 import type { Ghost, ServedDoor } from "@live-documentation/engine/live-docs/boardGraph";
 import { symbolName } from "@live-documentation/engine/live-docs/document";
@@ -138,54 +139,142 @@ export interface ResolvedDoorTarget {
   symbol?: string;
 }
 
+/** Finds the single symbol on `file` that declares `doorName` (optionally narrowed by `doorKind`), or undefined when 0 or 2+ match. */
+function resolveDoorRow(
+  file: GraphFile | undefined,
+  doorName: string,
+  doorKind?: string
+): GraphFile["symbols"][number] | undefined {
+  if (!file || !doorName) {
+    return undefined;
+  }
+  const answers: Array<(symbol: GraphFile["symbols"][number]) => boolean> = [
+    ...(doorKind ? [(symbol: GraphFile["symbols"][number]) => symbolDoors(symbol).some((door) => door.name === doorName && door.kind === doorKind)] : []),
+    (symbol) => symbolDoors(symbol).some((door) => door.name === doorName),
+    (symbol) => symbol.name === doorName || symbolName(symbol) === doorName || (symbol.openings ?? []).some((opening) => opening.name === doorName)
+  ];
+  for (const answer of answers) {
+    const rows = file.symbols.filter(answer);
+    if (rows.length === 0) {
+      continue;
+    }
+    return rows.length === 1 ? rows[0] : undefined;
+  }
+  return undefined;
+}
+
 /**
- * Resolves a door's name (and optional opening kind) to the real public symbol on `file` that declares it:
+ * Resolves a door's name (and optional opening kind) to the one public symbol on `file` that declares it:
  * matches both standalone opening symbols (SQL procedures/tables, config addresses) and real symbols carrying
  * `openings` (controller actions, WCF/ASMX services) via {@link symbolDoors}, returning the full documented
  * heading (`symbol.name`) used by Local Map symbol pins and rows.
+ *
+ * The door's own kind is asked first, then its name under any kind, then a row that merely carries the name. The
+ * first of these that any row answers decides. When two or more rows answer it (two methods of one controller both
+ * serving `POST api/test`), or the one row's heading is shared with another row, nothing in the scan says which was
+ * meant, so no row is named and the file stands for the door. Until 2026-12-16 the first row in the file's order was
+ * taken, and reordering two methods changed which one a door opened.
  */
 export function resolveDoorSymbol(file: GraphFile | undefined, doorName: string, doorKind?: string): string | undefined {
   if (!file) {
     return undefined;
   }
-  if (doorKind) {
-    const exact = file.symbols.find((symbol) =>
-      symbolDoors(symbol).some((door) => door.name === doorName && door.kind === doorKind)
-    );
-    if (exact) {
-      return exact.name;
-    }
+  const row = resolveDoorRow(file, doorName, doorKind);
+  if (!row) {
+    return undefined;
   }
-  const byDoor = file.symbols.find((symbol) =>
-    symbolDoors(symbol).some((door) => door.name === doorName)
-  );
-  if (byDoor) {
-    return byDoor.name;
+  return file.symbols.filter((symbol) => symbol.name === row.name).length === 1 ? row.name : undefined;
+}
+
+/**
+ * Resolves a door's name (and optional opening kind) on `file` to its canonical row address (`file#Row`),
+ * including disambiguated overloads (`Post(PaymentRequest)` vs `Post(RefundRequest)`) that share a bare name.
+ * Returns `undefined` when no single row uniquely declares the door, so callers stay at file level without guessing.
+ */
+export function resolveDoorAddress(file: GraphFile | undefined, doorName: string, doorKind?: string): Address | undefined {
+  if (!file) {
+    return undefined;
   }
-  const byName = file.symbols.find((symbol) =>
-    symbol.name === doorName
-    || symbolName(symbol) === doorName
-    || (symbol.openings ?? []).some((opening) => opening.name === doorName)
-  );
-  return byName?.name;
+  const row = resolveDoorRow(file, doorName, doorKind);
+  return row ? addressOfRow(file, row) : undefined;
 }
 
 /**
  * A 3D window can serve several World Map doors, even for one file. Prefer a selected row only when
- * it identifies one opening drawn on this window. A matching file or a similar name alone cannot do that.
+ * it identifies one opening drawn on this window. Matches either an exact unique row heading (`symbol.name`)
+ * or a canonical row address spelling (`Post(PaymentRequest)`, `Post@POST api/payments`), while file-only
+ * (`undefined`, `"*"`) and Internals (`"__internals__"`) selections never invent an operation.
  */
 export function selectedWindowDoor(
   doors: readonly WorldDoorEntry[],
   files: LiveDocGraph["files"],
   row: { nodeId: string; symbol?: string } | undefined
 ): WorldDoorEntry | undefined {
-  if (!row?.symbol) return undefined;
-  const symbols = fileAt(files, row.nodeId)?.symbols.filter(symbol => symbol.name === row.symbol);
-  if (symbols?.length !== 1) return undefined;
-  const openings = symbolDoors(symbols[0]);
-  const matches = doors.filter(door => door.drawn && door.filePath === row.nodeId
-    && openings.some(opening => opening.name === door.doorName && opening.kind === door.doorKind));
+  if (!row?.symbol || row.symbol === "*" || row.symbol === "__internals__") return undefined;
+  const file = fileAt(files, row.nodeId);
+  if (!file) return undefined;
+  const byHeading = file.symbols.filter((symbol) => symbol.name === row.symbol);
+  let matched: GraphFile["symbols"][number] | undefined;
+  if (byHeading.length === 1) {
+    matched = byHeading[0];
+  } else if (byHeading.length === 0) {
+    const resolved = resolveAddress({ files }, { kind: "row", path: file.codePath, row: row.symbol }, "link");
+    if (resolved.outcome === "one" && resolved.thing.kind === "row") {
+      matched = resolved.thing.row;
+    }
+  }
+  if (!matched) return undefined;
+  const openings = symbolDoors(matched);
+  const matches = doors.filter((door) => door.drawn && door.filePath === file.codePath
+    && openings.some((opening) => opening.name === door.doorName && opening.kind === door.doorKind));
   return matches.length === 1 ? matches[0] : undefined;
+}
+
+/** What the person currently holds or selected when leaving a grouped doorway back toward the World Map. */
+export type WindowExitSelection =
+  | { kind: "row"; nodeId: string; symbol: string }
+  | { kind: "file"; nodeId: string }
+  | { kind: "system"; pieceName: string };
+
+/**
+ * The honest World Map landing for a grouped-window exit:
+ * - `"door"` only when a chosen row uniquely declares one drawn opening (`POST` vs `GET` kept distinct),
+ * - `"file"` when a file alone was held (or a row declares no single drawn opening), never inventing an operation,
+ * - `"system"` when only a building/system was chosen, never inventing a file or row.
+ */
+export type ResolvedWindowExit =
+  | { kind: "door"; pieceName: string; doorKey: string; door: WorldDoorEntry }
+  | { kind: "file"; pieceName: string; filePath: string }
+  | { kind: "system"; pieceName: string };
+
+/**
+ * Resolves the exact World Map exit target for a grouped doorway or multi-operation controller without
+ * inventing a row when the selection is file-only or system-only.
+ */
+export function resolveWindowExit(
+  doors: readonly WorldDoorEntry[],
+  files: LiveDocGraph["files"],
+  selection: WindowExitSelection | undefined
+): ResolvedWindowExit | null {
+  if (!selection) {
+    return null;
+  }
+  if (selection.kind === "system") {
+    return selection.pieceName ? { kind: "system", pieceName: selection.pieceName } : null;
+  }
+  const file = fileAt(files, selection.nodeId);
+  const filePath = file?.codePath ?? selection.nodeId;
+  if (selection.kind === "row") {
+    const door = selectedWindowDoor(doors, files, { nodeId: filePath, symbol: selection.symbol });
+    if (door) {
+      return { kind: "door", pieceName: door.pieceName, doorKey: door.doorKey, door };
+    }
+  }
+  const pieceNames = [...new Set(doors.filter((door) => door.filePath === filePath).map((door) => door.pieceName))];
+  if (pieceNames.length !== 1) {
+    return null;
+  }
+  return { kind: "file", pieceName: pieceNames[0], filePath };
 }
 
 /** A single file-backed candidate serving a World Map `offers` door. */
@@ -212,7 +301,8 @@ export function doorServingCandidates(
   const roads = door.roads
     .map((id) => model.roads.find((candidate) => candidate.id === id))
     .filter((road): road is WorldRoad => road !== undefined);
-  const roadKind = roads.find((road) => road.door?.kind)?.door?.kind;
+  const roadKinds = [...new Set(roads.map((road) => road.door?.kind).filter((kind): kind is string => Boolean(kind)))];
+  const roadKind = roadKinds.length === 1 ? roadKinds[0] : undefined;
 
   // 1. Prefer concrete wire-line evidence (`road.lines`) over piece-level door lists.
   const wireTargets = [...new Set(roads.flatMap((road) => road.lines.map((line) => line.to)))]

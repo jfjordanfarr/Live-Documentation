@@ -13,7 +13,7 @@ import type { ExplorerAssets } from "@live-documentation/explorer/shared/buildAs
 import { buildStaticExplorer } from "@live-documentation/explorer/shared/staticBuilder";
 import { generateLiveDocs } from "@live-documentation/generator/generator";
 
-import { copyFixture } from "../oracle/fixture";
+import { dropSafeTempRoot, NOT_FIXTURE } from "../oracle/fixture";
 
 /** What a build made: how many files and edges the site carries. */
 export interface SampleBuilt {
@@ -31,7 +31,13 @@ export async function buildSample(programDir: string, outputDir: string, boardPa
         throw new Error(`No sample program at ${program}.`);
     }
     const quiet = { info: () => undefined, warn: () => undefined, error: (message: string) => console.error(message) };
-    const workDir = copyFixture(program, "live-docs-sample-");
+    const tempParent = fs.mkdtempSync(path.join(dropSafeTempRoot(), "live-docs-sample-"));
+    // Preserve the sample folder's real basename (`estate`, `tidepool`, `csharp`, …) instead of the random temp prefix.
+    const workDir = path.join(tempParent, path.basename(program));
+    fs.cpSync(program, workDir, {
+        recursive: true,
+        filter: (source) => !NOT_FIXTURE.has(path.basename(source)) && path.basename(source) !== ".live-documentation"
+    });
     try {
         const config = normalizeLiveDocumentationConfig();
         await generateLiveDocs({ workspaceRoot: workDir, config, logger: quiet });
@@ -45,6 +51,6 @@ export async function buildSample(programDir: string, outputDir: string, boardPa
         });
         return { fileCount: result.stats.fileCount, edgeCount: result.stats.edgeCount };
     } finally {
-        fs.rmSync(workDir, { recursive: true, force: true });
+        fs.rmSync(tempParent, { recursive: true, force: true });
     }
 }

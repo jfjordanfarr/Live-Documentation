@@ -5,13 +5,12 @@ import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { buildScannerHtml } from "../../packages/explorer/src/shared/scannerBuilder";
 import { writeScan, type Scan } from "../../packages/stored-form/src/storedForm";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { pathAddress } from "./search-bar";
+import { pathLink, readLink } from "./link-state";
 
 async function started(page: Page): Promise<void> {
   await expect(page.locator("#stats-line")).not.toHaveText(/^Loading/u, { timeout: 15_000 });
@@ -85,8 +84,8 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
     await page.goto(estate);
     await started(page);
     const origin = "Gateway/Web.config";
-    const destination = { kind: "file", nodeId: "Hub/App.config" } as const;
-    const path = pathAddress(estate, origin, destination, origin, { layout: { localMap: { columnGap: 60 } } });
+    const destination = "Hub/App.config";
+    const path = pathLink(estate, origin, destination, { settings: { localMap: { columnGap: 60 } } });
     await page.goto(`${path}&web=1`);
     await expect(page.locator("#view-map.active.has-path")).toBeVisible();
     const address = page.url();
@@ -94,7 +93,7 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
     const button = page.locator("#share-view-btn");
     await button.click();
     const dialog = page.getByRole("dialog", { name: "Share view" });
-    const settings = dialog.getByRole("checkbox", { name: "Include layout settings" });
+    const settings = dialog.getByRole("checkbox", { name: "Include how I arranged it" });
     const paste = dialog.getByLabel("Open shared view");
     const values = async () => {
       const link = await dialog.getByLabel("Share link", { exact: true }).inputValue();
@@ -102,20 +101,20 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
       const url = new URL(link);
       expect(url.searchParams.get("web")).toBe("1");
       expect(url.searchParams.get("s")).toBe(code.slice(3));
-      return { link, code, view: decompressSnapshot(code.slice(3)) };
+      return { link, code, view: readLink(code) };
     };
     await expect(settings).toBeChecked();
     const withSettings = await values();
-    expect(withSettings.view.layout?.localMap?.columnGap).toBe(60);
-    expect(withSettings.view.pinSet.entries).toEqual([{ nodeId: origin, symbol: "*" }]);
-    expect(withSettings.view.destination).toEqual(destination);
+    expect(withSettings.view.settings?.localMap?.columnGap).toBe(60);
+    expect(withSettings.view.pins).toEqual([origin]);
+    expect(withSettings.view.to).toEqual(destination);
     await paste.fill(withSettings.code);
     await settings.press("Space");
     await expect(settings).toBeFocused();
     await expect(settings).not.toBeChecked();
     await expect(paste).toHaveValue(withSettings.code);
     const without = await values();
-    expect(without.view).toEqual({ ...withSettings.view, layout: undefined });
+    expect(without.view).toEqual({ ...withSettings.view, settings: undefined });
     for (const [name, expected] of [["Copy share link", without.link], ["Copy view code", without.code]]) {
       await dialog.getByRole("button", { name }).click();
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
@@ -283,11 +282,11 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
       expect(await textContrast(page, ".share-popover-hint")).toBeGreaterThanOrEqual(AA_SMALL_TEXT);
       const viewCode = await popover.locator('[data-section="view-code"] input').inputValue();
       expect(viewCode).toMatch(/^ld:[A-Za-z0-9+$-]+$/u);
-      const included = decompressSnapshot(viewCode.slice(3));
-      expect(included.layout).toBeDefined();
-      await popover.getByRole("checkbox", { name: "Include layout settings" }).uncheck();
+      const included = readLink(viewCode);
+      expect(included.settings).toBeDefined();
+      await popover.getByRole("checkbox", { name: "Include how I arranged it" }).uncheck();
       const shorter = await popover.locator('[data-section="view-code"] input').inputValue();
-      expect(decompressSnapshot(shorter.slice(3))).toEqual({ ...included, layout: undefined });
+      expect(readLink(shorter)).toEqual({ ...included, descriptions: undefined, settings: undefined });
       await expect(popover.locator('[data-section="share-link"]')).toHaveCount(0);
 
       // Open a fresh colleague file:// context of the same Read-Only Share HTML and paste the `ld:` code.

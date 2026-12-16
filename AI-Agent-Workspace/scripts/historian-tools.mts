@@ -1,14 +1,16 @@
 /**
  * Deterministic structural helper for the Project Historian: slices verbatim
- * Owner turns from session records/transcripts, inverts explicit Markdown
- * backlinks via the engine's CommonMark link reader, and reports exact UTF-8
- * byte and line budgets against workspace one-read caps.
+ * Owner turns from session records/transcripts (single files or whole archive
+ * directories), classifies grep hits between the owner's own words and quoted
+ * or pasted blocks, shows immediate reply / next-turn context on request,
+ * inverts explicit Markdown backlinks via the engine's CommonMark link reader,
+ * and reports exact UTF-8 byte and line budgets against workspace one-read caps.
  *
  * Strictly structural plumbing — zero semantic matching, zero parsed alias DSL,
  * and zero automated judgment (adopted 2026-12-15, Turns 7–9).
  *
  * Usage (from repository root):
- *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts owner <record.md> [--index | --turn N | --grep <regex>]
+ *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts owner <record.md|dir> [--index | --turn N | --grep <regex> [--own-only]] [--next]
  *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts backlinks <target-path[#anchor]> [--include-records]
  *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts budget
  */
@@ -22,6 +24,46 @@ const REPO_ROOT = process.cwd();
 const AGENTS_CAP_BYTES = 24_000;
 const ONE_READ_BYTES = 36_000;
 const ONE_READ_LINES = 750;
+const NEXT_PREVIEW_LINES = 8;
+const NEXT_PREVIEW_CHARS = 600;
+
+process.stdout.on("error", (err: NodeJS.ErrnoException) => {
+  if (err.code === "EPIPE") process.exit(0);
+  throw err;
+});
+
+/** Closed set of Antigravity November 2025 export tool-action stubs terminating `### User Input` bodies. */
+const ANTIGRAVITY_ACTION_STUB_RE =
+  /^\*(?:Checked command status|Edited relevant file|Grep searched codebase|Listed directory |Read URL content from |Read resource from |Searched filesystem|Searched web for |Semantic searched codebase|User (?:accepted|rejected) the command |Viewed ).*\*$/u;
+
+/** Bare GitHub Copilot Copy-All tool-action lines skipped when looking for prose reply text. */
+const COPILOT_TOOL_LINE_RE =
+  /^(?:GitHub Copilot|Workspace|Copilot):\s*(?:Read \[\]|Using "|Ran terminal command:|Created \d+ todos|Checked |Searched |Summarized conversation history|Edited |Applied |Thinking|Worked for )/u;
+
+/** Directories skipped when walking an archive directory for primary session transcripts. */
+const SKIP_RECORD_DIRS = new Set([
+  "node_modules",
+  ".git",
+  "tmp",
+  "Summarized",
+  "Probes",
+  "Research",
+  "Screenshots"
+]);
+
+type QuoteKind = "codex-annotation" | "antigravity-quote" | "blockquote" | "fenced-paste";
+const QUOTE_KINDS: readonly QuoteKind[] = [
+  "codex-annotation",
+  "antigravity-quote",
+  "blockquote",
+  "fenced-paste"
+];
+
+interface ReplySlice {
+  startLine: number;
+  endLine: number;
+  text: string;
+}
 
 interface OwnerTurn {
   turn: number | null;
@@ -30,6 +72,18 @@ interface OwnerTurn {
   startLine: number;
   endLine: number;
   text: string;
+  reply: ReplySlice | null;
+}
+
+interface QuotedSegments {
+  ownText: string;
+  quoted: Record<QuoteKind, string>;
+}
+
+interface GrepClassification {
+  inOwn: boolean;
+  quotedKinds: QuoteKind[];
+  tag: string;
 }
 
 /** Read a fenced block starting at `startIdx`, returning its text and 1-based line bounds. */
@@ -55,10 +109,233 @@ function readFencedBlock(
 }
 
 /**
- * Parse verbatim Owner turns across all five historical archive formats:
+ * Extract one or more explicit `text`/`markdown`/`md` verbatim wrapper fences
+ * following an agent-authored context preamble under `### User` / `### Owner`
+ * (used across ~95 turns in Oct–Dec 2026 records, e.g., `2026-10-05` Turn 8).
+ */
+function readPreambleWrappedFences(
+  lines: string[],
+  startIdx: number,
+  maxIdx: number
+): { text: string; startLine: number; endLine: number; nextIdx: number } | null {
+  const stopRe = /^(?:###\s+|\*\*(?:Root(?:'s)?|Claude|Codex|Assistant|Work notes)\b|---$)/u;
+  const wrapperFenceRe = /^ {0,3}(`{3,}|~{3,})(?:text|markdown|md)\s*$/iu;
+  const blocks: Array<{ text: string; startLine: number; endLine: number; nextIdx: number }> = [];
+
+  for (let m = startIdx; m < maxIdx; m += 1) {
+    const line = lines[m];
+    if (stopRe.test(line.trim())) break;
+    if (wrapperFenceRe.test(line)) {
+      const fenced = readFencedBlock(lines, m, maxIdx);
+      if (fenced) {
+        if (fenced.text) blocks.push(fenced);
+        m = fenced.nextIdx - 1;
+        continue;
+      }
+    }
+    const anyFence = /^ {0,3}(`{3,}|~{3,})/u.exec(line);
+    if (anyFence) {
+      const skipped = readFencedBlock(lines, m, maxIdx);
+      if (skipped) m = skipped.nextIdx - 1;
+    }
+  }
+
+  if (blocks.length === 0) return null;
+  return {
+    text: blocks.map((b) => b.text).join("\n\n"),
+    startLine: blocks[0].startLine,
+    endLine: blocks[blocks.length - 1].endLine,
+    nextIdx: blocks[blocks.length - 1].nextIdx
+  };
+}
+
+/**
+ * Unwrap a whole-turn Markdown blockquote container (`> ...` on every non-empty
+ * line) used by some agent-maintained records (e.g., `2026-12-01` Turn 1 and
+ * `2026-12-10` Turns 6–28) instead of a fenced block. Preserves nested `>> `
+ * quotes as `> ` so they still classify as `[QUOTED:blockquote]`.
+ */
+function unwrapBlockquoteContainer(bodyLines: string[]): string[] {
+  const nonEmpty = bodyLines.filter((l) => l.trim().length > 0);
+  if (nonEmpty.length === 0) return bodyLines;
+  if (!nonEmpty.every((l) => /^ {0,3}>/u.test(l))) return bodyLines;
+  return bodyLines.map((l) => l.replace(/^ {0,3}> ?/u, ""));
+}
+
+/** Extract the immediate assistant reply in Format 1 (Copilot Copy-All) between two owner turns. */
+function extractFormat1Reply(lines: string[], fromIdx: number, toIdx: number): ReplySlice | null {
+  const replyStartRe = /^(?:GitHub Copilot|Workspace|Claude|Assistant|Copilot):\s*(.*)$/u;
+  let fallback: ReplySlice | null = null;
+  let proseStart = -1;
+  let proseEnd = -1;
+  const proseLines: string[] = [];
+
+  for (let i = fromIdx; i < toIdx; i += 1) {
+    const line = lines[i];
+    const m = replyStartRe.exec(line);
+    if (m) {
+      if (proseStart !== -1 && COPILOT_TOOL_LINE_RE.test(line)) {
+        break;
+      }
+      if (COPILOT_TOOL_LINE_RE.test(line)) {
+        if (!fallback && m[1].trim().length > 0) {
+          fallback = { startLine: i + 1, endLine: i + 1, text: m[1].trim() };
+        }
+        continue;
+      }
+      if (proseStart === -1) {
+        proseStart = i + 1;
+      }
+      proseEnd = i + 1;
+      if (m[1].length > 0) proseLines.push(m[1]);
+      continue;
+    }
+    if (proseStart !== -1) {
+      proseLines.push(line);
+      if (line.trim().length > 0) proseEnd = i + 1;
+    }
+  }
+
+  const prose = proseLines.join("\n").trim();
+  if (prose) return { startLine: proseStart, endLine: proseEnd, text: prose };
+  return fallback;
+}
+
+/** Extract the first delivered assistant/root reply inside a Format 3 `## Turn N` section. */
+function extractFormat3Reply(lines: string[], fromIdx: number, toIdx: number): ReplySlice | null {
+  const replyHeaderRe =
+    /^(?:###\s+(?:Root(?:'s)?|Claude|Codex|Assistant|Reply)\b|\*\*(?:Root(?:'s)?|Claude|Codex|Assistant)\b|(?:Assistant|Claude|Codex):)/iu;
+  const stopLineRe =
+    /^(?:###\s+|\*\*(?:Root(?:'s)?|Claude|Codex|Assistant|Owner|User|Work notes)\b|(?:Owner|User|Assistant|Claude|Codex):|---$)/iu;
+
+  let fence = "";
+  for (let j = fromIdx; j < toIdx; j += 1) {
+    const line = lines[j];
+    const trimmed = line.trim();
+    const mark = /^ {0,3}(`{3,}|~{3,})/u.exec(line);
+    if (fence) {
+      if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && trimmed === mark[1]) fence = "";
+      continue;
+    }
+    if (mark) {
+      fence = mark[1];
+      continue;
+    }
+    if (!replyHeaderRe.test(trimmed)) continue;
+
+    const inlineMatch = /^(?:Assistant|Claude|Codex):\s*(.*)$/iu.exec(trimmed);
+    if (inlineMatch && inlineMatch[1].length > 0) {
+      const body = [inlineMatch[1]];
+      let endLine = j + 1;
+      let innerFence = "";
+      for (let m = j + 1; m < toIdx; m += 1) {
+        const innerMark = /^ {0,3}(`{3,}|~{3,})/u.exec(lines[m]);
+        if (innerFence) {
+          body.push(lines[m]);
+          endLine = m + 1;
+          if (innerMark && innerMark[1][0] === innerFence[0] && innerMark[1].length >= innerFence.length && lines[m].trim() === innerMark[1]) {
+            innerFence = "";
+          }
+          continue;
+        }
+        if (stopLineRe.test(lines[m].trim())) break;
+        if (innerMark) innerFence = innerMark[1];
+        body.push(lines[m]);
+        if (lines[m].trim().length > 0) endLine = m + 1;
+      }
+      const text = body.join("\n").trim();
+      if (text) return { startLine: j + 1, endLine, text };
+      continue;
+    }
+
+    let k = j + 1;
+    while (k < toIdx && lines[k].trim() === "") k += 1;
+    if (k >= toIdx) return null;
+
+    const fenced = readFencedBlock(lines, k, toIdx);
+    if (fenced) {
+      if (fenced.text) {
+        return { startLine: fenced.startLine, endLine: fenced.endLine, text: fenced.text };
+      }
+      j = fenced.nextIdx - 1;
+      continue;
+    }
+
+    const body: string[] = [];
+    const startLine = k + 1;
+    let endLine = startLine;
+    let innerFence = "";
+    for (let m = k; m < toIdx; m += 1) {
+      const innerMark = /^ {0,3}(`{3,}|~{3,})/u.exec(lines[m]);
+      if (innerFence) {
+        body.push(lines[m]);
+        endLine = m + 1;
+        if (innerMark && innerMark[1][0] === innerFence[0] && innerMark[1].length >= innerFence.length && lines[m].trim() === innerMark[1]) {
+          innerFence = "";
+        }
+        continue;
+      }
+      if (stopLineRe.test(lines[m].trim())) break;
+      if (innerMark) innerFence = innerMark[1];
+      body.push(lines[m]);
+      if (lines[m].trim().length > 0) endLine = m + 1;
+    }
+    const text = unwrapBlockquoteContainer(body).join("\n").trim();
+    if (text) return { startLine, endLine, text };
+  }
+  return null;
+}
+
+/** Extract `### Planner Response` in Format 4 (Nov 2025 Antigravity transcripts) between two user turns. */
+function extractFormat4Reply(lines: string[], fromIdx: number, toIdx: number): ReplySlice | null {
+  let fence = "";
+  for (let i = fromIdx; i < toIdx; i += 1) {
+    const line = lines[i];
+    const mark = /^ {0,3}(`{3,}|~{3,})/u.exec(line);
+    if (fence) {
+      if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && line.trim() === mark[1]) fence = "";
+      continue;
+    }
+    if (mark) {
+      fence = mark[1];
+      continue;
+    }
+    if (!/^###\s+Planner Response\s*$/u.test(line)) continue;
+    let k = i + 1;
+    while (k < toIdx && lines[k].trim() === "") k += 1;
+    if (k >= toIdx) return null;
+    const body: string[] = [];
+    const startLine = k + 1;
+    let endLine = startLine;
+    let innerFence = "";
+    for (let m = k; m < toIdx; m += 1) {
+      const innerMark = /^ {0,3}(`{3,}|~{3,})/u.exec(lines[m]);
+      if (innerFence) {
+        body.push(lines[m]);
+        endLine = m + 1;
+        if (innerMark && innerMark[1][0] === innerFence[0] && innerMark[1].length >= innerFence.length && lines[m].trim() === innerMark[1]) {
+          innerFence = "";
+        }
+        continue;
+      }
+      if (/^###\s+(?:User Input|Planner Response)\s*$/u.test(lines[m])) break;
+      if (ANTIGRAVITY_ACTION_STUB_RE.test(lines[m].trim())) break;
+      if (innerMark) innerFence = innerMark[1];
+      body.push(lines[m]);
+      if (lines[m].trim().length > 0) endLine = m + 1;
+    }
+    const text = body.join("\n").trim();
+    if (text) return { startLine, endLine, text };
+  }
+  return null;
+}
+
+/**
+ * Parse verbatim Owner turns across all four historical archive formats:
  *   1. Legacy Copilot Copy-All (`jfjordanfarr:` / `User:` prefixes)
  *   2. September 2026 Claude Code transcripts (`## Owner · ...`)
  *   3. Agent-maintained `*.record.md` / `*.export.md` (`## Turn N` with `**Owner**`, `### Owner`, `### User`, `**User**`, or `Received ...` + fence)
+ *   4. November 2025 Antigravity transcripts (`### User Input` / `### Planner Response`)
  */
 function extractOwnerTurns(filePath: string): OwnerTurn[] {
   const raw = fs.readFileSync(filePath, "utf8");
@@ -71,6 +348,7 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
   let fence = "";
   let copilotPrefixCount = 0;
   let claudeOwnerHeadingCount = 0;
+  let antigravityUserInputCount = 0;
   interface HeadingPos {
     level: number;
     heading: string;
@@ -78,6 +356,7 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
     lineNo: number;
     turn: number | null;
     isOwnerHeading: boolean;
+    isAntigravityUserInput: boolean;
   }
   const headings: HeadingPos[] = [];
   for (let i = 0; i < lines.length; i += 1) {
@@ -99,8 +378,18 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
       const anchor = slugger.slug(slugText(heading));
       const tm = level === 2 ? /^Turn\s+(\d+)\b/u.exec(heading) : null;
       const isOwnerHeading = level === 2 && /^Owner\b/u.test(heading);
+      const isAntigravityUserInput = level === 3 && /^User Input$/u.test(heading);
       if (isOwnerHeading) claudeOwnerHeadingCount += 1;
-      headings.push({ level, heading, anchor, lineNo: i + 1, turn: tm ? Number(tm[1]) : null, isOwnerHeading });
+      if (isAntigravityUserInput) antigravityUserInputCount += 1;
+      headings.push({
+        level,
+        heading,
+        anchor,
+        lineNo: i + 1,
+        turn: tm ? Number(tm[1]) : null,
+        isOwnerHeading,
+        isAntigravityUserInput
+      });
     }
   }
 
@@ -108,7 +397,10 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
 
   // Format 1: Legacy GitHub Copilot copy-all transcripts (`jfjordanfarr:` or `User:`).
   // Speaker prefixes at column 0 are injected by VS Code Copy-All and override any unclosed fence in pasted logs.
-  if ((!isRecordFile && copilotPrefixCount > 0) || (turnHeadings.length === 0 && claudeOwnerHeadingCount === 0 && copilotPrefixCount > 0)) {
+  if (
+    (!isRecordFile && antigravityUserInputCount === 0 && copilotPrefixCount > 0) ||
+    (turnHeadings.length === 0 && claudeOwnerHeadingCount === 0 && antigravityUserInputCount === 0 && copilotPrefixCount > 0)
+  ) {
     let seq = 0;
     let active: { startLine: number; buf: string[] } | null = null;
     const flush = (endLine: number): void => {
@@ -122,7 +414,8 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
           anchor: `L${active.startLine}`,
           startLine: active.startLine,
           endLine,
-          text
+          text,
+          reply: null
         });
       }
       active = null;
@@ -143,6 +436,11 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
       if (active) active.buf.push(line);
     }
     flush(lines.length);
+    for (let idx = 0; idx < turns.length; idx += 1) {
+      const fromIdx = turns[idx].endLine;
+      const toIdx = idx + 1 < turns.length ? turns[idx + 1].startLine - 1 : lines.length;
+      turns[idx].reply = extractFormat1Reply(lines, fromIdx, toIdx);
+    }
     return turns;
   }
 
@@ -160,6 +458,21 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
       while (endIdx > startIdx && lines[endIdx - 1].trim() === "") endIdx -= 1;
       const text = lines.slice(startIdx, endIdx).join("\n").trim();
       if (!text) continue;
+
+      let reply: ReplySlice | null = null;
+      if (idx + 1 < h2s.length && !h2s[idx + 1].isOwnerHeading) {
+        const repHeading = h2s[idx + 1];
+        const repLimit = idx + 2 < h2s.length ? h2s[idx + 2].lineNo - 1 : lines.length;
+        let repStart = repHeading.lineNo;
+        while (repStart < repLimit && lines[repStart].trim() === "") repStart += 1;
+        let repEnd = repLimit;
+        while (repEnd > repStart && lines[repEnd - 1].trim() === "") repEnd -= 1;
+        const repText = lines.slice(repStart, repEnd).join("\n").trim();
+        if (repText) {
+          reply = { startLine: repStart + 1, endLine: repEnd, text: repText };
+        }
+      }
+
       seq += 1;
       turns.push({
         turn: seq,
@@ -167,7 +480,57 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
         anchor: cur.anchor,
         startLine: startIdx + 1,
         endLine: endIdx,
-        text
+        text,
+        reply
+      });
+    }
+    return turns;
+  }
+
+  // Format 4: November 2025 Antigravity transcripts (`### User Input` / `### Planner Response`).
+  if (turnHeadings.length === 0 && claudeOwnerHeadingCount === 0 && antigravityUserInputCount > 0) {
+    const userInputs = headings.filter((h) => h.isAntigravityUserInput);
+    let seq = 0;
+    for (let idx = 0; idx < userInputs.length; idx += 1) {
+      const cur = userInputs[idx];
+      const nextSectionIdx = idx + 1 < userInputs.length ? userInputs[idx + 1].lineNo - 1 : lines.length;
+      let startIdx = cur.lineNo;
+      while (startIdx < nextSectionIdx && lines[startIdx].trim() === "") startIdx += 1;
+      const body: string[] = [];
+      let endLine = startIdx + 1;
+      let innerFence = "";
+      let bodyEndIdx = startIdx;
+      for (let m = startIdx; m < nextSectionIdx; m += 1) {
+        const line = lines[m];
+        const mark = /^ {0,3}(`{3,}|~{3,})/u.exec(line);
+        if (innerFence) {
+          body.push(line);
+          endLine = m + 1;
+          bodyEndIdx = m + 1;
+          if (mark && mark[1][0] === innerFence[0] && mark[1].length >= innerFence.length && line.trim() === mark[1]) {
+            innerFence = "";
+          }
+          continue;
+        }
+        if (/^###\s+(?:User Input|Planner Response)\s*$/u.test(line)) break;
+        if (ANTIGRAVITY_ACTION_STUB_RE.test(line.trim())) break;
+        if (mark) innerFence = mark[1];
+        body.push(line);
+        bodyEndIdx = m + 1;
+        if (line.trim().length > 0) endLine = m + 1;
+      }
+      const text = body.join("\n").trim();
+      if (!text) continue;
+      const reply = extractFormat4Reply(lines, bodyEndIdx, nextSectionIdx);
+      seq += 1;
+      turns.push({
+        turn: seq,
+        heading: `User Input ${seq}`,
+        anchor: cur.anchor,
+        startLine: startIdx + 1,
+        endLine,
+        text,
+        reply
       });
     }
     return turns;
@@ -187,7 +550,7 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
       const trimmed = lines[j].trim();
       const mark = /^ {0,3}(`{3,}|~{3,})/u.exec(lines[j]);
       if (secFence) {
-        if (mark && mark[1][0] === secFence[0] && mark[1].length >= secFence.length && trimmed === mark[1]) secFence = "";
+        if (mark && mark[1][0] === secFence[0] && mark[1].length >= secFence.length && trimmed === secFence) secFence = "";
         continue;
       }
       if (/^(?:###\s+(?:Owner|User)\b|\*\*(?:Owner|User)\b)/u.test(trimmed)) {
@@ -208,6 +571,7 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
 
     let startLine = secStart + 1;
     let endLine = startLine;
+    let replyFromIdx = secStart;
     let text = "";
 
     if (ownerLineIdx !== -1) {
@@ -217,31 +581,61 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
         const body = [inlineFirstLine];
         startLine = ownerLineIdx + 1;
         endLine = startLine;
+        replyFromIdx = ownerLineIdx + 1;
+        let innerFence = "";
         for (let m = ownerLineIdx + 1; m < nextLine; m += 1) {
-          if (/^(?:###\s+|\*\*(?:Root|Claude|Codex|Assistant|Work notes)\b|(?:Assistant|Claude|Codex):|---$)/u.test(lines[m].trim())) {
-            endLine = m;
+          const innerMark = /^ {0,3}(`{3,}|~{3,})/u.exec(lines[m]);
+          if (innerFence) {
+            body.push(lines[m]);
+            endLine = m + 1;
+            replyFromIdx = m + 1;
+            if (innerMark && innerMark[1][0] === innerFence[0] && innerMark[1].length >= innerFence.length && lines[m].trim() === innerMark[1]) {
+              innerFence = "";
+            }
+            continue;
+          }
+          if (/^(?:###\s+|\*\*(?:Root(?:'s)?|Claude|Codex|Assistant|Work notes)\b|(?:Assistant|Claude|Codex):|---$)/u.test(lines[m].trim())) {
+            replyFromIdx = m;
             break;
           }
+          if (innerMark) innerFence = innerMark[1];
           body.push(lines[m]);
-          endLine = m + 1;
+          if (lines[m].trim().length > 0) endLine = m + 1;
+          replyFromIdx = m + 1;
         }
         text = body.join("\n").trim();
       } else if (k < nextLine) {
-        const fenced = readFencedBlock(lines, k, nextLine);
+        const fenced = readFencedBlock(lines, k, nextLine) ?? readPreambleWrappedFences(lines, k, nextLine);
         if (fenced) {
           ({ text, startLine, endLine } = fenced);
+          replyFromIdx = fenced.nextIdx;
         } else {
           const body: string[] = [];
           startLine = k + 1;
+          endLine = startLine;
+          replyFromIdx = k;
+          let innerFence = "";
           for (let m = k; m < nextLine; m += 1) {
-            if (/^(?:###\s+|\*\*(?:Root|Claude|Codex|Assistant|Work notes)\b|---$)/u.test(lines[m].trim())) {
-              endLine = m;
+            const innerMark = /^ {0,3}(`{3,}|~{3,})/u.exec(lines[m]);
+            if (innerFence) {
+              body.push(lines[m]);
+              endLine = m + 1;
+              replyFromIdx = m + 1;
+              if (innerMark && innerMark[1][0] === innerFence[0] && innerMark[1].length >= innerFence.length && lines[m].trim() === innerMark[1]) {
+                innerFence = "";
+              }
+              continue;
+            }
+            if (/^(?:###\s+|\*\*(?:Root(?:'s)?|Claude|Codex|Assistant|Work notes)\b|---$)/u.test(lines[m].trim())) {
+              replyFromIdx = m;
               break;
             }
+            if (innerMark) innerFence = innerMark[1];
             body.push(lines[m]);
-            endLine = m + 1;
+            if (lines[m].trim().length > 0) endLine = m + 1;
+            replyFromIdx = m + 1;
           }
-          text = body.join("\n").trim();
+          text = unwrapBlockquoteContainer(body).join("\n").trim();
         }
       }
     } else {
@@ -256,65 +650,446 @@ function extractOwnerTurns(filePath: string): OwnerTurn[] {
         const fenced = readFencedBlock(lines, k, nextLine);
         if (fenced) {
           ({ text, startLine, endLine } = fenced);
+          replyFromIdx = fenced.nextIdx;
         }
       }
     }
 
     if (!text) continue;
+    const reply = extractFormat3Reply(lines, replyFromIdx, nextLine);
     turns.push({
       turn: cur.turn,
       heading: cur.heading,
       anchor: cur.anchor,
       startLine,
       endLine,
-      text
+      text,
+      reply
     });
   }
 
   return turns;
 }
 
-function runOwner(args: string[]): void {
-  const fileArg = args.find((a) => !a.startsWith("--"));
-  if (!fileArg) {
-    console.error("Usage: historian-tools.mts owner <record.md> [--index | --turn N | --grep <regex>]");
-    process.exit(2);
-  }
-  const resolved = path.resolve(REPO_ROOT, fileArg);
-  if (!fs.existsSync(resolved)) {
-    console.error(`File not found: ${fileArg}`);
-    process.exit(1);
-  }
-  const rel = path.relative(REPO_ROOT, resolved).replace(/\\/gu, "/");
-  const indexOnly = args.includes("--index");
-  const turnFlagIdx = args.indexOf("--turn");
-  const wantTurn = turnFlagIdx >= 0 ? Number(args[turnFlagIdx + 1]) : null;
-  const grepFlagIdx = args.indexOf("--grep");
-  const grepRegex = grepFlagIdx >= 0 ? new RegExp(args[grepFlagIdx + 1], "iu") : null;
+/**
+ * Partition an owner turn deterministically into the owner's own text and
+ * four quoted/pasted categories: `fenced-paste`, `codex-annotation`,
+ * `antigravity-quote`, and Markdown `blockquote`.
+ */
+function splitQuotedSegments(text: string): QuotedSegments {
+  // Step 1: Extract inner fenced code/markdown pastes (outer record wrapper fence is already removed).
+  const lines = text.split(/\r?\n/u);
+  const nonFencedLines: string[] = [];
+  const fencedParts: string[] = [];
+  let fence = "";
+  let currentFenceBuf: string[] = [];
 
-  const allTurns = extractOwnerTurns(resolved);
-  if (allTurns.length === 0 && fs.statSync(resolved).size > 0) {
-    console.error(`ERROR: Parsed 0 owner turns from non-empty record ${rel} — unrecognized speaker format (refusing silent 0/0).`);
-    process.exit(1);
+  for (const line of lines) {
+    const mark = /^ {0,3}(`{3,}|~{3,})/u.exec(line);
+    if (fence) {
+      currentFenceBuf.push(line);
+      if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && line.trim() === mark[1]) {
+        fencedParts.push(currentFenceBuf.join("\n"));
+        currentFenceBuf = [];
+        fence = "";
+      }
+      continue;
+    }
+    if (mark) {
+      fence = mark[1];
+      currentFenceBuf = [line];
+      continue;
+    }
+    nonFencedLines.push(line);
   }
-  const filtered = allTurns.filter((t) => {
-    if (wantTurn !== null && t.turn !== wantTurn) return false;
-    if (grepRegex && !grepRegex.test(t.text)) return false;
-    return true;
+  if (currentFenceBuf.length > 0) {
+    fencedParts.push(currentFenceBuf.join("\n"));
+  }
+
+  // Step 2: Extract Codex `<response-annotations>...</response-annotations>` blocks and harness framing.
+  const codexParts: string[] = [];
+  const extraOwnComments: string[] = [];
+  const codexRe =
+    /(?:^|\n)(?:# Response annotations:[\r\n]+[\s\S]*?)?<response-annotations>([\s\S]*?)<\/response-annotations>(?:\s*## My request:\s*)?/gu;
+  const afterCodex = nonFencedLines.join("\n").replace(codexRe, (fullMatch, innerJson: string) => {
+    codexParts.push(fullMatch.trim());
+    try {
+      const parsed: unknown = JSON.parse(innerJson.trim());
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && typeof item === "object" && "comment" in item) {
+            const comment = (item as { comment?: unknown }).comment;
+            if (typeof comment === "string" && comment.trim().length > 0) {
+              extraOwnComments.push(comment.trim());
+            }
+          }
+        }
+      }
+    } catch {
+      // Malformed or partial JSON still remains classified under codex-annotation.
+    }
+    return "\n";
   });
 
-  console.log(`# Owner turns in ${rel} (${filtered.length} shown / ${allTurns.length} total)`);
+  // Step 3: Extract Antigravity `@[Quote...]` inline spans (supports multiline quotes and nested brackets).
+  const antigravityParts: string[] = [];
+  let afterAg = "";
+  let cursor = 0;
+  while (cursor < afterCodex.length) {
+    const idx = afterCodex.indexOf("@[Quote", cursor);
+    if (idx === -1) {
+      afterAg += afterCodex.slice(cursor);
+      break;
+    }
+    const nextChar = afterCodex[idx + 7];
+    if (nextChar !== ":" && nextChar !== "]") {
+      afterAg += afterCodex.slice(cursor, idx + 7);
+      cursor = idx + 7;
+      continue;
+    }
+    afterAg += afterCodex.slice(cursor, idx);
+    let depth = 0;
+    let end = -1;
+    for (let j = idx + 1; j < afterCodex.length; j += 1) {
+      if (afterCodex[j] === "[") depth += 1;
+      else if (afterCodex[j] === "]") {
+        depth -= 1;
+        if (depth === 0) {
+          end = j;
+          break;
+        }
+      }
+    }
+    if (end === -1) {
+      antigravityParts.push(afterCodex.slice(idx));
+      break;
+    }
+    antigravityParts.push(afterCodex.slice(idx, end + 1));
+    afterAg += "\n";
+    cursor = end + 1;
+  }
+
+  // Step 4: Partition remaining lines into Markdown `> ` blockquotes vs. the owner's own lines.
+  const ownLines: string[] = [];
+  const blockquoteLines: string[] = [];
+  for (const line of afterAg.split(/\r?\n/u)) {
+    if (/^ {0,3}>/u.test(line)) {
+      blockquoteLines.push(line);
+    } else {
+      ownLines.push(line);
+    }
+  }
+  if (extraOwnComments.length > 0) {
+    ownLines.push(...extraOwnComments);
+  }
+
+  return {
+    ownText: ownLines.join("\n").trim(),
+    quoted: {
+      "codex-annotation": codexParts.join("\n").trim(),
+      "antigravity-quote": antigravityParts.join("\n").trim(),
+      blockquote: blockquoteLines.join("\n").trim(),
+      "fenced-paste": fencedParts.join("\n").trim()
+    }
+  };
+}
+
+/** Classify a `--grep` match as `[OWN]`, `[QUOTED:<kinds>]`, or `[OWN+QUOTED:<kinds>]`. */
+function classifyGrepMatch(text: string, regex: RegExp): GrepClassification | null {
+  if (!regex.test(text)) return null;
+  const segments = splitQuotedSegments(text);
+  const inOwn = segments.ownText.length > 0 && regex.test(segments.ownText);
+  const quotedKinds = QUOTE_KINDS.filter((kind) => segments.quoted[kind].length > 0 && regex.test(segments.quoted[kind]));
+
+  if (inOwn && quotedKinds.length === 0) {
+    return { inOwn: true, quotedKinds: [], tag: "[OWN]" };
+  }
+  if (!inOwn && quotedKinds.length > 0) {
+    return { inOwn: false, quotedKinds, tag: `[QUOTED:${quotedKinds.join("+")}]` };
+  }
+  if (inOwn && quotedKinds.length > 0) {
+    return { inOwn: true, quotedKinds, tag: `[OWN+QUOTED:${quotedKinds.join("+")}]` };
+  }
+  // Matched only across a boundary between own text and a quoted segment.
+  const presentKinds = QUOTE_KINDS.filter((kind) => segments.quoted[kind].length > 0);
+  const boundaryTag = presentKinds.length > 0 ? `[OWN+QUOTED:${presentKinds.join("+")}]` : "[OWN]";
+  return { inOwn: true, quotedKinds: presentKinds, tag: boundaryTag };
+}
+
+/** Walk a directory recursively returning primary session records, skipping derived/probe/duplicate files. */
+function walkPrimarySessionRecords(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const results: string[] = [];
+  const stack = [dir];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    const entries = fs.readdirSync(cur, { withFileTypes: true });
+    const hasCanonicalRecord = entries.some((e) => e.isFile() && /\.record\.md$/iu.test(e.name));
+    for (const entry of entries) {
+      const full = path.join(cur, entry.name);
+      if (entry.isDirectory()) {
+        if (SKIP_RECORD_DIRS.has(entry.name) || entry.name.endsWith(".images")) continue;
+        stack.push(full);
+      } else if (entry.isFile() && entry.name.endsWith(".md")) {
+        const name = entry.name;
+        if (/^(?:README|old-paths|commits(?:-\d+)?)\.md$/iu.test(name)) continue;
+        if (/\.SUMMARIZED\.md$/iu.test(name)) continue;
+        if (/\.snapshot-[^/]+\.md$/iu.test(name)) continue;
+        if (hasCanonicalRecord && /\.export\.md$/iu.test(name)) continue;
+        results.push(full);
+      }
+    }
+  }
+  return results.sort();
+}
+
+/** Collapse whitespace into a single-line preview bounded to `maxChars`, centering on a regex hit when provided. */
+function oneLinePreview(text: string, maxChars: number, focusRegex?: RegExp | null): string {
+  const flat = text.replace(/\s+/gu, " ").trim();
+  if (flat.length <= maxChars) return flat;
+  if (focusRegex) {
+    const m = focusRegex.exec(flat);
+    if (m && m.index > Math.floor(maxChars * 0.45)) {
+      const start = Math.max(0, m.index - Math.floor(maxChars * 0.35));
+      const slice = flat.slice(start, start + maxChars);
+      return `${start > 0 ? "…" : ""}${slice}${start + maxChars < flat.length ? "…" : ""}`;
+    }
+  }
+  return `${flat.slice(0, maxChars)}…`;
+}
+
+/** Bound a multi-line `--next` context block cleanly by lines and characters. */
+function boundContextBlock(text: string): { lines: string[]; truncated: boolean } {
+  const rawLines = text.trim().split(/\r?\n/u);
+  const out: string[] = [];
+  let chars = 0;
+  let truncated = false;
+  for (let i = 0; i < rawLines.length; i += 1) {
+    if (out.length >= NEXT_PREVIEW_LINES) {
+      truncated = true;
+      break;
+    }
+    const line = rawLines[i];
+    if (chars + line.length > NEXT_PREVIEW_CHARS) {
+      const remain = Math.max(0, NEXT_PREVIEW_CHARS - chars);
+      if (remain > 0) out.push(`${line.slice(0, remain)}…`);
+      truncated = true;
+      break;
+    }
+    out.push(line);
+    chars += line.length + 1;
+  }
+  return { lines: out, truncated };
+}
+
+function parseOwnerArgs(args: string[]): {
+  targetArg: string;
+  indexOnly: boolean;
+  ownOnly: boolean;
+  showNext: boolean;
+  wantTurn: number | null;
+  grepRegex: RegExp | null;
+} {
+  let targetArg = "";
+  let indexOnly = false;
+  let ownOnly = false;
+  let showNext = false;
+  let wantTurn: number | null = null;
+  let grepRegex: RegExp | null = null;
+
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === "--index") {
+      indexOnly = true;
+    } else if (arg === "--own-only") {
+      ownOnly = true;
+    } else if (arg === "--next") {
+      showNext = true;
+    } else if (arg === "--turn") {
+      const val = args[i + 1];
+      if (!val || !/^\d+$/u.test(val)) {
+        console.error("Usage: --turn requires a non-negative integer.");
+        process.exit(2);
+      }
+      wantTurn = Number(val);
+      i += 1;
+    } else if (arg === "--grep") {
+      const pattern = args[i + 1];
+      if (!pattern) {
+        console.error("Usage: --grep requires a regular expression pattern.");
+        process.exit(2);
+      }
+      try {
+        grepRegex = new RegExp(pattern, "iu");
+      } catch (err) {
+        console.error(`Invalid --grep regex: ${err instanceof Error ? err.message : String(err)}`);
+        process.exit(2);
+      }
+      i += 1;
+    } else if (arg.startsWith("--")) {
+      console.error(`Unknown option for owner: ${arg}`);
+      console.error("Usage: historian-tools.mts owner <record.md|dir> [--index | --turn N | --grep <regex> [--own-only]] [--next]");
+      process.exit(2);
+    } else if (!targetArg) {
+      targetArg = arg;
+    } else {
+      console.error(`Unexpected extra positional argument: ${arg}`);
+      process.exit(2);
+    }
+  }
+
+  if (!targetArg) {
+    console.error("Usage: historian-tools.mts owner <record.md|dir> [--index | --turn N | --grep <regex> [--own-only]] [--next]");
+    process.exit(2);
+  }
+  if (ownOnly && !grepRegex) {
+    console.error("Usage: --own-only requires --grep <regex>.");
+    process.exit(2);
+  }
+  return { targetArg, indexOnly, ownOnly, showNext, wantTurn, grepRegex };
+}
+
+function runOwner(args: string[]): void {
+  const { targetArg, indexOnly, ownOnly, showNext, wantTurn, grepRegex } = parseOwnerArgs(args);
+  const resolved = path.resolve(REPO_ROOT, targetArg);
+  if (!fs.existsSync(resolved)) {
+    console.error(`Path not found: ${targetArg}`);
+    process.exit(1);
+  }
+
+  const stat = fs.statSync(resolved);
+  const targetRel = path.relative(REPO_ROOT, resolved).replace(/\\/gu, "/") || ".";
+  const files = stat.isDirectory() ? walkPrimarySessionRecords(resolved) : [resolved];
+  if (files.length === 0) {
+    console.error(`ERROR: No primary session records found under ${targetRel}.`);
+    process.exit(1);
+  }
+
+  interface MatchItem {
+    rel: string;
+    turn: OwnerTurn;
+    nextTurn: OwnerTurn | null;
+    classification: GrepClassification | null;
+  }
+
+  const unrecognized: string[] = [];
+  const matches: MatchItem[] = [];
+  let totalTurns = 0;
+  let ownHits = 0;
+  let bothHits = 0;
+  let quotedOnlyHits = 0;
+  let skippedQuotedOnly = 0;
+
+  for (const file of files) {
+    const fileRel = path.relative(REPO_ROOT, file).replace(/\\/gu, "/");
+    const fileTurns = extractOwnerTurns(file);
+    if (fileTurns.length === 0 && fs.statSync(file).size > 0) {
+      unrecognized.push(fileRel);
+      continue;
+    }
+    totalTurns += fileTurns.length;
+
+    for (let idx = 0; idx < fileTurns.length; idx += 1) {
+      const turn = fileTurns[idx];
+      if (wantTurn !== null && turn.turn !== wantTurn) continue;
+
+      let classification: GrepClassification | null = null;
+      if (grepRegex) {
+        classification = classifyGrepMatch(turn.text, grepRegex);
+        if (!classification) continue;
+        if (classification.inOwn && classification.quotedKinds.length === 0) {
+          ownHits += 1;
+        } else if (classification.inOwn) {
+          bothHits += 1;
+        } else {
+          quotedOnlyHits += 1;
+          if (ownOnly) {
+            skippedQuotedOnly += 1;
+            continue;
+          }
+        }
+      }
+
+      matches.push({
+        rel: fileRel,
+        turn,
+        nextTurn: idx + 1 < fileTurns.length ? fileTurns[idx + 1] : null,
+        classification
+      });
+    }
+  }
+
+  if (unrecognized.length > 0) {
+    for (const rel of unrecognized) {
+      console.error(`ERROR: Parsed 0 owner turns from non-empty record ${rel} — unrecognized speaker format (refusing silent 0/0).`);
+    }
+    process.exit(1);
+  }
+
+  const scopeSuffix = stat.isDirectory() ? ` across ${files.length} files` : "";
+  let grepSummary = "";
+  if (grepRegex) {
+    grepSummary = ownOnly
+      ? `; ${skippedQuotedOnly} [QUOTED]-only skipped by --own-only`
+      : `; matches: ${ownHits} [OWN], ${bothHits} [OWN+QUOTED], ${quotedOnlyHits} [QUOTED]`;
+  }
+  console.log(`# Owner turns in ${targetRel} (${matches.length} shown / ${totalTurns} total${scopeSuffix}${grepSummary})`);
   console.log(`# Deterministic slice only — inspect surrounding turns and replies before citing as current truth.\n`);
 
-  for (const t of filtered) {
-    const loc = `${rel}#${t.anchor} (L${t.startLine}-L${t.endLine})`;
+  for (const item of matches) {
+    const { rel, turn, nextTurn, classification } = item;
+    const loc = `${rel}#${turn.anchor} (L${turn.startLine}-L${turn.endLine})`;
+    const tagPart = classification ? ` ${classification.tag}` : "";
+
     if (indexOnly) {
-      const preview = t.text.replace(/\s+/gu, " ").slice(0, 120);
-      console.log(`- Turn ${t.turn ?? "?"} | ${loc} | ${preview}${t.text.length > 120 ? "…" : ""}`);
+      const focusText =
+        grepRegex && classification?.inOwn ? splitQuotedSegments(turn.text).ownText || turn.text : turn.text;
+      const preview = oneLinePreview(focusText, 120, grepRegex);
+      console.log(`- Turn ${turn.turn ?? "?"}${tagPart} | ${loc} | ${preview}`);
+      if (showNext) {
+        if (turn.reply) {
+          console.log(
+            `  ↳ Reply (L${turn.reply.startLine}-L${turn.reply.endLine}): ${oneLinePreview(turn.reply.text, 140)}`
+          );
+        }
+        if (nextTurn) {
+          console.log(
+            `  ↳ Next owner (Turn ${nextTurn.turn ?? "?"}, L${nextTurn.startLine}-L${nextTurn.endLine}): ${oneLinePreview(nextTurn.text, 140)}`
+          );
+        }
+        if (!turn.reply && !nextTurn) {
+          console.log(`  ↳ (no immediate reply or following owner turn in this file)`);
+        }
+      }
     } else {
-      console.log(`## ${t.heading} — ${loc}`);
-      console.log(t.text);
+      console.log(`## ${turn.heading}${tagPart} — ${loc}`);
+      console.log(turn.text);
       console.log("");
+      if (showNext) {
+        if (turn.reply) {
+          const bounded = boundContextBlock(turn.reply.text);
+          console.log(`[Next · Reply] ${rel} (L${turn.reply.startLine}-L${turn.reply.endLine})`);
+          for (const line of bounded.lines) console.log(`  ${line}`);
+          if (bounded.truncated) {
+            console.log(`  … (truncated; read ${rel}:L${turn.reply.startLine}-L${turn.reply.endLine})`);
+          }
+          console.log("");
+        }
+        if (nextTurn) {
+          const bounded = boundContextBlock(nextTurn.text);
+          console.log(
+            `[Next · Owner ${nextTurn.heading}] ${rel}#${nextTurn.anchor} (L${nextTurn.startLine}-L${nextTurn.endLine})`
+          );
+          for (const line of bounded.lines) console.log(`  ${line}`);
+          if (bounded.truncated) {
+            console.log(`  … (truncated; read ${rel}:L${nextTurn.startLine}-L${nextTurn.endLine})`);
+          }
+          console.log("");
+        }
+        if (!turn.reply && !nextTurn) {
+          console.log(`[Next] (no immediate reply or following owner turn in this file)\n`);
+        }
+      }
     }
   }
 }

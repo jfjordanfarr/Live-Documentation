@@ -13,13 +13,13 @@ import { describe, expect, it } from "vitest";
  * New ways for the World Map to learn something are reviewed here.
  */
 const ALLOWED = new Set([
+  "@live-documentation/engine/live-docs/address",
   "@live-documentation/engine/live-docs/board",
   "@live-documentation/engine/live-docs/boardGraph",
   "@live-documentation/engine/live-docs/graph",
   "@live-documentation/engine/live-docs/document",
   "../../graph-helpers",
-  "../../persistence/url-state",
-  "../../persistence/compressed-url-state",
+  "../../persistence/plain-address",
   "../../panels/icon-button",
   "../../palette",
   "../../reference",

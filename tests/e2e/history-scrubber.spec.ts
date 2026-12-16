@@ -2,14 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { seek } from "../../packages/engine/src/live-docs/history/sequence";
 import { snapshotGraphOf } from "../../packages/explorer/src/client/history/snapshot";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { spatialNodeValue } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { engineActivity, markedRenderedLinks, markRenderedLinks, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { commitsOf, loadHistoryTimeline } from "./history-fixture";
+import { filesHeld, type LinkAsk, linkCode, linkOf } from "./link-state";
 import { choose } from "./search-bar";
+import { closeKnowledgeCenter, closeTuning, knowledgeCenter, openKnowledgeCenter, openTuning, rootNameOf } from "./shell-nav";
 
 /**
  * The history of the 3D Local Map (ticket C4 of the change-over-time plan, 2026-10-18): the scrubber along the
@@ -64,14 +65,12 @@ function expectedRadiusAt(
 }
 
 /** The 3D structure layout, placed without a tick so that a step moves a sphere only by what the step says. */
-const entry = (base: string, extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `${base}?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  perspective: "3d",
-  spatialLayout: "structure",
-  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-  // Open the scan root so the whole scripted sample stands in view.
-  openDirectories: new Set([""]),
-  layout: { forceGraph: { updateEnergy: 0 } },
+const entry = (base: string, extra: LinkAsk = {}): string => `${base}?s=${linkCode({
+  start: "room",
+  room: "structure",
+  display: { assets: false, docs: false },
+  held: ["."],
+  settings: { forceGraph: { updateEnergy: 0 } },
   ...extra
 })}`;
 
@@ -131,8 +130,8 @@ test("a resize-only history step updates the drawn sphere to its exact envelope 
   expect(expectedAfter, "step 5 grows util.ts in symbols and bytes").toBeGreaterThan(expectedBefore);
   await observeGraph(page);
   await page.goto(entry("/samples/history/", {
-    commit: commits[4].id,
-    layout: { forceGraph: { updateEnergy: 0, nodeZoomResistance: 0, ...sizeOverrides } }
+    when: commits[4].id,
+    settings: { forceGraph: { updateEnergy: 0, nodeZoomResistance: 0, ...sizeOverrides } }
   }));
   await settled(page);
   const before = await renderedNodes(page);
@@ -155,8 +154,8 @@ test("a bytes-only history step visibly resizes its 3D sphere while staying a mi
   expect(expectedStep6, "step 6 grows model.ts in bytes alone").toBeGreaterThan(expectedStep5 * 1.15);
   await observeGraph(page);
   await page.goto(entry("/samples/history/", {
-    commit: commits[5].id,
-    layout: { forceGraph: { updateEnergy: 0, nodeZoomResistance: 0, ...sizeOverrides } }
+    when: commits[5].id,
+    settings: { forceGraph: { updateEnergy: 0, nodeZoomResistance: 0, ...sizeOverrides } }
   }));
   await settled(page);
   await expect(page.locator(".history-tick.is-minor")).toHaveAttribute("data-step", "6");
@@ -347,7 +346,7 @@ test("deleted and created files are actionable at their own moments without inve
   await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
   await page.getByRole("button", { name: "Show pins", exact: true }).click();
   await expect(page.locator(".pin-tray-name")).toHaveCount(2);
-  expect((await page.locator(".pin-tray-name").allTextContents()).sort()).toEqual(["Scan root", "huge.ts"]);
+  expect((await page.locator(".pin-tray-name").allTextContents()).sort()).toEqual([await rootNameOf(page), "huge.ts"].sort());
   await expect(page.locator(".pin-tray-absent:not([hidden])"), "neither row says its thing is absent today").toHaveCount(0);
 });
 
@@ -401,7 +400,7 @@ test("a requested overview follows historical growth, and a manual camera gestur
   const base = "/samples/history-growth/";
   const commits = await commitsOf(page, base);
   await observeGraph(page);
-  await page.goto(entry(base, { spatialLayout: "flow", openDirectories: new Set([""]), commit: commits[0].id }));
+  await page.goto(entry(base, { room: "flow", held: ["."], when: commits[0].id }));
   await settled(page);
   await page.getByRole("button", { name: "Hide step details", exact: true }).click();
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
@@ -477,9 +476,9 @@ test("a deleted file can be found, read and shared in its own lifetime, and rema
   await expect(page.locator("#search-subject-results .search-row--file")).toHaveCount(1);
   await page.locator("#search-subject-results .search-row--file").click();
   await settled(page);
-  const address = () => decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "");
-  const id = address().pinSet.entries[0].nodeId;
-  expect(id).toMatch(/^history:/u);
+  const address = () => linkOf(page);
+  const id = filesHeld(address())[0];
+  expect(id).toBe("lib/legacy.ts");
   await page.locator(".force-graph-focus, .force-graph-label").filter({ hasText: /^legacy.ts$/u }).focus();
   await page.getByRole("button", { name: "More actions for legacy.ts", exact: true }).click();
   await page.getByRole("menuitem", { name: "Inspect legacy.ts", exact: true }).click();
@@ -497,7 +496,7 @@ test("a deleted file can be found, read and shared in its own lifetime, and rema
     await expect(track(reopened)).toHaveAttribute("aria-valuenow", "3");
     await expect(reopened.locator("#detail-title")).toHaveText("legacy.ts");
     await expect(reopened.locator("#detail-panel .detail-note")).toHaveText(note);
-    expect(decompressSnapshot(new URL(reopened.url()).searchParams.get("s") ?? "").pinSet.entries[0].nodeId).toBe(id);
+    expect(filesHeld(linkOf(reopened))[0]).toBe(id);
   } finally { await fresh.close(); }
   await page.getByRole("button", { name: "Close details", exact: true }).click();
   await track(page).press("End");
@@ -517,14 +516,14 @@ test("a deleted file can be found, read and shared in its own lifetime, and rema
   await page.getByRole("button", { name: "Back", exact: true }).first().click();
   // The place returned to holds the whole the control opened beside the file (2026-11-02).
   await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
-  expect(address().pinSet.entries[0].nodeId).toBe(id);
+  expect(filesHeld(address())[0]).toBe(id);
   await expect(page.locator("#search-subject-absence")).toHaveText(`deleted at ${commits[4].id.slice(0, 8)}`);
 });
 
 test("a moment draws the documents its files' authored words linked to then, the panel names the links that came and went, and the reader says it reads today's version", async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
   await observeGraph(page);
-  await page.goto(entry("/samples/history/", { spatialLayout: "flow", openDirectories: new Set([""]), layout: { forceGraph: { updateEnergy: 0, groupWrappers: "off" } }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: true, showUnsupported: true } }));
+  await page.goto(entry("/samples/history/", { room: "flow", held: ["."], settings: { forceGraph: { updateEnergy: 0, groupWrappers: "off" } }, display: { assets: false } }));
   await settled(page);
   await openHistory(page);
   const documents = async (): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).filter(id => id.startsWith("related:") || /\.(?:md|markdown)$/iu.test(id)).sort();
@@ -570,7 +569,7 @@ test("a moment draws the documents its files' authored words linked to then, the
 
 test("a pin whose file is not yet created is said so in the tray and never dropped, and its birth is the one major tick the step key moves to", async ({ page }) => {
   await observeGraph(page);
-  await page.goto(entry("/samples/history/", { openDirectories: new Set() }));
+  await page.goto(entry("/samples/history/", { held: [] }));
   await settled(page);
   await page.locator("#search-subject").fill("huge");
   await page.locator("#search-subject-results .search-row--file").first().click();
@@ -613,7 +612,7 @@ test("a pin whose file is not yet created is said so in the tray and never dropp
  */
 test("the coarse pair, Page Up and Page Down and play move between the pins' marks, the fine pair a commit", async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
-  await page.goto(entry("/samples/history/", { openDirectories: new Set(), commit: commits[0].id, pinSet: { entries: [{ nodeId: "src/app/main.ts", symbol: "*" }] } }));
+  await page.goto(entry("/samples/history/", { held: ["src/app/main.ts"], when: commits[0].id }));
   await expect(track(page)).toHaveAttribute("aria-valuenow", "0");
   await expect(page.locator(".history-tick.is-major")).toHaveCount(2);
   await expect(page.locator(".history-tick.is-minor")).toHaveCount(2);
@@ -670,7 +669,7 @@ test("the coarse pair, Page Up and Page Down and play move between the pins' mar
   expect(await page.evaluate(() => (window as unknown as { seenSteps: string[] }).seenSteps), "step 5, quiet, is passed by").toEqual(["0", "1", "2", "3", "4", "6"]);
 
   // With nothing pinned the marks are every drawn tick, here every step, and play goes a step at a time.
-  await page.goto(entry("/samples/history/", { openDirectories: new Set(), commit: commits[2].id }));
+  await page.goto(entry("/samples/history/", { held: [], when: commits[2].id }));
   await expect(track(page)).toHaveAttribute("aria-valuenow", "2");
   await expect(button("Play")).toHaveAttribute("title", "Play, one step after another");
   await button("Next marked commit").click();
@@ -685,7 +684,7 @@ test("the coarse pair, Page Up and Page Down and play move between the pins' mar
  */
 test("the wheel and the keys widen, slide and narrow the track's range, play goes on, and a step left outside is marked at that end and brought back", async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
-  await page.goto(entry("/samples/history/", { commit: commits[2].id }));
+  await page.goto(entry("/samples/history/", { when: commits[2].id }));
   await expect(track(page)).toHaveAttribute("aria-valuenow", "2");
   const find = page.getByRole("button", { name: "Find a commit or select a range", exact: true });
   await find.click();
@@ -755,8 +754,7 @@ test("the wheel and the keys widen, slide and narrow the track's range, play goe
 test("an absent historical request shows only the tree's root, dimmed, and resumes normal motion at its birth", async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
   await observeGraph(page);
-  await page.goto(entry("/samples/history/", { openDirectories: new Set(), selectedNodeId: "lib/huge.ts", pinSet: { entries: [{ nodeId: "lib/huge.ts", symbol: "*" }] },
-    commit: commits[0].id, layout: { forceGraph: { updateEnergy: 1 } } }));
+  await page.goto(entry("/samples/history/", { held: ["lib/huge.ts"], subject: "lib/huge.ts", when: commits[0].id, settings: { forceGraph: { updateEnergy: 1 } } }));
   await settled(page);
   // What was asked about is not here yet, so the picture holds only the handle of what is: the tree's root, dimmed (2026-11-02).
   const idle = await renderedNodes(page);
@@ -790,18 +788,18 @@ test("an absent historical request shows only the tree's root, dimmed, and resum
   expect(returned.map(node => node.id)).toEqual(["directory:"]);
   expect(returned[0].opacity).toBeLessThan(.35);
   expect(await interiors(), "withdrawing the directory leaves no cached cell or pop contents beside the absent request").toEqual({ files: 0, balloons: 0, skinVertices: 0 });
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s")!).pinSet.entries).toEqual([{ nodeId: "lib/huge.ts", symbol: "*" }]);
+  expect(linkOf(page).pins).toEqual(["lib/huge.ts"]);
 });
 
-test("the address carries the commit and the authors toggle, a link to a moment opens on it, and leaving 3D returns the picture to today", { tag: "@alone" }, async ({ page }) => {
+test("the address carries the commit and the authors toggle, a link to a moment opens on it, and the moment is kept in 2D and under the Knowledge Center", { tag: "@alone" }, async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
   await observeGraph(page);
   await page.goto(entry("/samples/history/"));
   await settled(page);
   await openHistory(page);
   await stepTo(page, 2);
-  const address = () => decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "");
-  expect(address().commit).toBe(commits[2].id);
+  const address = () => linkOf(page);
+  expect(address().when).toBe(commits[2].id);
   expect(address().authors).toBe(false);
   await expect(panel(page).locator(".history-author")).toHaveCount(0);
   // Authors shows one drawing, so its name stays and its pressed state speaks; Play shows Play or Pause, so its name
@@ -830,40 +828,47 @@ test("the address carries the commit and the authors toggle, a link to a moment 
   expect(at2.has("lib/big.ts")).toBe(true);
 
   // A commit the history lacks is said, and today shown.
-  await page.goto(entry("/samples/history/", { commit: "0000000000000000000000000000000000000000" }));
+  await page.goto(entry("/samples/history/", { when: "0000000000000000000000000000000000000000" }));
   await settled(page);
   await expect(page.locator(".history-notice")).toHaveText("00000000 is not in this history");
   await expect(track(page)).toHaveAttribute("aria-valuenow", "6");
 
   // Since 2026-11-19 a switch to 2D keeps the moment, the control open over the 2D map and the commit in the address;
-  // back in 3D the picture is still that moment's. Leaving the map for another view returns to today and closes it.
+  // back in 3D the picture is still that moment's. The Knowledge Center stands over the map (2026-12-16): the control
+  // gives way to it and the moment is kept, and both are back when it closes. Leaving the map for the board returns to
+  // today, which this sample cannot show: it has no board, so its one place is the map.
   await stepTo(page, 2);
-  expect(address().commit).toBe(commits[2].id);
+  expect(address().when).toBe(commits[2].id);
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await expect(page.locator(".history-scrubber")).toBeVisible();
   await expect(page.getByRole("button", { name: "History", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(track(page)).toHaveAttribute("aria-valuenow", "2");
-  expect(address().commit).toBe(commits[2].id);
+  expect(address().when).toBe(commits[2].id);
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.locator(".history-scrubber")).toBeVisible();
   await expect(page.locator("#graph-svg")).toHaveAttribute("data-history-step", "2");
-  await page.locator('#sidebar .nav-item[data-view="sources"]').click();
+  await openKnowledgeCenter(page);
   await expect(page.locator(".history-scrubber")).toBeHidden();
-  await expect.poll(() => address().commit).toBeNull();
+  await expect(knowledgeCenter(page).locator(".sources-scope-badge--moment"), "the panel says which moment its counts are of").toBeVisible();
+  expect(address().when, "the moment is kept under the Knowledge Center").toBe(commits[2].id);
+  await closeKnowledgeCenter(page);
+  await expect(page.locator(".history-scrubber")).toBeVisible();
+  await expect(page.locator("#graph-svg")).toHaveAttribute("data-history-step", "2");
+  expect(address().when).toBe(commits[2].id);
 });
 
 test("a drag places every step it crosses without a tick, and the rest settles at the tuning's energy", async ({ page }) => {
   test.setTimeout(120_000);
   await observeGraph(page);
   // Establish Home at full energy; the drag's release below is what this case feeds at a tenth.
-  await page.goto(entry("/samples/history/", { openDirectories: new Set(), layout: { forceGraph: { updateEnergy: 1 } } }));
+  await page.goto(entry("/samples/history/", { held: [], settings: { forceGraph: { updateEnergy: 1 } } }));
   await settled(page);
   await openHistory(page);
   await track(page).focus();
   await page.keyboard.press("Home");
   await settled(page);
   const idleBeforeEnergy = await engineActivity(page);
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   const energy = page.locator("#tuning-force-update-energy");
   if (!await energy.isVisible()) await page.getByText("3D Layout", { exact: true }).click();
   await expect(energy).toHaveValue("1");
@@ -873,10 +878,10 @@ test("a drag places every step it crosses without a tick, and the rest settles a
   await expect(energy).toHaveValue("0.1");
   await expect(page.locator("#tuning-force-update-energy-value")).toHaveText("0.1");
   await expect.poll(async () => JSON.parse((await page.locator("#graph-svg").getAttribute("data-layout-settings"))!).updateEnergy).toBe(.1);
-  await expect.poll(() => decompressSnapshot(new URL(page.url()).searchParams.get("s")!).layout?.forceGraph?.updateEnergy).toBe(.1);
+  await expect.poll(() => linkOf(page).settings?.forceGraph?.updateEnergy).toBe(.1);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
   expect((await engineActivity(page)).changes.length, "changing only energy does not restart the settled Home picture").toBe(idleBeforeEnergy.changes.length);
-  await page.getByText("Tuning", { exact: true }).click();
+  await closeTuning(page);
   await track(page).focus();
   const before = await engineActivity(page);
   const from = (await page.locator('.history-tick[data-step="0"]').boundingBox())!;
@@ -926,18 +931,18 @@ test("the window's beginning is marked truncated and says why; the whole history
   await audit(page, "the truncated beginning");
 });
 
-test("Knowledge Sources says what the bundle carries of its history, or names the command to compute it", async ({ page }) => {
+test("Knowledge Sources says what the bundle carries of its history, or reports none bundled", async ({ page }) => {
   await page.goto("/samples/history/?view=sources");
   await page.waitForSelector("#sources-container h1");
   await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("7 commits, 2026-01-05 to 2026-01-11");
   await expect(page.locator('[data-row="history"] .sources-copy')).toHaveCount(0);
   await page.goto("/samples/history-window/?view=sources");
   await page.waitForSelector("#sources-container h1");
-  await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("4 commits, 2026-01-08 to 2026-01-11, the last 4");
+  await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("4 commits, 2026-01-08 to 2026-01-11, last 4");
   await page.goto("/samples/estate/?view=sources");
   await page.waitForSelector("#sources-container h1");
-  await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("none computed; npm run live-documentation:history computes it, then rebuild the bundle");
-  await expect(page.locator('[data-row="history"] .sources-copy')).toHaveText("Copy");
+  await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("none bundled");
+  await expect(page.locator('[data-row="history"] .sources-copy')).toHaveCount(0);
   await expect(page.getByRole("button", { name: "History", exact: true })).toHaveCount(0);
 });
 
@@ -965,7 +970,7 @@ test("a file renamed onto a dead file's path keeps its own sphere and lines, and
   await observeGraph(page);
   // The connections layout, where the references pull and are drawn: a reference resolved to a left-behind object would be a line to nothing.
   // The root opened: the dead file, an island, is asked about with the rest (discovery, 2026-10-31).
-  await page.goto(entry("/samples/history-collision/", { spatialLayout: "flow", openDirectories: new Set([""]) }));
+  await page.goto(entry("/samples/history-collision/", { room: "flow", held: ["."] }));
   await settled(page);
   await openHistory(page);
   await track(page).focus();

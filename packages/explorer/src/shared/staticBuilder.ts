@@ -7,6 +7,11 @@
  * Asset bundling is imported lazily so callers that only inspect types or data
  * do not load `esbuild`, and stale history files are deleted whenever an export
  * omits history.
+ *
+ * Everything a site takes from the workspace (its scans, board, documents and
+ * history) is gathered in one place, `publishedCopy.ts`, by one set of rules;
+ * this module writes what that hands it and opens no file of the workspace
+ * itself (since 2026-12-16).
  */
 
 import * as fs from "fs/promises";
@@ -14,23 +19,16 @@ import * as path from "path";
 
 import {
     DEFAULT_LIVE_DOCUMENTATION_CONFIG,
-    isDocumentArchetype,
     normalizeLiveDocumentationConfig,
     type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
-import { parseBoard } from "@live-documentation/engine/live-docs/board";
-import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
-import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { readEstateGraph, readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
-import { HISTORY_DIRECTORY, HISTORY_FILE, type HistoryHead } from "@live-documentation/engine/live-docs/history/format";
-import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
-import { firstStepForWindow, type HistorySelection } from "@live-documentation/engine/live-docs/history/window";
-import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
-import { memoryByteRangeSource, openHistoryPack, windowHistoryPack } from "@live-documentation/stored-form/history";
+import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 
 import type { ExplorerAssets } from "./buildAssets";
-import { bundleRelatedDocs } from "./bundledMarkdownScanner";
-import { portablePath, type BundledBoard, type StaticExplorerData } from "./staticExplorerData";
+import { accountLines, gatherPublishedCopy, type ExportedHistory, type PublishedCopy, type PublishedCopyAccount } from "./publishedCopy";
+import { sanitizeFolderLabel } from "./rootName";
+import type { StaticExplorerData } from "./staticExplorerData";
 
 /** The name of the binary history companion the bundle carries beside `explorer-data.json`. */
 const BUNDLED_HISTORY_FILE = "explorer-history.fpk";
@@ -38,9 +36,6 @@ const BUNDLED_HISTORY_FILE = "explorer-history.fpk";
 /** Retired legacy JSON history filenames cleaned up on every build. */
 const LEGACY_HISTORY_FILE = "explorer-history.json";
 const LEGACY_WORDS_DIRECTORY = "explorer-history-words";
-
-/** How much of the history an export carries: none of it, or the part a selection names. */
-export type ExportedHistory = { rule: "none" } | HistorySelection;
 
 // Lazy import to keep esbuild out of the initial module graph; a dynamic import names its file as Node resolves it.
 const withExplorerAssetsModule = async () => (await import("./buildAssets.js")).withExplorerAssets;
@@ -52,6 +47,9 @@ export interface BuildStaticExplorerOptions {
 
     /** Pre-derived Live Docs graph (for example decoded from a stored-form `.fpk` scan). When given, skips reading markdown Live Docs from disk. */
     graph?: LiveDocGraph;
+
+    /** Short 8-character tag naming the scan when `graph` was decoded by the caller; `gatherPublishedCopy` supplies it otherwise. */
+    scanHash?: string;
 
     /** Output directory for the static bundle. */
     outputDir: string;
@@ -95,16 +93,6 @@ export interface BuildStaticExplorerOptions {
     logger?: Pick<Console, "log" | "error">;
 }
 
-/** Keep the board's relative address intact. Each From path starts at the board's own directory. */
-export async function readBundledBoard(boardPath: string, root: string): Promise<BundledBoard> {
-    const absolute = path.resolve(root, boardPath);
-    const relative = path.relative(root, absolute).split(path.sep).join("/");
-    if (!portablePath(relative)) {
-        throw new Error(`Board "${boardPath}" is outside the workspace or has no portable relative path. Use --workspace to name the folder containing the board and its files.`);
-    }
-    return { path: relative, text: await fs.readFile(absolute, "utf8") };
-}
-
 /** Outcome of {@link buildStaticExplorer}, including file paths and size statistics. */
 export interface BuildStaticExplorerResult {
     /** Path to the output directory. */
@@ -123,6 +111,9 @@ export interface BuildStaticExplorerResult {
         /** How many commits the carried history holds; absent when the bundle carries none. */
         historyCommits?: number;
     };
+
+    /** What the bundle carries from the workspace, and what was not read for it. */
+    account: PublishedCopyAccount;
 }
 
 /**
@@ -151,62 +142,41 @@ export async function buildStaticExplorer(
     logger.log(workspaceRoot ? `Building static explorer for ${workspaceRoot}...` : "Building static explorer from graph...");
     await fs.mkdir(outputDir, { recursive: true });
 
-    let board: StaticExplorerData["board"];
-    if (boardPath) {
-        const root = options.boardRoot ?? workspaceRoot;
-        if (!root && !path.isAbsolute(boardPath)) {
-            throw new Error(`Cannot resolve relative board path "${boardPath}" without a workspaceRoot.`);
-        }
-        board = await readBundledBoard(boardPath, root ?? path.dirname(boardPath));
+    // Everything read from the workspace is read here, once. A build that is refused leaves no earlier build's history
+    // standing in the output folder beside whatever else is there.
+    let copy: PublishedCopy;
+    try {
+        copy = await gatherPublishedCopy({ workspaceRoot, config, graph: providedGraph, boardPath, boardRoot: options.boardRoot, history, documents: true });
+    } catch (error) {
+        await pruneLegacyBundledHistory(outputDir);
+        await fs.rm(path.join(outputDir, BUNDLED_HISTORY_FILE), { force: true });
+        throw error;
     }
-
-    let graph: LiveDocGraph;
-    if (providedGraph) {
-        graph = providedGraph;
-    } else {
-        logger.log("Reading the graph...");
-        graph = await readGraph(workspaceRoot!, config, board, logger);
-    }
+    const { graph, board, bundledMarkdown, bundledMarkdownTree, relatedDocLinks, account } = copy;
     const files = Object.values(graph.files);
     const edgeCount = files.reduce((count, file) => count + file.outbound.length, 0);
     logger.log(`Graph: ${files.length} files, ${edgeCount} edges`);
-
-    // Bundle raw Markdown prose for every first-class scanned document in the graph (not excluded by `bundleExclude`)
-    // plus any remaining linked documents outside the graph (legacy `Cited By` or authored links to excluded docs).
-    let bundledMarkdown: Record<string, string> = {};
-    let bundledMarkdownTree: StaticExplorerData["bundledMarkdownTree"];
-    let relatedDocLinks: NonNullable<StaticExplorerData["relatedDocLinks"]> = [];
-    if (workspaceRoot) {
-        logger.log("Reading workspace documents and linked documentation...");
-        const documentPaths = files
-            .filter(file => isDocumentArchetype(file) && !excluded(file.codePath, config.bundleExclude))
-            .map(file => file.codePath);
-        const links = files.flatMap(file => [
-            ...(isDocumentArchetype(file)
-                ? []
-                : relatedDocsOf(file, config.bundleExclude).map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cites" as const }))),
-            ...(file.citedBy ?? [])
-                .filter(targetPath => !fileAt(graph.files, targetPath) && !excluded(targetPath, config.bundleExclude))
-                .map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cited-by" as const }))
-        ]);
-        ({ bundledMarkdown, bundledMarkdownTree, relatedDocLinks } = await bundleRelatedDocs({
-            links,
-            documentPaths,
-            workspaceRoot,
-            logger
-        }));
+    for (const line of accountLines(account, workspaceRoot !== undefined)) {
+        if (line.startsWith("Not read: ")) logger.error(line);
+        else logger.log(line);
     }
 
     const bundledMarkdownCount = Object.keys(bundledMarkdown).length;
+    const isSingleRootScan = workspaceRoot !== undefined
+        && account.scans.length <= 1
+        && (account.scans[0]?.folder ?? "") === "";
+    const folderName = isSingleRootScan ? sanitizeFolderLabel(path.basename(path.resolve(workspaceRoot))) : "";
+    const scanHash = copy.scanHash ?? options.scanHash;
     const staticData: StaticExplorerData = {
         graph,
+        ...(scanHash ? { scanHash } : {}),
+        ...(folderName ? { folderName } : {}),
         bundledMarkdown: bundledMarkdownCount > 0 ? bundledMarkdown : undefined,
         bundledMarkdownTree: bundledMarkdownCount > 0 ? bundledMarkdownTree : undefined,
         relatedDocLinks: relatedDocLinks.length > 0 ? relatedDocLinks : undefined
     };
     if (board) {
         staticData.board = board;
-        logger.log(`Board: ${board.path}`);
     }
     if (config.sampleRoots.length > 0) {
         staticData.sampleRoots = [...config.sampleRoots];
@@ -215,18 +185,16 @@ export async function buildStaticExplorer(
         staticData.blankScannerHref = blankScannerHref;
     }
 
+    await pruneLegacyBundledHistory(outputDir);
+    const historyTarget = path.join(outputDir, BUNDLED_HISTORY_FILE);
     let carried: HistoryHead | undefined;
-    if (workspaceRoot) {
-        carried = await writeHistory(workspaceRoot, config, outputDir, history, logger);
-    } else {
-        if (history !== undefined && history.rule !== "none") {
-            throw new Error("Cannot export history without a workspaceRoot.");
-        }
-        await pruneLegacyBundledHistory(outputDir);
-        await fs.rm(path.join(outputDir, BUNDLED_HISTORY_FILE), { force: true });
-    }
-    if (carried) {
+    if (copy.history) {
+        const size = await copy.history.writeTo(historyTarget);
+        carried = copy.history.head as unknown as HistoryHead;
+        logger.log(`Wrote ${historyTarget} (${carried.commits} commits, ${formatBytes(size)})`);
         staticData.history = { file: BUNDLED_HISTORY_FILE, head: carried };
+    } else {
+        await fs.rm(historyTarget, { force: true });
     }
 
     const dataFile = path.join(outputDir, "explorer-data.json");
@@ -268,7 +236,8 @@ export async function buildStaticExplorer(
             bundledMarkdownCount,
             bundleSizeBytes: bundleSize,
             ...(carried ? { historyCommits: carried.commits } : {})
-        }
+        },
+        account
     };
 }
 
@@ -276,77 +245,6 @@ export async function buildStaticExplorer(
 async function pruneLegacyBundledHistory(outputDir: string): Promise<void> {
     await fs.rm(path.join(outputDir, LEGACY_WORDS_DIRECTORY), { recursive: true, force: true });
     await fs.rm(path.join(outputDir, LEGACY_HISTORY_FILE), { force: true });
-}
-
-/**
- * Writes the part of `<root>/history/history.fpk` the export carries beside `explorer-data.json` as
- * `explorer-history.fpk` (copied verbatim for `all`, or re-based via `windowHistoryPack` for a window), and removes
- * stale history files when this build carries none.
- */
-async function writeHistory(
-    workspaceRoot: string,
-    config: LiveDocumentationConfig,
-    outputDir: string,
-    asked: ExportedHistory | undefined,
-    logger: Pick<Console, "log" | "error">
-): Promise<HistoryHead | undefined> {
-    const target = path.join(outputDir, BUNDLED_HISTORY_FILE);
-    const source = path.join(workspaceRoot, config.root, HISTORY_DIRECTORY, HISTORY_FILE);
-    await pruneLegacyBundledHistory(outputDir);
-
-    const hasSource = await fs.access(source).then(() => true, (error: NodeJS.ErrnoException) => {
-        if (error.code === "ENOENT") return false;
-        throw error;
-    });
-    const selection: ExportedHistory = asked ?? (hasSource ? { rule: "all" } : { rule: "none" });
-    if (selection.rule === "none") {
-        await fs.rm(target, { force: true });
-        return undefined;
-    }
-    const where = path.relative(workspaceRoot, source).split(path.sep).join("/");
-    if (!hasSource) {
-        throw new Error(`the export asks for history, and there is none at ${where}; run \`npm run live-documentation:history\` first`);
-    }
-
-    return withNodeHistoryPack(source, async (reader) => {
-        if (selection.rule === "all") {
-            await fs.copyFile(source, target);
-            const stat = await fs.stat(target);
-            logger.log(`Wrote ${target} (${reader.head.commits} commits, ${formatBytes(stat.size)})`);
-            return reader.head as unknown as HistoryHead;
-        }
-        const startStep = firstStepForWindow(reader.commits, selection);
-        const windowed = await windowHistoryPack(reader, startStep, selection);
-        if (!windowed.ok) {
-            throw new Error(`Cannot window ${where}: ${windowed.reason}`);
-        }
-        await fs.writeFile(target, windowed.value);
-        const reopened = await openHistoryPack(memoryByteRangeSource(windowed.value));
-        if (!reopened.ok) {
-            throw new Error(`Windowed ${target} failed verification: ${reopened.reason}`);
-        }
-        logger.log(`Wrote ${target} (${reopened.value.head.commits} commits, ${formatBytes(windowed.value.byteLength)})`);
-        return reopened.value.head as unknown as HistoryHead;
-    });
-}
-
-/** The workspace's graph, or, with a board, the graph of the estate its things name, one scan or several. */
-async function readGraph(workspaceRoot: string, config: LiveDocumentationConfig, board: StaticExplorerData["board"], logger: Pick<Console, "log" | "error">) {
-    if (!board) {
-        return readLiveDocGraph({ workspaceRoot, config });
-    }
-    let parsed;
-    try {
-        parsed = parseBoard(board.text);
-    } catch (error) {
-        throw error instanceof LiveDocSyntaxError ? new Error(`${board.path}: ${error.message}`) : error;
-    }
-    const reading = await readEstateGraph({ workspaceRoot, config, board: parsed, boardPath: board.path });
-    logger.log(`Scans: ${reading.scans.map((scan) => scan || "the workspace root").join(", ") || "none"}`);
-    for (const issue of reading.issues) {
-        logger.error(issue);
-    }
-    return reading.graph;
 }
 
 function formatBytes(bytes: number): string {

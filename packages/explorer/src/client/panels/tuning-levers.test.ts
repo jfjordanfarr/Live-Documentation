@@ -47,7 +47,8 @@ describe("tuning help", () => {
     // Door Pull (3D Layout -> Forces) joined on 2026-12-07 to tune exterior doorway outward tug live (75).
     // Text Resistance, Control Resistance, and Name Growth left on 2026-12-11 with Pure-GPU Monotonic 2D Zoom (72).
     // Structure Lines left on 2026-12-15 when the unified Show Connections toolbar toggle replaced it across all views (71).
-    expect(ids.length).toBe(71);
+    // Frame left on 2026-12-16 when the single-frame shell retired the sidebar (70).
+    expect(ids.length).toBe(70);
     expect(Object.keys(TUNING_HELP).sort()).toEqual([...ids].sort());
   });
 
@@ -77,7 +78,7 @@ function settingOf(id: string, defaults: TuningConfig): { group: keyof TuningCon
   const camel = (name: string): string => name.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());
   if (rest.startsWith("force-")) return { group: "forceGraph", key: camel(rest.slice("force-".length)) };
   if (rest.startsWith("history-")) return { group: "history", key: camel(rest.slice("history-".length)) };
-  if (rest === "palette" || rest === "marbles" || rest === "frame") return { group: "appearance", key: rest };
+  if (rest === "palette" || rest === "marbles") return { group: "appearance", key: rest };
   if (rest === "while-moving") return { group: "appearance", key: "whileMoving" };
   const key = camel(rest);
   const groups = (["bezier", "localMap"] as const).filter(group => key in defaults[group]);
@@ -104,7 +105,7 @@ describe("the template's initial tuning values", () => {
   it("equal the defaults in getDefaultTuning for every control", () => {
     const defaults = getDefaultTuning();
     const ids = templateControlIds();
-    expect(ids.length).toBe(71);
+    expect(ids.length).toBe(70);
     for (const id of ids) {
       const { group, key } = settingOf(id, defaults);
       const expected = (defaults[group] as unknown as Record<string, unknown>)[key];

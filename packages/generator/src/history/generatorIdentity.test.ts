@@ -114,12 +114,14 @@ function historyModules(): string[] {
 /**
  * Whether a module does something on a summary's behalf that its imports into the summarizing process cannot show: it
  * starts a process, which is how the summarizing process is started and given its task and environment, or it
- * implements the version control, which writes the commit's tree the process reads.
+ * implements the version control, which writes the commit's tree the process reads. Asking how a folder's files stand
+ * against its last commit (`filesAgainstLastCommit`, since 2026-12-16 in place of `git status`) has git started on the
+ * module's behalf, and counts.
  */
 function actsForASummary(text: string): boolean {
   return (
     /["'](?:node:)?(?:child_process|worker_threads)["']/u.test(text) ||
-    /(?<![.\w$])(?:execFileAsync|execFile|execFileSync|spawn|spawnSync|fork|exec|execSync|historyGit|spawnHistoryGit)\s*\(/u.test(text) ||
+    /(?<![.\w$])(?:execFileAsync|execFile|execFileSync|spawn|spawnSync|fork|exec|execSync|historyGit|spawnHistoryGit|filesAgainstLastCommit)\s*\(/u.test(text) ||
     /\bimplements\s+VersionControl\b/u.test(text)
   );
 }
@@ -132,7 +134,7 @@ const ACTING_UNKEYED: Record<string, string> = {
   "packages/generator/src/history/generatorIdentity.ts": "computes the key itself; its git calls read this tool's checkout, never a commit's tree",
   // Since 2026-11-20, in place of writing the head's whole tree for the check.
   "packages/generator/src/history/headCheck.ts":
-    "checks whether the working tree is clean at the head for the check at the head, after every summary is made; nothing it reads reaches a summary"
+    "checks whether the working tree stands as committed for the check at the head, after every summary is made; nothing it reads reaches a summary"
 };
 
 /** The names of an interface's members, read by the TypeScript parser. */

@@ -68,18 +68,19 @@ describe("the estate's named paths", () => {
     const client = gateway + "#PaymentHub";
     const byName = query(client, target);
     expect(byName).toMatchObject({ status: 0, kind: "symbol-path", direction: "outbound",
-      hops: [{ from: { codePath: gateway, symbol: "PaymentHub" }, to: { codePath: hub, symbol: address } }] });
+      from: { address: client, kind: "row", path: gateway }, to: { address: target, kind: "row", path: hub },
+      hops: [{ from: { address: client, kind: "row", path: gateway }, to: { address: target, kind: "row", path: hub } }] });
     expect(query(client, `${hub}#symbol-nettcphubonpremexample8731paymenthub`).hops).toEqual(byName.hops);
     expect(query(target, client)).toMatchObject({ status: 0, kind: "symbol-path", direction: "inbound",
       hops: [{ from: byName.hops[0].to, to: byName.hops[0].from }] });
-    expect(query(target, client, "--direction", "outbound")).toMatchObject({ status: 1, kind: "symbol-not-found" });
+    expect(query(target, client, "--direction", "outbound")).toMatchObject({ status: 4, kind: "symbol-not-found", verdict: "no-path" });
   }, 60_000);
 
-  it("keeps a file route separate from the setting or staging row it cannot prove", () => {
+  it("keeps a file route separate from the setting or staging row it cannot confirm", () => {
     const setting = gateway + "#Gateway.Environment";
     const staging = hub + "#PaymentService.Consumer.Staging";
-    for (const [from, to, unproved] of [[setting, hub, "from"], [hub, setting, "to"], [gateway, staging, "to"], [staging, gateway, "from"]]) {
-      expect(query(from, to)).toMatchObject({ status: 1, kind: "symbol-not-found", unproved: [unproved], filePath: { length: 1 } });
+    for (const [from, to, unconfirmed] of [[setting, hub, "from"], [hub, setting, "to"], [gateway, staging, "to"], [staging, gateway, "from"]]) {
+      expect(query(from, to)).toMatchObject({ status: 2, kind: "symbol-not-found", verdict: "found-files", unconfirmed: [unconfirmed], filePath: { length: 1 } });
     }
   }, 60_000);
 
@@ -92,15 +93,15 @@ describe("the estate's named paths", () => {
     const exact = query(post, request);
     expect(exact.hops[0].references).toMatchObject([{ from: "symbol-post", kind: "parameter", parameter: "request" }]);
     const backwards = query(request, post, "--direction", "both");
-    expect(backwards).toMatchObject({ status: 0, kind: "dual-direction-symbol", forward: { found: false },
-      reverse: { found: true, direction: "inbound", hops: [{ references: exact.hops[0].references }] } });
-    expect(query(controller + "#Get", request)).toMatchObject({ status: 1, unproved: ["from"] });
+    expect(backwards).toMatchObject({ status: 0, kind: "dual-direction-symbol", verdict: "found-rows", forward: { found: false },
+      reverse: { found: true, verdict: "found-rows", direction: "inbound", hops: [{ references: exact.hops[0].references }] } });
+    expect(query(controller + "#Get", request)).toMatchObject({ status: 2, verdict: "found-files", unconfirmed: ["from"] });
   }, 60_000);
 
   it("follows the interface PaymentHub implements, and refuses to assign its file's other import to the class", () => {
     const payment = "Hub/PaymentHub.cs#PaymentHub";
-    expect(query(payment, "Contracts/IPaymentHub.cs#IPaymentHub")).toMatchObject({ status: 0, kind: "symbol-path", length: 1 });
-    expect(query(payment, "Contracts/IPaymentService.cs#IPaymentService")).toMatchObject({ status: 1, kind: "symbol-not-found",
-      unproved: ["from"], filePath: { length: 1 } });
+    expect(query(payment, "Contracts/IPaymentHub.cs#IPaymentHub")).toMatchObject({ status: 0, kind: "symbol-path", verdict: "found-rows", length: 1 });
+    expect(query(payment, "Contracts/IPaymentService.cs#IPaymentService")).toMatchObject({ status: 2, kind: "symbol-not-found",
+      verdict: "found-files", unconfirmed: ["from"], filePath: { length: 1 } });
   }, 60_000);
 });

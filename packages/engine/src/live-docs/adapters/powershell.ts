@@ -138,6 +138,8 @@ interface FunctionFact {
   declared:  string[];
   /** Whether it stands at the file's own level, inside no function and no script block, where whoever loads the file sees it. */
   fileScope: boolean;
+  /** The functions it is declared inside ({@link holderOf}); empty when none is. */
+  holder:    string;
 }
 
 /** A class or an enum as the file defines it. */
@@ -709,6 +711,20 @@ function inNestedScope(node: SyntaxNode): boolean {
     if (current.type === "function_statement" || current.type === "script_block_expression" || current.type === "ERROR") return true;
   }
   return false;
+}
+
+/**
+ * The names of the functions a function is declared inside, outermost first and joined by `.`: what tells a helper
+ * defined inside `Invoke-A` from one of the same name inside `Invoke-B`. A script block has no name, so two functions
+ * of one name in two blocks of a test file are held by the same thing and stay a group.
+ */
+function holderOf(node: SyntaxNode): string {
+  const names: string[] = [];
+  for (let current = node.parent; current; current = current.parent) {
+    const name = current.type === "function_statement" ? current.namedChildren.find((child) => child.type === "function_name")?.text : undefined;
+    if (name) names.unshift(name);
+  }
+  return names.join(".");
 }
 
 /** A variable's one assignment: the value, the function or script block it stands in (none at the file's own level), and where it starts. */
@@ -1591,7 +1607,8 @@ async function extractFacts(content: string): Promise<FileFacts> {
         character: node.startPosition.column + 1,
         help:      helpOf(node, comments, content),
         declared:  declaredParameters(node),
-        fileScope: !inNestedScope(node)
+        fileScope: !inNestedScope(node),
+        holder:    holderOf(node)
       });
     }
     for (const node of types) {
@@ -1791,7 +1808,7 @@ function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
   const patterns  = facts.exports?.map(wildcard);
   const published = patterns ? facts.functions.filter((fact) => patterns.some((pattern) => pattern.test(fact.name))) : facts.functions;
   const placed    = [
-    ...published.map((fact) => ({ fact, entry: { name: fact.name, kind: "function", location: { line: fact.line, character: fact.character }, documentation: toDocumentation(fact) } })),
+    ...published.map((fact) => ({ fact, entry: { name: fact.name, kind: "function", location: { line: fact.line, character: fact.character }, documentation: toDocumentation(fact), owner: fact.holder } })),
     ...facts.types.map((fact) => ({ fact, entry: { name: fact.name, kind: fact.kind, location: { line: fact.line, character: fact.character } } }))
   ];
   return placed

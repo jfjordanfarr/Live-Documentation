@@ -40,7 +40,6 @@ export const TUNING_HELP: Readonly<Record<string, string>> = {
   "tuning-move-ms":                   "How long the picture takes to move to a new arrangement; zero jumps.",
   "tuning-palette":                   "The colours the page is drawn in: semantic palettes where each colour means one thing in every view.",
   "tuning-marbles":                   "Draws each file as glass of its kind, veined by the files that use it and by the files it uses, each in its role colour.",
-  "tuning-frame":                     "What frames the map: the sidebar, or a breadcrumb above it with the key and this Tuning opened from below.",
   "tuning-arrival":                   "How a new subject is framed: reading size and then its neighbours; reading size; or its neighbours.",
   "tuning-direction-marks":           "Arrows on each 2D wire: along, from what is offered to what uses it; against, the other way, a trial, not our rule.",
   "tuning-way-down":                  "What a way down from the World Map brings: a thing's folder alone, or the files that carry what was asked there.",

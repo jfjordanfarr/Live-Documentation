@@ -2,9 +2,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { linkCode, linkOf } from "./link-state";
 
 const folder = "tests/integration/programs";
 const manifest = `${folder}/rosetta-manifest.json`;
@@ -34,11 +33,11 @@ test("Connected group opens all and only the connected programs around the manif
     await expect.poll(async () => new Set((await visible(view)).map(n => n.id))).toEqual(connected);
     const wires = (await renderedLinks(view)).filter(w => w.visible && w.opacity > 0 && (w.source === manifest || w.target === manifest));
     expect(new Set(wires.map(w => w.source === manifest ? w.target : w.source))).toEqual(direct);
-    expect(currentSnapshot(view)).toMatchObject({ connectedGroup: true, selectedNodeId: manifest });
+    expect(linkOf(view)).toMatchObject({ group: true, subject: manifest });
   };
 
   await observeGraph(page);
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "3d", spatialLayout: "flow", selectedNodeId: manifest })}`);
+  await page.goto(`/?s=${linkCode({ start: "room", room: "flow", subject: manifest })}`);
   await settled(page);
   const local = await visible(page);
   expect(local.map(n => n.id).sort()).toEqual([`shell:${folder}`, manifest]);
@@ -72,7 +71,7 @@ test("Connected group opens all and only the connected programs around the manif
     await checkGroup(recipient);
     await recipient.getByRole("button", { name: "Whole", exact: true }).click();
     await expect(group(recipient)).toBeDisabled();
-    expect(currentSnapshot(recipient).connectedGroup).toBeFalsy();
+    expect(linkOf(recipient).group).toBeFalsy();
   } finally {
     await recipient.close();
   }

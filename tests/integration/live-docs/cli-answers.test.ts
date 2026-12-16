@@ -14,7 +14,10 @@ import * as path from "node:path";
 import { afterAll, beforeAll, describe, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
+import { addressOfRow, formatAddress, parseAddress, resolveAddress, rowsWithoutAddress } from "../../../packages/engine/src/live-docs/address";
+import { readLiveDocGraph } from "../../../packages/engine/src/live-docs/graphFiles";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
+import { readThing } from "../../../scripts/live-documentation/inspect/resolve";
 import { NOT_FIXTURE } from "../../../scripts/oracle/fixture";
 
 const repoRoot = path.resolve(__dirname, "..", "..", "..");
@@ -99,21 +102,23 @@ describe("live-documentation:inspect, a route between two files", () => {
     assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from Portal\/Pages\/Default\.aspx to Database\/SqlServer\/dbo\.Payment\.sql, 11 hop\(s\): each file uses the next\.\n {2}1\. Portal\/Pages\/Default\.aspx uses Portal\/Scripts\/portal\.js\n/u);
   });
 
-  it("kept to one way by --direction, says in one line that none runs and gives the command for the way back, which answers", () => {
+  it("kept to one way by --direction, says in one line that none runs, exits 4, and gives the command for the way back, which answers, then what was not read", () => {
     const result = cli("inspect.ts", estate, ["--from", "Database/SqlServer/dbo.Payment.sql", "--to", "Portal/Pages/Default.aspx", "--direction", "outbound"]);
-    assert.strictEqual(result.status, 1);
+    assert.strictEqual(result.status, 4);
     assert.strictEqual(result.stdout,
-      "No path runs from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx (outbound); one runs the other way, 11 hop(s): npm run live-documentation:inspect -- --from Portal/Pages/Default.aspx --to Database/SqlServer/dbo.Payment.sql\n");
-    const offered = result.stdout.slice(result.stdout.indexOf("-- ") + 3).trim().split(" ");
+      "No path found from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx (outbound); one runs the other way, 11 hop(s): npm run live-documentation:inspect -- --from Portal/Pages/Default.aspx --to Database/SqlServer/dbo.Payment.sql\n"
+      // The table uses nothing, so the walk outward from it had one file to pass through, and that file was read whole.
+      + "Nothing reported unread on the 1 file a path could pass through.\n");
+    const offered = result.stdout.split("\n")[0].slice(result.stdout.indexOf("-- ") + 3).trim().split(" ");
     const back = cli("inspect.ts", estate, offered);
     assert.strictEqual(back.status, 0, back.stderr);
     assert.match(back.stdout, /^Path from Portal\/Pages\/Default\.aspx to Database\/SqlServer\/dbo\.Payment\.sql, 11 hop\(s\): each file uses the next\./u);
   });
 
-  it("says in one line that none runs either way when none does", () => {
+  it("says in one line that none runs either way and exits 4 when none does, then what was not read", () => {
     const result = cli("inspect.ts", estate, ["--from", "Estate.sln", "--to", "Hub/ServiceRouting.cs"]);
-    assert.strictEqual(result.status, 1);
-    assert.strictEqual(result.stdout, "No path runs between Estate.sln and Hub/ServiceRouting.cs, either way.\n");
+    assert.strictEqual(result.status, 4);
+    assert.strictEqual(result.stdout, "No path found between Estate.sln and Hub/ServiceRouting.cs, either way.\nNothing reported unread on the 7 files a path could pass through.\n");
   });
 });
 
@@ -180,7 +185,12 @@ describe("live-documentation:inspect, an author's documentation reference", () =
     assert.deepStrictEqual(reached.reached.map((way) => way.files.length), [0, 0]);
     for (const to of namedFiles) {
       const route = cli("inspect.ts", names, ["--from", "App/Documented.cs", "--to", to]);
-      assert.strictEqual(route.stdout, `No path runs between App/Documented.cs and ${to}, either way.\n`, to);
+      assert.strictEqual(route.status, 4, to);
+      // The answer's sentence, then the one line that says what was not read where a path could have run.
+      const [answer, notRead, ...rest] = route.stdout.split("\n");
+      assert.strictEqual(answer, `No path found between App/Documented.cs and ${to}, either way.`, to);
+      assert.match(notRead, /^Nothing reported unread on the \d+ files? a path could pass through\.$/u, to);
+      assert.deepStrictEqual(rest, [""], to);
     }
   });
 });
@@ -252,13 +262,13 @@ describe("live-documentation:inspect, two ends that share files", () => {
     assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from src\/Pay\/p\.ts to src\/a\.ts, 1 hop\(s\): each file uses the next; asked from src\/Pay\/ to src\/ without src\/Pay\/\.\n/u);
   });
 
-  it("is no path when the two ends are the same, a directory or a file", () => {
+  it("is no path and exits 1 when the two ends are the same, a directory or a file", () => {
     for (const [end, label] of [["src", "src/"], ["src/a.ts", "src/a.ts"]]) {
       const result = cli("inspect.ts", nested, ["--from", end, "--to", end]);
       assert.strictEqual(result.status, 1);
-      assert.strictEqual(result.stdout, `No path runs between ${label} and ${label}: the two ends are the same.\n`);
-      const json = JSON.parse(cli("inspect.ts", nested, ["--from", end, "--to", end, "--json"]).stdout) as { kind: string; asked: { narrowed: string } };
-      assert.deepStrictEqual([json.kind, json.asked.narrowed], ["not-found", "same"]);
+      assert.strictEqual(result.stdout, `No path found between ${label} and ${label}: the two ends are the same.\n`);
+      const json = JSON.parse(cli("inspect.ts", nested, ["--from", end, "--to", end, "--json"]).stdout) as { kind: string; verdict: string; asked: { narrowed: string } };
+      assert.deepStrictEqual([json.kind, json.verdict, json.asked.narrowed], ["not-found", "no-path", "same"]);
     }
   });
 
@@ -267,11 +277,11 @@ describe("live-documentation:inspect, two ends that share files", () => {
     assert.strictEqual(json.asked.from, "src/Pay/");
   });
 
-  it("is no path from a symbol to itself, nor from a symbol to its own file", () => {
+  it("is no path and exits 1 from a symbol to itself, or from a symbol to its own file", () => {
     for (const to of ["src/a.ts#a", "src/a.ts"]) {
       const result = cli("inspect.ts", nested, ["--from", "src/a.ts#a", "--to", to]);
       assert.strictEqual(result.status, 1, to);
-      assert.strictEqual(result.stdout, `No symbol path found from src/a.ts#a to ${to} (both).\n`);
+      assert.strictEqual(result.stdout, `No path found from src/a.ts#a to ${to} (both).\n`);
     }
   });
 });
@@ -279,17 +289,18 @@ describe("live-documentation:inspect, two ends that share files", () => {
 describe("live-documentation:inspect, both ways between two directories", () => {
   // The engine review's second pass, 2026-11-22: a way that finds nothing says what that walk tested and no more, the
   // ends named by their paths as asked; the JSON has a path's shape: what was asked, and the files that answered.
-  it("says of the reverse walk only that no file of --to uses a file of --from, and names the directories as asked", () => {
+  it("says of the reverse walk only that no scanned reference leads from --to to --from, and names the directories as asked", () => {
     const result = cli("inspect.ts", estate, ["--from", "PaymentService", "--to", "Contracts", "--direction", "both"]);
     assert.strictEqual(result.status, 0, result.stderr);
     const text = result.stdout.replace(/ \[[^\]]+\]/g, "");
     assert.ok(text.startsWith("Dual-direction search from PaymentService/ to Contracts/:\n"), text);
-    assert.ok(text.includes("  REVERSE PATH (inbound): No path found.\n    No file of Contracts/ uses a file of PaymentService/, directly or through other files.\n"), text);
+    assert.ok(text.includes("  REVERSE PATH (inbound): No path found.\n    No scanned reference leads from Contracts/ to PaymentService/.\n"), text);
     const json = JSON.parse(cli("inspect.ts", estate, ["--from", "PaymentService", "--to", "Contracts", "--direction", "both", "--json"]).stdout) as {
-      asked: unknown; forward: { found: boolean; each: string; from: { codePath: string }; to: { codePath: string } }; reverse: { found: boolean };
+      verdict: string; asked: unknown; forward: { found: boolean; verdict: string; each: string; from: { codePath: string }; to: { codePath: string } }; reverse: { found: boolean; verdict: string };
     };
+    assert.strictEqual(json.verdict, "found-files");
     assert.deepStrictEqual(json.asked, { from: "PaymentService/", to: "Contracts/", narrowed: null });
-    assert.deepStrictEqual([json.forward.found, json.forward.each, json.forward.from.codePath.startsWith("PaymentService/"), json.forward.to.codePath.startsWith("Contracts/"), json.reverse.found], [true, "uses", true, true, false]);
+    assert.deepStrictEqual([json.forward.found, json.forward.verdict, json.forward.each, json.forward.from.codePath.startsWith("PaymentService/"), json.forward.to.codePath.startsWith("Contracts/"), json.reverse.found, json.reverse.verdict], [true, "found-files", "uses", true, true, false, "no-path"]);
   });
 
   it("gives a one-way path's JSON the same asked ends", () => {
@@ -311,6 +322,186 @@ describe("live-documentation:inspect, the scan root as an end", () => {
       assert.strictEqual(json.length, 1, typed);
     }
     const same = cli("inspect.ts", estate, ["--from", ".", "--to", "./"]);
-    assert.strictEqual(same.stdout, "No path runs between ./ and ./: the two ends are the same.\n");
+    assert.strictEqual(same.status, 1);
+    assert.strictEqual(same.stdout, "No path found between ./ and ./: the two ends are the same.\n");
+  });
+});
+
+describe("live-documentation:inspect, symbols that share a name, by their addresses", () => {
+  // Two overloads of Get, told apart by their parameter types: the first returns Money, the second Label.
+  let shop = "";
+  beforeAll(async () => {
+    shop = fs.mkdtempSync(path.join(os.tmpdir(), "cli-answers-shop-"));
+    folders.push(shop);
+    const files: Record<string, string> = {
+      "src/Types.cs": "namespace Shop\n{\n    public class Money { }\n    public class Label { }\n}\n",
+      "src/Store.cs": "namespace Shop\n{\n    public class Store\n    {\n        public Money Get(int id) => null;\n        public Label Get(string name) => null;\n        public int Count => 0;\n    }\n}\n",
+      "src/Till.cs": "namespace Shop\n{\n    public class Till\n    {\n        private readonly Store store = new Store();\n        public Money Total() => store.Get(1);\n    }\n}\n"
+    };
+    for (const [file, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(shop, file)), { recursive: true });
+      fs.writeFileSync(path.join(shop, file), text);
+    }
+    await generateLiveDocs({ workspaceRoot: shop, config: normalizeLiveDocumentationConfig({}),
+      logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
+  });
+
+  it("answers for the overload an address names, and prints that address, never its place among the overloads", () => {
+    const first = cli("inspect.ts", shop, ["--from", "src/Store.cs#Get(int)", "--to", "src/Types.cs#Money"]);
+    assert.strictEqual(first.status, 0, first.stderr);
+    assert.strictEqual(first.stdout, "Symbol path from src/Store.cs#Get(int) to src/Types.cs#Money (1 hop(s), outbound).\n  1. src/Store.cs#Get(int) uses src/Types.cs#Money\n");
+    // The other overload returns Label: for Money only the files join, and the answer says so with exit 2.
+    const second = cli("inspect.ts", shop, ["--from", "src/Store.cs#Get(string)", "--to", "src/Types.cs#Money"]);
+    assert.strictEqual(second.status, 2, second.stderr);
+    assert.match(second.stdout, /^File path only from src\/Store\.cs#Get\(string\) to src\/Types\.cs#Money \(1 hop\(s\), outbound\)\./u);
+    assert.doesNotMatch(first.stdout + second.stdout, /overload/u);
+    // The heading this scan gave the second overload is still taken when typed, and the answer names it by its address.
+    const headed = cli("inspect.ts", shop, ["--from", "src/Store.cs#Get (method overload 2)", "--to", "src/Types.cs#Label"]);
+    assert.strictEqual(headed.status, 0, headed.stderr);
+    assert.match(headed.stdout, /^Symbol path from src\/Store\.cs#Get\(string\) to src\/Types\.cs#Label/u);
+  });
+
+  it("names every end by its address in JSON, and gives the way back as a command a shell takes whole", () => {
+    const found = cli("inspect.ts", shop, ["--from", "src/Store.cs#Get(int)", "--to", "src/Types.cs#Money", "--json"]);
+    const answer = JSON.parse(found.stdout) as { from: unknown; to: unknown; hops: Array<{ from: unknown; to: unknown }> };
+    const get = { address: "src/Store.cs#Get(int)", kind: "row", path: "src/Store.cs" };
+    const money = { address: "src/Types.cs#Money", kind: "row", path: "src/Types.cs" };
+    assert.deepStrictEqual([answer.from, answer.to], [get, money]);
+    assert.deepStrictEqual(answer.hops.map((hop) => [hop.from, hop.to]), [[get, money]]);
+    const back = cli("inspect.ts", shop, ["--from", "src/Types.cs#Money", "--to", "src/Store.cs#Get(int)", "--direction", "outbound"]);
+    assert.strictEqual(back.status, 4, back.stderr);
+    assert.match(back.stdout, /The requested rows connect in reverse\. npm run live-documentation:inspect -- --from 'src\/Store\.cs#Get\(int\)' --to src\/Types\.cs#Money$/mu);
+  });
+
+  it("refuses a name two symbols share with each one's address, and the retired colon with the spelling to use", () => {
+    const shared = cli("inspect.ts", shop, ["--from", "src/Store.cs#Get", "--to", "src/Types.cs"]);
+    assert.strictEqual(shared.status, 1);
+    assert.match(shared.stderr, /src\/Store\.cs exposes 2 symbols named Get: Get\(int\), Get\(string\); give one in full, as src\/Store\.cs#Get\(int\)\./u);
+    const colon = cli("inspect.ts", shop, ["--from", "src/Store.cs:Count", "--to", "src/Types.cs"]);
+    assert.strictEqual(colon.status, 1);
+    assert.match(colon.stderr, /Use # to name a symbol: 'src\/Store\.cs#Count'\./u);
+    assert.strictEqual(colon.stdout, "");
+  });
+
+  it("lists with --verbose one descriptor for each symbol, each with the address that names it alone", () => {
+    const verbose = cli("inspect.ts", shop, ["--from", "src/Types.cs", "--to", "src/Store.cs", "--direction", "inbound", "--verbose", "--json"]);
+    assert.strictEqual(verbose.status, 0, verbose.stderr);
+    const answer = JSON.parse(verbose.stdout) as { to: { symbols: Array<{ name: string; address: string }> } };
+    // Until 2026-12-16 two overloads were one descriptor, with the first one's words.
+    assert.deepStrictEqual(answer.to.symbols.map((symbol) => [symbol.name, symbol.address]), [
+      ["Store", "src/Store.cs#Store"],
+      ["Get", "src/Store.cs#Get(int)"],
+      ["Get", "src/Store.cs#Get(string)"],
+      ["Count", "src/Store.cs#Count"]
+    ]);
+  });
+});
+
+describe("live-documentation:inspect --held", () => {
+  let shop = "";
+  beforeAll(async () => {
+    shop = fs.mkdtempSync(path.join(os.tmpdir(), "cli-answers-held-"));
+    folders.push(shop);
+    const files: Record<string, string> = {
+      "src/Types.cs": "namespace Shop\n{\n    public class Money { }\n    public class Label { }\n}\n",
+      "src/Store.cs": "namespace Shop\n{\n    public class Store\n    {\n        public Money Get(int id) => null;\n        public Label Get(string name) => null;\n    }\n}\n",
+      "app/Till.cs": "namespace Shop\n{\n    public class Till\n    {\n        private readonly Store store = new Store();\n        public Money Total() => store.Get(1);\n    }\n}\n"
+    };
+    for (const [file, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(shop, file)), { recursive: true });
+      fs.writeFileSync(path.join(shop, file), text);
+    }
+    await generateLiveDocs({ workspaceRoot: shop, config: normalizeLiveDocumentationConfig({}),
+      logger: { info: () => undefined, warn: () => undefined, error: (message) => { throw new Error(message); } } });
+  });
+
+  it("lists every reference among the things held, and counts for each what joins it to what is not held", () => {
+    const run = cli("inspect.ts", shop, ["--held", "src/Store.cs#Get(string)", "--held", "src/Types.cs"]);
+    assert.strictEqual(run.status, 0, run.stderr);
+    assert.strictEqual(run.stdout, [
+      "Held: 1 file and 1 symbol.",
+      "  src/Store.cs#Get(string)",
+      "  src/Types.cs",
+      "Among them: 3 references.",
+      // The file's own imports name no symbol of it: the held symbol shows them, each printed as the file.
+      "  src/Store.cs uses src/Types.cs#Label  (import: Types.Label)",
+      "  src/Store.cs uses src/Types.cs#Money  (import: Types.Money)",
+      "  src/Store.cs#Get(string) uses src/Types.cs#Label  (returns: Label)",
+      // The other overload's use of Money, and the till's two: one end of each is held, the other is not.
+      "Beyond them: 3 references to or from what is not held, in 2 files (--beyond lists them).",
+      "  src/Store.cs#Get(string): uses 0 files, is used by 0 files",
+      "  src/Types.cs: uses 0 files, is used by 2 files",
+      "Nothing reported unread on the 2 files held.",
+      ""
+    ].join("\n"));
+    const listed = cli("inspect.ts", shop, ["--held", "src/Store.cs#Get(string)", "--held", "src/Types.cs", "--beyond"]);
+    assert.match(listed.stdout, /^Beyond them: 3 references to or from what is not held, in 2 files\.\n {2}app\/Till\.cs uses src\/Types\.cs#Money {2}\(import: Types\.Money\)\n {2}app\/Till\.cs#Total uses src\/Types\.cs#Money {2}\(returns: Money\)\n {2}src\/Store\.cs#Get\(int\) uses src\/Types\.cs#Money {2}\(returns: Money\)$/mu);
+  });
+
+  it("answers for a directory with what is inside it and what crosses its edge, and for a file's internals alone", () => {
+    const folder = JSON.parse(cli("inspect.ts", shop, ["--held", "src/", "--json"]).stdout) as {
+      kind: string; held: Array<{ address: string; kind: string; files?: number; uses: unknown[]; usedBy: Array<{ file: string; references: number }> }>;
+      files: string[]; among: Array<{ from: { address: string }; to: { address: string }; kind: string }>; beyond: Array<{ from: { address: string }; held: string }>;
+    };
+    assert.strictEqual(folder.kind, "held");
+    assert.deepStrictEqual(folder.held.map((thing) => [thing.address, thing.kind, thing.files]), [["src/", "folder", 2]]);
+    assert.deepStrictEqual(folder.files, ["src/Store.cs", "src/Types.cs"]);
+    assert.deepStrictEqual(folder.among.map((line) => `${line.from.address} ${line.kind} ${line.to.address}`), [
+      "src/Store.cs import src/Types.cs#Label",
+      "src/Store.cs import src/Types.cs#Money",
+      "src/Store.cs#Get(int) returns src/Types.cs#Money",
+      "src/Store.cs#Get(string) returns src/Types.cs#Label"
+    ]);
+    assert.deepStrictEqual(folder.beyond.map((line) => [line.from.address, line.held]), [["app/Till.cs", "to"], ["app/Till.cs", "to"], ["app/Till.cs#Total", "to"]]);
+    assert.deepStrictEqual(folder.held[0].usedBy, [{ file: "app/Till.cs", references: 3 }]);
+    // A file's internals hold only what names no symbol of it: the two imports, and neither overload's own return.
+    const internals = cli("inspect.ts", shop, ["--held", "internals:src/Store.cs", "--beyond"]);
+    assert.strictEqual(internals.status, 0, internals.stderr);
+    assert.match(internals.stdout, /^Held: the internals of 1 file\.\n {2}internals:src\/Store\.cs\nAmong them: 0 references\.\nBeyond them: 2 references to or from what is not held, in 1 file\.\n {2}src\/Store\.cs uses src\/Types\.cs#Label {2}\(import: Types\.Label\)\n {2}src\/Store\.cs uses src\/Types\.cs#Money {2}\(import: Types\.Money\)\n/u);
+    assert.doesNotMatch(internals.stdout, /#Get/u);
+  });
+
+  it("refuses, in one line and with exit 1, a name the scan does not hold, a thing named twice, and other questions beside it", () => {
+    const refused = (args: string[], words: RegExp): void => {
+      const run = cli("inspect.ts", shop, args);
+      assert.strictEqual(run.status, 1, run.stdout);
+      assert.match(run.stderr, words);
+      assert.strictEqual(run.stdout, "");
+    };
+    refused(["--held", "src/Nothing.cs"], /Unable to resolve --held 'src\/Nothing\.cs'\./u);
+    refused(["--held", "src/Store.cs", "--held", "SRC\\store.cs"], /--held SRC\\store\.cs is named twice; name it once\./u);
+    refused(["--held", "src/Store.cs#Get"], /exposes 2 symbols named Get: Get\(int\), Get\(string\)/u);
+    refused(["--held", "src/Store.cs", "--from", "src/Types.cs"], /--held lists the references among the things it names/u);
+    refused(["--beyond"], /--beyond lists what joins held things to other files; name the things with --held\./u);
+  });
+});
+
+describe("every address a scan gives a row", () => {
+  it("is read back as that row, by the command line and by a link's strict reading, on the estate and the names samples", async () => {
+    const config = normalizeLiveDocumentationConfig({});
+    let read = 0;
+    for (const workspace of [estate, names]) {
+      const graph = await readLiveDocGraph({ workspaceRoot: workspace, config });
+      for (const file of Object.values(graph.files)) {
+        for (const row of file.symbols) {
+          const address = addressOfRow(file, row);
+          if (!address) continue;
+          const text = formatAddress(address);
+          // As a person pastes it at the command line.
+          const typed = readThing(text, workspace, config, graph);
+          assert.ok(typed?.kind === "row" && typed.row === row, `${text} typed`);
+          // As a link holds it: no heading, no anchor, no other case.
+          const parsed = parseAddress(text);
+          assert.ok(parsed.ok, text);
+          const linked = resolveAddress({ files: graph.files }, parsed.value, "link");
+          assert.ok(linked.outcome === "one" && linked.thing.kind === "row" && linked.thing.row === row, `${text} from a link`);
+          read += 1;
+        }
+        // Neither sample holds a row that nothing tells from another of its name.
+        assert.deepStrictEqual(rowsWithoutAddress(file).map((row) => `${file.codePath}#${row.name}`), []);
+      }
+    }
+    // The names sample is there for its overloads, generic twins and members of one name in two types. 181 rows on 2026-12-16.
+    assert.ok(read > 150, `${read} rows read`);
   });
 });

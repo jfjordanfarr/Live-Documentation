@@ -3,8 +3,9 @@
  * Validates the workspace's compact binary stored-form scan (`<root>/scan.fpk`
  * or `--from-stored-form <file>`) via `readScan` + `graphOf`
  * (`npm run live-documentation:lint`): verifies stored-form integrity, rejects absolute
- * links in file entries/sources/citations/re-exports, and flags disconnected
- * code files while excluding `document` nodes.
+ * links in file entries/sources/citations/re-exports, flags disconnected
+ * code files while excluding `document` nodes, and counts the rows that have no
+ * address of their own.
  */
 
 import path from "node:path";
@@ -16,16 +17,21 @@ import {
   normalizeLiveDocumentationConfig,
   storedFormPath
 } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { rowsWithoutAddress } from "@live-documentation/engine/live-docs/address";
+import { symbolName } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { fileGroups } from "@live-documentation/engine/live-docs/pathfind";
 import { graphOf, type StoredFile } from "@live-documentation/stored-form";
 
 import { absoluteLinks } from "./absoluteLinks";
-import { optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
+import { isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
 import { readStoredFormFile } from "./storedFormCli";
 
 /** Maximum number of islands to display before truncating */
 const MAX_ISLAND_DISPLAY = 30;
+
+/** The most names shared by rows without an address that are listed before the rest are counted. */
+const MAX_SHARED_NAME_DISPLAY = 30;
 
 interface LintIssue {
   file: string;
@@ -95,7 +101,8 @@ function usage(): string {
     "Usage: npm run live-documentation:lint -- [options]",
     "",
     "Verifies the stored-form scan (<root>/scan.fpk or --from-stored-form <file>), checks that",
-    "every stored link is relative, and warns about disconnected code files.",
+    "every stored link is relative, warns about disconnected code files, and counts the rows that",
+    "share a name with another row of their file and have no address of their own.",
     "",
     "Options:",
     "  --workspace <path>         The folder whose scan to check (default: the nearest folder, from the current",
@@ -118,8 +125,9 @@ function validateFileLinks(file: StoredFile, issues: LintIssue[]): void {
   }
 }
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
+/** Runs the `lint` CLI with explicit arguments (callable directly or via `live-documentation scan lint`). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
+  const args = parseArgs(argv);
 
   if (args.help) {
     console.log(usage());
@@ -165,9 +173,11 @@ async function main(): Promise<void> {
     validateFileLinks(file, issues);
   }
 
+  let rows: { all: number; withoutAddress: number } | undefined;
   if (issues.length === 0) {
     const graph: LiveDocGraph = graphOf(scan);
     validateConnectivity(graph, warnings);
+    rows = countAddresses(graph, warnings);
   }
 
   if (warnings.length > 0) {
@@ -187,6 +197,43 @@ async function main(): Promise<void> {
   }
 
   console.log(`live-documentation:lint — ${scan.files.length} file(s) validated`);
+  if (rows) {
+    console.log(`live-documentation:lint — ${rows.withoutAddress} of ${rows.all} row(s) have no address of their own`);
+  }
+}
+
+/**
+ * Counts the rows that have no address of their own, by the engine's `rowsWithoutAddress`, the rule every command
+ * resolves an address by: each shares its name with another row of its file, and nothing the scan records (kind,
+ * holder, opening, parameter types) tells it from the others. Such a row can be named only with its group, so the
+ * exact count is printed on every run, and the files and names are listed as a warning. It is a fact about the
+ * scanned code or about what a reader records, not a fault of the scan: it never fails the lint.
+ */
+function countAddresses(graph: LiveDocGraph, warnings: LintWarning[]): { all: number; withoutAddress: number } {
+  let all = 0;
+  let withoutAddress = 0;
+  const shared: string[] = [];
+  for (const codePath of Object.keys(graph.files).sort()) {
+    const file = graph.files[codePath];
+    all += file.symbols.length;
+    const byName = new Map<string, number>();
+    for (const row of rowsWithoutAddress(file)) {
+      byName.set(symbolName(row), (byName.get(symbolName(row)) ?? 0) + 1);
+    }
+    for (const [name, count] of [...byName].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      withoutAddress += count;
+      shared.push(`${codePath}#${name} (${count} rows)`);
+    }
+  }
+  if (withoutAddress > 0) {
+    const remaining = shared.length - MAX_SHARED_NAME_DISPLAY;
+    const suffix = remaining > 0 ? ` ...and ${remaining} more` : "";
+    warnings.push({
+      file: "(graph)",
+      message: `${withoutAddress} row(s) have no address of their own (each shares its name with another row of its file, and nothing recorded tells them apart):\n    - ${shared.slice(0, MAX_SHARED_NAME_DISPLAY).join("\n    - ")}${suffix}`
+    });
+  }
+  return { all, withoutAddress };
 }
 
 /**
@@ -240,4 +287,6 @@ function validateConnectivity(graph: LiveDocGraph, warnings: LintWarning[]): voi
   });
 }
 
-runCommand("live-documentation:lint", main);
+if (isDirectEntry("lint.ts")) {
+  runCommand("live-documentation:lint", () => run());
+}

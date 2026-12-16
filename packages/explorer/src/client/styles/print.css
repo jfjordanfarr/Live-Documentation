@@ -16,7 +16,7 @@
         margin: 0;
         padding: 0;
         background: Canvas;
-        color-scheme: only light;
+        color-scheme: only light !important;
         height: auto;
         width: auto;
         overflow: visible;
@@ -30,6 +30,7 @@
         page: local-map;
         display: block;
         print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
         color: CanvasText;
         font-size: 12pt;
     }
@@ -37,7 +38,7 @@
     #map-print > div {
         width: 100%;
         height: 99vh;
-        padding: 9mm;
+        padding: var(--print-sheet-pad, 9mm);
         box-sizing: border-box;
         break-inside: avoid;
     }

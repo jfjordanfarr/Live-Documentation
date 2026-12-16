@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { folderAddress, linkCode } from "./link-state";
 import { FIVE_ESTATE } from "./scopes";
 import { AT_READING_SIZE, localMapStill, localMapUrl, localRetainUrl, SHELF, SHELF_HUB } from "./still-picture";
 
@@ -23,8 +23,10 @@ import { AT_READING_SIZE, localMapStill, localMapUrl, localRetainUrl, SHELF, SHE
 
 const LIVE_DOCS = "packages/engine/src/live-docs";
 const GRAPH = `${LIVE_DOCS}/graph.ts`;
-const opened = (directory: string, layout: "flow" | "structure"): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set([directory]), layout: { localMap: { directoryLayout: layout } }
+const opened = (directory: string, layout: "flow" | "structure"): string => `/?s=${linkCode({
+  start: "cards",
+  held: [folderAddress(directory)],
+  settings: { localMap: { directoryLayout: layout } }
 })}`;
 
 interface OracleRecord { renders: number; starts: number; cards: number; wires: number; differences: string[] }

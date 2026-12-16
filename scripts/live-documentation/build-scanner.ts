@@ -17,7 +17,7 @@ import * as path from "node:path";
 import { buildScannerHtml } from "@live-documentation/explorer/shared/scannerBuilder";
 import { readScan } from "@live-documentation/stored-form";
 
-import { optionValue, runCommand, typedPath, UsageError } from "./cli";
+import { isDirectEntry, optionValue, runCommand, typedPath, UsageError } from "./cli";
 
 interface CliOptions {
   help: boolean;
@@ -71,8 +71,9 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-async function main(): Promise<void> {
-  const options = parseArgs(process.argv.slice(2));
+/** Runs the standalone HTML scanner builder CLI (callable directly or via `live-documentation pack --blank`). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
+  const options = parseArgs(argv);
   if (options.help) {
     console.log(usage());
     return;
@@ -130,4 +131,6 @@ async function main(): Promise<void> {
   console.log(`CSP script hash: sha256-${result.scriptHash}`);
 }
 
-runCommand("live-documentation:scanner", main);
+if (isDirectEntry("build-scanner.ts")) {
+  runCommand("live-documentation:scanner", () => run());
+}

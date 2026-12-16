@@ -1,17 +1,15 @@
 /** A colleague comparing what a payment stores and what posting returns needs the same card rows on arrival. */
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { currentSnapshot } from "./search-bar";
+import { folderAddress, linkCode, linkOf } from "./link-state";
 import { localMapStill } from "./still-picture";
 
 const directory = "PaymentService/Data";
-const folded = compressSnapshot({ ...DEFAULT_SNAPSHOT, localLayout: "flow", openDirectories: new Set([directory]) });
-const both = compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  localLayout: "flow",
-  openDirectories: new Set([directory]),
-  expandedCards: new Map([[`${directory}/Payment.cs`, "all"], [`${directory}/PostPaymentRow.cs`, "all"]])
+const folded = linkCode({ cards: "flow", held: [folderAddress(directory)] });
+const both = linkCode({
+  cards: "flow",
+  held: [folderAddress(directory)],
+  rowsShown: { [`${directory}/Payment.cs`]: "all", [`${directory}/PostPaymentRow.cs`]: "all" }
 });
 const folder = `/samples/estate/?s=${folded}`;
 const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${directory}/${file}.cs"]`);
@@ -39,7 +37,7 @@ async function paste(page: Page, code: string): Promise<void> {
   await expect(page.locator(".share-popover")).toBeHidden();
 }
 
-test("both opened cards travel without layout settings, and an address omitting those choices folds them", async ({ page }) => {
+test("both opened cards travel when arrangement is included, and omitting arrangement folds them", async ({ page }) => {
   await page.goto(folder);
   await card(page, "Payment").waitFor();
   const historyLength = await page.evaluate(() => history.length);
@@ -55,11 +53,17 @@ test("both opened cards travel without layout settings, and an address omitting 
   };
   await compare();
   await page.locator("#share-view-btn").click();
-  await page.getByLabel("Include layout settings").uncheck();
+  const includeArrangement = page.getByLabel("Include how I arranged it");
+  await expect(includeArrangement).toBeChecked();
   const link = await page.getByLabel("Share link", { exact: true }).inputValue();
   const code = await page.getByLabel("View code", { exact: true }).inputValue();
+  await includeArrangement.uncheck();
+  const questionOnly = await page.getByLabel("Share link", { exact: true }).inputValue();
   await page.goto(link);
   await compare();
+  await page.goto(questionOnly);
+  expect(await symbols(page, "Payment")).toEqual([]);
+  expect(await symbols(page, "PostPaymentRow")).toEqual([]);
   await paste(page, `ld:${folded}`);
   expect(await symbols(page, "Payment")).toEqual([]);
   expect(await symbols(page, "PostPaymentRow")).toEqual([]);
@@ -86,7 +90,7 @@ test("Connected survives reopening in 3D and returning to the card, even after B
   expect(await symbols(page, "Payment")).toEqual(["Payment"]);
   await page.getByRole("button", { name: `Close ${directory}`, exact: true }).click();
   await expect(card(page, "Payment")).toHaveCount(0);
-  expect(currentSnapshot(page).expandedCards?.size ?? 0).toBe(0);
+  expect(linkOf(page).rowsShown?.size ?? 0).toBe(0);
   await page.goBack();
   expect(await symbols(page, "Payment")).toEqual(["Payment"]);
 });

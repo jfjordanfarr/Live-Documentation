@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { linkOf } from "./link-state";
 import { arriveAtReadingSize, AT_READING_SIZE, dragBy, LOCAL_MAP, localMapSettled, panIntoView } from "./still-picture";
 
 /** These journeys inspect reading-size controls, cycle menus, and phone reading frames rather than pull-back arrival. */
@@ -75,7 +75,7 @@ test("a growing pin header keeps a previously visible acted-on title below its n
   await expect.poll(async () => (await subject.locator(".node-title").boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator("#view-map").boundingBox())!.y);
   const after = (await subject.locator(".node-title").boundingBox())!;
   expect(after.x).toBeCloseTo(before.x, 0);
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s")!)?.pinSet.entries).toEqual([{ nodeId: payment, symbol: "*" }]);
+  expect(linkOf(page)?.pins).toEqual([payment]);
 });
 
 test("relationship counts name connected files and follow one without acquiring pins", async ({ page }) => {
@@ -95,7 +95,7 @@ test("relationship counts name connected files and follow one without acquiring 
   await menu.getByRole("menuitem", { name: /^App\.config/u }).click();
   await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", config);
   await localMapSettled(page);
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s")!)?.pinSet.entries).toEqual([]);
+  expect(linkOf(page)?.pins).toEqual([]);
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
   await page.goBack();
   await expect(page.locator(".node-card.local-focus")).toHaveAttribute("data-id", payment);
@@ -179,7 +179,7 @@ test.describe("phone reading", () => {
     const motion = await page.evaluate(() => Reflect.get(window, "relationshipReturn") as { samples: number; outside: Array<{ x: number; y: number }> });
     expect(motion.samples).toBeGreaterThan(10);
     expect(motion.outside.length, `First offscreen subject: ${JSON.stringify(motion.outside[0])}`).toBe(0);
-    expect(decompressSnapshot(new URL(page.url()).searchParams.get("s")!)?.pinSet.entries).toEqual([]);
+    expect(linkOf(page)?.pins).toEqual([]);
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
   });
 
@@ -218,7 +218,7 @@ test.describe("phone reading", () => {
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
-    expect(decompressSnapshot(new URL(page.url()).searchParams.get("s")!)?.pinSet.entries).toEqual([]);
+    expect(linkOf(page)?.pins).toEqual([]);
     // What the release of a touch does: the browser sends its own mouse press for the touch to the point the finger
     // lifted from, and the menu, opened under the finger, now stands there. That press lands on the menu's own ground
     // beside its first item. Until 2026-11-22 the browser's default for it took the focus from the menu, which hears
@@ -329,7 +329,7 @@ test.describe("phone reading", () => {
     const controls = (await page.locator(".perspective-controls").boundingBox())!;
     expect(frame.y + frame.height).toBeLessThanOrEqual(controls.y);
     const post = subject.locator('.symbol-row[data-symbol="Post"] .symbol-label');
-    const stateBefore = decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
+    const stateBefore = linkOf(page);
     const touch = await page.context().newCDPSession(page);
     for (let attempt = 0; attempt < 12; attempt++) {
       const box = (await post.boundingBox())!;
@@ -361,10 +361,10 @@ test.describe("phone reading", () => {
       const r = element.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       return hit === element || (hit !== null && element.contains(hit));
     })).toBe(true);
-    const stateAfter = decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-    expect(stateAfter?.selectedNodeId).toEqual(stateBefore?.selectedNodeId);
-    expect(stateAfter?.pinSet).toEqual(stateBefore?.pinSet);
-    expect(stateAfter?.reading).toEqual(stateBefore?.reading);
+    const stateAfter = linkOf(page);
+    expect(stateAfter?.subject).toEqual(stateBefore?.subject);
+    expect(stateAfter?.pins).toEqual(stateBefore?.pins);
+    expect(stateAfter?.described).toEqual(stateBefore?.described);
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
   });
 });

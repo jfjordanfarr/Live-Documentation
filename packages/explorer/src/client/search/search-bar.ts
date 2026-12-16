@@ -68,6 +68,39 @@ export function recognizeSharedViewInput(
   return extractCompressedFromInput(raw, validate);
 }
 
+/** True when a keyboard event targets a text-entry control where `/` belongs to the field. */
+function isEditableTarget(target: EventTarget | null | undefined): boolean {
+  if (!target || typeof target !== "object") return false;
+  const element = target as { tagName?: string; isContentEditable?: boolean; closest?: (selector: string) => unknown };
+  const tag = element.tagName?.toUpperCase();
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (element.isContentEditable) return true;
+  if (typeof element.closest === "function" && element.closest('[contenteditable]:not([contenteditable="false"])')) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a keyboard event should focus the Explorer search field: `Ctrl+K` / `⌘K` anywhere (case-insensitive for
+ * Caps Lock), or `/` outside editable controls. `Ctrl+P` / `⌘P` is intentionally left free for native browser Print.
+ */
+export function isSearchShortcut(event: {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  target?: EventTarget | null;
+}): boolean {
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k") {
+    return true;
+  }
+  if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key === "/" && !isEditableTarget(event.target)) {
+    return true;
+  }
+  return false;
+}
+
 /**
  *
  */
@@ -303,15 +336,13 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
     if (event.detail === 0) destination.focus();
   });
 
-  // Ctrl+P, the Explorer's search shortcut since the dialog it replaced, goes to the first field; on a Mac, ⌘P. The hint
-  // and the field's `aria-keyshortcuts` name the platform's key, though either key works everywhere.
+  // Ctrl+K (⌘K on Apple systems) and `/` outside text fields focus the subject search field; Ctrl+P stays free for native Print.
   const mac = isApple();
-  subjectInput.setAttribute("aria-keyshortcuts", mac ? "Meta+P" : "Control+P");
+  subjectInput.setAttribute("aria-keyshortcuts", mac ? "Meta+K /" : "Control+K /");
   const hint = subjectInput.parentElement?.querySelector(".search-shortcut");
-  if (hint && mac) hint.textContent = "⌘P";
+  if (hint) hint.textContent = mac ? "⌘K" : "Ctrl+K";
   document.addEventListener("keydown", event => {
-    // Compared without regard to case: with Caps Lock on the key is "P", and the browser's Print took it (2026-11-19).
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "p") {
+    if (isSearchShortcut(event)) {
       event.preventDefault();
       subject.focus();
     }

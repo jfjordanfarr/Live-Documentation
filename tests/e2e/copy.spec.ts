@@ -3,9 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { copyFixture } from "../../scripts/oracle/fixture";
 import { observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
+import { type LinkAsk, linkCode } from "./link-state";
 import { arriveAtReadingSize, localMapStill, localRetainUrl } from "./still-picture";
 
 /**
@@ -262,10 +262,12 @@ test("on a page opened from disk, under its policy, Ctrl+C on a card copies its 
 });
 
 /** `types.ts` pinned in 3D, in this layout (default wrappers draw directory bubbles alongside file spheres). */
-const spatialPicture = (layout: "structure" | "flow"): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: layout, selectedNodeId: "packages/explorer/src/shared/types.ts",
-  pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] }
-} as UrlStateSnapshot)}`;
+const spatialPicture = (layout: "structure" | "flow"): string => `/?s=${linkCode({
+  start: "room",
+  room: layout,
+  subject: "packages/explorer/src/shared/types.ts",
+  held: ["packages/explorer/src/shared/types.ts"]
+} as LinkAsk)}`;
 
 async function openSpatial(page: Page, layout: "structure" | "flow"): Promise<void> {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

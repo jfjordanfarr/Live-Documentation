@@ -1,11 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { ArrivalFraming, CameraFraming, StepFraming } from "../../packages/explorer/src/client/types";
 import { ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S } from "../../packages/explorer/src/client/views/localView/camera-intent";
 import { framePadding } from "../../packages/explorer/src/client/views/localView/layout-measure";
+import { linkCode, rowAddress } from "./link-state";
 import { choose } from "./search-bar";
+import { parkPointer } from "./shell-nav";
 import { askEveryCard, AT_READING_SIZE, EVERY_CARD, loadGraph, localMapSettled, panIntoView } from "./still-picture";
 
 /**
@@ -376,9 +377,9 @@ test("the default arrival waits on the subject and a neighbour’s pin at readin
   await page.waitForTimeout(300);
   expect(await neighbour.evaluate(name => name.matches(":hover"))).toBe(true);
   expect(await neighbour.boundingBox()).toEqual(at);
-  // The pointer leaves for the empty map at the view's foot. The ease begins at once, with no second rest.
+  // The pointer leaves the map for the top bar. The ease begins at once, with no second rest.
   const left = await page.evaluate(() => performance.now());
-  await page.mouse.move(2, 890, { steps: 4 });
+  await parkPointer(page, 4);
   await expect.poll(() => firstBelow(page, readingK, left), { timeout: 5_000, intervals: [20] }).not.toBeNull();
   const began = (await firstBelow(page, readingK, left))!;
   expect(began - left, "the pull-back begins as soon as the pointer is off the card").toBeLessThan(500);
@@ -437,7 +438,7 @@ test("a person who moves the camera while the default arrival waits has taken it
   await still(page);
   expect(await arrivalOf(page), "the arrival ended where it stood").toBeNull();
   const taken = await cameraOf(page);
-  await page.mouse.move(2, 890, { steps: 4 });
+  await parkPointer(page, 4);
   // Longer than any rest and ease: the picture is theirs and stays where they put it.
   await page.waitForTimeout(ARRIVAL_REST_S * 1000 + 1600);
   expect(await cameraOf(page)).toEqual(taken);
@@ -477,7 +478,7 @@ test("Arrival Waits, Never and the trial of 2026-11-21: never, the pull-back goe
     if (arrivalWaits === "never") expect(held, "never: pulled back while the pointer rests on the card").toBeLessThan(readingK * 0.9);
     else {
       expect(held, "while pointed at: still at reading size").toBeCloseTo(readingK, 6);
-      await page.mouse.move(2, 890, { steps: 4 });
+      await parkPointer(page, 4);
       await expect.poll(async () => (await cameraOf(page)).k, { timeout: 10_000 }).toBeLessThan(readingK * 0.9);
     }
     await context.close();
@@ -521,8 +522,7 @@ test("where the person prefers reduced motion, Reading, Then Neighbours arrives 
 });
 
 test("a link carries Arrival: a fresh browser opens the link's choice", async ({ browser }) => {
-  const link = `${ESTATE}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: PAYMENTS, pinSet: { entries: [{ nodeId: PAYMENTS, symbol: "*" }] },
-    layout: { localMap: { arrival: "neighbours" } } })}`;
+  const link = `${ESTATE}?s=${linkCode({ subject: PAYMENTS, held: [PAYMENTS], settings: { localMap: { arrival: "neighbours" } } })}`;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   await page.goto(link);
@@ -555,8 +555,8 @@ async function visitFraming(browser: Browser, address: string, framing: CameraFr
   return { context, page };
 }
 
-const link = (base: string, pins: Array<{ nodeId: string; symbol: string }>, selected: string) =>
-  `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: selected, pinSet: { entries: pins } })}`;
+const link = (base: string, held: string[], selected: string) =>
+  `${base}?s=${linkCode({ subject: selected, held })}`;
 
 const scaleOf = (page: Page): Promise<number> => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector("#map-viewport")!).transform).a);
 
@@ -600,7 +600,7 @@ const farCellIndex = (browser: Browser): Promise<number> => farCell ??= (async (
 
 test("following, the owner's two pinned symbols are framed with their cards' names; by hand they are not", async ({ browser }) => {
   test.setTimeout(90_000);
-  const pins = [{ nodeId: ROW, symbol: "PostPaymentRow" }, { nodeId: PAYMENTS, symbol: "PostPayment" }];
+  const pins = [rowAddress(ROW, "PostPaymentRow"), rowAddress(PAYMENTS, "PostPayment")];
   const seen: Record<string, boolean> = {};
   for (const framing of ["hand", "follows"] as const) {
     const { context, page } = await visitFraming(browser, link(ESTATE, pins, PAYMENTS), framing);
@@ -688,9 +688,12 @@ test.describe("far cell framing", () => {
 test("following, the continuing search's rearrangement never zooms in and keeps both pins' names in view; by hand it does not hold them", async ({ browser }) => {
   test.setTimeout(120_000);
   const subject = "PaymentService/PaymentService.cs";
-  const pins = ["Contracts/IPaymentService.cs", subject].map(nodeId => ({ nodeId, symbol: "*" }));
+  const pins = ["Contracts/IPaymentService.cs", subject];
   for (const framing of ["hand", "follows"] as const) {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    // 1180 px wide: the map's own width when this case was written, beside the sidebar in a 1440 px window. The map
+    // now takes the whole window (2026-12-16), and at 1440 the two pins fit together at reading size, which the case
+    // needs them not to.
+    const context = await browser.newContext({ viewport: { width: 1180, height: 900 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 6, framing } } })
     });
@@ -700,7 +703,7 @@ test("following, the continuing search's rearrangement never zooms in and keeps 
     const first = await scaleOf(page);
     await still(page);
     const frame = await frameOf(page);
-    const names = [inside(await boxOf(page, `${card(pins[0].nodeId)} .node-title`), frame), inside(await boxOf(page, `${card(subject)} .node-title`), frame)];
+    const names = [inside(await boxOf(page, `${card(pins[0])} .node-title`), frame), inside(await boxOf(page, `${card(subject)} .node-title`), frame)];
     if (framing === "follows") {
       expect(await scaleOf(page), "the search's re-frame never zooms in").toBeLessThanOrEqual(first + 1e-6);
       expect(names, "both pins' names held").toEqual([true, true]);
@@ -714,7 +717,7 @@ test("following, pins that cannot all be framed leave the oldest out, always fra
   test.setTimeout(90_000);
   const files = ["packages/engine/src/live-docs/graph.ts", "scripts/live-documentation/visualize-static.ts", "packages/explorer/src/client/index.ts",
     "packages/engine/src/live-docs/history/sequence.ts", SUBJECT];
-  const pins = files.map(nodeId => ({ nodeId, symbol: "*" }));
+  const pins = files;
   for (const framing of ["hand", "follows"] as const) {
     const { context, page } = await visitFraming(browser, link("/", pins, SUBJECT), framing);
     const leftOut = await page.locator("#map-container").getAttribute("data-framing-left-out");
@@ -727,7 +730,7 @@ test("following, pins that cannot all be framed leave the oldest out, always fra
     }
     // The pin tray says which pins are outside the frame, in its quiet words and in the row's name.
     await page.locator(".pin-tray-toggle").click();
-    const oldest = page.locator(`.pin-tray-row[data-retained-key='${JSON.stringify(["pin", files[0], "*"])}'] .pin-tray-subject`);
+    const oldest = page.locator(`.pin-tray-row[data-held="${files[0]}"] .pin-tray-subject`);
     if (framing === "follows") await expect(oldest).toHaveAttribute("aria-label", /outside the frame$/);
     else await expect(oldest).not.toHaveAttribute("aria-label", /outside the frame/);
     await context.close();
@@ -807,7 +810,10 @@ for (const step of ["whole", "lines"] as const) {
 
 test("Step, With Its Lines: Data opened inside the estate's PaymentService is framed whole with every card its lines reach", async ({ browser }) => {
   test.setTimeout(120_000);
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  // 1020 px wide: the map's own width when this case was written, beside the sidebar in a 1280 px window. In the
+  // whole window (2026-12-16) the opened folder and what its lines reach fit without easing out, and the case had
+  // nothing to hold.
+  const context = await browser.newContext({ viewport: { width: 1020, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step: "lines" } } })
   });
@@ -884,7 +890,7 @@ test("Cut Counted: the edges past which an opened directory goes on each say how
 test("a link carries Step: a fresh browser opens the link's choice", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
-  await page.goto(`${ESTATE}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: PAYMENTS, layout: { localMap: { step: "least" } } })}`);
+  await page.goto(`${ESTATE}?s=${linkCode({ subject: PAYMENTS, settings: { localMap: { step: "least" } } })}`);
   await page.waitForSelector("#map-container .node-card.local-focus", { timeout: 20_000 });
   await expect(page.locator("#tuning-step")).toHaveValue("least");
   await context.close();
@@ -990,12 +996,10 @@ test("multi-pin link arrival frames every pinned card inside the viewport instea
   });
   const page = await context.newPage();
   // Simulate a `live-docs link --pin ...` URL with default arrival framing (no AT_READING_SIZE override) and no selectedNodeId.
-  const url = `${ESTATE}?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: null,
-    pinSet: { entries: pinnedFiles.map(nodeId => ({ nodeId, symbol: "*" })) }
+  const url = `${ESTATE}?s=${linkCode({
+    start: "cards",
+    subject: null,
+    held: [...pinnedFiles]
   })}`;
   await page.goto(url);
   await page.locator(`#map-container .node-card[data-id="${pinnedFiles[0]}"]`).waitFor({ timeout: 25_000 });

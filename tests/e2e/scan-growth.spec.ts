@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { ScanGrowth, ScanPace } from "../../packages/explorer/src/client/types";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { observeGraph, renderedBodyCarriers, renderedNodes } from "./force-graph-observation";
+import { filesHeld, linkCode, linkOf } from "./link-state";
 
 /**
  * The scan trial of the 3D Local Map (Tuning's Scan Growth, off by default; the owner's wish of 2026-11-21, to explore
@@ -15,9 +15,10 @@ import { observeGraph, renderedBodyCarriers, renderedNodes } from "./force-graph
  */
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const entry = (base: string, growth: ScanGrowth, pace: ScanPace = "measured"): string => `${base}?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
-  ...(growth === "off" ? {} : { layout: { forceGraph: { scanGrowth: growth, ...(pace === "measured" ? {} : { scanPace: pace }) } } })
+const entry = (base: string, growth: ScanGrowth, pace: ScanPace = "measured"): string => `${base}?s=${linkCode({
+  start: "room",
+  room: "flow",
+  ...(growth === "off" ? {} : { settings: { forceGraph: { scanGrowth: growth, ...(pace === "measured" ? {} : { scanPace: pace }) } } })
 })}`;
 
 interface Seen { words: string | null; scan: string | null; arrived: number | null; held: number | null; building: string | null }
@@ -45,9 +46,9 @@ async function watchScan(page: Page): Promise<void> {
 
 const scanLog = (page: Page): Promise<Seen[]> => page.evaluate(() => (window as unknown as { scanLog: Seen[] }).scanLog);
 const map = (page: Page) => page.locator("#graph-svg");
-const pins = (page: Page): string[] => decompressSnapshot(new URL(page.url()).searchParams.get("s")!).pinSet.entries.map(pin => pin.nodeId).sort();
+const pins = (page: Page): string[] => filesHeld(linkOf(page)).sort();
 
-/** The picture at rest: the spheres drawn, by id, and the sidebar's counts. */
+/** The picture at rest: the spheres drawn, by id, and the top bar's counts. */
 async function atRest(page: Page): Promise<{ ids: string[]; stats: string }> {
   await expect(map(page)).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
   return { ids: (await renderedNodes(page)).map(node => node.id).sort(), stats: (await page.locator("#stats-line").textContent()) ?? "" };

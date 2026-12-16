@@ -1,7 +1,8 @@
 /** Check that controls stay reachable as the 2D map pulls back from reading size. */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { linkCode } from "./link-state";
+import { localMapStill } from "./still-picture";
 
 const file = "PaymentService/PaymentService.cs";
 const service = `.node-card[data-id="${file}"]`;
@@ -14,7 +15,7 @@ async function openDuringPullback(page: Page, arrivalWaits?: "never" | "pointed"
   await page.clock.install({ time: new Date("2026-12-13T12:00:00Z") });
   await page.clock.pauseAt(new Date("2026-12-13T12:01:00Z"));
   const address = arrivalWaits
-    ? "s=" + compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: file, layout: { localMap: { arrivalWaits } } })
+    ? "s=" + linkCode({ subject: file, settings: { localMap: { arrivalWaits } } })
     : "view=local&node=" + file;
   await page.goto("/samples/estate/?" + address);
   await page.locator(query).waitFor();
@@ -101,16 +102,65 @@ test("leaving a neighbour revealed by Shift+Tab pulls back from the position jus
   expect(await page.locator("#map-container").getAttribute("data-arrival")).toBeNull();
 });
 
-test("a card passing under a still pointer does not stop the camera", async ({ page }) => {
+test("a card passing under a still pointer does not stop the camera", async ({ page, browser, baseURL }) => {
+  type Box = { x: number; y: number; width: number; height: number };
+  // Where the service card comes to rest, read from the same arrival left to finish in a page of its own, of the same
+  // size and storage. The point for the pointer is then found from the two ends of the card's journey, whatever the
+  // frame's width (a fixed point stopped being passed when the frame took the sidebar's room, 2026-12-16).
+  const scouting = await browser.newContext({ baseURL, viewport: page.viewportSize()!, storageState: await page.context().storageState() });
+  let rest: Box;
+  try {
+    const scout = await scouting.newPage();
+    await scout.addInitScript(() => {
+      (window as unknown as { pulledBack: Promise<void> }).pulledBack = new Promise(resolve => {
+        let eased = false;
+        const look = (): void => {
+          const arrival = document.getElementById("map-container")?.dataset.arrival;
+          if (arrival === "easing") eased = true;
+          if (eased && arrival === undefined) resolve(); else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      });
+    });
+    await scout.goto("/samples/estate/?view=local&node=" + file);
+    await scout.evaluate(() => (window as unknown as { pulledBack: Promise<void> }).pulledBack);
+    await localMapStill(scout);
+    rest = (await scout.locator(service).boundingBox())!;
+  } finally {
+    await scouting.close();
+  }
+
   await openDuringPullback(page);
-  // Empty space near the right edge at reading size. The service card passes through it and finishes farther right.
-  await page.mouse.move(1100, 240);
-  const under = () => page.locator(service).evaluate(card => card.contains(document.elementFromPoint(1100, 240)));
-  expect(await under()).toBe(false);
-  await page.clock.runFor(320);
-  expect(await under()).toBe(true);
-  await page.clock.runFor(640);
-  expect(await under()).toBe(false);
+  const start: Box = (await page.locator(service).boundingBox())!;
+  // Points on the line the card's middle travels that the card covers neither as the pull-back begins nor at rest,
+  // with eight pixels to spare: it passes over them between. Of those, one that stands on no card or control now.
+  const middle = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  const covers = (box: Box, point: { x: number; y: number }): boolean =>
+    point.x >= box.x - 8 && point.x <= box.x + box.width + 8 && point.y >= box.y - 8 && point.y <= box.y + box.height + 8;
+  const from = middle(start), to = middle(rest);
+  const between = Array.from({ length: 99 }, (_, index) => (index + 1) / 100)
+    .map(part => ({ x: Math.round(from.x + (to.x - from.x) * part), y: Math.round(from.y + (to.y - from.y) * part) }))
+    .filter(point => !covers(start, point) && !covers(rest, point));
+  const empty = await page.evaluate(points => points.map(({ x, y }) => {
+    const there = document.elementFromPoint(x, y);
+    return !!there?.closest("#view-map") && !there.closest(".node-card, .local-directory, button, a");
+  }), between);
+  const candidates = between.filter((_, index) => empty[index]);
+  expect(candidates.length, `the card travels farther than its own size, over empty map (from ${JSON.stringify(start)} to ${JSON.stringify(rest)})`).toBeGreaterThan(0);
+  const point = candidates[Math.floor(candidates.length / 2)];
+  await page.mouse.move(point.x, point.y);
+  const under = () => page.locator(service).evaluate((card, [x, y]) => card.contains(document.elementFromPoint(x, y)), [point.x, point.y]);
+  expect(await under(), "the card is not under the pointer as the pull-back begins").toBe(false);
+  // The card comes under the still pointer, and goes on from under it.
+  let passing = false;
+  for (let frame = 0; frame < 60 && !passing; frame += 1) {
+    await page.clock.runFor(32);
+    passing = await under();
+  }
+  expect(passing, "the card comes under the still pointer").toBe(true);
+  for (let frame = 0; frame < 60 && await under(); frame += 1) await page.clock.runFor(32);
+  expect(await under(), "the card goes on from under the pointer").toBe(false);
+  await page.clock.runFor(960);
   expect(await page.locator("#map-container").getAttribute("data-arrival")).toBeNull();
 });
 

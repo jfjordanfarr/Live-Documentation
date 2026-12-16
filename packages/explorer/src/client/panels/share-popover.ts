@@ -6,20 +6,34 @@
  * read-only HTML exports, `file://`/`blob:` opens, SharePoint viewers, and
  * in-page local folder scans omit the broken link section completely and lead
  * with copying and pasting view codes.
+ *
+ * Summarizes the exact outgoing link text via {@link summarizeLinkCode} before
+ * every copy, separates forwarded absent names with a reversible `"Leave them out"`
+ * / `"Include again"` toggle, offers `"Include how I arranged it"` (checked by
+ * default), and surfaces explicit Format 4 refusal messages in Open shared view.
  */
 
 import { announce as defaultAnnounce } from "../announce";
 import { COPIED_MS, writeClipboard as defaultWriteClipboard } from "../copy/clipboard";
+import { readLinkText } from "../persistence/link-format";
+import { formatLinkSummary, summarizeLinkCode, type LinkSummary } from "../persistence/link-summary";
 import { encodeViewCode, extractCompressedFromInput, isValidCompressedSnapshot } from "../persistence/view-code";
 import { CLOSE_ICON, iconButton, SHARE_ICON } from "./icon-button";
 
 export { SHARE_ICON };
 
-/** Inline validation message shown when the Open shared view input cannot be decoded or applied. */
+/** Inline validation message shown when the Open shared view input is not a valid Live Documentation link. */
 export const INVALID_SHARE_INPUT_ERROR = "That isn't a valid Live Documentation view code or link.";
+
+/** Inline error shown when decoding the exact outgoing link text fails (never offers a broken link). */
+export const FAILED_READBACK_ERROR = "Could not build a valid link for this view.";
 
 /** Concise one-line guidance shown beneath Copy view code when no shareable link exists. */
 export const OFFLINE_VIEW_CODE_HINT = "Send this code to a colleague with a copy of this map.";
+
+/** Accessible description for the `"Include how I arranged it"` toggle. */
+export const ARRANGE_TOGGLE_HELP =
+  "Includes open rows, popped folders, descriptions, connections, and layout settings. Off shares only the question and starting view.";
 
 /** Axis-aligned rectangle matching `DOMRectReadOnly` for viewport-clamped placement calculations. */
 export interface RectLike {
@@ -43,10 +57,20 @@ export interface PopoverPlacement {
   side: "below" | "above";
 }
 
+/** Options passed to `getShareValues` when regenerating the outgoing link and view code. */
+export interface ShareRequestOptions {
+  /** True to include Format 4 `look` (arrangement, open rows, popped shells, layout settings); false omits all `look`. */
+  includeLook: boolean;
+  /** True when the sender clicked `"Leave them out"` to drop forwarded names missing from this scan. */
+  omitAbsent: boolean;
+}
+
 /** Both copy fields use a single snapshot. Only a hosted page supplies a link. */
-interface ShareValues {
+export interface ShareValues {
   snapshotCode: string;
   shareLink: string | null;
+  /** Distinct link spellings from an incoming link that are absent on this scan (never echoed as raw text). */
+  absentNames?: readonly string[];
 }
 
 /** Which sections and copy values to show on this surface. */
@@ -57,6 +81,10 @@ export interface SharePopoverModel {
   shareLink: string | null;
   /** The canonical `ld:<compressed>` view code representing the current exploration state. */
   viewCode: string;
+  /** Decoded summary of the exact outgoing code, or null when readback failed. */
+  summary: LinkSummary | null;
+  /** Human summary line decoded from the exact outgoing code, or null when readback failed. */
+  summaryLine: string | null;
   /** Section heading for the view code input (`"View code"` on hosted web; `"Copy view code"` when linkless). */
   viewCodeLabel: string;
   /** Concise offline guidance when no shareable link is available; null when hosted link is shown. */
@@ -72,8 +100,8 @@ export type OpenSharedViewResult =
 
 /** Configuration for {@link createSharePopover}. */
 export interface SharePopoverOptions {
-  /** Omitting layout settings affects only the copy fields. */
-  getShareValues: (includeLayout: boolean) => ShareValues;
+  /** Produces the outgoing link & code for the requested arrangement and missing-name flags. */
+  getShareValues: (request: ShareRequestOptions) => ShareValues;
   /** Applies a validated compressed snapshot string to the Explorer; returns true when applied. */
   onApplyCode: (compressed: string) => boolean;
   /** Optional predicate validating extracted compressed snapshots; defaults to {@link isValidCompressedSnapshot}. */
@@ -108,16 +136,21 @@ export interface SharePopover {
   dispose(): void;
 }
 
-/** Lead with the portable view code whenever the page cannot offer a link. */
+/** Lead with the portable view code whenever the page cannot offer a link; verify readback on the exact code. */
 export function buildSharePopoverModel(input: ShareValues): SharePopoverModel {
   const normalizedLink = input.shareLink?.trim() || null;
   const showShareLink = normalizedLink !== null;
   const trimmedCode = input.snapshotCode.trim();
   const viewCode = trimmedCode ? encodeViewCode(trimmedCode) : "";
+  const summary = viewCode
+    ? summarizeLinkCode(viewCode, input.absentNames?.length ? { absent: input.absentNames } : undefined)
+    : null;
   return {
     showShareLink,
-    shareLink: normalizedLink,
-    viewCode,
+    shareLink: summary ? normalizedLink : null,
+    viewCode: summary ? viewCode : "",
+    summary,
+    summaryLine: summary ? formatLinkSummary(summary) : null,
     viewCodeLabel: showShareLink ? "View code" : "Copy view code",
     viewCodeHint: showShareLink ? null : OFFLINE_VIEW_CODE_HINT,
     openPlaceholder: showShareLink ? "Paste view code or link…" : "Paste a view code…"
@@ -126,20 +159,32 @@ export function buildSharePopoverModel(input: ShareValues): SharePopoverModel {
 
 /**
  * Validate pasted text from the Open shared view input and apply it via `onApplyCode`.
- * Never throws or blanks the map on malformed input; returns an inline error message instead.
+ * Distinguishes unsupported link versions / oversized / malformed Format 4 codes (returning the exact one-line
+ * refusal without echoing untrusted input) from non-link text. Never throws or blanks the map.
  */
 export function applySharedViewInput(
   raw: string,
   onApplyCode: (compressed: string) => boolean,
-  validate: (compressed: string) => boolean = isValidCompressedSnapshot
+  validate?: (compressed: string) => boolean
 ): OpenSharedViewResult {
-  const compressed = extractCompressedFromInput(raw, validate);
-  if (!compressed) {
+  const candidate = extractCompressedFromInput(raw, () => true);
+  if (!candidate) {
+    return { ok: false, error: INVALID_SHARE_INPUT_ERROR };
+  }
+  const reading = readLinkText(candidate);
+  if (!reading.ok) {
+    return {
+      ok: false,
+      error: reading.why === "not a link" ? INVALID_SHARE_INPUT_ERROR : reading.line
+    };
+  }
+  const check = validate ?? isValidCompressedSnapshot;
+  if (!check(candidate)) {
     return { ok: false, error: INVALID_SHARE_INPUT_ERROR };
   }
   try {
-    return onApplyCode(compressed)
-      ? { ok: true, compressed }
+    return onApplyCode(candidate)
+      ? { ok: true, compressed: candidate }
       : { ok: false, error: INVALID_SHARE_INPUT_ERROR };
   } catch {
     return { ok: false, error: INVALID_SHARE_INPUT_ERROR };
@@ -192,7 +237,7 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
   const host = options.container ?? document.body;
   const copyToClipboard = options.writeClipboard ?? defaultWriteClipboard;
   const notifyStatus = options.announce ?? defaultAnnounce;
-  const validateCode = options.validateCode ?? isValidCompressedSnapshot;
+  const validateCode = options.validateCode;
   const idPrefix = `share-popover-${nextPopoverId++}`;
 
   const lifetime = new AbortController();
@@ -244,6 +289,7 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     inputId: string;
     label: string;
     value: string;
+    enabled: boolean;
     primary: boolean;
     kind: "link" | "code";
     hint?: string | null;
@@ -280,16 +326,17 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
       button.setAttribute("aria-label", `Copy ${noun}`);
       button.classList.remove("is-copied");
     };
-    const setValue = (value: string): void => {
-      input.value = value;
+    const setValue = (value: string, enabled: boolean): void => {
+      input.value = enabled ? value : "";
+      button.disabled = !enabled || value.length === 0;
       reset();
     };
-    setValue(spec.value);
+    setValue(spec.value, spec.enabled);
     const triggerCopy = async (): Promise<void> => {
       clearTimeout(feedbackTimers.get(button));
       const value = input.value;
-      const copied = value.length > 0 && await copyToClipboard(value);
-      // A change to Include layout settings may have replaced both values while copying.
+      const copied = !button.disabled && value.length > 0 && await copyToClipboard(value);
+      // Toggling arrangement or missing names may have replaced both values while copying.
       if (popover.hidden || !button.isConnected || input.value !== value) return;
       button.textContent = copied ? "Copied" : "Not copied";
       button.setAttribute("aria-label", `${button.textContent} ${noun}`);
@@ -318,10 +365,16 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
 
   const renderContent = (): HTMLButtonElement => {
     clearFeedbackTimers();
-    const model = buildSharePopoverModel(options.getShareValues(true));
+    let includeLook = true;
+    let omitAbsent = false;
 
-    popover.dataset.surface = model.showShareLink ? "web" : "offline";
+    const initialRaw = options.getShareValues({ includeLook, omitAbsent });
+    const initialModel = buildSharePopoverModel(initialRaw);
+    const initialAbsentCount = initialModel.summary?.absentCount ?? initialRaw.absentNames?.length ?? 0;
 
+    popover.dataset.surface = initialModel.showShareLink ? "web" : "offline";
+
+    // Header: Title and Close alone on top (WAVE2B2-ASTRA.md §Share).
     const header = document.createElement("div");
     header.className = "share-popover-header";
     const title = document.createElement("span");
@@ -330,45 +383,130 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     const closeButton = iconButton("Close share dialog", CLOSE_ICON);
     closeButton.className = "share-popover-close";
     closeButton.addEventListener("click", () => close(true));
-    const settings = document.createElement("label");
-    settings.className = "share-popover-settings";
-    settings.title = "Use the recipient’s layout settings when off";
-    const includeLayout = document.createElement("input");
-    includeLayout.type = "checkbox";
-    includeLayout.checked = true;
-    includeLayout.setAttribute("aria-description", settings.title);
-    settings.append(includeLayout, "Include layout settings");
-    header.append(title, settings, closeButton);
+    header.append(title, closeButton);
 
-    const sections: HTMLElement[] = [header];
-    const linkSection = model.shareLink && buildCopySection({
+    // Live decoded summary strip
+    const summaryEl = document.createElement("p");
+    summaryEl.id = "share-popover-summary";
+    summaryEl.className = "share-popover-summary";
+    summaryEl.setAttribute("aria-live", "polite");
+
+    const readbackErrorEl = document.createElement("p");
+    readbackErrorEl.className = "share-popover-build-error";
+    readbackErrorEl.setAttribute("role", "alert");
+    readbackErrorEl.hidden = true;
+
+    // Separate missing-names row (kept in place after clicking Leave them out so Include again stays reachable)
+    const absentRow = document.createElement("div");
+    absentRow.id = "share-popover-absent";
+    absentRow.className = "share-popover-absent";
+    absentRow.hidden = initialAbsentCount === 0;
+    const absentText = document.createElement("span");
+    absentText.className = "share-popover-absent-text";
+    const absentToggleBtn = document.createElement("button");
+    absentToggleBtn.type = "button";
+    absentToggleBtn.className = "share-popover-absent-btn";
+    absentToggleBtn.dataset.action = "toggle-absent";
+    absentRow.append(absentText, absentToggleBtn);
+
+    // Include how I arranged it toggle (starts checked on each opening; aria-describedby replaces aria-description)
+    const arrangeWrap = document.createElement("div");
+    arrangeWrap.className = "share-popover-arrange";
+    const arrangeHelp = document.createElement("span");
+    arrangeHelp.id = `${idPrefix}-arrange-help`;
+    arrangeHelp.className = "share-popover-live";
+    arrangeHelp.textContent = ARRANGE_TOGGLE_HELP;
+    const settingsLabel = document.createElement("label");
+    settingsLabel.className = "share-popover-settings";
+    settingsLabel.title = ARRANGE_TOGGLE_HELP;
+    const includeArrange = document.createElement("input");
+    includeArrange.type = "checkbox";
+    includeArrange.checked = true;
+    includeArrange.setAttribute("aria-describedby", arrangeHelp.id);
+    settingsLabel.append(includeArrange, "Include how I arranged it");
+    arrangeWrap.append(settingsLabel, arrangeHelp);
+
+    const sections: HTMLElement[] = [header, summaryEl, readbackErrorEl, absentRow, arrangeWrap];
+
+    const linkSection = initialModel.showShareLink ? buildCopySection({
       sectionKey: "share-link",
       inputId: `${idPrefix}-link`,
       label: "Share link",
-      value: model.shareLink,
+      value: initialModel.shareLink ?? "",
+      enabled: initialModel.summary !== null,
       primary: true,
       kind: "link"
-    });
+    }) : null;
     if (linkSection) sections.push(linkSection.section);
 
     const codeSection = buildCopySection({
       sectionKey: "view-code",
       inputId: `${idPrefix}-code`,
-      label: model.viewCodeLabel,
-      value: model.viewCode,
-      primary: !model.showShareLink,
+      label: initialModel.viewCodeLabel,
+      value: initialModel.viewCode,
+      enabled: initialModel.summary !== null,
+      primary: !initialModel.showShareLink,
       kind: "code",
-      hint: model.viewCodeHint
+      hint: initialModel.viewCodeHint
     });
     sections.push(codeSection.section);
-    includeLayout.addEventListener("change", () => {
-      const updated = buildSharePopoverModel(options.getShareValues(includeLayout.checked));
+
+    const applyModel = (model: SharePopoverModel): void => {
+      const valid = model.summary !== null;
+      if (valid && model.summaryLine) {
+        summaryEl.textContent = model.summaryLine;
+        summaryEl.hidden = false;
+        readbackErrorEl.hidden = true;
+        readbackErrorEl.textContent = "";
+      } else {
+        summaryEl.textContent = "";
+        summaryEl.hidden = true;
+        readbackErrorEl.textContent = FAILED_READBACK_ERROR;
+        readbackErrorEl.hidden = false;
+      }
+
+      if (initialAbsentCount > 0) {
+        absentRow.hidden = false;
+        if (omitAbsent) {
+          absentText.textContent = `${initialAbsentCount} missing ${initialAbsentCount === 1 ? "name" : "names"} left out`;
+          absentToggleBtn.textContent = "Include again";
+          absentToggleBtn.setAttribute("aria-label", `Include ${initialAbsentCount} missing ${initialAbsentCount === 1 ? "name" : "names"} again`);
+        } else {
+          const shownCount = model.summary?.absentCount ?? initialAbsentCount;
+          absentText.textContent = `${shownCount} ${shownCount === 1 ? "name" : "names"} missing here`;
+          absentToggleBtn.textContent = "Leave them out";
+          absentToggleBtn.setAttribute("aria-label", `Leave ${shownCount} missing ${shownCount === 1 ? "name" : "names"} out`);
+        }
+      } else {
+        absentRow.hidden = true;
+      }
+
+      if (linkSection) linkSection.setValue(model.shareLink ?? "", valid);
+      codeSection.setValue(model.viewCode, valid);
+    };
+
+    const refresh = (): void => {
       clearFeedbackTimers();
-      if (linkSection) linkSection.setValue(updated.shareLink ?? "");
-      codeSection.setValue(updated.viewCode);
+      const raw = options.getShareValues({ includeLook, omitAbsent });
+      const updated = buildSharePopoverModel(raw);
+      applyModel(updated);
+      reposition();
+    };
+
+    applyModel(initialModel);
+
+    includeArrange.addEventListener("change", () => {
+      includeLook = includeArrange.checked;
+      refresh();
     });
 
-    // Open shared view section
+    absentToggleBtn.addEventListener("click", () => {
+      omitAbsent = !omitAbsent;
+      refresh();
+      announceFeedback(omitAbsent ? "Left missing names out of share link" : "Included missing names in share link");
+    });
+
+    // Open shared view section (preserved cleanly across toggle refreshes)
     const openSection = document.createElement("form");
     openSection.className = "share-popover-section share-popover-section--open";
     openSection.dataset.section = "open-shared";
@@ -386,7 +524,7 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     pasteInput.type = "text";
     pasteInput.id = `${idPrefix}-open`;
     pasteInput.className = "share-popover-input";
-    pasteInput.placeholder = model.openPlaceholder;
+    pasteInput.placeholder = initialModel.openPlaceholder;
     pasteInput.autocomplete = "off";
     pasteInput.spellcheck = false;
 
@@ -435,7 +573,8 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     sections.push(openSection, fallbackLive);
 
     popover.replaceChildren(...sections);
-    return linkSection ? linkSection.button : codeSection.button;
+    const primary = linkSection ? linkSection.button : codeSection.button;
+    return primary.disabled ? closeButton : primary;
   };
 
   const reposition = (): void => {
@@ -490,12 +629,31 @@ export function createSharePopover(options: SharePopoverOptions): SharePopover {
     }
   }, { capture: true, signal: lifetime.signal });
 
+  let pointerDownOnAnchor = false;
+
   document.addEventListener("pointerdown", event => {
+    const onAnchor = event.target instanceof Node && anchor.contains(event.target);
+    pointerDownOnAnchor = onAnchor;
     if (
       !popover.hidden &&
       event.target instanceof Node &&
       !popover.contains(event.target) &&
-      !anchor.contains(event.target)
+      !onAnchor
+    ) {
+      close(false);
+    }
+  }, { capture: true, signal: lifetime.signal });
+
+  document.addEventListener("pointerup", () => {
+    pointerDownOnAnchor = false;
+  }, { capture: true, signal: lifetime.signal });
+
+  document.addEventListener("focusin", event => {
+    if (
+      !popover.hidden &&
+      event.target instanceof Node &&
+      !popover.contains(event.target) &&
+      !(pointerDownOnAnchor && anchor.contains(event.target))
     ) {
       close(false);
     }

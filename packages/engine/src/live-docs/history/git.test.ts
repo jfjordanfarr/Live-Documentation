@@ -959,7 +959,10 @@ describe("every git call of the history command", () => {
 
   /**
    * The modules of the history command, tests aside: its two folders and its entry. A module that starts git otherwise
-   * than through `historyGit` or `spawnHistoryGit` fails here, each start allowed elsewhere named with why.
+   * than through `historyGit` or `spawnHistoryGit` fails here, each start allowed elsewhere named with why. Since
+   * 2026-12-16 git itself is started by the product's one runner (`tooling/gitRunner.ts`, whose own guard covers the
+   * whole product), so a start here is a call of the runner or of the old wrapper, and the two functions are the
+   * runner's only callers in these modules.
    */
   it("starts git only through the two functions that set what every call sets, so that a call added without them fails here", async () => {
     const root = path.resolve(__dirname, "..", "..", "..", "..", "..");
@@ -970,16 +973,24 @@ describe("every git call of the history command", () => {
     ];
     // Each module's starts of git that do not go through the two functions, by how many it may have and why.
     const allowed: Record<string, [count: number, why: string]> = {
-      "packages/engine/src/live-docs/history/git.ts": [2, "the two functions themselves"],
+      "packages/engine/src/live-docs/history/git.ts": [2, "the two functions themselves, each one call of the runner"],
       "packages/generator/src/history/summarizeChange.ts": [1, "`standingFiles` runs in the tree's environment, which the tree writer makes from what every call sets (held above)"]
     };
     const starts: Record<string, number> = {};
     for (const module of modules) {
       const text = await fs.readFile(path.join(root, module), "utf8");
-      const count = text.match(/(?<![.\w$])(?:execFileAsync|execFile|execFileSync|spawn|spawnSync|exec|execSync)\s*\(\s*["'`]git["'`]/gu)?.length ?? 0;
+      const count = (text.match(/(?<![.\w$])(?:execFileAsync|execFile|execFileSync|spawn|spawnSync|exec|execSync)\s*\(\s*["'`]git["'`]/gu)?.length ?? 0)
+        + (text.match(/(?<![.\w$])(?:runGit|runGitSync|spawnGit)\s*\(/gu)?.length ?? 0);
       if (count > 0 || module in allowed) starts[module] = count;
     }
     expect(starts).toEqual(Object.fromEntries(Object.entries(allowed).map(([module, [count]]) => [module, count])));
+    // Whether the folder stands as committed is worked out by reading its files (`gitUtils.ts`), which asks git what
+    // the commit holds on these modules' behalf: each such asking is handed what every call of the history sets.
+    const asking = (await Promise.all(modules.map(async (module) => (await fs.readFile(path.join(root, module), "utf8")).match(/(?<![.\w$])filesAgainstLastCommit\([^;]*;/gu) ?? []))).flat();
+    expect(asking.length).toBe(2);
+    for (const call of asking) {
+      expect(call).toContain("env: HISTORY_GIT_ENVIRONMENT");
+    }
   });
 
   it("never fetches from a remote, as rename detection would in a partial clone without blobs", async () => {

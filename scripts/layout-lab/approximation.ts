@@ -14,8 +14,10 @@
 import { forceSimulation, type SimulationNodeDatum } from "d3-force-3d";
 import { performance } from "node:perf_hooks";
 
+import { parseAddress } from "@live-documentation/engine/live-docs/address";
+
 import { applyLayoutSettings } from "../../packages/explorer/src/client/layout-presets";
-import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { readLinkText } from "../../packages/explorer/src/client/persistence/link-format";
 import { getDefaultFilters, getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import { fileAllowedByFilters, type ForceGraphTuning, type SpatialLayout } from "../../packages/explorer/src/client/types";
 import { spatialGraphOf, type SpatialGraphNode } from "../../packages/explorer/src/client/views/forceGraphData";
@@ -43,16 +45,35 @@ export interface SavedPicture {
  */
 export function savedPicture(data: StaticExplorerData, address: string): SavedPicture {
   const state = new URL(address).searchParams.get("s");
-  const snapshot = state ? decompressSnapshot(state) : null;
-  if (!snapshot) throw new Error("The saved address carries no state the Explorer can read.");
+  const reading = state ? readLinkText(state) : null;
+  if (!reading || !reading.ok) throw new Error("The saved address carries no state the Explorer can read.");
+  const { ask, start, look } = reading.payload;
   const graph = explorerGraphOf(data.graph);
-  const kept = new Set([...snapshot.pinSet.entries.map(pin => pin.nodeId), ...(snapshot.selectedNodeId ? [snapshot.selectedNodeId] : []),
-    ...(snapshot.destination?.kind === "file" ? [snapshot.destination.nodeId] : [])]);
+  const kept = new Set<string>();
+  const addFile = (text: string | undefined): void => {
+    if (!text || text.includes(" -> ")) return;
+    const parsed = parseAddress(text);
+    if (parsed.ok && (parsed.value.kind === "file" || parsed.value.kind === "row" || parsed.value.kind === "internals")) {
+      kept.add(parsed.value.path);
+    }
+  };
+  addFile(ask.subject);
+  for (const item of ask.held ?? []) addFile(item);
+  addFile(ask.to);
+  const hidden = new Set(ask.hidden ?? []);
+  const filters = {
+    showCode: !hidden.has("code"),
+    showTests: !hidden.has("tests"),
+    showAssets: !hidden.has("assets"),
+    showDocs: !hidden.has("docs"),
+    showUnsupported: !hidden.has("unsupported")
+  };
+  const layout: SpatialLayout = start.picture === "room" ? (start.arranged ?? "flow") : (look?.room ?? "flow");
   const picture = spatialGraphOf(graph, node => {
     if (kept.has(node.id)) return true;
-    return fileAllowedByFilters(node.archetype, snapshot.filters);
-  }, snapshot.filters.showDocs !== false ? (data.relatedDocLinks ?? []) : [], snapshot.spatialLayout);
-  return { nodes: picture.nodes, links: picture.links, tuning: applyLayoutSettings(getDefaultTuning(), snapshot.layout).forceGraph, layout: snapshot.spatialLayout };
+    return fileAllowedByFilters(node.archetype, filters);
+  }, filters.showDocs ? (data.relatedDocLinks ?? []) : [], layout);
+  return { nodes: picture.nodes, links: picture.links, tuning: applyLayoutSettings(getDefaultTuning(), look?.settings).forceGraph, layout };
 }
 
 /** A sphere of the picture with the place D3 seated it at. */

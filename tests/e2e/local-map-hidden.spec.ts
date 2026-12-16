@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { engineActivity, observeGraph, renderedNodes } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { linkOf } from "./link-state";
+import { displaySwitch, goToWorldMap, inKey } from "./shell-nav";
 import { AT_READING_SIZE, localMapSettled, localRetainUrl } from "./still-picture";
 
 /**
@@ -14,6 +15,10 @@ import { AT_READING_SIZE, localMapSettled, localRetainUrl } from "./still-pictur
  * behind Knowledge Sources and was begun anew on return, and the return drew
  * the unchanged picture again (measured 2026-10-16: 240 ms, and the search from
  * seed one).
+ *
+ * Since the single frame (2026-12-16) the Knowledge Center stands over the map and puts nothing away, and the way
+ * back from the board is Back, which draws the place again as history does. The other view a person leaves an
+ * unchanged 2D map for and returns to is the 3D room, by the strip; the board is the other view of the 3D case.
  */
 
 const FILES = [
@@ -69,7 +74,18 @@ const read = (page: Page): Promise<Reading> => page.evaluate(() => {
 /** Marks every card, so that a card drawn anew is told from one kept. */
 const mark = (page: Page): Promise<void> => page.evaluate(() => { document.querySelectorAll<HTMLElement>("#map-container .node-card").forEach(card => { card.dataset.mark = "kept"; }); });
 
-const show = async (page: Page, view: "sources" | "world" | "map"): Promise<void> => { await page.click(`.nav-item[data-view="${view}"]`); };
+/** Shows the 3D room in the 2D map's place. */
+async function showRoom(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(page.locator("#view-graph")).toHaveClass(/active/);
+  await expect(page.locator("#view-map")).not.toHaveClass(/active/);
+}
+
+/** Shows the 2D map again. */
+async function showCards(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "2D", exact: true }).click();
+  await expect(page.locator("#view-map")).toHaveClass(/active/);
+}
 
 test("the search pauses while another view is shown, and a return to the unchanged picture keeps it and resumes the search", async ({ page }) => {
   // The search runs to its end after the return, so its subject is the estate sample, whose search does not grow with
@@ -81,16 +97,14 @@ test("the search pauses while another view is shown, and a return to the unchang
   const started = await read(page);
   expect(started.status, "the search is still running when the view is switched").toBe("running");
   await mark(page);
-  await show(page, "sources");
-  await expect(page.locator("#view-sources")).toHaveClass(/active/);
+  await showRoom(page);
   const away = await read(page);
   await page.waitForTimeout(800);
   const later = await read(page);
   expect(later.tried, "no start is tried while the map is not shown").toBe(away.tried);
   expect(later.status).toBe("running");
 
-  await show(page, "map");
-  await expect(page.locator("#view-map")).toHaveClass(/active/);
+  await showCards(page);
   const back = await read(page);
   expect(back.marked, "the picture is the one that stood before: every card kept its element").toBe(back.cards);
   expect(back.next, "the search goes on from the seed after the last tried, not from the first").toBeGreaterThanOrEqual(away.next);
@@ -103,14 +117,12 @@ test("the search pauses while another view is shown, and a return to the unchang
 test("a change made while another view is shown is drawn when the map is shown again", async ({ page }) => {
   await open(page);
   await mark(page);
-  await show(page, "sources");
-  await expect(page.locator("#view-sources")).toHaveClass(/active/);
+  await showRoom(page);
   // The tests filter is a picture input: the map is told, and owes the render until it is shown.
-  await page.click("#filter-toggle-tests");
+  await inKey(page, () => displaySwitch(page, "tests").click());
   await page.waitForTimeout(300);
   expect((await read(page)).marked, "nothing is drawn while the map is hidden").toBeGreaterThan(0);
-  await show(page, "map");
-  await expect(page.locator("#view-map")).toHaveClass(/active/);
+  await showCards(page);
   const back = await read(page);
   expect(back.marked, "the owed render drew the cards anew").toBe(0);
   expect(back.cards).toBeGreaterThan(0);
@@ -136,7 +148,7 @@ test("the search pauses while the page is hidden and resumes when it is visible 
   await expect.poll(tried, { message: "the search went on once the page was visible", timeout: 15_000 }).toBeGreaterThan(hidden.tried);
 });
 
-test("pinning from the reader in Knowledge Sources keeps hidden 3D paused and appears when the map returns", async ({ page }) => {
+test("pinning from the reader on the board keeps the hidden 3D paused, and the pin appears when the map returns", async ({ page }) => {
   const subject = "Portal/Services/GatewayClient.cs";
   await observeGraph(page);
   await page.goto(`/samples/estate/?view=local&mode=3d&node=${encodeURIComponent(subject)}`);
@@ -148,9 +160,9 @@ test("pinning from the reader in Knowledge Sources keeps hidden 3D paused and ap
   await page.getByRole("button", { name: "More actions for GatewayClient.cs", exact: true }).click();
   await page.getByRole("menuitem", { name: "Inspect GatewayClient.cs", exact: true }).click();
   await expect(page.locator("#detail-panel.visible")).toContainText(subject);
-  await show(page, "sources");
-  await expect(page.locator("#view-sources")).toHaveClass(/active/);
-  expect(currentSnapshot(page)).toMatchObject({ view: "sources", perspective: "3d", pinSet: { entries: [] } });
+  await goToWorldMap(page);
+  await expect(page.locator("#detail-panel.visible"), "the reader stays open over the board").toContainText(subject);
+  expect(linkOf(page)).toMatchObject({ place: "world", picture: "room", pins: [] });
 
   // Let a frame already queued when the view changed finish, then establish a paused baseline.
   await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); });
@@ -160,18 +172,20 @@ test("pinning from the reader in Knowledge Sources keeps hidden 3D paused and ap
   expect((await engineActivity(page)).frames, "the hidden renderer is already paused").toBe(paused.frames);
 
   await page.locator("#detail-panel").getByRole("button", { name: "Pin file", exact: true }).click();
-  const pins = { entries: [{ nodeId: subject, symbol: "*" }] };
-  expect(currentSnapshot(page)).toMatchObject({ view: "sources", perspective: "3d", selectedNodeId: subject, pinSet: pins });
+  const pins = [subject];
+  expect(linkOf(page)).toMatchObject({ place: "world", picture: "room", subject, pins });
   await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); });
   const afterPin = await engineActivity(page);
   await page.waitForTimeout(400);
   expect((await engineActivity(page)).frames, "reader retention must not resume hidden WebGL rendering").toBe(afterPin.frames);
   expect(afterPin.frames, "the hidden picture needs no render for the pin").toBe(paused.frames);
 
-  await show(page, "map");
+  // The way from the board to the map with what is held: the reader's own Centre on the file it shows. (Back would
+  // return to the entry before the pin, and the pin tray stands on the Local Map alone.)
+  await page.locator("#detail-panel").getByRole("button", { name: "Centre on GatewayClient.cs", exact: true }).click();
   await expect(page.locator("#view-graph")).toHaveClass(/active/);
   await expect.poll(async () => (await engineActivity(page)).frames).toBeGreaterThan(afterPin.frames);
-  expect(currentSnapshot(page)).toMatchObject({ view: "map", perspective: "3d", selectedNodeId: subject, pinSet: pins });
+  expect(linkOf(page)).toMatchObject({ place: "map", picture: "room", subject, pins });
   await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
   await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === subject)?.opacity ?? 0).toBeGreaterThan(.7);
   // The pinned subject's picture is its own two hops; the frontier's spheres are present and dimmed (.3), the rest full (2026-10-31).

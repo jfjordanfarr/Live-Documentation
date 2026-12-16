@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../persistence/compressed-url-state";
+import { packLink } from "../persistence/link-format";
 import { encodeViewCode } from "../persistence/view-code";
-import { recognizeSharedViewInput } from "./search-bar";
+import { isSearchShortcut, recognizeSharedViewInput } from "./search-bar";
 
-const sampleCompressed = compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  view: "world",
-  worldMap: { pinned: { kind: "piece", id: "explorer" }, connections: false }
+const sampleCompressed = packLink({
+  ask: { held: ["system:explorer"] },
+  start: { picture: "world" },
+  look: { connections: { world: false } }
 });
 
 describe("recognizeSharedViewInput", () => {
@@ -43,7 +43,43 @@ describe("recognizeSharedViewInput", () => {
   it("respects a custom validateSharedCode predicate", () => {
     const onlyKnown = (code: string): boolean => code === sampleCompressed;
     expect(recognizeSharedViewInput(`ld:${sampleCompressed}`, onlyKnown)).toBe(sampleCompressed);
-    const other = compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: "other.ts" });
+    const other = packLink({ ask: { subject: "other.ts" }, start: { picture: "cards" } });
     expect(recognizeSharedViewInput(`ld:${other}`, onlyKnown)).toBeNull();
+  });
+});
+
+describe("isSearchShortcut", () => {
+  const key = (overrides: Partial<{ key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; target: EventTarget | null }>) => ({
+    key: "",
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    target: null,
+    ...overrides
+  });
+
+  it("matches Ctrl+K, Meta+K (regardless of Caps Lock), and / outside editable fields", () => {
+    expect(isSearchShortcut(key({ key: "k", ctrlKey: true }))).toBe(true);
+    expect(isSearchShortcut(key({ key: "K", ctrlKey: true }))).toBe(true);
+    expect(isSearchShortcut(key({ key: "k", metaKey: true }))).toBe(true);
+    expect(isSearchShortcut(key({ key: "K", metaKey: true }))).toBe(true);
+    expect(isSearchShortcut(key({ key: "/", target: { tagName: "BODY" } as unknown as EventTarget }))).toBe(true);
+    expect(isSearchShortcut(key({ key: "/", target: { tagName: "BUTTON" } as unknown as EventTarget }))).toBe(true);
+  });
+
+  it("leaves Ctrl+P and Meta+P completely free for native browser Print", () => {
+    expect(isSearchShortcut(key({ key: "p", ctrlKey: true }))).toBe(false);
+    expect(isSearchShortcut(key({ key: "P", ctrlKey: true }))).toBe(false);
+    expect(isSearchShortcut(key({ key: "p", metaKey: true }))).toBe(false);
+    expect(isSearchShortcut(key({ key: "P", metaKey: true }))).toBe(false);
+  });
+
+  it("never steals / from inputs, textareas, selects, contenteditable elements, or modified chords", () => {
+    expect(isSearchShortcut(key({ key: "/", target: { tagName: "INPUT" } as unknown as EventTarget }))).toBe(false);
+    expect(isSearchShortcut(key({ key: "/", target: { tagName: "TEXTAREA" } as unknown as EventTarget }))).toBe(false);
+    expect(isSearchShortcut(key({ key: "/", target: { tagName: "SELECT" } as unknown as EventTarget }))).toBe(false);
+    expect(isSearchShortcut(key({ key: "/", target: { tagName: "DIV", isContentEditable: true } as unknown as EventTarget }))).toBe(false);
+    expect(isSearchShortcut(key({ key: "/", ctrlKey: true }))).toBe(false);
+    expect(isSearchShortcut(key({ key: "k", ctrlKey: true, altKey: true }))).toBe(false);
   });
 });

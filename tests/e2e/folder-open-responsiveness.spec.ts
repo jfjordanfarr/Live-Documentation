@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { folderAddress, linkCode } from "./link-state";
 import { localMapSettled, localMapStill } from "./still-picture";
 
 /**
@@ -10,12 +10,10 @@ import { localMapSettled, localMapStill } from "./still-picture";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-const openedUrl = (directory: string, layout: "flow" | "structure"): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  view: "map",
-  perspective: "2d",
-  openDirectories: new Set([directory]),
-  layout: { localMap: { directoryLayout: layout } }
+const openedUrl = (directory: string, layout: "flow" | "structure"): string => `/?s=${linkCode({
+  start: "cards",
+  held: [folderAddress(directory)],
+  settings: { localMap: { directoryLayout: layout } }
 })}`;
 
 const box = (page: Page, directory: string) =>

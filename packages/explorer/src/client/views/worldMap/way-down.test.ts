@@ -7,8 +7,10 @@ import type { WorldPiece, WorldRoad } from "./model";
 import {
   WAY_DOWN_CARDS,
   heldFiles,
+  resolveDoorAddress,
   resolveDoorSymbol,
   resolveDoorTarget,
+  resolveWindowExit,
   resolveWorldThingEntry,
   selectedWindowDoor,
   wireEndsOf,
@@ -198,6 +200,49 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
     expect(resolveDoorSymbol(controller, "GET api/payments/{paymentId}", "route")).toBe("Get");
     expect(resolveDoorSymbol(hubService, "{http://estate.example/payments/hub}IPaymentHub", "service-contract")).toBe("PaymentHub");
     expect(resolveDoorSymbol(overloaded, "POST api/send/batch", "route")).toBe("Send (method overload 2)");
+  });
+
+  it("names no row when two rows of one file serve the same door, whichever comes first in the file", () => {
+    // Two methods of one controller each serve POST api/test. Before 2026-12-16 the first in file order was taken,
+    // so reversing the two rows changed the answer from First to Second.
+    const first = symbol("First", "method", [{ name: "POST api/test", kind: "route" }]);
+    const second = symbol("Second", "method", [{ name: "POST api/test", kind: "route" }]);
+    const other = symbol("Third", "method", [{ name: "GET api/test", kind: "route" }]);
+    for (const rows of [[first, second, other], [second, first, other], [other, second, first]]) {
+      const twice = graphFile("Api/TestController.cs", rows);
+      expect(resolveDoorSymbol(twice, "POST api/test", "route")).toBeUndefined();
+      expect(resolveDoorSymbol(twice, "POST api/test")).toBeUndefined();
+      expect(resolveDoorSymbol(twice, "GET api/test", "route")).toBe("Third");
+    }
+    // The door's own kind still decides between a route and another opening of the same name.
+    const mixed = graphFile("Api/Mixed.cs", [
+      symbol("Listen", "method", [{ name: "payments", kind: "address" }]),
+      symbol("Serve", "method", [{ name: "payments", kind: "route" }])
+    ]);
+    expect(resolveDoorSymbol(mixed, "payments", "route")).toBe("Serve");
+    expect(resolveDoorSymbol(mixed, "payments", "address")).toBe("Listen");
+    expect(resolveDoorSymbol(mixed, "payments")).toBeUndefined();
+    // One serving row whose heading another row shares cannot be pinned by that heading.
+    const namesakes = graphFile("Api/Namesakes.cs", [
+      symbol("Send", "method", [{ name: "POST api/send", kind: "route" }]),
+      symbol("Send", "method")
+    ]);
+    expect(resolveDoorSymbol(namesakes, "POST api/send", "route")).toBeUndefined();
+  });
+
+  it("opens the file without a row when a door's two serving rows cannot be told apart", () => {
+    const twice = graphFile("Api/TestController.cs", [
+      symbol("First", "method", [{ name: "POST api/test", kind: "route" }]),
+      symbol("Second", "method", [{ name: "POST api/test", kind: "route" }])
+    ]);
+    const files = { ...graph.files, [twice.codePath]: twice };
+    const model = {
+      pieces: [{ name: "api", doors: [{ name: "POST api/test", kind: "route", file: twice.codePath }] }],
+      roads: []
+    } as unknown as Parameters<typeof resolveDoorTarget>[0];
+    expect(resolveDoorTarget(model, { files }, { piece: "api", role: "offers", label: "POST api/test", roads: [] })).toEqual({
+      name: "POST api/test", kind: "route", piece: "api", role: "offers", file: twice.codePath
+    });
   });
 
   it("matches standalone opening symbols (SQL procedures, config addresses) directly", () => {
@@ -402,6 +447,165 @@ describe("resolving a World Map door to its declaring symbol and file", () => {
       label: "POST api/items",
       roads: []
     })).toBeNull();
+  });
+
+  it("preserves exact POST vs GET operations through a grouped controller and never invents a row for file-only or system-only selection", () => {
+    const postDoor = {
+      pieceName: "gateway", pieceFolder: "Gateway", filePath: controller.codePath,
+      doorKey: "offers:gateway:POST api/payments", doorName: "POST api/payments", doorKind: "route", drawn: true
+    };
+    const getDoor = {
+      pieceName: "gateway", pieceFolder: "Gateway", filePath: controller.codePath,
+      doorKey: "offers:gateway:GET api/payments/{paymentId}", doorName: "GET api/payments/{paymentId}", doorKind: "route", drawn: true
+    };
+    const groupedDoors = [getDoor, postDoor];
+
+    const multiOpModel = {
+      pieces: [
+        {
+          name: "gateway", shape: "cube" as const, files: [controller.codePath], symbols: 3,
+          doors: [
+            { name: "POST api/payments", kind: "route", file: controller.codePath },
+            { name: "GET api/payments/{paymentId}", kind: "route", file: controller.codePath }
+          ],
+          standsOn: [], ghosts: [], imagined: false
+        },
+        { name: "portal", shape: "cube" as const, files: [caller.codePath], symbols: 1, doors: [], standsOn: [], ghosts: [], imagined: false }
+      ],
+      roads: [
+        {
+          id: "portal>gateway:POST api/payments:contract",
+          from: "portal", to: "gateway", kind: "call" as const,
+          door: { name: "POST api/payments", kind: "route" },
+          basis: "contract" as const, count: 1,
+          lines: [{ from: caller.codePath, to: controller.codePath, kind: "import" as const, label: "POST api/payments" }]
+        },
+        {
+          id: "portal>gateway:GET api/payments/{paymentId}:contract",
+          from: "portal", to: "gateway", kind: "call" as const,
+          door: { name: "GET api/payments/{paymentId}", kind: "route" },
+          basis: "contract" as const, count: 1,
+          lines: [{ from: caller.codePath, to: controller.codePath, kind: "import" as const, label: "GET api/payments/{paymentId}" }]
+        }
+      ]
+    };
+
+    // World -> Local: POST and GET resolve to their exact distinct operations regardless of list order.
+    expect(resolveDoorTarget(multiOpModel, graph, {
+      piece: "gateway", role: "offers", label: "POST api/payments", roads: ["portal>gateway:POST api/payments:contract"]
+    })).toEqual({
+      name: "POST api/payments", kind: "route", piece: "gateway", role: "offers", file: controller.codePath, symbol: "Post"
+    });
+    expect(resolveDoorTarget(multiOpModel, graph, {
+      piece: "gateway", role: "offers", label: "GET api/payments/{paymentId}", roads: ["portal>gateway:GET api/payments/{paymentId}:contract"]
+    })).toEqual({
+      name: "GET api/payments/{paymentId}", kind: "route", piece: "gateway", role: "offers", file: controller.codePath, symbol: "Get"
+    });
+
+    // Grouped consumer ("uses") door carrying both POST and GET stays at calling file level without inventing a row.
+    const groupedUses = resolveDoorTarget(multiOpModel, graph, {
+      piece: "portal", role: "uses", label: "to gateway",
+      roads: ["portal>gateway:POST api/payments:contract", "portal>gateway:GET api/payments/{paymentId}:contract"]
+    });
+    expect(groupedUses).toEqual({ name: "to gateway", piece: "portal", role: "uses", file: caller.codePath });
+    expect(groupedUses?.symbol).toBeUndefined();
+
+    // Local -> World exit through grouped window: POST and GET stay cleanly distinct.
+    expect(resolveWindowExit(groupedDoors, graph.files, { kind: "row", nodeId: controller.codePath, symbol: "Post" })).toEqual({
+      kind: "door", pieceName: "gateway", doorKey: postDoor.doorKey, door: postDoor
+    });
+    expect(resolveWindowExit(groupedDoors, graph.files, { kind: "row", nodeId: controller.codePath, symbol: "Get" })).toEqual({
+      kind: "door", pieceName: "gateway", doorKey: getDoor.doorKey, door: getDoor
+    });
+
+    // File-only, wildcard, Internals, or non-route class selection stays at file level and NEVER invents GET or POST.
+    expect(resolveWindowExit(groupedDoors, graph.files, { kind: "file", nodeId: controller.codePath })).toEqual({
+      kind: "file", pieceName: "gateway", filePath: controller.codePath
+    });
+    expect(resolveWindowExit(groupedDoors, graph.files, { kind: "row", nodeId: controller.codePath, symbol: "*" })).toEqual({
+      kind: "file", pieceName: "gateway", filePath: controller.codePath
+    });
+    expect(resolveWindowExit(groupedDoors, graph.files, { kind: "row", nodeId: controller.codePath, symbol: "__internals__" })).toEqual({
+      kind: "file", pieceName: "gateway", filePath: controller.codePath
+    });
+    expect(resolveWindowExit(groupedDoors, graph.files, { kind: "row", nodeId: controller.codePath, symbol: "PaymentsController" })).toEqual({
+      kind: "file", pieceName: "gateway", filePath: controller.codePath
+    });
+
+    // System-only selection stays at building level and NEVER invents a file or row.
+    expect(resolveWindowExit(groupedDoors, graph.files, { kind: "system", pieceName: "gateway" })).toEqual({
+      kind: "system", pieceName: "gateway"
+    });
+    expect(resolveWindowExit(groupedDoors, graph.files, undefined)).toBeNull();
+  });
+
+  it("preserves canonical row addresses for overloaded operations sharing one bare name", () => {
+    const overloadedRoutes = graphFile("Gateway/Controllers/OverloadedPaymentsController.cs", [
+      {
+        ...symbol("Post", "method", [{ name: "POST api/payments", kind: "route" }]),
+        reducedParameters: "(PaymentRequest)"
+      },
+      {
+        ...symbol("Post", "method", [{ name: "POST api/payments/refund", kind: "route" }]),
+        reducedParameters: "(RefundRequest)"
+      }
+    ]);
+    const files = { [overloadedRoutes.codePath]: overloadedRoutes };
+    const payDoor = {
+      pieceName: "gateway", pieceFolder: "Gateway", filePath: overloadedRoutes.codePath,
+      doorKey: "offers:gateway:POST api/payments", doorName: "POST api/payments", doorKind: "route", drawn: true
+    };
+    const refundDoor = {
+      pieceName: "gateway", pieceFolder: "Gateway", filePath: overloadedRoutes.codePath,
+      doorKey: "offers:gateway:POST api/payments/refund", doorName: "POST api/payments/refund", doorKind: "route", drawn: true
+    };
+
+    const payAddr = resolveDoorAddress(overloadedRoutes, "POST api/payments", "route");
+    const refundAddr = resolveDoorAddress(overloadedRoutes, "POST api/payments/refund", "route");
+    expect(payAddr).toBeDefined();
+    expect(refundAddr).toBeDefined();
+    expect(payAddr).not.toEqual(refundAddr);
+    expect(payAddr?.kind).toBe("row");
+    expect(refundAddr?.kind).toBe("row");
+
+    if (payAddr?.kind === "row" && refundAddr?.kind === "row") {
+      expect(selectedWindowDoor([refundDoor, payDoor], files, { nodeId: overloadedRoutes.codePath, symbol: payAddr.row })).toBe(payDoor);
+      expect(selectedWindowDoor([payDoor, refundDoor], files, { nodeId: overloadedRoutes.codePath, symbol: refundAddr.row })).toBe(refundDoor);
+    }
+    // Ambiguous bare name "Post" never guesses between the two overloads.
+    expect(selectedWindowDoor([payDoor, refundDoor], files, { nodeId: overloadedRoutes.codePath, symbol: "Post" })).toBeUndefined();
+    // Empty door name never invents a row.
+    expect(resolveDoorAddress(overloadedRoutes, "", "route")).toBeUndefined();
+  });
+
+  it("refuses road-order bias when multiple roads on one door disagree on opening kind", () => {
+    const mixed = graphFile("Api/Mixed.cs", [
+      symbol("Listen", "method", [{ name: "payments", kind: "address" }]),
+      symbol("Serve", "method", [{ name: "payments", kind: "route" }])
+    ]);
+    const callerFile = graphFile("Web/Client.cs", []);
+    const mixedGraph = { files: { [mixed.codePath]: mixed, [callerFile.codePath]: callerFile } };
+    const roadA = {
+      id: "web>api:payments:contract", from: "web", to: "api", kind: "call" as const,
+      door: { name: "payments", kind: "route" }, basis: "contract" as const, count: 1,
+      lines: [{ from: callerFile.codePath, to: mixed.codePath, kind: "import" as const, label: "payments" }]
+    };
+    const roadB = {
+      id: "web>api:payments:configuration", from: "web", to: "api", kind: "call" as const,
+      door: { name: "payments", kind: "address" }, basis: "configuration" as const, count: 1,
+      lines: [{ from: callerFile.codePath, to: mixed.codePath, kind: "import" as const, label: "payments" }]
+    };
+    const modelForward = { pieces: [], roads: [roadA, roadB] };
+    const modelReversed = { pieces: [], roads: [roadB, roadA] };
+    const descriptor = { piece: "api", role: "offers" as const, label: "payments", roads: [roadA.id, roadB.id] };
+
+    // Conflicting kinds must not pick Serve or Listen depending on road order: stays at file level.
+    expect(resolveDoorTarget(modelForward, mixedGraph, descriptor)).toEqual({
+      name: "payments", piece: "api", role: "offers", file: mixed.codePath
+    });
+    expect(resolveDoorTarget(modelReversed, mixedGraph, { ...descriptor, roads: [roadB.id, roadA.id] })).toEqual({
+      name: "payments", piece: "api", role: "offers", file: mixed.codePath
+    });
   });
 });
 

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { commitsOf as commitsFromPack } from "./history-fixture";
+import { type LinkAsk, linkCode, linkOf } from "./link-state";
 import { localMapSettled } from "./still-picture";
 
 /**
@@ -20,13 +20,12 @@ const BASE = "/samples/history/";
 const MAIN = "src/app/main.ts";
 const HUGE = "lib/huge.ts";
 
-const at = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `${BASE}?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  perspective: "2d",
-  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
+const at = (extra: LinkAsk = {}): string => `${BASE}?s=${linkCode({
+  start: "cards",
+  display: { assets: false, docs: false },
   ...extra
 })}`;
-const address = (page: Page) => decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
+const address = (page: Page) => linkOf(page);
 const track = (page: Page) => page.locator(".history-track");
 const card = (page: Page, id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
 const cardIds = (page: Page) => page.locator("#map-container .node-card[data-id]").evaluateAll(cards => cards.map(card => (card as HTMLElement).dataset.id!).sort());
@@ -66,7 +65,7 @@ async function controlsClearOfScrubber(page: Page): Promise<string[]> {
 test.use({ viewport: { width: 1400, height: 900 } });
 
 test("the scrubber stands over the 2D map, and a past moment's card counts its symbols and draws none of today's words", async ({ page }) => {
-  await page.goto(at({ pinSet: { entries: [{ nodeId: MAIN, symbol: "*" }] } }));
+  await page.goto(at({ held: [MAIN] }));
   await localMapSettled(page);
   // Today: main.ts's rows and its description, today's words.
   await expect(card(page, MAIN).locator(".symbol-row[data-symbol='main']")).toHaveCount(1);
@@ -103,11 +102,11 @@ test("the scrubber stands over the 2D map, and a past moment's card counts its s
 
 test("the moment holds across 2D, 3D and 2D, and in the address; a pin absent then is said so in the tray's words", async ({ page }) => {
   const commits = await commitsOf(page);
-  await page.goto(at({ pinSet: { entries: [{ nodeId: MAIN, symbol: "*" }, { nodeId: HUGE, symbol: "*" }] } }));
+  await page.goto(at({ held: [MAIN, HUGE] }));
   await localMapSettled(page);
   await openHistory(page);
   await stepTo(page, 2);
-  expect(address(page).commit).toBe(commits[2]);
+  expect(address(page).when).toBe(commits[2]);
   // huge.ts was born at step 3: at step 2 it is said not yet created, kept in the tray and drawn nowhere.
   await page.getByRole("button", { name: "Show pins", exact: true }).click();
   await expect(page.locator(".pin-tray-row").filter({ hasText: "huge.ts" }).locator(".pin-tray-absent")).toHaveText("not yet created");
@@ -119,20 +118,20 @@ test("the moment holds across 2D, 3D and 2D, and in the address; a pin absent th
   await expect(page.locator(".history-scrubber")).toBeVisible();
   await expect(track(page)).toHaveAttribute("aria-valuenow", "2");
   await expect(page.locator("#graph-svg")).toHaveAttribute("data-history-step", "2");
-  expect(address(page).commit).toBe(commits[2]);
+  expect(address(page).when).toBe(commits[2]);
 
   await page.getByRole("button", { name: "2D", exact: true }).click();
   await localMapSettled(page);
   await expect(page.locator(".history-scrubber")).toBeVisible();
   await expect(track(page)).toHaveAttribute("aria-valuenow", "2");
-  expect(address(page).commit).toBe(commits[2]);
+  expect(address(page).when).toBe(commits[2]);
   expect(await cardIds(page)).toContain("src/app/screen.ts");
   await expect(card(page, HUGE)).toHaveCount(0);
   await expect(card(page, MAIN).locator(".local-symbols-unkept")).toHaveCount(1);
 });
 
 test("a dragged thumb leaves the cards in place, lit or faded by the step, and the rest settles them at the moment", async ({ page }) => {
-  await page.goto(at({ openDirectories: new Set(["src/app"]) }));
+  await page.goto(at({ held: ["src/app/"] }));
   await localMapSettled(page);
   await openHistory(page);
   await localMapSettled(page);
@@ -156,7 +155,7 @@ test("a dragged thumb leaves the cards in place, lit or faded by the step, and t
 });
 
 test("a closed directory holding the step's change is lit, and one holding none is not", async ({ page }) => {
-  await page.goto(at({ openDirectories: new Set([""]) }));
+  await page.goto(at({ held: ["."] }));
   await localMapSettled(page);
   await openHistory(page);
   // Step 4 deleted lib/legacy.ts from under the closed lib; nothing under src or tests changed then.
@@ -172,7 +171,7 @@ test("a closed directory holding the step's change is lit, and one holding none 
 
 test("an address naming a past commit opens the 2D map on its pinned card", async ({ page }) => {
   const commits = await commitsOf(page);
-  await page.goto(at({ pinSet: { entries: [{ nodeId: MAIN, symbol: "*" }] }, commit: commits[2] }));
+  await page.goto(at({ held: [MAIN], when: commits[2] }));
   await localMapSettled(page);
   await expect(track(page)).toHaveAttribute("aria-valuenow", "2");
   // The pinned card stands whole in the map's frame, as it does when the same address names no commit.
@@ -185,7 +184,7 @@ test("an address naming a past commit opens the 2D map on its pinned card", asyn
 });
 
 test("a page narrowed while the scrubber is open keeps the controls clear of it", async ({ page }) => {
-  await page.goto(at({ openDirectories: new Set([""]) }));
+  await page.goto(at({ held: ["."] }));
   await localMapSettled(page);
   await openHistory(page);
   expect(await controlsClearOfScrubber(page)).toEqual([]);
@@ -196,7 +195,7 @@ test("a page narrowed while the scrubber is open keeps the controls clear of it"
 test("under default dim, 2D changed cards carry a visible rim, unchanged cards stay legible, and unchanged views soften the dim floor", async ({ page }) => {
   // Pin src/app/main.ts and step to commit 5 (which resized src/engine/util.ts, visible in main.ts's neighborhood)
   // vs commit 4 (which deleted lib/legacy.ts; when viewing only src/app/screen.ts, 0 visible cards changed).
-  await page.goto(at({ pinSet: { entries: [{ nodeId: MAIN, symbol: "*" }] } }));
+  await page.goto(at({ held: [MAIN] }));
   await localMapSettled(page);
   await openHistory(page);
   await stepTo(page, 5);
@@ -213,7 +212,7 @@ test("under default dim, 2D changed cards carry a visible rim, unchanged cards s
   expect(unchangedOpacity).toBeCloseTo(0.46, 2);
 
   // Step 5 touched only src/engine/util.ts; viewing tests/main.test.ts shows src/app/main.ts with 0 visible changes.
-  await page.goto(at({ selectedNodeId: "tests/main.test.ts" }));
+  await page.goto(at({ subject: "tests/main.test.ts" }));
   await localMapSettled(page);
   await openHistory(page);
   await stepTo(page, 5);

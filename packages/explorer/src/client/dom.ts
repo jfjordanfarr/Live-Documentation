@@ -124,22 +124,14 @@ function keepFocusInTheViewShown(): void {
 }
 
 /**
- * Activates the given view tab and its container while deactivating siblings. Focus that stood in a view now leaving
- * goes to the sidebar's control of the view shown: a view on its way out is not inert and would keep it.
+ * Activates the given view container while deactivating siblings. Focus that stood in a view now leaving
+ * goes to the top bar's current place or Knowledge Center button: a view on its way out is not inert and would keep it.
  */
 export function setActiveView(view: ViewName, perspective: LocalMapPerspective): void {
   keepFocusInTheViewShown();
-  document.querySelectorAll<HTMLElement>(".nav-item").forEach(element => {
-    if (element.dataset.view === view) {
-      element.classList.add("active");
-      element.setAttribute("aria-current", "page");
-    } else {
-      element.classList.remove("active");
-      element.removeAttribute("aria-current");
-    }
-  });
 
   document.querySelectorAll<HTMLElement>(".view-container").forEach(container => {
+    if (container.id === "view-sources" && container.classList.contains("is-overlay")) return;
     const active = container.id === `view-${view === "map" && perspective === "3d" ? "graph" : view}`;
     if (active) {
       // The way back mirrors the way out: a view is made not inert while it is still not drawn, and only then drawn.
@@ -154,7 +146,9 @@ export function setActiveView(view: ViewName, perspective: LocalMapPerspective):
   const localSurface = document.getElementById(perspective === "3d" ? "view-graph" : "view-map");
   const toolbar = document.getElementById("pathfind-toolbar");
   if (localSurface && toolbar && toolbar.parentElement !== localSurface) localSurface.prepend(toolbar);
-  if (document.activeElement?.closest(NOT_SHOWN)) giveFocus(document.querySelector(".nav-item.active"));
+  if (document.activeElement?.closest(NOT_SHOWN)) {
+    giveFocus(document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn'));
+  }
 
   // Toggle force-graph-active class on body for Force Graph-only UI elements
   if (view === "map" && perspective === "3d") {
@@ -172,6 +166,23 @@ export function setActiveView(view: ViewName, perspective: LocalMapPerspective):
   } else {
     document.body.classList.remove("zoom-controls-active");
   }
+}
+
+/**
+ * Shows or hides the Knowledge Center overlay (`#view-sources`) over the active map without unmounting
+ * or resizing the underlying view. Updates `#knowledge-center-btn` `aria-expanded` in lockstep.
+ */
+export function setKnowledgeCenterOverlay(open: boolean): void {
+  const overlay = document.getElementById("view-sources");
+  const trigger = document.getElementById("knowledge-center-btn");
+  if (overlay) {
+    overlay.classList.toggle("is-overlay", open);
+    overlay.classList.toggle("active", open);
+    overlay.setAttribute("aria-hidden", String(!open));
+    overlay.inert = !open;
+  }
+  trigger?.setAttribute("aria-expanded", String(open));
+  document.body.classList.toggle("knowledge-center-open", open);
 }
 
 /**

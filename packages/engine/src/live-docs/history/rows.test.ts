@@ -171,7 +171,48 @@ describe("the links between rows", () => {
   });
 });
 
+describe("what holds a row and its reduced parameter types, across a change", () => {
+  const overload = (n: number, reducedParameters?: string, owner?: string): RowSymbol =>
+    symbol(`get-method-overload-${n}`, { name: `Get (method overload ${n})`, kind: "method", ...(owner !== undefined ? { owner } : {}), ...(reducedParameters !== undefined ? { reducedParameters } : {}) });
+
+  it("is a changed row when either fact changes, appears or goes, and replays to the same rows", () => {
+    const before: Rows = new Map([["a.cs", file({ symbols: [overload(1, "(int)", "Orders"), overload(2, "(string)", "Orders"), symbol("total")] })]]);
+    // The first overload's parameter type changes; the second moves to another type; a row alone in its name keeps neither.
+    const after: Rows = new Map([["a.cs", file({ symbols: [overload(1, "(long)", "Orders"), overload(2, "(string)", "Lines"), symbol("total")] })]]);
+    const change = roundTrip(before, after);
+    expect(change.symbolsChanged.map(([path, slug, row]) => [path, slug, row.owner, row.reducedParameters])).toEqual([
+      ["a.cs", "get-method-overload-1", "Orders", "(long)"],
+      ["a.cs", "get-method-overload-2", "Lines", "(string)"]
+    ]);
+    // The second overload is deleted: the one left is alone in its name, and its doc says neither fact any more.
+    const alone: Rows = new Map([["a.cs", file({ symbols: [symbol("get", { name: "Get", kind: "method" }), symbol("total")] })]]);
+    const thinned = roundTrip(after, alone);
+    expect(thinned.symbolsBorn.map(([, , row]) => [row.slug, row.owner, row.reducedParameters])).toEqual([["get", undefined, undefined]]);
+    // The same rows with and without a fact are not the same rows.
+    expect(rowsDifferences(before, new Map([["a.cs", file({ symbols: [overload(1, "(int)"), overload(2, "(string)", "Orders"), symbol("total")] })]]))).not.toEqual([]);
+  });
+});
+
 describe("rowsOfSummary", () => {
+  it("carries what holds a symbol and its reduced parameter types where the summary has them", () => {
+    const summary: CommitSummary = {
+      format: HISTORY_SUMMARY_FORMAT,
+      lens: "l",
+      commit: "c",
+      docLinks: [],
+      files: [{
+        path: "a.cs", archetype: "implementation", entries: [], dependencies: [],
+        symbols: [
+          { name: "Get (method overload 1)", slug: "get-method-overload-1", kind: "method", owner: "Orders", reducedParameters: "(int)" },
+          { name: "Total", slug: "total", kind: "property" }
+        ]
+      }]
+    };
+    const [first, second] = rowsOfSummary(summary, () => 0).get("a.cs")!.symbols;
+    expect(first).toEqual({ name: "Get (method overload 1)", slug: "get-method-overload-1", kind: "method", flags: [], owner: "Orders", reducedParameters: "(int)", references: [] });
+    expect(second).toEqual({ name: "Total", slug: "total", kind: "property", flags: [], references: [] });
+  });
+
   it("names each text by the id given its hash, and keeps the unread and the absent apart", () => {
     const summary: CommitSummary = {
       format: HISTORY_SUMMARY_FORMAT,

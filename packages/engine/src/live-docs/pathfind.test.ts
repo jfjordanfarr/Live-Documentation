@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphEdge, GraphFile, LiveDocGraph } from "./graph";
-import { components, fileGroups, getNeighbors, isEntry, pathTo, reachFrom, reachability, routeBetween, searchGraph, searchSymbolPath, symbolReach, under, walk, walkBetween } from "./pathfind";
+import { components, fileGroups, getNeighbors, isEntry, notReadOn, pathTo, reachFrom, reachability, routeBetween, searchGraph, stepAddress, symbolReach, under, walk, walkBetween, type Step, type WalkEnd } from "./pathfind";
 
 /** A graph from the files each file depends on, and the dependencies of each that resolved to no file. */
 function graphOf(dependencies: Record<string, string[]>, unresolved: Record<string, string[]> = {}): LiveDocGraph {
@@ -310,38 +310,59 @@ function connectedBy(...edges: [string, string | undefined, string, string | und
   return graph;
 }
 
-describe("continuous evidence between named rows", () => {
-  const a = { codePath: "a", symbol: "one" };
-  const c = { codePath: "c", symbol: "two" };
+/** A whole file as an end of a walk. */
+const whole = (path: string): WalkEnd => ({ kind: "file", path });
 
+/**
+ * An end as a caller hands it over after resolving a name: `a` is the file, `a#one` the row of `a` headed `one`. A
+ * row the file does not hold stays a row end with no row, as a row asked of a picture that kept only files is.
+ */
+function at(graph: LiveDocGraph, text: string): WalkEnd {
+  const [path, name] = text.split("#");
+  return name === undefined ? whole(path) : { kind: "row", path, row: graph.files[path]?.symbols.find(row => row.name === name) };
+}
+
+/** A route's steps as text: the file, and the heading of the row where the route names one. */
+const spelled = (steps: readonly Step[]): string[] => steps.map(step => step.row ? `${step.path}#${step.row.name}` : step.path);
+
+describe("continuous evidence between named rows", () => {
   it("finds a longer chain through the correct intermediate row, forwards and backwards", () => {
     const graph = connectedBy(
       ["a", "one", "b", "two"], ["b", "one", "c", "two"],
       ["a", "one", "d", "one"], ["d", "one", "b", "one"]
     );
-    const expected = [a, { codePath: "d", symbol: "one" }, { codePath: "b", symbol: "one" }, c];
-    expect(routeBetween(graph, a, c)).toMatchObject({ match: "symbols", direction: "outbound", steps: expected });
-    expect(routeBetween(graph, c, a)).toMatchObject({ match: "symbols", direction: "inbound", steps: expected.slice().reverse() });
-    expect(routeBetween(graph, a, c, "outbound", 2)).toMatchObject({
-      match: "files", unproved: ["through"], steps: [a, { codePath: "b" }, c]
-    });
+    const a = at(graph, "a#one"), c = at(graph, "c#two");
+    const expected = ["a#one", "d#one", "b#one", "c#two"];
+    const forward = routeBetween(graph, a, c);
+    expect(forward).toMatchObject({ match: "symbols", verdict: "found-rows", direction: "outbound" });
+    expect(spelled(forward.steps)).toEqual(expected);
+    // A step carries the scan's own row, not a copy of its name.
+    expect(forward.steps[1].row).toBe(graph.files.d.symbols[0]);
+    const backward = routeBetween(graph, c, a);
+    expect(backward).toMatchObject({ match: "symbols", verdict: "found-rows", direction: "inbound" });
+    expect(spelled(backward.steps)).toEqual(expected.slice().reverse());
+    const short = routeBetween(graph, a, c, "outbound", 2);
+    expect(short).toMatchObject({ match: "files", verdict: "found-files", unproved: ["through"] });
+    expect(spelled(short.steps)).toEqual(["a#one", "b", "c#two"]);
     expect(symbolReach(graph, a, "outbound").files.get("c")).toBe(3);
   });
 
   it("does not join competing references on a single file pair", () => {
     const graph = connectedBy(["a", "one", "c", "one"], ["a", "two", "c", "two"]);
+    const a = at(graph, "a#one"), c = at(graph, "c#two");
     const result = routeBetween(graph, a, c);
     expect(result.match).toBe("files");
     expect(result.unproved).toEqual(["from", "to"]);
-    expect(result.steps).toEqual([{ codePath: "a" }, { codePath: "c" }]);
-    expect(routeBetween(graph, a, { codePath: "c" }).match).toBe("symbols");
-    expect(routeBetween(graph, c, { files: ["c", "a"] }).match).toBe("symbols");
+    expect(result.steps).toEqual([{ path: "a" }, { path: "c" }]);
+    expect(routeBetween(graph, a, whole("c")).match).toBe("symbols");
+    expect(routeBetween(graph, c, { kind: "folder", path: "", files: ["c", "a"] }).match).toBe("symbols");
   });
 
   it("does not let a missing intermediate anchor carry a named walk even if only one end names a row", () => {
     for (const [left, right] of [[undefined, "one"], ["one", undefined], [undefined, undefined]]) {
       const graph = connectedBy(["a", "one", "b", left], ["b", right, "c", "two"]);
-      for (const [start, end] of [[a, c], [a, { codePath: "c" }], [{ codePath: "a" }, c]]) {
+      const a = at(graph, "a#one"), c = at(graph, "c#two");
+      for (const [start, end] of [[a, c], [a, whole("c")], [whole("a"), c]]) {
         expect(routeBetween(graph, start, end)).toMatchObject({ match: "files", unproved: ["through"] });
         expect(routeBetween(graph, end, start)).toMatchObject({ match: "files", unproved: ["through"] });
       }
@@ -351,34 +372,188 @@ describe("continuous evidence between named rows", () => {
 
   it("takes a proved inbound step over a file-only outbound step unless the direction is binding", () => {
     const graph = connectedBy(["a", undefined, "c", "two"], ["c", "two", "a", "one"]);
+    const a = at(graph, "a#one"), c = at(graph, "c#two");
     expect(routeBetween(graph, a, c)).toMatchObject({ match: "symbols", direction: "inbound" });
-    expect(routeBetween(graph, a, c, "outbound")).toMatchObject({ match: "files", unproved: ["from"], steps: [{ codePath: "a" }, c] });
-    expect(routeBetween(graph, c, a, "inbound")).toMatchObject({ match: "files", unproved: ["to"], steps: [c, { codePath: "a" }] });
+    const out = routeBetween(graph, a, c, "outbound");
+    expect(out).toMatchObject({ match: "files", unproved: ["from"] });
+    expect(spelled(out.steps)).toEqual(["a", "c#two"]);
+    const back = routeBetween(graph, c, a, "inbound");
+    expect(back).toMatchObject({ match: "files", unproved: ["to"] });
+    expect(spelled(back.steps)).toEqual(["c#two", "a"]);
   });
 
   it("keeps evidence through a second file back to a different row of the first, never to the same row", () => {
     const graph = connectedBy(["a", "one", "b", "one"], ["b", "one", "a", "two"], ["b", "one", "a", "one"]);
-    const end = { codePath: "a", symbol: "two" };
-    expect(routeBetween(graph, a, end)).toMatchObject({ match: "symbols", steps: [a, { codePath: "b", symbol: "one" }, end] });
-    expect(symbolReach(graph, a, "outbound").returns).toEqual(new Set(["two"]));
-    expect(symbolReach(graph, end, "inbound").returns).toEqual(new Set(["one"]));
+    const a = at(graph, "a#one"), end = at(graph, "a#two");
+    const found = routeBetween(graph, a, end);
+    expect(found.match).toBe("symbols");
+    expect(spelled(found.steps)).toEqual(["a#one", "b#one", "a#two"]);
+    expect([...symbolReach(graph, a, "outbound").returns].map(row => row.name)).toEqual(["two"]);
+    expect([...symbolReach(graph, end, "inbound").returns].map(row => row.name)).toEqual(["one"]);
     expect(routeBetween(graph, a, a).match).toBe("none");
-    expect(routeBetween(graph, a, { codePath: "a" }).match).toBe("none");
+    expect(routeBetween(graph, a, whole("a")).match).toBe("none");
   });
 
   it("keeps equal-distance ties stable after visiting one user first", () => {
     const graph = connectedBy(["a", "one", "c", "two"], ["b", "one", "c", "two"]);
-    expect(routeBetween(graph, { codePath: "b", symbol: "one" }, c).match).toBe("symbols");
-    expect(routeBetween(graph, c, { files: ["a", "b"] }).steps).toEqual([c, { codePath: "a" }]);
+    const c = at(graph, "c#two");
+    expect(routeBetween(graph, at(graph, "b#one"), c).match).toBe("symbols");
+    expect(spelled(routeBetween(graph, c, { kind: "folder", path: "", files: ["a", "b"] }).steps)).toEqual(["c#two", "a"]);
   });
 
-  it("accepts aliases in a typed question, without reassigning a saved heading to a different row", () => {
+  it("never matches a name itself: a row the caller could not resolve is asked as a row and answered by files", () => {
     const graph = connectedBy(["a", "one", "c", "two"]);
-    for (const symbol of ["ONE", "symbol-one"]) {
-      const changed = { ...a, symbol };
-      expect(searchSymbolPath(graph, changed, c, "outbound").found).toBe(true);
-      expect(routeBetween(graph, changed, c)).toMatchObject({ match: "files", unproved: ["from"] });
-      expect(symbolReach(graph, changed, "outbound").files.size).toBe(0);
+    const c = at(graph, "c#two");
+    // Until 2026-12-16 the walk took `ONE` or an anchor for the row `one`. Resolving a name is the caller's, once
+    // (`resolveAddress`), and several candidates are refused there: the walk is handed a row or no row.
+    for (const unresolved of [at(graph, "a#ONE"), at(graph, "a#symbol-one"), { kind: "row", path: "a" } as WalkEnd]) {
+      expect(routeBetween(graph, unresolved, c)).toMatchObject({ match: "files", verdict: "found-files", unproved: ["from"] });
+      expect(symbolReach(graph, unresolved, "outbound").files.size).toBe(0);
     }
+    // A picture that kept only files answers a question about rows the same way, and says the rows are unconfirmed.
+    const picture = { outbound: (id: string): string[] => (id === "a" ? ["c"] : []), inbound: (id: string): string[] => (id === "c" ? ["a"] : []) };
+    expect(routeBetween(picture, { kind: "row", path: "a" }, { kind: "row", path: "c" })).toMatchObject({ match: "files", verdict: "found-files", unproved: ["from", "to"] });
+  });
+
+  it("walks through each of two rows that stand under one heading, where it dropped both", () => {
+    // b holds two rows headed `twin`, as a script that creates one procedure twice does. Each has its own anchor, and
+    // the references name each by it: a#one reaches c#two through the first, a#two reaches c#three through the second.
+    const graph = connectedBy();
+    for (const codePath of ["a", "b", "c"]) {
+      graph.files[codePath] = { codePath, archetype: "implementation", entries: [], authored: "", dependencies: [], edges: [], outbound: [], inbound: [], symbols: [] };
+    }
+    const row = (name: string, slug: string) => ({ name, slug, kind: "function", flags: [], references: [], sections: [] });
+    graph.files.a.symbols.push(row("one", "symbol-one"), row("two", "symbol-two"));
+    graph.files.b.symbols.push(row("twin", "symbol-twin"), row("twin", "symbol-twin-1"));
+    graph.files.c.symbols.push(row("two", "symbol-two"), row("three", "symbol-three"));
+    const edge = (user: string, from: string, provider: string, to: string): void => {
+      graph.files[user].edges.push({ kind: "returns", label: provider, to: provider, from, toSymbol: to });
+      if (!graph.files[user].outbound.includes(provider)) graph.files[user].outbound.push(provider);
+      if (!graph.files[provider].inbound.includes(user)) graph.files[provider].inbound.push(user);
+    };
+    edge("a", "symbol-one", "b", "symbol-twin");
+    edge("b", "symbol-twin", "c", "symbol-two");
+    edge("a", "symbol-two", "b", "symbol-twin-1");
+    edge("b", "symbol-twin-1", "c", "symbol-three");
+    const [first, second] = graph.files.b.symbols;
+    const through = (from: string, to: string) => routeBetween(graph, at(graph, from), at(graph, to));
+    expect(through("a#one", "c#two")).toMatchObject({ match: "symbols" });
+    expect(through("a#one", "c#two").steps[1].row).toBe(first);
+    expect(through("a#two", "c#three").steps[1].row).toBe(second);
+    // The first twin does not reach what only the second uses.
+    expect(through("a#one", "c#three")).toMatchObject({ match: "files", unproved: ["through"] });
+    // Each twin is a stop a caller can start from, by the row itself.
+    expect(routeBetween(graph, { kind: "row", path: "b", row: second }, at(graph, "c#three")).match).toBe("symbols");
+    // Neither has an address of its own: a step through one prints its group's, and says how many share it.
+    expect(stepAddress(graph, through("a#one", "c#two").steps[1])).toEqual({ address: { kind: "row", path: "b", row: "twin" }, own: false, group: 2 });
+    expect(stepAddress(graph, through("a#one", "c#two").steps[0])).toEqual({ address: { kind: "row", path: "a", row: "one" }, own: true });
+    expect(stepAddress(graph, { path: "a" })).toEqual({ address: { kind: "file", path: "a" }, own: true });
+  });
+});
+
+describe("what a walk could not see", () => {
+  // a uses b, b uses c and d; e uses f; g stands apart. Nothing joins a's side to e's.
+  const gapped = (): LiveDocGraph => {
+    const graph = graphOf({ a: ["b"], b: ["c", "d"], e: ["f"], g: [] }, { a: ["node:fs"] });
+    graph.files.b.edges.push(
+      { kind: "import", label: "POST api/nothing", basis: "contract", opening: "route" } as GraphEdge,
+      { kind: "import", label: "POST api/nothing", basis: "contract", opening: "route" } as GraphEdge,
+      { kind: "import", label: "./gone", unresolved: true } as GraphEdge,
+      { kind: "import", label: "a file left out", leftOut: true } as GraphEdge,
+      { kind: "import", label: "a file left out", leftOut: true } as GraphEdge
+    );
+    graph.files.b.leftUnlinked = [{ reason: "names several scripts create, left unlinked", names: ["dbo.One", "dbo.Two"] }];
+    graph.files.c.unreadLines = [{ from: 3, to: 9 }];
+    graph.files.d.unreadLines = [{ from: 1, to: 40 }];
+    graph.files.d.unreadWhole = true;
+    graph.files.d.archetype = "unsupported";
+    graph.files.f.archetype = "unsupported";
+    return graph;
+  };
+
+  it("lists what was partly read, not read, unsupported, unanswered, left unlinked and left out, and never a package", () => {
+    const graph = gapped();
+    expect(notReadOn(graph, ["d", "c", "b", "a", "f", "b", "no such file"])).toEqual({
+      examined: 5,
+      partlyRead: ["c"],
+      notRead: ["d"],
+      unsupported: ["f"],
+      unanswered: [
+        { file: "b", label: "./gone" },
+        { file: "b", label: "POST api/nothing", basis: "contract", opening: "route" }
+      ],
+      leftUnlinked: [{ file: "b", reason: "names several scripts create, left unlinked", names: 2 }],
+      leftOut: [{ file: "b", connections: 2 }]
+    });
+    // The package import on a is outside every scan, so it marks no gap within this one.
+    expect(notReadOn(graph, ["a"])).toMatchObject({ examined: 1, unanswered: [] });
+  });
+
+  it("says nothing when the path is found at the precision asked", () => {
+    expect(routeBetween(gapped(), whole("a"), whole("d")).notRead).toBeUndefined();
+    const rows = connectedBy(["a", "one", "b", "two"]);
+    expect(routeBetween(rows, at(rows, "a#one"), at(rows, "b#two")).notRead).toBeUndefined();
+  });
+
+  it("says nothing when the two ends are the same files, which is no walk", () => {
+    const graph = gapped();
+    // c is partly read, and a path from c would have c to pass through; asked of itself, nothing was walked.
+    expect(routeBetween(graph, whole("c"), whole("c"))).toMatchObject({ match: "none" });
+    expect(routeBetween(graph, whole("c"), whole("c")).notRead).toBeUndefined();
+    expect(routeBetween(graph, at(graph, "c#row"), whole("c")).notRead).toBeUndefined();
+    // The same file against another is a walk, and says what it could not see.
+    expect(routeBetween(graph, whole("c"), whole("g")).notRead).toMatchObject({ partlyRead: ["c"] });
+  });
+
+  it("covers every file a path could have passed through when none is found: all that the using end of each way uses", () => {
+    const graph = gapped();
+    // Outbound alone: a path from a follows what a uses, so a, b, c and d are examined, never e's side.
+    expect(routeBetween(graph, whole("a"), whole("g"), "outbound")).toMatchObject({
+      match: "none", notRead: { examined: 4, partlyRead: ["c"], notRead: ["d"], unsupported: [], leftOut: [{ file: "b", connections: 2 }] }
+    });
+    // Inbound alone: a path would run from the destination's uses toward a, so e's side is examined.
+    expect(routeBetween(graph, whole("g"), whole("e"), "inbound")).toMatchObject({
+      match: "none", notRead: { examined: 2, partlyRead: [], notRead: [], unsupported: ["f"] }
+    });
+    // Either way: both using ends, each file once.
+    expect(routeBetween(graph, whole("a"), whole("e"))).toMatchObject({
+      match: "none", notRead: { examined: 6, partlyRead: ["c"], notRead: ["d"], unsupported: ["f"] }
+    });
+    // The depth limits the files a path could pass through as it limits the walk.
+    expect(routeBetween(graph, whole("a"), whole("g"), "outbound", 1).notRead).toMatchObject({ examined: 2, partlyRead: [], notRead: [] });
+  });
+
+  it("covers the files of the route shown when files answer a question about rows", () => {
+    const graph = connectedBy(["a", undefined, "b", "two"], ["b", "one", "c", "two"]);
+    graph.files.b.unreadLines = [{ from: 2, to: 4 }];
+    graph.files.c.unreadLines = [{ from: 1, to: 2 }];
+    expect(routeBetween(graph, at(graph, "a#one"), at(graph, "b#two"), "outbound")).toMatchObject({
+      match: "files", unproved: ["from"], notRead: { examined: 2, partlyRead: ["b"] }
+    });
+  });
+
+  it("gives no report on a past moment's picture, which holds neighbours alone", () => {
+    const none = (): string[] => [];
+    expect(routeBetween({ outbound: none, inbound: none }, whole("a"), whole("b"))).toEqual({
+      direction: "outbound", match: "none", verdict: "no-path", steps: [], unproved: [], search: expect.anything()
+    });
+  });
+
+  it("sets structured verdict across found-rows, found-files, and no-path outcomes", () => {
+    const g = gapped();
+    expect(routeBetween(g, whole("a"), whole("d")).verdict).toBe("found-files");
+    expect(routeBetween(g, whole("a"), whole("g")).verdict).toBe("no-path");
+    const rows = connectedBy(["a", "one", "b", "two"]);
+    expect(routeBetween(rows, at(rows, "a#one"), at(rows, "b#two")).verdict).toBe("found-rows");
+    expect(routeBetween(rows, at(rows, "a#two"), at(rows, "b#two")).verdict).toBe("found-files");
+  });
+
+  it("keeps one partition of how a file was read for the entry walk and for a path", () => {
+    const graph = gapped();
+    const walked = reachability(graph, ["g"]);
+    const seen = notReadOn(graph, Object.keys(graph.files));
+    expect(walked.partlyRead).toEqual(seen.partlyRead);
+    expect(walked.notRead).toEqual(seen.notRead);
+    expect(walked.unsupported).toEqual(seen.unsupported);
   });
 });

@@ -1,31 +1,68 @@
 /**
- * The place an Explorer address names, as a key two addresses can be compared by: the view, the file in focus, the
- * folders open in the Local Map, its representation, 3D layout and connected group, the end of a path asked for, and the evidence open
- * in the reader. Pins, pan, zoom and filters are left out; they change what a place shows, not where the person is.
+ * The place an Explorer address names, as a comparable key for browser history:
+ * the starting picture (and for the 3D room, its arrangement), the subject file,
+ * the sorted held folders, the asked path (`to` and `via`), what stands open to
+ * read (including document section and reading dialog), the last found item, the
+ * connected-group flag, and the rows/target of an active comparison (never which
+ * row is in front). Held files, rows, board things, path steps, revealed card rows,
+ * popped shells, display filters, and 2D card arrangement are not part of the place.
+ *
+ * @module place
  */
 
-import { decompressSnapshot } from "./compressed-url-state";
-import { parseNavigation } from "./url-state";
+import { formatAddress, parseAddress } from "@live-documentation/engine/live-docs/address";
 
-/** Reads the place from an address's query, in either form the Explorer writes: `?view=&node=` or the compressed `?s=`. */
-export function placeOf(search: string): string {
+import { readLinkText, type Format4Payload } from "./link-format";
+import { readPlainAddress } from "./plain-address";
+
+const EMPTY_PLACE = JSON.stringify(["", null, "", [], [], [], "", false, [], []]);
+
+function payloadFromSearch(search: string): Format4Payload | null {
   const params = new URLSearchParams(search);
-  const navigation = parseNavigation(search);
-  const node = navigation.nodeId ?? "";
-  const view = navigation.hasUrlState ? navigation.view : "";
-  const folders = [...navigation.openDirectories].sort();
-  const compressed = params.get("s");
-  const snapshot = compressed ? decompressSnapshot(compressed) : null;
-  const destination = snapshot?.destination;
-  const path = destination?.kind === "file" ? ["file", destination.nodeId, destination.symbol ?? ""]
-    : destination?.kind === "directory" ? ["directory", destination.directory] : [];
-  if (snapshot?.reference) path.push(snapshot.reference);
-  const inspection = snapshot?.inspection;
-  const reader = inspection?.kind === "file" ? ["file", inspection.nodeId, inspection.symbol ?? ""]
-    : inspection?.kind === "bundled-doc" ? ["bundled-doc", inspection.path, inspection.fragment ?? ""]
-    : inspection?.kind === "directory" ? ["directory", inspection.directory] : [];
-  if (inspection?.presentation === "reading") reader.push("reading");
-  const discovery = snapshot?.discovery;
-  const discovered = discovery?.kind === "file" ? ["file", discovery.nodeId] : discovery?.kind === "directory" ? ["directory", discovery.directory] : [];
-  return JSON.stringify([view, view === "map" ? navigation.perspective : null, view === "map" ? navigation.spatialLayout : null, node, folders, path, reader, discovered, !!snapshot?.connectedGroup]);
+  const packed = params.get("s");
+  if (packed) {
+    const reading = readLinkText(packed);
+    return reading.ok ? reading.payload : null;
+  }
+  return readPlainAddress(params);
+}
+
+/** Reads the place key from an address's query string in either form: plain keys (`?view=&node=`) or packed `?s=`. */
+export function placeOf(search: string): string {
+  const payload = payloadFromSearch(search);
+  if (!payload) return EMPTY_PLACE;
+
+  const { ask, start, look } = payload;
+  const roomArranged = start.picture === "room" ? start.arranged ?? null : null;
+  const subject = ask.subject ?? "";
+
+  const folderSet = new Set<string>();
+  for (const item of ask.held ?? []) {
+    if (item.includes(" -> ")) continue;
+    const parsed = parseAddress(item);
+    if (parsed.ok && parsed.value.kind === "folder") {
+      folderSet.add(formatAddress(parsed.value));
+    }
+  }
+  const folders = [...folderSet].sort();
+
+  const path = ask.to !== undefined
+    ? (ask.via !== undefined ? [ask.to, ask.via] : [ask.to])
+    : [];
+
+  const reader = ask.read !== undefined
+    ? [ask.read.of, ask.read.as ?? "", ask.read.section ?? "", look?.dialog === true]
+    : [];
+
+  const found = ask.found ?? "";
+  const group = ask.group === true;
+  // Toggling `front` (0 <-> 1) switches the active compared row in place without pushing a Back step.
+  const compare = ask.compare !== undefined
+    ? [ask.compare.rows[0], ask.compare.rows[1], ask.compare.with]
+    : [];
+  const slice = ask.slice !== undefined
+    ? [ask.slice.show, ...ask.slice.of]
+    : [];
+
+  return JSON.stringify([start.picture, roomArranged, subject, folders, path, reader, found, group, compare, slice]);
 }

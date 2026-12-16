@@ -992,6 +992,105 @@ describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07
     buffers.styleWrappers({ alpha: () => 1, scale: () => 1, hovered: null, popping: new Set() });
     buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
     expect(buffers.collectChamberScene().doorways.map(d => d.fileId).sort()).toEqual(["PaymentsController.cs", "api/OrdersController.cs"]);
+
+    // Shared lighting uniform bank drives resting frontier shell doorway bounce, defocus mode switches,
+    // and unscoped vs. scoped DoF detection cleanly with zero re-layout.
+    expect(buffers.hasDefocusedContext()).toBe(false);
+    expect(buffers.doorLightCount()).toBeGreaterThan(0);
+    expect(buffers.lightingUniforms.uDoorLightCount.value).toBe(buffers.doorLightCount());
+
+    // Resting frontier shell (alpha 0.38 -> file alpha 0.3116) still emits local doorway bounce AND marks context defocused.
+    buffers.styleWrappers({ alpha: () => 0.38, scale: () => 1, hovered: null, popping: new Set() });
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+    expect(buffers.hasDefocusedContext()).toBe(true);
+    expect(buffers.lightingUniforms.uDimmingActive.value).toBe(1);
+    expect(buffers.doorLightCount()).toBeGreaterThan(0);
+
+    // Toggling neighborBounce or switching to original mode updates shared uniforms immediately.
+    expect(buffers.setNeighborBounce(false)).toBe(true);
+    expect(buffers.lightingUniforms.uNeighborBounce.value).toBe(0);
+    expect(buffers.doorLightCount()).toBe(0);
+    expect(buffers.setNeighborBounce(true)).toBe(true);
+    expect(buffers.lightingUniforms.uNeighborBounce.value).toBe(1);
+    expect(buffers.doorLightCount()).toBeGreaterThan(0);
+    expect(buffers.setDefocusTreatment("frost")).toBe(true);
+    expect(buffers.lightingUniforms.uDefocusMode.value).toBe(1);
+    expect(buffers.setDefocusTreatment("original")).toBe(true);
+    expect(buffers.lightingUniforms.uDefocusMode.value).toBe(3);
+    expect(buffers.doorLightCount()).toBe(0);
+    expect(buffers.setDefocusTreatment("clear")).toBe(true);
+    expect(buffers.lightingUniforms.uDefocusMode.value).toBe(0);
+    expect(buffers.doorLightCount()).toBeGreaterThan(0);
+
+    // Wrapper & balloon materials share the exact same door-light and focus uniform objects by reference.
+    const wrapperUniforms = (buffers.wrappers.material as ShaderMaterial).uniforms;
+    expect(wrapperUniforms.uDoorLightCount).toBe(buffers.lightingUniforms.uDoorLightCount);
+    expect(wrapperUniforms.uDefocusMode).toBe(buffers.lightingUniforms.uDefocusMode);
+    expect(wrapperUniforms.uFocusPass).toBe(buffers.lightingUniforms.uFocusPass);
+
+    // Pure-optical DoF (`"dof-pure"`, code 4) preserves full doorway bounce on dimmed shells and keeps wrapper/wire
+    // shaders decoupled from original mode (3).
+    expect(buffers.setDefocusTreatment("dof-pure")).toBe(true);
+    expect(buffers.lightingUniforms.uDefocusMode.value).toBe(4);
+    buffers.styleWrappers({ alpha: () => 0.14, scale: () => 1, hovered: null, popping: new Set() });
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+    expect(buffers.doorLightCount()).toBeGreaterThan(0);
+    expect((buffers.wrappers.material as ShaderMaterial).fragmentShader).toContain("bool isDofPure = uDefocusMode > 3.5;");
+    expect((buffers.lines.mesh.material as unknown as { fragmentShader: string }).fragmentShader).toContain("uDefocusMode > 3.5");
+    expect(buffers.collectChamberScene().bodies.some(b => b.isCluster === true)).toBe(true);
+
+    // In-Place Interior Peek picking: disabled at overview (empty peekingSeeds), hits interior file sphere when peeking,
+    // and setHoveredUnit highlights the hovered interior file while calming siblings cleanly.
+    const peekUnits: SpatialWrapperUnit[] = [
+      { id: "api/OrdersController.cs", kind: "file", x: -12, y: 0, z: 0, radius: 6, reach: 10, color: "#008dfe", doorway: true },
+      { id: "api/BillingService.cs", kind: "file", x: 12, y: 0, z: 0, radius: 6, reach: 10, color: "#008dfe" }
+    ];
+    buffers.setWrappers(["shell:api"], () => hull, "skin", undefined, () => peekUnits);
+    buffers.styleWrappers({ alpha: () => 1, scale: () => 1, hovered: null, popping: new Set() });
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+
+    const ray = new Raycaster();
+    const targetPt = new Vector3(120 - 12, 0, 0).project(camera);
+    ray.setFromCamera(new Vector2(targetPt.x, targetPt.y), camera);
+    expect(buffers.pickUnitFile(ray, new Set())).toBeUndefined();
+    const peekHit = buffers.pickUnitFile(ray, new Set(["shell:api"]));
+    expect(peekHit).toBeDefined();
+    expect(peekHit!.seed).toBe("shell:api");
+    expect(peekHit!.id).toBe("api/OrdersController.cs");
+
+    expect(buffers.getUnitFilePositions(new Set())).toEqual([]);
+    expect(buffers.getUnitFilePositions(new Set(["shell:api"])).map(u => u.id).sort()).toEqual([
+      "api/BillingService.cs",
+      "api/OrdersController.cs"
+    ]);
+
+    expect(buffers.setHoveredUnit("api/OrdersController.cs")).toBe(true);
+    expect(buffers.setHoveredUnit("api/OrdersController.cs")).toBe(false);
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+    const afterHover = buffers.getUnitFilePositions(new Set(["shell:api"]));
+    const hoveredFile = afterHover.find(u => u.id === "api/OrdersController.cs")!;
+    const siblingFile = afterHover.find(u => u.id === "api/BillingService.cs")!;
+    expect(hoveredFile.alpha).toBe(1);
+    expect(siblingFile.alpha).toBeLessThan(0.6);
+    expect(buffers.setHoveredUnit(null)).toBe(true);
+
+    // Selecting an interior file in place keeps it highlighted even after pointer hover leaves, with 0 px coordinate shift.
+    const beforeSelect = buffers.getUnitFilePositions(new Set(["shell:api"])).find(u => u.id === "api/OrdersController.cs")!;
+    expect(buffers.setSelectedUnit("api/OrdersController.cs")).toBe(true);
+    expect(buffers.setSelectedUnit("api/OrdersController.cs")).toBe(false);
+    buffers.update(camera, 1000, 1000, 0, 1, new Vector3());
+    const afterSelect = buffers.getUnitFilePositions(new Set(["shell:api"]));
+    const selectedFile = afterSelect.find(u => u.id === "api/OrdersController.cs")!;
+    const calmSibling = afterSelect.find(u => u.id === "api/BillingService.cs")!;
+    expect(afterSelect).toHaveLength(2);
+    expect(selectedFile.alpha).toBe(1);
+    expect(calmSibling.alpha).toBeLessThan(0.6);
+    expect(selectedFile.x).toBe(beforeSelect.x);
+    expect(selectedFile.y).toBe(beforeSelect.y);
+    expect(selectedFile.z).toBe(beforeSelect.z);
+    expect(selectedFile.radius).toBe(beforeSelect.radius);
+    expect(buffers.setSelectedUnit(null)).toBe(true);
+
     buffers.dispose();
   });
 });

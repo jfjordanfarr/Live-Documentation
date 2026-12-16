@@ -222,3 +222,15 @@ html[data-ground="light"] .force-graph-label[data-context="true"] { opacity: .76
 .force-graph-empty[hidden], .force-graph-empty button[hidden] { display: none; }
 .force-graph-empty button { max-width: 100%; padding: 7px 12px; border: 1px solid var(--state-selected); border-radius: 4px; background: var(--ground-surface); color: var(--state-selected); font: inherit; overflow-wrap: anywhere; cursor: pointer; }
 .force-graph-empty button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; }
+
+/* Choice labels stay readable over the competing skin, even on Paper. */
+#graph-svg [data-picker-choice] {
+    opacity: 1;
+    background: rgb(var(--scene-label-ground-rgb));
+    color: var(--text-secondary);
+    border-color: transparent;
+}
+#graph-svg [data-picker-choice][data-hovered="true"] {
+    color: var(--scene-label-text);
+    border-color: var(--state-selected);
+}

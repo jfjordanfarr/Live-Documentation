@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
 import { cameToRest, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { codeIn, folderAddress, linkCode, readLink } from "./link-state";
+import { displaySwitch, expectShownInKey, inKey, setDisplay } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
 /**
@@ -26,8 +27,8 @@ async function settled3D(page: Page, label: string): Promise<void> {
 }
 
 function urlFilters(page: Page) {
-  const s = new URL(page.url()).searchParams.get("s");
-  return s ? decompressSnapshot(s).filters : null;
+  const code = codeIn(page.url());
+  return code ? readLink(code).display : null;
 }
 
 test("Show Unsupported Files is visible in 3D, hides unsupported spheres and legend mark when unchecked, and keeps pinned unsupported files", async ({ page }) => {
@@ -37,46 +38,42 @@ test("Show Unsupported Files is visible in 3D, hides unsupported spheres and leg
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
 
   await observeGraph(page);
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "3d",
-    spatialLayout: "structure",
-    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }
+  await page.goto(`/?s=${linkCode({
+    start: "room",
+    room: "structure",
+    display: { assets: false, docs: false }
   })}`);
   await settled3D(page, "3D Structure initial with Unsupported checked");
 
-  const unsupportedToggle = page.locator("#filter-toggle-unsupported");
-  await expect(unsupportedToggle).toBeVisible();
+  const unsupportedToggle = displaySwitch(page, "unsupported");
+  await expectShownInKey(page, unsupportedToggle);
   await expect(unsupportedToggle).toBeChecked();
   await expect(page.locator("label", { has: unsupportedToggle })).toHaveText("Show Unsupported Files");
   await expect(page.locator("#spatial-legend .legend-word", { hasText: /^Unsupported$/u })).toHaveCount(1);
   const nodesBefore = (await renderedNodes(page)).map(node => node.id);
   expect(nodesBefore).toContain(UNSUPPORTED_ROOT);
 
-  await unsupportedToggle.uncheck();
+  await setDisplay(page, "unsupported", false);
   await settled3D(page, "3D Structure with Unsupported unchecked");
-  await expect.poll(() => urlFilters(page)?.showUnsupported).toBe(false);
+  await expect.poll(() => urlFilters(page)?.unsupported).toBe(false);
   await expect(page.locator("#spatial-legend .legend-word", { hasText: /^Unsupported$/u })).toHaveCount(0);
   const nodesAfter = (await renderedNodes(page)).map(node => node.id);
   expect(nodesAfter).not.toContain(UNSUPPORTED_ROOT);
   expect(nodesAfter).not.toContain(UNSUPPORTED_OTHER);
 
   // Re-check restores unsupported spheres and legend mark cleanly.
-  await unsupportedToggle.check();
+  await setDisplay(page, "unsupported", true);
   await settled3D(page, "3D Structure with Unsupported re-checked");
-  await expect.poll(() => urlFilters(page)?.showUnsupported).toBe(true);
+  await expect.poll(() => urlFilters(page)?.unsupported).toBe(true);
   await expect(page.locator("#spatial-legend .legend-word", { hasText: /^Unsupported$/u })).toHaveCount(1);
   expect((await renderedNodes(page)).map(node => node.id)).toContain(UNSUPPORTED_ROOT);
 
   // A pinned unsupported file stays visible even when Show Unsupported Files is unchecked, while unpinned ones stay hidden.
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "3d",
-    spatialLayout: "structure",
-    pinSet: { entries: [{ nodeId: UNSUPPORTED_ROOT, symbol: "*" }] },
-    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: false }
+  await page.goto(`/?s=${linkCode({
+    start: "room",
+    room: "structure",
+    held: [UNSUPPORTED_ROOT],
+    display: { assets: false, docs: false, unsupported: false }
   })}`);
   await settled3D(page, "3D Structure pinned unsupported with filter unchecked");
   await expect(unsupportedToggle).not.toBeChecked();
@@ -93,34 +90,29 @@ test("Show Code filters working code out of 2D cards, closed folder cells and le
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
 
   const dir = "packages/explorer/src/client";
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    openDirectories: new Set([dir])
+  await page.goto(`/?s=${linkCode({
+    start: "cards",
+    held: [folderAddress(dir)]
   })}`);
   await page.locator("#map-container .branch-mode").waitFor({ timeout: 30_000 });
   await localMapStill(page);
 
-  const codeToggle = page.locator("#filter-toggle-code");
-  await expect(codeToggle).toBeVisible();
+  const codeToggle = displaySwitch(page, "code");
+  await expectShownInKey(page, codeToggle);
   await expect(codeToggle).toBeChecked();
   await expect(page.locator("label", { has: codeToggle })).toHaveText("Show Code");
   // Exact Display checkbox order in both 2D and 3D: Code, Tests, Assets, Docs, Unsupported Files (all checked by default).
-  const displayLabels = await page.locator(".sidebar-section", { has: codeToggle }).locator(".sidebar-checkbox").allInnerTexts();
+  const displayLabels = await inKey(page, panel => panel.locator("#frame-key-display label").allInnerTexts());
   expect(displayLabels).toEqual(["Show Code", "Show Tests", "Show Assets", "Show Docs", "Show Unsupported Files"]);
   for (const id of ["code", "tests", "assets", "docs", "unsupported"]) {
     await expect(page.locator(`#filter-toggle-${id}`), `#filter-toggle-${id} defaults checked`).toBeChecked();
   }
 
   // Uncheck Show Code, Show Assets, Show Docs, and Show Unsupported Files -> only tests remain.
-  await codeToggle.uncheck();
-  await page.locator("#filter-toggle-assets").uncheck();
-  await page.locator("#filter-toggle-docs").uncheck();
-  await page.locator("#filter-toggle-unsupported").uncheck();
+  for (const kind of ["code", "assets", "docs", "unsupported"] as const) await setDisplay(page, kind, false);
   await localMapStill(page);
 
-  await expect.poll(() => urlFilters(page)).toMatchObject({ showCode: false, showTests: true, showAssets: false, showDocs: false, showUnsupported: false });
+  await expect.poll(() => urlFilters(page)).toMatchObject({ code: false, tests: true, assets: false, docs: false, unsupported: false });
   const cardIds = await page.locator("#map-container .node-card").evaluateAll(els => els.map(el => el.getAttribute("data-id") ?? ""));
   expect(cardIds.length, "test cards remain visible").toBeGreaterThan(0);
   expect(cardIds.every(id => id.endsWith(".test.ts")), `only test cards shown: ${cardIds.join(", ")}`).toBe(true);
@@ -139,13 +131,13 @@ test("Show Code filters working code out of 2D cards, closed folder cells and le
   expect(reloadedCards.every(id => id.endsWith(".test.ts"))).toBe(true);
 
   // Unchecking Show Tests as well (every file filter off) renders an honest empty state with zero cards and no crash.
-  await page.locator("#filter-toggle-tests").uncheck();
+  await setDisplay(page, "tests", false);
   await expect(page.locator("#map-container .empty-hint")).toHaveText("No files match the current filters.");
   await expect(page.locator("#map-container .node-card")).toHaveCount(0);
   await expect(page.locator("#map-container .local-directory-closed")).toHaveCount(0);
 
   // Re-checking Show Code restores code cards cleanly and removes the empty hint.
-  await codeToggle.check();
+  await setDisplay(page, "code", true);
   await page.locator("#map-container .branch-mode").waitFor({ timeout: 30_000 });
   await localMapStill(page);
   await expect(page.locator("#map-container .empty-hint")).toHaveCount(0);
@@ -163,20 +155,14 @@ test("3D docs-only mode renders project documentation without source files when 
   await observeGraph(page);
   const bundle = await (await page.request.get("/explorer-data.json")).json() as { graph: { files: Record<string, { archetype?: string }> } };
   const isDocId = (id: string): boolean => id.startsWith("related:") || isDocumentArchetypeLike(bundle.graph.files[id]?.archetype);
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "3d",
-    spatialLayout: "structure"
+  await page.goto(`/?s=${linkCode({
+    start: "room",
+    room: "structure"
   })}`);
   await settled3D(page, "3D Structure default");
 
   // Uncheck all five Display filters -> clean empty state, zero spheres, empty legend.
-  await page.locator("#filter-toggle-code").uncheck();
-  await page.locator("#filter-toggle-tests").uncheck();
-  await page.locator("#filter-toggle-assets").uncheck();
-  await page.locator("#filter-toggle-docs").uncheck();
-  await page.locator("#filter-toggle-unsupported").uncheck();
+  for (const kind of ["code", "tests", "assets", "docs", "unsupported"] as const) await setDisplay(page, kind, false);
   await expect(page.locator(".force-graph-empty")).toBeVisible();
   await expect(page.locator(".force-graph-empty")).toContainText("No files match the current filters.");
   await expect.poll(async () => (await renderedNodes(page)).length, { timeout: 15_000 }).toBe(0);
@@ -191,7 +177,7 @@ test("3D docs-only mode renders project documentation without source files when 
   }, PERSISTED_UI_KEY)).toBe(false);
 
   // Enable unified Show Docs -> pure documentation tree appears in 3D Structure!
-  await page.locator("#filter-toggle-docs").check();
+  await setDisplay(page, "docs", true);
   await settled3D(page, "3D Structure docs-only");
   await expect(page.locator(".force-graph-empty")).toBeHidden();
 
@@ -218,11 +204,11 @@ test("3D docs-only mode renders project documentation without source files when 
 
   // URL round-trip: reloading the docs-only URL restores the exact docs-only 3D view.
   expect(urlFilters(page)).toEqual({
-    showCode: false,
-    showTests: false,
-    showAssets: false,
-    showDocs: true,
-    showUnsupported: false
+    code: false,
+    tests: false,
+    assets: false,
+    docs: true,
+    unsupported: false
   });
   await page.reload();
   await settled3D(page, "3D Flow docs-only after reload");
@@ -241,18 +227,16 @@ test("Show Docs works in 2D: renders clickable Document cards, updates the legen
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
 
   const subject = "packages/explorer/src/client/palette.ts";
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: subject,
-    pinSet: { entries: [{ nodeId: subject, symbol: "*" }] }
+  await page.goto(`/?s=${linkCode({
+    start: "cards",
+    subject,
+    held: [subject]
   })}`);
   await page.locator(`#map-container .node-card[data-id="${subject}"]`).waitFor({ timeout: 30_000 });
   await localMapStill(page);
 
-  const docsToggle = page.locator("#filter-toggle-docs");
-  await expect(docsToggle).toBeVisible();
+  const docsToggle = displaySwitch(page, "docs");
+  await expectShownInKey(page, docsToggle);
   await expect(docsToggle).toBeChecked();
   // Documented backing mark stays visible on palette.ts when Show Docs is enabled.
   const paletteCard = page.locator(`#map-container .node-card[data-id="${subject}"]`);
@@ -265,11 +249,9 @@ test("Show Docs works in 2D: renders clickable Document cards, updates the legen
   await expect(page.locator("#local-legend-kinds .legend-word", { hasText: /^Document$/u })).toHaveCount(1);
 
   // Open a direct 2D Document card (pinning README.md's directory or clicking a visible doc card).
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    openDirectories: new Set([""])
+  await page.goto(`/?s=${linkCode({
+    start: "cards",
+    held: ["."]
   })}`);
   await page.locator("#map-container .branch-mode").waitFor({ timeout: 30_000 });
   await localMapStill(page);
@@ -286,16 +268,14 @@ test("Show Docs works in 2D: renders clickable Document cards, updates the legen
   await expect(detailPanel).toContainText(docFileName);
 
   // Unchecking Show Docs removes Document cards and Document kind from legend while preserving Documented marks.
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: subject,
-    pinSet: { entries: [{ nodeId: subject, symbol: "*" }] }
+  await page.goto(`/?s=${linkCode({
+    start: "cards",
+    subject,
+    held: [subject]
   })}`);
   await page.locator(`#map-container .node-card[data-id="${subject}"]`).waitFor({ timeout: 30_000 });
   await localMapStill(page);
-  await docsToggle.uncheck();
+  await setDisplay(page, "docs", false);
   await localMapStill(page);
   await expect(page.locator("#map-container .node-card.local-file-document")).toHaveCount(0);
   await expect(page.locator('#map-container .local-cell[data-kind="document"]')).toHaveCount(0);

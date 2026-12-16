@@ -141,3 +141,16 @@ describe("the references behind a wire", () => {
     }
   });
 });
+
+it("retains distinct grouped references and refuses a missing, duplicated or mismatched occurrence", () => {
+  const edge = reference("Use", "Offer", "X", { referenceCount: 2 });
+  const group = { ...edge, gathered: 1, standsFor: [edge] };
+  const a = { from: edge.sourceId, to: edge.targetId, label: "X", kind: "parameter", parameter: "a" } as const;
+  const b = { ...a, parameter: "b" };
+  expect(referencesOf(group)).toBe(2);
+  expect(wireReferences([group], () => [a, b])).toEqual([[a, b]]);
+  expect(wireReferences([group], () => [a])).toEqual([]);
+  expect(wireReferences([group], () => [a, a])).toEqual([]);
+  expect(wireReferences([group], () => [a, { ...b, to: "Other" }])).toEqual([]);
+  expect(wireReferences([{ ...group, gathered: 2 }], () => [a, b])).toEqual([]);
+});

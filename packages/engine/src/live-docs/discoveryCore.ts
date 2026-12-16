@@ -15,6 +15,7 @@
 import { STORED_FORM_FILENAME, type LiveDocumentationConfig } from "../config/liveDocumentationConfig";
 import path from "../tooling/enginePath";
 import { fromGitignores, leaveOut, type LeaveOut, type LeaveOutInput } from "../tooling/leaveOut";
+import type { WalkLeftOut } from "../tooling/leaveOutModel";
 import { normalizeWorkspacePath } from "../tooling/pathUtils";
 import { decodeSourceText, throwIfMachineFailure } from "../tooling/sourceText";
 import type { FileHost, GitIgnoreAnswer, GitIgnores, GitUnanswered, WorkspaceReads } from "../tooling/workspaceFiles";
@@ -80,6 +81,12 @@ export interface DiscoveredTargets {
   files: string[];
   /** True when the scan's active leave-out, exclude, gitignore, or never-documented rules left this workspace-relative path out. */
   isLeftOut: (relativePath: string) => boolean;
+  /**
+   * What the walk left out by git's ignore rules and by the configuration's `exclude`, counted and never named, for
+   * the scan's head. Absent where a leave-out list decided: what a list left out is counted with the list
+   * (`leftOutRecord`), by whoever gave it.
+   */
+  leftOut?: WalkLeftOut;
 }
 
 // ============================================================================
@@ -268,7 +275,7 @@ export function docsRootWithin(workspaceRoot: string, config: Pick<LiveDocumenta
 export async function discoverWorkspaceTargetFilesWithHost(options: DiscoverWithHostOptions): Promise<DiscoveredTargets> {
   const patterns = options.include.size > 0 ? Array.from(options.include) : options.config.glob;
   const outputs = generatedOutputsOf(options.workspaceRoot, options.config);
-  const { kept, isLeftOut } = await walkedAndKept({
+  const { kept, isLeftOut, leftOut } = await walkedAndKept({
     workspaceRoot: options.workspaceRoot,
     patterns,
     neverWalkedFolders: outputs.folders,
@@ -282,7 +289,7 @@ export async function discoverWorkspaceTargetFilesWithHost(options: DiscoverWith
     onListed: options.onListed
   });
   if (!options.changedOnly) {
-    return { files: kept.map((entry) => entry.absolute), isLeftOut };
+    return { files: kept.map((entry) => entry.absolute), isLeftOut, ...(leftOut ? { leftOut } : {}) };
   }
   if (!options.host.git) {
     throw new Error(`Cannot use --changed in ${options.workspaceRoot}: this host has no Git access.`);
@@ -290,7 +297,8 @@ export async function discoverWorkspaceTargetFilesWithHost(options: DiscoverWith
   const changed = await options.host.git.changedFiles(options.workspaceRoot);
   return {
     files: kept.filter((entry) => changed.has(entry.relative)).map((entry) => entry.absolute),
-    isLeftOut
+    isLeftOut,
+    ...(leftOut ? { leftOut } : {})
   };
 }
 
@@ -351,7 +359,7 @@ async function walkedAndKept(args: {
   leaveOutInput: LeaveOutInput | undefined;
   warn?: (message: string) => void;
   onListed?: (count: number) => void;
-}): Promise<{ kept: WalkedFile[]; isLeftOut: (relativePath: string) => boolean }> {
+}): Promise<{ kept: WalkedFile[]; isLeftOut: (relativePath: string) => boolean; leftOut?: WalkLeftOut }> {
   const { workspaceRoot, patterns, neverWalkedFolders, considers, neverDocumented, config, host, reads, leaveOutInput, warn, onListed } = args;
 
   const hostWithListingProgress = (): FileHost => {
@@ -407,39 +415,56 @@ async function walkedAndKept(args: {
   const excludedWhole = (folder: string): boolean =>
     folder !== "" && config.exclude.some((pattern) => [`${folder}/\0`, `${folder}/\0/\0`].every((probe) => matchesPathPattern(probe, pattern, ignoreCase)));
 
-  const doWalk = (unread: ReadonlySet<string> | undefined) => walkWorkspace({
-    workspaceRoot,
-    host: hostWithListingProgress(),
-    patterns,
-    shouldEnter: (relative) => {
-      if (unread?.has(relative)) return false;
-      if (relative === "") return true;
-      const name = relative.slice(relative.lastIndexOf("/") + 1);
-      if (name === ".git" || name === "node_modules") return false;
-      if (neverWalkedFolders.some((folder) => withinFolder(relative, folder))) return false;
-      if (excludedWhole(relative)) return false;
-      return true;
-    }
-  });
+  // The tool's own output is no part of what a scan says it left out. The scan makes that folder, so a count of it
+  // would make a folder's first scan differ from its second, and `generate --check` fail after the first `generate`.
+  // A folder that holds the output folder is passed over for the same reason: the scan may have made it too.
+  const docsRoot = docsRootWithin(workspaceRoot, config);
+  const ownOutput = (folder: string): boolean => docsRoot !== undefined && (withinFolder(folder, docsRoot) || (folder !== "" && withinFolder(docsRoot, folder)));
+
+  /** One walk, and the folders it did not look inside: those git ignores whole, and those the configuration excludes whole. */
+  const doWalk = async (unread: ReadonlySet<string> | undefined) => {
+    const whole = { ignored: 0, excluded: 0 };
+    const found = await walkWorkspace({
+      workspaceRoot,
+      host: hostWithListingProgress(),
+      patterns,
+      shouldEnter: (relative) => {
+        if (unread?.has(relative)) {
+          if (!ownOutput(relative)) whole.ignored += 1;
+          return false;
+        }
+        if (relative === "") return true;
+        const name = relative.slice(relative.lastIndexOf("/") + 1);
+        if (name === ".git" || name === "node_modules") return false;
+        if (neverWalkedFolders.some((folder) => withinFolder(relative, folder))) return false;
+        if (excludedWhole(relative)) {
+          if (!ownOutput(relative)) whole.excluded += 1;
+          return false;
+        }
+        return true;
+      }
+    });
+    return { found, whole };
+  };
 
   let unanswered: GitUnanswered | undefined;
   const told = (why: GitUnanswered): void => {
     unanswered = why;
   };
   const pruning = gitHost ? gitHost.ignores(workspaceRoot, told) : null;
-  let found = await doWalk(pruning?.folders);
+  let { found, whole } = await doWalk(pruning?.folders);
   // Judged by a listing taken after the walk, so that a folder a build made while the walk ran is judged as git judges
   // it now. Where a folder left unread is not ignored whole by that listing, or it fails, the walk is made again with
   // that listing's folders unread, or whole, for the rule for no git.
   const judging = pruning && gitHost ? gitHost.ignores(workspaceRoot, told) : null;
   const unread = [...(pruning?.folders ?? [])];
   if (unread.length > 0 && judging?.answer(unread).ignored.size !== unread.length) {
-    found = await doWalk(judging?.folders);
+    ({ found, whole } = await doWalk(judging?.folders));
   }
   if (!judging && unanswered) {
     warn?.(`git could not be asked what it ignores in ${workspaceRoot}${pruning ? " after the walk" : ""} (${unanswered.reason}): so only ${path.join(workspaceRoot, ".gitignore")} is read, by which a file the repository tracks may be left out, and what another .gitignore, .git/info/exclude or the global excludes hide gets docs; mend git, or name it in the configuration's exclude.`);
   }
-  return keptByGitAndConfiguration({
+  const { kept, isLeftOut, dropped } = await keptByGitAndConfiguration({
     considered: found.files.filter(considers),
     unreadable: found.unreadable,
     rootFiles: found.rootFiles,
@@ -449,10 +474,19 @@ async function walkedAndKept(args: {
     ignoreCase,
     excluded,
     excludedWhole,
+    ownOutput,
     neverDocumented,
     gitIgnoresHere: judging,
     warn
   });
+  return {
+    kept,
+    isLeftOut,
+    leftOut: {
+      gitIgnore: { files: dropped.ignored, folders: whole.ignored + dropped.ignoredFolders },
+      configurationExclude: { files: dropped.excluded, folders: whole.excluded + dropped.excludedFolders, patterns: config.exclude.length }
+    }
+  };
 }
 
 /**
@@ -475,11 +509,12 @@ async function keptByGitAndConfiguration(args: {
   ignoreCase: boolean;
   excluded: (relative: string) => boolean;
   excludedWhole: (folder: string) => boolean;
+  ownOutput: (folder: string) => boolean;
   neverDocumented: (relative: string) => boolean;
   gitIgnoresHere: GitIgnores | null;
   warn?: (message: string) => void;
-}): Promise<{ kept: WalkedFile[]; isLeftOut: (relativePath: string) => boolean }> {
-  const { considered, unreadable, rootFiles, workspaceRoot, host, reads, ignoreCase, excluded, excludedWhole, neverDocumented, gitIgnoresHere, warn } = args;
+}): Promise<{ kept: WalkedFile[]; isLeftOut: (relativePath: string) => boolean; dropped: { ignored: number; excluded: number; ignoredFolders: number; excludedFolders: number } }> {
+  const { considered, unreadable, rootFiles, workspaceRoot, host, reads, ignoreCase, excluded, excludedWhole, ownOutput, neverDocumented, gitIgnoresHere, warn } = args;
   const git = gitIgnoresHere?.answer(considered.map((entry) => entry.relative)) ?? null;
   if (git !== null && git.unjudged.size > 0) {
     const [first] = git.unjudged;
@@ -498,7 +533,25 @@ async function keptByGitAndConfiguration(args: {
   if (blocked) {
     throw new Error(`cannot read the folder ${blocked.absolute} (${blocked.error.message}), and the scan cannot tell that everything in it would be left out: make it readable, have git ignore the folder itself (${blocked.relative}/), or name ${blocked.relative}/** in the configuration's exclude.`, { cause: blocked.error });
   }
-  const kept = considered.filter(({ relative }) => !ignored(git, relative, false) && !excluded(relative));
+  // The files listed and then dropped, and any unreadable folders passed over because an ignore rule or `exclude`
+  // leaves everything in them out, counted by the rule that dropped each: an ignore rule first, as it is asked first.
+  const dropped = { ignored: 0, excluded: 0, ignoredFolders: 0, excludedFolders: 0 };
+  for (const { relative } of unreadable) {
+    if (ownOutput(relative)) continue;
+    if (ignored(folders, relative, true)) dropped.ignoredFolders += 1;
+    else if (excludedWhole(relative)) dropped.excludedFolders += 1;
+  }
+  const kept = considered.filter(({ relative }) => {
+    if (ignored(git, relative, false)) {
+      dropped.ignored += 1;
+      return false;
+    }
+    if (excluded(relative)) {
+      dropped.excluded += 1;
+      return false;
+    }
+    return true;
+  });
   // Asked of a path as a kept file writes it, which need not be spelt as the disk's: where git folds case, so does this.
   const isLeftOut = (relative: string): boolean => {
     if (neverDocumented(relative) || excluded(relative)) return true;
@@ -508,7 +561,7 @@ async function keptByGitAndConfiguration(args: {
     }
     return rootLeaveOut !== null && !rootLeaveOut.file(relative).kept;
   };
-  return { kept, isLeftOut };
+  return { kept, isLeftOut, dropped };
 }
 
 // ============================================================================

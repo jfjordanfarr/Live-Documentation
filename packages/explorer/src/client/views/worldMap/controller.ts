@@ -15,8 +15,7 @@ import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/
 import { escapeHtml } from "../../graph-helpers";
 import { activePalette, mix, whenPaletteChanges, type WorldForm } from "../../palette";
 import { CLOSE_ICON, CONNECTIONS_ICON, iconButton } from "../../panels/icon-button";
-import type { WorldMapUrlState } from "../../persistence/compressed-url-state";
-import { localMapHref } from "../../persistence/url-state";
+import { localMapHref } from "../../persistence/plain-address";
 import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
 import {
@@ -28,10 +27,12 @@ import {
   coveredArea,
   doorLabelGap,
   drawOrder,
+  ensureTopLabelClearance,
   framePinSubjects,
   groundCurve,
   hitPieceFootprint,
   inRect,
+  isCacheableLabelMove,
   labelAnchor,
   labelMoves,
   nearestRoads,
@@ -40,9 +41,11 @@ import {
   placePiece,
   rectAround,
   roadCurve,
+  shouldResetLabelSlots,
   silhouette,
   spanWithin,
   spreadTokens,
+  tokenLabelSteps,
   unitsToPixels,
   wallOf,
   wallPoint,
@@ -55,14 +58,35 @@ import {
   type ScreenBox,
   type Wall
 } from "./layout";
-import { focusConnectionIds, focusEquals, quietConnections, regionsOf, roadCrosses, type WorldCrossing, type WorldFocus, type WorldModel, type WorldRoad } from "./model";
+import {
+  focusConnectionIds,
+  focusEquals,
+  ghostDoorId,
+  isSafeExternalUrl,
+  offersDoorId,
+  quietConnections,
+  regionsOf,
+  roadCrosses,
+  sliceWorldModel,
+  usesDoorId,
+  type ExternalLink,
+  type SlicedWorldModel,
+  type WorldCrossing,
+  type WorldFocus,
+  type WorldModel,
+  type WorldRoad,
+  type WorldSlice
+} from "./model";
 import {
   MIN_ELEVATION,
   REST_ELEVATION,
   TOP_DOWN,
+  WORLD_LOD_BASE_PIECE_PX,
   bezierAt,
+  cameraUpdateNeedsSettle,
   cuboidFaces,
   depthOf,
+  doorPortSvgTransform,
   fitScreen,
   fromScreen,
   lookDown,
@@ -71,17 +95,24 @@ import {
   orbitFrame,
   pointInPolygon,
   project,
+  projectWallAperture,
   ring,
+  screenPointOf3D,
   shade,
   smooth,
   toScreen,
   unproject,
+  worldDoorPortRadiusPx,
+  worldEffectivePiecePx,
+  worldZoomLodBand,
   zoomAt,
   type Camera,
   type Pivot,
   type Point2,
   type Point3,
-  type Screen
+  type Screen,
+  type ScreenQuad,
+  type WorldZoomLodBand
 } from "./projection";
 import { doorServingCandidates, resolveDoorSymbol, resolveDoorTarget, wireEndsOf, wireFilesOf, type ResolvedDoorTarget } from "./way-down";
 
@@ -103,9 +134,148 @@ const SHIFTS = [0, -0.25, 0.25, -0.5, 0.5];
 const LABEL_MOVES = [...labelMoves([0, -14], SHIFTS), ...labelMoves([0, 14], SHIFTS).map((move) => ({ ...move, below: true }))];
 /** The longest strand a piece hangs, in board pixels: the longest `drawStrands` draws. */
 const LONGEST_STRAND = 26;
+/** Half-size in CSS pixels of every rendered World Map door port (`10×10 px` square for offers, `r = 5 px` circle for uses). */
+export const DOOR_PORT_RADIUS = 5;
+
+/** What a left-click on the World Map canvas does: background clicks clear only transient hover and never wipe held pins. */
+export type BoardClickAction = "clear-hover" | "unpin-active" | "pin";
+
+/**
+ * Pure click rule matching the unified hand grammar across 2D, 3D, and World Map:
+ * - clicking empty board background clears only transient hover/peek (never wipes held pins);
+ * - clicking the currently active pinned target unpins it;
+ * - clicking any other target pins/promotes it.
+ */
+export function resolveBoardClick(hit: WorldFocus | null, activePin: WorldFocus | null): BoardClickAction {
+  if (!hit) {
+    return "clear-hover";
+  }
+  return focusEquals(activePin, hit) ? "unpin-active" : "pin";
+}
+
+/** Screen-space and board-space geometry of a World Map door opening, for seamless portal projection into an interior view. */
+export interface DoorPortalFrame {
+  /** Board key of the opening door (`offers:<piece>:<name>`, `uses:<from>:<to>`, or `ghost:...`). */
+  doorKey: string;
+  /** Board piece whose wall carries this door. */
+  piece: string;
+  /** Role of the opening door (`"offers"` square port or `"uses"` circle port). */
+  role: "offers" | "uses";
+  /** Rendered port glyph shape (`"square"` for `offers`, `"circle"` for `uses`). */
+  shape: "square" | "circle";
+  /** Exact viewport/client CSS-pixel center of the door port. */
+  center: Point2;
+  /** Exact 4 viewport/client CSS-pixel corners `[topLeft, topRight, bottomRight, bottomLeft]` lying in the building wall plane. */
+  corners: ScreenQuad;
+  /** Exact 4 viewport/client CSS-pixel corners `[topLeft, topRight, bottomRight, bottomLeft]` of the rendered 10×10 px port glyph. */
+  glyphCorners: ScreenQuad;
+  /** Rendered port radius in CSS pixels ({@link DOOR_PORT_RADIUS}). */
+  portRadiusPx: number;
+  /** Exact 3D anchor of the door center in board coordinates (`[x, y, z]`). */
+  anchor: Point3;
+  /** Normalized horizontal outward normal of the host building wall in 3D board coordinates (`[nx, ny, 0]`). */
+  wallNormal: Point3;
+  /** Active World Map camera azimuth (`theta`), elevation (`phi`), both in radians, and screen zoom scale (`k`). */
+  camera: { theta: number; phi: number; k: number };
+  /** Viewport/client CSS-pixel anchor of the connected far endpoint (e.g. Portal's calling circle), or `null` when unwired. */
+  farAnchor: Point2 | null;
+  /** Metadata for the connected far endpoint door when `farAnchor` is present. */
+  farDoor?: { doorKey: string; piece: string; role: "offers" | "uses"; shape: "square" | "circle" };
+  /** Call road id linking the portal door and far endpoint when known. */
+  roadId?: string;
+}
+
+/** Minimal door geometry needed to compute a {@link DoorPortalFrame}. */
+export interface DoorPortalSource {
+  key: string;
+  piece: string;
+  role: "offers" | "uses";
+  roads: readonly string[];
+  anchor: Anchor;
+}
+
+/**
+ * Pure computation of a {@link DoorPortalFrame} for a door or call road against live board geometry and camera state.
+ * For a call road (`from>to:...`), the portal opening is the provider's `offers` door on `to`'s wall and `farAnchor`
+ * is the consumer's `uses` circle on `from`'s wall; for a door focus, `farAnchor` is the opposite end of its active
+ * or primary call wire (or `null` for unwired ghost/declared doors).
+ */
+export function computeDoorPortalFrame(
+  focus: WorldFocus,
+  doors: readonly DoorPortalSource[],
+  roads: readonly Pick<WorldRoad, "id" | "from" | "to" | "kind" | "door">[],
+  camera: Camera,
+  pivot: Pivot,
+  screen: Screen,
+  origin: Point2 = [0, 0],
+  activePin: WorldFocus | null = null,
+  portRadiusPx = DOOR_PORT_RADIUS
+): DoorPortalFrame | null {
+  let portalDoor: DoorPortalSource | undefined;
+  let farDoor: DoorPortalSource | undefined;
+  let roadId: string | undefined;
+
+  if (focus.kind === "road") {
+    const road = roads.find((candidate) => candidate.id === focus.id);
+    if (!road || road.kind !== "call") {
+      return null;
+    }
+    const providerKey = offersDoorId(road.to, road.door?.name ?? `from ${road.from}`);
+    const consumerKey = usesDoorId(road.from, road.to);
+    portalDoor = doors.find((candidate) => candidate.key === providerKey);
+    if (!portalDoor) {
+      return null;
+    }
+    farDoor = doors.find((candidate) => candidate.key === consumerKey);
+    roadId = road.id;
+  } else if (focus.kind === "door") {
+    portalDoor = doors.find((candidate) => candidate.key === focus.id);
+    if (!portalDoor) {
+      return null;
+    }
+    const preferredRoad = activePin?.kind === "road" && portalDoor.roads.includes(activePin.id)
+      ? roads.find((candidate) => candidate.id === activePin.id && candidate.kind === "call")
+      : undefined;
+    const road = preferredRoad ?? portalDoor.roads
+      .map((id) => roads.find((candidate) => candidate.id === id && candidate.kind === "call"))
+      .find((candidate): candidate is Pick<WorldRoad, "id" | "from" | "to" | "kind" | "door"> => candidate !== undefined);
+    if (road) {
+      roadId = road.id;
+      const farKey = portalDoor.role === "offers"
+        ? usesDoorId(road.from, road.to)
+        : offersDoorId(road.to, road.door?.name ?? `from ${road.from}`);
+      farDoor = doors.find((candidate) => candidate.key === farKey);
+    }
+  } else {
+    return null;
+  }
+
+  const aperture = projectWallAperture(camera, pivot, screen, portalDoor.anchor.p, portalDoor.anchor.out, portRadiusPx, origin);
+  const farAnchor = farDoor ? screenPointOf3D(camera, pivot, screen, farDoor.anchor.p, origin) : null;
+  const shapeOf = (role: "offers" | "uses"): "square" | "circle" => (role === "offers" ? "square" : "circle");
+
+  return {
+    doorKey: portalDoor.key,
+    piece: portalDoor.piece,
+    role: portalDoor.role,
+    shape: shapeOf(portalDoor.role),
+    center: aperture.center,
+    corners: aperture.corners,
+    glyphCorners: aperture.glyphCorners,
+    portRadiusPx,
+    anchor: [...portalDoor.anchor.p] as Point3,
+    wallNormal: aperture.wallNormal,
+    camera: { theta: camera.theta, phi: camera.phi, k: screen.k },
+    farAnchor,
+    ...(farDoor ? { farDoor: { doorKey: farDoor.key, piece: farDoor.piece, role: farDoor.role, shape: shapeOf(farDoor.role) } } : {}),
+    ...(roadId !== undefined ? { roadId } : {})
+  };
+}
 
 /** The shared connections glyph used on the toolbar and wire links. Only the drawing is fixed, names come from the graph. */
 const CONNECTION_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">${CONNECTIONS_ICON}</svg>`;
+/** Crisp external-tab icon distinguishing authored external links from in-map navigation pills. */
+const EXTERNAL_LINK_ICON = `<svg class="world-external-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>`;
 const CONNECTIONS_ON_WORDS = "Show connections: hide resting connections on this board";
 const CONNECTIONS_OFF_WORDS = "Show connections: draw resting connections on this board";
 
@@ -144,7 +314,17 @@ const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: bo
 /** What the pointer is on. */
 export type Hover = WorldFocus;
 
-export type { WorldMapUrlState };
+/** World Map exploration state carried between the page shell and the board controller. */
+export interface WorldMapUrlState {
+  pinned?: WorldFocus | null;
+  /** Earlier retained pins in the hop-by-hop trail (oldest first, excluding active `pinned`). */
+  pins?: readonly WorldFocus[];
+  under?: boolean;
+  /** Whether resting board connections are shown (`true` default); omitted when matching default. */
+  connections?: boolean;
+  /** Optional derived board slice restored from `ask.slice`. */
+  slice?: WorldSlice | null;
+}
 
 /** A live board supplies defaults even for choices a shared link omits. */
 interface BoardState {
@@ -156,6 +336,7 @@ interface BoardState {
 
 /** What the controller is given: where to draw, the board and its join, the graph, and the doors out of the view. */
 export interface WorldMapOptions {
+  rootName?: string;
   root: HTMLElement;
   board: Board;
   boardPath: string;
@@ -191,8 +372,12 @@ export interface WorldMapOptions {
   onPinnedThing?: (thing: { name: string; folder: string } | null) => void;
   /** Initial World Map state restored from a shared `?s=` link without overwriting viewer localStorage. */
   initialState?: WorldMapUrlState;
+  /** Initial derived World Map slice restored from `ask.slice`. */
+  initialSlice?: WorldSlice | null;
   /** Notified when pins, Built on, or Show Connections changes. */
   onStateChange?: (state: BoardState) => void;
+  /** Notified when the derived World Map slice changes (or clears to `null`) so the shell can sync `ask.slice`. */
+  onSliceChange?: (slice: WorldSlice | null) => void;
 }
 
 /**
@@ -267,10 +452,14 @@ const BASIS_WORDS: Record<string, string> = {
 /** Draws a board and answers the pointer. */
 export class WorldMapController {
   private readonly root: HTMLElement;
+  private readonly rootName: string;
   private readonly board: Board;
   private readonly boardPath: string;
   private readonly storageKey: string | null;
-  private readonly model: WorldModel;
+  private readonly fullModel: WorldModel;
+  private model: WorldModel;
+  private activeSlice: WorldSlice | null = null;
+  private sliceResult: SlicedWorldModel | null = null;
   private readonly graph: LiveDocGraph;
   private readonly onOpenFile?: (file: string) => void;
   private readonly onOpenReference?: WorldMapOptions["onOpenReference"];
@@ -280,6 +469,10 @@ export class WorldMapController {
   private readonly onOpenWire?: WorldMapOptions["onOpenWire"];
   private readonly onPinnedThing?: WorldMapOptions["onPinnedThing"];
   private readonly onStateChange?: WorldMapOptions["onStateChange"];
+  private readonly onSliceChange?: WorldMapOptions["onSliceChange"];
+  private sliceChip: HTMLElement | null = null;
+  private lodBand: WorldZoomLodBand = "L2";
+  private lastFixedK = Number.NaN;
   private pendingInitialPin: Hover | null = null;
   private pendingInitialPins: Hover[] = [];
 
@@ -306,6 +499,8 @@ export class WorldMapController {
   private readonly status: HTMLElement;
 
   private readonly lastSlots = new Map<string, LabelMove>();
+  private lastSlotK = Number.NaN;
+  private lastSlotLod: WorldZoomLodBand = "L2";
   private camera: Camera = { theta: 0, phi: REST_ELEVATION };
   /** The view "look straight down" left and the one it went to, so that looking up again returns there if nothing turned between. */
   private lookedDown: { from: Camera; above: Camera; screen: Screen; pin: Hover | null } | null = null;
@@ -352,8 +547,8 @@ export class WorldMapController {
   private roadCurves = new Map<string, RoadCurve>();
   /** The walkthrough, and the view it began on, to which it returns. */
   private tour: { on: boolean; at: number; start?: { camera: Camera; screen: Screen; under: boolean } } = { on: false, at: 0 };
-  /** What the next frame must bring up to date for the pointer: the whole drawing, or the pan and zoom alone; and that frame. */
-  private pending: "draw" | "camera" | null = null;
+  /** What the next frame must bring up to date for the pointer: the whole drawing, zoom+labels, or pure pan; and that frame. */
+  private pending: "draw" | "camera" | "pan" | null = null;
   private frame = 0;
   private readonly disposers: Array<() => void> = [];
   private readonly resizeHandler = (): void => {
@@ -363,9 +558,11 @@ export class WorldMapController {
 
   constructor(options: WorldMapOptions) {
     this.root = options.root;
+    this.rootName = options.rootName || ".";
     this.board = options.board;
     this.boardPath = options.boardPath;
     this.storageKey = options.storageKey;
+    this.fullModel = options.model;
     this.model = options.model;
     this.graph = options.graph;
     this.onOpenFile = options.onOpenFile;
@@ -376,8 +573,17 @@ export class WorldMapController {
     this.onOpenWire = options.onOpenWire;
     this.onPinnedThing = options.onPinnedThing;
     this.onStateChange = options.onStateChange;
+    this.onSliceChange = options.onSliceChange;
     this.pendingInitialPin = options.initialState?.pinned ?? null;
     this.pendingInitialPins = options.initialState?.pins ? [...options.initialState.pins] : [];
+    if (options.initialSlice) {
+      const sliced = sliceWorldModel(this.fullModel, options.initialSlice);
+      if (sliced.shownCount > 0) {
+        this.activeSlice = { of: [...options.initialSlice.of], show: options.initialSlice.show };
+        this.sliceResult = sliced;
+        this.model = sliced.model;
+      }
+    }
 
     this.root.innerHTML = "";
     this.world = element("div", "world", this.root);
@@ -504,22 +710,22 @@ export class WorldMapController {
   /** Where every piece rests: the board's Layout, and rows below it for the pieces it does not place. */
   private initialPositions(): Map<string, Point2> {
     const positions = new Map<string, Point2>();
-    for (const [name, units] of this.model.positions) {
+    for (const [name, units] of this.fullModel.positions) {
       positions.set(name, unitsToPixels(units));
     }
-    const unplaced = this.model.pieces.filter((piece) => !positions.has(piece.name));
+    const unplaced = this.fullModel.pieces.filter((piece) => !positions.has(piece.name));
     const groups: Array<{ names: string[] }> = [];
-    for (const region of this.model.regions) {
+    for (const region of this.fullModel.regions) {
       const names = unplaced.filter((piece) => piece.region === region.name).map((piece) => piece.name);
       if (names.length) {
         groups.push({ names });
       }
     }
-    const loose = unplaced.filter((piece) => piece.region === undefined || !this.model.regions.some((region) => region.name === piece.region)).map((piece) => piece.name);
+    const loose = unplaced.filter((piece) => piece.region === undefined || !this.fullModel.regions.some((region) => region.name === piece.region)).map((piece) => piece.name);
     if (loose.length) {
       groups.push({ names: loose });
     }
-    for (const [name, units] of autoPlace(groups, [...this.model.positions.values()])) {
+    for (const [name, units] of autoPlace(groups, [...this.fullModel.positions.values()])) {
       positions.set(name, unitsToPixels(units));
     }
     return positions;
@@ -562,7 +768,9 @@ export class WorldMapController {
       rects.push(region);
     }
     const around = rectAround(rects, 140) ?? { x: 0, y: 0, w: 1400, d: 900 };
-    return { x: around.x, y: around.y, w: Math.max(around.w, 900), d: Math.max(around.d, 600) };
+    const w = Math.max(around.w, 900);
+    const d = Math.max(around.d, 600);
+    return { x: around.x - (w - around.w) / 2, y: around.y - (d - around.d) / 2, w, d };
   }
 
   private place(name: string): Placed {
@@ -627,8 +835,12 @@ export class WorldMapController {
     for (const [name, target] of this.focusTargets) {
       target.querySelector("polygon")?.setAttribute("points", silhouette(this.camera, this.pivot, this.place(name)).map((p) => p.join(",")).join(" "));
     }
+    // Mark quiet roads before placeCamera reads viewport width so newly drawn hidden roads start hidden immediately
+    // instead of flashing through their 250 ms CSS fade-out transition on redraw.
+    this.quietRoads(this.pinned ?? this.hover);
     // The hover settles the labels, once; settling them before it as well was work thrown away (2026-11-13).
-    this.placeCamera();
+    this.lastFixedK = Number.NaN;
+    this.placeCamera(true);
     this.applyHover();
   }
 
@@ -638,11 +850,13 @@ export class WorldMapController {
    * over the drawing and take no pointer, so a click still lands on the piece beneath.
    */
   private buildFocusTargets(): void {
+    this.layers.focus.innerHTML = "";
+    this.focusTargets.clear();
     for (const piece of this.model.pieces) {
       const files = `${piece.files.length} file${piece.files.length === 1 ? "" : "s"}`;
       // The folder a piece opens is said with its name, in the scan's words: every blind tester met a box named
       // "payments" that opened PaymentService/ and said so nowhere until it was opened (2026-11-19).
-      const said = [piece.name, piece.kind, piece.folder === undefined ? "no folder in this scan" : `opens ${piece.folder || "the scan root"}`, piece.imagined ? "" : files].filter(Boolean).join(", ");
+      const said = [piece.name, piece.kind, piece.folder === undefined ? "no folder in this scan" : `opens ${piece.folder || this.rootName}`, piece.imagined ? "" : files].filter(Boolean).join(", ");
       const target = svgElement("g", { class: "w-focus", tabindex: 0, role: "button", "aria-label": said, "data-focus": piece.name }, this.layers.focus) as SVGGElement;
       svgElement("polygon", { class: "w-focus-ring" }, target);
       this.focusTargets.set(piece.name, target);
@@ -747,9 +961,9 @@ export class WorldMapController {
       const provider = this.place(road.to);
       const consumer = this.place(road.from);
       const doorName = road.door?.name ?? `from ${road.from}`;
-      request(`offers:${road.to}:${doorName}`, road.to, [consumer.cx, consumer.cy], "offers", doorName, road.door?.kind ?? (road.over ? `over ${road.over}` : BASIS_WORDS[road.basis]), road.id);
+      request(offersDoorId(road.to, doorName), road.to, [consumer.cx, consumer.cy], "offers", doorName, road.door?.kind ?? (road.over ? `over ${road.over}` : BASIS_WORDS[road.basis]), road.id);
       const files = [...new Set(road.lines.map((line) => basename(line.from)))];
-      request(`uses:${road.from}:${road.to}`, road.from, [provider.cx, provider.cy], "uses", `to ${road.to}`, files.join(", ") || (road.over ? `over ${road.over}` : BASIS_WORDS[road.basis]), road.id);
+      request(usesDoorId(road.from, road.to), road.from, [provider.cx, provider.cy], "uses", `to ${road.to}`, files.join(", ") || (road.over ? `over ${road.over}` : BASIS_WORDS[road.basis]), road.id);
     }
     // A ghost is a door that uses what nothing on the board serves: it faces away from the board's middle, toward the unknown.
     const placedPieces = this.model.pieces.map((piece) => this.place(piece.name));
@@ -760,7 +974,7 @@ export class WorldMapController {
       const placed = this.place(piece.name);
       const away: Point2 = placed.cx === middle[0] && placed.cy === middle[1] ? [placed.cx + 1, placed.cy] : [placed.cx + (placed.cx - middle[0]), placed.cy + (placed.cy - middle[1])];
       for (const ghost of piece.ghosts) {
-        const key = `ghost:${piece.name}:${ghost.basis}:${ghost.label}`;
+        const key = ghostDoorId(piece.name, ghost.basis, ghost.label);
         if (!byKey.has(key)) {
           const door: Door = { key, piece: piece.name, toward: away, role: "uses", label: ghost.label, sub: `${BASIS_WORDS[ghost.basis]} · nothing on the board serves it`, roads: [], wall: "E", anchor: { p: [0, 0, 0], out: [1, 0] }, ghost };
           byKey.set(key, door);
@@ -769,7 +983,7 @@ export class WorldMapController {
       }
       // A door the board declares that no road lands on is drawn all the same, facing the same way: a promise is never hidden.
       for (const served of piece.doors) {
-        const key = `offers:${piece.name}:${served.name}`;
+        const key = offersDoorId(piece.name, served.name);
         if (served.file === undefined && !byKey.has(key)) {
           const door: Door = { key, piece: piece.name, toward: away, role: "offers", label: served.name, sub: `${served.kind} · declared, nothing on the board uses it`, roads: [], wall: "E", anchor: { p: [0, 0, 0], out: [1, 0] }, declared: served };
           byKey.set(key, door);
@@ -899,10 +1113,10 @@ export class WorldMapController {
         svgElement("circle", { class: "w-ghost-end", r: 3, "data-fixed": far.join(",") }, group);
       }
       // 24 px screen-space hit circle around every door port so small 10 px visual ports remain effortless to click/tap.
-      svgElement("circle", { class: "w-door-hit", r: 12, "data-fixed": s.join(",") }, group);
-      const port = { class: `w-door ${door.role}${door.ghost ? " ghost" : ""}${door.declared ? " declared" : ""}`, "data-fixed": s.join(",") };
-      if (door.role === "offers") svgElement("rect", { ...port, x: -5, y: -5, width: 10, height: 10 }, group);
-      else svgElement("circle", { ...port, r: 5 }, group);
+      svgElement("circle", { class: "w-door-hit", r: 12, "data-fixed": s.join(","), "data-door-hit": "1" }, group);
+      const port = { class: `w-door ${door.role}${door.ghost ? " ghost" : ""}${door.declared ? " declared" : ""}`, "data-fixed": s.join(","), "data-door-port": "1", "data-door-key": door.key };
+      if (door.role === "offers") svgElement("rect", { ...port, x: -DOOR_PORT_RADIUS, y: -DOOR_PORT_RADIUS, width: DOOR_PORT_RADIUS * 2, height: DOOR_PORT_RADIUS * 2 }, group);
+      else svgElement("circle", { ...port, r: DOOR_PORT_RADIUS }, group);
       const leftward = door.anchor.out[0] < 0 || (door.anchor.out[0] === 0 && door.anchor.out[1] < 0);
       const dy = door.role === "offers" ? -6 : 14;
       const text = svgElement("text", { class: "w-doorlabel", "data-fixed": s.join(","), "data-piece": door.piece, "data-door-label": door.key, "data-anchor": leftward ? "end" : "start", "data-dx": leftward ? -10 : 10, "text-anchor": leftward ? "end" : "start", dx: leftward ? -10 : 10, dy, "data-dy": dy }, this.layers.labels);
@@ -918,6 +1132,30 @@ export class WorldMapController {
       if (roads.length && roads.every(road => road?.basis === "declared" && road.over)) text.classList.add("captioned");
       // Hidden until the hover shows it, by its own style as well as the sheet's, so that settling passes it by unread.
       text.style.display = "none";
+    }
+    if (this.sliceResult && this.sliceResult.boundaryRoads.length > 0) {
+      this.drawBoundaryStubs();
+    }
+  }
+
+  /** Draws honest stubs on sliced pieces whose wires connect to pieces hidden outside the active slice. */
+  private drawBoundaryStubs(): void {
+    const boundaries = this.sliceResult?.boundaryRoads ?? [];
+    const seen = new Set<string>();
+    for (const boundary of boundaries) {
+      const key = `${boundary.inside}:${boundary.outside}:${boundary.direction}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const inside = this.place(boundary.inside);
+      const toward = this.positions.get(boundary.outside) ?? [inside.cx + 120, inside.cy];
+      const wall = wallOf(this.camera, inside, toward);
+      const anchor = wallPoint(this.camera, inside, wall, toward, 0.5);
+      const start = project(this.camera, this.pivot, anchor.p[0], anchor.p[1], anchor.p[2]);
+      const far = project(this.camera, this.pivot, anchor.p[0] + anchor.out[0] * 28, anchor.p[1] + anchor.out[1] * 28, anchor.p[2]);
+      const role = boundary.direction === "incoming" ? "offers" : "uses";
+      const group = svgElement("g", { class: "w-boundary-stub", "data-piece": boundary.inside, "data-boundary-outside": boundary.outside }, this.layers.doors);
+      svgElement("path", { class: `w-stub boundary ${role}`, d: `M${start[0]},${start[1]} L${far[0]},${far[1]}` }, group);
+      svgElement("circle", { class: "w-ghost-end", r: 3, "data-fixed": far.join(",") }, group);
     }
   }
 
@@ -1038,24 +1276,83 @@ export class WorldMapController {
   // The camera
   // ==========================================================================
 
+  private lastViewportWidth = 0;
+
   private viewport(): { width: number; height: number } {
-    return { width: this.root.clientWidth || window.innerWidth, height: this.root.clientHeight || window.innerHeight };
+    const width = this.root.clientWidth || window.innerWidth;
+    this.lastViewportWidth = width;
+    return { width, height: this.root.clientHeight || window.innerHeight };
+  }
+
+  /** Rendered CSS-pixel half-size of a building wall door port for the active zoom LOD band. */
+  private activeDoorPortRadius(): number {
+    const piecePx = worldEffectivePiecePx(WORLD_LOD_BASE_PIECE_PX * this.screen.k, this.lastViewportWidth || window.innerWidth);
+    return worldDoorPortRadiusPx(piecePx, this.lodBand, DOOR_PORT_RADIUS);
+  }
+
+  /** Syncs the continuous semantic zoom LOD band (`L0`–`L3`) onto `.world[data-lod]` with hysteresis. */
+  private syncLodBand(): boolean {
+    const piecePx = worldEffectivePiecePx(WORLD_LOD_BASE_PIECE_PX * this.screen.k, this.lastViewportWidth || window.innerWidth);
+    const next = worldZoomLodBand(piecePx, this.lodBand);
+    const changed = next !== this.lodBand || this.world.dataset.lod !== next;
+    this.lodBand = next;
+    this.world.dataset.lod = next;
+    return changed;
   }
 
   /** Pans and zooms the drawing to the screen, keeping what stands at a fixed size at that size, and settles the labels. */
   private applyCamera(): void {
-    if (this.pending === "camera") {
+    if (this.pending === "camera" || this.pending === "pan") {
       this.pending = null;
     }
-    this.placeCamera();
-    this.settleLabels();
+    const decision = cameraUpdateNeedsSettle(this.lastFixedK, this.screen.k, false);
+    this.placeCamera(decision.updateFixed);
+    if (decision.settleLabels) {
+      this.settleLabels();
+    }
   }
 
-  private placeCamera(): void {
+  /** Translates the board during an active pan drag without walking `[data-fixed]` or forcing synchronous label layout. */
+  private panCamera(): void {
+    if (this.pending === "pan") {
+      this.pending = null;
+    }
+    const decision = cameraUpdateNeedsSettle(this.lastFixedK, this.screen.k, true);
+    this.placeCamera(decision.updateFixed);
+    if (decision.settleLabels) {
+      this.settleLabels();
+    }
+  }
+
+  private placeCamera(forceFixed = false): void {
     this.camGroup.setAttribute("transform", `translate(${this.screen.x} ${this.screen.y}) scale(${this.screen.k})`);
+    const lodChanged = this.syncLodBand();
+    const scaleChanged = !Number.isFinite(this.lastFixedK) || Math.abs(this.screen.k - this.lastFixedK) >= 1e-9;
+    if (!forceFixed && !scaleChanged && !lodChanged) {
+      return;
+    }
+    this.lastFixedK = this.screen.k;
+    const portScale = this.activeDoorPortRadius() / DOOR_PORT_RADIUS;
+    const hitScale = this.lodBand === "L1" ? 0.6 : this.lodBand === "L3" ? Math.max(1, portScale * 0.75) : 1;
+    const doorByKey = this.lodBand === "L3" ? new Map(this.doors.map((door) => [door.key, door])) : null;
     for (const node of this.svg.querySelectorAll<SVGElement>("[data-fixed]")) {
+      if (node.dataset.doorPort !== undefined && doorByKey) {
+        const door = doorByKey.get(node.dataset.doorKey ?? "");
+        if (door) {
+          node.setAttribute(
+            "transform",
+            doorPortSvgTransform(this.camera, this.pivot, this.screen, door.anchor.p, door.anchor.out, this.lodBand, DOOR_PORT_RADIUS)
+          );
+          continue;
+        }
+      }
       const [x, y] = (node.dataset.fixed ?? "0,0").split(",").map(Number);
-      node.setAttribute("transform", `translate(${x} ${y}) scale(${1 / this.screen.k})`);
+      const factor = node.dataset.doorPort !== undefined
+        ? portScale
+        : node.dataset.doorHit !== undefined
+          ? hitScale
+          : 1;
+      node.setAttribute("transform", `translate(${x} ${y}) scale(${factor / this.screen.k})`);
     }
   }
 
@@ -1064,8 +1361,14 @@ export class WorldMapController {
    * deliver several pointer moves or wheel steps between two frames, and each was drawn in full (2026-11-13); now the
    * frame draws once, from where the last of them left the camera.
    */
-  private request(work: "draw" | "camera"): void {
-    this.pending = this.pending === "draw" || work === "draw" ? "draw" : "camera";
+  private request(work: "draw" | "camera" | "pan"): void {
+    if (this.pending === "draw" || work === "draw") {
+      this.pending = "draw";
+    } else if (this.pending === "camera" || work === "camera") {
+      this.pending = "camera";
+    } else {
+      this.pending = "pan";
+    }
     if (this.frame === 0) {
       this.frame = requestAnimationFrame(() => {
         this.frame = 0;
@@ -1080,6 +1383,8 @@ export class WorldMapController {
       this.draw();
     } else if (this.pending === "camera") {
       this.applyCamera();
+    } else if (this.pending === "pan") {
+      this.panCamera();
     }
   }
 
@@ -1091,6 +1396,11 @@ export class WorldMapController {
   private settleLabels(): void {
     if (!this.world.isConnected) {
       return;
+    }
+    if (shouldResetLabelSlots(this.lastSlotK, this.screen.k, this.lastSlotLod, this.lodBand)) {
+      this.lastSlots.clear();
+      this.lastSlotK = this.screen.k;
+      this.lastSlotLod = this.lodBand;
     }
     const labels = this.layers.labels;
     const kinds = ["w-zone", "w-tag", "w-tokenlabel", "w-doorlabel"];
@@ -1131,7 +1441,8 @@ export class WorldMapController {
     }
     const left = this.svgLeft();
     const top = this.svgTop();
-    const right = left + this.viewport().width;
+    const { width, height } = this.viewport();
+    const right = left + width;
     const dock = this.pinned ? this.evidence.getBoundingClientRect() : undefined;
     const rests = new Map<SVGElement, DOMRect>();
     for (const { name, sub } of nearestFirst) {
@@ -1152,15 +1463,15 @@ export class WorldMapController {
     })]));
     const outlines = [...outlineOf.values()];
     // Interior sample points of visible call wires and built-in stand lines in client coordinates: used as a soft
-    // tie-breaker so piece labels, region banners, and crossing tags keep off passing wires and dotted stand lines.
-    const wirePoints: Point2[] = [];
+    // tie-breaker so piece labels, region banners, crossing tags, and wire captions keep off passing sibling wires.
+    const wirePoints: Array<{ x: number; y: number; roadId: string }> = [];
     for (const [id, curve] of this.roadCurves) {
       if (this.quiet.has(id)) {
         continue;
       }
       for (let i = 1; i <= 15; i += 1) {
         const s = this.pointOnWire(curve, i / 16);
-        wirePoints.push([s[0] + left, s[1] + top]);
+        wirePoints.push({ x: s[0] + left, y: s[1] + top, roadId: id });
       }
     }
     // Built on's spokes and tokens too, while it is pressed: with Structure's wires gone, a region's name settled on a
@@ -1172,15 +1483,18 @@ export class WorldMapController {
           for (let i = 0; i <= 11; i += 1) {
             const t = i / 12;
             const s = toScreen(this.screen, project(this.camera, this.pivot, token.at[0] + (user.cx - token.at[0]) * t, token.at[1] + (user.cy - token.at[1]) * t, 0));
-            wirePoints.push([s[0] + left, s[1] + top]);
+            wirePoints.push({ x: s[0] + left, y: s[1] + top, roadId: "" });
           }
         }
       }
     }
-    const wireHits = (box: ScreenBox): number => {
+    const wireHits = (box: ScreenBox, ignoreRoadId?: string): number => {
       let hits = 0;
-      for (const [wx, wy] of wirePoints) {
-        if (wx >= box.left - 3 && wx <= box.right + 3 && wy >= box.top - 3 && wy <= box.bottom + 3) {
+      for (const p of wirePoints) {
+        if (ignoreRoadId && p.roadId === ignoreRoadId) {
+          continue;
+        }
+        if (p.x >= box.left - 3 && p.x <= box.right + 3 && p.y >= box.top - 3 && p.y <= box.bottom + 3) {
           hits += 1;
         }
       }
@@ -1207,7 +1521,7 @@ export class WorldMapController {
     const moved = (box: ScreenBox, dx: number, dy: number): ScreenBox => ({ left: box.left + dx, right: box.right + dx, top: box.top + dy, bottom: box.bottom + dy });
     // A region's name labels an area, not a point, so it may travel further along the region's side than the others.
     // Door labels include fine vertical steps so dense multi-door walls (e.g. live-docs) stack with 0 px² overlap.
-    const steps: Record<string, number[]> = { "w-zone": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tag": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tokenlabel": [0, -52, 18, -70, 36, -88, 54, -106, 72], "w-doorlabel": [0, -4, 4, -8, 8, -14, 14, -20, 20, -28, 28, -42, 42, -56, 56, -70, 70, -84, 84] };
+    const steps: Record<string, number[]> = { "w-zone": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tag": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-doorlabel": [0, -4, 4, -8, 8, -14, 14, -20, 20, -28, 28, -42, 42, -56, 56, -70, 70, -84, 84] };
     const doorBoxes: ScreenBox[] = [];
     const subsShown = new Map<SVGElement, ScreenBox>();
     for (const { group, name, sub } of nearestFirst) {
@@ -1250,7 +1564,11 @@ export class WorldMapController {
         ? clear.reduce((a, b) => score(b) < score(a) ? b : a)
         : candidates.reduce((a, b) => b.cover < a.cover ? b : a);
       const { move, nameAt, subAt } = best;
-      this.lastSlots.set(id, move);
+      if (isCacheableLabelMove(move)) {
+        this.lastSlots.set(id, move);
+      } else {
+        this.lastSlots.delete(id);
+      }
       name.setAttribute("dx", String(move.shift * span));
       name.setAttribute("dy", String(NAME_DY + drop(move)));
       placed.push(nameAt);
@@ -1316,7 +1634,9 @@ export class WorldMapController {
           }
           // A door sits on its piece's wall, so its label starts just beyond the piece's outline at the label's height.
           const own = side ? outlineOf.get(node.dataset.piece ?? "") : undefined;
-          for (const step of caption ? [12, 0, 28, -14] : steps[kind]) {
+          const rises = kind === "w-tokenlabel" ? tokenLabelSteps(resting, placed, top, top + height)
+            : caption ? [12, 0, 28, -14] : steps[kind];
+          for (const step of rises) {
             for (const shift of shifts) {
               const candidate = moved(box, shift * reach, step);
               const span = own ? spanWithin(own, candidate.top, candidate.bottom) : undefined;
@@ -1331,7 +1651,7 @@ export class WorldMapController {
               const padded = zonePad > 0
                 ? covered({ left: positioned.left - zonePad, right: positioned.right + zonePad, top: positioned.top - zonePad, bottom: positioned.bottom + zonePad })
                 : cover + Math.max(0, gap - 10);
-              const wires = !caption && zonePad ? wireHits(positioned) : 0;
+              const wires = zonePad ? wireHits(positioned, caption ? node.dataset.tagRoad : undefined) : 0;
               if (cover < best.cover || (cover === best.cover && (padded < best.padded || (padded === best.padded && wires < best.wires)))) {
                 best = { dy: rest + step, dx: sideDx + shift * reach + beyond, cover, padded, wires, side, box, sideDx };
               }
@@ -1377,22 +1697,33 @@ export class WorldMapController {
     const phone = width < 550 && width < height;
     const panel = this.pinned ? this.evidence.getBoundingClientRect() : undefined;
     const dock = panel?.height ? height - panel.top + this.svgTop() : 0;
+    const top = this.panelRoom().top;
     if ((!phone && !dock) || !this.model.pieces.length) {
       // A little room below the opening view lets most pins appear without moving the board.
-      return fitScreen(this.camera, this.pivot, corners(this.bench), { width, height: height - Math.min(64, height / 10) }, 28);
+      const base = fitScreen(this.camera, this.pivot, corners(this.bench), { width, height: height - Math.min(64, height / 10) }, 28);
+      if (!this.model.pieces.length) {
+        return base;
+      }
+      const placed = this.model.pieces.map((piece) => this.place(piece.name));
+      return ensureTopLabelClearance(this.camera, this.pivot, base, placed, top + 8, height - 20, width);
     }
     // Keep space for the panel between taps on a phone. Fitting or tilting while pinned must keep the subject above it.
-    const top = this.panelRoom().top;
-    const available = height - top - Math.max(dock, phone ? height * 0.33 + 14 : 0);
-    const bounds = this.model.pieces.flatMap(({ name }) => corners(this.place(name)));
+    const bottomReserve = Math.max(dock, phone ? height * 0.33 + 14 : 0);
+    const available = height - top - bottomReserve;
+    const placed = this.model.pieces.map((piece) => this.place(piece.name));
+    const bounds = placed.flatMap((piece) => corners(piece));
     const screen = fitScreen(this.camera, this.pivot, bounds, { width, height: Math.max(130, available) }, phone ? 18 : 40);
     screen.y += top;
-    return screen;
+    if (phone && !this.activeSlice) {
+      return screen;
+    }
+    return ensureTopLabelClearance(this.camera, this.pivot, screen, placed, top + 8, height - bottomReserve - 8, width);
   }
 
   /** Pans and zooms so that the whole board is in view. */
   fit(): void {
     this.lastSlots.clear();
+    this.lastSlotK = Number.NaN;
     this.screen = this.fitParams();
     this.applyCamera();
   }
@@ -1512,7 +1843,7 @@ export class WorldMapController {
     const tags = [...this.layers.labels.querySelectorAll<SVGElement>("text.w-tag")];
     const doorLabels = [...this.svg.querySelectorAll<SVGElement>("text.w-doorlabel")];
     for (const node of [...roads, ...pieces, ...tokens, ...tags]) {
-      node.classList.remove("dim", "dim-soft", "dim-trail", "dim-trail-piece");
+      node.classList.remove("dim", "dim-soft", "dim-trail", "dim-trail-piece", "is-focused");
     }
     for (const node of doorLabels) {
       node.style.display = "none";
@@ -1694,6 +2025,20 @@ export class WorldMapController {
         if (node.classList.contains("dim-soft") && trailPieces.has(piece)) {
           node.classList.remove("dim-soft");
           node.classList.add("dim-trail-piece");
+        }
+      }
+    }
+
+    // Mark actively hovered or pinned pieces, labels, doors, and roads so macro/neighborhood LOD keeps them legible and lively.
+    if (h) {
+      for (const node of roads) {
+        if (!node.classList.contains("dim") && !node.classList.contains("dim-trail")) {
+          node.classList.add("is-focused");
+        }
+      }
+      for (const node of pieces) {
+        if (!node.classList.contains("dim-soft") && !node.classList.contains("dim-trail-piece")) {
+          node.classList.add("is-focused");
         }
       }
     }
@@ -2053,12 +2398,28 @@ export class WorldMapController {
       const named = piece.standsOn.length && !full ? `<div class="src">named in ${manifests.map((manifest) => this.fileLink(manifest, inside(manifest))).join(", ")}</div>` : "";
       // What the piece is, who it talks to, the way inside, and last its files, folded behind their count when pinned
       // (2026-11-12: a newcomer found 213 file names first and "called by" and "open" ten panel-heights down).
-      const what = `<div class="k">${piece.folder === undefined ? "No folder in this scan" : escapeHtml(piece.folder || "Scan root")}</div>`;
+      const what = `<div class="k">${piece.folder === undefined ? "No folder in this scan" : escapeHtml(piece.folder || this.rootName)}</div>`;
       const talks = connections
         + (served.length ? `<div class="via"><span class="k">offers</span> ${full ? `<div class="list">${served.join("")}</div>` : served.join(", ")}</div>` : "")
         + (ghosts.length ? `<div class="via"><span class="k">unmatched</span> ${full ? `<div class="list">${ghosts.join("")}</div>` : ghosts.join(", ")}</div>` : "")
         + (full ? standsList : stands ? `<div class="via">${stands}</div>${named}` : "");
       const open = piece.folder !== undefined && full ? `<a href="#" class="open" data-open="${escapeHtml(piece.name)}">open ${escapeHtml(piece.name)}</a>` : "";
+      const isFocusedSlice = this.activeSlice?.show === "both"
+        && this.activeSlice.of.length === 1
+        && (this.activeSlice.of[0] === piece.name || this.activeSlice.of[0] === `system:${piece.name}`);
+      const sliceAction = full && this.fullModel.pieces.length > 1
+        ? isFocusedSlice
+          ? `<button type="button" class="world-slice-btn" data-slice-reset="1">Show all</button>`
+          : `<button type="button" class="world-slice-btn" data-slice-piece="${escapeHtml(piece.name)}">Focus slice</button>`
+        : "";
+      const actions = open || sliceAction ? `<div class="world-panel-actions">${open}${sliceAction}</div>` : "";
+      const boundaryCount = full && this.sliceResult
+        ? this.sliceResult.boundaryRoads.filter((boundary) => boundary.inside === piece.name).length
+        : 0;
+      const boundaryNote = boundaryCount > 0
+        ? `<div class="world-slice-note">${boundaryCount} connection${boundaryCount === 1 ? "" : "s"} outside this slice · <button type="button" class="world-slice-inline" data-slice-reset="1">Show all</button></div>`
+        : "";
+      const externalLinks = full ? this.externalLinksMarkup(piece.links) : "";
       const count = `${piece.files.length} file${piece.files.length === 1 ? "" : "s"} · ${piece.symbols} symbol${piece.symbols === 1 ? "" : "s"}`;
       const files = piece.imagined
         ? ""
@@ -2066,7 +2427,7 @@ export class WorldMapController {
           ? list("files", count, () => `<div class="list">${piece.files.map((file) => `<span class="f">${this.fileLink(file, inside(file))}</span>`).join("")}</div>`)
           : `<div class="src">${count}</div>`;
       const tier = `${escapeHtml(piece.kind ?? "thing")}${regions.length ? ` · ${regions.map((region) => this.pinLink("region", region.name)).join(" · ")}` : ""}`;
-      return { head: title(escapeHtml(piece.name), tier), body: `${what}${talks}${open}${examples}${files}` };
+      return { head: title(escapeHtml(piece.name), tier), body: `${what}${talks}${boundaryNote}${externalLinks}${actions}${examples}${files}` };
     }
     if (h.kind === "token") {
       const token = this.tokens.find((candidate) => candidate.key === h.id);
@@ -2137,7 +2498,15 @@ export class WorldMapController {
       }
       const isRegion = (name: string): boolean => this.model.regions.some((candidate) => candidate.name === name);
       const crossings = this.crossingLinks(this.model.crossings.filter(c => c.from === h.id || c.to === h.id));
-      return { head: title(escapeHtml(region.name), escapeHtml(region.kind ?? "region")), body: `<div><span class="k">holds</span> ${region.holds.map((name) => this.pinLink(isRegion(name) ? "region" : "piece", name)).join(", ")}</div>${crossings}` };
+      const isRegionSlice = this.activeSlice?.show === "only"
+        && this.activeSlice.of.length === 1
+        && (this.activeSlice.of[0] === region.name || this.activeSlice.of[0] === `region:${region.name}`);
+      const regionSliceAction = full && this.fullModel.pieces.length > region.pieces.length
+        ? `<div class="world-panel-actions">${isRegionSlice
+          ? `<button type="button" class="world-slice-btn" data-slice-reset="1">Show all</button>`
+          : `<button type="button" class="world-slice-btn" data-slice-region="${escapeHtml(region.name)}">Focus slice</button>`}</div>`
+        : "";
+      return { head: title(escapeHtml(region.name), escapeHtml(region.kind ?? "region")), body: `<div><span class="k">holds</span> ${region.holds.map((name) => this.pinLink(isRegion(name) ? "region" : "piece", name)).join(", ")}</div>${crossings}${regionSliceAction}` };
     }
     const crossing = this.model.crossings.find((candidate) => candidate.id === h.id);
     return crossing
@@ -2204,9 +2573,24 @@ export class WorldMapController {
     return `<div class="reference">${button}<div>${via}${detail(line.from, qualifier)}${detail(line.to, target)}</div></div>`;
   }
 
-  /** A name in a panel that pins the thing it names. */
+  /** A name in a panel that pins the thing it names, styled as an internal map pill distinct from external links. */
   private pinLink(kind: Hover["kind"], id: string, label = id): string {
-    return `<a href="#" class="pin" data-pin-kind="${escapeHtml(kind)}" data-pin-id="${escapeHtml(id)}">${escapeHtml(label)}</a>`;
+    return `<a href="#" class="pin world-nav-pill" data-pin-kind="${escapeHtml(kind)}" data-pin-id="${escapeHtml(id)}">${escapeHtml(label)}</a>`;
+  }
+
+  /** Authored external hyperlinks (`http:` / `https:` only), styled as standard underlined links opening a new tab. */
+  private externalLinksMarkup(links: readonly ExternalLink[] | undefined): string {
+    if (!links || links.length === 0) {
+      return "";
+    }
+    const safe = links.filter((link) => link.label.trim().length > 0 && isSafeExternalUrl(link.url));
+    if (safe.length === 0) {
+      return "";
+    }
+    const items = safe
+      .map((link) => `<a class="world-external-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(link.label)}</span>${EXTERNAL_LINK_ICON}</a>`)
+      .join("");
+    return `<div class="world-external-links">${items}</div>`;
   }
 
   /** A file in a panel that opens in the Local Map. */
@@ -2377,6 +2761,7 @@ export class WorldMapController {
   applyUrlState(next?: WorldMapUrlState): void {
     this.pendingInitialPin = null;
     this.pendingInitialPins = [];
+    const sliceChanged = next !== undefined && "slice" in next ? this.applySliceModel(next.slice ?? null) : false;
     if (typeof next?.connections === "boolean") {
       this.showConnections = next.connections;
       this.world.dataset.connections = this.showConnections ? "on" : "off";
@@ -2388,10 +2773,90 @@ export class WorldMapController {
     this.under = nextUnder;
     this.world.classList.toggle("under", nextUnder);
     this.syncButtons();
-    if (underChanged || this.doors.length === 0 || (nextUnder && this.tokens.length === 0)) {
+    if (sliceChanged) {
+      this.bench = this.benchAround();
+      this.pivot = { x: this.bench.x + this.bench.w / 2, y: this.bench.y + this.bench.d / 2 };
+      this.buildFocusTargets();
+      this.syncSliceChip();
+      this.draw();
+      this.fit();
+    } else if (underChanged || this.doors.length === 0 || (nextUnder && this.tokens.length === 0)) {
       this.draw();
     }
     this.restorePinsFromUrl(next?.pinned, next?.pins, true);
+  }
+
+  /** Returns the active derived World Map slice, or `null` when showing the full board. */
+  getSlice(): WorldSlice | null {
+    return this.activeSlice ? { of: [...this.activeSlice.of], show: this.activeSlice.show } : null;
+  }
+
+  /**
+   * Derives and displays a subset of the board (`slice`), or restores the full board when `null`.
+   * Orthogonal to pinned items and scan leave-out rules: hidden pieces keep their positions and honest boundary stubs
+   * mark connections crossing outside the slice.
+   */
+  setSlice(slice: WorldSlice | null): void {
+    const changed = this.applySliceModel(slice);
+    if (!changed) {
+      return;
+    }
+    this.bench = this.benchAround();
+    this.pivot = { x: this.bench.x + this.bench.w / 2, y: this.bench.y + this.bench.d / 2 };
+    this.buildFocusTargets();
+    this.syncSliceChip();
+    this.draw();
+    const validPins = this.pins.filter((item) => this.isValidFocus(item));
+    const validActive = this.activePin && this.isValidFocus(this.activePin)
+      ? this.activePin
+      : (validPins.length > 0 ? validPins[validPins.length - 1] : null);
+    this.pins = validPins;
+    this.activePin = validActive;
+    if (this.hover && !this.isValidFocus(this.hover)) {
+      this.hover = null;
+    }
+    this.evidence.dataset.pin = "";
+    this.fit();
+    this.applyHover();
+    this.sayPinnedThing();
+    if (!this.tour.on) {
+      this.onSliceChange?.(this.getSlice());
+    }
+  }
+
+  private applySliceModel(slice: WorldSlice | null): boolean {
+    let nextSlice: WorldSlice | null = null;
+    let nextResult: SlicedWorldModel | null = null;
+    let nextModel = this.fullModel;
+    if (slice && slice.of.length > 0) {
+      const sliced = sliceWorldModel(this.fullModel, slice);
+      if (sliced.shownCount > 0) {
+        nextSlice = { of: [...slice.of], show: slice.show };
+        nextResult = sliced;
+        nextModel = sliced.model;
+      }
+    }
+    const prevKey = this.activeSlice ? `${this.activeSlice.show}:${this.activeSlice.of.join(",")}` : "";
+    const nextKey = nextSlice ? `${nextSlice.show}:${nextSlice.of.join(",")}` : "";
+    this.activeSlice = nextSlice;
+    this.sliceResult = nextResult;
+    this.model = nextModel;
+    return prevKey !== nextKey;
+  }
+
+  private syncSliceChip(): void {
+    if (!this.sliceChip) {
+      return;
+    }
+    if (!this.sliceResult || this.sliceResult.hiddenCount === 0) {
+      this.sliceChip.hidden = true;
+      return;
+    }
+    const count = this.sliceChip.querySelector<HTMLElement>(".world-slice-count");
+    if (count) {
+      count.textContent = `Showing ${this.sliceResult.shownCount} of ${this.sliceResult.totalCount}`;
+    }
+    this.sliceChip.hidden = false;
   }
 
   private isValidFocus(h: Hover): boolean {
@@ -2438,6 +2903,41 @@ export class WorldMapController {
   private sayPinnedThing(): void {
     const piece = this.pinned?.kind === "piece" ? this.model.pieces.find((candidate) => candidate.name === this.pinned?.id) : undefined;
     this.onPinnedThing?.(piece?.folder !== undefined ? { name: piece.name, folder: piece.folder } : null);
+  }
+
+  /** Clears transient hover/peek and keyboard focus without disturbing held pins. */
+  private clearTransientHover(): void {
+    window.clearTimeout(this.restTimer);
+    this.rest = NO_REST;
+    this.touched = null;
+    this.focused = null;
+    const hadHover = this.hover !== null;
+    this.hover = null;
+    if (!this.pinned && hadHover) {
+      this.applyHover();
+    }
+  }
+
+  /**
+   * Returns the exact screen-space and wall-plane portal frame for a door or call road (`offers:<piece>:<door>`,
+   * `uses:<from>:<to>`, or `road` focus; defaults to the currently active pin), or `null` when absent or unwired.
+   */
+  getDoorPortalFrame(focus: WorldFocus | null = this.pinned): DoorPortalFrame | null {
+    this.flush();
+    if (!focus) {
+      return null;
+    }
+    return computeDoorPortalFrame(
+      focus,
+      this.doors,
+      this.model.roads,
+      this.camera,
+      this.pivot,
+      this.screen,
+      [this.svgLeft(), this.svgTop()],
+      this.activePin,
+      this.activeDoorPortRadius()
+    );
   }
 
   /**
@@ -2653,7 +3153,7 @@ export class WorldMapController {
           this.request("draw");
         } else if (!drag.piece) {
           this.screen = { ...this.screen, x: drag.screen0.x + event.clientX - drag.x0, y: drag.screen0.y + event.clientY - drag.y0 };
-          this.request("camera");
+          this.request("pan");
         }
         return;
       }
@@ -2680,17 +3180,21 @@ export class WorldMapController {
         this.savePositions();
         this.draw();
       } else if (drag?.moved) {
+        if (!drag.orbit && !drag.piece) {
+          this.settleLabels();
+        }
         // The panel waited out the turn or the pan where it stood; it takes its place again now.
         this.showEvidence(this.pinned ?? this.hover);
       } else if (drag && !drag.orbit && !drag.secondClick) {
         const alternatives: string[] = [];
         const h = this.hoverAt(drag.target, [drag.x0 - drag.origin[0], drag.y0 - drag.origin[1]], alternatives);
-        if (h) {
+        const action = resolveBoardClick(h, this.activePin);
+        if (action === "clear-hover") {
+          this.lastClickTarget = null;
+          this.clearTransientHover();
+        } else if (h) {
           this.lastClickTarget = { h, at: performance.now() };
           this.togglePin(h, alternatives);
-        } else {
-          this.lastClickTarget = null;
-          this.unpin();
         }
       }
     });
@@ -2884,7 +3388,7 @@ export class WorldMapController {
     on(this.evidence, "scroll", () => this.hideTooltip());
     on(this.evidence, "click", (event: MouseEvent) => {
       this.hideTooltip();
-      const anchor = (event.target as Element).closest<HTMLElement>("[data-open-reference], [data-pin-id], [data-file], a[data-open], a[data-open-road], a[data-open-door], a[data-open-door-symbol], a[data-open-served-file]");
+      const anchor = (event.target as Element).closest<HTMLElement>("[data-open-reference], [data-pin-id], [data-file], a[data-open], a[data-open-road], a[data-open-door], a[data-open-door-symbol], a[data-open-served-file], [data-slice-piece], [data-slice-region], [data-slice-reset]");
       if (!anchor) {
         return;
       }
@@ -2917,6 +3421,15 @@ export class WorldMapController {
       } else if (anchor.dataset.openRoad !== undefined) {
         event.preventDefault();
         this.openWire(anchor.dataset.openRoad);
+      } else if (anchor.dataset.slicePiece !== undefined) {
+        event.preventDefault();
+        this.setSlice({ of: [anchor.dataset.slicePiece], show: "both" });
+      } else if (anchor.dataset.sliceRegion !== undefined) {
+        event.preventDefault();
+        this.setSlice({ of: [`region:${anchor.dataset.sliceRegion}`], show: "only" });
+      } else if (anchor.dataset.sliceReset !== undefined) {
+        event.preventDefault();
+        this.setSlice(null);
       } else if (anchor.dataset.pinId !== undefined) {
         event.preventDefault();
         this.pin({ kind: anchor.dataset.pinKind as Hover["kind"], id: anchor.dataset.pinId });
@@ -3289,7 +3802,7 @@ export class WorldMapController {
 
   /** The board text with its Layout replaced by where the pieces sit now. */
   boardText(): string {
-    const layout = this.model.pieces.map((piece) => {
+    const layout = this.fullModel.pieces.map((piece) => {
       const [x, y] = pixelsToUnits(this.positions.get(piece.name) ?? [0, 0]);
       return { name: piece.name, x, y };
     });
@@ -3308,19 +3821,19 @@ export class WorldMapController {
   }
 
   private writeCrumbs(onReadBoard?: () => void): void {
-    const n = this.model.pieces.length;
-    const r = this.model.regions.length;
+    const n = this.fullModel.pieces.length;
+    const r = this.fullModel.regions.length;
     const parts = [`${n} thing${n === 1 ? "" : "s"}`];
     if (r) {
       parts.push(`${r} region${r === 1 ? "" : "s"}`);
     }
-    if (this.model.crossings.length) {
-      parts.push(`${this.model.crossings.length} crossing${this.model.crossings.length === 1 ? "" : "s"}`);
+    if (this.fullModel.crossings.length) {
+      parts.push(`${this.fullModel.crossings.length} crossing${this.fullModel.crossings.length === 1 ? "" : "s"}`);
     }
     // What the join found wanting is counted here and listed in the help, as the board command prints it: the viewer never knows less than the command.
     if (onReadBoard) {
-      const book = iconButton(`Read ${this.model.title}`, '<path d="M12 6C9 4 6 4 2 4v15q5 0 10 2q5-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/>');
-      book.title = `Read ${this.model.title} · ${parts.join(", ")}`;
+      const book = iconButton(`Read ${this.fullModel.title}`, '<path d="M12 6C9 4 6 4 2 4v15q5 0 10 2q5-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/>');
+      book.title = `Read ${this.fullModel.title} · ${parts.join(", ")}`;
       book.dataset.docPath = this.boardPath;
       book.addEventListener("click", () => {
         this.hideTooltip();
@@ -3328,16 +3841,27 @@ export class WorldMapController {
       });
       this.crumbs.append(book);
     } else {
-      element("b", "", this.crumbs, this.model.title);
+      element("b", "", this.crumbs, this.fullModel.title);
     }
-    if (this.model.issues.length) {
-      const issues = element("a", "w-wanting", this.crumbs, `${this.model.issues.length} wanting`);
+    if (this.fullModel.issues.length) {
+      const issues = element("a", "w-wanting", this.crumbs, `${this.fullModel.issues.length} wanting`);
       issues.href = "#";
       issues.addEventListener("click", (event) => {
         event.preventDefault();
         this.toggleHelp(true);
       });
     }
+    this.sliceChip = element("span", "world-slice-chip", this.crumbs);
+    this.sliceChip.hidden = true;
+    element("span", "world-slice-count", this.sliceChip);
+    const resetSlice = element("button", "world-slice-reset", this.sliceChip, "Show all");
+    resetSlice.type = "button";
+    resetSlice.title = "Show every piece on this board";
+    resetSlice.addEventListener("click", () => {
+      this.hideTooltip();
+      this.setSlice(null);
+    });
+    this.syncSliceChip();
   }
 
   // ==========================================================================
@@ -3350,7 +3874,7 @@ export class WorldMapController {
 <h4>Doors and wires</h4><p><i class="offers" style="border-color:var(--w-offers)"></i><b>offers</b>, <i style="border-color:var(--w-uses)"></i><b>uses</b>, as inside a system. A dot marks the using end of a dependency on the ground. A still dashed wire is a connection the board author drew. A warm sleeve marks a crossing. A reference alone cannot tell us what ran. A dashed door with a short stub marks an unmatched reference or an unused declaration.</p>
 <h4>Show connections</h4><p><b>Show connections</b> toggles resting wires, stand lines and crossings without moving anything on the board. Off keeps the board quiet and marks the button with a dot while connections stay hidden; hovering, focusing, or pinning a thing reveals its own, and <b>built on</b> still lays out what things share.</p>
 <h4>What a thing stands on</h4><p>Dotted lines join things whose files refer to one another. Longer dashes on the ground mark dependencies drawn by the author. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. <b>built on</b> lays out what two or more things share.</p>
-<h4>Pinned trail</h4><p>Click a thing to pin it and hop across neighbours by clicking another thing or following names in its panel — earlier hops stay gently visible beneath the active hop. Click the active pinned thing again to unpin it, or click empty board / press <kbd>Esc</kbd> to clear all pins.</p>
+<h4>Pinned trail</h4><p>Click a thing to pin it and hop across neighbours by clicking another thing or following names in its panel — earlier hops stay gently visible beneath the active hop. Click the active pinned thing again to unpin it, or press <kbd>Esc</kbd> / click Close to clear all pins.</p>
 <h4>Inside a thing</h4><p>Wheel into a thing, double-click it, or follow <b>open</b> in its pinned panel to enter the Local Map. Double-click a door, or follow <b>open</b> in its panel, to enter the 2D Local Map in <b>Flow</b> pinned straight to that doorway's symbol. Back or World Map in the sidebar leads back to the board.</p>
 <h4>Moving around</h4><p>Drag to pan. Right-drag or <kbd>Shift</kbd>-drag to orbit. Wheel to zoom. Drag a thing to move it; <b>save board</b> writes the positions into the board text.</p>
 <p><kbd>Q</kbd> <kbd>E</kbd> turn · <kbd>T</kbd> top-down · <kbd>F</kbd> fit · <kbd>U</kbd> built on · <kbd>G</kbd> snap · <kbd>D</kbd> dark · <kbd>R</kbd> reset, and again to put back · <kbd>Esc</kbd> let go</p><p>The keys work while the board has the keyboard: click it, or <kbd>Tab</kbd> to it.</p>
@@ -3484,7 +4008,18 @@ export class WorldMapController {
       move: (name, x, y) => { if (this.positions.has(name)) { this.positions.set(name, unitsToPixels([x, y])); this.forgetReset(); this.savePositions(); this.draw(); } },
       reset: () => this.resetLayout(),
       boardText: () => this.boardText(),
-      state: () => ({ theta: this.camera.theta, phi: this.camera.phi, k: this.screen.k, under: this.under, connections: this.showConnections, snap: this.snap, theme: this.theme, hover: this.hover, pinned: this.pinned, pins: [...this.pins], positions: Object.fromEntries([...this.positions].map(([name, pixels]) => [name, pixelsToUnits(pixels)])) }),
+      setSlice: (slice) => this.setSlice(slice),
+      getSlice: () => this.getSlice(),
+      sliceSummary: () => this.sliceResult
+        ? {
+          shownCount: this.sliceResult.shownCount,
+          totalCount: this.sliceResult.totalCount,
+          hiddenCount: this.sliceResult.hiddenCount,
+          boundaryCount: this.sliceResult.boundaryRoads.length
+        }
+        : null,
+      lodBand: () => this.lodBand,
+      state: () => ({ theta: this.camera.theta, phi: this.camera.phi, k: this.screen.k, lodBand: this.lodBand, slice: this.getSlice(), under: this.under, connections: this.showConnections, snap: this.snap, theme: this.theme, hover: this.hover, pinned: this.pinned, pins: [...this.pins], positions: Object.fromEntries([...this.positions].map(([name, pixels]) => [name, pixelsToUnits(pixels)])) }),
       pieces: () => this.model.pieces.map((piece) => piece.name),
       roads: () => this.model.roads.map((road) => road.id),
       doors: () => this.doors.map((door) => door.key),
@@ -3499,9 +4034,9 @@ export class WorldMapController {
         if (!door) {
           return null;
         }
-        const p = toScreen(this.screen, project(this.camera, this.pivot, door.anchor.p[0], door.anchor.p[1], door.anchor.p[2]));
-        return [p[0] + this.svgLeft(), p[1] + this.svgTop()];
+        return screenPointOf3D(this.camera, this.pivot, this.screen, door.anchor.p, [this.svgLeft(), this.svgTop()]);
       },
+      getDoorPortalFrame: (focus) => this.getDoorPortalFrame(focus),
       lidCorners: (name) => this.lidCorners(name),
       pointInLid: (name, sx, sy) => pointInPolygon(this.lidCorners(name), [sx, sy]),
       enter: (name) => this.enter(name),
@@ -3532,7 +4067,15 @@ export interface WorldMapApi {
   move: (name: string, x: number, y: number) => void;
   reset: () => void;
   boardText: () => string;
-  state: () => { theta: number; phi: number; k: number; under: boolean; connections: boolean; snap: boolean; theme: string; hover: Hover | null; pinned: Hover | null; pins: Hover[]; positions: Record<string, Point2> };
+  /** Derives and displays a subset of the board, or restores the full board when `null`. */
+  setSlice: (slice: WorldSlice | null) => void;
+  /** Returns the active derived World Map slice, or `null` when showing the full board. */
+  getSlice: () => WorldSlice | null;
+  /** Counts for the active derived slice, or `null` when unsliced. */
+  sliceSummary: () => { shownCount: number; totalCount: number; hiddenCount: number; boundaryCount: number } | null;
+  /** Active continuous semantic zoom LOD band (`L0`–`L3`). */
+  lodBand: () => WorldZoomLodBand;
+  state: () => { theta: number; phi: number; k: number; lodBand: WorldZoomLodBand; slice: WorldSlice | null; under: boolean; connections: boolean; snap: boolean; theme: string; hover: Hover | null; pinned: Hover | null; pins: Hover[]; positions: Record<string, Point2> };
   pieces: () => string[];
   roads: () => string[];
   doors: () => string[];
@@ -3540,6 +4083,8 @@ export interface WorldMapApi {
   screenPointOf: (name: string) => Point2;
   /** Screen coordinates of a drawn door port by its key, or `null` if absent. */
   doorPointOf: (key: string) => Point2 | null;
+  /** Exact screen-space corners, wall normal, camera bearing, and far endpoint anchor for a door or call road. */
+  getDoorPortalFrame: (focus?: WorldFocus | null) => DoorPortalFrame | null;
   lidCorners: (name: string) => Point2[];
   pointInLid: (name: string, sx: number, sy: number) => boolean;
   enter: (name: string) => void;

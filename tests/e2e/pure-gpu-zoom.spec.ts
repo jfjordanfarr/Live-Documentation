@@ -7,10 +7,8 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { TEST_BACKED_RING_PAD } from "../../packages/explorer/src/client/views/localView/layout-measure";
-import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/pin-state";
 import {
   cardLayoutHygiene,
   directoryHandleAudit,
@@ -18,6 +16,7 @@ import {
   proseHygieneViolations,
   safeAreaViolations
 } from "./design-audit";
+import { type LinkAsk, linkCode } from "./link-state";
 import { AT_READING_SIZE, localMapSettled, localMapStill } from "./still-picture";
 
 const STORED_FORM = "packages/stored-form/src/storedForm.ts";
@@ -25,17 +24,11 @@ const EXPORT_FILE = "packages/engine/src/live-docs/export.ts";
 const HEAD_CHECK = "packages/generator/src/history/headCheck.ts";
 const TSCONFIG_BASE = "tsconfig.base.json";
 
-function closingLinkUrl(subject: string = HEAD_CHECK, extra: Partial<UrlStateSnapshot> = {}): string {
-  let pinSet = EMPTY_PIN_SET;
-  pinSet = addPin(pinSet, STORED_FORM, "*");
-  pinSet = addPin(pinSet, EXPORT_FILE, "*");
-  pinSet = addPin(pinSet, HEAD_CHECK, "*");
-  return `/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: subject,
-    pinSet,
+function closingLinkUrl(subject: string = HEAD_CHECK, extra: LinkAsk = {}): string {
+  return `/?s=${linkCode({
+    start: "cards",
+    subject,
+    held: [STORED_FORM, EXPORT_FILE, HEAD_CHECK],
     ...extra
   })}`;
 }
@@ -239,12 +232,10 @@ test("light Paper palette keeps pin pills and directory handles clean at Fit, an
   expect([...paperHandles.overlaps, ...paperHandles.prefixGlitches, ...paperHandles.microscopic], "Paper Fit directory handles").toEqual([]);
 
   // Navigate to tsconfig.base.json and confirm config extends from tests/tsconfig.json never grant Test-backed coverage.
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: TSCONFIG_BASE,
-    pinSet: addPin(EMPTY_PIN_SET, TSCONFIG_BASE, "*")
+  await page.goto(`/?s=${linkCode({
+    start: "cards",
+    subject: TSCONFIG_BASE,
+    held: [TSCONFIG_BASE]
   })}`);
   const tsconfigCard = page.locator(`.node-card[data-id="${TSCONFIG_BASE}"]`);
   await tsconfigCard.waitFor();

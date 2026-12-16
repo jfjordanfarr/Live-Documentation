@@ -1,11 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { DirectionMarks, MapReads } from "../../packages/explorer/src/client/types";
 import { REST_DWELL } from "../../packages/explorer/src/client/views/pointerRest";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { choose, currentSnapshot } from "./search-bar";
+import { linkCode, linkOf } from "./link-state";
+import { choose } from "./search-bar";
+import { parkPointer } from "./shell-nav";
 import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, localMapStill, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
@@ -154,8 +155,8 @@ test.describe("Wire Answers", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText()), "and copied").toBe(selected);
     expect(await transformOf(page), "the map did not pan").toBe(before);
     expect(await answer(page), "the words stand, not pinned").toEqual(words);
-    // Off the panel and its wire, for the foot of the view: the words go.
-    await page.mouse.move(20, 780, { steps: 4 });
+    // Off the panel and its wire, for the top bar: the words go.
+    await parkPointer(page, 4);
     await expect.poll(() => answer(page)).toBeNull();
     expect(await faded(page)).toBe(0);
     await context.close();
@@ -172,7 +173,7 @@ test.describe("Wire Answers", () => {
     await page.waitForTimeout(REST_DWELL + 250);
     expect(await answer(page), "dismissed words stay away while the pointer stays on their wire").toBeNull();
     // Elsewhere, then back to rest on it: asked again, they are shown again.
-    await page.mouse.move(20, 780, { steps: 4 });
+    await parkPointer(page, 4);
     await page.mouse.move(wire.x, wire.y, { steps: 3 });
     await page.waitForTimeout(REST_DWELL + 150);
     expect(await answer(page)).toEqual(words);
@@ -226,7 +227,7 @@ test.describe("Wire Answers", () => {
       await expect(page.locator(`#map-container .node-card[data-id="${id}"]`)).toHaveClass(/card-highlighted/);
     }
 
-    await page.mouse.move(20, 780, { steps: 4 });
+    await parkPointer(page, 4);
     await expect.poll(() => answer(page)).toBeNull();
     expect(await faded(page)).toBe(0);
     await context.close();
@@ -243,7 +244,7 @@ test.describe("Wire Answers", () => {
     await page.mouse.up();
     expect((await answer(page))?.pinned, "pinned at once, without a rest").toBe(true);
     expect(await transformOf(page), "a press does not pan").toBe(before);
-    await page.mouse.move(20, 780, { steps: 4 });
+    await parkPointer(page, 4);
     await page.waitForTimeout(REST_DWELL + 150);
     expect((await answer(page))?.pinned, "the pointer's leaving keeps a pin").toBe(true);
     await expect(page.locator(".wire-answer .close")).toBeVisible();
@@ -672,8 +673,7 @@ test.describe("Wire Answers", () => {
   });
 
   async function fittedFile(page: Page, nodeId: string, site = "/"): Promise<void> {
-    const state = compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: nodeId,
-      pinSet: { entries: [{ nodeId, symbol: "*" }] }, localLayout: "flow" });
+    const state = linkCode({ subject: nodeId, held: [nodeId], cards: "flow" });
     await page.goto(`${site}?s=${state}`);
     await page.locator(`.node-card[data-id="${nodeId}"]`).waitFor();
     await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
@@ -702,7 +702,7 @@ test.describe("Wire Answers", () => {
     await expect(page.locator("#pathfind-status")).toHaveText("Parameter · extras");
     await localMapStill(page);
     await expect(page.locator(".node-card")).toHaveCount(2);
-    expect(currentSnapshot(page).reference).toBeTruthy();
+    expect(linkOf(page).via).toBeTruthy();
     await band.focus();
     await page.keyboard.press("Enter");
     await expect(pair.locator(".reference-pair-label")).toHaveText("Parameter · extras");
@@ -711,7 +711,7 @@ test.describe("Wire Answers", () => {
     await expect(page.locator("#path-report")).toBeHidden();
     await expect(page.locator(".wire-answer")).toBeHidden();
     await expect(band).toHaveAccessibleName(/3 references$/u);
-    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: file, symbol: "*" }]);
+    expect(linkOf(page).pins).toEqual([file]);
   });
 
   test("the default path import reaches the offering file and a documentation citation offers no Follow", async ({ page }) => {
