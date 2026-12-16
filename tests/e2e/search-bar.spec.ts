@@ -69,8 +69,8 @@ test("same-name declarations remain distinct through search, inspection and relo
   await inspectFromMore(page,card.locator('.symbol-row[data-symbol="walk (function)"]'),"walk (function)");
   const panel=page.locator("#detail-panel");
   await expect(panel).toContainText("Walks breadth-first from a set of files");
-  expect(linkOf(page).pins).toEqual([rowAddress(file, "walk (function)")]);
-  expect(linkOf(page).read).toEqual(rowAddress(file, "walk (function)"));
+  expect(linkOf(page).pins).toEqual([rowAddress(file, "walk")]);
+  expect(linkOf(page).read).toEqual(rowAddress(file, "walk"));
   await page.reload();
   await expect(panel).toContainText("Walks breadth-first from a set of files");
   await page.getByRole("button",{name:"Close details",exact:true}).click();
@@ -78,7 +78,7 @@ test("same-name declarations remain distinct through search, inspection and relo
   await localMapSettled(page);
   await inspectFromMore(page,card.locator('.symbol-row[data-symbol="Walk (interface)"]'),"Walk (interface)");
   await expect(panel).toContainText("What one breadth-first walk from a set of files found.");
-  expect(linkOf(page).pins).toEqual([rowAddress(file, "walk (function)"), rowAddress(file, "Walk (interface)")]);
+  expect(linkOf(page).pins).toEqual([rowAddress(file, "walk"), rowAddress(file, "Walk")]);
 });
 
 test("a reader link's explicit anchor wins over a different declaration with that heading", async ({ page }) => {

@@ -12,10 +12,10 @@ import process from "node:process";
 
 import type { Sampling } from "@live-documentation/engine/live-docs/history/format";
 import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
+import { computeHistory, formatBytes, HistoryStopped } from "@live-documentation/generator/history/computeHistory";
 import type { HistoryPackReader } from "@live-documentation/stored-form/history";
 
-import { computeHistory, formatBytes, HistoryStopped } from "../../packages/generator/src/history/computeHistory";
-import { endQuietlyWhenThePipeCloses, optionValue, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, isDirectEntry, optionValue, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -35,9 +35,10 @@ interface ParsedArgs {
   stopAfter?: number;
 }
 
-async function main(): Promise<void> {
+/** Runs the `history` CLI with explicit arguments (callable directly or via `live-documentation scan history`). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
   endQuietlyWhenThePipeCloses();
-  const args = parseArgs(process.argv.slice(2));
+  const args = parseArgs(argv);
   if (args.help) {
     console.log(usage());
     return;
@@ -263,4 +264,6 @@ function usage(): string {
   );
 }
 
-runCommand("live-documentation:history", main);
+if (isDirectEntry("history.ts")) {
+  runCommand("live-documentation:history", () => run());
+}

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../persistence/compressed-url-state";
+import { packLink } from "../persistence/link-format";
 import { encodeViewCode } from "../persistence/view-code";
 import { isSearchShortcut, recognizeSharedViewInput } from "./search-bar";
 
-const sampleCompressed = compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  view: "world",
-  worldMap: { pinned: { kind: "piece", id: "explorer" }, connections: false }
+const sampleCompressed = packLink({
+  ask: { held: ["system:explorer"] },
+  start: { picture: "world" },
+  look: { connections: { world: false } }
 });
 
 describe("recognizeSharedViewInput", () => {
@@ -43,7 +43,7 @@ describe("recognizeSharedViewInput", () => {
   it("respects a custom validateSharedCode predicate", () => {
     const onlyKnown = (code: string): boolean => code === sampleCompressed;
     expect(recognizeSharedViewInput(`ld:${sampleCompressed}`, onlyKnown)).toBe(sampleCompressed);
-    const other = compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: "other.ts" });
+    const other = packLink({ ask: { subject: "other.ts" }, start: { picture: "cards" } });
     expect(recognizeSharedViewInput(`ld:${other}`, onlyKnown)).toBeNull();
   });
 });

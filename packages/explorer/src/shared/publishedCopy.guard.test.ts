@@ -25,14 +25,14 @@ const textOf = (module: string): string => readFileSync(path.join(repositoryRoot
 describe("what a published copy takes from a workspace", () => {
   it("is gathered by one module: no other names a reader of the workspace's scans, history or ignore rules", () => {
     // Each reads a scan from a folder, opens a history, or asks the ignore rules: the gathering module's work.
-    const readers = /(?<![.\w$])(?:readLiveDocGraph|readEstateGraph|readStoredFormGraph|readBoardWithin|realPathWithin|withNodeHistoryPack|openHistoryPack|windowHistoryPack|leftOutByIgnoreRules|gitIgnores|parseBoard)\b/gu;
+    const readers = /(?<![.\w$])(?:readLiveDocGraph|readLiveDocScan|readEstateGraph|readStoredFormGraph|readBoardWithin|realPathWithin|withNodeHistoryPack|openHistoryPack|windowHistoryPack|leftOutByIgnoreRules|gitIgnores|parseBoard)\b/gu;
     const naming: Record<string, string[]> = {};
     for (const module of copyMakers()) {
       const names = [...new Set(textOf(module).match(readers) ?? [])].sort();
       if (names.length > 0) naming[module] = names;
     }
     expect(naming).toEqual({
-      "packages/explorer/src/shared/publishedCopy.ts": ["leftOutByIgnoreRules", "openHistoryPack", "parseBoard", "readBoardWithin", "readEstateGraph", "readLiveDocGraph", "realPathWithin", "windowHistoryPack", "withNodeHistoryPack"]
+      "packages/explorer/src/shared/publishedCopy.ts": ["leftOutByIgnoreRules", "openHistoryPack", "parseBoard", "readBoardWithin", "readEstateGraph", "readLiveDocScan", "realPathWithin", "windowHistoryPack", "withNodeHistoryPack"]
     });
   });
 

@@ -37,6 +37,15 @@ export interface StaticExplorerData {
     scans?: readonly StaticExplorerScanEntry[];
 
     /**
+     * The tag of the scans the bundle was made from: 8 lower-case hexadecimal characters, by the engine's one rule
+     * (`scanTagOf` in `estateGraph.ts`). A link carries it, and a page opened by a link made on other scans can say so.
+     * Nothing is decided by it. It is the only thing a bundle holds that comes of a hash of contents, and never more
+     * than these 8 characters: a scan's full name stays inside its `.fpk`. Absent where no scan was read (a graph
+     * handed in ready-made) or the builder did not say.
+     */
+    scanHash?: string;
+
+    /**
      * What the scan says of what it left out, from its stored form's head (`ScanHead.leftOut`): a reason and a count each,
      * never a path. Present for a scan made or saved by the scanning page; absent for a bundle built from Markdown docs.
      * For a bundle of several scans it is every scan's counts together, one entry for each reason and detail; each

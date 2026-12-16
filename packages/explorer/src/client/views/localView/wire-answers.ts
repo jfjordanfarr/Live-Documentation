@@ -44,7 +44,7 @@ import { CLOSE_ICON, FLOW_ICON, iconButton } from "../../panels/icon-button";
 import { referencePair } from "../../panels/reference-pair";
 import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, onTheWay, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
-import { panelBeside, type Avoid } from "../worldMap/layout";
+import { panelBeside, type Avoid, type ScreenBox } from "../worldMap/layout";
 import type { FramePlace } from "./edge-signs";
 import { layoutEndAt, READS_ATTRIBUTE, type LayoutEnd } from "./reading-direction";
 import { clearSymbolHighlightDOM, lightConnections } from "./symbol-highlight";
@@ -71,6 +71,21 @@ const PRESS_SLOP = 6;
 const BEFORE_A_WIRE = ".node-card, .local-directory-closed, .local-directory-joined, button, a[href], input, select, textarea, summary, [role='button'], .connection-path.returning";
 /** A wire's reach on the screen, in pixels (local.css, `.wire-band`), and what a wire's own width adds where it is wider. */
 const REACH_PX = 12, REACH_OVER_WIRE = 6;
+
+/** A peeled path includes its ports. If the full answer fits on no side, scroll it in
+ * the deeper clear edge band. Its close button stays outside the scrolling content. */
+export function wirePanelRoom(room: ScreenBox, lane: ScreenBox, size: { width: number; height: number }): ScreenBox {
+  const above = lane.top - room.top, below = room.bottom - lane.bottom;
+  if (Math.max(above, below) >= size.height || Math.max(lane.left - room.left, room.right - lane.right) >= size.width) return room;
+  if (Math.max(above, below) >= 56) {
+    return above >= below ? { ...room, bottom: lane.top } : { ...room, top: lane.bottom };
+  }
+  // A steep wire may leave only a vertical strip. Keep room for the three buttons.
+  if (Math.max(lane.left - room.left, room.right - lane.right) >= 224) {
+    return lane.left - room.left >= room.right - lane.right ? { ...room, right: lane.left } : { ...room, left: lane.right };
+  }
+  return room;
+}
 
 const strokes = new WeakMap<SVGElement, SVGElement>();
 const answers = new WeakMap<Element, WireAnswer>();
@@ -127,7 +142,7 @@ export class WireAnswers {
    * The band whose words stand, rested on, focused or pinned, where they were asked for, and where the panel stands from
    * that point on the screen, chosen once so that it keeps its side as the picture moves.
    */
-  private shown: { band: SVGElement; anchor: Anchor; pinned: boolean; offset: { x: number; y: number } | null } | null = null;
+  private shown: { band: SVGElement; anchor: Anchor; pinned: boolean; offset: { x: number; y: number; width: number; height: number } | null } | null = null;
   private press: { pointerId: number; x: number; y: number; band: SVGElement | null } | null = null;
   /** The card a keyboard's walk along wires began from, to which Escape returns. */
   private walkFrom: HTMLElement | null = null;
@@ -340,6 +355,7 @@ export class WireAnswers {
 
   /** Dim only the strokes carrying this exact member. The original hit bands never move. */
   private clearLane(): void {
+    if (this.lane && this.shown) this.shown.offset = null;
     this.lane?.remove();
     this.lane = null;
     for (const stroke of this.remainders) {
@@ -486,8 +502,8 @@ export class WireAnswers {
     }
   }
 
-  /** Keep the point on the wire clear first, then the two file titles, then as much of the cards as possible.
-   * Keep the chosen side while the picture moves. */
+  /** Protect the peeled route first, then both file titles and as much of the cards as possible.
+   * Reuse a moving panel's position only while its measured size and clearance still hold. */
   private place(anchor: Anchor): void {
     const shown = this.shown;
     const rect = this.host.layer()?.getBoundingClientRect();
@@ -496,11 +512,27 @@ export class WireAnswers {
     const k = this.host.scale() || 1;
     const x = rect.left + anchor.x * k - view.left, y = rect.top + anchor.y * k - view.top;
     const frame = this.host.room();
-    const room = { left: frame.left + 12, top: frame.top + 12, right: frame.left + frame.width - 12, bottom: frame.top + frame.height - 12 };
-    this.panel.style.maxWidth = `${Math.min(496, room.right - room.left)}px`;
-    this.panel.style.maxHeight = `${Math.min(440, room.bottom - room.top)}px`;
-    const size = { width: this.panel.offsetWidth, height: this.panel.offsetHeight };
-    if (!shown.offset) {
+    const available = { left: frame.left + 12, top: frame.top + 12, right: frame.left + frame.width - 12, bottom: frame.top + frame.height - 12 };
+    const path = this.lane?.getBoundingClientRect();
+    const subject = path ? {
+      left: path.left - view.left - REACH_PX, right: path.right - view.left + REACH_PX,
+      top: path.top - view.top - REACH_PX, bottom: path.bottom - view.top + REACH_PX
+    } : { left: x - 6, top: y - 6, right: x + 6, bottom: y + 6 };
+    const measure = (region: ScreenBox) => {
+      this.panel.style.maxWidth = Math.max(0, Math.min(496, region.right - region.left)) + "px";
+      this.panel.style.maxHeight = Math.max(0, Math.min(440, region.bottom - region.top)) + "px";
+      const box = this.panel.getBoundingClientRect();
+      return { width: box.width, height: box.height };
+    };
+    const full = measure(available);
+    const room = path ? wirePanelRoom(available, subject, full) : available;
+    const size = room === available ? full : measure(room);
+    const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
+    const offset = shown.offset;
+    let left = clamp(x + (offset?.x ?? 0), room.left, room.right - size.width);
+    let top = clamp(y + (offset?.y ?? 0), room.top, room.bottom - size.height);
+    const covered = left < subject.right && left + size.width > subject.left && top < subject.bottom && top + size.height > subject.top;
+    if (!offset || size.width !== offset.width || size.height !== offset.height || (path && covered)) {
       const ends = new Set([shown.band.dataset.sourceId, shown.band.dataset.targetId]);
       const avoid: Avoid[] = [];
       const inView = (box: DOMRect) => ({ left: box.left - view.left, top: box.top - view.top, right: box.right - view.left, bottom: box.bottom - view.top });
@@ -517,12 +549,11 @@ export class WireAnswers {
             : endpoint ? 4 : 1;
         avoid.push({ box: inView(box), weight });
       }
-      const at = panelBeside({ left: x - 6, top: y - 6, right: x + 6, bottom: y + 6 }, size, room, avoid);
-      shown.offset = { x: at.left - x, y: at.top - y };
+      ({ left, top } = panelBeside(subject, size, room, avoid));
+      shown.offset = { x: left - x, y: top - y, ...size };
     }
-    const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
-    this.panel.style.left = `${clamp(x + shown.offset.x, room.left, room.right - size.width)}px`;
-    this.panel.style.top = `${clamp(y + shown.offset.y, room.top, room.bottom - size.height)}px`;
+    this.panel.style.left = left + "px";
+    this.panel.style.top = top + "px";
   }
 
   /** The band the keyboard's focus or a key is on: the band itself, which is the wire's focusable element. */

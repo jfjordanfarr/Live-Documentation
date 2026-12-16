@@ -26,7 +26,7 @@ import {
 import { easeInOutCubic } from "./branch-motion";
 import { cancelFlowRefinement as stopFlowRefinement, createStage, dropStage, isRefiningFlow as stageIsRefiningFlow, pauseStageSearch, refreshReadingGeometry, refreshReadingPresentation, renderBranches, resumeStageSearch, type BranchStage } from "./branch-renderer";
 import { EXPLICIT_UNFOLD_DIRECT_LIMIT, type BranchGraph } from "./branches";
-import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, comparisonFrame, expandedCardsFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
+import { ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, boundsInsideFrame, comparisonFrame, rowComparisonFrame, expandedCardsFrame, FILES_FLOOR_RATIO, framingTravel, keepFrame, multiPinArrivalFrame, smoothZoom, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, framingEaseMs, pinsFrame, poseBetween, revealPan, sameCamera, STEP_FLOOR_RATIO, cutPan, stepLinesFrame, stepWholeFrame, STEP_MARK_MS, unionOf, type FramingTarget, type PinsFraming } from "./camera-intent";
 import { describeJoinedCounts, openConnectedPicker, type CardContext } from "./card-factory";
 import { CardReading, type ReadingTarget } from "./card-reading";
 import { clearConnections, drawConnections, refreshDirectoryConduits, refreshStructureHoverWires } from "./connections";
@@ -247,6 +247,10 @@ export class LocalViewController implements LocalViewApi {
     recenterNode: node => this.recenterNode(node),
     togglePinnedSymbol: (nodeId, symbol) => this.options.onPressPin(nodeId, symbol),
     inspectNode: (node, symbol) => this.focusSidebar(node, symbol),
+    focusDoorway: badge => {
+      this.beginCameraGesture();
+      this.focusElement(badge);
+    },
     readNode: (node, symbol) => this.readNode(node, symbol),
     showNodeActions: (node, symbol, anchor) => this.showNodeActions(node, symbol, anchor),
     showDirectoryActions: (directory, anchor) => this.showDirectoryActions(directory, anchor),
@@ -516,7 +520,7 @@ export class LocalViewController implements LocalViewApi {
   private readonly exitPortals: ExitPortals;
   /** The Wire Answers trial (2026-11-21): a wire's words beside it, on a rest, a press or the keyboard's focus. */
   private readonly wireAnswers: WireAnswers;
-  private comparison?: ComparisonHandle;
+  private comparison?: ReturnType<typeof compareRows>;
 
   /** Called after the two held rows and their common destination have a settled layout. */
   showRowComparison(pair: RowComparison): ComparisonHandle | null {
@@ -524,7 +528,16 @@ export class LocalViewController implements LocalViewApi {
     if (!layer || !this.isShown() || this.stage?.move || this.mirrorMotion || this.moment || this.cameraMoving) return null;
     this.comparison?.close();
     this.wireAnswers.close();
-    const handle = compareRows(this.viewport, layer, pair, this.framePlaceForFrame());
+    const handle = compareRows(this.viewport, layer, pair, () => this.framePlace(), (cards, room, panel) => {
+      this.cancelArrival();
+      this.keyboardFocusTarget = null;
+      if (this.arrivalPins && "rows" in this.arrivalPins) {
+        this.arrivalPins = { rows: room, targets: this.framingTargets() };
+      }
+      this.mapTransform = rowComparisonFrame(cards, room, panel, this.readingReferenceScale);
+      this.mapInitialTransform = { ...this.mapTransform };
+      this.updateMapTransform();
+    });
     if (!handle) return null;
     if (this.stage) stopFlowRefinement(this.stage);
     this.comparison = handle;
@@ -1218,6 +1231,11 @@ export class LocalViewController implements LocalViewApi {
   /** Explicitly choose `"structure"` or `"flow"` for the current 2D exploration, or `null` to clear an override. */
   setEffectiveLayout(layout: DirectoryLayout | null): void {
     this.explicitLayout = layout;
+  }
+
+  /** The explicitly chosen 2D arrangement, or `null` when automatic defaults apply. */
+  getExplicitLayout(): DirectoryLayout | null {
+    return this.explicitLayout;
   }
 
   private structureGridHoverActive(): boolean {
@@ -1960,6 +1978,7 @@ export class LocalViewController implements LocalViewApi {
   settleArrival(): void {
     this.moveFramePlace = null;
     if (this.stage?.move || !this.isShown()) return;
+    if (this.comparison?.reframe()) return;
     if (this.pathFramePending) {
       this.fitMapToPath();
       return;
@@ -2521,6 +2540,7 @@ export class LocalViewController implements LocalViewApi {
     // from the state wanted, so there is nothing more to do.
     if (this.mirrorMotion) return;
     if (layer.hasAttribute(READS_ATTRIBUTE) === mirrored) return;
+    const pairCenter = this.comparison?.centerX();
     this.comparison?.close();
     // A turn needs the settled position of the marked step, even when the two presses come together.
     if (this.getActivePath() && this.runtime.mapAnimationTarget) return;
@@ -2532,9 +2552,11 @@ export class LocalViewController implements LocalViewApi {
       ?? root.querySelector<HTMLElement>(".node-card.local-focus")
       ?? (newest ? root.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(newest)}"]`) : null);
     const path = this.getActivePath();
-    const held = path ? root.querySelector<HTMLElement>('[aria-current="step"]')?.closest<HTMLElement>(".node-card") ?? null : candidate;
+    const held = path ? root.querySelector<HTMLElement>('[aria-current="step"]')?.closest<HTMLElement>(".node-card") ?? null
+      : pairCenter === undefined ? candidate : null;
     const heldRect = held?.getBoundingClientRect();
-    const holdAt = heldRect ? heldRect.left + heldRect.width / 2 : frame.left + frame.width / 2;
+    // Reflect a comparison about the pair, including any space reserved beside it for the controls.
+    const holdAt = pairCenter ?? (heldRect ? heldRect.left + heldRect.width / 2 : frame.left + frame.width / 2);
     // The layout's own edge on the page: the root's box lies to its right as laid out and to its left mirrored.
     const rootEdge = mirrored ? rootRect.left : rootRect.right;
     const scale = this.mapTransform.k || 1;
@@ -2545,7 +2567,7 @@ export class LocalViewController implements LocalViewApi {
     const rawTargetX = mirrored ? axis.mirroredX : axis.laidOutX;
     const reflectedX = mirrored ? reflectAt.mirroredX : reflectAt.laidOutX;
     const currentBounds = this.measureLayoutExtents()?.content ?? null;
-    const targetX = currentBounds
+    const targetX = currentBounds && pairCenter === undefined
       ? clampMirrorX(reflectedX, reflectedSpan(currentBounds, rootEdgeInLayer), scale, frame)
       : reflectedX;
     const glide = targetX - rawTargetX;
@@ -2593,6 +2615,7 @@ export class LocalViewController implements LocalViewApi {
   fitWhole(): void {
     if (!this.runtime.contentRoot) return;
     this.beginCameraGesture();
+    if (this.comparison?.reframe()) return;
     if (this.followsPinsLever() && !this.getActivePath()) {
       this.setFollowing(true);
       if (this.reframePins(true)) return;
@@ -2979,6 +3002,7 @@ export class LocalViewController implements LocalViewApi {
   updateMapTransform(): void {
     const viewport = this.runtime.container.parentElement;
     if (viewport) {
+      viewport.toggleAttribute("data-below-reading", this.mapTransform.k < 1);
       viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
       if (this.revealKeyboardFocus()) {
         viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;

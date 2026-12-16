@@ -24,7 +24,7 @@ import { fileGroups } from "@live-documentation/engine/live-docs/pathfind";
 import { graphOf, type StoredFile } from "@live-documentation/stored-form";
 
 import { absoluteLinks } from "./absoluteLinks";
-import { optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
+import { isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
 import { readStoredFormFile } from "./storedFormCli";
 
 /** Maximum number of islands to display before truncating */
@@ -125,8 +125,9 @@ function validateFileLinks(file: StoredFile, issues: LintIssue[]): void {
   }
 }
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
+/** Runs the `lint` CLI with explicit arguments (callable directly or via `live-documentation scan lint`). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
+  const args = parseArgs(argv);
 
   if (args.help) {
     console.log(usage());
@@ -286,4 +287,6 @@ function validateConnectivity(graph: LiveDocGraph, warnings: LintWarning[]): voi
   });
 }
 
-runCommand("live-documentation:lint", main);
+if (isDirectEntry("lint.ts")) {
+  runCommand("live-documentation:lint", () => run());
+}

@@ -93,7 +93,7 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
     const button = page.locator("#share-view-btn");
     await button.click();
     const dialog = page.getByRole("dialog", { name: "Share view" });
-    const settings = dialog.getByRole("checkbox", { name: "Include layout settings" });
+    const settings = dialog.getByRole("checkbox", { name: "Include how I arranged it" });
     const paste = dialog.getByLabel("Open shared view");
     const values = async () => {
       const link = await dialog.getByLabel("Share link", { exact: true }).inputValue();
@@ -284,9 +284,9 @@ test.describe("context-aware Share popover, View code, and host-safe URLs", () =
       expect(viewCode).toMatch(/^ld:[A-Za-z0-9+$-]+$/u);
       const included = readLink(viewCode);
       expect(included.settings).toBeDefined();
-      await popover.getByRole("checkbox", { name: "Include layout settings" }).uncheck();
+      await popover.getByRole("checkbox", { name: "Include how I arranged it" }).uncheck();
       const shorter = await popover.locator('[data-section="view-code"] input').inputValue();
-      expect(readLink(shorter)).toEqual({ ...included, settings: undefined });
+      expect(readLink(shorter)).toEqual({ ...included, descriptions: undefined, settings: undefined });
       await expect(popover.locator('[data-section="share-link"]')).toHaveCount(0);
 
       // Open a fresh colleague file:// context of the same Read-Only Share HTML and paste the `ld:` code.

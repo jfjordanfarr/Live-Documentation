@@ -37,7 +37,7 @@ test("whole overview finds isolated files and returns to the independent directo
   await settled(page);
   const everything = await renderedNodes(page);
   expect(everything.find(node => node.id === LONE)?.opacity, "the whole picture shows the lone file in full").toBeGreaterThan(0.6);
-  expect(linkOf(page).openFolders).toEqual([".", folderAddress(LONE_DIRECTORY)]);
+  expect(linkOf(page).openFolders).toEqual([folderAddress(LONE_DIRECTORY), "."]);
   // A lone file is named at rest only when its sphere draws large enough (2026-11-02); hovering it names it at once.
   const sphere = everything.find(node => node.id === LONE)!;
   await page.mouse.move(sphere.x, sphere.y);

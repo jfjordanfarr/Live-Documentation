@@ -1,9 +1,7 @@
 /**
  * The link command run as a process, as an agent or a pipeline runs it, over the TypeScript Rosetta sample copied with
- * a configuration that is not this repository's (its derived root at `notes/scan.fpk`), and the scan generated there:
- * one line on standard output, the same bytes for the same input, the state as
- * the page reads it back from the address under `--json`, and a refusal in one line on standard error with exit 1.
- * That the address opens what it says in the page itself is held by `tests/e2e/link-command.spec.ts`.
+ * a custom derived root (`notes/scan.fpk`): one line on standard output, deterministic bytes, Format 4 payload under
+ * `--json`, and a one-line refusal on standard error with exit 1.
  */
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -11,7 +9,7 @@ import * as path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig } from "../../../packages/engine/src/config/liveDocumentationConfig";
-import { decompressSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
+import { readLinkText, type Format4Payload } from "../../../packages/explorer/src/client/persistence/link-format";
 import { generateLiveDocs } from "../../../packages/generator/src/generator";
 import { copyFixture } from "../../../scripts/oracle/fixture";
 
@@ -43,17 +41,21 @@ afterAll(() => {
 });
 
 describe("live-documentation:link", () => {
-  it("prints one line, the address after the base given, whose query the page reads as the pins asked", () => {
+  it("prints one line, the address after the base given, whose query reads back as Format 4", () => {
     const run = link(["--pin", MAIN, "--pin", `${PROCESSOR}#run`, "--base", "http://localhost:8766"]);
     expect(run.status, run.stderr).toBe(0);
     expect(run.stderr).toBe("");
     const lines = run.stdout.split("\n");
     expect(lines.length, "one line and its end").toBe(2);
     expect(lines[0]).toMatch(/^http:\/\/localhost:8766\/\?s=[A-Za-z0-9+$-]+$/u);
-    const read = decompressSnapshot(new URL(lines[0]).searchParams.get("s")!);
-    expect(read.layout).toBeDefined();
-    expect(read.pinSet.entries).toEqual([{ nodeId: MAIN, symbol: "*" }, { nodeId: PROCESSOR, symbol: "run" }]);
-    expect(read.selectedNodeId).toBe(PROCESSOR);
+    const reading = readLinkText(new URL(lines[0]).searchParams.get("s")!);
+    expect(reading.ok).toBe(true);
+    if (!reading.ok) return;
+    expect(reading.payload.v).toBe(4);
+    expect(reading.payload.scan).toMatch(/^[0-9a-f]{8}$/u);
+    expect(reading.payload.look?.settings).toBeDefined();
+    expect(reading.payload.ask.held).toEqual([MAIN, `${PROCESSOR}#run`]);
+    expect(reading.payload.ask.subject).toBe(PROCESSOR);
   }, 60_000);
 
   it("prints the same bytes for the same input", () => {
@@ -63,28 +65,37 @@ describe("live-documentation:link", () => {
     expect(link(args).stdout).toBe(first.stdout);
   }, 60_000);
 
-  it("gives the address with the state the page reads from it under --json", () => {
+  it("gives the address with the exact Format 4 payload read back under --json", () => {
     const run = link(["--open", "src", "--pin", MAIN, "--3d", "--layout", "structure", "--to", `${PROCESSOR}#summarize`, "--tests", "hidden", "--without-tuning", "--json"]);
     expect(run.status, run.stderr).toBe(0);
-    const answer = JSON.parse(run.stdout) as { kind: string; address: string; state: unknown };
+    const answer = JSON.parse(run.stdout) as { kind: string; address: string; state: Format4Payload };
     expect(answer.kind).toBe("link");
     expect(answer.address).toMatch(/^\/\?s=/u);
-    expect(decompressSnapshot(new URLSearchParams(answer.address.slice(1)).get("s")!).layout).toBeUndefined();
-    expect(answer.state).toEqual({
-      perspective: "3d", layout: "structure", subject: MAIN,
-      pins: [{ directory: "src" }, { file: MAIN }],
-      destination: { file: PROCESSOR, symbol: "summarize" },
-      display: { code: true, tests: false, assets: true, docs: true, unsupported: true }
+    const decoded = readLinkText(new URLSearchParams(answer.address.slice(1)).get("s")!);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    expect(decoded.payload.look).toBeUndefined();
+    expect(answer.state).toEqual(decoded.payload);
+    expect(answer.state).toMatchObject({
+      v: 4,
+      ask: {
+        subject: MAIN,
+        held: ["src/", MAIN],
+        to: `${PROCESSOR}#summarize`,
+        hidden: ["tests"]
+      },
+      start: { picture: "room", arranged: "structure" }
     });
+    expect(answer.state.scan).toMatch(/^[0-9a-f]{8}$/u);
   }, 60_000);
 
   it("reads the configured custom root and resolves a file path regardless of case or path separators", () => {
     const run = link(["--pin", "SRC\\Processor.TS", "--json"]);
     expect(run.status, run.stderr).toBe(0);
-    expect((JSON.parse(run.stdout) as { state: { pins: unknown } }).state.pins).toEqual([{ file: PROCESSOR }]);
+    expect((JSON.parse(run.stdout) as { state: Format4Payload }).state.ask.held).toEqual([PROCESSOR]);
   }, 60_000);
 
-  it("refuses a name the docs do not hold, in one line on standard error that says what to do, printing nothing else", () => {
+  it("refuses a name the scan does not hold, in one line on standard error that says what to do, printing nothing else", () => {
     const run = link(["--pin", "src/absent.ts", "--base", "http://localhost:8766"]);
     expect(run.status).toBe(1);
     expect(run.stdout).toBe("");
@@ -102,9 +113,9 @@ describe("live-documentation:link", () => {
   it("supports --base file:// offline URLs and --view-code ld:... outputs, refusing their combination", () => {
     const fileRun = link(["--pin", MAIN, "--base", "file:///tmp/review.html", "--json"]);
     expect(fileRun.status, fileRun.stderr).toBe(0);
-    const fileAnswer = JSON.parse(fileRun.stdout) as { kind: string; address: string; state: { pins: unknown } };
+    const fileAnswer = JSON.parse(fileRun.stdout) as { kind: string; address: string; state: Format4Payload };
     expect(fileAnswer.address).toMatch(/^file:\/\/\/tmp\/review\.html#s=[A-Za-z0-9+$-]+$/u);
-    expect(fileAnswer.state.pins).toEqual([{ file: MAIN }]);
+    expect(fileAnswer.state.ask.held).toEqual([MAIN]);
 
     const codeRun = link(["--pin", MAIN, "--view-code"]);
     expect(codeRun.status, codeRun.stderr).toBe(0);
@@ -113,9 +124,9 @@ describe("live-documentation:link", () => {
 
     const codeJsonRun = link(["--pin", MAIN, "--view-code", "--json"]);
     expect(codeJsonRun.status, codeJsonRun.stderr).toBe(0);
-    const codeAnswer = JSON.parse(codeJsonRun.stdout) as { kind: string; address: string; state: { pins: unknown } };
+    const codeAnswer = JSON.parse(codeJsonRun.stdout) as { kind: string; address: string; state: Format4Payload };
     expect(codeAnswer.address).toBe(codeLine);
-    expect(codeAnswer.state.pins).toEqual([{ file: MAIN }]);
+    expect(codeAnswer.state.ask.held).toEqual([MAIN]);
 
     const conflict = link(["--pin", MAIN, "--view-code", "--base", "file:///tmp/review.html"]);
     expect(conflict.status).toBe(1);

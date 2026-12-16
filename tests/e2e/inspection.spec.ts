@@ -200,14 +200,15 @@ test("the reader lists each dependency once, although a symbol's signature names
 test("a real bundled section link uses its canonical punctuation-bearing anchor through reload and Back", async ({ page }) => {
   const source = "docs/architecture/membrane-map.md";
   const targetDoc = "docs/architecture/architectural-decisions.md";
-  const symbol = "The Local Map's Many-File Layout: Ordered, Threaded, Honest About Cycles (Recorded 2026-10-05) (heading)";
+  const headingTitle = "The Local Map's Many-File Layout: Ordered, Threaded, Honest About Cycles (Recorded 2026-10-05)";
+  const symbol = `${headingTitle} (heading)`;
   const fragment = "the-local-maps-many-file-layout-ordered-threaded-honest-about-cycles-recorded-2026-10-05";
   await page.goto(`/?s=${linkCode({
     subject: source,
     read: source
   })}`);
   await page.locator(`#detail-body a.node-link[data-node-id="${targetDoc}"][data-symbol="${symbol}"]`).first().click();
-  const target = rowAddress(targetDoc, symbol);
+  const target = rowAddress(targetDoc, headingTitle);
   expect(snapshot(page)).toMatchObject({ subject: source, read: target, pins: [] });
   const heading = page.locator(`#detail-body #${fragment}`);
   await expect(heading).toContainText("The Local Map's Many-File Layout");

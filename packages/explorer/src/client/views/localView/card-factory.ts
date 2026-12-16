@@ -104,6 +104,8 @@ export function hasCloseAction(presentation: Pick<CardPresentation, "retained" |
 /** Only the facts and actions a card needs; navigation targets are looked up when their event occurs. */
 export interface CardContext {
   onOpenDeclaration?: LocalViewOptions["onOpenDeclaration"];
+  /** Bring a shrunken route to reading size before committing a pointer press. */
+  focusDoorway?(badge: HTMLButtonElement): void;
   rootName?: string;
   presentation(node: ExplorerNodePayload): CardPresentation;
   registerAnchor(nodeId: string, role: ColumnRole, key: string, element: HTMLElement | null): void;
@@ -136,6 +138,12 @@ export interface CardContext {
  */
 export function isSymbolDoorway(symbol: Pick<ExplorerPublicSymbol, "kind" | "openings"> | undefined): boolean {
   return isSymbolOpeningDoorway(symbol, true);
+}
+
+/** The map scales the whole card, including the button's authored minimum size.
+ * Keyboard and assistive activation already identify a unique route. */
+export function doorwayNeedsFocus(box: Pick<DOMRect, "width" | "height">, coarse: boolean, detail: number): boolean {
+  return detail > 0 && Math.min(box.width, box.height) + 0.01 < (coarse ? 44 : 24);
 }
 
 /** Structured doorway badge summary shared by symbol openings, symbol-level runtime entries, and file-level runtime entries. */
@@ -1653,6 +1661,11 @@ function createSymbolSection(
       });
       badge.addEventListener("click", event => {
         event.stopPropagation();
+        if (context.focusDoorway && doorwayNeedsFocus(badge.getBoundingClientRect(),
+          window.matchMedia("(any-pointer: coarse)").matches, event.detail)) {
+          context.focusDoorway(badge);
+          return;
+        }
         const open = (binding?: ExplorerSymbolBinding): void => {
           if (binding && context.onOpenDeclaration?.(node, symbol, binding)) return;
           void context.inspectNode(node, symbol);

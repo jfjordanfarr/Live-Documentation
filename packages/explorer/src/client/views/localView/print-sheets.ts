@@ -3,7 +3,7 @@
  * the live drawing before the browser changes media. Only map text is copied to the new SVGs.
  */
 import { mix, PAPER } from "../../palette";
-import { DRAWING, extent, intersects, locatorPositions, MAX_PAGES, notesArea, printLayout, seamLocators, type PrintBox, type PrintTile, type SeamLocator } from "./print-layout";
+import { DRAWING, extent, intersects, locatorPositions, MAX_PAGES, notesArea, printCardInsets, printLayout, seamLocators, type PrintBox, type PrintTile, type SeamLocator } from "./print-layout";
 import { READS_ATTRIBUTE } from "./reading-direction";
 import { comparedRows, comparisonEnds, comparisonVerdict } from "./row-comparison";
 import { pathPoints } from "./wire-marks";
@@ -66,7 +66,7 @@ function readCard(element: HTMLElement, comparison?: Reading) {
   return {
     ...box(element), folder, title: words(title), focus: comparison ? !!controller : element.matches(".local-focus, .file-pinned"),
     directory: words(shown(element, ".node-path")[0]).split("/").slice(0, -1).join(" / "),
-    badge: words(shown(element, ".card-doorway-badge")[0]), rows, pins, counts
+    badge: words(shown(element, ".card-doorway-badge")[0]), rows, pins, spacingPins: pins, counts
   };
 }
 
@@ -143,6 +143,14 @@ export function renderLocalPrintSheets(mode: "facing" | "visible" = "facing"): {
   if (scenes.some(s => s.comparison && (s.cards.length !== 2 || s.comparison.path && !s.wires.length))) {
     return { pages: [], message: "Bring both comparison cards into view." };
   }
+  if (scenes.length === 2) {
+    // Both snapshots read the same two elements in DOM order. Keep their lettering
+    // registered while drawing only the active question's own pins and line.
+    for (const [i, card] of scene.cards.entries()) {
+      const partner = scenes[1].cards[i];
+      card.spacingPins = partner.spacingPins = [...card.pins, ...partner.pins];
+    }
+  }
   const layout = printLayout(extent(scenes.map(s => s.bounds)), scene.cards, scene.zoom,
     scene.cards.some(card => card.badge || card.rows.some(row => row.badge)), scenes.some(s => s.wires.length > 0));
   if (!layout || layout.tiles.length * scenes.length > MAX_PAGES) {
@@ -156,7 +164,7 @@ export function renderLocalPrintSheets(mode: "facing" | "visible" = "facing"): {
     const cuts = layout.tiles.length > 1 ? seamLocators(layout.tiles, pose.wires.map(w => {
       if (!w.ordinal && ++next === reserved) next++;
       const { a, b, c, d, e, f } = w.m;
-      return { number: w.ordinal || next, points: pathPoints(w.d).map(({ x, y }) => ({
+      return { peeled: !!w.ordinal, number: w.ordinal || next, points: pathPoints(w.d).map(({ x, y }) => ({
         x: a * x + c * y + e, y: b * x + d * y + f
       })) };
     }), sheet) : [];
@@ -298,22 +306,17 @@ function drawPage(scene: MapReading, layout: Layout, tile: PrintTile, cuts: Seam
     const b = project(card);
     const first = card.rows[0];
     const header = Math.min(31, first ? y(first.y + first.h / 2) - b.y - 12 : b.h - 4);
-    const pad = card.pins.some(p => y(p.y + p.h / 2) - b.y < header) ? 24 : 10;
+    const { pad, inset } = printCardInsets(b, header, card.spacingPins.map(project));
     label(b.x + pad, b.y + Math.min(header - 6, 22), card.title, b.w - pad * 2, 15.4, 700);
     if (first) line(b.x + 1, b.y + header, b.x + b.w - 1, b.y + header, rule);
     if (card.badge) label(b.x + 10, b.y + header + 15, card.badge, b.w - 20, 12.6, 700, secondary);
     let bottom = b.y + header + (card.badge ? 15 : 0);
-    // Pins belong to the projected drawing, letters and the five-unit marks stay at print size.
-    const inset = card.pins.reduce((margin, p) => {
-      const offset = x(p.x + p.w / 2) - b.x;
-      return Math.max(margin, Math.min(offset, b.w - offset) + 11);
-    }, 12);
     for (const row of card.rows) {
       const cy = y(row.y + row.h / 2);
       const left = mirrored ? b.x + b.w - inset : b.x + inset;
       if (question && row.selected) draw("rect", { x: b.x + 5, y: cy - 11, width: b.w - 10,
         height: row.badge ? 36 : 22, rx: 2, fill: "none", stroke: ink, "stroke-width": 2 });
-      label(left, cy + 4, row.title, b.w - 2 * inset, 13.2, row.selected ? 700 : 400, ink, mirrored);
+      label(left, cy + 4, row.title, b.w - 2 * inset, 13.2, row.selected && !partner ? 700 : 400, ink, mirrored);
       if (row.badge) label(left, cy + 20, row.badge, b.w - inset - 8, 12.5, 700, secondary, mirrored);
       bottom = cy + (row.badge ? 20 : 4);
     }
@@ -357,9 +360,12 @@ function drawPage(scene: MapReading, layout: Layout, tile: PrintTile, cuts: Seam
     scene.scanFiles ? scene.scanFiles + " files in scan" : "",
     scene.hidden ? `${scene.hidden} hidden connection${scene.hidden === 1 ? "" : "s"}` : "",
     files.some(c => c.counts.length) ? "Folded rows omitted" : "",
-    shortened ? "Labels shortened" : "",
-    layout.tiles.length > 1 ? `Row ${tile.row} of ${layout.rows}   /   Column ${tile.column} of ${layout.columns}` : ""
+    shortened ? "Labels shortened" : ""
   ];
-  label(982, 678, hints.filter(Boolean).join("    /    "), 786, 12.5, 400, secondary, true);
+  const coordinates = layout.tiles.length > 1 ? `Row ${tile.row} of ${layout.rows}   /   Column ${tile.column} of ${layout.columns}` : "";
+  ruler.font = "400 12.5px Arial, sans-serif";
+  const reserved = coordinates ? Math.ceil(ruler.measureText(coordinates).width) + 16 : 0;
+  label(982, 678, coordinates, reserved, 12.5, 400, secondary, true);
+  label(982 - reserved, 678, hints.filter(Boolean).join("    /    "), 786 - reserved, 12.5, 400, secondary, true);
   return page;
 }

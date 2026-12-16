@@ -1,6 +1,6 @@
 # Wave 1B Visual, Motion & Zero-Context Blind Probe Study
 
-*Captured at `972052877` on `day/2026-12-16` by GPT-6.3 Astra XHigh (`03-astra-visual`, 14 matched cases across 258 stills, 17 WebM recordings, and 4 real PDF prints in local `dist/Astra-W1B/`), paired with four independent zero-context Codex (`gpt-6.3-astra`, `high`, `--ignore-user-config --ignore-rules --ephemeral`, empty `/tmp/probe-*` dirs, neutral filenames `img-1..6.png`) blind readings decoded against `probe-key.json` / `blind-key.json`. Related: [headless folder-gravity study](../folder-gravity/README.md) · [session record](../../2026-12-16.1.record.md) · [rejection ledger](../../Research/rejection-ledger/README.md).*
+*Captured at `972052877` on `day/2026-12-16` by GPT-6.3 Astra XHigh (`03-astra-visual`, 14 matched cases across 258 stills, 17 WebM recordings, and 4 real PDF prints in the Wave 1B browser-lane run), paired with four independent zero-context Codex (`gpt-6.3-astra`, `high`, `--ignore-user-config --ignore-rules --ephemeral`, empty `/tmp/probe-*` dirs, neutral filenames `img-1..6.png`) blind readings decoded against `probe-key.json` / `blind-key.json`. Related: [headless folder-gravity study](../folder-gravity/README.md) · [session record](../../2026-12-16.1.record.md) · [rejection ledger](../../Research/rejection-ledger/README.md).*
 
 ## Summary Verdict
 

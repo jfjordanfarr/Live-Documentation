@@ -163,7 +163,7 @@ test.describe("World Map", () => {
     const crossings = panel.locator("[data-pin-kind=crossing]");
     await expect(crossings).toHaveText(["CLOUD → ON-PREM · over IPsec tunnel", "CLOUD → ON-PREM · over " + tunnel]);
     await crossings.last().press("Enter");
-    await expect.poll(() => linkOf(page).board?.pinned?.startsWith("crossing:")).toBe(true);
+    await expect.poll(() => linkOf(page).board?.pinned?.startsWith("region:CLOUD -> region:ON-PREM -> declared over ")).toBe(true);
     await page.reload();
     await expect(panel).toContainText("over " + tunnel);
     await expect(panel).not.toContainText("IPsec tunnel");

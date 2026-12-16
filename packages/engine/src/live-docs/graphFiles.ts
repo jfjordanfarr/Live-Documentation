@@ -25,7 +25,7 @@ import { realPathWithin, registerNodeDiskFallback } from "../tooling/nodeHost";
 import { throwIfMachineFailure } from "../tooling/sourceText";
 import type { Board } from "./board";
 import { folderOf } from "./boardGraph";
-import { contains, deriveEstateGraph, type EstateGraph, type EstateScan } from "./estateGraph";
+import { contains, deriveEstateGraph, scanTagOf, type EstateGraph, type EstateScan } from "./estateGraph";
 import { graphFilesByPath, type LiveDocGraph } from "./graph";
 
 registerNodeDiskFallback();
@@ -40,8 +40,11 @@ export async function readStoredFormGraph(absoluteFpkPath: string): Promise<Live
   return (await readStoredScan(absoluteFpkPath)).graph;
 }
 
-/** A stored scan read from disk and verified: its graph, and what its head says of it (what made it, what it left out). */
-async function readStoredScan(absoluteFpkPath: string): Promise<{ graph: LiveDocGraph; head: ScanHead }> {
+/**
+ * A stored scan read from disk and verified: its graph, what its head says of it (what made it, what it left out), and
+ * its content's name, which goes into the copy's tag (`scanTagOf`) and is handed on to nothing else.
+ */
+async function readStoredScan(absoluteFpkPath: string): Promise<{ graph: LiveDocGraph; head: ScanHead; name: string }> {
   let rawBuffer: Buffer;
   try {
     rawBuffer = await fs.readFile(absoluteFpkPath);
@@ -59,7 +62,7 @@ async function readStoredScan(absoluteFpkPath: string): Promise<{ graph: LiveDoc
   if (!read.ok) {
     throw new Error(`Invalid scan at ${absoluteFpkPath}: ${read.reason}`);
   }
-  return { graph: graphOf(read.value), head: read.value.head };
+  return { graph: graphOf(read.value), head: read.value.head, name: read.value.name };
 }
 
 export { realPathWithin };
@@ -92,8 +95,20 @@ export async function readLiveDocGraph(args: {
   return (await readWorkspaceScan(args)).graph;
 }
 
-/** A workspace's own scan, from inside the workspace: its graph and its head. */
-async function readWorkspaceScan(args: { workspaceRoot: string; config: Pick<LiveDocumentationConfig, "root"> }): Promise<{ graph: LiveDocGraph; head: ScanHead }> {
+/**
+ * The workspace's own scan as {@link readLiveDocGraph} reads it, with the tag of that one scan (`scanTagOf`): for a
+ * copy made of it, and for a command that says which scan a link was made on. The scan's full name is not returned.
+ */
+export async function readLiveDocScan(args: {
+  workspaceRoot: string;
+  config: Pick<LiveDocumentationConfig, "root">;
+}): Promise<{ graph: LiveDocGraph; scanHash: string | undefined }> {
+  const { graph, name } = await readWorkspaceScan(args);
+  return { graph, scanHash: scanTagOf([{ folder: "", name }]) };
+}
+
+/** A workspace's own scan, from inside the workspace: its graph, its head and its content's name. */
+async function readWorkspaceScan(args: { workspaceRoot: string; config: Pick<LiveDocumentationConfig, "root"> }): Promise<{ graph: LiveDocGraph; head: ScanHead; name: string }> {
   const workspaceRoot = path.resolve(args.workspaceRoot);
   const scanPath = storedFormPath(workspaceRoot, args.config);
   if ((await scanOf(workspaceRoot, args.config)) === "outside") {
@@ -216,8 +231,8 @@ export async function readEstateGraph(args: {
   }
   const read: EstateScan[] = [];
   for (const folder of scans) {
-    const { graph, head } = await readWorkspaceScan({ workspaceRoot: path.join(workspaceRoot, folder), config: args.config });
-    read.push({ folder, graph, scanner: head.scanner, leftOut: head.leftOut });
+    const { graph, head, name } = await readWorkspaceScan({ workspaceRoot: path.join(workspaceRoot, folder), config: args.config });
+    read.push({ folder, graph, scanner: head.scanner, leftOut: head.leftOut, name });
   }
   return { graph: deriveEstateGraph(read, args.config), scans, issues };
 }

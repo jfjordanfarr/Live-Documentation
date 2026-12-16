@@ -30,10 +30,12 @@ import * as fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { formatAddress } from "@live-documentation/engine/live-docs/address";
+
 import { withNodeHistoryPack } from "../../packages/engine/src/live-docs/history/nodeSource";
 import { stepFileRoles } from "../../packages/engine/src/live-docs/history/shape";
 import { customProperties, isPaletteName, PALETTES, type PaletteName } from "../../packages/explorer/src/client/palette";
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { packLink, type Format4Payload } from "../../packages/explorer/src/client/persistence/link-format";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { browserLaunchOptions } from "../../tests/e2e/browser-launch";
 import { localMapStill } from "../../tests/e2e/still-picture";
@@ -104,8 +106,7 @@ interface Bundle {
   historyCommit?: { id: string; subject: string; touched: number };
 }
 
-const snapshot = (overrides: Partial<UrlStateSnapshot>): string =>
-  `?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, filters: { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true }, ...overrides })}`;
+const snapshot = (payload: Omit<Format4Payload, "v">): string => `?s=${packLink(payload)}`;
 
 const press = async (page: Page, name: string, times: number): Promise<void> => {
   const button = page.getByRole("button", { name, exact: true });
@@ -122,25 +123,27 @@ const check = async (page: Page, name: string): Promise<void> => {
 
 /** The fixed list of views, as the brief of 2026-11-16 names them; those the bundle cannot show are left out. */
 function viewsOf(subject: Subject, bundle: Bundle): View[] {
-  const directory = { openDirectories: new Set([subject.directory]) };
-  const pinned = { selectedNodeId: subject.pinned };
+  const folder = formatAddress({ kind: "folder", path: subject.directory });
+  const pinnedFile = formatAddress({ kind: "file", path: subject.pinned });
+  const directory: Omit<Format4Payload, "v"> = { ask: { held: [folder] }, start: { picture: "cards" } };
+  const pinned: Omit<Format4Payload, "v"> = { ask: { subject: pinnedFile }, start: { picture: "cards" } };
   const views: View[] = [
     { name: "2d-directory-reading", title: `2D, ${subject.directory || "the root"} open, reading look`, address: snapshot(directory), rest: "2d",
       shots: [{ name: "2d-directory-reading", title: `2D, ${subject.directory || "the root"} open, reading look` }, { name: "2d-key", title: "2D key", selector: "#map-legend" }] },
     { name: "2d-directory-out-3", title: "2D, three presses out", address: snapshot(directory), rest: "2d", act: page => press(page, "Zoom Out", 3) },
     { name: "2d-directory-out-full", title: "2D, fully zoomed out", address: snapshot(directory), rest: "2d", act: page => press(page, "Zoom Out", 40) },
     { name: "2d-pinned", title: `2D, ${path.posix.basename(subject.pinned)} pinned`, address: snapshot(pinned), rest: "2d" },
-    { name: "3d-start", title: "3D at its start", address: snapshot({ perspective: "3d" }), rest: "3d",
+    { name: "3d-start", title: "3D at its start", address: snapshot({ ask: {}, start: { picture: "room", arranged: "flow" } }), rest: "3d",
       shots: [{ name: "3d-start", title: "3D at its start" }, { name: "3d-key", title: "3D key", selector: "#map-legend" }] },
-    { name: "3d-pinned", title: `3D, ${path.posix.basename(subject.pinned)} pinned`, address: snapshot({ perspective: "3d", ...pinned }), rest: "3d" },
-    { name: "3d-structure-docs", title: "3D Structure, assets and docs", address: snapshot({ perspective: "3d", spatialLayout: "structure" }), rest: "3d",
+    { name: "3d-pinned", title: `3D, ${path.posix.basename(subject.pinned)} pinned`, address: snapshot({ ask: { subject: pinnedFile }, start: { picture: "room", arranged: "flow" } }), rest: "3d" },
+    { name: "3d-structure-docs", title: "3D Structure, assets and docs", address: snapshot({ ask: {}, start: { picture: "room", arranged: "structure" } }), rest: "3d",
       act: async page => {
         for (const name of ["Show Assets", "Show Docs"]) await check(page, name);
       } }
   ];
   if (bundle.historyCommit) {
     const commit = bundle.historyCommit;
-    const step = snapshot({ perspective: "3d", commit: commit.id });
+    const step = snapshot({ ask: { when: commit.id }, start: { picture: "room", arranged: "flow" } });
     for (const mode of ["dim", "glow"] as const) {
       views.push({ name: `history-${mode}`, title: `History, ${mode === "dim" ? "Dim" : "Glow"}: ${commit.subject} (${commit.touched} files)`, address: step, rest: "3d",
         storage: { tuning: { history: { changeEmphasis: mode } } } });
@@ -151,7 +154,7 @@ function viewsOf(subject: Subject, bundle: Bundle): View[] {
     views.push({ name: "world-dark", title: "World Map, dark", address: "?view=world", rest: "page", act: page => page.getByRole("button", { name: "Dark board" }).click() });
   }
   views.push({ name: "reader", title: `Reader on ${path.posix.basename(subject.pinned)}`, rest: "2d",
-    address: snapshot({ ...pinned, inspection: { kind: "file", nodeId: subject.pinned } }) });
+    address: snapshot({ ask: { subject: pinnedFile, read: { of: pinnedFile } }, start: { picture: "cards" } }) });
   views.push({ name: "sources", title: "Knowledge Center", address: "?view=sources", rest: "page" });
   return views;
 }

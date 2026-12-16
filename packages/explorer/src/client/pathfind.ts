@@ -3,14 +3,13 @@
  * The engine answers in the order asked. The Local Map draws provider first, reflecting
  * the layout when the starting file consumes the next one.
  */
-import { fileAt } from "@live-documentation/engine/live-docs/graph";
+import { isReference, resolveAddress, type Held } from "@live-documentation/engine/live-docs/address";
 import {
   neighboursOf, reachFrom, routeBetween, symbolReach, type Neighbours, type PathGraph, type Route, type WalkEnd
 } from "@live-documentation/engine/live-docs/pathfind";
 
 import type { ExplorerLinkPayload, ExplorerNodePayload } from "../shared/types";
 import { endFiles, type PathGround } from "./history/moment-paths";
-import type { RetainedItem } from "./views/retained-state";
 
 /** A file on the route and the row, if any, supported by its incident references. */
 export interface PathHop {
@@ -87,22 +86,27 @@ function graphOf(ground: PathGround): PathGraph {
 }
 
 /**
- * A held thing as an end of the engine's walk, or nothing when it stands for no file on this ground. A pin on a row
- * holds the heading it was made on: the row is the one of its file with exactly that heading. The engine matches no
- * name. Where the heading names no one row, or the ground is a past moment that kept only files, the end is still a
- * row asked, with no row, and files alone answer.
+ * A held address as an end of the engine's walk, or nothing when it stands for no file on this ground.
+ * A row address resolves strictly (`asking = "link"`): ambiguous group spellings or past moments that kept
+ * only files omit the row so files alone answer rather than silently picking the first candidate.
  */
-function endpoint(item: RetainedItem, ground: PathGround): WalkEnd | undefined {
+function endpoint(item: Held, ground: PathGround): WalkEnd | undefined {
+  if (isReference(item)) return undefined;
   const files = endFiles(item, ground);
   if (files.length === 0) return undefined;
-  if (item.kind === "directory") return { kind: "folder", path: item.directory, files };
-  if (item.pin.symbol === "*") return { kind: "file", path: files[0] };
-  const headed = ground.graph ? fileAt(ground.graph.files, files[0])?.symbols.filter(row => row.name === item.pin.symbol) ?? [] : [];
-  return { kind: "row", path: files[0], ...(headed.length === 1 ? { row: headed[0] } : {}) };
+  if (item.kind === "folder") return { kind: "folder", path: item.path, files };
+  if (item.kind === "file") return { kind: "file", path: files[0] };
+  if (item.kind === "internals") return { kind: "row", path: files[0] };
+  if (item.kind !== "row") return undefined;
+  if (!ground.graph) return { kind: "row", path: files[0] };
+  const resolved = resolveAddress({ files: ground.graph.files }, { kind: "row", path: files[0], row: item.row }, "link");
+  return resolved.outcome === "one" && resolved.thing.kind === "row"
+    ? { kind: "row", path: files[0], row: resolved.thing.row }
+    : { kind: "row", path: files[0] };
 }
 
 /** Turn the engine's ordered steps into cards, never crediting a row just because the person asked about it. */
-export function findPath(origin: RetainedItem, target: RetainedItem, ground: PathGround, maxHops = Infinity): PathfindResult {
+export function findPath(origin: Held, target: Held, ground: PathGround, maxHops = Infinity): PathfindResult {
   const from = endpoint(origin, ground);
   const to = endpoint(target, ground);
   // An end that stands for no file here is no walk, as two ends with no files were.
@@ -121,7 +125,7 @@ export function findPath(origin: RetainedItem, target: RetainedItem, ground: Pat
 }
 
 /** The destination distances, in files. One walk per direction and kind, never one per search result. */
-export function reachOf(origin: RetainedItem, ground: PathGround): Reach {
+export function reachOf(origin: Held, ground: PathGround): Reach {
   const graph = graphOf(ground);
   const from = endFiles(origin, ground);
   const files = (hops: Map<string, number>): Map<string, number> => {
@@ -134,7 +138,7 @@ export function reachOf(origin: RetainedItem, ground: PathGround): Reach {
   };
   if (from.length > 1) reach.within = new Set(from);
   // A file's rows are read only when the destination suggestions ask for the walk over rows, never to prepare the field.
-  if (origin.kind === "pin" && origin.pin.symbol !== "*" && from.length > 0 && "files" in graph) {
+  if (!isReference(origin) && (origin.kind === "row" || origin.kind === "internals") && from.length > 0 && "files" in graph) {
     reach.named = () => {
       const start = endpoint(origin, ground)!;
       const forward = symbolReach(graph, start, "inbound");

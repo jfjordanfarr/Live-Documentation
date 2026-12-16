@@ -34,13 +34,14 @@ import {
     DEFAULT_LIVE_DOCUMENTATION_CONFIG,
     normalizeLiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import { under } from "@live-documentation/engine/live-docs/pathfind";
 import { accountLines, gatherPublishedCopy, type ExportedHistory } from "@live-documentation/explorer/shared/publishedCopy";
 import { buildScannerHtml, type BuildScannerHtmlResult } from "@live-documentation/explorer/shared/scannerBuilder";
 import { buildStaticExplorer } from "@live-documentation/explorer/shared/staticBuilder";
 import { graphOf, graphViewOf } from "@live-documentation/stored-form";
 
-import { invocationFolder, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { invocationFolder, isDirectEntry, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 import { configForStoredForm, readStoredFormFile } from "./storedFormCli";
 
 interface CliOptions {
@@ -157,8 +158,9 @@ function typed(folder: string): string {
     return /\s/u.test(shown) ? `"${shown}"` : shown;
 }
 
-async function main(): Promise<void> {
-    const options = parseArgs(process.argv.slice(2));
+/** Runs the static Explorer pack CLI with explicit arguments (callable directly or via `live-documentation pack`). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
+    const options = parseArgs(argv);
     if (options.help) {
         console.log(usage());
         return;
@@ -234,6 +236,7 @@ async function main(): Promise<void> {
             buildStaticExplorer({
                 workspaceRoot,
                 graph,
+                scanHash: scanTagOf([{ folder: "", name: scan.name }]),
                 outputDir,
                 config,
                 prettyPrint: options.prettyPrint,
@@ -312,4 +315,6 @@ function formatBytes(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-runCommand("live-documentation:visualize", main);
+if (isDirectEntry("visualize-static.ts")) {
+    runCommand("live-documentation:visualize", () => run());
+}

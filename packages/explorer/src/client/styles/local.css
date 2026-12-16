@@ -979,6 +979,7 @@ html .symbol-hover-active .local-slot-card .symbol-row.symbol-doorway:not(.symbo
     font-weight: 600;
     cursor: pointer;
 }
+#map-viewport[data-below-reading] .symbol-doorway-badge { cursor: zoom-in; }
 html[data-ground="light"] .symbol-doorway-badge {
     border-color: rgba(var(--doorway-beam-rgb), 0.52);
     background: rgba(var(--doorway-wash-rgb), 0.34);
@@ -1753,6 +1754,12 @@ html[data-ground="light"] .directory-conduit {
     color: var(--text-normal);
     cursor: pointer;
 }
+.wire-choices select {
+    box-sizing: border-box;
+    width: 100%;
+    padding-inline: 6px 28px;
+    text-overflow: ellipsis;
+}
 .wire-choices button:disabled { color: var(--text-muted); cursor: default; }
 .wire-choices :focus-visible { outline: 2px solid var(--state-selected); }
 @media (any-pointer: coarse) {
@@ -1798,14 +1805,19 @@ html[data-ground="light"] .directory-conduit {
     overflow-wrap: anywhere;
 }
 .row-comparison button[aria-pressed="true"] { border-color: var(--state-selected); }
-.row-comparison span { grid-column: 1 / -1; overflow-wrap: anywhere; padding: 3px 6px; }
+.row-comparison [role="status"] { grid-column: 1 / -1; display: grid; overflow-wrap: anywhere; padding: 3px 6px; }
+.row-comparison [role="status"] span { grid-area: 1 / 1; visibility: hidden; }
+.row-comparison [role="status"] span.active { visibility: visible; }
 .row-comparison-lines { position: absolute; z-index: 20; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .row-comparison-lines path { fill: none; stroke: var(--state-selected); stroke-width: 2.2px; opacity: 0; }
 .row-comparison-lines path.active { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
+    /* Switch the verdict as the old evidence reaches zero opacity. */
+    .row-comparison [role="status"] span { transition: visibility 0s 70ms; }
     .row-comparison-lines path { transition: opacity 70ms; }
     .row-comparison-lines path.active { transition-delay: 70ms; }
 }
-#map-viewport[data-comparing] #map-connections { visibility: hidden; }
+#map-viewport[data-comparing] #map-connections,
+#map-viewport[data-comparing] ~ #map-hud .local-pin-pill { visibility: hidden; }
 #map-viewport[data-comparing] #map-container .symbol-anchor[data-comparison-port] { visibility: visible; opacity: 1; }
 [data-comparison-active] .symbol-label-wrapper { outline: 2px solid var(--state-selected); outline-offset: -2px; }

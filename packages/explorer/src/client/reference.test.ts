@@ -1,9 +1,10 @@
 /** A wire may carry several distinct pieces of evidence even when the scan has no board. */
 import { describe, expect, it } from "vitest";
 
+import { formatHeld, parseReference } from "@live-documentation/engine/live-docs/address";
 import type { GraphEdge, GraphFile } from "@live-documentation/engine/live-docs/graph";
 
-import { referenceIndex, referenceKey } from "./reference";
+import { referenceIndex, referenceKey, referenceOfLine, resolveReferenceLine } from "./reference";
 
 function file(codePath: string, name: string, edges: GraphEdge[] = []): GraphFile {
   return {
@@ -52,5 +53,70 @@ describe("references carried on a line", () => {
       expect(scan.forLink({ sourceId: "use", targetId })).toEqual([]);
     }
     for (const sourceId of ["missing", "notes"]) expect(scan.forLink({ ...pair, sourceId })).toEqual([]);
+  });
+
+  it("delegates WireLine formatting and resolution to address referenceOf / resolveReference", () => {
+    const overloadedUse: GraphFile = {
+      ...file("use", "Combine", [base, extra, returns, { kind: "import", to: "type", label: "Item" }]),
+      symbols: [
+        { name: "Combine (method overload 1)", slug: "combine", kind: "method", owner: "Ops", reducedParameters: "(Item)", flags: [], references: [], sections: [] },
+        { name: "Combine (method overload 2)", slug: "combine-2", kind: "method", owner: "Ops", reducedParameters: "(string)", flags: [], references: [], sections: [] }
+      ]
+    };
+    const graph = {
+      files: {
+        use: overloadedUse,
+        type: file("type", "Item"),
+        notes: { ...file("notes", "Notes", [base]), archetype: "document" as const }
+      }
+    };
+
+    const lines = referenceIndex(graph).forLink({ sourceId: "use", targetId: "type", sourceSymbol: "Combine (method overload 1)", targetSymbol: "Item" });
+    expect(lines).toHaveLength(3);
+
+    const refBase = referenceOfLine(graph, lines[0])!;
+    const refExtra = referenceOfLine(graph, lines[1])!;
+    const refReturns = referenceOfLine(graph, lines[2])!;
+    expect(formatHeld(refBase)).toBe("use#Combine(Item) -> type#Item -> parameter base");
+    expect(formatHeld(refExtra)).toBe("use#Combine(Item) -> type#Item -> parameter extra");
+    expect(formatHeld(refReturns)).toBe("use#Combine(Item) -> type#Item -> returns");
+
+    // Round-trip back to the exact WireLine and canonical Reference under strict link asking.
+    for (const [line, ref] of [[lines[0], refBase], [lines[1], refExtra], [lines[2], refReturns]] as const) {
+      expect(resolveReferenceLine(graph, ref)).toEqual({ outcome: "one", line, reference: ref });
+    }
+
+    // Omitting the parameter label resolves to both parameter candidates.
+    const bothParams = parseReference("use#Combine(Item) -> type#Item -> parameter");
+    expect(bothParams.ok && resolveReferenceLine(graph, bothParams.value)).toEqual({
+      outcome: "several",
+      candidates: [
+        { line: lines[0], reference: refBase },
+        { line: lines[1], reference: refExtra }
+      ]
+    });
+
+    // Strict link asking (default) rejects heading/anchor handles; typed asking accepts them.
+    const byHeading = parseReference("use#Combine (method overload 1) -> type#item -> returns");
+    expect(byHeading.ok && resolveReferenceLine(graph, byHeading.value)).toEqual({ outcome: "not in this scan" });
+    expect(byHeading.ok && resolveReferenceLine(graph, byHeading.value, "typed")).toEqual({
+      outcome: "one",
+      line: lines[2],
+      reference: refReturns
+    });
+
+    // File-level import resolves via both file and internals near ends.
+    const imp = referenceIndex(graph).forLink({ sourceId: "use", targetId: "type" })[0];
+    const refImp = referenceOfLine(graph, imp)!;
+    expect(formatHeld(refImp)).toBe("use -> type");
+    expect(resolveReferenceLine(graph, refImp)).toEqual({ outcome: "one", line: imp, reference: refImp });
+    const viaInternals = parseReference("internals:use -> type");
+    expect(viaInternals.ok && resolveReferenceLine(graph, viaInternals.value)).toEqual({ outcome: "one", line: imp, reference: refImp });
+
+    // Document archetypes, self-references, and absent files are excluded in both directions.
+    expect(referenceOfLine(graph, { from: "notes", to: "type", label: "Item", kind: "parameter", parameter: "base", fromSymbol: "combine", toSymbol: "item" })).toBeUndefined();
+    expect(referenceOfLine(graph, { from: "use", to: "use", label: "Combine", kind: "import" })).toBeUndefined();
+    const docRef = parseReference("notes#Notes -> type#Item");
+    expect(docRef.ok && resolveReferenceLine(graph, docRef.value)).toEqual({ outcome: "not in this scan" });
   });
 });

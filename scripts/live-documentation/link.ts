@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
- * Live Documentation link CLI: prints the Explorer's address for a Local Map view, its pins included, so that an agent
- * or a pipeline can hand a person a link that opens the same view on their screen. The address is written by the
- * page's own writer of its address (`addressOf`, over `compressSnapshot`); `--json` gives the address with the view the
- * page reads back from it.
+ * Live Documentation link CLI: prints a Format 4 Explorer address or `ld:` view code for a Local Map view so an agent
+ * or pipeline can hand a person a link that opens the same view on their screen. Written by the page's own packer
+ * (`packLink`); `--json` prints `{ kind: "link", address, state }` with the exact Format 4 payload read back.
  *
  * Usage: npm run live-documentation:link -- --pin <path>[#Symbol] [options]
  *
@@ -16,16 +15,18 @@ import {
   normalizeLiveDocumentationConfig,
   type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
+import { readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
 
-import { endQuietlyWhenThePipeCloses, packageVersion, readConfiguration, runCommand, workspaceFolder } from "./cli";
-import { addressOf, parseLinkArgs, snapshotOf, stateOf } from "./link/address";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, packageVersion, readConfiguration, runCommand, workspaceFolder } from "./cli";
+import { addressOf, parseLinkArgs, payloadOf, stateOf } from "./link/address";
 import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
 
-async function main(): Promise<void> {
+/** Runs the `link` CLI with explicit argument tokens (used by both `bin.ts` and direct script execution). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
   endQuietlyWhenThePipeCloses();
-  const args = parseLinkArgs(process.argv.slice(2));
+  const args = parseLinkArgs(argv);
   if (args.help) {
     console.log(usage());
     return;
@@ -38,9 +39,12 @@ async function main(): Promise<void> {
   let workspaceRoot: string;
   let config: LiveDocumentationConfig;
   let graph: LiveDocGraph;
+  let scanHash: string | undefined;
 
   if (args.fromStoredForm !== undefined) {
-    ({ graph } = await readStoredFormGraph(args.fromStoredForm));
+    const loaded = await readStoredFormGraph(args.fromStoredForm);
+    graph = loaded.graph;
+    scanHash = scanTagOf([{ folder: "", name: loaded.scan.name }]);
     ({ workspaceRoot, config } = await configForStoredForm(graph, {
       workspace: args.workspace,
       configPath: args.configPath
@@ -56,29 +60,29 @@ async function main(): Promise<void> {
       ...configFileInput,
       root: args.root ?? configFileInput.root ?? DEFAULT_LIVE_DOCUMENTATION_CONFIG.root
     });
-    graph = await readLiveDocGraph({ workspaceRoot, config });
+    ({ graph, scanHash } = await readLiveDocScan({ workspaceRoot, config }));
     if (Object.keys(graph.files).length === 0) {
       throw new Error("no Live Documentation scan found: generate it with npm run live-documentation:generate before asking for a link.");
     }
   }
 
-  const address = addressOf(snapshotOf(args, graph, workspaceRoot, config), args.base, { viewCode: args.viewCode });
+  const address = addressOf(payloadOf(args, graph, workspaceRoot, config, scanHash), args.base, { viewCode: args.viewCode });
   console.log(args.json ? JSON.stringify({ kind: "link", address, state: stateOf(address) }, null, 2) : address);
 }
 
 function usage(): string {
-  return `Usage: npm run live-documentation:link -- --pin <path>[#Symbol] [options]\n\n` +
-    `Prints the Explorer's address for a Local Map view, its pins included, on one line. Every name is checked\n` +
+  const cmd = getCommandInvocation() ?? "npm run live-documentation:link --";
+  return `Usage: ${cmd} --pin <path>[#Symbol] [options]\n\n` +
+    `Prints the Explorer's Format 4 address for a Local Map view, its pins included, on one line. Every name is checked\n` +
     `against the Live Documentation scan: a file or directory it does not hold, a symbol its file does not expose and options\n` +
     `that contradict each other are refused in one line.\n\n` +
     `What the view holds:\n` +
     `  --pin <path>[#Symbol]    Pin a file whole, or one symbol it exposes (path#Symbol), or what none of its symbols\n` +
     `                           names (internals:path). With several symbols of one name: #Name(types), #Holder.Name. Repeat for\n` +
     `                           more; in the order given, the last is the newest, where a path starts.\n` +
-    `  --open <directory>       Open a directory (. for the scan root); counted among the pins, as the page counts it.\n` +
+    `  --open <directory>       Open a directory (. for the scan root); counted among the held items, as the page counts it.\n` +
     `                           Repeat for more, in order with the pins.\n` +
-    `  --open-connected <directory>  Show a directory's files connected to the pins, not the whole directory, as a\n` +
-    `                           press on its connected count does (with the Pin That Many Use trial). Repeat for more.\n` +
+    `  --open-connected <directory>  Show a directory's files connected to the pins, not the whole directory. Repeat for more.\n` +
     `  --subject <path>       The map's subject (default: the newest pinned file). A subject alone is not pinned.\n` +
     `  --to <path>[#Symbol]     The end of a path from the newest pin or opened directory: a file, a symbol or a\n` +
     `                           directory.\n` +
@@ -108,10 +112,8 @@ function usage(): string {
     `                           a #s=... fragment so standalone HTML copies open directly offline.\n` +
     `  --view-code              Print a standalone ld:... view code (for offline snapshots, SharePoint, or pasting\n` +
     `                           into the Explorer search bar) instead of a URL. Cannot be combined with --base.\n` +
-    `  --json                   Print { kind: "link", address, state }, the state as the page reads it back from the\n` +
-    `                           address: perspective, layout, subject, pins (oldest first, as { file, symbol? } or\n` +
-    `                           { directory }), destination and display. Includes step, expandedCards, popped,\n` +
-    `                           connectedGroup, openConnected and connections when overriding defaults.\n` +
+    `  --json                   Print { kind: "link", address, state }, where state is the Format 4 payload read back\n` +
+    `                           from the address (v, optional scan tag, ask, start, and optional look).\n` +
     `  --workspace <path>       Workspace root (default: the nearest folder, from the current directory up,\n` +
     `                           that holds a .live-documentation.config.json; else the current directory).\n` +
     `  --from-stored-form <file>  Read the graph from an explicit stored-form (.fpk) scan file instead of <root>/scan.fpk.\n` +
@@ -130,4 +132,6 @@ function usage(): string {
     `  npm run live-documentation:link -- --pin scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts --json\n`;
 }
 
-runCommand("live-documentation:link", main);
+if (isDirectEntry("link.ts")) {
+  runCommand("live-documentation:link", () => run());
+}

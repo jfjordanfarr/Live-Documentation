@@ -478,7 +478,7 @@ test("a deleted file can be found, read and shared in its own lifetime, and rema
   await settled(page);
   const address = () => linkOf(page);
   const id = filesHeld(address())[0];
-  expect(id).toMatch(/^history:/u);
+  expect(id).toBe("lib/legacy.ts");
   await page.locator(".force-graph-focus, .force-graph-label").filter({ hasText: /^legacy.ts$/u }).focus();
   await page.getByRole("button", { name: "More actions for legacy.ts", exact: true }).click();
   await page.getByRole("menuitem", { name: "Inspect legacy.ts", exact: true }).click();

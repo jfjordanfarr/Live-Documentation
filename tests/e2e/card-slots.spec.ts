@@ -174,7 +174,7 @@ test("fixed slots keep the ordinary drawing, give every described symbol the sam
 });
 
 test("a long description is cut with an ellipsis and the file's name opens the whole file in the reader", async ({ page }) => {
-  await page.goto(url({ held: [rowAddress(pathfind, "Walk (interface)"), rowAddress(pathfind, "walk (function)")] }));
+  await page.goto(url({ held: [rowAddress(pathfind, "Walk"), rowAddress(pathfind, "walk")] }));
   // The scan is asked for again, by a request of the test's own: the body of the page's own response can be gone from
   // the browser's inspector by the time it is read ("evicted from inspector cache", the gate of 2026-12-16).
   const { graph } = await (await page.request.get("/explorer-data.json")).json() as StaticExplorerData;
@@ -426,7 +426,7 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
   await expect(reader.getByRole("button", { name: "Unpin symbol", exact: true })).toBeVisible();
   // The modal reading dialog intentionally pauses background 2D worker refinement until closed (`branch-renderer.ts`);
   // confirm the pin persisted and the reader kept the intentional scroll position across animation frames.
-  await expect.poll(() => state(page).pins).toContain(rowAddress(pathfind, "reachability (function)"));
+  await expect.poll(() => state(page).pins).toContain(rowAddress(pathfind, "reachability"));
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   expect(await body.evaluate(element => element.scrollTop)).toBe(scroll);
   const pins = state(page).pins;

@@ -31,7 +31,7 @@ import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/documen
 import type { EstateScanFacts } from "@live-documentation/engine/live-docs/estateGraph";
 import { readBoardWithin, readEstateGraph } from "@live-documentation/engine/live-docs/graphFiles";
 
-import { optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
+import { isDirectEntry, optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 
 interface ParsedArgs {
   help: boolean;
@@ -165,8 +165,9 @@ export function renderBoardReport(boardPath: string, title: string, scans: reado
   return lines;
 }
 
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
+/** Runs the `board` CLI with explicit arguments (callable directly or via `live-documentation scan board`). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
+  const args = parseArgs(argv);
   if (args.help) {
     console.log(usage());
     return;
@@ -210,6 +211,6 @@ async function main(): Promise<void> {
   console.log(renderBoardReport(boardPath, board.title, reading.graph.scans, reading.graph.joined?.length ?? 0, derived, reading.issues, args.files).join("\n"));
 }
 
-if (require.main === module) {
-  runCommand("live-documentation:board", main);
+if (isDirectEntry("board.ts")) {
+  runCommand("live-documentation:board", () => run());
 }

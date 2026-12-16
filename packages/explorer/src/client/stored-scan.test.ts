@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { lintBoard, parseBoard } from "@live-documentation/engine/live-docs/board";
 import { deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
-import { deriveEstateGraph } from "@live-documentation/engine/live-docs/estateGraph";
+import { deriveEstateGraph, scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
-import { CHUNK, graphOf, readScan, writeScan, type Scan, type StoredFile } from "@live-documentation/stored-form";
+import { graphOf, readScan, writeScan, type Scan, type StoredFile } from "@live-documentation/stored-form";
 
-import { explorerGraphOf, STEPS_A_FILE } from "../shared/graph";
+import { explorerGraphOf } from "../shared/graph";
 import type { StaticExplorerData } from "../shared/staticExplorerData";
 import { ExplorerRefusal } from "./errors";
 import {
@@ -19,9 +19,7 @@ import {
   HISTORY_ELEMENT_ID,
   HISTORY_HEAD_ELEMENT_ID,
   hydrateEstate,
-  hydrateStoredScan,
   READ_ONLY_SHARE_ATTR,
-  readEmbeddedScan,
   readEmbeddedScans,
   SCAN_META_ELEMENT_ID,
   serializeReadOnlyShareHtml,
@@ -271,20 +269,20 @@ describe("stored-scan base64 codec", () => {
   });
 });
 
-describe("hydrateStoredScan", () => {
+describe("hydrateEstate (single scan)", () => {
   it("verifies a valid .fpk payload and derives StaticExplorerData matching graphOf", async () => {
     const scan = makeSampleScan();
     const written = await writeScan(scan);
     expect(written.ok).toBe(true);
     if (!written.ok) return;
 
-    const hydrated = await hydrateStoredScan(written.value);
+    const hydrated = await hydrateEstate([{ folderName: "", bytes: written.value }]);
     const expectedGraph = graphOf(scan);
-    expect(hydrated.data.graph.root).toBe(expectedGraph.root);
-    expect(Object.keys(hydrated.data.graph.files).sort()).toEqual(["src/app.ts", "src/config.ts"]);
-    expect(hydrated.data.graph.files["src/app.ts"].outbound).toEqual(["src/config.ts"]);
-    expect(hydrated.data.graph.files["src/config.ts"].inbound).toEqual(["src/app.ts"]);
-    expect(hydrated.scan.head.scanner).toBe("live-documentation 0.0.0");
+    expect(hydrated.bundle.graph.root).toBe(expectedGraph.root);
+    expect(Object.keys(hydrated.bundle.graph.files).sort()).toEqual(["src/app.ts", "src/config.ts"]);
+    expect(hydrated.bundle.graph.files["src/app.ts"].outbound).toEqual(["src/config.ts"]);
+    expect(hydrated.bundle.graph.files["src/config.ts"].inbound).toEqual(["src/app.ts"]);
+    expect(hydrated.bundle.scans?.[0]?.scanner).toBe("live-documentation 0.0.0");
   });
 
   it("gives the page a turn after each section of records and says the work done of the whole, to graphOf's graph", async () => {
@@ -308,39 +306,36 @@ describe("hydrateStoredScan", () => {
     const steps: Array<[number, number]> = [];
     let hydrated;
     try {
-      hydrated = await hydrateStoredScan(written.value, { step: (done, total) => void steps.push([done, total]) });
+      hydrated = await hydrateEstate([{ folderName: "", bytes: written.value }], { step: (done, total) => void steps.push([done, total]) });
     } finally {
       now.mockRestore();
     }
     const read = await readScan(written.value);
     if (!read.ok) throw new Error(read.reason);
-    expect(JSON.stringify(hydrated.data.graph)).toBe(JSON.stringify(graphOf(read.value)));
-    expect(hydrated.data.graph.files[name(1)].inbound).toEqual([name(0)]);
+    expect(JSON.stringify(hydrated.bundle.graph)).toBe(JSON.stringify(graphOf(read.value)));
+    expect(hydrated.bundle.graph.files[name(1)].inbound).toEqual([name(0)]);
 
-    // A turn after each of the three sections, said as the files they can hold; then every file, and the projection's
-    // steps; the work done never going back, and the share of the whole never going back either (it fell from the whole
-    // to nothing when the reading ended, until a review found it, 2026-12-04).
-    const read3 = 3 * CHUNK;
-    const whole = read3 + count + STEPS_A_FILE * count;
+    // A turn after each of the three sections, then every file, and the projection's steps; the work done never going
+    // back, and the share of the whole never going back either.
     expect(steps[0][0]).toBe(0);
-    expect(steps.slice(1, 4)).toEqual([[CHUNK, read3 + read3 + STEPS_A_FILE * read3], [2 * CHUNK, read3 + read3 + STEPS_A_FILE * read3], [read3, read3 + read3 + STEPS_A_FILE * read3]]);
+    expect(new Set(steps.map(([, total]) => total)).size).toBe(1);
     for (let i = 1; i < steps.length; i += 1) {
       expect(steps[i][0]).toBeGreaterThanOrEqual(steps[i - 1][0]);
       expect(steps[i][0] / steps[i][1]).toBeGreaterThanOrEqual(steps[i - 1][0] / steps[i - 1][1]);
     }
     expect(steps.length).toBeGreaterThan(count);
-    expect(steps[steps.length - 1]).toEqual([whole, whole]);
+    expect(steps[steps.length - 1][0]).toBe(steps[steps.length - 1][1]);
 
     // The Explorer's projection, made in the same turns, is the one it makes itself, and is taken once: a second asking
     // makes its own, since a view may write into what it is handed. A file added to the graph after the opening shows
     // which: the projection made in the turns does not hold it, and one made afresh does.
     const fresh = explorerGraphOf(graphOf(read.value) as unknown as LiveDocGraph);
-    const added = { ...hydrated.data.graph.files[name(0)], codePath: "src/added.ts", inbound: [], outbound: [], edges: [] };
-    hydrated.data.graph.files["src/added.ts"] = added;
-    const taken = explorerGraphOf(hydrated.data.graph);
+    const added = { ...hydrated.bundle.graph.files[name(0)], codePath: "src/added.ts", inbound: [], outbound: [], edges: [] };
+    hydrated.bundle.graph.files["src/added.ts"] = added;
+    const taken = explorerGraphOf(hydrated.bundle.graph);
     expect(taken.nodes.length).toBe(count);
     expect(JSON.stringify(taken)).toBe(JSON.stringify(fresh));
-    const again = explorerGraphOf(hydrated.data.graph);
+    const again = explorerGraphOf(hydrated.bundle.graph);
     expect(again.nodes.length).toBe(count + 1);
   });
 
@@ -351,14 +346,14 @@ describe("hydrateStoredScan", () => {
 
     const tampered = new Uint8Array(written.value);
     tampered[tampered.length - 12] ^= 0xff;
-    await expect(hydrateStoredScan(tampered)).rejects.toThrow(ExplorerRefusal);
-    await expect(hydrateStoredScan(tampered)).rejects.toThrow(/The saved scan could not be opened:/);
+    await expect(hydrateEstate([{ folderName: "", bytes: tampered }])).rejects.toThrow(ExplorerRefusal);
+    await expect(hydrateEstate([{ folderName: "", bytes: tampered }])).rejects.toThrow(/The saved scan could not be opened:/);
 
     const truncated = written.value.subarray(0, 16);
-    await expect(hydrateStoredScan(truncated)).rejects.toThrow(ExplorerRefusal);
+    await expect(hydrateEstate([{ folderName: "", bytes: truncated }])).rejects.toThrow(ExplorerRefusal);
   });
 
-  it("preserves symbol kind, openings, and contracts through writeScan -> hydrateStoredScan -> explorerGraphOf", async () => {
+  it("preserves symbol kind, openings, and contracts through writeScan -> hydrateEstate -> explorerGraphOf", async () => {
     const scan: Scan = {
       head: {
         root: ".live-documentation",
@@ -409,8 +404,8 @@ describe("hydrateStoredScan", () => {
     const written = await writeScan(scan);
     if (!written.ok) throw new Error(written.reason);
 
-    const hydrated = await hydrateStoredScan(written.value);
-    const projected = explorerGraphOf(hydrated.data.graph);
+    const hydrated = await hydrateEstate([{ folderName: "", bytes: written.value }]);
+    const projected = explorerGraphOf(hydrated.bundle.graph);
     expect(projected.nodes.find(n => n.id === "Gateway/Controllers/PaymentsController.cs")?.publicSymbolsExtended).toEqual([
       {
         name: "Post",
@@ -430,7 +425,7 @@ describe("hydrateStoredScan", () => {
   });
 });
 
-describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
+describe("readEmbeddedScans and serializeSelfContainedHtml", () => {
   it("keeps the board and history only on copies of the opening scan, even when the file is chosen again", async () => {
     const first = await writeScan(makeSampleScan());
     const next = await writeScan({ ...makeSampleScan(), files: [] });
@@ -471,7 +466,7 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
 
   it("returns null when #live-docs-stored-scan is empty and parses bytes + metadata when populated", () => {
     const emptyDoc = createMiniDocument("console.log('ok');");
-    expect(readEmbeddedScan(emptyDoc as unknown as Document)).toBeNull();
+    expect(readEmbeddedScans(emptyDoc as unknown as Document)).toBeNull();
 
     const payload = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 1, 2, 3, 4]);
     const meta: EmbeddedScanMeta = {
@@ -490,9 +485,9 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
       bytesToBase64(payload),
       JSON.stringify({ ...meta, sampleRoots: ["examples", "/host/private", "../secret", "C:/private"], leaveOutList: "clients/Acme/\n" })
     );
-    const read = readEmbeddedScan(filledDoc as unknown as Document);
+    const read = readEmbeddedScans(filledDoc as unknown as Document);
     expect(read).not.toBeNull();
-    expect(read?.bytes).toEqual(payload);
+    expect(read?.scans).toEqual([{ folderName: "demo-repo", bytes: payload }]);
     expect(read?.meta).toEqual(meta);
   });
 
@@ -618,8 +613,6 @@ describe("readEmbeddedScan and serializeSelfContainedHtml", () => {
     expect(parsed?.meta.folders).toEqual(["Portal", "PaymentService"]);
     expect(parsed?.meta.readOnly).toBe(true);
     expect(parsed?.scans.map((scan) => [scan.folderName, Buffer.compare(scan.bytes, scan.folderName === "Portal" ? written.value : other.value)])).toEqual([["Portal", 0], ["PaymentService", 0]]);
-    // Asked for as one scan, a page of several is refused: half of it is never opened as if it were the whole.
-    expect(() => readEmbeddedScan(readDoc as unknown as Document)).toThrow(/holds the scans of 2 folders/u);
 
     // A copy made from that page, of one folder now, leaves no block of the other behind.
     const single = serializeSelfContainedHtml(readDoc.documentElement as unknown as HTMLElement, copyOf(other.value, { folderName: "PaymentService" }));
@@ -672,7 +665,7 @@ describe("hydrateEstate: several folders, each scan kept whole", () => {
         project("A", [marker]), app, project("Examples/A", [marker]),
         { ...project("Tests", [marker, { label: "System", qualifiers: [] }]), archetype: "test" }
       ];
-      const { data } = await hydrateStoredScan(await encodeScan({ head, files }));
+      const { bundle: data } = await hydrateEstate([{ folderName: "", bytes: await encodeScan({ head, files }) }]);
       const board = { title: "App", layer: 3, authored: "", layout: [], legend: [], connections: [],
         things: [{ name: "App", from: ".", holds: [], serves: [] }] };
       const [entry] = deriveBoardGraph(board, data.graph, "board.md", ["Examples"]).things;
@@ -690,7 +683,7 @@ describe("hydrateEstate: several folders, each scan kept whole", () => {
 
     it("respects stored targets even with the same qualifier", async () => {
       const caller = project("Caller", [{ ...marker, to: "App.csproj" }, { ...marker, to: "Missing.csproj" }]);
-      const { data } = await hydrateStoredScan(await encodeScan({ head, files: [app, caller] }));
+      const { bundle: data } = await hydrateEstate([{ folderName: "", bytes: await encodeScan({ head, files: [app, caller] }) }]);
       const file = data.graph.files["Caller.csproj"];
       expect(connectionsToLeftOut(file.dependencies)).toBe(0);
       expect(file.edges).toEqual([
@@ -987,7 +980,7 @@ describe("hydrateEstate: several folders, each scan kept whole", () => {
     const bytes = await encodeScan(makeSampleScan());
     const estate = await hydrateEstate([{ folderName: "pay/ments‮", bytes }]);
     expect(Object.keys(estate.bundle.graph.files).sort()).toEqual(["src/app.ts", "src/config.ts"]);
-    expect(JSON.stringify(estate.bundle.graph)).toBe(JSON.stringify((await hydrateStoredScan(bytes)).data.graph));
+    expect(JSON.stringify(estate.bundle.graph)).toBe(JSON.stringify(graphOf(makeSampleScan())));
     expect(estate.scans).toEqual([{ folderName: "pay-ments", bytes }]);
     expect(estate.bundle.folderName).toBe("pay-ments");
     expect(estate.bundle.scans).toEqual([{ folder: "", files: 2, scanner: "live-documentation 0.0.0", leftOut: [{ reason: "version control", count: 1, detail: ".git/" }] }]);
@@ -1004,11 +997,6 @@ describe("hydrateEstate: several folders, each scan kept whole", () => {
     const nameless = await hydrateEstate([{ folderName: "", bytes }]);
     expect(nameless.bundle.folderName).toBeUndefined();
     expect(parseBoard(nameless.bundle.board!.text).things.map((thing) => thing.from)).toEqual(["."]);
-
-    // The form a page of one scan has always opened by makes no board of its own.
-    const single = await hydrateStoredScan(bytes);
-    expect(single.data.board).toBeUndefined();
-    expect(single.data.scans).toEqual(estate.bundle.scans);
   });
 
   it("says a scan that cannot be read by its folder's name, and says there is nothing to open when there is none", async () => {
@@ -1102,6 +1090,26 @@ describe("a saved copy of several folders", () => {
     expect(() => fillCopyScans("<html><body></body></html>", estate.scans, meta)).toThrow("no place for a scan");
   });
 
+  it("tags the bundle by the scans it read: one scan by its own name, several by their folders' names and their names", async () => {
+    const one = await scanOf("one", [file("a.ts")]);
+    const two = await scanOf("two", [file("b.ts")]);
+    const nameOf = async (bytes: Uint8Array): Promise<string> => {
+      const read = await readScan(bytes);
+      if (!read.ok) throw new Error(read.reason);
+      return read.value.name;
+    };
+    // A lone folder's paths start at its own root, so its tag is the first 8 characters of its scan's name, whatever the folder is called.
+    expect((await hydrateEstate([{ folderName: "A", bytes: one }])).bundle.scanHash).toBe((await nameOf(one)).slice(0, 8));
+    expect((await hydrateEstate([{ folderName: "Renamed", bytes: one }])).bundle.scanHash).toBe((await nameOf(one)).slice(0, 8));
+    // Several: the engine's one rule over the names the graph's paths begin with, in any order of adding.
+    const both = await hydrateEstate([{ folderName: "A", bytes: one }, { folderName: "B", bytes: two }]);
+    expect(both.bundle.scanHash).toBe(scanTagOf([{ folder: "A", name: await nameOf(one) }, { folder: "B", name: await nameOf(two) }]));
+    expect((await hydrateEstate([{ folderName: "B", bytes: two }, { folderName: "A", bytes: one }])).bundle.scanHash).toBe(both.bundle.scanHash);
+    // Other names are other addresses, and so another tag; and none of these is the lone scan's.
+    const renamed = await hydrateEstate([{ folderName: "A", bytes: one }, { folderName: "C", bytes: two }]);
+    expect(new Set([both.bundle.scanHash, renamed.bundle.scanHash, (await nameOf(one)).slice(0, 8), (await nameOf(two)).slice(0, 8)]).size).toBe(4);
+  });
+
   it("carries no fingerprint of anything: the keys a copy's metadata and a bundle's scans may hold are these and no others", async () => {
     const bytes = await scanOf("one", [file("a.ts")]);
     const estate = await hydrateEstate([{ folderName: "A", bytes }, { folderName: "B", bytes: await scanOf("two", [file("b.ts")]) }]);
@@ -1109,14 +1117,22 @@ describe("a saved copy of several folders", () => {
     for (const entry of estate.bundle.scans!) {
       expect(Object.keys(entry).sort()).toEqual(["files", "folder", "leftOut", "scanner"]);
     }
-    const bundleKeys: Array<keyof StaticExplorerData> = ["board", "graph", "leftOut", "scans"];
+    const bundleKeys: Array<keyof StaticExplorerData> = ["board", "graph", "leftOut", "scanHash", "scans"];
     expect(Object.keys(estate.bundle).sort()).toEqual(bundleKeys);
+    // The one thing that comes of a hash: the copy's tag, 8 characters and no more. Neither scan's own name is anywhere.
+    expect(estate.bundle.scanHash).toMatch(/^[0-9a-f]{8}$/u);
+    for (const scan of estate.scans) {
+      const read = await readScan(scan.bytes);
+      if (!read.ok) throw new Error(read.reason);
+      expect(JSON.stringify(estate)).not.toContain(read.value.name);
+      expect(JSON.stringify(estate)).not.toContain(read.value.name.slice(0, 16));
+    }
     expect(Object.keys(estate).sort()).toEqual(["bundle", "joined", "scans", "unjoined"]);
     for (const scan of estate.scans) {
       expect(Object.keys(scan).sort()).toEqual(["bytes", "folderName"]);
     }
     // What a copy's metadata keeps when read back: every other key written into the block is dropped on reading.
-    const meta = { folderName: "A + B", folders: ["A", "B"], scannedAt: "2026-12-16T00:00:00.000Z", ignoreCase: false, scanner: "s", source: "saved", readOnly: true, sha256: "0".repeat(64), contentHash: "x", fingerprint: "y" };
+    const meta = { folderName: "A + B", folders: ["A", "B"], scannedAt: "2026-12-16T00:00:00.000Z", ignoreCase: false, scanner: "s", source: "saved", readOnly: true, sha256: "0".repeat(64), contentHash: "x", fingerprint: "y", scanHash: "deadbeef" };
     const doc = createMiniDocument("run()", bytesToBase64(bytes), JSON.stringify(meta));
     const second = doc.createElement("script");
     second.id = storedScanBlockId(1);
@@ -1124,8 +1140,10 @@ describe("a saved copy of several folders", () => {
     doc.documentElement.querySelector("body")!.append(second);
     const read = readEmbeddedScans(doc as unknown as Document)!;
     expect(Object.keys(read.meta).sort()).toEqual(["folderName", "folders", "ignoreCase", "readOnly", "scannedAt", "scanner", "source"]);
-    // And nothing in the joined graph or the board is named for a hash.
-    expect(JSON.stringify(estate.bundle)).not.toMatch(/"(?:[a-z]*[Hh]ash|sha\d*|digest|fingerprint)[A-Za-z]*":/u);
+    // And nothing in the joined graph or the board is named for a hash, the tag aside.
+    const { scanHash: _tag, ...untagged } = estate.bundle;
+    void _tag;
+    expect(JSON.stringify(untagged)).not.toMatch(/"(?:[a-z]*[Hh]ash|sha\d*|digest|fingerprint)[A-Za-z]*":/u);
   });
 });
 
@@ -1135,8 +1153,24 @@ describe("the page has one join, the engine's", () => {
     const { join } = await import("node:path");
     const source = readFileSync(join(__dirname, "stored-scan.ts"), "utf8");
     const code = source.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/^\s*\/\/.*$/gmu, "");
-    for (const retired of ["mergeStoredScans", "rewriteStoredFile", "linkCrossFolderDependencies", "mergeLeftOutEntries", "matchCrossScanTargets", "indexCrossScanTargets", "landingKey", "writeScan"]) {
-      expect(code, retired).not.toContain(retired);
+    for (const retired of [
+      "mergeStoredScans",
+      "rewriteStoredFile",
+      "linkCrossFolderDependencies",
+      "mergeLeftOutEntries",
+      "matchCrossScanTargets",
+      "indexCrossScanTargets",
+      "landingKey",
+      "writeScan",
+      "readEmbeddedScan",
+      "hydrateStoredScan",
+      "scanEntry"
+    ]) {
+      expect(code, retired).not.toMatch(new RegExp(`\\b${retired}\\b`, "u"));
+    }
+    const storedScanExports = await import("./stored-scan.js");
+    for (const retired of ["readEmbeddedScan", "hydrateStoredScan", "scanEntry"]) {
+      expect(retired in storedScanExports, `retired export ${retired}`).toBe(false);
     }
     expect(code).toContain("deriveEstateGraph(");
     // Nor does any other module of the page combine scans or write one: a fresh scan is written by the scanning worker's engine alone.

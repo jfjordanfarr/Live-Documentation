@@ -6,6 +6,7 @@ import {
   createJoinedCounts,
   createNodeCard,
   describeJoinedCounts,
+  doorwayNeedsFocus,
   formatOpeningBadge,
   formatRuntimeEntryBadge,
   formatTestBadgeLabel,
@@ -14,6 +15,18 @@ import {
   typeBadgeTargets,
   type CardContext
 } from "./card-factory";
+
+describe("opening a route from a scaled card", () => {
+  it("brings an undersized pointer target into reading size first", () => {
+    const badge = (height: number) => ({ width: 89, height });
+    expect(doorwayNeedsFocus(badge(21.37), true, 1)).toBe(true);
+    expect(doorwayNeedsFocus(badge(11.85), true, 1)).toBe(true);
+    expect(doorwayNeedsFocus(badge(21.23), false, 1)).toBe(true);
+    expect(doorwayNeedsFocus(badge(44), true, 1)).toBe(false);
+    expect(doorwayNeedsFocus(badge(24), false, 1)).toBe(false);
+    expect(doorwayNeedsFocus(badge(11.85), true, 0)).toBe(false);
+  });
+});
 
 /** What the card's own menu was last asked to show: the shared menu builds real elements, which this file's stand-in document does not hold. */
 const shownMenus = vi.hoisted(() => [] as Array<{ anchor: { x: number; y: number }; commands: readonly ItemCommand[]; title?: string }>);

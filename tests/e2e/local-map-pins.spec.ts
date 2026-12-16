@@ -31,18 +31,18 @@ test("the newest-first tray releases a parent independently, survives sharing, a
   await page.goto(sharedUrl(state));
   await localMapSettled(page);
   await openTray(page);
-  const keys = () => page.locator(".pin-tray-row").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.retainedKey));
+  const keys = () => page.locator(".pin-tray-row").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.held));
   expect(await keys()).toEqual(state.held!.map(heldKey).reverse());
   const symbolRow = page.locator(".pin-tray-row").first();
   const identity = await symbolRow.evaluate(element => {
     element.setAttribute("data-identity-check", "kept");
-    return element.getAttribute("data-retained-key");
+    return element.getAttribute("data-held");
   });
   await page.getByRole("button", { name: `Release directory ${ROOT}`, exact: true }).click();
   await localMapSettled(page);
   expect(current(page).openFolders).toEqual([folderAddress(SRC)]);
   expect(current(page).pins).toEqual(PINS);
-  await expect(page.locator('[data-identity-check="kept"]')).toHaveAttribute("data-retained-key", identity!);
+  await expect(page.locator('[data-identity-check="kept"]')).toHaveAttribute("data-held", identity!);
   const remaining = await keys();
   await page.reload();
   await localMapSettled(page);

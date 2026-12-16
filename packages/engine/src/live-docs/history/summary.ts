@@ -31,8 +31,12 @@ import { createHash } from "node:crypto";
 import type { DocSection } from "../document";
 import { fileAt, type EdgeBasis, type GraphEdge, type LiveDocGraph } from "../graph";
 
-/** Format 6 keeps the source symbol of a dependency even when the target is outside the scan. */
-export const HISTORY_SUMMARY_FORMAT = "live-docs-history-summary/6";
+/**
+ * Format 7 keeps, for a symbol that shares its name with another of its file, the type that holds it and its reduced
+ * parameter types, so that a row's address means at a past commit what it means today (2026-12-16). Format 6 kept the
+ * source symbol of a dependency even when the target is outside the scan.
+ */
+export const HISTORY_SUMMARY_FORMAT = "live-docs-history-summary/7";
 
 /** How a type reference stands in its symbol's signature, by the graph's name for the edge it makes. */
 export type ReferenceRole = "returns" | "parameter" | "extends" | "implements" | "constraint";
@@ -61,6 +65,10 @@ export interface SymbolRow {
   kind: string;
   /** The `Type:` line's flags, `default` and `type-only`, when it has any. */
   flags?: string[];
+  /** What holds it inside its file, as its doc's `Owner:` line says; there only for a symbol that shares its name. */
+  owner?: string;
+  /** Its reduced parameter types, as its doc's `Parameter Types:` line says; there only for a symbol that shares its name. */
+  reducedParameters?: string;
   /** Its type references in the doc's order, when it has any. */
   references?: RowReference[];
   /** The hash of its description in the text store (see `descriptionText`), when it has one. */
@@ -233,6 +241,8 @@ export function summarizeGraph(
         slug: symbol.slug,
         kind: symbol.kind,
         ...(symbol.flags.length > 0 ? { flags: [...symbol.flags] } : {}),
+        ...(symbol.owner !== undefined ? { owner: symbol.owner } : {}),
+        ...(symbol.reducedParameters !== undefined ? { reducedParameters: symbol.reducedParameters } : {}),
         ...(references.length > 0 ? { references } : {}),
         ...(symbol.sections.length > 0 ? { text: keep(descriptionText(symbol.sections)) } : {})
       };

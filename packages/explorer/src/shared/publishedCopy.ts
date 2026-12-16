@@ -35,7 +35,7 @@ import { matchesPathPattern } from "@live-documentation/engine/live-docs/archety
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { readBoardWithin, readEstateGraph, readLiveDocGraph, realPathWithin } from "@live-documentation/engine/live-docs/graphFiles";
+import { readBoardWithin, readEstateGraph, readLiveDocScan, realPathWithin } from "@live-documentation/engine/live-docs/graphFiles";
 import { HISTORY_DIRECTORY, HISTORY_FILE } from "@live-documentation/engine/live-docs/history/format";
 import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
 import { firstStepForWindow, type HistorySelection } from "@live-documentation/engine/live-docs/history/window";
@@ -57,6 +57,8 @@ export interface PublishedCopyRequest {
     config: LiveDocumentationConfig;
     /** A scan the person named outright, already read. It is used as it is; without one the workspace's own scan is read, or those its board names. */
     graph?: LiveDocGraph;
+    /** The tag of the scan named outright (`scanTagOf` of its name), when whoever read it has one. Without it the copy carries no tag. */
+    scanHash?: string;
     /** A board file to carry, relative to `boardRoot` or the workspace, or absolute. */
     boardPath?: string;
     /** Where a board's path starts when it is not the workspace (a scan named outright, with no workspace read). */
@@ -105,6 +107,8 @@ export interface PublishedCopyAccount {
 /** Everything a published copy takes from the workspace. */
 export interface PublishedCopy {
     graph: LiveDocGraph;
+    /** The tag of the scans the copy is made from, by the engine's one rule; absent where a scan came with no name. */
+    scanHash?: string;
     board?: BundledBoard;
     bundledMarkdown: Record<string, string>;
     bundledMarkdownTree?: BundledMarkdownTreeNode;
@@ -140,8 +144,10 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
     }
 
     let graph: LiveDocGraph;
+    let scanHash: string | undefined;
     if (request.graph) {
         graph = request.graph;
+        scanHash = request.scanHash;
         account.scans = [{ folder: "", files: Object.keys(graph.files).length }];
     } else if (workspaceRoot === undefined) {
         throw new Error("A published copy needs a workspace or a scan.");
@@ -153,12 +159,13 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
             throw error instanceof LiveDocSyntaxError ? new Error(`${board.path}: ${error.message}`) : error;
         }
         const reading = await readEstateGraph({ workspaceRoot, config, board: parsed, boardPath: board.path });
-        graph = reading.graph;
+        // The tag is the copy's, said once beside the graph and not inside it.
+        ({ scanHash, ...graph } = reading.graph);
         // The join's own account of the scans it was given, in the order of their folders.
         account.scans = reading.graph.scans.map(({ folder, files }) => ({ folder, files }));
         account.notRead.push(...reading.issues);
     } else {
-        graph = await readLiveDocGraph({ workspaceRoot, config });
+        ({ graph, scanHash } = await readLiveDocScan({ workspaceRoot, config }));
         account.scans = [{ folder: "", files: Object.keys(graph.files).length }];
     }
 
@@ -174,7 +181,7 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
         throw new Error("Cannot export history without a workspaceRoot.");
     }
 
-    return { graph, ...(board ? { board } : {}), ...documents, ...(history ? { history } : {}), account };
+    return { graph, ...(scanHash !== undefined ? { scanHash } : {}), ...(board ? { board } : {}), ...documents, ...(history ? { history } : {}), account };
 }
 
 /** The account in lines, for a command to print: what the copy carries, and what was not read for it. */

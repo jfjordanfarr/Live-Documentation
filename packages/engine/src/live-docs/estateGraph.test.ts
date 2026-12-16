@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { parseLiveDoc, renderLiveDoc, type LiveDoc, type SymbolBlock } from "./document";
-import { deriveEstateGraph, contains, type EstateScan, type JoinMeasure } from "./estateGraph";
+import { deriveEstateGraph, contains, scanTagOf, type EstateScan, type JoinMeasure } from "./estateGraph";
 import { deriveLiveDocGraph, fileAt, type LiveDocGraph } from "./graph";
 
 const location = { root: ".live-documentation", extension: ".md" };
@@ -665,3 +666,92 @@ describe("the join's index of doors", () => {
   });
 });
 
+describe("the tag of a copy's scans", () => {
+  const sha256 = (input: string | Uint8Array): string => createHash("sha256").update(input).digest("hex");
+  /** Names made for the example, as the SHA-256 of two texts: the same three lines as the rule's written example. */
+  const gatewayName = sha256("scan of Gateway");
+  const portalName = sha256("scan of Portal");
+  /** The rule worked by hand with the platform's own SHA-256, apart from the engine's: the bytes of each scan in the order of its folder's bytes. */
+  const byHand = (scans: ReadonlyArray<{ folder: string; name: string }>): string => {
+    const lines = scans
+      .map((scan) => Buffer.concat([Buffer.from(scan.folder, "utf8"), Buffer.from([0x00]), Buffer.from(scan.name, "ascii"), Buffer.from([0x0a])]))
+      .sort((a, b) => Buffer.compare(a.subarray(0, a.length - 66), b.subarray(0, b.length - 66)));
+    return sha256(Buffer.concat(lines)).slice(0, 8);
+  };
+
+  it("is the three values of the written example", () => {
+    expect(gatewayName).toBe("7df2a68dfc57b55f80102909c113d1aba02d4dac5fc4b5ade798dc299aad9926");
+    expect(portalName).toBe("80f1e470b3b293ed6532c73563ad28598c6a7aed9f678edd8d2e63e786123252");
+    // One scan whose paths start at its own root: the first 8 characters of its name.
+    expect(scanTagOf([{ folder: "", name: gatewayName }])).toBe("7df2a68d");
+    // Two scans: 145 bytes hashed.
+    expect(scanTagOf([{ folder: "Gateway", name: gatewayName }, { folder: "Portal", name: portalName }])).toBe("441db119");
+    // One scan whose paths begin with its folder's name is another set of addresses than the scan alone.
+    expect(scanTagOf([{ folder: "Gateway", name: gatewayName }])).toBe("033994a2");
+  });
+
+  it("does not depend on the order the scans come in, and does depend on each folder's name and each scan's name", () => {
+    const two = [{ folder: "Gateway", name: gatewayName }, { folder: "Portal", name: portalName }];
+    expect(scanTagOf([...two].reverse())).toBe(scanTagOf(two));
+    const tags = new Set([
+      scanTagOf(two),
+      scanTagOf([{ folder: "gatewayName", name: gatewayName }, { folder: "Portal", name: portalName }]),
+      scanTagOf([{ folder: "Gateway", name: portalName }, { folder: "Portal", name: gatewayName }]),
+      scanTagOf([{ folder: "Gateway", name: gatewayName }, { folder: "Portal", name: gatewayName }]),
+      scanTagOf([{ folder: "Gateway", name: gatewayName }])
+    ]);
+    expect(tags.size).toBe(5);
+  });
+
+  it("agrees with the rule worked by hand over seeded folders' names of every script, and orders them by their bytes", () => {
+    const random = seeded(20261216);
+    const letters = ["a", "Z", "0", " ", ".", "-", "é", "ß", "中", "\uff5e", "\u{1f600}", "\u{10000}", "/"];
+    for (let round = 0; round < 200; round += 1) {
+      const folders = new Set<string>();
+      while (folders.size < 1 + random(5)) folders.add(Array.from({ length: 1 + random(6) }, () => letters[random(letters.length)]).join(""));
+      const scans = [...folders].map((folder) => ({ folder, name: sha256(`${round} ${folder}`) }));
+      const tag = scanTagOf(scans);
+      expect(tag, JSON.stringify(scans)).toBe(byHand(scans));
+      expect(tag).toMatch(/^[0-9a-f]{8}$/u);
+    }
+    // U+FF5E sorts after U+1F600 as JavaScript compares text and before it as bytes: the rule is the bytes'.
+    const apart = [{ folder: "\uff5e", name: gatewayName }, { folder: "\u{1f600}", name: portalName }];
+    expect("\uff5e" > "\u{1f600}").toBe(true);
+    expect(scanTagOf(apart)).toBe(sha256(Buffer.concat([
+      Buffer.from("\uff5e", "utf8"), Buffer.from([0]), Buffer.from(gatewayName), Buffer.from([10]),
+      Buffer.from("\u{1f600}", "utf8"), Buffer.from([0]), Buffer.from(portalName), Buffer.from([10])
+    ])).slice(0, 8));
+  });
+
+  it("is absent with no scan, and with any name that is not 64 lower-case hexadecimal characters", () => {
+    expect(scanTagOf([])).toBeUndefined();
+    for (const name of ["", gatewayName.slice(1), `${gatewayName}0`, gatewayName.toUpperCase(), `${gatewayName.slice(0, 63)}g`, `${gatewayName.slice(0, 63)}\n`]) {
+      expect(scanTagOf([{ folder: "", name }]), JSON.stringify(name)).toBeUndefined();
+      expect(scanTagOf([{ folder: "Gateway", name: gatewayName }, { folder: "Portal", name }]), JSON.stringify(name)).toBeUndefined();
+    }
+    expect(() => scanTagOf([{ folder: "a\u0000b", name: gatewayName }])).toThrow(/zero character/u);
+  });
+
+  it("is given by the join when every scan came with its name, and the names themselves are in nothing the join returns", () => {
+    const alone = deriveEstateGraph([{ folder: "", graph: portal, name: portalName }], location);
+    expect(alone.scanHash).toBe(portalName.slice(0, 8));
+    const two = deriveEstateGraph([{ folder: "Portal", graph: portal, name: portalName }, { folder: "Gateway", graph: gateway, name: gatewayName }], location);
+    expect(two.scanHash).toBe("441db119");
+    for (const answer of [alone, two]) {
+      const written = JSON.stringify(answer);
+      expect(written).not.toContain(gatewayName);
+      expect(written).not.toContain(portalName);
+      expect(answer.scans.every((scan) => !("name" in scan))).toBe(true);
+    }
+    // A scan that came with no name leaves the copy without a tag: half a tag would say less than none.
+    expect(deriveEstateGraph([{ folder: "", graph: portal }], location).scanHash).toBeUndefined();
+    expect("scanHash" in deriveEstateGraph([{ folder: "Portal", graph: portal, name: portalName }, { folder: "Gateway", graph: gateway }], location)).toBe(false);
+  });
+
+  it("changes nothing else of what the join answers", () => {
+    const scans: EstateScan[] = [{ folder: "Portal", graph: portal }, { folder: "Gateway", graph: gateway }];
+    const { scanHash, ...named } = deriveEstateGraph(scans.map((scan, at) => ({ ...scan, name: at === 0 ? portalName : gatewayName })), location);
+    expect(scanHash).toBeDefined();
+    expect(named).toEqual(deriveEstateGraph(scans, location));
+  });
+});

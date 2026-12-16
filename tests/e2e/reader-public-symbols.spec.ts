@@ -43,9 +43,10 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
   await expect(panel).toBeVisible();
 
   // Check names independently of the scan. A duplicate must not stand in for a missing symbol.
+  // (`MAX_VIEW_STATE_CHARACTERS` and `unpacksWithin` are re-exported from `./lz-bound` and appear under Re-Exports.)
   const names = [
-    "SNAPSHOT_VERSION", "VIEW_CODE_PREFIX", "EXPLORER_QUERY_KEYS", "MAX_VIEW_STATE_CHARACTERS",
-    "unpacksWithin", "LocationQueryLike",
+    "SNAPSHOT_VERSION", "VIEW_CODE_PREFIX", "EXPLORER_QUERY_KEYS",
+    "LocationQueryLike",
     "WebSurfaceLocationLike", "WebSurfaceOptions", "encodeViewCode", "readCompressedPayload",
     "isValidCompressedSnapshot", "parseHashParams", "hasExplorerParams", "readLocationParam",
     "extractCompressedFromInput", "mergeExplorerSearchParams", "isShareableWebSurface"
@@ -53,7 +54,7 @@ test("Reader shows every public symbol's full documentation in one scroll, with 
   const entries = body.locator(".reader-symbol-entry[data-reader-symbol]");
   await expect(entries).toHaveCount(names.length);
   expect(await entries.evaluateAll(rows => rows.map(row => row.getAttribute("data-reader-symbol")).sort())).toEqual(names.sort());
-  await expect(body.locator('[data-reader-symbol="encodeViewCode"]')).toContainText("Wrap a compressed snapshot string");
+  await expect(body.locator('[data-reader-symbol="encodeViewCode"]')).toContainText("Wrap a packed link string");
   await expect(body.locator('[data-reader-symbol="isShareableWebSurface"]')).toContainText("origin");
   await expect(body.locator('[data-reader-symbol="encodeViewCode"] .reader-symbol-line')).toHaveText(/^L\d+$/u);
   await expect(body.locator('[data-reader-symbol="encodeViewCode"]')).not.toContainText("Source: source");

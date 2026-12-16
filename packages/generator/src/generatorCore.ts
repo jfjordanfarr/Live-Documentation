@@ -66,6 +66,7 @@ import {
   type SerializedExtractionCache
 } from "@live-documentation/engine/tooling/extractionCache";
 import { leaveOut, type LeaveOutInput } from "@live-documentation/engine/tooling/leaveOut";
+import { walkLeftOutRecord } from "@live-documentation/engine/tooling/leaveOutModel";
 import { normalizeWorkspacePath, toWorkspaceRelativePath } from "@live-documentation/engine/tooling/pathUtils";
 import { readSourceReading, readSourceText, type SourceTextReading } from "@live-documentation/engine/tooling/sourceText";
 import {
@@ -92,7 +93,11 @@ export type ScanProgressEvent =
 export interface StoredFormOutputOptions {
   /** Scanner identity recorded in the stored-form head (defaults to `"live-documentation"`). */
   scanner?: string;
-  /** Optional summary of files/folders left out by the scan, recorded in the stored-form head. */
+  /**
+   * What the scan left out, as counts, recorded in the stored-form head. Given by whoever scans with a leave-out list
+   * (`leftOutRecord`). Left absent, the head records what the scan's own walk left out by git's ignore rules and the
+   * configuration's `exclude` (`walkLeftOutRecord`); an empty list given here records nothing.
+   */
   leftOut?: LeftOut[];
   /** Optional streaming callback handed each framed chunk of stored-form bytes as the writer emits it. */
   onBytes?: (bytes: Uint8Array) => void | Promise<void>;
@@ -300,7 +305,7 @@ export async function runLiveDocs(
     logger.warn(`A scan lies inside this folder at ${inner}. This folder's scan is written all the same, but a scan never lies inside another: a board that names both reads only the scan of this folder.`);
   }
 
-  const { files: workspaceFiles, isLeftOut } = await discoverWorkspaceTargetFilesWithHost({
+  const { files: workspaceFiles, isLeftOut, leftOut: walkLeftOut } = await discoverWorkspaceTargetFilesWithHost({
     workspaceRoot,
     config: normalizedConfig,
     include: new Set(),
@@ -382,7 +387,9 @@ export async function runLiveDocs(
   const collector = createStoredFormCollector({
     root: normalizeStoredFolder(normalizedConfig.root),
     scanner: options.storedForm?.scanner ?? DEFAULT_SCANNER,
-    leftOut: options.storedForm?.leftOut ?? []
+    // What was left out, counted: the record whoever asked for the scan gives (a leave-out list's, counted with the
+    // list), and otherwise what this scan's own walk left out by git's ignore rules and the configuration's `exclude`.
+    leftOut: options.storedForm?.leftOut ?? (walkLeftOut ? walkLeftOutRecord(walkLeftOut) : [])
   }, {
     paths: targetFiles.flatMap((absolute) => {
       const relative = toWorkspaceRelativePath(absolute, workspaceRoot);
@@ -437,8 +444,13 @@ export async function runLiveDocs(
       const binary = cachedMeta ? cachedMeta.binary : await reads.isBinary(absoluteSourcePath);
 
       // The one place every reader's answer passes before anything is written: a path the scan's rules leave out is not
-      // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`). Files whose analysis referenced a left-out path
-      // are also withheld from the persisted extraction cache so no left-out path name is ever written to disk.
+      // named, only counted (the owner, 2026-12-03; `leftOutPaths.ts`). A file whose reading named a left-out path
+      // written as a path is also kept out of the local extraction cache. That is a builder's extension of the rule
+      // (2026-12-09, when the cache was added), not the owner's, and it is narrower than it once claimed here: the
+      // cache holds what each reader took from a kept file before any name is resolved, so a left-out folder that kept
+      // code spells with dots or colons (`Site.zzleftout.Type`, `crate::zzleftout::x`) is in the cache as written. The
+      // cache is local, ignores itself for git, and is copied into nothing; `--no-cache` writes none. The fault is
+      // held by a test expected to fail (`tests/integration/live-docs/left-out-fixture.ts`, `KNOWN_FAULTS`).
       const rawReading = await analyzeSource(absoluteSourcePath, workspaceRoot, fileIndex, symbolIndex);
       const reading = withholdLeftOutPaths(rawReading, normalizedSourcePath, isLeftOut);
       if (reading !== rawReading) {

@@ -68,7 +68,7 @@ test("reloading the hosted scanner never sends the name of a pinned local file",
   // The default view is a valid destination. Refusing an unreadable code must not take us there.
   await page.click("#share-view-btn");
   const paste = page.getByLabel("Open shared view");
-  for (const v of [2, 4]) {
+  for (const v of [2, 3, 5]) {
     await paste.fill(`ld:${compressToEncodedURIComponent(JSON.stringify({ v, w: "sources" }))}`);
     await paste.press("Enter");
     await expect(page.locator(".share-popover-error")).toBeVisible();

@@ -14,8 +14,13 @@
  *
  * Pure of any Node or browser module: reads nothing from disk directly and imports only engine modules.
  *
+ * It also words what a scan records of what it left out ({@link leftOutRecord}), for the page and the command line
+ * alike, so that one folder and one list give one record whichever of the two made the scan.
+ *
  * @module
  */
+
+import type { LeftOut } from "@live-documentation/stored-form";
 
 import {
   hasReader,
@@ -1535,7 +1540,86 @@ export function createLeaveOutSession(options: LeaveOutSessionOptions): LeaveOut
 // Text formatter (CLI twin of the scanning page's leave-out view)
 // ============================================================================
 
+/**
+ * A count with its noun, the count grouped as English writes it (`1,234 folders`) whatever the machine's own language.
+ * What a scan records is worded by this, so the record does not differ between two machines.
+ */
 const plural = (n: number, one: string): string => `${n.toLocaleString("en")} ${n === 1 ? one : `${one}s`}`;
+
+/** The reason a scan's record gives for folders it left out whole without ever listing them, after the rule's own. */
+export const NOT_LOOKED_INSIDE = "folders not looked inside";
+
+/**
+ * What a scan records of what it left out (`ScanHead.leftOut`): counts only, never a path or a pattern, since a pattern
+ * names what was left out (the owner's decision of 2026-12-03). Each rule, the list or a fixed one, gives the files it
+ * left out where they were counted; and, where it left folders out whole without listing them, those folders as a second
+ * entry ("leave-out list, folders not looked inside"), since their files were never counted.
+ *
+ * The counts are as a scan says them ({@link asWalkedWhole}), never the walk's own: a folder the list leaves out whole is
+ * not looked inside, even where a walk had listed it before the list left it out. So the same folder and the same list
+ * give the same record whatever the person did on the way (root, 2026-12-03) and whichever way the folder came in
+ * (2026-12-04).
+ *
+ * The one wording of that record, for the scanning page and for `generate --leave-out` (since 2026-12-16). Until then
+ * it lived in the page alone, the command line recorded nothing, and the page wrote its counts in the browser's own
+ * language: from a thousand upward the same folder and list gave `1,000 folders` on one machine and `1.000 folders` on
+ * another, and with them two different scans. Here every count is written one way.
+ *
+ * @param options.ownOutput - `false` leaves the tool's own output out of the record. The command line asks for that:
+ * it makes that folder itself, so a record of it would make the first scan of a folder differ from the second.
+ */
+export function leftOutRecord(evaluation: LeaveOutEvaluation | undefined, options: { ownOutput?: boolean } = {}): LeftOut[] {
+  if (!evaluation) return [];
+  const entries: LeftOut[] = [];
+  const record = (reason: string, groups: ReadonlyArray<Pick<LeaveOutGroup, "files" | "folders">>, detail: string): void => {
+    const whole = groups.map((group) => asWalkedWhole(group));
+    const files = whole.reduce((sum, group) => sum + group.files, 0);
+    const unlisted = whole.reduce((sum, group) => sum + group.notLookedInside, 0);
+    if (files > 0) entries.push({ reason, count: files, detail });
+    if (unlisted > 0) entries.push({ reason: `${reason}, ${NOT_LOOKED_INSIDE}`, count: unlisted, detail: plural(unlisted, "folder") });
+  };
+  for (const fixed of evaluation.fixed) {
+    if (fixed.fixed === "own output" && options.ownOutput === false) continue;
+    record(fixed.fixed, [fixed], plural(fixed.folders.length, "folder"));
+  }
+  const acting = actingLineCount(evaluation.list);
+  record("leave-out list", evaluation.lines, `${plural(acting, "pattern")} (${evaluation.ignoreCase ? "case-insensitive" : "case-sensitive"})`);
+  return entries;
+}
+
+/** The reason a scan made without a list records for what git's ignore rules left out. */
+export const GIT_IGNORE = "git ignore";
+
+/** The reason a scan made without a list records for what the configuration's `exclude` left out. */
+export const CONFIGURATION_EXCLUDE = "configuration exclude";
+
+/**
+ * What a scan's own walk left out where no leave-out list decided: counted as the walk met it, and nothing else. The
+ * files are those it listed and then dropped; the folders are those it did not look inside, so their files were never
+ * counted. The tool's own output is in neither.
+ */
+export interface WalkLeftOut {
+  /** By git's ignore rules, or by the folder's root `.gitignore` where git could not be asked. */
+  gitIgnore: { files: number; folders: number };
+  /** By the configuration's `exclude`, where no ignore rule had already left the path out; and how many patterns `exclude` holds. */
+  configurationExclude: { files: number; folders: number; patterns: number };
+}
+
+/**
+ * {@link WalkLeftOut} as a scan records it (`ScanHead.leftOut`), in the shape of {@link leftOutRecord}: for each rule
+ * the files left out one by one, and the folders left out whole as a second entry. Counts only. No word here depends
+ * on the machine: neither its language nor how its disk tells case apart.
+ */
+export function walkLeftOutRecord(walk: WalkLeftOut): LeftOut[] {
+  const entries: LeftOut[] = [];
+  const record = (reason: string, counted: { files: number; folders: number }, detail: string): void => {
+    if (counted.files > 0) entries.push({ reason, count: counted.files, detail });
+    if (counted.folders > 0) entries.push({ reason: `${reason}, ${NOT_LOOKED_INSIDE}`, count: counted.folders, detail: plural(counted.folders, "folder") });
+  };
+  record(GIT_IGNORE, walk.gitIgnore, "");
+  record(CONFIGURATION_EXCLUDE, walk.configurationExclude, plural(walk.configurationExclude.patterns, "pattern"));
+  return entries;
+}
 
 function formatKinds(kinds: ReadonlyMap<string, number>): string {
   const sorted = [...kinds].sort((a, b) => b[1] - a[1]);

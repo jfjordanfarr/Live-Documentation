@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LAYOUT_RANGES } from "../../layout-presets";
 import { getDefaultTuning } from "../../persistence/local-storage";
 import { ARRIVAL_WAITS } from "../../types";
-import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, boundsInsideFrame, comparisonFrame, cutByEdge, cutPan, expandedCardsFrame, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
+import { ARRIVAL_EASE_MS, ARRIVAL_ENDING_INPUTS, ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S, arrivalEndedBy, arrivalEndFrame, arrivalPose, arrivalReleased, arrivalRestStartsAgain, boundsInsideFrame, comparisonFrame, comparisonPanel, rowComparisonFrame, cutByEdge, cutPan, expandedCardsFrame, FRAMING_EASE_MAX_MS, FRAMING_EASE_MIN_MS, framingEaseMs, framingTravel, holdAsked, keepFrame, multiPinArrivalFrame, smoothZoom, pinsFrame, poseBetween, revealPan, sameCamera, stepLinesFrame, stepWholeFrame, unionOf, type FramingTarget } from "./camera-intent";
 import { framePadding, type Bounds } from "./layout-measure";
 import { STEP_RATIO } from "./zoom-limits";
 
@@ -713,5 +713,32 @@ describe("the cut counted on the page's own boxes", () => {
     expect(drawn.top).toBeGreaterThanOrEqual(vertical - 1e-6);
     expect(drawn.bottom).toBeLessThanOrEqual(HISTORY_FRAME.height - vertical + 1e-6);
     expect(cutByEdge(cards, end, HISTORY_FRAME).right?.includes("format.ts") ?? false).toBe(false);
+  });
+});
+
+describe("stationary comparison inside the measured space above the dock", () => {
+  it.each([
+    [1280, 800, 632, 82], [834, 1112, 903, 82], [390, 844, 559, 82],
+    [320, 800, 489, 100], [844, 390, 181, 100], [640, 400, 142, 100]
+  ])("keeps both cards and the controls apart at %i × %i", (width, _height, height, panelHeight) => {
+    const room = { width, height };
+    const { width: panelWidth, beside, maxHeight } = comparisonPanel(room);
+    expect(maxHeight).toBeGreaterThanOrEqual(panelHeight);
+    let scale: number | undefined;
+    for (const mirror of [false, true]) {
+      const cards = [box(238, 174, 243, 212), box(734, 264, 257, 261)]
+        .map(b => mirror ? box(-b.right, b.top, b.width, b.height) : b);
+      const pose = rowComparisonFrame(unionOf(cards)!, room, { width: panelWidth, height: panelHeight }, 1.45);
+      expect(pose.k).toBeGreaterThan(0);
+      if (scale) expect(pose.k).toBeCloseTo(scale);
+      scale = pose.k;
+      for (const card of cards) {
+        const r = onScreen(card, pose);
+        expect(r.top).toBeGreaterThanOrEqual(beside ? 7.99 : panelHeight + 15.99);
+        expect(r.left).toBeGreaterThanOrEqual(beside ? panelWidth + 15.99 : 7.99);
+        expect(r.bottom).toBeLessThanOrEqual(height - 7.99);
+        expect(r.right).toBeLessThanOrEqual(width - 7.99);
+      }
+    }
   });
 });

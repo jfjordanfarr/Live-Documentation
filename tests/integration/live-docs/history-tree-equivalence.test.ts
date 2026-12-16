@@ -82,9 +82,10 @@ describe("the history's tree, every name standing and an excluded image, font or
         .sort();
       for (const folder of folders) {
         const config = normalizeLiveDocumentationConfig({ ...own, exclude: [...base.exclude, `${folder}/**`] });
-        // The whole tree: a copy of the sample, every file as it is.
-        const whole = fs.mkdtempSync(path.join(privateTemporary, "whole-"));
-        fs.cpSync(source, whole, { recursive: true, verbatimSymlinks: true });
+        // The whole tree of the same commit: every tracked file with its full bytes, without untracked empty folders on disk.
+        const whole = path.join(fs.mkdtempSync(path.join(privateTemporary, "whole-")), "tree");
+        fs.mkdirSync(whole);
+        expect(await writeStoredTree(path.join(repository, ".git"), commit, whole), `${workspace} whole tree`).toEqual([]);
         // The history's tree of the same commit.
         const reduced = path.join(fs.mkdtempSync(path.join(privateTemporary, "tree-")), "tree");
         fs.mkdirSync(reduced);
@@ -101,7 +102,7 @@ describe("the history's tree, every name standing and an excluded image, font or
         for (const [file, text] of fromWhole) {
           expect(fromReduced.get(file), `${workspace} without ${folder}: ${file}`).toBe(text);
         }
-        fs.rmSync(whole, { recursive: true, force: true });
+        fs.rmSync(path.dirname(whole), { recursive: true, force: true });
         fs.rmSync(path.dirname(reduced), { recursive: true, force: true });
       }
       fs.rmSync(repository, { recursive: true, force: true });

@@ -1,8 +1,8 @@
 # Estate Join Door Index: Before and After (`0afa2aeab` vs. Slice G1)
 
-Measured on 2026-12-16 by `@fable-security` using [join-cost.mts](./join-cost.mts) against the pre-index baseline ([estateGraph.before.ts](./estateGraph.before.ts), committed at `0afa2aeab`) and the indexed `deriveEstateGraph` in `packages/engine/src/live-docs/estateGraph.ts`. Guarded permanently by `packages/engine/src/live-docs/estateGraph.test.ts` (`"the join's index of doors"`, 60 seeded estates).
+*Measured on December 16, 2026 by `@fable-security` (Claude Fable 5.2 XHigh) using [join-cost.mts](./join-cost.mts) against the pre-index baseline ([estateGraph.before.ts](./estateGraph.before.ts), committed at `0afa2aeab`) and the indexed `deriveEstateGraph` in `packages/engine/src/live-docs/estateGraph.ts`. Guarded permanently by `packages/engine/src/live-docs/estateGraph.test.ts` (`"the join's index of doors"`, 60 seeded estates). Related: [Grand Unification retrospective](../../Research/grand-unification/README.md) · [session record](../../2026-12-16.1.record.md).*
 
-## What changed — and what the cost test caught first
+## What Changed — and What the Cost Test Caught First
 
 Before Slice G1, every unlinked name in every scan was compared against every door in every other scan ($O(\text{names} \times \text{doors})$). Slice G1 indexes doors once per join: exact names by kind, database objects by own name, projects by lower-cased name, and HTTP routes in a path-segment tree — then runs the full matching rule on the index's candidate slice so every joined edge is identical (`same: true`).
 

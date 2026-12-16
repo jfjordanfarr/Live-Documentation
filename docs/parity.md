@@ -1,6 +1,6 @@
 # Parity: the page, the command line and the pipeline
 
-_Current, authored. As of 2026-12-12. The generated parity table below is held to the commands by `tests/integration/live-docs/parity.test.ts` (do not hand-edit between the table markers). The post-table summary tracks newer CLI parity additions awaiting ledger rows. Audience: the owner, the root agent ranking work, and builders adding to the page or the command line._
+_Current, authored. As of 2026-12-16. The generated parity table below is held to the commands by `tests/integration/live-docs/parity.test.ts` (do not hand-edit between the table markers). The post-table summary tracks newer CLI parity additions awaiting ledger rows. Audience: the owner, the root agent ranking work, and builders adding to the page or the command line._
 
 ## Why it exists
 
@@ -55,10 +55,11 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | Who made a step (the authors toggle) | none | no: no command |
 | **Links** | | |
 | Share a Local Map view with or without layout settings | `link --pin <file>` accepts pins, folders, subject, perspective, Structure or Flow, Display switches, a destination and `--step`, and opened rows with `--show-symbols`. Add `--without-tuning` to use the recipient’s settings. | yes |
+| Open or inspect a shared view link, `ld:` view code, or plain address against this scan | `inspect --view <link>` (or pipe via stdin; `--json`) decodes Format 4 links and plain addresses through the page's own gate, exiting 0 when complete, 5 when names are missing or ambiguous, and 1 on refusal | yes |
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
 
-**28 of 35 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 1 more.
+**29 of 36 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 1 more.
 
 <!-- end of the parity table -->
 
@@ -68,19 +69,20 @@ Each “yes” row checks the command against a recorded answer. [The original c
 - **A command exists and lacks part** (2): the totals of links and references; a path at a moment. Five were mended on 2026-11-22: the reverse question, which became the answer itself when the owner chose that a route is told as asked; a wire's files and a thing's files, which `board --files` lists; and a directory as a path's start and end and as the start of a reach, by the engine's `under`, the rule the Explorer's path ends read, checked in the built page (Knowledge Center: "PaymentService reaches 8 of the other 30 files.", as `inspect --from PaymentService --reachable` counts 8).
 - **Output not of a stable or bounded shape:** none now. Two were mended on 2026-11-22: `lint` printed its warnings in another order each run, and now reports in the order of the docs' paths; `inspect --from <file>` without `--to` or `--reachable` printed every terminal path whole (ten paths of up to eleven files for one estate file, limit 200), and now lists the file's direct neighbours, counted, at most 200 a way.
 - **Asks a question mid-run or needs a network:** none found. Every command finished with its input closed, opened no network connection under `strace`, and gave the same exit in a namespace with no network.
-- **Only a script of this repository** (2): every command is an npm script of this checkout, so a stranger's agent gets no command on its path and its `--help` begins `npm run live-documentation:inspect --`; the SlopCop audits (`slopcop:*`) are this repository's own checks.
+- **Only a script of this repository** (1): the SlopCop audits (`slopcop:*`) remain this repository's own checks. Every user-facing command now runs through the standalone compiled 5-verb `live-documentation` CLI (`dist/cli/live-documentation.cjs`, exposed via root `package.json` `"bin"`, requiring Node only and zero `tsx`), with invocation-aware `--help` and reverse commands alongside the checkout `npm run live-documentation:*` aliases.
 - **The command line can do what the page cannot** (5): since 2026-11-22, an author's documentation reference, which the page does not draw yet and which the table lists as the command line's own; `generate --check`, which fails when `<root>/scan.fpk` is missing or differs from source; `lint`; `--between` any two commits, where the page steps; and `--json` of every answer.
 
-## Recent CLI additions (2026-11-25 to 2026-12-09, awaiting ledger rows)
+## Recent CLI additions (2026-11-25 to 2026-12-16, awaiting ledger rows)
 
 These user-facing CLI equivalents landed after the 2026-11-29 ledger pass and are documented in full in [CLI Reference](guides/cli-reference.md); add ledger entries to `tests/integration/live-docs/parity-ledger.json` and regenerate the table with `parity-table.ts --write` when extending the test suite:
 
 | In the page | CLI / Pipeline equivalent | Status |
 | --- | --- | --- |
-| Scanning page one-list leave-out screen | `live-documentation:leave-out` (`--use-gitignore`, `--propose`, `--explain`, `--write`, `--json`) and `generate --leave-out` | equivalent shipped (2026-11-25) |
-| Compact binary `.fpk` scan save/open and on-demand Markdown export | `generate` (writes `<root>/scan.fpk`, or `--stored-form <file>`), `export-markdown`, `visualize --from-stored-form <file> --single-file <html>`, `live-documentation:scanner --embed <file.fpk>` | equivalent shipped (2026-11-25; sole substrate 2026-12-09) |
-| 3D Flow emergent Leiden communities | `inspect --communities` (`--json`) | equivalent shipped (2026-12-06) |
-| Popped 3D directory shells & all 5 Display toggles in share links | `link --pop <dir>`, `--code`, `--tests`, `--assets`, `--docs`, `--unsupported` | equivalent shipped (2026-12-01 to 2026-12-06) |
+| Scanning page one-list leave-out screen | `live-documentation scan leave-out` (`--use-gitignore`, `--propose`, `--explain`, `--write`, `--json`) and `scan --leave-out` | equivalent shipped (2026-11-25) |
+| Compact binary `.fpk` scan save/open and on-demand Markdown export | `live-documentation scan` (writes `<root>/scan.fpk`, or `--stored-form <file>`), `export`, `pack --from-stored-form <file> --single-file <html>`, `pack --blank` | equivalent shipped (2026-11-25; sole substrate 2026-12-09) |
+| 3D Flow emergent Leiden communities | `live-documentation inspect --communities` (`--json`) | equivalent shipped (2026-12-06) |
+| Knowledge Center unified 8-reason reading-stop inventory | `live-documentation inspect --stops [--from <file\|dir>]` (`--json`) | equivalent shipped (2026-12-16) |
+| Popped 3D directory shells, all 5 Display toggles, offline `ld:` codes, and `file://` links | `live-documentation link --pop <dir>`, `--code`, `--tests`, `--assets`, `--docs`, `--unsupported`, `--view-code`, `--base file://...` (`link --compare` is not yet a CLI flag) | equivalent shipped (2026-12-01 to 2026-12-16) |
 
 When the two files use one another, the Explorer and `inspect` both prefer what the first file uses. A named question seeks a chain of references that identifies the requested rows, in either direction by default, before offering a file route. For example, the estate's `PaymentHub` implements `IPaymentHub`. The scan attributes the import of `IPaymentService` to the file alone. [The reference checks](../AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-12/Probes/follow-reference/routes/README.md) also cover the address and staging cases.
 

@@ -1,9 +1,8 @@
 /** Verify that entering, sharing and reopening a map keep the intended subject and view. */
 import { test, expect, type Page } from "@playwright/test";
-import { compressToEncodedURIComponent } from "lz-string";
 
 import { persistedNavKey } from "../../packages/explorer/src/client/persistence/local-storage";
-import { linkOf, pathLink } from "./link-state";
+import { folderAddress, linkCode, linkOf, pathLink, rowAddress } from "./link-state";
 import { usePackageBoard } from "./package-board";
 import { activePlace, crumbNames, currentCrumb, enterBuilding, expectPlace, expectSubject, goToLocalMap, goToWorldMap, knowledgeCenterButton, openKnowledgeCenter, openTuning, subjectPath } from "./shell-nav";
 import { localMapStill } from "./still-picture";
@@ -120,14 +119,20 @@ test("plain links select each perspective and shared views keep valid folders an
     await ready(page, mode);
     await expectPlace(page, "map");
   }
-  const s = compressToEncodedURIComponent(JSON.stringify({
-    v: 3, w: "map", n: "gone.ts",
-    d: ["packages/explorer/src/client/persistence", "gone"],
-    p: [{ n: PROVIDER, s: "explorerGraphOf" }, { n: "gone.ts", s: "x" }],
-    f: [1, 0, 1, 1, 1]
-  }));
+  const s = linkCode({
+    subject: "gone.ts",
+    held: [
+      folderAddress("packages/explorer/src/client/persistence"),
+      folderAddress("gone"),
+      rowAddress(PROVIDER, "explorerGraphOf"),
+      rowAddress("gone.ts", "x")
+    ],
+    display: { tests: false }
+  });
   await page.goto(`/?s=${s}`);
   await ready(page, "2d");
+  await expect(page.locator("#arrival-bar")).toBeVisible();
+  await expect(page.locator("#arrival-bar")).toContainText("3 not in this scan");
   expect(linkOf(page).display.tests).toBe(false);
   await expect(page.locator('#map-container .local-directory-label[data-directory="packages/explorer/src/client/persistence"]')).toHaveCount(1);
   await expect(page.locator(`#map-container .node-card[data-id="${PROVIDER}"]`)).toHaveCount(1);

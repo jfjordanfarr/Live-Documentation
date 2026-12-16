@@ -65,8 +65,11 @@ const SCAN_SIGNATURE = new Uint8Array([0x89, 0x46, 0x50, 0x4b, 0x0d, 0x0a, 0x1a,
 /** First eight bytes of the fixed 56-byte footer at the end of `history.fpk` (`\x89HEN\r\n\x1a\n`). */
 export const HISTORY_FOOTER_SIGNATURE = new Uint8Array([0x89, 0x48, 0x45, 0x4e, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-/** Current binary layout version; a reader refuses any other. */
-export const HISTORY_PACK_VERSION = 3;
+/**
+ * Current binary layout version; a reader refuses any other. Version 4 (2026-12-16) lets a row of a `ROWS_CHUNK` keep
+ * what holds its symbol and the symbol's reduced parameter types, behind two more bits of the symbol's mark.
+ */
+export const HISTORY_PACK_VERSION = 4;
 
 /** Fixed leading header length: 8-byte signature + 4-byte little-endian version. */
 export const HISTORY_HEADER_BYTES = 12;
@@ -119,7 +122,11 @@ const FILE_ROWS_MARK_KNOWN =
 const SYMBOL_MARK_TEXT = 1 << 0;
 const SYMBOL_MARK_FLAGS = 1 << 1;
 const SYMBOL_MARK_REFS = 1 << 2;
-const SYMBOL_MARK_KNOWN = SYMBOL_MARK_TEXT | SYMBOL_MARK_FLAGS | SYMBOL_MARK_REFS;
+/** The symbol's owner follows its flags, as a name id (layout version 4). */
+const SYMBOL_MARK_OWNER = 1 << 3;
+/** The symbol's reduced parameter types follow its owner, as a name id (layout version 4). */
+const SYMBOL_MARK_PARAMETERS = 1 << 4;
+const SYMBOL_MARK_KNOWN = SYMBOL_MARK_TEXT | SYMBOL_MARK_FLAGS | SYMBOL_MARK_REFS | SYMBOL_MARK_OWNER | SYMBOL_MARK_PARAMETERS;
 
 const REF_MARK_PARAM = 1 << 0;
 const REF_MARK_ARRAY = 1 << 1;
@@ -277,6 +284,12 @@ export interface PackRowSymbol {
   slug: string;
   kind: string;
   flags: string[];
+  /**
+   * What holds the symbol inside its file, and its reduced parameter types: what a scan's row keeps for a symbol that
+   * shares its name (`StoredSymbol.owner`, `StoredSymbol.reducedParameters`). Never empty: none is said by absence.
+   */
+  owner?: string;
+  reducedParameters?: string;
   references: PackRowReference[];
   text?: number;
 }
@@ -1763,10 +1776,14 @@ function readRowReference(input: In, paths: readonly string[], names: readonly s
 }
 
 function writeRowSymbol(out: Out, sym: PackRowSymbol, pathTable: TableBuilder, nameTable: TableBuilder): void {
+  if (sym.owner === "") refuse("a symbol's owner is marked and empty");
+  if (sym.reducedParameters === "") refuse("a symbol's reduced parameters are marked and empty");
   const mark =
     (sym.text !== undefined ? SYMBOL_MARK_TEXT : 0) |
     (sym.flags.length > 0 ? SYMBOL_MARK_FLAGS : 0) |
-    (sym.references.length > 0 ? SYMBOL_MARK_REFS : 0);
+    (sym.references.length > 0 ? SYMBOL_MARK_REFS : 0) |
+    (sym.owner !== undefined ? SYMBOL_MARK_OWNER : 0) |
+    (sym.reducedParameters !== undefined ? SYMBOL_MARK_PARAMETERS : 0);
   out.varint(nameTable.idOf(checkText(sym.name, "a symbol name")));
   out.varint(nameTable.idOf(checkAnchor(sym.slug, "a symbol slug")));
   out.varint(nameTable.idOf(checkText(sym.kind, "a symbol kind")));
@@ -1776,6 +1793,8 @@ function writeRowSymbol(out: Out, sym: PackRowSymbol, pathTable: TableBuilder, n
     out.varint(sym.flags.length);
     for (const f of sym.flags) out.varint(nameTable.idOf(checkText(f, "a symbol flag")));
   }
+  if (sym.owner !== undefined) out.varint(nameTable.idOf(checkText(sym.owner, "a symbol's owner")));
+  if (sym.reducedParameters !== undefined) out.varint(nameTable.idOf(checkText(sym.reducedParameters, "a symbol's reduced parameters")));
   if (sym.references.length > 0) {
     out.varint(sym.references.length);
     for (const r of sym.references) writeRowReference(out, r, pathTable, nameTable);
@@ -1795,13 +1814,23 @@ function readRowSymbol(input: In, paths: readonly string[], names: readonly stri
     if (n === 0) refuse("symbol marks flags present with zero flags");
     for (let i = 0; i < n; i += 1) flags.push(readNameId(input, names, "symbol flag", tracker));
   }
+  const owner = (mark & SYMBOL_MARK_OWNER) !== 0 ? readNameId(input, names, "symbol owner", tracker) : undefined;
+  if (owner === "") refuse("a symbol's owner is marked and empty");
+  const reducedParameters = (mark & SYMBOL_MARK_PARAMETERS) !== 0 ? readNameId(input, names, "symbol reduced parameters", tracker) : undefined;
+  if (reducedParameters === "") refuse("a symbol's reduced parameters are marked and empty");
   const references: PackRowReference[] = [];
   if (mark & SYMBOL_MARK_REFS) {
     const n = input.count(3);
     if (n === 0) refuse("symbol marks references present with zero references");
     for (let i = 0; i < n; i += 1) references.push(readRowReference(input, paths, names, tracker));
   }
-  return { name, slug, kind, flags, references, ...(text !== undefined ? { text } : {}) };
+  return {
+    name, slug, kind, flags,
+    ...(owner !== undefined ? { owner } : {}),
+    ...(reducedParameters !== undefined ? { reducedParameters } : {}),
+    references,
+    ...(text !== undefined ? { text } : {})
+  };
 }
 
 function writeDependencyRow(out: Out, dep: PackDependencyRow, pathTable: TableBuilder, nameTable: TableBuilder): void {

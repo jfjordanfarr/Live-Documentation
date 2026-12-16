@@ -301,4 +301,27 @@ describe("whether a file was read", () => {
       })
     ]);
   });
+
+  it("formats no-list CLI scan left-out reasons for Git ignore rules and configuration exclude", () => {
+    expect(scanLeftOutWords({ reason: "git ignore", count: 14 })).toEqual({
+      row: "left-out-git-ignore",
+      label: "Left out by Git ignore rules",
+      value: "14 files left out"
+    });
+    expect(scanLeftOutWords({ reason: "git ignore, folders not looked inside", count: 2 })).toEqual({
+      row: "left-out-git-ignore-folders",
+      label: "Left out by Git ignore rules",
+      value: "2 folders left out whole, not looked inside"
+    });
+    expect(scanLeftOutWords({ reason: "configuration exclude", count: 1 })).toEqual({
+      row: "left-out-config-exclude",
+      label: "Left out by configuration exclude",
+      value: "1 file left out"
+    });
+    expect(scanLeftOutWords({ reason: "configuration exclude, folders not looked inside", count: 3 })).toEqual({
+      row: "left-out-config-exclude-folders",
+      label: "Left out by configuration exclude",
+      value: "3 folders left out whole, not looked inside"
+    });
+  });
 });

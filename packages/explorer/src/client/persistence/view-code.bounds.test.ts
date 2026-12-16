@@ -1,7 +1,7 @@
 import lz from "lz-string";
 import { describe, expect, it } from "vitest";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "./compressed-url-state";
+import { packLink } from "./link-format";
 import { isValidCompressedSnapshot, MAX_VIEW_STATE_CHARACTERS, readCompressedPayload, unpacksWithin } from "./view-code";
 
 /**
@@ -76,7 +76,7 @@ describe("the length a packed view would unpack to", () => {
 describe("a view that would unpack past the limit", () => {
   it("is refused before it is unpacked, whether it is noise or a well-formed view around a long string", () => {
     const long = MAX_VIEW_STATE_CHARACTERS * 2;
-    for (const text of ["a".repeat(long), JSON.stringify({ v: 3, padding: "a".repeat(long) })]) {
+    for (const text of ["a".repeat(long), JSON.stringify({ v: 4, padding: "a".repeat(long) })]) {
       const packed = pack(text);
       // A few thousand characters name two million.
       expect(packed.length).toBeLessThan(8_000);
@@ -90,13 +90,11 @@ describe("a view that would unpack past the limit", () => {
 
   it("while a view of five hundred pinned files and their opened folders is read as before", () => {
     const files = Array.from({ length: 500 }, (_, index) => `packages/explorer/src/client/views/localView/folder-${index % 37}/module-${index}.ts`);
-    const snapshot = {
-      ...DEFAULT_SNAPSHOT,
-      view: "map",
-      pinSet: { ...DEFAULT_SNAPSHOT.pinSet, entries: files.map((nodeId) => ({ nodeId, symbol: "*" })) },
-      openDirectories: new Set(files.map((file) => file.slice(0, file.lastIndexOf("/"))))
-    } as typeof DEFAULT_SNAPSHOT;
-    const packed = compressSnapshot(snapshot);
+    const folders = [...new Set(files.map((file) => `${file.slice(0, file.lastIndexOf("/"))}/`))];
+    const packed = packLink({
+      ask: { held: [...files, ...folders] },
+      start: { picture: "cards" }
+    });
     expect(isValidCompressedSnapshot(packed)).toBe(true);
     expect(readCompressedPayload(packed)).not.toBeNull();
   });

@@ -15,9 +15,29 @@
  */
 import type { ArrivalWait } from "../../types";
 import { easeInOutCubic } from "./branch-motion";
-import { clamp, computePathFitTransform, framePadding, type Bounds, type Frame } from "./layout-measure";
+import { clamp, computePathFitTransform, framePadding, wholeTransform, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
 import { LAST_STEP, STEP_RATIO } from "./zoom-limits";
+
+/** On short landscapes the switch belongs beside the map so the cards still have vertical room. */
+export function comparisonPanel(frame: Frame) {
+  const beside = frame.width >= 540 && frame.height < 260;
+  return {
+    beside,
+    width: Math.max(0, Math.min(beside ? 264 : 432, frame.width - 16)),
+    maxHeight: Math.max(0, Math.min(frame.height - 16, beside ? frame.height : frame.height * 0.45))
+  };
+}
+
+/** Both ends of a row comparison must fit, even below the scale at which ordinary pins become pills. */
+export function rowComparisonFrame(cards: Bounds, frame: Frame, panel: Frame, ceiling: number): MapTransform {
+  const { beside } = comparisonPanel(frame);
+  const left = beside ? panel.width + 8 : 0, top = beside ? 0 : panel.height + 8;
+  const pose = wholeTransform(cards, {
+    width: Math.max(17, frame.width - left), height: Math.max(17, frame.height - top)
+  }, ceiling);
+  return { ...pose, x: pose.x + left, y: pose.y + top };
+}
 
 /**
  * The default of Tuning's Arrival Rest: how long, in seconds, an arrival that pulls back stays on the subject at reading

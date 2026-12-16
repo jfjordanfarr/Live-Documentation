@@ -16,7 +16,6 @@
 
 import type { LiveDocumentationConfig } from "../../config/liveDocumentationConfig";
 import { resolveAddress } from "../address";
-import { symbolName } from "../document";
 import { type GraphFile, graphFilesByPath, type LiveDocGraph } from "../graph";
 import { directoryRenames } from "./directories";
 import type { CommitInfo } from "./format";
@@ -172,41 +171,33 @@ export interface MomentEnd {
 }
 
 /**
- * What a row's address names among a file's rows at a past moment. A moment keeps each row's name, anchor and kind,
- * and neither the type that holds it nor its parameter types, so an address that needs those cannot be read there:
+ * What a row's address names among a file's rows at a past moment. A moment keeps what a scan keeps of a row that
+ * shares its name (the type that holds it, its reduced parameter types), so an address means there what it means
+ * today:
  *
- * - `one`, `by: "address"`: the address, or the heading or anchor that moment gave a row, names one row of it.
- * - `one`, `by: "name"`: the address names a row of today's scan, and one row of that name and kind stood then. It is
- *   taken by its name, and the caller says so: the moment cannot say it is the same overload.
- * - `several`: the address names several rows of that moment.
- * - `not known at this precision`: several rows of that name and kind stood then, and nothing kept tells them apart.
+ * - `one`: the address, or the heading or anchor that moment gave a row, names one row of it.
+ * - `several`: it names several rows of that moment, which a caller names back and never chooses among.
  * - `not at this moment`: no row answers.
  */
 export type MomentRow =
-  | { outcome: "one"; row: RowSymbol; by: "address" | "name" }
+  | { outcome: "one"; row: RowSymbol }
   | { outcome: "several"; candidates: RowSymbol[] }
-  | { outcome: "not known at this precision"; candidates: RowSymbol[] }
   | { outcome: "not at this moment" };
 
 /**
  * Resolves the row part of an address against a file's rows at a moment, by the resolver every scan uses
- * (`resolveAddress`), at the precision the moment keeps.
+ * (`resolveAddress`). Until 2026-12-16 a moment kept only a row's name, anchor and kind, and an address that told two
+ * overloads apart could be answered there only by name.
  *
  * @param codePath - The file, as the moment holds it.
  * @param rows - The file's rows at the moment.
  * @param row - The row part of the address, as written after the `#`.
- * @param today - The name and kind of the row this address names in today's scan, when it names one there.
  */
-export function rowAtMoment(codePath: string, rows: FileRows, row: string, today?: { name: string; kind: string }): MomentRow {
+export function rowAtMoment(codePath: string, rows: FileRows, row: string): MomentRow {
   const resolved = resolveAddress({ files: { [codePath]: { codePath, symbols: rows.symbols } } }, { kind: "row", path: codePath, row });
-  if (resolved.outcome === "one" && resolved.thing.kind === "row") return { outcome: "one", row: resolved.thing.row, by: "address" };
+  if (resolved.outcome === "one" && resolved.thing.kind === "row") return { outcome: "one", row: resolved.thing.row };
   if (resolved.outcome === "several") {
     return { outcome: "several", candidates: resolved.candidates.flatMap((thing) => (thing.kind === "row" ? [thing.row] : [])) };
-  }
-  if (today) {
-    const named = rows.symbols.filter((symbol) => symbolName(symbol) === today.name && symbol.kind === today.kind);
-    if (named.length === 1) return { outcome: "one", row: named[0], by: "name" };
-    if (named.length > 1) return { outcome: "not known at this precision", candidates: named };
   }
   return { outcome: "not at this moment" };
 }

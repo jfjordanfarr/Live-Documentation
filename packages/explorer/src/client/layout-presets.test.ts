@@ -1,8 +1,32 @@
+import { compressToEncodedURIComponent } from "lz-string";
 import { describe, expect, it } from "vitest";
 
-import { applyLayoutPreset, applyLayoutSettings, layoutSettingsOf, readLayoutSettings } from "./layout-presets";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, payloadToSnapshot, snapshotToPayload, type CompressedPayload } from "./persistence/compressed-url-state";
+import { applyLayoutPreset, applyLayoutSettings, layoutSettingsOf, readLayoutSettings, type LayoutSettings } from "./layout-presets";
+import { packLink, readLinkText, type Format4Payload } from "./persistence/link-format";
 import { getDefaultTuning } from "./persistence/local-storage";
+
+function roundTripSettings(settings: LayoutSettings | undefined, extra?: { picture?: "cards" | "room"; hidden?: Format4Payload["ask"]["hidden"] }) {
+  const packed = packLink({
+    ask: extra?.hidden ? { hidden: extra.hidden } : {},
+    start: { picture: extra?.picture ?? "cards" },
+    ...(settings ? { look: { settings } } : {})
+  });
+  const reading = readLinkText(packed);
+  if (!reading.ok) throw new Error(reading.line);
+  return reading.payload;
+}
+
+function readRawWithSettings(settings: unknown) {
+  const packed = compressToEncodedURIComponent(JSON.stringify({
+    v: 4,
+    ask: {},
+    start: { picture: "room" },
+    look: { settings }
+  }));
+  const reading = readLinkText(packed);
+  if (!reading.ok) throw new Error(reading.line);
+  return reading;
+}
 
 describe("shared packing preferences", () => {
   it("sets both layouts together while preserving coupling, symbol sizes and unrelated controls", () => {
@@ -27,13 +51,12 @@ describe("shared packing preferences", () => {
     tuning.forceGraph.coupling = 1.7;
     tuning.localMap.itemGap = 18;
     const layout = layoutSettingsOf(tuning);
-    const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout,
-      filters: { ...DEFAULT_SNAPSHOT.filters, showDocs: false } }));
-    expect(restored.layout).toEqual(layout);
-    expect(restored.filters.showDocs).toBe(false);
-    expect(applyLayoutSettings(getDefaultTuning(), restored.layout)).toEqual(tuning);
-    expect(decompressSnapshot(compressSnapshot(DEFAULT_SNAPSHOT)).layout).toBeUndefined();
-    expect(decompressSnapshot(compressSnapshot(DEFAULT_SNAPSHOT)).filters.showDocs).toBe(true);
+    const restored = roundTripSettings(layout, { picture: "room", hidden: ["docs"] });
+    expect(restored.look?.settings).toEqual(layout);
+    expect(restored.ask.hidden).toEqual(["docs"]);
+    expect(applyLayoutSettings(getDefaultTuning(), restored.look?.settings)).toEqual(tuning);
+    expect(roundTripSettings(undefined).look?.settings).toBeUndefined();
+    expect(roundTripSettings(undefined).ask.hidden).toBeUndefined();
   });
 
   it("carries the Return Cost in a link, in pixels of wire bounded to its control, since the search's choice depends on it (2026-11-16)", () => {
@@ -41,8 +64,8 @@ describe("shared packing preferences", () => {
     tuning.localMap.returnCost = 350;
     const layout = layoutSettingsOf(tuning);
     expect(layout.localMap?.returnCost).toBe(350);
-    const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout }));
-    expect(applyLayoutSettings(getDefaultTuning(), restored.layout).localMap.returnCost).toBe(350);
+    const restored = roundTripSettings(layout);
+    expect(applyLayoutSettings(getDefaultTuning(), restored.look?.settings).localMap.returnCost).toBe(350);
     expect(readLayoutSettings({ localMap: { returnCost: 99999 } })).toEqual({ localMap: { returnCost: 5000 } });
     expect(readLayoutSettings({ localMap: { returnCost: 330 } })).toEqual({ localMap: { returnCost: 325 } });
   });
@@ -65,12 +88,11 @@ describe("shared packing preferences", () => {
     const tuning = getDefaultTuning();
     tuning.forceGraph.groupWrappers = "skin";
     expect(layoutSettingsOf(tuning).forceGraph?.groupWrappers).toBe("skin");
-    const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(tuning) }));
-    expect(applyLayoutSettings(getDefaultTuning(), restored.layout).forceGraph.groupWrappers).toBe("skin");
+    const restored = roundTripSettings(layoutSettingsOf(tuning), { picture: "room" });
+    expect(applyLayoutSettings(getDefaultTuning(), restored.look?.settings).forceGraph.groupWrappers).toBe("skin");
   });
 
-  it("silently ignores all retired Bucket A tuning keys in legacy links and layout settings without corrupting active settings (2026-12-06)", () => {
-    const base = snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d" });
+  it("drops retired tuning keys in links and layout settings without corrupting active settings", () => {
     const legacyLayout = {
       forceGraph: {
         hops: 3,
@@ -98,13 +120,15 @@ describe("shared packing preferences", () => {
         columnGap: 72
       }
     };
-    const opened = payloadToSnapshot({ ...base, l: legacyLayout as CompressedPayload["l"] });
-    expect(opened.perspective).toBe("3d");
-    expect(opened.layout).toEqual({
+    const opened = readRawWithSettings(legacyLayout);
+    expect(opened.payload.start.picture).toBe("room");
+    expect(opened.payload.look?.settings).toEqual({
       forceGraph: { gravity: 0.1 },
       localMap: { columnGap: 72 }
     });
-    const applied = applyLayoutSettings(getDefaultTuning(), opened.layout);
+    expect(opened.droppedSettings).toContain("forceGraph.hops");
+    expect(opened.droppedSettings).toContain("localMap.wireAnswers");
+    const applied = applyLayoutSettings(getDefaultTuning(), opened.payload.look?.settings);
     expect(applied.forceGraph).toEqual({ ...getDefaultTuning().forceGraph, gravity: 0.1 });
     expect(applied.localMap).toEqual({ ...getDefaultTuning().localMap, columnGap: 72 });
     // Purely retired objects return undefined rather than empty partial groups.
@@ -114,15 +138,13 @@ describe("shared packing preferences", () => {
     })).toBeUndefined();
   });
 
-  it("opens a link that says a Drag, either value, with the value unread, since a drag swings since 2026-11-23", () => {
-    // Links made while Tuning's Drag was on trial (2026-11-22 and 23) carry "swings"; none carried "holds", the default,
-    // but a hand-made one might. Either opens, with the link's other settings and without the word.
-    const base = snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d" });
+  it("opens a link that says a Drag, either value, with the value dropped, since a drag swings since 2026-11-23", () => {
     for (const drag of ["holds", "swings"]) {
-      const opened = payloadToSnapshot({ ...base, l: { forceGraph: { drag, gravity: 0.1 } } as CompressedPayload["l"] });
-      expect(opened.perspective, drag).toBe("3d");
-      expect(opened.layout, drag).toEqual({ forceGraph: { gravity: 0.1 } });
-      expect(applyLayoutSettings(getDefaultTuning(), opened.layout).forceGraph, drag).toEqual({ ...getDefaultTuning().forceGraph, gravity: 0.1 });
+      const opened = readRawWithSettings({ forceGraph: { drag, gravity: 0.1 } });
+      expect(opened.payload.start.picture, drag).toBe("room");
+      expect(opened.payload.look?.settings, drag).toEqual({ forceGraph: { gravity: 0.1 } });
+      expect(opened.droppedSettings, drag).toEqual(["forceGraph.drag"]);
+      expect(applyLayoutSettings(getDefaultTuning(), opened.payload.look?.settings).forceGraph, drag).toEqual({ ...getDefaultTuning().forceGraph, gravity: 0.1 });
       expect(readLayoutSettings({ forceGraph: { drag } }), drag).toBeUndefined();
     }
   });
@@ -142,13 +164,13 @@ describe("shared packing preferences", () => {
     const flow = getDefaultTuning();
     flow.localMap.directoryLayout = "flow";
     expect(readLayoutSettings({ localMap: { directoryLayout: "flow" } })).toEqual({ localMap: { directoryLayout: "flow" } });
-    const restored = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(flow) }));
-    expect(restored.layout?.localMap?.directoryLayout).toBe("flow");
-    expect(applyLayoutSettings(getDefaultTuning(), restored.layout).localMap.directoryLayout).toBe("flow");
+    const restored = roundTripSettings(layoutSettingsOf(flow));
+    expect(restored.look?.settings?.localMap?.directoryLayout).toBe("flow");
+    expect(applyLayoutSettings(getDefaultTuning(), restored.look?.settings).localMap.directoryLayout).toBe("flow");
     // A link with the 2D map's settings and no Opened Directory opens in Structure even in a browser whose own tuning holds
     // Flow; one that explicitly says "grid", its name before 2026-12-04, likewise reads as the default.
-    const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(grid) }));
-    expect(applyLayoutSettings(flow, unsaid.layout).localMap.directoryLayout).toBe("structure");
+    const unsaid = roundTripSettings(layoutSettingsOf(grid));
+    expect(applyLayoutSettings(flow, unsaid.look?.settings).localMap.directoryLayout).toBe("structure");
     expect(applyLayoutSettings(flow, readLayoutSettings({ localMap: { columnGap: 72, directoryLayout: "grid" } })).localMap.directoryLayout).toBe("structure");
     // An address that carries no layout at all leaves the browser's own choice alone.
     expect(applyLayoutSettings(flow, undefined).localMap.directoryLayout).toBe("flow");
@@ -162,11 +184,11 @@ describe("shared packing preferences", () => {
     for (const step of ["whole", "least"] as const) {
       const chosen = getDefaultTuning();
       chosen.localMap.step = step;
-      const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-      expect(carried.layout?.localMap).toMatchObject({ step });
-      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap).toMatchObject({ step });
-      const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-      expect(applyLayoutSettings(chosen, unsaid.layout).localMap).toMatchObject({ step: "lines" });
+      const carried = roundTripSettings(layoutSettingsOf(chosen));
+      expect(carried.look?.settings?.localMap).toMatchObject({ step });
+      expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap).toMatchObject({ step });
+      const unsaid = roundTripSettings(layoutSettingsOf(plain));
+      expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap).toMatchObject({ step: "lines" });
     }
   });
 
@@ -181,12 +203,12 @@ describe("shared packing preferences", () => {
     for (const value of ["reading", "neighbours"] as const) {
       const chosen = getDefaultTuning();
       chosen.localMap.arrival = value;
-      const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-      expect(carried.layout?.localMap?.arrival).toBe(value);
-      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap.arrival).toBe(value);
+      const carried = roundTripSettings(layoutSettingsOf(chosen));
+      expect(carried.look?.settings?.localMap?.arrival).toBe(value);
+      expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap.arrival).toBe(value);
       // A link made with the default shows the default in a browser whose own tuning holds another choice.
-      const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-      expect(applyLayoutSettings(chosen, unsaid.layout).localMap.arrival).toBe("then-neighbours");
+      const unsaid = roundTripSettings(layoutSettingsOf(plain));
+      expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap.arrival).toBe("then-neighbours");
     }
   });
 
@@ -198,19 +220,19 @@ describe("shared packing preferences", () => {
     for (const waits of ["never", "pointed"] as const) {
       const chosen = getDefaultTuning();
       chosen.localMap.arrivalWaits = waits;
-      const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-      expect(carried.layout?.localMap).toMatchObject({ arrivalWaits: waits });
-      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap).toMatchObject({ arrivalWaits: waits });
-      const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-      expect(applyLayoutSettings(chosen, unsaid.layout).localMap).toMatchObject({ arrivalWaits: "attended" });
+      const carried = roundTripSettings(layoutSettingsOf(chosen));
+      expect(carried.look?.settings?.localMap).toMatchObject({ arrivalWaits: waits });
+      expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap).toMatchObject({ arrivalWaits: waits });
+      const unsaid = roundTripSettings(layoutSettingsOf(plain));
+      expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap).toMatchObject({ arrivalWaits: "attended" });
     }
   });
 
   it("carries the arrival's rest, held to its lever's range and step", () => {
     const chosen = getDefaultTuning();
     chosen.localMap.arrivalRest = 3;
-    const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-    expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap.arrivalRest).toBe(3);
+    const carried = roundTripSettings(layoutSettingsOf(chosen));
+    expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap.arrivalRest).toBe(3);
     expect(readLayoutSettings({ localMap: { arrivalRest: 0.1 } })?.localMap?.arrivalRest).toBe(0.5);
     expect(readLayoutSettings({ localMap: { arrivalRest: 99 } })?.localMap?.arrivalRest).toBe(6);
     expect(readLayoutSettings({ localMap: { arrivalRest: 1.7 } })?.localMap?.arrivalRest).toBe(1.75);
@@ -235,11 +257,11 @@ describe("shared packing preferences", () => {
     expect(readLayoutSettings({ localMap: { framing: "hand" } })).toBeUndefined();
     const chosen = getDefaultTuning();
     chosen.localMap.framing = "follows";
-    const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-    expect(carried.layout?.localMap?.framing).toBe("follows");
-    expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap.framing).toBe("follows");
-    const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-    expect(applyLayoutSettings(chosen, unsaid.layout).localMap.framing).toBe("hand");
+    const carried = roundTripSettings(layoutSettingsOf(chosen));
+    expect(carried.look?.settings?.localMap?.framing).toBe("follows");
+    expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap.framing).toBe("follows");
+    const unsaid = roundTripSettings(layoutSettingsOf(plain));
+    expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap.framing).toBe("hand");
   });
 
   it("carries Way Down only when it carries the question, and reads its absence as the folder alone (2026-11-22)", () => {
@@ -251,30 +273,30 @@ describe("shared packing preferences", () => {
     const chosen = getDefaultTuning();
     chosen.localMap.wayDown = "question";
     // A path asked on the board says what it is by the lever's word, so the link made there carries the lever.
-    const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(chosen) }));
-    expect(carried.layout?.localMap?.wayDown).toBe("question");
-    expect(applyLayoutSettings(getDefaultTuning(), carried.layout).localMap.wayDown).toBe("question");
-    const unsaid = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, layout: layoutSettingsOf(plain) }));
-    expect(applyLayoutSettings(chosen, unsaid.layout).localMap.wayDown).toBe("alone");
+    const carried = roundTripSettings(layoutSettingsOf(chosen));
+    expect(carried.look?.settings?.localMap?.wayDown).toBe("question");
+    expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).localMap.wayDown).toBe("question");
+    const unsaid = roundTripSettings(layoutSettingsOf(plain));
+    expect(applyLayoutSettings(chosen, unsaid.look?.settings).localMap.wayDown).toBe("alone");
   });
 
-  it("harmlessly ignores retired Structure Lines values in legacy links now that Show Connections governs wires (2026-12-15)", () => {
-    const base = snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d" });
+  it("drops retired Structure Lines values in links now that Show Connections governs wires", () => {
     for (const structureLines of ["hover-file", "on-demand", "none"]) {
-      const opened = payloadToSnapshot({ ...base, l: { forceGraph: { structureLines, gravity: 0.1 } } as CompressedPayload["l"] });
-      expect(opened.perspective, structureLines).toBe("3d");
-      expect(opened.layout, structureLines).toEqual({ forceGraph: { gravity: 0.1 } });
+      const opened = readRawWithSettings({ forceGraph: { structureLines, gravity: 0.1 } });
+      expect(opened.payload.start.picture, structureLines).toBe("room");
+      expect(opened.payload.look?.settings, structureLines).toEqual({ forceGraph: { gravity: 0.1 } });
+      expect(opened.droppedSettings, structureLines).toEqual(["forceGraph.structureLines"]);
       expect(readLayoutSettings({ forceGraph: { structureLines } }), structureLines).toBeUndefined();
     }
   });
 
-  it("harmlessly ignores legacy Wire Routing values in links and settings now that 3D wires are always straight (2026-11-25)", () => {
-    const base = snapshotToPayload({ ...DEFAULT_SNAPSHOT, perspective: "3d" });
+  it("drops legacy Wire Routing values in links and settings now that 3D wires are always straight", () => {
     for (const wireRouting of ["bundled", "straight", "curved"]) {
-      const opened = payloadToSnapshot({ ...base, l: { forceGraph: { wireRouting, gravity: 0.1 } } as CompressedPayload["l"] });
-      expect(opened.perspective, wireRouting).toBe("3d");
-      expect(opened.layout, wireRouting).toEqual({ forceGraph: { gravity: 0.1 } });
-      expect(applyLayoutSettings(getDefaultTuning(), opened.layout).forceGraph, wireRouting).toEqual({ ...getDefaultTuning().forceGraph, gravity: 0.1 });
+      const opened = readRawWithSettings({ forceGraph: { wireRouting, gravity: 0.1 } });
+      expect(opened.payload.start.picture, wireRouting).toBe("room");
+      expect(opened.payload.look?.settings, wireRouting).toEqual({ forceGraph: { gravity: 0.1 } });
+      expect(opened.droppedSettings, wireRouting).toEqual(["forceGraph.wireRouting"]);
+      expect(applyLayoutSettings(getDefaultTuning(), opened.payload.look?.settings).forceGraph, wireRouting).toEqual({ ...getDefaultTuning().forceGraph, gravity: 0.1 });
       expect(readLayoutSettings({ forceGraph: { wireRouting } }), wireRouting).toBeUndefined();
     }
   });
@@ -289,9 +311,9 @@ describe("shared packing preferences", () => {
     for (const mode of ["gentle", "outward", "off"] as const) {
       const chosen = getDefaultTuning();
       chosen.forceGraph.flowPolarity = mode;
-      const carried = decompressSnapshot(compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", layout: layoutSettingsOf(chosen) }));
-      expect(carried.layout?.forceGraph?.flowPolarity).toBe(mode);
-      expect(applyLayoutSettings(getDefaultTuning(), carried.layout).forceGraph.flowPolarity).toBe(mode);
+      const carried = roundTripSettings(layoutSettingsOf(chosen), { picture: "room" });
+      expect(carried.look?.settings?.forceGraph?.flowPolarity).toBe(mode);
+      expect(applyLayoutSettings(getDefaultTuning(), carried.look?.settings).forceGraph.flowPolarity).toBe(mode);
       expect(applyLayoutSettings(chosen, layoutSettingsOf(plain)).forceGraph.flowPolarity).toBe("hyphae");
       expect(applyLayoutSettings(chosen, undefined).forceGraph.flowPolarity).toBe(mode);
     }

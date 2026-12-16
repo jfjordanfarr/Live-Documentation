@@ -19,13 +19,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { normalizeLiveDocumentationConfig, storedFormPath } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
-import type { EstateGraph } from "@live-documentation/engine/live-docs/estateGraph";
-import { readEstateGraph } from "@live-documentation/engine/live-docs/graphFiles";
+import { scanTagOf, type EstateGraph } from "@live-documentation/engine/live-docs/estateGraph";
+import { readEstateGraph, readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
 import { generateLiveDocs } from "@live-documentation/generator/generator";
 import { readScan, textOfScan } from "@live-documentation/stored-form";
 
 import { base64ToBytes, fillCopyScans, hydrateEstate, type HydratedEstate, type NamedStoredScan } from "../../../packages/explorer/src/client/stored-scan";
+import { gatherPublishedCopy } from "../../../packages/explorer/src/shared/publishedCopy";
 import { copyFixture } from "../../../scripts/oracle/fixture";
 import { LEAVE_OUT_LIST, PLANTED_PATH_NAMES, writeLeftOutFixture } from "./left-out-fixture";
 
@@ -160,6 +161,65 @@ describe("the estate sample, each folder scanned alone and the scans joined", ()
     expect(asText.stdout).toContain(`Scans (${FOLDERS.length}): ${scans}`);
     expect(asText.stdout).toContain(`Joined between scans: ${reading.graph.joined!.length} links`);
   });
+
+  it("computes the same 8-character scanHash across page, CLI estate reader, and published copy, distinct from a lone scan, and never exposes full hashes in scans[]", async () => {
+    const namesByFolder = Object.fromEntries(await Promise.all(FOLDERS.map(async (folder) => {
+      const scan = await readScan(scanOnDisk(both.workspace, folder).bytes);
+      if (!scan.ok) throw new Error(scan.reason);
+      return [folder, scan.value.name] as const;
+    })));
+    const expectedEstateTag = scanTagOf(FOLDERS.map((folder) => ({ folder, name: namesByFolder[folder] })));
+    expect(expectedEstateTag).toMatch(/^[0-9a-f]{8}$/u);
+
+    // Multi-scan estate tag agrees across page hydration, CLI estate reading, and published copy gathering, regardless of input order.
+    expect(both.page.bundle.scanHash).toBe(expectedEstateTag);
+    expect(both.reading.graph.scanHash).toBe(expectedEstateTag);
+    const estateCopy = await gatherPublishedCopy({
+      workspaceRoot: both.workspace,
+      config: CONFIG,
+      boardPath: "board.md",
+      documents: false
+    });
+    expect(estateCopy.scanHash).toBe(expectedEstateTag);
+    const reversed = await hydrateEstate([...FOLDERS].reverse().map((folder) => scanOnDisk(both.workspace, folder)));
+    expect(reversed.bundle.scanHash).toBe(expectedEstateTag);
+
+    // Lone scan at its own root takes the first 8 hex characters of its scan name across every reader,
+    // distinct from both the multi-scan estate tag and a prefixed single-folder tag.
+    const loneName = namesByFolder.Gateway;
+    const expectedLoneTag = loneName.slice(0, 8);
+    const loneDir = path.join(both.workspace, "Gateway");
+    const loneCli = await readLiveDocScan({ workspaceRoot: loneDir, config: CONFIG });
+    const lonePage = await hydrateEstate([scanOnDisk(both.workspace, "Gateway")]);
+    const loneCopy = await gatherPublishedCopy({ workspaceRoot: loneDir, config: CONFIG, documents: false });
+    expect(loneCli.scanHash).toBe(expectedLoneTag);
+    expect(lonePage.bundle.scanHash).toBe(expectedLoneTag);
+    expect(loneCopy.scanHash).toBe(expectedLoneTag);
+    expect(expectedLoneTag).not.toBe(expectedEstateTag);
+    expect(expectedLoneTag).not.toBe(scanTagOf([{ folder: "Gateway", name: loneName }]));
+
+    // Never expose any scan's full 64-character name (or even a 16-character prefix) in scans[], bundles, estate readings, or board --json.
+    for (const scanList of [both.page.bundle.scans!, both.reading.graph.scans]) {
+      for (const entry of scanList) {
+        expect("name" in entry, entry.folder).toBe(false);
+        expect(Object.keys(entry).every((key) => ["folder", "files", "scanner", "leftOut"].includes(key)), entry.folder).toBe(true);
+      }
+    }
+    const boardJson = run(BOARD, ["board.md", "--workspace", both.workspace, "--json"], both.workspace);
+    expect(boardJson.status, boardJson.stderr).toBe(0);
+    const serialized = [
+      JSON.stringify(both.page.bundle),
+      JSON.stringify(both.reading.graph),
+      JSON.stringify(estateCopy),
+      boardJson.stdout
+    ];
+    for (const fullName of Object.values(namesByFolder)) {
+      for (const text of serialized) {
+        expect(text).not.toContain(fullName);
+        expect(text).not.toContain(fullName.slice(0, 16));
+      }
+    }
+  });
 });
 
 describe("a scan that left files out, joined to a scan beside it", () => {
@@ -293,6 +353,24 @@ describe("a scan that left files out, joined to a scan beside it", () => {
     expect(site.text).toContain("App/schema.sql");
     expect(site.text).not.toContain("caller.sql");
     expect(site.text).not.toContain("Beside/");
+  });
+
+  it("tags the joined estate with scanHash matching both readers and keeps full scan hashes out of scans[]", async () => {
+    const names = await Promise.all(FOLDERS.map(async (folder) => {
+      const scan = await readScan(scanOnDisk(both.workspace, folder).bytes);
+      if (!scan.ok) throw new Error(scan.reason);
+      return { folder, name: scan.value.name };
+    }));
+    const expected = scanTagOf(names);
+    expect(expected).toMatch(/^[0-9a-f]{8}$/u);
+    expect(both.page.bundle.scanHash).toBe(expected);
+    expect(both.reading.graph.scanHash).toBe(expected);
+    for (const { name } of names) {
+      expect(JSON.stringify(both.page.bundle)).not.toContain(name);
+      expect(JSON.stringify(both.reading.graph)).not.toContain(name);
+    }
+    expect(both.page.bundle.scans!.every((entry) => !("name" in entry))).toBe(true);
+    expect(both.reading.graph.scans.every((entry) => !("name" in entry))).toBe(true);
   });
 });
 

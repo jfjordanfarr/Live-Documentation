@@ -125,10 +125,77 @@
 .share-popover-settings {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    min-height: 28px;
-    font-size: 12px;
+    gap: 8px;
+    min-height: 32px;
+    font-size: 13px;
+    color: var(--text-normal);
     cursor: pointer;
+}
+
+.share-popover-summary {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-normal);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.share-popover-summary[hidden] {
+    display: none;
+}
+
+.share-popover-absent {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--line-border);
+    background: var(--ground-surface);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.share-popover-absent[hidden] {
+    display: none;
+}
+
+.share-popover-absent-text {
+    color: var(--text-normal);
+    font-variant-numeric: tabular-nums;
+}
+
+.share-popover-absent-btn {
+    appearance: none;
+    flex: none;
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--line-interactive);
+    border-radius: 6px;
+    background: var(--ground-control);
+    color: var(--text-strong);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.share-popover-absent-btn:hover {
+    background: var(--ground-card-hover);
+    border-color: var(--line-hover);
+}
+
+.share-popover-absent-btn:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 2px;
+}
+
+.share-popover-arrange {
+    display: flex;
+    align-items: center;
 }
 
 .share-popover-settings input {
@@ -277,7 +344,8 @@
     color: var(--text-panel-muted);
 }
 
-.share-popover-error {
+.share-popover-error,
+.share-popover-build-error {
     margin: 2px 0 0;
     padding: 6px 8px;
     border-radius: 4px;
@@ -288,7 +356,8 @@
     line-height: 1.4;
 }
 
-.share-popover-error[hidden] {
+.share-popover-error[hidden],
+.share-popover-build-error[hidden] {
     display: none;
 }
 
@@ -302,6 +371,22 @@
     clip-path: inset(50%);
     white-space: nowrap;
     border: 0;
+}
+
+@media (max-width: 520px) {
+    .share-popover-input {
+        font-size: 16px;
+        min-height: 44px;
+    }
+    .share-popover-btn,
+    .share-popover-absent-btn,
+    .share-popover-close,
+    .share-popover-settings {
+        min-height: 44px;
+    }
+    .share-popover-close {
+        min-width: 44px;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

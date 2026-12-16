@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { GrammarHost } from "@live-documentation/engine/tooling/workspaceFiles";
@@ -11,6 +13,7 @@ import {
   createWebkitDirectoryAdapter,
   estimateCopySizes,
   formatCopyHonestyLines,
+  MULTI_FOLDER_LEAVE_OUT_NOTE,
   SCANNER_IDENTITY,
   summarizeCopyContents,
   type DirectoryHandleLike,
@@ -334,5 +337,16 @@ describe("scanner-ui manifest identity and live decoded Save Copy honesty", () =
     const multiLines = formatCopyHonestyLines(multiSummary);
     expect(multiLines.headline).toBe("6 files in the saved copy");
     expect(multiLines.details).toContain("2 folders");
+  });
+
+  it("carries a plain multi-folder leave-out scope note for Add Folder scans", () => {
+    expect(MULTI_FOLDER_LEAVE_OUT_NOTE).toContain("applies only to this folder");
+    expect(MULTI_FOLDER_LEAVE_OUT_NOTE).toContain("apply the same rules to both");
+  });
+
+  it("uses the engine's leftOutRecord instead of a duplicate local summarizeLeftOut", () => {
+    const source = readFileSync(path.resolve(__dirname, "scanner-ui.ts"), "utf8");
+    expect(source).not.toContain("summarizeLeftOut");
+    expect(source).toContain("leftOutRecord(");
   });
 });

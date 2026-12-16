@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
 
+import { formatHeld, parseHeld, type Held } from "@live-documentation/engine/live-docs/address";
 import type { Board } from "@live-documentation/engine/live-docs/board";
-import { deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
+import { declaredWireId, deriveBoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
 import { parseLiveDoc, renderLiveDoc, type LiveDoc } from "@live-documentation/engine/live-docs/document";
 import { deriveLiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
-import { buildWorldModel, quietConnections, regionsOf, roadCrosses } from "./model";
+import {
+  buildWorldModel,
+  focusHeld,
+  ghostDoorId,
+  heldFocus,
+  offersDoorId,
+  onThisBoard,
+  quietConnections,
+  regionsOf,
+  roadCrosses,
+  usesDoorId,
+  type WorldFocus
+} from "./model";
 
 const location = { root: ".live-documentation", extension: ".md" };
 
@@ -232,5 +245,200 @@ describe("quietConnections", () => {
     expect([...quietConnections(model, false, true, null, doorRoads)].sort()).toEqual(
       [callAcross.id, callInside.id].sort()
     );
+  });
+});
+
+describe("board focus and held address round-trip laws", () => {
+  const model = buildWorldModel(board, deriveBoardGraph(board, graph, "board.md"), graph);
+
+  const readHeld = (text: string): Held => {
+    const parsed = parseHeld(text);
+    if (!parsed.ok) throw new Error(`${JSON.stringify(text)}: ${parsed.reason}`);
+    return parsed.value;
+  };
+
+  it("spells every focus kind according to the canonical table", () => {
+    expect(formatHeld(focusHeld({ kind: "piece", id: "gateway" })!)).toBe("system:gateway");
+    expect(formatHeld(focusHeld({ kind: "region", id: "CLOUD" })!)).toBe("region:CLOUD");
+    expect(formatHeld(focusHeld({ kind: "token", id: "Newtonsoft.Json@13.0.3" })!)).toBe("token:Newtonsoft.Json@13.0.3");
+    expect(formatHeld(focusHeld({ kind: "door", id: offersDoorId("gateway", "POST api/payments") })!)).toBe("door:gateway.POST api/payments");
+    expect(formatHeld(focusHeld({ kind: "door", id: offersDoorId("gateway", "from portal") })!)).toBe("door:gateway.from portal");
+    expect(formatHeld(focusHeld({ kind: "door", id: usesDoorId("portal", "gateway") })!)).toBe("door:portal>gateway");
+    expect(formatHeld(focusHeld({ kind: "door", id: ghostDoorId("gateway", "configuration", "net.tcp://hub.example:8731/PaymentHub") })!))
+      .toBe("door:gateway?configuration.net.tcp://hub.example:8731/PaymentHub");
+
+    expect(formatHeld(focusHeld({ kind: "road", id: "hub>contracts::source" })!)).toBe("system:hub -> system:contracts -> source");
+    expect(formatHeld(focusHeld({ kind: "road", id: "portal>gateway:POST api/payments:contract" })!))
+      .toBe("system:portal -> door:gateway.POST api/payments -> contract");
+    expect(formatHeld(focusHeld({ kind: "road", id: "explorer>engine::source:incidental" })!))
+      .toBe("system:explorer -> system:engine -> source incidental");
+    expect(formatHeld(focusHeld({
+      kind: "road",
+      id: declaredWireId({ from: "a", to: "b", basis: "declared", edges: 1, lines: [], door: { name: "N" }, over: "https" })
+    })!)).toBe("system:a -> door:b.N -> declared over https");
+    expect(formatHeld(focusHeld({
+      kind: "road",
+      id: declaredWireId({ from: "a", to: "b", basis: "declared", edges: 1, lines: [], dependency: true })
+    })!)).toBe("system:a -> system:b -> declared depends on");
+    expect(formatHeld(focusHeld({
+      kind: "crossing",
+      id: declaredWireId({ from: "x", to: "y", basis: "declared", edges: 1, lines: [] })
+    })!)).toBe("region:x -> region:y -> declared");
+  });
+
+  it("satisfies round-trip and non-collision laws across board focuses and awkward ids", () => {
+    const modelFocuses: WorldFocus[] = [
+      ...model.pieces.map((piece): WorldFocus => ({ kind: "piece", id: piece.name })),
+      ...model.regions.map((region): WorldFocus => ({ kind: "region", id: region.name })),
+      ...model.tokens.map((token): WorldFocus => ({ kind: "token", id: token.key })),
+      ...model.roads.map((road): WorldFocus => ({ kind: "road", id: road.id })),
+      ...model.crossings.map((crossing): WorldFocus => ({ kind: "crossing", id: crossing.id })),
+      ...model.pieces.flatMap((piece) => [
+        ...piece.doors.map((door): WorldFocus => ({ kind: "door", id: offersDoorId(piece.name, door.name) })),
+        ...piece.ghosts.map((ghost): WorldFocus => ({ kind: "door", id: ghostDoorId(piece.name, ghost.basis, ghost.label) }))
+      ]),
+      ...model.roads
+        .filter((road) => road.kind === "call")
+        .flatMap((road): WorldFocus[] => [
+          { kind: "door", id: offersDoorId(road.to, road.door?.name ?? `from ${road.from}`) },
+          { kind: "door", id: usesDoorId(road.from, road.to) }
+        ])
+    ];
+
+    const awkwardFocuses: WorldFocus[] = [
+      { kind: "piece", id: "a-" },
+      { kind: "region", id: "R-1_" },
+      { kind: "door", id: offersDoorId("a-", "net.tcp://host:8731/x") },
+      { kind: "door", id: offersDoorId("a-", "api:source") },
+      { kind: "door", id: offersDoorId("a-", "x>y?contract.z") },
+      { kind: "door", id: offersDoorId("a-", "from b-") },
+      { kind: "door", id: usesDoorId("a-", "b-") },
+      { kind: "door", id: ghostDoorId("a-", "configuration", "net.tcp://host:8731/x") },
+      { kind: "door", id: ghostDoorId("a-", "contract", "POST a -> b") },
+      { kind: "road", id: "a->b-:net.tcp://host:8731/x:configuration" },
+      { kind: "road", id: "a->b-:api:source:contract" },
+      { kind: "road", id: "a->b-:api:source:contract:incidental" },
+      { kind: "road", id: "a->b-::source:incidental" },
+      { kind: "road", id: declaredWireId({ from: "a-", to: "b-", basis: "declared", edges: 1, lines: [] }) },
+      { kind: "road", id: declaredWireId({ from: "a-", to: "b-", basis: "declared", edges: 1, lines: [], over: "IPsec tunnel" }) },
+      { kind: "road", id: declaredWireId({ from: "a-", to: "b-", basis: "declared", edges: 1, lines: [], dependency: true, over: "over HTTPS" }) },
+      { kind: "road", id: declaredWireId({ from: "a-", to: "b-", basis: "declared", edges: 1, lines: [], door: { name: 'usp_Post:declared:a' }, over: 'ñ & "b"' }) },
+      { kind: "crossing", id: declaredWireId({ from: "CLOUD", to: "ON-PREM", basis: "declared", edges: 1, lines: [], over: "IPsec tunnel" }) },
+      { kind: "crossing", id: declaredWireId({ from: "CLOUD", to: "ON-PREM", basis: "declared", edges: 1, lines: [], dependency: true, door: { name: "gate:1" }, over: "mTLS" }) }
+    ];
+
+    // Deduplicate identical focuses that may arise from overlapping road/piece door lists.
+    const unique = new Map<string, WorldFocus>();
+    for (const focus of [...modelFocuses, ...awkwardFocuses]) {
+      unique.set(`${focus.kind}:${focus.id}`, focus);
+    }
+
+    const seenTexts = new Set<string>();
+    for (const focus of unique.values()) {
+      const held = focusHeld(focus);
+      expect(held, `focusHeld(${focus.kind}:${focus.id})`).toBeDefined();
+      const text = formatHeld(held!);
+      // Law 3: two different focuses never give one text.
+      expect(seenTexts.has(text), `collision on ${text}`).toBe(false);
+      seenTexts.add(text);
+      // Text round-trips cleanly through address/reference parser.
+      const reparsed = readHeld(text);
+      expect(reparsed, text).toEqual(held);
+      // Law 1: heldFocus(focusHeld(f)) is f.
+      const back = heldFocus(reparsed);
+      expect(back, `heldFocus(${text})`).toEqual(focus);
+      // Law 2: formatHeld(focusHeld(heldFocus(h))) is formatHeld(h).
+      expect(formatHeld(focusHeld(back!)!), `round-trip ${text}`).toBe(text);
+    }
+  });
+
+  it("returns undefined for malformed focuses, non-board addresses, crossing: prefixes, and loose references", () => {
+    for (const bad of [
+      { kind: "piece", id: "bad.name" },
+      { kind: "region", id: "" },
+      { kind: "token", id: "" },
+      { kind: "door", id: "offers:bad.name:x" },
+      { kind: "door", id: "offers:gateway:" },
+      { kind: "door", id: "uses:portal:bad.name" },
+      { kind: "door", id: "ghost:gateway:source:x" },
+      { kind: "door", id: "ghost:gateway:contract:" },
+      { kind: "door", id: "unknown:gateway:x" },
+      { kind: "road", id: "portal>gateway:x:unknown" },
+      { kind: "road", id: 'portal>gateway:[ "to", null, null ]' },
+      { kind: "crossing", id: "CLOUD>ON-PREM::source" }
+    ] as WorldFocus[]) {
+      expect(focusHeld(bad), `${bad.kind}:${bad.id}`).toBeUndefined();
+    }
+
+    for (const text of [
+      "src/app.ts",
+      "src/",
+      "src/app.ts#Run",
+      "internals:src/app.ts",
+      "crossing:CLOUD>ON-PREM",
+      "system:bad.name",
+      "door:gateway",
+      "door:portal>bad.name",
+      "door:gateway?source.x",
+      "door:gateway?contract.",
+      "system:portal -> system:gateway",
+      "system:portal -> region:CLOUD -> declared",
+      "region:CLOUD -> region:ON-PREM -> source",
+      "system:portal -> system:gateway -> source extra",
+      "system:portal -> system:gateway -> declared bogus",
+      "system:portal -> door:portal>gateway -> contract"
+    ]) {
+      expect(heldFocus(readHeld(text)), text).toBeUndefined();
+    }
+  });
+
+  it("resolves exact focuses and loose kind-free board references on a live board via onThisBoard", () => {
+    const doorIds = new Set<string>([
+      offersDoorId("gateway", "POST api/pay"),
+      usesDoorId("portal", "gateway"),
+      ghostDoorId("gateway", "configuration", "net.tcp://hub.example:8731/PaymentHub")
+    ]);
+    const callInside = model.roads.find((road) => road.from === "portal" && road.to === "gateway")!;
+
+    expect(onThisBoard(model, doorIds, readHeld("system:gateway"))).toEqual({ outcome: "one", focus: { kind: "piece", id: "gateway" } });
+    expect(onThisBoard(model, doorIds, readHeld("system:missing"))).toEqual({ outcome: "not on this board" });
+    expect(onThisBoard(model, doorIds, readHeld("region:CLOUD"))).toEqual({ outcome: "one", focus: { kind: "region", id: "CLOUD" } });
+    expect(onThisBoard(model, doorIds, readHeld("token:Newtonsoft.Json@13.0.3"))).toEqual({ outcome: "one", focus: { kind: "token", id: "Newtonsoft.Json@13.0.3" } });
+    expect(onThisBoard(model, doorIds, readHeld("door:gateway.POST api/pay"))).toEqual({ outcome: "one", focus: { kind: "door", id: offersDoorId("gateway", "POST api/pay") } });
+    expect(onThisBoard(model, doorIds, readHeld("door:portal>gateway"))).toEqual({ outcome: "one", focus: { kind: "door", id: usesDoorId("portal", "gateway") } });
+    expect(onThisBoard(model, doorIds, readHeld("door:gateway?configuration.net.tcp://hub.example:8731/PaymentHub")))
+      .toEqual({ outcome: "one", focus: { kind: "door", id: ghostDoorId("gateway", "configuration", "net.tcp://hub.example:8731/PaymentHub") } });
+    expect(onThisBoard(model, doorIds, readHeld("door:gateway.absent"))).toEqual({ outcome: "not on this board" });
+    expect(onThisBoard(model, doorIds, readHeld("src/app.ts"))).toEqual({ outcome: "not on this board" });
+
+    // Loose kind-free reference resolves to one when a single road/crossing connects the ends.
+    expect(onThisBoard(model, doorIds, readHeld("system:portal -> system:gateway"))).toEqual({
+      outcome: "one",
+      focus: { kind: "road", id: callInside.id }
+    });
+    expect(onThisBoard(model, doorIds, readHeld("system:portal -> door:gateway.POST api/pay"))).toEqual({
+      outcome: "one",
+      focus: { kind: "road", id: callInside.id }
+    });
+    expect(onThisBoard(model, doorIds, readHeld("region:CLOUD -> region:ON-PREM"))).toEqual({
+      outcome: "one",
+      focus: { kind: "crossing", id: model.crossings[0].id }
+    });
+    expect(onThisBoard(model, doorIds, readHeld("system:contracts -> system:portal"))).toEqual({
+      outcome: "not on this board"
+    });
+
+    // When multiple roads join the same pair, a loose reference offers every matching road.
+    const secondRoad = { ...callInside, id: "portal>gateway::source", basis: "source" as const, door: undefined };
+    const multiModel = { ...model, roads: [...model.roads, secondRoad] };
+    expect(onThisBoard(multiModel, doorIds, readHeld("system:portal -> system:gateway"))).toEqual({
+      outcome: "several",
+      candidates: [{ kind: "road", id: callInside.id }, { kind: "road", id: secondRoad.id }]
+    });
+    // Narrowing to the door singles out the door-bearing road.
+    expect(onThisBoard(multiModel, doorIds, readHeld("system:portal -> door:gateway.POST api/pay"))).toEqual({
+      outcome: "one",
+      focus: { kind: "road", id: callInside.id }
+    });
   });
 });

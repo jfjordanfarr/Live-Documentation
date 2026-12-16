@@ -15,8 +15,7 @@ import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/
 import { escapeHtml } from "../../graph-helpers";
 import { activePalette, mix, whenPaletteChanges, type WorldForm } from "../../palette";
 import { CLOSE_ICON, CONNECTIONS_ICON, iconButton } from "../../panels/icon-button";
-import type { WorldMapUrlState } from "../../persistence/compressed-url-state";
-import { localMapHref } from "../../persistence/url-state";
+import { localMapHref } from "../../persistence/plain-address";
 import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
 import {
@@ -56,7 +55,7 @@ import {
   type ScreenBox,
   type Wall
 } from "./layout";
-import { focusConnectionIds, focusEquals, quietConnections, regionsOf, roadCrosses, type WorldCrossing, type WorldFocus, type WorldModel, type WorldRoad } from "./model";
+import { focusConnectionIds, focusEquals, ghostDoorId, offersDoorId, quietConnections, regionsOf, roadCrosses, usesDoorId, type WorldCrossing, type WorldFocus, type WorldModel, type WorldRoad } from "./model";
 import {
   MIN_ELEVATION,
   REST_ELEVATION,
@@ -145,7 +144,15 @@ const TOOLS: Array<Array<{ act: string; label: string; key?: string; toggle?: bo
 /** What the pointer is on. */
 export type Hover = WorldFocus;
 
-export type { WorldMapUrlState };
+/** World Map exploration state carried between the page shell and the board controller. */
+export interface WorldMapUrlState {
+  pinned?: WorldFocus | null;
+  /** Earlier retained pins in the hop-by-hop trail (oldest first, excluding active `pinned`). */
+  pins?: readonly WorldFocus[];
+  under?: boolean;
+  /** Whether resting board connections are shown (`true` default); omitted when matching default. */
+  connections?: boolean;
+}
 
 /** A live board supplies defaults even for choices a shared link omits. */
 interface BoardState {
@@ -751,9 +758,9 @@ export class WorldMapController {
       const provider = this.place(road.to);
       const consumer = this.place(road.from);
       const doorName = road.door?.name ?? `from ${road.from}`;
-      request(`offers:${road.to}:${doorName}`, road.to, [consumer.cx, consumer.cy], "offers", doorName, road.door?.kind ?? (road.over ? `over ${road.over}` : BASIS_WORDS[road.basis]), road.id);
+      request(offersDoorId(road.to, doorName), road.to, [consumer.cx, consumer.cy], "offers", doorName, road.door?.kind ?? (road.over ? `over ${road.over}` : BASIS_WORDS[road.basis]), road.id);
       const files = [...new Set(road.lines.map((line) => basename(line.from)))];
-      request(`uses:${road.from}:${road.to}`, road.from, [provider.cx, provider.cy], "uses", `to ${road.to}`, files.join(", ") || (road.over ? `over ${road.over}` : BASIS_WORDS[road.basis]), road.id);
+      request(usesDoorId(road.from, road.to), road.from, [provider.cx, provider.cy], "uses", `to ${road.to}`, files.join(", ") || (road.over ? `over ${road.over}` : BASIS_WORDS[road.basis]), road.id);
     }
     // A ghost is a door that uses what nothing on the board serves: it faces away from the board's middle, toward the unknown.
     const placedPieces = this.model.pieces.map((piece) => this.place(piece.name));
@@ -764,7 +771,7 @@ export class WorldMapController {
       const placed = this.place(piece.name);
       const away: Point2 = placed.cx === middle[0] && placed.cy === middle[1] ? [placed.cx + 1, placed.cy] : [placed.cx + (placed.cx - middle[0]), placed.cy + (placed.cy - middle[1])];
       for (const ghost of piece.ghosts) {
-        const key = `ghost:${piece.name}:${ghost.basis}:${ghost.label}`;
+        const key = ghostDoorId(piece.name, ghost.basis, ghost.label);
         if (!byKey.has(key)) {
           const door: Door = { key, piece: piece.name, toward: away, role: "uses", label: ghost.label, sub: `${BASIS_WORDS[ghost.basis]} · nothing on the board serves it`, roads: [], wall: "E", anchor: { p: [0, 0, 0], out: [1, 0] }, ghost };
           byKey.set(key, door);
@@ -773,7 +780,7 @@ export class WorldMapController {
       }
       // A door the board declares that no road lands on is drawn all the same, facing the same way: a promise is never hidden.
       for (const served of piece.doors) {
-        const key = `offers:${piece.name}:${served.name}`;
+        const key = offersDoorId(piece.name, served.name);
         if (served.file === undefined && !byKey.has(key)) {
           const door: Door = { key, piece: piece.name, toward: away, role: "offers", label: served.name, sub: `${served.kind} · declared, nothing on the board uses it`, roads: [], wall: "E", anchor: { p: [0, 0, 0], out: [1, 0] }, declared: served };
           byKey.set(key, door);

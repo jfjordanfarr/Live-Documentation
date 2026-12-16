@@ -6,17 +6,25 @@ import type { GraphFile, GraphSymbol } from "@live-documentation/stored-form";
 import {
   addressOfRow,
   formatAddress,
+  formatHeld,
   formatReference,
   isReducedParameterList,
+  isReference,
   MAX_ADDRESS_LENGTH,
   MAX_REDUCED_PARAMETERS,
   parseAddress,
+  parseHeld,
   parseReference,
   reducedParameterList,
+  referenceOf,
   resolveAddress,
+  resolveReference,
   rowAddresses,
   rowsWithoutAddress,
-  type Address
+  type Address,
+  type Held,
+  type ReferenceEdge,
+  type ReferenceGround
 } from "./address";
 
 /** A row with only what an address reads. */
@@ -367,5 +375,226 @@ describe("what an address means in a scan", () => {
         expect(resolveAddress({ files: { [held.codePath]: held } }, read(formatAddress(address))), formatAddress(address)).toMatchObject({ outcome: "one", thing: { row: symbol } });
       }
     }
+  });
+
+  it("resolves carried documents outside the scan while letting scanned files win when both exist", () => {
+    const withDocs = {
+      files,
+      documents: new Set(["board.md", "docs/guide.md", "README.md"])
+    };
+    for (const asking of ["typed", "link"] as const) {
+      expect(resolveAddress(withDocs, read("board.md"), asking)).toEqual({ outcome: "one", thing: { kind: "document", path: "board.md" } });
+      expect(resolveAddress(withDocs, read("docs/guide.md"), asking)).toEqual({ outcome: "one", thing: { kind: "document", path: "docs/guide.md" } });
+      // Rows and internals of a carried document are not known at this precision, never "not in this scan".
+      expect(resolveAddress(withDocs, read("docs/guide.md#Overview"), asking)).toEqual({ outcome: "not known at this precision", path: "docs/guide.md" });
+      expect(resolveAddress(withDocs, read("internals:docs/guide.md"), asking)).toEqual({ outcome: "not known at this precision", path: "docs/guide.md" });
+      // A path in both `files` and `documents` is the scan's file, not a separate document.
+      expect(resolveAddress(withDocs, read("README.md"), asking)).toEqual({ outcome: "one", thing: { kind: "file", path: "README.md" } });
+      expect(resolveAddress(withDocs, read("internals:README.md"), asking)).toEqual({ outcome: "one", thing: { kind: "internals", path: "README.md" } });
+      // A folder lists only scanned files, not carried documents outside the scan.
+      expect(resolveAddress(withDocs, read("docs/"), asking)).toEqual({ outcome: "not in this scan" });
+    }
+    // On a files-only past ground, a path in `paths` stays a file even if also listed in `documents`.
+    const pastWithDocs = { paths: new Set(["README.md"]), documents: new Set(["README.md", "board.md"]) };
+    expect(resolveAddress(pastWithDocs, read("README.md"))).toEqual({ outcome: "one", thing: { kind: "file", path: "README.md" } });
+    expect(resolveAddress(pastWithDocs, read("board.md"))).toEqual({ outcome: "one", thing: { kind: "document", path: "board.md" } });
+  });
+});
+
+describe("a held thing and board doors as text", () => {
+  const readHeld = (text: string): Held => {
+    const parsed = parseHeld(text);
+    if (!parsed.ok) throw new Error(`${JSON.stringify(text)}: ${parsed.reason}`);
+    return parsed.value;
+  };
+
+  it("reads and writes door names holding ., > and ? cleanly, including a system ending with a hyphen", () => {
+    const doors: Address[] = [
+      { kind: "door", name: "gateway.POST api/payments" },
+      { kind: "door", name: "gateway.from portal" },
+      { kind: "door", name: "gateway.net.tcp://host:8731/x" },
+      { kind: "door", name: "portal>gateway" },
+      { kind: "door", name: "a->b" },
+      { kind: "door", name: "gateway?configuration.net.tcp://hub.example:8731/PaymentHub" },
+      { kind: "door", name: "gateway?contract.POST api/a -> b" }
+    ];
+    for (const door of doors) {
+      const text = formatHeld(door);
+      expect(isReference(door)).toBe(false);
+      expect(text.includes(" -> ")).toBe(false);
+      expect(readHeld(text), text).toEqual(door);
+      expect(read(text), text).toEqual(door);
+    }
+    expect(formatHeld({ kind: "door", name: "portal>gateway" })).toBe("door:portal>gateway");
+    expect(formatHeld({ kind: "door", name: "gateway?contract.GET /x" })).toBe("door:gateway?contract.GET /x");
+    // A system ending with `-` followed by `>` escapes `->` as `-%3E` and reads back unchanged.
+    expect(formatHeld({ kind: "door", name: "a->b" })).toBe("door:a-%3Eb");
+    expect(readHeld("door:a-%3Eb")).toEqual({ kind: "door", name: "a->b" });
+    // Even written unescaped without spaces around `->`, it is not a reference arrow.
+    expect(readHeld("door:a->b")).toEqual({ kind: "door", name: "a->b" });
+  });
+
+  it("tells addresses and references apart without ambiguity in formatHeld and parseHeld", () => {
+    const items: Held[] = [
+      { kind: "file", path: "notes/a -> b.md" },
+      { kind: "folder", path: "src/a -> b" },
+      { kind: "folder", path: "" },
+      { kind: "row", path: "src/ops.cpp", row: "Matrix.operator->" },
+      { kind: "internals", path: "notes/a -> b.md" },
+      { kind: "system", name: "a-" },
+      { from: { kind: "system", name: "portal" }, to: { kind: "door", name: "gateway.POST api/payments" }, kind: "contract" },
+      { from: { kind: "system", name: "a-" }, to: { kind: "door", name: "b.net.tcp://host:8731/x" }, kind: "declared", label: "depends on over IPsec tunnel" },
+      { from: { kind: "region", name: "CLOUD" }, to: { kind: "region", name: "ON-PREM" }, kind: "declared", label: "over VPN" },
+      { from: { kind: "file", path: "a.ts" }, to: { kind: "file", path: "b.ts" } }
+    ];
+    for (const item of items) {
+      const text = formatHeld(item);
+      const back = readHeld(text);
+      expect(back, text).toEqual(item);
+      expect(isReference(back)).toBe(isReference(item));
+    }
+    expect(parseHeld("").ok).toBe(false);
+    expect(parseHeld("a.ts -> ../escape.ts").ok).toBe(false);
+    expect(parseHeld("a.ts -> b.ts -> NotValid").ok).toBe(false);
+    expect(parseHeld("a.ts -> b.ts\n").ok).toBe(false);
+  });
+});
+
+describe("naming and resolving a scanned reference", () => {
+  type FileWithEdges = { codePath: string; symbols: GraphSymbol[]; edges: ReferenceEdge[] };
+  const makeGround = (entries: Record<string, FileWithEdges>): ReferenceGround<GraphSymbol, ReferenceEdge> => ({
+    files: Object.assign(Object.create(null) as Record<string, FileWithEdges>, entries)
+  });
+
+  const itemType = row("Item", "type", { slug: "symbol-item" });
+  const getInt = row("Get (method overload 1)", "method", { owner: "Store", reducedParameters: "(int)", slug: "symbol-get-1" });
+  const getStr = row("Get (method overload 2)", "method", { owner: "Store", reducedParameters: "(string)", slug: "symbol-get-2" });
+  const dup1 = row("Run (function overload 1)", "function", { slug: "symbol-run-1" });
+  const dup2 = row("Run (function overload 2)", "function", { slug: "symbol-run-2" });
+
+  const eImport: ReferenceEdge = { kind: "import", label: "Item", to: "src/types.ts" };
+  const eImportAlt: ReferenceEdge = { kind: "import", label: "Other", to: "src/types.ts" };
+  const eReturn: ReferenceEdge = { kind: "returns", label: "Item", to: "src/types.ts", from: "symbol-get-1", toSymbol: "symbol-item" };
+  const eParamA: ReferenceEdge = { kind: "parameter", label: "Item", parameter: "first", to: "src/types.ts", from: "symbol-get-1", toSymbol: "symbol-item" };
+  const eParamB: ReferenceEdge = { kind: "parameter", label: "Item", parameter: "second", to: "src/types.ts", from: "symbol-get-1", toSymbol: "symbol-item" };
+  const eUniqueRow: ReferenceEdge = { kind: "returns", label: "Item", to: "src/types.ts", from: "symbol-get-2", toSymbol: "symbol-item" };
+  const eIdentical1: ReferenceEdge = { kind: "import", label: "Same", to: "src/dup.ts" };
+  const eIdentical2: ReferenceEdge = { kind: "import", label: "Same", to: "src/dup.ts" };
+  const eGroupOne: ReferenceEdge = { kind: "returns", label: "Item", to: "src/types.ts", from: "symbol-run-1", toSymbol: "symbol-item" };
+  const eGroupTwo: ReferenceEdge = { kind: "returns", label: "Item", to: "src/types.ts", from: "symbol-run-2", toSymbol: "symbol-item" };
+
+  const ground = makeGround({
+    "src/store.ts": {
+      codePath: "src/store.ts",
+      symbols: [getInt, getStr, dup1, dup2],
+      edges: [eImport, eImportAlt, eReturn, eParamA, eParamB, eUniqueRow, eIdentical1, eIdentical2, eGroupOne]
+    },
+    "src/types.ts": { codePath: "src/types.ts", symbols: [itemType], edges: [] },
+    "src/dup.ts": { codePath: "src/dup.ts", symbols: [], edges: [] }
+  });
+
+  it("writes each scanned reference no longer than needed and round-trips through formatHeld / parseHeld / resolveReference", () => {
+    // Unique edge between two ends: bare `from -> to`, no kind or label.
+    const unique = referenceOf(ground, "src/store.ts", eUniqueRow)!;
+    expect(formatHeld(unique)).toBe("src/store.ts#Get(string) -> src/types.ts#Item");
+    expect(resolveReference(ground, unique, "link")).toEqual({ outcome: "one", from: "src/store.ts", edge: eUniqueRow });
+
+    // Several kinds between the same two ends: kind is added, label only where the same kind repeats.
+    const ret = referenceOf(ground, "src/store.ts", eReturn)!;
+    expect(formatHeld(ret)).toBe("src/store.ts#Get(int) -> src/types.ts#Item -> returns");
+    expect(resolveReference(ground, ret, "link")).toEqual({ outcome: "one", from: "src/store.ts", edge: eReturn });
+
+    const paramA = referenceOf(ground, "src/store.ts", eParamA)!;
+    const paramB = referenceOf(ground, "src/store.ts", eParamB)!;
+    expect(formatHeld(paramA)).toBe("src/store.ts#Get(int) -> src/types.ts#Item -> parameter first");
+    expect(formatHeld(paramB)).toBe("src/store.ts#Get(int) -> src/types.ts#Item -> parameter second");
+    expect(resolveReference(ground, paramA, "link")).toEqual({ outcome: "one", from: "src/store.ts", edge: eParamA });
+    expect(resolveReference(ground, paramB, "link")).toEqual({ outcome: "one", from: "src/store.ts", edge: eParamB });
+
+    // File-level references never write `internals:` on output; label distinguishes two imports.
+    const imp1 = referenceOf(ground, "src/store.ts", eImport)!;
+    const imp2 = referenceOf(ground, "src/store.ts", eImportAlt)!;
+    expect(formatHeld(imp1)).toBe("src/store.ts -> src/types.ts -> import Item");
+    expect(formatHeld(imp2)).toBe("src/store.ts -> src/types.ts -> import Other");
+    expect(resolveReference(ground, imp1, "link")).toEqual({ outcome: "one", from: "src/store.ts", edge: eImport });
+    expect(resolveReference(ground, imp2, "link")).toEqual({ outcome: "one", from: "src/store.ts", edge: eImportAlt });
+
+    // Full text round-trip for every uniquely addressable edge.
+    for (const edge of [eImport, eImportAlt, eReturn, eParamA, eParamB, eUniqueRow, eGroupOne]) {
+      const ref = referenceOf(ground, "src/store.ts", edge)!;
+      const parsed = parseHeld(formatHeld(ref));
+      expect(parsed.ok && isReference(parsed.value)).toBe(true);
+      if (parsed.ok && isReference(parsed.value)) {
+        expect(resolveReference(ground, parsed.value, "link")).toEqual({ outcome: "one", from: "src/store.ts", edge });
+      }
+    }
+  });
+
+  it("answers several when the scan cannot tell references apart or a spelling names a group", () => {
+    // Identical edges share the bare text and resolve to both candidates.
+    const dup = referenceOf(ground, "src/store.ts", eIdentical1)!;
+    expect(formatHeld(dup)).toBe("src/store.ts -> src/dup.ts");
+    expect(resolveReference(ground, dup, "link")).toEqual({
+      outcome: "several",
+      candidates: [{ from: "src/store.ts", edge: eIdentical1 }, { from: "src/store.ts", edge: eIdentical2 }]
+    });
+
+    // Omitting the label on a parameter reference offers both parameter edges.
+    const bothParams = parseReference("src/store.ts#Get(int) -> src/types.ts#Item -> parameter");
+    expect(bothParams.ok && resolveReference(ground, bothParams.value, "link")).toEqual({
+      outcome: "several",
+      candidates: [{ from: "src/store.ts", edge: eParamA }, { from: "src/store.ts", edge: eParamB }]
+    });
+
+    // A row with no address of its own uses its group's bare name; when only one row in the group has the edge it resolves to one.
+    const fromGroup = referenceOf(ground, "src/store.ts", eGroupOne)!;
+    expect(formatHeld(fromGroup)).toBe("src/store.ts#Run -> src/types.ts#Item");
+    expect(resolveReference(ground, fromGroup, "link")).toEqual({ outcome: "one", from: "src/store.ts", edge: eGroupOne });
+
+    // When both rows in the group carry the edge, resolving the bare group name offers both.
+    const bothRowsGround = makeGround({
+      "src/store.ts": { codePath: "src/store.ts", symbols: [dup1, dup2], edges: [eGroupOne, eGroupTwo] },
+      "src/types.ts": { codePath: "src/types.ts", symbols: [itemType], edges: [] }
+    });
+    expect(resolveReference(bothRowsGround, fromGroup, "link")).toEqual({
+      outcome: "several",
+      candidates: [{ from: "src/store.ts", edge: eGroupOne }, { from: "src/store.ts", edge: eGroupTwo }]
+    });
+  });
+
+  it("accepts internals: as the near end, honors typed vs link strictness, and rejects non-scan ends safely", () => {
+    // `internals:` on the near end matches edges that start at no named row, never on the far end.
+    const fromInternals = parseReference("internals:src/store.ts -> src/types.ts -> import Item");
+    expect(fromInternals.ok && resolveReference(ground, fromInternals.value, "link")).toEqual({ outcome: "one", from: "src/store.ts", edge: eImport });
+    const toInternals = parseReference("src/store.ts -> internals:src/types.ts");
+    expect(toInternals.ok && resolveReference(ground, toInternals.value, "link")).toEqual({ outcome: "not in this scan" });
+
+    // Typed asking accepts headings and anchors; link asking refuses them.
+    const byHeading = parseReference("src/store.ts#Get (method overload 2) -> src/types.ts#symbol-item");
+    expect(byHeading.ok && resolveReference(ground, byHeading.value, "typed")).toEqual({ outcome: "one", from: "src/store.ts", edge: eUniqueRow });
+    expect(byHeading.ok && resolveReference(ground, byHeading.value, "link")).toEqual({ outcome: "not in this scan" });
+
+    // Board, folder, missing file, and prototype-key ends are not in this scan.
+    for (const text of [
+      "system:portal -> door:gateway.POST api/payments -> contract",
+      "src/ -> src/types.ts",
+      "src/missing.ts -> src/types.ts",
+      "constructor -> src/types.ts",
+      "src/store.ts -> src/types.ts -> extends"
+    ]) {
+      const parsed = parseReference(text);
+      expect(parsed.ok && resolveReference(ground, parsed.value, "link"), text).toEqual({ outcome: "not in this scan" });
+    }
+    expect(referenceOf(ground, "src/missing.ts", eImport)).toBeUndefined();
+    expect(referenceOf(ground, "constructor", eImport)).toBeUndefined();
+    expect(referenceOf(ground, "src/store.ts", { kind: "import", label: "x", to: "src/missing.ts" })).toBeUndefined();
+    expect(referenceOf(ground, "src/store.ts", { kind: "import", label: "x" })).toBeUndefined();
+
+    // Even when a ground carries `documents` alongside `files`, resolving a reference on a carried document returns "not in this scan" without throwing.
+    const groundWithDocs = { ...ground, documents: new Set(["board.md"]) };
+    const docFrom = parseReference("board.md -> src/types.ts");
+    const docTo = parseReference("src/store.ts -> board.md");
+    expect(docFrom.ok && resolveReference(groundWithDocs, docFrom.value, "link")).toEqual({ outcome: "not in this scan" });
+    expect(docTo.ok && resolveReference(groundWithDocs, docTo.value, "link")).toEqual({ outcome: "not in this scan" });
   });
 });

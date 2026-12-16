@@ -24,8 +24,9 @@ import {
   type LiveDocumentationConfig
 } from "@live-documentation/engine/config/liveDocumentationConfig";
 import { graphCommunities } from "@live-documentation/engine/live-docs/communities";
+import { scanTagOf } from "@live-documentation/engine/live-docs/estateGraph";
 import type { GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
+import { readLiveDocScan } from "@live-documentation/engine/live-docs/graphFiles";
 import {
   fileGroups,
   getNeighbors,
@@ -40,7 +41,7 @@ import {
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 import { stopsOf } from "@live-documentation/engine/live-docs/stops";
 
-import { endQuietlyWhenThePipeCloses, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
+import { endQuietlyWhenThePipeCloses, getCommandInvocation, isDirectEntry, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
 import {
   emitCommunities,
   emitDualDirectionResult,
@@ -55,12 +56,16 @@ import {
   EXIT_COULD_NOT_ASK,
   EXIT_FILES_ONLY,
   EXIT_FOUND,
-  EXIT_NO_PATH
+  EXIT_NO_PATH,
+  EXIT_VIEW_INCOMPLETE
 } from "./inspect/emit";
 import { emitHeld, readHeld } from "./inspect/held";
 import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, HistoryRefusal, openHistory, resolveStep } from "./inspect/history";
 import { addressText, filesOf, readThing, type Thing } from "./inspect/resolve";
+import { evaluateInspectView, parseViewInput } from "./inspect/view";
 import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
+
+export { EXIT_COULD_NOT_ASK, EXIT_FILES_ONLY, EXIT_FOUND, EXIT_NO_PATH, EXIT_VIEW_INCOMPLETE };
 
 interface ParsedArgs {
   help: boolean;
@@ -86,6 +91,8 @@ interface ParsedArgs {
   held: string[];
   /** Whether `--beyond` lists, with `--held`, the references that join a held thing to a file outside. */
   beyond: boolean;
+  /** Shared Format 4 link, `ld:` view code, plain Explorer address, or `-` to read from standard input. */
+  view?: string;
   direction: Direction;
   /** Whether `--direction` was given, which the history's questions do not take. */
   directionGiven: boolean;
@@ -95,10 +102,36 @@ interface ParsedArgs {
 }
 
 const DEFAULT_MAX_DEPTH = 25;
+const MAX_VIEW_STDIN_BYTES = 1_048_576;
+const KNOWN_INSPECT_FLAGS = new Set([
+  "-h", "--help", "-v", "--version", "--json", "--verbose",
+  "--workspace", "--from-stored-form", "--config", "--root",
+  "--from", "--to", "--words", "--reachable", "--groups",
+  "--communities", "--stops", "--held", "--beyond", "--view",
+  "--direction", "--at", "--between", "--max-depth"
+]);
 
-async function main(): Promise<void> {
+async function readViewFromStdin(): Promise<{ ok: true; text: string } | { ok: false; line: string }> {
+  if (process.stdin.isTTY) {
+    throw new UsageError("--view takes a link, a ld: view code, or - to read from standard input.");
+  }
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of process.stdin) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk), "utf8");
+    total += buf.byteLength;
+    if (total > MAX_VIEW_STDIN_BYTES) {
+      return { ok: false, line: "This link is too large to read." };
+    }
+    chunks.push(buf);
+  }
+  return { ok: true, text: Buffer.concat(chunks).toString("utf8") };
+}
+
+/** Runs the `inspect` CLI with explicit argument tokens (used by both `bin.ts` and direct script execution). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
   endQuietlyWhenThePipeCloses();
-  const args = parseArgs(process.argv.slice(2));
+  const args = parseArgs(argv);
 
   if (args.help) {
     console.log(usage());
@@ -116,6 +149,16 @@ async function main(): Promise<void> {
 
   if (args.fromStoredForm !== undefined && args.root !== undefined) {
     throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
+  }
+
+  if (args.view !== undefined && (
+    args.groups || args.communities || args.stops || args.held.length > 0 || args.beyond
+    || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable
+    || args.at !== undefined || args.between !== undefined || args.words || args.maxDepth !== undefined
+  )) {
+    console.error("--view decodes a shared link or view code against this scan; it takes --json, --workspace, --from-stored-form, --config or --root, and no other query options.");
+    process.exitCode = EXIT_COULD_NOT_ASK;
+    return;
   }
 
   if (args.groups && (args.communities || args.stops || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined)) {
@@ -154,18 +197,45 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities && !args.stops && args.held.length === 0) {
-    console.error("--from is required, unless --reachable asks what the entry points reach, --held what joins the things it names, --stops where reading stopped, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
+  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities && !args.stops && args.held.length === 0 && args.view === undefined) {
+    console.error("--from is required, unless --reachable asks what the entry points reach, --held what joins the things it names, --view inspects a shared link, --stops where reading stopped, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
     process.exit(1);
     return;
+  }
+
+  let viewRawInput: string | undefined;
+  let parsedViewAskWhen: string | undefined;
+  if (args.view !== undefined) {
+    if (args.view === "-") {
+      const piped = await readViewFromStdin();
+      if (!piped.ok) {
+        console.error(piped.line);
+        process.exitCode = EXIT_COULD_NOT_ASK;
+        return;
+      }
+      viewRawInput = piped.text;
+    } else {
+      viewRawInput = args.view;
+    }
+    // Fail fast on Format 3, decompression bombs, or non-links with strictly one line on stderr and empty stdout.
+    const checked = parseViewInput(viewRawInput);
+    if (!checked.ok) {
+      console.error(checked.line);
+      process.exitCode = EXIT_COULD_NOT_ASK;
+      return;
+    }
+    parsedViewAskWhen = checked.payload.ask.when;
   }
 
   let workspaceRoot: string;
   let configInput: LiveDocumentationConfig;
   let graph: LiveDocGraph;
+  let scanHash: string | undefined;
 
   if (args.fromStoredForm !== undefined) {
-    ({ graph } = await readStoredFormGraph(args.fromStoredForm));
+    const loaded = await readStoredFormGraph(args.fromStoredForm);
+    graph = loaded.graph;
+    scanHash = scanTagOf([{ folder: "", name: loaded.scan.name }]);
     ({ workspaceRoot, config: configInput } = await configForStoredForm(graph, {
       workspace: args.workspace,
       configPath: args.configPath
@@ -194,7 +264,7 @@ async function main(): Promise<void> {
       return;
     }
 
-    graph = await readLiveDocGraph({ workspaceRoot, config: configInput });
+    ({ graph, scanHash } = await readLiveDocScan({ workspaceRoot, config: configInput }));
   }
   // The emitters look a typed path up in `graph.files` directly, which is safe only while the table holds no key but
   // its files' paths, as the derived graph's does (`graphFilesByPath`, 2026-11-22): a plain object's `constructor` or
@@ -206,6 +276,35 @@ async function main(): Promise<void> {
   if (Object.keys(graph.files).length === 0) {
     console.error(args.fromStoredForm !== undefined ? "The stored form holds no files." : "No Live Docs found. Generate Live Documentation before running inspect.");
     process.exit(1);
+    return;
+  }
+
+  if (viewRawInput !== undefined) {
+    let commits: readonly string[] | undefined;
+    if (parsedViewAskWhen !== undefined && args.fromStoredForm === undefined) {
+      try {
+        const opened = await openHistory(workspaceRoot, configInput);
+        try {
+          commits = opened.reader.commits.map((commit) => commit.id);
+        } finally {
+          await opened.close();
+        }
+      } catch (error) {
+        if (error instanceof HistoryRefusal) {
+          commits = [];
+        } else {
+          throw error;
+        }
+      }
+    }
+    const result = evaluateInspectView(viewRawInput, graph, {
+      scanHash,
+      commits,
+      json: args.json
+    });
+    if (result.stderr) console.error(result.stderr);
+    if (result.stdout) console.log(result.stdout);
+    process.exitCode = result.exitCode;
     return;
   }
 
@@ -442,14 +541,7 @@ async function answerFromHistory(args: ParsedArgs, workspaceRoot: string, config
         const hash = given.indexOf("#");
         return hash === -1 ? { codePath: codePathOf(given, config) } : { codePath: codePathOf(given.slice(0, hash), config), row: given.slice(hash + 1) };
       };
-      await emitLinksAt(reader, step, end(args.from), end(args.to), args.json, async () => {
-        // Today's scan, where the workspace has one: asked only when the commit's own rows do not spell an address.
-        try {
-          return await readLiveDocGraph({ workspaceRoot, config });
-        } catch {
-          return undefined;
-        }
-      });
+      await emitLinksAt(reader, step, end(args.from), end(args.to), args.json);
       return;
     }
     if (args.from !== undefined) {
@@ -569,6 +661,17 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
+      case "--view": {
+        const next = argv[index + 1];
+        if (next === undefined || next === "-" || KNOWN_INSPECT_FLAGS.has(next)) {
+          parsed.view = "-";
+          if (next === "-") index += 1;
+        } else {
+          parsed.view = argv[++index];
+        }
+        break;
+      }
+
       case "--direction": {
         const value = optionValue(argv, ++index, current).toLowerCase();
         if (value !== "outbound" && value !== "inbound" && value !== "both") {
@@ -609,7 +712,8 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function usage(): string {
-  return `Usage: npm run live-documentation:inspect -- [options]\n\n` +
+  const cmd = getCommandInvocation() ?? "npm run live-documentation:inspect --";
+  return `Usage: ${cmd} [options]\n\n` +
     `Options:\n` +
     `  --from <path>            Starting file or directory.\n` +
     `                           Use path#Symbol for a named path to --to. Where several symbols of a file share\n` +
@@ -633,6 +737,12 @@ function usage(): string {
     `                           references that name no symbol, each printed as the file. With --json:\n` +
     `                           { kind: "held", held, files, among, beyond, notRead }.\n` +
     `  --beyond                 With --held, list the references to and from other files instead of counting them.\n` +
+    `  --view [link|-]          Decode a Format 4 link, ld: view code, or plain Explorer address against this scan\n` +
+    `                           (omit value or pass - to read from standard input). Exit 0 when every asked name\n` +
+    `                           resolves uniquely (scan mismatch writes a calm note to stderr; retired settings are\n` +
+    `                           listed as skipped), 5 when decoded with missing or ambiguous names, 1 on refusal.\n` +
+    `                           With --json: { kind: "view", format: 4, scan, currentScan, scanMatches, summary,\n` +
+    `                           state, resolved, notFound, ambiguous, droppedSettings }.\n` +
     `  --reachable              List every file a path reaches from --from, nearest first, with its hops.\n` +
     `                           Without --from: the entry points, what they reach, what nothing reaches,\n` +
     `                           what only a test reaches, and the names the docs say were left unlinked,\n` +
@@ -690,4 +800,6 @@ function usage(): string {
     `  npm run live-documentation:inspect -- --between cad63bdd d23a6f90 --json\n`;
 }
 
-runCommand("live-documentation:inspect", main);
+if (isDirectEntry("inspect.ts")) {
+  runCommand("live-documentation:inspect", () => run());
+}

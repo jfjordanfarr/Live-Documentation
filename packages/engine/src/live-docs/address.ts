@@ -1,7 +1,9 @@
 /**
  * The one spelling of a thing a person can hold: a file, a folder, a row of a file, or a thing a World Map board
  * names. The same text is copied from a map, typed at the command line, written in a board and kept in a link, and
- * {@link resolveAddress} is the one place that says what an address means in a scan.
+ * {@link resolveAddress} is the one place that says what an address means in a scan. A reference between two of them
+ * is written with an arrow, and {@link resolveReference} says which scanned reference such a text means; an address
+ * or a reference is what a person holds ({@link Held}).
  *
  * ```text
  * Gateway/Controllers/PaymentsController.cs          a file
@@ -29,7 +31,7 @@
  *
  * @module address
  */
-import type { GraphSymbol } from "@live-documentation/stored-form";
+import type { GraphEdge, GraphSymbol } from "@live-documentation/stored-form";
 
 import { symbolName } from "./document";
 
@@ -234,6 +236,37 @@ export function parseReference(text: string): Parsed<Reference> {
 }
 
 // ============================================================================
+// A held thing
+// ============================================================================
+
+/**
+ * What a person keeps, and what a link names: an address, or a reference between two. A road of a board is a
+ * reference between two of the board's things, so it is held as one and needs no word of its own.
+ */
+export type Held = Address | Reference;
+
+/** Whether a held thing is a reference. An address has a kind and no ends. */
+export function isReference(held: Held): held is Reference {
+  return "from" in held;
+}
+
+/**
+ * Writes a held thing as its one text. Two held things are the same thing exactly when their texts are the same, so
+ * the text is also how a list of them tells one from another.
+ */
+export function formatHeld(held: Held): string {
+  return isReference(held) ? formatReference(held) : formatAddress(held);
+}
+
+/**
+ * Reads a held thing from its text. A text that holds the arrow is a reference, and any other is an address: no
+ * address holds the arrow ({@link formatAddress} writes one as `-%3E`), so the two cannot be taken for each other.
+ */
+export function parseHeld(text: string): Parsed<Held> {
+  return text.includes(ARROW) ? parseReference(text) : parseAddress(text);
+}
+
+// ============================================================================
 // Reduced parameters
 // ============================================================================
 
@@ -420,11 +453,21 @@ export interface AddressGround<R extends AddressRow = GraphSymbol> {
   paths?: ReadonlySet<string>;
   /** The names a board gives, by kind, where there is a board. */
   board?: Partial<Record<BoardKind, ReadonlySet<string>>>;
+  /**
+   * The paths of documents a copy carries beside its scan and the scan does not hold: a board's own file, a linked
+   * Markdown file the scan left out. Asked only for a path that is no file of the scan.
+   */
+  documents?: ReadonlySet<string>;
 }
 
-/** One thing an address resolved to. A row carries its file and the address that names it alone, where it has one. */
+/**
+ * One thing an address resolved to. A row carries its file and the address that names it alone, where it has one. A
+ * document is a carried file the scan does not hold ({@link AddressGround.documents}): it can be opened and read,
+ * and the scan knows no row and no reference of it.
+ */
 export type AddressedThing<R extends AddressRow = GraphSymbol> =
   | { kind: "file"; path: string }
+  | { kind: "document"; path: string }
   | { kind: "folder"; path: string; files: string[] }
   | { kind: "row"; path: string; row: R; address?: Address }
   | { kind: "internals"; path: string }
@@ -433,7 +476,7 @@ export type AddressedThing<R extends AddressRow = GraphSymbol> =
 /**
  * What an address means in a scan. Four outcomes and no others: one thing; several candidates, among which a caller
  * offers a choice and waits; not in this scan; or not known at this precision, for a row or a file's internals asked
- * of a picture that kept only files. Never "the first".
+ * of a picture that kept only files, or of a carried document. Never "the first".
  */
 export type Resolution<R extends AddressRow = GraphSymbol> =
   | { outcome: "one"; thing: AddressedThing<R> }
@@ -459,6 +502,10 @@ const own = (table: object, key: string): boolean => Object.prototype.hasOwnProp
  * that spells no row, so that the address {@link addressOfRow} gives a row always comes back to that row alone,
  * whatever another row's heading or anchor happens to read. For a link no handle is taken ({@link Asking}), and every
  * comparison is exact, with its case.
+ *
+ * A path that is no file of the scan and is a carried document resolves to that document; a row or the internals
+ * asked of one are not known at this precision, since the scan read no row of it. A path that is both is the scan's
+ * file: showing it as a document is a way of reading it, not another thing.
  */
 export function resolveAddress<R extends AddressRow = GraphSymbol>(ground: AddressGround<R>, address: Address, asking: Asking = "typed"): Resolution<R> {
   switch (address.kind) {
@@ -469,6 +516,9 @@ export function resolveAddress<R extends AddressRow = GraphSymbol>(ground: Addre
       if (!file) {
         if (!ground.files && ground.paths?.has(address.path)) {
           return address.kind === "file" ? { outcome: "one", thing: { kind: "file", path: address.path } } : { outcome: "not known at this precision", path: address.path };
+        }
+        if (ground.documents?.has(address.path)) {
+          return address.kind === "file" ? { outcome: "one", thing: { kind: "document", path: address.path } } : { outcome: "not known at this precision", path: address.path };
         }
         return { outcome: "not in this scan" };
       }
@@ -492,4 +542,130 @@ export function resolveAddress<R extends AddressRow = GraphSymbol>(ground: Addre
     default:
       return ground.board?.[address.kind]?.has(address.name) ? { outcome: "one", thing: { kind: address.kind, name: address.name } } : { outcome: "not in this scan" };
   }
+}
+
+// ============================================================================
+// Resolving a reference
+// ============================================================================
+
+/** A scanned reference as the file that makes it keeps it. A graph's edge is one. */
+export type ReferenceEdge = Pick<GraphEdge, "kind" | "label" | "to" | "toSymbol" | "from" | "parameter">;
+
+/** What a reference is asked of: a scan's files, each with its rows and the references it makes. A graph is one. */
+export interface ReferenceGround<R extends AddressRow = GraphSymbol, E extends ReferenceEdge = GraphEdge> {
+  files: Readonly<Record<string, AddressFile<R> & { edges: readonly E[] }>>;
+}
+
+/**
+ * What a reference's text means in a scan. Three outcomes: one scanned reference, with the file that makes it;
+ * several, among which a caller offers a choice and waits; or not in this scan. Never "the first".
+ */
+export type ReferenceResolution<E extends ReferenceEdge = GraphEdge> =
+  | { outcome: "one"; from: string; edge: E }
+  | { outcome: "several"; candidates: Array<{ from: string; edge: E }> }
+  | { outcome: "not in this scan" };
+
+const anchorsOfFile = new WeakMap<object, ReadonlyMap<string, AddressRow | null>>();
+
+/**
+ * The row of a file a reference names by its anchor, or undefined where it names none: no anchor, an anchor no row of
+ * this scan has, or one two rows share, which names neither.
+ */
+function rowAt<R extends AddressRow>(file: Pick<AddressFile<R>, "symbols">, anchor: string | undefined): R | undefined {
+  if (anchor === undefined) return undefined;
+  let anchors = anchorsOfFile.get(file);
+  if (!anchors) {
+    const made = new Map<string, AddressRow | null>();
+    for (const row of file.symbols) if (row.slug !== undefined) made.set(row.slug, made.has(row.slug) ? null : row);
+    anchors = made;
+    anchorsOfFile.set(file, anchors);
+  }
+  return (anchors.get(anchor) ?? undefined) as R | undefined;
+}
+
+/** How one end of a reference is written: its row's address, the bare name of a group no row of which has one, or the file. */
+function endAddress<R extends AddressRow>(file: AddressFile<R>, row: R | undefined): Address {
+  if (!row) return { kind: "file", path: file.codePath };
+  return addressOfRow(file, row) ?? { kind: "row", path: file.codePath, row: symbolName(row) };
+}
+
+/** The two ends of a scanned reference as addresses, or undefined for a reference that lands on no file of the scan. */
+function endsOf<R extends AddressRow, E extends ReferenceEdge>(ground: ReferenceGround<R, E>, file: AddressFile<R>, edge: E): { from: Address; to: Address } | undefined {
+  const target = edge.to !== undefined && own(ground.files, edge.to) ? ground.files[edge.to] : undefined;
+  if (!target) return undefined;
+  return { from: endAddress(file, rowAt(file, edge.from)), to: endAddress(target, rowAt(target, edge.toSymbol)) };
+}
+
+/** What tells two references of one kind between the same two ends apart: a parameter's name, or else the name as written. */
+function labelOf(edge: ReferenceEdge): string {
+  return edge.kind === "parameter" && edge.parameter !== undefined ? edge.parameter : edge.label;
+}
+
+/**
+ * The text that names one scanned reference, no longer than it needs to be; undefined for a reference that lands on
+ * no file of the scan, which two addresses cannot name.
+ *
+ * Each end is the address of the row the reference names there, or the file where it names none; it is never written
+ * `internals:`. Where another reference of the same file joins the same two ends, the kind is added (`-> parameter`);
+ * where one of that kind does too, the label: the parameter's name for a `parameter` reference, otherwise the name as
+ * written. References the scan itself cannot tell apart share one text, and {@link resolveReference} answers
+ * "several" for it.
+ *
+ * @param from - The path of the file that makes the reference.
+ * @param edge - The reference, as that file keeps it.
+ */
+export function referenceOf<R extends AddressRow, E extends ReferenceEdge>(ground: ReferenceGround<R, E>, from: string, edge: E): Reference | undefined {
+  const file = own(ground.files, from) ? ground.files[from] : undefined;
+  const ends = file && endsOf(ground, file, edge);
+  if (!file || !ends) return undefined;
+  const text = `${formatAddress(ends.from)}${ARROW}${formatAddress(ends.to)}`;
+  const beside = file.edges.filter((other) => {
+    const others = endsOf(ground, file, other);
+    return others !== undefined && `${formatAddress(others.from)}${ARROW}${formatAddress(others.to)}` === text;
+  });
+  const label = labelOf(edge);
+  const needsLabel = label !== "" && beside.some((other) => other.kind === edge.kind && labelOf(other) !== label);
+  const needsKind = needsLabel || beside.some((other) => other.kind !== edge.kind);
+  return { ...ends, ...(needsKind ? { kind: edge.kind } : {}), ...(needsLabel ? { label } : {}) };
+}
+
+/**
+ * One end of a reference's text as the rows it may name: none for a file ("the reference names no row there"), one
+ * row, or every row of a spelling that names several. Undefined for an end that is not in this scan.
+ */
+function endRows<R extends AddressRow, E extends ReferenceEdge>(ground: ReferenceGround<R, E>, end: Address, asking: Asking, starts: boolean): { path: string; rows?: readonly R[] } | undefined {
+  // Where a reference starts at no row it starts in the file's internals, so that word is taken for the near end too.
+  if (end.kind !== "file" && end.kind !== "row" && !(starts && end.kind === "internals")) return undefined;
+  // A carried document is not a scanned file and carries no scanned references.
+  if (!own(ground.files, end.path)) return undefined;
+  const resolved = resolveAddress<R>(ground, end, asking);
+  const things = resolved.outcome === "one" ? [resolved.thing] : resolved.outcome === "several" ? resolved.candidates : [];
+  if (things.length === 0) return undefined;
+  if (end.kind !== "row") return { path: end.path };
+  return { path: end.path, rows: things.flatMap((thing) => (thing.kind === "row" ? [thing.row] : [])) };
+}
+
+/**
+ * Resolves a reference's text against a scan: the references the `from` file makes to the `to` file whose ends are
+ * the ones written, of the kind and with the label where those are written.
+ *
+ * Each end is resolved by {@link resolveAddress} under the same asking. A file as an end means the reference names no
+ * row there; a row's spelling that names several rows stands for all of them. An end that is a folder or a thing of a
+ * board is not in this scan: a board's roads are the board's to resolve.
+ */
+export function resolveReference<R extends AddressRow = GraphSymbol, E extends ReferenceEdge = GraphEdge>(ground: ReferenceGround<R, E>, reference: Reference, asking: Asking = "typed"): ReferenceResolution<E> {
+  const from = endRows(ground, reference.from, asking, true);
+  const to = endRows(ground, reference.to, asking, false);
+  if (!from || !to) return { outcome: "not in this scan" };
+  const file = ground.files[from.path];
+  const target = ground.files[to.path];
+  const names = (rows: readonly R[] | undefined, row: R | undefined): boolean => (rows === undefined ? row === undefined : row !== undefined && rows.includes(row));
+  const found = file.edges.filter((edge) =>
+    edge.to === to.path
+    && (reference.kind === undefined || edge.kind === reference.kind)
+    && (reference.label === undefined || labelOf(edge) === reference.label)
+    && names(from.rows, rowAt(file, edge.from))
+    && names(to.rows, rowAt(target, edge.toSymbol)));
+  if (found.length === 0) return { outcome: "not in this scan" };
+  return found.length === 1 ? { outcome: "one", from: from.path, edge: found[0] } : { outcome: "several", candidates: found.map((edge) => ({ from: from.path, edge })) };
 }

@@ -27,6 +27,9 @@
   "engines": {
     "node": ">=26.0.0"
   },
+  "bin": {
+    "live-documentation": "./dist/cli/live-documentation.cjs"
+  },
   "workspaces": [
     "packages/engine",
     "packages/generator",
@@ -34,7 +37,7 @@
     "packages/stored-form"
   ],
   "scripts": {
-    "build": "npm run build -w packages/stored-form && npm run build -w packages/engine && npm run build -w packages/generator && npm run build -w packages/explorer",
+    "build": "npm run build -w packages/stored-form && npm run build -w packages/engine && npm run build -w packages/generator && npm run build -w packages/explorer && node scripts/build-cli.mjs",
     "lint": "eslint .",
     "test:unit": "vitest run --project unit --project unit-serial",
     "test:integration": "vitest run --project integration",

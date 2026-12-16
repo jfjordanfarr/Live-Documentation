@@ -155,7 +155,7 @@ describe("Live Docs inspect CLI", () => {
     const run = { codePath: "src/processor.ts", symbol: "run" };
     const record = { codePath: "src/models.ts", symbol: "Record" };
     const entry = { codePath: "src/types.ts", symbol: "Entry" };
-    const pin = ({ codePath: nodeId, symbol }: typeof run) => ({ kind: "pin" as const, pin: { nodeId, symbol } });
+    const pin = ({ codePath, symbol }: typeof run) => ({ kind: "row" as const, path: codePath, row: symbol });
     const ask = (start: typeof run, end: typeof run, ...options: string[]) =>
       runInspectCli(workspace, ["--from", start.codePath + "#" + start.symbol, "--to", end.codePath + "#" + end.symbol, "--json", ...options]);
 

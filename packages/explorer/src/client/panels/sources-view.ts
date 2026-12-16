@@ -15,6 +15,7 @@ import { writeClipboard } from "../copy/clipboard";
 import { formatAgentQuotedData } from "../detailPanel";
 import { requireElement } from "../dom";
 import { escapeHtml } from "../graph-helpers";
+import { writePlainAddress } from "../persistence/plain-address";
 import { activeRootName, displayDirectoryName } from "../root-name";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
 import { createSearchField } from "../search/search-field";
@@ -347,9 +348,7 @@ function renderShape(config: SourcesViewConfig, rootName: string): string {
     : undefined;
   const directories = shape.byDirectory.map(entry => {
     const label = displayDirectoryName(entry.name, rootName);
-    const query = entry.name
-      ? `?view=local&mode=${perspective}&dir=${encodeURIComponent(entry.name)}`
-      : `?view=local&mode=${perspective}&dir=`;
+    const query = writePlainAddress({ folder: entry.name }, perspective === "3d" ? "room" : "cards");
     return `<li>${mapLink(config, "sources-directory", query, label)}<span class="sources-count">${entry.count.toLocaleString()}</span></li>`;
   }).join("");
   const extensions = shape.byExtension.map(entry => `${escapeHtml(entry.name || "no extension")} ${entry.count.toLocaleString()}`).join(", ");
@@ -511,9 +510,9 @@ function renderGroups(config: SourcesViewConfig): string {
   const { facts, webglAvailable = true } = config;
   const { groups, alone } = facts.groups;
   const grouped = facts.shape.files - alone.length;
-  const groupMode = webglAvailable ? "3d" : "2d";
+  const groupPicture = webglAvailable ? "room" : "cards";
   const rows = groups.map(group =>
-    `<li>${mapLink(config, "sources-seed", `?view=local&mode=${groupMode}&node=${encodeURIComponent(group.seed)}`, group.seed)}<span class="sources-count">${plural(group.size, "file")}</span></li>`).join("");
+    `<li>${mapLink(config, "sources-seed", writePlainAddress({ file: group.seed }, groupPicture), group.seed)}<span class="sources-count">${plural(group.size, "file")}</span></li>`).join("");
   const lone = alone.length
     ? `
       <details class="sources-group" data-list="alone">

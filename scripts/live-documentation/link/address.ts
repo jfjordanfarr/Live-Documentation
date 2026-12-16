@@ -1,51 +1,61 @@
 /**
- * What the link command makes: the Explorer's address for a Local Map view, from the pins, the opened directories,
- * the subject, the perspective, the layout (Structure or Flow), the path's destination and the Display switches a
- * command line names. The address is written by the page's own writer (`compressSnapshot`), and the state it encodes
- * is read back by the page's own reader (`decompressSnapshot`), so that what the command says a link opens is what the
- * page reads from it; nothing of the address's form is kept here. A name the Live Docs do not hold, a symbol its file
- * does not expose and flags that contradict each other are refused, each in one line that says what to do instead,
- * since the page drops an unknown name without a word and a link must not open on nothing.
+ * What the link command makes: a Format 4 Explorer address for a Local Map view, from the pins, opened directories,
+ * subject, perspective, layout (Structure or Flow), path destination, and Display switches a command line names.
+ *
+ * The address is written by the page's own writer (`packLink`), and the state it encodes is read back by the page's
+ * own reader (`readLinkText`), so what the command says a link opens is the exact Format 4 payload the page reads.
+ * A name the scan does not hold, an ambiguous or absent symbol, and flags that contradict each other are refused in
+ * one line explaining what to do instead.
  *
  * @module
  */
 import type { LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { addressOfRow, formatAddress, type Address } from "@live-documentation/engine/live-docs/address";
+import { symbolName } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { routeBetween, under, type WalkEnd } from "@live-documentation/engine/live-docs/pathfind";
 
 import { layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
-import { getDefaultFilters, getDefaultTuning } from "../../../packages/explorer/src/client/persistence/local-storage";
+import {
+  FILE_KINDS,
+  packLink,
+  readLinkText,
+  type Arrangement,
+  type FileKind,
+  type Format4Payload,
+  type LinkAsk,
+  type LinkLook,
+  type LinkStart
+} from "../../../packages/explorer/src/client/persistence/link-format";
+import { getDefaultTuning } from "../../../packages/explorer/src/client/persistence/local-storage";
 import { encodeViewCode, extractCompressedFromInput } from "../../../packages/explorer/src/client/persistence/view-code";
-import type { DirectoryLayout, PathDestination, SpatialLayout } from "../../../packages/explorer/src/client/types";
+import { defaultShowConnections, type ConnectionSurface, type SpatialLayout } from "../../../packages/explorer/src/client/types";
 import type { StoredExpansionLevel } from "../../../packages/explorer/src/client/views/localView/unconnected-symbols";
-import { INTERNAL_SYMBOL } from "../../../packages/explorer/src/client/views/pin-state";
-import { retainedItems, retainedKey, type RetainedItem } from "../../../packages/explorer/src/client/views/retained-state";
 import { optionValue, UsageError } from "../cli";
-import { addressText, readThing, type Thing } from "../inspect/resolve";
+import { addressOf as thingAddress, addressText, readThing, type Thing } from "../inspect/resolve";
 
 /** A Display switch's state as typed: `shown` or `hidden`. */
 type Shown = boolean;
 
-/** What a command line asks the link to show, as typed, before anything is looked up in the docs. */
+/** What a command line asks the link to show, as typed, before anything is looked up in the scan. */
 export interface LinkRequest {
-  /** The pins (`--pin`, a file or `file#Symbol`) and the opened directories (`--open`), in the order given: the last is the newest. */
+  /** The pins (`--pin`, a file, `file#Symbol`, or `internals:file`) and opened directories (`--open`), oldest first. */
   retained: ReadonlyArray<{ kind: "pin" | "open"; typed: string }>;
-  /** The map's subject; the newest pinned file when not given. */
+  /** The map's subject; defaults to the newest pinned file when not given. */
   subject?: string;
   /** Whether the 3D Local Map is asked for; the 2D map otherwise, as a fresh page opens. */
   threeD: boolean;
   /** The layout (Structure or Flow), applicable in both 2D and 3D. */
   layout?: SpatialLayout;
-  /** Let the recipient use their saved layout settings in that layout. */
+  /** Let the recipient use their saved layout settings for this visit. */
   withoutTuning?: true;
   /** Directories whose 3D bubbles are popped open (`--pop`), in the Flow layout. */
   popped?: readonly string[];
   /** Include indirect neighbours of the selection in 3D Flow. */
   connectedGroup?: true;
-  /** Directories whose files joined to the pins are shown, not the whole directory (`--open-connected`, the hub trial). */
+  /** Directories whose files joined to the pins are shown (`--open-connected`). */
   openConnected?: readonly string[];
-  /** The end of a path from the newest pin or opened directory: a file, `file#Symbol` or a directory. */
+  /** The end of a path from the newest pin or opened directory: a file, `file#Symbol`, or a directory. */
   to?: string;
   /** A position in the path report, counting its start as 1. */
   step?: number;
@@ -57,7 +67,7 @@ export interface LinkRequest {
   display: { code?: Shown; tests?: Shown; assets?: Shown; docs?: Shown; unsupported?: Shown };
 }
 
-/** The command line, parsed: the request, where the docs are, and how to print. */
+/** The command line, parsed: the request, where the scan is, and how to print. */
 export interface LinkArgs extends LinkRequest {
   help: boolean;
   version: boolean;
@@ -68,7 +78,7 @@ export interface LinkArgs extends LinkRequest {
   root?: string;
   /** The address the query or fragment follows, as `http://localhost:8766` or `file:///tmp/share.html`; none prints the path and query alone. */
   base?: string;
-  /** Print a standalone `ld:...` view code (for offline files, SharePoint, or pasting into the Explorer search bar) instead of a URL. */
+  /** Print a standalone `ld:...` view code instead of a URL. */
   viewCode?: boolean;
 }
 
@@ -79,6 +89,8 @@ const SWITCHES = {
   "--docs": "docs",
   "--unsupported": "unsupported"
 } as const;
+
+const SCAN_TAG = /^[0-9a-f]{8}$/u;
 
 /** Parses the command line, refusing an option it does not know and a value an option does not take, in one line. */
 export function parseLinkArgs(argv: readonly string[]): LinkArgs {
@@ -181,10 +193,16 @@ function once<T>(previous: T | undefined, flag: string, value: T): T {
 }
 
 /**
- * The page's state for the view asked: what the page will read from the link, checked against the docs. Throws a
- * {@link UsageError} for anything the page would drop, draw otherwise or could not show.
+ * Builds the Format 4 payload for the view asked, verified against the scan. Throws a {@link UsageError} for anything
+ * the page would drop, draw otherwise, or could not show.
  */
-export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): UrlStateSnapshot {
+export function payloadOf(
+  request: LinkRequest,
+  graph: LiveDocGraph,
+  workspaceRoot: string,
+  config: LiveDocumentationConfig,
+  scanHash?: string
+): Omit<Format4Payload, "v"> {
   if (request.to !== undefined && request.retained.length === 0) {
     throw new UsageError("--to names the end of a path from the newest pin; give --pin or --open for its start.");
   }
@@ -203,174 +221,186 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
       throw new UsageError("--pop opens bubbles in the 3D map only; add --3d, or leave it out for the 2D map.");
     }
   }
-  // A 3D link that names no layout opens as a fresh page does, in Structure (2026-12-04).
-  const spatialLayout: SpatialLayout = request.threeD ? (request.layout ?? "structure") : "structure";
-  if (request.threeD && spatialLayout === "structure" && requestedPopped.length > 0) {
+  // A 3D link that names no layout opens as a fresh page does, in Structure.
+  const roomArranged: Arrangement = request.threeD ? (request.layout ?? "structure") : "structure";
+  if (request.threeD && roomArranged === "structure" && requestedPopped.length > 0) {
     throw new UsageError("--pop opens bubbles in the Flow layout only; add --layout flow, or open folders with --open in the Structure layout.");
   }
 
-  const items: RetainedItem[] = [];
-  const keys = new Set<string>();
+  const heldThings: Thing[] = [];
+  const heldAddresses: string[] = [];
+  const seenHeld = new Set<string>();
   for (const { kind, typed } of request.retained) {
-    const item: RetainedItem = kind === "pin"
-      ? { kind: "pin", pin: pinOf(typed, graph, workspaceRoot, config) }
-      : { kind: "directory", directory: directoryOf(typed, graph, workspaceRoot, config) };
-    const key = retainedKey(item);
-    if (keys.has(key)) {
+    const thing = kind === "pin"
+      ? pinThingOf(typed, graph, workspaceRoot, config)
+      : folderThingOf(typed, graph, workspaceRoot, config);
+    const key = addressText(thing);
+    if (seenHeld.has(key)) {
       throw new UsageError(`${typed} is named twice; name it once.`);
     }
-    keys.add(key);
-    items.push(item);
+    seenHeld.add(key);
+    heldThings.push(thing);
+    heldAddresses.push(key);
   }
-  const pins = items.flatMap(item => item.kind === "pin" ? [item.pin] : []);
-  for (const pin of pins) {
-    const narrowed = pins.find(other => other.nodeId === pin.nodeId && other.symbol !== "*");
-    if (pin.symbol === "*" && narrowed) {
-      throw new UsageError(`${pin.nodeId} is pinned whole and by its symbol ${narrowed.symbol}, which the page cannot hold together: give --pin ${pin.nodeId} for the whole file, or --pin ${pin.nodeId}#${narrowed.symbol}.`);
+
+  const pinThings = heldThings.filter((thing): thing is Extract<Thing, { kind: "file" | "row" | "internals" }> => thing.kind !== "folder");
+  for (const pin of pinThings) {
+    if (pin.kind !== "file") continue;
+    const narrowed = pinThings.find(other => other.path === pin.path && other.kind !== "file");
+    if (narrowed) {
+      const narrowedLabel = narrowed.kind === "row" ? (narrowed.address?.kind === "row" ? narrowed.address.row : symbolName(narrowed.row)) : "Internals";
+      throw new UsageError(`${pin.path} is pinned whole and by its symbol ${narrowedLabel}, which the page cannot hold together: give --pin ${pin.path} for the whole file, or --pin ${addressText(narrowed)}.`);
     }
   }
 
   const poppedDirs = new Set<string>();
   for (const typed of requestedPopped) {
-    const dir = directoryOf(typed, graph, workspaceRoot, config);
-    if (poppedDirs.has(dir)) {
+    const folder = folderThingOf(typed, graph, workspaceRoot, config);
+    const key = addressText(folder);
+    if (poppedDirs.has(key)) {
       throw new UsageError(`--pop ${typed} is named twice; name it once.`);
     }
-    poppedDirs.add(dir);
+    poppedDirs.add(key);
   }
-  // Open Connected is the hub trial's second act on a directory, the 2D map's alone.
-  const connectedDirs = new Set<string>();
+
+  const unfoldedDirs = new Set<string>();
   for (const typed of request.openConnected ?? []) {
     if (request.threeD) throw new UsageError("--open-connected shows a directory's connected files in the 2D map only; leave out --3d.");
-    const dir = directoryOf(typed, graph, workspaceRoot, config);
-    if (connectedDirs.has(dir)) throw new UsageError(`--open-connected ${typed} is named twice; name it once.`);
-    connectedDirs.add(dir);
+    const folder = folderThingOf(typed, graph, workspaceRoot, config);
+    const key = addressText(folder);
+    if (unfoldedDirs.has(key)) throw new UsageError(`--open-connected ${typed} is named twice; name it once.`);
+    unfoldedDirs.add(key);
   }
 
-  const subject = request.subject === undefined ? pins.at(-1)?.nodeId ?? null : fileOf("--subject", request.subject, graph, workspaceRoot, config);
-  const expandedCards = new Map<string, StoredExpansionLevel>();
+  const newestPinFile = pinThings.at(-1)?.path;
+  const subjectPath = request.subject === undefined ? newestPinFile : fileOf("--subject", request.subject, graph, workspaceRoot, config);
+  const subject = subjectPath !== undefined ? formatAddress({ kind: "file", path: subjectPath }) : undefined;
+
+  const expandedMap = new Map<string, StoredExpansionLevel>();
   for (const { file, level } of request.showSymbols ?? []) {
     const id = fileOf("--show-symbols", file, graph, workspaceRoot, config);
-    if (expandedCards.has(id)) throw new UsageError(`--show-symbols names ${file} twice. Choose one level for that card.`);
-    expandedCards.set(id, level);
+    const key = formatAddress({ kind: "file", path: id });
+    if (expandedMap.has(key)) throw new UsageError(`--show-symbols names ${file} twice. Choose one level for that card.`);
+    expandedMap.set(key, level);
   }
 
-  let destination: PathDestination | null = null;
-  let pathStep: UrlStateSnapshot["pathStep"];
+  let toAddress: string | undefined;
+  let at: LinkAsk["at"];
   if (request.to !== undefined) {
-    const start = items.at(-1)!;
-    destination = destinationOf(request.to, graph, workspaceRoot, config);
-    if (start.kind === "directory" ? destination.kind === "directory" && destination.directory === start.directory
-      : destination.kind === "file" && destination.nodeId === start.pin.nodeId && (destination.symbol ?? "*") === start.pin.symbol) {
+    const startThing = [...heldThings].reverse().find(thing => thing.kind !== "internals");
+    if (!startThing) {
+      throw new UsageError("--to starts from a file, symbol, or directory; pin a file, symbol, or directory as the newest pin.");
+    }
+    const destThing = destinationThingOf(request.to, graph, workspaceRoot, config);
+    toAddress = addressText(destThing);
+    if (addressText(startThing) === toAddress) {
       throw new UsageError(`--to ${request.to} is the newest pin, where the path starts, so the path would have one end; name another end.`);
     }
     if (request.step !== undefined) {
-      const { steps } = routeBetween(graph, pathEnd(start, graph), pathEnd(destination, graph));
+      const { steps } = routeBetween(graph, walkEndOf(startThing, graph), walkEndOf(destThing, graph));
       if (!steps.length) throw new UsageError("There is no path to step through between these endpoints.");
       const index = request.step - 1;
       const step = steps[index];
       if (!step) throw new UsageError(`This path has ${steps.length} steps. Give --step 1 through ${steps.length}.`);
-      pathStep = { index, nodeId: step.path, ...(step.row ? { symbol: step.row.name } : {}) };
+      const stepAddress = step.row ? (addressOfRow(graph.files[step.path], step.row) ?? { kind: "file", path: step.path }) : { kind: "file", path: step.path } as Address;
+      at = { step: index, address: formatAddress(stepAddress) };
     }
   }
 
-  const cold = getDefaultFilters();
-  const openDirectories = new Set(items.flatMap(item => item.kind === "directory" ? [item.directory] : []));
-  if (request.connectedGroup && (spatialLayout !== "flow" || destination || openDirectories.has(""))) {
+  const openFolders = new Set(heldThings.filter((thing): thing is Extract<Thing, { kind: "folder" }> => thing.kind === "folder").map(thing => thing.path));
+  if (request.connectedGroup && (!request.threeD || roomArranged !== "flow" || toAddress !== undefined || openFolders.has(""))) {
     throw new UsageError("--connected requires --3d --layout flow with a file or folder, without --open . or --to.");
   }
-  const defaultLocalLayout: DirectoryLayout = destination ? "flow" : openDirectories.size > 0 ? "structure" : "flow";
-  const localLayout: DirectoryLayout | undefined = request.threeD ? undefined : (request.layout ?? defaultLocalLayout);
+
+  const hidden: FileKind[] = FILE_KINDS.filter(kind => request.display[kind] === false);
+
+  const cardsArranged: Arrangement = toAddress !== undefined ? "flow" : openFolders.size > 0 ? "structure" : "flow";
+  const start: LinkStart = request.threeD
+    ? { picture: "room", arranged: roomArranged }
+    : { picture: "cards", arranged: request.layout ?? cardsArranged };
+
+  const activeSurface: ConnectionSurface = start.picture === "room"
+    ? (start.arranged === "structure" ? "3d-structure" : "3d-flow")
+    : (start.arranged === "structure" ? "2d-structure" : "2d-flow");
+
+  const ask: LinkAsk = {
+    ...(subject !== undefined ? { subject } : {}),
+    ...(heldAddresses.length > 0 ? { held: heldAddresses } : {}),
+    ...(toAddress !== undefined ? { to: toAddress } : {}),
+    ...(at !== undefined ? { at } : {}),
+    ...(request.connectedGroup ? { group: true as const } : {}),
+    ...(hidden.length > 0 ? { hidden } : {})
+  };
+
+  const look: LinkLook = {};
+  if (expandedMap.size > 0) {
+    look.rows = [...expandedMap.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([of, show]) => ({ of, show }));
+  }
+  if (unfoldedDirs.size > 0) look.unfolded = [...unfoldedDirs].sort();
+  if (poppedDirs.size > 0) look.popped = [...poppedDirs].sort();
+  if (request.connections !== undefined && request.connections !== defaultShowConnections(activeSurface)) {
+    look.connections = { map: request.connections };
+  }
+  if (!request.withoutTuning) {
+    look.settings = layoutSettingsOf(getDefaultTuning());
+  }
+
   return {
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: request.threeD ? "3d" : "2d",
-    spatialLayout,
-    ...(localLayout ? { localLayout } : {}),
-    selectedNodeId: subject,
-    pinSet: { entries: pins },
-    openDirectories,
-    ...(poppedDirs.size > 0 ? { poppedDirectories: poppedDirs } : {}),
-    ...(request.connectedGroup ? { connectedGroup: true } : {}),
-    ...(connectedDirs.size > 0 ? { openConnected: connectedDirs } : {}),
-    ...(expandedCards.size ? { expandedCards } : {}),
-    ...(request.connections !== undefined ? { showConnections: request.connections } : {}),
-    ...(pathStep ? { pathStep } : {}),
-    retentionOrder: items.map(retainedKey),
-    // Every switch is written, so that the link opens with them as asked whatever the visitor's own say.
-    filters: {
-      showCode: request.display.code ?? cold.showCode ?? true,
-      showTests: request.display.tests ?? cold.showTests,
-      showAssets: request.display.assets ?? cold.showAssets,
-      showDocs: request.display.docs ?? cold.showDocs ?? true,
-      showUnsupported: request.display.unsupported ?? cold.showUnsupported ?? true
-    },
-    // Even the defaults are an explicit choice. Omit only when the sender asks.
-    ...(request.withoutTuning ? {} : { layout: layoutSettingsOf(getDefaultTuning()) }),
-    destination
+    ...(scanHash && SCAN_TAG.test(scanHash) ? { scan: scanHash } : {}),
+    ask,
+    start,
+    ...(Object.keys(look).length > 0 ? { look } : {})
   };
 }
 
-/**
- * A pin, an opened directory or a destination as an end of the engine's walk. Directory members keep scan order, as
- * the map does, so ties start at the same file. A link holds a row by its heading until the link holds addresses: the
- * row is the one of its file with exactly that heading.
- */
-function pathEnd(item: RetainedItem | PathDestination, graph: LiveDocGraph): WalkEnd {
-  if (item.kind === "directory") return { kind: "folder", path: item.directory, files: Object.keys(graph.files).filter(id => under(id, item.directory)) };
-  const { nodeId, symbol } = item.kind === "pin" ? item.pin : item;
-  if (symbol === undefined || symbol === "*") return { kind: "file", path: nodeId };
-  const headed = graph.files[nodeId]?.symbols.filter(row => row.name === symbol) ?? [];
-  return { kind: "row", path: nodeId, ...(headed.length === 1 ? { row: headed[0] } : {}) };
+/** A held thing or destination as an end of the engine's walk. Directory members keep scan order. */
+function walkEndOf(thing: Thing, graph: LiveDocGraph): WalkEnd {
+  if (thing.kind === "folder") {
+    return { kind: "folder", path: thing.path, files: Object.keys(graph.files).filter(id => under(id, thing.path)) };
+  }
+  if (thing.kind === "row") {
+    return { kind: "row", path: thing.path, row: thing.row };
+  }
+  return { kind: "file", path: thing.path };
 }
 
 /** The part of a typed name that is its file or directory: what stands before its first `#`. */
 const pathPart = (typed: string): string => (typed.includes("#") ? typed.slice(0, typed.indexOf("#")) : typed);
 
-/**
- * The heading a link holds a row by. Today's link stores a row's heading, not its address, so a row is linkable only
- * while no other row of its file has the same heading; that limit is the link's, and goes when the link holds
- * addresses.
- */
-function headingOf(thing: Extract<Thing, { kind: "row" }>, graph: LiveDocGraph): string {
-  const heading = thing.row.name;
-  if (graph.files[thing.path].symbols.some(row => row !== thing.row && row.name === heading)) {
-    throw new UsageError(`${thing.path} has several rows headed ${heading}. Use the whole file.`);
+/** Ensures a row has a unique linkable address in Format 4. */
+function requireLinkableRow(thing: Extract<Thing, { kind: "row" }>): Extract<Thing, { kind: "row" }> {
+  if (thing.address === undefined) {
+    throw new UsageError(`${thing.path} has several rows named ${symbolName(thing.row)} that cannot be told apart. Use the whole file.`);
   }
-  return heading;
+  return thing;
 }
 
-/** A pin as typed: a file the docs hold, whole, one of the symbols it exposes, or what none of its symbols names. */
-function pinOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): { nodeId: string; symbol: string } {
+/** A pin as typed: a file, one uniquely addressable symbol it exposes, or `internals:<file>`. */
+function pinThingOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): Extract<Thing, { kind: "file" | "row" | "internals" }> {
   const thing = readThing(typed, workspaceRoot, config, graph);
-  if (!thing) {
-    throw notHeld(pathPart(typed));
-  }
+  if (!thing) throw notHeld(pathPart(typed));
   if (thing.kind === "folder") {
     throw new UsageError(`${typed} is a directory: open it with --open ${typed}.`);
   }
-  if (thing.kind === "internals") return { nodeId: thing.path, symbol: INTERNAL_SYMBOL };
-  return { nodeId: thing.path, symbol: thing.kind === "row" ? headingOf(thing, graph) : "*" };
+  return thing.kind === "row" ? requireLinkableRow(thing) : thing;
 }
 
-/** An opened directory as typed: one the docs hold a file under, the scan root as `.`. */
-function directoryOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): string {
+/** An opened directory as typed: one the scan holds a file under, the scan root as `.`. */
+function folderThingOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): Extract<Thing, { kind: "folder" }> {
   const thing = readThing(typed, workspaceRoot, config, graph);
-  if (!thing) {
-    throw notHeld(typed);
-  }
+  if (!thing) throw notHeld(typed);
   if (thing.kind !== "folder") {
     throw new UsageError(`${typed} is a file: pin it with --pin ${typed}.`);
   }
-  return thing.path;
+  return thing;
 }
 
 /** A file the scan holds, for a subject or a choice about its rows. */
 function fileOf(flag: string, typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): string {
   const thing = readThing(typed, workspaceRoot, config, graph);
-  if (!thing) {
-    throw notHeld(pathPart(typed));
-  }
+  if (!thing) throw notHeld(pathPart(typed));
   if (thing.kind !== "file") {
     if (flag === "--show-symbols") throw new UsageError("--show-symbols names a file. Use its path without a symbol.");
     throw new UsageError(`--subject names a file; ${thing.kind === "folder" ? `open the directory with --open ${pathPart(typed)}` : `pin the symbol with --pin ${typed}`}.`);
@@ -378,18 +408,17 @@ function fileOf(flag: string, typed: string, graph: LiveDocGraph, workspaceRoot:
   return thing.path;
 }
 
-/** The destination as typed: a file, a symbol of a file, or a directory. */
-function destinationOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): PathDestination {
+/** The destination as typed: a file, a uniquely addressable symbol of a file, or a directory. */
+function destinationThingOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): Extract<Thing, { kind: "file" | "row" | "folder" }> {
   const thing = readThing(typed, workspaceRoot, config, graph);
   if (!thing) throw notHeld(pathPart(typed));
-  if (thing.kind === "folder") return { kind: "directory", directory: thing.path };
   if (thing.kind === "internals") {
     throw new UsageError(`--to takes a file, a directory or a symbol, and ${addressText(thing)} is what a file does that none of its symbols names. Give the file, ${thing.path}.`);
   }
-  return thing.kind === "row" ? { kind: "file", nodeId: thing.path, symbol: headingOf(thing, graph) } : { kind: "file", nodeId: thing.path };
+  return thing.kind === "row" ? requireLinkableRow(thing) : thing;
 }
 
-/** The refusal of a name the docs hold nothing at, file or directory. */
+/** The refusal of a name the scan holds nothing at, file or directory. */
 function notHeld(typed: string): UsageError {
   return new UsageError(`The Live Documentation scan holds no file or directory at ${typed}: name one by its path from the workspace's root, or run npm run live-documentation:generate if it is new.`);
 }
@@ -399,8 +428,8 @@ function notHeld(typed: string): UsageError {
  * page's state (`#s=…` for local `file://` HTML snapshots, `/?s=…` for `http(s)://` and site paths). With no base,
  * returns the path and query alone, `/?s=…`.
  */
-export function addressOf(snapshot: UrlStateSnapshot, base?: string, options?: { viewCode?: boolean }): string {
-  const compressed = compressSnapshot(snapshot);
+export function addressOf(payload: Omit<Format4Payload, "v">, base?: string, options?: { viewCode?: boolean }): string {
+  const compressed = packLink(payload);
   if (options?.viewCode) {
     if (base !== undefined) {
       throw new UsageError("--view-code prints a standalone ld:... code and cannot be combined with --base.");
@@ -433,64 +462,15 @@ export function addressOf(snapshot: UrlStateSnapshot, base?: string, options?: {
   return `${base.replace(/\/+$/u, "")}/${query}`;
 }
 
-/** The view an address opens, as the page reads it back from the address: the `--json` answer's `state`. */
-export interface LinkState {
-  perspective: "2d" | "3d";
-  /** The active layout (Structure or Flow) for the chosen perspective. */
-  layout: SpatialLayout;
-  /** The map's subject, or null when there is none. */
-  subject: string | null;
-  /** The pin tray's rows, oldest first, as the page counts its pins: files, symbols of files and opened directories. */
-  pins: Array<{ file: string; symbol?: string } | { directory: string }>;
-  /** The end of the path asked from the newest pin, or null. */
-  destination: { file: string; symbol?: string } | { directory: string } | null;
-  /** The requested step, from 1, and the file and row the recipient will check there. */
-  step?: { number: number; file: string; symbol?: string };
-  expandedCards?: Record<string, StoredExpansionLevel>;
-  /** The 3D bubbles popped open, in path order; omitted when none. */
-  popped?: string[];
-  connectedGroup?: true;
-  /** The directories whose connected files are shown (Open Connected, the hub trial), in path order; omitted when none. */
-  openConnected?: string[];
-  /** Explicit resting connection visibility (`Show connections`) when overriding the active surface's default. */
-  connections?: boolean;
-  /** The Display switches. */
-  display: { code: boolean; tests: boolean; assets: boolean; docs: boolean; unsupported: boolean };
-}
-
-/** The view an address or `ld:...` view code opens, read back by the page's own reader. */
-export function stateOf(address: string): LinkState {
+/** Reads back the exact Format 4 payload carried by an address or `ld:...` view code using the page's own reader. */
+export function stateOf(address: string): Format4Payload {
   const compressed = extractCompressedFromInput(address)
     ?? (address.includes("?") ? new URLSearchParams(address.slice(address.indexOf("?"))).get("s") ?? "" : "");
-  const snapshot = decompressSnapshot(compressed);
-  const threeD = snapshot.perspective === "3d";
-  const pins = retainedItems({ pins: snapshot.pinSet, openDirectories: snapshot.openDirectories, retentionOrder: snapshot.retentionOrder })
-    .map(item => item.kind === "directory" ? { directory: item.directory }
-      : item.pin.symbol === "*" ? { file: item.pin.nodeId } : { file: item.pin.nodeId, symbol: item.pin.symbol });
-  const destination = snapshot.destination?.kind === "directory" ? { directory: snapshot.destination.directory }
-    : snapshot.destination ? { file: snapshot.destination.nodeId, ...(snapshot.destination.symbol ? { symbol: snapshot.destination.symbol } : {}) } : null;
-  const popped = threeD && snapshot.poppedDirectories?.size ? [...snapshot.poppedDirectories].sort() : undefined;
-  const step = snapshot.pathStep;
-  const localLayout: DirectoryLayout = snapshot.localLayout ?? snapshot.layout?.localMap?.directoryLayout
-    ?? (snapshot.destination ? "flow" : snapshot.openDirectories.size > 0 ? "structure" : "flow");
-  return {
-    perspective: snapshot.perspective,
-    layout: threeD ? snapshot.spatialLayout : localLayout,
-    subject: snapshot.selectedNodeId,
-    pins,
-    destination,
-    ...(step ? { step: { number: step.index + 1, file: step.nodeId, ...(step.symbol ? { symbol: step.symbol } : {}) } } : {}),
-    ...(snapshot.expandedCards ? { expandedCards: Object.fromEntries(snapshot.expandedCards) } : {}),
-    ...(popped ? { popped } : {}),
-    ...(snapshot.connectedGroup ? { connectedGroup: true } : {}),
-    ...(snapshot.openConnected?.size ? { openConnected: [...snapshot.openConnected].sort() } : {}),
-    ...(snapshot.showConnections !== undefined ? { connections: snapshot.showConnections } : {}),
-    display: {
-      code: snapshot.filters.showCode !== false,
-      tests: snapshot.filters.showTests,
-      assets: snapshot.filters.showAssets,
-      docs: snapshot.filters.showDocs !== false,
-      unsupported: snapshot.filters.showUnsupported !== false
-    }
-  };
+  const reading = readLinkText(compressed);
+  if (!reading.ok) {
+    throw new Error(`Generated link could not be read back: ${reading.line}`);
+  }
+  return reading.payload;
 }
+
+export { thingAddress };

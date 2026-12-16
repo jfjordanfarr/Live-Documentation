@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import type { Held } from "@live-documentation/engine/live-docs/address";
 import { graphOfShape } from "@live-documentation/engine/live-docs/history/queries";
 import { edgeKey } from "@live-documentation/engine/live-docs/history/shape";
 
 import type { ExplorerLinkPayload, ExplorerNodePayload } from "../shared/types";
 import { todayGround } from "./history/moment-paths";
 import { findPath, reachOf, referencesAgainstPath } from "./pathfind";
-import type { RetainedItem } from "./views/retained-state";
 
 /** A link from the file that depends to the file it depends on, as the bundle stores them. */
 const link = (dependent: string, dependency: string): ExplorerLinkPayload =>
@@ -14,8 +14,8 @@ const link = (dependent: string, dependency: string): ExplorerLinkPayload =>
 
 const node = (id: string): ExplorerNodePayload => ({ id, name: id, codeRelativePath: id, archetype: "code" }) as ExplorerNodePayload;
 
-const pin = (nodeId: string, symbol = "*"): RetainedItem => ({ kind: "pin", pin: { nodeId, symbol } });
-const dir = (directory: string): RetainedItem => ({ kind: "directory", directory });
+const pin = (path: string, row?: string): Held => (row === undefined ? { kind: "file", path } : { kind: "row", path, row });
+const dir = (path: string): Held => ({ kind: "folder", path });
 
 function groundOf(ids: string[], wires: ExplorerLinkPayload[]) {
   const graph = graphOfShape({
@@ -113,6 +113,34 @@ describe("findPath", () => {
     const reach = reachOf(pin("a", "first"), repeated);
     expect(reach.reverse.get("c")).toBe(2);
     expect(reach.named?.().reverse.get("c")).toBe(4);
+  });
+
+  it("resolves overloaded row addresses strictly and never silently picks the first candidate of an ambiguous bare name", () => {
+    const overloaded = groundOf(["a", "b"], [link("a", "b")]);
+    overloaded.graph!.files.a.symbols = [
+      { name: "Get (method overload 1)", slug: "get-1", kind: "method", owner: "Store", reducedParameters: "(int)", flags: [], references: [], sections: [] },
+      { name: "Get (method overload 2)", slug: "get-2", kind: "method", owner: "Store", reducedParameters: "(string)", flags: [], references: [], sections: [] }
+    ];
+    overloaded.graph!.files.b.symbols = [
+      { name: "Item", slug: "item", kind: "type", flags: [], references: [], sections: [] }
+    ];
+    overloaded.graph!.files.a.edges.push({ kind: "returns", label: "Item", from: "get-2", to: "b", toSymbol: "item" });
+
+    // Exact parameter-qualified address proves the symbol path.
+    const exact = findPath(pin("a", "Get(string)"), pin("b", "Item"), overloaded);
+    expect(exact.match).toBe("symbols");
+    expect(exact.unproved).toEqual([]);
+    expect(exact.drawn.map(hop => hop.symbol)).toEqual(["Item", "Get (method overload 2)"]);
+
+    // Ambiguous bare name falls back to file-level with `from` unproved rather than guessing overload 1.
+    const ambiguous = findPath(pin("a", "Get"), pin("b", "Item"), overloaded);
+    expect(ambiguous.match).toBe("files");
+    expect(ambiguous.unproved).toContain("from");
+
+    // Link-strict resolution refuses positional headings too.
+    const byHeading = findPath(pin("a", "Get (method overload 2)"), pin("b", "Item"), overloaded);
+    expect(byHeading.match).toBe("files");
+    expect(byHeading.unproved).toContain("from");
   });
 });
 

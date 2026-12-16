@@ -37,7 +37,7 @@ async function paste(page: Page, code: string): Promise<void> {
   await expect(page.locator(".share-popover")).toBeHidden();
 }
 
-test("both opened cards travel without layout settings, and an address omitting those choices folds them", async ({ page }) => {
+test("both opened cards travel when arrangement is included, and omitting arrangement folds them", async ({ page }) => {
   await page.goto(folder);
   await card(page, "Payment").waitFor();
   const historyLength = await page.evaluate(() => history.length);
@@ -53,11 +53,17 @@ test("both opened cards travel without layout settings, and an address omitting 
   };
   await compare();
   await page.locator("#share-view-btn").click();
-  await page.getByLabel("Include layout settings").uncheck();
+  const includeArrangement = page.getByLabel("Include how I arranged it");
+  await expect(includeArrangement).toBeChecked();
   const link = await page.getByLabel("Share link", { exact: true }).inputValue();
   const code = await page.getByLabel("View code", { exact: true }).inputValue();
+  await includeArrangement.uncheck();
+  const questionOnly = await page.getByLabel("Share link", { exact: true }).inputValue();
   await page.goto(link);
   await compare();
+  await page.goto(questionOnly);
+  expect(await symbols(page, "Payment")).toEqual([]);
+  expect(await symbols(page, "PostPaymentRow")).toEqual([]);
   await paste(page, `ld:${folded}`);
   expect(await symbols(page, "Payment")).toEqual([]);
   expect(await symbols(page, "PostPaymentRow")).toEqual([]);

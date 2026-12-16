@@ -30,6 +30,7 @@ import { NODE_FILE_HOST } from "@live-documentation/engine/tooling/nodeHost";
 
 import {
   endQuietlyWhenThePipeCloses,
+  isDirectEntry,
   optionValue,
   readConfiguration,
   runCommand,
@@ -198,9 +199,10 @@ function serializeGroup(group: LeaveOutLineGroup | LeaveOutFixedGroup): Record<s
   };
 }
 
-async function main(): Promise<void> {
+/** Runs the `leave-out` CLI with explicit arguments (callable directly or via `live-documentation scan leave-out`). */
+export async function run(argv: string[] = process.argv.slice(2)): Promise<void> {
   endQuietlyWhenThePipeCloses();
-  const args = parseArgs(process.argv.slice(2));
+  const args = parseArgs(argv);
 
   if (args.help) {
     console.log(usage());
@@ -307,4 +309,6 @@ async function main(): Promise<void> {
   }
 }
 
-runCommand("live-documentation:leave-out", main);
+if (isDirectEntry("leave-out.ts")) {
+  runCommand("live-documentation:leave-out", () => run());
+}

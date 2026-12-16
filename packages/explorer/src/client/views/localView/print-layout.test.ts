@@ -1,9 +1,22 @@
 /** A printed map must cover the requested area continuously and leave its ruled space clear. */
 import { describe, expect, it } from "vitest";
 
-import { DRAWING, extent, intersects, locatorPositions, notesArea, printLayout, seamLocators } from "./print-layout";
+import { DRAWING, extent, intersects, locatorPositions, notesArea, printCardInsets, printLayout, seamLocators } from "./print-layout";
 
 describe("Local Map on paper", () => {
+  it("registers title and route text against the same pin union on both facing sheets", () => {
+    const card = { x: 100, y: 45, w: 315, h: 300 };
+    const get = { x: 102, y: 55, w: 12, h: 12 };
+    const post = { ...get, x: 126, y: 143 };
+    expect(printCardInsets(card, 31, [get])).toEqual({ pad: 24, inset: 19 });
+    expect(printCardInsets(card, 31, [post])).toEqual({ pad: 10, inset: 43 });
+    for (const pins of [[post, get], [get, post]]) {
+      const reflected = pins.map(p => ({ ...p, x: 2 * card.x + card.w - p.x - p.w }));
+      expect(printCardInsets(card, 31, pins)).toEqual({ pad: 24, inset: 43 });
+      expect(printCardInsets(card, 31, reflected)).toEqual({ pad: 24, inset: 43 });
+    }
+  });
+
   it("fits the five-file example at any screen zoom without changing its scale on paper", () => {
     for (const zoom of [0.17, 0.81, 1.26, 3]) {
       const frame = { x: -137, y: 22, w: 1092 * zoom, h: 757 * zoom };
@@ -72,6 +85,23 @@ describe("continuations between sheets", () => {
   const a = { x: 0, y: 0, w: 140, h: 150, row: 1, column: 1 };
   const b = { ...a, x: 104, column: 2 };
   const path = (xs: number[]) => [{ number: 137, points: xs.map((x, i) => ({ x, y: i * 20 })) }];
+  it("continues a selected port repeated on a sliver of its card at either end", () => {
+    for (const xs of [[125, 195], [195, 125], [25, 125], [125, 25]]) {
+      const ordinary = path(xs);
+      expect(seamLocators([a, b], ordinary)).toEqual([[], []]);
+      const [left, right] = seamLocators([a, b], [{ ...ordinary[0], peeled: true }]);
+      expect(left.map(l => l.text)).toEqual(["R137 → 2"]);
+      expect(right.map(l => l.text)).toEqual(["1 ← R137"]);
+    }
+    for (const xs of [[120, 132], [12, 110, 12]]) {
+      expect(seamLocators([a, b], [{ ...path(xs)[0], peeled: true }])).toEqual([[], []]);
+    }
+  });
+  it("matches a repeated port on the vertical seam at the endpoint and the actual cut", () => {
+    const below = { ...a, y: 114, row: 2 };
+    expect(seamLocators([a, below], [{ number: 137, peeled: true, points: [{ x: 48, y: 125 }, { x: 98, y: 175 }] }]))
+      .toEqual([[{ edge: "bottom", at: 73, text: "R137 ↓ 2" }], [{ edge: "top", at: 48, text: "1 ↑ R137" }]]);
+  });
   it("matches one name on both edges and keeps reversed and returning crossings distinct", () => {
     const [left, right] = seamLocators([a, b], path([210, 110, 20, 190]));
     expect(left.map(x => x.text)).toEqual(["R137 → 2", "R137.2 → 2"]);

@@ -26,6 +26,8 @@ import {
 } from "@live-documentation/engine/live-docs/pathfind";
 import { leftUnlinkedByReason, type StopsReport } from "@live-documentation/engine/live-docs/stops";
 
+import { getCommandInvocation } from "../cli";
+
 /** Exit code when a path is found at the precision asked (or for non-path inspect queries). */
 export const EXIT_FOUND = 0;
 /** Exit code when a question could not be asked (unknown or ambiguous name, invalid flags, same ends, unreadable scan). */
@@ -34,10 +36,17 @@ export const EXIT_COULD_NOT_ASK = 1;
 export const EXIT_FILES_ONLY = 2;
 /** Exit code when a path walk finishes with no path found (3 is reserved by `history --stop-after`). */
 export const EXIT_NO_PATH = 4;
+/** Exit code when `inspect --view` decoded a valid link whose names are partly missing or ambiguous in this scan. */
+export const EXIT_VIEW_INCOMPLETE = 5;
 
 // Control bytes < 0x20 except newline (\n), DEL/C1 controls (0x7f-0x9f), and Unicode bidi overrides/isolates/marks.
 // eslint-disable-next-line no-control-regex
 const UNSAFE_TERMINAL_CHARS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+// All ASCII controls (< 0x20 including \r and \n), DEL/C1 controls (0x7f-0x9f), Unicode line/paragraph separators, and bidi marks.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_SINGLE_LINE_CHARS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
+// C1/DEL controls, line/paragraph separators, and bidi marks left unescaped by JSON.stringify.
+const UNSAFE_JSON_TEXT_CHARS = /[\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu;
 
 /**
  * Escape terminal control bytes (`< 0x20` except `\n`, DEL/C1) and Unicode bidi overrides before printing any
@@ -45,6 +54,27 @@ const UNSAFE_TERMINAL_CHARS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u2
  */
 export function sanitizeTerminalText(text: string): string {
   return text.replace(UNSAFE_TERMINAL_CHARS, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+/**
+ * Escape every control byte (`< 0x20` including `\r` and `\n`, DEL/C1 `0x7f-0x9f`), Unicode line/paragraph
+ * separator (`U+2028`, `U+2029`), and bidi override/isolate/mark so a single-line link or path label never
+ * injects newlines, fake lines, or terminal escape sequences.
+ */
+export function sanitizeSingleLineTerminalText(text: string): string {
+  return text.replace(UNSAFE_SINGLE_LINE_CHARS, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+/**
+ * Serializes JSON with standard `\uXXXX` escapes for DEL/C1 controls (`0x7f-0x9f`), Unicode line/paragraph
+ * separators, and bidi marks so raw terminal output never carries unsafe control or bidi bytes while
+ * `JSON.parse` recovers the exact original strings losslessly.
+ */
+export function stringifyTerminalSafeJson(value: unknown): string {
+  return JSON.stringify(value, null, 2).replace(
+    UNSAFE_JSON_TEXT_CHARS,
+    (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`
+  );
 }
 
 const clean = sanitizeTerminalText;
@@ -357,7 +387,8 @@ export function labelAddress(label: string): string {
  */
 export function reverseCommand(from: string, to: string, direction: Direction, maxDepth?: number): string {
   const quoted = (value: string): string => (/^[\w./#:@+-]+$/u.test(value) ? value : `'${value}'`);
-  return `npm run live-documentation:inspect -- --from ${quoted(to)} --to ${quoted(from)}${direction === "outbound" ? "" : ` --direction ${direction}`}${maxDepth ? ` --max-depth ${maxDepth}` : ""}`;
+  const prefix = getCommandInvocation() ?? "npm run live-documentation:inspect --";
+  return `${prefix} --from ${quoted(to)} --to ${quoted(from)}${direction === "outbound" ? "" : ` --direction ${direction}`}${maxDepth ? ` --max-depth ${maxDepth}` : ""}`;
 }
 
 /** How many of a file's neighbours one way are listed before the rest are counted. */

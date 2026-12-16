@@ -8,8 +8,7 @@
  * @module layout-lab/evaluate
  */
 import { applyLayoutPreset, type LayoutPreset } from "../../packages/explorer/src/client/layout-presets";
-import { payloadToSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
+import { getDefaultFilters, getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import { fileAllowedByFilters, type ExplorerFilters, type LocalMapTuning, type SymbolOrder } from "../../packages/explorer/src/client/types";
 import type { BoundaryAlignment } from "../../packages/explorer/src/client/views/localView/branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, signalsOf, startName, startOrder, type StartSignals } from "../../packages/explorer/src/client/views/localView/branch-restarts";
@@ -112,7 +111,7 @@ export function scopePins(run: ScopeRun): PinSet {
  * The captured filters, or for older captures the filters the page read from the retained URL they were taken at (a
  * version 1 payload without filters, which means both shown); a pinned or selected file is always kept.
  */
-export function includeNode(pins: PinSet, subject: string, filters: Partial<ExplorerFilters> = payloadToSnapshot({ v: 1 }).filters): (node: ExplorerNodePayload) => boolean {
+export function includeNode(pins: PinSet, subject: string, filters: Partial<ExplorerFilters> = getDefaultFilters()): (node: ExplorerNodePayload) => boolean {
   const pinned = new Set(pins.entries.map(pin => pin.nodeId));
   return node => {
     if (pinned.has(node.id) || node.id === subject) return true;

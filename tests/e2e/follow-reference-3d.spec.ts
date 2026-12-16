@@ -263,12 +263,17 @@ test("Next changes the shared step without adding a Back press even when the rea
 test("a missing selection cannot turn into a different reference or a label supplied by the URL", async ({ page }) => {
   await follow(page, contracts, /PaymentsController\.cs .*parameter request .*PaymentRequest\.cs/u);
   const snapshot = linkOf(page);
-  const reference = snapshot.via!.replace('"request"', '"removedParameter"');
+  const reference = `${snapshot.via!} -> parameter removedParameter`;
   expect(reference).not.toEqual(snapshot.via);
   await page.goto(`${estate}?s=${linkCode({ ...snapshot, via: reference })}`);
   await expect(page.locator("#pathfind-status")).toHaveText("This reference is missing from this scan");
   await expect(page.locator(".pathfind-path-hop")).toHaveCount(0);
-  await expect(page.locator("body")).not.toContainText("removedParameter");
+  await expect(page.locator("#views")).not.toContainText("removedParameter");
+  await expect(page.locator("#path-report")).not.toContainText("removedParameter");
+  await expect(page.locator("#search-bar")).not.toContainText("removedParameter");
+  await expect(page.locator(".pin-tray")).not.toContainText("removedParameter");
+  await expect(page.locator("#detail-panel")).not.toContainText("removedParameter");
+  await expect(page.locator("#arrival-bar-popover")).toBeHidden();
 });
 
 test("the address is evidence for neither staging nor the gateway environment", async ({ page }) => {

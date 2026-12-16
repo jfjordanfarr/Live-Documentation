@@ -51,6 +51,10 @@ A published copy takes four things from a workspace: its scan or scans, its boar
 
 A view code or link is unpacked only after the length it would unpack to has been worked out, and one that would pass about a million characters is refused.
 
+A link can carry an 8-character `scan` tag naming the scan or scans it was made on, so a page opened on a different scan can note it calmly. Nothing is decided by the tag: reading a link gives the same result whether the tag matches, differs or is absent. Because the tag is 32 bits of a hash of the whole scan (or, for an estate, of each scan's folder name and full content hash), someone who already holds everything else in a scan could test a guess about the rest at the cost of a scan per guess. Three limits keep that narrow: the tag is always 8 lower-case hexadecimal characters and never more; there is one tag for the whole copy and never one per file or per folder; and a scan's full 64-character content hash never leaves its `.fpk`.
+
+**Local extraction cache.** Command-line scans keep a local per-file cache at `<root>/cache/extraction-v1.json` (the scanning page keeps none). It ignores itself for Git and no command copies it into a scan, a published site or a single-file share. It stores what each language reader extracted from a kept file before resolution: files whose readings named a left-out path written as a path are dropped from the cache, while names that kept code writes with dots or colons (such as a namespace or module prefix spelling a left-out folder) remain in the cache as written. Pass `--no-cache` to read and write no cache.
+
 ### How to verify
 
 Search the product code and the page template for network APIs and scripts loaded from elsewhere. The hits should be the Explorer client loading its own data and a comment in the route heuristic that names `fetch`:

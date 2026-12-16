@@ -730,7 +730,7 @@ test("following, pins that cannot all be framed leave the oldest out, always fra
     }
     // The pin tray says which pins are outside the frame, in its quiet words and in the row's name.
     await page.locator(".pin-tray-toggle").click();
-    const oldest = page.locator(`.pin-tray-row[data-retained-key='${JSON.stringify(["pin", files[0], "*"])}'] .pin-tray-subject`);
+    const oldest = page.locator(`.pin-tray-row[data-held="${files[0]}"] .pin-tray-subject`);
     if (framing === "follows") await expect(oldest).toHaveAttribute("aria-label", /outside the frame$/);
     else await expect(oldest).not.toHaveAttribute("aria-label", /outside the frame/);
     await context.close();

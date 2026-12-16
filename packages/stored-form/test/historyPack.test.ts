@@ -324,6 +324,57 @@ describe("historyPack: write, read, fileBytes, rows, and lazy words", () => {
     expect(reader.stats().wordsPartsLoaded).toBe(1);
   });
 
+  it("keeps what holds a symbol and its reduced parameter types through a keyframe and a step, and refuses either when empty", async () => {
+    const input = sampleInput();
+    const overload = (n: number, reducedParameters: string): PackFileRows["symbols"][number] =>
+      ({ name: `Get (method overload ${n})`, slug: `get-method-overload-${n}`, kind: "method", flags: [], owner: "Orders", reducedParameters, references: [] });
+    const main = input.base.rows.get("src/app/main.ts")!;
+    main.symbols.push(overload(1, "(int)"), overload(2, "<T>(string,List<int>?)"));
+    // A later step: the second overload's parameter types change, and a third is born with a holder alone.
+    input.steps[1].rowsDelta = {
+      ...input.steps[1].rowsDelta,
+      symbolsChanged: [["src/app/main.ts", "get-method-overload-2", overload(2, "(string...)")]],
+      symbolsBorn: [
+        ...input.steps[1].rowsDelta.symbolsBorn,
+        ["src/app/main.ts", 3, { name: "Get (method overload 3)", slug: "get-method-overload-3", kind: "method", flags: [], owner: "Orders.Lines", references: [] }]
+      ]
+    };
+    const written = await writeHistoryPack(input);
+    expect(written.ok).toBe(true);
+    if (!written.ok) return;
+    const opened = await openHistoryPack(memoryByteRangeSource(written.value));
+    expect(opened.ok).toBe(true);
+    if (!opened.ok) return;
+    expect(opened.value.head.version).toBe(4);
+
+    const first = (await opened.value.rowsAt(0)).get("src/app/main.ts")!.symbols;
+    expect(first.map((symbol) => [symbol.slug, symbol.owner, symbol.reducedParameters])).toEqual([
+      ["main", undefined, undefined],
+      ["get-method-overload-1", "Orders", "(int)"],
+      ["get-method-overload-2", "Orders", "<T>(string,List<int>?)"]
+    ]);
+    // A symbol alone in its name keeps neither: the members are absent, not empty.
+    expect(first[0]).not.toHaveProperty("owner");
+    expect(first[0]).not.toHaveProperty("reducedParameters");
+
+    const last = (await opened.value.rowsAt(2)).get("src/app/main.ts")!.symbols;
+    expect(last.map((symbol) => [symbol.slug, symbol.owner, symbol.reducedParameters])).toEqual([
+      ["main", undefined, undefined],
+      ["get-method-overload-1", "Orders", "(int)"],
+      ["get-method-overload-2", "Orders", "(string...)"],
+      ["get-method-overload-3", "Orders.Lines", undefined]
+    ]);
+
+    // None is said by absence: an empty holder or an empty list is refused when written.
+    for (const [field, words] of [["owner", /owner is marked and empty/u], ["reducedParameters", /reduced parameters are marked and empty/u]] as const) {
+      const empty = sampleInput();
+      empty.base.rows.get("src/app/main.ts")!.symbols.push({ ...overload(1, "(int)"), [field]: "" });
+      const refused = await writeHistoryPack(empty);
+      expect(refused.ok, field).toBe(false);
+      if (!refused.ok) expect(refused.reason).toMatch(words);
+    }
+  });
+
   it("handles 600 steps across 3 chunks (CHUNK_STEPS=256), including boundary step 256 delta, seek, and rows", async () => {
     const input = syntheticMultiChunkInput(600);
     const dependency = input.base.rows.get("src/main.ts")!.dependencies[0];
@@ -1219,7 +1270,8 @@ describe("historyPack: untrusted bytes & security refusals", () => {
         const symMarkPos = pos;
         const symMark = readVar();
         if (target === "symbol") {
-          raw[symMarkPos] = symMark | 0x08;
+          // Bits 3 and 4 say an owner and reduced parameters follow (layout version 4); bit 5 is the first no reader knows.
+          raw[symMarkPos] = symMark | 0x20;
           return raw;
         }
         if (symMark & 0x01) readVar(); // text id

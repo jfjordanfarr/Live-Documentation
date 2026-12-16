@@ -48,6 +48,9 @@ export interface BuildStaticExplorerOptions {
     /** Pre-derived Live Docs graph (for example decoded from a stored-form `.fpk` scan). When given, skips reading markdown Live Docs from disk. */
     graph?: LiveDocGraph;
 
+    /** Short 8-character tag naming the scan when `graph` was decoded by the caller; `gatherPublishedCopy` supplies it otherwise. */
+    scanHash?: string;
+
     /** Output directory for the static bundle. */
     outputDir: string;
 
@@ -163,8 +166,10 @@ export async function buildStaticExplorer(
         && account.scans.length <= 1
         && (account.scans[0]?.folder ?? "") === "";
     const folderName = isSingleRootScan ? sanitizeFolderLabel(path.basename(path.resolve(workspaceRoot))) : "";
+    const scanHash = copy.scanHash ?? options.scanHash;
     const staticData: StaticExplorerData = {
         graph,
+        ...(scanHash ? { scanHash } : {}),
         ...(folderName ? { folderName } : {}),
         bundledMarkdown: bundledMarkdownCount > 0 ? bundledMarkdown : undefined,
         bundledMarkdownTree: bundledMarkdownCount > 0 ? bundledMarkdownTree : undefined,

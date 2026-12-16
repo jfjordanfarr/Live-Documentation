@@ -20,3 +20,16 @@ it("keeps the offering port stationary and declines a route back through either 
   expect(comparisonCurve(from, to, false, [{ left: 160, right: 201, top: 35, bottom: 60 }])).toBeUndefined();
   expect(comparisonCurve(to, from, true)).toBe("M 220 40 C 185 40 185 56 150 56");
 });
+
+it("passes the corner of Default.aspx.cs but rejects a card across the curve, in either direction", () => {
+  const first = { x: 481, y: 205 }, last = { x: 734, y: 475 };
+  const corner = { left: 729, right: 1100, top: 69, bottom: 279 };
+  const crossing = { left: 600, right: 614, top: 320, bottom: 365 };
+  for (const mirror of [false, true]) {
+    const [from, to] = mirror ? [last, first] : [first, last];
+    expect(comparisonCurve(from, to, mirror, [corner])).toBeDefined();
+    expect(comparisonCurve(from, to, mirror, [corner, crossing])).toBeUndefined();
+    expect(comparisonCurve({ ...from, y: 350 }, { ...to, y: 350 }, mirror, [crossing])).toBeUndefined();
+    expect(comparisonCurve({ ...from, y: to.y }, { ...to, y: from.y }, mirror, [corner])).toBeUndefined();
+  }
+});

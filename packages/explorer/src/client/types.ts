@@ -8,6 +8,7 @@
  */
 
 import { UNSUPPORTED_ARCHETYPE } from "@live-documentation/engine/config/liveDocumentationConfig";
+import type { Held } from "@live-documentation/engine/live-docs/address";
 
 import type { ExplorerNodePayload } from "../shared/types";
 import type { PaletteName } from "./palette";
@@ -668,11 +669,101 @@ export type InspectionTarget = (
 /** The latest discovery remains in the map after its evidence closes; a new discovery replaces it and Pin keeps it. */
 export type DiscoveryTarget = { kind: "file"; nodeId: string } | { kind: "directory"; directory: string };
 
+/** What a person keeps, oldest first. A path starts from the newest file, row, internals or folder; the board's thing in hand is the newest board thing. */
+export interface HeldList {
+  readonly things: readonly Held[];
+}
+
+/** Every link field that carries a name resolved against the scan. */
+export type LinkField =
+  | "subject"
+  | "held"
+  | "to"
+  | "via"
+  | "at"
+  | "compare"
+  | "read"
+  | "found"
+  | "reachFrom"
+  | "when"
+  | "rows"
+  | "unfolded"
+  | "popped"
+  | "described";
+
+/** Why a link entry did not enter resolved link state. */
+export type LinkIssueReason =
+  | "not in this scan"
+  | "not known at this precision"
+  | "its start is not in this scan";
+
+/** A link name that did not resolve into state. `text` is the link's own spelling. */
+export interface LinkIssue {
+  field: LinkField;
+  text: string;
+  why: LinkIssueReason;
+}
+
+/** A link name that matched several recipient-side targets; zero silent first-of-several choice is made. */
+export interface LinkAmbiguous {
+  field: LinkField;
+  text: string;
+  /** Recipient-side candidate spellings only. */
+  candidates: string[];
+}
+
+/** Non-blocking notice that both the link and this scan carry known 8-hex tags that differ. */
+export interface ScanMismatch {
+  link: string;
+  here: string;
+}
+
+/**
+ * Unresolved, ambiguous, or dropped pieces of the last opened link, kept strictly
+ * outside {@link ExplorerState.held} so map views, saved copies, print sheets,
+ * exports, and storage never treat an absent name as a live fact.
+ */
+export interface ArrivalState {
+  /** Names from the incoming link that did not resolve in this scan. */
+  notFound: readonly LinkIssue[];
+  /** Names from the incoming link that matched several candidates in this scan. */
+  ambiguous: readonly LinkAmbiguous[];
+  /** Layout setting names retired or invalid in this version that were dropped. */
+  droppedSettings: readonly string[];
+  /** Non-null when both the incoming link and this scan carry valid 8-hex tags that differ. */
+  scanMismatch: ScanMismatch | null;
+  /** One-line refusal when an incoming packed link was rejected whole, or null. */
+  refusal: string | null;
+  /** Original absent/ambiguous raw spellings grouped by field for forwarding into page URL / Share link unless omitted. */
+  absentByField: Readonly<Partial<Record<LinkField, readonly string[]>>>;
+  /** Whether the person dismissed the arrival bar for the current link. */
+  dismissed?: boolean;
+}
+
+/** Active two-row comparison against a third held target (`ask.compare` in link format 4). */
+export interface CompareState {
+  rows: [string, string];
+  with: string;
+  front: 0 | 1;
+}
+
 /**
  * Root state object for the Explorer client, managed by
  * `persistence/local-storage.ts` and consumed by every view.
  */
 export interface ExplorerState {
+  /**
+   * Single ordered working set of resolved files, rows, internals, folders, and World Map
+   * board items held by the user (oldest first). Unresolved link names live strictly in
+   * {@link arrival}, never here.
+   */
+  held: HeldList;
+  /** Unresolved, ambiguous, or dropped pieces of the last opened link; never enters {@link held}. */
+  arrival?: ArrivalState;
+  /** Active two-row comparison state carried by link format 4 (`ask.compare`). */
+  compare?: CompareState | null;
+  /** World Map's Built on layer (`ask.builtOn`). */
+  builtOn?: boolean;
   /**
    * Whether inline file and symbol descriptions are shown by default on map cards (`true` when absent).
    * Stored as a map-level boolean so it carries cleanly into unified map docks; individual cards or
@@ -686,8 +777,8 @@ export interface ExplorerState {
   showConnections?: ShowConnectionsMap;
   /** Deliberate reading overrides, shared independently of pinning; temporary hover is view-local. */
   reading?: readonly ReadingChoice[];
-  /** Independent exploration branches, retained across perspectives. */
-  pins?: PinSet;
+  /** Read-only card-drawing pin projection derived from {@link held} via `drawnFrom`. */
+  readonly pins?: PinSet;
   /**
    * Transient 2D reading-direction override while a path is drawn (`"usesFirst"` when asked against
    * offers-first order, `"offersFirst"` when asked with it, or flipped in place by the Mirror
@@ -702,12 +793,10 @@ export interface ExplorerState {
   historyCommit?: string | null;
   /** Whether the history's step panel names each commit's author; a toggle that rides the address (the plan's C8). */
   showAuthors?: boolean;
-  /** The directories opened in the Local Map, retained with the pins (2026-10-08). */
-  openDirectories?: ReadonlySet<string>;
+  /** Read-only opened-folders projection derived from {@link held} via `drawnFrom`. */
+  readonly openDirectories?: ReadonlySet<string>;
   /** The directories whose files joined to a pin are shown, not the whole directory (the hub trial's Open Connected, 2026-12-03). */
   openConnected?: ReadonlySet<string>;
-  /** Oldest-first identities of retained selections, including directory openings. */
-  retentionOrder?: readonly string[];
   view: ViewName;
   perspective: LocalMapPerspective;
   /** The 3D Local Map's layout, remembered like the perspective and carried by shared links. */

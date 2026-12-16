@@ -616,6 +616,7 @@ test("mouse Unpin releases hover attention; real keyboard focus previews without
   const retained = "Portal/Models/PaymentResultModel.cs";
   await page.goto(`/samples/estate/?s=${linkCode({
     start: "cards",
+    room: "flow",
     subject,
     held: [retained]
   })}`);
@@ -786,7 +787,7 @@ test("hover peeks outside the retained scope, leaving restores it, and clearing 
   await observeGraph(page);
   const subject = "tests/integration/programs/typescript/rosetta/src/helpers.ts";
   // This exact bare-sphere scope oracle excludes directory shells.
-  await page.goto(`/?s=${linkCode({ subject, held: [subject], display: { docs: false }, settings: { forceGraph: { groupWrappers: "off" } } })}`);
+  await page.goto(`/?s=${linkCode({ subject, held: [subject], room: "flow", display: { docs: false }, settings: { forceGraph: { groupWrappers: "off" } } })}`);
   // Compressed links carry their own representation; use the public control.
   if (await page.getByRole("button", { name: "3D", exact: true }).getAttribute("aria-pressed") !== "true") {
     await page.getByRole("button", { name: "3D", exact: true }).click();

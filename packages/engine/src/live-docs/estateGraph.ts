@@ -33,12 +33,17 @@
  * calls its own site. The generator tells the two apart by language, and so
  * does this module, by the caller's extension.
  *
+ * It also gives the copy its tag ({@link scanTagOf}): eight characters a link
+ * carries to say which scans it was made on. The tag is made from the scans'
+ * own names and never from the graph, and nothing is decided by it.
+ *
  * @module
  */
 
 import type { LeftOut } from "@live-documentation/stored-form";
 
 import type { LiveDocumentationConfig } from "../config/liveDocumentationConfig";
+import { sha256Hex } from "../tooling/extractionCache";
 import { doorLandedOn, symbolDoors } from "./board";
 import { symbolName } from "./document";
 import { type EdgeBasis, type GraphEdge, graphFilesByPath, type LiveDocGraph, type StoredReference } from "./graph";
@@ -57,6 +62,12 @@ export interface EstateScan {
   scanner?: string;
   /** What the scan says it left out: a reason and a count each, never a path. */
   leftOut?: readonly LeftOut[];
+  /**
+   * The scan's content name, 64 lower-case hexadecimal characters, as the stored form's reader gives it; absent for a
+   * graph that came from no stored scan. It goes into the estate's tag ({@link scanTagOf}) and nowhere else: the join
+   * never copies it into {@link EstateScanFacts}, which is published.
+   */
+  name?: string;
 }
 
 /** A scan as the joined graph accounts for it: its folder, how many files it names, and what its head says. */
@@ -106,6 +117,77 @@ export interface EstateGraph extends LiveDocGraph {
   joined?: EstateJoin[];
   /** Each kept name two or more files of the other scans serve, joined to none; absent when there is none. */
   unjoined?: EstateUnjoined[];
+  /** The tag of the scans joined ({@link scanTagOf}): 8 lower-case hexadecimal characters. Absent when any scan came with no name. */
+  scanHash?: string;
+}
+
+// ============================================================================
+// The tag of a copy's scans
+// ============================================================================
+
+/** A scan's content name as the stored form writes it: a SHA-256 in 64 lower-case hexadecimal characters. */
+const SCAN_NAME = /^[0-9a-f]{64}$/u;
+
+/** How many characters of a hash a tag is. Never more: the tag is a hint of which scans a link was made on, not a means of telling what they hold. */
+const SCAN_TAG_LENGTH = 8;
+
+function compareBytes(a: Uint8Array, b: Uint8Array): number {
+  const shared = Math.min(a.length, b.length);
+  for (let at = 0; at < shared; at += 1) {
+    if (a[at] !== b[at]) return a[at] - b[at];
+  }
+  return a.length - b.length;
+}
+
+/**
+ * The tag a link carries to say which scans it was made on: 8 lower-case hexadecimal characters.
+ *
+ * @remarks
+ * - **One scan whose paths start at its own root** (`folder` is empty): the first 8 characters of its content name.
+ * - **Anything else** (several scans, or one whose paths begin with a folder's name): the first 8 characters of the
+ *   SHA-256 of these bytes, for each scan in the order of its folder's name as UTF-8 bytes: the folder's name in
+ *   UTF-8, one zero byte, the scan's 64-character name in ASCII, one line-feed byte.
+ * - **No scan, or a scan without a name of that shape:** no tag.
+ *
+ * The folder's name is in it because an address begins with it: the same scans under other names are another set of
+ * addresses, and a link made on one finds nothing on the other. The order is of the names, so the tag does not depend
+ * on the order the scans were added in.
+ *
+ * Nothing may be decided by a tag: not whether a link is read, and not whether a name it asks for is here. It is 32
+ * bits of a hash of the whole of the scans, which lets someone who holds everything else in them check a guess about
+ * the rest, at the cost of a scan for each guess. That is why it stays at 8 characters, is one for the whole copy and
+ * never one for a file or a folder, and why a scan's full name is never published beside it.
+ *
+ * @param scans - Each scan's folder as the estate's paths begin with it (empty for a scan at the root) and its content name.
+ * @throws When a folder's name holds U+0000, which no path of a scan and no folder a page names can.
+ */
+export function scanTagOf(scans: ReadonlyArray<{ folder: string; name: string }>): string | undefined {
+  if (scans.length === 0 || scans.some((scan) => !SCAN_NAME.test(scan.name))) {
+    return undefined;
+  }
+  if (scans.length === 1 && scans[0].folder === "") {
+    return scans[0].name.slice(0, SCAN_TAG_LENGTH);
+  }
+  const encoder = new TextEncoder();
+  const lines = scans.map((scan) => {
+    if (scan.folder.includes("\u0000")) {
+      throw new Error("a scan's folder name holds a zero character");
+    }
+    return { folder: encoder.encode(scan.folder), name: encoder.encode(scan.name) };
+  }).sort((a, b) => compareBytes(a.folder, b.folder));
+  const bytes = new Uint8Array(lines.reduce((sum, line) => sum + line.folder.length + line.name.length + 2, 0));
+  let at = 0;
+  for (const line of lines) {
+    bytes.set(line.folder, at);
+    at += line.folder.length;
+    bytes[at] = 0x00;
+    at += 1;
+    bytes.set(line.name, at);
+    at += line.name.length;
+    bytes[at] = 0x0a;
+    at += 1;
+  }
+  return sha256Hex(bytes).slice(0, SCAN_TAG_LENGTH);
 }
 
 /** A count a caller hands in to learn what a join cost: how many doors and projects names were held against. */
@@ -415,9 +497,12 @@ export function deriveEstateGraph(scans: readonly EstateScan[], config: Pick<Liv
       ...(scan.scanner !== undefined ? { scanner: scan.scanner } : {}),
       ...(scan.leftOut !== undefined ? { leftOut: scan.leftOut.map((entry) => ({ ...entry })) } : {})
     }));
+  // The tag is of the scans' own names. A scan that came with none (a graph built from docs) leaves the copy without one.
+  const named = scans.flatMap((scan) => (scan.name === undefined ? [] : [{ folder: scan.folder, name: scan.name }]));
+  const scanHash = named.length === scans.length ? scanTagOf(named) : undefined;
   if (scans.length === 1 && scans[0].folder === "") {
     // One scan at the root is its own graph: the same files, with nothing joined.
-    return { ...scans[0].graph, scans: facts };
+    return { ...scans[0].graph, scans: facts, ...(scanHash !== undefined ? { scanHash } : {}) };
   }
 
   const files = graphFilesByPath();
@@ -564,7 +649,14 @@ export function deriveEstateGraph(scans: readonly EstateScan[], config: Pick<Liv
   }
   joined.sort((a, b) => compare(a.from, b.from) || compare(a.label, b.label) || compare(a.to, b.to) || compare(a.toSymbol ?? "", b.toSymbol ?? "") || compare(a.fromSymbol ?? "", b.fromSymbol ?? ""));
   unjoined.sort((a, b) => compare(a.file, b.file) || compare(a.label, b.label) || compare(a.opening ?? "", b.opening ?? ""));
-  return { root: config.root, files: sorted, scans: facts, ...(joined.length > 0 ? { joined } : {}), ...(unjoined.length > 0 ? { unjoined } : {}) };
+  return {
+    root: config.root,
+    files: sorted,
+    scans: facts,
+    ...(joined.length > 0 ? { joined } : {}),
+    ...(unjoined.length > 0 ? { unjoined } : {}),
+    ...(scanHash !== undefined ? { scanHash } : {})
+  };
 }
 
 /** The door a linked edge lands on, its name and kind, from the target's symbol and the line's label ({@link doorLandedOn}). */

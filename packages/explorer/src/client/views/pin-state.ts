@@ -77,20 +77,9 @@ export function removePin(set: PinSet, nodeId: string, symbol: string): PinSet {
 }
 
 /**
- * Toggle a pin: add if absent, remove if present.
- */
-export function togglePin(set: PinSet, nodeId: string, symbol: string): PinSet {
-  const key = pinKey(nodeId, symbol);
-  if (set.entries.some(e => pinKey(e.nodeId, e.symbol) === key)) {
-    return removePin(set, nodeId, symbol);
-  }
-  return addPin(set, nodeId, symbol);
-}
-
-/**
  * Remove all pins for a specific node.
  */
-export function removePinsForNode(set: PinSet, nodeId: string): PinSet {
+function removePinsForNode(set: PinSet, nodeId: string): PinSet {
   const filtered = set.entries.filter(e => e.nodeId !== nodeId);
   if (filtered.length === set.entries.length) return set;
   return { entries: filtered };
@@ -102,27 +91,7 @@ export function retainFile(set: PinSet, nodeId: string): PinSet {
   return addPin(removePinsForNode(set, nodeId), nodeId, "*");
 }
 
-/**
- * The pin set after a symbol of a file is pressed. A file pinned whole narrows to that symbol; a symbol not pinned is
- * added beside the file's other pinned symbols; a pinned symbol is released; and releasing the file's last symbol
- * leaves the file pinned whole rather than dropping it, so that a card leaves the picture only by its close or the
- * tray (the owner's rule of 2026-10-15).
- */
-export function pressSymbol(set: PinSet, nodeId: string, symbol: string): PinSet {
-  if (isSymbolPinned(set, nodeId, "*")) return addPin(removePinsForNode(set, nodeId), nodeId, symbol);
-  if (!isSymbolPinned(set, nodeId, symbol)) return addPin(set, nodeId, symbol);
-  const released = removePin(set, nodeId, symbol);
-  return released.entries.some(pin => pin.nodeId === nodeId) ? released : addPin(released, nodeId, "*");
-}
-
 // ─── Queries ───────────────────────────────────────────────────────
-
-/**
- * Get the set of distinct node IDs that have at least one pin.
- */
-export function getPinnedNodeIds(set: PinSet): ReadonlySet<string> {
-  return new Set(set.entries.map(e => e.nodeId));
-}
 
 /**
  * Check whether a specific (nodeId, symbol) is pinned.
@@ -239,21 +208,4 @@ export function getVisibleConnections(
   }
 
   return result;
-}
-
-// ─── Serialization (for URL state) ─────────────────────────────────
-
-/**
- * Serialize pin set to a plain JSON-friendly array for lz-string compression.
- */
-export function serializePins(set: PinSet): Array<{ n: string; s: string }> {
-  return set.entries.map(e => ({ n: e.nodeId, s: e.symbol }));
-}
-
-/**
- * Deserialize pin set from URL state. Only the file and the symbol are read: anything else an entry carries, as a
- * link made before 2026-12-16 could carry a path-order number, is dropped rather than kept unread.
- */
-export function deserializePins(data: ReadonlyArray<{ n: string; s: string }>): PinSet {
-  return { entries: data.map(d => ({ nodeId: d.n, symbol: d.s })) };
 }

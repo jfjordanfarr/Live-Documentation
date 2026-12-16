@@ -120,13 +120,20 @@ test("estate doorway symbols stay cleanly inside column 2 without double borders
   expect(geom.outDotLeft, "outbound port dot stands cleanly right of the badge").toBeGreaterThan(geom.badgeRight + 2);
 
   // Inspecting Post opens the detail reader focused on Post with its Opening fact; inspecting IPaymentHub shows Contract (no Opening).
-  await postRow.locator(".symbol-doorway-badge").click();
+  await postRow.locator(".symbol-label").dispatchEvent("click");
   await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/u);
   const postEntry = page.locator('#detail-panel [data-reader-symbol="Post"].is-inspected');
   await expect(postEntry.locator(".reader-symbol-facts dt")).toContainText(["Opening"]);
   await expect(postEntry).toContainText("POST api/payments");
   await page.keyboard.press("Escape");
   await expect(page.locator("#detail-panel")).not.toHaveClass(/\bvisible\b/u);
+
+  // Clicking the interactive doorway badge opens its board declaration on the World Map; Back returns cleanly.
+  await postRow.locator(".symbol-doorway-badge").click();
+  await expect(page.locator("#view-world.active")).toBeVisible();
+  await expect(page.locator("#view-world .world-evidence")).toContainText("POST api/payments");
+  await page.locator("#history-back").click();
+  await localMapSettled(page);
 
   await contractRow.locator(".symbol-label").dispatchEvent("click");
   await expect(page.locator("#detail-panel")).toHaveClass(/\bvisible\b/u);

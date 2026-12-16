@@ -22,18 +22,17 @@ import type { HistoryHead } from "@live-documentation/engine/live-docs/history/f
 import enginePath from "@live-documentation/engine/tooling/enginePath";
 import {
   actingLineCount,
-  asWalkedWhole,
   blocksOf,
   byKind,
   createLeaveOutSession,
   createMemoryLeaveOutSource,
   filePattern,
   folderPattern,
+  leftOutRecord,
   OWN_OUTPUT,
   type KeptFolderNode,
   type LeaveOutEntry,
   type LeaveOutEvaluation,
-  type LeaveOutGroup,
   type LeaveOutLineGroup,
   type LeaveOutSession,
   type LeaveOutSource
@@ -41,7 +40,7 @@ import {
 import { decodeSourceText } from "@live-documentation/engine/tooling/sourceText";
 import type { FileHost, FolderEntries, GrammarHost } from "@live-documentation/engine/tooling/workspaceFiles";
 import type { ScanProgressEvent } from "@live-documentation/generator/generatorCore";
-import { readScan, type LeftOut } from "@live-documentation/stored-form";
+import { readScan } from "@live-documentation/stored-form";
 
 import { version as EXPLORER_PACKAGE_VERSION } from "../../package.json";
 import { escapeJsonForScript, type StaticExplorerData } from "../shared/staticExplorerData";
@@ -1327,38 +1326,9 @@ export function formatScanProgress(event: ScanProgressEvent): { heading: string;
   return { heading: SCAN_WORDS.saving(own), percent: along("saving", event.done, event.total), detail: "" };
 }
 
-/** The reason a scan's record gives for folders it left out whole without ever listing them, after the rule's own. */
-export const NOT_LOOKED_INSIDE = "folders not looked inside";
-
-/**
- * What a scan records of what it left out (`ScanHead.leftOut`): counts only, never a path or a pattern, since a pattern
- * names what was left out (the owner's decision of 2026-12-03). Each rule, the list or a fixed one, gives the files it
- * left out where they were counted; and, where it left folders out whole without listing them, those folders as a second
- * entry ("leave-out list, folders not looked inside"), since their files were never counted. Until 2026-12-03 a fixed
- * rule's detail was the left-out folders' paths.
- *
- * The counts are as a scan says them (`asWalkedWhole`), never the walk's own: a folder the list leaves out whole is not
- * looked inside, even where the browser had listed it (a folder chosen through the input) or the leave-out screen had
- * listed it before the list left it out. So the same folder and the same list give the same saved scan whatever the
- * person did on the way (root, 2026-12-03) and whichever way the folder came in (2026-12-04: chosen, the sample
- * `tidepool` recorded its own-output folder's five files; dropped, one folder not looked inside). The screen goes on
- * counting what it happens to know.
- */
-function summarizeLeftOut(evaluation: LeaveOutEvaluation | undefined): LeftOut[] {
-  if (!evaluation) return [];
-  const entries: LeftOut[] = [];
-  const record = (reason: string, groups: ReadonlyArray<Pick<LeaveOutGroup, "files" | "folders">>, detail: string): void => {
-    const whole = groups.map((group) => asWalkedWhole(group));
-    const files = whole.reduce((sum, group) => sum + group.files, 0);
-    const unlisted = whole.reduce((sum, group) => sum + group.notLookedInside, 0);
-    if (files > 0) entries.push({ reason, count: files, detail });
-    if (unlisted > 0) entries.push({ reason: `${reason}, ${NOT_LOOKED_INSIDE}`, count: unlisted, detail: countLabel(unlisted, "folder") });
-  };
-  for (const fixed of evaluation.fixed) record(fixed.fixed, [fixed], countLabel(fixed.folders.length, "folder"));
-  const acting = actingLineCount(evaluation.list);
-  record("leave-out list", evaluation.lines, `${countLabel(acting, "pattern")} (${evaluation.ignoreCase ? "case-insensitive" : "case-sensitive"})`);
-  return entries;
-}
+/** Honest one-sentence note shown when adding a second folder onto an existing World Map scan. */
+export const MULTI_FOLDER_LEAVE_OUT_NOTE =
+  "This leave-out list applies only to this folder. If another folder references paths you left out there, apply the same rules to both.";
 
 // ============================================================================
 // Controller
@@ -2137,6 +2107,13 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       addingToExisting && addingToLabel
         ? el("span", { class: "scanner-adding-badge", text: `Adding to ${addingToLabel}` })
         : null;
+    const addingLeaveOutNoteEl = addingToExisting
+      ? el("p", {
+          id: "scanner-adding-leaveout-note",
+          class: "scanner-quiet scanner-adding-note",
+          text: MULTI_FOLDER_LEAVE_OUT_NOTE
+        })
+      : null;
     const totalsEl = el("p", { id: "scanner-totals", class: "scanner-totals", role: "status" }, SCAN_WORDS.listing(adapter.filesListed()));
     const scanBtn = el(
       "button",
@@ -3409,7 +3386,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       el(
         "header",
         { class: "scanner-leave-header" },
-        el("div", { class: "scanner-leave-title-group" }, folderHeading, addingContextEl, totalsEl),
+        el("div", { class: "scanner-leave-title-group" }, folderHeading, addingContextEl, addingLeaveOutNoteEl, totalsEl),
         el("div", { class: "scanner-leave-actions" }, changeFolderBtn, scanBtn)
       ),
       el(
@@ -3618,7 +3595,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
         ignoreCase,
         ownOutput: [OWN_OUTPUT],
         scanner: SCANNER_IDENTITY,
-        leftOut: summarizeLeftOut(evaluation)
+        leftOut: leftOutRecord(evaluation)
       }, (event) => {
         const now = performance.now();
         if (event.phase === lastPhase && now - lastPaint < 48) return;

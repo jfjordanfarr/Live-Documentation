@@ -1,6 +1,6 @@
 # World Map
 
-_Contributor guide, updated 2026-12-15. Describes the shipped World Map view, its entry rules into the Local Map, and the remaining multi-repository design questions. Open product forks live in [direction.md](../../AI-Agent-Workspace/Memory/direction.md)._
+_Contributor guide, updated 2026-12-16. Describes the shipped World Map view, its entry rules into the Local Map, and the remaining multi-repository design questions. Open product forks live in [direction.md](../../AI-Agent-Workspace/Memory/direction.md)._
 
 ## Purpose
 
@@ -29,6 +29,27 @@ What the World Map is for and how it works: the outside of everything, where sys
     - Under Tuning's `Way Down = Carries The Question` when the piece has file-backed wires (budget `WAY_DOWN_CARDS = 24`, prioritizing `call` wires over `stands` so a library is never opened empty-handed), entry lands in **2D Flow** with the wire-carrying files pinned.
     - Under `Folder Alone` (or when a piece has no file-backed wires), entry preserves the viewer's remembered Local Map perspective and layout preference (`directoryLayout` in 2D, `spatialLayout` in 3D).
   - `Way Down` remains a Tuning lever pending the owner's decision on whether to retire it once entry defaults settle.
+
+### How held board things are written
+
+Every board focus translates losslessly to and from the shared address and reference spelling ([address.ts](../../packages/engine/src/live-docs/address.ts)) through pure functions in [model.ts](../../packages/explorer/src/client/views/worldMap/model.ts) (`focusHeld`, `heldFocus`, and `onThisBoard`), relying on board names containing only `[A-Za-z0-9_-]+` (no `.`, `:`, `>`, `?`, or space):
+
+| Board focus | Page id | Held spelling |
+| --- | --- | --- |
+| Piece (`gateway`) | `gateway` | `system:gateway` |
+| Region (`CLOUD`) | `CLOUD` | `region:CLOUD` |
+| Shared token | `<label>` | `token:<label>` |
+| Offering door (and doorless `from C`) | `offers:P:N` | `door:P.N` |
+| Using door | `uses:A:B` | `door:A>B` |
+| Ghost door (unmatched `contract` / `configuration`) | `ghost:P:basis:L` | `door:P?basis.L` |
+| Scanned road (no door) | `hub>contracts::source` | `system:hub -> system:contracts -> source` |
+| Scanned road (to a door) | `portal>gateway:POST api/payments:contract` | `system:portal -> door:gateway.POST api/payments -> contract` |
+| Scanned road (tests / samples only) | `explorer>engine::source:incidental` | `system:explorer -> system:engine -> source incidental` |
+| Declared road (`to` with door and transport) | `a>b:["to","N","https"]` | `system:a -> door:b.N -> declared over https` |
+| Declared road (`depends on`) | `a>b:["depends on",null,null]` | `system:a -> system:b -> declared depends on` |
+| Declared crossing between regions | `x>y:["to",null,null]` | `region:x -> region:y -> declared` |
+
+The character immediately after the system name distinguishes the three door forms (`.` offers, `>` uses, `?` ghost), and the near end distinguishes a road (`system:`) from a crossing (`region:`). A declared road's label carries `depends on`, `over <transport>`, or `depends on over <transport>` as needed; a reference written without a kind (`system:a -> system:b`) resolves through `onThisBoard` to every matching road between the two so the caller can offer candidates.
 
 ## The scenarios
 

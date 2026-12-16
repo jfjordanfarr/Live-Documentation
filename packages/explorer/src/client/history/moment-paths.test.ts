@@ -40,22 +40,22 @@ const ground = momentGround(moment);
 
 describe("endFiles", () => {
   it("names a pinned file of today as it stands at the moment, and gives none for a file not yet created", () => {
-    expect(endFiles({ kind: "pin", pin: { nodeId: "src/engine/model.ts", symbol: "*" } }, ground)).toEqual(["src/core/model.ts"]);
-    expect(endFiles({ kind: "pin", pin: { nodeId: "lib/huge.ts", symbol: "*" } }, ground)).toEqual([]);
+    expect(endFiles({ kind: "file", path: "src/engine/model.ts" }, ground)).toEqual(["src/core/model.ts"]);
+    expect(endFiles({ kind: "file", path: "lib/huge.ts" }, ground)).toEqual([]);
   });
 
   it("gives every file of the moment under a directory of today, followed through its rename", () => {
-    expect(endFiles({ kind: "directory", directory: "src/engine" }, ground)).toEqual(["src/core/model.ts"]);
-    expect(endFiles({ kind: "directory", directory: "lib" }, ground)).toEqual(["lib/legacy.ts"]);
-    expect(endFiles({ kind: "directory", directory: "" }, ground)).toHaveLength(4);
+    expect(endFiles({ kind: "folder", path: "src/engine" }, ground)).toEqual(["src/core/model.ts"]);
+    expect(endFiles({ kind: "folder", path: "lib" }, ground)).toEqual(["lib/legacy.ts"]);
+    expect(endFiles({ kind: "folder", path: "" }, ground)).toHaveLength(4);
   });
 });
 
 describe("a moment's ground", () => {
   it("runs a path over the moment's own wires and names its hops as the moment does", () => {
     const result = findPath(
-      { kind: "pin", pin: { nodeId: "src/engine/model.ts", symbol: "Model" } },
-      { kind: "pin", pin: { nodeId: "tests/main.test.ts", symbol: "*" } },
+      { kind: "row", path: "src/engine/model.ts", row: "Model" },
+      { kind: "file", path: "tests/main.test.ts" },
       ground
     );
     // File counts in the historical shape cannot name Model on a reference, even if the file has rows.
@@ -74,7 +74,7 @@ describe("a moment's ground", () => {
   });
 
   it("offers a reachable past-only file in the historical destination search", () => {
-    const reach = reachOf({ kind: "pin", pin: { nodeId: "src/app/main.ts", symbol: "*" } }, ground);
+    const reach = reachOf({ kind: "file", path: "src/app/main.ts" }, ground);
     expect([...reach.reverse.keys()].sort()).toEqual(["lib/legacy.ts", "src/core/model.ts"]);
     const scope = destinationScope(searchIndexOf(moment.graph.nodes), reach);
     expect(searchGraph("legacy", scope.index).groups.flatMap(group => group.files).map(file => file.node.id)).toEqual(["lib/legacy.ts"]);
@@ -91,6 +91,6 @@ describe("todayGround", () => {
     expect(plain.fileAt("lib/huge.ts")).toBeUndefined();
     expect(plain.fileToday("lib/huge.ts")).toBeNull();
     expect(plain.directoryAt("src/core")).toBe("src/core");
-    expect(endFiles({ kind: "directory", directory: "src" }, plain).sort()).toEqual(["src/app/main.ts", "src/core/model.ts"]);
+    expect(endFiles({ kind: "folder", path: "src" }, plain).sort()).toEqual(["src/app/main.ts", "src/core/model.ts"]);
   });
 });

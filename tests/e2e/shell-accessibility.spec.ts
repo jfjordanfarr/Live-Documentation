@@ -116,7 +116,7 @@ test("a small control keeps 24 by 24 px to press, and a name holds the words a p
   expect(clear!.width, "the clear's width").toBeGreaterThanOrEqual(24);
   expect(clear!.height, "the clear's height").toBeGreaterThanOrEqual(24);
   await page.locator(".pin-tray-toggle").click();
-  const all = page.locator(".pin-tray-header button");
+  const all = page.locator(".pin-tray-header").getByRole("button", { name: /Clear all/u });
   await expect(all).toHaveText("Clear all");
   expect((await all.getAttribute("aria-label")) ?? "").toContain("Clear all");
   // Every zoom button explains itself on hover as well as by name.

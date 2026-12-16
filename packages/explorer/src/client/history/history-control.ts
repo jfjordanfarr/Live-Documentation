@@ -13,11 +13,12 @@
  * @module history-control
  */
 
+import { isReference, type Held } from "@live-documentation/engine/live-docs/address";
 import type { ShapeTimeline } from "@live-documentation/engine/live-docs/history/format";
 import { stepsMatching } from "@live-documentation/engine/live-docs/history/queries";
-import { changeAt, commitAt, headOf, seek, timelineOfReader, type TimelineInput } from "@live-documentation/engine/live-docs/history/sequence";
+import { changeAt, commitAt, commitCount, headOf, seek, timelineOfReader, type TimelineInput } from "@live-documentation/engine/live-docs/history/sequence";
 import { stepFileRoles } from "@live-documentation/engine/live-docs/history/shape";
-import { followPath, followPins, ticksFor, type Pins, type Ticks } from "@live-documentation/engine/live-docs/history/ticks";
+import { followPath, followPins, ticksFor, type FollowedPath, type Pins, type Ticks } from "@live-documentation/engine/live-docs/history/ticks";
 import type { HistoryPackReader } from "@live-documentation/stored-form/history";
 
 import type { BundledHistory } from "../../shared/staticExplorerData";
@@ -25,9 +26,8 @@ import type { ExplorerNodePayload } from "../../shared/types";
 import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint } from "../graph-helpers";
 import type { HistoryTuning } from "../types";
 import { pairKey } from "../views/forceGraphEmphasis";
-import type { RetainedItem } from "../views/retained-state";
 import { HistoryCursor } from "./cursor";
-import { historicalDirectories, historicalNode, historicalOrigin, referenceAt, referenceFor } from "./file-identity";
+import { historicalDirectories, historicalNode, historicalOrigin, referenceAt } from "./file-identity";
 import type { HistoryChanges, HistoryMoment } from "./moment";
 import { rangedTickModel, type HistoryRange } from "./navigation";
 import { NO_RENAMES, type Renames } from "./rekey";
@@ -100,12 +100,16 @@ export interface HistoryControl {
   /** Leaving Local Map: the picture returns to today and the control closes. */
   leave(): void;
   sync(context: HistoryContext): void;
-  /** Why a retained thing does not stand at the moment shown, or null when it does or today is shown. */
-  absence(item: RetainedItem): string | null;
+  /** Why a held thing does not stand at the moment shown, or null when it does or today is shown. */
+  absence(item: Held): string | null;
   /** Load the needed history before restoring references, including Back after reloading a place without history. */
   restoreReferences(ids: readonly string[], needsMoment?: boolean): Promise<void>;
+  /** Whether a file path existed at any moment in this loaded history. */
+  hasFile(path: string): boolean;
   /** Whether a directory is known in this history, even if it has no files at the displayed moment. */
   hasDirectory(directory: string): boolean;
+  /** Full commit identifiers in this loaded history, or empty when none is loaded. */
+  commits(): readonly string[];
   /** Attach a freshly opened local `history.fpk` pack at runtime (for example from Knowledge Center's picker on `file://`). */
   attach(reader: HistoryPackReader): Promise<void>;
   /** Returns the loaded `HistoryPackReader` (loading it if available), used by scan-growth first-commit ordering. */
@@ -123,6 +127,33 @@ export function truncatedWords(sequence: TimelineInput): string | null {
     return "The export carries the history from this commit on; what came before is not in it.";
   }
   return null;
+}
+
+/** Latest step index at which each file path existed in the history sequence. */
+export function historicalFiles(sequence: TimelineInput): Map<string, number> {
+  const latest = new Map<string, number>();
+  const base = seek(sequence, 0);
+  for (const path of base.files.keys()) latest.set(path, 0);
+  const last = commitCount(sequence) - 1;
+  for (let step = 1; step <= last; step += 1) {
+    const change = changeAt(sequence, step);
+    for (const [path] of change.born) latest.set(path, step);
+    for (const [from, to] of change.renamed) {
+      latest.set(from, step - 1);
+      latest.set(to, step);
+    }
+    for (const path of change.dead) latest.set(path, step - 1);
+  }
+  const head = seek(sequence, last);
+  for (const path of head.files.keys()) latest.set(path, last);
+  return latest;
+}
+
+/** Recovers a snapshot node for a past-only plain file path at a known step without inventing prose. */
+export function historicalNodeAt(sequence: TimelineInput, path: string, step: number): ExplorerNodePayload | undefined {
+  const graph = snapshotGraphOf(seek(sequence, step));
+  const node = graph.nodes.find(file => file.id === path);
+  return node ? { ...node, id: path } : undefined;
 }
 
 function allShapeChunksLoaded(reader: HistoryPackReader): boolean {
@@ -165,6 +196,8 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
   let reader: HistoryPackReader | null = options.preloaded ?? null;
   let sequence: ShapeTimeline | null = reader ? timelineOfReader(reader) : null;
   let knownDirectories = reader && sequence && allShapeChunksLoaded(reader) ? historicalDirectories(sequence) : new Set<string>();
+  let knownFiles = reader && sequence && allShapeChunksLoaded(reader) ? historicalFiles(sequence) : new Map<string, number>();
+  const registeredOrigins = new Map<string, number>();
   let loading: Promise<HistoryPackReader> | null = null;
   let loadingAllShapes: Promise<void> | null = null;
   let cursor: HistoryCursor | null = reader && sequence && reader.hasShapeChunkFor(reader.stepCount) ? new HistoryCursor(sequence) : null;
@@ -235,12 +268,14 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
     if (!reader || !sequence) return Promise.resolve();
     if (allShapeChunksLoaded(reader)) {
       if (knownDirectories.size === 0) knownDirectories = historicalDirectories(sequence);
+      if (knownFiles.size === 0) knownFiles = historicalFiles(sequence);
       return Promise.resolve();
     }
     const activeReader = reader;
     loadingAllShapes ??= activeReader.ensureAllShapeChunks().then(() => {
       if (reader !== activeReader || !sequence) return;
       knownDirectories = historicalDirectories(sequence);
+      knownFiles = historicalFiles(sequence);
       ticksKey = "";
       refresh();
     }).catch((error: unknown) => {
@@ -252,11 +287,42 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
     return loadingAllShapes;
   }
 
-  /** Register a past-only file for shared selection without adding it to today's graph or inventing old prose. */
-  function registerFile(path: string, step: number): string {
-    const id = referenceFor(sequence!, path, step, candidate => todayIds.has(candidate));
+  /** Known origin step for a past-only file (registered in this session, legacy `history:` id, or indexed from loaded shapes). */
+  function pastOriginOf(history: ShapeTimeline, id: string): { path: string; step: number } | null {
+    const registered = registeredOrigins.get(id);
+    if (registered !== undefined) return { path: id, step: registered };
+    const legacy = historicalOrigin(history, id);
+    if (legacy) return legacy;
     if (!todayIds.has(id)) {
-      const graph = moment?.step === step ? moment.graph : snapshotGraphOf(seek(sequence!, step));
+      const step = knownFiles.get(id);
+      if (step !== undefined) return { path: id, step };
+    }
+    return null;
+  }
+
+  /** Follows a today file or past-only plain path to `step`. */
+  function followId(history: ShapeTimeline, id: string, step: number): FollowedPath {
+    const origin = pastOriginOf(history, id);
+    if (origin) return followPath(history, origin.path, origin.step, step);
+    return referenceAt(history, id, step);
+  }
+
+  /** Register a past-only file by its plain path (never a `history:` prefix) without adding it to today's graph. */
+  function registerFile(path: string, step: number): string {
+    const history = sequence!;
+    const last = commitCount(history) - 1;
+    const today = followPath(history, path, step, last);
+    if (today.path !== null && todayIds.has(today.path)) return today.path;
+    let id = path;
+    if (todayIds.has(id)) {
+      const beginning = followPath(history, path, step, 0);
+      const birth = beginning.path === null ? beginning.step : 0;
+      const original = followPath(history, path, step, birth).path;
+      if (original !== null && !todayIds.has(original)) id = original;
+    }
+    registeredOrigins.set(id, step);
+    if (!todayIds.has(id)) {
+      const graph = moment?.step === step ? moment.graph : snapshotGraphOf(seek(history, step));
       const node = graph.nodes.find(file => file.id === path);
       if (node) {
         const existing = options.nodesById.get(id);
@@ -275,6 +341,8 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
     sequence = timelineOfReader(opened);
     loadingAllShapes = null;
     knownDirectories = allShapeChunksLoaded(opened) ? historicalDirectories(sequence) : new Set<string>();
+    knownFiles = allShapeChunksLoaded(opened) ? historicalFiles(sequence) : new Map<string, number>();
+    registeredOrigins.clear();
     cursor = new HistoryCursor(sequence, opened.stepCount);
     ticksKey = "";
     ticks = { major: [], minor: [] };
@@ -348,12 +416,16 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
       changedPairs,
       fileAt(todayPath) {
         if (!files.has(todayPath)) {
-          const origin = historicalOrigin(history, todayPath);
+          const origin = pastOriginOf(history, todayPath);
+          if (!origin && !todayIds.has(todayPath) && reader && !allShapeChunksLoaded(reader)) {
+            void ensureAllShapes();
+            return undefined;
+          }
           if (origin && reader && !hasStepRange(reader, Math.min(origin.step, step), Math.max(origin.step, step))) {
             void ensureAllShapes();
             return undefined;
           }
-          const followed = referenceAt(history, todayPath, step);
+          const followed = followId(history, todayPath, step);
           files.set(todayPath, followed.path !== null && shape.files.has(followed.path) ? followed.path : undefined);
         }
         return files.get(todayPath);
@@ -417,8 +489,9 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
     void ensureStepRange(activeReader, lo, hi).then(() => {
       if (gen !== moveGeneration || reader !== activeReader || !cursor) return;
       moveInFlight = false;
-      if (allShapeChunksLoaded(activeReader) && sequence && knownDirectories.size === 0) {
-        knownDirectories = historicalDirectories(sequence);
+      if (allShapeChunksLoaded(activeReader) && sequence) {
+        if (knownDirectories.size === 0) knownDirectories = historicalDirectories(sequence);
+        if (knownFiles.size === 0) knownFiles = historicalFiles(sequence);
       }
       action();
     }, (error: unknown) => {
@@ -520,7 +593,7 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
         const at = (anchor: number) => groups.get(anchor) ?? groups.set(anchor, { files: [], directories: [] }).get(anchor)!;
         if (pins.directories.length) at(cursor.last).directories.push(...pins.directories);
         for (const id of pins.files) {
-          const origin = historicalOrigin(history, id);
+          const origin = pastOriginOf(history, id);
           at(origin?.step ?? cursor.last).files.push(origin?.path ?? id);
         }
         const major = new Set<number>(), minor = new Set<number>();
@@ -595,7 +668,9 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
     get available(): boolean {
       return hasBundled || reader !== null;
     },
+    hasFile: path => knownFiles.has(path),
     hasDirectory: directory => knownDirectories.has(directory),
+    commits: () => (sequence ? sequence.commits.map(entry => entry.id) : []),
     isOpen: () => open,
     pause,
     hideDetails() { detailsShown = false; refresh(); },
@@ -604,7 +679,7 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
       pause();
       const applyShow = (): void => {
         if (!sequence || !cursor) return;
-        const followed = referenceAt(sequence, id, cursor.step);
+        const followed = followId(sequence, id, cursor.step);
         const step = followed.path !== null ? cursor.step : followed.step > cursor.step ? followed.step : Math.max(0, followed.step - 1);
         open = true;
         options.onOpenChange();
@@ -685,38 +760,54 @@ export function createHistoryControl(options: HistoryControlOptions): HistoryCon
       refresh();
     },
     absence(item) {
-      if (!cursor || !sequence || !reader) return null;
-      if (item.kind === "pin") {
-        if (!moment && todayIds.has(item.pin.nodeId)) return null;
-        const origin = historicalOrigin(sequence, item.pin.nodeId);
+      if (!cursor || !sequence || !reader || isReference(item)) return null;
+      if (item.kind === "file" || item.kind === "row" || item.kind === "internals") {
+        if (!moment && todayIds.has(item.path)) return null;
+        const origin = pastOriginOf(sequence, item.path);
+        if (!origin && !todayIds.has(item.path) && !allShapeChunksLoaded(reader)) {
+          void ensureAllShapes();
+          return null;
+        }
         const anchor = origin?.step ?? cursor.last;
         if (!hasStepRange(reader, Math.min(anchor, cursor.step), Math.max(anchor, cursor.step))) {
           void ensureAllShapes();
           return null;
         }
-        const followed = referenceAt(sequence, item.pin.nodeId, cursor.step);
+        const followed = followId(sequence, item.path, cursor.step);
         if (followed.path !== null && cursor.shape.files.has(followed.path)) return null;
         return followed.step > cursor.step ? "not yet created" : `deleted at ${commitAt(sequence, followed.step).id.slice(0, 8)}`;
       }
-      if (!moment) return [...todayIds].some(path => item.directory === "" || path.startsWith(`${item.directory}/`)) ? null : "nothing under it today";
-      const directory = moment.directoryAt(item.directory);
-      for (const path of cursor.shape.files.keys()) {
-        if (directory === "" || path.startsWith(`${directory}/`)) return null;
+      if (item.kind === "folder") {
+        if (!moment) return [...todayIds].some(path => item.path === "" || path.startsWith(`${item.path}/`)) ? null : "nothing under it today";
+        const directory = moment.directoryAt(item.path);
+        for (const path of cursor.shape.files.keys()) {
+          if (directory === "" || path.startsWith(`${directory}/`)) return null;
+        }
+        return "nothing under it at this commit";
       }
-      return "nothing under it at this commit";
+      return null;
     },
     async restoreReferences(ids, needsMoment = false) {
-      if (!reader && (hasBundled || reader !== null) && (needsMoment || ids.some(id => id.startsWith("history:")))) {
+      const hasPastCandidate = ids.some(id => !todayIds.has(id));
+      if (!reader && (hasBundled || reader !== null) && (needsMoment || hasPastCandidate)) {
         await ensureLoaded();
       }
       if (!reader || !sequence) return;
-      if (ids.some(id => id.startsWith("history:"))) {
+      if (hasPastCandidate) {
         await ensureAllShapes();
       }
       for (const id of ids) {
         if (!options.nodesById.has(id)) {
-          const node = historicalNode(sequence, id);
-          if (node) options.nodesById.set(id, node);
+          const legacy = historicalNode(sequence, id);
+          if (legacy) {
+            options.nodesById.set(id, legacy);
+            continue;
+          }
+          const step = knownFiles.get(id);
+          if (step !== undefined) {
+            const node = historicalNodeAt(sequence, id, step);
+            if (node) options.nodesById.set(id, node);
+          }
         }
       }
     },

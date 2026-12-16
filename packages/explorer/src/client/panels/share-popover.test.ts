@@ -1,25 +1,24 @@
 /** Check how a hosted or offline map presents and validates a shared view. */
+import { compressToEncodedURIComponent } from "lz-string";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../persistence/compressed-url-state";
+import { packLink } from "../persistence/link-format";
 import { encodeViewCode } from "../persistence/view-code";
 import {
   applySharedViewInput,
   buildSharePopoverModel,
   clampSharePopoverPosition,
+  FAILED_READBACK_ERROR,
   INVALID_SHARE_INPUT_ERROR,
   OFFLINE_VIEW_CODE_HINT,
   SHARE_ICON
 } from "./share-popover";
 
-const sampleCompressed = compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  view: "map",
-  perspective: "3d",
-  spatialLayout: "structure",
-  selectedNodeId: "src/index.ts"
+const sampleCompressed = packLink({
+  ask: { subject: "src/index.ts" },
+  start: { picture: "room", arranged: "structure" }
 });
 
 describe("buildSharePopoverModel", () => {
@@ -63,6 +62,36 @@ describe("buildSharePopoverModel", () => {
     expect(model.viewCodeLabel).toBe("Copy view code");
     expect(model.viewCodeHint).toBe(OFFLINE_VIEW_CODE_HINT);
   });
+
+  it("summarizes exact outgoing Format 4 text (files, parameter-type rows, Show authors) and clears broken readbacks", () => {
+    const rich = packLink({
+      ask: {
+        held: ["src/Store.cs#Get(int)", "src/Store.cs#Count", "src/missing.cs"],
+        when: "abcdef1"
+      },
+      start: { picture: "cards", arranged: "flow" },
+      look: { authors: true }
+    });
+    const model = buildSharePopoverModel({
+      snapshotCode: rich,
+      shareLink: `https://docs.example.com/?s=${rich}`,
+      absentNames: ["src/missing.cs"]
+    });
+    expect(model.summary).not.toBeNull();
+    expect(model.summary!.absentCount).toBe(1);
+    expect(model.summaryLine).toBe("Names 1 file \u00b7 2 rows (1 with parameter types) \u00b7 1 commit \u00b7 Show authors");
+    expect(model.summaryLine).not.toContain("missing.cs");
+
+    const broken = buildSharePopoverModel({
+      snapshotCode: "not-a-valid-format-4-code",
+      shareLink: "https://docs.example.com/?s=not-a-valid-format-4-code"
+    });
+    expect(broken.summary).toBeNull();
+    expect(broken.summaryLine).toBeNull();
+    expect(broken.viewCode).toBe("");
+    expect(broken.shareLink).toBeNull();
+    expect(FAILED_READBACK_ERROR).toContain("valid link");
+  });
 });
 
 describe("applySharedViewInput", () => {
@@ -97,6 +126,17 @@ describe("applySharedViewInput", () => {
       ok: false,
       error: INVALID_SHARE_INPUT_ERROR
     });
+  });
+
+  it("returns the explicit Format 4 version refusal line when pasting an older v3 link", () => {
+    const v3 = compressToEncodedURIComponent(JSON.stringify({ v: 3, w: "map" }));
+    const onApply = vi.fn(() => true);
+    const result = applySharedViewInput(`ld:${v3}`, onApply);
+    expect(result).toEqual({
+      ok: false,
+      error: "This link is in format 3. This version reads format 4."
+    });
+    expect(onApply).not.toHaveBeenCalled();
   });
 });
 
@@ -169,5 +209,11 @@ describe("share icon and stylesheet invariants", () => {
     for (const match of css.matchAll(/font-size:\s*(\d+)px/gu)) {
       expect(Number(match[1])).toBeGreaterThanOrEqual(11);
     }
+  });
+
+  it("closes the nonmodal Share dialog cleanly on focusin leaving the popover without stealing focus", () => {
+    const source = fs.readFileSync(path.resolve(__dirname, "./share-popover.ts"), "utf8");
+    expect(source).toContain('document.addEventListener("focusin"');
+    expect(source).toContain("close(false)");
   });
 });

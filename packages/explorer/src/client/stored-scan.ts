@@ -25,7 +25,7 @@ import { CHUNK, graphViewOf, readScan, type GraphFile, type LeftOut, type Scan }
 import { base64ByteRangeSource, type ByteRangeSource } from "@live-documentation/stored-form/history";
 
 import { explorerGraphInTurns, STEPS_A_FILE } from "../shared/graph";
-import { escapeJsonForScript, portablePath, type BundledBoard, type EmbeddedScanMeta, type StaticExplorerData, type StaticExplorerScanEntry } from "../shared/staticExplorerData";
+import { escapeJsonForScript, portablePath, type BundledBoard, type EmbeddedScanMeta, type StaticExplorerData } from "../shared/staticExplorerData";
 import { ExplorerRefusal } from "./errors";
 import { SCAN_WORKER_ELEMENT_ID } from "./worker-block";
 
@@ -91,7 +91,7 @@ export interface HydratedEstate {
   unjoined: readonly EstateUnjoined[];
 }
 
-/** Options for {@link hydrateEstate} and {@link hydrateStoredScan}. */
+/** Options for {@link hydrateEstate}. */
 export interface HydrateStoredScanOptions {
   /** Progress callback receiving `(done, total)` work units across reading, graph assembly, and Explorer projection. */
   step?: (done: number, total: number) => void | Promise<void>;
@@ -300,59 +300,6 @@ async function readGraphInTurns(bytes: Uint8Array, refusal: (reason: string) => 
   return { scan: read.value, graph: { root: view.root, files: made } };
 }
 
-/**
- * Verifies raw stored-form (`.fpk`) bytes with {@link readScan} and projects them to {@link StaticExplorerData}, the
- * graph `graphOf` derives, made through {@link graphViewOf}. Between slices the page is given a turn, and `step` is
- * told the work done of the whole, to draw it. Throws {@link ExplorerRefusal} when the bytes are refused.
- *
- * One scan, with no board made for it: the form a page of one scan has always opened by. {@link hydrateEstate} opens
- * one scan or several and makes the board.
- */
-export async function hydrateStoredScan(
-  bytes: Uint8Array,
-  options: HydrateStoredScanOptions = {}
-): Promise<{ data: StaticExplorerData; scan: Scan }> {
-  // In slices, each its own task, with a turn for the page between them, and the work said as it goes. Until
-  // 2026-12-03 the reading and the graph were one task; until 2026-12-04 each was one task of its own, and on
-  // WebsitePanel's whole export (45,247 files) the page did not answer for 29 s, 16.7 of them in one task
-  // (`AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Probes/large-folders/README.md`). The graph is
-  // `graphOf`'s, file by file through its view; and the Explorer's projection of it is made here in the same way, for
-  // the Explorer to take when it starts.
-  // The work of the whole, in files' worth: each section of records read as the files it holds, then each file of the
-  // graph, then the projection's steps. The sections are known when the reading begins, and the files are taken to
-  // fill them until the reading ends and says how many there are, so that the share done only ever grows (it fell
-  // back to nothing after the reading, until an independent review of 2026-12-04 found it).
-  let reading = CHUNK;
-  let files = CHUNK;
-  let sizedOnce = false;
-  const total = (): number => reading + files + STEPS_A_FILE * files;
-  const said = turns(options, total);
-  await said(0, true);
-  const { scan, graph } = await readGraphInTurns(
-    bytes,
-    (reason) => new ExplorerRefusal(`The saved scan could not be opened: ${reason}`),
-    (size) => {
-      // The first size is the sections' worth, for both; the second is the files there are.
-      if (!sizedOnce) reading = size;
-      files = size;
-      sizedOnce = true;
-    },
-    (done) => said(done)
-  );
-  await explorerGraphInTurns(graph, (done) => said(reading + files + done), SLICE_MS);
-  await said(total(), true);
-  return {
-    // What the scan says of what it left out, counts only, for Knowledge Sources to say.
-    data: { graph, leftOut: scan.head.leftOut, scans: [scanEntry("", scan, graph)] },
-    scan
-  };
-}
-
-/** What a scan's own head says of it, for the bundle's list of its scans. */
-function scanEntry(folder: string, scan: Scan, graph: LiveDocGraph): StaticExplorerScanEntry {
-  return { folder, files: Object.keys(graph.files).length, scanner: scan.head.scanner, leftOut: scan.head.leftOut.map((entry) => ({ ...entry })) };
-}
-
 /** Every scan's left-out counts together, one entry for each reason and detail: counts only, and no word of ours. */
 function leftOutTogether(scans: ReadonlyArray<{ head: { leftOut: readonly LeftOut[] } }>): LeftOut[] {
   const together = new Map<string, LeftOut>();
@@ -425,10 +372,10 @@ export async function hydrateEstate(scans: readonly NamedStoredScan[], options: 
 
   // One scan is its own graph. Several are joined: each scan's files under its folder's name, and the join's links marked.
   const estate: EstateGraph = deriveEstateGraph(
-    opened.map(({ name, read }) => ({ folder: several ? name : "", graph: read.graph, scanner: read.scan.head.scanner, leftOut: read.scan.head.leftOut })),
+    opened.map(({ name, read }) => ({ folder: several ? name : "", graph: read.graph, scanner: read.scan.head.scanner, leftOut: read.scan.head.leftOut, name: read.scan.name })),
     { root: opened[0].read.graph.root }
   );
-  const { scans: scanFacts, joined, unjoined, ...graph } = estate;
+  const { scans: scanFacts, joined, unjoined, scanHash, ...graph } = estate;
   const files = Object.keys(graph.files).length || 1;
   await explorerGraphInTurns(graph, (done) => said(Math.floor(readShare + (SHARE - readShare) * Math.min(1, done / (STEPS_A_FILE * files)))), SLICE_MS);
   await said(SHARE, true);
@@ -441,6 +388,8 @@ export async function hydrateEstate(scans: readonly NamedStoredScan[], options: 
     leftOut: several ? leftOutTogether(opened.map((each) => each.read.scan)) : opened[0].read.scan.head.leftOut,
     // Each scan's own facts, as the join gives them: nothing here is counted a second time.
     scans: scanFacts,
+    // The tag of these scans, from the names of the bytes read here, and never from a copy's metadata.
+    ...(scanHash !== undefined ? { scanHash } : {}),
     ...(knownName ? { folderName: names[0] } : {}),
     board: { path: SYNTHESIZED_BOARD_PATH, text: renderBoard(synthesizeBoard(names, graph)) }
   };
@@ -557,19 +506,6 @@ export function readEmbeddedScans(doc: Document = document): EmbeddedScanSet | n
   }
   if (blockOf(folders.length)) throw new ExplorerRefusal("The saved copy holds more scans than it names folders, and was not opened.");
   return { scans, meta };
-}
-
-/**
- * Reads the one scan a page carries and its metadata, or returns `null` when it carries none. For a page of one scan
- * only: one that carries several is refused here and opened by {@link readEmbeddedScans} and {@link hydrateEstate}.
- */
-export function readEmbeddedScan(doc: Document = document): { bytes: Uint8Array; meta: EmbeddedScanMeta } | null {
-  const set = readEmbeddedScans(doc);
-  if (!set) return null;
-  if (set.scans.length !== 1) {
-    throw new ExplorerRefusal(`This page holds the scans of ${set.scans.length} folders, and was asked for as one.`);
-  }
-  return { bytes: set.scans[0].bytes, meta: set.meta };
 }
 
 /** Ensures `#live-docs-stored-scan` and `#live-docs-scan-meta` exist on a cloned root, empty, with no numbered block left from a page of several folders, and returns `<body>`. */

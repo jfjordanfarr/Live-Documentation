@@ -12,6 +12,18 @@ export interface PrintTile extends PrintBox {
   column: number;
 }
 
+/** Reserve text space for all the pins that can appear at this position on facing sheets.
+ * All inputs are in page units, so the small printed marks keep a constant clearance. */
+export function printCardInsets(card: PrintBox, header: number, pins: readonly PrintBox[]) {
+  let pad = 10, inset = 12;
+  for (const pin of pins) {
+    if (pin.y + pin.h / 2 - card.y < header) pad = 24;
+    const offset = pin.x + pin.w / 2 - card.x;
+    inset = Math.max(inset, Math.min(offset, card.w - offset) + 11);
+  }
+  return { pad, inset };
+}
+
 /** The usable drawing area after the page heading and footer, on a 1000 by 690 page. */
 export const DRAWING = { x: 18, y: 92, w: 964, h: 545 };
 
@@ -110,11 +122,14 @@ export interface SeamLocator {
 }
 
 /** One actual passage through the repeated strip. Turning back inside the overlap needs no continuation. */
-function passages(points: readonly Point[], axis: "x" | "y", low: number, high: number): { a: number; b: number }[] {
+function passages(points: readonly Point[], axis: "x" | "y", low: number, high: number, peeled: boolean): { a: number; b: number }[] {
   const across = axis === "x" ? "y" : "x";
   const side = (p: Point) => p[axis] < low ? -1 : p[axis] > high ? 1 : 0;
   const hits = [];
   let start = 0, first = 0;
+  // A selected port can repeat on a sliver of its card without its name. Pair that
+  // port with the cut on the opposite page, even though it never crossed the first edge.
+  let repeatedStart = peeled && points.length > 1 && !side(points[0]);
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1], b = points[i];
     const enter = side(a), leave = side(b);
@@ -122,6 +137,11 @@ function passages(points: readonly Point[], axis: "x" | "y", low: number, high: 
     if (enter && enter !== leave) {
       start = enter;
       first = at(enter < 0 ? low : high);
+    }
+    if (leave && repeatedStart) {
+      start = -leave;
+      first = points[0][across];
+      repeatedStart = false;
     }
     if (leave && start) {
       if (leave !== start) {
@@ -131,14 +151,18 @@ function passages(points: readonly Point[], axis: "x" | "y", low: number, high: 
       start = 0;
     }
   }
+  if (peeled && start) {
+    const end = points[points.length - 1][across];
+    hits.push(start < 0 ? { a: end, b: first } : { a: first, b: end });
+  }
   return hits;
 }
 
 /** Pair facing edges once, even when the path runs backwards or the comparison interleaves two sets of tiles. */
-export function seamLocators(tiles: readonly PrintTile[], wires: readonly { number: number; points: readonly Point[] }[],
+export function seamLocators(tiles: readonly PrintTile[], wires: readonly { number: number; peeled?: boolean; points: readonly Point[] }[],
   sheet: (index: number) => number = index => index + 1): SeamLocator[][] {
   const result: SeamLocator[][] = tiles.map(() => []);
-  for (const { number, points } of wires) {
+  for (const { number, points, peeled } of wires) {
     for (const [i, tile] of tiles.entries()) {
       for (const axis of ["x", "y"] as const) {
         const horizontal = axis === "x";
@@ -156,7 +180,7 @@ export function seamLocators(tiles: readonly PrintTile[], wires: readonly { numb
         const high = next ? (tile[across] + tile[size] + next[across]) / 2 : tile[across] + tile[size];
         // A new seam keeps its reference number. Only a second passage at this same edge needs a suffix.
         let visit = 0;
-        for (const { a, b } of passages(points, axis, tiles[j][axis], tile[axis] + tile[horizontal ? "w" : "h"])) {
+        for (const { a, b } of passages(points, axis, tiles[j][axis], tile[axis] + tile[horizontal ? "w" : "h"], !!peeled)) {
           const middle = (a + b) / 2;
           const earlier = horizontal || a < b;
           if (middle < low || middle > high || (prev && earlier && middle === low) || (next && !earlier && middle === high)) continue;

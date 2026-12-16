@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 
 import { parseAddress } from "@live-documentation/engine/live-docs/address";
 
-import { labelAddress, reverseCommand } from "./emit";
+import { setCommandInvocation } from "../cli";
+import { labelAddress, reverseCommand, sanitizeSingleLineTerminalText, stringifyTerminalSafeJson } from "./emit";
 
 describe("the command for the way back", () => {
   it("leaves a plain address bare and puts any other in single quotes", () => {
@@ -41,5 +42,33 @@ describe("the command for the way back", () => {
         expect(out.stdout.split("\n").slice(0, 4), command).toEqual(["--from", from, "--to", to]);
       }
     }
+  });
+
+  it("adapts reverseCommand to standalone CLI invocation when set", () => {
+    setCommandInvocation("live-documentation inspect");
+    try {
+      expect(reverseCommand("src/a.ts", "src/b.ts", "outbound")).toBe("live-documentation inspect --from src/b.ts --to src/a.ts");
+    } finally {
+      setCommandInvocation(null);
+    }
+  });
+
+  it("escapes line breaks, C1/ANSI controls, and bidi marks for single-line text and terminal-safe JSON", () => {
+    const hostile = "a\nb\rc\u2028d\u2029e\u001b[31mf\u009bg\u202eh";
+    const escaped = sanitizeSingleLineTerminalText(hostile);
+    // eslint-disable-next-line no-control-regex
+    expect(escaped).not.toMatch(/[\r\n\u2028\u2029\u001b\u009b\u202e]/u);
+    expect(escaped).toContain("\\u000a");
+    expect(escaped).toContain("\\u000d");
+    expect(escaped).toContain("\\u2028");
+    expect(escaped).toContain("\\u2029");
+    expect(escaped).toContain("\\u001b");
+    expect(escaped).toContain("\\u009b");
+    expect(escaped).toContain("\\u202e");
+
+    const json = stringifyTerminalSafeJson({ text: hostile });
+    // eslint-disable-next-line no-control-regex
+    expect(json).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u);
+    expect(JSON.parse(json)).toEqual({ text: hostile });
   });
 });
