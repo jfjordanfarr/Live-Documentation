@@ -334,7 +334,7 @@ test("a step's cut is counted again when the picture is mirrored: the signs say 
   expect(back.said).toEqual(back.shown);
 });
 
-test("the sidebar legend kinds stay steady through a Mirror 3D turn and never flicker empty mid-rotation", async ({ page }) => {
+test("the key's legend kinds stay steady through a Mirror 3D turn and never flicker empty mid-rotation", async ({ page }) => {
   await page.goto("/?view=local&dir=scripts");
   await page.waitForSelector("#map-container .local-directory-closed", { timeout: 20_000 });
   await localMapStill(page);

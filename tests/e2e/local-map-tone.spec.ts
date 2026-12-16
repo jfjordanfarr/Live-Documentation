@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { type LinkAsk, linkCode, rowAddress } from "./link-state";
+import { openKey } from "./shell-nav";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 /**
@@ -189,6 +190,8 @@ test("each sample of the 2D legend is drawn as the mark it names", async ({ page
   await page.goto(`/?s=${linkCode({ start: "cards", subject: wordSeams })}`);
   await page.locator(`.node-card[data-id="${wordSeams}"]`).waitFor({ timeout: 60_000 });
   await localMapStill(page);
+  // The legend's samples are measured as drawn, so the key that holds them stands open.
+  await openKey(page);
   await page.mouse.move(700, 880);
   await page.waitForTimeout(300);
   const read = await page.evaluate(() => {

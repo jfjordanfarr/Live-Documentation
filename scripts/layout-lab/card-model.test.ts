@@ -148,8 +148,8 @@ describe("the lab's card model, the parts that need no page", () => {
       { symbol: "oneLine", label, badgesWidth: 0, reading: proseBox(1) },
       { symbol: "clamped", label, badgesWidth: 0, reading: proseBox(3) },
       { symbol: "shortPlain", label, badgesWidth: 0, short: true },
-      { symbol: "shortDoorway", label, badgesWidth: 0, short: true, doorway: true, doorwayBadgeHeight: 18 },
-      { symbol: "describedDoorway", label, badgesWidth: 0, doorway: true, doorwayBadgeHeight: 17, reading: proseBox(1) }
+      { symbol: "shortDoorway", label, badgesWidth: 0, short: true, doorway: true },
+      { symbol: "describedDoorway", label, badgesWidth: 0, doorway: true, doorwayBadgeHeight: 24, reading: proseBox(1) }
     ];
     const view = { rows, registration: rows, notes: [] };
     const card = {
@@ -162,9 +162,11 @@ describe("the lab's card model, the parts that need no page", () => {
     // + oneLine (17 + 3 + 22 = 42)
     // + clamped (17 + 3 + 39 = 59)  [3 lines clamped to 34 + 5 = 39]
     // + shortPlain (max(28, 17 + 3) = 28)
-    // + shortDoorway (17 + 3 + 18 + 3 = 41)
-    // + describedDoorway (17 + 3 + 17 + 3 + 22 = 62)
-    expect(metrics.height).toBe(17 + 17 + 32 + 42 + 59 + 28 + 41 + 62);
+    // + shortDoorway (17 + 3 + 1 + 24 + 3 = 48)
+    // + describedDoorway (17 + 3 + 24 + 3 + 22 = 69)
+    expect(metrics.height).toBe(17 + 17 + 32 + 42 + 59 + 28 + 48 + 69);
+    const touch = rows.map(row => row.short && row.doorway ? { ...row, doorwayBadgeHeight: 45 } : row);
+    expect(cardMetrics(capture, card, 240, { rows: touch, registration: touch, notes: [] }).height).toBe(metrics.height + 20);
     expect(metrics.pins.get("inbound:oneLine")).toBe(17 + 17 + 32 + 8.5);
     expect(metrics.pins.get("inbound:shortDoorway")).toBe(17 + 17 + 32 + 42 + 59 + 28 + 8.5);
   });

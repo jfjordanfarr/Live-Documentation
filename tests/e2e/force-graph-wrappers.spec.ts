@@ -9,8 +9,9 @@ import { emergentCommunities, spatialScope, startHops, startOf, type EmergentCom
 import { DRAWN_FILES } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { wrappedSeeds } from "../../packages/explorer/src/client/views/forceGraphWrappers";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
-import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
+import { expectShownInKey } from "./shell-nav";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -122,7 +123,7 @@ test("explicit Off draws no wrapper, and the groups' seeds keep their rings", as
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   expect(await page.locator("#tuning-force-group-wrappers").inputValue()).toBe("off");
   expect(await drawnWrappers(page)).toMatchObject({ look: "off", seeds: [], triangles: 0, visible: false });
-  await expect(legendRow(page, RING_ROW)).toBeVisible();
+  await expectShownInKey(page, legendRow(page, RING_ROW));
   await expect(legendRow(page, WRAPPED_ROW)).toHaveCount(0);
 });
 
@@ -144,7 +145,7 @@ test("the skin wraps every group of two files or more, in place of its seed's ri
   expect(drawn.visible).toBe(true);
   expect(drawn.triangles, "a hull is a closed surface of at least four triangles").toBeGreaterThanOrEqual(4 * wrapped.length);
   // The wrapper says what the ring said: the wrapped seeds wear none, and the key names the wrapped group instead.
-  await expect(legendRow(page, WRAPPED_ROW)).toBeVisible();
+  await expectShownInKey(page, legendRow(page, WRAPPED_ROW));
   await expect(legendRow(page, RING_ROW)).toHaveCount(0);
   const seeds = await renderedNodes(page);
   expect(seeds.filter(node => wrapped.includes(node.id)).map(node => node.id).sort(), "every wrapped seed is drawn").toEqual(wrapped);
@@ -171,7 +172,7 @@ test("with any wrapper on, the owner's picture with documents shown wears no rin
   // The same spheres the skin will show wear rings here: the picture leaves connections of theirs out.
   const ringedOff = off.filter(node => node.ring).map(node => node.id);
   expect(ringedOff.length, "with the wrappers Off the frontier wears rings").toBeGreaterThan(0);
-  await expect(legendRow(page, RING_ROW)).toBeVisible();
+  await expectShownInKey(page, legendRow(page, RING_ROW));
   for (const look of ["skin"] as const) {
     await page.goto(ownerPicture(look));
     await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
@@ -228,15 +229,21 @@ test("hovering a peripheral wrapper names its group; a click pops it open into i
     && node.y > canvasBox.y + 40
     && node.y < canvasBox.y + canvasBox.height - 40
   );
-  // Pick a clear peripheral island (5..40 files) not occluded by another node's circle in screen space.
+  // Pick a peripheral island (5..40 files) whose own skin is the first thing a ray through its middle meets, read
+  // from the uploaded picture (`rayAt`), with the bare canvas under the point. A circle test on the spheres alone took
+  // an island standing behind a community's skin for a clear one, and the hover then named the community (2026-12-16,
+  // when the wider frame brought the two into line).
   const peripheralCandidates = peripheral
     .filter(seed => sizes.get(seed)! >= 5 && sizes.get(seed)! <= 40)
-    .sort((a, b) => sizes.get(b)! - sizes.get(a)! || a.localeCompare(b));
-  const seed = peripheralCandidates
-    .map(id => visibleNodes.find(node => node.id === id))
-    .find((node): node is NonNullable<typeof node> => Boolean(node) && visibleNodes.every(other =>
-      other.id === node!.id || Math.hypot(other.x - node!.x, other.y - node!.y) > Math.max(other.screenRadius, 8) + Math.max(node!.screenRadius, 8) + 6
-    )) ?? seeds.find(node => node.id === peripheralCandidates[0])!;
+    .sort((a, b) => sizes.get(b)! - sizes.get(a)! || a.localeCompare(b))
+    .flatMap(id => visibleNodes.filter(node => node.id === id));
+  const rays = await rayAt(page, peripheralCandidates.map(node => ({ x: node.x, y: node.y })));
+  const seed = peripheralCandidates.find((node, index) => {
+    const { canvas, skins, spheres } = rays[index];
+    return canvas && skins[0]?.seed === node.id && spheres.every(sphere => sphere.enter >= skins[0].enter);
+  });
+  expect(seed, `a peripheral island stands in front of every other skin and sphere (${peripheralCandidates.length} looked at)`).toBeDefined();
+  if (!seed) return;
   await page.mouse.move(seed.x, seed.y);
   const named = page.locator(".force-graph-label[data-priority=\"1\"]:not([hidden])");
   await expect(named, "hovering a wrapper names one group by its seed").toHaveCount(1);

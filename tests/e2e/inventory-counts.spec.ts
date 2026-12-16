@@ -4,10 +4,10 @@ import { seek } from "../../packages/engine/src/live-docs/history/sequence";
 import { loadHistoryTimeline } from "./history-fixture";
 
 /**
- * The inventory's totals say one number and say what it counts (the owner's decision of 2026-10-30): the sidebar's
+ * The inventory's totals say one number and say what it counts (the owner's decision of 2026-10-30): the top bar's
  * line and Knowledge Sources give the same documented references, both the index's own count of edges between two
  * files of the scan, read again here from `explorer-data.json`; Knowledge Sources says its counts are of the whole
- * scan today; and while the 3D picture shows a moment of the history, the sidebar's line counts that moment, read
+ * scan today; and while the 3D picture shows a moment of the history, the top bar's line counts that moment, read
  * again here from the bundle's history file through the engine's `seek`, and returns to today when the history
  * closes.
  */
@@ -21,19 +21,19 @@ interface Bundle { graph: { files: Record<string, IndexFile> }; history?: { file
 /** The digits of a count as the page prints it, separators and all. */
 const count = (text: string): number => Number(text.replace(/[^0-9]/g, ""));
 
-/** The sidebar's line in its three parts; the third is absent at a moment of the history. */
+/** The top bar's line of counts in its three parts; the third is absent at a moment of the history. */
 async function statsLine(page: Page): Promise<{ text: string; files: number; references: number; outside?: number }> {
   const text = await page.locator("#stats-line").innerText();
   // In 3D the line goes on to say how many files the picture shows of those the filters allow (discovery, 2026-10-31), and
   // how many groups the files fall into over their references, with the files alone (2026-11-02), where the picture shows
   // every group: since 2026-12-01 not where something asked about leaves the unreached groups undrawn.
   const match = /^([\d,.\s]+) files, ([\d,.\s]+) references(?:, ([\d,.\s]+) dependencies outside the scan)?(?: · [\d,]+ of [\d,]+ files shown(?: · [\d,]+ groups?, [\d,]+ alone)?)?$/.exec(text);
-  expect(match, `the sidebar's line: ${text}`).not.toBeNull();
+  expect(match, `the top bar's line: ${text}`).not.toBeNull();
   return { text, files: count(match![1]), references: count(match![2]), ...(match![3] !== undefined ? { outside: count(match![3]) } : {}) };
 }
 
 for (const [label, base] of [["this repository", "/"], ["the estate sample", "/samples/estate/"]] as const) {
-  test(`${label}: the sidebar and Knowledge Sources print the index's documented references, and the panel says what it counts`, async ({ page }) => {
+  test(`${label}: the top bar and Knowledge Sources print the index's documented references, and the panel says what it counts`, async ({ page }) => {
     const data = await (await page.request.get(`${base}explorer-data.json`)).json() as Bundle;
     const files = Object.values(data.graph.files);
     const references = files.reduce((sum, file) => sum + file.edges.filter(edge => edge.to !== undefined && edge.to !== file.codePath && edge.to in data.graph.files).length, 0);
@@ -52,11 +52,11 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     expect(line.files).toBe(files.length);
     expect(line.outside).toBe(outside);
     await expect(page.locator("#stats-line")).toHaveText(`${files.length.toLocaleString()} files, ${references.toLocaleString()} references, ${outside.toLocaleString()} dependencies outside the scan`);
-    await expect(bundle.locator('.sources-row[data-row="scope"] .sources-row-value')).toHaveText("the whole scan today, unfiltered by Display");
+    await expect(bundle.locator('.sources-row[data-row="scope"] .sources-row-value')).toHaveText("Today · unfiltered");
   });
 }
 
-test("the history sample: the sidebar's line counts the moment the 3D picture shows, and today's again when the history closes", async ({ page }) => {
+test("the history sample: the top bar's line counts the moment the 3D picture shows, and today's again when the history closes", async ({ page }) => {
   const base = "/samples/history/";
   const { timeline } = await loadHistoryTimeline(page, base);
   const step = 2;

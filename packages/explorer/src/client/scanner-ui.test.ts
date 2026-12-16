@@ -197,13 +197,21 @@ describe("estimateCopySizes", () => {
 
     const bytes = new Uint8Array(100);
     const fromPage = estimateCopySizes(fakeRoot, {
-      bytes,
+      scans: [{ folderName: "App", bytes }],
       meta: { folderName: "App", board: { path: "board.md", text: "# Board\n" } },
       fromPage: true
     });
     const replaced = estimateCopySizes(fakeRoot, {
-      bytes,
+      scans: [{ folderName: "App", bytes }],
       meta: { folderName: "App", board: { path: "board.md", text: "# Board\n" } },
+      fromPage: false
+    });
+    const multiFolder = estimateCopySizes(fakeRoot, {
+      scans: [
+        { folderName: "Portal", bytes },
+        { folderName: "Gateway", bytes: new Uint8Array(60) }
+      ],
+      meta: { folderName: "Portal + Gateway", folders: ["Portal", "Gateway"] },
       fromPage: false
     });
 
@@ -221,6 +229,14 @@ describe("estimateCopySizes", () => {
       `<script id="${STORED_SCAN_ELEMENT_ID}" type="application/octet-stream">${"A".repeat(Math.ceil(100 / 3) * 4)}</script>` +
       `<script id="${SCAN_META_ELEMENT_ID}" type="application/json">${JSON.stringify({ folderName: "App", source: "saved", readOnly: true })}</script></body></html>`;
     expect(replaced.shareBytes).toBe(enc.encode(expectedShareReplaced).byteLength);
+
+    const expectedShareMulti =
+      `<!DOCTYPE html>\n<html><head><title>Portal + Gateway \u2014 Live Documentation</title><script>${unicodeBundle}</script></head>` +
+      `<body ${READ_ONLY_SHARE_ATTR}="true">` +
+      `<script id="${STORED_SCAN_ELEMENT_ID}" type="application/octet-stream">${"A".repeat(Math.ceil(100 / 3) * 4)}</script>` +
+      `<script id="${STORED_SCAN_ELEMENT_ID}-2" type="application/octet-stream">${"A".repeat(Math.ceil(60 / 3) * 4)}</script>` +
+      `<script id="${SCAN_META_ELEMENT_ID}" type="application/json">${JSON.stringify({ folderName: "Portal + Gateway", folders: ["Portal", "Gateway"], source: "saved", readOnly: true })}</script></body></html>`;
+    expect(multiFolder.shareBytes).toBe(enc.encode(expectedShareMulti).byteLength);
   });
 });
 
@@ -306,5 +322,17 @@ describe("scanner-ui manifest identity and live decoded Save Copy honesty", () =
     expect(noAuthors.headline).toBe("3 files in the saved copy");
     expect(noAuthors.details).toContain("4 history commits (no commit author names)");
     expect(noAuthors.details).not.toContain("board");
+
+    // Multi-folder estates decode every folder's intact .fpk bytes and sum totals cleanly.
+    const multiSummary = await summarizeCopyContents([
+      { folderName: "Portal", bytes: written.value },
+      { folderName: "Gateway", bytes: written.value }
+    ]);
+    expect(multiSummary.folders).toBe(2);
+    expect(multiSummary.totalFiles).toBe(6);
+    expect(multiSummary.symbols).toBe(6);
+    const multiLines = formatCopyHonestyLines(multiSummary);
+    expect(multiLines.headline).toBe("6 files in the saved copy");
+    expect(multiLines.details).toContain("2 folders");
   });
 });

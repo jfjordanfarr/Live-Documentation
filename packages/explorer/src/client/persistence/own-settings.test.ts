@@ -81,17 +81,17 @@ describe("the reader's own settings beside what the page shows", () => {
     expect(saved(settings.own())).toEqual({ filters: { showDocs: false }, tuning: { localMap: { columnGap: 120, itemGap: 40 } } });
   });
 
-  it("Reset to defaults is the reader's act on every Tuning setting, the frame and the reading kept, the switches untouched", () => {
+  it("Reset to defaults is the reader's act on every Tuning setting, the palette and reading kept, the switches untouched", () => {
     const own = readersOwn();
-    own.tuning.appearance.frame = "bare";
+    own.tuning.appearance.palette = "slateStructure";
     own.tuning.appearance.reads = "usesFirst";
     const shown = onLink(own);
     const settings = createOwnSettings(own, shown);
-    // The panel's reset: every lever to its default on screen, the frame and the reading as they stand.
+    // The panel's reset: every lever to its default on screen, the palette and the reading as they stand.
     Object.assign(shown.tuning.localMap, getDefaultTuning().localMap);
     settings.resetTuning(getDefaultTuning(), shown);
     settings.act(shown);
-    expect(saved(settings.own())).toEqual({ filters: { showDocs: false }, tuning: { appearance: { frame: "bare", reads: "usesFirst" } } });
+    expect(saved(settings.own())).toEqual({ filters: { showDocs: false }, tuning: { appearance: { palette: "slateStructure", reads: "usesFirst" } } });
   });
 
   it("a reset taken back gives the reader their own Tuning as it was, not the link's", () => {

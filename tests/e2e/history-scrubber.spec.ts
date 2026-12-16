@@ -10,6 +10,7 @@ import { engineActivity, markedRenderedLinks, markRenderedLinks, observeGraph, r
 import { commitsOf, loadHistoryTimeline } from "./history-fixture";
 import { filesHeld, type LinkAsk, linkCode, linkOf } from "./link-state";
 import { choose } from "./search-bar";
+import { closeKnowledgeCenter, closeTuning, knowledgeCenter, openKnowledgeCenter, openTuning, rootNameOf } from "./shell-nav";
 
 /**
  * The history of the 3D Local Map (ticket C4 of the change-over-time plan, 2026-10-18): the scrubber along the
@@ -345,7 +346,7 @@ test("deleted and created files are actionable at their own moments without inve
   await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
   await page.getByRole("button", { name: "Show pins", exact: true }).click();
   await expect(page.locator(".pin-tray-name")).toHaveCount(2);
-  expect((await page.locator(".pin-tray-name").allTextContents()).sort()).toEqual(["Scan root", "huge.ts"]);
+  expect((await page.locator(".pin-tray-name").allTextContents()).sort()).toEqual([await rootNameOf(page), "huge.ts"].sort());
   await expect(page.locator(".pin-tray-absent:not([hidden])"), "neither row says its thing is absent today").toHaveCount(0);
 });
 
@@ -790,7 +791,7 @@ test("an absent historical request shows only the tree's root, dimmed, and resum
   expect(linkOf(page).pins).toEqual(["lib/huge.ts"]);
 });
 
-test("the address carries the commit and the authors toggle, a link to a moment opens on it, and leaving 3D returns the picture to today", { tag: "@alone" }, async ({ page }) => {
+test("the address carries the commit and the authors toggle, a link to a moment opens on it, and the moment is kept in 2D and under the Knowledge Center", { tag: "@alone" }, async ({ page }) => {
   const commits = await commitsOf(page, "/samples/history/");
   await observeGraph(page);
   await page.goto(entry("/samples/history/"));
@@ -833,7 +834,9 @@ test("the address carries the commit and the authors toggle, a link to a moment 
   await expect(track(page)).toHaveAttribute("aria-valuenow", "6");
 
   // Since 2026-11-19 a switch to 2D keeps the moment, the control open over the 2D map and the commit in the address;
-  // back in 3D the picture is still that moment's. Leaving the map for another view returns to today and closes it.
+  // back in 3D the picture is still that moment's. The Knowledge Center stands over the map (2026-12-16): the control
+  // gives way to it and the moment is kept, and both are back when it closes. Leaving the map for the board returns to
+  // today, which this sample cannot show: it has no board, so its one place is the map.
   await stepTo(page, 2);
   expect(address().when).toBe(commits[2].id);
   await page.getByRole("button", { name: "2D", exact: true }).click();
@@ -844,9 +847,14 @@ test("the address carries the commit and the authors toggle, a link to a moment 
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.locator(".history-scrubber")).toBeVisible();
   await expect(page.locator("#graph-svg")).toHaveAttribute("data-history-step", "2");
-  await page.locator('#sidebar .nav-item[data-view="sources"]').click();
+  await openKnowledgeCenter(page);
   await expect(page.locator(".history-scrubber")).toBeHidden();
-  await expect.poll(() => address().when).toBeNull();
+  await expect(knowledgeCenter(page).locator(".sources-scope-badge--moment"), "the panel says which moment its counts are of").toBeVisible();
+  expect(address().when, "the moment is kept under the Knowledge Center").toBe(commits[2].id);
+  await closeKnowledgeCenter(page);
+  await expect(page.locator(".history-scrubber")).toBeVisible();
+  await expect(page.locator("#graph-svg")).toHaveAttribute("data-history-step", "2");
+  expect(address().when).toBe(commits[2].id);
 });
 
 test("a drag places every step it crosses without a tick, and the rest settles at the tuning's energy", async ({ page }) => {
@@ -860,7 +868,7 @@ test("a drag places every step it crosses without a tick, and the rest settles a
   await page.keyboard.press("Home");
   await settled(page);
   const idleBeforeEnergy = await engineActivity(page);
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   const energy = page.locator("#tuning-force-update-energy");
   if (!await energy.isVisible()) await page.getByText("3D Layout", { exact: true }).click();
   await expect(energy).toHaveValue("1");
@@ -873,7 +881,7 @@ test("a drag places every step it crosses without a tick, and the rest settles a
   await expect.poll(() => linkOf(page).settings?.forceGraph?.updateEnergy).toBe(.1);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
   expect((await engineActivity(page)).changes.length, "changing only energy does not restart the settled Home picture").toBe(idleBeforeEnergy.changes.length);
-  await page.getByText("Tuning", { exact: true }).click();
+  await closeTuning(page);
   await track(page).focus();
   const before = await engineActivity(page);
   const from = (await page.locator('.history-tick[data-step="0"]').boundingBox())!;
@@ -930,7 +938,7 @@ test("Knowledge Sources says what the bundle carries of its history, or reports 
   await expect(page.locator('[data-row="history"] .sources-copy')).toHaveCount(0);
   await page.goto("/samples/history-window/?view=sources");
   await page.waitForSelector("#sources-container h1");
-  await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("4 commits, 2026-01-08 to 2026-01-11, the last 4");
+  await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("4 commits, 2026-01-08 to 2026-01-11, last 4");
   await page.goto("/samples/estate/?view=sources");
   await page.waitForSelector("#sources-container h1");
   await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("none bundled");

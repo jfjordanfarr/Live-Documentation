@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
+import { openTuning } from "./shell-nav";
 import { AT_READING_SIZE, localMapSettled, panIntoView } from "./still-picture";
 
 /**
@@ -38,8 +39,8 @@ function samePicture(before: Picture, after: Picture): void {
 }
 
 /** Wait for the camera and the picture together. */
-async function still(page: Page): Promise<void> {
-  await localMapSettled(page);
+async function still(page: Page, timeout = 30_000): Promise<void> {
+  await localMapSettled(page, timeout);
   await page.evaluate(async () => {
     let previous = "", since = performance.now();
     const deadline = since + 5000;
@@ -173,11 +174,10 @@ test("fixed slots keep the ordinary drawing, give every described symbol the sam
 });
 
 test("a long description is cut with an ellipsis and the file's name opens the whole file in the reader", async ({ page }) => {
-  const [scan] = await Promise.all([
-    page.waitForResponse("**/explorer-data.json"),
-    page.goto(url({ held: [rowAddress(pathfind, "Walk (interface)"), rowAddress(pathfind, "walk (function)")] }))
-  ]);
-  const { graph } = await scan.json() as StaticExplorerData;
+  await page.goto(url({ held: [rowAddress(pathfind, "Walk (interface)"), rowAddress(pathfind, "walk (function)")] }));
+  // The scan is asked for again, by a request of the test's own: the body of the page's own response can be gone from
+  // the browser's inspector by the time it is read ("evicted from inspector cache", the gate of 2026-12-16).
+  const { graph } = await (await page.request.get("/explorer-data.json")).json() as StaticExplorerData;
   const description = graph.files[pathfind].description?.trim() ?? "";
   expect(description, `the scan has a file description for ${pathfind}`).not.toBe("");
   const subject = card(page, pathfind);
@@ -242,7 +242,7 @@ test("Slot Lines sets every described symbol's allotment at once, an undescribed
   const first = await allotments(subject);
   expect(described(first).every(item => item.prose === 34)).toBe(true);
   const shortRow = undescribed(first)[0].row;
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   const section = page.locator("details.tuning-subsection").filter({ hasText: "2D Layout" });
   if (!await section.evaluate(details => (details as HTMLDetailsElement).open)) await section.locator("summary").click();
   const slider = page.locator("#tuning-slot-lines");
@@ -391,6 +391,11 @@ for (const composition of [
 });
 
 test("exact symbol arrivals reveal their heading, while refreshing the same target preserves an intentional scroll", async ({ page }) => {
+  // Two pictures of this repository's own path finder come to rest in this case, the arrival's and the pin's, and
+  // each grows with the files that use it: at the gate of 2026-12-16, after that file gained users, the second had
+  // not come to rest when the default thirty seconds ran out. The case has ninety. A picture that is still not at
+  // rest then is a fault of the page, not of the wait.
+  test.setTimeout(90_000);
   await page.goto(url({ subject: pathfind }));
   const subject = card(page, pathfind);
   await subject.waitFor();
@@ -419,7 +424,10 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
   expect(scroll).toBeGreaterThan(0);
   await reader.getByRole("button", { name: "Pin symbol", exact: true }).click();
   await expect(reader.getByRole("button", { name: "Unpin symbol", exact: true })).toBeVisible();
-  await still(page);
+  // The modal reading dialog intentionally pauses background 2D worker refinement until closed (`branch-renderer.ts`);
+  // confirm the pin persisted and the reader kept the intentional scroll position across animation frames.
+  await expect.poll(() => state(page).pins).toContain(rowAddress(pathfind, "reachability (function)"));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   expect(await body.evaluate(element => element.scrollTop)).toBe(scroll);
   const pins = state(page).pins;
 
@@ -429,6 +437,7 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
   expect(state(page).pins).toEqual(pins);
   await page.keyboard.press("Escape");
   await expect(reader).not.toHaveClass(/visible/u);
+  await still(page);
   const walk = subject.locator('.symbol-row[data-symbol="walk (function)"] .symbol-label');
   await panIntoView(page, walk);
   await pointAt(page, walk, true);

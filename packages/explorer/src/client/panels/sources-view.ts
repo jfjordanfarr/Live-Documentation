@@ -1,35 +1,25 @@
 /**
- * The Knowledge Center panel: what this bundle is, the files most used and
- * most using, the entry points and what a walk from them reaches, the
- * disconnected groups of the files, the symbols nothing references, the
- * related documentation and the export. Everything it
- * says about the graph comes as the facts that `sources-facts.ts` computed
- * from the bundle's graph; the tree of related markdown comes from the bundle.
- * Each file named is a button that puts the file in the detail panel, where
- * its doc and its doors are; each directory counted is a link to the Local
- * Map's directory door, and each group's seed a link to the Local Map in 3D
- * with that file as the subject.
+ * The Knowledge Center overlay panel: anchored to `#knowledge-center-btn` while keeping the active map mounted
+ * underneath. Opens directly onto the scan's totals and unified eight-reason Reading Stops (`stopsOf(graph)`),
+ * followed by Blank Copy (on hosted pages), bundle inventory, entry points, reachability, disconnected groups,
+ * unreferenced symbols, related documentation, and export.
  *
- * The "Reachable from" field (the owner's thought, 2026-10-15) lets a person
- * walk from any file or directory in place of the entry points; the choice is
- * exploration state and rides the share link, and the line that would declare
- * the file in the configuration is offered to copy, since a static page cannot
- * write the file.
- *
- * Rewritten on 2026-10-08 from the dead code sweep's findings, and on
- * 2026-10-15 around the entry points the docs now declare, in place of the
- * one-hop list of what nothing references.
+ * Every navigable entry is a press-only `<button type="button">` door (zero hover camera movement); authorial
+ * prose paragraphs are omitted from list bodies in favour of scan names, counts, and concise labels with tooltips.
  */
+
+import type { StopGroup, StopItem, StopReasonCode, StopsReport } from "@live-documentation/engine/live-docs/stops";
 
 import type { BundledHistory, BundledMarkdownTreeNode } from "../../shared/staticExplorerData";
 import { writeClipboard } from "../copy/clipboard";
 import { formatAgentQuotedData } from "../detailPanel";
 import { requireElement } from "../dom";
 import { escapeHtml } from "../graph-helpers";
+import { activeRootName, displayDirectoryName } from "../root-name";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
 import { createSearchField } from "../search/search-field";
 import type { LocalMapPerspective, PathDestination } from "../types";
-import { LEFT_UNLINKED_TITLE, leftOutWords, NOT_READ, PARTLY_READ, scanLeftOutWords, symbolCount, UNSUPPORTED, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
+import { leftOutWords, scanLeftOutWords, symbolCount, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
 import { plural } from "./stats-line";
 
 /** Which documents the export takes: the Live Docs, the related markdown, or both. */
@@ -38,32 +28,47 @@ export type DownloadBundleType = "live" | "related" | "all";
 /** One flattened markdown file, or a ZIP that keeps the folders. */
 export type DownloadFormat = "markdown" | "zip";
 
+/** Default page size for large stop-reason lists before showing a counted More control. */
+export const STOP_PAGE_SIZE = 40;
+
 /** What the panel needs from the client. */
 export interface SourcesViewConfig {
   facts: SourcesFacts;
   perspective: LocalMapPerspective;
+  /** Sanitized display basename for the scan root (defaults to active root basename or `"."`). */
+  rootName?: string;
+  /** Optional historical moment summary when inspecting a past commit (`Today` otherwise). */
+  momentLabel?: string;
+  /** Initially active reading-stop reason filter (e.g. when opened from a path-report stop pill or restored via Back). */
+  activeStopReason?: StopReasonCode | null;
+  /** Called whenever the viewer selects or clears a reading-stop reason filter. */
+  onSelectStopReason?: (reason: StopReasonCode | null) => void;
+  /** Close the Knowledge Center overlay and return focus to `#knowledge-center-btn`. */
+  onClose?: () => void;
+  /** Whether WebGL is available for 3D group-seed links (defaults to true; false routes group seeds to 2D grid). */
+  webglAvailable?: boolean;
   /** The search over the bundle's files, symbols and directories, for the "Reachable from" field. */
   search: SearchIndex;
   /** The file or directory the facts were walked from in place of the entry points; null for the entry points. */
   reachFrom: PathDestination | null;
   /** The person chose a start for the walk, or went back to the entry points. */
   onReachFrom: (destination: PathDestination | null) => void;
-  /** Put a file in the detail panel without leaving the panel. */
+  /** Put a file in the detail panel (or travel to it) on press. */
   onFocusNode: (nodeId: string) => void;
-  /** A scan chosen in this tab cannot be opened by requesting another page. */
+  /** Navigate to a local map query in-page without reloading. */
   onLocalVisit?: (search: string) => void;
   onDownload: (bundleType: DownloadBundleType, format: DownloadFormat) => void;
   /** Take the panel's facts out as JSON. */
   onDownloadFacts: (facts: SourcesFacts) => void;
   bundledDocs?: { tree: BundledMarkdownTreeNode; count: number };
   onViewBundledDoc?: (docPath: string) => void;
-  /** The history the bundle carries, when it carries one; the panel says so, or names the command that computes it. */
+  /** The history the bundle carries, when it carries one. */
   history?: BundledHistory;
   /** Optional handler to attach a local `history.fpk` companion directly via `File.slice` (works on `file://`). */
   onAttachHistory?: (file: File) => Promise<void>;
   /**
    * True when the scanning page itself scanned the folder these facts come from, or opened a copy it saved: nobody at
-   * that page can run a command, and a scan in a page reads no version history, so the panel names no command.
+   * that page can run a command, and a scan in a page reads no version history.
    */
   scannedInPage?: boolean;
   /**
@@ -118,7 +123,6 @@ export function renderBlankCopyCard(blankScannerHref: string | undefined, scanne
   return `
     <section class="sources-panel sources-blank-copy" data-section="blank-copy">
       <h2><span class="sources-title">Blank copy</span></h2>
-      <p class="sources-panel-desc">Download a fresh, blank single-file copy ready to take its first scan on your machine, or open the scanner right here to scan a local folder.</p>
       <div class="sources-blank-actions">
         <a id="sources-download-blank-copy" class="action-btn sources-action-link primary" href="${escapedHref}" download="${BLANK_SCANNER_FILENAME}" title="Save a fresh blank single-file Live Documentation HTML copy to your machine">
           <svg class="sources-action-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
@@ -134,7 +138,7 @@ export function renderBlankCopyCard(blankScannerHref: string | undefined, scanne
 }
 
 /** Creates an inline SVG icon element without `innerHTML`, preserving strict CSP hygiene. */
-function createSidebarIcon(paths: readonly string[]): SVGSVGElement {
+function createActionIcon(paths: readonly string[]): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("class", "hosted-scanner-icon");
@@ -156,27 +160,19 @@ function createSidebarIcon(paths: readonly string[]): SVGSVGElement {
 }
 
 /**
- * Mounts (or removes) the compact Blank Copy section in the hosted Explorer sidebar right above `#context-bar`.
- * Never mounts when `blankScannerHref` is absent or unsafe (for instance inside the scanning page, which already
- * mounts `#scanner-explorer-bar`).
+ * Mounts (or removes) the compact Blank Copy action strip in the top-right `#scan-actions-slot`
+ * on hosted HTTP(S) Explorers. Never mounts when `blankScannerHref` is absent or unsafe.
  */
-export function mountHostedBlankCopyBar(sidebar: HTMLElement, blankScannerHref: string | undefined): void {
-  sidebar.querySelector("#hosted-blank-copy-bar")?.remove();
-  if (!blankScannerHref || !isSafeBlankScannerHref(blankScannerHref)) return;
+export function mountHostedBlankCopyBar(slot: HTMLElement | null, blankScannerHref: string | undefined): void {
+  document.getElementById("hosted-blank-copy-bar")?.remove();
+  if (!slot || !blankScannerHref || !isSafeBlankScannerHref(blankScannerHref)) return;
 
   const href = blankScannerHref.trim();
-  const bar = document.createElement("section");
+  const bar = document.createElement("div");
   bar.id = "hosted-blank-copy-bar";
-  bar.className = "sidebar-section hosted-blank-copy-bar";
-  bar.setAttribute("aria-labelledby", "hosted-blank-copy-title");
-
-  const label = document.createElement("div");
-  label.id = "hosted-blank-copy-title";
-  label.className = "section-label";
-  label.textContent = "Blank copy";
-
-  const actions = document.createElement("div");
-  actions.className = "hosted-blank-copy-actions";
+  bar.className = "hosted-blank-copy-bar";
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Blank copy");
 
   const downloadLink = document.createElement("a");
   downloadLink.id = "sidebar-download-blank-copy";
@@ -186,8 +182,9 @@ export function mountHostedBlankCopyBar(sidebar: HTMLElement, blankScannerHref: 
   downloadLink.title = "Download a fresh blank single-file HTML copy ready to scan any folder locally";
   downloadLink.setAttribute("aria-label", "Download blank copy (.html)");
   const downloadText = document.createElement("span");
-  downloadText.textContent = "Download";
-  downloadLink.append(createSidebarIcon(["M12 3v12", "m7 10 5 5 5-5", "M5 20h14"]), downloadText);
+  downloadText.className = "hosted-scanner-btn-label";
+  downloadText.textContent = "Blank copy";
+  downloadLink.append(createActionIcon(["M12 3v12", "m7 10 5 5 5-5", "M5 20h14"]), downloadText);
 
   const openLink = document.createElement("a");
   openLink.id = "sidebar-open-scanner";
@@ -196,22 +193,26 @@ export function mountHostedBlankCopyBar(sidebar: HTMLElement, blankScannerHref: 
   openLink.title = "Open the scanning page here to scan a local folder";
   openLink.setAttribute("aria-label", "Open scanner here");
   const openText = document.createElement("span");
-  openText.textContent = "Scanner";
-  openLink.append(createSidebarIcon(["M3 6h6l2 2h10v10H3z"]), openText);
+  openText.className = "hosted-scanner-btn-label";
+  openText.textContent = "Scan";
+  openLink.append(createActionIcon(["M3 6h6l2 2h10v10H3z"]), openText);
 
-  actions.append(downloadLink, openLink);
-  bar.append(label, actions);
-
-  const contextBar = sidebar.querySelector("#context-bar");
-  if (contextBar) contextBar.before(bar);
-  else sidebar.append(bar);
+  bar.append(downloadLink, openLink);
+  slot.append(bar);
 }
 
 const dateOf = (iso: string): string => iso.slice(0, 10);
 const nameOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 const directoryOf = (path: string): string => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 
-/** A file's name as a button that focuses it, with its directory beside it. */
+/** A file's extension lowercase, or its filename when it has none (`.yml`, `LICENSE`). */
+const kindOfPath = (filePath: string): string => {
+  const base = nameOf(filePath);
+  const dot = base.lastIndexOf(".");
+  return dot > 0 ? base.slice(dot).toLowerCase() : base;
+};
+
+/** A file's name as a press-only door button, with its directory beside it. */
 function fileButton(path: string): string {
   const directory = directoryOf(path);
   return `<button type="button" class="sources-file" data-node-id="${escapeHtml(path)}">${escapeHtml(nameOf(path))}</button>` +
@@ -219,30 +220,21 @@ function fileButton(path: string): string {
 }
 
 /**
- * What the panel's counts are of: every file of the scan as today's docs say, whatever the Display toggles hide and
- * whatever moment the 3D picture showed last (2026-10-30).
- */
-const SCOPE_WORDS = "the whole scan today, unfiltered by Display";
-
-/**
- * The row that says what the bundle carries of its history: how much and from when to when, or that none is bundled,
- * alongside optional local file attachment controls (never checkout-only `npm run` shell commands).
+ * The row that says what the bundle carries of its history, alongside optional local `.fpk` attachment controls.
  */
 export function renderHistoryRow(history: BundledHistory | undefined, scannedInPage = false, canAttach = false): string {
   const attachControls = canAttach
     ? `<button type="button" id="sources-open-history-btn" class="action-btn sources-open-history">Open history (.fpk)</button><input type="file" id="sources-open-history-input" accept=".fpk" hidden><span id="sources-open-history-status" class="sources-copy-status" aria-live="polite"></span>`
     : "";
   if (!history && scannedInPage) {
-    // A scan made in the scanning page has no version-control port (`FileHost.git` is absent in a page), so it reads
-    // the folder's files and never their history.
-    return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none: a scan made in this page reads the folder's files, not its version history</span>${attachControls}</div>`;
+    return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none (scanned in browser)</span>${attachControls}</div>`;
   }
   if (!history) {
     return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none bundled</span>${attachControls}</div>`;
   }
   const { head } = history;
-  const window = head.window ? (head.window.rule === "last" ? `, the last ${Number(head.window.count)}` : `, since ${escapeHtml(head.window.since)}`) : "";
-  const truncated = head.source.shallow ? "; the clone is shallow" : "";
+  const window = head.window ? (head.window.rule === "last" ? `, last ${Number(head.window.count)}` : `, since ${escapeHtml(head.window.since)}`) : "";
+  const truncated = head.source.shallow ? "; shallow clone" : "";
   return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">${escapeHtml(plural(head.commits, "commit"))}, ${escapeHtml(dateOf(head.first.date))} to ${escapeHtml(dateOf(head.last.date))}${window}${truncated}</span>${attachControls}</div>`;
 }
 
@@ -257,21 +249,110 @@ function mapLink(config: SourcesViewConfig, style: string, search: string, label
     : `<a class="${style}" href="${escapeHtml(search)}">${escapeHtml(label)}</a>`;
 }
 
-function renderShape(config: SourcesViewConfig): string {
+/** Renders the expanded item list for one selected closed stop reason (strictly count-only for `left-out`). */
+function renderStopGroupItems(group: StopGroup, limit: number): string {
+  const items = group.items;
+  const visible = items.slice(0, limit);
+  const remaining = Math.max(0, items.length - visible.length);
+
+  let body: string;
+  if (group.reason === "left-out") {
+    // Privacy contract: never render a target name for left-out entries — counts by kept referring file only.
+    body = `<ul class="sources-list" data-list="stop-left-out">${visible.map(item =>
+      `<li>${fileButton(item.file)}<span class="sources-count">${escapeHtml(leftOutWords(item.count ?? 0))}</span></li>`
+    ).join("")}</ul>`;
+  } else if (group.reason === "unsupported") {
+    const byKind = new Map<string, StopItem[]>();
+    for (const item of visible) {
+      const kind = kindOfPath(item.file);
+      const list = byKind.get(kind) ?? [];
+      list.push(item);
+      byKind.set(kind, list);
+    }
+    body = [...byKind.entries()].map(([kind, kindItems]) => `
+      <details class="sources-group" data-archetype="${escapeHtml(kind)}" open>
+        <summary><span class="sources-group-name">${escapeHtml(kind)}</span><span class="sources-count">${kindItems.length.toLocaleString()}</span></summary>
+        <ul class="sources-list">${kindItems.map(item => `<li>${fileButton(item.file)}</li>`).join("")}</ul>
+      </details>`).join("");
+  } else if (group.reason === "not-read") {
+    body = `<ul class="sources-list" data-list="stop-not-read">${visible.map(item => {
+      const whole = item.detail === "whole file" ? " (whole file)" : "";
+      return `<li>${fileButton(item.file)}<span class="sources-count" data-unread-lines>${escapeHtml((item.name ?? "") + whole)}</span></li>`;
+    }).join("")}</ul>`;
+  } else {
+    body = `<ul class="sources-list" data-list="stop-${escapeHtml(group.reason)}">${visible.map(item => {
+      const target = item.name ? `<code class="sources-stop-target">${escapeHtml(item.name)}</code>` : "";
+      return `<li class="sources-stop-row"><div class="sources-stop-row-head">${fileButton(item.file)}</div>${target ? `<div class="sources-stop-row-meta">${target}</div>` : ""}</li>`;
+    }).join("")}</ul>`;
+  }
+
+  const moreBtn = remaining > 0
+    ? `<button type="button" class="action-btn sources-stop-more" data-stop-more="${escapeHtml(group.reason)}">More (${remaining.toLocaleString()})</button>`
+    : "";
+
+  return `
+    <div class="sources-stops-detail" data-active-stop="${escapeHtml(group.reason)}">
+      <div class="sources-stops-detail-head">
+        <span class="sources-stops-detail-caption">${escapeHtml(group.label)} · ${escapeHtml(group.detail)}</span>
+        <button type="button" class="sources-stop-clear" data-stop-clear>All</button>
+      </div>
+      ${body}
+      ${moreBtn}
+    </div>`;
+}
+
+/**
+ * Renders the unified eight-reason Reading Stops section directly from `stopsOf(graph)`.
+ * Non-empty reasons appear in canonical engine order as ≤2-word chip buttons with `title` + `aria-describedby`
+ * tooltips; pressing any chip expands that reason's items directly inside the panel (2 presses from count button).
+ */
+export function renderReadingStops(
+  stops: StopsReport,
+  activeReason: StopReasonCode | null = null,
+  shownLimit = STOP_PAGE_SIZE
+): string {
+  const chips = stops.groups.map(group => {
+    const selected = activeReason === group.reason;
+    const helpId = `stop-help-${group.reason}`;
+    return `
+      <button type="button" class="sources-stop-chip${selected ? " is-selected" : ""}" data-stop-reason="${escapeHtml(group.reason)}" aria-pressed="${String(selected)}" aria-describedby="${helpId}" title="${escapeHtml(group.detail)}">
+        <span class="sources-stop-label">${escapeHtml(group.label)}</span>
+        <span class="sources-stop-count">${group.count.toLocaleString()}</span>
+      </button>
+      <span id="${helpId}" class="visually-hidden">${escapeHtml(group.detail)}</span>`;
+  }).join("");
+
+  const activeGroup = activeReason ? stops.groups.find(group => group.reason === activeReason) ?? null : null;
+  const copyControl = stops.total > 0
+    ? `<div class="sources-declare"><button type="button" class="action-btn" id="copy-stops-agent-btn">Copy for agent</button><span id="copy-stops-agent-status" class="sources-copy-status" aria-live="polite"></span></div>`
+    : "";
+
+  return `
+    <section class="sources-panel sources-stops" data-section="stops">
+      <h2><span class="sources-title">Reading stops</span><span class="sources-count">${stops.total.toLocaleString()}</span></h2>
+      ${stops.groups.length > 0
+        ? `<div class="sources-stops-grid" role="group" aria-label="Reading stop reasons">${chips}</div>`
+        : '<p class="sources-empty">0</p>'}
+      ${activeGroup ? renderStopGroupItems(activeGroup, shownLimit) : ""}
+      ${copyControl}
+    </section>`;
+}
+
+function renderShape(config: SourcesViewConfig, rootName: string): string {
   const { facts, perspective, history, scannedInPage, leftOut } = config;
   const { shape } = facts;
   const archetypes = shape.byArchetype.map(entry => `${entry.name} ${entry.count.toLocaleString()}`).join(", ");
-  // No row where no file carries a time, as the detail panel shows none: a scan made in a page writes no per-file time
-  // (2026-12-03), and "Generated: unknown" on every such scan said nothing.
   const generated = shape.generatedFrom && shape.generatedTo
     ? (dateOf(shape.generatedFrom) === dateOf(shape.generatedTo) ? dateOf(shape.generatedTo) : `${dateOf(shape.generatedFrom)} to ${dateOf(shape.generatedTo)}`)
     : undefined;
-  const directories = shape.byDirectory.map(entry => entry.name
-    ? `<li>${mapLink(config, "sources-directory", `?view=local&mode=${perspective}&dir=${encodeURIComponent(entry.name)}`, entry.name)}<span class="sources-count">${entry.count.toLocaleString()}</span></li>`
-    : `<li><span class="sources-directory">at the root</span><span class="sources-count">${entry.count.toLocaleString()}</span></li>`).join("");
+  const directories = shape.byDirectory.map(entry => {
+    const label = displayDirectoryName(entry.name, rootName);
+    const query = entry.name
+      ? `?view=local&mode=${perspective}&dir=${encodeURIComponent(entry.name)}`
+      : `?view=local&mode=${perspective}&dir=`;
+    return `<li>${mapLink(config, "sources-directory", query, label)}<span class="sources-count">${entry.count.toLocaleString()}</span></li>`;
+  }).join("");
   const extensions = shape.byExtension.map(entry => `${escapeHtml(entry.name || "no extension")} ${entry.count.toLocaleString()}`).join(", ");
-  // What was left out stands together, the files first and the connections to them after: a person reads how much was
-  // left out, then what of the kept code reaches it (root, 2026-12-03; History stood between them until then).
   const scanPath = shape.root ? `${shape.root}/scan.fpk` : "scan.fpk";
   const scanRow = scannedInPage
     ? ""
@@ -280,9 +361,9 @@ function renderShape(config: SourcesViewConfig): string {
     <section class="sources-panel" data-section="bundle">
       <h2><span class="sources-title">This bundle</span></h2>
       ${scanRow}
-      <div class="sources-row" data-row="scope"><span class="sources-row-label">Counts</span><span class="sources-row-value">${SCOPE_WORDS}</span></div>
+      <div class="sources-row" data-row="scope"><span class="sources-row-label">Scope</span><span class="sources-row-value">Today · unfiltered</span></div>
       <div class="sources-row" data-row="files"><span class="sources-row-label">Files</span><span class="sources-row-value">${shape.files.toLocaleString()}: ${escapeHtml(archetypes)}</span></div>
-      <div class="sources-row" data-row="references"><span class="sources-row-label">References between files</span><span class="sources-row-value">${shape.references.toLocaleString()}</span></div>
+      <div class="sources-row" data-row="references"><span class="sources-row-label">References</span><span class="sources-row-value">${shape.references.toLocaleString()}</span></div>
       ${(leftOut ?? []).map((entry) => {
     const { row, label, value } = scanLeftOutWords(entry);
     return `<div class="sources-row" data-row="${escapeHtml(row)}"><span class="sources-row-label">${escapeHtml(label)}</span><span class="sources-row-value">${escapeHtml(value)}</span></div>`;
@@ -299,15 +380,15 @@ function renderShape(config: SourcesViewConfig): string {
 
 function renderUse(facts: SourcesFacts): string {
   const used = facts.mostUsed.map(entry =>
-    `<li>${fileButton(entry.path)}<span class="sources-count">used by ${plural(entry.users, "file")}, ${entry.symbolsUsed} of ${plural(entry.symbols, "symbol")}</span></li>`).join("");
+    `<li>${fileButton(entry.path)}<span class="sources-count">${plural(entry.users, "user")} · ${entry.symbolsUsed}/${entry.symbols}</span></li>`).join("");
   const using = facts.mostUsing.map(entry =>
-    `<li>${fileButton(entry.path)}<span class="sources-count">uses ${plural(entry.uses, "file")}</span></li>`).join("");
+    `<li>${fileButton(entry.path)}<span class="sources-count">${plural(entry.uses, "use")}</span></li>`).join("");
   return `
     <section class="sources-panel" data-section="use">
       <h2><span class="sources-title">Most used</span></h2>
-      <ol class="sources-list">${used || '<li class="sources-empty">No file references another.</li>'}</ol>
+      <ol class="sources-list">${used || '<li class="sources-empty">0</li>'}</ol>
       <h2><span class="sources-title">Uses the most</span></h2>
-      <ol class="sources-list">${using || '<li class="sources-empty">No file references another.</li>'}</ol>
+      <ol class="sources-list">${using || '<li class="sources-empty">0</li>'}</ol>
     </section>`;
 }
 
@@ -339,7 +420,7 @@ function renderReasonGroup(group: (typeof REASON_GROUPS)[number], starts: readon
   }
   const sampleGroups = [...samples.entries()].map(([root, files]) => `
       <details class="sources-group sources-group--sample" data-sample="${escapeHtml(root)}">
-        <summary><span class="sources-group-name">${escapeHtml(root)}</span><span class="sources-count">${files.length.toLocaleString()} sample ${files.length === 1 ? "entry" : "entries"}</span></summary>
+        <summary><span class="sources-group-name">${escapeHtml(root)}</span><span class="sources-count">${files.length.toLocaleString()}</span></summary>
         <ul class="sources-list">${files.map(startRow).join("")}</ul>
       </details>`).join("");
   return `
@@ -351,8 +432,8 @@ function renderReasonGroup(group: (typeof REASON_GROUPS)[number], starts: readon
 }
 
 /** The words of a start the person chose: a file's name, or a directory's. */
-function reachFromWords(reachFrom: PathDestination): string {
-  return reachFrom.kind === "file" ? reachFrom.nodeId : reachFrom.directory || "the scan root";
+function reachFromWords(reachFrom: PathDestination, rootName: string): string {
+  return reachFrom.kind === "file" ? reachFrom.nodeId : displayDirectoryName(reachFrom.directory, rootName);
 }
 
 /** The line that would declare the chosen start in `.live-documentation.config.json`. */
@@ -361,12 +442,12 @@ function declarationOf(reachFrom: PathDestination): string {
   return `"entryPoints": [${JSON.stringify(pattern)}]`;
 }
 
-function renderEntries(config: SourcesViewConfig): string {
+function renderEntries(config: SourcesViewConfig, rootName: string): string {
   const { reach } = config.facts;
   const others = config.facts.shape.files - reach.starts.length;
   const status = reach.from === "entries"
-    ? `${plural(reach.starts.length, "entry point")} reach ${reach.reached.length.toLocaleString()} of the other ${plural(others, "file")}.`
-    : `${escapeHtml(reachFromWords(config.reachFrom!))} reaches ${reach.reached.length.toLocaleString()} of the other ${plural(others, "file")}.`;
+    ? `${plural(reach.starts.length, "entry point")} → ${reach.reached.length.toLocaleString()} / ${others.toLocaleString()}`
+    : `${escapeHtml(reachFromWords(config.reachFrom!, rootName))} → ${reach.reached.length.toLocaleString()} / ${others.toLocaleString()}`;
   const groups = reach.from === "entries"
     ? REASON_GROUPS.map(group => ({ group, starts: reach.starts.filter(group.holds) })).filter(({ starts }) => starts.length > 0).map(({ group, starts }) => renderReasonGroup(group, starts)).join("")
     : "";
@@ -391,22 +472,9 @@ function renderEntries(config: SourcesViewConfig): string {
       </div>
       <p class="sources-reach-status" data-row="reach">${status}</p>
       ${declaration}
-      ${reach.from === "entries"
-        ? (groups || '<p class="sources-empty">The docs declare no entry point; a test is one by its archetype, and there is none.</p>')
-        : ""}
-      ${reach.from === "entries" ? '<p class="sources-note">An entry point is a file something outside the code starts: a program, a script a manifest runs, a package\'s module, a route or table served, a file a tool reads, one the configuration declares, or a test. A file loaded by a path the docs cannot read is not among them until it is declared.</p>' : ""}
+      ${reach.from === "entries" ? (groups || '<p class="sources-empty">0</p>') : ""}
     </section>`;
 }
-
-/**
- * A file's kind, as the unsupported list groups by it: its extension, lowercase, or its name where it has none (`.yml`,
- * `LICENSE`). Every file of that list has one archetype, `unsupported`, so grouping it by archetype said nothing.
- */
-const kindOfFile = (file: FileByArchetype): string => {
-  const name = file.path.slice(file.path.lastIndexOf("/") + 1);
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot).toLowerCase() : name;
-};
 
 /** Files grouped by their archetype, or by the key given, each group a disclosure with its count. */
 function renderFileGroup(files: readonly FileByArchetype[], open: boolean, keyOf: (file: FileByArchetype) => string = file => file.archetype): string {
@@ -423,83 +491,29 @@ function renderFileGroup(files: readonly FileByArchetype[], open: boolean, keyOf
     </details>`).join("");
 }
 
-function renderUnreachable(config: SourcesViewConfig): string {
+function renderUnreachable(config: SourcesViewConfig, rootName: string): string {
   const { reach } = config.facts;
-  const title = reach.from === "entries" ? "Unreachable from any entry" : `Unreachable from ${escapeHtml(reachFromWords(config.reachFrom!))}`;
+  const title = reach.from === "entries" ? "Unreachable" : `Unreachable · ${escapeHtml(reachFromWords(config.reachFrom!, rootName))}`;
   const testsOnly = reach.from === "entries"
     ? `
-      <h3><span class="sources-title">Reached only from tests</span><span class="sources-count">${reach.testsOnly.length.toLocaleString()}</span></h3>
-      <div class="sources-files" data-list="tests-only">${reach.testsOnly.length ? renderFileGroup(reach.testsOnly, true) : '<p class="sources-empty">None.</p>'}</div>`
-    : "";
-  // The files their reader read none of, apart from the partly read (2026-12-04): drawn only when there is one, since a
-  // scan rarely holds such a file and a heading of none would be words of ours that say nothing.
-  const notRead = reach.notRead.length
-    ? `
-      <h3><span class="sources-title">${NOT_READ}</span><span class="sources-count">${reach.notRead.length.toLocaleString()}</span></h3>
-      <div class="sources-files" data-list="not-read"><ul class="sources-list">${reach.notRead.map(file => `<li>${fileButton(file.path)}<span class="sources-count" data-unread-lines>lines ${escapeHtml(file.lines)}</span></li>`).join("")}</ul></div>
-      <p class="sources-note">Their reader read none of their lines, so what they declare or use is unknown.</p>`
+      <h3><span class="sources-title">Tests only</span><span class="sources-count">${reach.testsOnly.length.toLocaleString()}</span></h3>
+      <div class="sources-files" data-list="tests-only">${reach.testsOnly.length ? renderFileGroup(reach.testsOnly, true) : '<p class="sources-empty">0</p>'}</div>`
     : "";
   return `
     <section class="sources-panel" data-section="unreachable">
       <h2><span class="sources-title">${title}</span><span class="sources-count">${reach.unreachable.length.toLocaleString()}</span></h2>
-      <div class="sources-files" data-list="unreachable">${reach.unreachable.length ? renderFileGroup(reach.unreachable, false) : '<p class="sources-empty">Every file is reached.</p>'}</div>
-      <p class="sources-note">No path along the references the docs record leads here from a start. A file reached by a path string the docs cannot read, a template's link or a tool's own rule looks the same until the configuration declares it.</p>
-      <h3><span class="sources-title">${UNSUPPORTED}</span><span class="sources-count">${reach.unsupported.length.toLocaleString()}</span></h3>
-      <div class="sources-files" data-list="unsupported">${reach.unsupported.length ? renderFileGroup(reach.unsupported, false, kindOfFile) : '<p class="sources-empty">None.</p>'}</div>
-      <p class="sources-note">No reader read these files yet, so what reaches them, and what they reach, is unknown.</p>
-      <h3><span class="sources-title">${PARTLY_READ}</span><span class="sources-count">${reach.partlyRead.length.toLocaleString()}</span></h3>
-      <div class="sources-files" data-list="partly-read">${reach.partlyRead.length
-        ? `<ul class="sources-list">${reach.partlyRead.map(file => `<li>${fileButton(file.path)}<span class="sources-count" data-unread-lines>lines ${escapeHtml(file.lines)}</span></li>`).join("")}</ul>`
-        : '<p class="sources-empty">None.</p>'}</div>
-      <p class="sources-note">Their reader could not read the lines shown, so what those lines declare or use is unknown.</p>
-      ${notRead}
+      <div class="sources-files" data-list="unreachable">${reach.unreachable.length ? renderFileGroup(reach.unreachable, false) : '<p class="sources-empty">0</p>'}</div>
       ${testsOnly}
     </section>`;
 }
 
-/**
- * What the docs say their files' readers left unlinked (2026-12-04): the names counted, then each reason in the run's
- * own words with its count, folded, opening to its files, each a button that opens to the names its doc lists. Of the
- * whole scan, as `inspect --reachable` counts it, so a section of its own after the walk's, which the "Reachable from"
- * choice does not change (the brief placed it beside Unsupported and Partly read; inside the walk's section it read as
- * part of the walk, the review of 2026-12-04 said, and changed that section's headings under a chosen start). None is
- * a line, so none is in the walk.
- */
-function renderLeftUnlinked(facts: SourcesFacts): string {
-  const names = facts.leftUnlinked.reduce((sum, entry) => sum + entry.names, 0);
-  const reasons = facts.leftUnlinked.map(entry => `
-      <details class="sources-group" data-left-unlinked="${escapeHtml(entry.reason)}">
-        <summary><span class="sources-group-name">${escapeHtml(entry.reason)}</span><span class="sources-count">${plural(entry.names, "name")} in ${plural(entry.files.length, "file")}</span></summary>
-        ${entry.files.map(file => `
-        <details class="sources-group" data-file="${escapeHtml(file.path)}">
-          <summary>${fileButton(file.path)}<span class="sources-count">${file.names.length.toLocaleString()}</span></summary>
-          <ul class="sources-symbols">${file.names.map(name => `<li><code>${escapeHtml(name)}</code></li>`).join("")}</ul>
-        </details>`).join("")}
-      </details>`).join("");
-  const copyControl = facts.leftUnlinked.length > 0
-    ? `<div class="sources-declare"><button type="button" class="action-btn" id="copy-left-unlinked-agent-btn">Copy for agent</button><span id="copy-left-unlinked-agent-status" class="sources-copy-status" aria-live="polite"></span></div>`
-    : "";
-  return `
-    <section class="sources-panel" data-section="left-unlinked">
-      <h2><span class="sources-title">${LEFT_UNLINKED_TITLE}</span><span class="sources-count">${names.toLocaleString()}</span></h2>
-      <div class="sources-files" data-list="left-unlinked">${reasons || '<p class="sources-empty">None.</p>'}</div>
-      ${copyControl}
-      <p class="sources-note">Their readers read these names and drew no line for them, for the reason given.</p>
-    </section>`;
-}
-
-/**
- * The disconnected groups (2026-11-02): how many files hang together in how many groups and how many stand alone, each
- * group of two or more by its seed, the most connected file, as a link to the Local Map in 3D with it as the subject,
- * and the lone files folded, every one a button. The groups are of the whole scan; the "Reachable from" choice does not
- * change them.
- */
 function renderGroups(config: SourcesViewConfig): string {
-  const { facts } = config;
+  const { facts, webglAvailable = true } = config;
   const { groups, alone } = facts.groups;
   const grouped = facts.shape.files - alone.length;
+  const groupMode = webglAvailable ? "3d" : "2d";
   const rows = groups.map(group =>
-    `<li>${mapLink(config, "sources-seed", `?view=local&mode=3d&node=${encodeURIComponent(group.seed)}`, group.seed)}<span class="sources-count">${plural(group.size, "file")}</span></li>`).join("");
+    `<li>${mapLink(config, "sources-seed", `?view=local&mode=${groupMode}&node=${encodeURIComponent(group.seed)}`, group.seed)}<span class="sources-count">${plural(group.size, "file")}</span></li>`).join("");
   const lone = alone.length
     ? `
       <details class="sources-group" data-list="alone">
@@ -510,7 +524,7 @@ function renderGroups(config: SourcesViewConfig): string {
   return `
     <section class="sources-panel" data-section="groups">
       <h2><span class="sources-title">Groups</span><span class="sources-count">${groups.length.toLocaleString()}</span></h2>
-      <p class="sources-status" data-row="groups">${plural(grouped, "file")} in ${plural(groups.length, "group")}; ${plural(alone.length, "file")} alone.</p>
+      <p class="sources-status" data-row="groups">${plural(grouped, "file")} · ${plural(groups.length, "group")} · ${alone.length.toLocaleString()} alone</p>
       ${rows ? `<ol class="sources-list" data-list="groups">${rows}</ol>` : ""}
       ${lone}
     </section>`;
@@ -525,8 +539,8 @@ function renderSymbolFile(entry: SymbolsOfFile): string {
 }
 
 /** The files of a class under their first directory, so that a bundle of hundreds of files is a few groups at rest. */
-function renderSymbolClass(classes: readonly SymbolsOfFile[]): string {
-  if (classes.length === 0) return '<p class="sources-empty">None.</p>';
+function renderSymbolClass(classes: readonly SymbolsOfFile[], rootName: string): string {
+  if (classes.length === 0) return '<p class="sources-empty">0</p>';
   const byDirectory = new Map<string, SymbolsOfFile[]>();
   for (const entry of classes) {
     const directory = entry.path.includes("/") ? entry.path.slice(0, entry.path.indexOf("/")) : "";
@@ -536,21 +550,20 @@ function renderSymbolClass(classes: readonly SymbolsOfFile[]): string {
   }
   return [...byDirectory.entries()].map(([directory, group]) => `
     <details class="sources-group sources-group--directory" data-directory="${escapeHtml(directory)}">
-      <summary><span class="sources-directory-name">${escapeHtml(directory || "at the root")}</span><span class="sources-count">${symbolCount(group).toLocaleString()} on ${plural(group.length, "file")}</span></summary>
+      <summary><span class="sources-directory-name">${escapeHtml(displayDirectoryName(directory, rootName))}</span><span class="sources-count">${symbolCount(group).toLocaleString()} · ${plural(group.length, "file")}</span></summary>
       ${group.map(renderSymbolFile).join("")}
     </details>`).join("");
 }
 
-function renderSymbols(facts: SourcesFacts): string {
+function renderSymbols(facts: SourcesFacts, rootName: string): string {
   const unreferenced = symbolCount(facts.symbolsUnreferenced);
   const testsOnly = symbolCount(facts.symbolsTestsOnly);
   return `
     <section class="sources-panel" data-section="symbols">
-      <h2><span class="sources-title">Symbols nothing references</span><span class="sources-count">${unreferenced.toLocaleString()} on ${plural(facts.symbolsUnreferenced.length, "file")}</span></h2>
-      ${renderSymbolClass(facts.symbolsUnreferenced)}
-      <p class="sources-note">A symbol its own file uses is among these: the docs carry no uses within a file.</p>
-      <h3><span class="sources-title">Symbols only tests reference</span><span class="sources-count">${testsOnly.toLocaleString()} on ${plural(facts.symbolsTestsOnly.length, "file")}</span></h3>
-      ${renderSymbolClass(facts.symbolsTestsOnly)}
+      <h2><span class="sources-title">Unreferenced symbols</span><span class="sources-count">${unreferenced.toLocaleString()} · ${plural(facts.symbolsUnreferenced.length, "file")}</span></h2>
+      ${renderSymbolClass(facts.symbolsUnreferenced, rootName)}
+      <h3><span class="sources-title">Tests-only symbols</span><span class="sources-count">${testsOnly.toLocaleString()} · ${plural(facts.symbolsTestsOnly.length, "file")}</span></h3>
+      ${renderSymbolClass(facts.symbolsTestsOnly, rootName)}
     </section>`;
 }
 
@@ -579,14 +592,13 @@ function renderRelated(bundledDocs: SourcesViewConfig["bundledDocs"]): string {
     return `
     <section class="sources-panel" data-section="related">
       <h2><span class="sources-title">Related documentation</span><span class="sources-count">0</span></h2>
-      <p class="sources-empty">No scanned file links to a markdown file.</p>
+      <p class="sources-empty">0</p>
     </section>`;
   }
   const children = (bundledDocs.tree.children ?? []).map(child => renderBundledTreeNode(child, 0)).join("");
   return `
     <section class="sources-panel" data-section="related">
       <h2><span class="sources-title">Related documentation</span><span class="sources-count">${bundledDocs.count.toLocaleString()}</span></h2>
-      <p class="sources-panel-desc">Markdown files linked from Live Documentation. Click one to read it.</p>
       <div class="bundled-tree-container">${children}</div>
     </section>`;
 }
@@ -627,60 +639,126 @@ function startOfHit(hit: SearchHit): PathDestination {
   return hit.kind === "directory" ? { kind: "directory", directory: hit.directory } : { kind: "file", nodeId: hit.node.id };
 }
 
-/** Render the panel into its container and wire its buttons and its field. */
+/** Render the Knowledge Center overlay panel into its container and wire its press-only doors and stop filters. */
 export function renderSourcesView(config: SourcesViewConfig): void {
   const { facts, onFocusNode, onDownload, onDownloadFacts, bundledDocs, onViewBundledDoc } = config;
   const container = requireElement<HTMLDivElement>("sources-container");
+  const rootName = config.rootName ?? activeRootName();
+  let selectedStop: StopReasonCode | null = config.activeStopReason ?? null;
+  let stopShownLimit = STOP_PAGE_SIZE;
+
+  const wireFileButtons = (root: ParentNode): void => {
+    root.querySelectorAll<HTMLButtonElement>(".sources-file").forEach(button => {
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const nodeId = button.dataset.nodeId;
+        if (nodeId) onFocusNode(nodeId);
+      });
+    });
+  };
+
+  const copyLine = (line: string, status: HTMLElement | null): void => {
+    void writeClipboard(line).then(written => {
+      if (status) status.textContent = written ? "Copied" : "Select the line and copy it";
+    });
+  };
+
+  const renderStopsInto = (): void => {
+    const existing = container.querySelector<HTMLElement>('[data-section="stops"]');
+    if (!existing) return;
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = renderReadingStops(facts.stops, selectedStop, stopShownLimit);
+    const fresh = wrapper.firstElementChild as HTMLElement | null;
+    if (!fresh) return;
+    existing.replaceWith(fresh);
+    wireStopsSection(fresh);
+  };
+
+  const wireStopsSection = (section: HTMLElement): void => {
+    wireFileButtons(section);
+    section.querySelectorAll<HTMLButtonElement>(".sources-stop-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        const reason = chip.dataset.stopReason as StopReasonCode | undefined;
+        if (!reason) return;
+        selectedStop = selectedStop === reason ? null : reason;
+        stopShownLimit = STOP_PAGE_SIZE;
+        config.onSelectStopReason?.(selectedStop);
+        renderStopsInto();
+        container.querySelector<HTMLButtonElement>(`.sources-stop-chip[data-stop-reason="${reason}"]`)?.focus();
+      });
+    });
+    section.querySelector<HTMLButtonElement>("[data-stop-clear]")?.addEventListener("click", () => {
+      selectedStop = null;
+      stopShownLimit = STOP_PAGE_SIZE;
+      config.onSelectStopReason?.(null);
+      renderStopsInto();
+    });
+    section.querySelector<HTMLButtonElement>("[data-stop-more]")?.addEventListener("click", () => {
+      stopShownLimit += STOP_PAGE_SIZE;
+      renderStopsInto();
+    });
+    section.querySelector<HTMLButtonElement>("#copy-stops-agent-btn")?.addEventListener("click", () => {
+      copyLine(
+        formatAgentQuotedData("reading-stops", facts.stops),
+        section.querySelector<HTMLElement>("#copy-stops-agent-status")
+      );
+    });
+  };
+
+  const scopeBadge = config.momentLabel
+    ? `<span class="sources-scope-badge sources-scope-badge--moment">${escapeHtml(config.momentLabel)}</span><span class="sources-scope-badge">Today</span>`
+    : '<span class="sources-scope-badge">Today</span>';
 
   container.innerHTML = `
-    <div class="sources-header"><h1>Knowledge Center</h1></div>
-    ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
-    ${renderShape(config)}
-    ${renderUse(facts)}
-    ${renderEntries(config)}
-    ${renderUnreachable(config)}
-    ${renderLeftUnlinked(facts)}
-    ${renderGroups(config)}
-    ${renderSymbols(facts)}
-    ${renderRelated(bundledDocs)}
-    ${renderExport(facts, bundledDocs)}
+    <div class="sources-header">
+      <div class="sources-header-title">
+        <h1>Knowledge Center</h1>
+        <span class="sources-root-badge" title="${escapeHtml(rootName)}">${escapeHtml(rootName)}</span>
+        ${scopeBadge}
+      </div>
+      <button type="button" id="sources-close-btn" class="sources-close-btn" aria-label="Close Knowledge Center" title="Close Knowledge Center">&times;</button>
+    </div>
+    <div class="sources-body">
+      ${renderReadingStops(facts.stops, selectedStop, stopShownLimit)}
+      ${renderBlankCopyCard(config.blankScannerHref, config.scannedInPage)}
+      ${renderShape(config, rootName)}
+      ${renderUse(facts)}
+      ${renderEntries(config, rootName)}
+      ${renderUnreachable(config, rootName)}
+      ${renderGroups(config)}
+      ${renderSymbols(facts, rootName)}
+      ${renderRelated(bundledDocs)}
+      ${renderExport(facts, bundledDocs)}
+    </div>
   `;
+
+  container.querySelector<HTMLButtonElement>("#sources-close-btn")?.addEventListener("click", () => {
+    config.onClose?.();
+  });
+
+  const stopsSection = container.querySelector<HTMLElement>('[data-section="stops"]');
+  if (stopsSection) wireStopsSection(stopsSection);
 
   container.querySelectorAll<HTMLButtonElement>("button[data-visit]").forEach(button => {
     button.addEventListener("click", () => config.onLocalVisit?.(button.dataset.visit!));
   });
-  container.querySelectorAll<HTMLButtonElement>(".sources-file").forEach(button => {
-    button.addEventListener("click", event => {
-      // A name inside a <summary> focuses the file without toggling the group.
-      event.preventDefault();
-      event.stopPropagation();
-      const nodeId = button.dataset.nodeId;
-      if (nodeId) onFocusNode(nodeId);
-    });
-  });
+  // Wire remaining file buttons outside the stops section (which wireStopsSection already bound).
+  container.querySelectorAll<HTMLElement>(".sources-panel:not([data-section='stops'])").forEach(wireFileButtons);
 
   // The "Reachable from" field: a search over the bundle; a choice walks from it, the clear goes back to the entry points.
   const field = createSearchField({
     input: container.querySelector<HTMLInputElement>("#sources-reach-from")!,
     results: container.querySelector<HTMLElement>("#sources-reach-results")!,
     scope: () => ({ index: config.search }),
-    onChoose: hit => config.onReachFrom(startOfHit(hit))
+    onChoose: hit => config.onReachFrom(startOfHit(hit)),
+    rootName
   });
-  field.show(config.reachFrom ? reachFromWords(config.reachFrom) : "");
+  field.show(config.reachFrom ? reachFromWords(config.reachFrom, rootName) : "");
   container.querySelector<HTMLButtonElement>("#sources-reach-clear")?.addEventListener("click", () => config.onReachFrom(null));
-  const copyLine = (line: string, status: HTMLElement | null): void => {
-    void writeClipboard(line).then(written => {
-      if (status) status.textContent = written ? "Copied" : "Select the line and copy it";
-    });
-  };
+
   container.querySelector<HTMLButtonElement>("#sources-declare-copy")?.addEventListener("click", () => {
     copyLine(container.querySelector<HTMLElement>(".sources-declare-line")?.textContent ?? "", container.querySelector<HTMLElement>(".sources-declare-status"));
-  });
-  container.querySelector<HTMLButtonElement>("#copy-left-unlinked-agent-btn")?.addEventListener("click", () => {
-    copyLine(
-      formatAgentQuotedData("left-unlinked", facts.leftUnlinked),
-      container.querySelector<HTMLElement>("#copy-left-unlinked-agent-status")
-    );
   });
   container.querySelector<HTMLButtonElement>("#copy-facts-agent-btn")?.addEventListener("click", () => {
     copyLine(

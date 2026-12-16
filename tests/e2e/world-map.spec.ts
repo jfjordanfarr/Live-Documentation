@@ -4,6 +4,7 @@ import { outlines, textOverShapes, type TextBox } from "./design-audit";
 import { boardAddress, linkOf, rowAddress } from "./link-state";
 import { usePackageBoard } from "./package-board";
 import { framesDuring, recordFrames, sweepThrough } from "./pointer-frames";
+import { currentCrumb, expectPlace, focusEndOfTopBar, goToWorldMap, rootNameOf } from "./shell-nav";
 
 /**
  * The World Map over this repository, the payments sample and a dense layout exercise.
@@ -516,9 +517,8 @@ test.describe("World Map", () => {
   test("the keyboard on a piece peeks at once, and a click pins at once", async ({ page }) => {
     await openWorldMap(page);
     const first = (await page.evaluate(() => window.__worldMap!.pieces()))[0];
-    await page.locator("#search-subject").focus();
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
+    // The board's first piece is the keyboard's first stop after the top bar.
+    await focusEndOfTopBar(page);
     await page.keyboard.press("Tab");
     await expect(page.locator(`#view-world [data-focus="${first}"]`)).toBeFocused();
     expect(await page.evaluate(() => getComputedStyle(document.querySelector("#view-world .world-evidence")!).display), "peeked on the frame of the focus").toBe("block");
@@ -530,19 +530,19 @@ test.describe("World Map", () => {
   // Every blind tester met a box named "payments" that opened PaymentService/ and said so nowhere until opened (2026-11-19).
   test("a piece says which folder it opens, in the scan's words, in its name and in its peek", async ({ page }) => {
     await openWorldMap(page);
-    await expect(page.locator('#view-world [data-focus="live-documentation"]')).toHaveAttribute("aria-label", /^live-documentation, repository, opens the scan root, \d+ files$/u);
+    // The folder is named as the scan names it, never by a word of ours.
+    const rootName = await rootNameOf(page);
+    await expect(page.locator('#view-world [data-focus="live-documentation"]')).toHaveAttribute("aria-label", new RegExp(`^live-documentation, repository, opens ${rootName.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}, [\\d,]+ files$`, "u"));
     await expect(page.locator('#view-world [data-focus="browser"]')).toHaveAttribute("aria-label", "browser, local-scanner, no folder in this scan");
     await page.evaluate(() => window.__worldMap!.hover("piece", "live-documentation"));
-    await expect(page.locator("#view-world .world-evidence")).toContainText("Scan root");
+    await expect(page.locator("#view-world .world-evidence")).toContainText(rootName);
   });
 
   // By keyboard a newcomer could rotate the first screen but not read or enter any piece on it (2026-11-12).
   test("each piece is a keyboard stop in the board's order; Enter pins it and takes the keyboard into its panel, Escape brings it back", async ({ page }) => {
     await openWorldMap(page);
     const order = await page.evaluate(() => window.__worldMap!.pieces());
-    await page.locator("#search-subject").focus();
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
+    await focusEndOfTopBar(page);
     const stops: string[] = [];
     for (let i = 0; i < 3; i += 1) {
       await page.keyboard.press("Tab");
@@ -575,14 +575,14 @@ test.describe("World Map", () => {
     const help = page.locator("#view-world .world-help");
     const theme = (): Promise<string | null> => world.getAttribute("data-theme");
     expect(await theme()).toBe("light");
-    // From the sidebar, nothing.
-    await page.locator('.nav-item[data-view="world"]').focus();
+    // From the top bar, nothing.
+    await currentCrumb(page).focus();
     for (const key of ["d", "?", "t"]) {
       await page.keyboard.press(key);
     }
-    expect(await theme(), "D from the sidebar").toBe("light");
-    await expect(help, "? from the sidebar").not.toHaveClass(/\bon\b/u);
-    expect((await page.evaluate(() => window.__worldMap!.state())).phi, "T from the sidebar").toBeLessThan(1);
+    expect(await theme(), "D from the top bar").toBe("light");
+    await expect(help, "? from the top bar").not.toHaveClass(/\bon\b/u);
+    expect((await page.evaluate(() => window.__worldMap!.state())).phi, "T from the top bar").toBeLessThan(1);
     // A press on an empty part of the board gives the board the keyboard, and the letters work.
     const box = (await page.locator("#view-world svg.world-svg").boundingBox())!;
     await page.mouse.click(box.x + 8, box.y + box.height - 8);
@@ -980,10 +980,10 @@ test.describe("World Map", () => {
     await page.evaluate(() => window.__worldMap!.pin("piece", "gateway"));
     await page.locator("#view-world .world-evidence a[data-open='gateway']").click();
     await expect(page.locator("#view-map.active")).toHaveCount(1);
-    await expect(page.locator('.nav-item.active[data-view="map"]')).toHaveCount(1);
+    await expectPlace(page, "map");
     await expect(page.locator('#view-map .local-directory-label[data-directory="Gateway"]')).toHaveCount(1);
     await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
-    await page.locator('.nav-item[data-view="world"]').click();
+    await goToWorldMap(page);
     await expect(page.locator("#view-world.active")).toHaveCount(1);
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toBeNull();
   });
@@ -1000,7 +1000,7 @@ test.describe("World Map", () => {
     }
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await expect(page.locator('#view-map .local-directory-label[data-directory="Gateway"]')).toContainText("Gateway");
-    await page.locator('.nav-item[data-view="world"]').click();
+    await goToWorldMap(page);
     await expect(page.locator("#view-world.active")).toHaveCount(1);
     const after = await page.evaluate(() => window.__worldMap!.lidCorners("gateway"));
     const xs = after.map((p) => p[0]);

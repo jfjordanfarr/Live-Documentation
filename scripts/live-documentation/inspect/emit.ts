@@ -7,10 +7,12 @@
  * @module
  */
 
+import { addressOfRow, formatAddress } from "@live-documentation/engine/live-docs/address";
 import { type GraphCommunitiesResult } from "@live-documentation/engine/live-docs/communities";
 import { entryWords, lineSpansWords, NOT_READ, PARTLY_READ, symbolName } from "@live-documentation/engine/live-docs/document";
-import type { GraphEdge, GraphFile, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import type { GraphEdge, GraphFile, GraphSymbol, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import {
+  stepAddress,
   type Direction,
   type FileGroups,
   type NotRead,
@@ -19,7 +21,8 @@ import {
   type Reachability,
   type Route,
   type RouteVerdict,
-  type SymbolReference
+  type Step,
+  type WalkEnd
 } from "@live-documentation/engine/live-docs/pathfind";
 import { leftUnlinkedByReason, type StopsReport } from "@live-documentation/engine/live-docs/stops";
 
@@ -53,9 +56,16 @@ export interface NodeDescriptor {
   symbols?: SymbolDescriptor[];
 }
 
-/** Descriptor for a public symbol. */
+/**
+ * Descriptor for a public symbol: one for each row of the file. `address` is the text that names this row and no
+ * other. A row that nothing recorded tells from another of its name has none of its own: it carries its group's, with
+ * how many rows share it (`group`) and the heading this scan gave it.
+ */
 export interface SymbolDescriptor {
   name: string;
+  address: string;
+  group?: number;
+  heading?: string;
   summary?: string;
   remarks?: string;
   parameters?: SymbolParameterDescriptor[];
@@ -102,24 +112,27 @@ export function describeNode(graph: LiveDocGraph, codePath: string, verbose: boo
 }
 
 /**
- * Builds symbol descriptors from a file's public symbols: one per name, with the
- * Summary, Remarks and Parameters sections of the first symbol that carries it.
+ * Builds symbol descriptors from a file's public symbols: one for each row, with its own Summary, Remarks and
+ * Parameters sections. Until 2026-12-16 there was one per name, with the sections of the first row that carried it, so
+ * two overloads read as one symbol with the first one's words.
  *
  * @param file - The file of the graph
  * @returns Array of symbol descriptors with documentation
  */
 export function buildSymbolDescriptors(file: GraphFile): SymbolDescriptor[] {
-  const seen = new Set<string>();
   const descriptors: SymbolDescriptor[] = [];
 
   for (const symbol of file.symbols) {
     const name = symbolName(symbol);
-    if (seen.has(name)) {
-      continue;
-    }
-    seen.add(name);
-
-    const descriptor: SymbolDescriptor = { name };
+    const own = addressOfRow(file, symbol);
+    const descriptor: SymbolDescriptor = own
+      ? { name, address: formatAddress(own) }
+      : {
+        name,
+        address: formatAddress({ kind: "row", path: file.codePath, row: name }),
+        group: file.symbols.filter((other) => symbolName(other) === name).length,
+        heading: symbol.name
+      };
     for (const section of symbol.sections) {
       if (section.title === "Summary") {
         descriptor.summary = section.body.join("\n");
@@ -193,7 +206,7 @@ export function emitPathResult(
 function filePath(graph: LiveDocGraph, path: string[], direction: OneWay, verbose: boolean) {
   const nodes = path.map(id => describeNode(graph, id, verbose));
   const hops = nodes.slice(1).map((to, i) => ({
-    from: nodes[i], to, references: references(graph, direction, nodes[i], to)
+    from: nodes[i], to, references: references(graph, direction, { path: nodes[i].codePath }, { path: to.codePath })
   }));
   const each = direction === "inbound" ? "is used by" : "uses";
   return { direction, each, length: hops.length, from: nodes[0], to: nodes[nodes.length - 1], nodes, hops };
@@ -220,7 +233,7 @@ export function emitNotFound(
   maxDepth?: number,
   notRead?: NotRead
 ): void {
-  const command = reverseCommand(from, to, direction, maxDepth);
+  const command = reverseCommand(labelAddress(from), labelAddress(to), direction, maxDepth);
   const limit = depthLimit(maxDepth);
   const payload = {
     kind: "not-found" as const,
@@ -328,9 +341,22 @@ function narrowedClause(asked: AskedEnds | undefined): string {
   return "";
 }
 
-/** The command that asks the reverse question: from the end back to the start, the same way. */
+/**
+ * A file or a directory as the answers label it (`src/a.ts`, `src/`, `./`), written as the address that reads back
+ * to it: a `#`, a `'` and a `%` in its path are written `%23`, `%27` and `%25`.
+ */
+export function labelAddress(label: string): string {
+  if (label === "./" || label === ".") return ".";
+  return label.endsWith("/") ? formatAddress({ kind: "folder", path: label.slice(0, -1) }) : formatAddress({ kind: "file", path: label });
+}
+
+/**
+ * The command that asks the reverse question: from the end back to the start, the same way. Each end is an address
+ * as text. One that a shell would split or read is put in single quotes, which bash and PowerShell both take whole;
+ * an address never holds a single quote itself (it is written `%27`), so nothing inside needs escaping.
+ */
 export function reverseCommand(from: string, to: string, direction: Direction, maxDepth?: number): string {
-  const quoted = (value: string): string => (/^[\w./#:@+-]+$/u.test(value) ? value : `"${value.replace(/"/g, "\\\"")}"`);
+  const quoted = (value: string): string => (/^[\w./#:@+-]+$/u.test(value) ? value : `'${value}'`);
   return `npm run live-documentation:inspect -- --from ${quoted(to)} --to ${quoted(from)}${direction === "outbound" ? "" : ` --direction ${direction}`}${maxDepth ? ` --max-depth ${maxDepth}` : ""}`;
 }
 
@@ -611,7 +637,7 @@ export function emitStops(report: StopsReport, json: boolean): void {
 
 /**
  * Emits the emergent Leiden communities of the graph's main connected component:
- * the headless CLI counterpart of 3D Local Map Flow at `Context: Scan root`,
+ * the headless CLI counterpart of 3D Local Map Flow at the scanned folder,
  * powered by the exact same shared engine (`@live-documentation/engine/live-docs/communities`).
  */
 export function emitCommunities(
@@ -747,8 +773,37 @@ export function emitDualDirectionResult(
 // Symbol-level results
 // ============================================================================
 
-function formatRef(ref: SymbolReference): string {
-  return ref.symbol ? `${ref.codePath}#${ref.symbol}` : ref.codePath;
+/** A thing an answer names: its address as text, what kind of thing it is, and the file or directory it is in. */
+export interface Named {
+  address: string;
+  kind: "file" | "row" | "folder" | "internals";
+  path: string;
+  /** For a row with no address of its own: how many rows of its file share the name the address spells. */
+  group?: number;
+  /** For such a row: the heading this scan gave it, which this scan alone takes. */
+  heading?: string;
+}
+
+/** A step of a route, or an end of a reference, as an answer names it. */
+export function namedStep(graph: LiveDocGraph, step: Step): Named {
+  const { address, own, group } = stepAddress(graph, step);
+  return {
+    address: formatAddress(address),
+    kind: step.row ? "row" : "file",
+    path: step.path,
+    ...(own ? {} : { group, heading: step.row!.name })
+  };
+}
+
+/** An end of a question as an answer names it. A row that was asked and could not be told is named by its file. */
+function namedEnd(graph: LiveDocGraph, end: WalkEnd): Named {
+  if (end.kind === "folder") return { address: formatAddress({ kind: "folder", path: end.path }), kind: "folder", path: end.path };
+  return namedStep(graph, { path: end.path, ...(end.kind === "row" && end.row ? { row: end.row } : {}) });
+}
+
+/** A named thing as a line of text says it: its address, and for a row with none of its own, that it is one of several. */
+export function said(named: Named): string {
+  return named.group === undefined ? clean(named.address) : `${clean(named.address)} (one of ${named.group} rows of that name: "${clean(named.heading ?? "")}")`;
 }
 
 function depthLimit(maxDepth?: number): string {
@@ -756,13 +811,11 @@ function depthLimit(maxDepth?: number): string {
 }
 
 /** Original scan references, always user to provider even when the command is reading the path backwards. */
-function references(graph: LiveDocGraph, direction: OneWay, from: SymbolReference, to: SymbolReference): GraphEdge[] {
+function references(graph: LiveDocGraph, direction: OneWay, from: { path: string; row?: GraphSymbol }, to: { path: string; row?: GraphSymbol }): GraphEdge[] {
   const [user, provider] = direction === "outbound" ? [from, to] : [to, from];
-  const anchor = (end: SymbolReference) => end.symbol === undefined ? undefined :
-    graph.files[end.codePath].symbols.find(row => row.name === end.symbol)?.slug;
-  const source = anchor(user);
-  const target = anchor(provider);
-  return graph.files[user.codePath].edges.filter(edge => edge.to === provider.codePath
+  const source = user.row?.slug;
+  const target = provider.row?.slug;
+  return graph.files[user.path].edges.filter(edge => edge.to === provider.path
     && (source === undefined || edge.from === source) && (target === undefined || edge.toSymbol === target));
 }
 
@@ -771,8 +824,8 @@ function references(graph: LiveDocGraph, direction: OneWay, from: SymbolReferenc
  * but it belongs under filePath, never in the hops of a successful symbol path.
  */
 export function emitSymbolRoutes(
-  from: SymbolReference,
-  to: SymbolReference,
+  from: WalkEnd,
+  to: WalkEnd,
   routes: Route[],
   graph: LiveDocGraph,
   json: boolean,
@@ -780,15 +833,16 @@ export function emitSymbolRoutes(
   reverse?: { hops: number },
   maxDepth?: number
 ): void {
-  const first = formatRef(from);
-  const last = formatRef(to);
-  const back = reverse ? { ...reverse, command: reverseCommand(first, last, direction, maxDepth) } : undefined;
+  const asked = { from: namedEnd(graph, from), to: namedEnd(graph, to) };
+  const first = said(asked.from);
+  const last = said(asked.to);
+  const back = reverse ? { ...reverse, command: reverseCommand(asked.from.address, asked.to.address, direction, maxDepth) } : undefined;
   const dual = routes.length > 1;
   const answer = (route: Route) => {
     const { steps, match, verdict, unproved: unconfirmed } = route;
     const each = route.direction === "inbound" ? "is used by" : "uses";
     const hops = steps.slice(1).map((step, i) => ({
-      from: steps[i], to: step, references: json ? references(graph, route.direction, steps[i], step) : undefined
+      from: namedStep(graph, steps[i]), to: namedStep(graph, step), references: json ? references(graph, route.direction, steps[i], step) : undefined
     }));
     const path = { direction: route.direction, each, length: hops.length, hops };
     const found = match === "symbols";
@@ -797,16 +851,16 @@ export function emitSymbolRoutes(
         ...(route.notRead ? { notRead: route.notRead } : {}) };
     if (!json) {
       if (found) {
-        console.log(`Symbol path from ${clean(first)} to ${clean(last)} (${hops.length} hop(s), ${route.direction}).`);
+        console.log(`Symbol path from ${first} to ${last} (${hops.length} hop(s), ${route.direction}).`);
       } else if (match === "files") {
-        console.log(`File path only from ${clean(first)} to ${clean(last)} (${hops.length} hop(s), ${route.direction}).`);
+        console.log(`File path only from ${first} to ${last} (${hops.length} hop(s), ${route.direction}).`);
         console.log(`The files connect in ${hops.length} hop(s). ${unconfirmed.includes("through")
           ? "The references do not follow one row through every file."
           : "The references do not identify the requested " + (unconfirmed.length > 1 ? "pair of rows." : unconfirmed[0] === "from" ? "starting row." : "destination row.")}`);
       } else {
-        console.log(`No path found from ${clean(first)} to ${clean(last)} (${result.direction})${depthLimit(maxDepth)}.`);
+        console.log(`No path found from ${first} to ${last} (${result.direction})${depthLimit(maxDepth)}.`);
       }
-      hops.forEach((hop, i) => console.log(`  ${i + 1}. ${clean(formatRef(hop.from))} ${each} ${clean(formatRef(hop.to))}`));
+      hops.forEach((hop, i) => console.log(`  ${i + 1}. ${said(hop.from)} ${each} ${said(hop.to)}`));
       if (!found) for (const line of notReadLines(route.notRead, match === "files" ? "of this route" : "a path could pass through")) console.log(line);
       if (back) console.log(`The requested rows connect in reverse. ${clean(back.command)}`);
     }
@@ -820,7 +874,7 @@ export function emitSymbolRoutes(
       : "no-path";
   if (json) {
     console.log(JSON.stringify(dual
-      ? { kind: "dual-direction-symbol", verdict: topVerdict, from, to, forward, reverse: backward }
-      : { kind: forward.found ? "symbol-path" : "symbol-not-found", from, to, ...forward, reverse: back }, null, 2));
+      ? { kind: "dual-direction-symbol", verdict: topVerdict, from: asked.from, to: asked.to, forward, reverse: backward }
+      : { kind: forward.found ? "symbol-path" : "symbol-not-found", from: asked.from, to: asked.to, ...forward, reverse: back }, null, 2));
   }
 }

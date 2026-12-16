@@ -1,22 +1,28 @@
 /**
- * Verifies that Bare mode preserves `#scanner-explorer-bar` and `#hosted-blank-copy-bar` inside `#frame-views`
- * (including bars mounted or replaced after `apply("bare")` has already run) and restores them cleanly to `#sidebar`.
+ * Verifies the single-frame shell controller (`frame.ts`): breadcrumbs with real folder basenames (never `"Scan root"`),
+ * outward navigation, segmented Key visibility on Local Map vs. Appearance-only off Local Map, Tuning sheet isolation,
+ * and Knowledge Center button wiring.
  */
 import { afterEach, describe, expect, it } from "vitest";
 
-import { BARE_PRESERVED_SIDEBAR_IDS, createFrame, findPreservedSidebarBars } from "./frame";
+import type { ViewName } from "../types";
+import { createFrame } from "./frame";
 
-function isConnectedNode(node: FakeNode | null): boolean {
-  let cur = node;
-  while (cur) {
-    if (cur.tagName === "ROOT") return true;
-    cur = cur.parentNode;
+class FakeClassList {
+  private readonly tokens = new Set<string>();
+  toggle(token: string, force?: boolean): boolean {
+    const next = force ?? !this.tokens.has(token);
+    if (next) this.tokens.add(token);
+    else this.tokens.delete(token);
+    return next;
   }
-  return false;
+  contains(token: string): boolean {
+    return this.tokens.has(token);
+  }
 }
 
-function findClosestNode(node: FakeNode | null, selector: string): FakeNode | null {
-  let cur = node;
+function findClosestNode(start: FakeNode | null, selector: string): FakeNode | null {
+  let cur: FakeNode | null = start;
   while (cur) {
     if (cur.matches(selector)) return cur;
     cur = cur.parentNode;
@@ -30,6 +36,7 @@ class FakeNode {
   hidden = false;
   title = "";
   textContent = "";
+  innerHTML = "";
   type = "";
   tagName: string;
   dataset: Record<string, string> = {};
@@ -37,58 +44,23 @@ class FakeNode {
   attrs = new Map<string, string>();
   children: FakeNode[] = [];
   parentNode: FakeNode | null = null;
+  classList = new FakeClassList();
   listeners = new Map<string, Array<(event: unknown) => void>>();
+  focused = false;
 
   constructor(tagName: string) {
     this.tagName = tagName.toUpperCase();
   }
 
-  get isConnected(): boolean {
-    return isConnectedNode(this);
-  }
-
-  get nextSibling(): FakeNode | null {
-    if (!this.parentNode) return null;
-    const idx = this.parentNode.children.indexOf(this);
-    return idx >= 0 ? this.parentNode.children[idx + 1] ?? null : null;
-  }
-
   append(...nodes: FakeNode[]): void {
-    for (const node of nodes) this.insertBefore(node, null);
-  }
-
-  prepend(...nodes: FakeNode[]): void {
-    const first = this.children[0] ?? null;
-    for (const node of nodes) this.insertBefore(node, first);
-  }
-
-  after(...nodes: FakeNode[]): void {
-    if (!this.parentNode) return;
-    const next = this.nextSibling;
-    for (const node of nodes) this.parentNode.insertBefore(node, next);
-  }
-
-  insertBefore(node: FakeNode, before: FakeNode | null): FakeNode {
-    if (node.parentNode) {
-      const prevIdx = node.parentNode.children.indexOf(node);
-      if (prevIdx >= 0) node.parentNode.children.splice(prevIdx, 1);
+    for (const node of nodes) {
+      node.parentNode = this;
+      this.children.push(node);
     }
-    node.parentNode = this;
-    const idx = before ? this.children.indexOf(before) : -1;
-    if (idx >= 0) this.children.splice(idx, 0, node);
-    else this.children.push(node);
-    return node;
-  }
-
-  remove(): void {
-    if (!this.parentNode) return;
-    const idx = this.parentNode.children.indexOf(this);
-    if (idx >= 0) this.parentNode.children.splice(idx, 1);
-    this.parentNode = null;
   }
 
   replaceChildren(...nodes: FakeNode[]): void {
-    for (const child of [...this.children]) child.parentNode = null;
+    for (const child of this.children) child.parentNode = null;
     this.children = [];
     this.append(...nodes);
   }
@@ -109,10 +81,28 @@ class FakeNode {
     this.listeners.set(type, list);
   }
 
+  dispatch(type: string, event: unknown = {}): void {
+    for (const handler of this.listeners.get(type) ?? []) handler(event);
+  }
+
+  focus(): void {
+    this.focused = true;
+    const doc = globalThis.document as unknown as { activeElement?: FakeNode | null } | undefined;
+    if (doc) doc.activeElement = this;
+  }
+
+  contains(target: unknown): boolean {
+    if (target === this) return true;
+    return this.children.some(child => child.contains(target));
+  }
+
   matches(selector: string): boolean {
+    if (selector.includes(",")) return selector.split(",").some(part => this.matches(part.trim()));
+    const attr = /^\[([^=\]]+)="([^"]*)"\]$/u.exec(selector);
+    if (attr) return this.attrs.get(attr[1]) === attr[2];
     if (selector.startsWith("#")) return this.id === selector.slice(1);
     if (selector.startsWith(".")) return this.className.split(/\s+/u).includes(selector.slice(1));
-    return false;
+    return this.tagName.toLowerCase() === selector.toLowerCase();
   }
 
   closest(selector: string): FakeNode | null {
@@ -136,54 +126,91 @@ class FakeNode {
   }
 
   getBoundingClientRect(): { top: number; bottom: number; left: number; right: number; width: number; height: number } {
-    return { top: 0, bottom: 40, left: 0, right: 400, width: 400, height: 40 };
+    return { top: 0, bottom: 56, left: 0, right: 1280, width: 1280, height: 56 };
   }
 }
 
 const originalDocument = globalThis.document;
 const originalWindow = globalThis.window;
 
-function installFakeDom(): {
-  root: FakeNode;
-  sidebar: FakeNode;
-  main: FakeNode;
-  keyButton: FakeNode;
-  tuningButton: FakeNode;
-} {
+function installFakeDom() {
   const root = new FakeNode("root");
-  const documentElement = new FakeNode("html");
   const main = new FakeNode("main");
   main.id = "main";
-  const sidebar = new FakeNode("aside");
-  sidebar.id = "sidebar";
 
-  const sidebarHeader = new FakeNode("div");
-  sidebarHeader.className = "sidebar-header";
-  const navWorld = new FakeNode("button");
-  navWorld.className = "nav-item";
-  const contextBar = new FakeNode("div");
-  contextBar.id = "context-bar";
-  sidebar.append(sidebarHeader, navWorld, contextBar);
+  const nav = new FakeNode("nav");
+  nav.id = "frame-crumbs";
+  const outBtn = new FakeNode("button");
+  outBtn.id = "frame-out";
+  const crumbList = new FakeNode("ol");
+  crumbList.id = "frame-crumb-list";
+  const kcBtn = new FakeNode("button");
+  kcBtn.id = "knowledge-center-btn";
+  nav.append(outBtn, crumbList, kcBtn);
 
+  const searchBar = new FakeNode("div");
+  searchBar.id = "search-bar";
+  const appearanceBtn = new FakeNode("button");
+  appearanceBtn.id = "frame-appearance-btn";
+  searchBar.append(appearanceBtn);
+
+  const strip = new FakeNode("div");
+  strip.className = "perspective-controls";
   const keyButton = new FakeNode("button");
   const tuningButton = new FakeNode("button");
-  main.append(keyButton, tuningButton);
-  root.append(documentElement, sidebar, main);
+  strip.append(keyButton, tuningButton);
 
-  const fakeDoc = {
-    documentElement,
+  const key = new FakeNode("div");
+  key.id = "frame-key";
+  key.hidden = true;
+  const keyAppearance = new FakeNode("section");
+  keyAppearance.id = "frame-key-appearance";
+  const paletteSelect = new FakeNode("select");
+  paletteSelect.id = "tuning-palette";
+  keyAppearance.append(paletteSelect);
+  const keyDisplay = new FakeNode("fieldset");
+  keyDisplay.id = "frame-key-display";
+  const keyLegend = new FakeNode("section");
+  keyLegend.id = "frame-key-legend";
+  key.append(keyAppearance, keyDisplay, keyLegend);
+
+  const sheet = new FakeNode("div");
+  sheet.id = "frame-sheet";
+  sheet.hidden = true;
+  const resetBtn = new FakeNode("button");
+  resetBtn.id = "tuning-reset";
+  sheet.append(resetBtn);
+
+  main.append(nav, searchBar, strip, key, sheet);
+  root.append(main);
+
+  const docListeners = new Map<string, Array<(event: unknown) => void>>();
+  const fakeDoc: {
+    activeElement: FakeNode | null;
+    getElementById: (id: string) => FakeNode | null;
+    createElement: (tag: string) => FakeNode;
+    querySelector: (selector: string) => FakeNode | null;
+    addEventListener: (type: string, handler: (event: unknown) => void) => void;
+    dispatch: (type: string, event: unknown) => void;
+  } = {
+    activeElement: null,
     getElementById: (id: string): FakeNode | null => root.querySelector(`#${id}`),
     createElement: (tag: string): FakeNode => new FakeNode(tag),
     querySelector: (selector: string): FakeNode | null => root.querySelector(selector),
-    addEventListener: (): void => undefined
+    addEventListener: (type: string, handler: (event: unknown) => void): void => {
+      const list = docListeners.get(type) ?? [];
+      list.push(handler);
+      docListeners.set(type, list);
+    },
+    dispatch: (type: string, event: unknown): void => {
+      for (const handler of docListeners.get(type) ?? []) handler(event);
+    }
   };
-  const fakeWin = {
-    addEventListener: (): void => undefined
-  };
+  const fakeWin = { addEventListener: (): void => undefined };
   Object.defineProperty(globalThis, "document", { value: fakeDoc, configurable: true, writable: true });
   Object.defineProperty(globalThis, "window", { value: fakeWin, configurable: true, writable: true });
 
-  return { root, sidebar, main, keyButton, tuningButton };
+  return { root, crumbList, outBtn, kcBtn, appearanceBtn, keyButton, tuningButton, key, keyAppearance, keyDisplay, keyLegend, sheet, fakeDoc };
 }
 
 afterEach(() => {
@@ -191,82 +218,152 @@ afterEach(() => {
   Object.defineProperty(globalThis, "window", { value: originalWindow, configurable: true, writable: true });
 });
 
-describe("frame Bare mode preservation", () => {
-  it("lists both scanner and hosted blank-copy bars as preserved sidebar controls", () => {
-    expect(BARE_PRESERVED_SIDEBAR_IDS).toEqual(["scanner-explorer-bar", "hosted-blank-copy-bar"]);
-  });
-
-  it("moves #scanner-explorer-bar and #hosted-blank-copy-bar into #frame-views in Bare mode and restores them cleanly", () => {
-    const { sidebar, main, keyButton, tuningButton } = installFakeDom();
-    const scannerBar = new FakeNode("section");
-    scannerBar.id = "scanner-explorer-bar";
-    const blankCopyBar = new FakeNode("section");
-    blankCopyBar.id = "hosted-blank-copy-bar";
-    const header = sidebar.querySelector(".sidebar-header")!;
-    const contextBar = sidebar.querySelector("#context-bar")!;
-    header.after(scannerBar);
-    sidebar.insertBefore(blankCopyBar, contextBar);
-
-    expect(findPreservedSidebarBars(sidebar)).toEqual([scannerBar, blankCopyBar]);
-
+describe("single-frame shell controller", () => {
+  it("renders breadcrumbs with the real folder basename (never 'Scan root') and wires World/directory/KC triggers", () => {
+    const dom = installFakeDom();
+    let currentView: ViewName = "map";
+    const calls: string[] = [];
     const frame = createFrame({
-      hasBoard: false,
-      view: () => "map",
-      subject: () => null,
-      counts: () => "1 file",
-      onDirectory: () => undefined,
-      onFile: () => undefined,
-      keyButton: keyButton as unknown as HTMLButtonElement,
-      tuningButton: tuningButton as unknown as HTMLButtonElement
+      hasBoard: true,
+      rootName: () => "Live-Documentation",
+      view: () => currentView,
+      subject: () => ({ kind: "file", path: "src/app.ts" }),
+      counts: () => "12 files, 18 references",
+      onWorld: () => calls.push("world"),
+      onDirectory: dir => calls.push(`dir:${dir}`),
+      onFile: file => calls.push(`file:${file}`),
+      onKnowledgeCenter: () => calls.push("kc"),
+      keyButton: dom.keyButton as unknown as HTMLButtonElement,
+      tuningButton: dom.tuningButton as unknown as HTMLButtonElement
     });
 
-    frame.apply("bare");
-    const views = main.querySelector("#frame-views")!;
-    expect(views.querySelector("#scanner-explorer-bar")).toBe(scannerBar);
-    expect(views.querySelector("#hosted-blank-copy-bar")).toBe(blankCopyBar);
-    expect(sidebar.querySelector("#scanner-explorer-bar")).toBeNull();
-    expect(sidebar.querySelector("#hosted-blank-copy-bar")).toBeNull();
+    const buttons = dom.crumbList.querySelectorAll(".frame-crumb");
+    expect(buttons.map(b => b.getAttribute("aria-label") ?? b.querySelector(".frame-crumb-name")?.textContent)).toEqual([
+      "World Map",
+      "Live-Documentation",
+      "src",
+      "app.ts"
+    ]);
+    expect(dom.kcBtn.title).toBe("Knowledge Center — 12 files, 18 references");
+    expect(dom.outBtn.getAttribute("aria-label")).toBe("Out to src");
 
-    frame.apply("sidebar");
-    expect(sidebar.querySelector("#scanner-explorer-bar")).toBe(scannerBar);
-    expect(sidebar.querySelector("#hosted-blank-copy-bar")).toBe(blankCopyBar);
-    expect(sidebar.children.indexOf(scannerBar)).toBe(sidebar.children.indexOf(header) + 1);
-    expect(sidebar.children.indexOf(blankCopyBar)).toBe(sidebar.children.indexOf(contextBar) - 1);
+    buttons[0].dispatch("click");
+    buttons[1].dispatch("click");
+    dom.kcBtn.dispatch("click");
+    expect(calls).toEqual(["world", "dir:", "kc"]);
+
+    // Switching off Local Map shows the top Appearance button and hides Show + Legend inside #frame-key.
+    currentView = "world";
+    frame.sync();
+    expect(dom.appearanceBtn.hidden).toBe(false);
+    expect(dom.keyDisplay.hidden).toBe(true);
+    expect(dom.keyLegend.hidden).toBe(true);
   });
 
-  it("adopts a late-mounted or replaced #scanner-explorer-bar while already in Bare mode without resurrecting the old one", () => {
-    const { sidebar, main, keyButton, tuningButton } = installFakeDom();
+  it("opens #frame-key with Appearance only on World Map and all 3 sections on Local Map, closing cleanly on Escape", () => {
+    const dom = installFakeDom();
+    let currentView: ViewName = "world";
     const frame = createFrame({
-      hasBoard: false,
-      view: () => "map",
+      hasBoard: true,
+      rootName: () => "Portal",
+      view: () => currentView,
       subject: () => null,
-      counts: () => "1 file",
+      counts: () => "4 files",
+      onWorld: () => undefined,
       onDirectory: () => undefined,
       onFile: () => undefined,
-      keyButton: keyButton as unknown as HTMLButtonElement,
-      tuningButton: tuningButton as unknown as HTMLButtonElement
+      onKnowledgeCenter: () => undefined,
+      keyButton: dom.keyButton as unknown as HTMLButtonElement,
+      tuningButton: dom.tuningButton as unknown as HTMLButtonElement
     });
 
-    frame.apply("bare");
-    const views = main.querySelector("#frame-views")!;
+    // On World Map: Appearance trigger opens #frame-key downward with Display & Legend hidden.
+    dom.appearanceBtn.dispatch("click");
+    expect(dom.key.hidden).toBe(false);
+    expect(dom.key.classList.contains("frame-popover--down")).toBe(true);
+    expect(dom.keyAppearance.hidden).toBe(false);
+    expect(dom.keyDisplay.hidden).toBe(true);
+    expect(dom.keyLegend.hidden).toBe(true);
 
-    // First scan mounts #scanner-explorer-bar into #sidebar after Bare was already applied.
-    const firstBar = new FakeNode("section");
-    firstBar.id = "scanner-explorer-bar";
-    sidebar.querySelector(".sidebar-header")!.after(firstBar);
+    // Escape closes #frame-key and returns focus to #frame-appearance-btn.
+    dom.fakeDoc.dispatch("keydown", { key: "Escape", stopPropagation: () => undefined });
+    expect(dom.key.hidden).toBe(true);
+    expect(dom.appearanceBtn.focused).toBe(true);
+
+    // On Local Map: Key button shows Appearance, Show, and Legend; Tuning closes Key.
+    currentView = "map";
     frame.sync();
-    expect(views.querySelector("#scanner-explorer-bar")).toBe(firstBar);
+    expect(dom.appearanceBtn.hidden).toBe(true);
+    frame.toggleKey();
+    expect(dom.key.hidden).toBe(false);
+    expect(dom.keyDisplay.hidden).toBe(false);
+    expect(dom.keyLegend.hidden).toBe(false);
 
-    // Add Folder removes the first bar and inserts a fresh #scanner-explorer-bar into #sidebar.
-    firstBar.remove();
-    const secondBar = new FakeNode("section");
-    secondBar.id = "scanner-explorer-bar";
-    sidebar.querySelector(".sidebar-header")!.after(secondBar);
+    // Opening Knowledge Center over Local Map keeps Appearance-only Key off-map while preserving map breadcrumbs.
+    const overlayFrame = createFrame({
+      hasBoard: true,
+      rootName: () => "Live-Documentation",
+      view: () => "sources",
+      crumbView: () => "map",
+      subject: () => ({ kind: "file", path: "src/app.ts" }),
+      counts: () => "12 files",
+      onWorld: () => undefined,
+      onDirectory: () => undefined,
+      onFile: () => undefined,
+      onKnowledgeCenter: () => undefined,
+      keyButton: dom.keyButton as unknown as HTMLButtonElement,
+      tuningButton: dom.tuningButton as unknown as HTMLButtonElement
+    });
+    overlayFrame.sync();
+    expect(dom.appearanceBtn.hidden).toBe(false);
+    expect(dom.keyDisplay.hidden).toBe(true);
+    const overlayCrumbs = dom.crumbList.querySelectorAll(".frame-crumb");
+    expect(overlayCrumbs.map(b => b.getAttribute("aria-label") ?? b.querySelector(".frame-crumb-name")?.textContent)).toEqual([
+      "World Map",
+      "Live-Documentation",
+      "src",
+      "app.ts"
+    ]);
+    expect(overlayCrumbs[3].getAttribute("aria-current")).toBe("location");
+    expect(overlayCrumbs[3].dataset.copyFile).toBe("src/app.ts");
+  });
+
+  it("restores focus to the new [aria-current='location'] crumb when sync() rebuilds a focused crumb list", () => {
+    const dom = installFakeDom();
+    let currentView: ViewName = "map";
+    const frame = createFrame({
+      hasBoard: true,
+      rootName: () => "Live-Documentation",
+      view: () => currentView,
+      subject: () => ({ kind: "file", path: "src/app.ts" }),
+      counts: () => "12 files",
+      onWorld: () => undefined,
+      onDirectory: () => undefined,
+      onFile: () => undefined,
+      onKnowledgeCenter: () => undefined,
+      keyButton: dom.keyButton as unknown as HTMLButtonElement,
+      tuningButton: dom.tuningButton as unknown as HTMLButtonElement
+    });
+
+    const initialCurrent = dom.crumbList.querySelector('[aria-current="location"]');
+    expect(initialCurrent).not.toBeNull();
+    initialCurrent!.focus();
+    expect(dom.fakeDoc.activeElement).toBe(initialCurrent);
+
+    // Switching to World Map rebuilds #frame-crumb-list; focus must land on the new World Map location crumb, never drop to body.
+    currentView = "world";
     frame.sync();
-    expect(views.querySelector("#scanner-explorer-bar")).toBe(secondBar);
+    const worldCurrent = dom.crumbList.querySelector('[aria-current="location"]');
+    expect(worldCurrent).not.toBeNull();
+    expect(worldCurrent).not.toBe(initialCurrent);
+    expect(worldCurrent!.getAttribute("aria-label")).toBe("World Map");
+    expect(dom.fakeDoc.activeElement).toBe(worldCurrent);
+    expect(worldCurrent!.focused).toBe(true);
 
-    // Returning to sidebar restores only the live bar, never the detached first bar.
-    frame.apply("sidebar");
-    expect(sidebar.querySelectorAll("#scanner-explorer-bar")).toEqual([secondBar]);
+    // When focus stands outside #frame-crumbs, sync() must not steal focus.
+    dom.kcBtn.focus();
+    currentView = "map";
+    frame.sync();
+    expect(dom.fakeDoc.activeElement).toBe(dom.kcBtn);
   });
 });

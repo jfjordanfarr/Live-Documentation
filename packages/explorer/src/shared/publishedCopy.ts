@@ -35,7 +35,7 @@ import { matchesPathPattern } from "@live-documentation/engine/live-docs/archety
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { readEstateGraph, readLiveDocGraph, realPathWithin } from "@live-documentation/engine/live-docs/graphFiles";
+import { readBoardWithin, readEstateGraph, readLiveDocGraph, realPathWithin } from "@live-documentation/engine/live-docs/graphFiles";
 import { HISTORY_DIRECTORY, HISTORY_FILE } from "@live-documentation/engine/live-docs/history/format";
 import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
 import { firstStepForWindow, type HistorySelection } from "@live-documentation/engine/live-docs/history/window";
@@ -154,7 +154,8 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
         }
         const reading = await readEstateGraph({ workspaceRoot, config, board: parsed, boardPath: board.path });
         graph = reading.graph;
-        account.scans = reading.scans.map((folder, index) => ({ folder, files: reading.files[index] }));
+        // The join's own account of the scans it was given, in the order of their folders.
+        account.scans = reading.graph.scans.map(({ folder, files }) => ({ folder, files }));
         account.notRead.push(...reading.issues);
     } else {
         graph = await readLiveDocGraph({ workspaceRoot, config });
@@ -199,19 +200,16 @@ export function accountLines(account: PublishedCopyAccount, documents = true): s
     return lines;
 }
 
-/** Keep the board's relative address intact (each `From` path starts at the board's own directory), and read it only from inside its root. */
+/**
+ * A board for a copy: read from inside its root by the engine's one reader of board files ({@link readBoardWithin}),
+ * and carried under an address a page can hold (each `From` path starts at the board's own directory).
+ */
 async function readBoard(boardPath: string, root: string): Promise<BundledBoard> {
-    const absolute = path.resolve(root, boardPath);
-    const relative = path.relative(root, absolute).split(path.sep).join("/");
-    if (!portablePath(relative)) {
+    const board = await readBoardWithin(root, boardPath);
+    if (!portablePath(board.path)) {
         throw new Error(`Board "${boardPath}" is outside the workspace or has no portable relative path. Use --workspace to name the folder containing the board and its files.`);
     }
-    const real = await realPathWithin(root, absolute);
-    if (real === undefined) {
-        // Nothing of the file is read, so nothing of it can be said: a parse error would quote its first line.
-        throw new Error(`Board "${boardPath}" is a link that leads out of the workspace, and is not read. Copy the board into the workspace, or use --workspace to name the folder that holds it.`);
-    }
-    return { path: relative, text: await fs.readFile(real, "utf8") };
+    return board;
 }
 
 /** The scan a workspace path belongs to, by its folder: the deepest scan that holds the path, or the workspace itself. */

@@ -5,6 +5,7 @@ import { compressToEncodedURIComponent } from "lz-string";
 import { persistedNavKey } from "../../packages/explorer/src/client/persistence/local-storage";
 import { linkOf, pathLink } from "./link-state";
 import { usePackageBoard } from "./package-board";
+import { activePlace, crumbNames, currentCrumb, enterBuilding, expectPlace, expectSubject, goToLocalMap, goToWorldMap, knowledgeCenterButton, openKnowledgeCenter, openTuning, subjectPath } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
 const SUBJECT = "packages/explorer/src/client/index.ts";
@@ -14,12 +15,15 @@ const ready = async (page: Page, mode: "2d" | "3d"): Promise<void> => {
   await expect(page.getByRole("button", { name: mode.toUpperCase(), exact: true })).toHaveAttribute("aria-pressed", "true");
 };
 
-test("three navigable views, with a board as the fresh landing", async ({ page }) => {
+test("three places, with a board as the fresh landing", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#view-world.active")).toBeVisible();
-  expect((await page.locator(".nav-item").allTextContents()).map(text => text.trim())).toEqual(["Knowledge Center", "World Map", "Local Map"]);
+  // The board is the outermost place and the one shown; the Knowledge Center waits behind its button; the Local Map is inside a building.
+  expect(await crumbNames(page)).toEqual(["World Map"]);
+  await expect(currentCrumb(page)).toHaveAccessibleName("World Map");
+  await expect(knowledgeCenterButton(page)).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#view-circuit, #view-membrane")).toHaveCount(0);
-  await page.getByRole("button", { name: "Local Map", exact: true }).click();
+  await goToLocalMap(page, "live-documentation");
   await ready(page, "2d");
   expect(new URL(page.url()).searchParams.get("s"), "the Local Map is an explicit shared place rather than a bare board landing").toBeTruthy();
   expect(linkOf(page).place).toBe("map");
@@ -48,20 +52,20 @@ test("two boards named board.md keep separate places on one site, including alia
     window.__worldMap!.connections(true);
   });
   expect.soft(await board(estate)).toMatchObject(moved);
-  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
+  await openKnowledgeCenter(page);
   await expect.poll(() => linkOf(page).place).toBe("sources");
   const query = new URL(page.url()).search.slice(1);
   await page.goto("/");
-  await expect(page.locator("#view-world.active, #view-sources.active")).toBeVisible();
+  await expect.poll(() => activePlace(page)).not.toBeNull();
   expect.soft(linkOf(page).place).toBe("world");
   await page.goto(alias);
-  await expect(page.locator("#view-sources.active")).toBeVisible();
+  await expectPlace(page, "sources");
   for (const separator of ["&", "#"]) {
     await board(`${alias}&view=world`);
     await page.goto(`${alias}${separator}${query}`);
-    await expect(page.locator("#view-sources.active")).toBeVisible();
+    await expectPlace(page, "sources");
   }
-  await page.getByRole("button", { name: "World Map", exact: true }).click();
+  await goToWorldMap(page);
   await expect.poll(() => linkOf(page).place).toBe("world");
   const address = page.url();
   expect(new URL(address).searchParams.get("data")).toBe("./samples/estate/explorer-data.json");
@@ -75,19 +79,19 @@ test("3D survives navigation, reload, a fresh shared-link recipient and a return
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await ready(page, "3d");
   await expect(page.getByRole("button", { name: "3D", exact: true })).toBeEnabled();
-  await expect(page.locator('.nav-item[aria-current="page"]')).toHaveAttribute("data-view", "map");
+  await expectPlace(page, "map");
   const shared = page.url();
   expect(linkOf(page)).toMatchObject({ place: "map", picture: "room", subject: SUBJECT });
   await page.reload();
   await ready(page, "3d");
   await expect(page.locator("#pathfind-status")).toContainText("Path found: 2 files");
-  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
+  await openKnowledgeCenter(page);
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).perspective, persistedNavKey("/explorer-data.json"))).toBe("3d");
   await page.reload();
-  await expect(page.locator("#view-sources.active")).toBeVisible();
+  await expectPlace(page, "sources");
   await page.goto("/");
-  await expect(page.locator("#view-sources.active")).toBeVisible();
-  await page.getByRole("button", { name: "Local Map", exact: true }).click();
+  await expectPlace(page, "sources");
+  await goToLocalMap(page);
   await ready(page, "3d");
 
   // The sender leaves its 3D picture before the recipient loads its own: two whole-repository settles at once took
@@ -114,7 +118,7 @@ test("plain links select each perspective and shared views keep valid folders an
   for (const mode of ["2d", "3d"] as const) {
     await page.goto(`/?view=local&mode=${mode}&node=${SUBJECT}`);
     await ready(page, mode);
-    await expect(page.locator(".nav-item.active")).toHaveAttribute("data-view", "map");
+    await expectPlace(page, "map");
   }
   const s = compressToEncodedURIComponent(JSON.stringify({
     v: 3, w: "map", n: "gone.ts",
@@ -135,8 +139,7 @@ test("plain links select each perspective and shared views keep valid folders an
 test("entering a board's scan root shows its folders without asking for Whole", async ({ page }) => {
   await page.goto("/?view=world&mode=3d");
   await page.waitForFunction(() => window.__worldMap?.ready);
-  await page.evaluate(() => window.__worldMap!.pin("piece", "live-documentation"));
-  await page.locator(".world-evidence a[data-open=live-documentation]").click();
+  await enterBuilding(page, "live-documentation");
   await ready(page, "3d");
   await expect(page.getByRole("button", { name: "Whole", exact: true })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: /^tests · \d/u })).toBeVisible();
@@ -171,7 +174,7 @@ test("World Map folder entry retains 3D, and its shared link restores the folder
     await recipient.goto(shared);
     await ready(recipient, "3d");
     await expect(recipient.locator("#graph-svg")).toHaveAttribute("data-directory-scope", JSON.stringify(["packages/engine"]));
-    await expect(recipient.locator("#context-name")).toHaveText("packages/engine");
+    await expectSubject(recipient, "packages/engine");
     await recipient.getByRole("button", { name: "2D", exact: true }).click();
     await ready(recipient, "2d");
     await expect(recipient.locator('.local-directory-label[data-directory="packages/engine"]')).toHaveCount(1);
@@ -190,7 +193,7 @@ test("this repository lands on the root with nothing pinned, since its docs decl
   await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
   await expect(page.locator("#map-container .node-card.selected")).toHaveCount(0);
   await expect(page.locator(".local-directory-closed").first()).toBeVisible();
-  await expect(page.locator("#context-name")).not.toHaveText(/rosetta/u);
+  await expect.poll(() => subjectPath(page)).not.toMatch(/rosetta/u);
 });
 
 // Run alone since 2026-11-30. The landing draws graph.ts in a picture of 59 cards, and that first picture takes 3.4 to
@@ -208,7 +211,7 @@ test("a bundle whose docs declare one entry point lands on it", { tag: "@alone" 
   });
   await page.goto("/");
   await ready(page, "2d");
-  await expect(page.locator("#context-name")).toHaveText("packages/engine/src/live-docs/graph.ts");
+  await expectSubject(page, "packages/engine/src/live-docs/graph.ts");
 });
 
 test("a bundle without a board lands on the Local Map", async ({ page }) => {
@@ -247,8 +250,8 @@ test("a reveal by the browser scrolls nothing that clips a view, so no picture s
   // 8 and 43 px between the two readings below (2026-11-06), so the picture is read once it stands still.
   await localMapStill(page);
   const before = (await card.boundingBox())!;
-  // When Tuning is taller than the page, its descriptions must stay in the sidebar's scroll area.
-  await page.getByRole("button", { name: "Layout tuning" }).click();
+  // When Tuning is taller than the page, its descriptions must stay in the sheet's scroll area.
+  await openTuning(page);
   await page.getByRole("button", { name: "Zoom Out", exact: true }).evaluate(button => button.scrollIntoView({ block: "start" }));
   expect(await page.evaluate(() => window.scrollY), "revealing a toolbar control keeps the map in view").toBe(0);
   expect(await revealEverything(page, "#view-map")).toEqual([]);

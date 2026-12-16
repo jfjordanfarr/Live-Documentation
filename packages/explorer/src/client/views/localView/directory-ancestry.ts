@@ -16,7 +16,8 @@ import { under } from "./directory-state";
 
 /** A compact entrance into a directory's ancestors; names unfold at viewport text size. */
 export function ancestryButton(controller: LocalViewController, directory: string): HTMLButtonElement {
-  const button = iconButton(`Ancestors of ${directory || "Scan root"}`,
+  const rootName = controller.options.rootName || ".";
+  const button = iconButton(`Ancestors of ${directory || rootName}`,
     '<path d="M4 17V7h10M8 21V11h10M2 3h20"/>');
   button.className = "local-directory-ancestors";
   button.setAttribute("aria-expanded", "false");
@@ -29,10 +30,10 @@ export function ancestryButton(controller: LocalViewController, directory: strin
     panel.className = "directory-ancestry";
     panel.setAttribute("popover", "auto");
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", `Ancestors of ${directory || "Scan root"}`);
+    panel.setAttribute("aria-label", `Ancestors of ${directory || rootName}`);
 
     const heading = document.createElement("strong");
-    heading.textContent = directory.split("/").pop() || "Scan root";
+    heading.textContent = directory.split("/").pop() || rootName;
     const stack = document.createElement("div");
     stack.className = "directory-ancestry-stack";
     const ancestors: string[] = [];
@@ -65,9 +66,9 @@ export function ancestryButton(controller: LocalViewController, directory: strin
       row.type = "button";
       row.className = "directory-ancestor";
       row.style.setProperty("--ancestor-depth", String(Math.min(depth, 5)));
-      row.textContent = path.split("/").pop() || "Scan root";
-      row.title = path || "Scan root";
-      row.setAttribute("aria-label", `Open ancestor ${path || "Scan root"}`);
+      row.textContent = path.split("/").pop() || rootName;
+      row.title = path || rootName;
+      row.setAttribute("aria-label", `Open ancestor ${path || rootName}`);
       row.addEventListener("pointerenter", () => showPreview(path));
       row.addEventListener("focus", () => showPreview(path));
       row.addEventListener("click", () => {

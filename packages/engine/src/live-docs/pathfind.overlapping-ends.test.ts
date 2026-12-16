@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GraphFile, LiveDocGraph } from "./graph";
-import { pathTo, searchGraph, searchSymbolPath, under, walkBetween } from "./pathfind";
+import { pathTo, routeBetween, searchGraph, under, walkBetween } from "./pathfind";
 
 /**
  * Two ends of a path that share files, found by the engine review of 2026-11-22: `walkBetween` drops from the targets
@@ -58,6 +58,7 @@ describe("a symbol's path to itself", () => {
   // still answers a path of no hops (seen: "Symbol path from src/a.ts#a to src/a.ts#a (0 hop(s), outbound).", exit 0).
   it("is no path, as a file's is not", () => {
     expect(searchGraph(graph, "src/a.ts", "src/a.ts", "outbound", 10).path).toBeUndefined();
-    expect(searchSymbolPath(graph, { codePath: "src/a.ts", symbol: "a" }, { codePath: "src/a.ts", symbol: "a" }, "outbound", 10).found).toBe(false);
+    const row = graph.files["src/a.ts"].symbols[0];
+    expect(routeBetween(graph, { kind: "row", path: "src/a.ts", row }, { kind: "row", path: "src/a.ts", row }, "outbound", 10)).toMatchObject({ match: "none", verdict: "no-path" });
   });
 });

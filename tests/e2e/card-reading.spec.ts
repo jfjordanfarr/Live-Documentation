@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { inDialog, type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
+import { setDisplay } from "./shell-nav";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
@@ -111,8 +112,10 @@ test("bottom-dock Descriptions toggle folds and restores summaries globally, per
   await expect(descriptionsButton).toHaveAttribute("aria-pressed", "false");
   await expect(subject.locator(".local-reading-purpose")).toBeHidden();
   await expect(describedRow).toHaveClass(/local-row-short/u);
-  // Compact natural doorway short row (2026-12-11): 17 px name track + 3 px gap + 18 px doorway badge + 3 px gap = 41 px.
-  expect(await describedRow.evaluate(el => (el as HTMLElement).offsetHeight)).toBe(41);
+  // The doorway short row: the 17 px name track, the doorway badge and the gaps. The badge is a button of the least
+  // target height, 24 px, and 12 px type since 2026-12-16 (an 18 px mark before, the row 41 px); the row measured 48 px
+  // at that day's gate.
+  expect(await describedRow.evaluate(el => (el as HTMLElement).offsetHeight)).toBe(48);
   expect(await subject.evaluate(el => (el as HTMLElement).offsetHeight)).toBeLessThan(openHeight);
   expect(state(page).descriptions).toBe(false);
   expect(state(page).described ?? []).toEqual([]);
@@ -147,7 +150,7 @@ test("bottom-dock Descriptions toggle folds and restores summaries globally, per
     await expect(recipientRow).not.toHaveClass(/local-row-short/u);
     await expect(recipientRow.locator(".local-reading-slot")).toHaveAttribute("data-reading-open", "true");
     // Acting on another control (Display filter) still leaves the recipient's own showDescriptions untouched.
-    await recipient.locator("#filter-toggle-assets").uncheck();
+    await setDisplay(recipient, "assets", false);
     await recipient.waitForTimeout(250);
     const recipientUi = await recipient.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null"), PERSISTED_UI_KEY);
     expect(recipientUi?.showDescriptions).toBeUndefined();

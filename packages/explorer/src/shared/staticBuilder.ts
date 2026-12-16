@@ -27,6 +27,7 @@ import type { HistoryHead } from "@live-documentation/engine/live-docs/history/f
 
 import type { ExplorerAssets } from "./buildAssets";
 import { accountLines, gatherPublishedCopy, type ExportedHistory, type PublishedCopy, type PublishedCopyAccount } from "./publishedCopy";
+import { sanitizeFolderLabel } from "./rootName";
 import type { StaticExplorerData } from "./staticExplorerData";
 
 /** The name of the binary history companion the bundle carries beside `explorer-data.json`. */
@@ -158,8 +159,13 @@ export async function buildStaticExplorer(
     }
 
     const bundledMarkdownCount = Object.keys(bundledMarkdown).length;
+    const isSingleRootScan = workspaceRoot !== undefined
+        && account.scans.length <= 1
+        && (account.scans[0]?.folder ?? "") === "";
+    const folderName = isSingleRootScan ? sanitizeFolderLabel(path.basename(path.resolve(workspaceRoot))) : "";
     const staticData: StaticExplorerData = {
         graph,
+        ...(folderName ? { folderName } : {}),
         bundledMarkdown: bundledMarkdownCount > 0 ? bundledMarkdown : undefined,
         bundledMarkdownTree: bundledMarkdownCount > 0 ? bundledMarkdownTree : undefined,
         relatedDocLinks: relatedDocLinks.length > 0 ? relatedDocLinks : undefined

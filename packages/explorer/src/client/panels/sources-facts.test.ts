@@ -293,5 +293,12 @@ describe("whether a file was read", () => {
     const { reach } = factsWithTotal(graph, { references: 0 });
     expect(reach.unsupported.map(entry => entry.path).sort()).toEqual(files.filter(each => unsupportedReason(each) !== null).map(each => each.codePath).sort());
     expect(reach.unsupported.map(entry => entry.path).sort()).toEqual(["LICENSE", "Schema.xsd", "ci.yml"]);
+    expect(factsWithTotal(graph, { references: 0 }).stops.groups).toEqual([
+      expect.objectContaining({
+        reason: "unsupported",
+        label: "Unsupported",
+        count: 3
+      })
+    ]);
   });
 });

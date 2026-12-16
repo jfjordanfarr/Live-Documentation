@@ -10,6 +10,7 @@ import type { StaticExplorerData } from "../../packages/explorer/src/shared/stat
 import { expectActionsOf, observeGraph, renderedNodes } from "./force-graph-observation";
 import { linkCode, linkOf } from "./link-state";
 import { framesDuring, recordFrames, restsOn, sweepThrough } from "./pointer-frames";
+import { setDisplay } from "./shell-nav";
 
 const GRAPH = "packages/engine/src/live-docs/graph.ts";
 const DOCUMENT = "packages/engine/src/live-docs/document.ts";
@@ -322,7 +323,7 @@ const SHOWN = { shown: true, held: false, inert: false, hidden: "false", drawn: 
 test("a view leaving is not made inert while it is still drawn, and a view put away is not drawn and is inert", async ({ page }) => {
   // Making a drawn view inert has the browser work out the style of every element in it again: about 180 ms of the
   // press of 3D on this picture's 14,810 elements, paid at the next read of a box (measured 2026-11-22). A view not
-  // drawn costs nothing to make inert, so the order is held here, for a held view and for one the sidebar leaves.
+  // drawn costs nothing to make inert, so the order is held here, for a held view and for one the top bar leaves.
   test.setTimeout(120_000);
   await page.goto(`/?view=local&mode=3d&node=${encodeURIComponent(GRAPH)}`);
   await expectFocused(page, GRAPH);
@@ -338,21 +339,24 @@ test("a view leaving is not made inert while it is still drawn, and a view put a
   expect(await page.evaluate(() => document.querySelector("#view-graph canvas")?.checkVisibility()), "the 3D picture's canvas is not drawn").toBe(false);
   expect(await page.evaluate(VIEW_STATE, "view-map"), "the 2D map, shown").toEqual(SHOWN);
   await expect(page.locator(".perspective-transition")).toHaveCount(0, { timeout: 30_000 });
-  // The sidebar puts a view away the same way: it fades, drawn and not inert, and is put away when the fade is over.
-  // Focus that stood in the map goes to the sidebar's control of the view shown, since a view fading is not inert and
-  // would keep it. (The switch is made without a press on the control, as a link or the address makes one.)
+  // Going out to the board puts the map away the same way: it fades, drawn and not inert, and is put away when the
+  // fade is over. Focus that stood in the map goes to the top bar's control of the place shown, since a view fading is
+  // not inert and would keep it. (The switch is made without a press on the crumb, as a link or the address makes one.)
   const fading = await page.evaluate(() => {
     const view = document.getElementById("view-map")!;
     view.querySelector<HTMLElement>(".node-card button:not([disabled])")!.focus();
     const stood = !!document.activeElement?.closest("#view-map");
-    [...document.querySelectorAll<HTMLButtonElement>(".nav-item[data-view]")].find(each => each.dataset.view !== "map")!.click();
+    const crumb = [...document.querySelectorAll<HTMLButtonElement>("#frame-crumbs .frame-crumb")].find(each => (each.getAttribute("aria-label") ?? each.textContent) === "World Map")!;
+    // Arm browser history just as a real pointer press does before invoking click synchronously to inspect the leaving frame.
+    crumb.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    crumb.click();
     return { shown: view.classList.contains("active"), inert: view.inert, hidden: view.getAttribute("aria-hidden"), drawn: getComputedStyle(view).contentVisibility !== "hidden",
-      focusStoodInTheMap: stood, focusNow: document.activeElement?.matches(".nav-item.active") ? "the sidebar's control of the view shown" : document.activeElement?.closest(".view-container:not(.active)") ? "a view not shown" : document.activeElement === document.body ? "the page" : "elsewhere" };
+      focusStoodInTheMap: stood, focusNow: document.activeElement?.matches('#frame-crumbs [aria-current="location"], #knowledge-center-btn') ? "the top bar's control of the place shown" : document.activeElement?.closest(".view-container:not(.active)") ? "a view not shown" : document.activeElement === document.body ? "the page" : "elsewhere" };
   });
-  expect(fading, "the 2D map, as the sidebar's press returns").toEqual({ shown: false, inert: false, hidden: "true", drawn: true, focusStoodInTheMap: true, focusNow: "the sidebar's control of the view shown" });
+  expect(fading, "the 2D map, as the crumb's press returns").toEqual({ shown: false, inert: false, hidden: "true", drawn: true, focusStoodInTheMap: true, focusNow: "the top bar's control of the place shown" });
   await expect.poll(() => page.evaluate(VIEW_STATE, "view-map"), { message: "the 2D map, its fade over" }).toEqual(PUT_AWAY);
   expect(await page.evaluate(() => document.querySelector("#view-map .node-card")?.checkVisibility()), "the 2D map's cards are not drawn").toBe(false);
-  await page.locator('.nav-item[data-view="map"]').click();
+  await page.locator("#history-back").click();
   await expect.poll(() => page.evaluate(VIEW_STATE, "view-map"), { message: "the 2D map, shown again" }).toEqual(SHOWN);
   await expect(page.locator(`.node-card.local-focus[data-id="${GRAPH}"]`)).toBeVisible();
 });
@@ -441,7 +445,7 @@ test("search moves focus smoothly, survives filtering, and resizes with its cont
   await page.locator(`#search-subject-results .search-row--file:has(.search-row-context:text-is("${DOCUMENT}"))`).click();
   await expectFocused(page, DOCUMENT);
   await expect(page.locator(".pin-tray-toggle"), "a chosen file is pinned").toHaveText("1 pin");
-  await page.locator("#filter-toggle-tests").uncheck();
+  await setDisplay(page, "tests", false);
   await expectFocused(page, DOCUMENT);
   await page.setViewportSize({ width: 1100, height: 800 });
   await expectFocused(page, DOCUMENT);
@@ -495,7 +499,7 @@ test("a second directory click withdraws discovery without retaining its subtree
   await page.goto(`/samples/estate/?s=${linkCode({ start: "room", room: "structure", settings: { forceGraph: { groupWrappers: "off" } } })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   // A hub not asked about is named at rest only when it draws large enough (2026-11-02): hovering it names it.
-  // If the 3D star places Contracts behind Scan root or its label pill along the initial +Z ray, orbit slightly to expose it.
+  // If the 3D star places Contracts behind the scanned folder or its label pill along the initial +Z ray, orbit slightly to expose it.
   const label = page.locator('.force-graph-label[data-node-id="directory:Contracts"]');
   let hub = (await renderedNodes(page)).find(node => node.id === "directory:Contracts")!;
   await page.mouse.move(hub.x, hub.y);

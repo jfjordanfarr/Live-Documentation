@@ -17,10 +17,13 @@
 import path from "node:path";
 
 import type { LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { addressOfRow, resolveAddress } from "@live-documentation/engine/live-docs/address";
+import { symbolName } from "@live-documentation/engine/live-docs/document";
+import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { HISTORY_DIRECTORY, HISTORY_FILE, type CommitInfo } from "@live-documentation/engine/live-docs/history/format";
 import { openNodeHistoryPack, type OpenNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
-import { changesBetween, entryMarked, fileOfShape, graphOfShape, linksBetween, rowsOfFile, stepsMatching, symbolNamed } from "@live-documentation/engine/live-docs/history/queries";
-import type { RowLink } from "@live-documentation/engine/live-docs/history/rows";
+import { changesBetween, entryMarked, fileOfShape, graphOfShape, linksBetween, rowAtMoment, rowsOfFile, stepsMatching } from "@live-documentation/engine/live-docs/history/queries";
+import type { FileRows, RowLink, RowSymbol } from "@live-documentation/engine/live-docs/history/rows";
 import { timelineOfReader, type Moment } from "@live-documentation/engine/live-docs/history/sequence";
 import { sectionsOfDescription } from "@live-documentation/engine/live-docs/history/summary";
 import { wordsDirectory, wordsOfFile } from "@live-documentation/engine/live-docs/history/words";
@@ -160,43 +163,84 @@ export async function emitFileAt(reader: HistoryPackReader, step: number, named:
 }
 
 /**
- * The links at a commit between two files, or two symbols named `path#Symbol` by their anchors or names, in both
- * directions, from the rows the history carries.
+ * The links at a commit between two files, or two rows named `path#Row`, in both directions, from the rows the
+ * history carries.
+ *
+ * A row is named by its address, and resolved against that commit's own rows by the resolver every scan uses. A
+ * commit's rows keep a name, an anchor and a kind, so an address that tells overloads apart by their parameter types
+ * or their holder cannot be read there. Such a row is then taken by its name where one row of that name stood, and
+ * the answer says so; where several stood, the answer is "not known at this precision", never one of them.
+ *
+ * @param today - Reads today's scan when the commit's rows do not answer, to learn the name an address spells.
  */
 export async function emitLinksAt(
   reader: HistoryPackReader,
   step: number,
-  from: { codePath: string; symbol?: string },
-  to: { codePath: string; symbol?: string },
-  json: boolean
+  from: { codePath: string; row?: string },
+  to: { codePath: string; row?: string },
+  json: boolean,
+  today?: () => Promise<LiveDocGraph | undefined>
 ): Promise<void> {
   const [shape, rowsMap] = await Promise.all([reader.shapeAt(step), reader.rowsAt(step)]);
   const moment: Moment = { shape, rows: rowsMap };
   const commit = reader.commits[step];
-  const ends = [from, to].map((named) => {
-    const given = { ...named, codePath: fileNamedAt(moment, named.codePath) };
-    const rows = moment.rows.get(given.codePath);
-    if (!moment.shape.files.has(given.codePath)) {
-      throw new HistoryRefusal(`${given.codePath} does not exist at ${commit.id.slice(0, 8)} (${day(commit)}).`);
+  const at = commit.id.slice(0, 8);
+  const ends: Array<{ codePath: string; symbol?: string; precision?: "name"; asked?: string }> = [];
+  for (const named of [from, to]) {
+    const codePath = fileNamedAt(moment, named.codePath);
+    const rows = moment.rows.get(codePath);
+    if (!moment.shape.files.has(codePath)) {
+      throw new HistoryRefusal(`${codePath} does not exist at ${at} (${day(commit)}).`);
     }
     if (!rows) {
-      throw new HistoryRefusal(`the history does not carry the rows of ${given.codePath}; run \`npm run live-documentation:history\` again.`);
+      throw new HistoryRefusal(`the history does not carry the rows of ${codePath}; run \`npm run live-documentation:history\` again.`);
     }
-    if (given.symbol === undefined) return { codePath: given.codePath };
-    const symbol = symbolNamed(rows, given.symbol);
-    if (!symbol) {
-      throw new HistoryRefusal(`${given.codePath} lists no one symbol ${given.symbol} at ${commit.id.slice(0, 8)}; it lists ${rows.symbols.map((row) => row.name).join(", ") || "none"}.`);
+    if (named.row === undefined) {
+      ends.push({ codePath });
+      continue;
     }
-    return { codePath: given.codePath, symbol: symbol.slug };
-  });
+    let found = rowAtMoment(codePath, rows, named.row);
+    if (found.outcome === "not at this moment" && today) {
+      // The commit's rows do not spell this address. Today's scan may: the name and kind it spells there are asked of the commit.
+      const scan = await today();
+      const now = scan && Object.prototype.hasOwnProperty.call(scan.files, named.codePath)
+        ? resolveAddress({ files: scan.files }, { kind: "row", path: named.codePath, row: named.row })
+        : undefined;
+      if (now?.outcome === "one" && now.thing.kind === "row") {
+        found = rowAtMoment(codePath, rows, named.row, { name: symbolName(now.thing.row), kind: now.thing.row.kind });
+      }
+    }
+    const spelled = (row: RowSymbol): string => spellingAt(codePath, rows, row);
+    if (found.outcome === "several") {
+      throw new HistoryRefusal(`${codePath} lists ${found.candidates.length} symbols named ${named.row} at ${at}: ${found.candidates.map(spelled).join(", ")}; give one.`);
+    }
+    if (found.outcome === "not known at this precision") {
+      throw new HistoryRefusal(`${codePath}#${named.row} is not known at this precision at ${at}: ${found.candidates.length} symbols of that name stood then (${found.candidates.map((row) => row.name).join(", ")}), and the history keeps neither the parameter types nor the holder that tells them apart.`);
+    }
+    if (found.outcome === "not at this moment") {
+      throw new HistoryRefusal(`${codePath} lists no one symbol ${named.row} at ${at}; it lists ${rows.symbols.map((row) => row.name).join(", ") || "none"}.`);
+    }
+    ends.push({ codePath, symbol: found.row.slug, ...(found.by === "name" ? { precision: "name" as const, asked: named.row } : {}) });
+  }
   const links = linksBetween(moment.rows, ends[0], ends[1]);
   if (json) {
     console.log(JSON.stringify({ kind: "at-links", answeredFrom: "rows", step, commit, from: ends[0], to: ends[1], links }, null, 2));
     return;
   }
   console.log(`At ${where(reader, step, commit)}, ${ROWS}.`);
+  for (const taken of ends) {
+    if (taken.precision === "name") {
+      console.log(`${taken.codePath}#${taken.asked} is taken by its name: one symbol of that name stood at ${at}, and the history keeps neither parameter types nor holders, so it may be another overload.`);
+    }
+  }
   console.log(`Links between ${end(ends[0].codePath, ends[0].symbol)} and ${end(ends[1].codePath, ends[1].symbol)}: ${count(links.length, "link")}`);
   for (const link of links) console.log(`  ${linkWords(link)}`);
+}
+
+/** A row of a commit as that commit's rows can spell it: its address among them, or its heading where it has none. */
+function spellingAt(codePath: string, rows: FileRows, row: RowSymbol): string {
+  const address = addressOfRow({ codePath, symbols: rows.symbols }, row);
+  return address?.kind === "row" ? address.row : row.name;
 }
 
 /**

@@ -43,6 +43,7 @@ import {
   silhouette,
   spanWithin,
   spreadTokens,
+  tokenLabelSteps,
   unitsToPixels,
   wallOf,
   wallPoint,
@@ -156,6 +157,7 @@ interface BoardState {
 
 /** What the controller is given: where to draw, the board and its join, the graph, and the doors out of the view. */
 export interface WorldMapOptions {
+  rootName?: string;
   root: HTMLElement;
   board: Board;
   boardPath: string;
@@ -267,6 +269,7 @@ const BASIS_WORDS: Record<string, string> = {
 /** Draws a board and answers the pointer. */
 export class WorldMapController {
   private readonly root: HTMLElement;
+  private readonly rootName: string;
   private readonly board: Board;
   private readonly boardPath: string;
   private readonly storageKey: string | null;
@@ -363,6 +366,7 @@ export class WorldMapController {
 
   constructor(options: WorldMapOptions) {
     this.root = options.root;
+    this.rootName = options.rootName || ".";
     this.board = options.board;
     this.boardPath = options.boardPath;
     this.storageKey = options.storageKey;
@@ -642,7 +646,7 @@ export class WorldMapController {
       const files = `${piece.files.length} file${piece.files.length === 1 ? "" : "s"}`;
       // The folder a piece opens is said with its name, in the scan's words: every blind tester met a box named
       // "payments" that opened PaymentService/ and said so nowhere until it was opened (2026-11-19).
-      const said = [piece.name, piece.kind, piece.folder === undefined ? "no folder in this scan" : `opens ${piece.folder || "the scan root"}`, piece.imagined ? "" : files].filter(Boolean).join(", ");
+      const said = [piece.name, piece.kind, piece.folder === undefined ? "no folder in this scan" : `opens ${piece.folder || this.rootName}`, piece.imagined ? "" : files].filter(Boolean).join(", ");
       const target = svgElement("g", { class: "w-focus", tabindex: 0, role: "button", "aria-label": said, "data-focus": piece.name }, this.layers.focus) as SVGGElement;
       svgElement("polygon", { class: "w-focus-ring" }, target);
       this.focusTargets.set(piece.name, target);
@@ -1131,7 +1135,8 @@ export class WorldMapController {
     }
     const left = this.svgLeft();
     const top = this.svgTop();
-    const right = left + this.viewport().width;
+    const { width, height } = this.viewport();
+    const right = left + width;
     const dock = this.pinned ? this.evidence.getBoundingClientRect() : undefined;
     const rests = new Map<SVGElement, DOMRect>();
     for (const { name, sub } of nearestFirst) {
@@ -1207,7 +1212,7 @@ export class WorldMapController {
     const moved = (box: ScreenBox, dx: number, dy: number): ScreenBox => ({ left: box.left + dx, right: box.right + dx, top: box.top + dy, bottom: box.bottom + dy });
     // A region's name labels an area, not a point, so it may travel further along the region's side than the others.
     // Door labels include fine vertical steps so dense multi-door walls (e.g. live-docs) stack with 0 px² overlap.
-    const steps: Record<string, number[]> = { "w-zone": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tag": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tokenlabel": [0, -52, 18, -70, 36, -88, 54, -106, 72], "w-doorlabel": [0, -4, 4, -8, 8, -14, 14, -20, 20, -28, 28, -42, 42, -56, 56, -70, 70, -84, 84] };
+    const steps: Record<string, number[]> = { "w-zone": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tag": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-doorlabel": [0, -4, 4, -8, 8, -14, 14, -20, 20, -28, 28, -42, 42, -56, 56, -70, 70, -84, 84] };
     const doorBoxes: ScreenBox[] = [];
     const subsShown = new Map<SVGElement, ScreenBox>();
     for (const { group, name, sub } of nearestFirst) {
@@ -1316,7 +1321,9 @@ export class WorldMapController {
           }
           // A door sits on its piece's wall, so its label starts just beyond the piece's outline at the label's height.
           const own = side ? outlineOf.get(node.dataset.piece ?? "") : undefined;
-          for (const step of caption ? [12, 0, 28, -14] : steps[kind]) {
+          const rises = kind === "w-tokenlabel" ? tokenLabelSteps(resting, placed, top, top + height)
+            : caption ? [12, 0, 28, -14] : steps[kind];
+          for (const step of rises) {
             for (const shift of shifts) {
               const candidate = moved(box, shift * reach, step);
               const span = own ? spanWithin(own, candidate.top, candidate.bottom) : undefined;
@@ -2053,7 +2060,7 @@ export class WorldMapController {
       const named = piece.standsOn.length && !full ? `<div class="src">named in ${manifests.map((manifest) => this.fileLink(manifest, inside(manifest))).join(", ")}</div>` : "";
       // What the piece is, who it talks to, the way inside, and last its files, folded behind their count when pinned
       // (2026-11-12: a newcomer found 213 file names first and "called by" and "open" ten panel-heights down).
-      const what = `<div class="k">${piece.folder === undefined ? "No folder in this scan" : escapeHtml(piece.folder || "Scan root")}</div>`;
+      const what = `<div class="k">${piece.folder === undefined ? "No folder in this scan" : escapeHtml(piece.folder || this.rootName)}</div>`;
       const talks = connections
         + (served.length ? `<div class="via"><span class="k">offers</span> ${full ? `<div class="list">${served.join("")}</div>` : served.join(", ")}</div>` : "")
         + (ghosts.length ? `<div class="via"><span class="k">unmatched</span> ${full ? `<div class="list">${ghosts.join("")}</div>` : ghosts.join(", ")}</div>` : "")

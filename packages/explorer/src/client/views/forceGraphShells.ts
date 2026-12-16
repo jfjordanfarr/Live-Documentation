@@ -106,13 +106,13 @@ function commonDirectory(directories: readonly string[]): string {
  * this repository's `packages/engine` shell, whose hidden files all lie under `src`, is `engine/src`, and a pop of it
  * opens `src` and the chain above it. Files are given by id with their path.
  */
-export function partitionHidden(hidden: ReadonlyArray<{ id: string; path: string }>, depth: number, popped: ReadonlySet<string>): ShellPartition {
+export function partitionHidden(hidden: ReadonlyArray<{ id: string; path: string }>, depth: number, popped: ReadonlySet<string>, rootName = "."): ShellPartition {
   const paths = new Map(hidden.map(file => [file.id, file.path]));
-  return partitionBy(hidden.map(file => file.id), id => paths.get(id), depth, popped);
+  return partitionBy(hidden.map(file => file.id), id => paths.get(id), depth, popped, rootName);
 }
 
 /** The partition of the files named, each read by its path; a file with none is left out, as a document is. */
-function partitionBy(hidden: readonly string[], pathOf: (id: string) => string | undefined, depth: number, popped: ReadonlySet<string>): ShellPartition {
+function partitionBy(hidden: readonly string[], pathOf: (id: string) => string | undefined, depth: number, popped: ReadonlySet<string>, rootName = "."): ShellPartition {
   if (!Number.isInteger(depth) || depth < 1) throw new Error("A shell's depth is a whole number of directories, at least one.");
   const open = openIn(popped, depth);
   const groups = new Map<string, string[]>(), fromPop = new Set<string>(), released: string[] = [], lone: string[] = [];
@@ -144,7 +144,7 @@ function partitionBy(hidden: readonly string[], pathOf: (id: string) => string |
     if (files.some((file, i) => i > 0 && files[i - 1] > file)) files.sort();
     if (files.length < 2) { (fromPop.has(cut) ? released : lone).push(...files); continue; }
     const directory = commonDirectory(owns.get(cut)!);
-    const last = cut.split("/").pop() || "Scan root";
+    const last = cut.split("/").pop() || rootName;
     shells.push({ id: shellId(directory), directory, name: directory === cut ? last : `${last}${directory.slice(cut.length)}`, files });
   }
   shells.sort((a, b) => (a.directory < b.directory ? -1 : a.directory > b.directory ? 1 : 0));
@@ -190,6 +190,7 @@ export interface PinnedDirectory {
 
 /** What the shells of a picture are read from. */
 export interface ShellSource<N extends ShellCandidate, T extends string = string> {
+  rootName?: string;
   /** The picture's nodes, or the same by id when the caller has them so. */
   nodes: readonly N[] | ReadonlyMap<string, N>;
   /** The file pairs, each with its counts in both directions, as `spatialGraphOf` gives them. */
@@ -268,11 +269,11 @@ export function shellPicture<N extends ShellCandidate, T extends string>(source:
     return node && !isDocumentArchetypeLike(node.archetype) ? node.codeRelativePath : undefined;
   };
   const held = nextStepFiles(source.hidden, source.shown, source.beside, pathOf, source.depth, source.popped, source.expandPops ?? true);
-  const partition = partitionBy(held, pathOf, source.depth, source.popped);
+  const partition = partitionBy(held, pathOf, source.depth, source.popped, source.rootName);
   // A directory asked about whole, cut at itself: one shell until popped, then its own files and its subdirectories' shells.
   const pinned: ShellPicture["pinned"] = { shells: [], standing: [] };
   for (const { directory, files } of source.pinned ?? []) {
-    const part = partitionBy(files, pathOf, depthOf(directory), source.pinnedPopped ?? new Set());
+    const part = partitionBy(files, pathOf, depthOf(directory), source.pinnedPopped ?? new Set(), source.rootName);
     pinned.shells.push(...part.shells);
     pinned.standing.push(...part.released, ...part.lone);
   }

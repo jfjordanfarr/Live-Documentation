@@ -8,6 +8,7 @@ import type { ExplorerNodePayload } from "../shared/types";
 import {
   AGENT_QUOTED_DATA_HEADER,
   buildFileAgentData,
+  createReaderGestureGuard,
   detailActionAriaPressed,
   formatAgentQuotedData,
   renderBundledDocumentNode,
@@ -575,5 +576,23 @@ describe("detailPanel ARIA and Copy-to-Agent untrusted quoted-data envelope", ()
       dependents: ["src/index.ts"]
     });
     expect(JSON.stringify(facts)).not.toContain("secret/private.ts");
+  });
+
+  it("blocks carry-over double-click tails after opening or switching targets while allowing single clicks and keyboard activation", () => {
+    const guard = createReaderGestureGuard();
+    // Click #1 on a map card opens the reading dialog and arms the guard.
+    guard.arm();
+    // Click #2 of the same double-click lands inside the dialog with mousedown(detail=2) + click(detail=2).
+    guard.onMouseDown(2);
+    expect(guard.shouldBlockClick(2)).toBe(true);
+    // Keyboard activation (detail === 0) is never blocked.
+    expect(guard.shouldBlockClick(0)).toBe(false);
+    // A fresh single click inside the reader clears the guard and runs cleanly.
+    guard.onMouseDown(1);
+    expect(guard.shouldBlockClick(1)).toBe(false);
+    // Navigating to a new target re-arms so the tail of a double-click on a reader link cannot follow a second link underneath.
+    guard.arm();
+    guard.onMouseDown(2);
+    expect(guard.shouldBlockClick(2)).toBe(true);
   });
 });

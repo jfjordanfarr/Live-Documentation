@@ -3,6 +3,7 @@ import type { PerspectiveCamera, Scene } from "three";
 
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { boardAddress, linkCode, linkOf, rowAddress } from "./link-state";
+import { openTuning } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
 /**
@@ -293,8 +294,7 @@ test("settled Terrarium chamber options and live Door Pull slider visibly spread
   await page.goto("/samples/estate/?view=local&mode=3d&layout=flow");
   await waitSpatialAtRest(page);
 
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
-  await expect(page.locator(".sidebar-details")).toHaveAttribute("open", "");
+  await openTuning(page);
 
   const chamberSelect = page.locator("#tuning-force-chamber-style");
   await expect(chamberSelect).toHaveValue("terrarium");

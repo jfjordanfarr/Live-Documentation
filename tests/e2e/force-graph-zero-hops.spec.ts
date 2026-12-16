@@ -9,6 +9,7 @@ import { spatialScope, structureSeeds } from "../../packages/explorer/src/client
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
 import { observeGraph, renderedNodes, wireEndsAtSkins } from "./force-graph-observation";
 import { filesHeld, folderAddress, type LinkAsk, linkCode, linkOf } from "./link-state";
+import { closeTuning, openTuning } from "./shell-nav";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -160,7 +161,7 @@ for (const { name, subject, snapshot } of subjects) {
       }
       await expect(label).toHaveText(`${subject.directory.split("/").pop()} · ${expected.asked.size.toLocaleString("en-US")}`);
     }
-    // The sidebar counts the files drawn as spheres of their own.
+    // The top bar counts the files drawn as spheres of their own.
     await expect(page.locator("#stats-line")).toContainText(`· ${expected.free.length.toLocaleString("en-US")} of `);
   });
 }
@@ -239,11 +240,6 @@ async function offScope(page: Page, layout: SpatialLayout, asked: ReadonlySet<st
   return { data, scope: spatialScope(data.nodes, data.links, seeds, hops, pulls) };
 }
 
-async function openTuning(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
-  await expect(page.locator(".sidebar-details")).toHaveAttribute("open", "");
-}
-
 test("with Group Wrappers Off, Flow draws a file with its neighbours one hop out; Skin brings zero hops back; clicking a dimmed neighbour grows the picture", async ({ page }) => {
   test.setTimeout(240_000);
   await observeGraph(page);
@@ -268,6 +264,8 @@ test("with Group Wrappers Off, Flow draws a file with its neighbours one hop out
   // Off again: one hop; and a click on a dimmed neighbour grows the picture by its own hop.
   await wrappers.selectOption("off");
   await expect.poll(async () => (await drawn(page)).free, { timeout: 30_000 }).toEqual([...one.hops.keys()].sort());
+  // The sheet stands over the middle of the picture: closed, a press reaches the sphere under it.
+  await closeTuning(page);
   await settled(page);
   await page.mouse.move(2, 2);
   const spheres = await renderedNodes(page);

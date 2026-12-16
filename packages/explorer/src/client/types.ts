@@ -309,11 +309,10 @@ export interface TuningConfig {
 export interface AppearanceTuning {
   palette: PaletteName;
   marbles: MarbleChoice;
-  frame: FrameChoice;
   /**
    * Which way the 2D picture reads (2026-11-22, the toolbar's mirror button, reading-direction.ts): how a person looks
-   * at the map, not a tuned lever, so it is kept as the frame is, in the browser and in no link, neither counted by
-   * Tuning nor taken by its Reset.
+   * at the map, not a tuned lever, so it is kept in the browser and in no link, neither counted by Tuning nor taken by
+   * its Reset.
    */
   reads: MapReads;
   /**
@@ -329,17 +328,6 @@ export type WhileMoving = "full" | "half" | "two-thirds";
 
 /** Every While Moving choice, in the order Tuning offers them, the default first. */
 export const WHILE_MOVING: readonly WhileMoving[] = ["full", "half", "two-thirds"];
-
-/**
- * What frames the map (a trial, 2026-11-19, the owner's "That would be great!" to a page without its sidebar, judged in
- * the app): the sidebar, today's page, or Bare, where the views are a breadcrumb in the top bar, the legend and the
- * display filters one key opened from the bottom strip, and Tuning a sheet opened from the strip's tuning button. The
- * viewer's own, saved in the browser and never carried by a link.
- */
-export type FrameChoice = "sidebar" | "bare";
-
-/** Every frame, in the order the control offers them; the first, the sidebar, is the default. */
-export const FRAME_CHOICES: readonly FrameChoice[] = ["sidebar", "bare"];
 
 /**
  * Whether a file is drawn as a marble (a trial, 2026-11-17, the owner's "Do it do it do it do it!!!!" of the November 16

@@ -7,6 +7,7 @@ import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { cameToRest, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
+import { setDisplay } from "./shell-nav";
 
 /**
  * A document a switch shows can be seen (2026-11-27). The owner, of `types.ts` with its Documented rim on: "no
@@ -42,8 +43,7 @@ async function settled(page: Page, label: string): Promise<void> {
 
 /** Press the Show Docs switch as a person does, and wait for the picture it makes. */
 async function pressDocs(page: Page, on: boolean, label: string): Promise<void> {
-  const box = page.locator("#filter-toggle-docs");
-  if (on) await box.check(); else await box.uncheck();
+  await setDisplay(page, "docs", on);
   await settled(page, label);
 }
 

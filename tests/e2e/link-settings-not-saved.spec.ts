@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION, type PersistedUi } from "../../packages/explorer/src/client/persistence/local-storage";
 import { folderAddress, type LinkAsk, linkCode } from "./link-state";
+import { openTuning, setDisplay } from "./shell-nav";
 import { panIntoView } from "./still-picture";
 
 /**
@@ -59,7 +60,6 @@ const display = (page: Page) => page.evaluate(() => {
   return { showTests: checked("filter-toggle-tests"), showAssets: checked("filter-toggle-assets"), showDocs: checked("filter-toggle-docs") };
 });
 
-const tuningHeading = (page: Page) => page.locator(".sidebar-details > summary");
 const lever = (page: Page, name: string) => page.locator(`#tuning-${name}`);
 
 test("a code without layout settings uses the reader’s choices on arrival, paste and return", async ({ browser, baseURL }) => {
@@ -110,7 +110,7 @@ test("a link's settings are shown and, when the reader moves one Tuning lever, o
   try {
     await opened(page, linkTo());
     expect(await display(page), "the link's Display switches are shown").toEqual(LINK_FILTERS);
-    await tuningHeading(page).click();
+    await openTuning(page);
     await expect(lever(page, "column-gap"), "the link's column gap is shown").toHaveValue("60");
     await expect(lever(page, "band-gap")).toHaveValue("40");
 
@@ -120,7 +120,7 @@ test("a link's settings are shown and, when the reader moves one Tuning lever, o
     expect(await display(page)).toEqual(LINK_FILTERS);
 
     await opened(page, PLAIN);
-    await tuningHeading(page).click();
+    await openTuning(page);
     await expect(lever(page, "column-gap"), "the reader's own column gap").toHaveValue("140");
     await expect(lever(page, "band-gap"), "the default band gap, not the link's").toHaveValue("28");
     await expect(lever(page, "item-gap"), "the lever the reader moved").toHaveValue("40");
@@ -134,14 +134,14 @@ test("a link's Display switches are shown and, when the reader turns one, only t
   const { page, close } = await reader(browser, baseURL);
   try {
     await opened(page, linkTo());
-    await page.locator("#filter-toggle-unsupported").uncheck();
+    await setDisplay(page, "unsupported", false);
     await expect.poll(() => saved(page), "the reader's own settings with Show Unsupported off, and nothing of the link's").toEqual(ownWith({ filters: { showUnsupported: false } }));
     expect(await display(page), "the link's switches stay on screen").toEqual(LINK_FILTERS);
 
     await opened(page, PLAIN);
     expect(await display(page), "the reader's own switches preserved").toEqual({ showTests: true, showAssets: true, showDocs: false });
     await expect(page.locator("#filter-toggle-unsupported")).not.toBeChecked();
-    await tuningHeading(page).click();
+    await openTuning(page);
     await expect(lever(page, "column-gap")).toHaveValue("140");
     await expect(lever(page, "band-gap")).toHaveValue("28");
   } finally {
@@ -153,12 +153,12 @@ test("Reset to defaults on a link's view is the reader's act on every Tuning set
   const { page, close } = await reader(browser, baseURL);
   try {
     await opened(page, linkTo());
-    await tuningHeading(page).click();
+    await openTuning(page);
     await page.getByRole("button", { name: "Reset to defaults", exact: true }).click();
     await expect.poll(() => saved(page), "the defaults for Tuning; the reader's own switches, not the link's").toEqual({ version: PERSISTED_UI_VERSION, filters: OWN.filters });
 
     await opened(page, PLAIN);
-    await tuningHeading(page).click();
+    await openTuning(page);
     await expect(lever(page, "column-gap")).toHaveValue("100");
     await expect(lever(page, "stub-min")).toHaveValue("8");
     expect(await display(page)).toEqual({ showTests: true, showAssets: true, showDocs: false });
@@ -171,7 +171,7 @@ test("a reset on a link's view taken back gives the reader their own Tuning agai
   const { page, close } = await reader(browser, baseURL);
   try {
     await opened(page, linkTo());
-    await tuningHeading(page).click();
+    await openTuning(page);
     const reset = page.getByRole("button", { name: "Reset to defaults", exact: true });
     await reset.click();
     await expect(reset).toHaveAttribute("aria-pressed", "true");
@@ -193,7 +193,7 @@ test("Back to an entry whose address carries other settings shows them, and the 
     await panIntoView(page, open);
     await open.click();
     await expect(page.getByRole("button", { name: `Close ${folder}`, exact: true })).toBeVisible();
-    await tuningHeading(page).click();
+    await openTuning(page);
     await lever(page, "column-gap").fill("120");
     await expect.poll(() => saved(page), "the column gap the reader chose").toEqual(ownWith({ localMap: { columnGap: 120 } }));
 
@@ -201,11 +201,12 @@ test("Back to an entry whose address carries other settings shows them, and the 
     await page.goBack();
     await expect(page.getByRole("button", { name: `Open ${folder}`, exact: true })).toBeVisible();
     await expect(lever(page, "column-gap"), "the entry's column gap is shown").toHaveValue("60");
+    await openTuning(page);
     await lever(page, "item-gap").fill("40");
     await expect.poll(() => saved(page), "the reader's column gap and Card Gap, and nothing of the entry's").toEqual(ownWith({ localMap: { columnGap: 120, itemGap: 40 } }));
 
     await opened(page, PLAIN);
-    await tuningHeading(page).click();
+    await openTuning(page);
     await expect(lever(page, "column-gap")).toHaveValue("120");
     await expect(lever(page, "item-gap")).toHaveValue("40");
     await expect(lever(page, "band-gap")).toHaveValue("28");

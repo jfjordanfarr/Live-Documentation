@@ -7,6 +7,7 @@ import type { SpatialDrawEntry } from "../../packages/explorer/src/client/views/
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
+import { choosePalette, closeKey, expectPlace, expectShownInKey, goToWorldMap, openKey, setDisplay } from "./shell-nav";
 import { AT_READING_SIZE, localMapSettled } from "./still-picture";
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -80,6 +81,8 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
     display: { assets: false, docs: false }
   })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25000 });
+  // The key stands closed until it is asked for (the single frame, 2026-12-16): open, it shows the legend of the map shown.
+  await openKey(page);
   // The files are plain by default (again since 2026-11-19), so the key has no row for the marbles' veins, and a kind's
   // sample is the colour a sphere of that kind is drawn in. Since 2026-11-27 (the backing marks' 3D trial) main.ts, which a
   // test uses and a document cites, wears the tests' ring and the documentation's rim, and the key names both marks.
@@ -89,31 +92,34 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
   await matchesNodeColour(page, "Implementation", subject);
   await matchesNodeColour(page, "Test", retainedTest);
 
-  await page.getByRole("checkbox", { name: "Show Tests", exact: true }).uncheck();
+  await setDisplay(page, "tests", false);
   await expect(key(page, "Test")).toBeVisible();
   await expect.poll(async () => (await renderedNodes(page)).some(node => node.id === retainedTest)).toBe(true);
+  await closeKey(page);
   await page.getByRole("button", { name: "Show pins", exact: true }).click();
   await page.getByRole("button", { name: `Release ${retainedTest}`, exact: true }).click();
   await expect.poll(async () => (await renderedNodes(page)).some(node => node.id === retainedTest)).toBe(false);
   await expect(key(page, "Test")).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Show Tests", exact: true }).check();
+  await openKey(page);
+  await setDisplay(page, "tests", true);
   await expect(key(page, "Test")).toBeVisible();
   await expect.poll(async () => (await renderedNodes(page)).some(node => node.id === retainedTest)).toBe(true);
 
   // Enabling Show Docs reveals Document + Cites without inventing Cited by when none exist; unchecking hides them.
-  await page.getByRole("checkbox", { name: "Show Docs", exact: true }).check();
+  await setDisplay(page, "docs", true);
   await expect(key(page, "Document")).toBeVisible();
   await expect(key(page, "Cites")).toBeVisible();
   await expect(key(page, "Cited by")).toHaveCount(0);
   await expect.poll(async () => (await renderedLinks(page)).filter(link => link.kind === "related-doc").length).toBeGreaterThan(0);
-  await page.getByRole("checkbox", { name: "Show Docs", exact: true }).uncheck();
+  await setDisplay(page, "docs", false);
   await expect(key(page, "Document")).toHaveCount(0);
   await expect(key(page, "Cites")).toHaveCount(0);
   await expect.poll(async () => (await renderedNodes(page)).filter(node => node.id.startsWith("related:") || /\.(?:md|markdown)$/iu.test(node.id)).length).toBe(0);
 });
 
-test("the Local Map shows the matching legend and lends neither key to another view", async ({ page }) => {
+test("the Local Map's key shows the matching legend, and the board's key borrows neither", async ({ page }) => {
   await page.goto("/samples/estate/?view=local&mode=3d&node=Portal/Services/GatewayClient.cs");
+  await openKey(page);
   await expect(page.locator("#spatial-legend")).toBeVisible();
   // At zero hops with wrappers on, what is one step away is the frontier: lone files dimmed and directory shells;
   // unreached islands are omitted under the locked next-step horizon so no Wrapped group row appears here.
@@ -135,7 +141,9 @@ test("the Local Map shows the matching legend and lends neither key to another v
   await expect(key(page, "More connected").locator("xpath=..")).toHaveAccessibleDescription("A ring: more is connected to this file than the picture shows. Press the file to see it.");
   await expect(page.locator("#local-legend")).toBeHidden();
 
+  // A press outside the key closes it, so it is opened again for each reading after a press on the strip.
   await page.getByRole("button", { name: "2D", exact: true }).click();
+  await openKey(page);
   await expect(page.locator("#local-legend")).toBeVisible();
   // The rows the 2D map's arrival shows: the estate's encasing Portal handle draws blue Implementation cells under
   // Cells under name, so Implementation stands in the kinds row; the gathered wires' key, "References", is drawn only
@@ -143,17 +151,21 @@ test("the Local Map shows the matching legend and lends neither key to another v
   await expect(page.locator("#local-legend .legend-word:visible")).toHaveText(["Offers", "Uses", "Test-backed", "Documented", "Implementation"]);
   await expect(page.locator("#local-legend .legend-row--gathered")).toBeHidden();
   await expect(page.locator("#spatial-legend")).toBeHidden();
-  for (const view of ["sources", "world"]) {
-    await page.locator(`.nav-item[data-view="${view}"]`).click();
-    await expect(page.locator(`#view-${view}`)).toBeVisible();
-    if (view === "world") await expect(page.locator("#world-root .world")).toBeVisible();
-    await expect(page.locator("#map-legend")).toBeHidden();
-    await expect(page.locator("#local-legend")).toBeHidden();
-    await expect(page.locator("#spatial-legend")).toBeHidden();
-  }
-  await page.locator('.nav-item[data-view="map"]').click();
+  // The board has no legend of its own and borrows neither map's: its key, opened from the top bar, holds appearance
+  // alone. (The Knowledge Center stands over whichever place it was opened on, and has no key of its own to check.)
+  await closeKey(page);
+  await goToWorldMap(page);
+  await expect(page.locator("#world-root .world")).toBeVisible();
+  await openKey(page);
+  await expect(page.locator("#frame-key-appearance")).toBeVisible();
+  for (const legend of ["#map-legend", "#local-legend", "#spatial-legend"]) await expect(page.locator(legend)).toBeHidden();
+  await closeKey(page);
+  await page.locator("#history-back").click();
+  await expectPlace(page, "map");
+  await openKey(page);
   await expect(page.locator("#local-legend")).toBeVisible();
   await page.getByRole("button", { name: "3D", exact: true }).click();
+  await openKey(page);
   await expect(page.locator("#spatial-legend")).toBeVisible();
   await expect(page.locator("#local-legend")).toBeHidden();
 });
@@ -197,6 +209,8 @@ test("each row of the 2D key is a sample and two words at most across zoom level
       await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
       await still(page);
     }
+    // A press on the map's own buttons closes the key: it is opened for each reading.
+    await openKey(page);
     const rows = await rowsOf(page, "#local-legend");
     expectFewWords(rows, phase);
     shown[phase] = rows.filter(row => !row.kinds).flatMap(row => row.words);
@@ -223,8 +237,9 @@ test("each row of the 2D key is a sample and two words at most across zoom level
 
 test("the 2D key's kinds are read again when the map is shown again, after a palette chosen while it was put away", async ({ page }) => {
   // A view put away is not drawn (2026-11-22), and the kinds are read from cells that are drawn: a palette chosen
-  // while the map is away draws the row from a map with no cell drawn, which empties it, and the way back by the
-  // sidebar draws nothing of the map again, so the row is read again when the map's view is shown.
+  // while the map is away draws the row from a map with no cell drawn, which empties it, and the way back draws
+  // nothing of the map again, so the row is read again when the map's view is shown. The board is where the map is
+  // put away (the Knowledge Center stands over it and puts nothing away), and its key still offers the palette.
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(CLOSED);
@@ -232,17 +247,17 @@ test("the 2D key's kinds are read again when the map is shown again, after a pal
   const kinds = page.locator("#local-legend-kinds > *");
   const before = await kinds.count();
   expect(before, "the kinds the key shows before").toBeGreaterThan(0);
-  await page.locator('.nav-item[data-view="sources"]').click();
+  await goToWorldMap(page);
   await expect.poll(() => page.evaluate(() => document.getElementById("view-map")!.inert), { message: "the 2D map is put away" }).toBe(true);
-  await page.evaluate(() => { for (let each = document.getElementById("tuning-palette")!.closest("details"); each; each = each.parentElement!.closest("details")) each.open = true; });
-  await page.locator("#tuning-palette").selectOption("slateStructure");
+  await choosePalette(page, "slateStructure");
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  await page.locator('.nav-item[data-view="map"]').click();
-  await expect(page.locator("#local-legend")).toBeVisible();
+  await page.locator("#history-back").click();
+  await expectPlace(page, "map");
+  await expectShownInKey(page, page.locator("#local-legend"));
   await expect(kinds, "the kinds the key shows, the map shown again").toHaveCount(before);
 });
 
-test("the key's words are whole and apart in both maps, in the sidebar's one width and on a narrow screen", async ({ page }) => {
+test("the key's words are whole and apart in both maps, on a wide screen and on a narrow one", async ({ page }) => {
   test.setTimeout(150_000);
   const WORDS = ["#map-legend .legend-word"];
   const audit = async (where: string, floor: number): Promise<void> => {
@@ -257,8 +272,8 @@ test("the key's words are whole and apart in both maps, in the sidebar's one wid
     });
     expect(inside, `${where}: every word inside the panel`).toBe(true);
   };
-  // The sidebar has one width, 260 px, at every size of window. A narrow window starts with it collapsed, and a reader
-  // who opens it has it laid over the page at that width: there the audit reads the overview look's rows, the 2D key's most.
+  // The key is a panel over the map that a reader opens, as wide as the window allows up to its one width: on the
+  // narrow window the audit reads the overview look's rows, the 2D key's most, in the least room the key is given.
   // Read on the client's directories, whose closed boxes keep their cells zoomed out and so the key its row of kinds:
   // `scripts` lost them on 2026-11-16, when a directory whose name takes two lines joined it (the row of cells is drawn
   // in every sibling or in none). The floor of five words says so if this family loses them too.
@@ -266,17 +281,16 @@ test("the key's words are whole and apart in both maps, in the sidebar's one wid
     await page.setViewportSize({ width, height: 800 });
     await page.goto(KINDS_ZOOMED_OUT);
     await still(page);
-    if (width === 1280) await audit("2D at 1280 px", 4);
+    if (width === 1280) {
+      await openKey(page);
+      await audit("2D at 1280 px", 4);
+    }
     for (let press = 0; press < 7; press += 1) {
       await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
       await still(page);
     }
-    if (width === 640) {
-      await expect(page.locator("#map-legend")).toBeHidden();
-      await page.getByRole("button", { name: "Open navigation", exact: true }).click();
-      await expect(page.locator("#sidebar")).not.toHaveClass(/collapsed/u);
-      await page.waitForTimeout(400);
-    }
+    await expect(page.locator("#map-legend"), "the key stands closed until asked for").toBeHidden();
+    await openKey(page);
     await audit(`2D at ${width} px, the overview look`, 5);
   }
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -284,6 +298,7 @@ test("the key's words are whole and apart in both maps, in the sidebar's one wid
   // Five rows under Skin with the default next-step horizon (promoted 2026-11-24; "Wrapped group" only appears when
   // beyondHops is "everything"); the marbles' veins have no row while the files are plain, the default.
   await expect(page.locator("#spatial-legend .legend-row")).toHaveCount(5);
+  await openKey(page);
   await audit("3D", 5);
   // The audit sees these words: squeezed into a quarter of the panel, they are cut, and it says so.
   await page.addStyleTag({ content: "#map-legend { width: 60px; overflow: hidden; }" });

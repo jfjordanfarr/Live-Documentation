@@ -6,14 +6,41 @@
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 
+/**
+ * One scan a bundle is made of, as that scan's own head says of it. A bundle of several folders keeps each scan's facts
+ * apart: nothing here is a sum, and nothing is taken from one scan to stand for another.
+ */
+export interface StaticExplorerScanEntry {
+    /** The scan's folder as the graph's paths begin with it; the empty string for a lone scan, whose paths start at its own root. */
+    folder: string;
+    /** How many files the scan names. */
+    files: number;
+    /** The tool that made the scan, as its own head says. */
+    scanner?: string;
+    /** What the scan says it left out: a reason and a count each, never a path. */
+    leftOut?: ReadonlyArray<{ reason: string; count: number; detail: string }>;
+}
+
 /** The bundle. */
 export interface StaticExplorerData {
     /** The derived graph index, as the generator writes it to `<root>/index.json`. */
     graph: LiveDocGraph;
 
     /**
+     * The scanned folder's own name, for a bundle of one scan, made safe to show: one path segment, with no separator
+     * and no control or direction character. Absent for a bundle of several folders, whose paths begin with each
+     * folder's name, and where no name is known.
+     */
+    folderName?: string;
+
+    /** The scans the bundle is made of, as the join gives them, in the order of their folders' names; absent for a bundle built from Markdown docs. */
+    scans?: readonly StaticExplorerScanEntry[];
+
+    /**
      * What the scan says of what it left out, from its stored form's head (`ScanHead.leftOut`): a reason and a count each,
      * never a path. Present for a scan made or saved by the scanning page; absent for a bundle built from Markdown docs.
+     * For a bundle of several scans it is every scan's counts together, one entry for each reason and detail; each
+     * scan's own stand in {@link scans}.
      */
     leftOut?: ReadonlyArray<{ reason: string; count: number; detail: string }>;
 
@@ -89,7 +116,10 @@ export function escapeJsonForScript(value: unknown): string {
 export interface EmbeddedScanMeta extends Pick<StaticExplorerData, "board" | "sampleRoots"> {
     /** Display name of the scanned folder or joined folders. */
     folderName?: string;
-    /** Ordered folder names for a merged scan whose board is synthesized on opening. */
+    /**
+     * The folders' names, in order, for a copy of several folders. Each folder's scan is its own data block in the
+     * page, the first folder's in the first block, and the names are the first segments of the joined graph's paths.
+     */
     folders?: string[];
     /** A lightweight share without the scan worker or grammars. */
     readOnly?: boolean;

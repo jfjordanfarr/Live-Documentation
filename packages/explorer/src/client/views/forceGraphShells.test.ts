@@ -55,8 +55,10 @@ describe("the shells' partition of the hidden files by directory", () => {
   });
 
   it("gives the scan root's own files a shell of their own, and refuses a depth that is not a whole number of directories", () => {
-    const rooted = partitionHidden([{ id: "a.ts", path: "a.ts" }, { id: "b.ts", path: "b.ts" }], 2, new Set());
-    expect(rooted.shells).toEqual([{ id: shellId(""), directory: "", name: "Scan root", files: ["a.ts", "b.ts"] }]);
+    const files = [{ id: "a.ts", path: "a.ts" }, { id: "b.ts", path: "b.ts" }];
+    const rooted = partitionHidden(files, 2, new Set());
+    expect(partitionHidden(files, 2, new Set(), "Garden").shells).toEqual([{ id: shellId(""), directory: "", name: "Garden", files: ["a.ts", "b.ts"] }]);
+    expect(rooted.shells).toEqual([{ id: shellId(""), directory: "", name: ".", files: ["a.ts", "b.ts"] }]);
     expect(shellDirectory(shellId(""))).toBe("");
     expect(shellDirectory("a.ts")).toBeUndefined();
     expect(directoryAt("packages/explorer/src", 2)).toBe("packages/explorer");

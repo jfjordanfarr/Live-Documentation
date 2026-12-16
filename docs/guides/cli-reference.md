@@ -182,7 +182,7 @@ Traces dependency paths, neighbours, reachability, disconnected groups, Leiden c
 # Shortest path between two files (searches outbound, then inbound)
 npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts
 
-# Symbol path to the type of the options parameter (path:Symbol also accepted)
+# Symbol path to the type of the options parameter
 npm run live-documentation:inspect -- --from packages/generator/src/generator.ts#generateLiveDocs --to packages/generator/src/generatorCore.ts#GenerateLiveDocsOptions --json
 
 # Direct inbound consumers of a file
@@ -198,6 +198,9 @@ npm run live-documentation:inspect -- --reachable
 npm run live-documentation:inspect -- --groups
 npm run live-documentation:inspect -- --communities --json
 
+# Connections among a set of held files, folders, symbols, or file internals
+npm run live-documentation:inspect -- --held packages/generator/src/generator.ts#generateLiveDocs --held packages/generator/src/generatorCore.ts --beyond
+
 # Query directly from an explicit .fpk stored-form scan file
 npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --json
 ```
@@ -205,10 +208,12 @@ npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --
 | Flag | Description |
 | --- | --- |
 | `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--at`, `--between`, or `--root`) |
-| `--from <path[#symbol]>` | Starting artifact: file, directory (all files under it; requires `--to` or `--reachable`), or symbol (`path#Symbol` or `path:Symbol`; requires `--to`) |
+| `--from <path[#symbol]>` | Starting artifact: file, directory (all files under it; requires `--to` or `--reachable`), or symbol (`path#Symbol`; requires `--to`) |
 | `--to <path[#symbol]>` | Destination artifact: file, directory, or symbol |
 | `--reachable` | List every file reachable from `--from` by hop count; without `--from`, report entry points, reached files, unreachable files, unsupported/unread files, test-only files, and `leftUnlinked` reasons |
 | `--stops` | Unified reading-stop inventory across the whole scan (or scoped to `--from <file\|dir>`), grouped into the eight closed reasons (`Unanswered`, `Ambiguous`, `Runtime value`, `Internal code`, `Not read`, `Unsupported`, `Left out` [count only], `Unresolved`) |
+| `--held <address>` | List every scanned reference among one or more held items (repeat `--held` for each file, directory, `path#Symbol`, or `internals:path`) and count connections beyond them (`{ kind: "held", held, files, among, beyond, notRead }` with `--json`) |
+| `--beyond` | With `--held`, list the references to and from files outside the held set instead of only counting them |
 | `--groups` | Standalone: list all disconnected components of today's graph |
 | `--communities` | Standalone: partition the main connected component into emergent Leiden communities (the same computation 3D Flow uses) |
 | `--at <commit>` | Inspect a recorded historical commit (`--from`, `--from` + `--to`, or `--reachable`; takes no `--direction`) |
@@ -228,9 +233,9 @@ npm run live-documentation:inspect -- --from-stored-form scan.fpk --reachable --
   - `2` — Found, files only (a named symbol query where the files connect but the scan does not confirm row-to-row evidence).
   - `4` — No path found (walk completed with no route; `3` stays reserved for `history --stop-after`). With an explicit single `--direction`, prints the reverse command when a route runs the other way.
   - `1` — Could not ask (unknown or ambiguous name, invalid flags, unreadable scan, or both ends are the same files).
-- **Named endpoints** accept a row address (`#Get(string)`, `#Order.OrderId`, `#Name~kind`), a unique displayed name, or a stored anchor. Quote the argument if it contains spaces. Both `inspect` and `link` reject ambiguous names and list each candidate by its address. A symbol path needs a reference on each named row and continuity through each intermediate row. The search tries all permitted directions for that evidence before falling back to files. In JSON, `verdict` is `"found-rows"`, `"found-files"`, or `"no-path"` and `hops[].references` holds the evidence. A file route alone for a named question exits `2` with `found: false`, `verdict: "found-files"`, `filePath`, and `unconfirmed` (`from`, `to`, or `through`). Whenever a `--to` query falls short of the question asked (file path only or no path found), plain text prints what was not read on the files a path could pass through (partly read, not read, unsupported, unanswered names, left unlinked, left out) and `--json` carries the structured `notRead` report; no path found does not mean nothing connects. A "must not reach" pipeline check passes only on exit `4` with every `notRead` count at zero. Terminal output escapes control bytes (`< 0x20` other than newlines) and Unicode bidi overrides in scanned names. See [two worked examples](tracing-impact.md#symbol-level-pathfinding).
+- **Named endpoints** accept a row address (`#Get(string)`, `#Order.OrderId`, `#Name~kind`), a unique displayed name, or a stored anchor; `--held` also accepts `internals:<file>` for what a file does outside its named symbols. Quote an argument if it contains spaces (escape `#` as `%23`, `'` as `%27`, `%` as `%25`). Both `inspect` and `link` reject ambiguous names and list each candidate by its address. A symbol path needs a reference on each named row and continuity through each intermediate row. The search tries all permitted directions for that evidence before falling back to files. In JSON, each named question or hop end carries `{ address, kind, path }` (and `--verbose` emits one symbol descriptor per row), `verdict` is `"found-rows"`, `"found-files"`, or `"no-path"`, and `hops[].references` holds the evidence. A file route alone for a named question exits `2` with `found: false`, `verdict: "found-files"`, `filePath`, and `unconfirmed` (`from`, `to`, or `through`). Whenever a `--to` query falls short of the question asked (file path only or no path found), plain text prints what was not read on the files a path could pass through (partly read, not read, unsupported, unanswered names, left unlinked, left out) and `--json` carries the structured `notRead` report; no path found does not mean nothing connects. A "must not reach" pipeline check passes only on exit `4` with every `notRead` count at zero. Terminal output escapes control bytes (`< 0x20` other than newlines) and Unicode bidi overrides in scanned names. See [two worked examples](tracing-impact.md#symbol-level-pathfinding).
 - **Directory endpoints:** trailing slashes are optional and `.` / `./` names the scan root. Case-insensitive matching resolves unique directories and refuses ambiguous case collisions. When one directory contains the other, the outer directory excludes the inner one so the path crosses the boundary cleanly (`asked` in `--json`).
-- **History inspection (`--at`, `--between`):** reads the derived history written by `live-documentation:history`. Because a past commit stores file neighbours only without full row-level or unread-line records, a named query at a past commit can reach file-level evidence (`2`) at best and carries no `notRead` counts; a "must not reach" check cannot pass on a past commit.
+- **History inspection (`--at`, `--between`):** reads the derived history written by `live-documentation:history`. Because a past commit stores file neighbours only without full row-level parameter types, holders, or unread-line records, a named query at a past commit resolves a row by address, heading, or anchor first and falls back to matching by name and kind (via today's scan) when a single matching row stood at that commit — stating explicitly that it was taken by name and may be another overload, and refusing as not known at this precision when several rows shared that name then. A named query at a past commit can reach file-level evidence (`2`) at best and carries no `notRead` counts; a "must not reach" check cannot pass on a past commit.
 
 ---
 
@@ -285,7 +290,7 @@ npm run -s live-documentation:board -- --json
 ```
 
 - Reads `[<board.md>]` or the configured `board` (`board.md` in this repo). Accepts `--workspace <path>`, `--config <file>`, and `--files` (lists up to 20 files per system and 20 file edges per wire).
-- `--json` prints `boardPath`, `title`, `scans`, `things`, `wires` and `issues`. Each thing lists all its files. Each wire carries its direction, basis and complete `lines` list. A line records both paths, kind, label and any known symbol anchors, parameter or type-only flag. A declared wire has no scanned lines. A declared `depends on` also has `dependency: true`. On a host system, `incidental` contains the openings, unresolved names and dependencies found in tests or configured samples. A wire involving those files has `incidental: true`. A piece rooted inside a sample describes that sample in its own right.
+- `--json` prints `boardPath`, `title`, `scans` (each scan's folder, file count, scanner and left-out counts), `joined` (each link made between two scans), `unjoined` (each name several scans answer, with the candidates), `things`, `wires` and `issues`. Each thing lists all its files. Each wire carries its direction, basis and complete `lines` list. A line records both paths, kind, label and any known symbol anchors, parameter or type-only flag. A declared wire has no scanned lines. A declared `depends on` also has `dependency: true`. On a host system, `incidental` contains the openings, unresolved names and dependencies found in tests or configured samples. A wire involving those files has `incidental: true`. A piece rooted inside a sample describes that sample in its own right.
 - Syntax or lint faults exit `1`. Missing external scans or unserved declared doors appear under `Wanting` in text or `issues` in JSON and exit `0`. See [Boards](../architecture/boards.md).
 
 ### `live-documentation:scanner`
@@ -357,7 +362,7 @@ npm run -s live-documentation:link -- --pin packages/engine/src/live-docs/graph.
 | Flag | Description |
 | --- | --- |
 | `--from-stored-form <file>` | Read the graph from an explicit `.fpk` scan file instead of `<root>/scan.fpk` (cannot be combined with `--root`) |
-| `--pin <path[#symbol]>` | Pin a file or exposed symbol (`path#Symbol` or `path:Symbol`; repeatable; last given is newest pin). Cannot pin both a file and its own symbol |
+| `--pin <path[#symbol]>` | Pin a file or exposed symbol (`path#Symbol`; repeatable; last given is newest pin). Cannot pin both a file and its own symbol |
 | `--open <directory>` | Open a directory (`.` for scan root; repeatable in order with `--pin`) |
 | `--open-connected <directory>` | Show a directory's files connected to the pins rather than the whole directory (repeatable) |
 | `--subject <path>` | Set the map subject without pinning it (defaults to newest pinned file) |

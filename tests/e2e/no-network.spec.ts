@@ -11,6 +11,7 @@ import { memoryByteRangeSource, openHistoryPack, writeHistoryPack } from "../../
 import { writeScan } from "../../packages/stored-form/src/storedForm";
 import { commitsOf, loadHistoryReader } from "./history-fixture";
 import { documentTarget, type LinkAsk, linkCode, type Reading, readLink } from "./link-state";
+import { expectPlace, goToLocalMap, goToWorldMap, knowledgeCenter, openKnowledgeCenter } from "./shell-nav";
 
 /**
  * The Explorer reads only its own site: "Tests proving that Live Documentation cannot and will not ever access the
@@ -87,11 +88,11 @@ const reading = (base: string, read: Reading, subject: string | null = null): st
 async function walk(page: Page, base: string, landing: string): Promise<void> {
   await page.goto(base);
   await started(page);
-  await page.locator('.nav-item[data-view="sources"]').click();
-  await expect(page.locator("#view-sources")).toBeVisible();
+  await openKnowledgeCenter(page);
+  await expect(knowledgeCenter(page)).toBeVisible();
   const data = await (await page.request.get(`${base}explorer-data.json`)).json() as { board?: unknown; bundledMarkdown?: Record<string, string> };
   if (data.board) {
-    await page.locator('.nav-item[data-view="world"]').click();
+    await goToWorldMap(page);
     await expect(page.locator("#world-root .world")).toBeVisible();
   }
   await page.goto(address(base, { subject: landing }));
@@ -293,9 +294,15 @@ test("Knowledge Center attaches a local history.fpk via File.slice and refuses a
   const fpkPath = path.resolve(__dirname, "../../dist/explorer/samples/history/explorer-history.fpk");
   await page.locator("#sources-open-history-input").setInputFiles(fpkPath);
   await expect(page.locator('[data-row="history"] .sources-row-value')).toHaveText("7 commits, 2026-01-05 to 2026-01-11");
-  await page.locator('.nav-item[data-view="map"]').click();
+  await goToLocalMap(page);
+  // The Knowledge Center stood over the board. Closing it left the board as a place of its own, which Back and
+  // Forward pass between the Knowledge Center and the map.
   await page.click("#history-back");
-  await expect(page.locator("#view-sources.active")).toBeVisible();
+  await expectPlace(page, "world");
+  await page.click("#history-back");
+  await expectPlace(page, "sources");
+  await page.click("#history-forward");
+  await expectPlace(page, "world");
   await page.click("#history-forward");
   await expect(page.locator("#view-map.active")).toBeVisible();
   await page.getByRole("button", { name: "History", exact: true }).click();

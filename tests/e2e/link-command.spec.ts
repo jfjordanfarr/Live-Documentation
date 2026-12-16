@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { folderAddress, heldKey, linkIn, type LinkRead, rowAddress } from "./link-state";
+import { rootNameOf } from "./shell-nav";
 import { localMapSettled } from "./still-picture";
 
 /**
@@ -126,8 +127,8 @@ const comparable = (link: LinkRead): Record<string, unknown> => JSON.parse(JSON.
 })) as Record<string, unknown>;
 
 /** The destination field's words for a destination: its name, and where it stands. */
-const destinationWords = (destination: Shown["destination"]): { name: string; context: string } | null => !destination ? null
-  : "directory" in destination ? { name: destination.directory.split("/").pop() || "Scan root", context: destination.directory || "Directory" }
+const destinationWords = (destination: Shown["destination"], rootName: string): { name: string; context: string } | null => !destination ? null
+  : "directory" in destination ? { name: destination.directory.split("/").pop() || rootName, context: destination.directory || "Directory" }
     : { name: destination.symbol ?? destination.file.split("/").pop()!, context: destination.file };
 
 for (const { name, args, expected } of STATES) {
@@ -144,7 +145,7 @@ for (const { name, args, expected } of STATES) {
     expect(shown.perspective, "the perspective").toBe(expected.perspective);
     expect(shown.layout, "the Structure/Flow layout").toBe(expected.layout);
     expect(shown.display, "the Display switches").toEqual(expected.display);
-    expect(shown.destination, "the destination").toEqual(destinationWords(expected.destination));
+    expect(shown.destination, "the destination").toEqual(destinationWords(expected.destination, await rootNameOf(page)));
     // Completeness: the page rewrites its address from what it shows, and that address must say what the command's says.
     await expect.poll(() => new URL(page.url()).searchParams.has("s"), { message: "the page has written its own address" }).toBe(true);
     expect(comparable(snapshotIn(page.url())), "the address the page writes for what it shows").toEqual(comparable(snapshotIn(answer.address)));

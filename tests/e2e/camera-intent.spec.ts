@@ -6,6 +6,7 @@ import { ARRIVAL_FLOOR_RATIO, ARRIVAL_REST_S } from "../../packages/explorer/src
 import { framePadding } from "../../packages/explorer/src/client/views/localView/layout-measure";
 import { linkCode, rowAddress } from "./link-state";
 import { choose } from "./search-bar";
+import { parkPointer } from "./shell-nav";
 import { askEveryCard, AT_READING_SIZE, EVERY_CARD, loadGraph, localMapSettled, panIntoView } from "./still-picture";
 
 /**
@@ -376,9 +377,9 @@ test("the default arrival waits on the subject and a neighbour’s pin at readin
   await page.waitForTimeout(300);
   expect(await neighbour.evaluate(name => name.matches(":hover"))).toBe(true);
   expect(await neighbour.boundingBox()).toEqual(at);
-  // The pointer leaves for the empty map at the view's foot. The ease begins at once, with no second rest.
+  // The pointer leaves the map for the top bar. The ease begins at once, with no second rest.
   const left = await page.evaluate(() => performance.now());
-  await page.mouse.move(2, 890, { steps: 4 });
+  await parkPointer(page, 4);
   await expect.poll(() => firstBelow(page, readingK, left), { timeout: 5_000, intervals: [20] }).not.toBeNull();
   const began = (await firstBelow(page, readingK, left))!;
   expect(began - left, "the pull-back begins as soon as the pointer is off the card").toBeLessThan(500);
@@ -437,7 +438,7 @@ test("a person who moves the camera while the default arrival waits has taken it
   await still(page);
   expect(await arrivalOf(page), "the arrival ended where it stood").toBeNull();
   const taken = await cameraOf(page);
-  await page.mouse.move(2, 890, { steps: 4 });
+  await parkPointer(page, 4);
   // Longer than any rest and ease: the picture is theirs and stays where they put it.
   await page.waitForTimeout(ARRIVAL_REST_S * 1000 + 1600);
   expect(await cameraOf(page)).toEqual(taken);
@@ -477,7 +478,7 @@ test("Arrival Waits, Never and the trial of 2026-11-21: never, the pull-back goe
     if (arrivalWaits === "never") expect(held, "never: pulled back while the pointer rests on the card").toBeLessThan(readingK * 0.9);
     else {
       expect(held, "while pointed at: still at reading size").toBeCloseTo(readingK, 6);
-      await page.mouse.move(2, 890, { steps: 4 });
+      await parkPointer(page, 4);
       await expect.poll(async () => (await cameraOf(page)).k, { timeout: 10_000 }).toBeLessThan(readingK * 0.9);
     }
     await context.close();
@@ -689,7 +690,10 @@ test("following, the continuing search's rearrangement never zooms in and keeps 
   const subject = "PaymentService/PaymentService.cs";
   const pins = ["Contracts/IPaymentService.cs", subject];
   for (const framing of ["hand", "follows"] as const) {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    // 1180 px wide: the map's own width when this case was written, beside the sidebar in a 1440 px window. The map
+    // now takes the whole window (2026-12-16), and at 1440 the two pins fit together at reading size, which the case
+    // needs them not to.
+    const context = await browser.newContext({ viewport: { width: 1180, height: 900 }, deviceScaleFactor: 1 });
     await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
       key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 6, framing } } })
     });
@@ -806,7 +810,10 @@ for (const step of ["whole", "lines"] as const) {
 
 test("Step, With Its Lines: Data opened inside the estate's PaymentService is framed whole with every card its lines reach", async ({ browser }) => {
   test.setTimeout(120_000);
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+  // 1020 px wide: the map's own width when this case was written, beside the sidebar in a 1280 px window. In the
+  // whole window (2026-12-16) the opened folder and what its lines reach fit without easing out, and the case had
+  // nothing to hold.
+  const context = await browser.newContext({ viewport: { width: 1020, height: 800 }, deviceScaleFactor: 1 });
   await context.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...EVERY_CARD, ...AT_READING_SIZE, searchStarts: 0, directoryLayout: "flow", step: "lines" } } })
   });

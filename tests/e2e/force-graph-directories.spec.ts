@@ -4,6 +4,7 @@ import type { SpatialLayout } from "../../packages/explorer/src/client/types";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { folderAddress, type LinkAsk, linkCode, linkOf } from "./link-state";
 import { restsOn } from "./pointer-frames";
+import { closeTuning, openTuning } from "./shell-nav";
 import { localMapSettled } from "./still-picture";
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -53,11 +54,11 @@ test("the structure layout preserves files, uses uniform directory junctions, an
   await page.goto(entry("flow", { ...whole, settings: { forceGraph: { groupWrappers: "off" } } }));
   // Uniform directory size is physical, with the same perspective treatment as files. Read the actual rendered
   // radii under explicit perspective sizing so different depths do not disguise unequal directory geometry.
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   const resistance = page.getByRole("slider", { name: /Node Zoom Resistance/ });
   await resistance.press("Home");
   await expect(resistance).toHaveValue("0");
-  await page.getByText("Tuning", { exact: true }).click();
+  await closeTuning(page);
   const graph = page.locator("#graph-svg");
   await expect(graph).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const network = await renderedNodes(page);

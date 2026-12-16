@@ -9,6 +9,7 @@ import { spatialScope } from "../../packages/explorer/src/client/views/forceGrap
 import { allocatePictureUnits, bodyShape, DRAWN_FILES, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { linkCode, linkOf } from "./link-state";
+import { openTuning } from "./shell-nav";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -191,7 +192,7 @@ test("Off draws the Structure start's hubs as before, Skin wraps those at the fr
   expect([...off.nodes.keys()].sort()).toEqual([...expected.shown].sort());
   expect(off.bubbles).toEqual({});
   expect(off.wrapped).toEqual([]);
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   const choice = page.locator("#tuning-force-group-wrappers");
   await choice.selectOption("skin");
   // Skin wraps the top-level directories at the 1-hop frontier as bubbles.

@@ -6,6 +6,7 @@ import { REST_DWELL } from "../../packages/explorer/src/client/views/pointerRest
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { linkCode, linkOf } from "./link-state";
 import { choose } from "./search-bar";
+import { parkPointer } from "./shell-nav";
 import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, localMapStill, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
@@ -154,8 +155,8 @@ test.describe("Wire Answers", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText()), "and copied").toBe(selected);
     expect(await transformOf(page), "the map did not pan").toBe(before);
     expect(await answer(page), "the words stand, not pinned").toEqual(words);
-    // Off the panel and its wire, for the foot of the view: the words go.
-    await page.mouse.move(20, 780, { steps: 4 });
+    // Off the panel and its wire, for the top bar: the words go.
+    await parkPointer(page, 4);
     await expect.poll(() => answer(page)).toBeNull();
     expect(await faded(page)).toBe(0);
     await context.close();
@@ -172,7 +173,7 @@ test.describe("Wire Answers", () => {
     await page.waitForTimeout(REST_DWELL + 250);
     expect(await answer(page), "dismissed words stay away while the pointer stays on their wire").toBeNull();
     // Elsewhere, then back to rest on it: asked again, they are shown again.
-    await page.mouse.move(20, 780, { steps: 4 });
+    await parkPointer(page, 4);
     await page.mouse.move(wire.x, wire.y, { steps: 3 });
     await page.waitForTimeout(REST_DWELL + 150);
     expect(await answer(page)).toEqual(words);
@@ -226,7 +227,7 @@ test.describe("Wire Answers", () => {
       await expect(page.locator(`#map-container .node-card[data-id="${id}"]`)).toHaveClass(/card-highlighted/);
     }
 
-    await page.mouse.move(20, 780, { steps: 4 });
+    await parkPointer(page, 4);
     await expect.poll(() => answer(page)).toBeNull();
     expect(await faded(page)).toBe(0);
     await context.close();
@@ -243,7 +244,7 @@ test.describe("Wire Answers", () => {
     await page.mouse.up();
     expect((await answer(page))?.pinned, "pinned at once, without a rest").toBe(true);
     expect(await transformOf(page), "a press does not pan").toBe(before);
-    await page.mouse.move(20, 780, { steps: 4 });
+    await parkPointer(page, 4);
     await page.waitForTimeout(REST_DWELL + 150);
     expect((await answer(page))?.pinned, "the pointer's leaving keeps a pin").toBe(true);
     await expect(page.locator(".wire-answer .close")).toBeVisible();

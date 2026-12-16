@@ -8,6 +8,7 @@ import { PERSISTED_NAV_PREFIX } from "../../packages/explorer/src/client/persist
 import { copyFixture } from "../../scripts/oracle/fixture";
 import { linkOf } from "./link-state";
 import { SCANNER_HTML } from "./scanner-drop";
+import { expectPlace, goToWorldMap, openKnowledgeCenter, scanAction } from "./shell-nav";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 test.describe.configure({ mode: "default", timeout: 90_000 });
@@ -94,10 +95,10 @@ test("two workbenches and a read-only copy keep separate boards and share the sk
 
 test("standalone copies honour incoming places and leave the hosted navigation key alone", async ({ page }) => {
   await world(page, workbench);
-  await page.locator('.nav-item[data-view="sources"]').click();
+  await openKnowledgeCenter(page);
   await expect.poll(() => linkOf(page).place).toBe("sources");
   await page.goto(address(snapshot) + new URL(page.url()).search);
-  await expect(page.locator("#view-sources.active")).toBeVisible();
+  await expectPlace(page, "sources");
   // Navigation away flushes pending writes. A bare opening still starts on the board.
   await world(page, workbench);
   expect(await page.evaluate(prefix => Object.keys(localStorage).filter(key => key.startsWith(prefix)), PERSISTED_NAV_PREFIX)).toEqual([]);
@@ -130,7 +131,7 @@ test("an unfinished exclusion in PaymentService cannot remove the Gateway to Hub
 test("New Scan in one workbench keeps its list out of New Scan in another", async ({ page }) => {
   for (const file of [workbench, twin]) {
     await world(page, file);
-    await page.locator("#scanner-new-scan-btn").click();
+    await (await scanAction(page, "#scanner-new-scan-btn")).click();
     await choose(page, "PaymentService", true);
     if (file === workbench) await excludeConfig(page);
     else expect(await page.locator("#scanner-list").inputValue()).toBe("");
@@ -147,8 +148,8 @@ test("a revised scan keeps the board at the same address, a different board star
   await scan(page);
   await page.waitForFunction(() => window.__worldMap?.pieces().includes("Hub"));
   await page.evaluate(() => window.__worldMap!.move("Portal", 3, 6));
-  await page.locator('.nav-item[data-view="sources"]').click();
-  await page.locator('.nav-item[data-view="world"]').click();
+  await openKnowledgeCenter(page);
+  await goToWorldMap(page);
   expect((await state(page)).positions.Portal).toEqual([3, 6]);
   await world(page, file);
   expect.soft((await state(page)).positions.Portal, "the saved board after Add Folder").toEqual([2, 5]);

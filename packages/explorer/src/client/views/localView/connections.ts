@@ -35,7 +35,7 @@ import type { PathResult } from "./state";
 import { attendConnections, registerWireRoute, releaseConnections, syncWireFlowPulses } from "./symbol-highlight";
 import type { ColumnRole, LayoutExtents, LocalEdge } from "./types";
 import { setAnswer, type WireAnswer } from "./wire-answers";
-import { gatheredWidth, NODE_HUB, wireDescription } from "./wire-gathering";
+import { gatheredWidth, NODE_HUB, referencesOf, wireDescription } from "./wire-gathering";
 import { markStrokes } from "./wire-marks";
 import { runWords, wireNames, wireWords } from "./wire-words";
 
@@ -689,6 +689,10 @@ function drawWire(
   path.setAttribute("d", baseD);
   registerWireRoute(path, baseD);
   path.style.strokeOpacity = String(presence);
+  if (!extraClass) {
+    const count = referencesOf(edge);
+    path.style.strokeWidth = count > 1 ? gatheredWidth(count) + "px" : "";
+  }
   path.classList.toggle("doubling", doubling);
   if (pathWire) path.dataset.pathWire = "true";
   else delete path.dataset.pathWire;
@@ -725,7 +729,7 @@ function attendWire(layer: WireLayer, seen: Set<string>, wireKey: string, ends: 
       if (ends.consumerId) band.dataset.sourceId = ends.consumerId;
       band.dataset.fromY = String(Math.round(ends.from.y));
       band.dataset.toY = String(Math.round(ends.to.y));
-      setAnswer(band, answer);
+      setAnswer(band, answer, wire);
     }
   }
   if (marks !== "none") markWire(wire, marks);
@@ -966,7 +970,7 @@ function drawBranchWires(
   // A pair line's dress: its laces or its path marked gathered, as wide as its count, described by its two files;
   // a forward line's hit band carries its name instead of a native title.
   const dressLine = (edge: LocalEdge, role: string): void => {
-    dressGathered(layer.elements.get(JSON.stringify([edgeKey(edge), role])), linksOf(edge), wireDescription(edge, nameOf), role !== "gathered");
+    dressGathered(layer.elements.get(JSON.stringify([edgeKey(edge), role])), referencesOf(edge), wireDescription(edge, nameOf), role !== "gathered");
   };
   branches.subgraph.links.forEach(edge => {
     const measured = wireEnds(edge.targetId, edge.targetSymbol, edge.sourceId, edge.sourceSymbol);
@@ -1019,11 +1023,12 @@ function drawBranchWires(
   const byKey = runs.size ? new Map(branches.subgraph.links.map(edge => [edgeKey(edge), edge] as const)) : null;
   for (const [key, run] of runs) {
     if (run.members < 2) continue;
-    drawBundleRun(layer, seen, run.curve, run.lane, run.gradient, run.members, context.svgNamespace, state.tuning.bezier, key, run.presence);
     const members = byKey ? run.edges.flatMap(member => byKey.get(member) ?? []) : [];
     if (members.length) {
+      const words = runWords(members, nameOf);
+      drawBundleRun(layer, seen, run.curve, run.lane, run.gradient, run.members, words.references, context.svgNamespace, state.tuning.bezier, key, run.presence);
       attendWire(layer, seen, JSON.stringify([key, "bundle"]), { providerId: members[0].targetId, from: run.curve.from, to: run.lane.to },
-        { words: runWords(members, nameOf), carries: members, names }, "none", context.svgNamespace, "run-band", moving);
+        { words, carries: members, names }, "none", context.svgNamespace, "run-band", moving);
     }
   }
   markHubs(runtime.container, hubsEnding);
@@ -1456,7 +1461,7 @@ function writeStructureHoverWires(
     path.classList.toggle("structure-resting-wire", hoverId === null);
     path.setAttribute("d", routed.d);
     registerWireRoute(path, routed.d);
-    const count = edge.gathered ?? edge.referenceCount ?? 1;
+    const count = referencesOf(edge);
     path.style.strokeWidth = `${gatheredWidth(count).toFixed(2)}px`;
     path.style.strokeOpacity = String(Math.min(providerInfo.presence, consumerInfo.presence));
     path.dataset.references = String(count);
@@ -1756,6 +1761,7 @@ function drawBundleRun(
   lane: RoutePiece,
   gradientId: string,
   members: number,
+  references: number,
   svgNamespace: string,
   tuning: BezierTuning,
   slotKey: string,
@@ -1768,7 +1774,7 @@ function drawBundleRun(
   }, true);
   path.setAttribute("d", `M ${curve.from.x} ${curve.from.y} ${curveTo(curve.from, curve.to, tuning)} L ${lane.to.x} ${lane.to.y}`);
   path.setAttribute("stroke", `url(#${gradientId})`);
-  path.style.strokeWidth = `${(2.2 + 1.3 * Math.log(members)).toFixed(2)}px`;
+  path.style.strokeWidth = `${gatheredWidth(references).toFixed(2)}px`;
   path.style.strokeOpacity = String(presence);
   path.dataset.members = String(members);
 }

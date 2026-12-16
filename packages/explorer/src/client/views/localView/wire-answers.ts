@@ -42,12 +42,15 @@ import type { WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 
 import { CLOSE_ICON, FLOW_ICON, iconButton } from "../../panels/icon-button";
 import { referencePair } from "../../panels/reference-pair";
+import { referenceKey, referenceRowName } from "../../reference";
 import { NO_REST, onTheWay, restAt, restedOn, restsAt, type PointerRest } from "../pointerRest";
 import { panelBeside, type Avoid } from "../worldMap/layout";
 import type { FramePlace } from "./edge-signs";
 import { layoutEndAt, READS_ATTRIBUTE, type LayoutEnd } from "./reading-direction";
 import { clearSymbolHighlightDOM, lightConnections } from "./symbol-highlight";
 import type { LocalEdge, LocalViewOptions } from "./types";
+import { memberAt } from "./wire-gathering";
+import { remainderWidth, splitLane } from "./wire-peel";
 import { reachOf, wireAt, type Reach } from "./wire-reach";
 import { headText, listText, referencesText, sentence, subjectText, wireReferences, type WireWords } from "./wire-words";
 
@@ -69,10 +72,12 @@ const BEFORE_A_WIRE = ".node-card, .local-directory-closed, .local-directory-joi
 /** A wire's reach on the screen, in pixels (local.css, `.wire-band`), and what a wire's own width adds where it is wider. */
 const REACH_PX = 12, REACH_OVER_WIRE = 6;
 
+const strokes = new WeakMap<SVGElement, SVGElement>();
 const answers = new WeakMap<Element, WireAnswer>();
 
 /** Gives a wire's band its answer, and its spoken name the same sentence, written only when it changes. */
-export function setAnswer(band: SVGElement, answer: WireAnswer): void {
+export function setAnswer(band: SVGElement, answer: WireAnswer, stroke: SVGElement): void {
+  strokes.set(band, stroke);
   answers.set(band, answer);
   const name = sentence(answer.words);
   if (band.getAttribute("aria-label") !== name) band.setAttribute("aria-label", name);
@@ -111,6 +116,9 @@ export interface WireAnswersHost extends Pick<LocalViewOptions, "readingLinks" |
 /** The wires' answers on one 2D map: the panel, and the pointer, the press and the keyboard that ask for it. */
 export class WireAnswers {
   readonly panel: HTMLDivElement;
+  private lane: SVGPathElement | null = null;
+  private readonly remainders: SVGElement[] = [];
+  private chosen?: string;
   private rest: PointerRest = NO_REST;
   private restTimer = 0;
   private touched: SVGElement | null = null;
@@ -191,7 +199,10 @@ export class WireAnswers {
     if (moving && !shown.pinned && fresh !== document.activeElement) { this.close(); return; }
     if (fresh !== shown.band) shown.band = fresh;
     const answer = answerOf(fresh);
-    if (answer) this.write(answer, shown.pinned);
+    if (answer) {
+      this.write(answer, shown.pinned);
+      if (!moving && this.chosen) this.light(answer);
+    }
     this.place(shown.anchor);
   }
 
@@ -216,6 +227,8 @@ export class WireAnswers {
 
   /** Takes the words away and puts out the wire's light, if it is still the answers' own. */
   close(): void {
+    this.clearLane();
+    this.chosen = undefined;
     const leaving = this.shown;
     this.shown = null;
     this.panel.hidden = true;
@@ -239,7 +252,9 @@ export class WireAnswers {
 
   private light(answer: WireAnswer): void {
     const { container, overlay } = this.host;
-    lightConnections(container, overlay, answer.carries);
+    const selected = this.chosen && this.shown ? this.panel.querySelector("select") : undefined;
+    const edge = selected ? memberAt(answer.carries, selected.selectedIndex - 1) : undefined;
+    lightConnections(container, overlay, edge ? [edge] : answer.carries);
     container.classList.add(WIRE_LIT);
   }
 
@@ -323,15 +338,130 @@ export class WireAnswers {
     body.append(head, used);
   }
 
+  /** Dim only the strokes carrying this exact member. The original hit bands never move. */
+  private clearLane(): void {
+    this.lane?.remove();
+    this.lane = null;
+    for (const stroke of this.remainders) {
+      stroke.style.removeProperty("--remaining-width");
+      stroke.removeAttribute("data-remainder");
+    }
+    this.remainders.length = 0;
+  }
+
+  private separate(edge: LocalEdge, ordinal: number): void {
+    const { overlay, container } = this.host;
+    const affected: { wire: SVGElement; count: number }[] = [];
+    let member: SVGElement | undefined;
+    for (const band of overlay.querySelectorAll<SVGElement>(".wire-band")) {
+      const answer = answerOf(band);
+      if (!answer?.carries.includes(edge)) continue;
+      const wire = strokes.get(band);
+      if (!wire) continue;
+      affected.push({ wire, count: answer.words.references - 1 });
+      if (!band.classList.contains("run-band")) member = band;
+    }
+    const svg = member?.ownerSVGElement;
+    const matrix = svg?.getScreenCTM()?.inverse();
+    if (!svg || !member || !matrix || this.isMoving()) return;
+    const obstacles = [];
+    for (const card of container.querySelectorAll<HTMLElement>(".node-card, .local-directory-closed")) {
+      if (card.dataset.id === edge.sourceId || card.dataset.id === edge.targetId) continue;
+      const box = card.getBoundingClientRect();
+      const a = new DOMPoint(box.left, box.top).matrixTransform(matrix);
+      const b = new DOMPoint(box.right, box.bottom).matrixTransform(matrix);
+      obstacles.push({ left: Math.min(a.x, b.x) - 2, right: Math.max(a.x, b.x) + 2, top: a.y - 2, bottom: b.y + 2 });
+    }
+    const d = splitLane(member.getAttribute("d") ?? "", obstacles, Math.max(10, 6 / this.host.scale()));
+    if (!d) return;
+    for (const { wire, count } of affected) {
+      wire.dataset.remainder = String(count);
+      wire.style.setProperty("--remaining-width", remainderWidth(count));
+      this.remainders.push(wire);
+    }
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("class", "peeled-wire");
+    path.setAttribute("d", d);
+    path.setAttribute("stroke", strokes.get(member)?.getAttribute("stroke") ?? "currentColor");
+    path.setAttribute("aria-hidden", "true");
+    path.dataset.ordinal = String(ordinal);
+    svg.append(path);
+    this.lane = path;
+  }
+
+  /** A native picker keeps a large bundle to one Tab stop. A short list keeps its direct Follow actions. */
+  private choices(body: HTMLElement, answer: WireAnswer, pairs: readonly (readonly WireLine[])[],
+    graph: NonNullable<LocalViewOptions["readingLinks"]>): void {
+    const lines = pairs.flat(), keys = lines.map(referenceKey);
+    const bar = document.createElement("div");
+    bar.className = "wire-choices";
+    const list = document.createElement("select");
+    list.setAttribute("aria-label", "Separate a reference");
+    list.add(new Option(referencesText(lines.length), ""));
+    for (const [i, line] of lines.entries()) {
+      const end = (file: string, slug?: string) =>
+        [answer.names.get(file) ?? file, referenceRowName(graph, file, slug)].filter(Boolean).join(" · ");
+      const name = [end(line.from, line.fromSymbol) + " → " + end(line.to, line.toSymbol),
+        line.parameter ?? line.basis ?? line.kind, line.label].filter(Boolean).join(" · ");
+      list.add(new Option((i + 1) + ". " + name, String(i)));
+    }
+    const detail = document.createElement("div");
+    const status = document.createElement("div");
+    status.setAttribute("role", "status");
+    const button = (text: string, delta: number) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.textContent = text;
+      el.addEventListener("click", () => {
+        const index = list.selectedIndex - 1;
+        select(delta ? (index < 0 ? delta > 0 ? 0 : lines.length - 1 : (index + delta + lines.length) % lines.length) : -1);
+        if (!delta) list.focus({ preventScroll: true });
+      });
+      return el;
+    };
+    const gather = button("Gather", 0);
+    const select = (i: number) => {
+      this.clearLane();
+      list.selectedIndex = i + 1;
+      this.chosen = keys[i];
+      gather.disabled = i < 0;
+      detail.replaceChildren();
+      if (i < 0) {
+        status.textContent = "";
+        if (lines.length <= 8) {
+          for (const pair of pairs) detail.append(this.pair(pair, answer.names, graph, true));
+        } else this.summary(detail, answer.words);
+      } else {
+        const edge = memberAt(answer.carries, i)!;
+        this.separate(edge, i + 1);
+        status.textContent = (i + 1) + " / " + lines.length + " · " + referencesText(lines.length - 1) + " remaining";
+        detail.append(this.pair([lines[i]], answer.names, graph, true));
+      }
+      if (this.panel.contains(body)) this.light(answer);
+      if (this.panel.contains(body) && this.shown) this.place(this.shown.anchor);
+    };
+    list.addEventListener("change", () => select(list.selectedIndex - 1));
+    bar.append(list, button("Prev", -1), button("Next", 1), gather, status);
+    // Preserve direct keyboard traversal for the small diagrams.
+    if (lines.length <= 8) body.append(detail, bar);
+    else body.append(bar, detail);
+    select(this.chosen ? keys.indexOf(this.chosen) : -1);
+  }
+
   private write(answer: WireAnswer, pinned: boolean): void {
+    this.clearLane();
+    const focusIndex = [...this.panel.querySelectorAll("select, button")].findIndex(b => b === document.activeElement);
     const { words } = answer;
     const { readingLinks, referencesFor } = this.host;
     const pairs = readingLinks && referencesFor && (pinned || words.references === 1)
       ? wireReferences(answer.carries, referencesFor) : [];
     const count = pairs.reduce((sum, lines) => sum + lines.length, 0);
+    if (!pinned || count < 2 || count !== words.references) this.chosen = undefined;
     const body = document.createElement("div");
     body.className = "wire-answer-content";
-    if (readingLinks && count && (pinned || count === 1)) {
+    if (readingLinks && pinned && count > 1 && count === words.references) {
+      this.choices(body, answer, pairs, readingLinks);
+    } else if (readingLinks && count && (pinned || count === 1)) {
       if (count > 1) body.append(referencesText(count));
       for (const lines of pairs) body.append(this.pair(lines, answer.names, readingLinks, pinned));
     } else {
@@ -349,6 +479,7 @@ export class WireAnswers {
       this.panel.append(close);
       this.panel.setAttribute("role", "region");
       this.panel.setAttribute("aria-label", headText(words));
+      if (focusIndex >= 0) this.panel.querySelectorAll<HTMLElement>("select, button")[focusIndex]?.focus({ preventScroll: true });
     } else {
       this.panel.removeAttribute("role");
       this.panel.removeAttribute("aria-label");
@@ -500,7 +631,7 @@ export class WireAnswers {
     if (shown?.pinned) {
       // A pin's light outlives another hover's: once nothing else is lit, it is lit again.
       this.relight();
-      if (!rested || rested === shown.band) return;
+      if (this.chosen || !rested || rested === shown.band) return;
     }
     if (rested && rested !== shown?.band && rested !== this.dismissed && this.touchedAt) this.show(rested, this.anchorAt(this.touchedAt.x, this.touchedAt.y), false);
     else if (!rested && shown && !shown.pinned && shown.band !== document.activeElement && !this.keepsWords(at, target)) this.close();
@@ -585,7 +716,7 @@ export class WireAnswers {
     const side: LayoutEnd = band.dataset.walk === "start" ? "start" : "end";
     const cardId = side === "end" ? band.dataset.targetId : band.dataset.sourceId;
     if (event.key === "Tab" && !event.shiftKey && this.shown?.pinned) {
-      const first = this.panel.querySelector("button");
+      const first = this.panel.querySelector<HTMLElement>("select, button");
       if (first) { event.preventDefault(); first.focus({ preventScroll: true }); }
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -632,7 +763,12 @@ export class WireAnswers {
   private readonly escape = (event: KeyboardEvent): void => {
     if (event.key !== "Escape" || event.defaultPrevented || !this.shown?.pinned) return;
     event.preventDefault();
-    this.dismissPin();
+    const list = this.panel.querySelector("select");
+    if (this.chosen && list) {
+      list.selectedIndex = 0;
+      list.dispatchEvent(new Event("change"));
+      list.focus({ preventScroll: true });
+    } else this.dismissPin();
   };
 
   /** Dropping a pin by keyboard resumes the walk at the same wire, including from inside its panel. */

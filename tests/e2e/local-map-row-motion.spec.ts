@@ -19,7 +19,7 @@ for (const searching of [false, true]) {
     // order and move described rows across one another. Membrane alignment joins never change row order
     // (`membraneSimplicity: 0` avoids animating unrelated boundary joins at moveMs=1500).
     const search = searching
-      ? { searchStarts: 32, orderStarts: 0, searchLeastGain: 0, membraneSimplicity: 0 }
+      ? { searchStarts: 32, orderStarts: 0, orderSweeps: 0, searchLeastGain: 0, membraneSimplicity: 0 }
       : { orderStarts: 0, searchStarts: 0 };
     await page.addInitScript(({ key, version, search, subject }) => {
       localStorage.setItem(key, JSON.stringify({ version, tuning: { localMap: { arrival: "reading", ...search, moveMs: 1500 } } }));

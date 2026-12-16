@@ -118,7 +118,8 @@ export function placeSpatialLabels(
   obstacles: readonly LabelBox[],
   previous: ReadonlyMap<string, number>,
   bodies: readonly SpatialLabelBody[] = labels,
-  focus?: { hold: boolean; travel?: number; pixels: number }
+  focus?: { hold: boolean; travel?: number; pixels: number },
+  choices?: ReadonlySet<string>
 ): Map<string, PlacedLabel> {
   const placed = new Map<string, PlacedLabel>();
   const occupied = [...obstacles];
@@ -154,21 +155,22 @@ export function placeSpatialLabels(
     }
     const fitsViewport = (box: LabelBox): boolean =>
       box.x >= 8 && box.y >= 8 && box.x + width <= viewport.width - 8 && box.y + height <= viewport.height - 8;
-    const hitsBody = (box: LabelBox, ignoreLowerPriority: boolean): boolean => bodies.some(other => {
+    const choosing = choices?.has(label.id);
+    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "priority"): boolean => bodies.some(other => {
       if (other.id === label.id) return false;
-      if (ignoreLowerPriority && other.priority > label.priority) return false;
+      if (pass !== "all" && choosing && choices?.has(other.id)
+        && Math.hypot(other.x - label.x, other.y - label.y) + label.radius < other.radius) return false;
+      if (pass === "priority" && other.priority > label.priority && !choices?.has(other.id)) return false;
       const radius = other.clear ?? other.radius;
       if (radius <= 0) return false;
       const dx = Math.max(box.x, Math.min(other.x, box.x + width)) - other.x;
       const dy = Math.max(box.y, Math.min(other.y, box.y + height)) - other.y;
       return dx * dx + dy * dy < (radius + 2) ** 2;
     });
-    // Pass 1: seek a side that clears every visible body regardless of priority, so pinned/focused names never bury
-    // clickable directory shells or neighbour spheres beneath them when open space exists (2026-12-01).
-    // Pass 2: only when no side clears all bodies, fall back to the priority rule so an important label can still
-    // claim space over lower-priority bodies without covering an equal or more important body.
+    // Before covering a neighbour, let an enclosed name sit inside the other candidate's skin.
+    // Two shells that merely overlap keep their ordinary clearance.
     let chosen: PlacedLabel | null = null;
-    for (const ignoreLowerPriority of [false, true]) {
+    for (const pass of choosing ? ["all", "inner", "priority"] as const : ["all", "priority"] as const) {
       for (const side of sides) {
         const box = { ...candidates[side], width, height, side };
         if (!fitsViewport(box)) continue;
@@ -176,7 +178,7 @@ export function placeSpatialLabels(
         // A sphere crossing the subject in motion must not flip its name to the opposite side for a frame.
         // Background bodies may pass behind that one name. Resolve all clearances again when motion stops.
         const hold = focus?.hold === true && label.priority === 0 && side === remembered;
-        if (hitsBody(box, ignoreLowerPriority || hold)) continue;
+        if (hitsBody(box, hold ? "priority" : pass)) continue;
         chosen = box;
         break;
       }

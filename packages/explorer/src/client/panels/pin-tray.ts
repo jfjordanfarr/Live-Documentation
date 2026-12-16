@@ -9,6 +9,7 @@
 
 import type { ExplorerNodePayload } from "../../shared/types";
 import { setSeamedText } from "../dom";
+import { activeRootName, displayDirectoryName } from "../root-name";
 import { describeRetained, retainedItems, retainedKey, type RetainedItem, type RetainedState } from "../views/retained-state";
 import { CLOSE_ICON, DIRECTORY_ICON, FILE_ICON, iconButton, MORE_ICON } from "./icon-button";
 import type { ItemCommand } from "./item-menu";
@@ -29,6 +30,8 @@ export interface PinTrayOptions {
   onOpen?: () => void;
   /** An unpinned subject or discovered neighborhood can also be cleared. */
   canClear?: () => boolean;
+  /** Sanitized display basename for the scan root (defaults to active root basename or `"."`). */
+  rootName?: string;
 }
 
 /**
@@ -110,7 +113,8 @@ export function createPinTray(options: PinTrayOptions): {
     row.className = "pin-tray-row";
     row.dataset.retainedKey = retainedKey(item);
     const directory = item.kind === "directory";
-    const { name, context, description, symbol, path } = describeRetained(item, id => options.nodes.get(id)?.name, id => options.nodes.get(id)?.codeRelativePath ?? id);
+    const rootName = options.rootName || activeRootName();
+    const { name, context, description, symbol, path } = describeRetained(item, id => options.nodes.get(id)?.name, id => options.nodes.get(id)?.codeRelativePath ?? id, rootName);
     // What Ctrl+C copies on the row (copy/keyboard.ts): the thing kept, as the map copies it.
     if (directory) row.dataset.copyDirectory = path;
     else {
@@ -138,7 +142,7 @@ export function createPinTray(options: PinTrayOptions): {
     row.append(focus);
 
     if (directory) {
-      const bulk = iconButton(`Clear pins inside ${path || "Scan root"}`,
+      const bulk = iconButton(`Clear pins inside ${displayDirectoryName(path, rootName)}`,
         '<path d="M3 5h6l2 2h10v13H3ZM10 11l6 6m0-6-6 6"/>');
       bulk.className = "pin-tray-bulk";
       bulk.addEventListener("click", () => options.onClearDirectory(item.directory));

@@ -1,14 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { classifyReaderReason } from "../../packages/engine/src/live-docs/stops";
 import { linkCode } from "./link-state";
 
 /**
  * What a doc says its file's reader left unlinked, and why (2026-12-04): each reason in the run's own words with the
  * names it holds, written in the doc's `Left Unlinked` section, which the bundle carries on the file. The reader folds
- * each reason beneath the file's true lines, with how many names it holds, and opens it to the names; Knowledge Sources
- * counts the names by reason across the scan and opens each reason to its files and each file to its names. Every
- * expectation is computed again from `explorer-data.json`, so that a panel that showed other reasons or other counts
- * would fail. None of it is a line, so the map draws nothing for it.
+ * each reason beneath the file's true lines, with how many names it holds, and opens it to the names; the Knowledge
+ * Center counts the names among its reading stops (2026-12-16: eight closed stops, each reason folded into one by the
+ * engine's table) and opens a stop to its files and their names. Every count is computed again from
+ * `explorer-data.json`, so that a panel that showed other counts or other names would fail. None of it is a line, so
+ * the map draws nothing for it.
  */
 
 interface Group { reason: string; names: string[] }
@@ -38,26 +40,53 @@ test("the reader folds each reason its doc gives beneath the file's lines, with 
   await expect(rows.locator("a")).toHaveCount(0);
 });
 
-test("Knowledge Sources counts the names left unlinked by reason, and opens a reason to its files and a file to its names", async ({ page }) => {
+/**
+ * The stops that only a reader's reason feeds: a count there is exactly the names left unlinked for it. Unanswered also
+ * counts the references nothing answers, and what a leave-out list hid is counted and never named.
+ */
+const NAMES_ONLY = ["ambiguous", "runtime-value", "unresolved"] as const;
+/** The rows a stop shows before More is pressed. */
+const FIRST_PAGE = 40;
+
+test("the Knowledge Center counts the names left unlinked among its reading stops, and opens a stop to its files and their names", async ({ page }) => {
   const files = await filesOf(page);
-  const byReason = new Map<string, Array<[string, string[]]>>();
-  for (const [path, groups] of files) for (const group of groups) byReason.set(group.reason, [...(byReason.get(group.reason) ?? []), [path, group.names]]);
-  const count = (reason: string): number => byReason.get(reason)!.reduce((sum, [, names]) => sum + names.length, 0);
-  const reasons = [...byReason.keys()].sort((left, right) => count(right) - count(left) || (left < right ? -1 : left > right ? 1 : 0));
+  // Each reason in the run's own words folds into one of the eight stops; one the table does not know is Unresolved.
+  const byStop = new Map<string, Array<{ file: string; name: string }>>();
+  for (const [path, groups] of files) for (const group of groups) {
+    const stop = classifyReaderReason(group.reason) ?? "unresolved";
+    if (stop === "left-out") continue;
+    byStop.set(stop, [...(byStop.get(stop) ?? []), ...group.names.map(name => ({ file: path, name }))]);
+  }
+  expect(byStop.size, "this repository's readers left a name unlinked").toBeGreaterThan(0);
   await page.goto("/?view=sources");
   await page.waitForSelector("#sources-container h1", { timeout: 15_000 });
-  // A section of its own, after the walk's: the choice of where to walk from does not change it.
-  const heading = page.locator("[data-section='left-unlinked'] h2");
-  await expect(heading.locator(".sources-title")).toHaveText("Left unlinked");
-  await expect(heading.locator(".sources-count")).toHaveText(reasons.reduce((sum, reason) => sum + count(reason), 0).toLocaleString());
-  const groups = page.locator("[data-list='left-unlinked'] > details");
-  await expect(groups.locator("> summary .sources-group-name")).toHaveText(reasons);
-  const first = groups.first();
-  const holders = byReason.get(reasons[0])!.sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
-  await expect(first.locator("> summary .sources-count")).toHaveText(`${count(reasons[0]).toLocaleString()} name${count(reasons[0]) === 1 ? "" : "s"} in ${holders.length.toLocaleString()} file${holders.length === 1 ? "" : "s"}`);
-  await first.locator("> summary").click();
-  const listed = await first.locator("> details .sources-file").evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.nodeId));
-  expect(listed).toEqual(holders.map(([path]) => path));
-  await first.locator("> details > summary .sources-count").first().click();
-  await expect(first.locator("> details").first().locator("code")).toHaveText(holders[0][1]);
+  const stops = page.locator("[data-section='stops']");
+  await expect(stops.locator("h2 .sources-title")).toHaveText("Reading stops");
+  const chip = (stop: string) => stops.locator(`.sources-stop-chip[data-stop-reason="${stop}"]`);
+  const counted = async (stop: string): Promise<number> => Number((await chip(stop).locator(".sources-stop-count").innerText()).replace(/\D/gu, ""));
+  for (const [stop, names] of byStop) {
+    if ((NAMES_ONLY as readonly string[]).includes(stop)) expect(await counted(stop), `${stop}: the names left unlinked for it`).toBe(names.length);
+    else expect(await counted(stop), `${stop}: at least the names left unlinked for it`).toBeGreaterThanOrEqual(names.length);
+  }
+
+  // Folded at rest. A stop of names alone opens to each file and the name it left there, and to nothing else.
+  const stop = NAMES_ONLY.find(each => byStop.has(each));
+  expect(stop, "this repository has a stop that holds only names left unlinked").toBeDefined();
+  const expected = byStop.get(stop!)!;
+  await expect(stops.locator(".sources-stops-detail")).toHaveCount(0);
+  await chip(stop!).click();
+  await expect(chip(stop!)).toHaveAttribute("aria-pressed", "true");
+  const rows = stops.locator(`.sources-stops-detail[data-active-stop="${stop}"] .sources-stop-row`);
+  await expect(rows).toHaveCount(Math.min(expected.length, FIRST_PAGE));
+  const key = (row: { file: string; name: string }): string => JSON.stringify([row.file, row.name]);
+  const listed = (await rows.evaluateAll(items => items.map(item => ({
+    file: item.querySelector<HTMLElement>(".sources-file")?.dataset.nodeId ?? "", name: item.querySelector(".sources-stop-target")?.textContent ?? ""
+  })))).map(key);
+  if (expected.length <= FIRST_PAGE) expect(listed.sort()).toEqual(expected.map(key).sort());
+  else expect(listed.filter(row => !expected.map(key).includes(row)), "every row shown is a name the scan left unlinked for this stop").toEqual([]);
+  // Never a link: a name left unlinked goes nowhere.
+  await expect(rows.locator("a")).toHaveCount(0);
+  // The same chip folds it again.
+  await chip(stop!).click();
+  await expect(stops.locator(".sources-stops-detail")).toHaveCount(0);
 });

@@ -11,7 +11,7 @@
  */
 import type { LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { routeBetween, under, type PathEnd } from "@live-documentation/engine/live-docs/pathfind";
+import { routeBetween, under, type WalkEnd } from "@live-documentation/engine/live-docs/pathfind";
 
 import { layoutSettingsOf } from "../../../packages/explorer/src/client/layout-presets";
 import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../../packages/explorer/src/client/persistence/compressed-url-state";
@@ -19,9 +19,10 @@ import { getDefaultFilters, getDefaultTuning } from "../../../packages/explorer/
 import { encodeViewCode, extractCompressedFromInput } from "../../../packages/explorer/src/client/persistence/view-code";
 import type { DirectoryLayout, PathDestination, SpatialLayout } from "../../../packages/explorer/src/client/types";
 import type { StoredExpansionLevel } from "../../../packages/explorer/src/client/views/localView/unconnected-symbols";
+import { INTERNAL_SYMBOL } from "../../../packages/explorer/src/client/views/pin-state";
 import { retainedItems, retainedKey, type RetainedItem } from "../../../packages/explorer/src/client/views/retained-state";
 import { optionValue, UsageError } from "../cli";
-import { parseSymbolReference, resolveEnd, resolvePathEnd, symbolOf } from "../inspect/resolve";
+import { addressText, readThing, type Thing } from "../inspect/resolve";
 
 /** A Display switch's state as typed: `shown` or `hidden`. */
 type Shown = boolean;
@@ -269,7 +270,7 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
       const index = request.step - 1;
       const step = steps[index];
       if (!step) throw new UsageError(`This path has ${steps.length} steps. Give --step 1 through ${steps.length}.`);
-      pathStep = { index, nodeId: step.codePath, symbol: step.symbol };
+      pathStep = { index, nodeId: step.path, ...(step.row ? { symbol: step.row.name } : {}) };
     }
   }
 
@@ -310,59 +311,82 @@ export function snapshotOf(request: LinkRequest, graph: LiveDocGraph, workspaceR
   };
 }
 
-/** Keep directory members in scan order, as the map does, so ties start at the same file. */
-function pathEnd(item: RetainedItem | PathDestination, graph: LiveDocGraph): PathEnd {
-  if (item.kind === "directory") return { files: Object.keys(graph.files).filter(id => under(id, item.directory)) };
+/**
+ * A pin, an opened directory or a destination as an end of the engine's walk. Directory members keep scan order, as
+ * the map does, so ties start at the same file. A link holds a row by its heading until the link holds addresses: the
+ * row is the one of its file with exactly that heading.
+ */
+function pathEnd(item: RetainedItem | PathDestination, graph: LiveDocGraph): WalkEnd {
+  if (item.kind === "directory") return { kind: "folder", path: item.directory, files: Object.keys(graph.files).filter(id => under(id, item.directory)) };
   const { nodeId, symbol } = item.kind === "pin" ? item.pin : item;
-  return { codePath: nodeId, symbol: symbol === "*" ? undefined : symbol };
+  if (symbol === undefined || symbol === "*") return { kind: "file", path: nodeId };
+  const headed = graph.files[nodeId]?.symbols.filter(row => row.name === symbol) ?? [];
+  return { kind: "row", path: nodeId, ...(headed.length === 1 ? { row: headed[0] } : {}) };
 }
 
-/** A pin as typed: a file the docs hold, whole, or one of the symbols it exposes. */
+/** The part of a typed name that is its file or directory: what stands before its first `#`. */
+const pathPart = (typed: string): string => (typed.includes("#") ? typed.slice(0, typed.indexOf("#")) : typed);
+
+/**
+ * The heading a link holds a row by. Today's link stores a row's heading, not its address, so a row is linkable only
+ * while no other row of its file has the same heading; that limit is the link's, and goes when the link holds
+ * addresses.
+ */
+function headingOf(thing: Extract<Thing, { kind: "row" }>, graph: LiveDocGraph): string {
+  const heading = thing.row.name;
+  if (graph.files[thing.path].symbols.some(row => row !== thing.row && row.name === heading)) {
+    throw new UsageError(`${thing.path} has several rows headed ${heading}. Use the whole file.`);
+  }
+  return heading;
+}
+
+/** A pin as typed: a file the docs hold, whole, one of the symbols it exposes, or what none of its symbols names. */
 function pinOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): { nodeId: string; symbol: string } {
-  const reference = parseSymbolReference(typed);
-  const end = resolveEnd(reference.path, workspaceRoot, config, graph);
-  if (!end) {
-    throw notHeld(reference.path);
+  const thing = readThing(typed, workspaceRoot, config, graph);
+  if (!thing) {
+    throw notHeld(pathPart(typed));
   }
-  if (end.directory !== undefined) {
-    throw new UsageError(`${reference.path} is a directory: open it with --open ${reference.path}${reference.symbol === undefined ? "" : ", or pin a file of it"}.`);
+  if (thing.kind === "folder") {
+    throw new UsageError(`${typed} is a directory: open it with --open ${typed}.`);
   }
-  const nodeId = end.label;
-  return { nodeId, symbol: reference.symbol === undefined ? "*" : symbolOf(nodeId, reference.symbol, graph) };
+  if (thing.kind === "internals") return { nodeId: thing.path, symbol: INTERNAL_SYMBOL };
+  return { nodeId: thing.path, symbol: thing.kind === "row" ? headingOf(thing, graph) : "*" };
 }
 
 /** An opened directory as typed: one the docs hold a file under, the scan root as `.`. */
 function directoryOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): string {
-  const end = resolveEnd(typed, workspaceRoot, config, graph);
-  if (!end) {
+  const thing = readThing(typed, workspaceRoot, config, graph);
+  if (!thing) {
     throw notHeld(typed);
   }
-  if (end.directory === undefined) {
+  if (thing.kind !== "folder") {
     throw new UsageError(`${typed} is a file: pin it with --pin ${typed}.`);
   }
-  return end.directory;
+  return thing.path;
 }
 
 /** A file the scan holds, for a subject or a choice about its rows. */
 function fileOf(flag: string, typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): string {
-  const reference = parseSymbolReference(typed);
-  const end = resolveEnd(reference.path, workspaceRoot, config, graph);
-  if (!end) {
-    throw notHeld(reference.path);
+  const thing = readThing(typed, workspaceRoot, config, graph);
+  if (!thing) {
+    throw notHeld(pathPart(typed));
   }
-  if (end.directory !== undefined || reference.symbol !== undefined) {
+  if (thing.kind !== "file") {
     if (flag === "--show-symbols") throw new UsageError("--show-symbols names a file. Use its path without a symbol.");
-    throw new UsageError(`--subject names a file; ${end.directory !== undefined ? `open the directory with --open ${reference.path}` : `pin the symbol with --pin ${typed}`}.`);
+    throw new UsageError(`--subject names a file; ${thing.kind === "folder" ? `open the directory with --open ${pathPart(typed)}` : `pin the symbol with --pin ${typed}`}.`);
   }
-  return end.label;
+  return thing.path;
 }
 
 /** The destination as typed: a file, a symbol of a file, or a directory. */
 function destinationOf(typed: string, graph: LiveDocGraph, workspaceRoot: string, config: LiveDocumentationConfig): PathDestination {
-  const end = resolvePathEnd(typed, workspaceRoot, config, graph);
-  if (!end) throw notHeld(parseSymbolReference(typed).path);
-  if (end.directory !== undefined) return { kind: "directory", directory: end.directory };
-  return end.symbol === undefined ? { kind: "file", nodeId: end.label } : { kind: "file", nodeId: end.label, symbol: end.symbol };
+  const thing = readThing(typed, workspaceRoot, config, graph);
+  if (!thing) throw notHeld(pathPart(typed));
+  if (thing.kind === "folder") return { kind: "directory", directory: thing.path };
+  if (thing.kind === "internals") {
+    throw new UsageError(`--to takes a file, a directory or a symbol, and ${addressText(thing)} is what a file does that none of its symbols names. Give the file, ${thing.path}.`);
+  }
+  return thing.kind === "row" ? { kind: "file", nodeId: thing.path, symbol: headingOf(thing, graph) } : { kind: "file", nodeId: thing.path };
 }
 
 /** The refusal of a name the docs hold nothing at, file or directory. */

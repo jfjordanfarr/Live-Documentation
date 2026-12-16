@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 import { describeFaults, outlines, overlapsAmong, textBoxes, textOverShapes, truncations, type TextBox } from "./design-audit";
 import { boardAddress, linkOf } from "./link-state";
+import { expectSubject, setDisplay } from "./shell-nav";
 import { LOCAL_MAP, localMapStill } from "./still-picture";
 
 
@@ -460,7 +461,7 @@ test.describe("The estate on the World Map", () => {
     await page.locator('#view-world .world-evidence a[data-open="hub"]').click();
     await expect(page.locator("#view-map.active")).toBeVisible();
     await expect(page.locator('#view-map .local-directory-label[data-directory="Hub"]')).toHaveCount(1);
-    await expect(page.locator("#context-name")).toHaveText("Hub");
+    await expectSubject(page, "Hub");
 
     const snapshot = linkOf(page);
     expect(snapshot.place).toBe("map");
@@ -701,7 +702,7 @@ test.describe("The estate on the World Map", () => {
     expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "road", id: roadId });
   });
 
-  test("2D Local Map sidebar stats line shows honest filtered counts when Display filters are unchecked and stays clean when all are checked", async ({ page }) => {
+  test("the 2D Local Map's line of counts shows honest filtered counts when Display filters are unchecked and stays clean when all are checked", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/?view=local&mode=2d&dir=packages/explorer/src/client");
     await page.locator("#map-container .branch-mode").waitFor({ timeout: 30_000 });
@@ -712,22 +713,22 @@ test.describe("The estate on the World Map", () => {
     await expect(stats).not.toContainText("shown");
 
     // Unchecking Show Code displays "· X of Y files shown" matching 3D phrasing.
-    await page.locator("#filter-toggle-code").uncheck();
+    await setDisplay(page, "code", false);
     await expect(stats).toHaveText(/· [\d,]+ of [\d,]+ files shown$/u);
 
     // Unchecking all file kinds except Show Docs displays "· X of Y documents shown" matching 3D docs-only mode.
-    await page.locator("#filter-toggle-tests").uncheck();
-    await page.locator("#filter-toggle-assets").uncheck();
-    await page.locator("#filter-toggle-unsupported").uncheck();
+    await setDisplay(page, "tests", false);
+    await setDisplay(page, "assets", false);
+    await setDisplay(page, "unsupported", false);
     await expect(stats).toHaveText(/· [1-9][\d,]* of [1-9][\d,]* documents? shown$/u);
 
     // Unchecking Show Docs too (all 5 off) shows "· 0 of Y files shown".
-    await page.locator("#filter-toggle-docs").uncheck();
+    await setDisplay(page, "docs", false);
     await expect(stats).toHaveText(/· 0 of [\d,]+ files shown$/u);
 
     // Re-checking all 5 restores the clean default footer.
-    for (const id of ["code", "tests", "assets", "docs", "unsupported"]) {
-      await page.locator(`#filter-toggle-${id}`).check();
+    for (const kind of ["code", "tests", "assets", "docs", "unsupported"] as const) {
+      await setDisplay(page, kind, true);
     }
     await expect(stats).not.toContainText("shown");
   });

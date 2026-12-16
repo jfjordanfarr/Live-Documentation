@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { AA_NON_TEXT, AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { pathLink } from "./link-state";
+import { openKey } from "./shell-nav";
 
 /**
  * The page's frame as a person meets it without a mouse or without sight (the design system's audit, 2026-11-18): the
@@ -38,12 +39,13 @@ async function tone(page: Page, selector: string, pseudo?: string): Promise<{ co
 
 const ratioOf = (read: { colour: string; layers: string[] }): number => contrastRatio(parseColour(read.colour), backdrop(read.layers));
 
-test("the words the sidebar and the search draw stand at 4.5 to 1, and the clear's glyph at 3 to 1", async ({ page }) => {
+test("the words the key and the search draw stand at 4.5 to 1, and the clear's glyph at 3 to 1", async ({ page }) => {
   await page.goto(pathLink("/", DEPENDENT, DEPENDENCY));
   await started(page);
   await expect(page.locator("#search-destination-clear")).toBeVisible();
+  await openKey(page);
   const ratios: Record<string, number> = {
-    "a sidebar section's label": ratioOf(await tone(page, "#sidebar .section-label")),
+    "a section's label in the key": ratioOf(await tone(page, "#frame-key .section-label")),
     "the destination's placeholder": ratioOf(await tone(page, "#search-destination", "::placeholder")),
     "the clear's glyph": ratioOf(await tone(page, "#search-destination-clear"))
   };
@@ -95,8 +97,8 @@ test("the page has its landmarks, and a skip link that appears on focus and take
   await page.goto("/");
   await started(page);
   await expect(page.getByRole("main")).toHaveCount(1);
-  const views = page.getByRole("navigation", { name: "Views", exact: true });
-  await expect(views.getByRole("button", { name: "Local Map" })).toBeVisible();
+  const places = page.getByRole("navigation", { name: "Places", exact: true });
+  await expect(places.locator("#knowledge-center-btn")).toBeVisible();
   const skip = page.getByRole("link", { name: "Skip to the map", exact: true });
   await expect(skip).not.toBeInViewport();
   await page.keyboard.press("Tab");
@@ -157,23 +159,10 @@ test("the shortcut's hint names the platform's key, and the field says its short
   await expect(page.locator("#search-subject")).toBeFocused();
 });
 
-test("the sidebar's loading line ends in an ellipsis, the character the product uses elsewhere", async ({ page }) => {
+test("the top bar's loading line ends in an ellipsis, the character the product uses elsewhere", async ({ page }) => {
   await page.route("**/static/index.js", route => route.abort());
   await page.goto("/");
   await expect(page.locator("#stats-line")).toHaveText("Loading…");
-});
-
-test("the sidebar's toggle says what a press does by its name alone, with no state beside it", async ({ page }) => {
-  await page.goto("/");
-  await started(page);
-  // Its glyph shows the press's direction, so its name changes with it, as Play's does; an aria-expanded beside the
-  // changing name had a screen reader say "Open navigation, collapsed".
-  const toggle = page.locator("#sidebar-toggle");
-  await expect(toggle).toHaveAttribute("aria-label", "Collapse navigation");
-  expect(await toggle.getAttribute("aria-expanded"), "no state beside the name").toBeNull();
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-label", "Open navigation");
-  expect(await toggle.getAttribute("aria-expanded"), "no state beside the name").toBeNull();
 });
 
 test("Ctrl+K reaches the search with Caps Lock on, where the key arrives as a capital", async ({ page }) => {

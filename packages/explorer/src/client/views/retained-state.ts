@@ -195,7 +195,7 @@ export function newestRetained(state: RetainedState): RetainedItem | null {
 
 /** The words for a retained item, shared by the tray and the search bar. */
 export interface RetainedWords {
-  /** The name shown: the symbol when one is pinned, else the file or directory name; the scan root is "Scan root". */
+  /** The name shown: the symbol when one is pinned, else the file or directory name; the root uses its display name. */
   name: string;
   /** Where it stands: the file's path, or the directory's, or "Directory" for the scan root. */
   context: string;
@@ -208,12 +208,12 @@ export interface RetainedWords {
 }
 
 /** The words for an item; `nameOf` gives a file's name from its id. */
-export function describeRetained(item: RetainedItem, nameOf: (nodeId: string) => string | undefined, pathOf: (nodeId: string) => string = id => id): RetainedWords {
+export function describeRetained(item: RetainedItem, nameOf: (nodeId: string) => string | undefined, pathOf: (nodeId: string) => string = id => id, rootName = "."): RetainedWords {
   const directory = item.kind === "directory";
   const path = directory ? item.directory : pathOf(item.pin.nodeId);
-  const name = directory ? path.split("/").pop() || "Scan root" : nameOf(item.pin.nodeId) ?? item.pin.nodeId;
+  const name = directory ? path.split("/").pop() || rootName : nameOf(item.pin.nodeId) ?? item.pin.nodeId;
   const symbol = !directory && item.pin.symbol !== "*"
     ? item.pin.symbol === "__internals__" ? "Internals" : item.pin.symbol : null;
-  const description = directory ? `directory ${path || "Scan root"}` : symbol ? `${symbol} in ${path}` : path;
+  const description = directory ? `directory ${path || rootName}` : symbol ? `${symbol} in ${path}` : path;
   return { name: symbol ?? name, context: path || "Directory", description, symbol, path };
 }

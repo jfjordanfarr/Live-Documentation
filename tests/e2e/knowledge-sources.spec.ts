@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { linkOf } from "./link-state";
+import { crumbNames } from "./shell-nav";
 
 /**
  * The Knowledge Sources panel says what the graph index says, and no more
@@ -159,13 +160,14 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
 
     const used = page.locator('[data-section="use"] ol').first().locator("li").first();
     await expect(used.locator(".sources-file")).toHaveText(expected.mostUsed.codePath.slice(expected.mostUsed.codePath.lastIndexOf("/") + 1));
-    await expect(used.locator(".sources-count")).toHaveText(`used by ${expected.mostUsed.inbound.length.toLocaleString()} files, ${expected.mostUsedSymbolsNamed} of ${expected.mostUsed.symbols.length} symbol${expected.mostUsed.symbols.length === 1 ? "" : "s"}`);
+    const userCount = expected.mostUsed.inbound.length;
+    await expect(used.locator(".sources-count")).toHaveText(`${userCount.toLocaleString()} user${userCount === 1 ? "" : "s"} · ${expected.mostUsedSymbolsNamed}/${expected.mostUsed.symbols.length}`);
 
-    // The entry points: their number, and the status line that says what they reach.
+    // The entry points: their number, and the terse status line that says what they reach.
     const section = page.locator('[data-section="entries"]');
     await expect(section.locator("h2 .sources-count")).toHaveText(expected.entries.length.toLocaleString());
     const others = expected.files.length - expected.entries.length;
-    await expect(section.locator(".sources-reach-status")).toHaveText(`${expected.entries.length.toLocaleString()} entry points reach ${expected.reached.size.toLocaleString()} of the other ${others.toLocaleString()} files.`);
+    await expect(section.locator(".sources-reach-status")).toHaveText(`${expected.entries.length.toLocaleString()} entry point${expected.entries.length === 1 ? "" : "s"} → ${expected.reached.size.toLocaleString()} / ${others.toLocaleString()}`);
 
     // Every group by reason lists the index's files with that reason, the sample programs' under their root.
     for (const [reason, group] of [["program", "Programs"], ["command", "Commands"], ["module", "Modules"], ["opening", "Openings served"], ["tooling", "Tooling inputs"], ["declared", "Declared"]] as const) {
@@ -188,50 +190,59 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
           await expect(fold).toHaveCount(0);
           continue;
         }
-        await expect(fold.locator("> summary .sources-count")).toHaveText(`${sample.length.toLocaleString()} sample entr${sample.length === 1 ? "y" : "ies"}`);
+        await expect(fold.locator("> summary .sources-count")).toHaveText(sample.length.toLocaleString());
       }
     }
     const tests = expected.entries.filter(file => file.archetype === "test");
     if (tests.length > 0) await expect(section.locator('details[data-reason="test"] > summary .sources-count')).toHaveText(tests.length.toLocaleString());
 
-    // What nothing reaches, by archetype, every one a button; what no reader handles, apart; and what only a test reaches.
+    // What nothing reaches, by archetype, every one a button; what only a test reaches; and unified Reading stops.
     const unreachable = page.locator('[data-section="unreachable"]');
     await expect(unreachable.locator("h2 .sources-count")).toHaveText(expected.unreachable.length.toLocaleString());
     const groups = unreachable.locator('[data-list="unreachable"] details.sources-group[data-archetype]');
     let listed = 0;
     for (const group of await groups.all()) listed += await group.locator(".sources-file").count();
     expect(listed).toBe(expected.unreachable.length);
-    const heading = unreachable.locator("h3", { hasText: "Unsupported" });
-    await expect(heading.locator(".sources-count")).toHaveText(expected.unsupported.length.toLocaleString());
-    const unsupportedListed = await unreachable.locator('[data-list="unsupported"] .sources-file').evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.nodeId));
-    expect(unsupportedListed.sort()).toEqual(expected.unsupported.map(file => file.codePath).sort());
-    const partlyRead = unreachable.locator("h3", { hasText: "Partly read" });
-    await expect(partlyRead.locator(".sources-count")).toHaveText(expected.partlyRead.length.toLocaleString());
-    const partlyListed = unreachable.locator('[data-list="partly-read"] li');
-    await expect(partlyListed.locator(".sources-file")).toHaveCount(expected.partlyRead.length);
-    expect(await partlyListed.locator(".sources-file").evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.nodeId))).toEqual(expected.partlyRead.map(file => file.codePath));
-    await expect(partlyListed.locator("[data-unread-lines]")).toHaveText(expected.partlyRead.map(file => `lines ${linesWords(file)}`));
-    // A file its reader read none of is listed apart, under "Not read", and the heading is drawn only when there is one.
-    const notReadListed = unreachable.locator('[data-list="not-read"] li');
-    await expect(notReadListed.locator(".sources-file")).toHaveCount(expected.notRead.length);
-    await expect(unreachable.locator("h3", { hasText: /^Not read/u })).toHaveCount(expected.notRead.length > 0 ? 1 : 0);
-    if (expected.notRead.length > 0) await expect(notReadListed.locator("[data-unread-lines]")).toHaveText(expected.notRead.map(file => `lines ${linesWords(file)}`));
-    await expect(unreachable.locator("h3", { hasText: "Reached only from tests" }).locator(".sources-count")).toHaveText(expected.testsOnly.length.toLocaleString());
+    await expect(unreachable.locator("h3", { hasText: "Tests only" }).locator(".sources-count")).toHaveText(expected.testsOnly.length.toLocaleString());
     const testsOnlyListed = await unreachable.locator('[data-list="tests-only"] .sources-file').evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.nodeId));
     expect(testsOnlyListed.sort()).toEqual(expected.testsOnly.map(file => file.codePath).sort());
 
-    // The disconnected groups: how many, the status line, each group by its seed as a link to the Local Map in 3D, and the lone files folded.
+    // Unified Reading stops section: Unsupported & Not read (partly/whole) across the entire scan, reachable via ≤2-word chips.
+    const stops = page.locator('[data-section="stops"]');
+    await expect(stops).toBeVisible();
+    const allUnsupported = expected.files.filter(unsupported);
+    if (allUnsupported.length > 0) {
+      const unsupportedChip = stops.locator('.sources-stop-chip[data-stop-reason="unsupported"]');
+      await expect(unsupportedChip.locator(".sources-stop-count")).toHaveText(allUnsupported.length.toLocaleString());
+      await unsupportedChip.click();
+      const unsupportedListed = await stops.locator('.sources-stops-detail[data-active-stop="unsupported"] .sources-file').evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.nodeId));
+      expect(unsupportedListed.sort()).toEqual(allUnsupported.map(file => file.codePath).sort());
+    }
+    const allPartlyRead = expected.files.filter(partly);
+    const allNotRead = expected.files.filter(notRead);
+    const totalNotRead = allPartlyRead.length + allNotRead.length;
+    if (totalNotRead > 0) {
+      const notReadChip = stops.locator('.sources-stop-chip[data-stop-reason="not-read"]');
+      await expect(notReadChip.locator(".sources-stop-count")).toHaveText(totalNotRead.toLocaleString());
+      await notReadChip.click();
+      const notReadRows = stops.locator('[data-list="stop-not-read"] li');
+      await expect(notReadRows.locator(".sources-file")).toHaveCount(totalNotRead);
+      const expectedNotReadPaths = [...allPartlyRead, ...allNotRead].map(file => file.codePath).sort();
+      expect((await notReadRows.locator(".sources-file").evaluateAll(buttons => buttons.map(button => (button as HTMLElement).dataset.nodeId))).sort()).toEqual(expectedNotReadPaths);
+    }
+
+    // The disconnected groups: how many, the status line, each group by its seed as a door to the Local Map in 3D, and the lone files folded.
     const groupsSection = page.locator('[data-section="groups"]');
     const { groups: islands, alone } = expected.groups;
     const plural = (count: number, noun: string): string => `${count.toLocaleString()} ${noun}${count === 1 ? "" : "s"}`;
     await expect(groupsSection.locator("h2 .sources-title")).toHaveText("Groups");
     await expect(groupsSection.locator("h2 .sources-count")).toHaveText(islands.length.toLocaleString());
-    await expect(groupsSection.locator(".sources-status")).toHaveText(`${plural(expected.files.length - alone.length, "file")} in ${plural(islands.length, "group")}; ${plural(alone.length, "file")} alone.`);
+    await expect(groupsSection.locator(".sources-status")).toHaveText(`${plural(expected.files.length - alone.length, "file")} · ${plural(islands.length, "group")} · ${alone.length.toLocaleString()} alone`);
     const seeds = await groupsSection.locator('[data-list="groups"] .sources-seed').evaluateAll(links => links.map(link => link.textContent));
     expect(seeds).toEqual(islands.map(group => group.seed));
     await expect(groupsSection.locator('[data-list="groups"] > li > .sources-count')).toHaveText(islands.map(group => plural(group.size, "file")));
     if (islands.length > 0) {
-      await expect(groupsSection.locator(".sources-seed").first()).toHaveAttribute("href", `?view=local&mode=3d&node=${encodeURIComponent(islands[0].seed)}`);
+      await expect(groupsSection.locator(".sources-seed").first()).toHaveAttribute("data-visit", `?view=local&mode=3d&node=${encodeURIComponent(islands[0].seed)}`);
     }
     const lone = groupsSection.locator('details[data-list="alone"]');
     if (alone.length === 0) {
@@ -248,7 +259,7 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     const firstPath = await first.getAttribute("data-node-id");
     const beforeInspection = linkOf(page);
     expect(beforeInspection.place).toBe("sources");
-    const contextBefore = await page.locator("#context-name").innerText();
+    const placesBefore = await crumbNames(page);
     await first.click();
     await expect(page.locator("#detail-panel")).toHaveAttribute("aria-hidden", "false");
     await expect(page.locator("#detail-body .path-value")).toHaveText(firstPath!);
@@ -256,7 +267,7 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     expect(linkOf(page).place).toBe("sources");
     expect(linkOf(page).subject).toBe(beforeInspection.subject);
     expect(linkOf(page).pins).toEqual(beforeInspection.pins);
-    await expect(page.locator("#context-name")).toHaveText(contextBefore);
+    expect(await crumbNames(page), "the places in the top bar stay as they were").toEqual(placesBefore);
     await expect(page.locator("#sources-container h1")).toBeVisible();
 
     // The words keep apart, with groups open.
@@ -271,7 +282,7 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     await expect(page.locator("#detail-body .unread-lines-row")).toHaveCount((readWhole.unreadLines?.length ?? 0) > 0 ? 1 : 0);
     if (expected.partlyRead.length > 0) {
       const partlyFile = expected.partlyRead[0];
-      await unreachable.locator(`[data-list="partly-read"] .sources-file[data-node-id="${partlyFile.codePath}"]`).click();
+      await stops.locator(`[data-list="stop-not-read"] .sources-file[data-node-id="${partlyFile.codePath}"]`).click();
       await expect(page.locator("#detail-body .path-value")).toHaveText(partlyFile.codePath);
       await expect(page.locator("#detail-body .archetype-label")).toHaveText("unsupported");
       await expect(page.locator("#detail-body .unread-lines-row .path-label")).toHaveText("Unread lines:");
@@ -285,9 +296,6 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     // A file with something beyond it that is not itself an entry.
     const chosen = expected.files.find(file => file.outbound.length > 0 && file.entries.length === 0 && file.archetype !== "test" && !expected.underSample(file.codePath))!;
     const reached = reachedFrom(expected.byPath, [chosen.codePath]);
-    const unsupportedFromChosen = expected.files.filter(file => file.codePath !== chosen.codePath && !reached.has(file.codePath) && unsupported(file)).length;
-    const partlyFromChosen = expected.files.filter(file => file.codePath !== chosen.codePath && !reached.has(file.codePath) && partly(file)).length;
-    const notReadFromChosen = expected.files.filter(file => file.codePath !== chosen.codePath && !reached.has(file.codePath) && notRead(file)).length;
     const unreachableFromChosen = expected.files.filter(file => file.codePath !== chosen.codePath && !reached.has(file.codePath) && !unsupported(file) && !partly(file) && !notRead(file) && !isDocument(file)).length;
     await open(page, base);
 
@@ -296,21 +304,19 @@ for (const [label, base] of [["this repository", "/"], ["the estate sample", "/s
     await page.locator(`#sources-reach-results .search-row--file:has(.search-row-context:text-is("${chosen.codePath}"))`).first().click();
 
     const section = page.locator('[data-section="entries"]');
-    await expect(section.locator(".sources-reach-status")).toHaveText(`${chosen.codePath} reaches ${reached.size.toLocaleString()} of the other ${(expected.files.length - 1).toLocaleString()} files.`);
+    await expect(section.locator(".sources-reach-status")).toHaveText(`${chosen.codePath} → ${reached.size.toLocaleString()} / ${(expected.files.length - 1).toLocaleString()}`);
     await expect(field).toHaveValue(chosen.codePath);
     await expect(section.locator(".sources-declare-line")).toHaveText(`"entryPoints": ["${chosen.codePath}"]`);
     await expect(section.locator("details[data-reason]")).toHaveCount(0);
     const unreachable = page.locator('[data-section="unreachable"]');
-    await expect(unreachable.locator("h2 .sources-title")).toHaveText(`Unreachable from ${chosen.codePath}`);
+    await expect(unreachable.locator("h2 .sources-title")).toHaveText(`Unreachable · ${chosen.codePath}`);
     await expect(unreachable.locator("h2 .sources-count")).toHaveText(unreachableFromChosen.toLocaleString());
-    await expect(unreachable.locator("h3 .sources-title")).toHaveText(["Unsupported", "Partly read", ...(notReadFromChosen > 0 ? ["Not read"] : [])]);
-    await expect(unreachable.locator("h3 .sources-count")).toHaveText([unsupportedFromChosen.toLocaleString(), partlyFromChosen.toLocaleString(), ...(notReadFromChosen > 0 ? [notReadFromChosen.toLocaleString()] : [])]);
 
     // The choice rides the address: a reload shows the same walk.
     await page.reload();
     await page.waitForSelector("#sources-container h1", { timeout: 15_000 });
     await expect(page.locator("#sources-reach-from")).toHaveValue(chosen.codePath);
-    await expect(page.locator('[data-section="entries"] .sources-reach-status')).toHaveText(new RegExp(`^${chosen.codePath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} reaches `));
+    await expect(page.locator('[data-section="entries"] .sources-reach-status')).toHaveText(new RegExp(`^${chosen.codePath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} → `));
 
     // The export carries the walk as the CLI prints it.
     const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#download-facts-btn").click()]);

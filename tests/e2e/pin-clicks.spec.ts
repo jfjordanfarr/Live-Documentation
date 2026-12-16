@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { codeIn, inDialog, linkOf, readLink, rowAddress } from "./link-state";
+import { expectSubject, openKnowledgeCenter, subjectPath } from "./shell-nav";
 import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
 
 /**
@@ -31,7 +32,7 @@ const pins = (page: Page): string[] => {
   const code = codeIn(page.url());
   return code ? readLink(code).pins : [];
 };
-const subject = (page: Page): Promise<string | null> => page.locator("#context-name").textContent();
+const subject = (page: Page): Promise<string | null> => subjectPath(page);
 const card = (page: Page, id: string) => page.locator(`#map-container .node-card[data-id="${id}"]`);
 /** A symbol's row, which carries its fold and mute; it lays out its parts in the card's grid and has no box of its own. */
 const symbolRow = (page: Page, id: string, symbol: string) => card(page, id).locator(`.symbol-row[data-symbol="${symbol}"]`);
@@ -170,7 +171,7 @@ for (const gesture of [
     await expect(page.locator("#map-container .node-card.local-focus"), "a pin, reading or inspection must not move the subject").toHaveAttribute("data-id", GATEWAY_CLIENT);
     expect(pins(page), "neither click pins its source or target").toEqual([]);
     await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
-    await expect(page.locator("#context-name"), "context continues to name the map subject").toHaveText(GATEWAY_CLIENT);
+    await expectSubject(page, GATEWAY_CLIENT, "the top bar continues to name the map subject");
     if (gesture.inspectsType) {
       await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
       await expect(page.locator("#detail-title")).toHaveText("PaymentResultModel.cs");
@@ -186,7 +187,7 @@ for (const gesture of [
 
 test("from Knowledge Center, one symbol of a far file is one pin in five clicks", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
+  await openKnowledgeCenter(page);
   const listed = page.locator("#view-sources").getByText("branches.ts", { exact: true }).first();
   // The panel folds its groups; each closed one above the file is clicked open
   await listed.evaluate(element => {

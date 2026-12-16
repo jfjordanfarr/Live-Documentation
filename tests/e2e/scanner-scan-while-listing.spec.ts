@@ -5,6 +5,7 @@ import { textOf } from "@live-documentation/stored-form";
 
 import { dropFolder, openSlowed, SCANNER_HTML } from "./scanner-drop";
 import { makeScaleShapedSample } from "./scanner-sample";
+import { openKnowledgeCenter } from "./shell-nav";
 
 /**
  * Scan pressed while the dropped folder is still being listed. Found 2026-12-03 by walking the page: with lines in a
@@ -37,7 +38,7 @@ async function whatWasLeftOut(page: Page): Promise<{ record: string[]; row: stri
   expect(facts.ok).toBe(true);
   const record = (facts.ok ? facts.value : "").split("\n").filter((line) => line.includes('"left-out"'));
   await page.waitForFunction(() => !!document.querySelector("#map-container .local-placed, #map-container .empty-hint"), undefined, { timeout: 60_000 });
-  await page.locator('.nav-item[data-view="sources"]').click();
+  await openKnowledgeCenter(page);
   // The list's rows: its files left out, and its folders left out whole without being looked inside.
   const rows = page.locator('#view-sources [data-row^="left-out-by-list"]');
   await expect(rows.first()).toBeVisible({ timeout: 15_000 });

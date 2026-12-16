@@ -7,6 +7,7 @@ import path from "node:path";
 import { linkOf, readLink } from "./link-state";
 import { SCANNER_HTML } from "./scanner-drop";
 import { choose } from "./search-bar";
+import { knowledgeCenter, openKnowledgeCenter, scanAction, scanActions } from "./shell-nav";
 
 test.use({ contextOptions: { reducedMotion: "reduce", serviceWorkers: "block" } });
 
@@ -26,8 +27,9 @@ async function intercept(page: Page, body = fs.readFileSync(SCANNER_HTML)): Prom
 }
 
 async function scan(page: Page, folder: string, add = false): Promise<void> {
+  const tag = path.basename(folder);
   fs.mkdirSync(path.join(folder, "src"), { recursive: true });
-  fs.writeFileSync(path.join(folder, "src/Relay47.ts"), "export class Relay47 {}");
+  fs.writeFileSync(path.join(folder, "src/Relay47.ts"), `/** Relay for ${tag}. */\nexport class Relay47 {}`);
   fs.writeFileSync(path.join(folder, "Other52.ts"), 'import { Relay47 } from "./src/Relay47"; export class Other52 extends Relay47 {}');
   await page.setInputFiles(add ? "#scanner-add-folder-input" : "#scanner-folder-input", folder);
   await expect(page.locator("#scanner-leave-out")).toHaveAttribute("data-walk", "ended");
@@ -43,16 +45,15 @@ async function viewCode(page: Page): Promise<string> {
   return code;
 }
 
-test("navigation can be closed by pointer after checking Save Copy on a narrow map", async ({ page }, info) => {
+test("Save Copy can be checked and closed by pointer on a narrow map, from the top bar", async ({ page }, info) => {
   await page.setViewportSize({ width: 760, height: 800 });
   await intercept(page);
   await scan(page, info.outputPath("Bundle26"));
-  await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.click("#scanner-save-copy-btn");
+  await (await scanAction(page, "#scanner-save-copy-btn")).click();
   await expect(page.locator("#scanner-save-trust")).toBeInViewport({ ratio: 1 });
   await page.click("#scanner-save-close");
-  await page.getByRole("button", { name: "Collapse navigation" }).click();
-  await expect(page.getByRole("button", { name: "Open navigation" })).toBeVisible();
+  await expect(page.locator("#scanner-save-trust")).toBeHidden();
+  await expect(scanActions(page).locator("#scanner-save-copy-btn")).toBeVisible();
 });
 
 test("reloading the hosted scanner never sends the name of a pinned local file", async ({ page }, info) => {
@@ -74,8 +75,8 @@ test("reloading the hosted scanner never sends the name of a pinned local file",
     await expect(pin).toHaveAttribute("aria-pressed", "true");
   }
   await page.keyboard.press("Escape");
-  await page.click('.nav-item[data-view="sources"]');
-  const source = page.locator("#view-sources.active");
+  await openKnowledgeCenter(page);
+  const source = knowledgeCenter(page);
   await expect(source.locator("button.sources-seed")).toHaveCount(1);
   await expect(source.locator('a[href*="dir="], a[href*="node="]')).toHaveCount(0);
   await page.click("#history-back");
@@ -112,7 +113,7 @@ test("adding a folder to an embedded scan leaves its old addresses behind", asyn
   const saved = await page.evaluate(() => window.__liveDocsScanner!.serializeFilledHtml());
   await page.unroute("**/*");
   const loads = await intercept(page, Buffer.from(saved));
-  await page.click('.nav-item[data-view="sources"]');
+  await openKnowledgeCenter(page);
   expect(linkOf(page).place).toBe("sources");
   await scan(page, info.outputPath("Partner19"), true);
   await expect(page.locator("#view-world.active")).toBeVisible();

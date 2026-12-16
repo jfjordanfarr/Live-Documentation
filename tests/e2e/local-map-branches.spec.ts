@@ -5,6 +5,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { framePadding } from "../../packages/explorer/src/client/views/localView/layout-measure";
 import { unconnectedSymbols } from "../../packages/explorer/src/client/views/localView/unconnected-symbols";
 import { normalizeSymbolIdentifier } from "../../packages/explorer/src/client/views/symbolAnchors";
+import { currentCrumb, expectSubject, rootNameOf, setDisplay, tuningControl } from "./shell-nav";
 import { askEveryCard, AT_READING_SIZE, displayNames, gesture, loadGraph, LOCAL_MAP, localMapSettled, localRetainUrl, panIntoView, readPicture, scoreExpanded, scoreForeign, scoreOcclusion, symbolCounts } from "./still-picture";
 
 /** These journeys inspect symbol pins, labels, and controls at reading size rather than testing pull-back arrival.
@@ -239,7 +240,7 @@ test("file retention, individual pruning and close work by keyboard with reduced
   await page.emulateMedia({ reducedMotion: "reduce" });
   await start(page);
   // With tests hidden, the pinned file's connection to its test is one its card says is hidden by filters.
-  await page.locator("#filter-toggle-tests").uncheck();
+  await setDisplay(page, "tests", false);
   await localMapSettled(page);
   const file = card(page, "helpers.ts");
   await file.locator(".local-file-pin").focus();
@@ -279,7 +280,8 @@ test("file retention, individual pruning and close work by keyboard with reduced
   await expect(card(page, "helpers.ts")).toHaveCount(0);
   expect(await page.locator("#map-container .local-directory-closed").count()).toBeGreaterThan(0);
   await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
-  await expect(page.locator("#context-name")).toHaveText("Scan root");
+  await expectSubject(page, "");
+  await expect(currentCrumb(page)).toHaveAccessibleName(await rootNameOf(page));
   await expect(page.locator("#map-container .local-file-name, #map-container .local-directory-closed__name").first()).toBeFocused();
 });
 
@@ -512,7 +514,7 @@ test("a recorded type inspects the referenced file without pinning or changing t
   await page.getByRole("menuitem", { name: "Inspect GraphFile", exact: true }).click();
   const type = page.locator('#detail-panel a.node-link[data-node-id="packages/engine/src/live-docs/document.ts"]').first();
   await type.click();
-  await expect(page.locator("#context-name")).toHaveText(graph);
+  await expectSubject(page, graph);
   await expect(page.locator("#detail-panel")).toHaveClass(/visible/);
   await expect(page.locator("#detail-title")).toHaveText("document.ts");
   await expect(page.locator('.symbol-row[data-symbol="GraphFile"] .local-symbol-pin')).toHaveAttribute("aria-pressed", "false");
@@ -562,8 +564,7 @@ test("a card's rows stand where their wires lead by default, and Tuning offers t
     return pairs;
   }, subject);
   const choose = async (order: string): Promise<void> => {
-    if (!(await page.locator("#tuning-symbol-order").isVisible())) await page.getByText("Tuning", { exact: true }).click();
-    await page.locator("#tuning-symbol-order").selectOption(order);
+    await (await tuningControl(page, "#tuning-symbol-order")).selectOption(order);
     await settle();
   };
   /** Every card accounts for every public symbol (mounted rows + folded disclosure count === publicSymbols.length), keeping graph.ts's distinct LinkTarget and linkTarget declarations. */

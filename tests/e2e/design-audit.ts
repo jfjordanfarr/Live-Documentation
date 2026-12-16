@@ -138,14 +138,30 @@ export async function farLookNames(page: Page): Promise<FarLookName[]> {
  * Hidden elements and those faded below a fifth by their ancestors are left
  * out, since the fade is the design's way of putting them out of the way; the
  * fade of a whole view as it appears is not counted, so a spec must wait for
- * the view before it audits. Given an owner attribute, each box says what it
- * belongs to: the attribute's value on the text or its nearest ancestor that
- * carries it.
+ * the view before it audits. What a scrolling ancestor has scrolled out of its
+ * own box is not drawn either: a box is cut to the part every such ancestor
+ * shows, and left out when nothing of it shows (2026-12-16, when the Tuning
+ * sheet's levers below its fold were taken to stand on the strip under the
+ * sheet). A frame that clips without scrolling, as the map's does, cuts
+ * nothing here: what the map holds beyond its frame is still audited. Given an
+ * owner attribute, each box says what it belongs to: the attribute's value on
+ * the text or its nearest ancestor that carries it.
  */
 export async function textBoxes(page: Page, selectors: string[], ownerAttribute?: string): Promise<TextBox[]> {
   return page.evaluate(({ list, ownerAttribute }) => {
     const boxes: TextBox[] = [];
     const seen = new Set<Element>();
+    // Each element's own box when it scrolls its content, and nothing when it does not; asked once an element.
+    const scrollers = new Map<Element, DOMRect | null>();
+    const scrollerBox = (element: Element): DOMRect | null => {
+      let box = scrollers.get(element);
+      if (box === undefined) {
+        const style = getComputedStyle(element);
+        box = /auto|scroll/u.test(`${style.overflowX} ${style.overflowY}`) ? element.getBoundingClientRect() : null;
+        scrollers.set(element, box);
+      }
+      return box;
+    };
     for (const selector of list) {
       for (const node of document.querySelectorAll(selector)) {
         if (seen.has(node)) {
@@ -184,11 +200,23 @@ export async function textBoxes(page: Page, selectors: string[], ownerAttribute?
         // count beside it, 2026-10-08).
         const className = node.getAttribute("class")?.split(" ")[0];
         const owner = ownerAttribute ? node.closest(`[${ownerAttribute}]`)?.getAttribute(ownerAttribute) ?? undefined : undefined;
-        for (const rect of node.getClientRects()) {
-          if (rect.width < 1 || rect.height < 1) {
+        const frames: DOMRect[] = [];
+        for (let element = node.parentElement; element && element !== document.body; element = element.parentElement) {
+          const box = scrollerBox(element);
+          if (box) {
+            frames.push(box);
+          }
+        }
+        for (const line of node.getClientRects()) {
+          const rect = {
+            left: Math.max(line.left, ...frames.map(frame => frame.left)), top: Math.max(line.top, ...frames.map(frame => frame.top)),
+            right: Math.min(line.right, ...frames.map(frame => frame.right)), bottom: Math.min(line.bottom, ...frames.map(frame => frame.bottom))
+          };
+          const shown = { left: rect.left, top: rect.top, width: rect.right - rect.left, height: rect.bottom - rect.top };
+          if (shown.width < 1 || shown.height < 1) {
             continue;
           }
-          boxes.push({ text: text.slice(0, 60), tag: `${node.tagName.toLowerCase()}${className ? `.${className}` : ""}`, x: rect.left, y: rect.top, w: rect.width, h: rect.height, ...(owner === undefined ? {} : { owner }) });
+          boxes.push({ text: text.slice(0, 60), tag: `${node.tagName.toLowerCase()}${className ? `.${className}` : ""}`, x: shown.left, y: shown.top, w: shown.width, h: shown.height, ...(owner === undefined ? {} : { owner }) });
         }
       }
     }
@@ -531,7 +559,7 @@ export interface SafeAreaEdges {
 
 /**
  * Pure check of whether every item (including its optional outer backing ring) stands cleanly inside the safe viewport
- * rect between chrome bars (`#search-bar` above, `.perspective-controls` below, sidebar left, reader right).
+ * rect between chrome bars (`#search-bar` above, `.perspective-controls` below, reader right).
  */
 export function checkSafeAreaContainment(
   safeRect: ScreenRect,

@@ -24,9 +24,13 @@ const comparison = linkCode({
   rowsShown: { [controller]: "all" }
 });
 
-/** The cards can stand still for a moment between the sidebar's slide and the layout's last move. */
+/** The window as each case starts, and made wider: the one frame has no sidebar to slide away, so the window gives the map more room. */
+const WINDOW = { width: 1366, height: 640 };
+const WIDER = { width: 1640, height: 640 };
+
+/** The cards can stand still for a moment between the window's change and the layout's last move. */
 async function settled(page: Page) {
-  await page.locator("#sidebar").evaluate(sidebar => Promise.allSettled(sidebar.getAnimations().map(animation => animation.finished)));
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await localMapStill(page);
 }
 
@@ -59,26 +63,27 @@ async function checkFrame(page: Page, expected = rows) {
   return picture;
 }
 
-test.use({ viewport: { width: 1366, height: 640 } });
+test.use({ viewport: WINDOW });
 
-test("opening a comparison and pasting it over a path land on the same readable rows through a sidebar resize", async ({ page }) => {
+test("opening a comparison and pasting it over a path land on the same readable rows through a change of the window's width", async ({ page }) => {
   await page.goto(`/samples/estate/?s=${comparison}`);
   await checkFrame(page);
-  await page.locator("#sidebar-toggle").click();
-  const collapsed = await checkFrame(page);
+  await page.setViewportSize(WIDER);
+  const widened = await checkFrame(page);
 
-  for (const waitForSidebar of [false, true]) {
+  for (const waitForRest of [false, true]) {
+    await page.setViewportSize(WINDOW);
     await page.goto(`/samples/estate/?s=${question}`);
     await localMapStill(page);
-    await page.locator("#sidebar-toggle").click();
-    if (waitForSidebar) await settled(page);
+    await page.setViewportSize(WIDER);
+    if (waitForRest) await settled(page);
     await page.locator("#share-view-btn").click();
     await page.getByLabel("Open shared view").fill(`ld:${comparison}`);
     await page.getByLabel("Open shared view").press("Enter");
     const pasted = await checkFrame(page);
     for (const [i, label] of pasted.entries()) {
-      expect.soft(label.font, label.name ?? "").toBeCloseTo(collapsed[i].font, 1);
-      expect.soft(Math.hypot(label.x - collapsed[i].x, label.y - collapsed[i].y), label.name ?? "").toBeLessThan(2);
+      expect.soft(label.font, label.name ?? "").toBeCloseTo(widened[i].font, 1);
+      expect.soft(Math.hypot(label.x - widened[i].x, label.y - widened[i].y), label.name ?? "").toBeLessThan(2);
     }
   }
 });
@@ -104,7 +109,7 @@ test("on a narrow screen the newest row stays readable and the tray takes the re
   await expect(get.locator(".pin-tray-absent")).toHaveText("Outside the frame");
 });
 
-test("a reader who takes over a comparison keeps their camera when navigation changes width", async ({ page }) => {
+test("a reader who takes over a comparison keeps their camera when the window changes width", async ({ page }) => {
   await page.goto(`/samples/estate/?s=${comparison}`);
   await checkFrame(page);
   const camera = () => page.locator("#map-viewport").evaluate(layer => layer.style.transform);
@@ -117,7 +122,7 @@ test("a reader who takes over a comparison keeps their camera when navigation ch
   await page.mouse.wheel(120, 0);
   await expect.poll(camera).not.toBe(zoomed);
   const moved = await camera();
-  await page.locator("#sidebar-toggle").click();
+  await page.setViewportSize(WIDER);
   await settled(page);
   expect(await camera()).toBe(moved);
 });

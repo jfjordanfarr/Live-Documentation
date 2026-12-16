@@ -11,6 +11,7 @@
 import type { WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 import type { HistoryHead } from "@live-documentation/engine/live-docs/history/format";
 import { timelineOfReader } from "@live-documentation/engine/live-docs/history/sequence";
+import type { StopReasonCode } from "@live-documentation/engine/live-docs/stops";
 import { openHistoryPack, type ByteRangeSource, type HistoryPackReader } from "@live-documentation/stored-form/history";
 
 import { explorerGraphOf } from "../shared/graph";
@@ -23,7 +24,7 @@ import { showCopied, writeClipboard } from "./copy/clipboard";
 import { installCopyByKeyboard } from "./copy/keyboard";
 import { copyCommands, type CopySubject } from "./copy/subject";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
-import { applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, settleViews, syncDetailDrawerState } from "./dom";
+import { applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, isDocumentArchetypeLike, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
@@ -44,7 +45,7 @@ import { createSharePopover } from "./panels/share-popover";
 import { SHOW_UNSUPPORTED_FILES, sourcesFacts } from "./panels/sources-facts";
 import { mountHostedBlankCopyBar, renderSourcesView, resolveBlankScannerHref } from "./panels/sources-view";
 import { watchLocalKinds } from "./panels/spatial-legend";
-import { statsLineOf } from "./panels/stats-line";
+import { statsLineOf, statsLineParts } from "./panels/stats-line";
 import { initTuningPanel, withholdFirstCommitOrder, withholdThreeDLayout } from "./panels/tuning";
 import { adjacencyOf, findPath, reachOf, referencesAgainstPath, type Adjacency, type PathfindResult, type PathHop, type Reach } from "./pathfind";
 import {
@@ -66,6 +67,7 @@ import { parseNavigation, type InitialUrlState } from "./persistence/url-state";
 import { isShareableWebSurface, isValidCompressedSnapshot, mergeExplorerSearchParams, readLocationParam } from "./persistence/view-code";
 import { chooseReading, releaseReading } from "./reading-state";
 import { referenceIndex, referenceKey, referenceRowName } from "./reference";
+import { displayDirectoryName, rootDisplayName } from "./root-name";
 import { searchIndexOf, type SearchHit } from "./search/graph-search";
 import { createSearchBar, type SearchWords } from "./search/search-bar";
 import { hydrateStoredScan, readEmbeddedHistory, readEmbeddedScan } from "./stored-scan";
@@ -99,6 +101,8 @@ interface MountExplorerOptions {
   hosted?: { key: string; saved: PersistedNavV1 | null; history?: HistoryPackReader };
   /** Optional random-access source for an embedded or locally attached `history.fpk` companion. */
   historySource?: ByteRangeSource;
+  /** Optional sanitized display basename for the scanned folder (supplied by single-file scanner sessions). */
+  folderName?: string;
 }
 
 if (typeof document !== "undefined" && document.body?.dataset.scannerPage !== "true") {
@@ -266,6 +270,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   const { hosted } = mountOptions;
   const scannedInPage = !hosted;
+  const rootName = rootDisplayName(bundle, { folderName: mountOptions.folderName });
+  document.documentElement.dataset.rootName = rootName;
   const savedNav = hosted?.saved;
   const persistedNav = initialState.hasUrlState ? null : savedNav;
   // Whether this browser draws the 3D map (2026-11-21, views/webgl-support.ts): where it does not, every request for 3D
@@ -289,12 +295,22 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   /** Whether 3D is to be offered as things stand: yes until the browser has been asked and said no, or holds it back. */
   const threeDNotRefused = (): boolean => webglKnown() !== false && !threeDLost;
 
+  // A lone folder scanned in the page carries a synthesized 1-building board so World Map is always one press away
+  // via the outermost crumb, while still opening on Local Map. Authored boards and multi-folder estates open on World Map.
+  const synthesizedLoneBoard = Boolean(
+    scannedInPage
+    && bundle.board
+    && bundle.board.path === "board.md"
+    && !bundle.bundledMarkdown?.["board.md"]
+    && (bundle.scans?.length ?? 1) <= 1
+  );
+  const defaultMapView: "world" | "map" = bundle.board && !synthesizedLoneBoard ? "world" : "map";
+
   const resolveInitialView = (): ViewName => {
     if (initialState.hasUrlState) {
       return initialState.view;
     }
-    // A bundle that carries a board opens on the World Map, the outside of everything.
-    return persistedNav?.view ?? (bundle.board ? "world" : initialState.view);
+    return persistedNav?.view ?? (bundle.board && !synthesizedLoneBoard ? "world" : initialState.view);
   };
 
   const state: ExplorerState = {
@@ -380,6 +396,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const detailPanel = createDetailPanel(nodesById, {
     files,
     bundledMarkdown,
+    rootName,
     history: () => shownMoment,
     onClose: () => closeInspection(),
     onNodeClick: (nodeId, symbol) => followReaderLink({ kind: "file", nodeId, ...(symbol ? { symbol } : {}) }),
@@ -417,25 +434,85 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   readerBackdrop.hidden = true;
   readerBackdrop.addEventListener("click", () => closeInspection());
   document.body.append(readerBackdrop);
-  // What frames the map, put in force once the strip it opens its key and its sheet from is built (the Bare trial).
+  // Single-frame shell controller (built once the bottom strip's Key and Tuning buttons exist).
   let frame: Frame | null = null;
-  const narrowNavigation = window.matchMedia("(max-width: 760px)");
-  const sidebar = requireElement("sidebar");
-  // Print preview can cross both media breakpoints. Only a change of screen width should fold navigation.
   const printMedia = window.matchMedia("print");
-  let narrowScreen = narrowNavigation.matches;
-  if (narrowScreen) sidebar.classList.add("collapsed");
-  narrowNavigation.addEventListener("change", () => {
-    if (printMedia.matches || narrowScreen === narrowNavigation.matches) return;
-    narrowScreen = narrowNavigation.matches;
-    if (narrowScreen) sidebar.classList.add("collapsed");
-    syncSidebarToggle();
-  }, { signal: lifecycle.signal });
-  syncSidebarToggle();
+  let knowledgeCenterOpen = false;
+  let viewBehindSources: "world" | "map" = defaultMapView;
+  let activeStopReason: StopReasonCode | null = null;
+  let centredDirectory: string | null = null;
+
+  const positionSourcesOverlay = (): void => {
+    const overlay = document.getElementById("view-sources");
+    const trigger = document.getElementById("knowledge-center-btn");
+    const views = document.getElementById("views");
+    if (!overlay || !knowledgeCenterOpen) return;
+    const modal = window.matchMedia("(max-width: 760px), (max-height: 480px)").matches;
+    overlay.setAttribute("aria-modal", String(modal));
+    if (modal || !trigger || !views) {
+      overlay.style.left = "";
+      overlay.style.top = "";
+      overlay.style.width = "";
+      overlay.style.maxHeight = "";
+      return;
+    }
+    const viewsRect = views.getBoundingClientRect();
+    const triggerRect = trigger.getBoundingClientRect();
+    const drawerOpen = document.getElementById("main")?.dataset.detailDrawer === "open";
+    const detailEl = drawerOpen ? document.getElementById("detail-panel") : null;
+    const drawerWidth = drawerOpen ? (Math.round(detailEl?.getBoundingClientRect().width ?? 0) || 360) : 0;
+    const drawerReserve = drawerWidth > 0 ? drawerWidth + 8 : 0;
+    const panelWidth = Math.min(456, Math.max(280, Math.round(viewsRect.width - drawerReserve - 16)));
+    const rawLeft = Math.round(triggerRect.left - viewsRect.left);
+    const maxLeft = Math.max(8, Math.round(viewsRect.width - drawerReserve - panelWidth - 8));
+    const clampedLeft = Math.max(8, Math.min(rawLeft, maxLeft));
+    overlay.style.left = `${clampedLeft}px`;
+    overlay.style.top = "8px";
+    overlay.style.width = `${panelWidth}px`;
+    overlay.style.maxHeight = `${Math.max(200, Math.round(viewsRect.height - 16))}px`;
+  };
+
+  const openKnowledgeCenter = (stopReason?: StopReasonCode | null): void => {
+    if (stopReason !== undefined) activeStopReason = stopReason;
+    if (state.view !== "sources") viewBehindSources = state.view;
+    knowledgeCenterOpen = true;
+    state.view = "sources";
+    historyControl.pause();
+    doRenderSourcesView();
+    setKnowledgeCenterOverlay(true);
+    positionSourcesOverlay();
+    persistExploration();
+    const overlay = document.getElementById("view-sources");
+    const target = activeStopReason
+      ? overlay?.querySelector<HTMLElement>(`.sources-stop-chip[data-stop-reason="${activeStopReason}"]`)
+      : overlay?.querySelector<HTMLElement>(".sources-stop-chip, #sources-close-btn");
+    target?.focus();
+  };
+
+  const closeKnowledgeCenter = (restoreFocus = false, options?: { navigate?: boolean }): void => {
+    if (!knowledgeCenterOpen) return;
+    knowledgeCenterOpen = false;
+    setKnowledgeCenterOverlay(false);
+    if (state.view === "sources" && options?.navigate !== false) {
+      state.view = viewBehindSources;
+      setActiveView(state.view, state.perspective);
+      renderCurrentView("show");
+      persistExploration();
+    }
+    if (restoreFocus) {
+      document.getElementById("knowledge-center-btn")?.focus();
+    }
+  };
+
+  const toggleKnowledgeCenter = (): void => {
+    if (knowledgeCenterOpen) closeKnowledgeCenter(true);
+    else openKnowledgeCenter();
+  };
+
   const blankScannerHref = !scannedInPage && (window.location.protocol === "http:" || window.location.protocol === "https:")
     ? resolveBlankScannerHref(bundle.blankScannerHref, dataUrl(), window.location.origin)
     : undefined;
-  mountHostedBlankCopyBar(sidebar, blankScannerHref);
+  mountHostedBlankCopyBar(document.getElementById("scan-actions-slot"), blankScannerHref);
 
   // Use imported resolveLinkEndpoint and inferDefaultEntryNodeId from extracted modules
 
@@ -450,8 +527,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const filterToggleUnsupportedLabel = document.getElementById("filter-toggle-unsupported-label");
   if (filterToggleUnsupportedLabel) filterToggleUnsupportedLabel.textContent = SHOW_UNSUPPORTED_FILES;
   const statsLine = requireElement("stats-line");
-  const statsText = document.createTextNode("");
-  statsLine.replaceChildren(statsText);
+  const statsPrimary = document.createElement("span");
+  statsPrimary.className = "stats-primary";
+  const statsDetail = document.createElement("span");
+  statsDetail.className = "stats-detail";
+  statsLine.replaceChildren(statsPrimary, statsDetail);
+  const statsNarrowShown = document.getElementById("stats-narrow-shown");
+  let fullStatsText = "";
   /** The sidebar's counts follow the picture: today's, or the moment of the history the 3D picture shows (2026-10-30). */
   // How many files the 3D picture shows of those the filters allow (discovery, 2026-10-31), and the repository's groups
   // over its references with the files standing alone (2026-11-02), beside the counts; the groups only where the picture
@@ -500,18 +582,31 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     return ` · ${n(allowedScanned)} of ${n(base.nodes.length)} files shown`;
   };
   const syncStatsLine = (): void => {
-    const counts = statsLineOf((shownMoment?.graph ?? scanGraph ?? graphData).stats);
+    const activeStats = (shownMoment?.graph ?? scanGraph ?? graphData).stats;
+    const counts = statsLineOf(activeStats);
     const n = (count: number): string => count.toLocaleString("en-US");
     const groupSummary = shownFiles?.groups !== undefined && shownFiles.alone !== undefined
       ? ` · ${n(shownFiles.groups)} ${shownFiles.groups === 1 ? "group" : "groups"}, ${n(shownFiles.alone)} alone` : "";
     const shownNoun = shownFiles?.kind === "documents"
       ? (shownFiles.total === 1 ? "document" : "documents") : "files";
-    const shown = state.view === "map" && state.perspective === "3d" && shownFiles
-      ? ` · ${n(shownFiles.shown)} of ${n(shownFiles.total)} ${shownNoun} shown${groupSummary}`
-      : state.view === "map" && state.perspective === "2d"
-        ? localFilteredSummary()
-        : "";
-    statsText.data = counts + shown;
+    let shown = "";
+    let narrowShownCount: number | undefined;
+    if (state.view === "map" && state.perspective === "3d" && shownFiles) {
+      shown = ` · ${n(shownFiles.shown)} of ${n(shownFiles.total)} ${shownNoun} shown${groupSummary}`;
+      narrowShownCount = shownFiles.shown;
+    } else if (state.view === "map" && state.perspective === "2d") {
+      shown = localFilteredSummary();
+      const countMatch = /·\s*([\d,]+)\s+of\s+/u.exec(shown);
+      if (countMatch) narrowShownCount = Number(countMatch[1].replace(/,/gu, ""));
+    }
+    fullStatsText = counts + shown;
+    const parts = statsLineParts(activeStats, shown, narrowShownCount);
+    statsPrimary.textContent = parts.primary;
+    statsDetail.textContent = parts.detail;
+    if (statsNarrowShown) {
+      statsNarrowShown.textContent = parts.narrowShown ?? "";
+      statsNarrowShown.hidden = !parts.narrowShown;
+    }
     frame?.sync();
   };
 
@@ -519,6 +614,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   const todayFile = (id: string): string => shownMoment ? shownMoment.fileReference(id) : id;
   const todayNode = (node: ExplorerNodePayload): ExplorerNodePayload => shownMoment ? nodesById.get(todayFile(node.id)) ?? node : node;
   const localView = createLocalView({
+    rootName,
     state,
     expandedCards,
     onExpansionChange: () => persistExploration(),
@@ -606,6 +702,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   let exitToWorldMapFn: (target: WorldDoorExitTarget) => void = () => {};
 
   const forceGraphView = createForceGraphView({
+    rootName,
     getPath: () => localView.getActivePath()?.nodeIds,
     onStepPath: delta => stepActivePath(delta),
     worldShapeOfDirectory: directory => worldShapeLookup(directory),
@@ -803,11 +900,14 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   // Opening a thing is a new Local Map scope routed scale-consistently by World Map mode and Tuning's Way Down.
   const openThingInLocalMap = (thing: OpenedThing): void => {
     const held = heldOf(thing.wireFiles ?? [], 0);
+    // When WebGL is unavailable and a lone-folder building maps to the root (`""`), open the root directory in
+    // 2D Structure so the reader arrives directly on the 2D folder grid with zero dead end.
+    const rootGridFallback = !thing.folder && held.files.length === 0 && !threeDOffered();
     landWayDown(
       held.files,
-      // An empty folder already spans this scan. Retaining it as an open directory would switch on
-      // Whole and tear open every folder in 3D before the reader has chosen a single file.
-      thing.folder ? [thing.folder] : [],
+      // An empty folder already spans this scan in 3D. Retaining it as an open directory there would switch on
+      // Whole and tear open every folder before the reader has chosen a single file.
+      thing.folder ? [thing.folder] : rootGridFallback ? [""] : [],
       thing.wireFiles && thing.folder ? { directory: thing.folder } : null,
       leftWords(held.files.length, held.total, `${thing.name}'s wires`)
     );
@@ -873,6 +973,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     root: requireElement("world-root"),
     graph: bundle.graph,
     board: bundle.board,
+    rootName,
     storageKey: mountOptions.boardStorageKey,
     sampleRoots: bundle.sampleRoots,
     scannedInPage,
@@ -1132,19 +1233,11 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   });
   const tuningButton = iconButton("Layout tuning", '<path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6M10 15v6"/>');
   tuningButton.addEventListener("click", () => {
-    if (frame?.bare()) { frame.toggleSheet(); return; }
-    document.getElementById("sidebar")?.classList.remove("collapsed");
-    const tuning = document.querySelector<HTMLDetailsElement>(".sidebar-details");
-    if (tuning) {
-      tuning.open = true;
-      tuning.querySelector<HTMLElement>("summary")?.focus();
-      tuning.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
+    frame?.toggleSheet();
   });
-  // The Bare frame's key: the legend and the display filters, one press from the map (shown only under Bare).
+  // The bottom dock's Key button: Appearance (palette), Display filters, and Legend, one press from the Local Map.
   const keyButton = iconButton("Key", FRAME_KEY_ICON);
   keyButton.setAttribute("aria-expanded", "false");
-  keyButton.hidden = true;
   keyButton.addEventListener("click", () => frame?.toggleKey());
   const mapButton = document.createElement("button");
   mapButton.textContent = "2D";
@@ -1253,18 +1346,39 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
   requireElement("main").append(perspectiveControls);
   frame = createFrame({
     hasBoard: !!bundle.board,
+    rootName: () => rootName,
     view: () => state.view,
+    crumbView: () => (state.view === "sources" ? viewBehindSources : state.view),
     subject: frameSubject,
-    counts: () => statsText.data,
-    onDirectory: directory => centreOnDirectory(directory),
-    onFile: path => { const node = nodesById.get(path) ?? nodesById.get(relatedDocNodeId(path)); if (node) recentreOn(node); },
+    counts: () => fullStatsText,
+    onWorld: () => {
+      closeKnowledgeCenter(false, { navigate: false });
+      historyControl.leave();
+      viewBehindSources = "world";
+      setActiveView("world", state.perspective);
+      state.view = "world";
+      renderCurrentView("show");
+      persistExploration();
+    },
+    onDirectory: directory => {
+      closeKnowledgeCenter(false, { navigate: false });
+      viewBehindSources = "map";
+      centreOnDirectory(directory);
+    },
+    onFile: path => {
+      closeKnowledgeCenter(false, { navigate: false });
+      viewBehindSources = "map";
+      const node = nodesById.get(path) ?? nodesById.get(relatedDocNodeId(path));
+      if (node) recentreOn(node);
+    },
+    onKnowledgeCenter: toggleKnowledgeCenter,
     keyButton,
     tuningButton
   });
-  frame.apply(state.tuning.appearance.frame);
   const pinTray = createPinTray({
     parent: requireElement("main"),
     nodes: nodesById,
+    rootName,
     onRelease: item => applyRetentionChange(releaseRetained(retentionState(), item)),
     onClearDirectory: directory => applyRetentionChange(
       clearRetainedDirectory(retentionState(), directory, retainedPath),
@@ -1321,7 +1435,13 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     itemMenu.close();
     sharePopover.toggle();
   });
-  requireElement("search-bar").append(shareButton);
+  const appearanceTrigger = document.getElementById("frame-appearance-btn");
+  const searchBarEl = requireElement("search-bar");
+  if (appearanceTrigger && appearanceTrigger.parentElement === searchBarEl) {
+    searchBarEl.insertBefore(shareButton, appearanceTrigger);
+  } else {
+    searchBarEl.append(shareButton);
+  }
   installMapPrinting(shareButton, lifecycle.signal);
 
   // One search for the whole Explorer, in place of the Ctrl+P dialog and the FROM/TO toolbar (the owner's ask, 2026-10-14).
@@ -1634,7 +1754,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   /** The words a field shows for a retained thing: its name, and where it stands for the tooltip. */
   function wordsOf(item: RetainedItem): SearchWords {
-    const words = describeRetained(item, id => nodesById.get(id)?.name, id => nodesById.get(id)?.codeRelativePath ?? id);
+    const words = describeRetained(item, id => nodesById.get(id)?.name, id => nodesById.get(id)?.codeRelativePath ?? id, rootName);
     return { name: words.name, context: words.description };
   }
 
@@ -1798,40 +1918,33 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     showPathResult(result, ground, draw, origin, target, line);
   }
 
-  /** What the Local Map is about, for the Bare frame's crumbs: the selected file, else the newest pin, else the discovery. */
+  /** What the Local Map is about, for the top bar's crumbs: selected file, centred directory, discovery, else newest retained. */
   function frameSubject(): CrumbSubject | null {
-    if (state.selectedNode) return { kind: "file", path: state.selectedNode.codeRelativePath };
+    if (state.selectedNode) {
+      return { kind: "file", path: shownMoment?.fileAt(state.selectedNode.id) ?? state.selectedNode.codeRelativePath };
+    }
+    if (centredDirectory !== null && state.openDirectories?.has(centredDirectory)) {
+      return { kind: "directory", path: shownMoment?.directoryAt(centredDirectory) ?? centredDirectory };
+    }
+    if (state.discovery?.kind === "directory") {
+      return { kind: "directory", path: shownMoment?.directoryAt(state.discovery.directory) ?? state.discovery.directory };
+    }
+    if (state.discovery?.kind === "file") {
+      const node = nodesById.get(state.discovery.nodeId);
+      if (node) return { kind: "file", path: shownMoment?.fileAt(node.id) ?? node.codeRelativePath };
+    }
     const newest = newestRetained(retentionState());
-    if (newest?.kind === "directory") return { kind: "directory", path: newest.directory };
-    if (newest?.kind === "pin") { const node = nodesById.get(newest.pin.nodeId); if (node) return { kind: "file", path: node.codeRelativePath }; }
-    if (state.discovery?.kind === "directory") return { kind: "directory", path: state.discovery.directory };
-    if (state.discovery?.kind === "file") { const node = nodesById.get(state.discovery.nodeId); if (node) return { kind: "file", path: node.codeRelativePath }; }
+    if (newest?.kind === "directory") {
+      return { kind: "directory", path: shownMoment?.directoryAt(newest.directory) ?? newest.directory };
+    }
+    if (newest?.kind === "pin") {
+      const node = nodesById.get(newest.pin.nodeId);
+      if (node) return { kind: "file", path: shownMoment?.fileAt(node.id) ?? node.codeRelativePath };
+    }
     return null;
   }
 
-  /** Write a path into the sidebar context bar with clean wrap opportunities after each slash. */
-  function setContextName(element: HTMLElement | null, text: string): void {
-    if (!element) return;
-    const parts = text.split("/");
-    if (parts.length <= 1) {
-      element.textContent = text;
-      return;
-    }
-    const nodes: Array<string | HTMLElement> = [];
-    parts.forEach((part, index) => {
-      if (index < parts.length - 1) nodes.push(`${part}/`, document.createElement("wbr"));
-      else if (part) nodes.push(part);
-    });
-    element.replaceChildren(...nodes);
-  }
-
   function syncPerspectiveControls(): void {
-    const contextName = document.getElementById("context-name");
-    const selectedPath = state.selectedNode ? shownMoment?.fileAt(state.selectedNode.id) ?? state.selectedNode.codeRelativePath : null;
-    const discoveredPath = state.discovery?.kind === "directory" ? shownMoment?.directoryAt(state.discovery.directory) ?? state.discovery.directory
-      : state.discovery?.kind === "file" ? shownMoment?.fileAt(state.discovery.nodeId) ?? nodesById.get(state.discovery.nodeId)?.codeRelativePath : null;
-    setContextName(contextName, selectedPath
-      ?? ([...(state.openDirectories ?? [])].map(path => (shownMoment?.directoryAt(path) ?? path) || "Scan root").join(", ") || discoveredPath || "Scan root"));
     perspectiveControls.hidden = state.view !== "map";
     frame?.sync();
     for (const button of [fitButton, connectedButton, wholeButton, keyButton, tuningButton, mapButton, graphButton, directoryStructureButton, directoryFlowButton, spatialStructureButton, spatialFlowButton, showConnectionsButton, historyButton]) button.disabled = changingPerspective;
@@ -1929,7 +2042,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       : state.connectedGroup ? "Return to the neighbourhood" : "Show all files connected to your selection, including indirect links";
     wholeButton.setAttribute("aria-pressed", String(whole));
     wholeButton.title = whole ? "Whole picture on: every file is shown; press to return to what you asked about"
-      : state.perspective === "3d" ? "Show the whole picture: every file, the other groups and the lone files included" : "Show the whole picture: the scan root around what you asked about";
+      : state.perspective === "3d" ? "Show the whole picture: every file, the other groups and the lone files included" : `Show the whole picture: ${rootName} around what you asked about`;
     mapButton.setAttribute("aria-pressed", String(state.perspective === "2d"));
     graphButton.setAttribute("aria-pressed", String(state.perspective === "3d"));
     // The 3D button calls when the 2D Flow picture draws connections against its left-to-right order (2026-11-02,
@@ -2048,6 +2161,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   /** Change representation around the map subject; the independently inspected evidence stays open. */
   function changePerspective(requested: LocalMapPerspective, target = state.selectedNode): void {
+    closeKnowledgeCenter(false, { navigate: false });
+    viewBehindSources = "map";
     // Where the browser cannot draw 3D, the request shows its subject in 2D; the 3D control is offered nowhere there.
     const perspective = perspectiveShown(requested, threeDOffered);
     if (changingPerspective) { pendingPerspective = () => changePerspective(perspective, target); return; }
@@ -2078,15 +2193,18 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     let anchor = visualId && source ? source.getSubjectAnchor(visualId) : null;
     // Since 2026-11-19 the moment of the history holds across a switch of perspective: both maps draw it.
     state.selectedNode = target;
+    if (target) centredDirectory = null;
     state.view = "map";
     state.perspective = perspective;
     const rendering = performance.now();
     setActiveView(state.view, perspective);
     renderCurrentView(subjectChanged ? "change" : "show");
     // The control that began the change is disabled through it and cannot hold the focus (the browser drops it to the
-    // page), so the focus is lent to the sidebar's control of the view; the control takes it back when the change is
-    // done, unless the reader has moved it meanwhile.
-    if (began && document.activeElement === document.body) giveFocus(began, document.querySelector(".nav-item.active"));
+    // page), so the focus is lent to the current place crumb or Knowledge Center trigger; the control takes it back
+    // when the change is done, unless the reader has moved it meanwhile.
+    if (began && document.activeElement === document.body) {
+      giveFocus(began, document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn'));
+    }
     const lent = document.activeElement;
     const returnFocus = (): void => { if (began && began !== lent && document.activeElement === lent) giveFocus(began); };
     if (perspective === "3d" && sourceCapture) forceGraphView.revealForTransition(sourceCapture.scene.cards.map(card => card.file.id));
@@ -2170,20 +2288,27 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     performance.measure("live-docs:switch-press", { start: pressed });
   }
 
-  // The page's controls are wired here, never by attributes in its HTML, which its Content-Security-Policy refuses to run.
-  for (const button of document.querySelectorAll<HTMLButtonElement>(".nav-item[data-view]")) {
-    const viewName = button.dataset.view as ViewName;
-    button.addEventListener("click", event => {
-      event.preventDefault();
-      if (viewName === "map") { changePerspective(state.perspective); return; }
-      // The other views draw today's docs: leaving 3D returns the picture to today and closes the history.
-      historyControl.leave();
-      setActiveView(viewName, state.perspective);
-      state.view = viewName;
-      renderCurrentView("show");
-      persistExploration();
-    });
-  }
+  // Escape dismisses the Knowledge Center overlay only after any surface above it (Share, Key, Tuning, menus, reader) has closed.
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || !knowledgeCenterOpen) return;
+    if (document.querySelector(".share-popover:not([hidden]), .frame-popover:not([hidden]), #detail-panel.visible, .item-menu:not([hidden]), #print-map-notice:not([hidden])")) return;
+    closeKnowledgeCenter(true);
+    event.preventDefault();
+  }, { signal: lifecycle.signal });
+
+  document.addEventListener("pointerdown", event => {
+    if (!knowledgeCenterOpen) return;
+    const target = event.target instanceof Node ? event.target : null;
+    const viewsEl = document.getElementById("views");
+    const overlay = document.getElementById("view-sources");
+    const detailPanelEl = document.getElementById("detail-panel");
+    // Only clicks on the underlying map surface dismiss Knowledge Center; top-bar controls (Back/Forward, Share,
+    // Appearance, breadcrumbs, Search) pass straight through without premature dismissal.
+    if (!target || !viewsEl?.contains(target) || overlay?.contains(target) || detailPanelEl?.contains(target)) return;
+    closeKnowledgeCenter(false);
+    // Prevent the closing outside tap on desktop from clicking through to the map underneath.
+    event.stopPropagation();
+  }, { capture: true, signal: lifecycle.signal });
 
   requireElement("download-doc-btn").addEventListener("click", () => detailPanel.downloadCurrentDoc());
 
@@ -2212,24 +2337,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     views.focus();
   });
 
-  requireElement("sidebar-toggle").addEventListener("click", () => {
-    sidebar.classList.toggle("collapsed");
-    syncSidebarToggle();
-  });
-
-  function syncSidebarToggle(): void {
-    const collapsed = sidebar.classList.contains("collapsed");
-    const button = requireElement<HTMLButtonElement>("sidebar-toggle");
-    // The glyph shows what a press does, so the name changes with it and no `aria-expanded` repeats the state: a
-    // screen reader heard "Open navigation, collapsed" (the rule Play follows, 2026-11-19).
-    button.textContent = collapsed ? "▶" : "◀";
-    button.setAttribute("aria-label", collapsed ? "Open navigation" : "Collapse navigation");
-    button.title = collapsed ? "Open navigation" : "Collapse navigation";
-  }
-
   window.addEventListener("resize", () => {
     if (printMedia.matches) return;
     syncReaderPresentation();
+    positionSourcesOverlay();
     if (state.view === "map" && state.perspective === "2d") {
       localView.drawConnections();
     }
@@ -2309,6 +2420,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     // A question asked through the global bar opens the Local Map for every outcome. Restoring a saved place keeps
     // its chosen view, where the question is retained and the report stays hidden until the person returns to the map.
     if (!restoringPath && state.view !== "map") {
+      closeKnowledgeCenter(false, { navigate: false });
+      viewBehindSources = "map";
       state.view = "map";
       setActiveView("map", state.perspective);
     }
@@ -2450,8 +2563,20 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     console.warn(`Initial focus node not found: ${initialFocusNodeId}`);
   }
 
-  // Set initial sidebar active state based on parsed URL/config
-  setActiveView(state.view, state.perspective);
+  // Set initial active view state based on parsed URL/config
+  if (state.view === "sources") {
+    knowledgeCenterOpen = true;
+    viewBehindSources = initialExploration.pinSet.entries.length > 0
+      || initialExploration.openDirectories.size > 0
+      || Boolean(initialFocusNodeId)
+      ? "map"
+      : defaultMapView;
+    setActiveView(viewBehindSources, state.perspective);
+    setKnowledgeCenterOverlay(true);
+  } else {
+    viewBehindSources = state.view;
+    setActiveView(state.view, state.perspective);
+  }
 
   state.connectedGroup = initialExploration.connectedGroup && canExpandConnected(state);
 
@@ -2481,7 +2606,6 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       syncPerspectiveControls();
       worldMapView.refresh();
     },
-    onFrame: choice => frame?.apply(choice),
     onRender: () => {
       // The spatial renderer owns both file and directory camera anchors.
       if (state.perspective === "3d") {
@@ -2588,7 +2712,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     await historyControl.restoreReferences(selectedFileIds(requested), !!requested.commit);
     // A second Back/Forward or deliberate navigation may have superseded the request while the sequence loaded.
     if (lifecycle.signal.aborted || (options.expectedAddress !== undefined && historyAddress().href !== options.expectedAddress)) return;
-    const view: ViewName = place.hasUrlState ? place.view : bundle.board ? "world" : place.view;
+    const view: ViewName = place.hasUrlState ? place.view : defaultMapView;
     const perspective = perspectiveShown(place.perspective ?? state.perspective, threeDOffered);
     const syncUrlAfterApply = (): void => {
       const refused3d = view === "map" && place.perspective !== null && perspective !== place.perspective;
@@ -2661,13 +2785,18 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     state.openConnected = exploration.openConnected ?? new Set();
     state.retentionOrder = exploration.retentionOrder;
     forceGraphView.setPoppedGroups(exploration.poppedDirectories ?? new Set());
-    setActiveView(view, state.perspective);
+    if (view === "sources") {
+      knowledgeCenterOpen = true;
+      setKnowledgeCenterOverlay(true);
+    } else {
+      knowledgeCenterOpen = false;
+      viewBehindSources = view;
+      setKnowledgeCenterOverlay(false);
+      setActiveView(view, state.perspective);
+    }
     const node = place.nodeId ? nodesById.get(place.nodeId) ?? null : null;
     state.selectedNode = node;
-    const contextName = document.getElementById("context-name");
-    if (node && contextName instanceof HTMLElement) {
-      setContextName(contextName, node.codeRelativePath);
-    }
+    centredDirectory = null;
     state.destination = exploration.destination;
     state.connectedGroup = exploration.connectedGroup && canExpandConnected(state);
     pathReference = exploration.reference;
@@ -2721,13 +2850,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     suppressDetailPanel?: boolean;
   }
 
-  /** The node the person is looking at: the state, the context name, the address and the stored place, without drawing. */
+  /** The node the person is looking at: the state, the address and the stored place, without drawing. */
   function markSelected(node: ExplorerNodePayload): void {
     state.selectedNode = node;
-    const contextName = document.getElementById("context-name");
-    if (contextName instanceof HTMLElement) {
-      setContextName(contextName, node.codeRelativePath);
-    }
+    centredDirectory = null;
   }
 
   function selectNode(node: ExplorerNodePayload, options?: SelectNodeOptions): void {
@@ -2853,12 +2979,12 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     const modal = readerIsModal();
     panel.classList.toggle("reading-dialog", readingDialog());
     syncDetailDrawerState();
+    positionSourcesOverlay();
     readerBackdrop.hidden = !readingDialog();
     panel.setAttribute("role", modal ? "dialog" : "complementary");
     if (modal) panel.setAttribute("aria-modal", "true");
     else panel.removeAttribute("aria-modal");
     const background = [
-      sidebar,
       ...requireElement("main").children,
       ...requireElement("views").children
     ];
@@ -3001,10 +3127,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     if (group === null) return [];
     return [{
       label: "Wrap this group again",
-      detail: group || "Scan root",
+      detail: displayDirectoryName(group, rootName),
       run: () => {
         forceGraphView.wrapGroup(group);
-        announce(`Wrapped ${group || "Scan root"} again`);
+        announce(`Wrapped ${displayDirectoryName(group, rootName)} again`);
       }
     }];
   }
@@ -3020,12 +3146,14 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
   function centreOnDirectory(directory: string): void {
     state.discovery = null;
+    centredDirectory = directory;
     closeInspection(false);
     leavePath();
     const current = state.openDirectories ?? new Set<string>();
     state.openDirectories = addOpenedDirectory(current, directory);
     if (state.view !== "map" || state.selectedNode) changePerspective(state.perspective, null);
     else if (state.openDirectories !== current) renderCurrentView();
+    frame?.sync();
     (state.perspective === "2d" ? localView : forceGraphView).focusDirectory(directory);
     persistExploration();
   }
@@ -3136,7 +3264,10 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     }
     if (reason === "change") localView.render();
     if (state.view === "sources") {
+      if (viewBehindSources === "world") worldMapView.render();
+      else if (graphData.nodes.length > 0 && state.perspective === "2d") localView.show();
       doRenderSourcesView();
+      positionSourcesOverlay();
       return;
     }
     if (state.view === "world") {
@@ -3170,11 +3301,18 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
       // Today's docs, whatever the 3D picture showed last: the references are the sidebar's total, read, not recounted.
       facts: sourcesFacts(bundle.graph, { references: graphData.stats.references, ...(reachFrom ? { from: startFilesOf(reachFrom) } : {}), sampleRoots: bundle.sampleRoots ?? [] }),
       perspective: state.perspective,
+      rootName,
+      momentLabel: momentWords() ?? undefined,
+      activeStopReason,
+      onSelectStopReason: reason => { activeStopReason = reason; },
+      onClose: () => closeKnowledgeCenter(true),
+      webglAvailable: threeDNotRefused(),
       search: searchIndex,
       reachFrom,
-      onLocalVisit: usesLocalNavigation() ? search => {
+      onLocalVisit: search => {
+        closeKnowledgeCenter(false, { navigate: false });
         void applySnapshotState(DEFAULT_SNAPSHOT, parseNavigation(search), false, { persistToUrl: true });
-      } : undefined,
+      },
       // The chosen start is exploration state: it rides the share link and the panel is drawn again from it.
       onReachFrom: (start: PathDestination | null) => {
         state.reachFrom = start;
@@ -3310,6 +3448,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     clearTimeout(lossTimer);
     scanPlay.stop();
     historyControl.pause();
+    setKnowledgeCenterOverlay(false);
+    frame?.closePopovers(false);
     for (const stop of cleanups) {
       try { stop(); } catch { /* ignore cleanup errors */ }
     }
@@ -3317,6 +3457,7 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
     itemMenu.dispose();
     worldMapView.dispose();
     localView.dispose();
+    perspectiveControls.remove();
     shareButton.remove();
     readerBackdrop.remove();
   };

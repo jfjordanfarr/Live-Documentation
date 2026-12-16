@@ -102,7 +102,9 @@ async function buildSample(
     prebuiltAssets: ExplorerAssets,
     jobs: number
 ): Promise<void> {
-    const repository = fs.mkdtempSync(path.join(os.tmpdir(), "history-sample-"));
+    const tempParent = fs.mkdtempSync(path.join(os.tmpdir(), "history-sample-"));
+    const repository = path.join(tempParent, "history");
+    fs.mkdirSync(repository, { recursive: true });
     try {
         const commits = buildRepository(repository, script);
         const quiet = { info: () => undefined, warn: () => undefined, error: (message: string) => console.error(message) };
@@ -115,7 +117,7 @@ async function buildSample(
             console.log(`Built ${output.label}: ${commits.length} commits, ${run.head.commits - 1} steps, ${built.stats.historyCommits ?? 0} carried, ${built.stats.fileCount} files today, at ${path.resolve(output.dir)}`);
         }
     } finally {
-        fs.rmSync(repository, { recursive: true, force: true });
+        fs.rmSync(tempParent, { recursive: true, force: true });
     }
 }
 

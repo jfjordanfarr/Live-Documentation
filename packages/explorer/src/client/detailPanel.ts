@@ -22,6 +22,7 @@ import { renderMarkdown } from "./markdown";
 import { leftOutWords, parseErrorDetailText, UNREAD_LINES_LABEL, unsupportedReason } from "./panels/sources-facts";
 import { canonicalRefHtml, createReaderLinkHandler, fileInspection, headingSlugsOf, readerLink, type ReaderLinkContext } from "./reader-links";
 import { authoredSections, isPlaceholderNotes, isPlaceholderPurpose, readerOrder, type AuthoredSection } from "./reader-sections";
+import { activeRootName, displayDirectoryName } from "./root-name";
 import type { InspectionTarget } from "./types";
 import { seamsOf } from "./views/localView/word-seams";
 import { INTERNAL_SYMBOL } from "./views/pin-state";
@@ -51,6 +52,27 @@ export function formatAgentQuotedData(kind: string, data: unknown): string {
   }
   const fence = "`".repeat(Math.max(3, maxRun + 1));
   return `${AGENT_QUOTED_DATA_HEADER}\n${fence}json\n${json}\n${fence}`;
+}
+
+/**
+ * Tracks whether a freshly opened or freshly navigated reader surface has seen a new single-click gesture (`detail === 1`).
+ * Blocks carry-over multi-click events (`detail > 1`) from accidentally activating a link or footer button that appeared
+ * directly under the pointer after click #1 of a double-click opened or navigated the reader, while always allowing
+ * keyboard activations (`detail === 0`) and fresh single clicks (`detail === 1`).
+ */
+export function createReaderGestureGuard() {
+  let awaitingFreshGesture = false;
+  return {
+    arm(): void {
+      awaitingFreshGesture = true;
+    },
+    onMouseDown(detail: number): void {
+      if (detail === 1) awaitingFreshGesture = false;
+    },
+    shouldBlockClick(detail: number): boolean {
+      return awaitingFreshGesture && detail > 1;
+    }
+  };
 }
 
 /**
@@ -141,6 +163,8 @@ export interface DetailPanelOptions {
    * Used to show the bundled doc in the detail panel.
    */
   onBundledDocClick?: (docPath: string, fragment?: string) => void;
+  /** Sanitized display basename for the scan root (defaults to active root basename or `"."`). */
+  rootName?: string;
 
 }
 
@@ -187,6 +211,18 @@ export function createDetailPanel(
   let currentTarget: InspectionTarget | null = null;
   let evidenceMoment: string | null = null;
   let copyResetTimer: ReturnType<typeof setTimeout> | undefined;
+  const gestureGuard = createReaderGestureGuard();
+
+  panel.addEventListener("mousedown", event => {
+    gestureGuard.onMouseDown(event.detail);
+  }, true);
+  panel.addEventListener("click", event => {
+    if (!gestureGuard.shouldBlockClick(event.detail)) return;
+    const target = event.target instanceof Element ? event.target.closest("a, button") : null;
+    if (!target || (!body.contains(target) && !actions.contains(target))) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
 
   const resetCopyAgentButton = (visible: boolean): void => {
     if (copyResetTimer !== undefined) {
@@ -262,6 +298,7 @@ export function createDetailPanel(
   }
 
   function reveal(): void {
+    if (!panel.classList.contains("visible")) gestureGuard.arm();
     panel.inert = false;
     panel.setAttribute("aria-hidden", "false");
     panel.classList.add("visible");
@@ -384,6 +421,7 @@ export function createDetailPanel(
     if (sameTarget && currentNode === node && evidenceMoment === evidence) return;
     const scroll = sameTarget ? body.scrollTop : 0;
     setLoading(node);
+    gestureGuard.arm();
     evidenceMoment = evidence;
     currentTarget = { kind: "file", nodeId: node.id, ...(symbol ? { symbol } : {}) };
     markTitle({ file: node.codeRelativePath, ...(symbol ? { symbol } : {}) });
@@ -434,12 +472,14 @@ export function createDetailPanel(
     if (currentTarget?.kind === "directory" && currentTarget.directory === directory && evidenceMoment === (moment?.commit.id ?? null)) return;
     evidenceMoment = moment?.commit.id ?? null;
     reveal();
+    gestureGuard.arm();
     currentNode = null;
     currentBundledDoc = null;
     currentTarget = { kind: "directory", directory };
     const shownDirectory = moment?.directoryAt(directory) ?? directory;
-    title.textContent = shownDirectory || "Scan root";
-    title.title = shownDirectory || "Scan root";
+    const directoryTitle = displayDirectoryName(shownDirectory, options.rootName ?? activeRootName());
+    title.textContent = directoryTitle;
+    title.title = directoryTitle;
     markTitle({ directory: shownDirectory });
     downloadButton.hidden = true;
     const prefix = shownDirectory ? `${shownDirectory}/` : "";
@@ -518,6 +558,7 @@ export function createDetailPanel(
     if (currentTarget?.kind === "bundled-doc" && currentTarget.path === docPath
       && currentTarget.fragment === fragment && currentBundledDoc?.content === content) return;
     reveal();
+    gestureGuard.arm();
     downloadButton.hidden = false;
     currentNode = null; // Clear current node since this is not a graph node
     currentBundledDoc = { path: docPath, content }; // Track for download button

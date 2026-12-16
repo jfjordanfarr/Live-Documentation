@@ -1,6 +1,7 @@
 import { chromium, expect, test, type Page } from "@playwright/test";
 
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { parkPointer } from "./shell-nav";
 
 /**
  * A still 3D picture is not drawn again (2026-12-03). With the picture at rest and no pointer over it, the renderer draws
@@ -17,8 +18,8 @@ async function drawsAtRest(page: Page): Promise<{ draws: number; frames: number 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/samples/estate/?view=local&mode=3d");
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
-  // The pointer stands on the sidebar, away from the picture, and the picture is given a moment to finish any last draw.
-  await page.mouse.move(40, 700);
+  // The pointer stands on the top bar, away from the picture, and the picture is given a moment to finish any last draw.
+  await parkPointer(page);
   await page.waitForTimeout(1000);
   return page.evaluate(() => new Promise<{ draws: number; frames: number }>(resolve => {
     const renderer = (window as unknown as { renderedGraph: { renderer: { render: (...args: unknown[]) => void } } }).renderedGraph.renderer;
@@ -125,7 +126,7 @@ test("a settle draws a change of place only when a person can see it, and draws 
   const map = page.locator("#graph-svg");
   await expect(map).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   // A file's sphere over the bare canvas, carried a little way and let go; the pointer then leaves the picture.
-  await page.mouse.move(40, 700);
+  await parkPointer(page);
   const box = (await page.locator("#graph-svg canvas").boundingBox())!;
   const inside = (await renderedNodes(page)).filter(node => !node.id.startsWith("directory:") && !node.id.startsWith("shell:")
     && node.x > box.x + 60 && node.x < box.x + box.width - 60 && node.y > box.y + 60 && node.y < box.y + box.height - 60);
@@ -140,7 +141,7 @@ test("a settle draws a change of place only when a person can see it, and draws 
   await page.mouse.down();
   for (let step = 1; step <= 10; step++) await page.mouse.move(grabbed!.x + step * 4, grabbed!.y - step * 2);
   await page.mouse.up();
-  await page.mouse.move(40, 700);
+  await parkPointer(page);
   await expect(map).toHaveAttribute("aria-busy", "true");
   await expect(map).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   const undrawn = Number(await map.getAttribute("data-motion-undrawn")) - undrawnBefore;

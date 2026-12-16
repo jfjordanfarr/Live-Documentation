@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { linkCode, linkOf } from "./link-state";
+import { setDisplay } from "./shell-nav";
 
 /**
  * First-class Markdown documents and any legacy `Cited By` / `related:` documents:
@@ -74,7 +75,7 @@ test("the 3D picture draws both citing and related documents under unified Show 
 
   // The filter rides the address, and unchecking it takes every document away.
   expect(linkOf(page).display.docs).toBe(true);
-  await page.locator("#filter-toggle-docs").uncheck();
+  await setDisplay(page, "docs", false);
   await expect.poll(documents, { timeout: 30_000 }).toEqual([]);
   expect(linkOf(page).display.docs).toBe(false);
 });

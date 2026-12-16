@@ -143,7 +143,7 @@ for (const scope of ["directory", "pins"] as const) {
   test(`${scope} without a selected subject keeps its identities through both perspective transitions`, async ({ page }) => {
     test.setTimeout(90_000);
     await observeGraph(page);
-    const snapshot = { room: "structure" as const, ...(scope === "directory" ? { held: ["Portal/"], settings: { forceGraph: { groupWrappers: "off" as const, hops: 2 } } }
+    const snapshot = { room: "structure" as const, ...(scope === "directory" ? { held: ["Portal/"], settings: { forceGraph: { groupWrappers: "off" as const } } }
         : { held: ["Portal/Services/GatewayClient.cs", "Estate.sln"] }) };
     await page.goto(`/samples/estate/?s=${linkCode(snapshot)}`);
     await localMapSettled(page);
@@ -158,7 +158,7 @@ for (const scope of ["directory", "pins"] as const) {
     await expect(bridge).toBeVisible();
     const presented = await renderedNodes(page);
     expect(presented.some(node => identities.includes(node.id))).toBe(true);
-    // This bare-hub journey explicitly uses Off and two hops; Skin cells and single-file representatives need their own correspondence checks.
+    // This bare-hub journey explicitly uses Off; Skin cells and single-file representatives need their own correspondence checks.
     if (scope === "directory") {
       const closed = identities.filter(id => id.startsWith("directory:Portal/"));
       expect(closed.length).toBeGreaterThan(0);
@@ -193,7 +193,7 @@ for (const groupWrappers of ["skin", "off"] as const) {
   test(`Whole in Structure with ${groupWrappers} shows every file and hub, then restores independent local retention`, async ({ page }) => {
     test.setTimeout(60_000);
     await observeGraph(page);
-    const snapshot = { start: "room" as const, room: "structure" as const, held: ["Estate.sln", "Portal/"], settings: { forceGraph: { groupWrappers, hops: 1 } } };
+    const snapshot = { start: "room" as const, room: "structure" as const, held: ["Estate.sln", "Portal/"], settings: { forceGraph: { groupWrappers } } };
     await page.goto(`/samples/estate/?s=${linkCode(snapshot)}`);
     await settled(page);
     const local = (await renderedNodes(page)).map(node => node.id).sort();

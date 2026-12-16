@@ -9,6 +9,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { writeScan, type Scan } from "../../packages/stored-form/src/storedForm";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
+import { openKnowledgeCenter, scanAction, scanActions } from "./shell-nav";
 
 /**
  * End-to-end regressions proving every hosted static Explorer can produce a fresh, blank single-file copy of
@@ -97,10 +98,10 @@ test.describe("hosted Explorer blank copy download and scanner entry points", ()
     await expect(card.locator("#sources-open-scanner")).toHaveText("Open Scanner Here");
     await expect(card.locator(".sources-note")).toContainText("Everything runs locally in your browser.");
 
-    const sidebarBar = page.locator("#hosted-blank-copy-bar");
-    await expect(sidebarBar).toBeVisible();
-    await expect(sidebarBar.locator("#sidebar-download-blank-copy")).toBeVisible();
-    await expect(sidebarBar.locator("#sidebar-open-scanner")).toBeVisible();
+    // The same two ways stand at the top right of every place, beside Share.
+    await expect(scanActions(page).locator("#hosted-blank-copy-bar")).toBeVisible();
+    await expect(await scanAction(page, "#sidebar-download-blank-copy")).toBeVisible();
+    await expect(await scanAction(page, "#sidebar-open-scanner")).toBeVisible();
 
     const [download] = await Promise.all([
       page.waitForEvent("download"),
@@ -148,16 +149,16 @@ test.describe("hosted Explorer blank copy download and scanner entry points", ()
     }
   });
 
-  test("the sidebar Blank Copy bar works from a direct Local Map link and navigates cleanly to the scanner in the same tab", async ({ page }) => {
+  test("the top bar's Blank Copy works from a direct Local Map link and navigates cleanly to the scanner in the same tab", async ({ page }) => {
     await page.goto("/?view=local&mode=2d&node=packages/explorer/src/client/errors.ts");
     await started(page);
 
-    const sidebarBar = page.locator("#hosted-blank-copy-bar");
-    await expect(sidebarBar).toBeVisible();
+    await expect(scanActions(page).locator("#hosted-blank-copy-bar")).toBeVisible();
 
+    const downloadLink = await scanAction(page, "#sidebar-download-blank-copy");
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      sidebarBar.locator("#sidebar-download-blank-copy").click()
+      downloadLink.click()
     ]);
     expect(download.suggestedFilename()).toBe("live-documentation-scanner.html");
     const html = await readDownloadText(download);
@@ -167,7 +168,7 @@ test.describe("hosted Explorer blank copy download and scanner entry points", ()
     page.on("console", (msg) => { if (msg.type() === "error") navErrors.push(`console:${msg.text()}`); });
     page.on("pageerror", (err) => navErrors.push(`pageerror:${err.message}`));
 
-    await sidebarBar.locator("#sidebar-open-scanner").click();
+    await (await scanAction(page, "#sidebar-open-scanner")).click();
     await expect(page.locator("#scanner-trust-statement")).toBeVisible({ timeout: 15_000 });
     expect(
       await page.evaluate(() => (window as unknown as { __liveDocsScanner?: { state: string } }).__liveDocsScanner?.state)
@@ -223,10 +224,11 @@ test.describe("hosted Explorer blank copy download and scanner entry points", ()
         { timeout: 20_000 }
       );
 
-      await expect(page.locator("#scanner-explorer-bar")).toBeVisible();
+      await expect(scanActions(page).locator("#scanner-explorer-bar")).toBeVisible();
+      await expect(page.locator("#scanner-explorer-bar"), "one bar, in the top bar's slot").toHaveCount(1);
       await expect(page.locator("#hosted-blank-copy-bar")).toHaveCount(0);
 
-      await page.locator('.nav-item[data-view="sources"]').click();
+      await openKnowledgeCenter(page);
       await expect(page.locator("#sources-container h1")).toBeVisible();
       await expect(page.locator('[data-section="blank-copy"]')).toHaveCount(0);
       await expect(page.locator("#hosted-blank-copy-bar")).toHaveCount(0);
@@ -247,11 +249,9 @@ test.describe("hosted Explorer blank copy download and scanner entry points", ()
         await page.waitForSelector("#sources-container h1", { timeout: 15_000 });
 
         const selectors = [
-          "#hosted-blank-copy-bar .section-label",
           "#sidebar-download-blank-copy",
           "#sidebar-open-scanner",
           '[data-section="blank-copy"] .sources-title',
-          '[data-section="blank-copy"] .sources-panel-desc',
           "#sources-download-blank-copy",
           "#sources-open-scanner",
           '[data-section="blank-copy"] .sources-note'
@@ -263,12 +263,10 @@ test.describe("hosted Explorer blank copy download and scanner entry points", ()
         expect(overlaps.length + cut.length, describeFaults(overlaps, cut)).toBe(0);
 
         for (const sel of [
-          "#hosted-blank-copy-bar .section-label",
           "#sidebar-download-blank-copy",
           "#sidebar-open-scanner",
           "#sources-download-blank-copy",
           "#sources-open-scanner",
-          '[data-section="blank-copy"] .sources-panel-desc',
           '[data-section="blank-copy"] .sources-note'
         ]) {
           expect(await textContrast(page, sel), `${palette} contrast of ${sel}`).toBeGreaterThanOrEqual(AA_SMALL_TEXT);

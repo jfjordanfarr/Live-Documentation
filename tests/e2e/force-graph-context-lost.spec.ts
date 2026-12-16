@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { LOST_GRACE_MS, WEBGL_LOST } from "../../packages/explorer/src/client/views/webgl-support";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { filesHeld, linkCode, linkOf } from "./link-state";
+import { parkPointer } from "./shell-nav";
 
 /**
  * The 3D map's WebGL context taken back in the middle of a session and given back (2026-12-04): what a remote desktop
@@ -30,7 +31,7 @@ async function arrive(page: Page): Promise<void> {
   await observeGraph(page);
   await page.goto(ADDRESS);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
-  await page.mouse.move(5, 790);
+  await parkPointer(page);
   await page.evaluate(() => {
     const w = window as unknown as { watched: Watched; renderedGraph: { renderer: { render(...a: unknown[]): void; info: { render: { triangles: number } } } } };
     const gl = document.querySelector<HTMLCanvasElement>("#graph-svg canvas")!.getContext("webgl2")!;
@@ -52,7 +53,7 @@ const pins = (page: Page): string[] => filesHeld(linkOf(page)).sort();
 /** A draw at full strength, by a small turn of the camera on bare ground: the triangles the picture holds. */
 async function drawn(page: Page): Promise<number> {
   await page.mouse.move(1200, 150); await page.mouse.down(); await page.mouse.move(1192, 152, { steps: 3 }); await page.mouse.up();
-  await page.mouse.move(5, 790);
+  await parkPointer(page);
   await expect.poll(async () => (await watched(page)).draws, { message: "the picture is drawn again" }).toBeGreaterThan(0);
   return (await watched(page)).triangles;
 }

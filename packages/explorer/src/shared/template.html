@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <!--
   Single-page HTML shell for the Live Documentation Explorer static bundle: defines the
-  navigation sidebar, Display filters, Legend, Tuning drawer, search bar,
-  Local Map 2D/3D hosts, World Map, Knowledge Center, and detail reader.
+  single-frame top bar (breadcrumbs, Back/Forward, Knowledge Center count trigger,
+  search bar, scan/blank-copy actions, Share, Print, Appearance), bottom-dock Key
+  (Appearance, Show, Legend) and Tuning popovers, Local Map 2D/3D hosts, World Map,
+  Knowledge Center overlay, and detail reader.
 
   Every element `id` here acts as the public DOM contract bound by client
   modules at startup, and the `<meta>` Content-Security-Policy restricts the
@@ -24,121 +26,202 @@
 </head>
 
 <body>
-  <!-- The first stop of the keyboard, shown only while focused: past the sidebar to the map (WCAG 2.2 SC 2.4.1) -->
+  <!-- The first stop of the keyboard, shown only while focused: past the top bar to the map (WCAG 2.2 SC 2.4.1) -->
   <a class="skip-link" href="#views">Skip to the map</a>
-  <div id="sidebar">
-    <div class="sidebar-header">
-      <span class="sidebar-title">Live Documentation</span>
-      <button id="history-back" class="sidebar-toggle-btn history-btn" title="Back to the last place" aria-label="Back" disabled>←</button>
-      <button id="history-forward" class="sidebar-toggle-btn history-btn" title="Forward to the next place" aria-label="Forward" disabled>→</button>
-      <button id="sidebar-toggle" class="sidebar-toggle-btn" title="Collapse sidebar">◀</button>
-    </div>
 
-    <!-- View Navigation -->
-    <nav class="sidebar-section" aria-label="Views">
-      <button class="nav-item" data-view="sources">
-        <svg class="nav-icon" viewBox="0 0 24 24" width="20" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 11h7M9 14.5h7M9 18h4"/></svg><span>Knowledge Center</span>
+  <main id="main">
+    <!-- Single-frame top bar: history arrows, breadcrumbs, and Knowledge Center count trigger -->
+    <nav id="frame-crumbs" class="frame-crumbs" aria-label="Places">
+      <span class="frame-arrows">
+        <button id="history-back" class="sidebar-toggle-btn history-btn" title="Back to the last place" aria-label="Back" disabled>←</button>
+        <button id="history-forward" class="sidebar-toggle-btn history-btn" title="Forward to the next place" aria-label="Forward" disabled>→</button>
+      </span>
+      <button id="frame-out" type="button" class="frame-out" aria-label="Out" title="Out" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg>
       </button>
-      <button class="nav-item" data-view="world">
-        <svg class="nav-icon" viewBox="0 0 24 24" width="20" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 20.5 12 12 20.5 3.5 12z"/></svg><span>World Map</span>
-      </button>
-      <button class="nav-item" data-view="map">
-        <svg class="nav-icon" viewBox="0 0 24 24" width="20" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="6.5" width="12" height="11" rx="1.5"/><circle cx="3.8" cy="9.5" r="1.3"/><circle cx="3.8" cy="14.5" r="1.3"/><path d="M5.1 9.5h3.4M5.1 14.5h3.4"/></svg><span>Local Map</span>
+      <ol id="frame-crumb-list" class="frame-crumb-list"></ol>
+      <button id="knowledge-center-btn" type="button" class="knowledge-center-btn" aria-expanded="false" aria-controls="view-sources" title="Knowledge Center">
+        <svg class="nav-icon" viewBox="0 0 24 24" width="18" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4M9 11h7M9 14.5h7M9 18h4"/></svg>
+        <span id="stats-line"><span class="stats-primary">Loading…</span><span class="stats-detail"></span></span>
+        <span id="stats-narrow-shown" class="stats-narrow-shown" hidden></span>
       </button>
     </nav>
 
-    <!-- Display Filters -->
-    <div class="sidebar-section">
-      <div class="section-label">Display</div>
-      <label class="sidebar-checkbox">
-        <input id="filter-toggle-code" type="checkbox" checked />
-        <span>Show Code</span>
-      </label>
-      <label class="sidebar-checkbox">
-        <input id="filter-toggle-tests" type="checkbox" checked />
-        <span>Show Tests</span>
-      </label>
-      <label class="sidebar-checkbox">
-        <input id="filter-toggle-assets" type="checkbox" checked />
-        <span>Show Assets</span>
-      </label>
-      <label class="sidebar-checkbox"
-        title="Shows linked and citing hand-authored documents (READMEs, specs, guides, records) as nodes in the Local Map">
-        <input id="filter-toggle-docs" type="checkbox" checked />
-        <span>Show Docs</span>
-      </label>
-      <label class="sidebar-checkbox">
-        <input id="filter-toggle-unsupported" type="checkbox" checked />
-        <span id="filter-toggle-unsupported-label"></span>
-      </label>
+    <!-- One search for the whole Explorer; the second field, the end of a path, appears once anything is pinned -->
+    <div id="search-bar" class="search-bar" role="search">
+      <div class="search-field" id="search-subject-field">
+        <input type="text" id="search-subject" class="search-input" placeholder="Search files, symbols and directories"
+          aria-label="Search files, symbols and directories; choose one to hold it on the map" autocomplete="off" />
+        <kbd class="search-shortcut" aria-hidden="true">Ctrl+K</kbd>
+        <div id="search-subject-results" class="search-results" hidden></div>
+      </div>
+      <span id="search-subject-absence" class="search-absence" hidden></span>
+      <div class="search-field search-field--destination" id="search-destination-field" hidden>
+        <svg class="search-marker" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 21s-6-5.6-6-10a6 6 0 0 1 12 0c0 4.4-6 10-6 10Z" />
+          <circle cx="12" cy="11" r="2.5" />
+        </svg>
+        <input type="text" id="search-destination" class="search-input" placeholder="Path to…"
+          aria-label="Destination of a path from the active held item" autocomplete="off" />
+        <button type="button" id="search-destination-clear" class="search-clear" aria-label="Clear the path" hidden>&times;</button>
+        <div id="search-destination-results" class="search-results" hidden></div>
+      </div>
+      <span id="search-destination-absence" class="search-absence" hidden></span>
+      <div id="scan-actions-slot" class="scan-actions-slot"></div>
+      <button id="frame-appearance-btn" type="button" class="frame-appearance-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="frame-key" title="Appearance" aria-label="Appearance" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>
+      </button>
     </div>
 
-    <!-- Legend -->
-    <section id="map-legend" class="sidebar-section" aria-labelledby="map-legend-title">
-      <div id="map-legend-title" class="section-label">Legend</div>
-      <div id="local-legend" role="list" aria-label="2D map encodings">
-        <div class="legend-row legend-row--roles" role="listitem"
-          title="A wire runs from what one file offers to the file that uses it, in the two colours shown here. On a card, what the file uses enters on the left and what it offers leaves on the right."
-          aria-description="A wire runs from what one file offers to the file that uses it, in the two colours shown here. On a card, what the file uses enters on the left and what it offers leaves on the right.">
-          <span class="legend-word">Offers</span>
-          <span class="legend-roles" aria-hidden="true"><span class="legend-symbol legend-symbol--outbound"></span><span class="legend-swatch"></span><span class="legend-symbol legend-symbol--inbound"></span></span>
-          <span class="legend-word">Uses</span>
-        </div>
-        <div class="legend-row" role="listitem"
-          title="A card in this ring: tests use the file, and the card names them."
-          aria-description="A card in this ring: tests use the file, and the card names them.">
-          <span class="legend-shadow" aria-hidden="true"></span>
-          <span class="legend-word">Test-backed</span>
-        </div>
-        <!-- Documented cards wear an edge in the documented colour and no ring (view-shared.css). -->
-        <div class="legend-row" role="listitem"
-          title="A card marked in this colour: hand-authored documentation cites or is linked from this file."
-          aria-description="A card marked in this colour: hand-authored documentation cites or is linked from this file.">
-          <span class="legend-shadow legend-shadow--doc" aria-hidden="true"></span>
-          <span class="legend-word">Documented</span>
-        </div>
-        <div class="legend-row legend-row--gathered" role="listitem"
-          title="Width: the number of references between two files."
-          aria-description="Width: the number of references between two files.">
-          <span class="spatial-legend-sample spatial-legend-sample--width" aria-hidden="true"></span>
-          <span class="legend-word">References</span>
-        </div>
-        <!-- The kinds' key, drawn while a closed directory's coloured cells are on screen. Without this one line the 2D legend has no such row, and a cell's hover, which says its file's name, is the colours' only key. -->
-        <div id="local-legend-kinds" class="legend-row legend-row--kinds" role="listitem" title="Colour: the kind of file a cell stands for. A cell says its file's name on hover." aria-description="Colour: the kind of file a cell stands for. A cell says its file's name on hover."></div>
-      </div>
-      <div id="spatial-legend" role="list" aria-label="3D map encodings"></div>
+    <!-- One path report for both Local Map representations; other views keep the question without showing its report -->
+    <section id="path-report" class="path-report" aria-label="Path result" hidden>
+      <p id="pathfind-status" class="pathfind-status" role="status" aria-atomic="true" hidden></p>
+      <ol id="pathfind-path" class="pathfind-path" aria-label="Path files, each is used by the next" hidden></ol>
     </section>
 
-    <!-- Tuning Controls (collapsible) -->
-    <details class="sidebar-section sidebar-details">
-      <summary class="section-label clickable"><span>Tuning</span><span id="tuning-changed" class="tuning-changed" hidden><span id="tuning-changed-count" aria-hidden="true"></span><span id="tuning-changed-words" class="visually-hidden"></span></span></summary>
+    <!-- The views, under the bar and report; the Knowledge Center overlay, detail panel and zoom controls stand over them -->
+    <div id="views">
+    <!-- While the bundle loads: a wordless sign where the map will be, gone before the first view draws or a refusal shows -->
+    <div id="explorer-loading" class="explorer-loading" role="status" aria-label="Loading">
+      <svg viewBox="0 0 44 12" width="44" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" /><circle cx="22" cy="6" r="4" /><circle cx="38" cy="6" r="4" /></svg>
+    </div>
+    <div id="view-world" class="view-container">
+      <div id="world-root" class="world-root"></div>
+    </div>
+
+    <div id="view-map" class="view-container">
+      <div id="map-viewport" class="viewport-layer">
+        <div id="map-container" class="dom-layer"></div>
+        <div id="map-connections" class="connections-layer"></div>
+      </div>
+      <div id="map-hud" class="local-hud"></div>
+    </div>
+
+    <div id="view-graph" class="view-container">
+      <div id="graph-svg"></div>
+    </div>
+
+    <!-- Knowledge Center overlay anchored to #knowledge-center-btn; keeps the active map mounted at identical size underneath -->
+    <div id="view-sources" class="view-container sources-overlay" role="dialog" aria-label="Knowledge Center" aria-modal="false" inert>
+      <div id="sources-container" class="sources-view"></div>
+    </div>
+
+    <!-- Floating zoom controls -->
+    <div id="controls">
+      <button class="control-btn" data-zoom="in" aria-label="Zoom In" title="Zoom in">+</button>
+      <button class="control-btn" data-zoom="out" aria-label="Zoom Out" title="Zoom out">-</button>
+      <button class="control-btn" data-zoom="reset" aria-label="Return to reading size" title="Return to reading size, framed as on arrival, on the subject or the newest pin">⟲</button>
+    </div>
+
+    <!-- Detail panel (right drawer) -->
+    <div id="detail-panel" role="complementary" aria-labelledby="detail-title" aria-hidden="true" inert>
+      <div class="detail-header">
+        <div class="detail-navigation">
+          <button id="reader-back" class="sidebar-toggle-btn history-btn" title="Back" aria-label="Back" disabled>←</button>
+          <button id="reader-forward" class="sidebar-toggle-btn history-btn" title="Forward" aria-label="Forward" disabled>→</button>
+        </div>
+        <h2 id="detail-title">Select a Node</h2>
+        <button id="detail-close" class="detail-close" aria-label="Close details">×</button>
+      </div>
+      <div id="detail-body" class="detail-scroll">
+        <p class="detail-placeholder">Click on any node to view details.</p>
+      </div>
+      <div class="detail-footer">
+        <button class="action-btn ghost" id="download-doc-btn">Download Markdown</button>
+      </div>
+    </div>
+    </div>
+
+    <!-- Segmented Key popover: Appearance (viewer Palette), Show (5 file archetypes), and Legend -->
+    <div id="frame-key" class="frame-popover frame-key" role="dialog" aria-label="Key" hidden>
+      <section id="frame-key-appearance" class="frame-key-section sidebar-section" aria-labelledby="frame-key-appearance-title">
+        <div id="frame-key-appearance-title" class="section-label">Appearance</div>
+        <label class="tuning-slider">
+          <span>Palette</span>
+          <select id="tuning-palette">
+            <option value="graphiteVivid" selected>Graphite vivid</option>
+            <option value="moonlitInk">Moonlit ink</option>
+            <option value="slateStructure">Slate structure</option>
+            <option value="today">Legacy</option>
+            <option value="auroraNight">Aurora night</option>
+            <option value="rosewoodJade">Rosewood jade</option>
+            <option value="paper">Paper</option>
+          </select>
+        </label>
+      </section>
+
+      <fieldset id="frame-key-display" class="frame-key-section frame-key-fieldset sidebar-section">
+        <legend class="section-label">Show</legend>
+        <label class="sidebar-checkbox">
+          <input id="filter-toggle-code" type="checkbox" checked />
+          <span>Show Code</span>
+        </label>
+        <label class="sidebar-checkbox">
+          <input id="filter-toggle-tests" type="checkbox" checked />
+          <span>Show Tests</span>
+        </label>
+        <label class="sidebar-checkbox">
+          <input id="filter-toggle-assets" type="checkbox" checked />
+          <span>Show Assets</span>
+        </label>
+        <label class="sidebar-checkbox"
+          title="Shows linked and citing hand-authored documents (READMEs, specs, guides, records) as nodes in the Local Map">
+          <input id="filter-toggle-docs" type="checkbox" checked />
+          <span>Show Docs</span>
+        </label>
+        <label class="sidebar-checkbox">
+          <input id="filter-toggle-unsupported" type="checkbox" checked />
+          <span id="filter-toggle-unsupported-label"></span>
+        </label>
+      </fieldset>
+
+      <section id="frame-key-legend" class="frame-key-section sidebar-section" aria-labelledby="map-legend-title">
+        <div id="map-legend">
+          <div id="map-legend-title" class="section-label">Legend</div>
+          <div id="local-legend" role="list" aria-label="2D map encodings">
+            <div class="legend-row legend-row--roles" role="listitem"
+              title="A wire runs from what one file offers to the file that uses it, in the two colours shown here. On a card, what the file uses enters on the left and what it offers leaves on the right."
+              aria-description="A wire runs from what one file offers to the file that uses it, in the two colours shown here. On a card, what the file uses enters on the left and what it offers leaves on the right.">
+              <span class="legend-word">Offers</span>
+              <span class="legend-roles" aria-hidden="true"><span class="legend-symbol legend-symbol--outbound"></span><span class="legend-swatch"></span><span class="legend-symbol legend-symbol--inbound"></span></span>
+              <span class="legend-word">Uses</span>
+            </div>
+            <div class="legend-row" role="listitem"
+              title="A card in this ring: tests use the file, and the card names them."
+              aria-description="A card in this ring: tests use the file, and the card names them.">
+              <span class="legend-shadow" aria-hidden="true"></span>
+              <span class="legend-word">Test-backed</span>
+            </div>
+            <!-- Documented cards wear an edge in the documented colour and no ring (view-shared.css). -->
+            <div class="legend-row" role="listitem"
+              title="A card marked in this colour: hand-authored documentation cites or is linked from this file."
+              aria-description="A card marked in this colour: hand-authored documentation cites or is linked from this file.">
+              <span class="legend-shadow legend-shadow--doc" aria-hidden="true"></span>
+              <span class="legend-word">Documented</span>
+            </div>
+            <div class="legend-row legend-row--gathered" role="listitem"
+              title="Width: the number of references between two files."
+              aria-description="Width: the number of references between two files.">
+              <span class="spatial-legend-sample spatial-legend-sample--width" aria-hidden="true"></span>
+              <span class="legend-word">References</span>
+            </div>
+            <!-- The kinds' key, drawn while a closed directory's coloured cells are on screen. Without this one line the 2D legend has no such row, and a cell's hover, which says its file's name, is the colours' only key. -->
+            <div id="local-legend-kinds" class="legend-row legend-row--kinds" role="listitem" title="Colour: the kind of file a cell stands for. A cell says its file's name on hover." aria-description="Colour: the kind of file a cell stands for. A cell says its file's name on hover."></div>
+          </div>
+          <div id="spatial-legend" role="list" aria-label="3D map encodings"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tuning sheet popover: authored directly in place, opened from the bottom dock -->
+    <div id="frame-sheet" class="frame-popover frame-sheet" role="dialog" aria-label="Tuning" hidden>
       <div class="tuning-content">
         <!-- Reset to defaults: the World Map's Reset layout glyph, a toggle pressed while a second press can take the reset back. -->
         <div class="tuning-head">
+          <span id="tuning-changed" class="tuning-changed" hidden><span id="tuning-changed-count" aria-hidden="true"></span><span id="tuning-changed-words" class="visually-hidden"></span></span>
           <button id="tuning-reset" type="button" class="tuning-reset" aria-label="Reset to defaults" title="Reset to defaults" aria-pressed="false" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
         </div>
-        <details class="tuning-subsection">
-          <summary class="subsection-label">Colour</summary>
-          <label class="tuning-slider">
-            <span>Palette</span>
-            <select id="tuning-palette">
-              <option value="graphiteVivid" selected>Graphite vivid</option>
-              <option value="moonlitInk">Moonlit ink</option>
-              <option value="slateStructure">Slate structure</option>
-              <option value="today">Legacy</option>
-              <option value="auroraNight">Aurora night</option>
-              <option value="rosewoodJade">Rosewood jade</option>
-              <option value="paper">Paper</option>
-            </select>
-          </label>
-          <label class="tuning-slider">
-            <span>Marbles</span>
-            <select id="tuning-marbles">
-              <option value="off" selected>Off</option>
-              <option value="on">On</option>
-            </select>
-          </label>
-        </details>
         <details class="tuning-subsection">
           <summary class="subsection-label">2D Wires</summary>
           <label class="tuning-slider">
@@ -493,6 +576,13 @@
                 <option value="two-thirds">Two Thirds When Slow</option>
               </select>
             </label>
+            <label class="tuning-slider">
+              <span>Marbles</span>
+              <select id="tuning-marbles">
+                <option value="off" selected>Off</option>
+                <option value="on">On</option>
+              </select>
+            </label>
           </details>
         </details>
         <details class="tuning-subsection" data-tuning-perspective="3d">
@@ -529,107 +619,8 @@
             </select>
           </label>
         </details>
-        <details class="tuning-subsection" open>
-          <summary class="subsection-label">Page</summary>
-          <label class="tuning-slider">
-            <span>Frame</span>
-            <select id="tuning-frame">
-              <option value="sidebar" selected>Sidebar</option>
-              <option value="bare">Bare</option>
-            </select>
-          </label>
-        </details>
         <button id="export-layout-settings" type="button" class="tuning-export">Export layout settings</button>
       </div>
-    </details>
-
-    <!-- Stats (at bottom) -->
-    <div id="context-bar" class="sidebar-section sidebar-footer">
-      <div id="stats-line">Loading…</div>
-      <div>Context: <span id="context-name">None</span></div>
-    </div>
-  </div>
-
-  <main id="main">
-    <!-- One search for the whole Explorer; the second field, the end of a path, appears once anything is pinned -->
-    <div id="search-bar" class="search-bar" role="search">
-      <div class="search-field" id="search-subject-field">
-        <input type="text" id="search-subject" class="search-input" placeholder="Search files, symbols and directories"
-          aria-label="Search files, symbols and directories; a chosen one is pinned, and a path starts from the newest pin" autocomplete="off" />
-        <kbd class="search-shortcut" aria-hidden="true">Ctrl+K</kbd>
-        <div id="search-subject-results" class="search-results" hidden></div>
-      </div>
-      <span id="search-subject-absence" class="search-absence" hidden></span>
-      <div class="search-field search-field--destination" id="search-destination-field" hidden>
-        <svg class="search-marker" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 21s-6-5.6-6-10a6 6 0 0 1 12 0c0 4.4-6 10-6 10Z" />
-          <circle cx="12" cy="11" r="2.5" />
-        </svg>
-        <input type="text" id="search-destination" class="search-input" placeholder="Path to…"
-          aria-label="The end of a path from the newest pin" autocomplete="off" />
-        <button type="button" id="search-destination-clear" class="search-clear" aria-label="Clear the path" hidden>&times;</button>
-        <div id="search-destination-results" class="search-results" hidden></div>
-      </div>
-      <span id="search-destination-absence" class="search-absence" hidden></span>
-    </div>
-
-    <!-- One path report for both Local Map representations; other views keep the question without showing its report -->
-    <section id="path-report" class="path-report" aria-label="Path result" hidden>
-      <p id="pathfind-status" class="pathfind-status" role="status" aria-atomic="true" hidden></p>
-      <ol id="pathfind-path" class="pathfind-path" aria-label="Path files, each is used by the next" hidden></ol>
-    </section>
-
-    <!-- The views, under the bar and report; the detail panel and the zoom controls stand over them -->
-    <div id="views">
-    <!-- While the bundle loads: a wordless sign where the map will be, gone before the first view draws or a refusal shows -->
-    <div id="explorer-loading" class="explorer-loading" role="status" aria-label="Loading">
-      <svg viewBox="0 0 44 12" width="44" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4" /><circle cx="22" cy="6" r="4" /><circle cx="38" cy="6" r="4" /></svg>
-    </div>
-    <div id="view-world" class="view-container">
-      <div id="world-root" class="world-root"></div>
-    </div>
-
-    <div id="view-sources" class="view-container">
-      <div id="sources-container" class="sources-view"></div>
-    </div>
-
-    <div id="view-map" class="view-container">
-      <div id="map-viewport" class="viewport-layer">
-        <div id="map-container" class="dom-layer"></div>
-        <div id="map-connections" class="connections-layer"></div>
-      </div>
-      <div id="map-hud" class="local-hud"></div>
-    </div>
-
-    <div id="view-graph" class="view-container">
-      <div id="graph-svg"></div>
-    </div>
-
-    <!-- Floating zoom controls -->
-    <div id="controls">
-      <button class="control-btn" data-zoom="in" aria-label="Zoom In" title="Zoom in">+</button>
-      <button class="control-btn" data-zoom="out" aria-label="Zoom Out" title="Zoom out">-</button>
-      <button class="control-btn" data-zoom="reset" aria-label="Return to reading size" title="Return to reading size, framed as on arrival, on the subject or the newest pin">⟲</button>
-    </div>
-
-    <!-- Detail panel (right sidebar) -->
-    <div id="detail-panel" role="complementary" aria-labelledby="detail-title" aria-hidden="true" inert>
-      <div class="detail-header">
-        <div class="detail-navigation">
-          <button id="reader-back" class="sidebar-toggle-btn history-btn" title="Back" aria-label="Back" disabled>←</button>
-          <button id="reader-forward" class="sidebar-toggle-btn history-btn" title="Forward" aria-label="Forward" disabled>→</button>
-        </div>
-        <h2 id="detail-title">Select a Node</h2>
-        <button id="detail-close" class="detail-close" aria-label="Close details">×</button>
-      </div>
-      <div id="detail-body" class="detail-scroll">
-        <p class="detail-placeholder">Click on any node to view details.</p>
-      </div>
-      <div class="detail-footer">
-        <button class="action-btn ghost" id="download-doc-btn">Download Markdown</button>
-      </div>
-    </div>
     </div>
   </main>
 

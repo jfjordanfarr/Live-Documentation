@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { statsLineOf } from "./stats-line";
+import { statsLineOf, statsLineParts } from "./stats-line";
 
 describe("statsLineOf", () => {
   it("uses the singular for each count of one", () => {
@@ -18,5 +18,23 @@ describe("statsLineOf", () => {
 
   it("leaves the dependencies out where they are not known, as at a moment of the history", () => {
     expect(statsLineOf({ nodes: 3, links: 3, references: 4 })).toBe("3 files, 4 references");
+  });
+});
+
+describe("statsLineParts", () => {
+  it("splits primary file count from detail so concatenation equals the exact full stats line", () => {
+    const stats = { nodes: 2045, links: 1200, references: 12742, dependenciesOutsideScan: 4 };
+    const suffix = " · 14 of 2,045 files shown";
+    const parts = statsLineParts(stats, suffix, 14);
+    expect(parts.primary).toBe(`${(2045).toLocaleString()} files`);
+    expect(parts.primary + parts.detail).toBe(statsLineOf(stats) + suffix);
+    expect(parts.narrowShown).toBe("14 shown");
+  });
+
+  it("omits narrowShown when no filtered suffix is active", () => {
+    const parts = statsLineParts({ nodes: 38, links: 40, references: 55 });
+    expect(parts.primary).toBe("38 files");
+    expect(parts.detail).toBe(", 55 references");
+    expect(parts.narrowShown).toBeUndefined();
   });
 });

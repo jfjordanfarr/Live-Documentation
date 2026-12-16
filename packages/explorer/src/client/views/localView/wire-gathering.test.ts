@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalEdge } from "./types";
-import { GATHERED_WIDTH, gatheredCount, gatheredDescription, gatheredWidth, gatherWires, hubLine, NODE_HUB, ownWires, wireDescription } from "./wire-gathering";
+import { GATHERED_WIDTH, gatheredCount, gatheredDescription, gatheredWidth, gatherWires, hubLine, memberAt, NODE_HUB, ownWires, wireDescription } from "./wire-gathering";
 
 /** A wire from what offers (`target`) to what uses (`source`), by file and symbol. */
 const wire = (uses: string, usesSymbol: string | undefined, offers: string, offersSymbol: string | undefined): LocalEdge => ({
@@ -117,4 +117,15 @@ describe("hubLine", () => {
     expect(hubLine(14.95, 14.95, 0)).toBeCloseTo(7.475);
   });
 
+});
+
+it("finds the member behind 137 of 199 without double counting a pair line", () => {
+  const members = [{ ...wires[0], referenceCount: 136 }, wires[1], { ...wires[2], gathered: 62 }];
+  expect(gatheredCount({ members })).toBe(199);
+  expect(memberAt(members, 135)).toBe(members[0]);
+  expect(memberAt(members, 136)).toBe(members[1]);
+  expect(memberAt(members, 137)).toBe(members[2]);
+  expect(memberAt(members, 198)).toBe(members[2]);
+  expect(memberAt(members, 199)).toBeUndefined();
+  expect(memberAt(members, -1)).toBeUndefined();
 });

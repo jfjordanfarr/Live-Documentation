@@ -3,6 +3,7 @@ import type { PerspectiveCamera, Scene } from "three";
 
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
+import { parkPointer, tuningControl } from "./shell-nav";
 
 /**
  * Slices 1 & 2A (2026-12-14): Mode-symmetric single-draw-call 3D electron-density `"Spatial membranes"`
@@ -118,6 +119,8 @@ test("3D Flow renders one-draw-call electron-density membranes with zero rebuild
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.45, { steps: 8 });
   await page.mouse.up();
+  // The pointer leaves the picture: left where the drag ended, it may stand on a sphere, whose hover shows its wires.
+  await parkPointer(page);
   await page.waitForTimeout(400);
 
   const afterOrbit = await readStates(page);
@@ -167,12 +170,7 @@ test("3D Flow renders one-draw-call electron-density membranes with zero rebuild
   await expect.poll(async () => (await renderedLinks(page)).every(l => l.opacity === 0), { timeout: 10_000 }).toBe(true);
 
   // Turning Group Wrappers Off hides membranes AND restores resting reference wires so spheres are never bare.
-  await page.evaluate(() => {
-    for (let each = document.getElementById("tuning-force-group-wrappers")?.closest("details"); each; each = each.parentElement?.closest("details")) {
-      (each as HTMLDetailsElement).open = true;
-    }
-  });
-  await page.locator("#tuning-force-group-wrappers").selectOption("off");
+  await (await tuningControl(page, "#tuning-force-group-wrappers")).selectOption("off");
   await expect.poll(async () => (await readStates(page)).membranes.visible, { timeout: 10_000 }).toBe(false);
   await expect.poll(async () => (await renderedLinks(page)).every(l => l.opacity > 0.05), { timeout: 10_000 }).toBe(true);
   expect(errors).toEqual([]);
@@ -194,12 +192,7 @@ test("3D Structure wraps direct open directories, Flow wraps independent compone
   expect(structureState.membranes.drawCalls).toBe(1);
 
   // Turning Group Wrappers Off hides `"Spatial membranes"` cleanly; turning Skin back on restores it.
-  await page.evaluate(() => {
-    for (let each = document.getElementById("tuning-force-group-wrappers")?.closest("details"); each; each = each.parentElement?.closest("details")) {
-      (each as HTMLDetailsElement).open = true;
-    }
-  });
-  const wrappersSelect = page.locator("#tuning-force-group-wrappers");
+  const wrappersSelect = await tuningControl(page, "#tuning-force-group-wrappers");
   await wrappersSelect.selectOption("off");
   await expect.poll(async () => (await readStates(page)).membranes.visible, { timeout: 10_000 }).toBe(false);
   expect((await readStates(page)).membranes.drawCalls).toBe(0);

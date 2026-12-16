@@ -24,20 +24,20 @@ describe("the Tuning settings that differ from the defaults", () => {
   it("are each setting moved, in any group, and only those", () => {
     const tuning = getDefaultTuning();
     tuning.bezier.stubMin = 20;
-    tuning.appearance.palette = "slateStructure";
+    tuning.appearance.marbles = "on";
     tuning.forceGraph.groupWrappers = "off";
     tuning.localMap.hubPins = "cards";
     expect(changedSettings(tuning, getDefaultTuning())).toEqual([
       { group: "bezier", key: "stubMin" },
       { group: "localMap", key: "hubPins" },
       { group: "forceGraph", key: "groupWrappers" },
-      { group: "appearance", key: "palette" }
+      { group: "appearance", key: "marbles" }
     ]);
   });
 
-  it("leave out the frame, which places the page's controls and draws nothing", () => {
+  it("leave out palette, which is viewer-owned Appearance inside Key and not a Tuning lever", () => {
     const tuning = getDefaultTuning();
-    tuning.appearance.frame = "bare";
+    tuning.appearance.palette = "slateStructure";
     expect(changedSettings(tuning, getDefaultTuning())).toEqual([]);
   });
 
@@ -53,15 +53,15 @@ describe("the Tuning settings that differ from the defaults", () => {
     expect(changedSettings(tuning, getDefaultTuning())).toEqual([]);
   });
 
-  it("are not taken by a reset where they are the viewer's own: the frame, reading and toolbar layout stay, every lever goes", () => {
+  it("are not taken by a reset where they are the viewer's own: palette, reading and toolbar layout stay, every lever goes", () => {
     const tuning = getDefaultTuning();
-    tuning.appearance.frame = "bare";
     tuning.appearance.reads = "usesFirst";
     tuning.appearance.palette = "slateStructure";
+    tuning.appearance.marbles = "on";
     tuning.localMap.directoryLayout = "flow";
     tuning.localMap.columnGap = 140;
     takeTuning(tuning, getDefaultTuning());
-    expect(tuning.appearance).toEqual({ ...getDefaultTuning().appearance, frame: "bare", reads: "usesFirst" });
+    expect(tuning.appearance).toEqual({ ...getDefaultTuning().appearance, palette: "slateStructure", reads: "usesFirst" });
     expect(tuning.localMap.directoryLayout).toBe("flow");
     expect(tuning.localMap.columnGap).toBe(getDefaultTuning().localMap.columnGap);
   });

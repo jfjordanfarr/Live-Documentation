@@ -4,6 +4,7 @@ import { persistedNavKey, PERSISTED_NAV_VERSION, PERSISTED_UI_KEY } from "../../
 import { WEBGL_REFUSED } from "../../packages/explorer/src/client/views/webgl-support";
 import { commitsOf } from "./history-fixture";
 import { linkCode, linkOf } from "./link-state";
+import { openTuning } from "./shell-nav";
 import { localMapSettled } from "./still-picture";
 
 /**
@@ -119,7 +120,7 @@ test("Tuning's 3D layout is not offered and says why, and its stored settings ar
   await page.goto(`${subject.base}?view=local&node=${encodeURIComponent(subject.file)}`);
   await expectTwoDOf(page, subject.file, faults);
   const stored = await page.evaluate(key => window.localStorage.getItem(key), PERSISTED_UI_KEY);
-  await page.locator(".sidebar-details > summary").click();
+  await openTuning(page);
   const group = page.locator("details[data-tuning-perspective='3d']:has(#tuning-force-charge)");
   const heading = group.locator(":scope > summary");
   await expect(heading).toBeVisible();

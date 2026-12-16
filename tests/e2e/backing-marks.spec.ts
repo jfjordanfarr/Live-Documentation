@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { backdrop, contrastRatio, parseColour } from "./contrast";
 import { folderAddress, linkCode } from "./link-state";
+import { parkPointer } from "./shell-nav";
 import { AT_READING_SIZE, localMapSettled } from "./still-picture";
 
 /**
@@ -24,7 +25,7 @@ async function openGrid(page: Page): Promise<void> {
   await page.goto(`/?s=${linkCode({ start: "cards", held: [folderAddress(CLIENT)] })}`);
   await page.locator(`#map-container .node-card[data-id="${SUBJECT}"]`).waitFor({ timeout: 60_000 });
   await localMapSettled(page);
-  await page.mouse.move(5, 795);
+  await parkPointer(page);
 }
 
 async function seed(page: Page): Promise<void> {
@@ -177,7 +178,7 @@ test("a card a hover fades sheds its marks by their opacity", async ({ page }) =
     if (card.doc.drawn) expect.soft(card.doc.opacity, `${card.id}: its documentation's mark`).toBe("0");
     expect.soft(card.border, `${card.id}: its border is a card's`).toBe(colours.line);
   }
-  await page.mouse.move(5, 795);
+  await parkPointer(page);
   await expect(page.locator("#map-container")).not.toHaveClass(/flow-hover/);
 });
 
@@ -237,7 +238,7 @@ test("with Show Tests off a tested card wears its ring and no test chips; Show T
   const card = page.locator(`#map-container .node-card[data-id="${SUBJECT}"]`);
   await card.waitFor({ timeout: 60_000 });
   await localMapSettled(page);
-  await page.mouse.move(5, 795);
+  await parkPointer(page);
   await expect(page.locator("#filter-toggle-tests")).not.toBeChecked();
   // No test file's card stands in the grid, and the tested card is ringed with nothing named inside it.
   expect(await page.locator("#map-container .node-card[data-id$='.test.ts']").count(), "Show Tests off hides the test files").toBe(0);
@@ -251,7 +252,7 @@ test("with Show Tests off a tested card wears its ring and no test chips; Show T
   expect(Number(off.count), "the card counts the tests that use it").toBeGreaterThan(0);
   const { cards } = await readMarks(page);
   expect(cards.filter(one => one.kind === "tests" || one.kind === "both").length, "other tested cards are ringed too").toBeGreaterThan(1);
-  // Show Tests on, as a person presses it in the sidebar.
+  // Show Tests on, as a person presses it in the key.
   await page.locator("#filter-toggle-tests").evaluate((input: HTMLInputElement) => { input.checked = true; input.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect.poll(async () => (await ring()).chips, { timeout: 30_000, message: "the row naming the tests" }).toBe(1);
   await localMapSettled(page);

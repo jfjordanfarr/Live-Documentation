@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 /**
  * Reads a board, checks it, joins it to the docs of the scans its things name,
- * and prints what the World Map would draw: each thing with its files, doors,
- * what it stands on and its ghosts, every wire between things with its basis,
- * and what the reading and the join found wanting.
+ * and prints what the World Map would draw: each scan with how many files it
+ * holds and how many links the join made between them, each thing with its
+ * files, doors, what it stands on and its ghosts, every wire between things
+ * with its basis, and what the reading and the join found wanting.
+ *
+ * The board file is read only from inside the workspace, by the engine's one
+ * reader of board files (`readBoardWithin`), as a published copy reads it.
  *
  * Usage:
  *   npm run live-documentation:board -- [<board.md>] [--workspace <dir>] [--config <file>] [--files | --json]
@@ -17,7 +21,6 @@
  * declared door nothing serves is printed and exits 0, because a board may name
  * what is not beside it.
  */
-import * as fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
@@ -25,7 +28,8 @@ import { normalizeLiveDocumentationConfig } from "@live-documentation/engine/con
 import { lintBoard, parseBoard } from "@live-documentation/engine/live-docs/board";
 import { deriveBoardGraph, type BoardGraph } from "@live-documentation/engine/live-docs/boardGraph";
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
-import { readEstateGraph } from "@live-documentation/engine/live-docs/graphFiles";
+import type { EstateScanFacts } from "@live-documentation/engine/live-docs/estateGraph";
+import { readBoardWithin, readEstateGraph } from "@live-documentation/engine/live-docs/graphFiles";
 
 import { optionValue, readConfiguration, runCommand, typedPath, UsageError, workspaceFolder } from "./cli";
 
@@ -96,7 +100,7 @@ function usage(): string {
 }
 
 /** The lines the report prints; with `files`, each thing's files and each wire's edges, each list cut at {@link LISTED}. */
-export function renderBoardReport(boardPath: string, title: string, scans: string[], derived: BoardGraph, wanting: string[], files = false): string[] {
+export function renderBoardReport(boardPath: string, title: string, scans: readonly EstateScanFacts[], joined: number, derived: BoardGraph, wanting: string[], files = false): string[] {
   const listed = (lines: string[], items: string[]): void => {
     for (const item of items.slice(0, LISTED)) {
       lines.push(`      ${item}`);
@@ -106,7 +110,8 @@ export function renderBoardReport(boardPath: string, title: string, scans: strin
     }
   };
   const lines: string[] = [`${title} (${boardPath})`, ""];
-  lines.push(`Scans (${scans.length}): ${scans.map((scan) => scan || "the workspace root").join(", ") || "none"}`, "");
+  lines.push(`Scans (${scans.length}): ${scans.map((scan) => `${scan.folder || "the workspace root"} (${scan.files} file${scan.files === 1 ? "" : "s"})`).join(", ") || "none"}`);
+  lines.push(`Joined between scans: ${joined} link${joined === 1 ? "" : "s"}`, "");
   lines.push(`Things (${derived.things.length}):`);
   for (const entry of derived.things) {
     const kind = entry.thing.kind ? ` (${entry.thing.kind})` : "";
@@ -175,11 +180,8 @@ async function main(): Promise<void> {
 
   // A board named here is a path from the folder the command was run from, the configuration's one a path from the workspace root.
   const boardAbsolute = args.board === undefined ? path.resolve(workspaceRoot, named) : typedPath(named);
-  const boardPath = path.relative(workspaceRoot, boardAbsolute).split(path.sep).join("/");
-  if (boardPath.startsWith("../")) {
-    throw new Error(`${named} is outside the workspace ${workspaceRoot}`);
-  }
-  const text = await fs.readFile(boardAbsolute, "utf8");
+  // Read from inside the workspace only: a board that is a link to a file elsewhere is refused before a line of it is read.
+  const { path: boardPath, text } = await readBoardWithin(workspaceRoot, boardAbsolute);
   let board;
   try {
     board = parseBoard(text);
@@ -202,10 +204,10 @@ async function main(): Promise<void> {
   const derived = deriveBoardGraph(board, reading.graph, boardPath, config.sampleRoots);
   if (args.json) {
     const issues = [...reading.issues.map(message => ({ message })), ...derived.issues];
-    console.log(JSON.stringify({ boardPath, title: board.title, scans: reading.scans, ...derived, issues }));
+    console.log(JSON.stringify({ boardPath, title: board.title, scans: reading.graph.scans, joined: reading.graph.joined ?? [], unjoined: reading.graph.unjoined ?? [], ...derived, issues }));
     return;
   }
-  console.log(renderBoardReport(boardPath, board.title, reading.scans, derived, reading.issues, args.files).join("\n"));
+  console.log(renderBoardReport(boardPath, board.title, reading.graph.scans, reading.graph.joined?.length ?? 0, derived, reading.issues, args.files).join("\n"));
 }
 
 if (require.main === module) {

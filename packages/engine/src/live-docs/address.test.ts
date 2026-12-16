@@ -43,6 +43,19 @@ describe("an address as text", () => {
     expect(read("system:gateway")).toEqual({ kind: "system", name: "gateway" });
     expect(read("door:gateway.POST api/payments")).toEqual({ kind: "door", name: "gateway.POST api/payments" });
     for (const kind of ["region", "token", "crossing"] as const) expect(read(`${kind}:north`)).toEqual({ kind, name: "north" });
+    expect(read("internals:Gateway/Controllers/PaymentsController.cs")).toEqual({ kind: "internals", path: "Gateway/Controllers/PaymentsController.cs" });
+  });
+
+  it("spells what a file does that none of its rows names, and never takes it for a file, a row or a folder", () => {
+    expect(formatAddress({ kind: "internals", path: "src/C#/it's.ts" })).toBe("internals:src/C%23/it%27s.ts");
+    // A file whose own path begins with one of our words writes its colon another way, here as everywhere.
+    expect(formatAddress({ kind: "file", path: "internals:odd name.md" })).toBe("internals%3Aodd name.md");
+    expect(read("internals%3Aodd name.md")).toEqual({ kind: "file", path: "internals:odd name.md" });
+    expect(formatAddress({ kind: "internals", path: "door:x.ts" })).toBe("internals:door%3Ax.ts");
+    expect(read("internals:door%3Ax.ts")).toEqual({ kind: "internals", path: "door:x.ts" });
+    for (const refused of ["internals:", "internals:src/a.ts#Row", "internals:src/", "internals:../a.ts", "internals:/etc/passwd", "internals:a\\b.ts"]) {
+      expect(parseAddress(refused).ok, refused).toBe(false);
+    }
   });
 
   it("writes every address in one way that reads back to itself", () => {
@@ -54,6 +67,9 @@ describe("an address as text", () => {
       { kind: "file", path: "door:not a door" },
       { kind: "file", path: "notes/a -> b.md" },
       { kind: "row", path: "db/setup.sql", row: "dbo.#scratch" },
+      { kind: "internals", path: "src/C#/100% done's.txt" },
+      { kind: "internals", path: "notes/a -> b.md" },
+      { kind: "file", path: "internals:not a word of ours.md" },
       { kind: "row", path: "src/ops.cpp", row: "Matrix.operator->" },
       { kind: "row", path: "src/Orders.cs", row: "Order.Get<T>(ref int,List<string>?)@GET api/orders/{id}" },
       { kind: "file", path: "odd/line\nbreak\u202eand override.txt" },
@@ -147,6 +163,13 @@ describe("a reduced parameter list", () => {
     expect(isReducedParameterList("x".repeat(MAX_REDUCED_PARAMETERS + 1))).toBe(false);
     expect(isReducedParameterList("")).toBe(false);
     expect(isReducedParameterList("<T>(ref int,const char*[],(A|B)[],{},...string?)")).toBe(true);
+    // A dot stands only in the three of a variable tail. A qualified name spells a folder with other separators,
+    // so a reader that hands one on gets no list, whichever reader it is.
+    for (const qualified of ["com.acme.zzleftout.Canary", "List<Acme.Canary>", "Stripe.Customer", "a.b", "x..", "String....", ".", "crate.zzleftout.canary"]) {
+      expect(reducedParameterList([qualified]), qualified).toBeUndefined();
+      expect(isReducedParameterList(`(${qualified})`), qualified).toBe(false);
+    }
+    for (const tail of ["(String...)", "(...)", "(int,...)", "(...Record[])", "(String...,int...)"]) expect(isReducedParameterList(tail), tail).toBe(true);
   });
 });
 
@@ -287,6 +310,53 @@ describe("what an address means in a scan", () => {
     expect(resolveAddress({ files: { "src/run.ts": twice } }, read("src/run.ts#symbol-run"))).toMatchObject({ outcome: "one", thing: { row: twice.symbols[1] } });
     expect(resolveAddress({ files: { "src/run.ts": twice } }, read("src/run.ts#symbol-symbol-run"))).toMatchObject({ outcome: "one", thing: { row: twice.symbols[1] } });
     expect(resolveAddress({ files: { "src/run.ts": twice } }, read("src/run.ts#run"))).toMatchObject({ outcome: "one", thing: { row: twice.symbols[0] } });
+  });
+
+  it("is one thing for a file's internals, and not known at this precision where only files were kept", () => {
+    expect(resolve("internals:src/Orders.cs")).toEqual({ outcome: "one", thing: { kind: "internals", path: "src/Orders.cs" } });
+    expect(resolve("internals:src/Missing.cs")).toEqual({ outcome: "not in this scan" });
+    expect(resolve("internals:constructor")).toEqual({ outcome: "not in this scan" });
+    const past = { paths: new Set(["src/Orders.cs"]) };
+    expect(resolveAddress(past, read("internals:src/Orders.cs"))).toEqual({ outcome: "not known at this precision", path: "src/Orders.cs" });
+    expect(resolveAddress(past, read("internals:src/Gone.cs"))).toEqual({ outcome: "not in this scan" });
+  });
+
+  it("takes no heading and no anchor from a link, since both hold a position", () => {
+    const asked = (text: string, asking?: "typed" | "link") => resolveAddress(ground, read(text), asking).outcome;
+    // An address resolves the same whoever asks.
+    for (const text of ["src/Orders.cs", "src/", "src/Orders.cs#Get(string)", "src/Orders.cs#Order~class", "src/Orders.cs#Total", "internals:src/Orders.cs", "system:gateway"]) {
+      expect(asked(text, "link"), text).toBe("one");
+      expect(asked(text), text).toBe("one");
+    }
+    expect(asked("src/Orders.cs#Get", "link")).toBe("several");
+    // The heading and the anchor of the second overload: a person typing may use them, a link may not.
+    for (const handle of ["src/Orders.cs#Get (method overload 2)", "src/Orders.cs#symbol-get-method-overload-2", "src/Orders.cs#symbol-total"]) {
+      expect(asked(handle), handle).toBe("one");
+      expect(asked(handle, "link"), handle).toBe("not in this scan");
+    }
+    // With its case, as everywhere: a link never finds `total` for `Total`.
+    expect(asked("src/Orders.cs#total", "link")).toBe("not in this scan");
+  });
+
+  it("resolves rows that keep only a name, an anchor and a kind, as a history's rows at a commit do", () => {
+    interface PastRow { name: string; slug: string; kind: string; flags: string[] }
+    const rows: PastRow[] = [
+      { name: "Widget (interface)", slug: "symbol-widget-interface", kind: "interface", flags: [] },
+      { name: "Widget (function)", slug: "symbol-widget-function", kind: "function", flags: [] },
+      { name: "Get (method overload 1)", slug: "symbol-get-method-overload-1", kind: "method", flags: [] },
+      { name: "Get (method overload 2)", slug: "symbol-get-method-overload-2", kind: "method", flags: [] },
+      { name: "alpha", slug: "symbol-alpha", kind: "function", flags: [] }
+    ];
+    const past = { files: { "src/a.ts": { codePath: "src/a.ts", symbols: rows } } };
+    const found = resolveAddress(past, read("src/a.ts#Widget~function"));
+    // The row comes back as the caller's own kind of row, not as a scan's.
+    expect(found.outcome === "one" && found.thing.kind === "row" && found.thing.row.slug).toBe("symbol-widget-function");
+    expect(resolveAddress(past, read("src/a.ts#alpha"))).toMatchObject({ outcome: "one", thing: { row: rows[4], address: { row: "alpha" } } });
+    // That moment keeps nothing that tells the two overloads apart: a name with parameter types names neither.
+    expect(resolveAddress(past, read("src/a.ts#Get"))).toMatchObject({ outcome: "several", candidates: [{ row: rows[2] }, { row: rows[3] }] });
+    expect(resolveAddress(past, read("src/a.ts#Get(string)"))).toEqual({ outcome: "not in this scan" });
+    expect(rowsWithoutAddress(past.files["src/a.ts"])).toEqual([rows[2], rows[3]]);
+    expect(addressOfRow(past.files["src/a.ts"], rows[0])).toEqual({ kind: "row", path: "src/a.ts", row: "Widget~interface" });
   });
 
   it("brings every row's own address back to that row alone", () => {

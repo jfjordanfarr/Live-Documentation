@@ -12,9 +12,10 @@
 
 import type { WireLine } from "@live-documentation/engine/live-docs/boardGraph";
 
+import { referenceKey } from "../../reference";
 import { disambiguateHopContexts } from "../../search/path-hops";
 import type { LocalEdge, LocalViewOptions } from "./types";
-import { NODE_HUB } from "./wire-gathering";
+import { NODE_HUB, referencesOf } from "./wire-gathering";
 
 /** How many names a list shows before it counts the rest. */
 export const NAMES_SHOWN = 3;
@@ -68,13 +69,7 @@ export function nameList(names: readonly string[], shown = NAMES_SHOWN): NameLis
   return { shown: distinct.slice(0, shown), more: Math.max(0, distinct.length - shown) };
 }
 
-/**
- * How many references one drawn wire carries: a pair line's count of the graph's links, else the references the scan
- * counted between its two ends, else one (the count the layout weighs a wire by, branch-scene.ts).
- */
-export function referencesOf(edge: LocalEdge): number {
-  return edge.gathered ?? edge.referenceCount ?? 1;
-}
+export { referencesOf } from "./wire-gathering";
 
 /**
  * Resolve every link under a pressed wire, including the members of a directory's pair line. Incomplete
@@ -82,17 +77,27 @@ export function referencesOf(edge: LocalEdge): number {
  */
 export function wireReferences(edges: readonly LocalEdge[], lookup: NonNullable<LocalViewOptions["referencesFor"]>): (readonly WireLine[])[] {
   const pairs: (readonly WireLine[])[] = [];
+  const seen = new Set<string>();
   for (const edge of edges) {
     if (edge.kind === "related-doc" || edge.kind === "cited-by") return [];
     const { sourceId, targetId } = edge;
+    let count = 0;
     for (const ends of edge.standsFor ?? [edge]) {
+      if (ends.kind === "related-doc" || ends.kind === "cited-by") return [];
       const sourceSymbol = named(ends.sourceSymbol);
       const targetSymbol = named(ends.targetSymbol);
       if (ends.sourceSymbol === NODE_HUB || ends.targetSymbol === NODE_HUB) return [];
       const found = lookup({ sourceId, targetId, sourceSymbol, targetSymbol });
-      if (!found.length || (!edge.standsFor && found.length !== referencesOf(edge))) return [];
+      if (!found.length || found.length !== (ends.referenceCount ?? 1)) return [];
+      for (const line of found) {
+        const key = referenceKey(line);
+        if (line.from !== sourceId || line.to !== targetId || seen.has(key)) return [];
+        seen.add(key);
+      }
+      count += found.length;
       pairs.push(found);
     }
+    if (count !== referencesOf(edge)) return [];
   }
   return pairs;
 }

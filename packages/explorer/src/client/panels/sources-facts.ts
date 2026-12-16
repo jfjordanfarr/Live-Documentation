@@ -22,8 +22,8 @@ import { DOCUMENT_ARCHETYPE, hasReader, isUnsupported } from "@live-documentatio
 import { entryWords, lineSpansWords, type LineSpan } from "@live-documentation/engine/live-docs/document";
 import { fileAt, type GraphFile, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { connectionsToLeftOut } from "@live-documentation/engine/live-docs/leftOutPaths";
-import { leftUnlinkedByReason, type LeftUnlinkedReason } from "@live-documentation/engine/live-docs/leftUnlinked";
 import { fileGroups, reachability, type FileGroups } from "@live-documentation/engine/live-docs/pathfind";
+import { leftUnlinkedByReason, stopsOf, type LeftUnlinkedReason, type StopsReport } from "@live-documentation/engine/live-docs/stops";
 import type { StoredEntry } from "@live-documentation/stored-form";
 
 /** A name and how many of something it has. */
@@ -141,6 +141,8 @@ export interface SourcesFacts {
    * the "Reachable from" choice does not change it.
    */
   leftUnlinked: LeftUnlinkedReason[];
+  /** Unified eight-reason reading-stop inventory computed by `stopsOf(graph)` (exact parity with `inspect --stops`). */
+  stops: StopsReport;
 }
 
 /** What the facts are computed for. */
@@ -249,7 +251,8 @@ export function sourcesFacts(graph: LiveDocGraph, options: SourcesFactsOptions):
     groups: fileGroups(graph),
     symbolsUnreferenced,
     symbolsTestsOnly,
-    leftUnlinked: leftUnlinkedByReason(files)
+    leftUnlinked: leftUnlinkedByReason(files),
+    stops: stopsOf(graph)
   };
 }
 

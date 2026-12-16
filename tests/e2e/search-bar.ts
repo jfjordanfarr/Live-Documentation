@@ -1,6 +1,8 @@
 /** Helpers for driving the search bar in browser specs: choosing a row by what it is. */
 import { expect, type Page } from "@playwright/test";
 
+import { rootNameOf } from "./shell-nav";
+
 export type SearchFieldName = "subject" | "destination";
 
 /** The row wanted: a file by its path, a directory by its path, or a symbol of a file. */
@@ -23,9 +25,10 @@ export async function choose(page: Page, field: SearchFieldName, typed: string, 
   await page.click(`#search-${field}-results .search-row[data-index="${index}"]`);
 }
 
-/** The index of the row wanted among a field's results, or -1. */
-function rowIndex(page: Page, field: SearchFieldName, wanted: WantedRow): Promise<number> {
-  return page.evaluate(({ field, wanted }) => {
+/** The index of the row wanted among a field's results, or -1. The scanned folder itself is listed by its own name. */
+async function rowIndex(page: Page, field: SearchFieldName, wanted: WantedRow): Promise<number> {
+  const rootName = "directory" in wanted && wanted.directory === "" ? await rootNameOf(page) : "";
+  return page.evaluate(({ field, wanted, rootName }) => {
     const rows = [...document.querySelectorAll<HTMLElement>(`#search-${field}-results .search-row`)];
     const text = (row: Element, cls: string): string | undefined => row.querySelector(`.${cls}`)?.textContent?.trim();
     if ("symbol" in wanted) {
@@ -37,8 +40,8 @@ function rowIndex(page: Page, field: SearchFieldName, wanted: WantedRow): Promis
       return -1;
     }
     if ("directory" in wanted) {
-      return rows.findIndex(row => row.classList.contains("search-row--directory") && text(row, "search-row-name") === (wanted.directory || "Scan root"));
+      return rows.findIndex(row => row.classList.contains("search-row--directory") && text(row, "search-row-name") === (wanted.directory || rootName));
     }
     return rows.findIndex(row => row.classList.contains("search-row--file") && text(row, "search-row-context") === wanted.file);
-  }, { field, wanted });
+  }, { field, wanted, rootName });
 }

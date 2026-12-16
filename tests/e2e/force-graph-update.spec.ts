@@ -4,6 +4,7 @@ import { getDefaultTuning } from "../../packages/explorer/src/client/persistence
 import { FILTER_RETURN_STEPS, QUIET_TICKS } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { cameToRest, caseClock, engineActivity, markedRenderedLinks, markRenderedLinks, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { linkCode } from "./link-state";
+import { closeTuning, displaySwitch, openKey, openTuning, setDisplay } from "./shell-nav";
 
 /**
  * The one update path of a membership change in the 3D Local Map, eased at the update energy (ticket C2 of the
@@ -76,16 +77,16 @@ test("placement alone seats each born sphere beside what it is wired to, keeps e
   await observeGraph(page);
   await page.goto(entry(0, false));
   // Rest lengths use physical radii; select perspective sizing so rendered radii expose that contract directly.
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   const resistance = page.getByRole("slider", { name: /Node Zoom Resistance/ });
   await resistance.press("Home");
   await expect(resistance).toHaveValue("0");
-  await page.getByText("Tuning", { exact: true }).click();
+  await closeTuning(page);
   await settled(page);
   const before = positions(await renderedNodes(page));
   expect(before.size).toBeGreaterThan(500);
   const activity = await engineActivity(page);
-  await page.locator("#filter-toggle-tests").check();
+  await setDisplay(page, "tests", true);
   // The born spheres enter a piece a frame (the reveal, 2026-10-28), placed and never ticked; wait for the last piece.
   const after = await grown(page, before.size + 100);
   // No sphere that stayed moved, not by a bit: there was no tick to move it.
@@ -110,7 +111,7 @@ test("placement alone seats each born sphere beside what it is wired to, keeps e
   }
   expect(checked).toBeGreaterThan(50);
   // Back out: the born spheres leave and, again, nothing else moves.
-  await page.locator("#filter-toggle-tests").uncheck();
+  await setDisplay(page, "tests", false);
   await expect.poll(async () => (await renderedNodes(page)).length).toBe(before.size);
   for (const node of await renderedNodes(page)) expect(node.world, node.id).toEqual(before.get(node.id));
 });
@@ -189,7 +190,11 @@ test("a Display switch at full energy comes to rest and stays still, switching b
 
   // Full energy, a set of switches not seen before: the motion finds its arrangement, ahead of the drawing for 150 ms and
   // then on screen, until the spheres are still, and the engine stops then and not before.
-  await page.locator("#filter-toggle-tests").uncheck();
+  // The key is opened first and stays open, so that nothing stands between a press of the switch and the reading of
+  // the busy sign: closing the key after each press took longer than a return to an arrangement already found, and the
+  // sign was read after it had gone (the gate of 2026-12-16).
+  await openKey(page);
+  await setDisplay(page, "tests", false);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
   await rest("the tests hidden at full energy", REST_SUBSTEPS.hidden);
   expect(await ticksOfLastChange(page)).toBeGreaterThan(QUIET_TICKS);
@@ -206,14 +211,14 @@ test("a Display switch at full energy comes to rest and stays still, switching b
   expect(marks.marked).toBeLessThan(kept);
 
   // In again: the arrangement with the tests is the one the picture entered at, so the switch glides back to it.
-  await page.locator("#filter-toggle-tests").check();
+  await setDisplay(page, "tests", true);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
   await returnsWithoutMotion(page, "the tests shown again");
   expect((await stillPicture(page)).size).toBe(start.size);
 
   // Half the energy, set by the slider as a person would; moving it changes no force, so the still picture does not stir.
   // The switch that follows returns to the arrangement without the tests found above, so the energy plays no part in it.
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   const energy = page.locator("#tuning-force-update-energy");
   await expect(energy).toHaveValue("1");
   await energy.focus();
@@ -221,7 +226,9 @@ test("a Display switch at full energy comes to rest and stays still, switching b
   await expect(energy).toHaveValue("0.5");
   await expect(page.locator("#tuning-force-update-energy-value")).toHaveText("0.5");
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false");
-  await page.locator("#filter-toggle-tests").uncheck();
+  // The sheet took the key's place; the key is opened again before the press, as above.
+  await openKey(page);
+  await setDisplay(page, "tests", false);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
   await returnsWithoutMotion(page, "the tests hidden at half energy");
   await stillPicture(page);
@@ -233,6 +240,8 @@ test("a Display switch at full energy comes to rest and stays still, switching b
   const tether = page.locator("#tuning-force-tether");
   await expect(tether).toHaveValue(String(getDefaultTuning().forceGraph.tether));
   const nextTether = Number(await tether.inputValue()) + Number(await tether.getAttribute("step"));
+  // The key, opened for the switch above, took the sheet's place: the sheet is opened again for its lever.
+  await openTuning(page);
   await tether.focus();
   await page.keyboard.press("ArrowRight");
   await expect.poll(async () => (await settings()).tether).toBe(nextTether);
@@ -354,7 +363,9 @@ for (const shown of [true, false]) {
     await page.goto(ownersPicture(shown));
     await cameToRest(page, { label: "the owner's picture enters", substeps: REST_SUBSTEPS.enters, seconds: REST_SECONDS });
     await stillPicture(page);
-    const box = page.locator("#filter-toggle-tests");
+    // The key stays open for the whole case, so that each press of the switch is the one thing that changes.
+    await openKey(page);
+    const box = displaySwitch(page, "tests");
     const press = async (label: string) => {
       await recordFrames(page);
       const showing = !(await box.isChecked());
@@ -462,12 +473,12 @@ test("after a Display switch has come to rest, a step of Tether moves the sphere
   await observeGraph(page);
   await page.goto(entry(1, true));
   await cameToRest(page, { label: "the whole repository enters", substeps: REST_SUBSTEPS.enters, seconds: REST_SECONDS });
-  await page.locator("#filter-toggle-tests").uncheck();
+  await setDisplay(page, "tests", false);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "true");
   await cameToRest(page, { label: "the tests hidden", substeps: REST_SUBSTEPS.hidden, seconds: REST_SECONDS });
   const onScreen = async (): Promise<Map<string, [number, number]>> => new Map((await renderedNodes(page)).map(node => [node.id, [node.x, node.y]]));
   const before = await onScreen();
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   const tether = page.locator("#tuning-force-tether");
   await tether.focus();
   await page.keyboard.press("ArrowRight");

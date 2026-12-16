@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { folderAddress, heldKey, type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
+import { rootNameOf } from "./shell-nav";
 import { arriveAtReadingSize, askEveryCard, localMapSettled, panIntoView } from "./still-picture";
 
 const ROOT = "tests/integration/programs/typescript/rosetta";
@@ -196,7 +197,7 @@ test("ancestor disclosure stays readable after zooming and opens an ancestor wit
   await page.getByRole("button", { name: `Ancestors of ${SRC}`, exact: true }).click();
   const disclosure = page.getByRole("dialog", { name: `Ancestors of ${SRC}`, exact: true });
   await expect(disclosure).toBeVisible();
-  const button = disclosure.getByRole("button", { name: "Open ancestor Scan root", exact: true });
+  const button = disclosure.getByRole("button", { name: `Open ancestor ${await rootNameOf(page)}`, exact: true });
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(30);
   expect(await button.evaluate(element => getComputedStyle(element).fontSize)).toBe(
     await page.locator(".pin-tray-toggle").evaluate(element => getComputedStyle(element).fontSize)

@@ -3,8 +3,9 @@
  * The engine answers in the order asked. The Local Map draws provider first, reflecting
  * the layout when the starting file consumes the next one.
  */
+import { fileAt } from "@live-documentation/engine/live-docs/graph";
 import {
-  neighboursOf, reachFrom, routeBetween, symbolReach, type Neighbours, type PathEnd, type PathGraph, type Route
+  neighboursOf, reachFrom, routeBetween, symbolReach, type Neighbours, type PathGraph, type Route, type WalkEnd
 } from "@live-documentation/engine/live-docs/pathfind";
 
 import type { ExplorerLinkPayload, ExplorerNodePayload } from "../shared/types";
@@ -85,19 +86,31 @@ function graphOf(ground: PathGround): PathGraph {
   return { outbound: dependencies, inbound: dependents };
 }
 
-function endpoint(item: RetainedItem, ground: PathGround): PathEnd {
+/**
+ * A held thing as an end of the engine's walk, or nothing when it stands for no file on this ground. A pin on a row
+ * holds the heading it was made on: the row is the one of its file with exactly that heading. The engine matches no
+ * name. Where the heading names no one row, or the ground is a past moment that kept only files, the end is still a
+ * row asked, with no row, and files alone answer.
+ */
+function endpoint(item: RetainedItem, ground: PathGround): WalkEnd | undefined {
   const files = endFiles(item, ground);
-  if (item.kind === "pin" && item.pin.symbol !== "*" && files.length) {
-    return { codePath: files[0], symbol: item.pin.symbol };
-  }
-  return { files };
+  if (files.length === 0) return undefined;
+  if (item.kind === "directory") return { kind: "folder", path: item.directory, files };
+  if (item.pin.symbol === "*") return { kind: "file", path: files[0] };
+  const headed = ground.graph ? fileAt(ground.graph.files, files[0])?.symbols.filter(row => row.name === item.pin.symbol) ?? [] : [];
+  return { kind: "row", path: files[0], ...(headed.length === 1 ? { row: headed[0] } : {}) };
 }
 
 /** Turn the engine's ordered steps into cards, never crediting a row just because the person asked about it. */
 export function findPath(origin: RetainedItem, target: RetainedItem, ground: PathGround, maxHops = Infinity): PathfindResult {
-  const result = routeBetween(graphOf(ground), endpoint(origin, ground), endpoint(target, ground), undefined, maxHops);
+  const from = endpoint(origin, ground);
+  const to = endpoint(target, ground);
+  // An end that stands for no file here is no walk, as two ends with no files were.
+  const result: Route = from && to
+    ? routeBetween(graphOf(ground), from, to, undefined, maxHops)
+    : { direction: "outbound", match: "none", verdict: "no-path", steps: [], unproved: [] };
   const against = result.match !== "none" && result.direction === "outbound";
-  const drawn = result.steps.map(({ codePath: nodeId, symbol }) => ({ nodeId, node: ground.nodesById.get(nodeId)!, symbol }));
+  const drawn = result.steps.map(({ path: nodeId, row }) => ({ nodeId, node: ground.nodesById.get(nodeId)!, symbol: row?.name }));
   if (against) drawn.reverse();
   return {
     drawn, against, match: result.match, unproved: result.unproved,
@@ -110,8 +123,7 @@ export function findPath(origin: RetainedItem, target: RetainedItem, ground: Pat
 /** The destination distances, in files. One walk per direction and kind, never one per search result. */
 export function reachOf(origin: RetainedItem, ground: PathGround): Reach {
   const graph = graphOf(ground);
-  const start = endpoint(origin, ground);
-  const from = "files" in start ? start.files : [start.codePath];
+  const from = endFiles(origin, ground);
   const files = (hops: Map<string, number>): Map<string, number> => {
     for (const [id, count] of hops) hops.set(id, count + 1);
     return hops;
@@ -121,14 +133,16 @@ export function reachOf(origin: RetainedItem, ground: PathGround): Reach {
     reverse: files(reachFrom(from, neighboursOf(graph, "outbound")))
   };
   if (from.length > 1) reach.within = new Set(from);
-  if (start.symbol !== undefined && "files" in graph) {
+  // A file's rows are read only when the destination suggestions ask for the walk over rows, never to prepare the field.
+  if (origin.kind === "pin" && origin.pin.symbol !== "*" && from.length > 0 && "files" in graph) {
     reach.named = () => {
+      const start = endpoint(origin, ground)!;
       const forward = symbolReach(graph, start, "inbound");
       const reverse = symbolReach(graph, start, "outbound");
-      const symbols = new Set([...forward.returns, ...reverse.returns]);
+      const symbols = new Set([...forward.returns, ...reverse.returns].map(row => row.name));
       return {
         forward: files(forward.files), reverse: files(reverse.files),
-        returning: symbols.size ? { nodeId: start.codePath, symbols } : undefined
+        returning: symbols.size ? { nodeId: start.path, symbols } : undefined
       };
     };
   }

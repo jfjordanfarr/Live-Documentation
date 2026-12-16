@@ -6,6 +6,7 @@ import { baselineConfig, driftOf, layOut } from "../../scripts/layout-lab/evalua
 import { refine } from "../../scripts/layout-lab/refine";
 import { loadBundleGraph, type ScopeRun } from "../../scripts/layout-lab/scopes";
 import { DECK_SCOPES } from "./scopes";
+import { openTuning } from "./shell-nav";
 import { AT_READING_SIZE, EVERY_CARD, localMapSettled, localRetainUrl } from "./still-picture";
 
 /** The inspected generator/warehouse improvements and the actual browser-to-command competition, including its wires. */
@@ -76,7 +77,7 @@ test("the simplicity slider restarts competition and removes unnecessary generat
   expect(before.identity.cards.length).toBeGreaterThan(2);
   expect(before.identity.references.length).toBeGreaterThan(0);
   expect(before.alignmentTried).toBe(0);
-  await page.getByText("Tuning", { exact: true }).click();
+  await openTuning(page);
   const slider = page.locator("#tuning-membrane-simplicity");
   await slider.evaluate(input => { (input as HTMLInputElement).value = "50"; input.dispatchEvent(new Event("input", { bubbles: true })); });
   await expect(page.locator("#tuning-membrane-simplicity-value")).toHaveText("50");

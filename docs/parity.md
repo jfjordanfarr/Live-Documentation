@@ -34,8 +34,8 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | A file's direct users and uses | `inspect --from <file> --reachable --direction inbound` (or `outbound`) `--max-depth 1` | yes |
 | A file's neighbourhood a few hops out | the same with `--max-depth <n>` | yes |
 | Which rows carry each reference between two files | `inspect --from A --to B --json` lists each hop's `references` with the anchors and parameters the scan recorded | yes, as JSON only |
-| A folder opened: its files and how they connect inside and out | none | no: no command |
-| Several pinned files with every reference among them | none | no: no command |
+| A folder opened: its files and how they connect inside and out | `inspect --held <directory>/` lists every reference among its files, and counts the other files they use and are used by; `--beyond` lists those references | yes |
+| Several pinned files with every reference among them | `inspect --held A --held B --held C#Symbol` lists every reference among the held files and symbols, and counts for each what joins it to other files. A held symbol also shows its file's references that name no symbol, each printed as the file; `--held internals:A` holds only those | yes |
 | **Search and the path** | | |
 | Find a directory, file or symbol by a few words | none; `grep` over exported Markdown or source | no: no command |
 | The shortest path in the preferred direction, in the order asked | `inspect --from A --to B` | yes |
@@ -58,13 +58,13 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | **Only the command line, for now** | | |
 | (not drawn yet) The declarations a file's documentation names, and the files whose documentation names it: the author's word, never counted as a use | `inspect --from <file>`, after the neighbours, under headings of their own (`--json`: `documentation.names`, `documentation.namedBy`) | the command line's own |
 
-**26 of 35 rows have an equivalent**, including 3 available only as files or JSON. Of the 8 gaps, 6 have no command and 2 have a partial answer. The command line alone answers 1 more.
+**28 of 35 rows have an equivalent**, including 3 available only as files or JSON. Of the 6 gaps, 4 have no command and 2 have a partial answer. The command line alone answers 1 more.
 
 <!-- end of the parity table -->
 
 ## The gaps by cause
 
-- **No command exists** (6): most used; symbols nothing references; a folder and how its files connect; the pinned set's references; search by words; the authors of a step. The seventh, an Explorer link for a view, was mended on 2026-11-29 by `link`, which prints the page's own share link with its pins, after links an agent handed the owner on 2026-11-27 opened with none (the owner that day: "Link loaded without the pin set though").
+- **No command exists** (4): most used; symbols nothing references; search by words; the authors of a step. Two were mended on 2026-12-16 by `inspect --held`, which answers a folder and how its files connect, and the pinned set's references, from the rule the maps draw by (twenty seeded sets give the same connections as the page: `tests/integration/live-docs/held-parity.test.ts`). The seventh, an Explorer link for a view, was mended on 2026-11-29 by `link`, which prints the page's own share link with its pins, after links an agent handed the owner on 2026-11-27 opened with none (the owner that day: "Link loaded without the pin set though").
 - **A command exists and lacks part** (2): the totals of links and references; a path at a moment. Five were mended on 2026-11-22: the reverse question, which became the answer itself when the owner chose that a route is told as asked; a wire's files and a thing's files, which `board --files` lists; and a directory as a path's start and end and as the start of a reach, by the engine's `under`, the rule the Explorer's path ends read, checked in the built page (Knowledge Center: "PaymentService reaches 8 of the other 30 files.", as `inspect --from PaymentService --reachable` counts 8).
 - **Output not of a stable or bounded shape:** none now. Two were mended on 2026-11-22: `lint` printed its warnings in another order each run, and now reports in the order of the docs' paths; `inspect --from <file>` without `--to` or `--reachable` printed every terminal path whole (ten paths of up to eleven files for one estate file, limit 200), and now lists the file's direct neighbours, counted, at most 200 a way.
 - **Asks a question mid-run or needs a network:** none found. Every command finished with its input closed, opened no network connection under `strace`, and gave the same exit in a namespace with no network.
@@ -106,7 +106,7 @@ Each command run twice on the same input, with its input closed (2026-11-22, est
 | `generate --check` | 0 current; 1 missing or different | yes | no | no |
 | `generate --dry-run` | 0, stale or not | yes | no | no |
 | `lint` | 0; 1 on a missing/invalid scan or link violation | yes, since 2026-11-22 (before, warnings in another order each run) | no | no |
-| `inspect` (any, `--json`) | 0 on success, 1 for a missing route, unsupported named route or invalid input | yes | no | no |
+| `inspect` (any, `--json`) | 0 on success. For a path asked with `--to`: 0 found at the precision asked, 2 a file path only where a symbol was asked, 4 no path found. 1 when the question could not be asked: an unknown name, a name several symbols share, the same two ends, an unreadable scan or invalid input | yes | no | no |
 | `link` (`--json`; 2026-11-29, this repository) | 0; 1 on a name the docs do not hold, a symbol not exposed, Hops the layout does not draw or contradicting options | yes | no | no: its only sockets under `strace` were its runner's local pipe, and it gave the same bytes in a namespace with no network |
 | `board <file>` | 0; 1 on a missing or malformed board, with the line | yes | no | no |
 | `history` | 0 | yes, resumed and from nothing | no | no |

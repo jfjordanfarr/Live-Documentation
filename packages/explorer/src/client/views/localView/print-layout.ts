@@ -58,11 +58,11 @@ function strips(start: number, length: number, capacity: number, spans: [number,
   return result;
 }
 
-// Allocation guard for in-browser printing. Avoid creating an unbounded print document from a distant overview.
-const MAX_PAGES = 24;
+/** Limit the entire print job, including both partners of a comparison. */
+export const MAX_PAGES = 24;
 
 /** Scale the map geometry independently along its axes. Lettering and pin shapes are drawn in page units. */
-export function printLayout(bounds: PrintBox, cards: readonly PrintBox[], zoom: number, hasBadges = false) {
+export function printLayout(bounds: PrintBox, cards: readonly PrintBox[], zoom: number, hasBadges = false, wires = false) {
   if (![bounds.x, bounds.y, bounds.w, bounds.h, zoom].every(Number.isFinite)
     || !(bounds.w > 0 && bounds.h > 0 && zoom > 0)) return null;
   // A 232px card leaves at least 150 units for a name. A 34px row must hold one line,
@@ -71,14 +71,17 @@ export function printLayout(bounds: PrintBox, cards: readonly PrintBox[], zoom: 
   const scaleY = Math.min(1.22, Math.max(hasBadges ? 0.65 : 0.55, DRAWING.h * zoom / bounds.h)) / zoom;
   const spans = (axis: "x" | "y", size: "w" | "h"): [number, number][] =>
     cards.map((b): [number, number] => [b[axis] - zoom, b[axis] + b[size] + zoom]).sort((a, b) => b[1] - a[1]);
-  const columns = strips(bounds.x, bounds.w, DRAWING.w / scaleX, spans("x", "w"), 36 / scaleX);
-  const rows = strips(bounds.y, bounds.h, DRAWING.h / scaleY, spans("y", "h"), 36 / scaleY);
+  // Reserve a separate strip only along edges with neighbours. Never put paper labels over a card.
+  const gutterX = wires && bounds.w * scaleX > DRAWING.w + .001 ? 86 : 0;
+  const gutterY = wires && bounds.h * scaleY > DRAWING.h + .001 ? 26 : 0;
+  const columns = strips(bounds.x, bounds.w, (DRAWING.w - 2 * gutterX) / scaleX, spans("x", "w"), 36 / scaleX);
+  const rows = strips(bounds.y, bounds.h, (DRAWING.h - 2 * gutterY) / scaleY, spans("y", "h"), 36 / scaleY);
   if (!columns.length || !rows.length || columns.length * rows.length > MAX_PAGES) return null;
   const tiles: PrintTile[] = [];
   rows.forEach(({ at: y, size: h }, row) => {
     columns.forEach(({ at: x, size: w }, column) => tiles.push({ x, y, w, h, row: row + 1, column: column + 1 }));
   });
-  return { tiles, rows: rows.length, columns: columns.length, scaleX, scaleY };
+  return { tiles, rows: rows.length, columns: columns.length, scaleX, scaleY, gutterX, gutterY };
 }
 
 /** Look for a contiguous unoccupied rectangle for writing, preferably near the foot of the sheet. */
@@ -96,4 +99,84 @@ export function notesArea(obstacles: readonly PrintBox[]): PrintBox | undefined 
     }
   }
   return best;
+}
+
+type Point = { x: number; y: number };
+/** A paper reference name, its facing sheet and the point where the wire leaves this tile. */
+export interface SeamLocator {
+  edge: "left" | "right" | "top" | "bottom";
+  at: number;
+  text: string;
+}
+
+/** One actual passage through the repeated strip. Turning back inside the overlap needs no continuation. */
+function passages(points: readonly Point[], axis: "x" | "y", low: number, high: number): { a: number; b: number }[] {
+  const across = axis === "x" ? "y" : "x";
+  const side = (p: Point) => p[axis] < low ? -1 : p[axis] > high ? 1 : 0;
+  const hits = [];
+  let start = 0, first = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    const enter = side(a), leave = side(b);
+    const at = (cut: number) => a[across] + (b[across] - a[across]) * (cut - a[axis]) / (b[axis] - a[axis]);
+    if (enter && enter !== leave) {
+      start = enter;
+      first = at(enter < 0 ? low : high);
+    }
+    if (leave && start) {
+      if (leave !== start) {
+        const last = at(leave > 0 ? high : low);
+        hits.push(leave > 0 ? { a: last, b: first } : { a: first, b: last });
+      }
+      start = 0;
+    }
+  }
+  return hits;
+}
+
+/** Pair facing edges once, even when the path runs backwards or the comparison interleaves two sets of tiles. */
+export function seamLocators(tiles: readonly PrintTile[], wires: readonly { number: number; points: readonly Point[] }[],
+  sheet: (index: number) => number = index => index + 1): SeamLocator[][] {
+  const result: SeamLocator[][] = tiles.map(() => []);
+  for (const { number, points } of wires) {
+    for (const [i, tile] of tiles.entries()) {
+      for (const axis of ["x", "y"] as const) {
+        const horizontal = axis === "x";
+        const j = tiles.findIndex(t => t.row === tile.row + Number(!horizontal) && t.column === tile.column + Number(horizontal));
+        if (j === -1) continue;
+        const across = horizontal ? "y" : "x";
+        const size = horizontal ? "h" : "w";
+        // Each repeated strip belongs half to each sheet. At an exact four-sheet corner,
+        // travel across the upper row first, then down the column the line leaves by.
+        const neighbour = (step: number) => tiles.find(t => horizontal
+          ? t.row === tile.row + step && t.column === tile.column
+          : t.column === tile.column + step && t.row === tile.row);
+        const prev = neighbour(-1), next = neighbour(1);
+        const low = prev ? (prev[across] + prev[size] + tile[across]) / 2 : tile[across];
+        const high = next ? (tile[across] + tile[size] + next[across]) / 2 : tile[across] + tile[size];
+        // A new seam keeps its reference number. Only a second passage at this same edge needs a suffix.
+        let visit = 0;
+        for (const { a, b } of passages(points, axis, tiles[j][axis], tile[axis] + tile[horizontal ? "w" : "h"])) {
+          const middle = (a + b) / 2;
+          const earlier = horizontal || a < b;
+          if (middle < low || middle > high || (prev && earlier && middle === low) || (next && !earlier && middle === high)) continue;
+          const name = "R" + number + (++visit > 1 ? "." + visit : "");
+          result[i].push({ edge: horizontal ? "right" : "bottom", at: a, text: name + (horizontal ? " → " : " ↓ ") + sheet(j) });
+          result[j].push({ edge: horizontal ? "left" : "top", at: b, text: sheet(i) + (horizontal ? " ← " : " ↑ ") + name });
+        }
+      }
+    }
+  }
+  return result;
+}
+
+/** Keep labels in crossing order. A null result means this many names cannot fit at reading size. */
+export function locatorPositions(sorted: readonly number[], space: number, step: number): number[] | null {
+  if (sorted.length * step > space) return null;
+  let last = -step / 2;
+  return sorted.map((requested, i) => {
+    const limit = space - (sorted.length - i - .5) * step;
+    last = Math.min(limit, Math.max(last + step, requested));
+    return last;
+  });
 }

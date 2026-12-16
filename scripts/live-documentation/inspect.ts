@@ -32,10 +32,10 @@ import {
   reachFrom,
   reachability,
   routeBetween,
-  type PathEnd,
   endsApart,
   type Direction,
-  type OneWay
+  type OneWay,
+  type WalkEnd
 } from "@live-documentation/engine/live-docs/pathfind";
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
 import { stopsOf } from "@live-documentation/engine/live-docs/stops";
@@ -57,8 +57,9 @@ import {
   EXIT_FOUND,
   EXIT_NO_PATH
 } from "./inspect/emit";
+import { emitHeld, readHeld } from "./inspect/held";
 import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, HistoryRefusal, openHistory, resolveStep } from "./inspect/history";
-import { parseSymbolReference, resolvePathEnd } from "./inspect/resolve";
+import { addressText, filesOf, readThing, type Thing } from "./inspect/resolve";
 import { configForStoredForm, readStoredFormGraph } from "./storedFormCli";
 
 interface ParsedArgs {
@@ -81,6 +82,10 @@ interface ParsedArgs {
   communities: boolean;
   /** Whether `--stops` lists the unified eight-reason reading-stop inventory (whole scan, or scoped to `--from`). */
   stops: boolean;
+  /** The things `--held` names, in the order given: the references among them and beyond them are the answer. */
+  held: string[];
+  /** Whether `--beyond` lists, with `--held`, the references that join a held thing to a file outside. */
+  beyond: boolean;
   direction: Direction;
   /** Whether `--direction` was given, which the history's questions do not take. */
   directionGiven: boolean;
@@ -131,14 +136,26 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (args.held.length > 0 && (args.groups || args.communities || args.stops || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined || args.words || args.maxDepth !== undefined)) {
+    console.error("--held lists the references among the things it names and what joins them to other files, as today's scan says; it takes --beyond and --json, and no --from, --to, --direction, --max-depth, --reachable, --stops, --groups, --communities, --at, --between or --words.");
+    process.exit(1);
+    return;
+  }
+
+  if (args.beyond && args.held.length === 0) {
+    console.error("--beyond lists what joins held things to other files; name the things with --held.");
+    process.exit(1);
+    return;
+  }
+
   if (args.words && args.at === undefined) {
     console.error("--words prints a file's words at a past commit, from the history, and takes --at; today's words are in the file's Live Doc.");
     process.exit(1);
     return;
   }
 
-  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities && !args.stops) {
-    console.error("--from is required, unless --reachable asks what the entry points reach, --stops where reading stopped, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
+  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities && !args.stops && args.held.length === 0) {
+    console.error("--from is required, unless --reachable asks what the entry points reach, --held what joins the things it names, --stops where reading stopped, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
     process.exit(1);
     return;
   }
@@ -207,6 +224,11 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (args.held.length > 0) {
+    emitHeld(readHeld(args.held, workspaceRoot, configInput, graph), graph, args.json, args.beyond);
+    return;
+  }
+
   const direction = args.direction;
   const reachDepth = args.maxDepth ?? DEFAULT_MAX_DEPTH;
 
@@ -228,30 +250,29 @@ async function main(): Promise<void> {
   }
   const from = args.from!;
 
-  const start = resolvePathEnd(from, workspaceRoot, configInput, graph);
+  const start = readThing(from, workspaceRoot, configInput, graph);
   if (!start) throw new UsageError(`Unable to resolve --from '${from}'.`);
-  const fromId = start.label;
+  const fromId = labelOf(start);
 
   if (args.stops) {
-    if (start.symbol !== undefined) {
+    if (start.kind === "row" || start.kind === "internals") {
       throw new UsageError("--stops inspects files or directories; leave off the symbol name.");
     }
-    emitStops(stopsOf(graph, start.files), args.json);
+    emitStops(stopsOf(graph, [...filesOf(start)]), args.json);
     return;
   }
 
   if (args.to) {
-    const end = resolvePathEnd(args.to, workspaceRoot, configInput, graph);
+    const end = readThing(args.to, workspaceRoot, configInput, graph);
     if (!end) throw new UsageError(`Unable to resolve --to '${args.to}'.`);
-    const toId = end.label;
-    const named = start.symbol !== undefined || end.symbol !== undefined;
-    const ref = (item: typeof start) => ({ codePath: item.label, symbol: item.symbol });
-    const endpoint = (item: typeof start): PathEnd => item.directory !== undefined ? { files: item.files } : ref(item);
-    const origin = endpoint(start);
-    const target = endpoint(end);
-    const asked = { from: fromId, to: toId, narrowed: endsApart(start.files, end.files).narrowed };
+    const toId = labelOf(end);
+    const origin = walkEnd(start, "--from");
+    const target = walkEnd(end, "--to");
+    const named = origin.kind === "row" || target.kind === "row";
+    const asked = { from: fromId, to: toId, narrowed: endsApart(filesOf(start), filesOf(end)).narrowed };
+    // The same row twice, or a row and its own file, is no walk; two different rows of one file may be joined through another.
     const sameEnd = named
-      ? fromId === toId && (start.symbol === end.symbol || start.symbol === undefined || end.symbol === undefined)
+      ? fromId === toId && (origin.kind !== "row" || target.kind !== "row" || origin.row === target.row)
       : asked.narrowed === "same";
     const way = args.directionGiven ? direction : undefined;
     const routes = way === "both"
@@ -263,7 +284,7 @@ async function main(): Promise<void> {
     const reverse = back?.verdict === (named ? "found-rows" : "found-files") ? { hops: back.steps.length - 1 } : undefined;
     const [result, other] = routes;
     if (named) {
-      emitSymbolRoutes(ref(start), ref(end), routes, graph, args.json, way ?? "both", reverse, args.maxDepth);
+      emitSymbolRoutes(origin, target, routes, graph, args.json, way ?? "both", reverse, args.maxDepth);
     } else if (other) {
       emitDualDirectionResult(fromId, toId, result.search!, other.search!, graph, args.json, args.verbose, asked, args.maxDepth,
         { forward: result.notRead, reverse: other.notRead });
@@ -284,18 +305,21 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (start.symbol !== undefined) {
+  if (start.kind === "row") {
     throw new UsageError("A symbol needs a destination. Give --to or name the whole file.");
+  }
+  if (start.kind === "internals") {
+    throw new UsageError(`--from takes a file, a directory or, with --to, a symbol. What a file does that none of its symbols names is asked with --held ${quoted(addressText(start))}.`);
   }
 
   // Every file a path reaches, nearest first: the Explorer's destination field asks the same of the same walk; from a
   // directory, every file a path reaches from any of its files, its own files not listed.
   if (args.reachable) {
     const ways: OneWay[] = direction === "both" ? ["outbound", "inbound"] : [direction];
-    const own = new Set(start.files);
+    const own = new Set(filesOf(start));
     const reached = ways.map((way) => ({
       direction: way,
-      files: [...reachFrom(start.files, (id) => getNeighbors(graph, id, way), reachDepth)]
+      files: [...reachFrom(filesOf(start), (id) => getNeighbors(graph, id, way), reachDepth)]
         .filter(([node]) => !own.has(node))
         .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
         .map(([node, hops]) => ({ node, hops }))
@@ -304,7 +328,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (start.directory !== undefined) {
+  if (start.kind === "folder") {
     console.error(`${from} is a directory: give --to for a path from any of its files, or --reachable for what they reach.`);
     process.exit(1);
     return;
@@ -323,6 +347,27 @@ async function main(): Promise<void> {
       .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
   }));
   emitNeighbourResult(fromId, neighbours, graph, args.json, args.verbose, documentsOf(fromFile, graph, configInput));
+}
+
+/** A thing as the answers name it where they name files: a file by its path, a directory by its path and a slash. */
+function labelOf(thing: Thing): string {
+  return thing.kind === "folder" ? (thing.path === "" ? "./" : `${thing.path}/`) : thing.path;
+}
+
+/** An address in single quotes where a shell would split it or read it; an address never holds a single quote. */
+function quoted(address: string): string {
+  return /^[\w./#:@+-]+$/u.test(address) ? address : `'${address}'`;
+}
+
+/**
+ * A thing as an end of a path. A file's internals are not one: a path runs between files, and a step that names no
+ * symbol is its file.
+ */
+function walkEnd(thing: Thing, flag: string): WalkEnd {
+  if (thing.kind === "internals") {
+    throw new UsageError(`${flag} takes a file, a directory or a symbol, and ${addressText(thing)} is what a file does that none of its symbols names. Give the file, ${quoted(thing.path)}.`);
+  }
+  return thing;
 }
 
 /** A file's related documents, both ways: documents it links to (first-class edges or authored words) and documents that cite it (first-class inbound document edges or legacy `Cited By`). */
@@ -392,11 +437,19 @@ async function answerFromHistory(args: ParsedArgs, workspaceRoot: string, config
       if (args.from === undefined || args.reachable) {
         throw new HistoryRefusal("At a commit, --to lists the links between --from and it; give --from and no --reachable.");
       }
-      const end = (given: string): { codePath: string; symbol?: string } => {
-        const reference = parseSymbolReference(given);
-        return { codePath: codePathOf(reference.path, config), ...(reference.symbol !== undefined ? { symbol: reference.symbol } : {}) };
+      // The first # begins a row, as in every address; the row is resolved against that commit's own rows.
+      const end = (given: string): { codePath: string; row?: string } => {
+        const hash = given.indexOf("#");
+        return hash === -1 ? { codePath: codePathOf(given, config) } : { codePath: codePathOf(given.slice(0, hash), config), row: given.slice(hash + 1) };
       };
-      await emitLinksAt(reader, step, end(args.from), end(args.to), args.json);
+      await emitLinksAt(reader, step, end(args.from), end(args.to), args.json, async () => {
+        // Today's scan, where the workspace has one: asked only when the commit's own rows do not spell an address.
+        try {
+          return await readLiveDocGraph({ workspaceRoot, config });
+        } catch {
+          return undefined;
+        }
+      });
       return;
     }
     if (args.from !== undefined) {
@@ -420,6 +473,8 @@ function parseArgs(argv: string[]): ParsedArgs {
     groups: false,
     communities: false,
     stops: false,
+    held: [],
+    beyond: false,
     direction: "outbound",
     directionGiven: false
   };
@@ -504,6 +559,16 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
+      case "--held": {
+        parsed.held.push(optionValue(argv, ++index, current));
+        break;
+      }
+
+      case "--beyond": {
+        parsed.beyond = true;
+        break;
+      }
+
       case "--direction": {
         const value = optionValue(argv, ++index, current).toLowerCase();
         if (value !== "outbound" && value !== "inbound" && value !== "both") {
@@ -547,7 +612,8 @@ function usage(): string {
   return `Usage: npm run live-documentation:inspect -- [options]\n\n` +
     `Options:\n` +
     `  --from <path>            Starting file or directory.\n` +
-    `                           Use path#Symbol for a named path to --to. An anchor also works.\n` +
+    `                           Use path#Symbol for a named path to --to. Where several symbols of a file share\n` +
+    `                           a name, the refusal lists each by its own address: path#Name(types), path#Holder.Name.\n` +
     `  --to <path>              Target artefact. Omit for the direct neighbours of a file named by --from, counted,\n` +
     `                           and what its doc says it left unlinked, by reason.\n` +
     `                           A named path follows the same row through each intermediate file.\n` +
@@ -560,6 +626,13 @@ function usage(): string {
     `                           (or scoped to a file/directory with --from), grouped into eight closed reasons\n` +
     `                           (Unanswered, Ambiguous, Runtime value, Internal code, Not read, Unsupported,\n` +
     `                           Left out [counts only], Unresolved). With --json: { kind: "stops", examined, total, groups }.\n` +
+    `  --held <address>         What joins the things you hold, as the maps draw for pins and an opened folder: a\n` +
+    `                           file, a directory, a symbol (path#Symbol) or a file's internals (internals:path).\n` +
+    `                           Repeat for more. Lists every scanned reference among them, then counts, for each,\n` +
+    `                           the other files it uses and is used by. A held symbol also shows its file's\n` +
+    `                           references that name no symbol, each printed as the file. With --json:\n` +
+    `                           { kind: "held", held, files, among, beyond, notRead }.\n` +
+    `  --beyond                 With --held, list the references to and from other files instead of counting them.\n` +
     `  --reachable              List every file a path reaches from --from, nearest first, with its hops.\n` +
     `                           Without --from: the entry points, what they reach, what nothing reaches,\n` +
     `                           what only a test reaches, and the names the docs say were left unlinked,\n` +
@@ -569,7 +642,7 @@ function usage(): string {
     `                           largest first; then the files joined to none. Takes no --from, --to or --direction.\n` +
     `                           With --json: { kind: "groups", files, groups: [{ seed, size, members }], alone }.\n` +
     `  --communities            Emergent Leiden communities of the main connected component (matching 3D Local Map\n` +
-    `                           Flow at Scan root), each named by its internal-centrality hub with coarsened\n` +
+    `                           Flow at the scanned folder), each named by its internal-centrality hub with coarsened\n` +
     `                           recursive sub-communities and bundled cross-community reference counts.\n` +
     `                           Takes no --from, --to, --direction, --reachable, --groups, --at or --between.\n` +
     `                           With --json: { kind: "communities", files, mainComponent, crossLinks, otherGroups, alone }.\n` +
@@ -598,15 +671,19 @@ function usage(): string {
     `  --root <path>            In place of the configuration's root.\n` +
     `  -v, --version            Print the engine's version.\n` +
     `  -h, --help               Print this help.\n` +
-    `\nSymbol Reference Syntax:\n` +
-    `  path/to/file.ts#SymbolName   Hash-separated (preferred, markdown-compatible)\n` +
-    `  path/to/file.ts:SymbolName   Colon-separated (Windows-safe alternative)\n` +
+    `\nAddresses (single-quote one that holds a space):\n` +
+    `  path/to/file.ts                a file\n` +
+    `  path/to/                       a directory; . is the scanned folder\n` +
+    `  path/to/file.ts#Name           a symbol; with others of its name, #Name(types), #Holder.Name or #Name~kind\n` +
+    `  internals:path/to/file.ts      what the file does that none of its symbols names (with --held)\n` +
+    `  A # in a path is written %23, a ' %27 and a % %25.\n` +
     `\nExamples:\n` +
     `  npm run live-documentation:inspect -- --from scripts/live-documentation/generate.ts --to packages/engine/src/live-docs/core.ts\n` +
     `  npm run live-documentation:inspect -- --from packages/engine/src/live-docs/pathfind.ts#isEntry --to packages/engine/src/live-docs/graph.ts#GraphFile --json\n` +
     `  npm run live-documentation:inspect -- --from packages/engine/src/config/liveDocumentationConfig.ts --direction inbound --json\n` +
     `  npm run live-documentation:inspect -- --from packages/engine/src/live-docs/graph.ts --reachable --direction both\n` +
     `  npm run live-documentation:inspect -- --reachable --json\n` +
+    `  npm run live-documentation:inspect -- --held packages/engine/src/live-docs/ --held scripts/live-documentation/lint.ts\n` +
     `  npm run live-documentation:inspect -- --groups\n` +
     `  npm run live-documentation:inspect -- --communities\n` +
     `  npm run live-documentation:inspect -- --at 690f5d27 --from packages/engine/src/live-docs/graph.ts\n` +

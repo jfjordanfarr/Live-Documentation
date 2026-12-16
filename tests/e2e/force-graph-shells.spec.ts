@@ -10,6 +10,7 @@ import { shellPicture, type ShellPicture } from "../../packages/explorer/src/cli
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { folderAddress, linkCode } from "./link-state";
 import { choose as chooseSubject } from "./search-bar";
+import { expectShownInKey } from "./shell-nav";
 import { loadGraph, localMapSettled } from "./still-picture";
 
 /**
@@ -200,7 +201,7 @@ test("the skin holds this repository's hidden files in a shell per directory two
   const expectedFromPin = expected.wires.filter(wire => wire.source === REPO_MULTI_SHELL_PIN || wire.target === REPO_MULTI_SHELL_PIN);
   expect((await drawnShells(page)).shellWires, "one wire from the pin to each shell its members reference").toBe(expectedFromPin.length);
   for (const shell of expected.shells) expect(expectedFromPin.some(wire => wire.source === shell.id || wire.target === shell.id), shell.directory).toBe(true);
-  await expect(legendRow(page, SHELL_ROW)).toBeVisible();
+  await expectShownInKey(page, legendRow(page, SHELL_ROW));
 });
 
 test("a click pops a shell into its own files and a shell of a subdirectory, and its directory's name wraps it again", async ({ page }) => {

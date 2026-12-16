@@ -8,6 +8,7 @@ import { nextRevealCount } from "../../packages/explorer/src/client/views/forceG
 import { spatialScope } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { cameToRest, caseClock, engineActivity, observeGraph, renderedNodes, renderedPieces } from "./force-graph-observation";
 import { linkCode } from "./link-state";
+import { setDisplay } from "./shell-nav";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -97,7 +98,7 @@ test("a membership change keeps what is shown and brings the newcomers in pieces
   const was = scopeOf(false), is = scopeOf(true);
   const kept = [...was].filter(id => is.has(id));
   expect(shown, "the picture before the change is the subject's scope").toBe(was.size);
-  await page.getByLabel("Show Tests").check();
+  await setDisplay(page, "tests", true);
   await cameToRest(page, { label: "tests shown, the newcomers enter", substeps: REST_SUBSTEPS.change, seconds: REST_SECONDS });
   const sizes = (await renderedPieces(page)).slice(before.length - 1);
   const whole = sizes[sizes.length - 1];

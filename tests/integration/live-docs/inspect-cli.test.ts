@@ -167,9 +167,12 @@ describe("Live Docs inspect CLI", () => {
 
       const cli = ask(start, end);
       assert.equal(cli.exitCode, 0, cli.stderr);
-      const answer = JSON.parse(cli.stdout) as { direction: string; hops: { from: typeof run; to: typeof run; references: { kind: string }[] }[] };
+      // The command line names each end of a hop by its address; here every name is alone in its file, so it is `file#Name`.
+      const named = ({ codePath, symbol }: typeof run) => ({ address: `${codePath}#${symbol}`, kind: "row", path: codePath });
+      const answer = JSON.parse(cli.stdout) as { direction: string; from: unknown; to: unknown; hops: { from: unknown; to: unknown; references: { kind: string }[] }[] };
       assert.equal(answer.direction, direction);
-      assert.deepStrictEqual(answer.hops.map(hop => [hop.from, hop.to]), [[start, record], [record, end]]);
+      assert.deepStrictEqual([answer.from, answer.to], [named(start), named(end)]);
+      assert.deepStrictEqual(answer.hops.map(hop => [hop.from, hop.to]), [[named(start), named(record)], [named(record), named(end)]]);
       const kinds = answer.hops.map(hop => hop.references.map(ref => ref.kind));
       assert.deepStrictEqual(shown.against ? kinds : kinds.reverse(), [["parameter"], ["extends"]]);
     }

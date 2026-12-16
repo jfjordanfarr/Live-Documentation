@@ -1,7 +1,7 @@
 /** A position belongs to the folder the board piece represents, even when two names simplify alike. */
 import { expect, it } from "vitest";
 
-import { synthesizeMultiFolderBoard } from "../stored-scan";
+import { synthesizeBoard } from "../stored-scan";
 import { scannerStorageScope } from "./storage-scope";
 
 const page = new URL("file:///examples/workbench.html");
@@ -9,8 +9,8 @@ const page = new URL("file:///examples/workbench.html");
 it("keeps moves with the right folder when reversing roots changes which one gets the short name", async () => {
   const first = ["my app", "my-app"];
   const reversed = [...first].reverse();
-  const folder = (names: string[]) => synthesizeMultiFolderBoard(names, { root: "", files: {} })
-    .board.things.find(thing => thing.name === "my-app")?.from;
+  const folder = (names: string[]) => synthesizeBoard(names, { root: "", files: {} })
+    .things.find(thing => thing.name === "my-app")?.from;
   expect(folder(first)).toBe("my app");
   expect(folder(reversed)).toBe("my-app");
   const original = await scannerStorageScope(page, { folders: first });

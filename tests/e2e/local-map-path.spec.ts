@@ -4,6 +4,7 @@ import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { fileIn, heldWords, linkOf, newestHeld, pathLink, rowAddress, rowIn } from "./link-state";
 import { choose } from "./search-bar";
+import { closeKnowledgeCenter, expectPlace, goToPlace, goToWorldMap, openKnowledgeCenter } from "./shell-nav";
 import { LOCAL_MAP, boxOf, centerDistance, displayNames, loadGraph, localMapSettled, localMapStill, panIntoView, readPicture, scoreExpanded, symbolCounts } from "./still-picture";
 
 /**
@@ -207,22 +208,23 @@ test("a shared 3D question survives other views and their reloads, and global de
   await page.goto(pathLink(BASE, DEPENDENCY, DEPENDENT, { start: "room" }));
   await expect(page.locator("#pathfind-status")).toHaveText("Path found: 4 files");
   const question = linkOf(page);
-  for (const [name, surface] of [["World Map", "#view-world"], ["Knowledge Center", "#view-sources"]]) {
-    await page.getByRole("button", { name, exact: true }).click();
-    await expect(page.locator(surface)).toHaveClass(/active/u);
+  for (const place of ["world", "sources"] as const) {
+    await goToPlace(page, place);
+    await expectPlace(page, place);
     await expect(page.locator("#path-report")).toBeHidden();
     const shared = page.url();
     await page.goto(shared);
-    await expect(page.locator(surface)).toHaveClass(/active/u);
+    await expectPlace(page, place);
     await expect(page.locator("#path-report")).toBeHidden();
     expect(linkOf(page)).toMatchObject({ pins: question.pins, to: question.to, subject: question.subject });
-    await page.getByRole("button", { name: "Local Map", exact: true }).click();
+    if (place === "world") await page.goBack();
+    else await closeKnowledgeCenter(page);
     await expect(page.locator("#view-graph")).toHaveClass(/active/u);
     await expect(page.locator("#pathfind-status")).toHaveText("Path found: 4 files");
     await readablePathStatus(page);
   }
 
-  await page.getByRole("button", { name: "World Map", exact: true }).click();
+  await goToWorldMap(page);
   await choose(page, "destination", "Portal.csproj", { file: "Portal/Portal.csproj" });
   await expect(page.locator("#view-graph")).toHaveClass(/active/u);
   await expect(page.locator("#pathfind-status")).toContainText("No path found either way");
@@ -232,7 +234,7 @@ test("a shared 3D question survives other views and their reloads, and global de
   await readablePathStatus(page);
   expect(linkOf(page).to).toEqual("Portal/Portal.csproj");
 
-  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
+  await openKnowledgeCenter(page);
   await choose(page, "destination", "GatewayClient", { file: DEPENDENT });
   await expect(page.locator("#view-graph")).toHaveClass(/active/u);
   await expect(page.locator("#pathfind-status")).toHaveText("Path found: 4 files");

@@ -48,7 +48,7 @@ const scanLog = (page: Page): Promise<Seen[]> => page.evaluate(() => (window as 
 const map = (page: Page) => page.locator("#graph-svg");
 const pins = (page: Page): string[] => filesHeld(linkOf(page)).sort();
 
-/** The picture at rest: the spheres drawn, by id, and the sidebar's counts. */
+/** The picture at rest: the spheres drawn, by id, and the top bar's counts. */
 async function atRest(page: Page): Promise<{ ids: string[]; stats: string }> {
   await expect(map(page)).toHaveAttribute("aria-busy", "false", { timeout: 120_000 });
   return { ids: (await renderedNodes(page)).map(node => node.id).sort(), stats: (await page.locator("#stats-line").textContent()) ?? "" };

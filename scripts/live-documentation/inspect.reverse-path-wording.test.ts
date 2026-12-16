@@ -68,7 +68,8 @@ describe("the estate's named paths", () => {
     const client = gateway + "#PaymentHub";
     const byName = query(client, target);
     expect(byName).toMatchObject({ status: 0, kind: "symbol-path", direction: "outbound",
-      hops: [{ from: { codePath: gateway, symbol: "PaymentHub" }, to: { codePath: hub, symbol: address } }] });
+      from: { address: client, kind: "row", path: gateway }, to: { address: target, kind: "row", path: hub },
+      hops: [{ from: { address: client, kind: "row", path: gateway }, to: { address: target, kind: "row", path: hub } }] });
     expect(query(client, `${hub}#symbol-nettcphubonpremexample8731paymenthub`).hops).toEqual(byName.hops);
     expect(query(target, client)).toMatchObject({ status: 0, kind: "symbol-path", direction: "inbound",
       hops: [{ from: byName.hops[0].to, to: byName.hops[0].from }] });

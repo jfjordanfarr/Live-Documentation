@@ -4,6 +4,7 @@ import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { observeGraph } from "./force-graph-observation";
 import { codeIn, linkCode, readLink } from "./link-state";
+import { setDisplay } from "./shell-nav";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 /**
@@ -213,7 +214,7 @@ test("Show Unsupported Files unticked cleanly excludes unsupported files in 2D w
   const ticked = await topLevelUnsupportedCards(page);
   expect(ticked).toContain(UNSUPPORTED);
 
-  await switched.uncheck();
+  await setDisplay(page, "unsupported", false);
   await expect(page.locator(`#map-container .node-card[data-id="${UNSUPPORTED}"]`)).toHaveCount(0);
   await expect(page.locator("#map-container .node-card.local-file-unsupported")).toHaveCount(0);
   await expect(page.locator("#map-container .local-unsupported-place")).toHaveCount(0);
@@ -224,7 +225,7 @@ test("Show Unsupported Files unticked cleanly excludes unsupported files in 2D w
   await expect(keyed).toHaveCount(0);
 
   // Ticked again: every unsupported file returns cleanly and the address updates.
-  await switched.check();
+  await setDisplay(page, "unsupported", true);
   await expect(page.locator("#map-container .local-unsupported-place")).toHaveCount(0);
   await expect.poll(() => topLevelUnsupportedCards(page)).toEqual(ticked);
   await expect.poll(() => unsupportedInAddress(page)).toBe(true);

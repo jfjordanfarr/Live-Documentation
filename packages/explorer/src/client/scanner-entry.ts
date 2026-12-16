@@ -4,8 +4,8 @@
  * @remarks
  * Captures the pristine `document.documentElement` clone BEFORE any runtime DOM mutation so self-saved Filled and
  * Blank HTML copies preserve the exact same executable `<script>` SHA-256 CSP hash across unlimited generations.
- * Then either opens an embedded scan (showing Trust Moment 3 while verifying bytes via `readScan`) or presents the
- * blank scanner Welcome screen.
+ * Then either opens the embedded scans, one for each folder the copy holds (showing Trust Moment 3 while verifying
+ * bytes via `readScan`), or presents the blank scanner Welcome screen.
  *
  * @module scanner-entry
  */
@@ -16,7 +16,7 @@ import { beginLocalNavigation } from "./persistence/history";
 import { scannerStorageScope } from "./persistence/storage-scope";
 import { mergeExplorerSearchParams } from "./persistence/view-code";
 import { createScannerController, type LiveDocsScannerHandle, type OpenExplorerPayload } from "./scanner-ui";
-import { readEmbeddedHistory, readEmbeddedScan, usesPageAttachments, type EmbeddedScanMeta } from "./stored-scan";
+import { readEmbeddedHistory, readEmbeddedScans, usesPageAttachments, type EmbeddedScanMeta, type EmbeddedScanSet } from "./stored-scan";
 import { SCAN_WORKER_ELEMENT_ID, verifiedWorkerScript, vouchForBlocks } from "./worker-block";
 
 interface WindowWithScanner extends Window {
@@ -205,10 +205,11 @@ async function bootScannerPage(pristineRoot: HTMLElement, workerScript: () => Pr
     throw new Error("Expected #scanner-shell element in scanning page.");
   }
 
-  let embedded: { bytes: Uint8Array; meta: EmbeddedScanMeta } | null = null;
+  // Every folder's scan the page carries, each its own bytes: one for a copy of one folder.
+  let embedded: EmbeddedScanSet | null = null;
   let embeddedError: string | null = null;
   try {
-    embedded = readEmbeddedScan(document);
+    embedded = readEmbeddedScans(document);
   } catch (error) {
     embeddedError = error instanceof Error ? error.message : String(error);
   }

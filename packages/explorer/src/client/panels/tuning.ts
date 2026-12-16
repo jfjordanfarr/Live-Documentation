@@ -8,7 +8,7 @@
 import { applyMarbles, applyPalette } from "../dom";
 import { layoutSettingsOf } from "../layout-presets";
 import { DEFAULT_PALETTE, isPaletteName } from "../palette";
-import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, DIRECTION_MARKS, FLOW_POLARITIES, FRAME_CHOICES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, WHILE_MOVING, type ExplorerState, type FrameChoice } from "../types";
+import { ARRIVAL_WAITS, ARRIVALS, CHAMBER_STYLE_CHOICES, CHANGE_EMPHASES, DIRECTION_MARKS, FLOW_POLARITIES, FRAMINGS, GROUP_WRAPPERS, HUB_PINS, MARBLE_CHOICES, SCAN_GROWTHS, SCAN_PACES, STEPS, WAY_DOWNS, WHILE_MOVING, type ExplorerState } from "../types";
 import { TUNING_HELP, tuningHelpId } from "./tuning-levers";
 import { initTuningReset, type TuningReset } from "./tuning-reset";
 
@@ -24,8 +24,6 @@ export interface TuningPanelConfig {
   onTuningChange: TuningChangeCallback;
   onRender: RenderCallback;
   drawLocalConnections: () => void;
-  /** Puts a frame in force: the sidebar, or the Bare trial's breadcrumb, key and sheet (frame.ts). */
-  onFrame: (frame: FrameChoice) => void;
   /** The scan trial's order or pace was chosen: the 3D map, where it stands with nothing asked about, plays it from its start. */
   onScanGrowth: () => void;
 }
@@ -34,7 +32,7 @@ export interface TuningPanelConfig {
  * Initialize the tuning panel with all slider and checkbox controls.
  */
 export function initTuningPanel(config: TuningPanelConfig): () => void {
-  const { state, onTuningChange: persistChange, onRender, drawLocalConnections, onFrame, onScanGrowth } = config;
+  const { state, onTuningChange: persistChange, onRender, drawLocalConnections, onScanGrowth } = config;
   describeTuningControls();
   let controlPerspective: ExplorerState["perspective"] | undefined;
   const onTuningChange = (reset?: TuningReset): void => {
@@ -86,7 +84,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   const paletteSelect = document.getElementById("tuning-palette") as HTMLSelectElement | null;
   const marblesSelect = document.getElementById("tuning-marbles") as HTMLSelectElement | null;
   const whileMovingSelect = document.getElementById("tuning-while-moving") as HTMLSelectElement | null;
-  const frameSelect = document.getElementById("tuning-frame") as HTMLSelectElement | null;
   const hubPinsSelect = document.getElementById("tuning-hub-pins") as HTMLSelectElement | null;
   const slotLinesInput = document.getElementById("tuning-slot-lines") as HTMLInputElement | null;
   const orderStartsInput = document.getElementById("tuning-order-starts") as HTMLInputElement | null;
@@ -201,7 +198,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
     if (paletteSelect) paletteSelect.value = state.tuning.appearance.palette;
     if (marblesSelect) marblesSelect.value = state.tuning.appearance.marbles;
     if (whileMovingSelect) whileMovingSelect.value = state.tuning.appearance.whileMoving;
-    if (frameSelect) frameSelect.value = state.tuning.appearance.frame;
     if (hubPinsSelect) hubPinsSelect.value = state.tuning.localMap.hubPins;
     state.tuning.localMap.slotLines = setSlider(slotLinesInput, "tuning-slot-lines-value", state.tuning.localMap.slotLines, v => String(v));
     state.tuning.localMap.orderStarts = setSlider(orderStartsInput, "tuning-order-starts-value", state.tuning.localMap.orderStarts, v => String(v));
@@ -337,14 +333,6 @@ export function initTuningPanel(config: TuningPanelConfig): () => void {
   if (whileMovingSelect) {
     whileMovingSelect.addEventListener("change", () => {
       state.tuning.appearance.whileMoving = WHILE_MOVING.find(choice => choice === whileMovingSelect.value) ?? WHILE_MOVING[0];
-      onTuningChange();
-    });
-  }
-  // What frames the map (the Bare trial, 2026-11-19): taken at once, the select keeping focus wherever it now stands.
-  if (frameSelect) {
-    frameSelect.addEventListener("change", () => {
-      state.tuning.appearance.frame = FRAME_CHOICES.find(choice => choice === frameSelect.value) ?? FRAME_CHOICES[0];
-      onFrame(state.tuning.appearance.frame);
       onTuningChange();
     });
   }

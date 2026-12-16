@@ -72,7 +72,8 @@ function usage(): string {
     `against the Live Documentation scan: a file or directory it does not hold, a symbol its file does not expose and options\n` +
     `that contradict each other are refused in one line.\n\n` +
     `What the view holds:\n` +
-    `  --pin <path>[#Symbol]    Pin a file whole, or one symbol it exposes (path#Symbol, or path:Symbol). Repeat for\n` +
+    `  --pin <path>[#Symbol]    Pin a file whole, or one symbol it exposes (path#Symbol), or what none of its symbols\n` +
+    `                           names (internals:path). With several symbols of one name: #Name(types), #Holder.Name. Repeat for\n` +
     `                           more; in the order given, the last is the newest, where a path starts.\n` +
     `  --open <directory>       Open a directory (. for the scan root); counted among the pins, as the page counts it.\n` +
     `                           Repeat for more, in order with the pins.\n` +

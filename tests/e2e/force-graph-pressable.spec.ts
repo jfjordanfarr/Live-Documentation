@@ -1,14 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
-import { type LinkAsk, linkCode } from "./link-state";
+import { linkCode } from "./link-state";
 
 /**
  * The hand is a press's promise (2026-12-02). The owner, pointing at a bubble of documents in the Structure layout and
  * pressing it to no end: "An un-poppable steel bubble!" The bubble was `.mdmd · 18`, eighteen documents and no file:
  * the Live Docs hold no directory there (`npm run live-docs:link -- --open .mdmd` says so), so the bubble has nothing to
  * open, and the hand the canvas showed over every sphere promised what a press could not do. Every bubble a picture
- * draws is walked here, in both layouts, on the owner's picture and on `types.ts` at one hop: where the canvas shows the
+ * draws is walked here, in both layouts, on the owner's picture and on `types.ts` pinned: where the canvas shows the
  * hand, a press changes the address or what is drawn; where a press can do nothing, the canvas keeps the arrow and the
  * bubble's name says why.
  */
@@ -16,24 +16,22 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 type Layout = "structure" | "flow";
 
-/** The owner's picture: `tests` opened, one hop, every Display switch on. */
+/** The owner's picture: `tests` opened, every Display switch on. */
 const ownersPicture = (layout: Layout): string => `/?s=${linkCode({
   start: "room",
   room: layout,
   held: ["tests/"],
-  display: {},
-  settings: { forceGraph: { hops: 1 } }
-} as LinkAsk)}`;
+  display: {}
+})}`;
 
-/** `types.ts` pinned at one hop, every Display switch on. */
+/** `types.ts` pinned, every Display switch on. */
 const typesPicture = (layout: Layout): string => `/?s=${linkCode({
   start: "room",
   room: layout,
   subject: "packages/explorer/src/shared/types.ts",
   held: ["packages/explorer/src/shared/types.ts"],
-  display: {},
-  settings: { forceGraph: { hops: 1 } }
-} as LinkAsk)}`;
+  display: {}
+})}`;
 
 /** At rest: not busy, not building, for half a second. */
 async function atRest(page: Page): Promise<void> {
@@ -87,7 +85,7 @@ async function handAt(page: Page, point: { x: number; y: number }): Promise<bool
   }
 }
 
-for (const [name, picture] of [["the owner's picture, tests opened", ownersPicture], ["types.ts at one hop", typesPicture]] as const) {
+for (const [name, picture] of [["the owner's picture, tests opened", ownersPicture], ["types.ts pinned", typesPicture]] as const) {
   for (const layout of ["structure", "flow"] as const) {
     test(`on ${name} in ${layout}, every bubble that shows the hand does something when pressed, and one that cannot shows none (2026-12-02)`, async ({ page }) => {
       test.setTimeout(900_000);
@@ -115,6 +113,18 @@ for (const [name, picture] of [["the owner's picture, tests opened", ownersPictu
         }
         await page.mouse.down();
         await page.mouse.up();
+        // Where two shells stand one behind the other, the press asks which was meant (2026-12-16). Asking is the press
+        // doing something; the walked bubble's own entry is then chosen, and the picture must change as for any other.
+        const picker = page.locator('.force-graph-picker[role="menu"]');
+        const asked = await picker.waitFor({ state: "visible", timeout: 400 }).then(() => true, () => false);
+        let chosen = false;
+        if (asked) {
+          const own = picker.locator(`[role="menuitem"][title="${bubble.id.slice(bubble.id.indexOf(":") + 1)}"]`);
+          chosen = await own.count() === 1;
+          if (chosen) await own.click();
+          else await page.keyboard.press("Escape");
+          await expect(picker).toBeHidden();
+        }
         // Once both the address and drawn nodes have changed, no need to wait out the full 3D physics cool-down
         // on a picture we immediately navigate away from; otherwise wait for full rest before concluding.
         let after: { url: string; drawn: string };
@@ -137,8 +147,9 @@ for (const [name, picture] of [["the owner's picture, tests opened", ownersPictu
           if (Date.now() >= deadline) break;
         }
         changed = after.url !== before.url || after.drawn !== before.drawn;
-        report.push(`${bubble.id}: hand; pressed, ${after.url !== before.url ? "the address changed" : "the address kept"}, ${after.drawn !== before.drawn ? "what is drawn changed" : "what is drawn kept"}`);
-        expect.soft(after.url !== before.url || after.drawn !== before.drawn, `${bubble.id} shows the hand, so a press on it changes the picture`).toBe(true);
+        report.push(`${bubble.id}: hand; pressed, ${asked ? `asked which folder${chosen ? " and its own was chosen" : ""}, ` : ""}${after.url !== before.url ? "the address changed" : "the address kept"}, ${after.drawn !== before.drawn ? "what is drawn changed" : "what is drawn kept"}`);
+        // A question whose list does not hold the bubble's own folder was answered with Escape: asking was all the press did.
+        expect.soft(changed || (asked && !chosen), `${bubble.id} shows the hand, so a press on it changes the picture, or asks which folder was meant`).toBe(true);
       }
       console.log(`${name}, ${layout}:\n  ${report.join("\n  ")}`);
       if (picture === ownersPicture && layout === "structure") {

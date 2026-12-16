@@ -29,7 +29,7 @@ import { rankByNetworkSimplex, type Constraint } from "./network-simplex";
 import type { PathResult } from "./state";
 import { buildSelfLoopEdges, pathSteps } from "./subgraph-builder";
 import type { LocalEdge, LocalSubgraph } from "./types";
-import { NODE_HUB } from "./wire-gathering";
+import { NODE_HUB, referencesOf } from "./wire-gathering";
 
 /** A disclosed exploration, with every connection between its retained files. */
 export interface BranchGraph {
@@ -666,7 +666,7 @@ export function exploreBranches(
         // Both endpoints are already on screen and retained: record for the Flow dot and on-demand hover wires,
         // never as "outside this view" or "hidden by filters".
         if (sourceId !== targetId) {
-          undrawn.push({ sourceId, targetId, kind: link.kind, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
+          undrawn.push({ sourceId, targetId, kind: link.kind, referenceCount: link.referenceCount, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
         }
       } else {
         links.push({ sourceId, targetId, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol,
@@ -675,18 +675,20 @@ export function exploreBranches(
       }
     } else if (flow && sourceId !== targetId && cards.has(sourceId) && cards.has(targetId)) {
       // Both ends are file cards on screen: the link is drawn, in its pair's line, and so is no hidden connection.
-      undrawn.push({ sourceId, targetId, kind: link.kind, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
+      undrawn.push({ sourceId, targetId, kind: link.kind, referenceCount: link.referenceCount, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
     } else {
       if (!flow && !path && (structure || opened.size > 0) && sourceId !== targetId && cards.has(sourceId) && cards.has(targetId)) {
         // In 2D Structure (grid), record undrawn inter-file links for the neutral Flow cue and calm hover highlighting/wires.
-        undrawn.push({ sourceId, targetId, kind: link.kind, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
+        undrawn.push({ sourceId, targetId, kind: link.kind, referenceCount: link.referenceCount, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
       }
       // A link whose other end the hub trial folded away is counted on the folder that holds that end, not hidden here:
       // the card's count of what is hidden says what a Display filter hides (root, 2026-12-03: "The map does not lie").
       const folded = fold?.folded;
+      // A card's hidden count and its Flow lines partition the same references, including repeated uses on one link.
+      const count = referencesOf(link);
       for (const endpoint of new Set([sourceId, targetId])) {
         const other = endpoint === sourceId ? targetId : sourceId;
-        if (shown.has(endpoint) && !folded?.has(other)) hiddenConnections.set(endpoint, (hiddenConnections.get(endpoint) ?? 0) + 1);
+        if (shown.has(endpoint) && !folded?.has(other)) hiddenConnections.set(endpoint, (hiddenConnections.get(endpoint) ?? 0) + count);
       }
     }
   }
@@ -1009,7 +1011,7 @@ function ownFlowAnchors(
   for (const link of graph.links) {
     const sourceId = endpointId(link.source), targetId = endpointId(link.target);
     if (sourceId !== targetId && ownIds.has(sourceId) && ownIds.has(targetId)) {
-      undrawn.push({ sourceId, targetId, kind: link.kind, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
+      undrawn.push({ sourceId, targetId, kind: link.kind, referenceCount: link.referenceCount, sourceSymbol: link.sourceSymbol, targetSymbol: link.targetSymbol });
     }
   }
   const ownLines = pairLines(undrawn);

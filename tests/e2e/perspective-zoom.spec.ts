@@ -7,6 +7,7 @@ import { spatialScope } from "../../packages/explorer/src/client/views/forceGrap
 import { WORLD_THEME_STORAGE_KEY } from "../../packages/explorer/src/client/views/worldMap/controller";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { linkOf, newestHeld, pathLink } from "./link-state";
+import { focusEndOfTopBar } from "./shell-nav";
 import { loadGraph, localMapSettled, panIntoView } from "./still-picture";
 
 const ROOT = "tests/integration/programs/typescript/rosetta/src/";
@@ -195,8 +196,8 @@ test("a thirteen-file path keeps its ordered steps and constrained symbols throu
   await page.locator("#search-destination").focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Clear the path", exact: true })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Share view", exact: true })).toBeFocused();
+  // The path's report follows the top bar in the keyboard's order, whatever else the bar holds before its end.
+  await focusEndOfTopBar(page);
   // At hop 1 of 13, Previous hop is disabled so Tab lands on Next hop before walking the hop chips.
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Next hop in path", exact: true })).toBeFocused();

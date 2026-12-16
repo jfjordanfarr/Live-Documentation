@@ -1143,3 +1143,75 @@
 body.world-active #controls {
   display: none;
 }
+
+/* The local scanner uses the board's ground and sky before a map is loaded. */
+.empty-board {
+  --empty-ground: var(--world-light-board);
+  --empty-sky: var(--world-light-page);
+  --empty-ink: var(--world-light-text);
+  --empty-edge: var(--world-light-muted);
+  display: grid;
+  place-items: center;
+  padding: 16px 0;
+  width: 100%;
+  background: radial-gradient(ellipse closest-side, var(--empty-ground), transparent);
+}
+html[data-world-sky="dark"] .empty-board {
+  --empty-ground: var(--world-dark-board);
+  --empty-sky: var(--world-dark-page);
+  --empty-ink: var(--world-dark-text);
+  --empty-edge: var(--world-dark-muted);
+}
+.empty-board .empty-building {
+  position: relative;
+  width: min(208px, 100%);
+  height: 152px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--empty-ink);
+  cursor: pointer;
+  font: 600 14px/20px system-ui, sans-serif;
+}
+.empty-building svg:first-child {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: var(--empty-ground);
+  stroke: var(--empty-edge);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.empty-building polygon:first-child { fill: var(--empty-sky); }
+.empty-building polygon:nth-child(3) { fill: color-mix(in srgb, var(--empty-ink) 16%, var(--empty-ground)); }
+.empty-building polygon:last-child { fill: color-mix(in srgb, var(--empty-ink) 8%, var(--empty-ground)); }
+.empty-building svg + svg {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  top: 36%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.empty-building span {
+  position: absolute;
+  top: 68%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 5px;
+  background: var(--empty-ground);
+  border: 1px solid var(--empty-edge);
+}
+.empty-building:is(:hover, :focus-visible) svg:first-child,
+.empty-board.drag-over .empty-building svg:first-child { stroke: var(--state-selected); stroke-width: 3; }
+.empty-building:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .empty-board .empty-building { width: min(168px, 100%); height: 124px; }
+}

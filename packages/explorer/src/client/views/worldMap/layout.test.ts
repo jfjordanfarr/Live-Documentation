@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlace, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, framePinSubjects, groundCurve, hitPieceFootprint, inRect, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, unitsToPixels, wallOf, wallPoint } from "./layout";
-import { REST_ELEVATION, TOP_DOWN, bezierAt, pointInPolygon, project, ring, type Point2 } from "./projection";
+import { autoPlace, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, framePinSubjects, groundCurve, hitPieceFootprint, inRect, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, silhouette, solidFor, spanWithin, spreadTokens, tokenLabelSteps, unitsToPixels, wallOf, wallPoint } from "./layout";
+import { REST_ELEVATION, TOP_DOWN, bezierAt, fitScreen, pointInPolygon, project, ring, toScreen, type Point2 } from "./projection";
 
 describe("solids and placement", () => {
   it("gives every shape word a solid, the tile flat and the drum round", () => {
@@ -227,6 +227,30 @@ describe("outlines and labels", () => {
 });
 
 describe("a label's moves", () => {
+  it.each([[1280, 618], [1280, 704], [1000, 752]])("finds space for a long built-on label above the hub and crossing at %i × %i", (width, height) => {
+    // The estate board at rest. Station and tunnel positions recovered from the 1280 × 720 failure
+    // (102px header). The anchors move with the board, but the browser's text boxes keep their size.
+    const camera = { theta: 0, phi: REST_ELEVATION }, pivot = { x: 599, y: 130 };
+    const board = corners({ x: -170, y: -170, w: 1538, d: 600 });
+    const screen = fitScreen(camera, pivot, board, { width, height: height - Math.min(64, height / 10) }, 28);
+    const [x, y] = toScreen(screen, project(camera, pivot, 398.2, 30.92));
+    const [tx, ty] = toScreen(screen, [335.96, 27.91]);
+    const [hx, hy] = toScreen(screen, labelAnchor(camera, pivot, placePiece("hub", "cube", [600, 60])));
+    const rest = { left: x - 131.625, right: x + 131.625, top: y + 12, bottom: y + 25 };
+    const tag = { left: tx - 62, right: tx + 62, top: ty - 26, bottom: ty - 13 };
+    const hub = { left: hx - 13.915, right: hx + 13.915, top: hy - 33, bottom: hy - 18 };
+    // At the rightmost shift, the old -88 slot cuts through the hub name.
+    expect(rest.bottom - 88).toBeGreaterThan(hub.top);
+    expect(rest.top - 88).toBeLessThan(hub.bottom);
+    const steps = [...tokenLabelSteps(rest, [hub, tag], 0, height)];
+    expect(steps[0]).toBe(0);
+    const clear = steps.find(step => rest.bottom + step <= tag.top - 4);
+    expect(clear).toBeDefined();
+    expect(rest.bottom + clear!).toBeLessThan(hub.top);
+    expect(steps.every(step => rest.top + step >= 0 && rest.bottom + step <= height)).toBe(true);
+    expect([...tokenLabelSteps(rest, [hub, tag], tag.top, height)].every(step => rest.top + step >= tag.top)).toBe(true);
+  });
+
   it("tries staying put first, then a quarter aside or a line up, then farther, left before right", () => {
     const moves = labelMoves([0, -14, -28], [0, -0.25, 0.25, -0.5, 0.5]).map((move) => [move.rise, move.shift]);
     expect(moves.slice(0, 5)).toEqual([[0, 0], [0, -0.25], [0, 0.25], [-14, 0], [-14, -0.25]]);

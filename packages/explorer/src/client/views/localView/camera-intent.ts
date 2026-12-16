@@ -15,7 +15,7 @@
  */
 import type { ArrivalWait } from "../../types";
 import { easeInOutCubic } from "./branch-motion";
-import { clamp, framePadding, type Bounds, type Frame } from "./layout-measure";
+import { clamp, computePathFitTransform, framePadding, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
 import { LAST_STEP, STEP_RATIO } from "./zoom-limits";
 
@@ -103,6 +103,17 @@ export function boundsInsideFrame(bounds: Bounds, camera: MapTransform, frame: F
     && camera.x + bounds.right * camera.k <= frame.width + 0.5
     && camera.y + bounds.top * camera.k >= -0.5
     && camera.y + bounds.bottom * camera.k <= frame.height + 0.5;
+}
+
+/**
+ * A restored folder opens at reading size. When several explicitly expanded cards just miss fitting together
+ * above the controls, allow up to one zoom step to keep their rows together. Keep the title-first reading
+ * frame for a single tall card or a spread too large to read together.
+ */
+export function expandedCardsFrame(content: Bounds, cards: Bounds, frame: Frame, count: number): MapTransform {
+  const reading = computePathFitTransform(content, frame, cards);
+  if (count < 2 || boundsInsideFrame(cards, reading, frame)) return reading;
+  return stepWholeFrame(cards, reading, frame, 1 / STEP_RATIO) ?? reading;
 }
 
 /**

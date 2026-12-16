@@ -9,6 +9,7 @@
  * …/PaymentsController.cs#Post                       a row, by the name its author gave it
  * …/Orders.cs#Order.OrderId                          one of several rows named OrderId, by the type that holds it
  * …/PaymentsController.cs#Post(PaymentRequest)       one of several rows named Post, by its parameter types
+ * internals:Gateway/Controllers/PaymentsController.cs   what the file does that none of its rows names
  * system:gateway   door:gateway.POST api/payments   region:…   token:…   crossing:…     as a board names them
  * ```
  *
@@ -23,11 +24,12 @@
  *
  * The text escapes `%` as `%25`, `'` as `%27` and, in a path, `#` as `%23`, so that an address survives single quotes
  * in bash and in Windows PowerShell 5.1; control and direction-override characters are written as the `%XX` of their
- * UTF-8 bytes and refused raw. Nothing here reads a file's contents or builds anything from them.
+ * UTF-8 bytes and refused raw. A path that begins with one of our six words and a colon writes that colon as `%3A`.
+ * Nothing here reads a file's contents or builds anything from them.
  *
  * @module address
  */
-import type { GraphFile, GraphSymbol } from "@live-documentation/stored-form";
+import type { GraphSymbol } from "@live-documentation/stored-form";
 
 import { symbolName } from "./document";
 
@@ -44,13 +46,19 @@ export type BoardKind = typeof BOARD_KINDS[number];
 /**
  * A thing a person can hold. A file's address means the whole file. A folder's `path` is empty for the scanned folder
  * itself. A row's `row` is the spelling after the `#`: a name, with whatever of kind, holder, opening and parameters
- * tells it from another row of that name.
+ * tells it from another row of that name. A file's internals are what it does that none of its rows names: where a
+ * reference that starts at no row starts. Most do (measured on this repository on 2026-12-16: 11,641 of 12,742), so
+ * it is a thing a person holds and reads, and it is neither a row nor the whole file.
  */
 export type Address =
   | { kind: "file"; path: string }
   | { kind: "folder"; path: string }
   | { kind: "row"; path: string; row: string }
+  | { kind: "internals"; path: string }
   | { kind: BoardKind; name: string };
+
+/** The word a file's internals are addressed by: `internals:` and the file's path. */
+export const INTERNALS_WORD = "internals";
 
 /** An answer, or a refusal that says why in one line. */
 export type Parsed<T> = { ok: true; value: T } | { ok: false; reason: string };
@@ -66,6 +74,8 @@ const NEVER_RAW = /[\p{Cc}\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u20
 const NEVER_RAW_EACH = new RegExp(NEVER_RAW.source, "gu");
 
 const BOARD_WORD = new RegExp(`^(${BOARD_KINDS.join("|")}):`, "u");
+/** Every word of ours that can begin an address. A path that begins with one writes its colon as `%3A`. */
+const OUR_WORD = new RegExp(`^(${[...BOARD_KINDS, INTERNALS_WORD].join("|")}):`, "u");
 
 function refused<T>(reason: string): Parsed<T> {
   return { ok: false, reason };
@@ -85,8 +95,8 @@ function escapePart(text: string, inPath: boolean): string {
   let out = text.replace(/%/gu, "%25").replace(/'/gu, "%27").replace(/->/gu, "-%3E").replace(NEVER_RAW_EACH, percent);
   if (inPath) {
     out = out.replace(/#/gu, "%23");
-    // A path that begins with one of the board's words would read as a thing of the board: its colon is escaped.
-    if (BOARD_WORD.test(out)) out = out.replace(":", "%3A");
+    // A path that begins with one of our words would read as a thing of the board or a file's internals: its colon is escaped.
+    if (OUR_WORD.test(out)) out = out.replace(":", "%3A");
   }
   return out;
 }
@@ -139,6 +149,14 @@ export function parseAddress(text: string): Parsed<Address> {
     if (name.value === "") return refused(`${word[1]}: with no name after it`);
     return { ok: true, value: { kind: word[1] as BoardKind, name: name.value } };
   }
+  if (text.startsWith(`${INTERNALS_WORD}:`)) {
+    const written = text.slice(INTERNALS_WORD.length + 1);
+    if (written.includes("#")) return refused(`a file's internals are not one of its rows (write a # in its path as %23)`);
+    const file = unescapePart(written);
+    if (!file.ok) return file;
+    if (!isScanPath(file.value) || file.value.endsWith("/")) return refused(`${JSON.stringify(written)} is not a file inside a scanned folder`);
+    return { ok: true, value: { kind: "internals", path: file.value } };
+  }
   const hash = text.indexOf("#");
   const pathText = hash === -1 ? text : text.slice(0, hash);
   const path = unescapePart(pathText);
@@ -161,6 +179,7 @@ export function formatAddress(address: Address): string {
     case "file": return escapePart(address.path, true);
     case "folder": return address.path === "" ? "." : `${escapePart(address.path, true)}/`;
     case "row": return `${escapePart(address.path, true)}#${escapePart(address.row, false)}`;
+    case "internals": return `${INTERNALS_WORD}:${escapePart(address.path, true)}`;
     default: return `${address.kind}:${escapePart(address.name, false)}`;
   }
 }
@@ -227,9 +246,17 @@ export const UNSPELLED_TYPE = "_";
 /**
  * What a reduced parameter list may hold: the letters, digits and marks of type names, and the punctuation of their
  * shape. No quote, no slash, no colon, no `=`, no `#`, no `@`: so no literal value, no module path, no default and no
- * attribute can pass, whatever a reader hands on.
+ * attribute can pass, whatever a reader hands on. A dot stands only in the three dots of a variable tail (Java's
+ * `String...`, C's `...`), checked apart ({@link QUALIFIED}).
  */
 const REDUCED = /^[\p{ID_Continue}$<>,[\]()?*&|.{} ]*$/u;
+
+/**
+ * A dot that is not one of three. A qualified name (`com.acme.zzleftout.Canary`) spells a folder with other
+ * separators, and no reader may hand one on: each keeps the last name alone. This holds the rule for every reader at
+ * once (the security review's amendment of 2026-12-16).
+ */
+const QUALIFIED = /\./u;
 
 /**
  * A row's reduced parameter list, or undefined where there is none to keep: the type parameters' names and, for a
@@ -253,7 +280,8 @@ export function reducedParameterList(types: readonly string[] | undefined, typeP
 
 /** Whether a text is a reduced parameter list this module would keep: names and shape only, within the length kept. */
 export function isReducedParameterList(text: string): boolean {
-  return text.length > 0 && text.length <= MAX_REDUCED_PARAMETERS && REDUCED.test(text) && !/[\u200c\u200d]/u.test(text);
+  return text.length > 0 && text.length <= MAX_REDUCED_PARAMETERS && REDUCED.test(text) && !/[\u200c\u200d]/u.test(text)
+    && !QUALIFIED.test(text.replace(/\.\.\./gu, ""));
 }
 
 // ============================================================================
@@ -347,10 +375,16 @@ export function rowAddresses<R extends AddressRow>(rows: readonly R[]): RowAddre
   return { own, named };
 }
 
-const addressesOfFile = new WeakMap<object, RowAddresses<GraphSymbol>>();
+/** A file as an address needs it: its path and its rows. A scan's file is one; so is a file's rows at a past moment. */
+export interface AddressFile<R extends AddressRow = GraphSymbol> {
+  codePath: string;
+  symbols: readonly R[];
+}
 
-function addressesIn(file: Pick<GraphFile, "symbols">): RowAddresses<GraphSymbol> {
-  let made = addressesOfFile.get(file);
+const addressesOfFile = new WeakMap<object, RowAddresses>();
+
+function addressesIn<R extends AddressRow>(file: Pick<AddressFile<R>, "symbols">): RowAddresses<R> {
+  let made = addressesOfFile.get(file) as RowAddresses<R> | undefined;
   if (!made) {
     made = rowAddresses(file.symbols);
     addressesOfFile.set(file, made);
@@ -359,13 +393,13 @@ function addressesIn(file: Pick<GraphFile, "symbols">): RowAddresses<GraphSymbol
 }
 
 /** A row's address in its file, or undefined where the row has none of its own and only its group can be named. */
-export function addressOfRow(file: Pick<GraphFile, "codePath" | "symbols">, row: GraphSymbol): Address | undefined {
+export function addressOfRow<R extends AddressRow>(file: AddressFile<R>, row: R): Address | undefined {
   const spelling = addressesIn(file).own.get(row);
   return spelling === undefined ? undefined : { kind: "row", path: file.codePath, row: spelling };
 }
 
 /** The rows of a file that have no address of their own, in the file's order: each can be named only with its group. */
-export function rowsWithoutAddress(file: Pick<GraphFile, "symbols">): GraphSymbol[] {
+export function rowsWithoutAddress<R extends AddressRow>(file: Pick<AddressFile<R>, "symbols">): R[] {
   const { own } = addressesIn(file);
   return file.symbols.filter((row) => own.get(row) === undefined);
 }
@@ -374,10 +408,14 @@ export function rowsWithoutAddress(file: Pick<GraphFile, "symbols">): GraphSymbo
 // Resolving
 // ============================================================================
 
-/** What an address is asked of: a scan's files, or a picture that knows only which files stood (a past moment). */
-export interface AddressGround {
+/**
+ * What an address is asked of: a scan's files, or a picture that knows only which files stood (a past moment). The
+ * rows are a scan's own, or any rows that keep a name and a kind: a history's rows at a commit resolve by the same
+ * function, at the precision they keep.
+ */
+export interface AddressGround<R extends AddressRow = GraphSymbol> {
   /** The scan's files by path. */
-  files?: Readonly<Record<string, Pick<GraphFile, "codePath" | "symbols">>>;
+  files?: Readonly<Record<string, AddressFile<R>>>;
   /** The paths of a picture that keeps no rows; used when `files` is absent. */
   paths?: ReadonlySet<string>;
   /** The names a board gives, by kind, where there is a board. */
@@ -385,22 +423,30 @@ export interface AddressGround {
 }
 
 /** One thing an address resolved to. A row carries its file and the address that names it alone, where it has one. */
-export type AddressedThing =
+export type AddressedThing<R extends AddressRow = GraphSymbol> =
   | { kind: "file"; path: string }
   | { kind: "folder"; path: string; files: string[] }
-  | { kind: "row"; path: string; row: GraphSymbol; address?: Address }
+  | { kind: "row"; path: string; row: R; address?: Address }
+  | { kind: "internals"; path: string }
   | { kind: BoardKind; name: string };
 
 /**
  * What an address means in a scan. Four outcomes and no others: one thing; several candidates, among which a caller
- * offers a choice and waits; not in this scan; or not known at this precision, for a row asked of a picture that kept
- * only files. Never "the first".
+ * offers a choice and waits; not in this scan; or not known at this precision, for a row or a file's internals asked
+ * of a picture that kept only files. Never "the first".
  */
-export type Resolution =
-  | { outcome: "one"; thing: AddressedThing }
-  | { outcome: "several"; candidates: AddressedThing[] }
+export type Resolution<R extends AddressRow = GraphSymbol> =
+  | { outcome: "one"; thing: AddressedThing<R> }
+  | { outcome: "several"; candidates: AddressedThing<R>[] }
   | { outcome: "not in this scan" }
   | { outcome: "not known at this precision"; path: string };
+
+/**
+ * Who is asking. A person typing may name a row by the heading or the anchor this scan gave it. A link may not: both
+ * hold a position (`Post (method overload 2)`), and a link that kept one would open another row once an overload is
+ * added above it, the fault an address exists to end (the security review of 2026-12-16).
+ */
+export type Asking = "typed" | "link";
 
 const own = (table: object, key: string): boolean => Object.prototype.hasOwnProperty.call(table, key);
 
@@ -408,15 +454,17 @@ const own = (table: object, key: string): boolean => Object.prototype.hasOwnProp
  * Resolves an address against a scan.
  *
  * A row is found by any accepted spelling of {@link rowAddresses}; a spelling that names several rows gives them all
- * as candidates. Until pins and links hold addresses, a row's exact heading or anchor in this scan is taken too, as
- * that scan's own handle for the row: it names one row of this scan and promises nothing of another. A handle is
- * asked only of a text that spells no row, so that the address {@link addressOfRow} gives a row always comes back to
- * that row alone, whatever another row's heading or anchor happens to read.
+ * as candidates. For a person typing, a row's exact heading or anchor in this scan is taken too, as that scan's own
+ * handle for the row: it names one row of this scan and promises nothing of another. A handle is asked only of a text
+ * that spells no row, so that the address {@link addressOfRow} gives a row always comes back to that row alone,
+ * whatever another row's heading or anchor happens to read. For a link no handle is taken ({@link Asking}), and every
+ * comparison is exact, with its case.
  */
-export function resolveAddress(ground: AddressGround, address: Address): Resolution {
+export function resolveAddress<R extends AddressRow = GraphSymbol>(ground: AddressGround<R>, address: Address, asking: Asking = "typed"): Resolution<R> {
   switch (address.kind) {
     case "file":
-    case "row": {
+    case "row":
+    case "internals": {
       const file = ground.files && own(ground.files, address.path) ? ground.files[address.path] : undefined;
       if (!file) {
         if (!ground.files && ground.paths?.has(address.path)) {
@@ -425,8 +473,10 @@ export function resolveAddress(ground: AddressGround, address: Address): Resolut
         return { outcome: "not in this scan" };
       }
       if (address.kind === "file") return { outcome: "one", thing: { kind: "file", path: file.codePath } };
-      const rows = addressesIn(file).named.get(address.row) ?? file.symbols.filter((row) => row.name === address.row || row.slug === address.row);
-      const things = rows.map((row): AddressedThing => {
+      if (address.kind === "internals") return { outcome: "one", thing: { kind: "internals", path: file.codePath } };
+      const handled = asking === "typed" ? file.symbols.filter((row) => row.name === address.row || row.slug === address.row) : [];
+      const rows = addressesIn(file).named.get(address.row) ?? handled;
+      const things = rows.map((row): AddressedThing<R> => {
         const exact = addressOfRow(file, row);
         return { kind: "row", path: file.codePath, row, ...(exact ? { address: exact } : {}) };
       });

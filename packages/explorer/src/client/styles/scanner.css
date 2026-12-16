@@ -2,7 +2,6 @@
    Uses only Explorer's palette custom properties (client/palette.ts) so every colour stays within the verified palette
    and switches cleanly with it; zero colour literals and zero disabled-tone text outside disabled controls. */
 
-body[data-scanner-mode="shell"] #sidebar,
 body[data-scanner-mode="shell"] #main,
 body[data-scanner-mode="shell"] .skip-link {
     display: none;
@@ -1008,16 +1007,97 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
-   4. Explorer Sidebar Scan Bar (Trust Moment 5)
+   4. Explorer Top-Bar Scan Actions (Trust Moment 5) & Empty-Board Welcome
    ───────────────────────────────────────────────────────────────────────── */
 
-.scanner-explorer-bar {
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line-border);
-    background: var(--ground-surface);
+.scanner-welcome--board {
+    overflow-y: auto;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px;
+}
+
+.scanner-welcome-stage {
+    width: 100%;
+    max-width: 480px;
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+}
+
+.scanner-empty-board-host {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 210px;
+}
+
+.scanner-trust-box--welcome {
+    padding: 12px 14px;
+}
+
+.scanner-secondary-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
     gap: 8px;
+}
+
+.scanner-explorer-bar--topbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.scanner-explorer-bar--topbar .scanner-btn {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.scanner-bar-provenance--compact {
+    min-height: 32px;
+    padding: 4px 8px;
+    white-space: nowrap;
+}
+
+.scanner-scan-menu {
+    position: fixed;
+    z-index: 1250;
+    padding: 12px;
+    border: 1px solid var(--line-interactive);
+    border-radius: 10px;
+    background: var(--ground-raised);
+    box-shadow: 0 14px 36px rgba(var(--ground-shade-rgb), 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--text-normal);
+    box-sizing: border-box;
+}
+
+.scanner-scan-menu[hidden] {
+    display: none;
+}
+
+.scanner-scan-menu-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.scanner-scan-menu-item {
+    width: 100%;
+    justify-content: flex-start;
+    min-height: 36px;
 }
 
 .scanner-bar-head {
@@ -1062,41 +1142,18 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     height: 14px;
 }
 
-.scanner-bar-actions-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.scanner-bar-save {
-    width: 100%;
-    padding: 6px 10px;
-    font-size: 12px;
-    justify-content: space-between;
-}
-
-.scanner-bar-save > span {
-    flex: 1;
-    text-align: left;
-}
-
-.scanner-bar-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 6px;
-}
-
-.scanner-bar-actions .scanner-btn {
-    min-width: 0;
-    padding: 5px 6px;
-    font-size: 12px;
-    gap: 5px;
-    white-space: nowrap;
-}
-
-.scanner-bar-actions .scanner-btn .scanner-icon {
-    width: 14px;
-    height: 14px;
+@media (max-width: 520px) {
+    .scanner-explorer-bar--topbar .scanner-btn {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 6px;
+    }
+    .scanner-bar-label {
+        display: none;
+    }
+    .scanner-scan-menu-item {
+        min-height: 44px;
+    }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

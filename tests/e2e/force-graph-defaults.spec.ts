@@ -4,6 +4,7 @@ import type { Scene } from "three";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { observeGraph, renderedBodyCarriers, renderedNodes } from "./force-graph-observation";
 import { linkCode, linkOf } from "./link-state";
+import { setDisplay } from "./shell-nav";
 import { localMapSettled } from "./still-picture";
 
 // These arrivals must have no saved UI entry, including the suite's usual partial search preference.
@@ -80,7 +81,7 @@ test("saved Off survives a link without layout settings, a preference write and 
   await page.goto(`/samples/estate/?s=${linkCode({ start: "room", room: "structure" })}`);
   await settled(page);
   await choices(page, "off");
-  await page.getByRole("checkbox", { name: "Show Tests", exact: true }).uncheck();
+  await setDisplay(page, "tests", false);
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), PERSISTED_UI_KEY))
     .toMatchObject({ version: 2, tuning: { forceGraph: { groupWrappers: "off" } } });
   await page.reload();

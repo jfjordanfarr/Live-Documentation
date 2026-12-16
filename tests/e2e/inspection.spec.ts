@@ -3,6 +3,7 @@ import type { Camera } from "three";
 
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { documentTarget, inDialog, internalsAddress, linkCode, linkOf, rowAddress } from "./link-state";
+import { expectSubject } from "./shell-nav";
 import { arriveAtReadingSize, localMapSettled, panIntoView } from "./still-picture";
 
 const A = "Portal/Services/GatewayClient.cs";
@@ -95,7 +96,7 @@ test("inspection and Back preserve the map; direct pins and shared evidence rema
   await expect(page.locator("#detail-panel.visible")).toContainText(B);
   expect(snapshot(page)).toMatchObject({ subject: A, pins, read: inspection });
   await page.locator("#detail-panel").getByRole("button", { name: "Centre on PaymentResultModel.cs", exact: true }).click();
-  await expect(page.locator("#context-name")).toHaveText(B);
+  await expectSubject(page, B);
   expect(snapshot(page)).toMatchObject({ subject: B, pins, read: null });
 });
 
@@ -124,7 +125,7 @@ test("Internals inspection pins its own endpoint; centring an already open direc
   expect(snapshot(page)).toMatchObject({ subject: null, read: null });
   expect(snapshot(page).pins).toEqual([internalsAddress(A)]);
   await expect(page.locator(".node-card.selected")).toHaveCount(0);
-  await expect(page.locator("#context-name")).toHaveText("Portal/Services");
+  await expectSubject(page, "Portal/Services");
 });
 
 test("keyboard reading keeps focus through links and an Inspect–Back–Forward–Close journey", async ({ page }) => {
@@ -445,7 +446,8 @@ test("2D reader drawer reveals a covered subject card without chrome collisions 
   test.setTimeout(60_000);
   const service = "PaymentService/PaymentService.cs";
   // 1. At 1280x800, PaymentService.cs stands near the right edge of its 2D frame; opening the reader drawer pans it clear
-  //    of the drawer and lifts #controls / .pin-tray cleanly above the bottom toolbar.
+  //    of the drawer. In the full-width frame (2026-12-16) #controls, the bottom toolbar and .pin-tray share one row
+  //    beside the drawer without touching; beside the sidebar there was no room and they stacked, as they still do at 900.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/samples/estate/?view=local&node=${encodeURIComponent(service)}`);
   await expect(card(page, service)).toBeVisible();
@@ -474,8 +476,12 @@ test("2D reader drawer reveals a covered subject card without chrome collisions 
     };
   }, service);
   expect(layout1280.card!.right, "inspected card clears the open reader drawer").toBeLessThanOrEqual(layout1280.readerLeft + 1);
-  expect(layout1280.controls!.bottom, "#controls sits clear above .perspective-controls").toBeLessThanOrEqual(layout1280.toolbar!.top);
-  expect(layout1280.pins!.bottom, ".pin-tray sits clear above .perspective-controls").toBeLessThanOrEqual(layout1280.toolbar!.top);
+  type Edges = { left: number; right: number; top: number; bottom: number };
+  const apart = (one: Edges, other: Edges): boolean => one.right <= other.left || other.right <= one.left || one.bottom <= other.top || other.bottom <= one.top;
+  expect(apart(layout1280.controls!, layout1280.toolbar!), "#controls stands clear of .perspective-controls").toBe(true);
+  expect(apart(layout1280.pins!, layout1280.toolbar!), ".pin-tray stands clear of .perspective-controls").toBe(true);
+  expect(apart(layout1280.controls!, layout1280.pins!), "#controls stands clear of .pin-tray").toBe(true);
+  expect(layout1280.pins!.right, ".pin-tray clears the open reader drawer").toBeLessThanOrEqual(layout1280.readerLeft + 1);
 
   // 2. At 900x700 with drawer open, wrapped toolbar groups drop left divider pipes and clear #controls / .pin-tray.
   await page.setViewportSize({ width: 900, height: 700 });

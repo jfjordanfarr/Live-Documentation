@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { WORLD_THEME_STORAGE_KEY } from "../../packages/explorer/src/client/views/worldMap/controller";
 import { type LinkAsk, linkCode } from "./link-state";
+import { choosePalette, goToWorldMap } from "./shell-nav";
 import { AT_READING_SIZE, EVERY_CARD, localMapSettled } from "./still-picture";
 
 /**
@@ -22,12 +23,7 @@ const ESTATE = "/samples/estate/";
 const url = (state: LinkAsk): string =>
   `${ESTATE}?s=${linkCode({ start: "cards", ...state })}`;
 
-async function selectPalette(page: Page, palette: string): Promise<void> {
-  await page.evaluate(() => {
-    for (let each = document.getElementById("tuning-palette")?.closest("details"); each; each = each.parentElement?.closest("details")) each.open = true;
-  });
-  await page.locator("#tuning-palette").selectOption(palette);
-}
+const selectPalette = (page: Page, palette: string): Promise<void> => choosePalette(page, palette);
 
 async function openAtReading(page: Page, state: LinkAsk, options: { palette?: string; worldTheme?: "light" | "dark" } = {}): Promise<void> {
   await page.addInitScript(({ key, value, worldKey, worldTheme }) => {
@@ -152,10 +148,10 @@ test("estate doorway symbols stay cleanly inside column 2 without double borders
 
   // 3. Switch to World Map view, toggle World Map Dark board (`D` / theme toggle), and return to Local Map:
   //    html[data-world-sky] flips to "dark" and Paper doorways switch live to cool moonlight!
-  await page.locator('[data-view="world"]').click();
+  await goToWorldMap(page);
   await page.getByRole("button", { name: "Dark board" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-world-sky", "dark");
-  await page.locator('[data-view="map"]').click();
+  await page.locator("#history-back").click();
   await localMapSettled(page);
 
   const paperMoon = await readBeam();

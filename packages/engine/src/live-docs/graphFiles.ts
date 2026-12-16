@@ -18,14 +18,14 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { graphOf, readScan } from "@live-documentation/stored-form";
+import { graphOf, readScan, type ScanHead } from "@live-documentation/stored-form";
 
 import { storedFormPath, type LiveDocumentationConfig } from "../config/liveDocumentationConfig";
 import { realPathWithin, registerNodeDiskFallback } from "../tooling/nodeHost";
 import { throwIfMachineFailure } from "../tooling/sourceText";
 import type { Board } from "./board";
 import { folderOf } from "./boardGraph";
-import { contains, deriveEstateGraph, type EstateScan } from "./estateGraph";
+import { contains, deriveEstateGraph, type EstateGraph, type EstateScan } from "./estateGraph";
 import { graphFilesByPath, type LiveDocGraph } from "./graph";
 
 registerNodeDiskFallback();
@@ -37,6 +37,11 @@ registerNodeDiskFallback();
  * Throws a clear error when the `.fpk` file is absent or refused by `readScan`.
  */
 export async function readStoredFormGraph(absoluteFpkPath: string): Promise<LiveDocGraph> {
+  return (await readStoredScan(absoluteFpkPath)).graph;
+}
+
+/** A stored scan read from disk and verified: its graph, and what its head says of it (what made it, what it left out). */
+async function readStoredScan(absoluteFpkPath: string): Promise<{ graph: LiveDocGraph; head: ScanHead }> {
   let rawBuffer: Buffer;
   try {
     rawBuffer = await fs.readFile(absoluteFpkPath);
@@ -54,7 +59,7 @@ export async function readStoredFormGraph(absoluteFpkPath: string): Promise<Live
   if (!read.ok) {
     throw new Error(`Invalid scan at ${absoluteFpkPath}: ${read.reason}`);
   }
-  return graphOf(read.value);
+  return { graph: graphOf(read.value), head: read.value.head };
 }
 
 export { realPathWithin };
@@ -84,21 +89,49 @@ export async function readLiveDocGraph(args: {
   workspaceRoot: string;
   config: Pick<LiveDocumentationConfig, "root">;
 }): Promise<LiveDocGraph> {
+  return (await readWorkspaceScan(args)).graph;
+}
+
+/** A workspace's own scan, from inside the workspace: its graph and its head. */
+async function readWorkspaceScan(args: { workspaceRoot: string; config: Pick<LiveDocumentationConfig, "root"> }): Promise<{ graph: LiveDocGraph; head: ScanHead }> {
   const workspaceRoot = path.resolve(args.workspaceRoot);
   const scanPath = storedFormPath(workspaceRoot, args.config);
   if ((await scanOf(workspaceRoot, args.config)) === "outside") {
     throw new Error(`The scan at ${scanPath} is reached through a link that leads out of ${workspaceRoot}, so it is another folder's scan and is not read as this one's. Scan this folder again, or name that scan outright with --from-stored-form.`);
   }
-  return readStoredFormGraph(scanPath);
+  return readStoredScan(scanPath);
 }
 
-/** What reading an estate found: its graph, the scans it read, and what it found wanting. */
+/**
+ * A board file's text, read only from inside the workspace, with its path from the workspace's root.
+ *
+ * The one reading of a board file from disk, for a published copy and for the `board` command alike. A board that is
+ * a link to a file outside the workspace is refused before anything of it is read: a parser's complaint quotes the
+ * line it stopped at, which would be a line of that other file (measured on 2026-12-16, when a site build quoted one).
+ *
+ * @param boardPath - The board file, as a path from the workspace's root or absolute.
+ * @throws For a path outside the workspace, for a link that leads out of it, and what the disk throws for no file.
+ */
+export async function readBoardWithin(workspaceRoot: string, boardPath: string): Promise<{ path: string; text: string }> {
+  const root = path.resolve(workspaceRoot);
+  const absolute = path.resolve(root, boardPath);
+  const relative = path.relative(root, absolute);
+  if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw new Error(`Board "${boardPath}" is outside the workspace ${root}. Use --workspace to name the folder containing the board and its files.`);
+  }
+  const real = await realPathWithin(root, absolute);
+  if (real === undefined) {
+    throw new Error(`Board "${boardPath}" is a link that leads out of the workspace, and is not read. Copy the board into the workspace, or use --workspace to name the folder that holds it.`);
+  }
+  return { path: relative.split(path.sep).join("/"), text: await fs.readFile(real, "utf8") };
+}
+
+/** What reading an estate found: its joined graph, the scans it read, and what it found wanting. */
 export interface EstateReading {
-  graph: LiveDocGraph;
+  /** The joined graph, which says of itself what scans it was made of (`scans`), what was joined and what was not. */
+  graph: EstateGraph;
   /** The folders read as scans, from the workspace root with forward slashes; the empty string is the root itself. */
   scans: string[];
-  /** How many files each of {@link scans} holds, in their order. */
-  files: number[];
   /**
    * What was not read, each in words: a scan that lies inside another (the outer scan carries its files), and a
    * folder or a scan reached through a link that leads out of the workspace.
@@ -174,19 +207,17 @@ export async function readEstateGraph(args: {
     return {
       graph: {
         root: args.config.root,
-        files: graphFilesByPath()
+        files: graphFilesByPath(),
+        scans: []
       },
       scans,
-      files: [],
       issues
     };
   }
   const read: EstateScan[] = [];
   for (const folder of scans) {
-    read.push({
-      folder,
-      graph: await readLiveDocGraph({ workspaceRoot: path.join(workspaceRoot, folder), config: args.config })
-    });
+    const { graph, head } = await readWorkspaceScan({ workspaceRoot: path.join(workspaceRoot, folder), config: args.config });
+    read.push({ folder, graph, scanner: head.scanner, leftOut: head.leftOut });
   }
-  return { graph: deriveEstateGraph(read, args.config), scans, files: read.map((scan) => Object.keys(scan.graph.files).length), issues };
+  return { graph: deriveEstateGraph(read, args.config), scans, issues };
 }

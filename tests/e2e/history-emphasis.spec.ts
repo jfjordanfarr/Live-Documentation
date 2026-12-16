@@ -7,6 +7,7 @@ import { veilShape } from "../integration/live-docs/scripted-repository";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { commitsOf } from "./history-fixture";
 import { type LinkAsk, linkCode } from "./link-state";
+import { openTuning } from "./shell-nav";
 
 /**
  * While a moment of the history is shown, the files the step changed stand out in the 3D picture (the owner's ask of
@@ -268,7 +269,7 @@ test("with the rest dimmed, the changed file keeps its alpha; closing history re
   expect([changed.changed, unchanged.changed], "under dim nothing wears the rim").toEqual([false, false]);
   expect([changed.marble, unchanged.marble], "under dim both keep their marbles").toEqual([true, true]);
   // Today, with the history closed, nothing is a step's change.
-  await page.getByRole("button", { name: "History" }).click();
+  await page.getByRole("button", { name: "History", exact: true }).click();
   await settled(page);
   expect((await renderedNodes(page)).every(node => Math.abs(node.opacity - 0.94) < 0.01 || Math.abs(node.opacity - 0.4 * 0.94) < 0.01), "today's picture has no emphasis").toBe(true);
 });
@@ -641,7 +642,7 @@ test("the speed beside play is Tuning's Play Rate: choosing one sets the other, 
   await settled(page);
   await expect(page.getByLabel("Playback speed")).toHaveValue("4");
   // A rate set in Tuning that the control does not offer is shown as its own option, so the control never lies.
-  await page.getByRole("button", { name: /^Layout tuning/ }).click();
+  await openTuning(page);
   const slider = page.locator("#tuning-history-play-rate");
   await expect(slider).toBeVisible();
   await slider.focus();

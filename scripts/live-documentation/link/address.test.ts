@@ -97,7 +97,16 @@ describe("snapshotOf", () => {
 
   it("pins a symbol by the name the page gives it, and by its bare name when one symbol answers", () => {
     expect(snapshot("--pin", "src/a.ts#alpha").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "alpha" }]);
-    expect(snapshot("--pin", "src/a.ts:alpha").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "alpha" }]);
+    // Until 2026-12-16 a colon named a symbol too. It is refused with the one spelling to use.
+    expect(refusal("--pin", "src/a.ts:alpha")).toBe("Use # to name a symbol: 'src/a.ts#alpha'.");
+    expect(refusal("--pin", "src/b.ts", "--to", "SRC\\a.ts:alpha")).toBe("Use # to name a symbol: 'src/a.ts#alpha'.");
+    // One of two symbols of a name is pinned by its address; the link still holds the heading the page knows it by.
+    expect(snapshot("--pin", "src/a.ts#Widget~function").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "Widget (function)" }]);
+    expect(state("--pin", "src/b.ts", "--to", "src/a.ts#Widget~interface").destination).toEqual({ file: "src/a.ts", symbol: "Widget (interface)" });
+    // What a file does that none of its symbols names is pinned as the page pins its Internals row.
+    expect(snapshot("--pin", "internals:src/b.ts").pinSet.entries).toEqual([{ nodeId: "src/b.ts", symbol: "__internals__" }]);
+    expect(refusal("--pin", "src/b.ts", "--to", "internals:src/a.ts")).toBe("--to takes a file, a directory or a symbol, and internals:src/a.ts is what a file does that none of its symbols names. Give the file, src/a.ts.");
+    expect(refusal("--open", "internals:src/a.ts")).toBe("internals:src/a.ts is a file: pin it with --pin internals:src/a.ts.");
     expect(snapshot("--pin", "src/a.ts#Widget (interface)").pinSet.entries).toEqual([{ nodeId: "src/a.ts", symbol: "Widget (interface)" }]);
   });
 

@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
 import { commitsOf } from "./history-fixture";
 import { linkCode, linkOf, pathLink, rowAddress } from "./link-state";
+import { goToWorldMap } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
 const estate = "/samples/estate/";
@@ -66,7 +67,7 @@ test("the payment listener is named by Production alone, including after sharing
   try {
     await colleague.goto(page.url());
     await checkWire(colleague, production, service);
-    await colleague.locator('.nav-item[data-view="world"]').click();
+    await goToWorldMap(colleague);
     await expect(panel(colleague)).toHaveAttribute("data-pin", "road:" + wire);
     await expect(panel(colleague)).toContainText(production);
     await expect(panel(colleague).locator('[data-open-reference][aria-current="true"]'))
@@ -157,7 +158,7 @@ test("the parameter and the import share a 3D line and remain distinct on a coll
       && n.x > rect.x && n.x < rect.x + rect.width && n.y > rect.y && n.y < rect.y + rect.height).length).toBe(2);
     await colleague.getByRole("button", { name: "2D", exact: true }).click();
     await checkWire(colleague, "Post", "PaymentRequest");
-    await colleague.locator('.nav-item[data-view="world"]').click();
+    await goToWorldMap(colleague);
     await expect(panel(colleague)).toHaveAttribute("data-pin", "road:" + contracts);
     const marked = panel(colleague).locator('[data-open-reference][aria-current="true"]');
     await expect(marked).toHaveAccessibleName(/parameter request/u);
@@ -216,7 +217,9 @@ test("the return control clears the address and follows the step on a narrow sha
     }).toBeLessThan(2);
     for (const file of [gateway, hub]) {
       const name = frame.locator(`button[data-node-id="${file}"]:visible`);
-      await expect(name).toBeInViewport({ ratio: 1 });
+      // Whole in view, to a thousandth of its area: a name stands at a fraction of a pixel, and the browser's ratio
+      // for one in the middle of the frame came to 0.9999988 (the gate of 2026-12-16), a rounding and not an edge.
+      await expect(name).toBeInViewport({ ratio: 0.999 });
       await expect(name).toContainText(file.split("/")[1]);
     }
     await page.getByRole("button", { name: "2D", exact: true }).click();

@@ -8,6 +8,7 @@ import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-
 import { filesHeld, folderAddress, linkOf } from "./link-state";
 import { usePackageBoard } from "./package-board";
 import { choose } from "./search-bar";
+import { goToWorldMap } from "./shell-nav";
 import { LOCAL_MAP, localMapStill } from "./still-picture";
 
 /**
@@ -100,14 +101,14 @@ test.describe("The way down from the World Map", () => {
     await expect(cold.locator('#view-map .node-card[data-id="Gateway/Web.config"]')).toHaveCount(1);
     await cold.close();
 
-    // Back returns to the board with the hub still pinned there; so does the sidebar's World Map.
+    // Back returns to the board with the hub still pinned there; so does the World Map's crumb.
     await page.goBack();
     await expect(page.locator("#view-world")).toHaveClass(/active/);
     expect(await boardPin(page)).toEqual({ kind: "piece", id: "hub" });
     await expect(evidence(page)).toHaveClass(/pinned/);
     await page.goForward();
     await page.waitForSelector("#view-map.active .node-card");
-    await page.click('.nav-item[data-view="world"]');
+    await goToWorldMap(page);
     expect(await boardPin(page)).toEqual({ kind: "piece", id: "hub" });
     await close();
   });

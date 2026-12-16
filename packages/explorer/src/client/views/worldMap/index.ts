@@ -20,6 +20,8 @@ export interface WorldMapViewOptions {
   root: HTMLElement;
   graph: LiveDocGraph;
   board?: { path: string; text: string };
+  /** Sanitized display basename for the scan root (defaults to `"."`, never `"Scan root"`). */
+  rootName?: string;
   /** A saved board's local key. A temporary board keeps its layout in its controller. */
   storageKey: string | null;
   /** Examples kept inside their parent system, with their own openings. */
@@ -86,7 +88,7 @@ export interface WorldMapView {
 
 /** Creates the World Map over the bundle's board, or a note saying the bundle has none. */
 export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
-  const { root, graph, board, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, onStateChange } = options;
+  const { root, graph, board, rootName, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, scannedInPage, initialState, onStateChange } = options;
   if (!board) {
     return noBoard(
       root,
@@ -137,7 +139,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
   let pendingState: WorldMapUrlState | undefined = initialState;
   const render = (): void => {
     if (!controller) {
-      controller = new WorldMapController({ root, board: parsed, boardPath: board.path, storageKey: options.storageKey,
+      controller = new WorldMapController({ root, board: parsed, boardPath: board.path, rootName, storageKey: options.storageKey,
         model, graph, onReadBoard, onOpenFile, onOpenReference, onOpenThing, onOpenDoor, carriesQuestion, onOpenWire, onPinnedThing, initialState: pendingState, onStateChange });
       (window as Window & { __worldMap?: WorldMapApi }).__worldMap = controller.api;
     }

@@ -804,7 +804,7 @@ test("the camera frames the picture beside the compact panel, clear of it and of
 const column = (page: Page): Promise<number> => page.evaluate(() =>
   document.querySelector("#detail-panel")!.getBoundingClientRect().left - document.querySelector("#graph-svg")!.getBoundingClientRect().left);
 
-test("the compact panel stays when a reader opens, the picture framed below it where nothing is left beside, and gives way where the picture's room would be narrower than 320 px", async ({ page }) => {
+test("the compact panel stays when a reader opens beside the picture, the picture framed below it where too little is left beside", async ({ page }) => {
   await observeGraph(page);
   const commits = await commitsOf(page);
   const last = commits[commits.length - 1].id;
@@ -822,30 +822,39 @@ test("the compact panel stays when a reader opens, the picture framed below it w
   expect(boxes.panel, "the panel stands clear of the reader").toBeLessThanOrEqual(boxes.reader);
 
   // At 1000 px the reader leaves the picture a column wider than 320 px: the panel stands above the picture and stays.
-  // The tall panel was hidden here, since beside it nothing was left.
+  // The tall panel was hidden here, since beside it nothing was left. (Beside the sidebar that column was 380 px; with
+  // the map in the whole window, since 2026-12-16, it is 640.)
   await page.setViewportSize({ width: 1000, height: 900 });
   await page.goto(pathEntry("lib/huge.ts", "tests/main.test.ts", last));
   await settled(page);
   await page.getByRole("button", { name: "Inspect path file 1 of 3: lib/huge.ts", exact: true }).click();
   await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
-  // The reader slides in: its resting place is read once it is narrower than the frame's half, and is still 320 px or more.
-  await expect.poll(() => column(page), { message: "the picture's column beside the reader, once it has slid in" }).toBeLessThan(400);
+  // The reader slides in: its resting place is the frame's width less its own, and is still 320 px or more.
+  const slidIn = (): Promise<number> => page.evaluate(() =>
+    document.querySelector("#graph-svg")!.getBoundingClientRect().width - document.querySelector<HTMLElement>("#detail-panel")!.offsetWidth + 1);
+  await expect.poll(async () => await column(page) <= await slidIn(), { message: "the reader has slid in beside the picture" }).toBe(true);
   expect(await column(page)).toBeGreaterThanOrEqual(320);
   await expect(panel(page)).toBeVisible();
   // Beside the panel less than 320 px are left, so the picture is framed below it, in the column, never under it.
+  const beside = await page.evaluate(() =>
+    document.querySelector("#detail-panel")!.getBoundingClientRect().left - document.querySelector(".history-step-panel")!.getBoundingClientRect().right);
+  expect(beside, "the room left beside the panel").toBeLessThan(320);
   await expect.poll(async () => {
     const box = await pictureBox(page);
     return box.top >= box.panel.bottom && box.bottom <= box.strip.top && box.left >= box.frame.left && box.right <= box.frame.left + await column(page);
   }, { timeout: 15_000, message: "the picture stands below the panel, above the control strip, within the column the reader leaves" }).toBe(true);
 
-  // At 900 px the reader leaves a column narrower than 320 px: the panel gives way, and the scrubber's toggle can bring it back.
-  await page.setViewportSize({ width: 900, height: 900 });
+  // At 780 px, close to the narrowest window that has the reader beside the picture (at 760 px and under the reader
+  // takes the whole screen), the column is still wider than 320 px, and the panel stays. Beside the sidebar a 900 px
+  // window left the picture 280 px and the panel gave way; no window leaves a reader beside so narrow a column now.
+  await page.setViewportSize({ width: 780, height: 900 });
   await page.goto(pathEntry("lib/huge.ts", "tests/main.test.ts", last));
   await settled(page);
   await expect(panel(page)).toBeVisible();
   await page.getByRole("button", { name: "Inspect path file 1 of 3: lib/huge.ts", exact: true }).click();
   await expect(page.locator("#detail-panel")).toHaveClass(/visible/u);
-  await expect.poll(() => column(page), { message: "the picture's column beside the reader, once it has slid in" }).toBeLessThan(320);
-  await expect(panel(page)).toBeHidden();
-  await expect(page.locator(".history-scrubber").getByRole("button", { name: "Step details", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(async () => await column(page) <= await slidIn(), { message: "the reader has slid in beside the picture" }).toBe(true);
+  expect(await column(page)).toBeGreaterThanOrEqual(320);
+  await expect(panel(page)).toBeVisible();
+  await expect(page.locator(".history-scrubber").getByRole("button", { name: "Step details", exact: true })).toHaveAttribute("aria-pressed", "true");
 });

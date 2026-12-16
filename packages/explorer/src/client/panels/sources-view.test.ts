@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { StopsReport } from "@live-documentation/engine/live-docs/stops";
+
 import { AGENT_QUOTED_DATA_HEADER } from "../detailPanel";
 import type { SourcesFacts } from "./sources-facts";
 import {
@@ -8,6 +10,7 @@ import {
   renderBlankCopyCard,
   renderBundledTreeNode,
   renderHistoryRow,
+  renderReadingStops,
   resolveBlankScannerHref
 } from "./sources-view";
 
@@ -83,6 +86,56 @@ describe("renderBlankCopyCard", () => {
   });
 });
 
+describe("renderReadingStops", () => {
+  const sampleStops: StopsReport = {
+    examined: 10,
+    total: 5,
+    groups: [
+      {
+        reason: "not-read",
+        label: "Not read",
+        detail: "File not read or partly read",
+        count: 2,
+        items: [
+          { file: "src/broken.cs", name: "lines 10-18", detail: "partly read" },
+          { file: "src/whole.json", name: "lines 1-5", detail: "whole file" }
+        ]
+      },
+      {
+        reason: "left-out",
+        label: "Left out",
+        detail: "Left out by your list (count only, never a name)",
+        count: 3,
+        items: [{ file: "App/Orders.cs", count: 3 }]
+      }
+    ]
+  };
+
+  it("renders non-empty stop chips with <= 2-word labels, counts, tooltips, and aria-describedby without fabricating dormant reasons", () => {
+    const html = renderReadingStops(sampleStops, null);
+    expect(html).toContain('data-section="stops"');
+    expect(html).toContain('data-stop-reason="not-read"');
+    expect(html).toContain('aria-describedby="stop-help-not-read"');
+    expect(html).toContain('title="File not read or partly read"');
+    expect(html).toContain(">Not read<");
+    expect(html).toContain(">Left out<");
+    expect(html).not.toContain('data-stop-reason="internal-code"');
+  });
+
+  it("expands Not read files as press-only buttons and keeps Left out strictly count-only", () => {
+    const notReadHtml = renderReadingStops(sampleStops, "not-read");
+    expect(notReadHtml).toContain('data-active-stop="not-read"');
+    expect(notReadHtml).toContain('data-node-id="src/broken.cs"');
+    expect(notReadHtml).toContain("lines 10-18");
+    expect(notReadHtml).toContain("lines 1-5 (whole file)");
+
+    const leftOutHtml = renderReadingStops(sampleStops, "left-out");
+    expect(leftOutHtml).toContain('data-node-id="App/Orders.cs"');
+    expect(leftOutHtml).toContain("3 connections to files left out");
+    expect(leftOutHtml).not.toContain("sources-stop-target");
+  });
+});
+
 describe("renderBundledTreeNode", () => {
   it("renders related-doc folders and files as keyboard-accessible <button> controls with aria-expanded", () => {
     const html = renderBundledTreeNode({
@@ -134,6 +187,7 @@ describe("formatSourcesFactsForAgent", () => {
         testsOnly: []
       },
       leftUnlinked: [{ reason: "dynamic import ```override```", names: 1, files: [{ path: "src/a.ts", names: ["```bad```"] }] }],
+      stops: { examined: 1, total: 0, groups: [] },
       groups: { groups: [], alone: ["src/a.ts"] },
       symbolsUnreferenced: [],
       symbolsTestsOnly: []

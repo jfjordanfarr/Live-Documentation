@@ -3,11 +3,16 @@
  * the live drawing before the browser changes media. Only map text is copied to the new SVGs.
  */
 import { mix, PAPER } from "../../palette";
-import { DRAWING, extent, intersects, notesArea, printLayout, type PrintBox, type PrintTile } from "./print-layout";
+import { DRAWING, extent, intersects, locatorPositions, MAX_PAGES, notesArea, printLayout, seamLocators, type PrintBox, type PrintTile, type SeamLocator } from "./print-layout";
 import { READS_ATTRIBUTE } from "./reading-direction";
+import { comparedRows, comparisonEnds, comparisonVerdict } from "./row-comparison";
+import { pathPoints } from "./wire-marks";
 
 const NS = "http://www.w3.org/2000/svg";
-const ink = PAPER.text.strong, secondary = PAPER.text.secondary, white = PAPER.line.flow;
+// Keep all channels equal on a monochrome printer, including fine rules and the notes area.
+const white = PAPER.line.flow;
+const grey = (colour: string) => "#" + colour.slice(3, 5).repeat(3);
+const ink = grey(PAPER.text.strong), secondary = grey(PAPER.text.secondary);
 const rule = mix(secondary, white, 0.42);
 
 function box(element: Element): PrintBox {
@@ -27,7 +32,12 @@ function words(element: Element | null): string {
   return element?.textContent?.replace(/[\u200b\u00ad]/gu, "").replace(/\s+/gu, " ").trim() ?? "";
 }
 
-function readCard(element: HTMLElement) {
+type Reading = ReturnType<typeof comparedRows>[number];
+
+function readCard(element: HTMLElement, comparison?: Reading) {
+  const controller = comparison && element.dataset.id === comparison.sourceId;
+  const provider = comparison && element.dataset.id === comparison.targetId;
+  const ends = comparison && comparisonEnds(comparison.answer);
   const folder = element.classList.contains("local-directory-closed");
   const title = element.querySelector(folder ? ".local-directory-closed__text" : ".local-file-name-text");
   const rows = Array.from(element.querySelectorAll(".symbol-row")).flatMap(row => {
@@ -35,11 +45,17 @@ function readCard(element: HTMLElement) {
     if (!name || !visible(name)) return [];
     const caption = row.querySelector(".symbol-label-text");
     return [{
-      ...box(name), title: words(caption ?? name), selected: row.classList.contains("symbol-pinned-named"),
+      ...box(name), title: words(caption ?? name), selected: comparison ? !!controller && row.getAttribute("data-symbol") === comparison.answer.symbol
+        : row.classList.contains("symbol-pinned-named"),
       badge: words(shown(row, ".symbol-doorway-badge")[0])
     }];
   });
-  const pins = shown(element, ".symbol-anchor").map(a => ({
+  const pins = Array.from(element.querySelectorAll<HTMLElement>(".symbol-anchor")).filter(a => {
+    if (!comparison) return visible(a);
+    if (!ends || (!controller && !provider) || a.classList.contains("inbound") !== controller) return false;
+    const symbol = controller ? ends.uses : ends.offers;
+    return symbol ? a.closest<HTMLElement>(".symbol-row")?.dataset.symbol === symbol : a.classList.contains("hub");
+  }).map(a => ({
     ...box(a), offers: a.classList.contains("outbound"), internals: a.classList.contains("internals-anchor")
   }));
   const counts = folder
@@ -48,44 +64,47 @@ function readCard(element: HTMLElement) {
       .filter(n => n.dataset.symbolDisclosure !== "fold" && !n.closest(".local-cells-picker"))
       .map(words).filter(Boolean);
   return {
-    ...box(element), folder, title: words(title), focus: element.matches(".local-focus, .file-pinned"),
+    ...box(element), folder, title: words(title), focus: comparison ? !!controller : element.matches(".local-focus, .file-pinned"),
     directory: words(shown(element, ".node-path")[0]).split("/").slice(0, -1).join(" / "),
     badge: words(shown(element, ".card-doorway-badge")[0]), rows, pins, counts
   };
 }
 
-function geometry(path: SVGPathElement) {
+function geometry(path: SVGPathElement, comparing = false) {
   const m = path.getScreenCTM();
   const d = path.getAttribute("d");
-  if (!m || !d || !visible(path)) return [];
+  if (!m || !d || (!comparing && !visible(path))) return [];
   const bounds = box(path);
   // Horizontal and vertical lines have no area. Give them their ink width for clipping and notes.
   return [{ ...bounds, w: Math.max(1, bounds.w), h: Math.max(1, bounds.h), d, m,
-    conduit: path.classList.contains("directory-conduit"), selected: path.dataset.pathWire === "true" }];
+    ordinal: Number(path.dataset.ordinal),
+    conduit: path.classList.contains("directory-conduit"),
+    selected: comparing || path.dataset.pathWire === "true" || path.classList.contains("peeled-wire") }];
 }
 
-function snapshot(view: HTMLElement, layer: HTMLElement) {
+function snapshot(view: HTMLElement, layer: HTMLElement, comparison?: Reading) {
   const viewport = box(view);
   const reader = document.querySelector("#detail-panel.visible");
   if (reader) viewport.w = Math.min(viewport.w, box(reader).x - viewport.x);
   const zoom = layer.getBoundingClientRect().width / layer.offsetWidth;
   const mirrored = layer.getAttribute(READS_ATTRIBUTE) === "usesFirst";
   const all = shown(layer, ".node-card, .local-directory-closed");
-  const selected = all.filter(e => intersects(viewport, box(e)));
-  const cards = selected.map(readCard);
-  const groups = shown(layer, ".local-directory-band:not(.local-directory-root)").flatMap(element => {
+  const selected = all.filter(e => comparison ? e.dataset.id === comparison.sourceId || e.dataset.id === comparison.targetId : intersects(viewport, box(e)));
+  const cards = selected.map(e => readCard(e, comparison));
+  const groups = comparison ? [] : shown(layer, ".local-directory-band:not(.local-directory-root)").flatMap(element => {
     const shape = element.querySelector<SVGPathElement>(":scope > .local-membrane .local-membrane-shape");
     const caption = element.querySelector(":scope > .local-directory-label .local-directory-caption");
     if (!shape || !intersects(viewport, box(element))) return [];
     const name = caption && visible(caption) ? { ...box(caption), text: words(caption) } : undefined;
     return geometry(shape).map(g => ({ ...g, name }));
   });
-  const wires = Array.from(layer.querySelectorAll<SVGPathElement>(
-    "#map-connections path:is(.connection-path:not(.bundle-run), .directory-conduit)"))
-    .filter(p => Number(getComputedStyle(p).strokeOpacity) > 0)
-    .flatMap(geometry);
+  const wires = comparison ? comparison.path ? geometry(comparison.path, true) : []
+    : Array.from(layer.querySelectorAll<SVGPathElement>(
+      "#map-connections path:is(.connection-path:not(.bundle-run), .directory-conduit, .peeled-wire)"))
+      .filter(p => p.dataset.remainder !== "0" && Number(getComputedStyle(p).strokeOpacity) > 0)
+      .flatMap(p => geometry(p));
   const bounds = extent([...cards, ...groups, ...wires]);
-  const partial = cards.length < all.length;
+  const partial = !comparison && cards.length < all.length;
   if (partial) {
     // Keep clipped folders and lines within the current field, extending it only to finish an edge card.
     const frame = extent([viewport, ...cards]);
@@ -97,40 +116,71 @@ function snapshot(view: HTMLElement, layer: HTMLElement) {
   }
   const hidden = Number(layer.querySelector<HTMLElement>("#map-connections")?.dataset.unshownConnections ?? 0);
   const quiet = !!document.querySelector('.perspective-controls [aria-label="Show connections"][aria-pressed="false"]');
-  return { cards, groups, wires: wires.filter(w => intersects(w, bounds)), bounds, zoom, mirrored, partial, hidden, quiet };
+  const scanFiles = view.dataset.scanFiles;
+  const peeled = layer.querySelector<SVGPathElement>(".peeled-wire")?.dataset.ordinal;
+  const remaining = view.querySelector<HTMLElement>(".wire-choices [role=status]")?.textContent;
+  const selectedPair = peeled && view.querySelector<HTMLSelectElement>(".wire-choices select")?.selectedOptions[0]?.text;
+  return { comparison, scanFiles, selectedPair, peel: peeled && remaining ? "R" + peeled + " · " + remaining : "", cards, groups, wires: wires.filter(w => intersects(w, bounds)), bounds, zoom, mirrored, partial, hidden, quiet };
 }
 
 type MapReading = ReturnType<typeof snapshot>;
 type Layout = NonNullable<ReturnType<typeof printLayout>>;
 
 /** Produce one SVG per physical sheet. Empty results explain what must change before printing. */
-export function renderLocalPrintSheets(): { pages: SVGSVGElement[]; message?: string } {
+export function renderLocalPrintSheets(mode: "facing" | "visible" = "facing"): { pages: SVGSVGElement[]; message?: string } {
   const view = document.querySelector<HTMLElement>("#view-map.active");
   const layer = view?.querySelector<HTMLElement>("#map-viewport");
   if (!view || !layer || !layer.querySelector(".local-placed") ||
       document.querySelector('[data-camera="moving"],[data-turning],[data-moving="true"],[data-directory-busy="true"],[data-search-status="running"],.local-look-fading,.perspective-transition')) {
     return { pages: [], message: "Wait for the map to settle before printing." };
   }
-  const scene = snapshot(view, layer);
+  const readings = comparedRows(layer, mode === "facing");
+  const scenes = readings.length ? readings.map(answer => snapshot(view, layer, answer)) : [snapshot(view, layer)];
+  const scene = scenes[0];
   if (!scene.cards.length && !scene.groups.length) {
     return { pages: [], message: "Bring a file or folder into view to print it." };
   }
-  const layout = printLayout(scene.bounds, scene.cards, scene.zoom,
-    scene.cards.some(card => card.badge || card.rows.some(row => row.badge)));
-  if (!layout) return { pages: [], message: "This view needs more than 24 sheets. Zoom in to print a smaller area." };
-  const pages = layout.tiles.map(tile => drawPage(scene, layout, tile));
+  if (scenes.some(s => s.comparison && (s.cards.length !== 2 || s.comparison.path && !s.wires.length))) {
+    return { pages: [], message: "Bring both comparison cards into view." };
+  }
+  const layout = printLayout(extent(scenes.map(s => s.bounds)), scene.cards, scene.zoom,
+    scene.cards.some(card => card.badge || card.rows.some(row => row.badge)), scenes.some(s => s.wires.length > 0));
+  if (!layout || layout.tiles.length * scenes.length > MAX_PAGES) {
+    return { pages: [], message: "This view needs more than 24 sheets. Zoom in to print a smaller area." };
+  }
+  const pages: SVGSVGElement[] = [];
+  for (const [side, pose] of scenes.entries()) {
+    const sheet = (i: number) => i * scenes.length + side + 1;
+    const reserved = pose.wires.find(w => w.ordinal)?.ordinal;
+    let next = 0;
+    const cuts = layout.tiles.length > 1 ? seamLocators(layout.tiles, pose.wires.map(w => {
+      if (!w.ordinal && ++next === reserved) next++;
+      const { a, b, c, d, e, f } = w.m;
+      return { number: w.ordinal || next, points: pathPoints(w.d).map(({ x, y }) => ({
+        x: a * x + c * y + e, y: b * x + d * y + f
+      })) };
+    }), sheet) : [];
+    for (const [i, tile] of layout.tiles.entries()) {
+      const number = sheet(i);
+      const partner = scenes.length === 2 ? number + (side ? -1 : 1) : undefined;
+      const page = drawPage(pose, layout, tile, cuts[i] ?? [], number, layout.tiles.length * scenes.length, partner);
+      if (!page) return { pages: [], message: "Too many wires cross one sheet edge. Zoom in to print a smaller area." };
+      pages[number - 1] = page;
+    }
+  }
   return { pages };
 }
 
-function drawPage(scene: MapReading, layout: Layout, tile: PrintTile): SVGSVGElement {
+function drawPage(scene: MapReading, layout: Layout, tile: PrintTile, cuts: SeamLocator[],
+  number: number, total: number, partner?: number): SVGSVGElement | null {
   const { scaleX: sx, scaleY: sy } = layout;
   const { mirrored } = scene;
   const page = document.createElementNS(NS, "svg");
   page.setAttribute("viewBox", "0 0 1000 690");
   page.setAttribute("font-family", "Arial, sans-serif");
   page.setAttribute("fill", ink);
-  const x = (n: number): number => DRAWING.x + (n - tile.x) * sx + (layout.columns === 1 ? (DRAWING.w - tile.w * sx) / 2 : 0);
-  const y = (n: number): number => DRAWING.y + (n - tile.y) * sy;
+  const x = (n: number): number => DRAWING.x + layout.gutterX + (n - tile.x) * sx + (layout.columns === 1 ? (DRAWING.w - tile.w * sx) / 2 : 0);
+  const y = (n: number): number => DRAWING.y + layout.gutterY + (n - tile.y) * sy;
   const project = (b: PrintBox): PrintBox => ({ x: x(b.x), y: y(b.y), w: b.w * sx, h: b.h * sy });
   let parent: SVGElement = page;
   function draw(tag: string, attrs: Record<string, string | number>): SVGElement {
@@ -173,7 +223,7 @@ function drawPage(scene: MapReading, layout: Layout, tile: PrintTile): SVGSVGEle
     draw("line", { x1, y1, x2, y2, stroke, "stroke-width": width });
   }
   function mark(cx: number, cy: number, offers: boolean, internals = false): void {
-    if (offers) draw("rect", { x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 0.5 });
+    if (offers) draw("rect", { x: cx - 5, y: cy - 5, width: 10, height: 10, rx: 0.5, fill: white, stroke: ink, "stroke-width": 1.8 });
     else draw("circle", { cx, cy, r: 5, fill: white, stroke: internals ? secondary : ink,
       "stroke-width": 1.8, "stroke-dasharray": internals ? "3 1.5" : "none" });
   }
@@ -191,11 +241,14 @@ function drawPage(scene: MapReading, layout: Layout, tile: PrintTile): SVGSVGEle
     files.length && (files.length === 1 ? "1 file" : `${files.length} files`),
     folders && (folders === 1 ? "1 closed folder" : `${folders} closed folders`)
   ].filter(Boolean).join(", ");
-  label(18, 22, focus?.directory || "LIVE DOCUMENTATION", 650, 12.6, 700, secondary);
-  label(16, 56, focus?.title || "Local Map", 696, 29, 700);
+  const question = scene.comparison;
+  const title = question ? question.sourceId + " · " + question.answer.symbol
+    : scene.selectedPair ? "R" + scene.selectedPair : focus?.directory || "LIVE DOCUMENTATION";
+  label(18, 22, title, 650, 12.6, 700, secondary);
+  label(16, 56, question ? comparisonVerdict(question.answer) : focus?.title || "Local Map", 696, question ? 22 : 29, 700);
   const scope = scene.partial ? "Visible area" : focus ? "Local Map" : "";
   label(982, 23, [scope, `${count || "Folders"} shown`].filter(Boolean).join("   /   "), 300, 14, 700, secondary, true);
-  if (scene.wires.length) {
+  if (scene.wires.length || question) {
     label(832, 54, mirrored ? "Uses" : "Offers", 90, 14, 700, ink, true);
     line(848, 49, 920, 49, secondary, 1.6);
     mark(848, 49, !mirrored);
@@ -258,6 +311,8 @@ function drawPage(scene: MapReading, layout: Layout, tile: PrintTile): SVGSVGEle
     for (const row of card.rows) {
       const cy = y(row.y + row.h / 2);
       const left = mirrored ? b.x + b.w - inset : b.x + inset;
+      if (question && row.selected) draw("rect", { x: b.x + 5, y: cy - 11, width: b.w - 10,
+        height: row.badge ? 36 : 22, rx: 2, fill: "none", stroke: ink, "stroke-width": 2 });
       label(left, cy + 4, row.title, b.w - 2 * inset, 13.2, row.selected ? 700 : 400, ink, mirrored);
       if (row.badge) label(left, cy + 20, row.badge, b.w - inset - 8, 12.5, 700, secondary, mirrored);
       bottom = cy + (row.badge ? 20 : 4);
@@ -270,19 +325,41 @@ function drawPage(scene: MapReading, layout: Layout, tile: PrintTile): SVGSVGEle
     }
   }
   parent = page;
+  for (const edge of ["left", "right", "top", "bottom"] as const) {
+    const vertical = edge === "left" || edge === "right";
+    const sorted = cuts.filter(c => c.edge === edge).sort((a, b) => a.at - b.at);
+    if (!sorted.length) continue;
+    const start = vertical ? frame.y : frame.x;
+    const wanted = sorted.map(c => (vertical ? y(c.at) : x(c.at)) - start);
+    const positions = locatorPositions(wanted, vertical ? frame.h : frame.w, vertical ? 20 : 82);
+    if (!positions) return null;
+    for (const [i, cut] of sorted.entries()) {
+      const cx = vertical ? edge === "left" ? frame.x - 45 : frame.x + frame.w + 45 : frame.x + positions[i];
+      const cy = vertical ? frame.y + positions[i] : edge === "top" ? frame.y - 15 : frame.y + frame.h + 15;
+      const tag = { x: cx - 39, y: cy - 9, w: 78, h: 18 };
+      obstacles.push(tag);
+      const end = start + Math.max(0, Math.min(vertical ? frame.h : frame.w, wanted[i]));
+      line(vertical ? edge === "left" ? frame.x : frame.x + frame.w : end,
+        vertical ? end : edge === "top" ? frame.y : frame.y + frame.h, cx, cy, secondary);
+      draw("rect", { x: tag.x, y: tag.y, width: tag.w, height: tag.h, fill: white, stroke: ink });
+      label(tag.x + 4, cy + 4, cut.text, tag.w - 8, 12, 700);
+    }
+  }
   const notes = notesArea(obstacles);
   if (notes) {
     label(notes.x, notes.y + 14, "NOTES", notes.w, 12.6, 700, secondary);
-    for (let yy = notes.y + 47; yy <= notes.y + notes.h; yy += 32) line(notes.x, yy, notes.x + notes.w, yy, PAPER.line.border, 0.85);
+    for (let yy = notes.y + 47; yy <= notes.y + notes.h; yy += 32) line(notes.x, yy, notes.x + notes.w, yy, grey(PAPER.line.border), 0.85);
   }
   line(18, 656, 982, 656, rule);
-  label(18, 678, "Live Documentation", 150, 12.5, 700, secondary);
+  label(18, 678, total > 1 ? "Sheet " + number + " of " + total + (partner ? " · Pair " + partner : "") : "Live Documentation", 165, 12.5, 700, secondary);
   const hints = [
+    scene.peel,
+    scene.scanFiles ? scene.scanFiles + " files in scan" : "",
     scene.hidden ? `${scene.hidden} hidden connection${scene.hidden === 1 ? "" : "s"}` : "",
     files.some(c => c.counts.length) ? "Folded rows omitted" : "",
     shortened ? "Labels shortened" : "",
     layout.tiles.length > 1 ? `Row ${tile.row} of ${layout.rows}   /   Column ${tile.column} of ${layout.columns}` : ""
   ];
-  label(982, 678, hints.filter(Boolean).join("    /    "), 800, 12.5, 400, secondary, true);
+  label(982, 678, hints.filter(Boolean).join("    /    "), 786, 12.5, 400, secondary, true);
   return page;
 }

@@ -23,7 +23,7 @@ import { compareSymbolNames, EXPLICIT_UNFOLD_DIRECT_LIMIT, UNSUPPORTED_KIND, typ
 import { cellField, clusterBounds, fieldBands, lineMarks, TAB_CORNER, tabOutline, type Cell, type CellField, type ClosedContents, type Rect, type Skin } from "./closed-looks";
 import { parentDirectory } from "./directory-bands";
 import { chevronMarkup, HANDLE_LINE } from "./directory-handle";
-import type { ColumnRole } from "./types";
+import type { ColumnRole, LocalViewOptions } from "./types";
 import { NODE_HUB } from "./wire-gathering";
 import { countOf } from "./word-seams";
 
@@ -103,6 +103,8 @@ export function hasCloseAction(presentation: Pick<CardPresentation, "retained" |
 
 /** Only the facts and actions a card needs; navigation targets are looked up when their event occurs. */
 export interface CardContext {
+  onOpenDeclaration?: LocalViewOptions["onOpenDeclaration"];
+  rootName?: string;
   presentation(node: ExplorerNodePayload): CardPresentation;
   registerAnchor(nodeId: string, role: ColumnRole, key: string, element: HTMLElement | null): void;
   closeNode(nodeId: string): void;
@@ -580,6 +582,7 @@ export function createClosedDirectory(context: CardContext, closed: ClosedDirect
 function joinedCounts(context: CardContext, closed: ClosedDirectory): HTMLElement {
   const row = createJoinedCounts({
     path: closed.path,
+    rootName: context.rootName,
     joined: closed.joined!,
     directJoined: closed.directJoined,
     joinedFiles: closed.joinedFiles,
@@ -593,6 +596,7 @@ function joinedCounts(context: CardContext, closed: ClosedDirectory): HTMLElemen
 
 /** Inputs for a folder's Show/Fold connected-files control. */
 export interface JoinedControlOptions {
+  rootName?: string;
   path: string;
   joined: JoinedCounts;
   fold?: boolean;
@@ -606,9 +610,9 @@ export interface JoinedControlOptions {
 }
 
 /** Human-readable total and side-by-side breakdown for tooltips, ARIA labels, and the directory More menu. */
-export function describeJoinedCounts(path: string, joined: JoinedCounts, fold: boolean): { total: number; shortLabel: string; fullLabel: string } {
+export function describeJoinedCounts(path: string, joined: JoinedCounts, fold: boolean, rootName = "."): { total: number; shortLabel: string; fullLabel: string } {
   const total = joined.users + joined.used;
-  const where = path || "the scan root";
+  const where = path || rootName;
   const parts: string[] = [];
   if (joined.used) parts.push(`${joined.used.toLocaleString()} ${joined.used === 1 ? "file that the pinned files use" : "files that the pinned files use"}`);
   if (joined.users) parts.push(`${joined.users.toLocaleString()} ${joined.users === 1 ? "file that uses the pinned files" : "files that use the pinned files"}`);
@@ -629,7 +633,7 @@ export function createJoinedCounts(options: JoinedControlOptions): HTMLElement {
   const { path, joined, fold = false, alreadyOpen = false, directJoined = 0, joinedFiles, tag = "span", onToggle, onPinFile } = options;
   const row = document.createElement(tag);
   row.className = "local-directory-joined";
-  const { fullLabel } = describeJoinedCounts(path, joined, fold);
+  const { fullLabel } = describeJoinedCounts(path, joined, fold, options.rootName);
 
   const button = document.createElement("button");
   button.type = "button";
@@ -680,7 +684,7 @@ export function createJoinedCounts(options: JoinedControlOptions): HTMLElement {
   button.addEventListener("click", event => {
     event.stopPropagation();
     if (needsPicker && joinedFiles && onPinFile) {
-      openConnectedPicker(button, path, joinedFiles, onToggle, onPinFile);
+      openConnectedPicker(button, path, joinedFiles, onToggle, onPinFile, options.rootName);
     } else {
       onToggle(path);
     }
@@ -700,7 +704,8 @@ export function openConnectedPicker(
   directory: string,
   files: readonly string[],
   onShowAll: (directory: string) => void,
-  onPinFile: (file: string) => void
+  onPinFile: (file: string) => void,
+  rootName = "."
 ): void {
   if (activeCellsPicker?.trigger === trigger) {
     activeCellsPicker.close(true);
@@ -708,12 +713,12 @@ export function openConnectedPicker(
   }
   activeCellsPicker?.close(false);
 
-  const leaf = directory.split("/").pop() || directory || SCAN_ROOT;
+  const leaf = directory.split("/").pop() || rootName;
   const picker = document.createElement("div");
   picker.className = "local-cells-picker local-connected-picker";
   picker.dataset.directory = directory;
   picker.setAttribute("role", "dialog");
-  picker.setAttribute("aria-label", `${files.length.toLocaleString()} connected files in ${directory || "the scan root"}`);
+  picker.setAttribute("aria-label", `${files.length.toLocaleString()} connected files in ${directory || rootName}`);
 
   const head = document.createElement("div");
   head.className = "local-cells-picker__head";
@@ -1038,6 +1043,7 @@ function fieldMarkup(field: CellField, width: number, height: number, marked = f
 
 /** What a handle's marks do when pressed: a file's cell pins the file, a directory's skin opens the directory. */
 export interface HiddenCellActions {
+  rootName?: string;
   pin(file: string): void;
   open(directory: string): void;
 }
@@ -1048,14 +1054,11 @@ const MAX_INLINE_CELLS_WIDTH = 88;
 /** A cell's kind as the stylesheet colours it, its archetype's: a file no reader read, `unsupported`, is sunk in no kind's colour (local.css). */
 const cellKind = (kind: string | undefined): string => spatialKindOf(kind);
 
-/** The scan root's name where a scan holds no folder name of its own, as the top bar and the search say it. */
-const SCAN_ROOT = "Scan root";
-
 /**
  * The scan root's line for its own files the picture does not draw (2026-12-03): its unsupported files that Display's
  * Show Unsupported Files unticked leaves undrawn, and under Pin That Many Use its files connected to a pin that the budget leaves
  * among its cells. The root has no handle of its own for the cells a drawn directory shows for what it holds and does
- * not draw, so they stand on this line, at the picture's head, named "Scan root" as the top bar names the root, so that
+ * not draw, so they stand on this line, at the picture's head, named as the top bar names the root, so that
  * whose its files are is said as a folder's handle says whose its cells are; with their count, and the same one trigger
  * opens the same fan-out picker, from which a pin draws a file in its own place, standing back. Never a box: no tab, no
  * outline, since a folder the product made up is a lie about the disk (the owner, 2026-12-03). It stood at the
@@ -1072,8 +1075,8 @@ export function createRootUnsupported(context: CardContext, hidden: HiddenConten
   const place = document.createElement("div");
   place.className = "local-unsupported-place";
   place.setAttribute("role", "group");
-  place.setAttribute("aria-label", `${SCAN_ROOT}: ${said}`);
-  const actions: HiddenCellActions = { pin: file => context.togglePinnedSymbol(file, "*"), open: () => undefined };
+  place.setAttribute("aria-label", `${context.rootName || "."}: ${said}`);
+  const actions: HiddenCellActions = { rootName: context.rootName, pin: file => context.togglePinnedSymbol(file, "*"), open: () => undefined };
   const line = document.createElement("div");
   line.className = "local-unsupported-place__cells";
   line.title = why;
@@ -1083,13 +1086,14 @@ export function createRootUnsupported(context: CardContext, hidden: HiddenConten
   words.textContent = said;
   const name = document.createElement("span");
   name.className = "local-unsupported-place__name";
-  name.textContent = SCAN_ROOT;
+  name.textContent = context.rootName || ".";
   line.append(name);
   if (count > 0) line.append(cells, words);
   // Under hub folding, the scan root's own connected files (folded or explicitly unfolded) get a working Show/Fold button.
   if (hidden.asked) {
     line.append(createJoinedCounts({
       path: "",
+      rootName: context.rootName,
       joined: hidden.asked,
       fold: true,
       onToggle: path => context.toggleOpenConnected?.(path),
@@ -1098,6 +1102,7 @@ export function createRootUnsupported(context: CardContext, hidden: HiddenConten
   } else if (hidden.joined) {
     line.append(createJoinedCounts({
       path: "",
+      rootName: context.rootName,
       joined: hidden.joined,
       directJoined: hidden.directJoined,
       joinedFiles: hidden.joinedFiles,
@@ -1200,12 +1205,12 @@ function openCellsPicker(
 
   const rootSaid = hidden.contents.files.every(file => file.kind === UNSUPPORTED_KIND) ? UNSUPPORTED_COUNT(hidden.files.length) : countsOf(hidden.files.length, 0);
   const summary = directory === "" ? rootSaid : countsOf(hidden.files.length, hidden.directories.length);
-  const leaf = directory.split("/").pop() || directory || SCAN_ROOT;
+  const leaf = directory.split("/").pop() || actions.rootName || ".";
   const picker = document.createElement("div");
   picker.className = "local-cells-picker local-closed-cells--kind";
   picker.dataset.directory = directory;
   picker.setAttribute("role", "dialog");
-  picker.setAttribute("aria-label", `${summary} in ${directory || "the scan root"}`);
+  picker.setAttribute("aria-label", `${summary} in ${directory || actions.rootName || "."}`);
 
   const head = document.createElement("div");
   head.className = "local-cells-picker__head";
@@ -1375,7 +1380,7 @@ function markToolbar(tag: "span" | "div", className: string, directory: string, 
   element.append(svg);
 
   const summary = countsOf(hidden.files.length, hidden.directories.length);
-  const leaf = directory.split("/").pop() || directory;
+  const leaf = directory.split("/").pop() || actions.rootName || ".";
   const trigger = document.createElement("button");
   trigger.type = "button";
   trigger.className = "local-directory-cells-trigger";
@@ -1384,7 +1389,7 @@ function markToolbar(tag: "span" | "div", className: string, directory: string, 
   trigger.hidden = true;
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
-  trigger.setAttribute("aria-label", `${summary} hidden in ${directory}`);
+  trigger.setAttribute("aria-label", `${summary} hidden in ${directory || actions.rootName || "."}`);
   trigger.title = `${summary} in ${leaf}`;
   element.append(trigger);
 
@@ -1636,8 +1641,28 @@ function createSymbolSection(
     registerAnchor(`outbound:${symbol}`, outboundAnchor);
 
     if (doorwayInfo) {
-      const badge = document.createElement("div");
+      const badge = document.createElement("button");
+      badge.type = "button";
       badge.className = "symbol-doorway-badge";
+      const openings = extended?.openings ?? [];
+      if (openings.length > 1) badge.setAttribute("aria-haspopup", "menu");
+      badge.setAttribute("aria-label", [doorwayInfo.primary, doorwayInfo.extraLabel, symbol, node.codeRelativePath].filter(Boolean).join(" · "));
+      badge.addEventListener("pointerdown", event => event.stopPropagation());
+      badge.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+      });
+      badge.addEventListener("click", event => {
+        event.stopPropagation();
+        const open = (binding?: ExplorerSymbolBinding): void => {
+          if (binding && context.onOpenDeclaration?.(node, symbol, binding)) return;
+          void context.inspectNode(node, symbol);
+        };
+        if (openings.length <= 1) return open(openings[0]);
+        badgeMenu ??= createItemMenu();
+        badgeMenu.show(actionAnchor(badge), openings.map(binding => ({
+          label: binding.name, detail: node.codeRelativePath, run: () => open(binding)
+        })), undefined, symbol);
+      });
       badge.title = doorwayInfo.tooltip;
       badge.innerHTML = `<svg class="symbol-doorway-badge__icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DOORWAY_GLYPH}"/></svg>`;
       const primaryText = document.createElement("span");
@@ -1872,7 +1897,7 @@ export function typeBadgeTargets(refs: readonly ExplorerTypeReference[]): TypeBa
 /** The stored form's own word for each group of type references, which names the menu of a badge's several rows. */
 const TYPE_GROUP_WORDS = { return: "Returns", param: "Parameters", extends: "Extends", implements: "Implements" } as const;
 
-let typeTargetMenu: ReturnType<typeof createItemMenu> | undefined;
+let badgeMenu: ReturnType<typeof createItemMenu> | undefined;
 
 /**
  * Creates a single type badge element for a group of type references.
@@ -1918,8 +1943,8 @@ function createTypeBadge(
   badge.setAttribute("aria-label", `Inspect ${targets.map(target => target.typeName).join(" or ")}`);
   badge.addEventListener("click", event => {
     event.stopPropagation();
-    typeTargetMenu ??= createItemMenu();
-    typeTargetMenu.show(actionAnchor(badge), targets.map(target => ({
+    badgeMenu ??= createItemMenu();
+    badgeMenu.show(actionAnchor(badge), targets.map(target => ({
       label: target.typeName,
       detail: target.targetId,
       run: () => { void context.focusTypeTarget(target.targetId, target.anchor); }

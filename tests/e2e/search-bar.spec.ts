@@ -5,6 +5,7 @@ import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast"
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { folderAddress, linkOf, newestHeld, rowAddress } from "./link-state";
 import { choose } from "./search-bar";
+import { goToWorldMap, knowledgeCenter, openKnowledgeCenter } from "./shell-nav";
 import { arriveAtReadingSize, loadGraph, localMapSettled } from "./still-picture";
 
 /**
@@ -246,7 +247,7 @@ test("each field is a combobox over a listbox: open or closed, and the keyboard'
 
   // The destination field, once anything is pinned, is the same
   await choose(page, "subject", "generator", { file: "packages/generator/src/generator.ts" });
-  const destination = page.getByRole("combobox", { name: "The end of a path from the newest pin" });
+  const destination = page.getByRole("combobox", { name: /^Destination of a path\b/u });
   await expect(destination).toHaveAttribute("aria-controls", "search-destination-results");
   await expect(destination).toHaveAttribute("aria-expanded", "false");
   await destination.click();
@@ -352,10 +353,10 @@ test("the bar stands in every view, a file chosen on the World Map opens the Loc
   await page.goto(ESTATE);
   await expect(page.locator("#view-world.active")).toBeVisible();
   await expect(page.locator("#search-subject")).toBeVisible();
-  await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
-  await expect(page.locator("#view-sources.active")).toBeVisible();
+  await openKnowledgeCenter(page);
+  await expect(knowledgeCenter(page)).toBeVisible();
   await expect(page.locator("#search-subject")).toBeVisible();
-  await page.getByRole("button", { name: "World Map", exact: true }).click();
+  await goToWorldMap(page);
   await expect(page.locator("#view-world.active")).toBeVisible();
 
   await choose(page, "subject", "GatewayClient", { file: "Portal/Services/GatewayClient.cs" });

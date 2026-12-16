@@ -462,3 +462,14 @@ describe("3D label drag-to-orbit gesture classification", () => {
     expect(resolveSpatialLabelRightUp(panned.gesture, { pointerId: 1, button: 2, building: false })).toBe("suppress");
   });
 });
+
+it("crosses only a competing enclosing shell before covering a neighbouring core", () => {
+  const inner = { id: "history", x: 240, y: 180, radius: 40, priority: 1, width: 78, height: 22 };
+  const outer = { ...inner, id: "explorer", radius: 160 };
+  const left = { ...inner, id: "other", x: 157, priority: 5 };
+  const place = (choices?: Set<string>) => placeSpatialLabels([inner], { width: 500, height: 400 }, [],
+    new Map([[inner.id, 3]]), [inner, outer, left], undefined, choices).get(inner.id);
+  expect(place()).toBeUndefined();
+  expect(place(new Set(["history", "other"]))).toBeUndefined();
+  expect(place(new Set(["history", "explorer"]))).toMatchObject({ x: 201, y: 227, side: 0 });
+});

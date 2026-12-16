@@ -391,6 +391,29 @@ export interface ScreenBox {
   bottom: number;
 }
 
+/**
+ * The built-on label rests under its station. Try the usual rows on either side, then the actual gaps
+ * between settled names. A long package can span several pieces, with the last clear spot just above a
+ * crossing tag. Bound the extra travel to two more lines and keep the label on the board.
+ */
+export function* tokenLabelSteps(rest: ScreenBox, placed: readonly ScreenBox[], top: number, bottom: number): Iterable<number> {
+  // Keep the fixed rows stable while turning the board. Only look up extra slots if all of these fail.
+  const rows = [0, -52, 18, -70, 36, -88, 54, -106, 72];
+  const inside = (step: number): boolean => rest.top + step >= top && rest.bottom + step <= bottom;
+  for (const step of rows) if (inside(step)) yield step;
+  const line = rest.bottom - rest.top + 4;
+  const reach = (rest.right - rest.left) / 2;
+  const gaps = new Set<number>();
+  for (const other of placed) {
+    if (other.right < rest.left - reach || other.left > rest.right + reach) continue;
+    for (const step of [other.top - 4 - rest.bottom, other.bottom + 4 - rest.top]) {
+      if (!inside(step) || rows.includes(step)) continue;
+      if ((step >= 0 && step <= 72 + 2 * line) || (step <= -52 && step >= -106 - 2 * line)) gaps.add(step);
+    }
+  }
+  yield* [...gaps].sort((a, b) => Math.abs(a) - Math.abs(b));
+}
+
 /** A door and its owner, projected into the same screen coordinates as the text. */
 interface Port {
   x: number;

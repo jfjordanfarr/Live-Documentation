@@ -2,6 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { linkCode } from "./link-state";
+import { goToWorldMap } from "./shell-nav";
 import { localMapStill } from "./still-picture";
 
 const client = "Portal/Services/GatewayClient.cs";
@@ -28,7 +29,6 @@ async function fit(page: Page): Promise<void> {
 const place = (page: Page) => page.evaluate(() => ({
   url: location.href, entries: history.length, focus: document.activeElement?.id,
   palette: document.documentElement.dataset.ground,
-  sidebar: document.getElementById("sidebar")!.className,
   cards: [...document.querySelectorAll("#map-container .node-card")].map(card => card.getBoundingClientRect().toJSON())
 }));
 
@@ -101,7 +101,7 @@ test("the button opens Print and the search shortcut remains available after clo
   });
   await page.keyboard.press("Control+p");
   await expect(page.locator("#search-subject")).not.toBeFocused();
-  await page.locator('.nav-item[data-view="world"]').click();
+  await goToWorldMap(page);
   await expect(printer(page)).toBeHidden();
   expect(await sheets(page)).toEqual([]);
 });
@@ -128,7 +128,6 @@ test("a larger Structure map reports the sheet count and prints without folding 
   await expect(notice).toHaveCount(0);
   expect(sawNativeDialog).toBe(false);
   const before = await place(page);
-  expect(before.sidebar).not.toContain("collapsed");
   // Exercise Chromium's real change of media and page size. A second, blank page after each sheet
   // or an accidentally portrait page would escape the SVG checks above.
   const pdf = await page.pdf({ format: "Letter", preferCSSPageSize: true });
