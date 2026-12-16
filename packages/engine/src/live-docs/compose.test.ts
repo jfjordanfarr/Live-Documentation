@@ -14,6 +14,47 @@ import { analyzeSourceFile } from "./sourceAnalysis";
 const sourceRelativePath = "packages/engine/src/contracts/dependencies.ts";
 
 describe("composeSymbolBlocks", () => {
+  it("keeps what holds a row and its reduced parameters only where two rows share a name, and only names and shape", () => {
+    const symbols = [
+      { name: "Get", kind: "method", owner: "Orders", reducedParameters: "(int)" },
+      { name: "Get", kind: "method", owner: "Orders", reducedParameters: "(string)" },
+      // No other row is named Total: its name is its whole address, and nothing more is written of it.
+      { name: "Total", kind: "property", owner: "Orders", reducedParameters: "()" },
+      // The Go, Rust, Python and C++ readers hand the holder on in the qualified name.
+      { name: "new", kind: "method", qualifiedName: "Record.new" },
+      { name: "new", kind: "method", qualifiedName: "Report.new" },
+      // A reader that says nothing holds the row is believed over the qualified name, which here carries a namespace.
+      { name: "Store", kind: "class", owner: "", qualifiedName: "Acme.Store" },
+      { name: "Store", kind: "class", owner: "", qualifiedName: "Acme.Store", reducedParameters: "<T>" },
+      // Whatever a reader hands on, source text is not written: a module path, a literal and a default are each refused.
+      { name: "load", kind: "function", reducedParameters: "(import(\"../zzleftout/Canary\").Declared)" },
+      { name: "load", kind: "function", reducedParameters: "(region:\"internal\",timeoutMs=30000)" },
+      { name: "load", kind: "function", reducedParameters: "(string)", owner: "not a\nholder" },
+      // `Main` and `main` are two names: neither shares its name with another row.
+      { name: "Main", kind: "function", owner: "A" },
+      { name: "main", kind: "function", owner: "B" }
+    ];
+    const blocks = composeSymbolBlocks({ headings: computePublicSymbolHeadingInfo(symbols), sourceRelativePath });
+    expect(blocks.map((block) => [block.name, block.owner, block.reducedParameters])).toEqual([
+      ["Get (method overload 1)", "Orders", "(int)"],
+      ["Get (method overload 2)", "Orders", "(string)"],
+      ["Total", undefined, undefined],
+      ["new (method overload 1)", "Record", undefined],
+      ["new (method overload 2)", "Report", undefined],
+      ["Store (class overload 1)", undefined, undefined],
+      ["Store (class overload 2)", undefined, "<T>"],
+      ["load (function overload 1)", undefined, undefined],
+      ["load (function overload 2)", undefined, undefined],
+      ["load (function overload 3)", undefined, "(string)"],
+      ["Main (function overload 1)", undefined, undefined],
+      ["main (function overload 2)", undefined, undefined]
+    ]);
+    // A row without either fact is the object it was before: the members are absent, not undefined.
+    expect(blocks[2]).not.toHaveProperty("owner");
+    expect(blocks[2]).not.toHaveProperty("reducedParameters");
+    expect(JSON.stringify(blocks)).not.toMatch(/zzleftout|internal|30000/u);
+  });
+
   it("gives each symbol its heading, kind, source line and documentation", () => {
     const symbols = [
       {

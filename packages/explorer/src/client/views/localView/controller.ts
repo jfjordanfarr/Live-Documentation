@@ -253,9 +253,11 @@ export class LocalViewController implements LocalViewApi {
       if (this.lastPointerMove) this.highlightSymbolConnections(nodeId, symbol);
     },
     clearSymbolHighlight: () => this.clearSymbolHighlight(),
-    focusTypeTarget: targetId => {
+    focusTypeTarget: (targetId, anchor) => {
       const target = this.options.nodesById.get(targetId);
-      if (target) void this.focusSidebar(target);
+      // The row that declares the type, by the heading the reader opens rows by; the file from its top where the scan names no row.
+      const row = anchor === undefined ? undefined : target?.publicSymbolsExtended?.find(symbol => symbol.anchor === anchor)?.name;
+      if (target) void this.focusSidebar(target, row);
     },
     // Both maps draw a past moment from its shape alone. A tap on the name opens the reader, which says
     // whether it shows today's text or that moment's structure.

@@ -3,7 +3,7 @@ import type { InstancedMesh, Vector3, Scene, Camera, PerspectiveCamera, WebGLRen
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { clearStroke, engineActivity, observeGraph, referenceWire, renderedLinks, renderedNodes } from "./force-graph-observation";
-import { pathAddress } from "./search-bar";
+import { pathLink } from "./link-state";
 import { AT_READING_SIZE } from "./still-picture";
 
 type WireIsolation = { wire: InstancedMesh; setEnds(start: Vector3, end: Vector3): void; restore(): void };
@@ -394,7 +394,7 @@ test("a path's wires are drawn at full strength and double width, and the key sa
   await page.setViewportSize({ width: 1280, height: 800 });
   await observeGraph(page); await seedSizing(page);
   // The estate's route from IPaymentHub.cs to GatewayClient.cs, as the 2D path spec walks it: four files, three hops.
-  await page.goto(pathAddress("/samples/estate/", "Contracts/IPaymentHub.cs", { kind: "file", nodeId: "Portal/Services/GatewayClient.cs" }, "Contracts/IPaymentHub.cs", { perspective: "3d" }));
+  await page.goto(pathLink("/samples/estate/", "Contracts/IPaymentHub.cs", "Portal/Services/GatewayClient.cs", { start: "room" }));
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
   await page.mouse.move(5, 5);
   const links = (await renderedLinks(page)).filter(link => link.visible && referenceWire(link));

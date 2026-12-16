@@ -1,0 +1,383 @@
+/**
+ * Gathers everything a published copy takes from a workspace: its scan or scans, its board, the whole text of its
+ * documents and its history. A static site and a single-file copy are both made from what this returns, and no other
+ * module of the site builder or the visualize command opens a file of the workspace (`publishedCopy.guard.test.ts`).
+ *
+ * @remarks
+ * It is one place because the rules are the same for every kind of copy, and were kept in two until 2026-12-16: the
+ * site builder gathered documents, history and board; the single-file branch of the visualize command gathered board
+ * and history itself, and a check added to one was absent from the other. The rules:
+ *
+ * 1. **Inside the workspace.** Every path is followed to where it really is, and that must be inside the workspace:
+ *    the board file, each folder a board names and its scan (`graphFiles.ts`), each document, the history. Measured
+ *    that day on invented folders: a board's `From` that was a link to another project published that project's scan;
+ *    a workspace whose output folder was such a link published the other project's scan as its own; a board file that
+ *    was such a link had its first line quoted in the error. A scan the person names outright (`--from-stored-form`)
+ *    is their own word, and is taken as given.
+ * 2. **Today's ignore rules.** A document's text is read from the disk now, so it is read only where the ignore rules
+ *    of today keep it, whatever the scan says: a document that an ignore file left out after the scan was made used to
+ *    be published whole. The rules asked are those of the scan the document belongs to, as scanning that folder again
+ *    would ask them. A leave-out list given to one scan is recorded nowhere and cannot be asked again.
+ * 3. **No more than the scan.** A document a kept file links to is carried only when it is a file of the scan, or
+ *    when the configuration's `exclude` is what kept it out and no ignore rule covers it (`bundleExclude` trims those).
+ * 4. **A history that names what the scan leaves out is refused**, with a count and never a name.
+ * 5. **An account** ({@link PublishedCopyAccount}) says what the copy carries and what was not read, as data and as
+ *    lines ({@link accountLines}).
+ *
+ * @module
+ */
+
+import * as fs from "fs/promises";
+import * as path from "path";
+
+import { isDocumentArchetype, type LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { matchesPathPattern } from "@live-documentation/engine/live-docs/archetype";
+import { parseBoard } from "@live-documentation/engine/live-docs/board";
+import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
+import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { readEstateGraph, readLiveDocGraph, realPathWithin } from "@live-documentation/engine/live-docs/graphFiles";
+import { HISTORY_DIRECTORY, HISTORY_FILE } from "@live-documentation/engine/live-docs/history/format";
+import { withNodeHistoryPack } from "@live-documentation/engine/live-docs/history/nodeSource";
+import { firstStepForWindow, type HistorySelection } from "@live-documentation/engine/live-docs/history/window";
+import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
+import { gitIgnoresCase, leftOutByIgnoreRules } from "@live-documentation/engine/tooling/gitIgnored";
+import { throwIfMachineFailure } from "@live-documentation/engine/tooling/sourceText";
+import { memoryByteRangeSource, openHistoryPack, windowHistoryPack, type HistoryPackHead, type HistoryPackReader } from "@live-documentation/stored-form/history";
+
+import { bundleRelatedDocs, type DocumentNotRead } from "./bundledMarkdownScanner";
+import { portablePath, type BundledBoard, type BundledMarkdownTreeNode, type RelatedDocLink } from "./staticExplorerData";
+
+/** How much of the history a copy carries: none of it, or the part a selection names. */
+export type ExportedHistory = { rule: "none" } | HistorySelection;
+
+/** What a published copy is to be made from. */
+export interface PublishedCopyRequest {
+    /** The workspace the copy is made from. Absent when a scan named outright is all there is: nothing is then read from a disk. */
+    workspaceRoot?: string;
+    config: LiveDocumentationConfig;
+    /** A scan the person named outright, already read. It is used as it is; without one the workspace's own scan is read, or those its board names. */
+    graph?: LiveDocGraph;
+    /** A board file to carry, relative to `boardRoot` or the workspace, or absolute. */
+    boardPath?: string;
+    /** Where a board's path starts when it is not the workspace (a scan named outright, with no workspace read). */
+    boardRoot?: string;
+    /** How much of `<root>/history/history.fpk` to carry. Absent: all of it when one stands there, and none otherwise. */
+    history?: ExportedHistory;
+    /** Whether the copy carries documents' whole text. A site does; a single-file copy carries none. */
+    documents: boolean;
+}
+
+/** The history a copy carries, already held to the scan. */
+export interface CarriedHistory {
+    head: HistoryPackHead;
+    /** The carried bytes. */
+    read(): Promise<Uint8Array>;
+    /** Writes the carried bytes to a file, and returns how many. */
+    writeTo(target: string): Promise<number>;
+}
+
+/** What a published copy carries, and what was not read for it. */
+export interface PublishedCopyAccount {
+    /** Each scan the copy carries, by its folder from the workspace (the empty string is the workspace itself), with how many files it names. */
+    scans: Array<{ folder: string; files: number }>;
+    /** Whether the scan was named outright rather than read from the workspace. */
+    scanNamedOutright: boolean;
+    /** What was found and not read, each in words: a scan inside another, a folder, a scan or a history reached through a link out of the workspace. */
+    notRead: string[];
+    /** The board carried, by its path in the workspace. */
+    board?: string;
+    documents: {
+        /** Documents whose whole text the copy carries. */
+        carried: number;
+        /** Linked documents left out because the scan does not hold them. */
+        outsideTheScan: number;
+        /** Documents the scan holds that an ignore rule leaves out today: not read. */
+        ignoredSinceTheScan: number;
+        /** Documents reached through a link that leads out of the workspace: not read. */
+        outsideTheWorkspace: number;
+        /** Documents that could not be read. */
+        unreadable: number;
+    };
+    /** The history carried: how many commits, and whether it names their authors. */
+    history?: { commits: number; authors: boolean };
+}
+
+/** Everything a published copy takes from the workspace. */
+export interface PublishedCopy {
+    graph: LiveDocGraph;
+    board?: BundledBoard;
+    bundledMarkdown: Record<string, string>;
+    bundledMarkdownTree?: BundledMarkdownTreeNode;
+    relatedDocLinks: RelatedDocLink[];
+    history?: CarriedHistory;
+    account: PublishedCopyAccount;
+}
+
+/**
+ * Gathers a published copy's scan, board, documents and history, each by the module's rules.
+ *
+ * @throws For a board or a workspace scan reached through a link out of the workspace, a board that does not parse, a
+ * history asked for that is not there or is reached through such a link, and a history that names what the scan leaves out.
+ */
+export async function gatherPublishedCopy(request: PublishedCopyRequest): Promise<PublishedCopy> {
+    const { config } = request;
+    const workspaceRoot = request.workspaceRoot === undefined ? undefined : path.resolve(request.workspaceRoot);
+    const account: PublishedCopyAccount = {
+        scans: [],
+        scanNamedOutright: request.graph !== undefined,
+        notRead: [],
+        documents: { carried: 0, outsideTheScan: 0, ignoredSinceTheScan: 0, outsideTheWorkspace: 0, unreadable: 0 }
+    };
+
+    let board: BundledBoard | undefined;
+    if (request.boardPath) {
+        const root = request.boardRoot ?? workspaceRoot;
+        if (!root && !path.isAbsolute(request.boardPath)) {
+            throw new Error(`Cannot resolve relative board path "${request.boardPath}" without a workspaceRoot.`);
+        }
+        board = await readBoard(request.boardPath, root ?? path.dirname(request.boardPath));
+        account.board = board.path;
+    }
+
+    let graph: LiveDocGraph;
+    if (request.graph) {
+        graph = request.graph;
+        account.scans = [{ folder: "", files: Object.keys(graph.files).length }];
+    } else if (workspaceRoot === undefined) {
+        throw new Error("A published copy needs a workspace or a scan.");
+    } else if (board) {
+        let parsed;
+        try {
+            parsed = parseBoard(board.text);
+        } catch (error) {
+            throw error instanceof LiveDocSyntaxError ? new Error(`${board.path}: ${error.message}`) : error;
+        }
+        const reading = await readEstateGraph({ workspaceRoot, config, board: parsed, boardPath: board.path });
+        graph = reading.graph;
+        account.scans = reading.scans.map((folder, index) => ({ folder, files: reading.files[index] }));
+        account.notRead.push(...reading.issues);
+    } else {
+        graph = await readLiveDocGraph({ workspaceRoot, config });
+        account.scans = [{ folder: "", files: Object.keys(graph.files).length }];
+    }
+
+    let documents: Pick<PublishedCopy, "bundledMarkdown" | "bundledMarkdownTree" | "relatedDocLinks"> = { bundledMarkdown: {}, relatedDocLinks: [] };
+    if (workspaceRoot !== undefined && request.documents) {
+        documents = await gatherDocuments(workspaceRoot, graph, config, account);
+    }
+
+    let history: CarriedHistory | undefined;
+    if (workspaceRoot !== undefined) {
+        history = await gatherHistory(workspaceRoot, config, request.history, graph, account);
+    } else if (request.history !== undefined && request.history.rule !== "none") {
+        throw new Error("Cannot export history without a workspaceRoot.");
+    }
+
+    return { graph, ...(board ? { board } : {}), ...documents, ...(history ? { history } : {}), account };
+}
+
+/** The account in lines, for a command to print: what the copy carries, and what was not read for it. */
+export function accountLines(account: PublishedCopyAccount, documents = true): string[] {
+    const lines: string[] = [];
+    const several = (count: number, one: string, more: string): string => `${count} ${count === 1 ? one : more}`;
+    if (!account.scanNamedOutright) {
+        lines.push(`Scans: ${account.scans.map((scan) => `${scan.folder || "the workspace root"} (${several(scan.files, "file", "files")})`).join(", ") || "none"}`);
+    }
+    lines.push(...account.notRead.map((issue) => `Not read: ${issue}`));
+    if (account.board !== undefined) lines.push(`Board: ${account.board}`);
+    if (documents) {
+        const counts = account.documents;
+        if (counts.outsideTheScan > 0) {
+            lines.push(`Left ${several(counts.outsideTheScan, "linked document", "linked documents")} out of the bundle: the scan does not hold ${counts.outsideTheScan === 1 ? "it" : "them"}.`);
+        }
+        lines.push(`Bundled ${counts.carried} documents`
+            + (counts.unreadable > 0 ? `; ${several(counts.unreadable, "document", "documents")} could not be read` : "")
+            + (counts.outsideTheWorkspace > 0 ? `; ${counts.outsideTheWorkspace} lead out of the workspace and were not read` : "")
+            + (counts.ignoredSinceTheScan > 0 ? `; ${several(counts.ignoredSinceTheScan, "document", "documents")} of the scan ${counts.ignoredSinceTheScan === 1 ? "is" : "are"} left out by an ignore rule today and ${counts.ignoredSinceTheScan === 1 ? "was" : "were"} not read (scan again to take ${counts.ignoredSinceTheScan === 1 ? "it" : "them"} off the map)` : ""));
+    }
+    lines.push(account.history === undefined ? "History: none" : `History: ${several(account.history.commits, "commit", "commits")}${account.history.authors ? ", with their authors' names" : ""}`);
+    return lines;
+}
+
+/** Keep the board's relative address intact (each `From` path starts at the board's own directory), and read it only from inside its root. */
+async function readBoard(boardPath: string, root: string): Promise<BundledBoard> {
+    const absolute = path.resolve(root, boardPath);
+    const relative = path.relative(root, absolute).split(path.sep).join("/");
+    if (!portablePath(relative)) {
+        throw new Error(`Board "${boardPath}" is outside the workspace or has no portable relative path. Use --workspace to name the folder containing the board and its files.`);
+    }
+    const real = await realPathWithin(root, absolute);
+    if (real === undefined) {
+        // Nothing of the file is read, so nothing of it can be said: a parse error would quote its first line.
+        throw new Error(`Board "${boardPath}" is a link that leads out of the workspace, and is not read. Copy the board into the workspace, or use --workspace to name the folder that holds it.`);
+    }
+    return { path: relative, text: await fs.readFile(real, "utf8") };
+}
+
+/** The scan a workspace path belongs to, by its folder: the deepest scan that holds the path, or the workspace itself. */
+function scanFolderOf(file: string, scans: ReadonlyArray<{ folder: string }>): string {
+    let owner = "";
+    for (const { folder } of scans) {
+        if (folder !== "" && (file === folder || file.startsWith(`${folder}/`)) && folder.length > owner.length) owner = folder;
+    }
+    return owner;
+}
+
+/**
+ * The paths among `files` that today's ignore rules leave out, each judged as scanning its own scan's folder again
+ * would judge it ({@link leftOutByIgnoreRules}).
+ */
+function ignoredToday(workspaceRoot: string, files: readonly string[], scans: ReadonlyArray<{ folder: string }>): Set<string> {
+    const byScan = new Map<string, string[]>();
+    for (const file of files) {
+        const folder = scanFolderOf(file, scans);
+        byScan.set(folder, [...(byScan.get(folder) ?? []), file]);
+    }
+    const ignored = new Set<string>();
+    for (const [folder, held] of byScan) {
+        const from = folder === "" ? 0 : folder.length + 1;
+        for (const relative of leftOutByIgnoreRules(path.join(workspaceRoot, folder), held.map((file) => file.slice(from)))) {
+            ignored.add(folder === "" ? relative : `${folder}/${relative}`);
+        }
+    }
+    return ignored;
+}
+
+/**
+ * The documents a copy carries whole: every document of the scan not trimmed by `bundleExclude`, and each linked
+ * document rule 3 allows, read by rules 1 and 2. A link to a document that is not carried is dropped with it, so that
+ * the copy names only what it holds.
+ */
+async function gatherDocuments(workspaceRoot: string, graph: LiveDocGraph, config: LiveDocumentationConfig, account: PublishedCopyAccount): Promise<Pick<PublishedCopy, "bundledMarkdown" | "bundledMarkdownTree" | "relatedDocLinks">> {
+    const files = Object.values(graph.files);
+    const documentPaths = files
+        .filter(file => isDocumentArchetype(file) && !excluded(file.codePath, config.bundleExclude))
+        .map(file => file.codePath);
+    const linked = files.flatMap(file => [
+        ...(isDocumentArchetype(file)
+            ? []
+            : relatedDocsOf(file, config.bundleExclude).map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cites" as const }))),
+        ...(file.citedBy ?? [])
+            .filter(targetPath => !fileAt(graph.files, targetPath) && !excluded(targetPath, config.bundleExclude))
+            .map(targetPath => ({ sourceId: file.codePath, targetPath, direction: "cited-by" as const }))
+    ]);
+    // A link in a kept file's words is only a path someone wrote: whether that document may be read is the scan's say.
+    // One the scan does not hold may be carried only when the configuration's `exclude` is what kept it out and nothing
+    // else would have: `exclude` keeps a folder from being documented as code, and its linked documents have always
+    // been bundled unless `bundleExclude` names them. A citing document is named by the scan itself.
+    const outside = [...new Set(linked.filter(link => link.direction === "cites" && fileAt(graph.files, link.targetPath) === undefined).map(link => link.targetPath))];
+    const ignoreCase = outside.length > 0 && config.exclude.length > 0 ? gitIgnoresCase(workspaceRoot) : false;
+    const keptOutByConfiguration = outside.filter(target => config.exclude.some(pattern => matchesPathPattern(target, pattern, ignoreCase)));
+    const candidates = [...new Set([...documentPaths, ...linked.filter(link => link.direction === "cited-by" || fileAt(graph.files, link.targetPath) !== undefined).map(link => link.targetPath), ...keptOutByConfiguration])];
+    const ignored = candidates.length > 0 ? ignoredToday(workspaceRoot, candidates, account.scans) : new Set<string>();
+    const allowed = new Set(keptOutByConfiguration.filter(target => !ignored.has(target)));
+    const carried = (link: { targetPath: string; direction: "cites" | "cited-by" }): boolean =>
+        link.direction === "cited-by" || fileAt(graph.files, link.targetPath) !== undefined || allowed.has(link.targetPath);
+    account.documents.outsideTheScan = new Set(linked.filter(link => !carried(link)).map(link => link.targetPath)).size;
+
+    const read = async (documentPath: string): Promise<{ text: string } | { not: DocumentNotRead }> => {
+        if (ignored.has(documentPath)) return { not: "ignored" };
+        try {
+            const real = await realPathWithin(workspaceRoot, path.join(workspaceRoot, documentPath));
+            return real === undefined ? { not: "outside" } : { text: await fs.readFile(real, "utf-8") };
+        } catch (error) {
+            throwIfMachineFailure(error);
+            return { not: "unreadable" };
+        }
+    };
+    const bundled = await bundleRelatedDocs({ links: linked.filter(carried), documentPaths, read });
+    account.documents.carried = Object.keys(bundled.bundledMarkdown).length;
+    account.documents.ignoredSinceTheScan = bundled.notRead.ignored;
+    account.documents.outsideTheWorkspace = bundled.notRead.outside;
+    account.documents.unreadable = bundled.notRead.unreadable;
+    return { bundledMarkdown: bundled.bundledMarkdown, bundledMarkdownTree: bundled.bundledMarkdownTree, relatedDocLinks: bundled.relatedDocLinks };
+}
+
+/**
+ * How many files the history's last step names that stand on the disk and that the scan does not hold. Such a file was
+ * left out of the scan after the history was built (by a leave-out list, an ignore rule or the configuration), and a
+ * history that went out beside the scan would go on naming it, with its symbols and its commits.
+ *
+ * A file of the last step that is no longer on the disk is not counted: it was deleted or renamed since, the history
+ * is merely older than the scan, and nothing the scan leaves out is named by it.
+ */
+async function historyNamesWhatTheScanLeavesOut(reader: Pick<HistoryPackReader, "shapeAt" | "stepCount">, graph: LiveDocGraph, workspaceRoot: string): Promise<number> {
+    const last = await reader.shapeAt(reader.stepCount);
+    let count = 0;
+    for (const file of last.files.keys()) {
+        if (fileAt(graph.files, file) !== undefined) continue;
+        // A failure of the machine's must not read as "the file is gone": only a path that leads nowhere does.
+        const standing = await fs.stat(path.join(workspaceRoot, file)).then(stat => stat.isFile(), (error: unknown) => {
+            throwIfMachineFailure(error);
+            return false;
+        });
+        if (standing) count += 1;
+    }
+    return count;
+}
+
+/**
+ * The part of `<root>/history/history.fpk` a copy carries: all of it, or a window re-based by `windowHistoryPack`, and
+ * none where none is asked for or none stands. Refuses a history that names files the scan leaves out
+ * ({@link historyNamesWhatTheScanLeavesOut}), saying how many and never which.
+ */
+async function gatherHistory(workspaceRoot: string, config: LiveDocumentationConfig, asked: ExportedHistory | undefined, graph: LiveDocGraph, account: PublishedCopyAccount): Promise<CarriedHistory | undefined> {
+    if (asked?.rule === "none") return undefined;
+    const source = path.join(workspaceRoot, config.root, HISTORY_DIRECTORY, HISTORY_FILE);
+    const where = path.relative(workspaceRoot, source).split(path.sep).join("/");
+    let stands: "stands" | "absent" | "outside";
+    try {
+        stands = (await realPathWithin(workspaceRoot, source)) === undefined ? "outside" : "stands";
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        stands = "absent";
+    }
+    if (stands === "outside") {
+        const said = `the history at ${where} is reached through a link that leads out of the workspace`;
+        if (asked !== undefined) throw new Error(`${said}, so it is another folder's history and is not exported. Run \`npm run live-documentation:history\` here, or export with \`--history none\`.`);
+        account.notRead.push(`${said} and is not carried`);
+        return undefined;
+    }
+    if (stands === "absent") {
+        if (asked !== undefined) throw new Error(`the export asks for history, and there is none at ${where}; run \`npm run live-documentation:history\` first`);
+        return undefined;
+    }
+    const selection: HistorySelection = asked ?? { rule: "all" };
+
+    return withNodeHistoryPack(source, async (reader) => {
+        const leftOut = await historyNamesWhatTheScanLeavesOut(reader, graph, workspaceRoot);
+        if (leftOut > 0) {
+            throw new Error(`the history at ${where} names ${leftOut} ${leftOut === 1 ? "file" : "files"} that this scan leaves out, so it is not exported beside the scan. Run \`npm run live-documentation:history\` again after the scan, or export with \`--history none\`.`);
+        }
+        const authors = (commits: ReadonlyArray<{ author?: string }>): boolean => commits.some(commit => commit.author !== undefined);
+        if (selection.rule === "all") {
+            account.history = { commits: reader.head.commits, authors: authors(reader.commits) };
+            return {
+                head: reader.head,
+                read: async () => new Uint8Array(await fs.readFile(source)),
+                writeTo: async (target) => {
+                    await fs.copyFile(source, target);
+                    return (await fs.stat(target)).size;
+                }
+            };
+        }
+        const startStep = firstStepForWindow(reader.commits, selection);
+        const windowed = await windowHistoryPack(reader, startStep, selection);
+        if (!windowed.ok) {
+            throw new Error(`Cannot window ${where}: ${windowed.reason}`);
+        }
+        const reopened = await openHistoryPack(memoryByteRangeSource(windowed.value));
+        if (!reopened.ok) {
+            throw new Error(`The window of ${where} failed verification: ${reopened.reason}`);
+        }
+        account.history = { commits: reopened.value.head.commits, authors: authors(reopened.value.commits) };
+        return {
+            head: reopened.value.head,
+            read: () => Promise.resolve(windowed.value),
+            writeTo: async (target) => {
+                await fs.writeFile(target, windowed.value);
+                return windowed.value.byteLength;
+            }
+        };
+    });
+}

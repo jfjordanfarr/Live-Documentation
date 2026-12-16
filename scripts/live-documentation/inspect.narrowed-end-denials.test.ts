@@ -53,13 +53,16 @@ describe("a denial between nested ends", () => {
     expect(uses).toEqual(["src/lone/z.ts"]);
 
     const both = inspect(["--from", "src/lone", "--to", "src", "--direction", "both"]);
-    expect(both.output).toContain("No path runs either way.");
-    // Seen 2026-11-22: both sentences, each false as written.
-    expect(both.output).not.toContain("No file of src/lone/ uses a file of src/,");
-    expect(both.output).not.toContain("No file of src/ uses a file of src/lone/,");
+    expect(both.status).toBe(4);
+    expect(both.output).toContain("No path found either way.");
+    expect(both.output).toContain("No scanned reference leads from src/lone/ to src/ outside src/lone/.");
+    expect(both.output).toContain("No scanned reference leads from src/ outside src/lone/ to src/lone/.");
+    // Seen 2026-11-22: both over-claiming sentences, each false as written.
+    expect(both.output).not.toContain("No file of src/lone/ uses a file of src/");
+    expect(both.output).not.toContain("No file of src/ uses a file of src/lone/");
 
     const outbound = inspect(["--from", "src", "--to", "src/lone", "--direction", "outbound"]);
-    expect(outbound.status).toBe(1);
+    expect(outbound.status).toBe(4);
     // Seen 2026-11-22: `No path runs from src/ to src/lone/ (outbound), nor the other way.`, with no word of the narrowing.
     expect(outbound.output).toContain("without src/lone/");
   }, 120_000);

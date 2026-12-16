@@ -63,6 +63,30 @@ Key empirical benchmarks (migrated from retired `Work/readers-on-main.md`, 2026-
 - **PowerShell hand-judged oracle (`powershell-judged.test.ts`, 222 wires across 4 public corpora):** `211/222` exact match, **`0/81` false positives**, `6` missed true wires all from duplicate-definition ambiguity where the caller loads neither file ([record](../../AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-22/Probes/powershell-extract/README.md)).
 - **Comment guard & SQLite/review batch (2026-11-21):** `187` comment-guard cases (`44` initially red, mended cleanly; removed `58` CSS / `67` id / `4` config comment lines on mojoPortal and `86` C# comment pairs on DNN); SQLite mojoPortal schema rose `0/40 → 40/40`; independent review brought `64` edge cases (`33` mended, `31` ledgered across `10` causes, including PostgreSQL's `0` vs. `517` declarations awaiting dialect detection).
 
+## What tells two rows of one name apart
+
+A row's address is its file and its name, and where another row of the file has the same name, whichever of its kind, its holder, the opening it serves and its parameter types tells it apart ([address.ts](../../packages/engine/src/live-docs/address.ts): `Orders.cs#Get(string)`, `Orders.cs#Order.OrderId`). It holds no position, so an overload added above another does not rename it. Two of those facts come from the readers, and the scan keeps them only on rows that share a name ([the stored form](stored-form.md), section 4.3).
+
+| Reader | Holder | Parameter types |
+| --- | --- | --- |
+| C# | the enclosing types, without the namespace | every member with a parameter list; `<T>` on a generic type |
+| Java | the enclosing types, without the package | methods and constructors; `<T>` on a generic type |
+| TypeScript and JavaScript | from the qualified name, where a row has one | functions, an untyped parameter as `_`; `<T>` on a class, interface or type alias |
+| C and C++ | the enclosing scopes | functions and methods |
+| Ruby | the enclosing classes and modules | none: the language declares none |
+| PowerShell | the enclosing named functions | none |
+| Go, Rust, Python | the receiver, the enclosing scope or the class | none yet |
+| SQL, Markdown and the other readers | none | none |
+
+Parameter types are kept reduced, never as written: type names and their shape (array, generic arguments, optional, pointer or reference), the last segment of a qualified name, a literal as its base type, an inline object as `{}`, a function type as `function`. No parameter name, default, attribute, comment or module path is kept, and a list is never cut short or stood for by a hash; [row-facts.test.ts](../../packages/engine/src/live-docs/adapters/row-facts.test.ts) holds each reader to it and [the left-out fixture](../../tests/integration/live-docs/left-out-fixture.ts) plants an overload typed by an import of a left-out file.
+
+Rows that nothing recorded tells apart have no address of their own and are named only as a group; `live-documentation:lint` prints their exact number. Measured on 2026-12-16 over 26 fresh scans (this repository, the estate sample, the nine Rosetta programs and fifteen public repositories: 227,843 rows, 21,206 of them sharing a name), 505 rows have none, and none of those are in this repository, the estate or the Rosetta programs:
+
+- 287 Markdown headings repeated in one document, such as a changelog's `Bug fixes` under each release. Holding a heading by the headings above it would leave 58, by a scratch reading of the source lines; that is not built.
+- 102 PowerShell functions defined again inside a test's script blocks, which have no name to hold them.
+- 47 C# members: 21 declared twice in the branches of an `#if`, 11 in types of one name in two namespaces of one file (the holder leaves the namespace off), 11 with a parameter list longer than the 160 characters kept, and 4 overloads whose parameter types differ only by a qualifier (`Stripe.Customer`, `Braintree.Customer`), which is never kept.
+- 46 SQL objects created twice in one script, and 23 JavaScript names assigned again in one file.
+
 ## Known Blind Spots and Open Reader Work
 
 _Migrated from retired `Work/readers-on-main.md` and `Work/proven-on-real-repositories.md` (2026-12-07)._

@@ -51,9 +51,10 @@ function customSchemes(model: XmlElement): Map<string, string | undefined> {
   return named;
 }
 
-/** Why a WCF client endpoint address draws no link although configurations of the scan listen on it. */
+/** Why a WCF endpoint address draws no link or publishes no listener. */
 export const WCF_ADDRESS_REASONS = {
-  several: "WCF addresses two or more configurations listen on, left unlinked"
+  several: "WCF addresses two or more configurations listen on, left unlinked",
+  noUniqueHost: "WCF endpoints without a unique matching host address, left unlinked"
 } as const;
 
 /** Transport schemes a standard WCF binding name uses, or undefined for an unknown/custom binding. */
@@ -242,7 +243,7 @@ export const dotnetConfigAdapter: LanguageAdapter = {
               pendingListeners.push({ address: listening, binding, scheme, contract: contract?.trim() || undefined });
             } else if (bases.length > 0) {
               if (address !== undefined) notices.push({
-                reason: "WCF endpoints without a unique matching host address, left unlinked",
+                reason: WCF_ADDRESS_REASONS.noUniqueHost,
                 subject: address || name || attribute(element, "bindingConfiguration") || `line ${element.line}`
               });
             } else if (contract && !/^(?:System\.ServiceModel\.Description\.)?IMetadataExchange$/u.test(contract.trim())) {

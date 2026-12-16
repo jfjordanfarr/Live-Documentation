@@ -3,7 +3,7 @@ import path from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { bytesOfText, CHUNK, comparePaths, createWriter, graphOf, LAYOUT_VERSION, openScan, readScan, resumeFrom, scanOfText, SIGNATURE, textLinesOfScan, textOf, textOfScan, writeScan, writeTextLines, type Scan, type StoredFile } from "../src/storedForm";
+import { bytesOfText, CHUNK, comparePaths, createWriter, graphOf, LAYOUT_VERSION, openScan, readScan, resumeFrom, scanOfText, SIGNATURE, textLinesOfScan, textOf, textOfScan, writeScan, writeTextLines, type Scan, type StoredFile, type StoredSymbol } from "../src/storedForm";
 import { everyFact, random, seededScan } from "./testScans";
 
 async function bytesOf(scan: Scan): Promise<Uint8Array> {
@@ -56,7 +56,7 @@ describe("the stored form", () => {
     expect(read.ok && { head: read.value.head, files: read.value.files }).toEqual(scan);
   });
 
-  it("keeps the source row of a dependency with and without a listener, and refuses version 3", async () => {
+  it("keeps the source row of a dependency with and without a listener, and refuses the layout before this one", async () => {
     const scan = everyFact();
     scan.files[0].dependencies = [
       { label: "Widget", from: "main", to: "src/b.ts", toSymbol: "widget", qualifiers: [] },
@@ -74,9 +74,51 @@ describe("the stored form", () => {
       { kind: "import", label: "missing", from: "main" }
     ]);
     const frames = framesOf(bytes);
-    frames[0].raw[0] = 3;
-    expect(await refusal(await framed(frames))).toContain("the layout's version is 3");
-    expect(scanOfText(text.replace('"fact-pack",4', '"fact-pack",3')).ok).toBe(false);
+    frames[0].raw[0] = 4;
+    expect(await refusal(await framed(frames))).toContain("the layout's version is 4");
+    const earlier = text.replace('"fact-pack",5', '"fact-pack",4');
+    expect(earlier).not.toBe(text);
+    expect(scanOfText(earlier).ok).toBe(false);
+  });
+
+  it("keeps a symbol's owner and reduced parameters through binary, text and the graph, and refuses either when empty", async () => {
+    // Two rows named Get on two types, and two overloads on one: what tells them apart is kept, never their order.
+    const row = (name: string, owner: string, reducedParameters: string): StoredSymbol =>
+      ({ name, kind: "method", flags: [], owner, reducedParameters, references: [], sections: [], documentation: [] });
+    const base = everyFact();
+    const rows = [row("Get (method overload 1)", "Orders", "(int)"), row("Get (method overload 2)", "Orders", "<T>(string,List<int>?)"), row("Get (method overload 3)", "Customers", "(int)")];
+    const scan: Scan = { ...base, files: base.files.map((file, index) => (index === 0 ? { ...file, symbols: [...file.symbols, ...rows] } : file)) };
+    const bytes = await bytesOf(scan);
+    const read = await readScan(bytes);
+    expect(read.ok && { head: read.value.head, files: read.value.files }).toEqual(scan);
+    // A row without the two facts is written in the bytes it had before: its mark carries neither bit.
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.value.files[0].symbols[0]).not.toHaveProperty("owner");
+    expect(read.value.files[0].symbols[0]).not.toHaveProperty("reducedParameters");
+
+    const text = textOfScan(scan);
+    expect(text).toContain('{"name":"Get (method overload 2)","kind":"method","flags":[],"owner":"Orders","reducedParameters":"<T>(string,List<int>?)","references":[],"sections":[],"documentation":[]}');
+    const restored = await bytesOfText(text);
+    expect(restored.ok && Buffer.from(restored.value)).toEqual(Buffer.from(bytes));
+    const written = await textOf(bytes);
+    expect(written.ok && written.value).toBe(text);
+
+    const symbols = graphOf(read.value).files["src/a.ts"].symbols;
+    expect(symbols.slice(-3).map((symbol) => [symbol.owner, symbol.reducedParameters])).toEqual([["Orders", "(int)"], ["Orders", "<T>(string,List<int>?)"], ["Customers", "(int)"]]);
+    expect(symbols[0]).not.toHaveProperty("owner");
+
+    for (const empty of [{ owner: "" }, { reducedParameters: "" }]) {
+      const marked: Scan = { ...scan, files: scan.files.map((file, index) => (index === 0 ? { ...file, symbols: [...file.symbols.slice(0, -1), { ...rows[2], ...empty }] } : file)) };
+      await expect(bytesOf(marked)).rejects.toThrow(/marked and empty/u);
+      expect(() => textOfScan(marked)).toThrow(/marked and empty/u);
+    }
+    for (const [from, to] of [['"owner":"Customers"', '"owner":""'], ['"owner":"Customers","reducedParameters":"(int)"', '"owner":"Customers","reducedParameters":""']]) {
+      const emptied = text.replace(from, to);
+      expect(emptied).not.toBe(text);
+      expect(scanOfText(emptied).ok).toBe(false);
+    }
+    // The members are written in the layout's order, after the contracts and before the references.
+    expect(scanOfText(text.replace('"owner":"Orders","reducedParameters":"(int)"', '"reducedParameters":"(int)","owner":"Orders"')).ok).toBe(false);
   });
 
   it("round-trips attached symbol openings and contracts through binary, text, and graphViewOf, and decodes older symbols without those bits", async () => {

@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION, type PersistedUi } from "../../packages/explorer/src/client/persistence/local-storage";
+import { folderAddress, type LinkAsk, linkCode } from "./link-state";
 import { panIntoView } from "./still-picture";
 
 /**
@@ -31,8 +31,12 @@ const OWN: PersistedUi = {
 const LINK_FILTERS = { showTests: false, showAssets: false, showDocs: true };
 const LINK_LAYOUT = { localMap: { columnGap: 60, bandGap: 40 } };
 
-const linkTo = (snapshot: Partial<UrlStateSnapshot> = {}): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: FILE, filters: LINK_FILTERS, layout: LINK_LAYOUT, ...snapshot
+const linkTo = (snapshot: LinkAsk = {}): string => `/?s=${linkCode({
+  start: "cards",
+  subject: FILE,
+  display: { tests: LINK_FILTERS.showTests, assets: LINK_FILTERS.showAssets, docs: LINK_FILTERS.showDocs },
+  settings: LINK_LAYOUT,
+  ...snapshot
 })}`;
 
 /** A fresh context whose browser holds the reader's own settings, and its page. */
@@ -61,7 +65,7 @@ const lever = (page: Page, name: string) => page.locator(`#tuning-${name}`);
 test("a code without layout settings uses the reader’s choices on arrival, paste and return", async ({ browser, baseURL }) => {
   const { page, close } = await reader(browser, baseURL);
   const subject = "packages/engine/src/live-docs/pathfind.ts";
-  const plain = linkTo({ selectedNodeId: subject, layout: undefined });
+  const plain = linkTo({ subject, settings: undefined });
   const paste = async (link: string) => {
     await page.locator("#share-view-btn").click();
     await page.locator('[data-section="open-shared"] input').fill(`ld:${link.slice("/?s=".length)}`);
@@ -86,7 +90,7 @@ test("a code without layout settings uses the reader’s choices on arrival, pas
     await check(subject, 140, 28);
     await page.goBack();
     await check(FILE, 60, 40);
-    await paste(linkTo({ selectedNodeId: subject, layout: { localMap: { itemGap: 40 } } }));
+    await paste(linkTo({ subject, settings: { localMap: { itemGap: 40 } } }));
     await check(subject, 140, 28);
     await expect(lever(page, "item-gap")).toHaveValue("40");
   } finally {
@@ -183,7 +187,7 @@ test("Back to an entry whose address carries other settings shows them, and the 
   const { page, close } = await reader(browser, baseURL);
   const directory = "packages/engine/src", folder = `${directory}/config`, file = `${folder}/liveDocumentationConfig.ts`;
   try {
-    await opened(page, linkTo({ selectedNodeId: file, openDirectories: new Set([directory]) }));
+    await opened(page, linkTo({ subject: file, held: [folderAddress(directory)] }));
     // Opening a folder is a step Back returns from; the new entry carries the settings shown, the link's.
     const open = page.getByRole("button", { name: `Open ${folder}`, exact: true });
     await panIntoView(page, open);

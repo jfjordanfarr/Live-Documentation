@@ -268,6 +268,8 @@ export function deriveLiveDocGraph(docs: Iterable<{ docPath: string; doc: LiveDo
         ...(symbol.source !== undefined ? { sourceLine: symbol.source.line } : {}),
         ...(symbol.openings !== undefined ? { openings: symbol.openings.map((b) => ({ name: b.name, kind: b.kind })) } : {}),
         ...(symbol.contracts !== undefined ? { contracts: symbol.contracts.map((b) => ({ name: b.name, kind: b.kind })) } : {}),
+        ...(symbol.owner !== undefined ? { owner: symbol.owner } : {}),
+        ...(symbol.reducedParameters !== undefined ? { reducedParameters: symbol.reducedParameters } : {}),
         references,
         sections
       });

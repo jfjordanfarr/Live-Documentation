@@ -4,9 +4,9 @@ import { compressToEncodedURIComponent } from "lz-string";
 import fs from "node:fs";
 import path from "node:path";
 
-import { decompressSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { linkOf, readLink } from "./link-state";
 import { SCANNER_HTML } from "./scanner-drop";
-import { choose, currentSnapshot } from "./search-bar";
+import { choose } from "./search-bar";
 
 test.use({ contextOptions: { reducedMotion: "reduce", serviceWorkers: "block" } });
 
@@ -63,7 +63,7 @@ test("reloading the hosted scanner never sends the name of a pinned local file",
   const pin = page.locator('.node-card[data-id="src/Relay47.ts"] .local-file-pin');
   await expect(pin).toHaveAttribute("aria-pressed", "true");
   const code = await viewCode(page);
-  expect(decompressSnapshot(code.slice(3)).pinSet.entries).toEqual([{ nodeId: "src/Relay47.ts", symbol: "*" }]);
+  expect(readLink(code).pins).toEqual(["src/Relay47.ts"]);
   // The default view is a valid destination. Refusing an unreadable code must not take us there.
   await page.click("#share-view-btn");
   const paste = page.getByLabel("Open shared view");
@@ -83,7 +83,7 @@ test("reloading the hosted scanner never sends the name of a pinned local file",
   await page.click("#history-forward");
   await source.getByRole("button", { name: "src", exact: true }).press("Enter");
   await expect(page.locator("#view-map.active")).toBeVisible();
-  expect(decompressSnapshot((await viewCode(page)).slice(3)).openDirectories.has("src")).toBe(true);
+  expect(readLink((await viewCode(page))).openFolders.includes("src/")).toBe(true);
   await page.goBack();
   await expect(source).toBeVisible();
   await page.goForward();
@@ -113,14 +113,14 @@ test("adding a folder to an embedded scan leaves its old addresses behind", asyn
   await page.unroute("**/*");
   const loads = await intercept(page, Buffer.from(saved));
   await page.click('.nav-item[data-view="sources"]');
-  expect(currentSnapshot(page).view).toBe("sources");
+  expect(linkOf(page).place).toBe("sources");
   await scan(page, info.outputPath("Partner19"), true);
   await expect(page.locator("#view-world.active")).toBeVisible();
   await expect(page.locator("#history-back")).toBeDisabled();
   expect(page.url()).toBe(scanner);
   // Browser Back can still reach an entry for the old, single-folder map. It must not load it into this board.
   await page.goBack();
-  expect(currentSnapshot(page).view).toBe("map");
+  expect(linkOf(page).place).toBe("map");
   await expect(page.locator("#view-world.active")).toBeVisible();
   await page.goForward();
   await page.locator('.w-focus[data-focus="Partner19"]').press("Enter");

@@ -38,6 +38,7 @@ import {
   type OneWay
 } from "@live-documentation/engine/live-docs/pathfind";
 import { excluded, relatedDocsOf } from "@live-documentation/engine/live-docs/relatedDocs";
+import { stopsOf } from "@live-documentation/engine/live-docs/stops";
 
 import { endQuietlyWhenThePipeCloses, optionValue, packageVersion, readConfiguration, runCommand, UsageError, workspaceFolder } from "./cli";
 import {
@@ -49,7 +50,12 @@ import {
   emitPathResult,
   emitReachableFromEntries,
   emitReachableResult,
-  emitSymbolRoutes
+  emitStops,
+  emitSymbolRoutes,
+  EXIT_COULD_NOT_ASK,
+  EXIT_FILES_ONLY,
+  EXIT_FOUND,
+  EXIT_NO_PATH
 } from "./inspect/emit";
 import { codePathOf, emitBetween, emitFileAt, emitLinksAt, emitReachableAt, emitWordsAt, HistoryRefusal, openHistory, resolveStep } from "./inspect/history";
 import { parseSymbolReference, resolvePathEnd } from "./inspect/resolve";
@@ -73,6 +79,8 @@ interface ParsedArgs {
   groups: boolean;
   /** Whether `--communities` asks for the emergent Leiden communities of the main connected component. */
   communities: boolean;
+  /** Whether `--stops` lists the unified eight-reason reading-stop inventory (whole scan, or scoped to `--from`). */
+  stops: boolean;
   direction: Direction;
   /** Whether `--direction` was given, which the history's questions do not take. */
   directionGiven: boolean;
@@ -105,14 +113,20 @@ async function main(): Promise<void> {
     throw new UsageError("--from-stored-form carries its own document location and cannot be combined with --root.");
   }
 
-  if (args.groups && (args.communities || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined)) {
-    console.error("--groups lists the disconnected groups of the whole graph as today's docs say; it takes no --communities, --from, --to, --direction, --reachable, --at or --between.");
+  if (args.groups && (args.communities || args.stops || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined)) {
+    console.error("--groups lists the disconnected groups of the whole graph as today's docs say; it takes no --communities, --stops, --from, --to, --direction, --reachable, --at or --between.");
     process.exit(1);
     return;
   }
 
-  if (args.communities && (args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined)) {
-    console.error("--communities partitions the main connected component into emergent Leiden communities; it takes no --from, --to, --direction, --reachable, --at or --between.");
+  if (args.communities && (args.stops || args.from !== undefined || args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined)) {
+    console.error("--communities partitions the main connected component into emergent Leiden communities; it takes no --stops, --from, --to, --direction, --reachable, --at or --between.");
+    process.exit(1);
+    return;
+  }
+
+  if (args.stops && (args.to !== undefined || args.directionGiven || args.reachable || args.at !== undefined || args.between !== undefined || args.words)) {
+    console.error("--stops lists where static reading stopped across the scan (or under --from); it takes no --to, --direction, --reachable, --at, --between or --words.");
     process.exit(1);
     return;
   }
@@ -123,8 +137,8 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities) {
-    console.error("--from is required, unless --reachable asks what the entry points reach, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
+  if (!args.from && !args.reachable && !args.between && !args.groups && !args.communities && !args.stops) {
+    console.error("--from is required, unless --reachable asks what the entry points reach, --stops where reading stopped, --groups for the disconnected groups, --communities for emergent communities, or --between what changed. See --help for usage details.");
     process.exit(1);
     return;
   }
@@ -188,6 +202,11 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (args.stops && !args.from) {
+    emitStops(stopsOf(graph), args.json);
+    return;
+  }
+
   const direction = args.direction;
   const reachDepth = args.maxDepth ?? DEFAULT_MAX_DEPTH;
 
@@ -213,6 +232,14 @@ async function main(): Promise<void> {
   if (!start) throw new UsageError(`Unable to resolve --from '${from}'.`);
   const fromId = start.label;
 
+  if (args.stops) {
+    if (start.symbol !== undefined) {
+      throw new UsageError("--stops inspects files or directories; leave off the symbol name.");
+    }
+    emitStops(stopsOf(graph, start.files), args.json);
+    return;
+  }
+
   if (args.to) {
     const end = resolvePathEnd(args.to, workspaceRoot, configInput, graph);
     if (!end) throw new UsageError(`Unable to resolve --to '${args.to}'.`);
@@ -223,13 +250,17 @@ async function main(): Promise<void> {
     const origin = endpoint(start);
     const target = endpoint(end);
     const asked = { from: fromId, to: toId, narrowed: endsApart(start.files, end.files).narrowed };
+    const sameEnd = named
+      ? fromId === toId && (start.symbol === end.symbol || start.symbol === undefined || end.symbol === undefined)
+      : asked.narrowed === "same";
     const way = args.directionGiven ? direction : undefined;
     const routes = way === "both"
       ? (["outbound", "inbound"] as const).map(d => routeBetween(graph, origin, target, d, args.maxDepth))
       : [routeBetween(graph, origin, target, way, args.maxDepth)];
-    const success = routes.some(route => route.match === (named ? "symbols" : "files"));
-    const back = !success && way && way !== "both" ? routeBetween(graph, target, origin, way, args.maxDepth) : undefined;
-    const reverse = back?.match === (named ? "symbols" : "files") ? { hops: back.steps.length - 1 } : undefined;
+    const foundExact = routes.some(route => route.verdict === (named ? "found-rows" : "found-files"));
+    const foundFilesOnly = named && !foundExact && routes.some(route => route.verdict === "found-files");
+    const back = !foundExact && way && way !== "both" ? routeBetween(graph, target, origin, way, args.maxDepth) : undefined;
+    const reverse = back?.verdict === (named ? "found-rows" : "found-files") ? { hops: back.steps.length - 1 } : undefined;
     const [result, other] = routes;
     if (named) {
       emitSymbolRoutes(ref(start), ref(end), routes, graph, args.json, way ?? "both", reverse, args.maxDepth);
@@ -242,8 +273,14 @@ async function main(): Promise<void> {
       emitNotFound(fromId, toId, direction, graph, result.search!, args.json, args.verbose, reverse,
         !args.directionGiven || asked.narrowed === "same", asked, args.maxDepth, result.notRead);
     }
-    // Allow long JSON answers to finish writing even on a miss.
-    if (!success) process.exitCode = 1;
+    // Allow long JSON answers to finish writing with exact verdict exit code (0 exact, 2 files-only, 4 no path, 1 same end).
+    process.exitCode = sameEnd
+      ? EXIT_COULD_NOT_ASK
+      : foundExact
+        ? EXIT_FOUND
+        : foundFilesOnly
+          ? EXIT_FILES_ONLY
+          : EXIT_NO_PATH;
     return;
   }
 
@@ -382,6 +419,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     words: false,
     groups: false,
     communities: false,
+    stops: false,
     direction: "outbound",
     directionGiven: false
   };
@@ -461,6 +499,11 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
 
+      case "--stops": {
+        parsed.stops = true;
+        break;
+      }
+
       case "--direction": {
         const value = optionValue(argv, ++index, current).toLowerCase();
         if (value !== "outbound" && value !== "inbound" && value !== "both") {
@@ -508,10 +551,15 @@ function usage(): string {
     `  --to <path>              Target artefact. Omit for the direct neighbours of a file named by --from, counted,\n` +
     `                           and what its doc says it left unlinked, by reason.\n` +
     `                           A named path follows the same row through each intermediate file.\n` +
-    `                           If only files connect, prints their route and exits 1.\n` +
+    `                           Exit codes: 0 found at asked precision, 2 file path only for a named query,\n` +
+    `                           4 no path found, 1 could not ask (unknown/ambiguous name, same ends, bad scan).\n` +
     `                           An answer that falls short also says what the scan did not read on the\n` +
-    `                           files a path could pass through (with --json: notRead). No path found\n` +
-    `                           is never proof that nothing connects.\n` +
+    `                           files a path could pass through (with --json: verdict, unconfirmed, notRead).\n` +
+    `                           No path found does not mean nothing connects.\n` +
+    `  --stops                  Unified inventory of where static reading stopped across the whole scan\n` +
+    `                           (or scoped to a file/directory with --from), grouped into eight closed reasons\n` +
+    `                           (Unanswered, Ambiguous, Runtime value, Internal code, Not read, Unsupported,\n` +
+    `                           Left out [counts only], Unresolved). With --json: { kind: "stops", examined, total, groups }.\n` +
     `  --reachable              List every file a path reaches from --from, nearest first, with its hops.\n` +
     `                           Without --from: the entry points, what they reach, what nothing reaches,\n` +
     `                           what only a test reaches, and the names the docs say were left unlinked,\n` +
@@ -536,6 +584,8 @@ function usage(): string {
     `                           file existed, its symbols, dependency lines and links that day; with --from\n` +
     `                           and --to, the links between two files, or two symbols as path#Symbol; with\n` +
     `                           --reachable, the walk from that commit's entries, from the shape alone.\n` +
+    `                           Past commits store file neighbours only (no notRead report; a must-not-reach\n` +
+    `                           check cannot pass at a past commit).\n` +
     `                           npm run live-documentation:history computes the history.\n` +
     `  --words                  With --at and --from, the file's words that day: its authored block and each\n` +
     `                           symbol's description, or why they cannot be read.\n` +

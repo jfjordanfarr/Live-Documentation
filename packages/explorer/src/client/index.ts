@@ -2396,8 +2396,8 @@ function startExplorer(bundle: StaticExplorerData, initialSnapshot: UrlStateSnap
 
     searchBar.setStatus(
       result.maxDepthReached
-        ? `No path within ${Math.max(0, ground.nodesById.size - 1)} hops either way (searched ${result.searchedNodes} files)`
-        : `No path either way (searched ${result.searchedNodes} files)`,
+        ? `No path found within ${Math.max(0, ground.nodesById.size - 1)} hops either way (searched ${result.searchedNodes} files)`
+        : `No path found either way (searched ${result.searchedNodes} files)`,
       "error",
       reportAt()
     );

@@ -40,7 +40,7 @@ Each “yes” row checks the command against a recorded answer. [The original c
 | Find a directory, file or symbol by a few words | none; `grep` over exported Markdown or source | no: no command |
 | The shortest path in the preferred direction, in the order asked | `inspect --from A --to B` | yes |
 | The path between two symbols | `inspect --from A#S --to B#T` follows references through the same row at each intermediate file | yes |
-| A file route when the named connection cannot be established | `inspect --from A#S --to B#T` exits 1, names the missing evidence and gives the file route separately | yes |
+| A file route when the named connection cannot be established | `inspect --from A#S --to B#T` exits 2, names the missing evidence and gives the file route separately | yes |
 | A path to or from a directory | `inspect --from A --to <directory>` (or a directory as `--from`): the nearest file under it answers | yes |
 | A route asked against the direction of dependency, told as asked | `inspect --from A --to B` finds it either way and says each file uses, or is used by, the next; with `--direction` kept to one way, it gives the command for the other | yes |
 | When the files use one another, follow what the first file uses | `inspect --from A --to B` tries outbound first. Use `--direction both` to ask for both answers. | yes |

@@ -150,6 +150,9 @@ function extractSymbols(content: string): PublicSymbolEntry[] {
 
   // Track class/module scope for associating mixins with their enclosing type
   const scopeStack: { name: string; indent: number; typeReferences: TypeReference[]; entryIndex: number }[] = [];
+  // What holds a declaration: the classes and modules it stands in, outermost first. It tells `initialize` of one
+  // class from `initialize` of another in the same file without their order; an empty one says nothing holds it.
+  const holder = (): string => scopeStack.map((scope) => scope.name).join(".");
 
   for (let index = 0; index < lines.length; index += 1) {
     const raw = lines[index];
@@ -232,7 +235,8 @@ function extractSymbols(content: string): PublicSymbolEntry[] {
           character: (classOrModuleMatch[1]?.length ?? 0) + 1
         },
         documentation: pendingDoc ? parseRubyDocumentation(pendingDoc.lines) : undefined,
-        typeReferences: typeReferences.length > 0 ? typeReferences : undefined
+        typeReferences: typeReferences.length > 0 ? typeReferences : undefined,
+        owner: holder()
       });
 
       // Push this class/module onto the scope stack to collect its mixins
@@ -258,7 +262,8 @@ function extractSymbols(content: string): PublicSymbolEntry[] {
           line: index + 1,
           character: (methodMatch[1]?.length ?? 0) + 1
         },
-        documentation: pendingDoc ? parseRubyDocumentation(pendingDoc.lines) : undefined
+        documentation: pendingDoc ? parseRubyDocumentation(pendingDoc.lines) : undefined,
+        owner: holder()
       });
       pendingDoc = null;
       continue;
@@ -275,7 +280,8 @@ function extractSymbols(content: string): PublicSymbolEntry[] {
             line: index + 1,
             character: (attrMatch[1]?.length ?? 0) + 1
           },
-          documentation: pendingDoc ? parseRubyDocumentation(pendingDoc.lines) : undefined
+          documentation: pendingDoc ? parseRubyDocumentation(pendingDoc.lines) : undefined,
+          owner: holder()
         });
       }
       pendingDoc = null;
@@ -291,7 +297,8 @@ function extractSymbols(content: string): PublicSymbolEntry[] {
           line: index + 1,
           character: (constantMatch[1]?.length ?? 0) + 1
         },
-        documentation: pendingDoc ? parseRubyDocumentation(pendingDoc.lines) : undefined
+        documentation: pendingDoc ? parseRubyDocumentation(pendingDoc.lines) : undefined,
+        owner: holder()
       });
       pendingDoc = null;
       continue;

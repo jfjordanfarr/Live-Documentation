@@ -1,7 +1,7 @@
 /** The current map reaches the browser's printer without moving the picture underneath it. */
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { linkCode } from "./link-state";
 import { localMapStill } from "./still-picture";
 
 const client = "Portal/Services/GatewayClient.cs";
@@ -9,9 +9,10 @@ const controller = "Gateway/Controllers/PaymentsController.cs";
 const printer = (page: Page) => page.getByRole("button", { name: "Print visible map" });
 
 async function openMap(page: Page, selectedNodeId = client, pinned = false): Promise<void> {
-  const snapshot = compressSnapshot({
-    ...DEFAULT_SNAPSHOT, selectedNodeId, descriptions: selectedNodeId !== client,
-    pinSet: { entries: pinned ? [{ nodeId: selectedNodeId, symbol: "*" }] : [] }
+  const snapshot = linkCode({
+    subject: selectedNodeId,
+    descriptions: selectedNodeId !== client,
+    held: [...(pinned ? [selectedNodeId] : [])]
   });
   await page.goto("/samples/estate/?s=" + snapshot);
   await expect(printer(page)).toBeVisible();
@@ -156,8 +157,10 @@ test("Share and Print stay beside the destination on a narrow pinned map", async
 });
 
 test("closed folders keep their dashed connections across sheets", async ({ page }) => {
-  const snapshot = compressSnapshot({
-    ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set([""]), localLayout: "flow"
+  const snapshot = linkCode({
+    start: "cards",
+    held: ["."],
+    cards: "flow"
   });
   await page.goto("/samples/estate/?s=" + snapshot);
   await expect(page.locator(".local-directory-closed").first()).toBeVisible();

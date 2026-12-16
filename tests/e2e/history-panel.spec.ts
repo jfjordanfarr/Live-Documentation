@@ -4,7 +4,6 @@ import { DEFAULT_LIVE_DOCUMENTATION_CONFIG } from "../../packages/engine/src/con
 import type { CommitInfo, ShapeTimeline } from "../../packages/engine/src/live-docs/history/format";
 import { changeAt, packInputOfSequence, SequenceBuilder } from "../../packages/engine/src/live-docs/history/sequence";
 import { edgeKey, stepFileRoles, type Shape, type ShapeChange } from "../../packages/engine/src/live-docs/history/shape";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import {
   HISTORY_CHUNK_STEPS,
   memoryByteRangeSource,
@@ -13,7 +12,8 @@ import {
 } from "../../packages/stored-form/src/historyPack";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { commitsOf as commitsFromPack, loadHistoryTimeline } from "./history-fixture";
-import { choose, pathAddress } from "./search-bar";
+import { type LinkAsk, linkCode, pathLink } from "./link-state";
+import { choose } from "./search-bar";
 
 /**
  * The history's step panel and what the map says at a moment: the panel compact (2026-11-11, the owner's "the big
@@ -42,14 +42,12 @@ async function commitsOf(page: Page, base = BASE): Promise<readonly CommitInfo[]
 }
 
 /** The 3D structure layout at a commit, or today when none is named. */
-const entry = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `${BASE}?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  perspective: "3d",
-  spatialLayout: "structure",
-  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-  // Open the scan root so the whole scripted sample stands in view.
-  openDirectories: new Set([""]),
-  layout: { forceGraph: { updateEnergy: 0 } },
+const entry = (extra: LinkAsk = {}): string => `${BASE}?s=${linkCode({
+  start: "room",
+  room: "structure",
+  display: { assets: false, docs: false },
+  held: ["."],
+  settings: { forceGraph: { updateEnergy: 0 } },
   ...extra
 })}`;
 
@@ -64,7 +62,7 @@ const track = (page: Page) => page.locator(".history-track");
 
 /** Opens any bundle in the 3D structure layout at a commit, waiting until its step panel names the commit. */
 async function openBundleAt(page: Page, base: string, commit: CommitInfo): Promise<void> {
-  await page.goto(`${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", commit: commit.id })}`);
+  await page.goto(`${base}?s=${linkCode({ start: "room", room: "structure", when: commit.id })}`);
   await expect(panel(page).locator("h2")).toHaveText(commit.subject, { timeout: 20_000 });
 }
 
@@ -112,7 +110,7 @@ for (const viewport of [{ width: 1400, height: 900 }, { width: 1280, height: 420
     const timeline = await timelineOf(page);
     const commits = timeline.commits;
     // Step 5 resizes one file; step 3 says the most: a code file and doc created, one deleted, wires added and removed, a document linked.
-    await page.goto(entry({ commit: commits[5].id }));
+    await page.goto(entry({ when: commits[5].id }));
     await settled(page);
     await expect(panel(page).locator("h2")).toHaveText(commits[5].subject);
     await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 1 file");
@@ -211,7 +209,7 @@ test("with the reader open beside the picture, Escape closes the dialog alone, w
   await page.setViewportSize({ width: 1920, height: 1080 });
   const commits = await commitsOf(page);
   // Step 4 unlinks the design document, which the bundle carries.
-  await page.goto(entry({ commit: commits[4].id, filters: { showCode: true, showTests: true, showAssets: false, showDocs: true, showUnsupported: true } }));
+  await page.goto(entry({ when: commits[4].id, display: { assets: false } }));
   await settled(page);
   await more(page).click();
   await dialog(page).locator('button[data-read="docs/design.md"]').click();
@@ -234,7 +232,7 @@ test("with the reader open beside the picture, Escape closes the dialog alone, w
 test("a click on the dialog's backdrop closes it and does not reach what stands behind", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 960 });
   const commits = await commitsOf(page);
-  await page.goto(entry({ commit: commits[3].id }));
+  await page.goto(entry({ when: commits[3].id }));
   await settled(page);
   const hide = (await panel(page).getByRole("button", { name: "Hide step details", exact: true }).boundingBox())!;
   await more(page).click();
@@ -254,7 +252,7 @@ test("a click on the dialog's backdrop closes it and does not reach what stands 
 test("opening the whole step while the history plays pauses it on the step shown, and closing it does not play on", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   const commits = await commitsOf(page);
-  await page.goto(entry({ commit: commits[0].id }));
+  await page.goto(entry({ when: commits[0].id }));
   await settled(page);
   const play = page.locator(".history-play");
   // One step a second: the play is still under way, steps from its end, when the dialog opens.
@@ -282,7 +280,7 @@ test("opening the whole step while the history plays pauses it on the step shown
 test("a file chosen in the dialog is pinned at its moment and the dialog closes so that it is seen; the panel says Created and Deleted, never Born and Dead", async ({ page }) => {
   const commits = await commitsOf(page);
   // Step 3 rewrites the big helper below git's threshold: huge.ts created, big.ts deleted.
-  await page.goto(entry({ commit: commits[3].id }));
+  await page.goto(entry({ when: commits[3].id }));
   await settled(page);
   await more(page).click();
   const titles = dialog(page).locator("summary > span:first-child");
@@ -435,7 +433,7 @@ test("a multi-chunk (>256 steps) binary history.fpk opens via lazy Range reads a
   });
 
   // Open without any pins so History opens strictly on the active tail chunk (206 Range reads, < full pack size!).
-  await page.goto(`${BASE}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", layout: { forceGraph: { updateEnergy: 0 } } })}`);
+  await page.goto(`${BASE}?s=${linkCode({ start: "room", room: "structure", settings: { forceGraph: { updateEnergy: 0 } } })}`);
   await settled(page);
   await page.getByRole("button", { name: "History", exact: true }).click();
   await expect(page.locator(".history-scrubber")).toBeVisible();
@@ -564,7 +562,7 @@ test("step panel and dialog truthfully separate directly edited files, kind/entr
   });
 
   // Step 4 (initial end): deleted util.ts, untouched main.ts is an affected neighbour.
-  await page.goto(entry({ commit: opened.value.commits[4].id }));
+  await page.goto(entry({ when: opened.value.commits[4].id }));
   await settled(page);
   await expect(panel(page).locator(".history-step-counts")).toHaveText("Changed: 1 file, 1 wire · 1 neighbour affected");
   await more(page).click();
@@ -658,13 +656,7 @@ test("the panel hides by its own button and comes back by the scrubber's toggle,
 });
 
 /** A path from a pinned file of today to another, asked by the address, in the 3D structure layout at a commit or today. */
-const pathEntry = (origin: string, destination: string, commit: string | null = null): string => pathAddress(BASE, origin, { kind: "file", nodeId: destination }, origin, {
-  perspective: "3d",
-  spatialLayout: "structure",
-  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-  layout: { forceGraph: { updateEnergy: 0 } },
-  commit
-});
+const pathEntry = (origin: string, destination: string, commit: string | null = null): string => pathLink(BASE, origin, destination, { start: "room", room: "structure", display: { assets: false, docs: false }, settings: { forceGraph: { updateEnergy: 0 } }, when: commit });
 
 const status = (page: Page) => page.locator("#pathfind-status");
 const hops = (page: Page) => page.locator("#pathfind-path .pathfind-path-hop-name");
@@ -800,7 +792,7 @@ test("the camera frames the picture beside the compact panel, clear of it and of
   await observeGraph(page);
   const commits = await commitsOf(page);
   await page.setViewportSize({ width: 1400, height: 900 });
-  await page.goto(entry({ commit: commits[3].id }));
+  await page.goto(entry({ when: commits[3].id }));
   await settled(page);
   await expect.poll(async () => {
     const box = await pictureBox(page);

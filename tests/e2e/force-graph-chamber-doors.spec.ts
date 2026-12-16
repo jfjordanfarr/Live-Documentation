@@ -1,9 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { PerspectiveCamera, Scene } from "three";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { boardAddress, linkCode, linkOf, rowAddress } from "./link-state";
 import { localMapStill } from "./still-picture";
 
 /**
@@ -171,9 +170,9 @@ for (const [symbol, route] of [["Post", "POST api/payments"], ["Get", "GET api/p
       const file = "Gateway/Controllers/PaymentsController.cs";
       const door = `offers:gateway:${route}`;
       const road = `portal>gateway:${route}:contract`;
-      const pinned = entry === "reference" ? { kind: "road" as const, id: road } : { kind: "door" as const, id: door };
+      const pinned = entry === "reference" ? boardAddress("road", road) : boardAddress("door", door);
       await observeGraph(page);
-      await page.goto("/samples/estate/?s=" + compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "world", worldMap: { pinned } }));
+      await page.goto("/samples/estate/?s=" + linkCode({ start: "world", board: { pinned } }));
       const panel = page.locator("#view-world .world-evidence");
       if (entry === "reference") {
         await panel.locator("[data-open-reference]").click();
@@ -183,9 +182,9 @@ for (const [symbol, route] of [["Post", "POST api/payments"], ["Get", "GET api/p
         await panel.locator(`[data-open-door="${door}"]`).click();
       }
       await localMapStill(page);
-      const inside = currentSnapshot(page);
-      const selected = entry === "reference" ? inside.pathStep : inside.pinSet.entries[0];
-      expect(selected).toMatchObject({ nodeId: file, symbol });
+      const inside = linkOf(page);
+      const selected = entry === "reference" ? inside.at?.address : inside.pins[0];
+      expect(selected).toBe(rowAddress(file, symbol));
 
       await page.getByRole("button", { name: "3D", exact: true }).click();
       await waitSpatialAtRest(page);
@@ -206,10 +205,10 @@ for (const [symbol, route] of [["Post", "POST api/payments"], ["Get", "GET api/p
       await expect(panel).toHaveAttribute("data-pin", "door:" + door);
       await page.goBack();
       await expect(page.locator("#view-graph.active")).toBeVisible();
-      const back = currentSnapshot(page);
-      expect(back.pathStep).toEqual(inside.pathStep);
-      expect(back.reference).toEqual(inside.reference);
-      expect(back.pinSet).toEqual(inside.pinSet);
+      const back = linkOf(page);
+      expect(back.at).toEqual(inside.at);
+      expect(back.via).toEqual(inside.via);
+      expect(back.pins).toEqual(inside.pins);
     });
   }
 }

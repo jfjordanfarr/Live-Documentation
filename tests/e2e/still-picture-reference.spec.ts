@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-import { pathAddress } from "./search-bar";
+import { pathLink } from "./link-state";
 import { LOCAL_MAP, arriveAtReadingSize, displayNames, loadGraph, localMapSettled, localMapUrl, localRetainUrl, readPicture, scoreOcclusion, type PictureReading } from "./still-picture";
 import { readPictureReference } from "./still-picture-reference";
 
@@ -166,7 +166,7 @@ test("a card stood across a returning connection's lace is read as covering it, 
 });
 
 test("a path reads the same as the instrument read it, to the number", async ({ page }) => {
-  await page.goto(pathAddress(BASE, "Database/SqlServer/dbo.Payment.sql", { kind: "file", nodeId: "Portal/Pages/Default.aspx" }));
+  await page.goto(pathLink(BASE, "Database/SqlServer/dbo.Payment.sql", "Portal/Pages/Default.aspx"));
   await page.waitForSelector("#view-map.has-path");
   await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
   await localMapSettled(page);

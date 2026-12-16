@@ -19,7 +19,7 @@ import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatial
 import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type WorldSky } from "./forceGraphLighting";
-import { createSpatialMembranes, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
+import { createSpatialMembranes, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
 import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
@@ -28,6 +28,90 @@ import type { SceneRoom } from "./perspectiveTransition";
 
 /** Mouse/touch motion within this CSS-pixel distance is still a click, shared with the view's press/hold handling. */
 export const SPATIAL_DRAG_SLOP = 6;
+
+/**
+ * Continue the press ray through the actual uploaded triangles. The batch skips bursting
+ * skins. A concave shell can have several entry and exit faces but gets just one place,
+ * at its first intersection. A sphere or a different kind of wrapper keeps its direct press.
+ */
+export function directoryShellsAt(
+  raycaster: Raycaster,
+  buffers: Pick<ReturnType<typeof createSpatialBuffers>, "pickNodeHit" | "pickWrapper">,
+  accepts: (seed: string) => boolean
+): string[] {
+  if (buffers.pickNodeHit(raycaster)) return [];
+  let hit = buffers.pickWrapper(raycaster);
+  if (!hit || !accepts(hit.seed)) return [];
+  const shells = new Set<string>();
+  const probe = new Raycaster();
+  probe.ray.copy(raycaster.ray);
+  while (hit) {
+    if (accepts(hit.seed)) shells.add(hit.seed);
+    // Step just past this face so rounding cannot return it again at zero distance.
+    probe.ray.recast(hit.distance + 1e-7);
+    hit = buffers.pickWrapper(probe);
+  }
+  return [...shells];
+}
+
+/**
+ * The mesh, tunnel capture and resting wire policy must all refer to the same picture.
+ * Drop all three immediately on a membership or layout change. Only position updates
+ * within the same picture may keep the last surface during the 120 ms throttle.
+ */
+export class MembraneDraw {
+  private drawn: string | null = null;
+  private nextBuildAt = -Infinity;
+  private pending = false;
+  private deferred = false;
+  private membership = "off";
+
+  constructor(private readonly mesh: SpatialMembranes, private readonly wiresChanged: () => void) {}
+
+  /** Identity used to refresh the visible wire count, even for replacements of the same size. */
+  membershipSig(): string { return this.membership; }
+
+  /** Wake a still canvas once a queued change can be drawn. */
+  due(now: number): boolean { return this.pending && now >= this.nextBuildAt; }
+
+  /** The old mesh no longer describes the files about to be drawn. */
+  clear(mode: SpatialLayout): void {
+    this.pending = false;
+    if (this.drawn === null && this.mesh.getState().mode === mode) return;
+    this.drawn = null;
+    this.install({ enabled: false, mode, groups: [] });
+  }
+
+  /** Hide on entry and draw the latest layout once on release, even if its signature repeats. */
+  setDeferred(deferred: boolean, mode: SpatialLayout): boolean {
+    if (deferred === this.deferred) return false;
+    this.deferred = deferred;
+    if (deferred) this.clear(mode);
+    this.nextBuildAt = -Infinity;
+    return true;
+  }
+
+  /** Collect the scene only when actually building it. A deferred signature is never marked as drawn. */
+  sync(now: number, signature: string, collect: () => MembraneSceneInput): void {
+    if (this.deferred) return;
+    this.pending = signature !== this.drawn;
+    if (!this.due(now)) return;
+    this.install(collect());
+    this.drawn = signature;
+    this.nextBuildAt = now + 120;
+    this.pending = false;
+  }
+
+  private install(scene: MembraneSceneInput): void {
+    this.mesh.syncGeometry(scene);
+    const membership = this.mesh.getState().visible
+      ? JSON.stringify([scene.mode, scene.groups.map(group => [group.id, group.hubId, group.alphaMemberIds])])
+      : "off";
+    if (membership === this.membership) return;
+    this.membership = membership;
+    this.wiresChanged();
+  }
+}
 
 /** The view owns motion and attention; this layer owns only their picture, camera and direct instance picking. */
 export interface SpatialRendererOptions<N, L> {
@@ -52,6 +136,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private readonly buffers: ReturnType<typeof createSpatialBuffers<N, L>>;
   private readonly chamber: SpatialChamber;
   private readonly membranes: SpatialMembranes;
+  private readonly membraneDraw: MembraneDraw;
   private chamberInteractive = false;
   private lastChamberSig = "";
   private lastChamberSyncAt = -Infinity;
@@ -63,11 +148,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private membraneLoneNames: ReadonlySet<string> = new Set();
   private membraneAskedHubs: ReadonlySet<string> = new Set();
   private membraneDirectDeletedDirs: ReadonlySet<string> = new Set();
-  private lastMembraneSig = "";
-  private lastMembraneMembershipSig = "";
-  private lastMembraneSyncAt = -Infinity;
-  private membraneSyncPending = false;
-  private membraneDeferred = false;
   private data: { nodes: N[]; links: L[] } = { nodes: [], links: [] };
   private readonly byId = new Map<string, N>();
   private readonly wrapper: HTMLDivElement;
@@ -103,6 +183,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.buffers = createSpatialBuffers(this.world, options.style, this.gpu);
     this.chamber = createSpatialChamber(this.world);
     this.membranes = createSpatialMembranes(this.world);
+    this.membraneDraw = new MembraneDraw(this.membranes, () => this.invalidateAppearance());
     this.sky = typeof document !== "undefined" ? worldSkyFromDataset(document.documentElement.dataset.worldSky) : "sun";
     this.paintGround();
     if (typeof document !== "undefined" && typeof MutationObserver !== "undefined") {
@@ -146,7 +227,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       const resistance = this.options.resistance();
       const now = typeof performance === "undefined" ? Infinity : performance.now();
       const pendingChamber = this.chamberSyncPending && now - this.lastChamberSyncAt >= 90 ? 1 : 0;
-      const pendingMembrane = this.membraneSyncPending && !this.membraneDeferred && now - this.lastMembraneSyncAt >= 120 ? 1 : 0;
+      const pendingMembrane = this.membraneDraw.due(now) ? 1 : 0;
       return [this.revision, this.appearance, pendingChamber, pendingMembrane, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
     }, undefined, beforeDraw);
     this.orbit = new OrbitControls(this.eye, this.gpu.domElement);
@@ -255,6 +336,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   /** Carry membership into the next draw, keeping the last uploaded picture valid for picking until then. */
   setData(data: { nodes: N[]; links: L[] }): void {
     if (this.drag && !data.nodes.includes(this.drag.node)) this.endDrag();
+    this.membraneDraw.clear(this.membraneMode);
     this.data = data; this.byId.clear();
     for (const node of data.nodes) this.byId.set(node.id, node);
     this.pendingData = true; this.appearance++;
@@ -331,11 +413,11 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.membraneLoneNames = context.loneNames;
     this.membraneAskedHubs = context.askedHubIds;
     this.membraneDirectDeletedDirs = context.directDeletedDirs;
-    const nextGeomKey = `${context.layout}|${context.enabled ? 1 : 0}|${[...context.loneNames].sort().join(",")}`;
+    const nextGeomKey = JSON.stringify([context.layout, context.enabled, [...context.loneNames].sort()]);
     const nextAlphaKey = `${[...context.askedHubIds].sort().join(",")}|${[...context.directDeletedDirs].sort().join(",")}`;
     if (nextGeomKey !== this.membraneGeomContextKey) {
       this.membraneGeomContextKey = nextGeomKey;
-      this.lastMembraneSyncAt = -Infinity;
+      this.membraneDraw.clear(context.layout);
       this.appearance++;
     }
     if (nextAlphaKey !== this.membraneAlphaContextKey) {
@@ -347,63 +429,17 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   /** Rendered membrane group index for `nodeId` (`-1` when absent or membranes hidden). */
   membraneGroupOf(nodeId: string): number { return this.membranes.groupIndexOf(nodeId); }
   /** Signature of the currently built membrane membership, updated whenever rendered membrane groups change. */
-  membraneMembershipSig(): string { return this.lastMembraneMembershipSig; }
+  membraneMembershipSig(): string { return this.membraneDraw.membershipSig(); }
   /** Defer large-graph membrane rebuilds until reveal & physics settle, flushing once cleanly at rest. */
   setMembraneDeferred(deferred: boolean): void {
-    const next = Boolean(deferred);
-    if (next === this.membraneDeferred) return;
-    this.membraneDeferred = next;
-    if (!next && this.membraneSyncPending) {
-      this.lastMembraneSyncAt = -Infinity;
-      this.appearance++;
-    }
+    if (this.membraneDraw.setDeferred(deferred, this.membraneMode)) this.appearance++;
   }
   /** Sync electron-density membrane geometry ONLY when settled positions or membership change; alphas update in 0 ms. */
   private syncMembranes(): void {
-    const sig = `${this.membraneGeomContextKey}|${this.buffers.membraneGeometrySignature(this.membraneMode)}`;
+    if (!this.membraneEnabled) return;
     const now = typeof performance !== "undefined" ? performance.now() : 0;
-    let rebuild = false;
-    if (!this.membraneEnabled) {
-      if (sig !== this.lastMembraneSig) {
-        this.lastMembraneSig = sig;
-        this.membraneSyncPending = false;
-        this.lastMembraneSyncAt = now;
-        rebuild = true;
-      }
-    } else if (this.membraneDeferred) {
-      if (sig !== this.lastMembraneSig) {
-        this.lastMembraneSig = sig;
-        this.membraneSyncPending = true;
-      }
-    } else if (sig === this.lastMembraneSig) {
-      if (this.membraneSyncPending && now - this.lastMembraneSyncAt >= 120) {
-        this.membraneSyncPending = false;
-        this.lastMembraneSyncAt = now;
-        rebuild = true;
-      }
-    } else {
-      this.lastMembraneSig = sig;
-      if (now - this.lastMembraneSyncAt < 120) {
-        this.membraneSyncPending = true;
-      } else {
-        this.membraneSyncPending = false;
-        this.lastMembraneSyncAt = now;
-        rebuild = true;
-      }
-    }
-    if (rebuild) {
-      const collected = this.buffers.collectMembraneScene(this.membraneMode, this.membraneEnabled, this.membraneLoneNames);
-      this.membranes.syncGeometry(collected);
-      const nextMembershipSig = collected.enabled
-        ? `${collected.mode}|${collected.groups.map(g => `${g.id}:${g.nodes.length}`).join(",")}`
-        : "off";
-      if (nextMembershipSig !== this.lastMembraneMembershipSig) {
-        this.lastMembraneMembershipSig = nextMembershipSig;
-        // Re-evaluate resting intra-membrane wire styling once when rendered group membership actually changes.
-        this.buffers.invalidateAppearance();
-        this.appearance++;
-      }
-    }
+    this.membraneDraw.sync(now, this.buffers.membraneGeometrySignature(this.membraneMode),
+      () => this.buffers.collectMembraneScene(this.membraneMode, true, this.membraneLoneNames));
     this.membranes.syncAlphas(
       id => this.buffers.nodeAlphaOf(id),
       (hubId, dir) => this.membraneAskedHubs.has(hubId) || this.membraneDirectDeletedDirs.has(dir)
@@ -593,6 +629,11 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   nodeAt(clientX: number, clientY: number): N | undefined {
     this.setRay(clientX, clientY);
     return pickedAt(this.buffers.pickNodeHit(this.raycaster), this.buffers.pickWrapper(this.raycaster), seed => this.byId.get(seed));
+  }
+  /** Only a primary press on a directory skin asks for the folders behind it. */
+  directoryShellsAt(clientX: number, clientY: number, accepts: (seed: string) => boolean): string[] {
+    this.setRay(clientX, clientY);
+    return directoryShellsAt(this.raycaster, this.buffers, accepts);
   }
   /**
    * The visible wall doorway aperture under the pointer, or `null` when a sphere/wrapper stands in front of it,

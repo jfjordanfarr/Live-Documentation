@@ -5,9 +5,8 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { HUB_LIMIT } from "../../packages/explorer/src/client/views/localView/branches";
-import { addPin, EMPTY_PIN_SET } from "../../packages/explorer/src/client/views/pin-state";
+import { type LinkAsk, linkCode } from "./link-state";
 import { localMapSettled } from "./still-picture";
 
 /**
@@ -99,9 +98,8 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
     new PerformanceObserver(list => { for (const entry of list.getEntries()) w.__long.push(entry.duration); }).observe({ type: "longtask", buffered: true });
   });
   // Pin That Many Use as it ships: folders, the default since 2026-12-04, with performance-backed HUB_LIMIT = 48.
-  const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
-    pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*") };
-  await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
+  const snapshot: LinkAsk = { start: "cards", subject: "src/core/hub.ts", held: ["src/core/hub.ts"] };
+  await page.goto(`${base}/?s=${linkCode(snapshot)}`);
   await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
   await localMapSettled(page);
 
@@ -181,9 +179,8 @@ test("a pin that 300 files use draws at most N cards and the pin, counts every c
 });
 
 test("a closed folder's count pill stays inside its box with an accessible >= 24 px press area", async ({ page }) => {
-  const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
-    pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*") };
-  await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
+  const snapshot: LinkAsk = { start: "cards", subject: "src/core/hub.ts", held: ["src/core/hub.ts"] };
+  await page.goto(`${base}/?s=${linkCode(snapshot)}`);
   await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
   await localMapSettled(page);
   const read = await page.locator('#map-container .local-directory-closed[data-directory="src/app"]').evaluate(box => {
@@ -234,9 +231,8 @@ const countFaults = (page: Page) => page.evaluate(() => {
 });
 
 test("no count stands outside its folder's box or over a name, where folders of short names stand closed side by side in narrow boxes", async ({ page }) => {
-  const snapshot = { ...DEFAULT_SNAPSHOT, view: "map" as const, perspective: "2d" as const, selectedNodeId: "src/core/hub.ts",
-    pinSet: addPin(EMPTY_PIN_SET, "src/core/hub.ts", "*") };
-  await page.goto(`${base}/?s=${compressSnapshot(snapshot)}`);
+  const snapshot: LinkAsk = { start: "cards", subject: "src/core/hub.ts", held: ["src/core/hub.ts"] };
+  await page.goto(`${base}/?s=${linkCode(snapshot)}`);
   await page.locator('#map-container .node-card[data-id="src/core/hub.ts"]').waitFor();
   await localMapSettled(page);
   // `src/app`'s part: its ten folders closed and counted, side by side.

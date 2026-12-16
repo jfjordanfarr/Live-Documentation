@@ -120,12 +120,8 @@ export interface CardContext {
   showDirectoryActions(directory: string, anchor: { x: number; y: number }): void | Promise<void>;
   highlightSymbolConnections(nodeId: string, symbol: string): void;
   clearSymbolHighlight(): void;
-  focusTypeTarget(targetId: string): void | Promise<void>;
-  /**
-   * Offer the files one type badge leads to, each by its own names, when it leads to more than one. A host with a
-   * menu of its own shows them there; without this, the card shows them in a menu it keeps for the purpose.
-   */
-  chooseTypeTarget?(targets: readonly TypeBadgeTarget[], anchor: { x: number; y: number }, title: string): void;
+  /** Inspect the file a type badge leads to, at the row that declares the type when the scan names one by its anchor. */
+  focusTypeTarget(targetId: string, anchor?: string): void | Promise<void>;
   /** The reading surface receives canonical documentation separately from the graph's render projection. */
   attachReading?(card: HTMLElement, node: ExplorerNodePayload): void;
 }
@@ -1846,29 +1842,34 @@ function createTypeReferenceIndicator(
   return indicator;
 }
 
-/** One file a type badge can lead to, with the names of the types it holds for that badge, in the order written. */
+/**
+ * One place a type badge can lead to: the file that declares a type, the type as the signature writes it, and the
+ * anchor of the row that declares it there, when the scan resolved the reference to a row.
+ */
 export interface TypeBadgeTarget {
   targetId: string;
-  typeNames: string[];
+  typeName: string;
+  anchor?: string;
 }
 
 /**
- * The distinct files a group of type references leads to, in the order written. A type the scan resolved to no file
- * leads nowhere and stays in the tooltip alone. Two types of one file are one destination, since a badge inspects a
- * file.
+ * The distinct rows a group of type references leads to, in the order written. A type the scan resolved to no file
+ * leads nowhere and stays in the tooltip alone. Two types of one file are two destinations, since a badge lands on
+ * the row that declares the type it names (2026-12-16; before, it opened the file from its top, so naming
+ * `WorkspaceTestIndex` arrived above 29 other rows). A type written twice is one destination.
  */
 export function typeBadgeTargets(refs: readonly ExplorerTypeReference[]): TypeBadgeTarget[] {
-  const byFile = new Map<string, TypeBadgeTarget>();
+  const targets = new Map<string, TypeBadgeTarget>();
   for (const ref of refs) {
     if (!ref.isResolved || !ref.targetId) continue;
-    const target = byFile.get(ref.targetId) ?? { targetId: ref.targetId, typeNames: [] };
-    if (!target.typeNames.includes(ref.typeName)) target.typeNames.push(ref.typeName);
-    byFile.set(ref.targetId, target);
+    // Two spellings of one row (`Record` and `Models.Record`) are one place; a reference with no row is told apart by its name.
+    const key = `${ref.targetId}\0${ref.targetAnchor !== undefined ? `#${ref.targetAnchor}` : ref.typeName}`;
+    if (!targets.has(key)) targets.set(key, { targetId: ref.targetId, typeName: ref.typeName, ...(ref.targetAnchor !== undefined ? { anchor: ref.targetAnchor } : {}) });
   }
-  return [...byFile.values()];
+  return [...targets.values()];
 }
 
-/** The stored form's own word for each group of type references, which names the menu of a badge's several files. */
+/** The stored form's own word for each group of type references, which names the menu of a badge's several rows. */
 const TYPE_GROUP_WORDS = { return: "Returns", param: "Parameters", extends: "Extends", implements: "Implements" } as const;
 
 let typeTargetMenu: ReturnType<typeof createItemMenu> | undefined;
@@ -1876,10 +1877,10 @@ let typeTargetMenu: ReturnType<typeof createItemMenu> | undefined;
 /**
  * Creates a single type badge element for a group of type references.
  *
- * A badge that leads to one file inspects it. A badge that leads to several offers each by its own names and its
- * path, since nothing on the card says which was meant. Until 2026-12-16 it opened the first, so `resolveArchetype`,
- * whose parameters name `LiveDocumentationConfig` and `WorkspaceTestIndex` in two files, could only ever reach the
- * first, even while a path through the second was selected.
+ * A badge that leads to one row inspects it. A badge that leads to several offers each by its own name and its
+ * file's path, since nothing on the card says which was meant. Until 2026-12-16 it opened the first, so
+ * `resolveArchetype`, whose parameters name `LiveDocumentationConfig` and `WorkspaceTestIndex` in two files, could
+ * only ever reach the first, even while a path through the second was selected.
  *
  * @param context - The card's live actions
  * @param refs - The type references for this badge
@@ -1908,27 +1909,21 @@ function createTypeBadge(
   if (targets.length === 1) {
     const [only] = targets;
     badge.dataset.targetId = only.targetId;
-    badge.setAttribute("aria-label", `Inspect ${only.typeNames.join(", ")}`);
-    badge.addEventListener("click", event => { event.stopPropagation(); void context.focusTypeTarget(only.targetId); });
+    badge.setAttribute("aria-label", `Inspect ${only.typeName}`);
+    badge.addEventListener("click", event => { event.stopPropagation(); void context.focusTypeTarget(only.targetId, only.anchor); });
     return badge;
   }
 
   badge.setAttribute("aria-haspopup", "menu");
-  badge.setAttribute("aria-label", `Inspect ${targets.map(target => target.typeNames.join(", ")).join(" or ")}`);
+  badge.setAttribute("aria-label", `Inspect ${targets.map(target => target.typeName).join(" or ")}`);
   badge.addEventListener("click", event => {
     event.stopPropagation();
-    const anchor = actionAnchor(badge);
-    const title = TYPE_GROUP_WORDS[kind];
-    if (context.chooseTypeTarget) {
-      context.chooseTypeTarget(targets, anchor, title);
-      return;
-    }
     typeTargetMenu ??= createItemMenu();
-    typeTargetMenu.show(anchor, targets.map(target => ({
-      label: target.typeNames.join(", "),
+    typeTargetMenu.show(actionAnchor(badge), targets.map(target => ({
+      label: target.typeName,
       detail: target.targetId,
-      run: () => { void context.focusTypeTarget(target.targetId); }
-    })), undefined, title);
+      run: () => { void context.focusTypeTarget(target.targetId, target.anchor); }
+    })), undefined, TYPE_GROUP_WORDS[kind]);
   });
 
   return badge;

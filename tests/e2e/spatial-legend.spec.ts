@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { InstancedMesh, MeshLambertMaterial, Scene } from "three";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { spatialNodeStyles } from "../../packages/explorer/src/client/views/forceGraphAppearance";
 import type { SpatialDrawEntry } from "../../packages/explorer/src/client/views/forceGraphBatches";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { linkCode } from "./link-state";
 import { AT_READING_SIZE, localMapSettled } from "./still-picture";
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -73,10 +73,11 @@ test("the spatial key follows rendered kinds, including a retained test hidden b
   await observeGraph(page);
   // With default wrappers (0 hops in Flow), main.ts and retainedTest stand at hop 0, lone 1-hop neighbours stand dimmed
   // as Beyond, src/engine's two files stand in a directory shell, and main.ts wears both the Test-backed ring and Documented rim.
-  await page.goto(`/samples/history/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT, perspective: "3d", selectedNodeId: subject,
-    pinSet: { entries: [{ nodeId: retainedTest, symbol: "*" }] },
-    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }
+  await page.goto(`/samples/history/?s=${linkCode({
+    start: "room",
+    subject,
+    held: [retainedTest],
+    display: { assets: false, docs: false }
   })}`);
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25000 });
   // The files are plain by default (again since 2026-11-19), so the key has no row for the marbles' veins, and a kind's

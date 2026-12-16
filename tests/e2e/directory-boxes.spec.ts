@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { folderAddress, linkCode } from "./link-state";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 /**
@@ -71,7 +71,7 @@ for (const picture of PICTURES) {
       key: PERSISTED_UI_KEY,
       value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
     });
-    await page.goto(`${picture.base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set(picture.open) })}`);
+    await page.goto(`${picture.base}?s=${linkCode({ start: "cards", held: picture.open.map(folderAddress) })}`);
     await page.waitForSelector("#map-container .local-directory-label");
     await localMapStill(page);
     const readings: Record<string, Reading> = {};

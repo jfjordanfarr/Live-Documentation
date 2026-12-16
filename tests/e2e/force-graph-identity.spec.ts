@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 import { overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { engineActivity, observeGraph, renderedNodes, renderedLinks } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { linkOf } from "./link-state";
 import { localMapSettled } from "./still-picture";
 
 const names = [".force-graph-focus", ".force-graph-label"];
@@ -94,14 +94,14 @@ for (const [base, subject] of [["/", "packages/generator/src/generator.ts"], ["/
     expect(rewrittenNames, "stationary names are not rewritten on every animation frame").toBe(0);
     expect((await engineActivity(page)).frames, "the unchanged scene draws no more WebGL frames").toBe(idle.frames);
     await blueSphereIsPainted(page, subject);
-    const snapshot = currentSnapshot(page);
+    const snapshot = linkOf(page);
     await page.mouse.move(frame.x + frame.width * .8, frame.y + frame.height * .8);
     await page.mouse.wheel(0, -1200);
     await expect.poll(framed).toBe(false);
     expect((await engineActivity(page)).frames).toBeGreaterThan(idle.frames);
     await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
     await expect.poll(framed).toBe(true);
-    expect(currentSnapshot(page)).toEqual(snapshot);
+    expect(linkOf(page)).toEqual(snapshot);
     await readableNames(page);
   });
 }
@@ -119,20 +119,20 @@ test("Portal keeps readable directory and file identities through layouts and in
   await expect(gateway).toBeVisible();
   await readableNames(page);
   await blueSphereIsPainted(page, "Portal/Services/GatewayClient.cs");
-  const before = currentSnapshot(page);
+  const before = linkOf(page);
   await gateway.focus();
   await page.getByRole("button", { name: "More actions for GatewayClient.cs", exact: true }).click();
   await page.getByRole("menuitem", { name: "Inspect GatewayClient.cs", exact: true }).click();
   await expect(page.locator("#detail-panel")).toHaveClass(/visible/);
-  expect(currentSnapshot(page).openDirectories).toEqual(before.openDirectories);
-  expect(currentSnapshot(page).selectedNodeId).toBe(before.selectedNodeId);
+  expect(linkOf(page).openFolders).toEqual(before.openFolders);
+  expect(linkOf(page).subject).toBe(before.subject);
   await page.getByRole("button", { name: "Close details", exact: true }).click();
   await page.getByRole("button", { name: "Flow", exact: true }).click();
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25000 });
   await expect(gateway).toBeVisible();
   await readableNames(page);
-  expect(currentSnapshot(page).openDirectories).toEqual(before.openDirectories);
+  expect(linkOf(page).openFolders).toEqual(before.openFolders);
 });
 
 test("an unselected 3D arrival frames the estate without inventing pins", async ({ page }) => {
@@ -158,8 +158,8 @@ test("an unselected 3D arrival frames the estate without inventing pins", async 
     expect(node.y - node.screenRadius).toBeGreaterThan(frame.y);
     expect(node.y + node.screenRadius).toBeLessThan(frame.y + frame.height);
   }
-  expect(currentSnapshot(page).pinSet.entries).toEqual([]);
-  expect(currentSnapshot(page).selectedNodeId).toBeFalsy();
+  expect(linkOf(page).pins).toEqual([]);
+  expect(linkOf(page).subject).toBeFalsy();
   await readableNames(page);
 });
 
@@ -229,8 +229,8 @@ test.describe("names beside visible rings", () => {
       }
       // Allow 0.1 CSS pixels for rounding between uploaded geometry and the browser's measured label rectangles.
       expect(picture.clearances.filter(pair => pair.clearance < 1.9), `${name}: every name clears the uploaded outer rings by two CSS pixels, within rounding`).toEqual([]);
-      expect(currentSnapshot(page).openDirectories).toEqual(new Set(["PaymentService"]));
-      expect(currentSnapshot(page).pinSet.entries).toEqual([]);
+      expect(linkOf(page).openFolders).toEqual(["PaymentService/"]);
+      expect(linkOf(page).pins).toEqual([]);
     };
 
     await page.goto("/samples/estate/?view=local&mode=3d&layout=structure");

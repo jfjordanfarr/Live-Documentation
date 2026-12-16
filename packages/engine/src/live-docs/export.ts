@@ -251,6 +251,8 @@ function mapStoredSymbol(symbol: StoredSymbol | GraphSymbol, location: ExportLoc
   if (symbol.contracts !== undefined && symbol.contracts.length > 0) {
     out.contracts = symbol.contracts.map((binding) => ({ name: binding.name, kind: binding.kind }));
   }
+  if (symbol.owner !== undefined) out.owner = symbol.owner;
+  if (symbol.reducedParameters !== undefined) out.reducedParameters = symbol.reducedParameters;
   return out;
 }
 

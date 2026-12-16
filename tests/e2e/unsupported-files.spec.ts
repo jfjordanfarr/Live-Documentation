@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { observeGraph } from "./force-graph-observation";
+import { codeIn, linkCode, readLink } from "./link-state";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 /**
@@ -36,8 +36,7 @@ async function landOnTheTopLevel(page: Page, showUnsupported = true): Promise<vo
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: PERSISTED_UI_KEY, value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
-  const filters = { ...DEFAULT_SNAPSHOT.filters, showUnsupported };
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set([""]), filters })}`);
+  await page.goto(`/?s=${linkCode({ start: "cards", held: ["."], display: { unsupported: showUnsupported } })}`);
   await page.locator(`#map-container .node-card[data-id="${READ}"]`).waitFor();
   await localMapStill(page);
 }
@@ -144,14 +143,11 @@ test("a file its kind's reader found none of its own is unsupported by its doc, 
 
 test("the 3D key and spheres draw unsupported files as a hollow neutral outline, twin of 2D's hollow cell (2026-12-05)", async ({ page }) => {
   await observeGraph(page);
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "3d",
-    spatialLayout: "flow",
-    openDirectories: new Set([".github/workflows", "tests/integration/programs/csharp/designers/Billing"]),
-    pinSet: { entries: [{ nodeId: UNSUPPORTED, symbol: "*" }, { nodeId: PARTLY_READ, symbol: "*" }, { nodeId: READ, symbol: "*" }] },
-    retentionOrder: [".github/workflows/", "tests/integration/programs/csharp/designers/Billing/", UNSUPPORTED, PARTLY_READ, READ]
+  await page.goto(`/?s=${linkCode({
+    start: "room",
+    room: "flow",
+    held: [UNSUPPORTED, PARTLY_READ, READ, ".github/workflows/", "tests/integration/programs/csharp/designers/Billing/"],
+    orderStated: true
   })}`);
   const mark = page.locator("#spatial-legend .legend-mark", { has: page.locator(".legend-word", { hasText: /^Unsupported$/u }) });
   await expect(mark).toHaveCount(1, { timeout: 60_000 });
@@ -204,8 +200,8 @@ const topLevelUnsupportedCards = (page: Page) => page.locator("#map-container .n
 
 /** Show Unsupported Files as the address carries it now. */
 const unsupportedInAddress = (page: Page) => {
-  const carried = new URL(page.url()).searchParams.get("s");
-  return carried ? decompressSnapshot(carried).filters.showUnsupported : undefined;
+  const carried = codeIn(page.url());
+  return carried ? readLink(carried).display.unsupported : undefined;
 };
 
 test("Show Unsupported Files unticked cleanly excludes unsupported files in 2D with no ghost cells, matching Show Assets identically", async ({ page }) => {
@@ -241,13 +237,11 @@ test("a link that carries Show Unsupported Files unticked lands with unsupported
   await expect(page.locator("#map-container .local-unsupported-place")).toHaveCount(0);
 
   // Explicitly pinned unsupported file remains visible even when the checkbox is unticked.
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: UNSUPPORTED,
-    pinSet: { entries: [{ nodeId: UNSUPPORTED, symbol: "*" }] },
-    filters: { showCode: true, showTests: true, showAssets: false, showUnsupported: false }
+  await page.goto(`/?s=${linkCode({
+    start: "cards",
+    subject: UNSUPPORTED,
+    held: [UNSUPPORTED],
+    display: { assets: false, unsupported: false }
   })}`);
   await page.locator(`#map-container .node-card[data-id="${UNSUPPORTED}"]`).waitFor({ timeout: 25_000 });
   await expect(page.locator("#filter-toggle-unsupported")).not.toBeChecked();
@@ -273,13 +267,11 @@ test("a partly-read file surfaces honestly as Unsupported with parse error on 2D
         tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 }, appearance: { palette } }
       })
     });
-    await page.goto(`/?s=${compressSnapshot({
-      ...DEFAULT_SNAPSHOT,
-      view: "map",
-      perspective: "2d",
-      selectedNodeId: PARTLY_READ,
-      pinSet: { entries: [{ nodeId: PARTLY_READ, symbol: "*" }] },
-      inspection: { kind: "file", nodeId: PARTLY_READ }
+    await page.goto(`/?s=${linkCode({
+      start: "cards",
+      subject: PARTLY_READ,
+      held: [PARTLY_READ],
+      read: PARTLY_READ
     })}`);
     const cardSelector = `#map-container .node-card[data-id="${PARTLY_READ}"]`;
     const card = page.locator(cardSelector);

@@ -3,6 +3,15 @@
  * stored form), and read from the scans a board names, one `.fpk` scan per
  * folder, merged into the estate's graph. Zero Markdown mirror fallback.
  *
+ * A folder's scan is read only from inside that folder, and a board's folder
+ * only from inside the workspace ({@link realPathWithin}, since 2026-12-16).
+ * Until then both were read through any link: a board's `From` that was a link
+ * to another project put that project's scan into a published site, and a
+ * workspace whose output folder was such a link published the other project's
+ * scan as its own (measured on invented folders that day). A scan named
+ * outright ({@link readStoredFormGraph}) is the person's own word and is read
+ * wherever it lies.
+ *
  * @module
  */
 
@@ -12,7 +21,7 @@ import path from "node:path";
 import { graphOf, readScan } from "@live-documentation/stored-form";
 
 import { storedFormPath, type LiveDocumentationConfig } from "../config/liveDocumentationConfig";
-import { registerNodeDiskFallback } from "../tooling/nodeHost";
+import { realPathWithin, registerNodeDiskFallback } from "../tooling/nodeHost";
 import { throwIfMachineFailure } from "../tooling/sourceText";
 import type { Board } from "./board";
 import { folderOf } from "./boardGraph";
@@ -48,15 +57,38 @@ export async function readStoredFormGraph(absoluteFpkPath: string): Promise<Live
   return graphOf(read.value);
 }
 
+export { realPathWithin };
+
+/** How a folder's own scan stands: there, not there, or reached through a link that leads out of the folder. */
+async function scanOf(folder: string, config: Pick<LiveDocumentationConfig, "root">): Promise<"stands" | "absent" | "outside"> {
+  const scanPath = storedFormPath(folder, config);
+  try {
+    if ((await realPathWithin(folder, scanPath)) === undefined) return "outside";
+    return (await fs.stat(scanPath)).isFile() ? "stands" : "absent";
+  } catch (error) {
+    // A probe that fails for a cause of the machine's is not a folder without a scan (since 2026-11-20).
+    throwIfMachineFailure(error);
+    return "absent";
+  }
+}
+
 /**
  * Reads the workspace's stored-form scan at `<root>/scan.fpk` and derives its
  * graph.
+ *
+ * Throws for a scan that is reached through a link out of the workspace: that
+ * is another folder's scan, and reading it here would show or publish it as
+ * this one's.
  */
 export async function readLiveDocGraph(args: {
   workspaceRoot: string;
   config: Pick<LiveDocumentationConfig, "root">;
 }): Promise<LiveDocGraph> {
-  const scanPath = storedFormPath(path.resolve(args.workspaceRoot), args.config);
+  const workspaceRoot = path.resolve(args.workspaceRoot);
+  const scanPath = storedFormPath(workspaceRoot, args.config);
+  if ((await scanOf(workspaceRoot, args.config)) === "outside") {
+    throw new Error(`The scan at ${scanPath} is reached through a link that leads out of ${workspaceRoot}, so it is another folder's scan and is not read as this one's. Scan this folder again, or name that scan outright with --from-stored-form.`);
+  }
   return readStoredFormGraph(scanPath);
 }
 
@@ -65,7 +97,12 @@ export interface EstateReading {
   graph: LiveDocGraph;
   /** The folders read as scans, from the workspace root with forward slashes; the empty string is the root itself. */
   scans: string[];
-  /** A scan that lies inside another, which is not read: the outer scan carries its files. */
+  /** How many files each of {@link scans} holds, in their order. */
+  files: number[];
+  /**
+   * What was not read, each in words: a scan that lies inside another (the outer scan carries its files), and a
+   * folder or a scan reached through a link that leads out of the workspace.
+   */
   issues: string[];
 }
 
@@ -87,15 +124,31 @@ export async function readEstateGraph(args: {
   boardPath: string;
 }): Promise<EstateReading> {
   const workspaceRoot = path.resolve(args.workspaceRoot);
-  // A probe that fails for a cause of the machine's is not a folder without a scan: the read stops with it rather than
-  // leave a scan out of the estate unsaid (since 2026-11-20).
+  const issues: string[] = [];
+  const asked = new Set<string>();
+  // Whether a folder of the workspace holds a scan to read. One that does not is passed over in silence, as a thing
+  // without code is; one that cannot be read from inside the workspace is said.
   const hasScan = async (folder: string): Promise<boolean> => {
+    if (asked.has(folder)) return false;
+    asked.add(folder);
+    const absolute = path.join(workspaceRoot, folder);
+    const named = folder || "the workspace root";
     try {
-      return (await fs.stat(storedFormPath(path.join(workspaceRoot, folder), args.config))).isFile();
+      if ((await realPathWithin(workspaceRoot, absolute)) === undefined) {
+        issues.push(`the folder ${named} is a link that leads out of the workspace and is not read`);
+        return false;
+      }
     } catch (error) {
+      // A probe that fails for a cause of the machine's is not a folder without a scan: the read stops with it rather
+      // than leave a scan out of the estate unsaid (since 2026-11-20).
       throwIfMachineFailure(error);
       return false;
     }
+    const scan = await scanOf(absolute, args.config);
+    if (scan === "outside") {
+      issues.push(`the scan of ${named} is reached through a link that leads out of that folder and is not read`);
+    }
+    return scan === "stands";
   };
   const candidates = new Set<string>();
   if (await hasScan("")) {
@@ -109,7 +162,6 @@ export async function readEstateGraph(args: {
   }
   const sorted = [...candidates].sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0));
   const scans: string[] = [];
-  const issues: string[] = [];
   for (const folder of sorted) {
     const outer = scans.find((candidate) => contains(candidate, folder));
     if (outer !== undefined) {
@@ -125,6 +177,7 @@ export async function readEstateGraph(args: {
         files: graphFilesByPath()
       },
       scans,
+      files: [],
       issues
     };
   }
@@ -135,5 +188,5 @@ export async function readEstateGraph(args: {
       graph: await readLiveDocGraph({ workspaceRoot: path.join(workspaceRoot, folder), config: args.config })
     });
   }
-  return { graph: deriveEstateGraph(read, args.config), scans, issues };
+  return { graph: deriveEstateGraph(read, args.config), scans, files: read.map((scan) => Object.keys(scan.graph.files).length), issues };
 }

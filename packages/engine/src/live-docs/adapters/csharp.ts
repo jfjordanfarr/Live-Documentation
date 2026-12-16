@@ -81,6 +81,7 @@ import type { FactCodec } from "../../tooling/extractionCache";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, throwIfMachineFailure } from "../../tooling/sourceText";
 import { requireDiskFallback } from "../../tooling/workspaceFiles";
+import { reducedParameterList, UNSPELLED_TYPE } from "../address";
 import type {
   DependencyEntry,
   PublicSymbolEntry,
@@ -158,6 +159,12 @@ interface Scope {
   partial:        boolean;
   /** Type parameter names in scope from enclosing generic types and methods, which shadow workspace types of the same name. */
   typeParameters?: string[];
+  /**
+   * The enclosing types as a row's address spells what holds it, outermost first and without the namespace, each with
+   * its own type parameters: `Outer<T>.Inner`. `Result` and `Result<T>` are two types of one name, and may stand in
+   * one file with the same members.
+   */
+  holder?: string;
 }
 
 interface DeclaredMember {
@@ -175,6 +182,8 @@ interface DeclaredMember {
   parameterTypes?: string[];
   /** A generic method's type parameters' names, in order. */
   typeParameters?: string[];
+  /** A method's or constructor's parameter list reduced to type names and their shape ({@link reducedParameters}), which tells one overload's row from another's. */
+  reducedParameters?: string;
   /** The scope its documentation's references are resolved from: the type that declares it. */
   docScope:        Scope;
 }
@@ -1767,6 +1776,56 @@ function typeParameterNames(node: SyntaxNode): string[] {
   return list?.namedChildren.filter((child) => child.type === "type_parameter").map((child) => (child.childForFieldName("name") ?? child.namedChildren.find((part) => part.type === "identifier") ?? child).text) ?? [];
 }
 
+/**
+ * A type as a row's address may hold it: names and shape, never the text as written. A qualified name is its last
+ * segment, so that no namespace, and with it no folder's name, is kept (`Acme.Billing.Invoice` is `Invoice`); a tuple
+ * is its elements' types without their names; a function pointer and anything this does not spell is one fixed mark.
+ */
+function reducedType(node: SyntaxNode | null): string {
+  switch (node?.type) {
+    case "identifier":
+    case "predefined_type":
+      return node.text;
+    case "generic_name": {
+      const name = node.namedChildren.find((child) => child.type === "identifier")?.text ?? UNSPELLED_TYPE;
+      const list = node.namedChildren.find((child) => child.type === "type_argument_list");
+      return `${name}<${(list?.namedChildren ?? []).map((argument) => reducedType(argument)).join(",")}>`;
+    }
+    case "qualified_name":
+    case "alias_qualified_name":
+      return reducedType(node.childForFieldName("name"));
+    case "nullable_type":
+      return `${reducedType(node.childForFieldName("type"))}?`;
+    case "array_type": {
+      const rank = node.childForFieldName("rank")?.text ?? "[]";
+      return `${reducedType(node.childForFieldName("type"))}[${",".repeat(rank.split(",").length - 1)}]`;
+    }
+    case "pointer_type":
+      return `${reducedType(node.childForFieldName("type"))}*`;
+    case "ref_type":
+    case "scoped_type":
+      return reducedType(node.childForFieldName("type") ?? node.namedChildren[0] ?? null);
+    case "tuple_type":
+      return `(${node.namedChildren.map((element) => reducedType(element.childForFieldName("type") ?? element.namedChildren[0] ?? null)).join(",")})`;
+    default:
+      return UNSPELLED_TYPE;
+  }
+}
+
+/** The modifiers that make two overloads two: `M(int)` and `M(ref int)` are told apart, `params` and `this` tell nothing apart. */
+const OVERLOAD_MODIFIERS: ReadonlySet<string> = new Set(["ref", "out", "in"]);
+
+/**
+ * A method's or constructor's parameter list for its row's address: its type parameters' names, then each parameter's
+ * reduced type with the modifier that is part of its overload. No parameter's name, default or attribute is read.
+ */
+function reducedParameters(parameterList: SyntaxNode, typeParameters: readonly string[]): string | undefined {
+  return reducedParameterList(writtenParameters(parameterList).map((parameter) => {
+    const modifier = parameter.modifiers.find((word) => OVERLOAD_MODIFIERS.has(word));
+    return `${modifier ? `${modifier} ` : ""}${reducedType(parameter.type)}`;
+  }), typeParameters);
+}
+
 /** A parameter list's parameters as {@link parameterShape} compares them: `ref Calc`, `params Calc[]`. */
 function declaredParameters(parameterList: SyntaxNode): string[] {
   return writtenParameters(parameterList).map((parameter) => [...parameter.modifiers, parameter.type?.text.replace(/\s+/gu, "") ?? ""].join(" "));
@@ -1998,11 +2057,13 @@ class FileExtractor {
       docScope:       scope
     };
     const typeParams = [...(scope.typeParameters ?? []), ...declared.typeParameters];
+    const spelled = `${declared.name}${declared.typeParameters.length > 0 ? `<${declared.typeParameters.join(",")}>` : ""}`;
     const inner: Scope = {
       ...scope,
       enclosingTypes: [qualifiedName, ...scope.enclosingTypes],
       partial: declared.partial,
-      ...(typeParams.length > 0 ? { typeParameters: typeParams } : {})
+      ...(typeParams.length > 0 ? { typeParameters: typeParams } : {}),
+      holder: scope.holder ? `${scope.holder}.${spelled}` : spelled
     };
     declared.docScope = inner;
     this.recordOwnConstants(node, qualifiedName, declared.partial);
@@ -2157,6 +2218,7 @@ class FileExtractor {
         ...(getter ? { staticGetter: getter } : {}),
         ...(parameterTypes ? { parameterTypes } : {}),
         ...(typeParameters.length > 0 ? { typeParameters } : {}),
+        ...(parameterList ? { reducedParameters: reducedParameters(parameterList, typeParameters) } : {}),
         docScope:       scope
       };
       owner.members.push(member);
@@ -3936,13 +3998,19 @@ function toSymbols(
   for (const type of facts.types) {
     // A type's base list and constraints are read where the type stands, outside it.
     const outside: Scope = { ...type.docScope, enclosingTypes: type.docScope.enclosingTypes.slice(1) };
+    // What holds a row is types only: the type with the types it is nested in, its namespace left off, so that a
+    // member is `Order.OrderId` however deep its file's namespace runs. A type at a namespace's own level is held by
+    // nothing. Each type is spelled with its type parameters, so a member of `Result<T>` is not taken for one of `Result`.
+    const chain = type.docScope.holder ?? type.name;
     const typeEntry: PublicSymbolEntry = {
       name:           type.name,
       kind:           type.kind,
       qualifiedName:  type.qualifiedName !== type.name ? type.qualifiedName : undefined,
       location:       { line: type.line, character: type.character },
       documentation:  resolve(type.documentation, type.docScope),
-      typeReferences: bind(type.typeReferences.length > 0 ? type.typeReferences : undefined, outside)
+      typeReferences: bind(type.typeReferences.length > 0 ? type.typeReferences : undefined, outside),
+      owner:          chain.includes(".") ? chain.slice(0, chain.lastIndexOf(".")) : "",
+      reducedParameters: reducedParameterList(undefined, type.typeParameters)
     };
     entries.push(typeEntry);
     if (type.kind === "class") {
@@ -3966,7 +4034,9 @@ function toSymbols(
         kind:           member.kind,
         location:       { line: member.line, character: member.character },
         documentation:  resolve(member.documentation, member.docScope),
-        typeReferences: bind(member.typeReferences, member.docScope)
+        typeReferences: bind(member.typeReferences, member.docScope),
+        owner:          chain,
+        reducedParameters: member.reducedParameters
       };
       entries.push(memberEntry);
       if (member.kind === "method") {

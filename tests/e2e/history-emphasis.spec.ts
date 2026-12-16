@@ -1,12 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import type { InstancedMesh, MeshLambertMaterial, Scene } from "three";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { SpatialDrawEntry } from "../../packages/explorer/src/client/views/forceGraphBatches";
 import { DRAWN_FILES } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { veilShape } from "../integration/live-docs/scripted-repository";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { commitsOf } from "./history-fixture";
+import { type LinkAsk, linkCode } from "./link-state";
 
 /**
  * While a moment of the history is shown, the files the step changed stand out in the 3D picture (the owner's ask of
@@ -33,9 +33,13 @@ async function lastCommit(page: Page): Promise<string> {
 }
 
 /** The sample in 3D at a step, or today with no commit. */
-const entry = (commit: string | null): string => `/samples/history/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-  openDirectories: new Set([""]), commit, layout: { forceGraph: { updateEnergy: 0 } }
+const entry = (commit: string | null): string => `/samples/history/?s=${linkCode({
+  start: "room",
+  room: "flow",
+  display: { assets: false, docs: false },
+  held: ["."],
+  when: commit,
+  settings: { forceGraph: { updateEnergy: 0 } }
 })}`;
 
 async function settled(page: Page): Promise<void> {
@@ -283,9 +287,13 @@ for (const mode of ["dim", "both"] as const) {
     const main = "src/app/main.ts", util = "src/engine/util.ts";
     // Open the scan root alongside the util.ts pin so every file in the sample stands as its own sphere: pinned util.ts,
     // changed main.ts, and the unchanged siblings the step left to dim.
-    const pinned = (commit: string): string => `/samples/history/?s=${compressSnapshot({
-      ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-      openDirectories: new Set([""]), pinSet: { entries: [{ nodeId: util, symbol: "*" }] }, commit, layout: { forceGraph: { updateEnergy: 0 } }
+    const pinned = (commit: string): string => `/samples/history/?s=${linkCode({
+      start: "room",
+      room: "flow",
+      display: { assets: false, docs: false },
+      held: [util, "."],
+      when: commit,
+      settings: { forceGraph: { updateEnergy: 0 } }
     })}`;
     const drawn = async (target: Page): Promise<void> => {
       await expect.poll(async () => {
@@ -333,10 +341,13 @@ for (const mode of ["dim", "both"] as const) {
  * and the deleted file, which has no dot, lights the innermost thing drawn for its directory, `lib`'s own skin. In the
  * Connections layout the sample is one island wrapped about its seed, main.ts. Read from the uploaded unit and skin buffers.
  */
-const wrapped = (commit: string | null, spatialLayout: "structure" | "flow" = "structure"): string => `/samples/history/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout, filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-  commit, layout: { forceGraph: { updateEnergy: 0 } }
-} as Parameters<typeof compressSnapshot>[0])}`;
+const wrapped = (commit: string | null, spatialLayout: "structure" | "flow" = "structure"): string => `/samples/history/?s=${linkCode({
+  start: "room",
+  room: spatialLayout,
+  display: { assets: false, docs: false },
+  when: commit,
+  settings: { forceGraph: { updateEnergy: 0 } }
+} as LinkAsk)}`;
 
 interface DrawnUnit { seed: string; id: string; color: [number, number, number]; alpha: number; lit: number; veiled: boolean; marble: boolean }
 interface DrawnSkin { seed: string; lit: number; alpha: number }
@@ -547,9 +558,12 @@ test.describe("inside the wrappers", () => {
  * a premise that no longer held, the product lighting nothing wrongly. `VEILS` names what the sample veils today.
  */
 const VEILS = veilShape(DRAWN_FILES);
-const veiling = (commit: string): string => `/samples/history-veil/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", commit, layout: { forceGraph: { updateEnergy: 0 } }
-} as Parameters<typeof compressSnapshot>[0])}`;
+const veiling = (commit: string): string => `/samples/history-veil/?s=${linkCode({
+  start: "room",
+  room: "structure",
+  when: commit,
+  settings: { forceGraph: { updateEnergy: 0 } }
+} as LinkAsk)}`;
 
 /** The bundle served holds the sample as today's budget shapes it: a bundle built for another budget is said at once. */
 async function sampleFitsBudget(page: Page): Promise<void> {

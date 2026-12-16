@@ -170,6 +170,96 @@ describe.skipIf(!posix)("1. a scan starts no program the scanned folder names", 
   });
 });
 
+describe.skipIf(!posix)("1b. the history command starts no program the repository names", () => {
+  it("run whole, twice, over a repository with every way found planted in it and in a repository nested in it", () => {
+    const made = folder();
+    const marker = path.join(made, "marker.txt");
+    const program = path.join(made, "planted.sh");
+    // As a filter the program must pass its input through; as a monitor, a hook or a viewer its output is ignored.
+    fs.writeFileSync(program, `#!/bin/sh\necho "$0 $*" >> "${marker}"\ncat 2>/dev/null\nexit 0\n`);
+    fs.chmodSync(program, 0o755);
+    const root = path.join(made, "repo");
+    const nested = path.join(root, "vendor", "nested");
+    const setup = { ...process.env, GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Ada", GIT_AUTHOR_EMAIL: "ada@example.invalid", GIT_COMMITTER_NAME: "Ada", GIT_COMMITTER_EMAIL: "ada@example.invalid" };
+    const git = (cwd: string, ...args: string[]): void => {
+      execFileSync("git", args, { cwd, env: setup, stdio: "ignore" });
+    };
+    for (const repository of [nested, root]) {
+      write(repository, { "a.ts": "export const a = 1;\n", ".gitattributes": "*.ts filter=planted diff=planted\n" });
+      git(repository, "init", "-q", ".");
+      if (repository === root) {
+        // The nested repository recorded as a submodule that the folder asks git to examine.
+        write(root, { ".gitmodules": `[submodule "nested"]\n\tpath = vendor/nested\n\turl = ./vendor/nested\n\tignore = none\n` });
+        // The scan leaves the nested repository's files out, as the commits do, which record it by its id alone: with
+        // them in the scan the check at the head finds them missing from the history and stops the run, as it did
+        // before any of this (reported on 2026-12-16; it is no part of what is held here).
+        write(root, { ".live-documentation.config.json": `${JSON.stringify({ exclude: ["vendor/**"] })}\n` });
+      }
+      git(repository, "add", "-A");
+      git(repository, "commit", "-q", "-m", "one");
+      write(repository, { "b.ts": "import { a } from \"./a\";\n\nexport const b = a;\n" });
+      git(repository, "add", "-A");
+      git(repository, "commit", "-q", "-m", "two");
+    }
+    // Planted once both are committed: with them in place plain git cannot so much as add a file to the outer one.
+    for (const repository of [nested, root]) {
+      // Every setting by which a repository names a program for git to start, each pointed at the planted one.
+      for (const setting of [
+        "core.fsmonitor", "filter.planted.clean", "filter.planted.smudge", "filter.planted.process", "diff.planted.textconv", "diff.planted.command",
+        "diff.external", "core.pager", "core.editor", "core.sshCommand", "core.askPass", "core.alternateRefsCommand", "credential.helper",
+        "gpg.program", "gpg.ssh.program", "uploadpack.packObjectsHook", "merge.planted.driver", "sequence.editor"
+      ]) {
+        git(repository, "config", setting, program);
+      }
+      git(repository, "config", "filter.planted.required", "true");
+      git(repository, "config", "log.showSignature", "true");
+      fs.mkdirSync(path.join(repository, ".git", "hooks"), { recursive: true });
+      for (const hook of ["post-index-change", "post-checkout", "pre-commit", "post-commit", "post-merge", "reference-transaction", "pre-auto-gc", "fsmonitor-watchman"]) {
+        fs.writeFileSync(path.join(repository, ".git", "hooks", hook), `#!/bin/sh\nexec "${program}" ${hook} < /dev/null\n`);
+        fs.chmodSync(path.join(repository, ".git", "hooks", hook), 0o755);
+      }
+    }
+    const run = (script: string, args: string[]): { status: number; output: string } => {
+      const result = spawnSync(process.execPath, [TSX_CLI, "--tsconfig", TSCONFIG, path.join(REPOSITORY, "scripts", "live-documentation", script), ...args], { cwd: scratch, encoding: "utf8" });
+      if (result.error) throw result.error;
+      return { status: result.status ?? 1, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+    };
+
+    // A scan, and a history of a tree that stands as committed: the check of that reads every file, and git none.
+    expect(generate(["--workspace", root]).status).toBe(0);
+    const first = run("history.ts", ["--workspace", root, "--jobs", "1"]);
+    expect(first.status, first.output).toBe(0);
+    expect(first.output).toContain("2 changes from");
+    expect(first.output).not.toContain("the check at the head was skipped");
+    expect(fs.existsSync(marker), fs.existsSync(marker) ? fs.readFileSync(marker, "utf8") : "").toBe(false);
+
+    // The same with filtered files that differ from the commit: git is never asked to run the filter, so the
+    // check at the head still runs and reports the filtered file as not compared (with why).
+    for (const repository of [nested, root]) {
+      fs.writeFileSync(path.join(repository, "a.ts"), "export const a = 2;\n");
+      const later = new Date(Date.now() + 10_000);
+      fs.utimesSync(path.join(repository, "a.ts"), later, later);
+    }
+    const second = run("history.ts", ["--workspace", root, "--jobs", "1"]);
+    expect(second.status, second.output).toBe(0);
+    expect(second.output).toContain("not compared, since git stores them in another form than their bytes: a.ts (git stores it through the filter planted)");
+    expect(generate(["--workspace", root, "--dry-run", "--changed"]).status).toBe(0);
+    expect(fs.existsSync(marker), fs.existsSync(marker) ? fs.readFileSync(marker, "utf8") : "").toBe(false);
+
+    // An unfiltered uncommitted change still skips the automatic head check honestly, starting nothing.
+    fs.writeFileSync(path.join(root, "untracked.txt"), "dirty\n");
+    const third = run("history.ts", ["--workspace", root, "--jobs", "1"]);
+    expect(third.status, third.output).toBe(0);
+    expect(third.output).toContain("the check at the head was skipped");
+    expect(third.output).toContain("has uncommitted changes");
+    expect(fs.existsSync(marker), fs.existsSync(marker) ? fs.readFileSync(marker, "utf8") : "").toBe(false);
+
+    // Plain git, asked whether the folder stands as committed, starts the program.
+    spawnSync("git", ["-C", root, "status", "--porcelain=v1"], { env: setup, stdio: "ignore" });
+    expect(fs.existsSync(marker)).toBe(true);
+  }, 600_000);
+});
+
 describe("2. a site carries no document the scan left out", () => {
   const linkedFrom = (target: string): string => `/**\n * Entry. See [the notes](${target}) for the plan.\n *\n * @module\n */\n\nimport { b } from "./b";\n\nexport const a = b;\n`;
 

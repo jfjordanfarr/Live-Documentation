@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { GroupWrappers } from "../../packages/explorer/src/client/types";
 import { directoryNodeId, spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
@@ -9,6 +8,7 @@ import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLa
 import { spatialScope } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { allocatePictureUnits, bodyShape, DRAWN_FILES, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { linkCode, linkOf } from "./link-state";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -23,7 +23,7 @@ import { loadGraph } from "./still-picture";
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const ESTATE = "/samples/estate/";
-const entry = (base = "/"): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "structure", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true } })}`;
+const entry = (base = "/"): string => `${base}?s=${linkCode({ start: "room", room: "structure", display: { assets: false, docs: false } })}`;
 
 /** Choose the wrappers and the hops before the page starts, as saved Tuning choices, keeping the suite's still Local Map search and its arrival at reading size (still-picture.ts, AT_READING_SIZE, written out here because the page runs this). */
 async function choose(page: Page, look: GroupWrappers, hops: number): Promise<void> {
@@ -155,7 +155,7 @@ test("a click on a bubble opens its directory: its hub stands with its files and
   await page.locator(`.force-graph-label[data-node-id="${id}"]`).evaluate(element => (element as HTMLElement).click());
   await page.clock.runFor(20);
   // The opened set is the shared one, the address's, and nothing was pinned.
-  expect([...decompressSnapshot(new URL(page.url()).searchParams.get("s")!).openDirectories]).toEqual(["Portal"]);
+  expect([...linkOf(page).openFolders]).toEqual(["Portal/"]);
   await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
   const popped = await drawn(page);
   expect(popped.bubbles[id], "the hub stands open, a hub again").toBeUndefined();

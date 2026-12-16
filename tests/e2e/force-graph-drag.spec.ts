@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { linkCode } from "./link-state";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -26,7 +26,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 const PIN = "packages/engine/src/live-docs/graph.ts";
 // Keep Group Wrappers Off so PIN's 1-hop neighbours stand as spheres and unreached group seeds surround the component.
-const entry = `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", layout: { forceGraph: { groupWrappers: "off" } }, pinSet: { entries: [{ nodeId: PIN, symbol: "*" }] } })}`;
+const entry = `/?s=${linkCode({ start: "room", room: "flow", settings: { forceGraph: { groupWrappers: "off" } }, held: [PIN] })}`;
 const map = (page: Page) => page.locator("#graph-svg");
 /**
  * The share of its own way a tied file has come, at the median, when the hand arrives. Measured on 2026-11-22 with an

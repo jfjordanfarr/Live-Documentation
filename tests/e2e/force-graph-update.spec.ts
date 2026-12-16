@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning } from "../../packages/explorer/src/client/persistence/local-storage";
 import { FILTER_RETURN_STEPS, QUIET_TICKS } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { cameToRest, caseClock, engineActivity, markedRenderedLinks, markRenderedLinks, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { linkCode } from "./link-state";
 
 /**
  * The one update path of a membership change in the 3D Local Map, eased at the update energy (ticket C2 of the
@@ -21,13 +21,12 @@ type Rendered = Awaited<ReturnType<typeof renderedNodes>>;
 type Point = { x: number; y: number; z: number };
 
 /** The whole repository, the root opened, so that the change moves many spheres (discovery shows a part otherwise, 2026-10-31). */
-const entry = (updateEnergy: number, showTests: boolean): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  perspective: "3d",
-  spatialLayout: "flow",
-  filters: { showCode: true, showTests, showAssets: false, showDocs: false, showUnsupported: true },
-  openDirectories: new Set([""]),
-  layout: { forceGraph: { updateEnergy } }
+const entry = (updateEnergy: number, showTests: boolean): string => `/?s=${linkCode({
+  start: "room",
+  room: "flow",
+  display: { tests: showTests, assets: false, docs: false },
+  held: ["."],
+  settings: { forceGraph: { updateEnergy } }
 })}`;
 
 const gap = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -245,16 +244,13 @@ test("a Display switch at full energy comes to rest and stays still, switching b
 });
 
 /** The owner's picture of 2026-12-02: `types.ts` pinned in 3D Flow with its client shells popped, Show Tests as given. */
-const ownersPicture = (showTests: boolean): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: "packages/explorer/src/shared/types.ts",
-  filters: { showCode: true, showTests, showAssets: false, showDocs: false, showUnsupported: true },
-  pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] },
-  poppedDirectories: new Set([
-    "packages/explorer", "packages/explorer/src", "packages/explorer/src/client",
-    "packages/explorer/src/client/views", "packages/explorer/src/client/history",
-    "packages/explorer/src/client/panels", "packages/explorer/src/client/search",
-    "tests/e2e"
-  ])
+const ownersPicture = (showTests: boolean): string => `/?s=${linkCode({
+  start: "room",
+  room: "flow",
+  subject: "packages/explorer/src/shared/types.ts",
+  display: { tests: showTests, assets: false, docs: false },
+  held: ["packages/explorer/src/shared/types.ts"],
+  popped: ["packages/explorer/", "packages/explorer/src/", "packages/explorer/src/client/", "packages/explorer/src/client/views/", "packages/explorer/src/client/history/", "packages/explorer/src/client/panels/", "packages/explorer/src/client/search/", "tests/e2e/"]
 })}`;
 
 type Screen = Record<string, [number, number]>;
@@ -394,10 +390,12 @@ for (const shown of [true, false]) {
 }
 
 /** A file of the estate sample pinned in 3D Flow, the tests shown. */
-const estatePinned = (file: string): string => `/samples/estate/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: file,
-  filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-  pinSet: { entries: [{ nodeId: file, symbol: "*" }] }
+const estatePinned = (file: string): string => `/samples/estate/?s=${linkCode({
+  start: "room",
+  room: "flow",
+  subject: file,
+  display: { assets: false, docs: false },
+  held: [file]
 })}`;
 
 /** Every sphere drawn, and those no wire drawn at rest touches. */

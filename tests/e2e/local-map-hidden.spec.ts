@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { engineActivity, observeGraph, renderedNodes } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { linkOf } from "./link-state";
 import { AT_READING_SIZE, localMapSettled, localRetainUrl } from "./still-picture";
 
 /**
@@ -150,7 +150,7 @@ test("pinning from the reader in Knowledge Sources keeps hidden 3D paused and ap
   await expect(page.locator("#detail-panel.visible")).toContainText(subject);
   await show(page, "sources");
   await expect(page.locator("#view-sources")).toHaveClass(/active/);
-  expect(currentSnapshot(page)).toMatchObject({ view: "sources", perspective: "3d", pinSet: { entries: [] } });
+  expect(linkOf(page)).toMatchObject({ place: "sources", picture: "room", pins: [] });
 
   // Let a frame already queued when the view changed finish, then establish a paused baseline.
   await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); });
@@ -160,8 +160,8 @@ test("pinning from the reader in Knowledge Sources keeps hidden 3D paused and ap
   expect((await engineActivity(page)).frames, "the hidden renderer is already paused").toBe(paused.frames);
 
   await page.locator("#detail-panel").getByRole("button", { name: "Pin file", exact: true }).click();
-  const pins = { entries: [{ nodeId: subject, symbol: "*" }] };
-  expect(currentSnapshot(page)).toMatchObject({ view: "sources", perspective: "3d", selectedNodeId: subject, pinSet: pins });
+  const pins = [subject];
+  expect(linkOf(page)).toMatchObject({ place: "sources", picture: "room", subject, pins });
   await page.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); });
   const afterPin = await engineActivity(page);
   await page.waitForTimeout(400);
@@ -171,7 +171,7 @@ test("pinning from the reader in Knowledge Sources keeps hidden 3D paused and ap
   await show(page, "map");
   await expect(page.locator("#view-graph")).toHaveClass(/active/);
   await expect.poll(async () => (await engineActivity(page)).frames).toBeGreaterThan(afterPin.frames);
-  expect(currentSnapshot(page)).toMatchObject({ view: "map", perspective: "3d", selectedNodeId: subject, pinSet: pins });
+  expect(linkOf(page)).toMatchObject({ place: "map", picture: "room", subject, pins });
   await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
   await expect.poll(async () => (await renderedNodes(page)).find(node => node.id === subject)?.opacity ?? 0).toBeGreaterThan(.7);
   // The pinned subject's picture is its own two hops; the frontier's spheres are present and dimmed (.3), the rest full (2026-10-31).

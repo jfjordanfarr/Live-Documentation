@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { linkCode } from "./link-state";
 
 /**
  * What a doc says its file's reader left unlinked, and why (2026-12-04): each reason in the run's own words with the
@@ -25,7 +25,7 @@ test("the reader folds each reason its doc gives beneath the file's lines, with 
   const files = await filesOf(page);
   expect(files.length, "this repository holds a file that left a name unlinked").toBeGreaterThan(0);
   const [path, groups] = files.find(([, groups]) => groups.length > 1) ?? files[0];
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: path, inspection: { kind: "file", nodeId: path } })}`);
+  await page.goto(`/?s=${linkCode({ subject: path, read: path })}`);
   const rows = page.locator("#detail-panel [data-reader-section='dependencies'] details.dep-unlinked");
   await expect(rows).toHaveCount(groups.length);
   await expect(rows.locator(".dep-unlinked-reason")).toHaveText(groups.map(group => group.reason));

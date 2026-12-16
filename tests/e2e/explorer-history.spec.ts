@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-import { currentSnapshot } from "./search-bar";
+import { linkOf } from "./link-state";
 import { localMapSettled, panIntoView } from "./still-picture";
 
 const FIXTURE_DIR = "packages/engine/src";
@@ -60,7 +60,7 @@ test.describe("Back and Forward", () => {
     await more.click();
     await page.getByRole("menuitem", { name: "Pin file", exact: true }).click();
     await expect(page.locator(".pin-tray-toggle")).toHaveText("3 pins");
-    expect(currentSnapshot(page).inspection, "an explicit pin does not create an evidence-history step").toBeNull();
+    expect(linkOf(page).read, "an explicit pin does not create an evidence-history step").toBeNull();
     await page.getByRole("button", { name: "Show pins", exact: true }).click();
     await expect(page.getByRole("button", { name: `Release ${FIXTURE_FILE}`, exact: true })).toBeVisible();
     expect(page.url(), "a pin changes the address of the place").not.toBe(folderUrl);
@@ -85,7 +85,7 @@ test.describe("Back and Forward", () => {
     const reader = page.locator("#detail-panel");
     const source = reader.getByRole("link", { name: "scanner builder" });
     await expect(source).toBeVisible();
-    expect(currentSnapshot(page).inspection).toMatchObject({ kind: "bundled-doc", path: "board.md" });
+    expect(linkOf(page).documentRead).toBe("board.md");
     await page.reload();
     await expect(source).toBeVisible();
     await source.click();
@@ -104,7 +104,7 @@ test.describe("Back and Forward", () => {
     await page.locator("#view-world .world-evidence a[data-open='live-documentation']").click();
     const readme = page.locator('#view-map .node-card[data-id="README.md"]');
     await expect(readme).toBeVisible();
-    expect(currentSnapshot(page).openDirectories.size).toBe(0);
+    expect(linkOf(page).openFolders.length).toBe(0);
 
     await page.goBack();
     await expect(page.locator("#view-world.active")).toHaveCount(1);
@@ -113,6 +113,6 @@ test.describe("Back and Forward", () => {
     await page.goForward();
     await expect(page.locator("#view-map.active")).toHaveCount(1);
     await expect(readme).toBeVisible();
-    expect(currentSnapshot(page).openDirectories.size).toBe(0);
+    expect(linkOf(page).openFolders.length).toBe(0);
   });
 });

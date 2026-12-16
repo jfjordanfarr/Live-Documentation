@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { inDialog, type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
 const card = (page: Page, id: string) => page.locator(`.node-card[data-id="${id}"]`);
-const url = (state: Partial<UrlStateSnapshot>): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", ...state })}`;
-const state = (page: Page) => decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
+const url = (state: LinkAsk): string => `/?s=${linkCode({ start: "cards", ...state })}`;
+const state = (page: Page) => linkOf(page);
 
 const geometry = (page: Page) => page.locator(".node-card").evaluateAll(elements => elements.map(element => {
   const rect = element.getBoundingClientRect();
@@ -26,7 +26,7 @@ test.use({ viewport: { width: 1440, height: 960 } });
 
 test("full reading keeps map and pins, traps keyboard focus, and restores the opener on Close and Back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(url({ selectedNodeId: payment }));
+  await page.goto(url({ subject: payment }));
   const subject = card(page, payment), opener = subject.locator(".local-file-name");
   await opener.waitFor();
   await localMapStill(page);
@@ -49,7 +49,7 @@ test("full reading keeps map and pins, traps keyboard focus, and restores the op
   await opener.click();
   await page.goBack();
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
-  expect(state(page).pinSet.entries).toEqual([]);
+  expect(state(page).pins).toEqual([]);
   samePicture(before, await geometry(page));
 });
 
@@ -58,7 +58,7 @@ test("an explicit fold through More stays folded while More keeps keyboard focus
     key: PERSISTED_UI_KEY,
     value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
   });
-  await page.goto(url({ selectedNodeId: payment }));
+  await page.goto(url({ subject: payment }));
   const subject = card(page, payment), more = subject.locator(".local-file-more");
   await more.waitFor();
   await localMapStill(page);
@@ -72,7 +72,7 @@ test("an explicit fold through More stays folded while More keeps keyboard focus
   await page.keyboard.press("Enter");
   await expect(more).toBeFocused();
   await expect(subject.locator(".local-reading-purpose")).toBeHidden();
-  expect(state(page).reading).toEqual([{ nodeId: payment, open: false }]);
+  expect(state(page).described).toEqual([{ of: payment, open: false }]);
   // Reopening More now offers the inverse action.
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menu").getByRole("menuitem", { name: "Show description", exact: true })).toBeVisible();
@@ -90,7 +90,7 @@ test("bottom-dock Descriptions toggle folds and restores summaries globally, per
     key: PERSISTED_UI_KEY,
     seed: { version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } }
   });
-  await page.goto(url({ selectedNodeId: payment, pinSet: { entries: [{ nodeId: payment, symbol: "*" }] } }));
+  await page.goto(url({ subject: payment, held: [payment] }));
   const subject = card(page, payment);
   const descriptionsButton = page.getByRole("button", { name: "Descriptions", exact: true });
   await subject.waitFor();
@@ -115,7 +115,7 @@ test("bottom-dock Descriptions toggle folds and restores summaries globally, per
   expect(await describedRow.evaluate(el => (el as HTMLElement).offsetHeight)).toBe(41);
   expect(await subject.evaluate(el => (el as HTMLElement).offsetHeight)).toBeLessThan(openHeight);
   expect(state(page).descriptions).toBe(false);
-  expect(state(page).reading ?? []).toEqual([]);
+  expect(state(page).described ?? []).toEqual([]);
 
   // Saved in localStorage so opening a fresh bare link honors the saved preference.
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null")?.showDescriptions, PERSISTED_UI_KEY)).toBe(false);
@@ -128,7 +128,7 @@ test("bottom-dock Descriptions toggle folds and restores summaries globally, per
   await expect(describedRow).not.toHaveClass(/local-row-short/u);
   await expect(describedRow.locator(".local-reading-slot")).toBeVisible();
   expect(state(page).descriptions).toBe(false);
-  expect(state(page).reading).toEqual([{ nodeId: payment, symbol: "PaymentService", open: true }]);
+  expect(state(page).described).toEqual([{ of: rowAddress(payment, "PaymentService"), open: true }]);
 
   const sharedUrl = page.url();
 
@@ -162,7 +162,7 @@ test("bottom-dock Descriptions toggle folds and restores summaries globally, per
   await expect(subject.locator(".local-reading-purpose")).toBeVisible();
   await expect(describedRow).not.toHaveClass(/local-row-short/u);
   expect(state(page).descriptions).toBeUndefined();
-  expect(state(page).reading ?? []).toEqual([]);
+  expect(state(page).described ?? []).toEqual([]);
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null")?.showDescriptions, PERSISTED_UI_KEY)).toBeUndefined();
 
   // Hidden in 3D Local Map, just like Mirror.
@@ -172,14 +172,13 @@ test("bottom-dock Descriptions toggle folds and restores summaries globally, per
 
 test("restoring a full reader in 3D keeps its evidence out of the discovered neighborhood", async ({ page }) => {
   const selectedNodeId = "Portal/Services/GatewayClient.cs";
-  await page.goto(`/samples/estate${url({ perspective: "3d", selectedNodeId,
-    inspection: { kind: "file", nodeId: "PaymentService/PaymentService.cs", presentation: "reading" } })}`);
+  await page.goto(`/samples/estate${url({ start: "room", subject: selectedNodeId, read: inDialog("PaymentService/PaymentService.cs") })}`);
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
-  expect(state(page)).toMatchObject({ selectedNodeId, pinSet: { entries: [] } });
-  expect(state(page).discovery ?? null).toBeNull();
+  expect(state(page)).toMatchObject({ subject: selectedNodeId, pins: [] });
+  expect(state(page).found ?? null).toBeNull();
   await page.reload();
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
-  expect(state(page).discovery ?? null).toBeNull();
+  expect(state(page).found ?? null).toBeNull();
 });

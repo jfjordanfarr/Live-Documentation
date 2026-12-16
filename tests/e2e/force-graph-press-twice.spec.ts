@@ -1,8 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { cameToRest, observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
-import { currentSnapshot } from "./search-bar";
+import { filesHeld, type LinkAsk, linkCode, linkOf } from "./link-state";
 
 /**
  * A second press on a sphere takes back exactly what the first did (2026-11-27). The owner, on a link that selected
@@ -26,8 +25,8 @@ async function settled(page: Page, label: string): Promise<void> {
 
 /** What a press can change: the subject, the pins, the discovery and the reader, as the address carries them. */
 const asked = (page: Page) => {
-  const { selectedNodeId, pinSet, discovery, inspection } = currentSnapshot(page);
-  return { selectedNodeId, pins: pinSet.entries.map(pin => pin.nodeId), discovery: discovery ?? null, inspection: inspection ?? null };
+  const link = linkOf(page);
+  return { subject: link.subject, pins: filesHeld(link), found: link.found ?? null, read: link.read };
 };
 const drawn = async (page: Page): Promise<string[]> => (await renderedNodes(page)).map(node => node.id).sort();
 
@@ -44,20 +43,20 @@ async function press(page: Page, id: string, label: string): Promise<void> {
   await page.mouse.move(5, 5);
 }
 
-async function arrive(page: Page, state: Partial<UrlStateSnapshot>, label: string): Promise<void> {
+async function arrive(page: Page, state: LinkAsk, label: string): Promise<void> {
   await observeGraph(page);
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", ...state })}`);
+  await page.goto(`/?s=${linkCode({ start: "room", room: "flow", ...state })}`);
   await settled(page, label);
   await page.mouse.move(5, 5);
 }
 
 test("from the subject not pinned, a press pins it and a second press returns to the subject not pinned, the picture as it was", async ({ page }) => {
   test.setTimeout(120_000);
-  await arrive(page, { selectedNodeId: PALETTE }, "palette.ts selected, not pinned");
+  await arrive(page, { subject: PALETTE }, "palette.ts selected, not pinned");
   const before = { asked: asked(page), drawn: await drawn(page) };
-  expect(before.asked).toMatchObject({ selectedNodeId: PALETTE, pins: [] });
+  expect(before.asked).toMatchObject({ subject: PALETTE, pins: [] });
   await press(page, PALETTE, "after one press");
-  expect(asked(page), "one press pins the subject and keeps it the subject").toMatchObject({ selectedNodeId: PALETTE, pins: [PALETTE] });
+  expect(asked(page), "one press pins the subject and keeps it the subject").toMatchObject({ subject: PALETTE, pins: [PALETTE] });
   await press(page, PALETTE, "after a second press");
   expect(asked(page), "a second press takes back the pin and nothing else").toEqual(before.asked);
   expect(await drawn(page), "the picture is the one the link drew").toEqual(before.drawn);
@@ -67,7 +66,7 @@ test("from nothing asked about, a press on a seed pins it and a second press ret
   test.setTimeout(150_000);
   await arrive(page, {}, "the Connections start");
   const before = { asked: asked(page), drawn: await drawn(page) };
-  expect(before.asked).toMatchObject({ selectedNodeId: null, pins: [] });
+  expect(before.asked).toMatchObject({ subject: null, pins: [] });
   // A cluster's label can lie over another seed. Only a press on the canvas reaches the 3D picker.
   const seeds = (await renderedNodes(page)).filter(node => !node.id.includes(":") && node.depth > -1 && node.depth < 1).sort((a, b) => a.distance - b.distance);
   let seed: string | undefined;
@@ -77,7 +76,7 @@ test("from nothing asked about, a press on a seed pins it and a second press ret
   }
   expect(seed, "a seed of the start can be pressed at its centre").toBeDefined();
   await press(page, seed!, "a seed pressed");
-  expect(asked(page)).toMatchObject({ selectedNodeId: null, pins: [seed] });
+  expect(asked(page)).toMatchObject({ subject: null, pins: [seed] });
   await press(page, seed!, "the seed pressed again");
   expect(asked(page)).toEqual(before.asked);
   expect(await drawn(page), "the start again").toEqual(before.drawn);
@@ -85,10 +84,10 @@ test("from nothing asked about, a press on a seed pins it and a second press ret
 
 test("from the subject pinned, a press takes back the pin and keeps the subject, and a second press pins it again", async ({ page }) => {
   test.setTimeout(120_000);
-  await arrive(page, { selectedNodeId: PALETTE, pinSet: { entries: [{ nodeId: PALETTE, symbol: "*" }] } }, "palette.ts selected and pinned");
+  await arrive(page, { subject: PALETTE, held: [PALETTE] }, "palette.ts selected and pinned");
   const before = { asked: asked(page), drawn: await drawn(page) };
   await press(page, PALETTE, "after one press");
-  expect(asked(page)).toMatchObject({ selectedNodeId: PALETTE, pins: [] });
+  expect(asked(page)).toMatchObject({ subject: PALETTE, pins: [] });
   expect(await drawn(page), "still the subject: the picture stands").toEqual(before.drawn);
   await press(page, PALETTE, "after a second press");
   expect(asked(page)).toEqual(before.asked);
@@ -110,7 +109,7 @@ test("a pinned sphere's name carries the pin's glyph after its words, the subjec
   test.setTimeout(120_000);
   const TYPES = "packages/explorer/src/client/types.ts";
   // palette.ts the subject and not pinned; types.ts pinned beside it: the subject's name and a pin's name side by side.
-  await arrive(page, { selectedNodeId: PALETTE, pinSet: { entries: [{ nodeId: TYPES, symbol: "*" }] } }, "palette.ts selected, types.ts pinned");
+  await arrive(page, { subject: PALETTE, held: [TYPES] }, "palette.ts selected, types.ts pinned");
   const subject = await nameOf(page, PALETTE), pin = await nameOf(page, TYPES);
   expect(subject, "the subject is named at rest").toMatchObject({ text: "palette.ts", subject: true, glyph: false, pressed: "false" });
   expect(pin, "a pinned file is named at rest, with the pin's glyph after its words").toMatchObject({ text: "types.ts", subject: false, glyph: true, after: true, pressed: "true" });
@@ -128,8 +127,8 @@ test("a press on a file discovered through Inspect, not pinned, lets the discove
   test.setTimeout(120_000);
   // types.ts selected and pinned; palette.ts discovered, as More's Inspect leaves it once the reader is closed.
   const TYPES = "packages/explorer/src/client/types.ts";
-  await arrive(page, { selectedNodeId: TYPES, pinSet: { entries: [{ nodeId: TYPES, symbol: "*" }] }, discovery: { kind: "file", nodeId: PALETTE } }, "palette.ts discovered");
-  expect(asked(page)).toMatchObject({ selectedNodeId: TYPES, pins: [TYPES], discovery: { kind: "file", nodeId: PALETTE } });
+  await arrive(page, { subject: TYPES, held: [TYPES], found: PALETTE }, "palette.ts discovered");
+  expect(asked(page)).toMatchObject({ subject: TYPES, pins: [TYPES], found: PALETTE });
   await press(page, PALETTE, "palette.ts pressed");
-  expect(asked(page)).toMatchObject({ selectedNodeId: TYPES, pins: [TYPES], discovery: null });
+  expect(asked(page)).toMatchObject({ subject: TYPES, pins: [TYPES], found: null });
 });

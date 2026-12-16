@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { DRAWN_FILES, FAIR_MAX_BODY_BALLOONS } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph } from "./force-graph-observation";
 import { commitsOf } from "./history-fixture";
+import { type LinkAsk, linkCode } from "./link-state";
 
 /**
  * 3D outside-in fair budget & frosted-marble veiled chambers (2026-12-06): when a directory shell exceeds the picture's
@@ -56,13 +56,12 @@ test("an over-budget directory shell allocates dots outside-in fairly and render
   }, [PERSISTED_UI_KEY, PERSISTED_UI_VERSION] as const);
 
   const initial = (await commitsOf(page, "/samples/history-veil/"))[0].id;
-  const url = `/samples/history-veil/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    perspective: "3d",
-    spatialLayout: "structure",
-    commit: initial,
-    layout: { forceGraph: { updateEnergy: 0 } }
-  } as Parameters<typeof compressSnapshot>[0])}`;
+  const url = `/samples/history-veil/?s=${linkCode({
+    start: "room",
+    room: "structure",
+    when: initial,
+    settings: { forceGraph: { updateEnergy: 0 } }
+  } as LinkAsk)}`;
 
   await page.goto(url);
   await expect.poll(async () => {

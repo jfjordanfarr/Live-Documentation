@@ -1,9 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { folderAddress, linkCode, linkOf } from "./link-state";
 import { AT_READING_SIZE, LOCAL_MAP, loadGraph, localMapSettled } from "./still-picture";
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -94,20 +94,18 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   await settled2D(page);
   await expect(flowBtn).toHaveAttribute("aria-pressed", "true");
   await expect(gridBtn).toHaveAttribute("aria-pressed", "false");
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").localLayout).toBe("flow");
+  expect(linkOf(page).cards).toBe("flow");
 
   await gridBtn.click();
   await settled2D(page);
   await expect(gridBtn).toHaveAttribute("aria-pressed", "true");
   await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
-  expect(decompressSnapshot(new URL(page.url()).searchParams.get("s") ?? "").localLayout).toBe("structure");
+  expect(linkOf(page).cards).toBe("structure");
 
   // 2. Estate root in default 2D Structure: opening Portal stays calm (0 wires, 0 outside column shifts) and marks Flow with exact count (1).
-  await page.goto(`/samples/estate/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    openDirectories: new Set([""])
+  await page.goto(`/samples/estate/?s=${linkCode({
+    start: "cards",
+    held: ["."]
   })}`);
   await settled2D(page);
   await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
@@ -138,11 +136,9 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   await expect(flowBtn).not.toHaveClass(/has-unshown-connections/);
 
   // 3. Connected folder (`scripts`) in 2D Structure shows the neutral indicator on Show connections with exact pair count and switches cleanly to Flow on press.
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    openDirectories: new Set(["scripts"])
+  await page.goto(`/?s=${linkCode({
+    start: "cards",
+    held: ["scripts/"]
   })}`);
   await settled2D(page);
   await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
@@ -172,12 +168,10 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
 test("2D Structure card hover highlights connected partner cards, draws clean on-demand gutter wires, and fades unrelated cards", async ({ page }) => {
   test.setTimeout(60_000);
   await seed2D(page, {});
-  await page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    openDirectories: new Set(["packages/explorer/src/client"]),
-    layout: { localMap: { directoryLayout: "structure" } }
+  await page.goto(`/?s=${linkCode({
+    start: "cards",
+    held: ["packages/explorer/src/client/"],
+    settings: { localMap: { directoryLayout: "structure" } }
   })}`);
   await settled2D(page);
   await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
@@ -242,13 +236,11 @@ test("2D Flow keeps ancestor loose blocks in place on opening client with zero d
   const inClient = (id: string): boolean => id === client || id.startsWith(`${client}/`);
   const directoryOf = (id: string): string => id.slice(0, Math.max(0, id.lastIndexOf("/")));
 
-  const open = (directories: string[]) => page.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    openDirectories: new Set(directories),
-    localLayout: "flow",
-    layout: { localMap: { directoryLayout: "flow" } }
+  const open = (directories: string[]) => page.goto(`/?s=${linkCode({
+    start: "cards",
+    held: directories.map(folderAddress),
+    cards: "flow",
+    settings: { localMap: { directoryLayout: "flow" } }
   })}`);
   await open(ancestors);
   await settled2D(page);
@@ -376,14 +368,12 @@ test("3D Show Connections unifies Structure (quiet rest, hover/pin reveal, On re
   expect((await renderedLinks(page)).filter(link => referenceWire(link) && link.visible)).toHaveLength(0);
 
   // 4. Explicit From → To path in 3D Structure ALWAYS draws sequential path chords even with Show Connections Off.
-  await page.goto(`/samples/estate/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "3d",
-    spatialLayout: "structure",
-    selectedNodeId: "Portal/Pages/Default.aspx",
-    pinSet: { entries: [{ nodeId: "Portal/Pages/Default.aspx", symbol: "*" }] },
-    destination: { kind: "file", nodeId: "Database/SqlServer/dbo.Payment.sql" }
+  await page.goto(`/samples/estate/?s=${linkCode({
+    start: "room",
+    room: "structure",
+    subject: "Portal/Pages/Default.aspx",
+    held: ["Portal/Pages/Default.aspx"],
+    to: "Database/SqlServer/dbo.Payment.sql"
   })}`);
   await settled3D(page);
   await page.mouse.move(5, 5);

@@ -453,12 +453,17 @@ export type PathEnd = SymbolReference | { files: readonly string[]; symbol?: nev
 /** A scan, or just the file neighbours available in a historical picture. */
 export type PathGraph = LiveDocGraph | Record<OneWay, Neighbours>;
 
-/** Which parts of a named question a file path leaves unsupported, in the order asked. */
+/** Which parts of a named question a file path leaves unconfirmed, in the order asked. */
 export type Unproved = "from" | "to" | "through";
+
+/** Structured verdict of a path search: continuous row evidence, file-level connection only, or no path found. */
+export type RouteVerdict = "found-rows" | "found-files" | "no-path";
 
 /** A route in the order asked. Only rows supported by the references on this route are named. */
 export interface Route {
   match: "symbols" | "files" | "none";
+  /** Structured verdict matching `match` (`found-rows`, `found-files`, or `no-path`). */
+  verdict: RouteVerdict;
   direction: OneWay;
   steps: SymbolReference[];
   unproved: Unproved[];
@@ -722,13 +727,13 @@ export function routeBetween(
 ): Route {
   const ways: OneWay[] = direction ? [direction] : ["outbound", "inbound"];
   if (!pathsOf(from).length || !pathsOf(to).length) {
-    return { direction: ways[0], match: "none", steps: [], unproved: [] };
+    return { direction: ways[0], match: "none", verdict: "no-path", steps: [], unproved: [] };
   }
   const named = from.symbol !== undefined || to.symbol !== undefined;
   if (named && "files" in graph) {
     for (const way of ways) {
       const steps = rowPath(graph, from, to, way, maxDepth);
-      if (steps) return { direction: way, match: "symbols", steps, unproved: [] };
+      if (steps) return { direction: way, match: "symbols", verdict: "found-rows", steps, unproved: [] };
     }
   }
 
@@ -760,14 +765,14 @@ export function routeBetween(
       if (!unproved.length) unproved.push("through");
     }
     const notRead = named && "files" in graph ? notReadOn(graph, search.path) : undefined;
-    return { direction: way, match: "files", steps, unproved, search, ...(notRead ? { notRead } : {}) };
+    return { direction: way, match: "files", verdict: "found-files", steps, unproved, search, ...(notRead ? { notRead } : {}) };
   }
   // Two ends that are the same files are no walk (`endsApart`), so there is no step an unread line could be hiding.
   if (!("files" in graph) || endsApart(pathsOf(from), pathsOf(to)).narrowed === "same") {
-    return { direction: ways[0], match: "none", steps: [], unproved: [], search: missed };
+    return { direction: ways[0], match: "none", verdict: "no-path", steps: [], unproved: [], search: missed };
   }
   // A path that follows what files use starts at the using end: the start for an outbound way, the destination for
   // an inbound one. A missing line on any file that end reaches could be the missing step.
   const passable = ways.flatMap(way => usedFrom(graph, pathsOf(way === "outbound" ? from : to), maxDepth));
-  return { direction: ways[0], match: "none", steps: [], unproved: [], search: missed, notRead: notReadOn(graph, passable) };
+  return { direction: ways[0], match: "none", verdict: "no-path", steps: [], unproved: [], search: missed, notRead: notReadOn(graph, passable) };
 }

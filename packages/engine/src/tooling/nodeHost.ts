@@ -68,6 +68,15 @@ function liesWithin(inner: string, outer: string): boolean {
   return inner === outer || inner.startsWith(outer.endsWith(path.sep) ? outer : `${outer}${path.sep}`);
 }
 
+/**
+ * Where a path really is, every link on the way followed, when that is inside the folder `within` really is;
+ * `undefined` when it is anywhere else. Throws what the disk throws for a path that leads nowhere.
+ */
+export async function realPathWithin(within: string, target: string): Promise<string | undefined> {
+  const [outer, inner] = await Promise.all([fs.realpath(within), fs.realpath(target)]);
+  return liesWithin(inner, outer) ? inner : undefined;
+}
+
 /** The folder being scanned, for a folder a walk lists: the outermost walk start that holds it, or the folder itself as a new one. */
 async function scannedFolderOf(absoluteFolder: string): Promise<string> {
   const real = await fs.realpath(absoluteFolder);

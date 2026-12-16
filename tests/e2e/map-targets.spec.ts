@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { type LinkAsk, linkCode } from "./link-state";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 /**
@@ -26,16 +26,16 @@ test.use({ viewport: { width: 1440, height: 960 }, deviceScaleFactor: 1 });
 const MIN = 24;
 const payment = "PaymentService/PaymentService.cs";
 
-interface Picture { name: string; base: string; snapshot: Partial<UrlStateSnapshot>; directories?: boolean }
+interface Picture { name: string; base: string; snapshot: LinkAsk; directories?: boolean }
 
 const PICTURES: Picture[] = [
   // The December 1 audit's picture: this repository's client directory opened, its files as the directory draws them,
   // its subdirectories closed boxes, and its label's line with More and the ancestry control.
-  { name: "this repository, the client directory opened", base: "/", snapshot: { openDirectories: new Set(["packages/explorer/src/client"]) }, directories: true },
+  { name: "this repository, the client directory opened", base: "/", snapshot: { held: ["packages/explorer/src/client/"] }, directories: true },
   // A file pinned whole, every row drawn with its name, its badges, its Read, Pin and More.
-  { name: "the estate, a file pinned whole", base: "/samples/estate/", snapshot: { selectedNodeId: payment, pinSet: { entries: [{ nodeId: payment, symbol: "*" }] } } },
+  { name: "the estate, a file pinned whole", base: "/samples/estate/", snapshot: { subject: payment, held: [payment] } },
   // A directory opened on the estate, its label's controls and its subdirectory's closed box.
-  { name: "the estate, PaymentService opened", base: "/samples/estate/", snapshot: { openDirectories: new Set(["PaymentService"]) }, directories: true }
+  { name: "the estate, PaymentService opened", base: "/samples/estate/", snapshot: { held: ["PaymentService/"] }, directories: true }
 ];
 
 /** One control that fails, as the hit test found it. */
@@ -182,7 +182,7 @@ for (const picture of PICTURES) {
       key: PERSISTED_UI_KEY,
       value: JSON.stringify({ version: PERSISTED_UI_VERSION, tuning: { localMap: { ...AT_READING_SIZE, searchStarts: 0 } } })
     });
-    await page.goto(`${picture.base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", ...picture.snapshot })}`);
+    await page.goto(`${picture.base}?s=${linkCode({ start: "cards", ...picture.snapshot })}`);
     await page.waitForSelector("#map-container .node-card");
     await localMapStill(page);
     const reading = await census(page);

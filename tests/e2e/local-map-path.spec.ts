@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
-import { describeRetained, retainedItems, retainedKey } from "../../packages/explorer/src/client/views/retained-state";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
-import { choose, currentSnapshot, newestKey, pathAddress } from "./search-bar";
+import { fileIn, heldWords, linkOf, newestHeld, pathLink, rowAddress, rowIn } from "./link-state";
+import { choose } from "./search-bar";
 import { LOCAL_MAP, boxOf, centerDistance, displayNames, loadGraph, localMapSettled, localMapStill, panIntoView, readPicture, scoreExpanded, symbolCounts } from "./still-picture";
 
 /**
@@ -125,7 +125,7 @@ async function readablePathStatus(page: Page): Promise<void> {
 
 for (const perspective of ["2d", "3d"] as const) {
   test(`path answers and recovery work by keyboard in ${perspective}, survive inspection, representation changes and reload`, async ({ page }) => {
-    await page.goto(pathAddress(BASE, DEPENDENT, { kind: "file", nodeId: DEPENDENCY }, DEPENDENT, { perspective }));
+    await page.goto(pathLink(BASE, DEPENDENT, DEPENDENCY, { start: perspective === "3d" ? "room" : "cards" }));
     const surface = perspective === "2d" ? "#view-map" : "#view-graph";
     await expect(page.locator(surface)).toHaveClass(/active/u);
     // Asked from the file that depends: answered at once, in both representations, and told from that file. Until
@@ -135,9 +135,9 @@ for (const perspective of ["2d", "3d"] as const) {
     await readablePathStatus(page);
     await expect(page.locator("#pathfind-status a")).toHaveCount(0);
     await expect(page.locator("#pathfind-path .pathfind-path-hop-name")).toHaveText(TOLD);
-    const question = currentSnapshot(page);
-    expect(question.pinSet.entries, "nothing is pinned to answer").toEqual([{ nodeId: DEPENDENT, symbol: "*" }]);
-    expect(question.destination, "the two ends stay as given").toEqual({ kind: "file", nodeId: DEPENDENCY });
+    const question = linkOf(page);
+    expect(question.pins, "nothing is pinned to answer").toEqual([DEPENDENT]);
+    expect(question.to, "the two ends stay as given").toEqual(DEPENDENCY);
 
     // These are actual Tab stops in the visible report, outside either inactive surface.
     // On hop 1 of 4, Previous is disabled so Tab lands on Next hop in path, then hop 1, then hop 2.
@@ -161,9 +161,9 @@ for (const perspective of ["2d", "3d"] as const) {
     await expect(hop).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Enter");
     await expect(page.locator("#detail-panel.visible")).toContainText("Gateway/Controllers/PaymentsController.cs");
-    expect(currentSnapshot(page)).toMatchObject({
-      selectedNodeId: question.selectedNodeId, pinSet: question.pinSet, destination: question.destination,
-      inspection: { kind: "file", nodeId: "Gateway/Controllers/PaymentsController.cs" }
+    expect(linkOf(page)).toMatchObject({
+      subject: question.subject, pins: question.pins, to: question.to,
+      fileRead: "Gateway/Controllers/PaymentsController.cs"
     });
 
     const other = perspective === "2d" ? "3D" : "2D";
@@ -171,12 +171,12 @@ for (const perspective of ["2d", "3d"] as const) {
     await expect(page.getByRole("button", { name: other, exact: true })).toBeEnabled();
     await expect(page.locator("#pathfind-status")).toHaveText("Path found: 4 files");
     await expect(page.locator("#pathfind-path .pathfind-path-hop-name")).toHaveText(TOLD);
-    expect(currentSnapshot(page)).toMatchObject({ selectedNodeId: question.selectedNodeId, pinSet: question.pinSet, destination: question.destination });
+    expect(linkOf(page)).toMatchObject({ subject: question.subject, pins: question.pins, to: question.to });
     await page.reload();
     await expect(page.locator(other === "3D" ? "#view-graph" : "#view-map")).toHaveClass(/active/u);
     await expect(page.locator("#pathfind-status")).toHaveText("Path found: 4 files");
     await expect(page.locator("#detail-panel.visible")).toContainText("Gateway/Controllers/PaymentsController.cs");
-    expect(currentSnapshot(page)).toMatchObject({ selectedNodeId: question.selectedNodeId, pinSet: question.pinSet, destination: question.destination });
+    expect(linkOf(page)).toMatchObject({ subject: question.subject, pins: question.pins, to: question.to });
     await page.keyboard.press("Escape");
     await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
 
@@ -186,11 +186,11 @@ for (const perspective of ["2d", "3d"] as const) {
     await page.keyboard.press("Enter");
     await expect(page.locator("#path-report")).toBeHidden();
     await expect(page.locator("#search-destination")).toBeFocused();
-    expect(currentSnapshot(page)).toMatchObject({ selectedNodeId: question.selectedNodeId, pinSet: question.pinSet, destination: null });
+    expect(linkOf(page)).toMatchObject({ subject: question.subject, pins: question.pins, to: null });
 
     // A disconnected query still has a visible answer, with no reverse link or old success strip.
     await choose(page, "destination", "Portal.csproj", { file: "Portal/Portal.csproj" });
-    await expect(page.locator("#pathfind-status")).toContainText("No path either way");
+    await expect(page.locator("#pathfind-status")).toContainText("No path found either way");
     await readablePathStatus(page);
     await expect(page.locator("#pathfind-status a")).toHaveCount(0);
     await expect(page.locator("#pathfind-path")).toBeHidden();
@@ -199,14 +199,14 @@ for (const perspective of ["2d", "3d"] as const) {
     await page.keyboard.press("Space");
     await expect(page.locator("#path-report")).toBeHidden();
     await expect(page.locator("#search-destination")).toBeFocused();
-    expect(currentSnapshot(page).pinSet).toEqual(question.pinSet);
+    expect(linkOf(page).pins).toEqual(question.pins);
   });
 }
 
 test("a shared 3D question survives other views and their reloads, and global destination queries arrive in Local Map", async ({ page }) => {
-  await page.goto(pathAddress(BASE, DEPENDENCY, { kind: "file", nodeId: DEPENDENT }, DEPENDENCY, { perspective: "3d" }));
+  await page.goto(pathLink(BASE, DEPENDENCY, DEPENDENT, { start: "room" }));
   await expect(page.locator("#pathfind-status")).toHaveText("Path found: 4 files");
-  const question = currentSnapshot(page);
+  const question = linkOf(page);
   for (const [name, surface] of [["World Map", "#view-world"], ["Knowledge Center", "#view-sources"]]) {
     await page.getByRole("button", { name, exact: true }).click();
     await expect(page.locator(surface)).toHaveClass(/active/u);
@@ -215,7 +215,7 @@ test("a shared 3D question survives other views and their reloads, and global de
     await page.goto(shared);
     await expect(page.locator(surface)).toHaveClass(/active/u);
     await expect(page.locator("#path-report")).toBeHidden();
-    expect(currentSnapshot(page)).toMatchObject({ pinSet: question.pinSet, destination: question.destination, selectedNodeId: question.selectedNodeId });
+    expect(linkOf(page)).toMatchObject({ pins: question.pins, to: question.to, subject: question.subject });
     await page.getByRole("button", { name: "Local Map", exact: true }).click();
     await expect(page.locator("#view-graph")).toHaveClass(/active/u);
     await expect(page.locator("#pathfind-status")).toHaveText("Path found: 4 files");
@@ -225,12 +225,12 @@ test("a shared 3D question survives other views and their reloads, and global de
   await page.getByRole("button", { name: "World Map", exact: true }).click();
   await choose(page, "destination", "Portal.csproj", { file: "Portal/Portal.csproj" });
   await expect(page.locator("#view-graph")).toHaveClass(/active/u);
-  await expect(page.locator("#pathfind-status")).toContainText("No path either way");
+  await expect(page.locator("#pathfind-status")).toContainText("No path found either way");
   await readablePathStatus(page);
   await page.reload();
-  await expect(page.locator("#pathfind-status")).toContainText("No path either way");
+  await expect(page.locator("#pathfind-status")).toContainText("No path found either way");
   await readablePathStatus(page);
-  expect(currentSnapshot(page).destination).toEqual({ kind: "file", nodeId: "Portal/Portal.csproj" });
+  expect(linkOf(page).to).toEqual("Portal/Portal.csproj");
 
   await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
   await choose(page, "destination", "GatewayClient", { file: DEPENDENT });
@@ -291,8 +291,8 @@ test.describe("Local Map path mode", () => {
     const status = page.locator("#pathfind-status");
     await expect(status).toHaveText("Path found: 4 files");
     await expect(page.locator("#pathfind-status a")).toHaveCount(0);
-    expect(currentSnapshot(page).destination, "the question asked rides the address").toEqual({ kind: "file", nodeId: DEPENDENCY });
-    expect(newestKey(currentSnapshot(page))).toBe(retainedKey({ kind: "pin", pin: { nodeId: DEPENDENT, symbol: "*" } }));
+    expect(linkOf(page).to, "the question asked rides the address").toEqual(DEPENDENCY);
+    expect(newestHeld(linkOf(page))).toBe(DEPENDENT);
     await expect(page.locator("#search-subject")).toHaveValue("GatewayClient.cs");
     await expect(page.locator("#search-destination")).toHaveValue("IPaymentHub.cs");
     await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
@@ -361,11 +361,11 @@ test.describe("Local Map path mode", () => {
     await expect(mirrorBtn).toHaveAttribute("aria-pressed", "false");
     await expect(legendRoles).not.toHaveAttribute("data-mirrored", /.*/u);
     await expect(status).toBeHidden();
-    expect(currentSnapshot(page).destination).toBeNull();
+    expect(linkOf(page).to).toBeNull();
     await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
     await expect(page.locator("#search-destination")).toHaveValue("");
     await expect(page.locator(subject)).toBeVisible();
-    expect(currentSnapshot(page).selectedNodeId, "the subject is still the file asked from").toBe(DEPENDENT);
+    expect(linkOf(page).subject, "the subject is still the file asked from").toBe(DEPENDENT);
     expect(centerDistance(start, await boxOf(page, subject)), "clearing returns the picture to where it stood").toBeLessThanOrEqual(1);
   });
 
@@ -381,7 +381,7 @@ test.describe("Local Map path mode", () => {
     const legendRoles = page.locator("#local-legend .legend-row--roles");
 
     // 1. Page -> Table (asked from the using end: draws mirrored, Default.aspx leftmost & whole)
-    await page.goto(pathAddress(BASE, PAGE, { kind: "file", nodeId: TABLE }));
+    await page.goto(pathLink(BASE, PAGE, TABLE));
     await expect(page.locator("#view-map")).toHaveClass(/has-path/u);
     await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
     await localMapStill(page);
@@ -452,10 +452,10 @@ test.describe("Local Map path mode", () => {
     expect(pageFit.card.bottom).toBeLessThanOrEqual(pageFit.frame.bottom + 0.5);
 
     // Address preserves the asked ends and nothing extra was pinned.
-    const asked = currentSnapshot(page);
-    expect(asked.pinSet.entries).toEqual([{ nodeId: PAGE, symbol: "*" }]);
-    expect(asked.destination).toEqual({ kind: "file", nodeId: TABLE });
-    expect(asked.selectedNodeId).toBe(PAGE);
+    const asked = linkOf(page);
+    expect(asked.pins).toEqual([PAGE]);
+    expect(asked.to).toEqual(TABLE);
+    expect(asked.subject).toBe(PAGE);
 
     // Switching 2D -> 3D -> 2D preserves the mirrored route on return.
     await page.getByRole("button", { name: "3D", exact: true }).click();
@@ -468,7 +468,7 @@ test.describe("Local Map path mode", () => {
     await expect(mirrorBtn).toHaveAttribute("aria-pressed", "true");
 
     // 2. Table -> Page (asked from the offering end: unmirrored, dbo.Payment.sql leftmost & whole at k = 1)
-    await page.goto(pathAddress(BASE, TABLE, { kind: "file", nodeId: PAGE }));
+    await page.goto(pathLink(BASE, TABLE, PAGE));
     await expect(page.locator("#view-map")).toHaveClass(/has-path/u);
     await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
     await localMapStill(page);
@@ -507,7 +507,7 @@ test.describe("Local Map path mode", () => {
     const drawn = await wireEnds(page);
     expect(drawn.length).toBeGreaterThanOrEqual(3);
 
-    await page.goto(pathAddress(BASE, DEPENDENCY, { kind: "file", nodeId: DEPENDENT }));
+    await page.goto(pathLink(BASE, DEPENDENCY, DEPENDENT));
     await page.waitForSelector("#view-map.has-path");
     await page.waitForSelector("#map-connections .connection-path:not(.bundle-run)", { state: "attached" });
     await page.waitForTimeout(800);
@@ -531,7 +531,7 @@ test.describe("Local Map path mode", () => {
     await expect(page.locator("#pathfind-path .pathfind-path-hop-name")).toHaveText(["GatewayClient.cs", "PaymentRequestModel.cs"]);
     await choose(page, "destination", "Default.aspx.cs", { file: "Portal/Pages/Default.aspx.cs" });
     await page.waitForSelector("#pathfind-status.error");
-    await expect(page.locator("#pathfind-status")).toContainText("No path either way");
+    await expect(page.locator("#pathfind-status")).toContainText("No path found either way");
     await expect(page.locator("#view-map")).not.toHaveClass(/has-path/);
 
     // A directory as the end stands for any file inside it: GatewayClient.cs depends on files of Contracts, and the
@@ -543,12 +543,12 @@ test.describe("Local Map path mode", () => {
     const found = (await page.locator("#pathfind-status").textContent())!.match(/^Path found: (\d+) files$/u)!;
     const hops = Number(found[1]);
     expect(hops, "the nearest file of the directory is nearer than IPaymentHub.cs").toBeLessThan(4);
-    expect(currentSnapshot(page).destination).toEqual({ kind: "directory", directory: "Contracts" });
+    expect(linkOf(page).to).toEqual("Contracts/");
     const drawn = await pathFiles(page);
     expect(drawn).toHaveLength(hops);
     expect(drawn[0].startsWith("Contracts/"), "the drawing leaves from a file of the directory, which offers").toBe(true);
     expect(drawn.at(-1)).toBe(DEPENDENT);
-    expect(currentSnapshot(page).openDirectories.has("Contracts"), "nothing is opened or pinned to answer").toBe(false);
+    expect(linkOf(page).openFolders.includes("Contracts/"), "nothing is opened or pinned to answer").toBe(false);
     await expect(page.locator("#search-subject")).toHaveValue("GatewayClient.cs");
     await expect(page.locator("#search-destination")).toHaveValue("Contracts");
   });
@@ -610,7 +610,7 @@ test.describe("Local Map path mode", () => {
     await page.keyboard.press("Escape");
     await choose(page, "destination", "Portal.csproj", { file: "Portal/Portal.csproj" });
     await page.waitForSelector("#pathfind-status.error");
-    await expect(page.locator("#pathfind-status")).toContainText("No path either way");
+    await expect(page.locator("#pathfind-status")).toContainText("No path found either way");
 
     // A pin nothing connects to says so, and every match is under the fold. None of the estate's files stands alone
     // since its solution is read (Portal.csproj, which did, is named by Estate.sln), so the pin is the C# Rosetta
@@ -625,7 +625,7 @@ test.describe("Local Map path mode", () => {
   });
 
   test("the subject field follows the newest pin, and a new subject chosen in the bar asks the path again from it", async ({ page }) => {
-    await page.goto(pathAddress(BASE, DEPENDENCY, { kind: "file", nodeId: DEPENDENT }, DEPENDENT));
+    await page.goto(pathLink(BASE, DEPENDENCY, DEPENDENT, { subject: DEPENDENT }));
     await page.locator("#view-map.has-path").waitFor();
     await expect(page.locator("#pathfind-status")).toHaveText("Path found: 4 files");
     await expect(page.locator("#search-subject")).toHaveValue("IPaymentHub.cs");
@@ -635,12 +635,12 @@ test.describe("Local Map path mode", () => {
     expect(await pathFiles(page)).toEqual(["Gateway/Wcf/HubProxy.cs", "Gateway/Controllers/PaymentsController.cs", DEPENDENT]);
     await expect(page.locator("#search-subject")).toHaveValue("HubProxy.cs");
     await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
-    expect(currentSnapshot(page).destination).toEqual({ kind: "file", nodeId: DEPENDENT });
+    expect(linkOf(page).to).toEqual(DEPENDENT);
   });
 });
 
 test("pinning a path symbol opens branches, clears the old path status and keeps the clicked row in place", async ({ page }) => {
-  await page.goto(pathAddress(BASE, DEPENDENCY, { kind: "file", nodeId: DEPENDENT }, DEPENDENT));
+  await page.goto(pathLink(BASE, DEPENDENCY, DEPENDENT, { subject: DEPENDENT }));
   await page.locator("#view-map.has-path").waitFor();
   await page.waitForTimeout(800);
   const label = page.locator(".path-origin .symbol-row:not(.internals-row) .symbol-label-wrapper").first();
@@ -653,28 +653,22 @@ test("pinning a path symbol opens branches, clears the old path status and keeps
   await page.waitForTimeout(100);
   const after = (await page.locator(`.node-card[data-id="${DEPENDENCY}"] .symbol-row[data-symbol="${symbol}"] .symbol-label-wrapper`).boundingBox())!;
   expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThan(1);
-  expect(currentSnapshot(page).destination, "leaving the path by the picture forgets the question").toBeNull();
+  expect(linkOf(page).to, "leaving the path by the picture forgets the question").toBeNull();
   await expect(page.locator("#search-destination")).toHaveValue("");
   // The origin was pinned whole, so the click narrowed its pin to the symbol clicked (2026-10-15); the field shows it, the newest
-  const snapshot = currentSnapshot(page);
-  const newest = retainedItems({ pins: snapshot.pinSet, openDirectories: snapshot.openDirectories, retentionOrder: snapshot.retentionOrder }).at(-1)!;
-  expect(newest.kind === "pin" && newest.pin.nodeId).toBe(DEPENDENCY);
-  expect(newest.kind === "pin" && newest.pin.symbol).toBe(symbol);
-  expect(snapshot.pinSet.entries.filter(pin => pin.nodeId === DEPENDENCY)).toEqual([{ nodeId: DEPENDENCY, symbol }]);
-  await expect(page.locator("#search-subject"), "the field follows the newest pin").toHaveValue(describeRetained(newest, id => id.split("/").pop()).name);
+  const snapshot = linkOf(page);
+  const newest = snapshot.held.at(-1)!;
+  expect(fileIn(newest)).toBe(DEPENDENCY);
+  expect(rowIn(newest)).toBe(symbol);
+  expect(snapshot.pins.filter(pin => fileIn(pin) === DEPENDENCY)).toEqual([rowAddress(DEPENDENCY, symbol)]);
+  await expect(page.locator("#search-subject"), "the field follows the newest pin").toHaveValue(heldWords(newest, id => id.split("/").pop()));
 });
 
 test("Open on an already retained directory leaves the path and discloses its contents without changing pins", async ({ page }) => {
-  await page.goto(pathAddress(BASE, DEPENDENCY, { kind: "file", nodeId: DEPENDENT }, DEPENDENT, {
-    openDirectories: new Set(["Contracts"]),
-    retentionOrder: [
-      retainedKey({ kind: "directory", directory: "Contracts" }),
-      retainedKey({ kind: "pin", pin: { nodeId: DEPENDENCY, symbol: "*" } })
-    ]
-  }));
+  await page.goto(pathLink(BASE, DEPENDENCY, DEPENDENT, { subject: DEPENDENT, held: ["Contracts/", DEPENDENCY] }));
   await expect(page.locator("#view-map")).toHaveClass(/has-path/);
   await localMapSettled(page);
-  const before = currentSnapshot(page);
+  const before = linkOf(page);
   const directory = page.locator('.local-directory-label[data-directory="Contracts"]');
   const open = directory.locator(".local-directory-open");
   await expect(open).toBeVisible();
@@ -686,10 +680,10 @@ test("Open on an already retained directory leaves the path and discloses its co
   await expect(page.locator("#pathfind-status")).toBeHidden();
   await expect(directory.locator(".local-directory-close")).toBeVisible();
   await expect(page.locator('.node-card[data-id="Contracts/Contracts.csproj"]')).toHaveCount(1);
-  expect(currentSnapshot(page)).toMatchObject({
-    selectedNodeId: before.selectedNodeId,
-    pinSet: before.pinSet,
-    openDirectories: before.openDirectories,
-    destination: null
+  expect(linkOf(page)).toMatchObject({
+    subject: before.subject,
+    pins: before.pins,
+    openFolders: before.openFolders,
+    to: null
   });
 });

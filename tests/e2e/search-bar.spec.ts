@@ -1,10 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import type { LiveDocGraph } from "../../packages/engine/src/live-docs/graph";
-import { retainedKey } from "../../packages/explorer/src/client/views/retained-state";
 import { AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { choose, currentSnapshot, newestKey } from "./search-bar";
+import { folderAddress, linkOf, newestHeld, rowAddress } from "./link-state";
+import { choose } from "./search-bar";
 import { arriveAtReadingSize, loadGraph, localMapSettled } from "./still-picture";
 
 /**
@@ -48,8 +48,8 @@ for (const width of [952, 1280]) {
     await expect(row.locator(".local-symbol-pin")).toBeInViewport({ratio:1});
     // A trial click also checks occlusion by the bottom controls; mere DOM visibility would miss the original failure.
     await row.locator(".local-symbol-pin").click({trial:true});
-    expect(currentSnapshot(page).pinSet.entries).toContainEqual({nodeId:config,symbol:"*"});
-    expect(currentSnapshot(page).pinSet.entries).toContainEqual({nodeId:pathfind,symbol:"Neighbours"});
+    expect(linkOf(page).pins).toContainEqual(config);
+    expect(linkOf(page).pins).toContainEqual(rowAddress(pathfind, "Neighbours"));
     await row.locator(".symbol-label").hover();
     const highlighted=page.locator(`.node-card[data-id="${pathfind}"] .symbol-highlighted`);
     expect(await highlighted.evaluateAll(rows=>rows.map(row=>row.getAttribute("data-symbol"))).then(names=>names.sort()))
@@ -68,8 +68,8 @@ test("same-name declarations remain distinct through search, inspection and relo
   await inspectFromMore(page,card.locator('.symbol-row[data-symbol="walk (function)"]'),"walk (function)");
   const panel=page.locator("#detail-panel");
   await expect(panel).toContainText("Walks breadth-first from a set of files");
-  expect(currentSnapshot(page).pinSet.entries).toEqual([{nodeId:file,symbol:"walk (function)"}]);
-  expect(currentSnapshot(page).inspection).toEqual({kind:"file",nodeId:file,symbol:"walk (function)"});
+  expect(linkOf(page).pins).toEqual([rowAddress(file, "walk (function)")]);
+  expect(linkOf(page).read).toEqual(rowAddress(file, "walk (function)"));
   await page.reload();
   await expect(panel).toContainText("Walks breadth-first from a set of files");
   await page.getByRole("button",{name:"Close details",exact:true}).click();
@@ -77,9 +77,7 @@ test("same-name declarations remain distinct through search, inspection and relo
   await localMapSettled(page);
   await inspectFromMore(page,card.locator('.symbol-row[data-symbol="Walk (interface)"]'),"Walk (interface)");
   await expect(panel).toContainText("What one breadth-first walk from a set of files found.");
-  expect(currentSnapshot(page).pinSet.entries).toEqual([
-    {nodeId:file,symbol:"walk (function)"},{nodeId:file,symbol:"Walk (interface)"}
-  ]);
+  expect(linkOf(page).pins).toEqual([rowAddress(file, "walk (function)"), rowAddress(file, "Walk (interface)")]);
 });
 
 test("a reader link's explicit anchor wins over a different declaration with that heading", async ({ page }) => {
@@ -102,7 +100,7 @@ test("a reader link's explicit anchor wins over a different declaration with tha
   await localMapSettled(page);
   await inspectFromMore(page,page.locator(`.node-card[data-id="${file}"]`),"pathfind.ts");
   await page.locator("#detail-panel").getByRole("link",{name:"Read the anchored declaration",exact:true}).click();
-  expect(currentSnapshot(page).inspection).toEqual({kind:"file",nodeId:file,symbol:"Actual anchor target"});
+  expect(linkOf(page).read).toEqual(rowAddress(file, "Actual anchor target"));
   await expect(page.locator("#detail-panel")).toContainText("The explicitly anchored declaration.");
 });
 
@@ -135,23 +133,23 @@ test("one search finds directories, files and symbols, grouped; a chosen one is 
   await localMapSettled(page);
   await expect(page.locator("#search-subject")).toHaveValue("spatialNodeValue");
   await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
-  expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: LAYOUT, symbol: "spatialNodeValue" }]);
+  expect(linkOf(page).pins).toEqual([rowAddress(LAYOUT, "spatialNodeValue")]);
   await expect(page.locator("#search-destination-field")).toBeVisible();
   await expect(page.locator(`#map-container .node-card[data-id="${LAYOUT}"]`)).toBeVisible();
 
   // A directory chosen is opened, newest
   await choose(page, "subject", "views", { directory: VIEWS });
   await localMapSettled(page);
-  expect(currentSnapshot(page).openDirectories.has(VIEWS)).toBe(true);
-  expect(newestKey(currentSnapshot(page))).toBe(retainedKey({ kind: "directory", directory: VIEWS }));
+  expect(linkOf(page).openFolders.includes(folderAddress(VIEWS))).toBe(true);
+  expect(newestHeld(linkOf(page))).toBe(folderAddress(VIEWS));
   await expect(page.locator("#search-subject")).toHaveValue("views");
   await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
 
   // A file chosen is pinned whole, newest
   await choose(page, "subject", "index.ts", { file: INDEX });
   await localMapSettled(page);
-  expect(currentSnapshot(page).pinSet.entries).toContainEqual({ nodeId: INDEX, symbol: "*" });
-  expect(newestKey(currentSnapshot(page))).toBe(retainedKey({ kind: "pin", pin: { nodeId: INDEX, symbol: "*" } }));
+  expect(linkOf(page).pins).toContainEqual(INDEX);
+  expect(newestHeld(linkOf(page))).toBe(INDEX);
   await expect(page.locator("#search-subject")).toHaveValue("index.ts");
   await expect(page.locator(".pin-tray-toggle")).toHaveText("3 pins");
 });
@@ -346,7 +344,7 @@ test("a folder is reached by its path, and the files its list leaves out are cou
   // Pressing the folder's row opens it in the Local Map, its label in view (camera-intent.spec.ts holds how it is framed)
   await folder.click();
   await localMapSettled(page);
-  expect(currentSnapshot(page).openDirectories.has(HISTORY)).toBe(true);
+  expect(linkOf(page).openFolders.includes(folderAddress(HISTORY))).toBe(true);
   await expect(page.locator(`#map-container .local-directory-label[data-directory="${HISTORY}"]`)).toBeInViewport();
 });
 

@@ -103,6 +103,17 @@ export interface SymbolBlock {
    * `Probes/service-contract-entries-vs-doors/README.md`). Present only when there is one.
    */
   contracts?: SymbolBinding[];
+  /**
+   * The `Owner:` line: the names of what holds the symbol inside its file, outermost first and joined by `.`. Present
+   * only on a symbol whose name another symbol of the file has, where it tells them apart without their order
+   * (2026-12-16).
+   */
+  owner?: string;
+  /**
+   * The `Parameter Types:` line: the symbol's parameter list reduced to type names and their shape. Present only on
+   * a symbol whose name another symbol of the file has. Never a parameter's name or any other source text (2026-12-16).
+   */
+  reducedParameters?: string;
   /** The `Returns:`, `Parameters:`, `Extends:`, `Implements:` and `Constraints:` lines, in order. */
   references: ReferenceLine[];
   /** The `#####` sections: Summary, Remarks, Parameters and the rest, in order. */
@@ -672,6 +683,13 @@ export function renderSymbolBlocks(symbols: SymbolBlock[]): string[] {
     for (const binding of symbol.contracts ?? []) {
       lines.push(`${CONTRACT_LINE}${renderBinding(binding)}`);
     }
+    // Each as a code span, so that `<T>` is never read as a tag and nothing in either is taken for a link.
+    if (symbol.owner !== undefined) {
+      lines.push(`${OWNER_LINE}${name(symbol.owner)}`);
+    }
+    if (symbol.reducedParameters !== undefined) {
+      lines.push(`${PARAMETER_TYPES_LINE}${name(symbol.reducedParameters)}`);
+    }
     for (const reference of symbol.references) {
       lines.push(renderReference(reference));
     }
@@ -687,6 +705,10 @@ export function renderSymbolBlocks(symbols: SymbolBlock[]): string[] {
 const OPENING_LINE = "- Opening: ";
 /** The head of a symbol's line of a contract it declares ({@link SymbolBlock.contracts}). */
 const CONTRACT_LINE = "- Contract: ";
+/** The head of a symbol's line of what holds it ({@link SymbolBlock.owner}). */
+const OWNER_LINE = "- Owner: ";
+/** The head of a symbol's line of its reduced parameter list ({@link SymbolBlock.reducedParameters}), which is not the `Parameters:` line of its linked types. */
+const PARAMETER_TYPES_LINE = "- Parameter Types: ";
 /** The kind of a binding, as its line writes it in parentheses: a word of lower-case letters, digits and hyphens. */
 const BINDING_KIND = /^[a-z][a-z0-9-]*$/u;
 
@@ -1274,6 +1296,17 @@ function parseSymbols(body: Body): SymbolBlock[] {
           throw new LiveDocSyntaxError(at(index), `unexpected binding line ${JSON.stringify(lines[index])}`);
         }
         (symbol[field] ??= []).push(binding);
+        index += 1;
+      }
+    }
+    for (const [head, field] of [[OWNER_LINE, "owner"], [PARAMETER_TYPES_LINE, "reducedParameters"]] as const) {
+      if (index < lines.length && lines[index].startsWith(head)) {
+        const cursor = new Cursor(lines[index], head.length);
+        const value = cursor.value(NAME);
+        if (value === undefined || value === "" || cursor.rest() !== "") {
+          throw new LiveDocSyntaxError(at(index), `unexpected line ${JSON.stringify(lines[index])}`);
+        }
+        symbol[field] = value;
         index += 1;
       }
     }

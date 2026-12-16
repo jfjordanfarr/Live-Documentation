@@ -109,7 +109,7 @@ describe("snapshotOf", () => {
 
   it("refuses a symbol its file does not expose, naming what it does, and a bare name two symbols share, naming both", () => {
     expect(refusal("--pin", "src/a.ts#gamma")).toBe("src/a.ts exposes no symbol gamma; it exposes Widget (interface), Widget (function), alpha.");
-    expect(refusal("--pin", "src/a.ts#Widget")).toBe("src/a.ts exposes 2 symbols named Widget: Widget (interface), Widget (function); give one in full, as src/a.ts#Widget (interface).");
+    expect(refusal("--pin", "src/a.ts#Widget")).toBe("src/a.ts exposes 2 symbols named Widget: Widget~interface, Widget~function; give one in full, as src/a.ts#Widget~interface.");
     expect(refusal("--pin", "src/quiet.ts#beta")).toBe("src/quiet.ts exposes no symbols. Use the whole file without #beta.");
   });
 

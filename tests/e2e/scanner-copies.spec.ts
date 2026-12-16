@@ -6,8 +6,8 @@ import { pathToFileURL } from "node:url";
 
 import { PERSISTED_NAV_PREFIX } from "../../packages/explorer/src/client/persistence/local-storage";
 import { copyFixture } from "../../scripts/oracle/fixture";
+import { linkOf } from "./link-state";
 import { SCANNER_HTML } from "./scanner-drop";
-import { currentSnapshot } from "./search-bar";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 test.describe.configure({ mode: "default", timeout: 90_000 });
@@ -77,7 +77,7 @@ test("two workbenches and a read-only copy keep separate boards and share the sk
   expect(moved.positions.Portal).not.toEqual(positions.Portal);
   expect(moved.connections).not.toBe(connections);
   expect(moved.theme).not.toBe(theme);
-  await expect.poll(() => currentSnapshot(page).worldMap?.connections).toBe(moved.connections);
+  await expect.poll(() => linkOf(page).board?.connections).toBe(moved.connections);
   const shared = new URL(page.url()).search;
   const copy = await context.newPage();
   for (const file of [twin, snapshot]) {
@@ -95,7 +95,7 @@ test("two workbenches and a read-only copy keep separate boards and share the sk
 test("standalone copies honour incoming places and leave the hosted navigation key alone", async ({ page }) => {
   await world(page, workbench);
   await page.locator('.nav-item[data-view="sources"]').click();
-  await expect.poll(() => currentSnapshot(page).view).toBe("sources");
+  await expect.poll(() => linkOf(page).place).toBe("sources");
   await page.goto(address(snapshot) + new URL(page.url()).search);
   await expect(page.locator("#view-sources.active")).toBeVisible();
   // Navigation away flushes pending writes. A bare opening still starts on the board.

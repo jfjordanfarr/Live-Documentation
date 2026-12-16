@@ -1,13 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
 import { arriveAtReadingSize, localMapStill, panIntoView } from "./still-picture";
 
 const readingState = "packages/explorer/src/client/reading-state.ts";
 const payment = "PaymentService/PaymentService.cs";
 const context = "PaymentService/Data/PaymentsContext.cs";
-const url = (state: Partial<UrlStateSnapshot>, estate = false): string => `${estate ? "/samples/estate" : ""}/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", ...state })}`;
-const state = (page: Page) => decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
+const url = (state: LinkAsk, estate = false): string => `${estate ? "/samples/estate" : ""}/?s=${linkCode({ start: "cards", ...state })}`;
+const state = (page: Page) => linkOf(page);
 const card = (page: Page, id: string) => page.locator(`.node-card[data-id="${id}"]`);
 const scene = "#map-container .local-placed, #map-container .node-card, #map-container .symbol-row, #map-container .local-reading-slot";
 
@@ -45,10 +45,10 @@ async function chooseDescriptionAction(page: Page, moreButton: Locator, label: "
  * after which the card is laid out again around the acted-on control held still, the search where it stood.
  */
 test("normal-default text choices preserve the completed search, DOM, row order and keyboard focus, and fold rows short with the acted-on control held still", async ({ page }) => {
-  const pinSet = { entries: [{ nodeId: readingState, symbol: "*" }] };
+  const held = [readingState];
   // Descriptions are the reading look's; the default arrival ends in the connections look, so keep the picture at reading size.
   await arriveAtReadingSize(page, true);
-  await page.goto(url({ selectedNodeId: readingState, pinSet }));
+  await page.goto(url({ subject: readingState, held }));
   const subject = card(page, readingState), more = subject.locator(".local-file-more");
   const row = subject.locator('.symbol-row[data-symbol="descriptionIsOpen"]');
   const prose = subject.locator(".local-reading-slot:has(.local-reading-prose:not(:empty))");
@@ -69,7 +69,7 @@ test("normal-default text choices preserve the completed search, DOM, row order 
       const after = [...document.querySelectorAll(selector)];
       return before.length === after.length && before.every((element, index) => element === after[index]);
     }, scene)).toBe(true);
-    expect(state(page).pinSet).toEqual(pinSet);
+    expect(state(page).pins).toEqual(held);
   };
 
   // Focus may legitimately frame its control. Measure the reading action after that independent movement finishes.
@@ -91,14 +91,11 @@ test("normal-default text choices preserve the completed search, DOM, row order 
   await unchanged(symbolMore, beforeOne);
   await expect(row).not.toHaveClass(/local-row-short/u);
   expect((await short(rows)).filter(Boolean).length, "the other rows stay short").toBe(await rows.count() - 1);
-  expect(state(page).reading).toEqual([
-    { nodeId: readingState, open: false },
-    { nodeId: readingState, symbol: "descriptionIsOpen", open: true }
-  ]);
+  expect(state(page).described).toEqual([{ of: readingState, open: false }, { of: rowAddress(readingState, "descriptionIsOpen"), open: true }]);
 });
 
 test("a reading-only card updates its row emphasis in place as one description folds short and reopens, the row held still", async ({ page }) => {
-  await page.goto(url({ reading: [{ nodeId: readingState, open: true }] }));
+  await page.goto(url({ described: [{ of: readingState, open: true }] }));
   const subject = card(page, readingState), row = subject.locator('.symbol-row[data-symbol="descriptionIsOpen"]');
   const more = row.locator(".local-symbol-more");
   await subject.waitFor();
@@ -119,14 +116,13 @@ test("a reading-only card updates its row emphasis in place as one description f
     else await expect(row).toHaveClass(/local-row-short/u);
     const now = await at(more);
     expect(Math.abs(now.x - beforeRow.x) + Math.abs(now.y - beforeRow.y), "the acted-on row held still").toBeLessThan(0.5);
-    expect(state(page).pinSet.entries).toEqual([]);
+    expect(state(page).pins).toEqual([]);
   }
 });
 
 test("a compact neighbor folds short in place, while reading still renders new retention controls and disclosed rows", async ({ page }) => {
-  const pinSet = { entries: [{ nodeId: payment, symbol: "*" }] };
   await arriveAtReadingSize(page, true);
-  await page.goto(url({ selectedNodeId: payment, pinSet }, true));
+  await page.goto(url({ subject: payment, held: [payment] }, true));
   const subject = card(page, context), more = subject.locator(".local-file-more");
   const shownRows = () => subject.locator(".symbol-row:not(.branch-symbol-hidden):not(.symbol-collapsed)");
   await subject.waitFor();
@@ -163,9 +159,9 @@ test("a compact neighbor folds short in place, while reading still renders new r
   await expect(shownRows()).toHaveCount(7);
   expect(await retainedCard!.evaluate(element => element.isConnected), "changed row disclosure rebuilds the native card").toBe(false);
   await localMapStill(page);
-  expect(state(page)).toMatchObject({ selectedNodeId: payment, pinSet, reading: [{ nodeId: context, open: true }] });
+  expect(state(page)).toMatchObject({ subject: payment, pins: [payment], described: [{ of: context, open: true }] });
   await page.reload();
   await expect(shownRows()).toHaveCount(7);
   await expect(subject.locator(".local-file-close")).toHaveCount(1);
-  expect(state(page)).toMatchObject({ selectedNodeId: payment, pinSet, reading: [{ nodeId: context, open: true }] });
+  expect(state(page)).toMatchObject({ subject: payment, pins: [payment], described: [{ of: context, open: true }] });
 });

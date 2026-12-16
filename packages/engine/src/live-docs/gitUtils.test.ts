@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { detectChangedFiles } from "./gitUtils";
+import { detectChangedFiles, filesAgainstLastCommit, gitBlobId } from "./gitUtils";
 
 /**
  * Which files differ from the last commit, answered without git comparing a working file, held against git's own
@@ -261,18 +261,101 @@ describe("the files that differ from the last commit", () => {
     expect(await byReading(root)).toEqual([]);
   });
 
-  it.runIf(posix)("name a file that a filter rewrites on its way into git, though git holds it unchanged: its stored form is not its bytes", async () => {
-    // As Git LFS stores a pointer in place of a large file. No filter is run to find out; the file is named, which costs a regeneration.
+  it.runIf(posix)("say a file was not compared, and why, where git stores another form of it than its bytes: no filter is run to find out", async () => {
+    // As Git LFS stores a pointer in place of a large file. Whether such a file stands as committed only the filter
+    // could say, and the filter is the folder's program.
     const root = repository();
     git(root, "config", "filter.upper.clean", "tr a-z A-Z");
-    write(root, ".gitattributes", "*.txt filter=upper\n");
+    write(root, ".gitattributes", "*.txt filter=upper\n*.utf16 working-tree-encoding=UTF-16LE\n*.id ident\n");
     write(root, "filtered.txt", "stored in capitals\n");
+    write(root, "edited.txt", "stored in capitals too\n");
+    write(root, "kept.id", "$Id$\n");
     write(root, "plain.ts", "export const a = 1;\n");
     commitAll(root);
     expect(git(root, "cat-file", "blob", "HEAD:filtered.txt")).toBe("STORED IN CAPITALS\n");
+    // Git itself writes the `$Id$` line out with the file's id in it.
+    rmSync(path.join(root, "kept.id"));
+    git(root, "checkout", "--", "kept.id");
+    expect(readFileSync(path.join(root, "kept.id"), "utf8")).toMatch(/^\$Id: [0-9a-f]{40} \$\n$/u);
+    edit(root, "edited.txt", "edited, and stored in capitals\n");
+    edit(root, "plain.ts", "export const a = 2;\n");
 
-    expect(byStatus(root)).toEqual([]);
-    expect(await byReading(root)).toEqual(["filtered.txt"]);
+    expect(byStatus(root)).toEqual(["edited.txt", "plain.ts"]);
+    const against = await filesAgainstLastCommit(root);
+    expect([...against.changed]).toEqual(["plain.ts"]);
+    expect(new Map([...against.notCompared].sort())).toEqual(new Map([
+      ["edited.txt", "git stores it through the filter upper"],
+      ["filtered.txt", "git stores it through the filter upper"],
+      ["kept.id", "git stores it with its $Id$ line rewritten"]
+    ]));
+    // For --changed each counts as changed: a regeneration, and no file wrongly called unchanged.
+    expect(await byReading(root)).toEqual(["edited.txt", "filtered.txt", "kept.id", "plain.ts"]);
+
+    // A file of such a kind whose bytes are the stored ones is simply unchanged.
+    write(root, "pointer.txt", "ALREADY IN CAPITALS\n");
+    git(root, "add", "pointer.txt");
+    git(root, "commit", "-q", "-m", "two");
+    expect((await filesAgainstLastCommit(root)).notCompared.has("pointer.txt")).toBe(false);
+  });
+
+  it("hold line endings as the file's own attributes say git does, whatever core.autocrlf says", async () => {
+    const root = repository("false");
+    write(root, ".gitattributes", "*.crlf text eol=crlf\n*.auto text=auto\n*.bin -text\n");
+    for (const name of ["written.crlf", "edited.crlf", "written.auto", "data.bin", "plain.ts"]) {
+      write(root, name, "one\ntwo\n");
+    }
+    commitAll(root);
+    // Git writes the first out with CRLF by its attribute; the others are rewritten with CRLF by hand.
+    for (const name of ["written.crlf", "edited.crlf"]) rmSync(path.join(root, name));
+    git(root, "checkout", "--", ".");
+    expect(readFileSync(path.join(root, "written.crlf"), "utf8")).toBe("one\r\ntwo\r\n");
+    expect(await byReading(root)).toEqual(byStatus(root));
+    expect(await byReading(root)).toEqual([]);
+
+    edit(root, "edited.crlf", "one\r\nthree\r\n");
+    edit(root, "data.bin", "one\r\ntwo\r\n");
+    edit(root, "plain.ts", "one\r\ntwo\r\n");
+    expect(await byReading(root)).toEqual(byStatus(root));
+    // Text by its attribute and really edited; not text, so other bytes; and no attribute where git converts nothing.
+    expect(await byReading(root)).toEqual(["data.bin", "edited.crlf", "plain.ts"]);
+
+    // Text by `text=auto`, line endings alone rewritten: unchanged here, as under core.autocrlf (git status names it by its size).
+    edit(root, "written.auto", "one\r\ntwo\r\n");
+    expect(git(root, "diff", "--stat", "--", "written.auto")).toBe("");
+    expect(await byReading(root)).toEqual(["data.bin", "edited.crlf", "plain.ts"]);
+  });
+
+  it("read only the folders and files asked about, and name only what lies in them", async () => {
+    const root = repository();
+    write(root, "packages/a/src/one.ts", "export const one = 1;\n");
+    write(root, "packages/a/src/same.ts", "export const same = 1;\n");
+    write(root, "packages/b/two.ts", "export const two = 1;\n");
+    write(root, "elsewhere/three.ts", "export const three = 1;\n");
+    write(root, "settings.json", "{}\n");
+    commitAll(root);
+    edit(root, "packages/a/src/one.ts", "export const one = 2;\n");
+    edit(root, "packages/b/two.ts", "export const two = 2;\n");
+    edit(root, "elsewhere/three.ts", "export const three = 2;\n");
+    edit(root, "settings.json", "{ }\n");
+    write(root, "packages/a/new.ts", "export const fresh = 1;\n");
+    write(root, "elsewhere/new.ts", "export const fresh = 1;\n");
+    // A file outside what is asked about that cannot be read is never opened.
+    if (posix) chmodSync(path.join(root, "elsewhere/three.ts"), 0o000);
+
+    const against = await filesAgainstLastCommit(root, { within: ["packages/a", "settings.json"] });
+    expect([...against.changed].sort()).toEqual(["packages/a/new.ts", "packages/a/src/one.ts", "settings.json"]);
+    expect(against.notCompared.size).toBe(0);
+    if (posix) chmodSync(path.join(root, "elsewhere/three.ts"), 0o644);
+  });
+
+  it("give bytes the id git gives them as a blob", () => {
+    const root = repository();
+    write(root, "a.ts", "export const a = 1;\n");
+    commitAll(root);
+    const id = git(root, "rev-parse", "HEAD:a.ts").trim();
+    expect(gitBlobId(Buffer.from("export const a = 1;\n"), id)).toBe(id);
+    expect(gitBlobId(Buffer.from("export const a = 1;\n"))).toBe(id);
+    expect(gitBlobId(Buffer.from("export const a = 2;\n"), id)).not.toBe(id);
   });
 
   it("fail where git cannot say what is committed, rather than calling the folder unchanged", async () => {

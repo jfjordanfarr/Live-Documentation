@@ -1,8 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { pathAddress } from "./search-bar";
+import { codeIn, linkCode, pathLink, readLink } from "./link-state";
 import { AT_READING_SIZE, EVERY_CARD, localMapSettled, localMapStill } from "./still-picture";
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -70,13 +69,11 @@ test("Journey 1: a pinned-file link arrives in Flow with Structure clickable, to
   await seed2D(page);
 
   const cli = "scripts/live-documentation/cli.ts";
-  const snapshot = compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: cli,
-    pinSet: { entries: [{ nodeId: cli, symbol: "*" }] },
-    retentionOrder: [cli]
+  const snapshot = linkCode({
+    start: "cards",
+    subject: cli,
+    held: [cli],
+    orderStated: true
   });
   await page.goto(`/?s=${snapshot}`);
   await settled2D(page);
@@ -264,7 +261,7 @@ test("2D Structure is disabled only while an explicit Path is shown, and re-enab
   test.setTimeout(90_000);
   await seed2D(page);
 
-  await page.goto(pathAddress("/samples/estate/", "Portal/Services/GatewayClient.cs", { kind: "file", nodeId: "Contracts/IPaymentHub.cs" }));
+  await page.goto(pathLink("/samples/estate/", "Portal/Services/GatewayClient.cs", "Contracts/IPaymentHub.cs"));
   await page.waitForSelector("#map-container .path-node", { timeout: 25_000 });
   await localMapSettled(page);
 
@@ -295,20 +292,18 @@ test("shared pinned-file links preserve the sharing user's Structure or Flow cho
   const sharerCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const sharer = await sharerCtx.newPage();
   await seed2D(sharer);
-  await sharer.goto(`/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: cli,
-    pinSet: { entries: [{ nodeId: cli, symbol: "*" }] },
-    retentionOrder: [cli]
+  await sharer.goto(`/?s=${linkCode({
+    start: "cards",
+    subject: cli,
+    held: [cli],
+    orderStated: true
   })}`);
   await settled2D(sharer);
   await sharer.getByRole("button", { name: "Structure", exact: true }).click();
   await settled2D(sharer);
   await expect.poll(() => {
-    const s = new URL(sharer.url()).searchParams.get("s");
-    return s ? decompressSnapshot(s).localLayout : undefined;
+    const code = codeIn(sharer.url());
+    return code ? readLink(code).cards : undefined;
   }).toBe("structure");
   const sharedStructureUrl = sharer.url();
 
@@ -316,8 +311,8 @@ test("shared pinned-file links preserve the sharing user's Structure or Flow cho
   await sharer.getByRole("button", { name: "Flow", exact: true }).click();
   await settled2D(sharer);
   await expect.poll(() => {
-    const s = new URL(sharer.url()).searchParams.get("s");
-    return s ? decompressSnapshot(s).localLayout : undefined;
+    const code = codeIn(sharer.url());
+    return code ? readLink(code).cards : undefined;
   }).toBe("flow");
   const sharedFlowUrl = sharer.url();
   await sharerCtx.close();
@@ -336,13 +331,11 @@ test("shared pinned-file links preserve the sharing user's Structure or Flow cho
   expect(await recipientFlow.evaluate(key => localStorage.getItem(key), PERSISTED_UI_KEY)).toBe(seededFlow);
 
   // 3. Same recipient opens a legacy pinned-file link with no z field -> falls back to their enabled Flow preference.
-  const legacyPinnedUrl = `/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: cli,
-    pinSet: { entries: [{ nodeId: cli, symbol: "*" }] },
-    retentionOrder: [cli]
+  const legacyPinnedUrl = `/?s=${linkCode({
+    start: "cards",
+    subject: cli,
+    held: [cli],
+    orderStated: true
   })}`;
   await recipientFlow.goto(legacyPinnedUrl);
   await settled2D(recipientFlow);

@@ -984,6 +984,13 @@ describe("every git call of the history command", () => {
       if (count > 0 || module in allowed) starts[module] = count;
     }
     expect(starts).toEqual(Object.fromEntries(Object.entries(allowed).map(([module, [count]]) => [module, count])));
+    // Whether the folder stands as committed is worked out by reading its files (`gitUtils.ts`), which asks git what
+    // the commit holds on these modules' behalf: each such asking is handed what every call of the history sets.
+    const asking = (await Promise.all(modules.map(async (module) => (await fs.readFile(path.join(root, module), "utf8")).match(/(?<![.\w$])filesAgainstLastCommit\([^;]*;/gu) ?? []))).flat();
+    expect(asking.length).toBe(2);
+    for (const call of asking) {
+      expect(call).toContain("env: HISTORY_GIT_ENVIRONMENT");
+    }
   });
 
   it("never fetches from a remote, as rename detection would in a partial clone without blobs", async () => {

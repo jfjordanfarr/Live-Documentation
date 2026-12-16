@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { generateLiveDocs } from "../../packages/generator/src/generator";
 import { NOT_FIXTURE } from "../oracle/fixture";
+import { sanitizeTerminalText } from "./inspect/emit";
 
 const repoRoot = path.resolve(__dirname, "..", "..");
 const tsxCli = path.join(repoRoot, "node_modules", "tsx", "dist", "cli.mjs");
@@ -46,41 +47,76 @@ describe("what inspect says was not read", () => {
 
   it("says nothing more when posting a payment is found to read the switch", () => {
     const post = asked(`${controller}#Post`, enabled);
-    expect(post).toMatchObject({ status: 0, kind: "symbol-path", found: true, length: 1 });
+    expect(post).toMatchObject({ status: 0, kind: "symbol-path", verdict: "found-rows", found: true, length: 1 });
     expect(post).not.toHaveProperty("notRead");
     const text = inspect(["--from", `${controller}#Post`, "--to", enabled]);
     expect(text.status).toBe(0);
     expect(text.stdout).not.toMatch(/unread|Not read/u);
   }, 60_000);
 
-  it("reports on the two files of the route when looking a payment up is answered by files alone", () => {
+  it("reports on the two files of the route with exit 2 when looking a payment up is answered by files alone", () => {
     const get = asked(`${controller}#Get`, enabled);
-    expect(get).toMatchObject({ status: 1, kind: "symbol-not-found", found: false, unproved: ["from"], filePath: { length: 1 },
+    expect(get).toMatchObject({ status: 2, kind: "symbol-not-found", verdict: "found-files", found: false, unconfirmed: ["from"], filePath: { length: 1 },
       notRead: { examined: 2, ...nothing } });
+    expect(get).not.toHaveProperty("unproved");
     const text = inspect(["--from", `${controller}#Get`, "--to", enabled]);
-    expect(text.status).toBe(1);
+    expect(text.status).toBe(2);
+    expect(text.stdout).toContain("File path only from");
     expect(text.stdout).toContain("The references do not identify the requested starting row.");
     expect(text.stdout).toContain("Nothing reported unread on the 2 files of this route.");
   }, 60_000);
 
-  it("names the staging address nothing answers when no path runs from the hub's configuration", () => {
+  it("names the staging address nothing answers and exits 4 when no path runs from the hub's configuration", () => {
     // Read Hub/App.config: its staging client names an address no file of this folder serves.
     const staging = "net.tcp://payments-staging.onprem.example:8732/PaymentService";
     expect(fs.readFileSync(path.join(estate, "Hub", "App.config"), "utf8")).toContain(staging);
     const miss = asked("Hub/App.config", "Portal/Scripts/portal.js", "--direction", "outbound");
-    expect(miss).toMatchObject({ status: 1, kind: "not-found" });
+    expect(miss).toMatchObject({ status: 4, kind: "not-found", verdict: "no-path" });
     expect(miss.notRead.examined).toBe(miss.visited.length);
     expect(miss.notRead.unanswered).toEqual([{ file: "Hub/App.config", label: staging, basis: "configuration" }]);
     expect(miss.notRead).toMatchObject({ partlyRead: [], notRead: [], unsupported: [], leftOut: [] });
     const text = inspect(["--from", "Hub/App.config", "--to", "Portal/Scripts/portal.js", "--direction", "outbound"]);
-    expect(text.status).toBe(1);
+    expect(text.status).toBe(4);
+    expect(text.stdout).toContain("No path found from Hub/App.config to Portal/Scripts/portal.js (outbound)");
     expect(text.stdout).toContain(`Not read on the ${miss.visited.length} files a path could pass through:`);
     expect(text.stdout).toContain(`  Names nothing in the scan answers: 1 (${staging} (configuration) in Hub/App.config)`);
   }, 60_000);
 
   it("reports on the way that found nothing and stays silent on the way that found a path", () => {
     const both = asked("Portal/Scripts/portal.js", "Contracts/PaymentRequest.cs", "--direction", "both");
-    expect(both).toMatchObject({ status: 0, kind: "dual-direction", forward: { found: true }, reverse: { found: false, notRead: { examined: 1, ...nothing } } });
+    expect(both).toMatchObject({ status: 0, kind: "dual-direction", verdict: "found-files", forward: { found: true, verdict: "found-files" }, reverse: { found: false, verdict: "no-path", notRead: { examined: 1, ...nothing } } });
     expect(both.forward).not.toHaveProperty("notRead");
   }, 60_000);
+
+  it("exposes unified reading stops via --stops and never emits banned verdict words across path outputs", () => {
+    const banned = /\b(?:absent|proved|unproved|unused|safe|no connection|does not use)\b|No file of .+ uses/iu;
+    const runs = [
+      inspect(["--from", `${controller}#Post`, "--to", enabled]),
+      inspect(["--from", `${controller}#Get`, "--to", enabled]),
+      inspect(["--from", `${controller}#Get`, "--to", enabled, "--json"]),
+      inspect(["--from", "Hub/App.config", "--to", "Portal/Scripts/portal.js", "--direction", "outbound"]),
+      inspect(["--from", "PaymentService", "--to", "Contracts", "--direction", "both"]),
+      inspect(["--from", "Estate.sln", "--to", "Hub/ServiceRouting.cs"])
+    ];
+    for (const run of runs) {
+      expect(run.stdout, run.stdout).not.toMatch(banned);
+    }
+
+    const stops = inspect(["--stops", "--json"]);
+    expect(stops.status).toBe(0);
+    const payload = JSON.parse(stops.stdout) as { kind: string; examined: number; total: number; groups: Array<{ reason: string; label: string; count: number }> };
+    expect(payload.kind).toBe("stops");
+    expect(payload.examined).toBeGreaterThan(0);
+    expect(payload.groups.some((group) => group.reason === "unanswered" && group.label === "Unanswered")).toBe(true);
+
+    const scopedStops = inspect(["--stops", "--from", "Hub/App.config"]);
+    expect(scopedStops.status).toBe(0);
+    expect(scopedStops.stdout).toContain("Unanswered");
+    expect(scopedStops.stdout).toContain("Hub/App.config");
+  }, 60_000);
+
+  it("escapes terminal control bytes and bidi overrides while keeping newlines intact", () => {
+    const hostile = "src/\u001b[31mevil\u0007\u202e.ts\nline2\u2066\u000d\u007f";
+    expect(sanitizeTerminalText(hostile)).toBe("src/\\u001b[31mevil\\u0007\\u202e.ts\nline2\\u2066\\u000d\\u007f");
+  });
 });

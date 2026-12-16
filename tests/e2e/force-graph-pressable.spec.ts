@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { observeGraph, rayAt, renderedNodes } from "./force-graph-observation";
+import { type LinkAsk, linkCode } from "./link-state";
 
 /**
  * The hand is a press's promise (2026-12-02). The owner, pointing at a bubble of documents in the Structure layout and
@@ -17,19 +17,23 @@ test.use({ viewport: { width: 1440, height: 900 } });
 type Layout = "structure" | "flow";
 
 /** The owner's picture: `tests` opened, one hop, every Display switch on. */
-const ownersPicture = (layout: Layout): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: layout, openDirectories: new Set(["tests"]),
-  filters: { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true },
-  layout: { forceGraph: { hops: 1 } }
-} as UrlStateSnapshot)}`;
+const ownersPicture = (layout: Layout): string => `/?s=${linkCode({
+  start: "room",
+  room: layout,
+  held: ["tests/"],
+  display: {},
+  settings: { forceGraph: { hops: 1 } }
+} as LinkAsk)}`;
 
 /** `types.ts` pinned at one hop, every Display switch on. */
-const typesPicture = (layout: Layout): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: layout, selectedNodeId: "packages/explorer/src/shared/types.ts",
-  pinSet: { entries: [{ nodeId: "packages/explorer/src/shared/types.ts", symbol: "*" }] },
-  filters: { showCode: true, showTests: true, showAssets: true, showDocs: true, showUnsupported: true },
-  layout: { forceGraph: { hops: 1 } }
-} as UrlStateSnapshot)}`;
+const typesPicture = (layout: Layout): string => `/?s=${linkCode({
+  start: "room",
+  room: layout,
+  subject: "packages/explorer/src/shared/types.ts",
+  held: ["packages/explorer/src/shared/types.ts"],
+  display: {},
+  settings: { forceGraph: { hops: 1 } }
+} as LinkAsk)}`;
 
 /** At rest: not busy, not building, for half a second. */
 async function atRest(page: Page): Promise<void> {

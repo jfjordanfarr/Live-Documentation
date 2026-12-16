@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { LOST_GRACE_MS, WEBGL_LOST } from "../../packages/explorer/src/client/views/webgl-support";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { filesHeld, linkCode, linkOf } from "./link-state";
 
 /**
  * The 3D map's WebGL context taken back in the middle of a session and given back (2026-12-04): what a remote desktop
@@ -21,8 +21,7 @@ import { observeGraph, renderedNodes } from "./force-graph-observation";
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const FILE = "PaymentService/PaymentService.cs";
-const ADDRESS = `/samples/estate/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: FILE,
-  pinSet: { entries: [{ nodeId: FILE, symbol: "*" }] } })}`;
+const ADDRESS = `/samples/estate/?s=${linkCode({ start: "room", room: "flow", subject: FILE, held: [FILE] })}`;
 
 type Watched = { lose: { loseContext(): void; restoreContext(): void }; draws: number; triangles: number };
 
@@ -48,7 +47,7 @@ const watched = (page: Page): Promise<{ draws: number; triangles: number; lost: 
 const lose = (page: Page) => page.evaluate(() => (window as unknown as { watched: Watched }).watched.lose.loseContext());
 const restore = (page: Page) => page.evaluate(() => (window as unknown as { watched: Watched }).watched.lose.restoreContext());
 const threeD = (page: Page) => page.getByRole("button", { name: "3D", exact: true });
-const pins = (page: Page): string[] => decompressSnapshot(new URL(page.url()).searchParams.get("s")!).pinSet.entries.map(pin => pin.nodeId).sort();
+const pins = (page: Page): string[] => filesHeld(linkOf(page)).sort();
 
 /** A draw at full strength, by a small turn of the camera on bare ground: the triangles the picture holds. */
 async function drawn(page: Page): Promise<number> {
@@ -99,8 +98,8 @@ test("a context never given back: the 2D map of the same subject after the grace
   // Past it, the 2D map of the same subject, and the address says so.
   await expect(page.locator("#view-map")).toHaveClass(/\bactive\b/, { timeout: LOST_GRACE_MS + 10_000 });
   await expect(page.locator(`#map-container .node-card[data-id="${FILE}"]`)).toBeVisible();
-  const shown = decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-  expect(shown).toMatchObject({ perspective: "2d", selectedNodeId: FILE });
+  const shown = linkOf(page);
+  expect(shown).toMatchObject({ picture: "cards", subject: FILE });
   await expect(threeD(page)).toHaveAttribute("aria-disabled", "true");
   await expect(threeD(page)).toHaveAttribute("title", WEBGL_LOST);
   // The change of perspective has played out: the toolbar takes presses again.

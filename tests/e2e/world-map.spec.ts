@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { outlines, textOverShapes, type TextBox } from "./design-audit";
+import { boardAddress, linkOf, rowAddress } from "./link-state";
 import { usePackageBoard } from "./package-board";
 import { framesDuring, recordFrames, sweepThrough } from "./pointer-frames";
-import { currentSnapshot } from "./search-bar";
 
 /**
  * The World Map over this repository, the payments sample and a dense layout exercise.
@@ -139,7 +139,7 @@ test.describe("World Map", () => {
     const alternative = panel.locator(".also .wire-link");
     const other = await alternative.getAttribute("data-pin-id");
     await alternative.click();
-    await expect.poll(() => currentSnapshot(page).worldMap?.pinned).toEqual({ kind: "road", id: other });
+    await expect.poll(() => linkOf(page).board?.pinned).toEqual(boardAddress("road", other!));
     // Give the next load a third declaration using HTTPS, this time for a particular operation.
     pair.push("- `client` to `portal.GET api/payments/{paymentId}` over `HTTPS`");
     for (const over of ["HTTPS", "SFTP"]) {
@@ -147,7 +147,7 @@ test.describe("World Map", () => {
       await panel.getByText("over " + over, { exact: true }).click();
       await expect(panel).toContainText("declared on the board");
       const chosen = await page.evaluate(() => window.__worldMap!.state().pinned);
-      await expect.poll(() => currentSnapshot(page).worldMap?.pinned).toEqual(chosen);
+      await expect.poll(() => linkOf(page).board?.pinned).toEqual(boardAddress(chosen!.kind, chosen!.id));
       pair.reverse();
       await page.reload();
       await expect(panel).toContainText("over " + over);
@@ -162,7 +162,7 @@ test.describe("World Map", () => {
     const crossings = panel.locator("[data-pin-kind=crossing]");
     await expect(crossings).toHaveText(["CLOUD → ON-PREM · over IPsec tunnel", "CLOUD → ON-PREM · over " + tunnel]);
     await crossings.last().press("Enter");
-    await expect.poll(() => currentSnapshot(page).worldMap?.pinned?.kind).toBe("crossing");
+    await expect.poll(() => linkOf(page).board?.pinned?.startsWith("crossing:")).toBe(true);
     await page.reload();
     await expect(panel).toContainText("over " + tunnel);
     await expect(panel).not.toContainText("IPsec tunnel");
@@ -190,7 +190,7 @@ test.describe("World Map", () => {
     const post = samples.locator(`.door-symbol[data-open-served-file="${file}"][data-open-served-symbol-name="Post"]`);
     await post.click();
     await expect(page.locator("#view-map.active")).toBeVisible();
-    await expect.poll(() => currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: file, symbol: "Post" }]);
+    await expect.poll(() => linkOf(page).pins).toEqual([rowAddress(file, "Post")]);
   });
 
   test("draws a door the board declares even when nothing on the board uses it, dashed with a stub, and says so when pinned", async ({ page }) => {
@@ -294,7 +294,7 @@ test.describe("World Map", () => {
       });
       await page.mouse.click(point.x, point.y);
       expect(await page.evaluate(() => window.__worldMap!.state().pinned)).toEqual({ kind: "road", id });
-      await expect.poll(() => currentSnapshot(page).worldMap?.pinned).toEqual({ kind: "road", id });
+      await expect.poll(() => linkOf(page).board?.pinned).toEqual(boardAddress("road", id));
     }
     expect(await page.evaluate(() => window.__worldMap!.state().positions)).toEqual(before);
   });
@@ -377,7 +377,7 @@ test.describe("World Map", () => {
     expect(file).toMatch(/^packages\/engine\//u);
     await link.click();
     await expect(page.locator("#view-map.active")).toHaveCount(1);
-    await expect.poll(() => currentSnapshot(page).selectedNodeId).toBe(file);
+    await expect.poll(() => linkOf(page).subject).toBe(file);
   });
 
   // A newcomer clicked explorer and got 213 file names first, "called by" and "open explorer" ten panel-heights down,

@@ -2,9 +2,9 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 import { channels, DEFAULT_PALETTE, PALETTES } from "../../packages/explorer/src/client/palette";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
+import { linkCode } from "./link-state";
 import { localMapStill } from "./still-picture";
 
 /**
@@ -21,9 +21,10 @@ import { localMapStill } from "./still-picture";
  */
 const SERVICE = "PaymentService/PaymentService.cs";
 const CONFIG = "PaymentService/App.config";
-const OWNER = `/samples/estate/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", openDirectories: new Set(["PaymentService", "PaymentService/Data"]),
-  layout: { localMap: { directoryLayout: "flow" } }
+const OWNER = `/samples/estate/?s=${linkCode({
+  start: "cards",
+  held: ["PaymentService/", "PaymentService/Data/"],
+  settings: { localMap: { directoryLayout: "flow" } }
 })}`;
 
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });

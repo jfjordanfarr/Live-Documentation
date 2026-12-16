@@ -66,6 +66,7 @@ import { composedRenames, hasRenames, NO_RENAMES, rekeyedCaches, renamedId, type
 import { layoutSettingsOf } from "../layout-presets";
 import { activePalette, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
+import { createItemMenu } from "../panels/item-menu";
 import { renderSpatialLegend } from "../panels/spatial-legend";
 import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, isShowConnectionsEnabled, type ChamberStyleChoice, type DocCoverageMap, type ExplorerState, type ForceGraphTuning, type TestCoverageMap } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, type Marble, type MarbleCounts } from "./forceGraphAppearance";
@@ -83,7 +84,8 @@ import {
   screenAnchorTranslation,
   subjectCentroid,
   wheelZoomCamera,
-  type CameraPoint
+  type CameraPoint,
+  type CameraSphere
 } from "./forceGraphCamera";
 import { directoryNodeId, labelNamesOf, spatialGraphOf, type SpatialGraphData, type SpatialGraphNode, type SpatialLinkKind } from "./forceGraphData";
 import { documentsBesideAsked } from "./forceGraphDocuments";
@@ -141,6 +143,51 @@ const WRAPPER_BUDGET = 8;
  * how the packing is spread over frames changes nothing of the picture or its motion, only when it begins.
  */
 const PACKING_BUDGET = 24;
+
+/**
+ * A requested folder is bright at rest. Preview it first if it appears inside every
+ * nearer shell. Compare the angular bounds of the hulls from this camera, since two
+ * unrelated folders can line up. Only actual triangle hits can enter the menu.
+ */
+export function shellPickerOrder(
+  hits: readonly string[], pinned: ReadonlySet<string>, eye: CameraPoint,
+  bounds: (id: string) => CameraSphere | undefined
+): readonly string[] {
+  const bright = hits.filter(id => pinned.has(id));
+  if (bright.length !== 1 || bright[0] === hits[0]) return hits;
+  const projection = (id: string) => {
+    const sphere = bounds(id);
+    if (!sphere) return;
+    const direction = new Vector3().copy(sphere.center).sub(eye);
+    const distance = direction.length();
+    if (!(sphere.radius > 0 && distance > sphere.radius && Number.isFinite(distance))) return;
+    return { direction, halfAngle: Math.asin(sphere.radius / distance) };
+  };
+  const inner = projection(bright[0]);
+  if (!inner) return hits;
+  for (const id of hits) {
+    if (id === bright[0]) break;
+    const outer = projection(id);
+    if (!outer || inner.direction.angleTo(outer.direction) + inner.halfAngle >= outer.halfAngle) return hits;
+  }
+  return [bright[0], ...hits.filter(id => id !== bright[0])];
+}
+
+/** Keep the choice beside the press and clear of the names it offers, even at the edge of the map. */
+export function shellPickerPosition(
+  press: { x: number; y: number }, size: { width: number; height: number },
+  viewport: { width: number; height: number }, labels: readonly LabelBox[]
+): { x: number; y: number } {
+  const menu = { ...press, width: size.width, height: size.height, id: "picker", priority: 1, radius: 56 };
+  const obstacles = [...labels, { x: press.x - 12, y: press.y - 12, width: 24, height: 24 }];
+  // Prefer the side, leaving the contents above and below the press exposed.
+  const preferred = new Map([[menu.id, 2]]);
+  for (let radius = menu.radius; radius < Math.max(viewport.width, viewport.height); radius += 32) {
+    const spot = placeSpatialLabels([{ ...menu, radius }], viewport, obstacles, preferred).get(menu.id);
+    if (spot) return spot;
+  }
+  return fallbackSpatialLabelBox(menu, viewport, obstacles) ?? { x: 8, y: 8 };
+}
 
 /** The pin's glyph a pinned file's name carries (2026-11-27), the application's own drawing, hidden from assistive technology, which hears `aria-pressed`. */
 function pinGlyph(): HTMLSpanElement {
@@ -782,6 +829,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /** Role of each reference partner of a hovered file sphere (`offers` = partner offers to hovered, `uses` = partner uses hovered, `both` = reciprocal; 2026-11-25). */
   let hoverPartnerRoles = new Map<string, "offers" | "uses" | "both">();
   let menuTargetId: string | null = null;
+  let shellPicker: { ids: ReadonlySet<string>; close(): void } | null = null;
   let menuEpoch = 0;
   let inspectedActionId: string | null = null;
   let seenInspectionKey = "";
@@ -934,6 +982,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (phase === "idle") delete container.dataset.building;
     else container.dataset.building = phase;
     if (!began) return;
+    shellPicker?.close();
     movedSinceBuilding = false;
     window.clearTimeout(hideActionsTimer);
     overFocusLabel = false;
@@ -998,7 +1047,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function updatePointerHover(): void {
-    if (!forceGraphInstance || !pointerPosition || draggingNode || draggingCamera) return;
+    if (shellPicker || !forceGraphInstance || !pointerPosition || draggingNode || draggingCamera) return;
     // While the map builds, and after it until the pointer moves, nothing under the pointer begins a hover.
     if (!pointerMay().hover) { forceGraphInstance.hideWire(); clearApertureHover(); return; }
     pickPointer();
@@ -1105,6 +1154,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function releasePointerHover(): void {
+    // A touch lifts and the pointer leaves the canvas as the menu takes focus. Keep its preview.
+    if (shellPicker) return;
     forceGraphInstance?.hideWire();
     clearApertureHover();
     pointerPosition = null;
@@ -1285,7 +1336,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (motionHeld && !simulationRunning) { drawnPlaces = shownPlaces(instance.graphData().nodes); motionHeld = false; pictureChanged(); }
     ready = true;
     requireElement("graph-svg").setAttribute("aria-busy", String(simulationRunning || packing.size > 0));
-    instance.setMembraneDeferred((simulationRunning || reveal.shown < reveal.order.length || packing.size > 0) && reveal.order.length > 120);
+    instance.setMembraneDeferred(deferMembranes());
     frameDirectory();
     buildBodies();
     advanceBursts();
@@ -1463,7 +1514,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     camera.updateMatrixWorld();
     const obstacles: LabelBox[] = [];
     const targetIsShell = !!actionTargetId && nodeCache.get(actionTargetId)?.shellFiles !== undefined;
-    for (const element of document.querySelectorAll<HTMLElement>(".perspective-controls, .pin-tray, .pin-tray-toggle, #detail-panel.visible, .history-scrubber, .history-step-panel, .force-graph-actions, .spatial-wire-tooltip, .scan-progress")) {
+    for (const element of document.querySelectorAll<HTMLElement>(".perspective-controls, .pin-tray, .pin-tray-toggle, #detail-panel.visible, .history-scrubber, .history-step-panel, .force-graph-actions, .force-graph-picker, .spatial-wire-tooltip, .scan-progress")) {
       // A shell's action strip anchors beside its own placed label pill, so it must not push that label away on the next frame.
       if (targetIsShell && element === actionStrip) continue;
       const box = element.getBoundingClientRect();
@@ -1500,11 +1551,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const isWrappedBody = node.shellFiles !== undefined || wrappedWorldRadius > baseWorldRadius;
       edge.copy(point).addScaledVector(right, effectiveWorldRadius).applyMatrix4(projection);
       const perspectiveRadius = Math.abs(edge.x - projected.x) * frame.width / 2;
+      // During a choice the other names stay in place as the preview moves through them.
+      const candidate = shellPicker?.ids.has(node.id);
       const { isHovered, isPartner, isFadedByHover, priority } = spatialLabelAttention({
         id: node.id,
-        basePriority: labelPriorities.get(node.id) ?? 5,
+        basePriority: candidate ? 1 : labelPriorities.get(node.id) ?? 5,
         focusedId,
-        hoveredId,
+        hoveredId: candidate && node.id !== hoveredId ? null : hoveredId,
         inspectedActionId,
         actionTargetId,
         attentionNodes
@@ -1523,7 +1576,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const clear = node.shellFiles !== undefined && radius > 88
         ? radius * 0.72
         : undefined;
-      labelBodies.push({ id: node.id, x, y, radius, ...(clear !== undefined ? { clear } : {}), priority });
+      // A larger translucent candidate may enclose every possible position of the inner
+      // name. Let the solver's second pass place that name across the larger skin.
+      labelBodies.push({ id: node.id, x, y, radius, ...(clear !== undefined ? { clear } : {}), priority: candidate ? 2 : priority });
       if (x < 0 || y < 0 || x > frame.width || y > frame.height) continue;
       // Disclosure follows proximity, at the tuning's size (2026-11-02; six pixels before, which named far too much):
       // resistance changes the sphere's outline, not when a name becomes useful. In Scan-root 3D Flow, tiny peripheral
@@ -1583,7 +1638,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       label.dataset.lit = String(isHovered || isPartner);
       const isFrontierShell = node.shellFiles !== undefined && askedAbout.size > 0 && !askedAbout.has(node.id);
       const isCoreLandmark = priority <= 4 && node.shellFiles === undefined;
-      label.dataset.context = String(isHovered || isPartner ? false : isFadedByHover || isFrontierShell || (!isCoreLandmark && atFrontier(node.id)));
+      label.dataset.context = String(isHovered || isPartner ? false : candidate || isFadedByHover || isFrontierShell || (!isCoreLandmark && atFrontier(node.id)));
       const hoverRole = isPartner ? (hoverPartnerRoles.get(node.id) ?? "") : "";
       if ((label.dataset.hoverRole ?? "") !== hoverRole) {
         if (hoverRole) label.dataset.hoverRole = hoverRole;
@@ -1857,6 +1912,73 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /** Whether a press on this sphere does anything (`activateNode`): a document its reader opens, or any other action. */
   function isPressable(id: string): boolean {
     return id.startsWith("related:") ? hasBundledDoc(id.slice(8)) : currentAction(id) !== null;
+  }
+
+  /** Only real directory skins compete. Communities, wrapped file seeds and bare hubs keep their own gestures. */
+  function isDirectorySkin(id: string): boolean {
+    return (shells.has(id) || cells.has(id)) && isPressable(id);
+  }
+
+  /** Reuse the map's command menu for keyboard, touch, outside dismissal and focus return. */
+  function chooseDirectory(at: { x: number; y: number }, ids: readonly string[]): void {
+    const container = requireElement("graph-svg");
+    container.focus({ preventScroll: true });
+    releasePointerHover();
+    const menu = createItemMenu();
+    shellPicker = { ids: new Set(ids), close: () => menu.close() };
+    refreshActionStrip();
+    const folders = ids.map(id => ({
+      id, label: labelNames.get(id) ?? nodeCache.get(id)!.name,
+      path: (shells.get(id) ?? cells.get(id))!.directory || "Scan root"
+    }));
+    // Two Structure chains can have the same short name and count. A touch has no tooltip.
+    menu.show(at, folders.map(({ id, label, path }) => ({
+      label,
+      detail: folders.some(other => other.id !== id && other.label === label) ? path : undefined,
+      run: () => { if (active && pointerMay().press && isDirectorySkin(id)) activateNode(id); }
+    })), () => {
+      shellPicker = null;
+      menu.dispose();
+      releasePointerHover();
+    }, "Open folder");
+
+    // show() focuses the first command. Measure the actual panel before placing it, including
+    // wrapped names, then keep it fixed while the pointer crosses from the map to a command.
+    const panel = document.activeElement?.closest<HTMLElement>(".item-menu");
+    if (!panel) { menu.close(); return; }
+    // The shared menu has already announced its accessible name. Show only the folder choices.
+    panel.querySelector(".item-menu-heading")?.remove();
+    const room = cameraRoom(), frame = container.getBoundingClientRect();
+    const left = frame.left + room.left, top = frame.top + room.top;
+    panel.style.boxSizing = "border-box";
+    panel.style.width = "max-content";
+    panel.style.maxWidth = `min(320px, ${Math.max(0, room.width - 16)}px)`;
+    panel.style.maxHeight = `${Math.min(room.height - 16, Math.max(132, room.height * .55))}px`;
+    panel.style.overflowWrap = "anywhere";
+    panel.style.overscrollBehavior = "contain";
+    const preview = (id: string): void => {
+      hoveredId = id;
+      updateAttention();
+      positionNames();
+    };
+    panel.querySelectorAll<HTMLButtonElement>("button").forEach((button, index) => {
+      const { id, path } = folders[index];
+      button.style.minHeight = "44px";
+      button.title = path;
+      button.addEventListener("focus", () => preview(id));
+    });
+    preview(ids[0]);
+    const labels: LabelBox[] = [];
+    for (const id of ids) {
+      const pill = id === focusedId ? focusLabel : nameLabels.get(id);
+      if (!pill || pill.hidden) continue;
+      const box = pill.getBoundingClientRect();
+      labels.push({ x: box.left - left, y: box.top - top, width: box.width, height: box.height });
+    }
+    const spot = shellPickerPosition({ x: at.x - left, y: at.y - top }, panel.getBoundingClientRect(), room, labels);
+    panel.style.left = `${left + spot.x}px`;
+    panel.style.top = `${top + spot.y}px`;
+    panel.classList.add("force-graph-picker");
   }
 
   function isRetainedFile(id: string): boolean {
@@ -2222,6 +2344,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /** An inspection persists as a named target; a hover is only a temporary offer of actions. */
   function refreshActionStrip(): void {
     if (!actionStrip || !primaryAction || !centreAction || !moreAction) return;
+    if (shellPicker) { actionTargetId = null; actionStrip.hidden = true; return; }
     if (draggingNode || draggingCamera) { actionStrip.hidden = true; return; }
     const held = pointerOverActions || actionStrip.contains(document.activeElement);
     const id = menuTargetId ?? (held ? actionTargetId : keyboardActionTarget() ?? restedId ?? inspectedActionId ?? (document.activeElement === focusLabel ? focusedId : null));
@@ -2283,7 +2406,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   function deferHoverExit(): void {
     window.clearTimeout(hideActionsTimer);
     hideActionsTimer = window.setTimeout(() => {
-      if (restedId || pointerOverActions || overFocusLabel) return;
+      if (shellPicker || restedId || pointerOverActions || overFocusLabel) return;
       hoveredId = menuTargetId ?? keyboardActionTarget();
       updateAttention();
       refreshActionStrip();
@@ -2440,6 +2563,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   function render(): void {
+    shellPicker?.close();
     const container = requireElement<HTMLDivElement>("graph-svg");
     placedNames = "";
     pointerPickNeeded = true;
@@ -3670,6 +3794,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           }
         }
       }
+      // Two candidates can be wired together. Keep only the one being previewed bright.
+      if (shellPicker && attention) {
+        for (const id of shellPicker.ids) if (id !== hovered) attention.delete(id);
+      }
       const counts = referenceCounts(hovered, hoveredDirectory);
       opaqueReferences = counts.opaque;
       reportUnshown(counts.unshown);
@@ -3919,7 +4047,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       return;
     }
 
-    let press: { x: number; y: number; id: string | undefined; apertureExit: WorldDoorExitTarget | null; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
+    let press: { x: number; y: number; id: string | undefined; choices?: readonly string[]; apertureExit: WorldDoorExitTarget | null; pointerId: number; button: number; held: boolean; dropped: boolean } | null = null;
     let holdTimer = 0;
     cancelPress = (): void => {
       window.clearTimeout(holdTimer);
@@ -3928,6 +4056,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pendingLabelPress = null;
     };
     interrupt = (releaseTracking = false): void => {
+      shellPicker?.close();
       following = false;
       historyCameraIntent = null;
       focusMotion = null;
@@ -3939,6 +4068,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
     };
     cancelGesture = (): void => {
+      shellPicker?.close();
       cancelPress();
       window.clearTimeout(clearContextMenuSuppressionTimer);
       clearContextMenuSuppressionTimer = 0;
@@ -4006,8 +4136,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // Allow canvas focus for WCAG 2.1.1 keyboard orbit/pan/zoom without adding a surprise focus ring on mouse click.
     if (!container.hasAttribute("tabindex")) container.tabIndex = 0;
     // Manual camera orbit/dolly hands wheel-zoom back to the orbit pivot while preserving damped subject tracking.
-    forceGraphInstance.controls().addEventListener("start", () => { wheelTracksFocus = false; });
+    forceGraphInstance.controls().addEventListener("start", () => { shellPicker?.close(); wheelTracksFocus = false; });
     canvas.addEventListener("webglcontextlost", () => {
+      shellPicker?.close();
       container.dataset.contextLost = "true";
       releasePointerHover();
       options.onContextLost?.(true);
@@ -4150,6 +4281,20 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       press = { x: event.clientX, y: event.clientY, id: pressedId, apertureExit,
         pointerId: event.pointerId, button: event.button, held: false, dropped: !may };
+      // Capture depth in the same picture as the press, before the layout can drift. A
+      // projected fallback alone cannot start a choice. Leave drag and hold handling intact.
+      if (event.button === 0 && pressedId && isDirectorySkin(pressedId)) {
+        const hits = forceGraphInstance.directoryShellsAt(press.x, press.y, isDirectorySkin);
+        if (hits.length > 1 && hits[0] === pressedId) {
+          press.choices = shellPickerOrder(hits, pinnedShells, forceGraphInstance.cameraPosition(), id => {
+            const node = nodeCache.get(id), hull = hullOf(id);
+            if (!hull || node?.x === undefined || node.y === undefined || node.z === undefined) return;
+            return { center: { x: node.x, y: node.y, z: node.z }, radius: hull.radius };
+          });
+          // Suppress the touch's synthetic mouse-down at lift, which would take focus back from the menu.
+          if (event.pointerType === "touch") event.preventDefault();
+        }
+      }
       const started = press;
       if (started.button === 0 && started.id && currentAction(started.id)) {
         holdTimer = window.setTimeout(() => {
@@ -4204,7 +4349,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         }
         inspectedActionId = null; refreshActionStrip(); return;
       }
-      activateNode(id);
+      const choices = press.choices?.filter(isDirectorySkin);
+      if (choices && choices.length > 1 && choices.includes(id)) chooseDirectory(press, choices);
+      else activateNode(id);
     });
     const finishPointer = (event: PointerEvent): void => {
       if (event.type === "lostpointercapture" && event.target !== forceGraphInstance?.renderer().domElement) return;
@@ -4228,7 +4375,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     window.addEventListener("pointercancel", finishPointer);
     container.addEventListener("lostpointercapture", finishPointer);
     window.addEventListener("blur", cancelGesture);
-    window.addEventListener("keydown", event => { if (event.key === "Escape") cancelPress(); });
+    window.addEventListener("keydown", event => {
+      if (event.key === "Escape") { shellPicker?.close(); cancelPress(); }
+    });
     // A right press opens on release so a right drag can orbit/pan without opening a menu first.
     container.addEventListener("contextmenu", event => {
       event.preventDefault();
@@ -4721,6 +4870,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     else { styleWrappers(); pictureChanged(); }
   }
 
+  /** Packing can still be displaying the previous layout, regardless of the previous node count. */
+  function deferMembranes(): boolean {
+    return packing.size > 0 || reveal.shown < reveal.order.length || (simulationRunning && reveal.order.length > 120);
+  }
+
   /** Sync mode-symmetric 3D electron-density membrane context without forcing geometry rebuilds on pure hover/History changes. */
   function syncMembraneContext(): void {
     const instance = forceGraphInstance;
@@ -4743,7 +4897,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       askedHubIds,
       directDeletedDirs
     });
-    instance.setMembraneDeferred((simulationRunning || reveal.shown < reveal.order.length || packing.size > 0) && reveal.order.length > 120);
+    instance.setMembraneDeferred(deferMembranes());
   }
 
   /**

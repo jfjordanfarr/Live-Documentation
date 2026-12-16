@@ -25,6 +25,7 @@ import { getSyntaxByPath } from "../languages";
 import { compareText } from "../tooling/compareText";
 import path from "../tooling/enginePath";
 import { slug } from "../tooling/githubSlugger";
+import { isReducedParameterList } from "./address";
 import { matchesPathPattern } from "./archetype";
 import { RESERVED_HEADING_NAMES } from "./coreConstants";
 import type {
@@ -202,8 +203,16 @@ export function composeSymbolBlocks(args: {
   symbolIndex?: WorkspaceSymbolIndex;
   dependencies?: readonly DependencyEntry[];
 }): StoredSymbol[] {
+  // What tells two symbols of one name apart is kept only where two share a name, compared with its case: `Main` and
+  // `main` are two names. Everywhere else a symbol's name is its whole address and nothing more is written of it.
+  const named = new Map<string, number>();
+  for (const info of args.headings) named.set(info.symbol.name, (named.get(info.symbol.name) ?? 0) + 1);
   return args.headings.map((info) => {
     const symbol = info.symbol;
+    const shared = (named.get(symbol.name) ?? 0) > 1;
+    const owner = shared ? ownerOf(symbol) : undefined;
+    // The last guard: whatever a reader handed on, only names and shape are written (`isReducedParameterList`).
+    const reducedParameters = shared && symbol.reducedParameters !== undefined && isReducedParameterList(symbol.reducedParameters) ? symbol.reducedParameters : undefined;
     const flags: string[] = [];
     if (symbol.isDefault) {
       flags.push("default");
@@ -220,6 +229,8 @@ export function composeSymbolBlocks(args: {
       ...(symbol.location && symbol.location.line >= 1 ? { sourceLine: symbol.location.line } : {}),
       ...(symbol.openings && symbol.openings.length > 0 ? { openings: symbol.openings.map((binding) => ({ name: binding.name, kind: binding.kind })) } : {}),
       ...(symbol.contracts && symbol.contracts.length > 0 ? { contracts: symbol.contracts.map((binding) => ({ name: binding.name, kind: binding.kind })) } : {}),
+      ...(owner ? { owner } : {}),
+      ...(reducedParameters !== undefined ? { reducedParameters } : {}),
       references: composeReferences(symbol.typeReferences, args),
       sections,
       documentation
@@ -227,6 +238,23 @@ export function composeSymbolBlocks(args: {
     return block;
   });
 }
+
+/**
+ * What holds a symbol inside its file: the reader's word where it gives one (an empty one says nothing holds it),
+ * else the part of its qualified name before its own name, as the Go, Rust, Python and C++ readers hand it on
+ * (`Record.new`, `Inventory.count`). A holder is names only: one that holds a control or direction character, or is
+ * longer than a path may sensibly be, is not kept.
+ */
+function ownerOf(symbol: PublicSymbolEntry): string | undefined {
+  const suffix = `.${symbol.name}`;
+  const owner = symbol.owner ?? (symbol.qualifiedName?.endsWith(suffix) ? symbol.qualifiedName.slice(0, -suffix.length) : undefined);
+  return owner && owner.length <= MAX_OWNER && OWNER.test(owner) ? owner : undefined;
+}
+
+/** The longest holder kept. */
+const MAX_OWNER = 200;
+/** A holder is the names of declarations and the marks that join them: `Outer.Inner`, `ns::Type`, `Stack<T>`. */
+const OWNER = /^[\p{ID_Continue}$.:<>,-]+$/u;
 
 // ============================================================================
 // Type References

@@ -59,7 +59,8 @@ export const PLANTED_PATH_NAMES: readonly string[] = [
   "CanaryXi",
   "CanaryOmicron",
   "CanaryPi",
-  "CanaryRho"
+  "CanaryRho",
+  "CanarySigma"
 ];
 
 /**
@@ -69,7 +70,8 @@ export const PLANTED_PATH_NAMES: readonly string[] = [
 export const DECLARED_NAMES: ReadonlyArray<{ name: string; doc: string; where: string }> = [
   { name: "DeclaredAlpha", doc: "App/Default.aspx.cs", where: "the return type of a kept method" },
   { name: "DeclaredIota", doc: "App/schema.sql", where: "a procedure a kept script calls" },
-  { name: "DeclaredLambda", doc: "App/main.ts", where: "the return type of a kept function" }
+  { name: "DeclaredLambda", doc: "App/main.ts", where: "the return type of a kept function" },
+  { name: "DeclaredSigma", doc: "App/main.ts", where: "the parameter type that tells one kept overload from another" }
 ];
 
 /** A reference to a path where no file is and no line of the list could match: named as written, as before. */
@@ -167,6 +169,15 @@ export const KEPT_FILES: Readonly<Record<string, string>> = {
     "export function make(): DeclaredLambda {",
     "  return { key, pi, kept, lost } as unknown as DeclaredLambda;",
     "}",
+    "",
+    // Two overloads told apart by a type written with its module's path (added 2026-12-16, when a row that shares a
+    // name began to keep its parameter types): the type's name is kept, the path it is written with never is.
+    "export function load(source: import(\"../zzleftout/CanarySigma\").DeclaredSigma): void;",
+    "export function load(source: string, retries: number): void;",
+    "export function load(source: unknown, retries = 3): void {",
+    "  void source;",
+    "  void retries;",
+    "}",
     ""
   ].join("\n"),
   "App/settings.json": [
@@ -192,6 +203,7 @@ export const LEFT_OUT_FILES: Readonly<Record<string, string>> = {
   "zzleftout/CanaryTheta.config": "<appSettings />\r\n",
   "zzleftout/CanaryIota.sql": "CREATE PROCEDURE dbo.DeclaredIota\r\nAS\r\nSELECT 1;\r\nGO\r\n",
   "zzleftout/CanaryLambda.ts": "export const key = 1;\nexport interface DeclaredLambda { key: number }\n",
+  "zzleftout/CanarySigma.ts": "export interface DeclaredSigma { key: number }\n",
   "App/CanaryMu.gen.ts": "export const mu = 1;\n",
   "App/CanaryOmicron.designer.cs": "namespace Site\r\n{\r\n    public partial class Default { }\r\n}\r\n",
   "zzsecret/CanaryPi.ts": "export const pi = 3;\n",

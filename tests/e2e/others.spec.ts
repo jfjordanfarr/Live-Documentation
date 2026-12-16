@@ -1,8 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { retainedKey } from "../../packages/explorer/src/client/views/retained-state";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { filesHeld, folderAddress, type LinkAsk, linkCode, linkOf, type LinkRead, rowAddress } from "./link-state";
 import { localMapSettled, panIntoView } from "./still-picture";
 
 /**
@@ -22,22 +21,16 @@ const HELPERS = `${SRC}/helpers.ts`;
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-const current = (page: Page): UrlStateSnapshot => decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-const sharedUrl = (state: Partial<UrlStateSnapshot>, base = "/"): string => `${base}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, ...state })}`;
+const current = (page: Page): LinkRead => linkOf(page);
+const sharedUrl = (state: LinkAsk, base = "/"): string => `${base}?s=${linkCode({ ...state })}`;
 const status = (page: Page): Locator => page.locator("#page-status");
 
 /** Three files pinned, one narrowed to two symbols, and the rosetta root opened: what the person has gathered. */
-const gathered: Partial<UrlStateSnapshot> = {
-  selectedNodeId: MAIN,
-  pinSet: { entries: [{ nodeId: MAIN, symbol: "*" }, { nodeId: PROCESSOR, symbol: "run" }, { nodeId: PROCESSOR, symbol: "summarize" }, { nodeId: HELPERS, symbol: "*" }] },
-  openDirectories: new Set([ROOT]),
-  retentionOrder: [
-    retainedKey({ kind: "pin", pin: { nodeId: MAIN, symbol: "*" } }),
-    retainedKey({ kind: "directory", directory: ROOT }),
-    retainedKey({ kind: "pin", pin: { nodeId: PROCESSOR, symbol: "run" } }),
-    retainedKey({ kind: "pin", pin: { nodeId: PROCESSOR, symbol: "summarize" } }),
-    retainedKey({ kind: "pin", pin: { nodeId: HELPERS, symbol: "*" } })
-  ]
+const PINS = [MAIN, rowAddress(PROCESSOR, "run"), rowAddress(PROCESSOR, "summarize"), HELPERS];
+const gathered: LinkAsk = {
+  subject: MAIN,
+  held: [PINS[0], folderAddress(ROOT), PINS[1], PINS[2], PINS[3]],
+  orderStated: true
 };
 
 /** Open a control's menu from the keyboard and return its item names, in order. */
@@ -67,9 +60,9 @@ test("a card's Unpin others keeps its pins alone, is one step Back takes back, a
   const before = (await title.boundingBox())!;
   await choose(page, "Unpin others");
   await localMapSettled(page);
-  expect(current(page).pinSet.entries).toEqual([{ nodeId: PROCESSOR, symbol: "run" }, { nodeId: PROCESSOR, symbol: "summarize" }]);
-  expect([...current(page).openDirectories]).toEqual([]);
-  expect(current(page).selectedNodeId, "the subject's pin went, so the thing kept is the subject").toBe(PROCESSOR);
+  expect(current(page).pins).toEqual([rowAddress(PROCESSOR, "run"), rowAddress(PROCESSOR, "summarize")]);
+  expect([...current(page).openFolders]).toEqual([]);
+  expect(current(page).subject, "the subject's pin went, so the thing kept is the subject").toBe(PROCESSOR);
   await expect(status(page)).toHaveText("Unpinned 2 others, folded 1 directory away");
   await expect(page.locator(".node-card[data-id] .local-file-close")).toHaveCount(1);
   await expect(page.locator(`.node-card[data-id="${PROCESSOR}"] .local-file-more`)).toBeFocused();
@@ -78,13 +71,13 @@ test("a card's Unpin others keeps its pins alone, is one step Back takes back, a
 
   await page.goBack();
   await localMapSettled(page);
-  expect(current(page).pinSet).toEqual(gathered.pinSet);
-  expect(current(page).retentionOrder).toEqual(gathered.retentionOrder);
-  expect(current(page).openDirectories).toEqual(gathered.openDirectories);
-  expect(current(page).selectedNodeId).toBe(MAIN);
+  expect(current(page).pins).toEqual(PINS);
+  expect(current(page).order).toEqual(gathered.held);
+  expect(current(page).openFolders).toEqual([folderAddress(ROOT)]);
+  expect(current(page).subject).toBe(MAIN);
   await page.goForward();
   await localMapSettled(page);
-  expect(current(page).pinSet.entries).toEqual([{ nodeId: PROCESSOR, symbol: "run" }, { nodeId: PROCESSOR, symbol: "summarize" }]);
+  expect(current(page).pins).toEqual([rowAddress(PROCESSOR, "run"), rowAddress(PROCESSOR, "summarize")]);
 });
 
 test("a symbol row's Unpin others keeps exactly that symbol, its file's other symbols released", async ({ page }) => {
@@ -95,7 +88,7 @@ test("a symbol row's Unpin others keeps exactly that symbol, its file's other sy
   expect(items).toContain("Unpin others");
   await choose(page, "Unpin others");
   await localMapSettled(page);
-  expect(current(page).pinSet.entries).toEqual([{ nodeId: PROCESSOR, symbol: "summarize" }]);
+  expect(current(page).pins).toEqual([rowAddress(PROCESSOR, "summarize")]);
   await expect(status(page)).toHaveText("Unpinned 3 others, folded 1 directory away");
   await expect(page.locator(`.symbol-row[data-node-id="${PROCESSOR}"][data-symbol="summarize"] .local-symbol-more`)).toBeFocused();
 });
@@ -106,9 +99,9 @@ test("Fold others away closes what is open elsewhere and keeps every pin, and Ba
   await openMenu(page, page.locator(`.node-card[data-id="${HELPERS}"] .local-file-more`));
   await choose(page, "Fold others away");
   await localMapSettled(page);
-  expect(current(page).pinSet).toEqual(gathered.pinSet);
-  expect([...current(page).openDirectories]).toEqual([]);
-  expect(current(page).selectedNodeId, "a fold moves no subject").toBe(MAIN);
+  expect(current(page).pins).toEqual(PINS);
+  expect([...current(page).openFolders]).toEqual([]);
+  expect(current(page).subject, "a fold moves no subject").toBe(MAIN);
   await expect(status(page)).toHaveText("Folded 1 directory away");
   await expect(page.locator(`.node-card[data-id="${HELPERS}"] .local-file-more`)).toBeFocused();
   // Nothing is open elsewhere now: the fold is gone from the menu, Unpin others stays.
@@ -118,11 +111,11 @@ test("Fold others away closes what is open elsewhere and keeps every pin, and Ba
   await page.keyboard.press("Escape");
   await page.goBack();
   await localMapSettled(page);
-  expect(current(page).openDirectories).toEqual(gathered.openDirectories);
+  expect(current(page).openFolders).toEqual([folderAddress(ROOT)]);
 });
 
 test("with no other pin and nothing open the menu offers neither, and a neighbour's Unpin others pins it alone", async ({ page }) => {
-  await page.goto(sharedUrl({ selectedNodeId: PROCESSOR, pinSet: { entries: [{ nodeId: PROCESSOR, symbol: "run" }] } }));
+  await page.goto(sharedUrl({ subject: PROCESSOR, held: [rowAddress(PROCESSOR, "run")] }));
   await localMapSettled(page);
   const own = await openMenu(page, page.locator(`.node-card[data-id="${PROCESSOR}"] .local-file-more`));
   expect(own).not.toContain("Unpin others");
@@ -134,7 +127,7 @@ test("with no other pin and nothing open the menu offers neither, and a neighbou
   expect(neighbour).not.toContain("Fold others away");
   await choose(page, "Unpin others");
   await localMapSettled(page);
-  expect(current(page).pinSet.entries).toEqual([{ nodeId: MAIN, symbol: "*" }]);
+  expect(current(page).pins).toEqual([MAIN]);
   await expect(status(page)).toHaveText("Unpinned 1 other");
   await expect(page.locator(`.node-card[data-id="${MAIN}"] .local-file-more`)).toBeFocused();
 });
@@ -148,7 +141,7 @@ test("a tray entry's More offers the same, and the focus stays on that entry", a
   expect(items).toEqual(["Fold others away", "Unpin others"]);
   await choose(page, "Unpin others");
   await localMapSettled(page);
-  expect(current(page).pinSet.entries).toEqual([{ nodeId: HELPERS, symbol: "*" }]);
+  expect(current(page).pins).toEqual([HELPERS]);
   await expect(page.locator(".pin-tray-row")).toHaveCount(1);
   // Nothing else is left to release, so the entry's More is gone and the entry itself holds the focus.
   await expect(more).toBeHidden();
@@ -166,8 +159,7 @@ const RESULT = "Portal/Models/PaymentResultModel.cs";
 test("a sphere's Unpin others keeps its file alone in 3D and the focus on the name it was chosen from", async ({ page }) => {
   test.setTimeout(90_000);
   await observeGraph(page);
-  await page.goto(sharedUrl({ perspective: "3d", selectedNodeId: GATEWAY,
-    pinSet: { entries: [{ nodeId: GATEWAY, symbol: "*" }, { nodeId: PAYMENT, symbol: "*" }, { nodeId: RESULT, symbol: "*" }] } }, ESTATE));
+  await page.goto(sharedUrl({ start: "room", subject: GATEWAY, held: [GATEWAY, PAYMENT, RESULT] }, ESTATE));
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   // The subject's name always stands; a name may give way to another, so the case opens the subject's menu.
   const label = page.locator(`#view-graph .force-graph-focus[data-node-id="${GATEWAY}"]`);
@@ -178,18 +170,17 @@ test("a sphere's Unpin others keeps its file alone in 3D and the focus on the na
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Unpin others", exact: true })).toBeVisible();
   await choose(page, "Unpin others");
-  expect(current(page).pinSet.entries).toEqual([{ nodeId: GATEWAY, symbol: "*" }]);
+  expect(current(page).pins).toEqual([GATEWAY]);
   await expect(status(page)).toHaveText("Unpinned 2 others");
   await expect.poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.nodeId ?? null)).toBe(GATEWAY);
   await page.goBack();
-  expect(current(page).pinSet.entries.map(pin => pin.nodeId)).toEqual([GATEWAY, PAYMENT, RESULT]);
+  expect(filesHeld(current(page))).toEqual([GATEWAY, PAYMENT, RESULT]);
 });
 
 test("a sphere inside a popped group can wrap that group again from its own menu", async ({ page }) => {
   test.setTimeout(90_000);
   await observeGraph(page);
-  await page.goto(sharedUrl({ perspective: "3d", spatialLayout: "flow", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-    pinSet: { entries: [{ nodeId: PAYMENT, symbol: "*" }] } }, ESTATE));
+  await page.goto(sharedUrl({ start: "room", room: "flow", display: { assets: false, docs: false }, held: [PAYMENT] }, ESTATE));
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const directory = "Contracts";
   const shell = page.locator(`#view-graph .force-graph-label[data-node-id="shell:${directory}"]`);

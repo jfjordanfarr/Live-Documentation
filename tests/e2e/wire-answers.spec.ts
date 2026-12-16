@@ -1,11 +1,11 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { DirectionMarks, MapReads } from "../../packages/explorer/src/client/types";
 import { REST_DWELL } from "../../packages/explorer/src/client/views/pointerRest";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
-import { choose, currentSnapshot } from "./search-bar";
+import { linkCode, linkOf } from "./link-state";
+import { choose } from "./search-bar";
 import { AT_READING_SIZE, EVERY_CARD, LOCAL_MAP, localMapSettled, localMapStill, SHELF, SHELF_HUB } from "./still-picture";
 
 /**
@@ -672,8 +672,7 @@ test.describe("Wire Answers", () => {
   });
 
   async function fittedFile(page: Page, nodeId: string, site = "/"): Promise<void> {
-    const state = compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", selectedNodeId: nodeId,
-      pinSet: { entries: [{ nodeId, symbol: "*" }] }, localLayout: "flow" });
+    const state = linkCode({ subject: nodeId, held: [nodeId], cards: "flow" });
     await page.goto(`${site}?s=${state}`);
     await page.locator(`.node-card[data-id="${nodeId}"]`).waitFor();
     await page.getByRole("button", { name: "Fit current scope", exact: true }).click();
@@ -702,7 +701,7 @@ test.describe("Wire Answers", () => {
     await expect(page.locator("#pathfind-status")).toHaveText("Parameter · extras");
     await localMapStill(page);
     await expect(page.locator(".node-card")).toHaveCount(2);
-    expect(currentSnapshot(page).reference).toBeTruthy();
+    expect(linkOf(page).via).toBeTruthy();
     await band.focus();
     await page.keyboard.press("Enter");
     await expect(pair.locator(".reference-pair-label")).toHaveText("Parameter · extras");
@@ -711,7 +710,7 @@ test.describe("Wire Answers", () => {
     await expect(page.locator("#path-report")).toBeHidden();
     await expect(page.locator(".wire-answer")).toBeHidden();
     await expect(band).toHaveAccessibleName(/3 references$/u);
-    expect(currentSnapshot(page).pinSet.entries).toEqual([{ nodeId: file, symbol: "*" }]);
+    expect(linkOf(page).pins).toEqual([file]);
   });
 
   test("the default path import reaches the offering file and a documentation citation offers no Follow", async ({ page }) => {

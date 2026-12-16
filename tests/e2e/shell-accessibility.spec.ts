@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { AA_NON_TEXT, AA_SMALL_TEXT, backdrop, contrastRatio, parseColour } from "./contrast";
-import { pathAddress } from "./search-bar";
+import { pathLink } from "./link-state";
 
 /**
  * The page's frame as a person meets it without a mouse or without sight (the design system's audit, 2026-11-18): the
@@ -39,7 +39,7 @@ async function tone(page: Page, selector: string, pseudo?: string): Promise<{ co
 const ratioOf = (read: { colour: string; layers: string[] }): number => contrastRatio(parseColour(read.colour), backdrop(read.layers));
 
 test("the words the sidebar and the search draw stand at 4.5 to 1, and the clear's glyph at 3 to 1", async ({ page }) => {
-  await page.goto(pathAddress("/", DEPENDENT, { kind: "file", nodeId: DEPENDENCY }));
+  await page.goto(pathLink("/", DEPENDENT, DEPENDENCY));
   await started(page);
   await expect(page.locator("#search-destination-clear")).toBeVisible();
   const ratios: Record<string, number> = {
@@ -108,7 +108,7 @@ test("the page has its landmarks, and a skip link that appears on focus and take
 });
 
 test("a small control keeps 24 by 24 px to press, and a name holds the words a person sees", async ({ page }) => {
-  await page.goto(pathAddress("/", DEPENDENT, { kind: "file", nodeId: DEPENDENCY }));
+  await page.goto(pathLink("/", DEPENDENT, DEPENDENCY));
   await started(page);
   const clear = await page.locator("#search-destination-clear").boundingBox();
   expect(clear!.width, "the clear's width").toBeGreaterThanOrEqual(24);

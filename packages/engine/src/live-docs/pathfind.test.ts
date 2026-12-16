@@ -320,10 +320,10 @@ describe("continuous evidence between named rows", () => {
       ["a", "one", "d", "one"], ["d", "one", "b", "one"]
     );
     const expected = [a, { codePath: "d", symbol: "one" }, { codePath: "b", symbol: "one" }, c];
-    expect(routeBetween(graph, a, c)).toMatchObject({ match: "symbols", direction: "outbound", steps: expected });
-    expect(routeBetween(graph, c, a)).toMatchObject({ match: "symbols", direction: "inbound", steps: expected.slice().reverse() });
+    expect(routeBetween(graph, a, c)).toMatchObject({ match: "symbols", verdict: "found-rows", direction: "outbound", steps: expected });
+    expect(routeBetween(graph, c, a)).toMatchObject({ match: "symbols", verdict: "found-rows", direction: "inbound", steps: expected.slice().reverse() });
     expect(routeBetween(graph, a, c, "outbound", 2)).toMatchObject({
-      match: "files", unproved: ["through"], steps: [a, { codePath: "b" }, c]
+      match: "files", verdict: "found-files", unproved: ["through"], steps: [a, { codePath: "b" }, c]
     });
     expect(symbolReach(graph, a, "outbound").files.get("c")).toBe(3);
   });
@@ -467,8 +467,17 @@ describe("what a walk could not see", () => {
   it("gives no report on a past moment's picture, which holds neighbours alone", () => {
     const none = (): string[] => [];
     expect(routeBetween({ outbound: none, inbound: none }, { codePath: "a" }, { codePath: "b" })).toEqual({
-      direction: "outbound", match: "none", steps: [], unproved: [], search: expect.anything()
+      direction: "outbound", match: "none", verdict: "no-path", steps: [], unproved: [], search: expect.anything()
     });
+  });
+
+  it("sets structured verdict across found-rows, found-files, and no-path outcomes", () => {
+    const g = gapped();
+    expect(routeBetween(g, { codePath: "a" }, { codePath: "d" }).verdict).toBe("found-files");
+    expect(routeBetween(g, { codePath: "a" }, { codePath: "g" }).verdict).toBe("no-path");
+    const rows = connectedBy(["a", "one", "b", "two"]);
+    expect(routeBetween(rows, { codePath: "a", symbol: "one" }, { codePath: "b", symbol: "two" }).verdict).toBe("found-rows");
+    expect(routeBetween(rows, { codePath: "a", symbol: "two" }, { codePath: "b", symbol: "two" }).verdict).toBe("found-files");
   });
 
   it("keeps one partition of how a file was read for the entry walk and for a path", () => {

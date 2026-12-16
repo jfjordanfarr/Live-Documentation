@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { PerspectiveCamera, Scene } from "three";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { linkCode } from "./link-state";
 
 /**
  * Slices 1 & 2A (2026-12-14): Mode-symmetric single-draw-call 3D electron-density `"Spatial membranes"`
@@ -237,13 +237,11 @@ test("Terrarium chamber scales openingLight by n / (n + 3) with zero extra draw 
   expect(zeroState.chamber.openingLight).toBe(0);
   expect(zeroState.chamber.drawCalls).toBeLessThanOrEqual(4);
 
-  const gatewaySnap = compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "3d",
-    spatialLayout: "flow",
-    openDirectories: new Set(["Gateway"]),
-    poppedDirectories: new Set(["Gateway"])
+  const gatewaySnap = linkCode({
+    start: "room",
+    room: "flow",
+    held: ["Gateway/"],
+    popped: ["Gateway/"]
   });
   await page.goto(`/samples/estate/?s=${gatewaySnap}`);
   await waitSpatialSettled(page);
@@ -265,15 +263,12 @@ test("3D multi-pin hopping promotes an already-pinned non-active sphere to activ
 
   const fileA = "Gateway/Controllers/PaymentsController.cs";
   const fileB = "Gateway/Wcf/HubProxy.cs";
-  const snap = compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "3d",
-    spatialLayout: "flow",
-    selectedNodeId: fileB,
-    pinSet: { entries: [{ nodeId: fileA, symbol: "*" }, { nodeId: fileB, symbol: "*" }] },
-    openDirectories: new Set(["Gateway"]),
-    poppedDirectories: new Set(["Gateway"])
+  const snap = linkCode({
+    start: "room",
+    room: "flow",
+    subject: fileB,
+    held: [fileA, fileB, "Gateway/"],
+    popped: ["Gateway/"]
   });
 
   await observeGraph(page);

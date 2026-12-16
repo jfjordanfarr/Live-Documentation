@@ -3,8 +3,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { compressToEncodedURIComponent } from "lz-string";
 
 import { persistedNavKey } from "../../packages/explorer/src/client/persistence/local-storage";
+import { linkOf, pathLink } from "./link-state";
 import { usePackageBoard } from "./package-board";
-import { currentSnapshot, pathAddress } from "./search-bar";
 import { localMapStill } from "./still-picture";
 
 const SUBJECT = "packages/explorer/src/client/index.ts";
@@ -22,7 +22,7 @@ test("three navigable views, with a board as the fresh landing", async ({ page }
   await page.getByRole("button", { name: "Local Map", exact: true }).click();
   await ready(page, "2d");
   expect(new URL(page.url()).searchParams.get("s"), "the Local Map is an explicit shared place rather than a bare board landing").toBeTruthy();
-  expect(currentSnapshot(page).view).toBe("map");
+  expect(linkOf(page).place).toBe("map");
 });
 
 test("two boards named board.md keep separate places on one site, including aliases through ?data=", async ({ page }) => {
@@ -49,11 +49,11 @@ test("two boards named board.md keep separate places on one site, including alia
   });
   expect.soft(await board(estate)).toMatchObject(moved);
   await page.getByRole("button", { name: "Knowledge Center", exact: true }).click();
-  await expect.poll(() => currentSnapshot(page).view).toBe("sources");
+  await expect.poll(() => linkOf(page).place).toBe("sources");
   const query = new URL(page.url()).search.slice(1);
   await page.goto("/");
   await expect(page.locator("#view-world.active, #view-sources.active")).toBeVisible();
-  expect.soft(currentSnapshot(page).view).toBe("world");
+  expect.soft(linkOf(page).place).toBe("world");
   await page.goto(alias);
   await expect(page.locator("#view-sources.active")).toBeVisible();
   for (const separator of ["&", "#"]) {
@@ -62,7 +62,7 @@ test("two boards named board.md keep separate places on one site, including alia
     await expect(page.locator("#view-sources.active")).toBeVisible();
   }
   await page.getByRole("button", { name: "World Map", exact: true }).click();
-  await expect.poll(() => currentSnapshot(page).view).toBe("world");
+  await expect.poll(() => linkOf(page).place).toBe("world");
   const address = page.url();
   expect(new URL(address).searchParams.get("data")).toBe("./samples/estate/explorer-data.json");
   await page.goto("about:blank");
@@ -70,14 +70,14 @@ test("two boards named board.md keep separate places on one site, including alia
 });
 
 test("3D survives navigation, reload, a fresh shared-link recipient and a return without a URL", async ({ page, browser }) => {
-  await page.goto(pathAddress("/", PROVIDER, { kind: "file", nodeId: SUBJECT }, SUBJECT));
+  await page.goto(pathLink("/", PROVIDER, SUBJECT, { subject: SUBJECT }));
   await ready(page, "2d");
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await ready(page, "3d");
   await expect(page.getByRole("button", { name: "3D", exact: true })).toBeEnabled();
   await expect(page.locator('.nav-item[aria-current="page"]')).toHaveAttribute("data-view", "map");
   const shared = page.url();
-  expect(currentSnapshot(page)).toMatchObject({ view: "map", perspective: "3d", selectedNodeId: SUBJECT });
+  expect(linkOf(page)).toMatchObject({ place: "map", picture: "room", subject: SUBJECT });
   await page.reload();
   await ready(page, "3d");
   await expect(page.locator("#pathfind-status")).toContainText("Path found: 2 files");
@@ -124,7 +124,7 @@ test("plain links select each perspective and shared views keep valid folders an
   }));
   await page.goto(`/?s=${s}`);
   await ready(page, "2d");
-  expect(currentSnapshot(page).filters.showTests).toBe(false);
+  expect(linkOf(page).display.tests).toBe(false);
   await expect(page.locator('#map-container .local-directory-label[data-directory="packages/explorer/src/client/persistence"]')).toHaveCount(1);
   await expect(page.locator(`#map-container .node-card[data-id="${PROVIDER}"]`)).toHaveCount(1);
   await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
@@ -140,7 +140,7 @@ test("entering a board's scan root shows its folders without asking for Whole", 
   await ready(page, "3d");
   await expect(page.getByRole("button", { name: "Whole", exact: true })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: /^tests · \d/u })).toBeVisible();
-  expect(currentSnapshot(page).openDirectories.size).toBe(0);
+  expect(linkOf(page).openFolders.length).toBe(0);
   await page.reload();
   await ready(page, "3d");
   await expect(page.getByRole("button", { name: /^tests · \d/u })).toBeVisible();

@@ -49,7 +49,7 @@ import { lstatSync, promises as fs, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { runGit, spawnGit, type GitReads } from "../../tooling/gitRunner";
+import { runGit, spawnGit } from "../../tooling/gitRunner";
 import { NAME_FAILURES } from "../../tooling/pathUtils";
 import type { MainlineChange, MainlineEnd, VersionChanges, VersionControl, WorkingTree, WorkingTreeOptions } from "./versionControl";
 
@@ -160,14 +160,16 @@ class GitRepository implements VersionControl {
 
   async changesBetween(from: string, to: string): Promise<VersionChanges> {
     return parseNameStatus(
-      // Two stored trees are compared and no working file is read, so nothing a call that reads working files sets aside
-      // applies here: a submodule's changed commit stays a change of the tree.
-      await this.git(["-c", "diff.relative=false", "diff", "--no-ext-diff", "--name-status", "-z", "-M50%", "-l0", from, to], "objects")
+      // `diff-tree` compares two stored trees and cannot look at the folder, and as plumbing it reads none of the
+      // settings by which a repository shapes `git diff` (`diff.relative`, `diff.external`, `diff.renames`). Until
+      // 2026-12-16 this was `git -c diff.relative=false diff`; over this repository's last 300 changes the two wrote
+      // the same bytes (the record of that day, the Wave 2 security review).
+      await this.git(["diff-tree", "-r", "--no-ext-diff", "--name-status", "-z", "-M50%", "-l0", from, to])
     );
   }
 
-  private git(args: readonly string[], reads?: GitReads): Promise<string> {
-    return historyGit(["-C", this.root, ...args], { cwd: this.root, ...(reads !== undefined ? { reads } : {}) });
+  private git(args: readonly string[]): Promise<string> {
+    return historyGit(["-C", this.root, ...args], { cwd: this.root });
   }
 }
 
@@ -349,12 +351,12 @@ export const HISTORY_GIT_ENVIRONMENT: Readonly<Record<string, string>> = { GIT_N
  * otherwise (`git.test.ts`, "every git call of the history command").
  *
  * Git itself is started by the product's one runner (`tooling/gitRunner.ts`, since 2026-12-16), which sets aside what
- * a repository can configure to make a read-only question start a program. A call that reads working files, as the
- * check of a clean tree's `status` does, is recognised by its command and has the repository's own filters and its
- * submodules set aside as well; `reads` says so outright where the command alone cannot (a `diff` of two stored trees).
+ * a repository can configure to make a question about stored things start a program, and refuses any question that
+ * would have git read a file of the folder. The history command asks none: whether the folder stands as committed is
+ * worked out by reading its files (`gitUtils.ts`, `filesAgainstLastCommit`), with these same variables.
  */
-export async function historyGit(args: readonly string[], options: { cwd: string; env?: Record<string, string>; reads?: GitReads }): Promise<string> {
-  return (await runGit(args, { cwd: options.cwd, maxBuffer: LARGEST_OUTPUT, env: { ...options.env, ...HISTORY_GIT_ENVIRONMENT }, ...(options.reads !== undefined ? { reads: options.reads } : {}) })).stdout;
+export async function historyGit(args: readonly string[], options: { cwd: string; env?: Record<string, string> }): Promise<string> {
+  return (await runGit(args, { cwd: options.cwd, maxBuffer: LARGEST_OUTPUT, env: { ...options.env, ...HISTORY_GIT_ENVIRONMENT } })).stdout;
 }
 
 /** Starts `git` with `args` as {@link historyGit} runs it, its three streams piped, for a reader fed through its input. */
@@ -1219,7 +1221,7 @@ export function parseTags(output: string): Set<string> {
   return changes;
 }
 
-/** The renames and content changes of `git diff --name-status -z`. */
+/** The renames and content changes of `git diff-tree --name-status -z`. */
 export function parseNameStatus(output: string): VersionChanges {
   const changes: VersionChanges = { renamed: [], modified: [] };
   const fields = output.split("\0");

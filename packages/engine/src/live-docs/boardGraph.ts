@@ -303,8 +303,15 @@ function evidence(files: readonly string[], graph: LiveDocGraph, declarations?: 
 /**
  * The workspace-relative folder a `From` line names, resolved against the board's folder;
  * undefined when it leaves the workspace.
+ *
+ * This is the spelling's half of the rule that a board reads nothing outside its workspace, the half a page and a
+ * command line share: a `From` that climbs out with `..` names no folder, and neither does one written with a
+ * backslash, which is a separator on Windows and would climb out there (`..\..\x`) while reading as one odd name
+ * here. The disk's half, a folder that is itself a link to another place, is asked where the disk is read
+ * (`graphFiles.ts`, since 2026-12-16).
  */
 export function folderOf(from: string, boardPath: string): string | undefined {
+  if (from.includes("\\")) return undefined;
   const folder = normalizePath(`${dirname(boardPath)}/${from}`);
   return folder.startsWith("../") || folder === ".." || folder.startsWith("/") ? undefined : folder;
 }

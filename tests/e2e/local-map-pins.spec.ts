@@ -1,8 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { retainedKey } from "../../packages/explorer/src/client/views/retained-state";
 import { describeFaults, overlapsAmong, textBoxes, truncations } from "./design-audit";
+import { folderAddress, heldKey, type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
 import { arriveAtReadingSize, askEveryCard, localMapSettled, panIntoView } from "./still-picture";
 
 const ROOT = "tests/integration/programs/typescript/rosetta";
@@ -12,23 +11,19 @@ const PROCESSOR = `${SRC}/processor.ts`;
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-const current = (page: Page) => decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
-const sharedUrl = (state: Partial<UrlStateSnapshot>) => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, ...state })}`;
+const current = (page: Page) => linkOf(page);
+const sharedUrl = (state: LinkAsk) => `/?s=${linkCode({ ...state })}`;
 
 async function openTray(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Show pins", exact: true }).click();
 }
 
-const state: Partial<UrlStateSnapshot> = {
-  selectedNodeId: PROCESSOR,
-  pinSet: { entries: [{ nodeId: MAIN, symbol: "*" }, { nodeId: PROCESSOR, symbol: "run" }] },
-  openDirectories: new Set([ROOT, SRC]),
-  retentionOrder: [
-    retainedKey({ kind: "directory", directory: ROOT }),
-    retainedKey({ kind: "pin", pin: { nodeId: MAIN, symbol: "*" } }),
-    retainedKey({ kind: "directory", directory: SRC }),
-    retainedKey({ kind: "pin", pin: { nodeId: PROCESSOR, symbol: "run" } })
-  ]
+/** The held file and the held row, apart from the two opened folders. */
+const PINS = [MAIN, rowAddress(PROCESSOR, "run")];
+const state: LinkAsk = {
+  subject: PROCESSOR,
+  held: [folderAddress(ROOT), PINS[0], folderAddress(SRC), PINS[1]],
+  orderStated: true
 };
 
 test("the newest-first tray releases a parent independently, survives sharing, and clears to an unpinned root", async ({ page }) => {
@@ -36,7 +31,7 @@ test("the newest-first tray releases a parent independently, survives sharing, a
   await localMapSettled(page);
   await openTray(page);
   const keys = () => page.locator(".pin-tray-row").evaluateAll(rows => rows.map(row => (row as HTMLElement).dataset.retainedKey));
-  expect(await keys()).toEqual([...state.retentionOrder!].reverse());
+  expect(await keys()).toEqual(state.held!.map(heldKey).reverse());
   const symbolRow = page.locator(".pin-tray-row").first();
   const identity = await symbolRow.evaluate(element => {
     element.setAttribute("data-identity-check", "kept");
@@ -44,8 +39,8 @@ test("the newest-first tray releases a parent independently, survives sharing, a
   });
   await page.getByRole("button", { name: `Release directory ${ROOT}`, exact: true }).click();
   await localMapSettled(page);
-  expect(current(page).openDirectories).toEqual(new Set([SRC]));
-  expect(current(page).pinSet).toEqual(state.pinSet);
+  expect(current(page).openFolders).toEqual([folderAddress(SRC)]);
+  expect(current(page).pins).toEqual(PINS);
   await expect(page.locator('[data-identity-check="kept"]')).toHaveAttribute("data-retained-key", identity!);
   const remaining = await keys();
   await page.reload();
@@ -55,8 +50,8 @@ test("the newest-first tray releases a parent independently, survives sharing, a
   await page.getByRole("button", { name: "Clear all pins", exact: true }).click();
   await localMapSettled(page);
   await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
-  expect(current(page).openDirectories.size).toBe(0);
-  expect(current(page).selectedNodeId).toBeNull();
+  expect(current(page).openFolders.length).toBe(0);
+  expect(current(page).subject).toBeNull();
   // No wire between symbols is left; the unpinned scan root stands in Flow, the default since 2026-11-13, its own files'
   // pair lines drawn.
   await expect(page.locator("#map-connections .connection-path:not(.gathered)")).toHaveCount(0);
@@ -108,27 +103,25 @@ test("Escape closes the open tray, after the search field and a menu have taken 
   await expect(panel).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
-  expect(current(page).pinSet).toEqual(state.pinSet);
-  expect(current(page).openDirectories).toEqual(state.openDirectories);
+  expect(current(page).pins).toEqual(PINS);
+  expect(current(page).openFolders).toEqual([folderAddress(ROOT), folderAddress(SRC)]);
 });
 
 test("directory bulk clearing preserves an outside pin and the inside file its reference still needs", async ({ page }) => {
   const directory = "packages/engine/src/live-docs";
-  const inside = `${directory}/document.ts`;
+  const inside = `${directory}/graph.ts`;
   const outside = "packages/explorer/src/shared/staticBuilder.ts";
-  // Every connected file a card (EVERY_CARD): staticBuilder.ts joins nineteen files, and with the inside pins cleared,
-  // Pin That Many Use (the default since 2026-12-04) stands document.ts among live-docs' counted files, not as a card.
+  // Every connected file a card (EVERY_CARD): staticBuilder.ts joins many files, and with the inside pins cleared,
+  // Pin That Many Use (the default since 2026-12-04) stands graph.ts among live-docs' counted files, not as a card.
   await askEveryCard(page);
-  await page.goto(sharedUrl({ selectedNodeId: outside,
-    pinSet: { entries: [{ nodeId: inside, symbol: "*" }, { nodeId: outside, symbol: "*" }] },
-    openDirectories: new Set([directory, `${directory}/adapters`])
+  await page.goto(sharedUrl({ subject: outside, held: [inside, outside, folderAddress(directory), folderAddress(`${directory}/adapters`)]
   }));
   await localMapSettled(page);
   await openTray(page);
   await page.getByRole("button", { name: `Clear pins inside ${directory}`, exact: true }).click();
   await localMapSettled(page);
-  expect(current(page).pinSet.entries).toEqual([{ nodeId: outside, symbol: "*" }]);
-  expect(current(page).openDirectories.size).toBe(0);
+  expect(current(page).pins).toEqual([outside]);
+  expect(current(page).openFolders.length).toBe(0);
   await expect(page.locator(`.node-card[data-id="${inside}"]`)).toHaveCount(1);
   await expect(page.locator(`.node-card[data-id="${inside}"] .local-file-close`)).toHaveCount(0);
   expect(await page.locator(`.connection-path[data-source-id="${outside}"][data-target-id="${inside}"]`).count()).toBeGreaterThan(0);
@@ -144,9 +137,9 @@ test("releasing a directory preserves the direct-file neighborhood that was alre
   await openTray(page);
   await page.getByRole("button", { name: `Release directory ${SRC}`, exact: true }).click();
   await localMapSettled(page);
-  expect(current(page).selectedNodeId).toBe(MAIN);
-  expect(current(page).pinSet.entries).toEqual([]);
-  expect(current(page).openDirectories.size).toBe(0);
+  expect(current(page).subject).toBe(MAIN);
+  expect(current(page).pins).toEqual([]);
+  expect(current(page).openFolders.length).toBe(0);
   await expect(page.locator(`.node-card[data-id="${MAIN}"]`)).toHaveCount(1);
   expect(await page.locator(".connection-path[data-source-id]").count()).toBeGreaterThan(0);
 });
@@ -166,8 +159,8 @@ test("closing a neighbor's symbol disclosure preserves the direct-file inspectio
   await localMapSettled(page);
   await neighbor.getByRole("button", { name: "Close models.ts", exact: true }).click();
   await localMapSettled(page);
-  expect(current(page).selectedNodeId).toBe(MAIN);
-  expect(current(page).pinSet.entries).toEqual([]);
+  expect(current(page).subject).toBe(MAIN);
+  expect(current(page).pins).toEqual([]);
   await expect(neighbor.locator(".local-file-close")).toHaveCount(0);
   await expect(neighbor.locator("button[data-symbol-disclosure]").last()).toHaveText(/^(?:\+2\u00a0(?:connected|unconnected)|All\u00a0\+2)$/u);
 });
@@ -176,19 +169,19 @@ test("releasing the last pinned symbol on a card leaves the file pinned whole, t
   // A row's Pin is a control of reading size, and the pins are this case's subject, not the arrival: under a load the
   // press came after the arrival's rest, on a row already easing back to the look that draws no Pin (2026-11-22).
   await arriveAtReadingSize(page);
-  await page.goto(sharedUrl({ ...state, openDirectories: new Set() }));
+  await page.goto(sharedUrl({ ...state, held: PINS }));
   await localMapSettled(page);
   await page.getByRole("button", { name: "Unpin run in processor.ts", exact: true }).click();
   await localMapSettled(page);
   // The owner's rule of 2026-10-15: a card leaves the picture only by its close or the tray, never by its rows
-  expect(current(page).selectedNodeId).toBe(PROCESSOR);
-  expect(current(page).pinSet.entries).toEqual([{ nodeId: MAIN, symbol: "*" }, { nodeId: PROCESSOR, symbol: "*" }]);
+  expect(current(page).subject).toBe(PROCESSOR);
+  expect(current(page).pins).toEqual([MAIN, PROCESSOR]);
   await expect(page.locator(`.node-card[data-id="${PROCESSOR}"] .local-file-close`)).toHaveCount(1);
   await openTray(page);
   await page.getByRole("button", { name: `Release ${PROCESSOR}`, exact: true }).click();
   await localMapSettled(page);
-  expect(current(page).pinSet.entries).toEqual([{ nodeId: MAIN, symbol: "*" }]);
-  expect(current(page).selectedNodeId, "the subject released goes to the newest pinned file").toBe(MAIN);
+  expect(current(page).pins).toEqual([MAIN]);
+  expect(current(page).subject, "the subject released goes to the newest pinned file").toBe(MAIN);
 });
 
 test("ancestor disclosure stays readable after zooming and opens an ancestor without changing file pins", async ({ page }) => {
@@ -216,7 +209,7 @@ test("ancestor disclosure stays readable after zooming and opens an ancestor wit
   const parent = "tests/integration/programs/typescript";
   await disclosure.getByRole("button", { name: `Open ancestor ${parent}`, exact: true }).click();
   await localMapSettled(page);
-  expect(current(page).openDirectories.has(parent)).toBe(true);
-  expect(current(page).pinSet).toEqual(state.pinSet);
+  expect(current(page).openFolders.includes(folderAddress(parent))).toBe(true);
+  expect(current(page).pins).toEqual(PINS);
   await expect(disclosure).toHaveCount(0);
 });

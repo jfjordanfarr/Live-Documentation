@@ -1,17 +1,15 @@
 /** A colleague comparing what a payment stores and what posting returns needs the same card rows on arrival. */
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
-import { currentSnapshot } from "./search-bar";
+import { folderAddress, linkCode, linkOf } from "./link-state";
 import { localMapStill } from "./still-picture";
 
 const directory = "PaymentService/Data";
-const folded = compressSnapshot({ ...DEFAULT_SNAPSHOT, localLayout: "flow", openDirectories: new Set([directory]) });
-const both = compressSnapshot({
-  ...DEFAULT_SNAPSHOT,
-  localLayout: "flow",
-  openDirectories: new Set([directory]),
-  expandedCards: new Map([[`${directory}/Payment.cs`, "all"], [`${directory}/PostPaymentRow.cs`, "all"]])
+const folded = linkCode({ cards: "flow", held: [folderAddress(directory)] });
+const both = linkCode({
+  cards: "flow",
+  held: [folderAddress(directory)],
+  rowsShown: { [`${directory}/Payment.cs`]: "all", [`${directory}/PostPaymentRow.cs`]: "all" }
 });
 const folder = `/samples/estate/?s=${folded}`;
 const card = (page: Page, file: string) => page.locator(`#map-container .node-card[data-id="${directory}/${file}.cs"]`);
@@ -86,7 +84,7 @@ test("Connected survives reopening in 3D and returning to the card, even after B
   expect(await symbols(page, "Payment")).toEqual(["Payment"]);
   await page.getByRole("button", { name: `Close ${directory}`, exact: true }).click();
   await expect(card(page, "Payment")).toHaveCount(0);
-  expect(currentSnapshot(page).expandedCards?.size ?? 0).toBe(0);
+  expect(linkOf(page).rowsShown?.size ?? 0).toBe(0);
   await page.goBack();
   expect(await symbols(page, "Payment")).toEqual(["Payment"]);
 });

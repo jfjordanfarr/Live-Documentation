@@ -38,6 +38,7 @@ import type { FactCodec } from "../../tooling/extractionCache";
 import { normalizeWorkspacePath } from "../../tooling/pathUtils";
 import { readSourceText, type SourceReads, throwIfMachineFailure } from "../../tooling/sourceText";
 import { folderChildren, type ListedFiles } from "../../tooling/workspaceProbes";
+import { reducedParameterList, UNSPELLED_TYPE } from "../address";
 import type {
   DependencyEntry,
   PublicSymbolEntry,
@@ -64,6 +65,8 @@ interface Declared {
   line: number;
   character: number;
   documentation?: SymbolDocumentation;
+  /** A function's parameter list reduced to type names and their shape ({@link reducedParameters}), which tells one C++ overload's row from another's. */
+  reducedParameters?: string;
 }
 
 interface Include {
@@ -147,6 +150,90 @@ function isStatic(node: SyntaxNode): boolean {
 
 function innerDeclarator(node: SyntaxNode): SyntaxNode | null {
   return node.childForFieldName("declarator") ?? node.namedChildren[0] ?? null;
+}
+
+/** The function declarator among a declaration's wrappers, which holds its parameter list: `*name(int)` is a function returning a pointer. */
+function functionDeclaratorOf(declarator: SyntaxNode | null): SyntaxNode | null {
+  for (let current = declarator; current; current = WRAPPING_DECLARATORS.has(current.type) ? innerDeclarator(current) : null) {
+    if (current.type === "function_declarator") return current;
+  }
+  return null;
+}
+
+/**
+ * A type specifier as a row's address may hold it: names and shape, never the text as written. A qualified name is
+ * its last segment, so that no namespace, and with it no folder's name, is kept (`acme::billing::Invoice` is
+ * `Invoice`); a template keeps its type arguments; anything this does not spell (`decltype`, an expression) is one
+ * fixed mark.
+ */
+function reducedSpecifier(node: SyntaxNode | null): string {
+  switch (node?.type) {
+    case "primitive_type":
+    case "type_identifier":
+    case "sized_type_specifier":
+    case "placeholder_type_specifier":
+      return node.text.replace(/\s+/gu, " ").trim();
+    case "qualified_identifier":
+    case "dependent_type":
+      return reducedSpecifier(node.childForFieldName("name") ?? node.namedChildren[node.namedChildren.length - 1] ?? null);
+    case "template_type": {
+      const list = node.childForFieldName("arguments")?.namedChildren ?? [];
+      const reduced = list.map((argument) => (argument.type === "type_descriptor" ? reducedDeclared(argument) : UNSPELLED_TYPE));
+      return `${reducedSpecifier(node.childForFieldName("name"))}<${reduced.join(",")}>`;
+    }
+    case "struct_specifier":
+    case "class_specifier":
+    case "union_specifier":
+    case "enum_specifier":
+      return reducedSpecifier(node.childForFieldName("name"));
+    default:
+      return UNSPELLED_TYPE;
+  }
+}
+
+/** What a declarator adds to its type's shape, read from the name outward: `*` for a pointer, `&` or `&&` for a reference, `[]` for an array. A function's own parameters are not read: it is `()`. */
+function declaratorShape(node: SyntaxNode | null): string {
+  switch (node?.type) {
+    case "pointer_declarator":
+    case "abstract_pointer_declarator":
+      return `*${declaratorShape(node.childForFieldName("declarator") ?? node.namedChildren.find((child) => child.type.endsWith("declarator")) ?? null)}`;
+    case "reference_declarator":
+    case "abstract_reference_declarator":
+      return `${node.text.startsWith("&&") ? "&&" : "&"}${declaratorShape(node.namedChildren.find((child) => child.type.endsWith("declarator")) ?? null)}`;
+    case "array_declarator":
+    case "abstract_array_declarator":
+      return `${declaratorShape(node.childForFieldName("declarator"))}[]`;
+    case "parenthesized_declarator":
+    case "abstract_parenthesized_declarator":
+      return declaratorShape(node.namedChildren.find((child) => child.type.endsWith("declarator")) ?? null);
+    case "function_declarator":
+    case "abstract_function_declarator":
+      return `${declaratorShape(node.childForFieldName("declarator"))}()`;
+    default:
+      return "";
+  }
+}
+
+/** One declared type: its `const`, its specifier and its declarator's shape. A parameter's name and default are not read. */
+function reducedDeclared(node: SyntaxNode): string {
+  const constant = node.namedChildren.some((child) => child.type === "type_qualifier" && child.text === "const");
+  return `${constant ? "const " : ""}${reducedSpecifier(node.childForFieldName("type"))}${declaratorShape(node.childForFieldName("declarator"))}`;
+}
+
+/** A function's parameter list for its row's address: each parameter's reduced type, `?` after one with a default, `...` for a variable tail. */
+function reducedParameters(declarator: SyntaxNode | null): string | undefined {
+  const list = functionDeclaratorOf(declarator)?.childForFieldName("parameters");
+  if (!list) return undefined;
+  const types: string[] = [];
+  for (const child of list.children) {
+    if (!child) continue;
+    if (child.type === "parameter_declaration") types.push(reducedDeclared(child));
+    else if (child.type === "optional_parameter_declaration") types.push(`${reducedDeclared(child)}?`);
+    else if (child.type === "variadic_parameter_declaration") types.push(`${reducedDeclared(child)}...`);
+    else if (child.type === "...") types.push("...");
+  }
+  // `f(void)` takes nothing.
+  return reducedParameterList(types.length === 1 && types[0] === "void" ? [] : types);
 }
 
 /** The name a declarator declares, through the wrappers around it. */
@@ -295,7 +382,7 @@ class FileExtractor {
       ? declared.qualifier[declared.qualifier.length - 1]
       : scope.inClass ? scope.path[scope.path.length - 1] : undefined;
     const kind = owner === undefined ? "function" : declared.name === owner ? "constructor" : "method";
-    this.declare(declared.node, kind, scope, documented, declared.qualifier, declared.name);
+    this.declare(declared.node, kind, scope, documented, declared.qualifier, declared.name, reducedParameters(declarator));
     const isEntry = isDefinition && kind === "function" && scope.path.length === 0 && PROGRAM_ENTRY_NAMES.has(declared.name);
     if (isEntry && !this.facts.program) {
       this.facts.program = { symbol: declared.name, line: declared.node.startPosition.row + 1 };
@@ -375,7 +462,7 @@ class FileExtractor {
     this.readScope(body.namedChildren, { path: [...scope.path, ...names], inClass: false });
   }
 
-  private declare(nameNode: SyntaxNode | null, kind: string, scope: Scope, documented: SyntaxNode, qualifier: string[] = [], name = nameNode?.text): void {
+  private declare(nameNode: SyntaxNode | null, kind: string, scope: Scope, documented: SyntaxNode, qualifier: string[] = [], name = nameNode?.text, reduced?: string): void {
     if (!nameNode || !name) return;
     const scopes = [...scope.path, ...qualifier];
     this.facts.declarations.push({
@@ -384,7 +471,8 @@ class FileExtractor {
       kind,
       member: scope.inClass || qualifier.length > 0,
       ...position(nameNode),
-      documentation: docCommentOf(documented)
+      documentation: docCommentOf(documented),
+      ...(reduced !== undefined ? { reducedParameters: reduced } : {})
     });
   }
 
@@ -779,7 +867,8 @@ function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
     kind: declared.kind,
     qualifiedName: declared.qualifiedName,
     location: { line: declared.line, character: declared.character },
-    documentation: declared.documentation
+    documentation: declared.documentation,
+    reducedParameters: declared.reducedParameters
   }));
 }
 

@@ -11,7 +11,7 @@ Find one concrete example the reader can follow. Tell them what to look for, wha
 
 ## Trace the question
 
-Use the reader's scan. For a checkout, check `.live-documentation.config.json` and regenerate a missing or stale `<root>/scan.fpk` with `npm run live-documentation:generate`. A scan reads the folder as text and has Git read no file's contents. Leave `live-documentation:history` for a folder the reader trusts as their own: it has Git compare the folder's files. For a supplied scan, use `--from-stored-form <file.fpk>` with inspect, export-markdown and link. Keep the same input through the handoff.
+Use the reader's scan. For a checkout, check `.live-documentation.config.json` and regenerate a missing or stale `<root>/scan.fpk` with `npm run live-documentation:generate`. The commands read the folder as text, and none has Git read a file's contents. For a supplied scan, use `--from-stored-form <file.fpk>` with inspect, export-markdown and link. Keep the same input through the handoff.
 
 Run `npm run -s live-documentation:inspect --` with the arguments that fit the question.
 

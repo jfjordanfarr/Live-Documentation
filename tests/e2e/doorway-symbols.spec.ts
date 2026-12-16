@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { WORLD_THEME_STORAGE_KEY } from "../../packages/explorer/src/client/views/worldMap/controller";
+import { type LinkAsk, linkCode } from "./link-state";
 import { AT_READING_SIZE, EVERY_CARD, localMapSettled } from "./still-picture";
 
 /**
@@ -19,8 +19,8 @@ test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 
 const ESTATE = "/samples/estate/";
 
-const url = (state: Partial<UrlStateSnapshot>): string =>
-  `${ESTATE}?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", ...state })}`;
+const url = (state: LinkAsk): string =>
+  `${ESTATE}?s=${linkCode({ start: "cards", ...state })}`;
 
 async function selectPalette(page: Page, palette: string): Promise<void> {
   await page.evaluate(() => {
@@ -29,7 +29,7 @@ async function selectPalette(page: Page, palette: string): Promise<void> {
   await page.locator("#tuning-palette").selectOption(palette);
 }
 
-async function openAtReading(page: Page, state: Partial<UrlStateSnapshot>, options: { palette?: string; worldTheme?: "light" | "dark" } = {}): Promise<void> {
+async function openAtReading(page: Page, state: LinkAsk, options: { palette?: string; worldTheme?: "light" | "dark" } = {}): Promise<void> {
   await page.addInitScript(({ key, value, worldKey, worldTheme }) => {
     localStorage.setItem(key, value);
     if (worldTheme) localStorage.setItem(worldKey, worldTheme);
@@ -58,16 +58,8 @@ test("estate doorway symbols stay cleanly inside column 2 without double borders
 
   // Pin gateway + hub + service + contract + proc so all five render together, starting with default World Map daytime ("light") sky.
   await openAtReading(page, {
-    selectedNodeId: gateway,
-    pinSet: {
-      entries: [
-        { nodeId: gateway, symbol: "*" },
-        { nodeId: hub, symbol: "*" },
-        { nodeId: service, symbol: "*" },
-        { nodeId: contract, symbol: "*" },
-        { nodeId: proc, symbol: "*" }
-      ]
-    }
+    subject: gateway,
+    held: [gateway, hub, service, contract, proc]
   }, { palette: "graphiteVivid", worldTheme: "light" });
 
   await expect(page.locator("html")).toHaveAttribute("data-ground", "dark");
@@ -195,19 +187,10 @@ test("2D runtime entry doorways match 3D: CLI commands and program entries glow 
     worldKey: WORLD_THEME_STORAGE_KEY
   });
 
-  const repoUrl = `/?s=${compressSnapshot({
-    ...DEFAULT_SNAPSHOT,
-    view: "map",
-    perspective: "2d",
-    selectedNodeId: cliFile,
-    pinSet: {
-      entries: [
-        { nodeId: cliFile, symbol: "*" },
-        { nodeId: programFile, symbol: "*" },
-        { nodeId: moduleLib, symbol: "*" },
-        { nodeId: moduleStored, symbol: "*" }
-      ]
-    }
+  const repoUrl = `/?s=${linkCode({
+    start: "cards",
+    subject: cliFile,
+    held: [cliFile, programFile, moduleLib, moduleStored]
   })}`;
 
   await page.goto(repoUrl);
@@ -246,8 +229,8 @@ test("2D runtime entry doorways match 3D: CLI commands and program entries glow 
 test("doorway route badges stay visible, ordered and collision-free as the card zooms out", async ({ page }) => {
   const gateway = "Gateway/Controllers/PaymentsController.cs";
   await openAtReading(page, {
-    selectedNodeId: gateway,
-    pinSet: { entries: [{ nodeId: gateway, symbol: "*" }] }
+    subject: gateway,
+    held: [gateway]
   }, { palette: "graphiteVivid", worldTheme: "light" });
 
   const card = page.locator(`.node-card[data-id="${gateway}"]`);

@@ -1,7 +1,9 @@
 /**
  * What the inspect CLI accepts: a workspace-relative code path (with forward or
- * backward slashes, case-folded when unique), or a path with a `#Symbol` suffix,
- * resolved against the graph.
+ * backward slashes, case-folded when unique), or a path with a `#Row` suffix,
+ * resolved against the graph. The path is taken by the command line's own
+ * conveniences; what follows the `#` is read as the row of an address, by the
+ * engine's one resolver.
  *
  * @module
  */
@@ -9,8 +11,10 @@
 import path from "node:path";
 
 import type { LiveDocumentationConfig } from "@live-documentation/engine/config/liveDocumentationConfig";
-import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
-import { matchingSymbols, under } from "@live-documentation/engine/live-docs/pathfind";
+import { addressOfRow, formatAddress, resolveAddress, unescapePart } from "@live-documentation/engine/live-docs/address";
+import { symbolName } from "@live-documentation/engine/live-docs/document";
+import type { GraphSymbol, LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
+import { under } from "@live-documentation/engine/live-docs/pathfind";
 import { normalizeWorkspacePath } from "@live-documentation/engine/tooling/pathUtils";
 
 import { UsageError } from "../cli";
@@ -53,9 +57,21 @@ export function resolveArtifactIdentifier(
  * it by the engine's `under`, the rule the Explorer's path ends use. A directory is named as typed, with or without a
  * closing slash, and found in any case when not as spelled; its label ends in a slash. `inspect` reads its path's ends
  * by it, and `link` its pins, opened directories and destination (2026-11-29), so that both commands take a typed
- * name the same way.
+ * name the same way. A path copied from an address arrives with its `#`, `'` and `%` escaped, and is read by
+ * {@link readings}.
  */
-export function resolveEnd(typed: string, workspaceRoot: string, config: LiveDocumentationConfig, graph: LiveDocGraph): { label: string; files: string[]; directory?: string } | undefined {
+export function resolveEnd(typed: string, workspaceRoot: string, config: LiveDocumentationConfig, graph: LiveDocGraph): PathEndFiles | undefined {
+  for (const reading of readings(typed)) {
+    const end = endAsWritten(reading, workspaceRoot, config, graph);
+    if (end) return end;
+  }
+  return undefined;
+}
+
+/** The files a typed end stands for: one file, or every file under a directory. */
+interface PathEndFiles { label: string; files: string[]; directory?: string }
+
+function endAsWritten(typed: string, workspaceRoot: string, config: LiveDocumentationConfig, graph: LiveDocGraph): PathEndFiles | undefined {
   const file = resolveArtifactIdentifier(typed, workspaceRoot, config, graph);
   if (file) {
     return { label: file, files: [file] };
@@ -142,22 +158,52 @@ export function parseSymbolReference(input: string): { path: string; symbol?: st
   return { path: input, symbol: undefined };
 }
 
-/** Resolve a CLI row to the same full heading used by Explorer pins. Never guess at an overload. */
+/**
+ * The readings of a typed text, in the order asked: as an address writes it, with its `%XX` escapes read back, and
+ * then exactly as typed. The address comes first so that a copied one always means what it says (`%23` is a `#`); a
+ * name typed as a person sees it, with a `%` that begins no escape or that names nothing when read as one, is still
+ * found as typed.
+ */
+function readings(typed: string): string[] {
+  const read = unescapePart(typed);
+  return read.ok && read.value !== typed ? [read.value, typed] : [typed];
+}
+
+/**
+ * Resolves a typed row of a file to the full heading the Explorer's pins hold. The text is the row of an address
+ * (`Post`, `Order.OrderId`, `Post(PaymentRequest)`), or the row's exact heading or anchor in this scan; a name typed
+ * in another case is taken when one row answers to it. Rows that share what was typed are named back, each by the
+ * address that tells it from the others. Never guesses.
+ */
 export function symbolOf(nodeId: string, typed: string, graph: LiveDocGraph): string {
   const file = graph.files[nodeId];
-  const rows = matchingSymbols(file, typed);
+  let rows: GraphSymbol[] = [];
+  for (const row of readings(typed)) {
+    const resolved = resolveAddress({ files: graph.files }, { kind: "row", path: nodeId, row });
+    const things = resolved.outcome === "one" ? [resolved.thing] : resolved.outcome === "several" ? resolved.candidates : [];
+    rows = things.flatMap(thing => thing.kind === "row" ? [thing.row] : []);
+    if (rows.length > 0) break;
+  }
+  if (rows.length === 0) {
+    const folded = typed.toLowerCase();
+    rows = file.symbols.filter(row => row.name.toLowerCase() === folded || symbolName(row).toLowerCase() === folded);
+  }
+  const headedAlone = (row: GraphSymbol) => !file.symbols.some(other => other !== row && other.name === row.name);
   if (rows.length === 1) {
-    const heading = rows[0].name;
-    if (file.symbols.some(row => row !== rows[0] && row.name === heading)) {
-      throw new UsageError(`${nodeId} has several rows headed ${heading}. Use the whole file.`);
+    if (!headedAlone(rows[0])) {
+      throw new UsageError(`${nodeId} has several rows headed ${rows[0].name}. Use the whole file.`);
     }
-    return heading;
+    return rows[0].name;
   }
   if (rows.length > 1) {
-    const names = rows.map(row => row.name);
-    const example = names.find(name => matchingSymbols(file, name).length === 1);
+    // Each candidate by the address that names it alone; a row with none is named by its heading, which this scan
+    // takes for as long as no other row has the same one.
+    const spelled = rows.map(row => ({ row, address: addressOfRow(file, row) }));
+    const names = spelled.map(({ row, address }) => address?.kind === "row" ? address.row : row.name);
+    const example = spelled.find(({ address }) => address !== undefined) ?? spelled.find(({ row }) => headedAlone(row));
     if (!example) throw new UsageError(`${nodeId} has several rows matching ${typed}. Use the whole file.`);
-    throw new UsageError(`${nodeId} exposes ${rows.length} symbols named ${typed}: ${names.join(", ")}; give one in full, as ${nodeId}#${example}.`);
+    const text = formatAddress(example.address ?? { kind: "row", path: nodeId, row: example.row.name });
+    throw new UsageError(`${nodeId} exposes ${rows.length} symbols named ${typed}: ${names.join(", ")}; give one in full, as ${text}.`);
   }
   if (file.symbols.length === 0) {
     throw new UsageError(`${nodeId} exposes no symbols. Use the whole file without #${typed}.`);
@@ -168,7 +214,7 @@ export function symbolOf(nodeId: string, typed: string, graph: LiveDocGraph): st
   throw new UsageError(`${nodeId} exposes no symbol ${typed}; it exposes ${listed}${more}.`);
 }
 
-/** A directory, a file, or one of the file's actual rows, by heading or anchor. */
+/** A directory, a file, or one of the file's actual rows, by its address, or by its heading or anchor in this scan. */
 export function resolvePathEnd(typed: string, workspaceRoot: string, config: LiveDocumentationConfig, graph: LiveDocGraph) {
   const { path, symbol } = parseSymbolReference(typed);
   const end = resolveEnd(path, workspaceRoot, config, graph);

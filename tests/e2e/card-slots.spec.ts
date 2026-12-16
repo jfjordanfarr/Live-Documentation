@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
+import { type LinkAsk, linkCode, linkOf, rowAddress } from "./link-state";
 import { AT_READING_SIZE, localMapSettled, panIntoView } from "./still-picture";
 
 /**
@@ -16,8 +16,8 @@ import { AT_READING_SIZE, localMapSettled, panIntoView } from "./still-picture";
 const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
 const pathfind = "packages/engine/src/live-docs/pathfind.ts";
 const readingState = "packages/explorer/src/client/reading-state.ts";
-const url = (state: Partial<UrlStateSnapshot>): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", ...state })}`;
-const state = (page: Page) => decompressSnapshot(new URL(page.url()).searchParams.get("s")!);
+const url = (state: LinkAsk): string => `/?s=${linkCode({ start: "cards", ...state })}`;
+const state = (page: Page) => linkOf(page);
 const card = (page: Page, id: string) => page.locator(`.node-card[data-id="${id}"]`);
 
 /** Every card's box in the map's own pixels, which no zoom changes. */
@@ -97,7 +97,7 @@ const allotments = (card: Locator) => card.locator(".symbol-row:not(.internals-r
   })));
 
 test("fixed slots keep the ordinary drawing, give every described symbol the same allotment and an undescribed one a short row, and no tap or zoom changes a box", async ({ page }) => {
-  await page.goto(url({ selectedNodeId: payment }));
+  await page.goto(url({ subject: payment }));
   const subject = card(page, payment);
   await subject.waitFor();
   await still(page);
@@ -151,7 +151,7 @@ test("fixed slots keep the ordinary drawing, give every described symbol the sam
   await expect(reader).toContainText("Posting goes through a stored procedure");
   await still(page);
   samePicture(before, await geometry(page));
-  expect(state(page).reading ?? []).toEqual([]);
+  expect(state(page).described ?? []).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(reader).not.toHaveClass(/visible/u);
   // Three presses out with Pure-GPU zoom keeps descriptions and card boxes invariant; a tap still opens the reader cleanly.
@@ -175,7 +175,7 @@ test("fixed slots keep the ordinary drawing, give every described symbol the sam
 test("a long description is cut with an ellipsis and the file's name opens the whole file in the reader", async ({ page }) => {
   const [scan] = await Promise.all([
     page.waitForResponse("**/explorer-data.json"),
-    page.goto(url({ pinSet: { entries: [{ nodeId: pathfind, symbol: "Walk (interface)" }, { nodeId: pathfind, symbol: "walk (function)" }] } }))
+    page.goto(url({ held: [rowAddress(pathfind, "Walk (interface)"), rowAddress(pathfind, "walk (function)")] }))
   ]);
   const { graph } = await scan.json() as StaticExplorerData;
   const description = graph.files[pathfind].description?.trim() ?? "";
@@ -207,11 +207,11 @@ test("a long description is cut with an ellipsis and the file's name opens the w
   await expect(reader.locator('[data-reader-section="description"]')).toHaveText(`Description ${description}`, { useInnerText: true });
   await still(page);
   samePicture(before, await geometry(page));
-  expect(state(page).reading ?? []).toEqual([]);
+  expect(state(page).described ?? []).toEqual([]);
 });
 
 test("Enter on a described name opens the reader, and the Tuning switch moves between the compositions at once", async ({ page }) => {
-  await page.goto(url({ selectedNodeId: payment }));
+  await page.goto(url({ subject: payment }));
   const subject = card(page, payment);
   await subject.waitFor();
   await still(page);
@@ -231,7 +231,7 @@ test("Enter on a described name opens the reader, and the Tuning switch moves be
 });
 
 test("Slot Lines sets every described symbol's allotment at once, an undescribed one's short row stays, and the card's box follows", async ({ page }) => {
-  await page.goto(url({ selectedNodeId: payment }));
+  await page.goto(url({ subject: payment }));
   const subject = card(page, payment);
   await subject.waitFor();
   await still(page);
@@ -269,8 +269,7 @@ test("Slot Lines sets every described symbol's allotment at once, an undescribed
  * vertical space on their row"): a More-menu fold or restore changes the card's box, a deliberate act; the zoom changes none.
  */
 test("More-menu description actions compose all, none and one description, folding rows short and restoring them, while zoom keeps boxes and intent invariant", async ({ page }) => {
-  const pinSet = { entries: [{ nodeId: readingState, symbol: "*" }] };
-  await page.goto(url({ selectedNodeId: readingState, pinSet }));
+  await page.goto(url({ subject: readingState, held: [readingState] }));
   const subject = card(page, readingState), more = subject.locator(".local-file-more");
   const row = subject.locator('.symbol-row[data-symbol="descriptionIsOpen"]');
   const symbolMore = row.locator(".local-symbol-more"), description = row.locator(".local-reading-slot");
@@ -294,7 +293,7 @@ test("More-menu description actions compose all, none and one description, foldi
   const folded = await layoutBoxes(page);
   expect(height(folded), "every row folded short").toBeLessThan(height(layout));
   await expect(subject.locator(".symbol-row:not(.internals-row):not(.local-row-short)")).toHaveCount(0);
-  expect(state(page)).toMatchObject({ pinSet, reading: [{ nodeId: readingState, open: false }] });
+  expect(state(page)).toMatchObject({ pins: [readingState], described: [{ of: readingState, open: false }] });
 
   await chooseAction(symbolMore, "Show description");
   await expect(prose.filter({ visible: true })).toHaveCount(1);
@@ -302,45 +301,45 @@ test("More-menu description actions compose all, none and one description, foldi
   const one = await layoutBoxes(page);
   expect(height(one), "one row restored").toBeGreaterThan(height(folded));
   await expect(row).not.toHaveClass(/local-row-short/u);
-  const subset = [{ nodeId: readingState, open: false }, { nodeId: readingState, symbol: "descriptionIsOpen", open: true }];
-  expect(state(page)).toMatchObject({ pinSet, reading: subset });
+  const subset = [{ of: readingState, open: false }, { of: rowAddress(readingState, "descriptionIsOpen"), open: true }];
+  expect(state(page)).toMatchObject({ pins: [readingState], described: subset });
 
   // Pure-GPU zoom keeps both reading intent and every card box invariant across zoom out and zoom in.
   for (let press = 0; press < 3; press += 1) await page.getByRole("button", { name: "Zoom Out", exact: true }).click();
   await still(page);
   await expect(description).toBeVisible();
-  expect(state(page).reading).toEqual(subset);
+  expect(state(page).described).toEqual(subset);
   expect(await layoutBoxes(page)).toEqual(one);
 
   await page.getByRole("button", { name: "Zoom In", exact: true }).click();
   await still(page);
   await expect(description).toBeVisible();
-  expect(state(page).reading).toEqual(subset);
+  expect(state(page).described).toEqual(subset);
   expect(await layoutBoxes(page)).toEqual(one);
   await page.getByRole("button", { name: "Zoom In", exact: true }).click();
   await still(page);
 
   // A whole-card action replaces individual overrides; an individual fold then wins over that whole-card choice.
   await chooseAction(more, "Show description");
-  expect(state(page).reading).toEqual([{ nodeId: readingState, open: true }]);
+  expect(state(page).described).toEqual([{ of: readingState, open: true }]);
   await expect(prose.filter({ visible: true })).toHaveCount(all);
   await chooseAction(symbolMore, "Hide description");
   await expect(description).toBeHidden();
   await expect(prose.filter({ visible: true })).toHaveCount(all - 1);
-  expect(state(page).reading).toEqual([{ nodeId: readingState, open: true }, { nodeId: readingState, symbol: "descriptionIsOpen", open: false }]);
+  expect(state(page).described).toEqual([{ of: readingState, open: true }, { of: rowAddress(readingState, "descriptionIsOpen"), open: false }]);
   await expect(shortRows()).toHaveCount(await subject.locator(".symbol-row:not(.internals-row)").count() - described + 1);
   await expect(row).toHaveClass(/local-row-short/u);
 });
 
 for (const composition of [
-  { name: "none", choices: [{ nodeId: readingState, open: false }], purpose: false, symbol: false },
-  { name: "one description", choices: [{ nodeId: readingState, open: false }, { nodeId: readingState, symbol: "descriptionIsOpen", open: true }], purpose: false, symbol: true },
-  { name: "an explicit symbol fold in an open card", choices: [{ nodeId: readingState, open: true }, { nodeId: readingState, symbol: "descriptionIsOpen", open: false }], purpose: true, symbol: false }
+  { name: "none", choices: [{ of: readingState, open: false }], purpose: false, symbol: false },
+  { name: "one description", choices: [{ of: readingState, open: false }, { of: rowAddress(readingState, "descriptionIsOpen"), open: true }], purpose: false, symbol: true },
+  { name: "an explicit symbol fold in an open card", choices: [{ of: readingState, open: true }, { of: rowAddress(readingState, "descriptionIsOpen"), open: false }], purpose: true, symbol: false }
 ]) test(`${composition.name} survives a fresh shared visit, reload and Back without description toggles becoming navigation entries`, async ({ page, browser }) => {
   // Keep a preceding place so that a second Back can prove reading choices did not add their own history entries.
-  await page.goto(url({ selectedNodeId: payment }));
+  await page.goto(url({ subject: payment }));
   await card(page, payment).waitFor();
-  await page.goto(url({ selectedNodeId: readingState, pinSet: { entries: [{ nodeId: readingState, symbol: "*" }] } }));
+  await page.goto(url({ subject: readingState, held: [readingState] }));
   const subject = card(page, readingState);
   await subject.waitFor();
   await still(page);
@@ -359,14 +358,14 @@ for (const composition of [
   if (composition.name !== "none") {
     await chooseAction(row.locator(".local-symbol-more"), composition.symbol ? "Show description" : "Hide description");
   }
-  expect(state(page).reading).toEqual(composition.choices);
+  expect(state(page).described).toEqual(composition.choices);
   const shared = page.url();
   const assertComposition = async (target: Page): Promise<void> => {
     const shown = card(target, readingState);
     await shown.waitFor();
     await expect(shown.locator(".local-reading-purpose"))[composition.purpose ? "toBeVisible" : "toBeHidden"]();
     await expect(shown.locator('.symbol-row[data-symbol="descriptionIsOpen"] .local-reading-slot'))[composition.symbol ? "toBeVisible" : "toBeHidden"]();
-    expect(state(target).reading).toEqual(composition.choices);
+    expect(state(target).described).toEqual(composition.choices);
   };
   await page.reload();
   await subject.waitFor();
@@ -386,13 +385,13 @@ for (const composition of [
   await assertComposition(page);
   await page.goBack();
   await expect(card(page, payment)).toBeVisible();
-  expect(state(page).selectedNodeId).toBe(payment);
+  expect(state(page).subject).toBe(payment);
   await page.goForward();
   await assertComposition(page);
 });
 
 test("exact symbol arrivals reveal their heading, while refreshing the same target preserves an intentional scroll", async ({ page }) => {
-  await page.goto(url({ selectedNodeId: pathfind }));
+  await page.goto(url({ subject: pathfind }));
   const subject = card(page, pathfind);
   await subject.waitFor();
   await still(page);
@@ -422,19 +421,19 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
   await expect(reader.getByRole("button", { name: "Unpin symbol", exact: true })).toBeVisible();
   await still(page);
   expect(await body.evaluate(element => element.scrollTop)).toBe(scroll);
-  const pins = state(page).pinSet;
+  const pins = state(page).pins;
 
   // Navigating to another symbol inside Public Symbols highlights and reveals it cleanly without moving pins.
   await body.locator('[data-reader-symbol="Walk (interface)"] a.reader-symbol-name').click();
   await atHeading("Walk (interface)");
-  expect(state(page).pinSet).toEqual(pins);
+  expect(state(page).pins).toEqual(pins);
   await page.keyboard.press("Escape");
   await expect(reader).not.toHaveClass(/visible/u);
   const walk = subject.locator('.symbol-row[data-symbol="walk (function)"] .symbol-label');
   await panIntoView(page, walk);
   await pointAt(page, walk, true);
   await atHeading("walk (function)");
-  expect(state(page).pinSet).toEqual(pins);
+  expect(state(page).pins).toEqual(pins);
   await page.goBack();
   await expect(reader).not.toHaveClass(/visible/u);
   await page.goForward();
@@ -442,7 +441,7 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
 
   const context = "PaymentService/Data/PaymentsContext.cs";
   // PaymentsContext (constructor) is unconnected, so expand its card's folded unconnected rows before clicking it.
-  await page.goto(`/samples/estate${url({ selectedNodeId: context, layout: { localMap: { ...AT_READING_SIZE } } })}`);
+  await page.goto(`/samples/estate${url({ subject: context, settings: { localMap: { ...AT_READING_SIZE } } })}`);
   await card(page, context).waitFor();
   await still(page);
   const expand = card(page, context).locator(":scope > button.local-disclosure[data-symbol-disclosure]");
@@ -461,7 +460,7 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
 test("unannotated slot cards omit the empty Purpose block and redundant directory footer while keeping two-line file names whole at connections look", async ({ page }) => {
   const estateContext = "PaymentService/Data/PaymentsContext.cs";
   const estateModel = "PaymentService/Data/Payment.cs";
-  await page.goto(`/samples/estate${url({ selectedNodeId: estateContext, pinSet: { entries: [{ nodeId: estateContext, symbol: "*" }, { nodeId: estateModel, symbol: "*" }] } })}`);
+  await page.goto(`/samples/estate${url({ subject: estateContext, held: [estateContext, estateModel] })}`);
   const contextCard = card(page, estateContext);
   const modelCard = card(page, estateModel);
   await contextCard.waitFor();

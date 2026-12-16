@@ -2,9 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-import { decompressSnapshot, type UrlStateSnapshot } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
-import { retainedKey, type RetainedItem } from "../../packages/explorer/src/client/views/retained-state";
+import { folderAddress, heldKey, linkIn, type LinkRead, rowAddress } from "./link-state";
 import { localMapSettled } from "./still-picture";
 
 /**
@@ -80,8 +79,8 @@ function link(args: string[]): { address: string; state: Shown } {
 }
 
 /** The pin tray's rows as their keys, newest first, as the tray lists them. */
-const trayKeys = (pins: Shown["pins"]): string[] => pins.map((pin): RetainedItem => "directory" in pin ? { kind: "directory", directory: pin.directory }
-  : { kind: "pin", pin: { nodeId: pin.file, symbol: pin.symbol ?? "*" } }).map(retainedKey).reverse();
+const trayKeys = (pins: Shown["pins"]): string[] => pins.map(pin => heldKey("directory" in pin ? folderAddress(pin.directory)
+  : pin.symbol === undefined ? pin.file : rowAddress(pin.file, pin.symbol))).reverse();
 
 /** Waits for the map the page shows to come to rest, by the suite's own signs. */
 async function atRest(page: Page): Promise<void> {
@@ -116,10 +115,15 @@ async function readPage(page: Page): Promise<Omit<Shown, "pins" | "destination" 
 }
 
 /** The state an address carries, read by the page's own reader. */
-const snapshotIn = (address: string): UrlStateSnapshot => decompressSnapshot(new URL(address, "http://localhost").searchParams.get("s") ?? "");
+const snapshotIn = (address: string): LinkRead => linkIn(address);
 
-/** A snapshot as plain data, its set of opened directories as a sorted list, so that two compare field by field. */
-const comparable = (snapshot: UrlStateSnapshot): Record<string, unknown> => JSON.parse(JSON.stringify({ ...snapshot, openDirectories: [...snapshot.openDirectories].sort() })) as Record<string, unknown>;
+/**
+ * What a link carries as plain data, so that two compare field by field. Revealed rows, popped shells and unfolded
+ * folders compare only by whether the link names any, as this comparison always has.
+ */
+const comparable = (link: LinkRead): Record<string, unknown> => JSON.parse(JSON.stringify({
+  ...link, rowsShown: link.rowsShown && {}, popped: link.popped && [], unfolded: link.unfolded && []
+})) as Record<string, unknown>;
 
 /** The destination field's words for a destination: its name, and where it stands. */
 const destinationWords = (destination: Shown["destination"]): { name: string; context: string } | null => !destination ? null

@@ -1,7 +1,7 @@
 /** Check that controls stay reachable as the 2D map pulls back from reading size. */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { linkCode } from "./link-state";
 
 const file = "PaymentService/PaymentService.cs";
 const service = `.node-card[data-id="${file}"]`;
@@ -14,7 +14,7 @@ async function openDuringPullback(page: Page, arrivalWaits?: "never" | "pointed"
   await page.clock.install({ time: new Date("2026-12-13T12:00:00Z") });
   await page.clock.pauseAt(new Date("2026-12-13T12:01:00Z"));
   const address = arrivalWaits
-    ? "s=" + compressSnapshot({ ...DEFAULT_SNAPSHOT, selectedNodeId: file, layout: { localMap: { arrivalWaits } } })
+    ? "s=" + linkCode({ subject: file, settings: { localMap: { arrivalWaits } } })
     : "view=local&node=" + file;
   await page.goto("/samples/estate/?" + address);
   await page.locator(query).waitFor();

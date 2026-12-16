@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import type { SpatialLayout } from "../../packages/explorer/src/client/types";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope, startHops, startOf } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { cameToRest, caseClock, observeGraph, renderedLinks, renderedNodes } from "./force-graph-observation";
+import { type LinkAsk, linkCode } from "./link-state";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -24,8 +24,12 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 const FULL = 0.94, FRONTIER_STRUCTURE = 0.4 * FULL, FRONTIER_CONNECTIONS = 0.36 * FULL;
 
-const entry = (extra: Partial<typeof DEFAULT_SNAPSHOT> = {}): string => `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", layout: { forceGraph: { groupWrappers: "off" } }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true }, ...extra
+const entry = (extra: LinkAsk = {}): string => `/?s=${linkCode({
+  start: "room",
+  room: "flow",
+  settings: { forceGraph: { groupWrappers: "off" } },
+  display: { assets: false, docs: false },
+  ...extra
 })}`;
 
 async function settled(page: Page): Promise<void> {
@@ -185,7 +189,7 @@ test("a pin is asked about: its one-hop neighbourhood is the picture, and the st
   test.setTimeout(300_000);
   const pin = "packages/generator/src/generator.ts";
   await observeGraph(page);
-  await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } }));
+  await page.goto(entry({ held: [pin] }));
   await settled(page);
   const one = await expected(page, "flow", new Set([pin]), 1);
   const pinned = await shown(page);
@@ -204,7 +208,7 @@ test("a pin is asked about: its one-hop neighbourhood is the picture, and the st
   await expect(page.locator("#tuning-force-hops")).toHaveCount(0);
 
   // The structure layout, with nothing asked about, starts at the scan root: its immediate children at hop 1.
-  await page.goto(entry({ spatialLayout: "structure" }));
+  await page.goto(entry({ room: "structure" }));
   await settled(page);
   const tree = await expected(page, "structure", new Set());
   expect([...tree.asked]).toEqual(["directory:"]);
@@ -220,7 +224,7 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   test.setTimeout(300_000);
   const pin = "packages/generator/src/generator.ts";
   await observeGraph(page);
-  await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] } }));
+  await page.goto(entry({ held: [pin] }));
   await settled(page);
   const before = await shown(page);
   // A file at the pin's frontier, one hop out, with connections of its own beyond it.
@@ -228,7 +232,7 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   const frontierFile = [...around.scope.hops].filter(([id, hop]) => hop === 1 && (around.scope.beyond.get(id) ?? 0) > 0).map(([id]) => id).sort()[0];
   expect(frontierFile, "the pin's frontier has a file with more beyond it").toBeDefined();
   expect(before.alpha.get(frontierFile), "the file stands dimmer than the pin before it is inspected").toBeLessThan(FULL);
-  await page.goto(entry({ pinSet: { entries: [{ nodeId: pin, symbol: "*" }] }, inspection: { kind: "file", nodeId: frontierFile } }));
+  await page.goto(entry({ held: [pin], read: frontierFile }));
   await settled(page);
   const grown = await shown(page);
   const both = await expected(page, "flow", new Set([pin, frontierFile]));
@@ -246,7 +250,7 @@ test("discovery survives closing and sharing the reader; an open directory is sh
   await expect(page.locator("#detail-panel")).not.toHaveClass(/visible/u);
   expect([...(await shown(page)).ids].sort(), "the closed-reader address keeps discovery independently").toEqual([...grown.ids].sort());
 
-  await page.goto(entry({ openDirectories: new Set(["packages/explorer/src/client/views"]) }));
+  await page.goto(entry({ held: ["packages/explorer/src/client/views/"] }));
   await settled(page);
   const graph = await loadGraph(page, "/");
   const members = graph.nodes.filter(node => node.id.startsWith("packages/explorer/src/client/views/") && (node.archetype || "").toLowerCase() !== "asset" && !isDocumentArchetypeLike(node.archetype)).map(node => node.id);

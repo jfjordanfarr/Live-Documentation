@@ -99,11 +99,11 @@ describe("live-documentation:inspect, a route between two files", () => {
     assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from Portal\/Pages\/Default\.aspx to Database\/SqlServer\/dbo\.Payment\.sql, 11 hop\(s\): each file uses the next\.\n {2}1\. Portal\/Pages\/Default\.aspx uses Portal\/Scripts\/portal\.js\n/u);
   });
 
-  it("kept to one way by --direction, says in one line that none runs and gives the command for the way back, which answers, then what was not read", () => {
+  it("kept to one way by --direction, says in one line that none runs, exits 4, and gives the command for the way back, which answers, then what was not read", () => {
     const result = cli("inspect.ts", estate, ["--from", "Database/SqlServer/dbo.Payment.sql", "--to", "Portal/Pages/Default.aspx", "--direction", "outbound"]);
-    assert.strictEqual(result.status, 1);
+    assert.strictEqual(result.status, 4);
     assert.strictEqual(result.stdout,
-      "No path runs from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx (outbound); one runs the other way, 11 hop(s): npm run live-documentation:inspect -- --from Portal/Pages/Default.aspx --to Database/SqlServer/dbo.Payment.sql\n"
+      "No path found from Database/SqlServer/dbo.Payment.sql to Portal/Pages/Default.aspx (outbound); one runs the other way, 11 hop(s): npm run live-documentation:inspect -- --from Portal/Pages/Default.aspx --to Database/SqlServer/dbo.Payment.sql\n"
       // The table uses nothing, so the walk outward from it had one file to pass through, and that file was read whole.
       + "Nothing reported unread on the 1 file a path could pass through.\n");
     const offered = result.stdout.split("\n")[0].slice(result.stdout.indexOf("-- ") + 3).trim().split(" ");
@@ -112,10 +112,10 @@ describe("live-documentation:inspect, a route between two files", () => {
     assert.match(back.stdout, /^Path from Portal\/Pages\/Default\.aspx to Database\/SqlServer\/dbo\.Payment\.sql, 11 hop\(s\): each file uses the next\./u);
   });
 
-  it("says in one line that none runs either way when none does, then what was not read", () => {
+  it("says in one line that none runs either way and exits 4 when none does, then what was not read", () => {
     const result = cli("inspect.ts", estate, ["--from", "Estate.sln", "--to", "Hub/ServiceRouting.cs"]);
-    assert.strictEqual(result.status, 1);
-    assert.strictEqual(result.stdout, "No path runs between Estate.sln and Hub/ServiceRouting.cs, either way.\nNothing reported unread on the 7 files a path could pass through.\n");
+    assert.strictEqual(result.status, 4);
+    assert.strictEqual(result.stdout, "No path found between Estate.sln and Hub/ServiceRouting.cs, either way.\nNothing reported unread on the 7 files a path could pass through.\n");
   });
 });
 
@@ -182,9 +182,10 @@ describe("live-documentation:inspect, an author's documentation reference", () =
     assert.deepStrictEqual(reached.reached.map((way) => way.files.length), [0, 0]);
     for (const to of namedFiles) {
       const route = cli("inspect.ts", names, ["--from", "App/Documented.cs", "--to", to]);
+      assert.strictEqual(route.status, 4, to);
       // The answer's sentence, then the one line that says what was not read where a path could have run.
       const [answer, notRead, ...rest] = route.stdout.split("\n");
-      assert.strictEqual(answer, `No path runs between App/Documented.cs and ${to}, either way.`, to);
+      assert.strictEqual(answer, `No path found between App/Documented.cs and ${to}, either way.`, to);
       assert.match(notRead, /^Nothing reported unread on the \d+ files? a path could pass through\.$/u, to);
       assert.deepStrictEqual(rest, [""], to);
     }
@@ -258,13 +259,13 @@ describe("live-documentation:inspect, two ends that share files", () => {
     assert.match(result.stdout.replace(/ \[[^\]]+\]/g, ""), /^Path from src\/Pay\/p\.ts to src\/a\.ts, 1 hop\(s\): each file uses the next; asked from src\/Pay\/ to src\/ without src\/Pay\/\.\n/u);
   });
 
-  it("is no path when the two ends are the same, a directory or a file", () => {
+  it("is no path and exits 1 when the two ends are the same, a directory or a file", () => {
     for (const [end, label] of [["src", "src/"], ["src/a.ts", "src/a.ts"]]) {
       const result = cli("inspect.ts", nested, ["--from", end, "--to", end]);
       assert.strictEqual(result.status, 1);
-      assert.strictEqual(result.stdout, `No path runs between ${label} and ${label}: the two ends are the same.\n`);
-      const json = JSON.parse(cli("inspect.ts", nested, ["--from", end, "--to", end, "--json"]).stdout) as { kind: string; asked: { narrowed: string } };
-      assert.deepStrictEqual([json.kind, json.asked.narrowed], ["not-found", "same"]);
+      assert.strictEqual(result.stdout, `No path found between ${label} and ${label}: the two ends are the same.\n`);
+      const json = JSON.parse(cli("inspect.ts", nested, ["--from", end, "--to", end, "--json"]).stdout) as { kind: string; verdict: string; asked: { narrowed: string } };
+      assert.deepStrictEqual([json.kind, json.verdict, json.asked.narrowed], ["not-found", "no-path", "same"]);
     }
   });
 
@@ -273,11 +274,11 @@ describe("live-documentation:inspect, two ends that share files", () => {
     assert.strictEqual(json.asked.from, "src/Pay/");
   });
 
-  it("is no path from a symbol to itself, nor from a symbol to its own file", () => {
+  it("is no path and exits 1 from a symbol to itself, or from a symbol to its own file", () => {
     for (const to of ["src/a.ts#a", "src/a.ts"]) {
       const result = cli("inspect.ts", nested, ["--from", "src/a.ts#a", "--to", to]);
       assert.strictEqual(result.status, 1, to);
-      assert.strictEqual(result.stdout, `No symbol path found from src/a.ts#a to ${to} (both).\n`);
+      assert.strictEqual(result.stdout, `No path found from src/a.ts#a to ${to} (both).\n`);
     }
   });
 });
@@ -285,17 +286,18 @@ describe("live-documentation:inspect, two ends that share files", () => {
 describe("live-documentation:inspect, both ways between two directories", () => {
   // The engine review's second pass, 2026-11-22: a way that finds nothing says what that walk tested and no more, the
   // ends named by their paths as asked; the JSON has a path's shape: what was asked, and the files that answered.
-  it("says of the reverse walk only that no file of --to uses a file of --from, and names the directories as asked", () => {
+  it("says of the reverse walk only that no scanned reference leads from --to to --from, and names the directories as asked", () => {
     const result = cli("inspect.ts", estate, ["--from", "PaymentService", "--to", "Contracts", "--direction", "both"]);
     assert.strictEqual(result.status, 0, result.stderr);
     const text = result.stdout.replace(/ \[[^\]]+\]/g, "");
     assert.ok(text.startsWith("Dual-direction search from PaymentService/ to Contracts/:\n"), text);
-    assert.ok(text.includes("  REVERSE PATH (inbound): No path found.\n    No file of Contracts/ uses a file of PaymentService/, directly or through other files.\n"), text);
+    assert.ok(text.includes("  REVERSE PATH (inbound): No path found.\n    No scanned reference leads from Contracts/ to PaymentService/.\n"), text);
     const json = JSON.parse(cli("inspect.ts", estate, ["--from", "PaymentService", "--to", "Contracts", "--direction", "both", "--json"]).stdout) as {
-      asked: unknown; forward: { found: boolean; each: string; from: { codePath: string }; to: { codePath: string } }; reverse: { found: boolean };
+      verdict: string; asked: unknown; forward: { found: boolean; verdict: string; each: string; from: { codePath: string }; to: { codePath: string } }; reverse: { found: boolean; verdict: string };
     };
+    assert.strictEqual(json.verdict, "found-files");
     assert.deepStrictEqual(json.asked, { from: "PaymentService/", to: "Contracts/", narrowed: null });
-    assert.deepStrictEqual([json.forward.found, json.forward.each, json.forward.from.codePath.startsWith("PaymentService/"), json.forward.to.codePath.startsWith("Contracts/"), json.reverse.found], [true, "uses", true, true, false]);
+    assert.deepStrictEqual([json.forward.found, json.forward.verdict, json.forward.each, json.forward.from.codePath.startsWith("PaymentService/"), json.forward.to.codePath.startsWith("Contracts/"), json.reverse.found, json.reverse.verdict], [true, "found-files", "uses", true, true, false, "no-path"]);
   });
 
   it("gives a one-way path's JSON the same asked ends", () => {
@@ -317,6 +319,7 @@ describe("live-documentation:inspect, the scan root as an end", () => {
       assert.strictEqual(json.length, 1, typed);
     }
     const same = cli("inspect.ts", estate, ["--from", ".", "--to", "./"]);
-    assert.strictEqual(same.stdout, "No path runs between ./ and ./: the two ends are the same.\n");
+    assert.strictEqual(same.status, 1);
+    assert.strictEqual(same.stdout, "No path found between ./ and ./: the two ends are the same.\n");
   });
 });

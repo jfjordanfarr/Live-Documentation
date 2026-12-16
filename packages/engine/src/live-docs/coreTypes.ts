@@ -382,6 +382,25 @@ export interface PublicSymbolEntry {
    * `{namespace}Name`: a generated proxy is joined to it by that name, and it is never a door or an entry by it.
    */
   contracts?: SymbolBinding[];
+
+  /**
+   * The names of what holds the symbol inside its file, outermost first and joined by `.`: the type a member belongs
+   * to, the types a nested type stands in, the function a nested function is declared in. It tells two symbols of one
+   * name apart without their order (`Order.OrderId`, `OrderDetail.OrderId`). An empty string says the reader knows
+   * that nothing holds the symbol; absent, the composer takes the holder from {@link qualifiedName} where that ends in
+   * the symbol's own name. Kept only on a symbol whose name another symbol of the file has.
+   */
+  owner?: string;
+
+  /**
+   * The symbol's parameter list reduced to type names and their shape, made by `reducedParameterList` (`address.ts`):
+   * its own type parameters, then the type of each parameter, and nothing else of the source. Never a parameter's
+   * name, a default, a literal value, the members of an inline type, an attribute, or any part of a module path: a
+   * qualified name is its last segment only, so no folder's name can ride in on one (the security review of
+   * 2026-12-16, section 4, on the owner's rule of 2026-12-03 that a left-out path is never written). Kept only on a
+   * symbol whose name another symbol of the file has.
+   */
+  reducedParameters?: string;
 }
 
 // ============================================================================

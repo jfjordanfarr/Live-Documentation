@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { observeGraph, renderedNodes } from "./force-graph-observation";
-import { pathAddress } from "./search-bar";
+import { pathLink, rowAddress } from "./link-state";
 import { localMapStill } from "./still-picture";
 
 /**
@@ -32,8 +32,7 @@ test.describe("2D reading size at double pixel density", () => {
     const client = "packages/explorer/src/client/";
     const start = client + "index.ts";
     const local = client + "views/localView/";
-    await page.goto(pathAddress("/", start, { kind: "file", nodeId: local + "layout-worker.ts" }, start,
-      { localLayout: "flow", pathStep: { index: 3, nodeId: local + "branch-renderer.ts" } }));
+    await page.goto(pathLink("/", start, local + "layout-worker.ts", { cards: "flow", at: { step: 3, address: local + "branch-renderer.ts" } }));
     await expect(page.locator('.node-card [aria-current="step"]')).toHaveText("branch-renderer.ts");
     await localMapStill(page);
     const before = await mapTransform(page);
@@ -57,7 +56,7 @@ async function cameraSnapshot(page: Page): Promise<{ x: number; y: number; z: nu
 }
 
 test("2D path stepper frames each hop cleanly, keeps closed Reader closed, and syncs open Reader", async ({ page }) => {
-  await page.goto(pathAddress(BASE, PAGE, { kind: "file", nodeId: TABLE }));
+  await page.goto(pathLink(BASE, PAGE, TABLE));
   await expect(page.locator("#view-map")).toHaveClass(/has-path/u);
   await localMapStill(page);
 
@@ -118,9 +117,7 @@ test("a step keeps its incoming wire at reading size on return, Mirror and a sha
   await page.setViewportSize({ width: 1280, height: 800 });
   const start = "Portal/Scripts/portal.js";
   const hub = "Hub/App.config", config = "PaymentService/App.config", service = "PaymentService/PaymentService.cs";
-  await page.goto(pathAddress(BASE, start, { kind: "file", nodeId: "Database/Oracle/CENTRAL.ACCOUNT.sql" }, start, {
-    pathStep: { index: 7, nodeId: config }
-  }));
+  await page.goto(pathLink(BASE, start, "Database/Oracle/CENTRAL.ACCOUNT.sql", { at: { step: 7, address: config } }));
   const next = page.getByRole("button", { name: "Next hop in path" });
   const previous = page.getByRole("button", { name: "Previous hop in path" });
   const mirror = page.getByRole("button", { name: "Mirror the map" });
@@ -177,7 +174,7 @@ test.describe("a step on a narrow map", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
   test("tap through the edge to the named row, read it and come back", async ({ page }) => {
     const address = "net.tcp://hub.onprem.example:8731/PaymentHub";
-    await page.goto(pathAddress(BASE, "Gateway/Web.config", { kind: "file", nodeId: "Hub/App.config", symbol: address }));
+    await page.goto(pathLink(BASE, "Gateway/Web.config", rowAddress("Hub/App.config", address)));
     await localMapStill(page);
     const here = page.locator('.node-card [aria-current="step"]');
     await expect(here).toHaveText("Web.config");
@@ -196,7 +193,7 @@ test.describe("a step on a narrow map", () => {
 });
 
 test("2D canvas keyboard pans, zooms, fits, and steps paths when focused, and never hijacks search inputs (WCAG 2.1.4)", async ({ page }) => {
-  await page.goto(pathAddress(BASE, DEPENDENT, { kind: "file", nodeId: DEPENDENCY }));
+  await page.goto(pathLink(BASE, DEPENDENT, DEPENDENCY));
   await expect(page.locator("#view-map")).toHaveClass(/has-path/u);
   await localMapStill(page);
 
@@ -236,7 +233,7 @@ test("2D canvas keyboard pans, zooms, fits, and steps paths when focused, and ne
 test("3D path stepper, canvas keyboard orbit/pan/zoom, and orbit-preserving subject tracking vs pan release", async ({ page }) => {
   test.setTimeout(90_000);
   await observeGraph(page);
-  await page.goto(pathAddress(BASE, DEPENDENT, { kind: "file", nodeId: DEPENDENCY }, DEPENDENT, { perspective: "3d" }));
+  await page.goto(pathLink(BASE, DEPENDENT, DEPENDENCY, { start: "room" }));
   await expect(page.locator("#view-graph")).toHaveClass(/active/u);
   await expect.poll(() => renderedNodes(page).then(n => n.length), { timeout: 20_000 }).toBeGreaterThan(2);
 

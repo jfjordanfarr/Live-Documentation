@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { isDocumentArchetypeLike } from "../../packages/explorer/src/client/graph-helpers";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { GroupWrappers } from "../../packages/explorer/src/client/types";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
@@ -11,6 +10,7 @@ import { DRAWN_FILES } from "../../packages/explorer/src/client/views/forceGraph
 import { wrappedSeeds } from "../../packages/explorer/src/client/views/forceGraphWrappers";
 import type { ExplorerGraphPayload } from "../../packages/explorer/src/shared/types";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { linkCode } from "./link-state";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -23,7 +23,7 @@ import { loadGraph } from "./still-picture";
  */
 test.use({ viewport: { width: 1280, height: 800 } });
 
-const entry = (): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true } })}`;
+const entry = (): string => `/?s=${linkCode({ start: "room", room: "flow", display: { assets: false, docs: false } })}`;
 
 /** Choose the wrappers before the page starts, as a saved Tuning choice, keeping the suite's still Local Map search and its arrival at reading size (still-picture.ts, AT_READING_SIZE, written out here because the page runs this). */
 async function chooseWrappers(page: Page, look: GroupWrappers): Promise<void> {
@@ -160,9 +160,7 @@ test("the skin wraps every group of two files or more, in place of its seed's ri
  * 2026-11-18 none is drawn while a wrapper is on, and with the wrappers Off the ring stays, that picture's only sign.
  */
 const OWNER_PIN = "packages/engine/src/live-docs/archetype.ts";
-const ownerPicture = (groupWrappers: GroupWrappers): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow",
-  pinSet: { entries: [{ nodeId: OWNER_PIN, symbol: "*" }] }, filters: { showCode: true, showTests: true, showAssets: false, showDocs: true, showUnsupported: true },
-  layout: { forceGraph: { groupWrappers } } })}`;
+const ownerPicture = (groupWrappers: GroupWrappers): string => `/?s=${linkCode({ start: "room", room: "flow", held: [OWNER_PIN], display: { assets: false }, settings: { forceGraph: { groupWrappers } } })}`;
 
 test("with any wrapper on, the owner's picture with documents shown wears no ring; with the wrappers Off it keeps them", async ({ page }) => {
   test.setTimeout(120_000);

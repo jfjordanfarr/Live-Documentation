@@ -1,7 +1,7 @@
 /** A reader should see the rows a colleague compared, however they open the shared selection. */
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
+import { linkCode, rowAddress } from "./link-state";
 import { localMapStill, READING_PX } from "./still-picture";
 
 const controller = "Portal/Controllers/PaymentsController.cs", globals = "Portal/App_Code/Globals.cs";
@@ -10,15 +10,18 @@ const rows = [
   { nodeId: globals, symbol: "PaymentsEnabled" },
   { nodeId: "Portal/Web.config", symbol: "Portal.PaymentsEnabled" }
 ];
-const question = compressSnapshot({
-  ...DEFAULT_SNAPSHOT, localLayout: "flow", selectedNodeId: controller,
-  pinSet: { entries: [{ nodeId: controller, symbol: "*" }] },
-  destination: { kind: "file", nodeId: globals },
-  expandedCards: new Map([[controller, "all"], [globals, "all"]])
+const question = linkCode({
+  cards: "flow",
+  subject: controller,
+  held: [controller],
+  to: globals,
+  rowsShown: { [controller]: "all", [globals]: "all" }
 });
-const comparison = compressSnapshot({
-  ...DEFAULT_SNAPSHOT, localLayout: "flow", selectedNodeId: controller,
-  pinSet: { entries: rows }, expandedCards: new Map([[controller, "all"]])
+const comparison = linkCode({
+  cards: "flow",
+  subject: controller,
+  held: rows.map(({ nodeId, symbol }) => rowAddress(nodeId, symbol)),
+  rowsShown: { [controller]: "all" }
 });
 
 /** The cards can stand still for a moment between the sidebar's slide and the layout's last move. */

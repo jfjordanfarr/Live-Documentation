@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
 
 import { PERSISTED_UI_KEY } from "../../packages/explorer/src/client/persistence/local-storage";
+import { pathLink } from "./link-state";
 import { readSettled, watchPage } from "./scenarios/instrument";
 import { LAWS, routesForward, usesLeftOfferingsRight } from "./scenarios/judgments";
-import { pathAddress } from "./search-bar";
 import { displayNames, loadGraph, localMapStill } from "./still-picture";
 
 /**
@@ -375,7 +375,7 @@ test("the sidebar legend kinds stay steady through a Mirror 3D turn and never fl
 });
 
 test("at reading scale a mirrored directory's bundled hidden-file cluster stays anchored under its handle, opens its picker cleanly, and pins on click", async ({ page }) => {
-  await page.goto(pathAddress("/samples/estate/", "Portal/Pages/Default.aspx", { kind: "file", nodeId: "Database/SqlServer/dbo.Payment.sql" }));
+  await page.goto(pathLink("/samples/estate/", "Portal/Pages/Default.aspx", "Database/SqlServer/dbo.Payment.sql"));
   await page.waitForSelector("#view-map.has-path");
   await localMapStill(page);
   await expect(layer(page)).toHaveAttribute("data-reads", "usesFirst");
@@ -438,7 +438,7 @@ test("manually un-mirroring the 12-file estate route clamps camera X so Default.
     return { view: { left: view.left, right: view.right, width: view.width }, root: { left: root.left, right: root.right }, card: { left: card.left, right: card.right }, visibleCards };
   }, PAGE);
 
-  await page.goto(pathAddress("/samples/estate/", PAGE, { kind: "file", nodeId: TABLE }));
+  await page.goto(pathLink("/samples/estate/", PAGE, TABLE));
   await page.waitForSelector("#view-map.has-path");
   await localMapStill(page);
   await expect(layer(page)).toHaveAttribute("data-reads", "usesFirst");

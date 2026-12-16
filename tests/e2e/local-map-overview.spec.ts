@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { LAST_STEP, STEP_RATIO } from "../../packages/explorer/src/client/views/localView/zoom-limits";
+import { linkCode } from "./link-state";
 import { AT_READING_SIZE, EVERY_CARD, localMapStill } from "./still-picture";
 
 /**
@@ -11,7 +11,7 @@ import { AT_READING_SIZE, EVERY_CARD, localMapStill } from "./still-picture";
  */
 const stillPicture = "tests/e2e/still-picture.ts";
 const payment = "tests/integration/programs/csharp/estate/PaymentService/PaymentService.cs";
-const url = (subject: string): string => `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: subject })}`;
+const url = (subject: string): string => `/?s=${linkCode({ start: "cards", subject })}`;
 
 test.use({ viewport: { width: 1440, height: 960 } });
 

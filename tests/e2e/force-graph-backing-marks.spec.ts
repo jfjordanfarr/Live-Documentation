@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { seek } from "../../packages/engine/src/live-docs/history/sequence";
 import { buildDocCoverageMap, buildTestCoverageMap, resolveLinkEndpoint } from "../../packages/explorer/src/client/graph-helpers";
 import { relatedDocLinksOf, snapshotGraphOf } from "../../packages/explorer/src/client/history/snapshot";
-import { compressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import type { GroupWrappers } from "../../packages/explorer/src/client/types";
 import { BACKING_FULL_RADIUS, BACKING_LEAST_RADIUS } from "../../packages/explorer/src/client/views/forceGraphBackingMarks";
@@ -11,6 +10,7 @@ import { explorerGraphOf } from "../../packages/explorer/src/shared/graph";
 import type { StaticExplorerData } from "../../packages/explorer/src/shared/staticExplorerData";
 import { cameToRest, observeGraph, rayAt, renderedBacking, renderedNodes } from "./force-graph-observation";
 import { loadHistoryTimeline } from "./history-fixture";
+import { linkCode } from "./link-state";
 
 /**
  * The backing marks in the 3D Local Map (a trial, 2026-11-27; the owner: "the 3D version of what happened to that node in
@@ -39,10 +39,13 @@ async function seed(page: Page, groupWrappers?: GroupWrappers): Promise<void> {
 }
 
 /** The subject in 3D, or a moment of a sample whole. */
-const subjectIn3d = (filters: Filters, base = "/", subject: string | null = SUBJECT, commit: string | null = null): string => `${base}?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: subject,
-  filters: { showCode: true, showTests: filters.showTests, showAssets: false, showDocs: filters.showDocs, showUnsupported: true },
-  ...(commit || !subject ? { openDirectories: new Set([""]) } : {}), ...(commit ? { commit } : {})
+const subjectIn3d = (filters: Filters, base = "/", subject: string | null = SUBJECT, commit: string | null = null): string => `${base}?s=${linkCode({
+  start: "room",
+  room: "flow",
+  subject,
+  display: { tests: filters.showTests, assets: false, docs: filters.showDocs },
+  ...(commit || !subject ? { held: ["."] } : {}),
+  ...(commit ? { when: commit } : {})
 })}`;
 
 type Facts = Map<string, { tested: boolean; documented: boolean; kind: string; symbols: number }>;
@@ -130,9 +133,7 @@ test("the subject that is both, a test-backed sphere and a documented one wear t
   // and stand as spheres of their own at the default of zero hops.
   const tested = witness(facts, { tested: true, documented: false }, "test-backed and not documented");
   const documented = witness(facts, { tested: false, documented: true }, "documented and not test-backed");
-  await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: SUBJECT,
-    filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-    pinSet: { entries: [{ nodeId: tested, symbol: "*" }, { nodeId: documented, symbol: "*" }] } })}`);
+  await page.goto(`/?s=${linkCode({ start: "room", room: "flow", subject: SUBJECT, display: { assets: false, docs: false }, held: [tested, documented] })}`);
   await settled(page, "palette.ts and the two witnesses in 3D");
   const witnesses = [[SUBJECT, "the subject, both"], [tested, "test-backed only"], [documented, "documented only"]] as const;
   await expect.poll(async () => (await marked(page)).find(sphere => sphere.id === SUBJECT)?.ringCode, { message: "the subject's tests ring" }).toBe(1);
@@ -156,9 +157,7 @@ test("with Show Tests off or Show Docs on/off, Documented and Test-backed marks 
   for (const filters of [{ showTests: false, showDocs: false }, { showTests: true, showDocs: true }]) {
     const facts = await expectedFacts(page);
     const tested = witness(facts, { tested: true, documented: false }, "test-backed and not documented");
-    await page.goto(`/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", selectedNodeId: SUBJECT,
-      filters: { showCode: true, showTests: filters.showTests, showAssets: false, showDocs: filters.showDocs, showUnsupported: true },
-      pinSet: { entries: [{ nodeId: tested, symbol: "*" }] } })}`);
+    await page.goto(`/?s=${linkCode({ start: "room", room: "flow", subject: SUBJECT, display: { tests: filters.showTests, assets: false, docs: filters.showDocs }, held: [tested] })}`);
     await settled(page, `tests ${filters.showTests}, docs ${filters.showDocs}`);
     const switchedOff = async (): Promise<string[]> => (await renderedNodes(page)).map(sphere => sphere.id)
       .filter(id => (!filters.showDocs && (id.startsWith("related:") || facts.get(id)?.kind === "document")) || (!filters.showTests && /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[jt]sx?$/.test(id)));

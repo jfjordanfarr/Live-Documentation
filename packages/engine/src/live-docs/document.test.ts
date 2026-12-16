@@ -146,6 +146,42 @@ describe("the Live Doc grammar", () => {
     expect(renderLiveDoc(parseLiveDoc(text))).toBe(text);
   });
 
+  it("renders and reads back what holds a row and its reduced parameters, each as code so no angle bracket reads as a tag", () => {
+    const row = (slug: string, owner: string | undefined, reducedParameters: string | undefined): LiveDoc["symbols"][number] => ({
+      name: `Get (method overload ${slug})`,
+      slug: `symbol-get-method-overload-${slug}`,
+      kind: "method",
+      flags: [],
+      ...(owner === undefined ? {} : { owner }),
+      ...(reducedParameters === undefined ? {} : { reducedParameters }),
+      references: [],
+      sections: []
+    });
+    const doc: LiveDoc = {
+      ...EMPTY,
+      codePath: "src/Orders.cs",
+      archetype: "implementation",
+      symbols: [
+        row("1", "Orders", "<T>(string,List<int>?)"),
+        row("2", "Orders.Lines", undefined),
+        row("3", undefined, "()"),
+        row("4", undefined, "(Money*[],...)")
+      ]
+    };
+    const text = renderLiveDoc(doc);
+    expect(text).toContain("- Owner: `Orders`\n- Parameter Types: `<T>(string,List<int>?)`");
+    expect(text).toContain("- Owner: `Orders.Lines`");
+    expect(text).toContain("- Parameter Types: `(Money*[],...)`");
+    // No line of the page carries a bare `<T>`: outside a code span a Markdown reader may take it for a tag.
+    expect(text.split("\n").filter((line) => line.includes("<T>") && !/`[^`]*<T>[^`]*`/u.test(line))).toEqual([]);
+    expect(parseLiveDoc(text)).toEqual(doc);
+    expect(renderLiveDoc(parseLiveDoc(text))).toBe(text);
+    // As in the stored scan, a line that is there says something: an empty holder or an empty list is refused, not read as none.
+    expect(() => parseLiveDoc(text.replace("- Owner: `Orders.Lines`", "- Owner: `\"\"`"))).toThrow(LiveDocSyntaxError);
+    expect(() => parseLiveDoc(text.replace("- Parameter Types: `()`", "- Parameter Types: `\"\"`"))).toThrow(LiveDocSyntaxError);
+    expect(() => parseLiveDoc(text.replace("- Owner: `Orders.Lines`", "- Owner: `Orders.Lines` and more"))).toThrow(LiveDocSyntaxError);
+  });
+
   it("renders and reads back (left out) dependency qualifiers on imports, type-only imports and re-exports", () => {
     const doc: LiveDoc = {
       ...EMPTY,

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { layoutSettingsOf } from "../../packages/explorer/src/client/layout-presets";
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { getDefaultTuning, PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
+import { codeIn, linkCode, readLink } from "./link-state";
 
 /**
  * Reset to defaults (the owner, 2026-11-19: "a way for me to quickly reset my visual tuning preferences to their default
@@ -149,12 +149,12 @@ test("after a reset a reload shows the defaults, with nothing of tuning kept or 
   await expect(page.locator("#tuning-column-gap")).toHaveValue("100");
   expect(await storedTuning(page)).toBeNull();
   // The address carries the layout's settings, as every link does, and they are the defaults.
-  const carried = new URL(page.url()).searchParams.get("s");
+  const carried = codeIn(page.url());
   expect(carried).not.toBeNull();
-  expect(decompressSnapshot(carried!).layout).toEqual(layoutSettingsOf(getDefaultTuning()));
+  expect(readLink(carried!).settings).toEqual(layoutSettingsOf(getDefaultTuning()));
 
   // A link that names a choice opens in it: the link's settings are shown, and counted, without becoming the viewer's.
-  await opened(page, `/?s=${compressSnapshot({ ...DEFAULT_SNAPSHOT, view: "map", perspective: "2d", selectedNodeId: "packages/generator/src/generator.ts", layout: { localMap: { hubPins: "cards" } } })}`);
+  await opened(page, `/?s=${linkCode({ start: "cards", subject: "packages/generator/src/generator.ts", settings: { localMap: { hubPins: "cards" } } })}`);
   await expect(page.locator("#tuning-hub-pins")).toHaveValue("cards");
   await expect(page.locator("#tuning-changed-count")).toHaveText("1");
   expect(await storedTuning(page)).toBeNull();

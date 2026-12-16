@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { compressSnapshot, decompressSnapshot, DEFAULT_SNAPSHOT } from "../../packages/explorer/src/client/persistence/compressed-url-state";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { MIN_SPATIAL_HIT_RADIUS } from "../../packages/explorer/src/client/views/forceGraphLabels";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope, startHops, startOf } from "../../packages/explorer/src/client/views/forceGraphScope";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
+import { filesHeld, linkCode, linkOf } from "./link-state";
 import { loadGraph } from "./still-picture";
 
 /**
@@ -20,9 +20,11 @@ import { loadGraph } from "./still-picture";
  */
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const entry = `/?s=${compressSnapshot({
-  ...DEFAULT_SNAPSHOT, perspective: "3d", spatialLayout: "flow", filters: { showCode: true, showTests: true, showAssets: false, showDocs: false, showUnsupported: true },
-  layout: { forceGraph: { groupWrappers: "off", revealFrames: 240 } }
+const entry = `/?s=${linkCode({
+  start: "room",
+  room: "flow",
+  display: { assets: false, docs: false },
+  settings: { forceGraph: { groupWrappers: "off", revealFrames: 240 } }
 })}`;
 
 const map = (page: Page) => page.locator("#graph-svg");
@@ -102,7 +104,7 @@ const sign = (page: Page) => page.evaluate(() => {
   return { opacity: Number(line.opacity), animation: line.animationName, height: line.height, cursor: getComputedStyle(document.querySelector("#graph-svg canvas")!).cursor };
 });
 
-const pins = (page: Page): string[] => decompressSnapshot(new URL(page.url()).searchParams.get("s")!).pinSet.entries.map(pin => pin.nodeId).sort();
+const pins = (page: Page): string[] => filesHeld(linkOf(page)).sort();
 
 test("a click on a seed with the pointer kept still: nothing hovers or fades while the map builds or after it, the map says it is building, and the pointer's first move hovers", async ({ page }) => {
   test.setTimeout(240_000);

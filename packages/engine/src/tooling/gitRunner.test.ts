@@ -4,15 +4,16 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { detectChangedFiles, execFileAsync } from "../live-docs/gitUtils";
+import { detectChangedFiles, execFileAsync, filesAgainstLastCommit } from "../live-docs/gitUtils";
 import { historyGit } from "../live-docs/history/git";
 import { gitIgnores, gitIgnoresCase } from "./gitIgnored";
-import { GIT_ENVIRONMENT, gitEnvironment, gitReads, runGit, runGitSync } from "./gitRunner";
+import { GIT_ENVIRONMENT, gitEnvironment, refusalOf, runGit, runGitSync, spawnGit } from "./gitRunner";
 
 /**
  * The scanned folder is read, never run: each way a repository's own files can make git start a program from a
  * read-only question, reproduced as it was found on 2026-12-16 and held shut. Every case first shows the planted
  * program running under plain git, so that the case can fail, and then that it does not run when the product asks.
+ * The ways that need git to compare a working file are shut by never asking: the runner refuses the question.
  */
 
 const repositoryRoot = path.resolve(__dirname, "..", "..", "..", "..");
@@ -84,8 +85,8 @@ describe("every start of git", () => {
       const count = text.match(/(?<![.\w$])(?:execFile|execFileSync|spawn|spawnSync|exec|execSync|fork)\s*\(\s*["'`]git["'`]/gu)?.length ?? 0;
       if (count > 0) starts[module] = count;
     }
-    // Two listings of a repository's own filters, and the three ways a call is made.
-    expect(starts).toEqual({ "packages/engine/src/tooling/gitRunner.ts": 5 });
+    // The three ways a call is made.
+    expect(starts).toEqual({ "packages/engine/src/tooling/gitRunner.ts": 3 });
   });
 
   it("can start a process at all from a short list of modules, each for its reason", () => {
@@ -122,37 +123,112 @@ describe("every start of git", () => {
     expect(runGitSync(["config", "--get", "core.ignorecase"], { cwd: root, env: given }).stdout.trim()).toBe("true");
   });
 
-  it("takes a command to read working files unless it is known not to", () => {
-    expect(gitReads(["-C", "x", "rev-parse", "--show-toplevel"])).toBe("objects");
-    expect(gitReads(["--literal-pathspecs", "-C", "x", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"])).toBe("objects");
-    expect(gitReads(["ls-files", "--modified"])).toBe("working-files");
-    expect(gitReads(["read-tree", "abc"])).toBe("objects");
-    expect(gitReads(["read-tree", "-u", "abc"])).toBe("working-files");
-    expect(gitReads(["--version"])).toBe("objects");
-    expect(gitReads(["-c", "diff.relative=false", "diff", "--name-status", "a", "b"])).toBe("working-files");
-    expect(gitReads(["-C", "x", "status", "--porcelain=v1"])).toBe("working-files");
-    expect(gitReads(["hash-object", "--", "file"])).toBe("working-files");
-    expect(gitReads(["some-command-added-later"])).toBe("working-files");
+  it("asks only the questions on its list, each in the form the product gives it", () => {
+    const id = "a".repeat(40);
+    const asked: string[][] = [
+      ["-C", "x", "rev-parse", "--show-toplevel"],
+      ["-C", "x", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+      ["rev-parse", "--quiet", "--verify", "HEAD^{commit}"],
+      ["rev-parse", "--local-env-vars"],
+      ["-C", "x", "config", "--type=bool", "--get", "core.ignorecase"],
+      ["config", "--default=false", "--get", "core.autocrlf"],
+      ["--literal-pathspecs", "-C", "x", "ls-files", "-z", "--stage", "--others", "--exclude-standard", "--", "folder", ".git"],
+      ["-C", "x", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"],
+      ["ls-files", "--stage", "-z"],
+      ["ls-tree", "-r", "-z", "HEAD", "--", "packages/engine", "tsconfig.base.json"],
+      ["ls-tree", "-r", "-z", "--full-tree", id],
+      ["cat-file", "--batch"],
+      ["cat-file", "blob", id],
+      ["rev-list", "--first-parent", "--reverse", "--format=%x1e%H%x1f%P%x1f%cI%x1f%an%x1f%s", "HEAD"],
+      ["for-each-ref", "--format=%(objectname) %(*objectname)", "refs/tags"],
+      ["read-tree", id],
+      ["diff-tree", "-r", "--no-ext-diff", "--name-status", "-z", "-M50%", "-l0", id, "b".repeat(64)],
+      ["check-attr", "-z", "--stdin", "filter", "text", "eol", "working-tree-encoding", "ident"],
+      ["-C", "x", "--version"]
+    ];
+    for (const args of asked) {
+      expect(refusalOf(args), `git ${args.join(" ")}`).toBeUndefined();
+    }
   });
 
-  it("asks nothing that has git compare a working file, on behalf of a scan", () => {
-    // The scan's own modules: what git ignores, and what changed. Each command they name reads stored objects and names only.
+  it("refuses, before git is started, every question that would have git read a file of the folder, and every form it does not use", async () => {
+    const id = "a".repeat(40);
+    const refused: string[][] = [
+      // Git compares working files, through the folder's filters and into its nested repositories.
+      ["status", "--porcelain=v1"],
+      ["-C", "x", "status", "--ignore-submodules=all", "--porcelain=v1", "-z"],
+      ["hash-object", "--", "file"],
+      ["diff", "--name-status", id, id],
+      ["diff", "--name-only"],
+      ["diff-files"],
+      ["diff-index", "HEAD"],
+      ["ls-files", "--modified"],
+      ["ls-files", "-m"],
+      ["read-tree", "-u", id],
+      ["read-tree", "--reset", id],
+      ["checkout", "--", "."],
+      // An object printed through the folder's programs.
+      ["cat-file", "--textconv", `${id}:a.ts`],
+      ["cat-file", "--filters", `${id}:a.ts`],
+      ["log", "--show-signature", "-1"],
+      ["show", id],
+      ["rev-list", "--format=%G?", "HEAD"],
+      ["for-each-ref", "--format=%(signature)", "refs/tags"],
+      // A setting written, or one that would override what every call sets aside.
+      ["config", "core.fsmonitor", "true"],
+      ["config", "--get-regexp", "^filter\\."],
+      ["-c", "core.fsmonitor=true", "rev-parse", "HEAD"],
+      ["-c", "diff.relative=false", "diff-tree", "-r", id, id],
+      ["--config-env=core.fsmonitor=X", "rev-parse", "HEAD"],
+      ["--exec-path=/tmp", "rev-parse", "HEAD"],
+      // A value that is no whole id, which git could read as something else.
+      ["read-tree", "main"],
+      ["read-tree", "abc1234"],
+      ["ls-tree", "-r", "--output=/tmp/x", "HEAD"],
+      ["diff-tree", "-r", "--name-status", "HEAD~1", "HEAD"],
+      ["diff-tree", "-r", "--name-status", id],
+      ["diff-tree", "-p", id, id],
+      ["cat-file", "blob", "HEAD:secret"],
+      ["rev-parse", "--verify", "refs/heads/main"],
+      // Paths git would read for their magic, and attributes that are not asked for.
+      ["ls-files", "-z", "--", ":(exclude)x"],
+      ["check-attr", "-z", "--stdin", "diff"],
+      ["check-attr", "-z", "filter", "--", "a.ts"],
+      // Anything else, a command added later among it.
+      ["fetch"],
+      ["some-command-added-later"],
+      []
+    ];
+    for (const args of refused) {
+      expect(refusalOf(args), `git ${args.join(" ")}`).toBeTypeOf("string");
+    }
+    // Each way of calling refuses the same, and says what was asked.
+    const root = repository(planted().folder);
+    const status = ["status", "--porcelain=v1"];
+    expect(() => runGitSync(status, { cwd: root })).toThrow(/does not ask git this: git status --porcelain=v1 \(the command status\)/u);
+    expect(() => spawnGit(status, { cwd: root })).toThrow(/does not ask git this/u);
+    await expect(runGit(status, { cwd: root })).rejects.toThrow(/does not ask git this/u);
+    await expect(execFileAsync("git", status, { cwd: root })).rejects.toThrow(/does not ask git this/u);
+    await expect(historyGit(["-C", root, ...status], { cwd: root })).rejects.toThrow(/does not ask git this/u);
+  });
+
+  it("is asked nothing else by the scan's own modules, as they are written", () => {
+    // What git ignores, and what changed: each call's arguments as written, a quoted one as it stands, a name for a
+    // value as a value, the attributes asked for as one of them, and any other list spread into it left out.
     for (const module of ["packages/engine/src/tooling/gitIgnored.ts", "packages/engine/src/live-docs/gitUtils.ts"]) {
       const text = readFileSync(path.join(repositoryRoot, module), "utf8");
-      // Each call's arguments as written: a quoted one as it stands, a name for a value as a value, a list spread into it (leading options) left out.
-      const calls = [...text.matchAll(/(?:runGitSync|runGit|ask)\(\s*\[([^\]]*)\]/gu)].map((match) =>
-        [...match[1].matchAll(/"([^"]*)"|(\.\.\.[\w.]+)|([\w.]+)/gu)].filter((part) => part[2] === undefined).map((part) => part[1] ?? "a-value")
+      const calls = [...text.matchAll(/(?:runGitSync|runGit|spawnGit|ask)\(\s*\[([^\]]*)\]/gu)].map((match) =>
+        [...match[1].matchAll(/"([^"]*)"|(\.\.\.[\w.]+)|([\w.]+)/gu)]
+          .filter((part) => part[2] === undefined || part[2] === "...ATTRIBUTES")
+          .map((part) => (part[2] === "...ATTRIBUTES" ? "filter" : part[1] ?? "a-value"))
       );
       expect(calls.length, module).toBeGreaterThan(3);
       for (const args of calls) {
-        expect(gitReads(args), `${module}: git ${args.join(" ")}`).toBe("objects");
+        expect(refusalOf(args), `${module}: git ${args.join(" ")}`).toBeUndefined();
       }
     }
   });
 });
-
-/** The one question of the product that still has git compare working files: the history command's check at the head (`headCheck.ts`). */
-const statusAtTheHead = (root: string): Promise<string> => historyGit(["-C", root, "status", "--porcelain=v1", "-z", "--untracked-files=all"], { cwd: root });
 
 describe.skipIf(!posix)("a scanned folder cannot make git start a program", () => {
   it("by naming a file-system monitor, in the folder or in a repository nested in it, when a scan asks what git ignores", () => {
@@ -188,7 +264,6 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
     reset();
 
     expect(await detectChangedFiles(root)).toEqual(new Set(["a.ts"]));
-    await statusAtTheHead(root);
     expect(ran()).toBe(false);
   });
 
@@ -210,12 +285,10 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
     reset();
 
     touch();
-    expect(await statusAtTheHead(root)).toBe("");
+    const index = statSync(path.join(root, ".git", "index")).mtimeMs;
     expect(await detectChangedFiles(root)).toEqual(new Set());
     expect(ran()).toBe(false);
-    // Nothing was rewritten either: the same question finds the same file to compare again.
-    const index = statSync(path.join(root, ".git", "index")).mtimeMs;
-    await statusAtTheHead(root);
+    // Nothing was rewritten either.
     expect(statSync(path.join(root, ".git", "index")).mtimeMs).toBe(index);
 
     // An index that must be written, as the history command writes one for each commit's tree: the hook runs under
@@ -230,7 +303,7 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
     expect(ran()).toBe(false);
   });
 
-  it("by a filter of its own configuration, required or not, written there or in a file that configuration includes", async () => {
+  it("by a filter of its own configuration, required or not, written there or in a file that configuration includes: the file is named as not compared", async () => {
     for (const how of ["written", "included"] as const) {
       const { folder, program, ran, reset } = planted();
       const root = repository(folder);
@@ -249,7 +322,10 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
       reset();
 
       edit(path.join(root, "a.ts"), "export const a = 3;\n");
-      expect(await statusAtTheHead(root), how).toContain(" M a.ts");
+      const against = await filesAgainstLastCommit(root);
+      // Its bytes differ, and whether it stands as committed only the folder's own program could say.
+      expect(against.notCompared, how).toEqual(new Map([["a.ts", "git stores it through the filter planted"]]));
+      expect([...against.changed], how).toEqual([".gitattributes"]);
       expect((await detectChangedFiles(root)).has("a.ts"), how).toBe(true);
       expect(ran(), how).toBe(false);
     }
@@ -283,13 +359,14 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
       reset();
 
       edit(path.join(nested, "a.ts"), "export const a = 3;\n");
-      await statusAtTheHead(root);
-      await detectChangedFiles(root);
+      const against = await filesAgainstLastCommit(root);
+      // The nested repository is not looked into, and its path is not named.
+      expect([...against.changed].filter((name) => name.startsWith("vendor")), how).toEqual([]);
       expect(ran(), how).toBe(false);
     }
   });
 
-  it("while a filter the person installed for themselves still runs for the history command's check, since the folder did not name it", async () => {
+  it("nor does a filter the person installed for themselves run, since git compares no file", async () => {
     const { folder, program, ran } = planted();
     const root = repository(folder);
     writeFileSync(path.join(root, ".gitattributes"), "*.ts filter=mine\n");
@@ -299,14 +376,12 @@ describe.skipIf(!posix)("a scanned folder cannot make git start a program", () =
     const before = process.env.GIT_CONFIG_GLOBAL;
     process.env.GIT_CONFIG_GLOBAL = personal;
     try {
-      // --changed has git compare no file, so not even the person's own filter runs for it.
+      expect((await filesAgainstLastCommit(root)).notCompared.get("a.ts")).toBe("git stores it through the filter mine");
       expect((await detectChangedFiles(root)).has("a.ts")).toBe(true);
-      expect(ran()).toBe(false);
-      expect(await statusAtTheHead(root)).toContain(" M a.ts");
     } finally {
       if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL;
       else process.env.GIT_CONFIG_GLOBAL = before;
     }
-    expect(ran()).toBe(true);
+    expect(ran()).toBe(false);
   });
 });
