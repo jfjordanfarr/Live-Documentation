@@ -1,6 +1,6 @@
 # Submodules, nested repositories, and homology (2026-12-17)
 
-- **Record:** [2026-12-17.1.record.md](../../2026-12-17.1.record.md) ([T7](../../2026-12-17.1.record.md#turn-7-2026-12-17t143052z), [T8](../../2026-12-17.1.record.md#turn-8-2026-12-17t144032z), [T9](../../2026-12-17.1.record.md#turn-9-2026-12-17t145914z), [T10](../../2026-12-17.1.record.md#turn-10-2026-12-17t151824z), [T11](../../2026-12-17.1.record.md#turn-11-2026-12-17t153250z)). Aligned on **Option 1** (T11); pending implementation.
+- **Record:** [2026-12-17.1.record.md](../../2026-12-17.1.record.md) ([T7](../../2026-12-17.1.record.md#turn-7-2026-12-17t143052z), [T8](../../2026-12-17.1.record.md#turn-8-2026-12-17t144032z), [T9](../../2026-12-17.1.record.md#turn-9-2026-12-17t145914z), [T10](../../2026-12-17.1.record.md#turn-10-2026-12-17t151824z), [T11](../../2026-12-17.1.record.md#turn-11-2026-12-17t153250z)). Aligned on **Option 1** (T11); implemented and visually signed off ([signoff.md](signoff.md)).
 
 ## 1. Premise check & provenance (Turns 7–8)
 
