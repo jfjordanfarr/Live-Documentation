@@ -272,6 +272,33 @@
   pointer-events: none;
 }
 
+/* Grouped unmatched-reference stub (>= 4 unmatched calls on one wall): board-coloured count capsule at 24 CSS px. */
+.world .w-unmatched-group {
+  outline: none;
+  cursor: pointer;
+}
+
+.world .w-unmatched-badge-bg {
+  fill: var(--w-board);
+  stroke: var(--w-uses);
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+
+.world .w-unmatched-group:hover .w-unmatched-badge-bg,
+.world .w-unmatched-group:focus-visible .w-unmatched-badge-bg {
+  stroke: var(--w-offers);
+  stroke-width: 2;
+}
+
+.world .w-unmatched-badge-text {
+  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  fill: var(--w-text);
+  stroke: none;
+  pointer-events: none;
+}
+
 .world .w-spoke {
   fill: none;
   stroke-width: 2.5;
@@ -592,6 +619,45 @@
   white-space: nowrap;
 }
 
+.world-crumbs .world-slice-dirs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--w-text) 5%, var(--w-panel));
+}
+
+.world-crumbs .world-slice-chip .world-slice-dir {
+  width: auto;
+  min-width: 0;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--w-muted);
+  font: 500 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  white-space: nowrap;
+}
+
+.world-crumbs .world-slice-chip .world-slice-dir[hidden] {
+  display: none;
+}
+
+.world-crumbs .world-slice-chip .world-slice-dir:hover {
+  color: var(--w-text);
+  border-color: var(--w-line);
+}
+
+.world-crumbs .world-slice-chip .world-slice-dir[aria-pressed="true"] {
+  background: var(--w-pressed);
+  border-color: var(--w-offers);
+  color: var(--w-offers);
+  font-weight: 600;
+}
+
 .world-crumbs .world-slice-chip[hidden] {
   display: none;
 }
@@ -606,7 +672,7 @@
   border: 1px solid var(--w-line);
   background: transparent;
   color: var(--w-offers);
-  font: 600 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
   white-space: nowrap;
 }
 
@@ -972,18 +1038,53 @@
     left: 6px;
     right: 6px;
     top: 12px;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 6px 4px;
+  }
+
+  .world-crumbs {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Keep the active filter bar on its own full-width row so all 10 toolbar controls stay 100% onscreen below it. */
+  .world-hud:has(.world-slice-chip:not([hidden])) .world-crumbs {
+    flex: 1 0 100%;
+  }
+
+  .world-hud:has(.world-slice-chip:not([hidden])) .world-tools {
+    margin-left: auto;
   }
 
   .world-crumbs .world-slice-chip {
-    gap: 5px;
-    padding: 0 4px 0 8px;
+    box-sizing: border-box;
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    white-space: normal;
+    max-width: 100%;
+    border-radius: 12px;
+    gap: 4px 6px;
+    padding: 5px 6px;
+    font-size: 12px;
+  }
+
+  .world-crumbs .world-slice-dirs {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .world-crumbs .world-slice-chip .world-slice-dir,
+  .world-crumbs .world-slice-chip .world-slice-reset {
+    min-height: 36px;
+    height: auto;
+    padding: 6px 10px;
     font-size: 12px;
   }
 
   .world-tools {
     display: grid;
     grid-template-columns: auto auto;
+    margin-left: auto;
   }
 
   .world-tool-group:nth-child(3) {
@@ -1067,9 +1168,7 @@
 }
 
 .world-evidence .wire-link span {
-  text-decoration: underline;
-  text-decoration-color: var(--w-line);
-  text-underline-offset: 2px;
+  text-decoration: none;
 }
 
 .world-evidence .wire-link svg,
@@ -1132,18 +1231,19 @@
   cursor: pointer;
 }
 
+/* Internal panel links avoid persistent underline so standard underlines stay reserved for external web links. */
 .world-evidence a,
 .world-evidence button.file {
   color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--w-line);
-  text-underline-offset: 2px;
+  text-decoration: none;
 }
 
 .world-evidence a:hover,
 .world-evidence button.file:hover {
   color: var(--w-offers);
+  text-decoration: underline;
   text-decoration-color: var(--w-offers);
+  text-underline-offset: 2px;
 }
 
 /* Internal in-map navigation targets: rounded pill chips (no underline) that pan/pin inside the board. */
@@ -1180,7 +1280,7 @@
   text-decoration: none;
 }
 
-/* Authored external web links: unmistakable underlined hyperlinks with external-tab icon (never pill chips). */
+/* Authored external web links: unmistakable underlined hyperlinks with external-tab icon + copy-URL button. */
 .world-evidence .world-external-links {
   display: flex;
   flex-wrap: wrap;
@@ -1189,6 +1289,12 @@
   margin-top: 8px;
   padding-top: 6px;
   border-top: 1px solid var(--w-line);
+}
+
+.world-evidence .world-external-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
 .world-evidence a.world-external-link {
@@ -1213,6 +1319,28 @@
 .world-evidence .world-external-icon {
   flex: none;
   opacity: 0.85;
+}
+
+.world-evidence .world-copy-url {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--w-muted);
+  cursor: pointer;
+}
+
+.world-evidence .world-copy-url:hover,
+.world-evidence .world-copy-url:focus-visible,
+.world-evidence .world-copy-url.copied {
+  color: var(--w-offers);
+  border-color: var(--w-line);
+  background: var(--w-pressed);
 }
 
 .world-evidence .world-panel-actions {
@@ -1258,9 +1386,13 @@
   color: var(--w-offers);
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.world-evidence .world-slice-inline:hover {
   text-decoration: underline;
   text-underline-offset: 2px;
-  cursor: pointer;
 }
 
 @media (max-width: 550px) {
@@ -1293,10 +1425,24 @@
 }
 
 .world-evidence .open {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   margin-top: 8px;
-  font-weight: 600;
+  padding: 2px 10px;
+  border: 1px solid var(--w-offers);
+  border-radius: 5px;
+  background: var(--w-pressed);
+  font: 600 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--w-offers);
+  text-decoration: none;
+}
+
+.world-evidence .open:hover,
+.world-evidence .open:focus-visible {
+  background: var(--w-offers);
+  color: var(--w-panel);
+  text-decoration: none;
 }
 
 /* Plain non-toggle multi-pin reset in the pinned panel header: never styled as pressed/active. */

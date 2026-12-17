@@ -72,6 +72,8 @@ export interface SourcesViewConfig {
    * that page can run a command, and a scan in a page reads no version history.
    */
   scannedInPage?: boolean;
+  /** True when opened from a self-contained read-only snapshot HTML (CLI-packed or saved share). */
+  readOnlyShare?: boolean;
   /**
    * Validated same-origin path to the blank single-file scanning HTML page emitted beside a hosted static Explorer.
    * Present only when the hosted bundle carries a blank scanner and the page is not already the scanning page itself.
@@ -327,10 +329,18 @@ function fileButton(path: string): string {
 /**
  * The row that says what the bundle carries of its history, alongside optional local `.fpk` attachment controls.
  */
-export function renderHistoryRow(history: BundledHistory | undefined, scannedInPage = false, canAttach = false): string {
+export function renderHistoryRow(
+  history: BundledHistory | undefined,
+  scannedInPage = false,
+  canAttach = false,
+  readOnlyShare = false
+): string {
   const attachControls = canAttach
     ? `<button type="button" id="sources-open-history-btn" class="action-btn sources-open-history">Open history (.fpk)</button><input type="file" id="sources-open-history-input" accept=".fpk" hidden><span id="sources-open-history-status" class="sources-copy-status" aria-live="polite"></span>`
     : "";
+  if (!history && readOnlyShare) {
+    return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none (not included in this snapshot)</span>${attachControls}</div>`;
+  }
   if (!history && scannedInPage) {
     return `<div class="sources-row sources-row--history" data-row="history"><span class="sources-row-label">History</span><span class="sources-row-value">none (scanned in browser)</span>${attachControls}</div>`;
   }
@@ -473,11 +483,15 @@ function renderShape(config: SourcesViewConfig, rootName: string): string {
   }).join("")}
       ${shape.leftOut.connections === 0 ? "" : `<div class="sources-row" data-row="left-out"><span class="sources-row-label">Left out</span><span class="sources-row-value">${escapeHtml(`${leftOutWords(shape.leftOut.connections)}, from ${plural(shape.leftOut.files, "file")}`)}</span></div>`}
       ${generated === undefined ? "" : `<div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>`}
-      ${renderHistoryRow(history, scannedInPage, Boolean(config.onAttachHistory))}
-      <h3><span class="sources-title">By directory</span></h3>
-      <ul class="sources-counts">${directories}</ul>
-      <h3><span class="sources-title">By extension</span></h3>
-      <p class="sources-inline">${extensions}</p>
+      ${renderHistoryRow(history, scannedInPage, Boolean(config.onAttachHistory), Boolean(config.readOnlyShare))}
+      <details class="sources-group" data-list="by-directory">
+        <summary><span class="sources-group-name">By directory</span><span class="sources-count">${shape.byDirectory.length.toLocaleString()}</span></summary>
+        <ul class="sources-counts">${directories}</ul>
+      </details>
+      <details class="sources-group" data-list="by-extension">
+        <summary><span class="sources-group-name">By extension</span><span class="sources-count">${shape.byExtension.length.toLocaleString()}</span></summary>
+        <p class="sources-inline">${extensions}</p>
+      </details>
     </section>`;
 }
 
@@ -490,8 +504,10 @@ function renderUse(facts: SourcesFacts): string {
     <section class="sources-panel" data-section="use">
       <h2><span class="sources-title">Most used</span></h2>
       <ol class="sources-list">${used || '<li class="sources-empty">0</li>'}</ol>
-      <h2><span class="sources-title">Uses the most</span></h2>
-      <ol class="sources-list">${using || '<li class="sources-empty">0</li>'}</ol>
+      <details class="sources-group" data-list="most-using">
+        <summary><span class="sources-group-name">Uses the most</span><span class="sources-count">${facts.mostUsing.length.toLocaleString()}</span></summary>
+        <ol class="sources-list">${using || '<li class="sources-empty">0</li>'}</ol>
+      </details>
     </section>`;
 }
 
@@ -600,7 +616,7 @@ function renderUnreachable(config: SourcesViewConfig, rootName: string): string 
   const testsOnly = reach.from === "entries"
     ? `
       <h3><span class="sources-title">Tests only</span><span class="sources-count">${reach.testsOnly.length.toLocaleString()}</span></h3>
-      <div class="sources-files" data-list="tests-only">${reach.testsOnly.length ? renderFileGroup(reach.testsOnly, true) : '<p class="sources-empty">0</p>'}</div>`
+      <div class="sources-files" data-list="tests-only">${reach.testsOnly.length ? renderFileGroup(reach.testsOnly, false) : '<p class="sources-empty">0</p>'}</div>`
     : "";
   return `
     <section class="sources-panel" data-section="unreachable">
@@ -664,9 +680,14 @@ function renderSymbols(facts: SourcesFacts, rootName: string): string {
   return `
     <section class="sources-panel" data-section="symbols">
       <h2><span class="sources-title">Unreferenced symbols</span><span class="sources-count">${unreferenced.toLocaleString()} · ${plural(facts.symbolsUnreferenced.length, "file")}</span></h2>
-      ${renderSymbolClass(facts.symbolsUnreferenced, rootName)}
-      <h3><span class="sources-title">Tests-only symbols</span><span class="sources-count">${testsOnly.toLocaleString()} · ${plural(facts.symbolsTestsOnly.length, "file")}</span></h3>
-      ${renderSymbolClass(facts.symbolsTestsOnly, rootName)}
+      <details class="sources-group" data-list="unreferenced-symbols">
+        <summary><span class="sources-group-name">By folder</span><span class="sources-count">${unreferenced.toLocaleString()}</span></summary>
+        ${renderSymbolClass(facts.symbolsUnreferenced, rootName)}
+      </details>
+      <details class="sources-group" data-list="tests-only-symbols">
+        <summary><span class="sources-group-name">Tests-only symbols</span><span class="sources-count">${testsOnly.toLocaleString()} · ${plural(facts.symbolsTestsOnly.length, "file")}</span></summary>
+        ${renderSymbolClass(facts.symbolsTestsOnly, rootName)}
+      </details>
     </section>`;
 }
 
@@ -702,7 +723,10 @@ function renderRelated(bundledDocs: SourcesViewConfig["bundledDocs"]): string {
   return `
     <section class="sources-panel" data-section="related">
       <h2><span class="sources-title">Related documentation</span><span class="sources-count">${bundledDocs.count.toLocaleString()}</span></h2>
-      <div class="bundled-tree-container">${children}</div>
+      <details class="sources-group" data-list="related-tree">
+        <summary><span class="sources-group-name">Browse files</span><span class="sources-count">${bundledDocs.count.toLocaleString()}</span></summary>
+        <div class="bundled-tree-container">${children}</div>
+      </details>
     </section>`;
 }
 

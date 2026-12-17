@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   advanceSpatialLabelGesture,
   beginSpatialLabelGesture,
+  disambiguateFlowClusterNames,
+  dockSpatialAccessory,
   executePeekedFilePress,
   fallbackSpatialLabelBox,
   flowClusterLandmarkName,
@@ -11,14 +13,19 @@ import {
   INTERIOR_PEEK_ZOOM_ENTER_RATIO,
   INTERIOR_PEEK_ZOOM_EXIT_RATIO,
   isGenericClusterName,
+  isPeekHoverDwellReady,
   isPeekInspectionKeptInPlace,
   isSpatialLabelOrbitButton,
   MIN_SPATIAL_HIT_RADIUS,
+  PEEK_WIRE_HOVER_REST_MS,
   pickNearestProjectedNode,
   placeSpatialLabels,
+  resolveActivePeekTarget,
+  resolvePeekWires,
   resolveSpatialLabelClick,
   resolveSpatialLabelRightUp,
   SPATIAL_LABEL_DRAG_THRESHOLD,
+  SPATIAL_LABEL_GAP,
   spatialLabelAttention,
   updatePeekingShells,
   updatePeekZoomGate,
@@ -670,5 +677,253 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
     });
     expect(doc.kind).toBe("bundled-doc");
     expect(events).toEqual(["doc:docs/vision.md"]);
+  });
+
+  it("resolves live internal sibling, external free-sphere, neighbor-unit, and veiled-shell peek wires with exact role polarities while omitting unlocated endpoints", () => {
+    const unitFiles = new Map([
+      ["client/index.ts", { seed: "shell:client", x: 100, y: 0, z: 0, radius: 4 }],
+      ["client/types.ts", { seed: "shell:client", x: 120, y: 10, z: 0, radius: 4 }],
+      ["client/dom.ts", { seed: "shell:client", x: 80, y: -12, z: 4, radius: 3 }],
+      ["panels/tray.ts", { seed: "shell:panels", x: 240, y: 20, z: 0, radius: 4 }]
+    ]);
+    const freeNodes = new Map([
+      ["history/moment.ts", { x: -120, y: 15, z: 0, radius: 8 }],
+      ["related:docs/vision.md", { x: -80, y: 90, z: 0, radius: 6 }]
+    ]);
+    const veiledShells = new Map([
+      ["engine/a.ts", { id: "shell:engine", x: -240, y: -40, z: 0, radius: 22 }],
+      ["engine/b.ts", { id: "shell:engine", x: -240, y: -40, z: 0, radius: 22 }]
+    ]);
+
+    const resolved = resolvePeekWires({
+      source: { seed: "shell:client", id: "client/index.ts", x: 100, y: 0, z: 0, radius: 4 },
+      links: [
+        // Internal sibling offers to index.ts (index.ts -> types.ts forward)
+        { source: "client/index.ts", target: "client/types.ts", kind: "dependency", count: 5, forward: 5, backward: 0 },
+        // Internal sibling uses index.ts (dom.ts -> index.ts forward)
+        { source: "client/dom.ts", target: "client/index.ts", kind: "dependency", count: 2, forward: 2, backward: 0 },
+        // External free sphere reciprocal (both)
+        { source: "client/index.ts", target: "history/moment.ts", kind: "dependency", count: 4, forward: 3, backward: 1 },
+        // Neighbor unveiled file inside another shell
+        { source: "client/index.ts", target: "panels/tray.ts", kind: "dependency", count: 3, forward: 3, backward: 0 },
+        // Two files in the same external veiled shell merge into ONE shell wire with combined count & mutual role
+        { source: "client/index.ts", target: "engine/a.ts", kind: "dependency", count: 2, forward: 2, backward: 0 },
+        { source: "engine/b.ts", target: "client/index.ts", kind: "dependency", count: 1, forward: 1, backward: 0 },
+        // Related doc link
+        { source: "client/index.ts", target: "related:docs/vision.md", kind: "related-doc", count: 1, forward: 1, backward: 0 },
+        // Unlocated file, self-link, and containment must be cleanly omitted
+        { source: "client/index.ts", target: "unlocated/missing.ts", kind: "dependency", count: 7, forward: 7, backward: 0 },
+        { source: "client/index.ts", target: "client/index.ts", kind: "dependency", count: 2, forward: 2, backward: 0 },
+        { source: "directory:client", target: "client/index.ts", kind: "containment", count: 1, forward: 1, backward: 0 }
+      ],
+      unitFiles,
+      freeNodes,
+      shellOfFile: fileId => veiledShells.get(fileId)
+    });
+
+    const byTarget = new Map(resolved.wires.map(w => [w.toId, w]));
+    expect(byTarget.size).toBe(6);
+    expect(byTarget.get("client/types.ts")).toMatchObject({ internal: true, role: "offers", count: 5 });
+    expect(byTarget.get("client/dom.ts")).toMatchObject({ internal: true, role: "uses", count: 2 });
+    expect(byTarget.get("history/moment.ts")).toMatchObject({ internal: false, role: "both", count: 4 });
+    expect(byTarget.get("panels/tray.ts")).toMatchObject({ internal: false, role: "offers", count: 3 });
+    expect(byTarget.get("shell:engine")).toMatchObject({ internal: false, role: "both", count: 3 });
+    expect(byTarget.get("related:docs/vision.md")).toMatchObject({ internal: false, role: "related-doc", count: 1 });
+    expect(byTarget.has("unlocated/missing.ts")).toBe(false);
+
+    // Internal wires sort before external wires so local structure stays prioritized under cap.
+    expect(resolved.wires[0].internal).toBe(true);
+    expect(resolved.wires[1].internal).toBe(true);
+    expect(resolved.partnerRoles.get("client/types.ts")).toBe("offers");
+    expect(resolved.partnerRoles.get("client/dom.ts")).toBe("uses");
+    expect(resolved.partnerRoles.get("history/moment.ts")).toBe("both");
+    expect(resolved.partnerRoles.get("shell:engine")).toBe("both");
+  });
+
+  it("prefers meaningful folder/package names across sibling Flow clusters and disambiguates collisions with hub file stems", () => {
+    const names = disambiguateFlowClusterNames([
+      {
+        id: "comm:1",
+        files: [
+          "packages/explorer/src/client/views/forceGraphView.ts",
+          "packages/explorer/src/client/views/forceGraphBatches.ts",
+          "packages/explorer/src/client/views/forceGraphLighting.ts"
+        ],
+        hubPath: "packages/explorer/src/client/views/forceGraphView.ts",
+        fallback: "forceGraphView.ts"
+      },
+      {
+        id: "comm:2",
+        files: [
+          "packages/explorer/src/client/views/worldMap/controller.ts",
+          "packages/explorer/src/client/views/worldMap/model.ts",
+          "packages/explorer/src/client/views/worldMap/view.ts"
+        ],
+        hubPath: "packages/explorer/src/client/views/worldMap/controller.ts",
+        fallback: "controller.ts"
+      },
+      {
+        id: "comm:3",
+        files: [
+          "packages/explorer/src/client/views/localView/render.ts",
+          "packages/explorer/src/client/views/localView/layout.ts",
+          "packages/explorer/src/client/views/forceGraphCamera.ts"
+        ],
+        hubPath: "packages/explorer/src/client/views/localView/render.ts",
+        fallback: "render.ts"
+      }
+    ]);
+
+    expect(names.get("comm:1")).toBe("views");
+    expect(names.get("comm:2")).toBe("worldMap");
+    expect(names.get("comm:3")).toBe("localView");
+
+    // Two sibling clusters sharing the same dominant folder disambiguate cleanly via their distinct hub stems.
+    const collided = disambiguateFlowClusterNames([
+      {
+        id: "a",
+        files: ["packages/engine/src/live-docs/a.ts", "packages/engine/src/live-docs/b.ts"],
+        hubPath: "packages/engine/src/live-docs/address.ts"
+      },
+      {
+        id: "b",
+        files: ["packages/engine/src/live-docs/c.ts", "packages/engine/src/live-docs/d.ts"],
+        hubPath: "packages/engine/src/live-docs/scanner.ts"
+      }
+    ]);
+    expect(collided.get("a")).toBe("live-docs / address");
+    expect(collided.get("b")).toBe("live-docs / scanner");
+  });
+
+  it("resets the 350 ms peek-wire hover dwell timer on wheel zoom and honors preferred left side for right-half peek labels", () => {
+    // Entering a packed file waits 350 ms before firing hover wires.
+    expect(isPeekHoverDwellReady({ now: 1200, enteredAt: 1000, lastWheelAt: -Infinity })).toBe(false);
+    expect(isPeekHoverDwellReady({ now: 1000 + PEEK_WIRE_HOVER_REST_MS, enteredAt: 1000, lastWheelAt: -Infinity })).toBe(true);
+
+    // A wheel event resets dwell even if the stationary cursor has rested on the same packed file for > 350 ms.
+    expect(isPeekHoverDwellReady({ now: 1600, enteredAt: 1000, lastWheelAt: 1400 })).toBe(false);
+    expect(isPeekHoverDwellReady({ now: 1750, enteredAt: 1000, lastWheelAt: 1400 })).toBe(true);
+
+    // Keyboard focus (`immediate`) and touch bypass dwell even right after a wheel event.
+    expect(isPeekHoverDwellReady({ now: 1410, enteredAt: 1400, lastWheelAt: 1405, immediate: true })).toBe(true);
+    expect(isPeekHoverDwellReady({ now: 1410, enteredAt: 1400, lastWheelAt: 1405, touching: true })).toBe(true);
+
+    // Right-half peek label reserves both its docked Pin button and the settled desktop Reader edge before opening:
+    // even when a sibling body blocks side 3 (left) and side 1 (above) was previously remembered, it chooses a
+    // Reader-clear left diagonal (`side 7`) up front and keeps both label and Pin at 0 px drift across the slide.
+    const viewport = { width: 1280, height: 800 };
+    const readerLeft = 919;
+    const docked = { size: 26, gap: 4, rightEdge: readerLeft - SPATIAL_LABEL_GAP };
+    const rightHalfPeek: SpatialLabel = {
+      id: "peek:index.ts",
+      priority: 1,
+      x: 916.31,
+      y: 201.78,
+      radius: 38.28,
+      width: 74,
+      height: 24,
+      preferredSides: [3, 7, 5],
+      reservedRightEdge: readerLeft,
+      docked
+    };
+    const siblingOnLeft: SpatialLabelBody = { id: "peek:sibling.ts", x: 834, y: 202, radius: 18, priority: 4.4 };
+    const beforeBox = placeSpatialLabels(
+      [rightHalfPeek],
+      viewport,
+      [],
+      new Map([["peek:index.ts", 1]]),
+      [rightHalfPeek, siblingOnLeft]
+    ).get("peek:index.ts")!;
+    const beforePin = dockSpatialAccessory(beforeBox, beforeBox.side, docked, viewport.height);
+    expect(beforeBox.side).toBe(7);
+    expect(beforePin.x + docked.size).toBeLessThan(beforeBox.x);
+    expect(beforePin.combined.x + beforePin.combined.width + SPATIAL_LABEL_GAP).toBeLessThanOrEqual(readerLeft);
+
+    for (const slideLeft of [1280, 1140, 1020, 960, readerLeft]) {
+      const readerObstacle = { x: slideLeft, y: 0, width: viewport.width - readerLeft, height: viewport.height };
+      const afterBox = placeSpatialLabels(
+        [rightHalfPeek],
+        viewport,
+        [readerObstacle],
+        new Map([["peek:index.ts", beforeBox.side]]),
+        [rightHalfPeek, siblingOnLeft]
+      ).get("peek:index.ts")!;
+      const afterPin = dockSpatialAccessory(afterBox, afterBox.side, docked, viewport.height);
+      expect(afterBox).toEqual(beforeBox);
+      expect(afterPin).toEqual(beforePin);
+    }
+
+    // Even when a label centered above a sphere (`side 1`) clears the Reader on its own, a right-docked Pin
+    // would cross `rightEdge`, so Pin docks on the outer left before opening and does not flip mid-slide.
+    const aboveOnlyLabel: SpatialLabel = {
+      id: "peek:near-edge.ts",
+      priority: 1,
+      x: 870,
+      y: 200,
+      radius: 20,
+      width: 74,
+      height: 24,
+      preferredSides: [1],
+      reservedRightEdge: readerLeft,
+      docked
+    };
+    const nearBefore = placeSpatialLabels([aboveOnlyLabel], viewport, [], new Map()).get("peek:near-edge.ts")!;
+    const nearPinBefore = dockSpatialAccessory(nearBefore, nearBefore.side, docked, viewport.height);
+    expect(nearBefore.side).toBe(1);
+    expect(nearPinBefore.x).toBe(nearBefore.x - docked.size - docked.gap);
+    expect(nearPinBefore.combined.x + nearPinBefore.combined.width + SPATIAL_LABEL_GAP).toBeLessThanOrEqual(readerLeft);
+
+    // Coarse-touch 44 px Pin keeps the same zero-drift guarantee, and a sphere deep inside the closed Reader strip
+    // still shows its label while the Reader is closed (falling back cleanly when no side clears `readerLeft`).
+    const touchDocked = { size: 44, gap: 4, rightEdge: readerLeft - SPATIAL_LABEL_GAP };
+    const touchBefore = placeSpatialLabels(
+      [{ ...rightHalfPeek, docked: touchDocked }],
+      viewport,
+      [],
+      new Map(),
+      [rightHalfPeek, siblingOnLeft]
+    ).get("peek:index.ts")!;
+    expect(touchBefore.side).toBe(7);
+    expect(dockSpatialAccessory(touchBefore, touchBefore.side, touchDocked, viewport.height).combined.x +
+      dockSpatialAccessory(touchBefore, touchBefore.side, touchDocked, viewport.height).combined.width +
+      SPATIAL_LABEL_GAP).toBeLessThanOrEqual(readerLeft);
+
+    const deepRight = placeSpatialLabels(
+      [{ ...rightHalfPeek, id: "peek:far.ts", x: 1200 }],
+      viewport,
+      [],
+      new Map()
+    ).get("peek:far.ts");
+    expect(deepRight).toBeDefined();
+  });
+
+  it("keeps peek Pin ownership locked on a selected file during brief neighbour grazes until deliberate dwell, focus, or touch", () => {
+    const selected = { id: "client/index.ts", seed: "shell:client" };
+    const neighbour = { id: "client/scanner-ui.ts", seed: "shell:client", enteredAt: 1000 };
+
+    // With no selection, first hover takes ownership immediately (preserving instant hover feedback).
+    expect(resolveActivePeekTarget({ hovered: neighbour, selected: null, now: 1000, lastWheelAt: -Infinity })?.id)
+      .toBe("client/scanner-ui.ts");
+
+    // While `index.ts` is selected (reading in the Evidence Reader), brief grazes (19 ms, 51 ms, 349 ms)
+    // across neighbouring spheres do not steal Pin or active hover priority.
+    for (const now of [1000, 1019, 1051, 1349]) {
+      expect(resolveActivePeekTarget({ hovered: neighbour, selected, now, lastWheelAt: -Infinity })?.id)
+        .toBe("client/index.ts");
+    }
+
+    // Deliberate dwell (>= 350 ms), keyboard focus (`immediate`), or touch cleanly hands ownership to the neighbour.
+    expect(resolveActivePeekTarget({ hovered: neighbour, selected, now: 1350, lastWheelAt: -Infinity })?.id)
+      .toBe("client/scanner-ui.ts");
+    expect(resolveActivePeekTarget({ hovered: { ...neighbour, immediate: true }, selected, now: 1005, lastWheelAt: -Infinity })?.id)
+      .toBe("client/scanner-ui.ts");
+    expect(resolveActivePeekTarget({ hovered: neighbour, selected, now: 1005, lastWheelAt: -Infinity, touching: true })?.id)
+      .toBe("client/scanner-ui.ts");
+
+    // Active wheel zoom still delays handoff away from the selected file until 350 ms after the last wheel tick.
+    expect(resolveActivePeekTarget({ hovered: neighbour, selected, now: 1400, lastWheelAt: 1200 })?.id)
+      .toBe("client/index.ts");
+    expect(resolveActivePeekTarget({ hovered: neighbour, selected, now: 1550, lastWheelAt: 1200 })?.id)
+      .toBe("client/scanner-ui.ts");
   });
 });

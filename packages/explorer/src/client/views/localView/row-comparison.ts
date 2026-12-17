@@ -312,7 +312,7 @@ export function compareRows(view: HTMLElement, layer: HTMLElement, pair: RowComp
     return element;
   };
   const buttons = pair.answers.map((answer, i) => button(answer.symbol, () => handle.select(i === 0 ? 0 : 1)));
-  button("Follow", () => pair.onFollow(pair.answers[state.active]));
+  button("Open path", () => pair.onFollow(pair.answers[state.active]));
   button("Close", () => { handle.close(); pair.onClose(); });
   const status = document.createElement("span");
   status.setAttribute("role", "status");

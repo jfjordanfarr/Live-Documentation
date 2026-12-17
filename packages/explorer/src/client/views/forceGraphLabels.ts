@@ -10,6 +10,43 @@
 /** Screen-space placement for readable names beside the 3D Local Map's spheres. */
 export interface LabelBox { x: number; y: number; width: number; height: number }
 
+/** Minimum CSS-pixel gap kept between placed 3D labels and surrounding UI obstacles. */
+export const SPATIAL_LABEL_GAP = 10;
+
+/** Compact square action button (such as a peek-file Pin button) docked beside a placed 3D label. */
+export interface SpatialDockedAccessory {
+  /** Square button size in CSS pixels (`26` desktop, `44` coarse touch). */
+  size: number;
+  /** Horizontal gap between the label pill and the button in CSS pixels. */
+  gap: number;
+  /** Right-most CSS x the docked button may reach (for example, settled Reader left edge minus clearance). */
+  rightEdge: number;
+}
+
+/** Resolve a docked accessory's origin and combined bounding box beside a placed label on `side`. */
+export function dockSpatialAccessory(
+  box: LabelBox,
+  side: number,
+  accessory: SpatialDockedAccessory,
+  viewportHeight: number,
+  margin = 8
+): { x: number; y: number; combined: LabelBox } {
+  const rightX = box.x + box.width + accessory.gap;
+  const leftX = box.x - accessory.size - accessory.gap;
+  // Keep the button on the outer left edge on left-facing sides (`3`, `5`, `7`), or whenever placing
+  // it on the right would cross `rightEdge` (such as the settled Evidence Reader boundary).
+  const preferLeft = side === 3 || side === 5 || side === 7 || rightX + accessory.size > accessory.rightEdge;
+  const x = preferLeft
+    ? (leftX >= margin ? leftX : Math.max(margin, Math.min(accessory.rightEdge - accessory.size, rightX)))
+    : rightX;
+  const y = Math.max(margin, Math.min(viewportHeight - accessory.size - margin, box.y + (box.height - accessory.size) / 2));
+  const left = Math.min(box.x, x);
+  const top = Math.min(box.y, y);
+  const right = Math.max(box.x + box.width, x + accessory.size);
+  const bottom = Math.max(box.y + box.height, y + accessory.size);
+  return { x, y, combined: { x: left, y: top, width: right - left, height: bottom - top } };
+}
+
 /** A projected body's visible extent, including any ring, whether or not its name is eligible. */
 export interface SpatialLabelBody {
   id: string;
@@ -29,6 +66,16 @@ export interface SpatialLabelBody {
 export interface SpatialLabel extends SpatialLabelBody {
   width: number;
   height: number;
+  /** Optional ordered preference of placement sides (`0..7`, e.g. `[3, 7, 5]` = left, upper-left, lower-left). */
+  preferredSides?: readonly number[];
+  /** Optional docked button whose combined footprint must also clear viewport edges, obstacles, and `reservedRightEdge`. */
+  docked?: SpatialDockedAccessory;
+  /**
+   * Optional settled left edge of a right-hand side panel (such as the closed Evidence Reader on desktop).
+   * Placement tries every side keeping `footprint.right + SPATIAL_LABEL_GAP <= reservedRightEdge` before falling back,
+   * so opening the panel does not push the label or its docked button across the sphere mid-slide.
+   */
+  reservedRightEdge?: number;
 }
 
 /** Inputs that decide whether a 3D node participates in label placement and at what priority. */
@@ -123,7 +170,7 @@ export function placeSpatialLabels(
 ): Map<string, PlacedLabel> {
   const placed = new Map<string, PlacedLabel>();
   const occupied = [...obstacles];
-  const gap = 10;
+  const gap = SPATIAL_LABEL_GAP;
   const overlaps = (a: LabelBox, b: LabelBox): boolean => a.x < b.x + b.width + gap && a.x + a.width + gap > b.x
     && a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
   for (const label of [...labels].sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id))) {
@@ -147,14 +194,27 @@ export function placeSpatialLabels(
         sides.push(ordinary, ordinary + 1);
       }
     }
+    // Try explicit side preferences ahead of default order, while still keeping a valid remembered side first
+    // so steady labels do not flip unless blocked by an obstacle or `reservedRightEdge`.
+    if (label.preferredSides && label.preferredSides.length > 0) {
+      for (let i = label.preferredSides.length - 1; i >= 0; i--) {
+        const preferred = label.preferredSides[i];
+        const idx = preferred >= 0 && preferred < ordinary ? sides.indexOf(preferred) : -1;
+        if (idx >= 0) sides.unshift(...sides.splice(idx, 1));
+      }
+    }
     // If a farther position is blocked or no longer offered, try closer on the same side first.
     if (remembered !== undefined) {
       const near = remembered >= ordinary ? remembered - ordinary : remembered;
-      sides.unshift(...sides.splice(sides.indexOf(near), 1));
-      if (near !== remembered && remembered < candidates.length) sides.unshift(...sides.splice(sides.indexOf(remembered), 1));
+      const nearIdx = sides.indexOf(near);
+      if (nearIdx >= 0) sides.unshift(...sides.splice(nearIdx, 1));
+      if (near !== remembered && remembered < candidates.length) {
+        const rememberedIdx = sides.indexOf(remembered);
+        if (rememberedIdx >= 0) sides.unshift(...sides.splice(rememberedIdx, 1));
+      }
     }
     const fitsViewport = (box: LabelBox): boolean =>
-      box.x >= 8 && box.y >= 8 && box.x + width <= viewport.width - 8 && box.y + height <= viewport.height - 8;
+      box.x >= 8 && box.y >= 8 && box.x + box.width <= viewport.width - 8 && box.y + box.height <= viewport.height - 8;
     const choosing = choices?.has(label.id);
     const hitsBody = (box: LabelBox, pass: "all" | "inner" | "priority"): boolean => bodies.some(other => {
       if (other.id === label.id) return false;
@@ -170,17 +230,25 @@ export function placeSpatialLabels(
     // Before covering a neighbour, let an enclosed name sit inside the other candidate's skin.
     // Two shells that merely overlap keep their ordinary clearance.
     let chosen: PlacedLabel | null = null;
-    for (const pass of choosing ? ["all", "inner", "priority"] as const : ["all", "priority"] as const) {
-      for (const side of sides) {
-        const box = { ...candidates[side], width, height, side };
-        if (!fitsViewport(box)) continue;
-        if (occupied.some(other => overlaps(box, other))) continue;
-        // A sphere crossing the subject in motion must not flip its name to the opposite side for a frame.
-        // Background bodies may pass behind that one name. Resolve all clearances again when motion stops.
-        const hold = focus?.hold === true && label.priority === 0 && side === remembered;
-        if (hitsBody(box, hold ? "priority" : pass)) continue;
-        chosen = box;
-        break;
+    const rightPasses = label.reservedRightEdge !== undefined ? [true, false] as const : [false] as const;
+    const bodyPasses = choosing ? ["all", "inner", "priority"] as const : ["all", "priority"] as const;
+    for (const enforceRight of rightPasses) {
+      for (const pass of bodyPasses) {
+        for (const side of sides) {
+          const box = { ...candidates[side], width, height, side };
+          const dock = label.docked ? dockSpatialAccessory(box, side, label.docked, viewport.height) : null;
+          const footprint = dock ? dock.combined : box;
+          if (!fitsViewport(box) || (dock && !fitsViewport(footprint))) continue;
+          if (enforceRight && label.reservedRightEdge !== undefined && footprint.x + footprint.width + gap > label.reservedRightEdge) continue;
+          if (occupied.some(other => overlaps(footprint, other))) continue;
+          // A sphere crossing the subject in motion must not flip its name to the opposite side for a frame.
+          // Background bodies may pass behind that one name. Resolve all clearances again when motion stops.
+          const hold = focus?.hold === true && label.priority === 0 && side === remembered;
+          if (hitsBody(box, hold ? "priority" : pass)) continue;
+          chosen = box;
+          break;
+        }
+        if (chosen) break;
       }
       if (chosen) break;
     }
@@ -191,7 +259,7 @@ export function placeSpatialLabels(
         if (fitsViewport(next) && !occupied.some(other => overlaps(next, other))) chosen = next;
       }
       placed.set(label.id, chosen);
-      occupied.push(chosen);
+      occupied.push(label.docked ? dockSpatialAccessory(chosen, chosen.side, label.docked, viewport.height).combined : chosen);
     }
   }
   return placed;
@@ -513,6 +581,222 @@ export function updatePeekZoomGate(
   return engaged ? ratio <= INTERIOR_PEEK_ZOOM_EXIT_RATIO : ratio <= INTERIOR_PEEK_ZOOM_ENTER_RATIO;
 }
 
+/** Hover rest delay (ms) before live wires appear for a hovered packed file inside a peeking closed folder. */
+export const PEEK_WIRE_HOVER_REST_MS = 350;
+
+/**
+ * Pure dwell gate for live In-Place Interior Peek hover wires:
+ * immediate on keyboard focus or touch tap; otherwise waits `restMs` (350 ms) after both entering the
+ * packed interior file AND the last active wheel zoom tick so stationary-cursor zooming stays flicker-free.
+ */
+export function isPeekHoverDwellReady(input: {
+  readonly now: number;
+  readonly enteredAt: number;
+  readonly lastWheelAt: number;
+  readonly immediate?: boolean;
+  readonly touching?: boolean;
+  readonly restMs?: number;
+}): boolean {
+  if (input.immediate || input.touching) return true;
+  const delay = input.restMs ?? PEEK_WIRE_HOVER_REST_MS;
+  return (input.now - input.enteredAt) >= delay && (input.now - input.lastWheelAt) >= delay;
+}
+
+/**
+ * Pick the packed interior file that currently owns the docked Pin button and active peek hover state.
+ * When nothing is selected, preserve immediate feedback on first hover. Once a file is selected (for example,
+ * while reading it in the Evidence Reader), keep ownership locked on that selection until a different hovered
+ * file finishes the dwell rest (or receives keyboard focus or touch), so grazing a neighbour while returning
+ * from the Reader to click Pin never steals Pin or pops a duplicate action strip that shifts the target.
+ */
+export function resolveActivePeekTarget<T extends { readonly id: string }>(input: {
+  readonly hovered: (T & { readonly enteredAt: number; readonly immediate?: boolean }) | null;
+  readonly selected: T | null;
+  readonly now: number;
+  readonly lastWheelAt: number;
+  readonly touching?: boolean;
+  readonly restMs?: number;
+}): T | null {
+  const { hovered, selected, now, lastWheelAt, touching, restMs } = input;
+  if (hovered) {
+    if (!selected || hovered.id === selected.id) return hovered;
+    if (isPeekHoverDwellReady({ now, enteredAt: hovered.enteredAt, lastWheelAt, immediate: hovered.immediate, touching, restMs })) {
+      return hovered;
+    }
+  }
+  return selected;
+}
+
+/** Semantic role of a live wire drawn from an active interior file during In-Place Interior Peek. */
+export type PeekWireRole = "offers" | "uses" | "both" | "related-doc" | "cited-by";
+
+/** One resolved 3D wire connecting an active interior peek file to an internal sibling or external target. */
+export interface PeekWireSegment {
+  readonly fromId: string;
+  readonly toId: string;
+  readonly ax: number;
+  readonly ay: number;
+  readonly az: number;
+  readonly ar: number;
+  readonly bx: number;
+  readonly by: number;
+  readonly bz: number;
+  readonly br: number;
+  readonly role: PeekWireRole;
+  readonly internal: boolean;
+  readonly count: number;
+}
+
+/** Input link shape consumed by {@link resolvePeekWires}. */
+export interface PeekWireLinkInput {
+  readonly source: string;
+  readonly target: string;
+  readonly kind: string;
+  readonly count: number;
+  readonly forward: number;
+  readonly backward: number;
+}
+
+/** Live world-space body endpoint consumed by {@link resolvePeekWires}. */
+export interface PeekWireEndpoint {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly radius: number;
+  readonly seed?: string;
+}
+
+/**
+ * Resolve live internal (sibling packed file) and external (free sphere, neighbor unveiled file, or fallback
+ * closed shell) wires for an active interior file during In-Place Interior Peek, together with partner roles
+ * (`"offers" | "uses" | "both"`) for consistent label dot accents.
+ */
+export function resolvePeekWires(input: {
+  readonly source: { readonly seed: string; readonly id: string; readonly x: number; readonly y: number; readonly z: number; readonly radius: number };
+  readonly links: readonly PeekWireLinkInput[];
+  readonly unitFiles: ReadonlyMap<string, PeekWireEndpoint & { readonly seed: string }>;
+  readonly freeNodes: ReadonlyMap<string, PeekWireEndpoint>;
+  readonly shellOfFile: (fileId: string) => (PeekWireEndpoint & { readonly id: string }) | undefined;
+  readonly maxWires?: number;
+}): { readonly wires: PeekWireSegment[]; readonly partnerRoles: Map<string, "offers" | "uses" | "both"> } {
+  const { source, links, unitFiles, freeNodes, shellOfFile } = input;
+  const maxWires = input.maxWires ?? 64;
+  const partnerRoles = new Map<string, "offers" | "uses" | "both">();
+  if (!Number.isFinite(source.x) || !Number.isFinite(source.y) || !Number.isFinite(source.z)) {
+    return { wires: [], partnerRoles };
+  }
+
+  const mergePartnerRole = (id: string, role: "offers" | "uses" | "both"): void => {
+    const prev = partnerRoles.get(id);
+    if (!prev || prev === role) { partnerRoles.set(id, role); return; }
+    partnerRoles.set(id, "both");
+  };
+
+  const merged = new Map<string, {
+    toId: string;
+    bx: number; by: number; bz: number; br: number;
+    internal: boolean;
+    offers: boolean;
+    uses: boolean;
+    docKind: "related-doc" | "cited-by" | null;
+    count: number;
+  }>();
+
+  for (let i = 0; i < links.length; i++) {
+    const link = links[i];
+    if (link.kind === "containment") continue;
+    if (link.source !== source.id && link.target !== source.id) continue;
+    const otherId = link.source === source.id ? link.target : link.source;
+    if (otherId === source.id) continue;
+
+    let endpoint: PeekWireEndpoint | undefined;
+    let targetKey = otherId;
+    let internal = false;
+
+    const unit = unitFiles.get(otherId);
+    if (unit) {
+      endpoint = unit;
+      internal = unit.seed === source.seed;
+    } else {
+      const free = freeNodes.get(otherId);
+      if (free) {
+        endpoint = free;
+      } else {
+        const shell = shellOfFile(otherId);
+        if (shell && shell.id !== source.seed) {
+          endpoint = shell;
+          targetKey = shell.id;
+        }
+      }
+    }
+    if (!endpoint || !Number.isFinite(endpoint.x) || !Number.isFinite(endpoint.y) || !Number.isFinite(endpoint.z)) continue;
+    const dist = Math.hypot(endpoint.x - source.x, endpoint.y - source.y, endpoint.z - source.z);
+    if (!(dist > source.radius + endpoint.radius + 0.5)) continue;
+
+    const isDoc = link.kind === "related-doc" || link.kind === "cited-by";
+    const partnerOffers = !isDoc && (link.source === source.id ? link.forward > 0 : link.backward > 0);
+    const partnerUses = !isDoc && (link.source === source.id ? link.backward > 0 : link.forward > 0);
+    const refRole: "offers" | "uses" | "both" | null = !isDoc
+      ? (partnerOffers && partnerUses ? "both" : partnerOffers ? "offers" : partnerUses ? "uses" : "offers")
+      : null;
+
+    if (refRole) {
+      mergePartnerRole(otherId, refRole);
+      if (targetKey !== otherId) mergePartnerRole(targetKey, refRole);
+    }
+
+    const dedupeKey = isDoc ? `${targetKey}|${link.kind}` : `${targetKey}|ref`;
+    const existing = merged.get(dedupeKey);
+    if (existing) {
+      existing.count += Math.max(1, link.count);
+      if (partnerOffers) existing.offers = true;
+      if (partnerUses) existing.uses = true;
+    } else {
+      merged.set(dedupeKey, {
+        toId: targetKey,
+        bx: endpoint.x,
+        by: endpoint.y,
+        bz: endpoint.z,
+        br: endpoint.radius,
+        internal,
+        offers: partnerOffers || (!isDoc && !partnerUses),
+        uses: partnerUses,
+        docKind: link.kind === "related-doc" ? "related-doc" : link.kind === "cited-by" ? "cited-by" : null,
+        count: Math.max(1, link.count)
+      });
+    }
+  }
+
+  const wires: PeekWireSegment[] = [];
+  for (const item of merged.values()) {
+    const role: PeekWireRole = item.docKind
+      ?? (item.offers && item.uses ? "both" : item.offers ? "offers" : "uses");
+    wires.push({
+      fromId: source.id,
+      toId: item.toId,
+      ax: source.x,
+      ay: source.y,
+      az: source.z,
+      ar: source.radius,
+      bx: item.bx,
+      by: item.by,
+      bz: item.bz,
+      br: item.br,
+      role,
+      internal: item.internal,
+      count: item.count
+    });
+  }
+
+  wires.sort((a, b) =>
+    Number(b.internal) - Number(a.internal)
+    || b.count - a.count
+    || (a.toId < b.toId ? -1 : a.toId > b.toId ? 1 : 0)
+  );
+  if (wires.length > maxWires) wires.length = maxWires;
+  return { wires, partnerRoles };
+}
+
 /**
  * Update the set of closed shells currently in In-Place Interior Peek using screen-radius hysteresis
  * (`>= 95 px` to enter, `< 75 px` to exit) gated on zooming closer than resting arrival so overview shells
@@ -590,9 +874,9 @@ export function flowClusterLandmarkName(
     .filter(p => p.length > 0)
     .sort();
 
-  // 1. Prefer the deepest folder prefix shared by >= 60% of cluster files when the cluster has >= 2 files.
+  // 1. Prefer the deepest folder/package prefix shared by >= 55% of cluster files when the cluster has >= 2 files.
   if (normalized.length >= 2) {
-    const threshold = Math.ceil(normalized.length * 0.6);
+    const threshold = Math.ceil(normalized.length * 0.55);
     const prefixCounts = new Map<string, { depth: number; count: number; segments: string[] }>();
     for (let i = 0; i < normalized.length; i++) {
       const parts = normalized[i].split("/").filter(Boolean);
@@ -640,4 +924,41 @@ export function flowClusterLandmarkName(
 
   if (fallback && !isGenericClusterName(fallback)) return fallback.trim();
   return "workspace";
+}
+
+/**
+ * Derive distinct, readable Flow cluster landmark names across a set of sibling clusters:
+ * prefers each cluster's dominant folder/package name (`flowClusterLandmarkName`), and disambiguates
+ * any colliding folder names with each cluster's hub file stem (e.g. `client · forceGraphView`) so
+ * sibling clusters never collapse into identical labels or opaque single-file names.
+ */
+export function disambiguateFlowClusterNames(
+  clusters: readonly { readonly id: string; readonly files: readonly string[]; readonly hubPath?: string; readonly fallback?: string }[]
+): Map<string, string> {
+  const baseNames = new Map<string, string>();
+  const counts = new Map<string, number>();
+  for (let i = 0; i < clusters.length; i++) {
+    const c = clusters[i];
+    const base = flowClusterLandmarkName(c.files, c.hubPath, c.fallback);
+    baseNames.set(c.id, base);
+    counts.set(base, (counts.get(base) ?? 0) + 1);
+  }
+  const result = new Map<string, string>();
+  for (let i = 0; i < clusters.length; i++) {
+    const c = clusters[i];
+    const base = baseNames.get(c.id)!;
+    if ((counts.get(base) ?? 0) <= 1) {
+      result.set(c.id, base);
+      continue;
+    }
+    const hub = c.hubPath ? normalizeLandmarkPath(c.hubPath) : "";
+    const filename = hub.split("/").filter(Boolean).pop() ?? "";
+    const stem = fileStemOf(filename);
+    if (stem && !GENERIC_FILE_STEMS.has(stem.toLowerCase()) && stem.toLowerCase() !== base.toLowerCase()) {
+      result.set(c.id, `${base} / ${stem}`);
+    } else {
+      result.set(c.id, base);
+    }
+  }
+  return result;
 }

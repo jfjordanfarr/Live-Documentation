@@ -1,3 +1,5 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { HeldList } from "../views/held-list";
@@ -94,5 +96,33 @@ describe("pinTrayRows", () => {
       hasMenu: true,
       description: "Choose among 2 row comparisons (Globals.cs · PaymentsEnabled, GatewayClient.cs)"
     });
+  });
+
+  it("uses plain outside-reader English with zero internal 'retained' wording", () => {
+    const source = fs.readFileSync(path.join(__dirname, "pin-tray.ts"), "utf8");
+    expect(source).toContain('"Pinned items"');
+    expect(source).toContain('"No pins yet."');
+    expect(source).toContain('"Clear all pins"');
+    expect(source).not.toContain("Retained selections");
+    expect(source).not.toContain("No retained selections");
+    expect(source).not.toContain("Release all held selections");
+  });
+
+  it("projects grouped unmatched World Map pins cleanly and keeps opaque hover surfaces over the pale board", () => {
+    const rows = pinTrayRows(
+      { things: [{ kind: "door", name: "gateway?group.unmatched references" }] },
+      () => undefined,
+      "estate",
+      "world"
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].scale).toBe("world");
+    expect(rows[0].name).toBe("unmatched references");
+    expect(rows[0].context).toBe("gateway");
+
+    const css = fs.readFileSync(path.join(__dirname, "../styles/local.css"), "utf8");
+    expect(css).toMatch(/\.pin-tray \.pin-tray-toggle:hover[\s\S]*?background:\s*var\(--ground-raised\);[\s\S]*?color:\s*var\(--text-strong\);/u);
+    expect(css).toMatch(/\.empty-board-add-lot:hover[\s\S]*?background:\s*var\(--ground-raised\);[\s\S]*?color:\s*var\(--text-strong\);/u);
+    expect(css).toContain(".view-container.portal-settled");
   });
 });

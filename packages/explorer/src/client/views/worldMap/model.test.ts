@@ -10,10 +10,12 @@ import {
   buildWorldModel,
   focusHeld,
   ghostDoorId,
+  ghostGroupDoorId,
   heldFocus,
   isSafeExternalUrl,
   offersDoorId,
   onThisBoard,
+  pieceFilterAction,
   quietConnections,
   regionsOf,
   roadCrosses,
@@ -270,6 +272,7 @@ describe("board focus and held address round-trip laws", () => {
     expect(formatHeld(focusHeld({ kind: "door", id: usesDoorId("portal", "gateway") })!)).toBe("door:portal>gateway");
     expect(formatHeld(focusHeld({ kind: "door", id: ghostDoorId("gateway", "configuration", "net.tcp://hub.example:8731/PaymentHub") })!))
       .toBe("door:gateway?configuration.net.tcp://hub.example:8731/PaymentHub");
+    expect(focusHeld({ kind: "door", id: ghostGroupDoorId("gateway", "W") })).toBeUndefined();
 
     expect(formatHeld(focusHeld({ kind: "road", id: "hub>contracts::source" })!)).toBe("system:hub -> system:contracts -> source");
     expect(formatHeld(focusHeld({ kind: "road", id: "portal>gateway:POST api/payments:contract" })!))
@@ -498,6 +501,28 @@ describe("external board links", () => {
     ]);
     expect(model.pieces.find((p) => p.name === "gateway")?.links).toBeUndefined();
   });
+
+  it("carries safe authored links onto regions while stripping unsafe URLs", () => {
+    const withRegionLinks: Board = {
+      ...board,
+      things: board.things.map((thing) => (
+        thing.name === "CLOUD"
+          ? {
+            ...thing,
+            links: [
+              { label: "Cloud ops", url: "https://example.com/wiki/cloud-ops" },
+              { label: "Bad link", url: "javascript:alert(1)" }
+            ]
+          }
+          : thing
+      ))
+    };
+    const model = buildWorldModel(withRegionLinks, deriveBoardGraph(withRegionLinks, graph, "board.md"), graph);
+    expect(model.regions.find((r) => r.name === "CLOUD")?.links).toEqual([
+      { label: "Cloud ops", url: "https://example.com/wiki/cloud-ops" }
+    ]);
+    expect(model.regions.find((r) => r.name === "ON-PREM")?.links).toBeUndefined();
+  });
 });
 
 describe("sliceWorldModel derived board subsets", () => {
@@ -558,5 +583,34 @@ describe("sliceWorldModel derived board subsets", () => {
     const empty = sliceWorldModel(full, { of: ["system:nonexistent"], show: "both" });
     expect(empty.shownCount).toBe(0);
     expect(empty.hiddenCount).toBe(full.pieces.length);
+  });
+
+  it("picks Only connected, Filter connections (uses/usedBy), or hides the button cleanly by piece reachability", () => {
+    // Chain portal -> gateway -> {contracts, hub -> oracle} (all 5 systems connected through portal and gateway).
+    const chain: WorldModel = {
+      title: "Chain",
+      pieces: ["portal", "gateway", "contracts", "hub", "oracle"].map((name) => ({
+        name, shape: "cube", files: [], doors: [], standsOn: [], ghosts: [], symbols: 0, imagined: false
+      })),
+      regions: [],
+      roads: [
+        { id: "portal>gateway", from: "portal", to: "gateway", kind: "call", basis: "contract", count: 1, lines: [] },
+        { id: "gateway>contracts", from: "gateway", to: "contracts", kind: "stands", basis: "source", count: 1, lines: [] },
+        { id: "gateway>hub", from: "gateway", to: "hub", kind: "call", basis: "contract", count: 1, lines: [] },
+        { id: "hub>oracle", from: "hub", to: "oracle", kind: "call", basis: "contract", count: 1, lines: [] }
+      ],
+      crossings: [],
+      tokens: [],
+      positions: new Map(),
+      issues: []
+    };
+    // Root entry `portal`: both=5, uses=5, usedBy=1 -> hidden (no no-op filter button).
+    expect(pieceFilterAction(chain, "portal")).toBeNull();
+    // Middle hub `gateway`: both=5, uses=4 (<5 and >1) -> Filter connections (uses).
+    expect(pieceFilterAction(chain, "gateway")).toEqual({ label: "Filter connections", show: "uses" });
+    // Branch leaf `contracts`: both=3 (<5) -> Only connected (both).
+    expect(pieceFilterAction(chain, "contracts")).toEqual({ label: "Only connected", show: "both" });
+    // Downstream sink `oracle`: both=4 (<5, excludes contracts) -> Only connected (both).
+    expect(pieceFilterAction(chain, "oracle")).toEqual({ label: "Only connected", show: "both" });
   });
 });

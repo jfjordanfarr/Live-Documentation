@@ -19,6 +19,8 @@ export interface FrameConfig {
   hasBoard: boolean;
   /** Sanitized display basename for the scan root (never `"Scan root"`). */
   rootName: () => string;
+  /** Optional display title for the active World Map board (shown beside the ◇ icon on World Map). */
+  boardTitle?: () => string | undefined;
   /** Active map or overlay view (drives Key/Appearance and Tuning sheet availability). */
   view: () => ViewName;
   /** Place shown in `#frame-crumbs` (defaults to `view()`; keeps the underlying map place while Knowledge Center overlay is open). */
@@ -196,11 +198,26 @@ export function createFrame(config: FrameConfig): Frame {
     }
   };
 
+  const worldLabel = (): string => {
+    const custom = config.boardTitle?.()?.trim();
+    if (custom) return custom;
+    const root = config.rootName().trim();
+    return root && root !== "." ? root : "World Map";
+  };
+
   const buttonOf = (crumb: Crumb): HTMLButtonElement => {
     const name = nameOf(crumb);
     let button: HTMLButtonElement;
     if (crumb.kind === "view") {
       button = iconButton(name, crumb.view === "world" ? WORLD_ICON : SOURCES_ICON);
+      if (crumb.view === "world" && crumb.current) {
+        const label = worldLabel();
+        const words = document.createElement("span");
+        words.className = "frame-crumb-name";
+        words.textContent = label;
+        button.append(words);
+        button.title = label === name ? name : `${name} — ${label}`;
+      }
     } else {
       button = document.createElement("button");
       button.type = "button";
@@ -252,7 +269,7 @@ export function createFrame(config: FrameConfig): Frame {
     }
 
     const crumbs = crumbsOf({ view: (config.crumbView ?? config.view)(), hasBoard: config.hasBoard, subject: config.subject(), rootName });
-    const signature = JSON.stringify(crumbs);
+    const signature = JSON.stringify([crumbs, worldLabel()]);
     if (signature !== shownSignature) {
       const hadCrumbFocus = list.contains(document.activeElement);
       const hadOutFocus = document.activeElement === outButton;

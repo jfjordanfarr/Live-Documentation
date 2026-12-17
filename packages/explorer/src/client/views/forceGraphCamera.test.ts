@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   applyOrbitPreservingDrift,
   cornerPanelInsets,
+  cursorWheelZoomCamera,
+  cursorZoomPoint,
   dampedFollowAlpha,
   focusedCameraPosition,
   frameCameraSpheres,
@@ -383,5 +385,79 @@ describe("orbit-preserving damped subject tracking and multi-surface camera step
     const panned = panCameraBy(persp, target, 100, 0, 800);
     expect(panned.camera.x - panned.target.x).toBeCloseTo(0, 8);
     expect(panned.target.x).toBeLessThan(0);
+  });
+
+  it("anchors off-center cursor world points under the pointer during cursor-directed 3D wheel zoom without inverting or crossing near plane", () => {
+    const camera = new PerspectiveCamera(50, 16 / 10, 0.5, 50000);
+    const target = { x: 0, y: 10, z: 0 };
+    camera.position.set(180, 140, 420);
+    camera.lookAt(target.x, target.y, target.z);
+    camera.updateMatrixWorld();
+
+    // Off-center shell standing in the left/upper quadrant (like client · 25 beside pinned history · 32).
+    const offCenterShell = { x: -160, y: 55, z: -30 };
+    const projectedBefore = new Vector3(offCenterShell.x, offCenterShell.y, offCenterShell.z).project(camera);
+    const ndc = { x: projectedBefore.x, y: projectedBefore.y };
+    expect(Math.abs(ndc.x)).toBeGreaterThan(0.2);
+
+    const anchor = cursorZoomPoint(camera, target, ndc, offCenterShell);
+    expect(anchor.x).toBeCloseTo(offCenterShell.x, 5);
+    expect(anchor.y).toBeCloseTo(offCenterShell.y, 5);
+    expect(anchor.z).toBeCloseTo(offCenterShell.z, 5);
+
+    const bearingBefore = camera.getWorldDirection(new Vector3());
+    const distBefore = Math.hypot(camera.position.x - offCenterShell.x, camera.position.y - offCenterShell.y, camera.position.z - offCenterShell.z);
+    const targetDistBefore = Math.hypot(target.x - offCenterShell.x, target.y - offCenterShell.y, target.z - offCenterShell.z);
+
+    // Zoom in repeatedly toward the off-center shell: screen NDC stays rock-steady (< 1e-6), while both
+    // camera and orbit target glide smoothly toward the shell and look bearing stays unchanged.
+    let curCam = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+    let curTgt = { ...target };
+    for (let step = 0; step < 5; step++) {
+      camera.position.set(curCam.x, curCam.y, curCam.z);
+      camera.lookAt(curTgt.x, curTgt.y, curTgt.z);
+      camera.updateMatrixWorld();
+      const zoomed = cursorWheelZoomCamera(camera, curTgt, ndc, -180, { depthAnchor: offCenterShell });
+      curCam = zoomed.camera;
+      curTgt = zoomed.target;
+
+      camera.position.set(curCam.x, curCam.y, curCam.z);
+      camera.lookAt(curTgt.x, curTgt.y, curTgt.z);
+      camera.updateMatrixWorld();
+      const projectedAfter = new Vector3(offCenterShell.x, offCenterShell.y, offCenterShell.z).project(camera);
+      expect(projectedAfter.x).toBeCloseTo(ndc.x, 6);
+      expect(projectedAfter.y).toBeCloseTo(ndc.y, 6);
+      expect(camera.getWorldDirection(new Vector3()).distanceTo(bearingBefore)).toBeLessThan(1e-9);
+    }
+
+    const distAfter = Math.hypot(curCam.x - offCenterShell.x, curCam.y - offCenterShell.y, curCam.z - offCenterShell.z);
+    const targetDistAfter = Math.hypot(curTgt.x - offCenterShell.x, curTgt.y - offCenterShell.y, curTgt.z - offCenterShell.z);
+    expect(distAfter).toBeLessThan(distBefore * 0.5);
+    expect(targetDistAfter).toBeLessThan(targetDistBefore * 0.5);
+
+    // Aggressive inward scrolling never inverts the camera past its orbit target or crosses camera.near.
+    for (let step = 0; step < 30; step++) {
+      camera.position.set(curCam.x, curCam.y, curCam.z);
+      camera.lookAt(curTgt.x, curTgt.y, curTgt.z);
+      camera.updateMatrixWorld();
+      const zoomed = cursorWheelZoomCamera(camera, curTgt, ndc, -1000, { depthAnchor: offCenterShell });
+      curCam = zoomed.camera;
+      curTgt = zoomed.target;
+      const camToTarget = Math.hypot(curCam.x - curTgt.x, curCam.y - curTgt.y, curCam.z - curTgt.z);
+      expect(camToTarget).toBeGreaterThanOrEqual(camera.near * 10 - 1e-6);
+      const look = new Vector3(curTgt.x - curCam.x, curTgt.y - curCam.y, curTgt.z - curCam.z).normalize();
+      expect(look.dot(bearingBefore)).toBeGreaterThan(0.9999);
+    }
+
+    // Empty-canvas cursor zoom (no depthAnchor) falls back to the orbit-target depth plane cleanly and ignores behind-camera anchors.
+    camera.position.set(0, 0, 500);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    const emptyAnchor = cursorZoomPoint(camera, { x: 0, y: 0, z: 0 }, { x: 0.4, y: -0.25 });
+    expect(emptyAnchor.z).toBeCloseTo(0, 6);
+    expect(emptyAnchor.x).toBeGreaterThan(0);
+    expect(emptyAnchor.y).toBeLessThan(0);
+    const behindAnchor = cursorZoomPoint(camera, { x: 0, y: 0, z: 0 }, { x: 0.4, y: -0.25 }, { x: 0, y: 0, z: 900 });
+    expect(behindAnchor.z).toBeCloseTo(0, 6);
   });
 });

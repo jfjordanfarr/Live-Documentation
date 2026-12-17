@@ -21,6 +21,7 @@ Only the repository has a folder in this scan. The other pieces and their connec
 #### `GITHUB`
 - Kind: cloud
 - Holds: `live-documentation`, `github-actions`, `github-pages`
+- Links: [GitHub Actions](https://github.com/jfjordanfarr/Live-Documentation/actions)
 
 #### `LOCAL`
 - Holds: `browser`, `selected-folder`, `web-tree-sitter`, `grammars`

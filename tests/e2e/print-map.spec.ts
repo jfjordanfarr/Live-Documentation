@@ -108,8 +108,9 @@ test("the button opens Print and the search shortcut remains available after clo
   await page.keyboard.press("Control+p");
   await expect(page.locator("#search-subject")).not.toBeFocused();
   await goToWorldMap(page);
-  await expect(printer(page)).toBeHidden();
-  expect(await sheets(page)).toEqual([]);
+  await expect(printer(page)).toBeVisible();
+  const worldSheets = await sheets(page);
+  expect(worldSheets.length).toBe(1);
 });
 
 test("a larger Structure map reports the sheet count and prints without folding navigation", async ({ page }) => {

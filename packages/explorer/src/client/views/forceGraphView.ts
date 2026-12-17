@@ -64,18 +64,20 @@ import { isDocumentArchetypeLike } from "../graph-helpers";
 import type { HistoryChanges, HistoryMoment } from "../history/moment";
 import { composedRenames, hasRenames, NO_RENAMES, rekeyedCaches, renamedId, type Renames } from "../history/rekey";
 import { layoutSettingsOf } from "../layout-presets";
-import { activePalette, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
+import { activePalette, channels, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
 import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { createItemMenu } from "../panels/item-menu";
 import { renderSpatialLegend } from "../panels/spatial-legend";
 import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, isShowConnectionsEnabled, type ChamberStyleChoice, type DocCoverageMap, type ExplorerState, type ForceGraphTuning, type TestCoverageMap } from "../types";
 import { marbleCounts, marbleOf, marbleTint, spatialNodeStyle, veiledBagTint, type Marble, type MarbleCounts } from "./forceGraphAppearance";
 import { backingFacts, legendBacking, sphereBacking, type SphereBacking } from "./forceGraphBackingMarks";
-import { SPATIAL_RING_OUTER_RADIUS, type SpatialWrapperUnit } from "./forceGraphBatches";
+import { SPATIAL_RING_OUTER_RADIUS, type SpatialPeekWire, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { buildingPhase, nextBuilding, nodePointer, NOT_BUILDING, type Building } from "./forceGraphBuilding";
 import {
   applyOrbitPreservingDrift,
   cornerPanelInsets,
+  cursorWheelZoomCamera,
+  cursorZoomPoint,
   dampedFollowAlpha,
   focusedCameraPosition,
   frameCameraSpheres,
@@ -93,23 +95,30 @@ import { bodyChanges, deletionHomes, emphasizedSkin, emphasizedSphere, emphasize
 import {
   advanceSpatialLabelGesture,
   beginSpatialLabelGesture,
+  disambiguateFlowClusterNames,
+  dockSpatialAccessory,
   executePeekedFilePress,
   fallbackSpatialLabelBox,
   flowClusterLandmarkName,
   INTERIOR_PEEK_ENTER_PX,
   INTERIOR_PEEK_EXIT_PX,
-  isGenericClusterName,
+  isPeekHoverDwellReady,
   isPeekInspectionKeptInPlace,
   pickNearestProjectedNode,
   placeSpatialLabels,
+  PEEK_WIRE_HOVER_REST_MS,
+  resolveActivePeekTarget,
+  resolvePeekWires,
   resolveSpatialLabelClick,
   resolveSpatialLabelRightUp,
+  SPATIAL_LABEL_GAP,
   spatialLabelAttention,
   updatePeekingShells,
   updatePeekZoomGate,
   type LabelBox,
   type PeekedFileSelection,
   type ProjectedHitCandidate,
+  type SpatialDockedAccessory,
   type SpatialLabel,
   type SpatialLabelBody,
   type SpatialLabelGesture
@@ -207,6 +216,24 @@ function pinGlyph(): HTMLSpanElement {
   return glyph;
 }
 
+/** Compact reader cue glyph beside a packed interior filename so reading in place reads apart from pinning a free sphere. */
+function readerGlyph(): HTMLSpanElement {
+  const glyph = document.createElement("span");
+  glyph.className = "force-graph-peek-doc";
+  glyph.setAttribute("aria-hidden", "true");
+  glyph.style.cssText = "display:inline-block;flex:0 0 auto;width:11px;height:11px;margin-right:4px;vertical-align:-1px;opacity:0.72;pointer-events:none;";
+  glyph.innerHTML = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="display:block;width:100%;height:100%;pointer-events:none"><path d="M3.5 2.25h6l3 3v8.5a.75.75 0 0 1-.75.75h-8.25a.75.75 0 0 1-.75-.75V3a.75.75 0 0 1 .75-.75Z"/><path d="M9.5 2.25v3h3"/><path d="M5.5 8.5h5"/><path d="M5.5 11h3.5"/></svg>`;
+  return glyph;
+}
+
+/** Midpoint hex blend of two active palette colours for reciprocal (`both`) live peek wires. */
+function blendRoleColors(a: Colour, b: Colour): string {
+  const [ar, ag, ab] = channels(a);
+  const [br, bg, bb] = channels(b);
+  const hex = (v: number): string => Math.round(v).toString(16).padStart(2, "0");
+  return `#${hex((ar + br) / 2)}${hex((ag + bg) / 2)}${hex((ab + bb) / 2)}`;
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 // Force Graph Types
 // ─────────────────────────────────────────────────────────────────────────
@@ -252,6 +279,7 @@ export interface SpatialVisualStudyHandle {
   setNeighborBounce(enabled: boolean): SpatialVisualStudyState | null;
   peekingShells(): readonly string[];
   selectedUnitFile(): string | null;
+  peekWireCount(): number;
 }
 
 declare global {
@@ -561,6 +589,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const nodeCache = new Map<string, ForceGraphNode>();
   const linkCache = new Map<string, ForceGraphLink>();
   let dataById: ReadonlyMap<string, SpatialGraphNode> = new Map();
+  let fullGraphLinks: readonly SpatialGraphData["links"][number][] = [];
   /** Whether a sphere is a document (`document` or legacy `related:*`), kept visible and un-dimmed when Show Docs is on. */
   const isDocument = (id: string): boolean =>
     id.startsWith("related:") || isDocumentArchetypeLike((dataById.get(id) ?? nodeCache.get(id) ?? nodesById.get(id))?.archetype);
@@ -641,7 +670,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let fittingScope = false;
   let retainedScope = new Set<string>();
   let pathScope: readonly string[] = [];
-  let zoomMotion: { started: number; from: CameraPoint; fromTarget: CameraPoint; to: CameraPoint; toTarget: CameraPoint } | null = null;
+  let zoomMotion: {
+    started: number;
+    from: CameraPoint;
+    fromTarget: CameraPoint;
+    to: CameraPoint;
+    toTarget: CameraPoint;
+    cursor?: { x: number; y: number; anchor: CameraPoint };
+  } | null = null;
   let focusLabel: HTMLButtonElement | null = null;
   const nameLabels = new Map<string, HTMLButtonElement>();
   let labelSides = new Map<string, number>();
@@ -701,9 +737,18 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   /** Hysteresis latch recording whether the camera has zoomed closer than resting arrival framing. */
   let peekZoomEngaged = false;
   /** Interior file currently hovered inside a peeking shell (`null` when none). */
-  let hoveredUnitFile: { seed: string; id: string } | null = null;
+  let hoveredUnitFile: { seed: string; id: string; enteredAt: number; immediate?: boolean } | null = null;
   /** Interior file currently selected / inspected in place inside a closed peeking shell (`null` when none). */
   let selectedUnitFile: PeekedFileSelection | null = null;
+  /** Timestamp of the last wheel zoom tick so stationary-cursor hover wires wait 350 ms after scrolling stops. */
+  let lastWheelAt = -Infinity;
+  /** Cached state for live pooled peek wires drawn from the active hovered/inspected interior file. */
+  let activePeekWireKey = "";
+  let activePeekWireCount = 0;
+  let peekPartnerRoles = new Map<string, "offers" | "uses" | "both">();
+  let peekPinButton: HTMLButtonElement | null = null;
+  let pointerOverPeekPin = false;
+  let communityLandmarkNames = new Map<string, string>();
   const peekLabels = new Map<string, HTMLButtonElement>();
   const flowLandmarkChips = new Map<string, HTMLButtonElement>();
   let allocatedShown = new WeakMap<readonly BodyUnit[], SpatialWrapperUnit[]>();
@@ -793,11 +838,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     shownUnits = new WeakMap();
     allocatedShown = new WeakMap();
     fileLooks = new Map();
+    activePeekWireKey = "";
     const instance = forceGraphInstance;
     if (!instance) return;
     emphasizeBodies(instance.graphData().nodes);
     instance.repaint();
     refreshWrappers();
+    syncPeekWires(performance.now());
     drawLegend();
     pictureChanged();
   });
@@ -1132,8 +1179,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   function clearUnitFileHover(): void {
     if (hoveredUnitFile !== null) {
       hoveredUnitFile = null;
+      pointerOverPeekPin = false;
       placedNames = "";
       if (forceGraphInstance?.setHoveredUnit(null)) pictureChanged();
+      syncPeekWires(performance.now());
     }
   }
 
@@ -1145,6 +1194,206 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     selectedUnitFile = next;
     placedNames = "";
     if (forceGraphInstance?.setSelectedUnit(next?.id ?? null)) pictureChanged();
+    syncPeekWires(performance.now());
+  }
+
+  /** Whether the pointer lies on or in the short bridge to the active peek-file Pin button. */
+  function nearPeekPin(at: { x: number; y: number }): boolean {
+    if (pointerOverPeekPin) return true;
+    if (!peekPinButton || peekPinButton.hidden) return false;
+    const box = peekPinButton.getBoundingClientRect();
+    return at.x >= box.left - 18 && at.x <= box.right + 18 && at.y >= box.top - 12 && at.y <= box.bottom + 12;
+  }
+
+  /**
+   * Active packed interior file owning the docked Pin button, hover highlight, and active label priority.
+   * Keeps ownership on an already-selected file until a different hovered file passes the dwell rest
+   * (or receives keyboard focus / touch), while preserving instant feedback on first hover.
+   */
+  function activePeekOwner(now: number): { seed: string; id: string } | null {
+    return resolveActivePeekTarget<{ seed: string; id: string }>({
+      hovered: hoveredUnitFile && peekingShells.has(hoveredUnitFile.seed) ? hoveredUnitFile : null,
+      selected: selectedUnitFile && peekingShells.has(selectedUnitFile.seed) ? selectedUnitFile : null,
+      now,
+      lastWheelAt,
+      touching,
+      restMs: PEEK_WIRE_HOVER_REST_MS
+    });
+  }
+
+  /** Active packed interior file eligible to show live peek wires right now (`350 ms` hover rest after entering & wheel stop, immediate on inspect/focus/tap). */
+  function activePeekWireTarget(now: number): { seed: string; id: string } | null {
+    if (hoveredUnitFile && peekingShells.has(hoveredUnitFile.seed)) {
+      if (isPeekHoverDwellReady({
+        now,
+        enteredAt: hoveredUnitFile.enteredAt,
+        lastWheelAt,
+        immediate: hoveredUnitFile.immediate,
+        touching,
+        restMs: PEEK_WIRE_HOVER_REST_MS
+      })) {
+        return hoveredUnitFile;
+      }
+    }
+    if (selectedUnitFile && peekingShells.has(selectedUnitFile.seed)) {
+      return selectedUnitFile;
+    }
+    return null;
+  }
+
+  /**
+   * Synchronize pooled 1-draw-call live wires for an active packed interior file during In-Place Interior Peek:
+   * straight, depth-tested, surface-clipped segments in active palette role endpoint colours (`offers` / `uses`),
+   * connecting to sibling packed spheres inside the same closed folder or straight through the translucent skin
+   * to external free spheres, neighbor unveiled files, or neighbor closed folders (omitting unlocated endpoints).
+   */
+  function syncPeekWires(now: number): void {
+    const instance = forceGraphInstance;
+    const owner = instance && !draggingNode && !shellPicker ? activePeekOwner(now) : null;
+    if (instance) {
+      const visualHoverId = hoveredUnitFile && owner?.id === hoveredUnitFile.id ? hoveredUnitFile.id : null;
+      if (instance.setHoveredUnit(visualHoverId)) pictureChanged();
+    }
+    const activeTarget = instance && !draggingNode && !shellPicker ? activePeekWireTarget(now) : null;
+    if (!instance || !activeTarget) {
+      if (activePeekWireKey !== "" || activePeekWireCount > 0 || peekPartnerRoles.size > 0) {
+        instance?.setPeekWires([]);
+        activePeekWireKey = "";
+        activePeekWireCount = 0;
+        peekPartnerRoles = new Map();
+        placedNames = "";
+        pictureChanged();
+      }
+      return;
+    }
+    const palette = activePalette();
+    const baseWidth = state.tuning.forceGraph.linkWidth;
+    const nextKey = `${activeTarget.seed}\0${activeTarget.id}\0${pictureRevision}\0${baseWidth}\0${palette.role.offers}\0${palette.role.uses}\0${palette.kind.document}\0${palette.scene.citedBy}`;
+    if (nextKey === activePeekWireKey) return;
+
+    const allUnits = instance.allDrawnUnitFiles();
+    const unitMap = new Map<string, { seed: string; x: number; y: number; z: number; radius: number }>();
+    for (let i = 0; i < allUnits.length; i++) {
+      const u = allUnits[i];
+      unitMap.set(u.id, u);
+    }
+    const srcUnit = unitMap.get(activeTarget.id);
+    if (!srcUnit) {
+      if (activePeekWireKey !== "" || activePeekWireCount > 0 || peekPartnerRoles.size > 0) {
+        instance.setPeekWires([]);
+        activePeekWireKey = "";
+        activePeekWireCount = 0;
+        peekPartnerRoles = new Map();
+        placedNames = "";
+        pictureChanged();
+      }
+      return;
+    }
+
+    const camera = instance.camera();
+    const controls = instance.controls() as { target: Vector3 };
+    const sphereScale = spatialSizeScale(controls.target, camera, Math.max(1, instance.height()), state.tuning.forceGraph.nodeZoomResistance);
+    const freeNodes = new Map<string, { x: number; y: number; z: number; radius: number }>();
+    const wrappedShellEndpoints: Array<{ id: string; x: number; y: number; z: number; radius: number; members: ReadonlySet<string> }> = [];
+    for (const node of instance.graphData().nodes) {
+      if (!Number.isFinite(node.x) || !Number.isFinite(node.y) || !Number.isFinite(node.z)) continue;
+      if (node.shellFiles === undefined && node.directoryPath === undefined && !isWrapped(node.id)) {
+        freeNodes.set(node.id, {
+          x: node.x!,
+          y: node.y!,
+          z: node.z!,
+          radius: spatialNodeRadius(node, state.tuning.forceGraph) * sphereScale
+        });
+      }
+      if (isWrapped(node.id) && node.id !== activeTarget.seed) {
+        const shape = shapeOf(node.id);
+        let memberSet = shape ? bodyMembers.get(shape) : undefined;
+        if (shape && !memberSet) {
+          memberSet = new Set(shape.members.map(m => m.id));
+          bodyMembers.set(shape, memberSet);
+        }
+        if (memberSet) {
+          wrappedShellEndpoints.push({
+            id: node.id,
+            x: node.x!,
+            y: node.y!,
+            z: node.z!,
+            radius: (hullOf(node.id)?.radius ?? shape?.radius ?? spatialNodeRadius(node, state.tuning.forceGraph)) * fitOf(node.id),
+            members: memberSet
+          });
+        }
+      }
+    }
+
+    const shellOfFile = (fileId: string): { id: string; x: number; y: number; z: number; radius: number } | undefined => {
+      for (let i = 0; i < wrappedShellEndpoints.length; i++) {
+        const s = wrappedShellEndpoints[i];
+        if (s.members.has(fileId)) return s;
+      }
+      return undefined;
+    };
+
+    const resolved = resolvePeekWires({
+      source: {
+        seed: srcUnit.seed,
+        id: activeTarget.id,
+        x: srcUnit.x,
+        y: srcUnit.y,
+        z: srcUnit.z,
+        radius: srcUnit.radius
+      },
+      links: fullGraphLinks,
+      unitFiles: unitMap,
+      freeNodes,
+      shellOfFile
+    });
+
+    const mutualColor = blendRoleColors(palette.role.offers, palette.role.uses);
+    const spatialWires: SpatialPeekWire[] = resolved.wires.map(w => {
+      let color: string;
+      let colorEnd: string;
+      if (w.role === "offers") {
+        // Partner offers to active source file (source uses partner): uses -> offers gradient along the segment.
+        color = palette.role.uses;
+        colorEnd = palette.role.offers;
+      } else if (w.role === "uses") {
+        // Partner uses active source file (source offers to partner): offers -> uses gradient along the segment.
+        color = palette.role.offers;
+        colorEnd = palette.role.uses;
+      } else if (w.role === "both") {
+        color = mutualColor;
+        colorEnd = mutualColor;
+      } else if (w.role === "related-doc") {
+        color = palette.kind.document;
+        colorEnd = palette.kind.document;
+      } else {
+        color = palette.scene.citedBy;
+        colorEnd = palette.scene.citedBy;
+      }
+      const width = baseWidth * Math.min(2.2, 1 + 0.25 * Math.log2(Math.max(1, w.count)));
+      return {
+        ax: w.ax,
+        ay: w.ay,
+        az: w.az,
+        ar: w.ar,
+        bx: w.bx,
+        by: w.by,
+        bz: w.bz,
+        br: w.br,
+        color,
+        colorEnd,
+        width,
+        opacity: w.internal ? 0.86 : 0.74,
+        internal: w.internal
+      };
+    });
+
+    instance.setPeekWires(spatialWires);
+    activePeekWireKey = nextKey;
+    activePeekWireCount = spatialWires.length;
+    peekPartnerRoles = resolved.partnerRoles;
+    placedNames = "";
+    pictureChanged();
   }
 
   /**
@@ -1267,6 +1516,16 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const pointedPeekId = pointedLabel?.dataset.peekFileId ?? null;
     const pointedPeekSeed = pointedLabel?.dataset.peekSeed ?? null;
     if (peekingShells.size > 0) {
+      // Keep the active peeked file's Pin button protected while the pointer crosses onto it, and discard any
+      // un-dwelled graze on a neighbour so pausing on the selected file's Pin cannot steal it when dwell expires.
+      const owner = activePeekOwner(performance.now());
+      if (owner && (pointerOverPeekPin || (pointed && (pointed === peekPinButton || peekPinButton?.contains(pointed))) || nearPeekPin(at))) {
+        if (hoveredUnitFile && hoveredUnitFile.id !== owner.id) {
+          hoveredUnitFile = null;
+          if (instance.setHoveredUnit(null)) pictureChanged();
+        }
+        return;
+      }
       // Contested overlapping shells stay shell-addressable rather than reaching through an outer shell to a packed file.
       const contestedShells = onCanvas && instance.directoryShellsAt(at.x, at.y, isDirectorySkin).length > 1;
       const unitHit = onCanvas
@@ -1283,9 +1542,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (container.dataset.pressableNode !== pressable) container.dataset.pressableNode = pressable;
         markCanvas(onCanvas ? unitHit.id : null);
         if (hoveredUnitFile?.id !== unitHit.id) {
-          hoveredUnitFile = { seed: unitHit.seed, id: unitHit.id };
-          placedNames = "";
-          if (instance.setHoveredUnit(unitHit.id)) pictureChanged();
+          const now = performance.now();
+          hoveredUnitFile = { seed: unitHit.seed, id: unitHit.id, enteredAt: now, immediate: touching };
+          const nextOwner = activePeekOwner(now);
+          if (nextOwner?.id === unitHit.id) {
+            placedNames = "";
+            if (instance.setHoveredUnit(unitHit.id)) pictureChanged();
+          }
+          syncPeekWires(now);
         }
         if (pointerHoverId !== null) {
           const rim = isWrapped(pointerHoverId);
@@ -1507,6 +1771,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       pausedAt = performance.now();
       zoomMotion = null;
       cancelGesture();
+      clearUnitFileHover();
+      activePeekWireKey = "";
+      activePeekWireCount = 0;
+      peekPartnerRoles = new Map();
+      if (peekPinButton) {
+        peekPinButton.hidden = true;
+        peekPinButton.style.display = "";
+        delete peekPinButton.dataset.peekPinFor;
+      }
     }
     active = value;
     forceGraphInstance?.setActive(value);
@@ -1564,6 +1837,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     instance.updateControls();
     updateFocus(performance.now());
     updateBuilding();
+    syncPeekWires(performance.now());
     instance.draw(pictureRevision);
     const nextMemSig = instance.membraneMembershipSig();
     if (nextMemSig !== lastReportedMembraneSig) {
@@ -1747,10 +2021,16 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const box = element.getBoundingClientRect();
       if (box.width && box.height && getComputedStyle(element).visibility !== "hidden") obstacles.push({ x: box.left - frame.left, y: box.top - frame.top, width: box.width, height: box.height });
     }
+    const readerLeft = settledReaderLeftEdge(frame);
+    const nowState = performance.now();
+    const peekOwnerNow = !draggingNode && !draggingCamera && !shellPicker ? activePeekOwner(nowState) : null;
     const keepFocusSide = (changingExtent && (simulationRunning || following)) || (showingConnected && draggingCamera);
     const nameState = JSON.stringify([pictureRevision, keepFocusSide, focusedId, hoveredId, inspectedActionId, actionTargetId,
-      hoveredUnitFile?.id ?? null,
+      peekOwnerNow?.id ?? null,
+      Boolean(peekOwnerNow && hoveredUnitFile?.id === peekOwnerNow.id),
       selectedUnitFile?.id ?? null,
+      activePeekWireKey,
+      readerLeft,
       peekingShells.size ? [...peekingShells].sort() : null,
       shellPicker ? [...shellPicker.ids] : null,
       attentionNodes ? [...attentionNodes].sort() : null,
@@ -1885,13 +2165,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (isPressable(node.id)) label.removeAttribute("aria-disabled");
       else label.setAttribute("aria-disabled", "true");
       label.toggleAttribute("data-picker-choice", !!candidate);
+      const peekPartnerRole = !hoveredId && !isPartner ? (peekPartnerRoles.get(node.id) ?? "") : "";
+      const isLit = isHovered || isPartner || Boolean(peekPartnerRole);
       label.dataset.priority = String(priority);
       label.dataset.hovered = String(isHovered);
-      label.dataset.lit = String(isHovered || isPartner);
+      label.dataset.lit = String(isLit);
       const isFrontierShell = node.shellFiles !== undefined && askedAbout.size > 0 && !askedAbout.has(node.id);
       const isCoreLandmark = priority <= 4 && node.shellFiles === undefined;
-      label.dataset.context = String(isHovered || isPartner ? false : candidate || isFadedByHover || isFrontierShell || (!isCoreLandmark && atFrontier(node.id)));
-      const hoverRole = isPartner ? (hoverPartnerRoles.get(node.id) ?? "") : "";
+      label.dataset.context = String(isLit ? false : candidate || isFadedByHover || isFrontierShell || (!isCoreLandmark && atFrontier(node.id)));
+      const hoverRole = isPartner ? (hoverPartnerRoles.get(node.id) ?? "") : peekPartnerRole;
       if ((label.dataset.hoverRole ?? "") !== hoverRole) {
         if (hoverRole) label.dataset.hoverRole = hoverRole;
         else delete label.dataset.hoverRole;
@@ -1967,13 +2249,14 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         chip.className = "force-graph-label";
         chip.dataset.kind = "popped";
         chip.dataset.context = "true";
-        chip.title = `${community.name} · opened · Wrap cluster again`;
-        chip.setAttribute("aria-label", `Wrap cluster ${community.name} again`);
+        const landmark = communityLandmarkNames.get(community.id) ?? community.name;
+        chip.title = `${landmark} · opened · Wrap group again`;
+        chip.setAttribute("aria-label", `Wrap group ${landmark} again`);
         bindSpatialLabel(chip, { onActivate: () => wrapCommunity(community.id) });
         container.append(chip);
         poppedCommunityChips.set(community.id, chip);
       }
-      const name = community.name, id = `popped-comm:${community.id}`;
+      const name = communityLandmarkNames.get(community.id) ?? community.name, id = `popped-comm:${community.id}`;
       if (chip.textContent !== name) { chip.textContent = name; labelSizes.delete(chip); }
       const size = labelSizes.get(chip);
       if (!size || size.text !== name || size.availableWidth !== frame.width) chip.hidden = false;
@@ -2026,6 +2309,25 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     peekingShells = updatePeekingShells(peekingShells, shellScreenRadii, eligiblePeekShells, peekZoomEngaged);
     if (hoveredUnitFile && !peekingShells.has(hoveredUnitFile.seed)) clearUnitFileHover();
     if (selectedUnitFile && !peekingShells.has(selectedUnitFile.seed)) setSelectedUnitFile(null);
+    // Compute the active peek-file Pin accessory once against the settled desktop Reader edge before label placement,
+    // keeping ownership on a selected file until deliberate hover dwell so returning from the Reader cannot shift Pin.
+    const peekOwner = !shellPicker ? activePeekOwner(nowPeek) : null;
+    const pinTarget = peekPinButton && !draggingNode && !draggingCamera && !shellPicker ? peekOwner : null;
+    const pinTodayId = pinTarget && !pinTarget.id.startsWith("related:")
+      ? (moment ? moment.fileReference(pinTarget.id) : pinTarget.id)
+      : undefined;
+    const pinNode = pinTodayId ? nodesById.get(pinTodayId) : undefined;
+    const pinKey = pinTarget && pinNode ? `peek:${pinTarget.id}` : "";
+    const pinAccessory: SpatialDockedAccessory | null = pinKey
+      ? (() => {
+        const coarse = touching || window.matchMedia("(pointer: coarse)").matches;
+        const size = coarse ? 44 : 26;
+        const liveRightEdge = frame.width - cameraInsets().right - SPATIAL_LABEL_GAP;
+        const rightEdge = readerLeft !== null ? Math.min(liveRightEdge, readerLeft - SPATIAL_LABEL_GAP) : liveRightEdge;
+        return { size, gap: 4, rightEdge };
+      })()
+      : null;
+    const peekLeftSides = [3, 7, 5] as const;
     // In-Place Interior Peek labels: surface readable, priority-culled filenames directly on packed interior spheres
     // of approached closed shells (R_px >= 95 px, collapse < 75 px) without popping or reheating layout physics.
     const activePeekIds = new Set<string>();
@@ -2033,7 +2335,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const unitInfos = instance.peekingUnitFiles(peekingShells);
       const bySeed = new Map<string, Array<{
         seed: string; id: string; x: number; y: number; sr: number;
-        hovered: boolean; selected: boolean; doorway: boolean; retained: boolean;
+        hovered: boolean; selected: boolean; partner: boolean; doorway: boolean; retained: boolean;
       }>>();
       for (let i = 0; i < unitInfos.length; i++) {
         const u = unitInfos[i];
@@ -2045,19 +2347,21 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (ux < 8 || uy < 8 || ux > frame.width - 8 || uy > frame.height - 8) continue;
         edge.copy(point).addScaledVector(right, u.radius).applyMatrix4(projection);
         const sr = Math.abs(edge.x - projected.x) * frame.width / 2;
-        const isHov = hoveredUnitFile?.id === u.id;
+        const isHov = peekOwner?.id === u.id && hoveredUnitFile?.id === u.id;
         const isSel = selectedUnitFile?.id === u.id;
-        if (!isHov && !isSel && sr < 4.5) continue;
+        const isPartner = peekPartnerRoles.has(u.id);
+        if (!isHov && !isSel && !isPartner && sr < 4.5) continue;
         const todayId = moment ? (moment.fileReference(u.id) ?? u.id) : u.id;
         const retained = isRetainedFile(todayId);
         let list = bySeed.get(u.seed);
         if (!list) { list = []; bySeed.set(u.seed, list); }
-        list.push({ seed: u.seed, id: u.id, x: ux, y: uy, sr, hovered: isHov, selected: isSel, doorway: u.doorway, retained });
+        list.push({ seed: u.seed, id: u.id, x: ux, y: uy, sr, hovered: isHov, selected: isSel, partner: isPartner, doorway: u.doorway, retained });
       }
       for (const list of bySeed.values()) {
         list.sort((a, b) =>
           Number(b.hovered) - Number(a.hovered)
           || Number(b.selected) - Number(a.selected)
+          || Number(b.partner) - Number(a.partner)
           || Number(b.retained) - Number(a.retained)
           || Number(b.doorway) - Number(a.doorway)
           || b.sr - a.sr
@@ -2072,7 +2376,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           const fileNode = nodesById.get(todayId) ?? dataById.get(item.id);
           const displayName = fileNode?.name ?? item.id.replace(/^related:/u, "").split("/").pop() ?? item.id;
           const fullPath = fileNode?.codeRelativePath ?? item.id.replace(/^related:/u, "");
-          const priority = (item.hovered || item.selected) ? 1 : (item.retained || item.doorway) ? 3.2 : 4.4;
+          const partnerRole = item.hovered || item.selected ? "" : (peekPartnerRoles.get(item.id) ?? "");
+          const priority = (item.hovered || item.selected) ? 1 : partnerRole ? 2.4 : (item.retained || item.doorway) ? 3.2 : 4.4;
           labelBodies.push({ id: key, x: item.x, y: item.y, radius: Math.max(4, item.sr), priority });
           let chip = peekLabels.get(key);
           if (!chip) {
@@ -2093,6 +2398,23 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
                 showPeekedFileActions(id, { x: rect.left + rect.width / 2, y: rect.bottom });
               }
             });
+            chip.addEventListener("focus", () => {
+              const fid = chip!.dataset.peekFileId;
+              const fseed = chip!.dataset.peekSeed;
+              if (!fid || !fseed || !peekingShells.has(fseed)) return;
+              hoveredUnitFile = { seed: fseed, id: fid, enteredAt: performance.now(), immediate: true };
+              placedNames = "";
+              if (forceGraphInstance?.setHoveredUnit(fid)) pictureChanged();
+              syncPeekWires(hoveredUnitFile.enteredAt);
+            });
+            chip.addEventListener("blur", () => {
+              requestAnimationFrame(() => {
+                if (document.activeElement === peekPinButton) return;
+                if (hoveredUnitFile && hoveredUnitFile.id === chip!.dataset.peekFileId && hoveredUnitFile.immediate) {
+                  clearUnitFileHover();
+                }
+              });
+            });
             container.append(chip);
             peekLabels.set(key, chip);
           }
@@ -2102,13 +2424,26 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           chip.dataset.priority = String(priority);
           chip.dataset.hovered = String(item.hovered);
           chip.dataset.selected = String(item.selected);
-          chip.dataset.lit = String(item.hovered || item.selected);
-          chip.dataset.context = String(!item.hovered && !item.selected && !item.retained);
-          chip.title = `${fullPath} · Inspect in place`;
-          writeName(chip, displayName, item.retained);
+          chip.dataset.lit = String(item.hovered || item.selected || Boolean(partnerRole));
+          chip.dataset.context = String(!item.hovered && !item.selected && !partnerRole && !item.retained);
+          if ((chip.dataset.hoverRole ?? "") !== partnerRole) {
+            if (partnerRole) chip.dataset.hoverRole = partnerRole;
+            else delete chip.dataset.hoverRole;
+            labelSizes.delete(chip);
+          }
+          chip.title = `${fullPath} · Click to read in place (use Pin to pull into map)`;
+          writePeekName(chip, displayName, item.retained);
           const size = labelSizes.get(chip);
-          if (!size || size.text !== displayName || size.availableWidth !== frame.width) chip.hidden = false;
-          measuring.push({ id: key, x: item.x, y: item.y, radius: Math.max(4, item.sr), priority, label: chip, name: displayName });
+          if (!size || size.text !== displayName || size.availableWidth !== frame.width || size.role !== partnerRole) chip.hidden = false;
+          // Prefer left, upper-left, and lower-left sides (`3`, `7`, `5`) on the right half and reserve the settled
+          // desktop Evidence Reader edge + docked Pin footprint so opening the Reader keeps both rectangles still.
+          const preferredSides = item.x > frame.width * 0.55 ? peekLeftSides : undefined;
+          measuring.push({
+            id: key, x: item.x, y: item.y, radius: Math.max(4, item.sr), priority, label: chip, name: displayName,
+            ...(preferredSides ? { preferredSides } : null),
+            ...(readerLeft !== null ? { reservedRightEdge: readerLeft } : null),
+            ...(pinAccessory && key === pinKey ? { docked: pinAccessory } : null)
+          });
           buttons.set(key, chip);
         }
       }
@@ -2239,6 +2574,40 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         label.style.transform = `translate(${box.x}px, ${box.y}px)`;
       }
     }
+    // Dock a dedicated compact Pin button (>= 24 px desktop, 44 px touch) beside the active hovered or inspected
+    // peek-file label so users can extract/pin that single file into scope without popping its enclosing closed folder.
+    if (peekPinButton) {
+      const pinBox = pinKey ? placements.get(pinKey) : undefined;
+      if (pinTarget && pinBox && pinNode && pinAccessory) {
+        const retained = isRetainedFile(pinNode.id);
+        const docked = dockSpatialAccessory(pinBox, pinBox.side, pinAccessory, frame.height);
+        peekPinButton.dataset.peekPinFor = pinTarget.id;
+        peekPinButton.setAttribute("aria-pressed", String(retained));
+        const actionText = retained ? `Unpin ${pinNode.name}` : `Pin ${pinNode.name} into map`;
+        peekPinButton.setAttribute("aria-label", actionText);
+        peekPinButton.title = actionText;
+        peekPinButton.style.minWidth = `${pinAccessory.size}px`;
+        peekPinButton.style.minHeight = `${pinAccessory.size}px`;
+        peekPinButton.style.display = "inline-flex";
+        peekPinButton.style.transform = `translate(${docked.x}px, ${docked.y}px)`;
+        peekPinButton.hidden = false;
+      } else {
+        peekPinButton.hidden = true;
+        peekPinButton.style.display = "";
+        delete peekPinButton.dataset.peekPinFor;
+        pointerOverPeekPin = false;
+      }
+    }
+  }
+
+  /** Packed interior filename with compact reader cue glyph so reading in place stays visibly distinct from free-sphere pinning. */
+  function writePeekName(label: HTMLButtonElement, name: string, pinned: boolean): void {
+    const pinnedStr = String(pinned);
+    if (label.dataset.peekName === name && label.dataset.pinned === pinnedStr) return;
+    label.dataset.peekName = name;
+    label.dataset.pinned = pinnedStr;
+    label.replaceChildren(readerGlyph(), name, ...(pinned ? [pinGlyph()] : []));
+    labelSizes.delete(label);
   }
 
   /**
@@ -2841,6 +3210,13 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (draggingNode || draggingCamera) { actionStrip.hidden = true; return; }
     const held = pointerOverActions || actionStrip.contains(document.activeElement);
     const id = menuTargetId ?? (held ? actionTargetId : keyboardActionTarget() ?? restedId ?? inspectedActionId ?? selectedUnitFile?.id ?? (document.activeElement === focusLabel ? focusedId : null));
+    // While a selected file lives inside a peeking shell with its dedicated docked Pin button mounted, never pop a
+    // second floating file action strip above it (even if a deliberate dwell temporarily borrows Pin for a neighbour).
+    if (id && !menuTargetId && selectedUnitFile?.id === id && peekingShells.has(selectedUnitFile.seed) && peekPinButton) {
+      actionStrip.hidden = true;
+      actionTargetId = null;
+      return;
+    }
     const action = id ? currentAction(id) : null;
     if (!id || !action) {
       actionStrip.hidden = true;
@@ -2850,23 +3226,24 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     actionTargetId = id;
     actionStrip.hidden = false;
     primaryAction.dataset.kind = action.kind === "shell" || action.kind === "community" ? "directory" : action.kind;
-    // A shell or emergent cluster offers its pop alone: it is no file to centre on, and a directory's actions stand on the directory.
+    // A closed folder or emergent group offers its Open button alone: it is no file to centre on, and a directory's actions stand on the directory.
     centreAction.hidden = moreAction.hidden = action.kind === "shell" || action.kind === "community";
     if (action.kind === "community") {
-      actionStrip.setAttribute("aria-label", `Actions for the cluster around ${action.name}`);
-      primaryAction.setAttribute("aria-label", `Open the cluster around ${action.name}`);
+      const groupName = communityLandmarkNames.get(action.id) ?? action.name;
+      actionStrip.setAttribute("aria-label", `Actions for group ${groupName}`);
+      primaryAction.setAttribute("aria-label", `Open group ${groupName}`);
       primaryAction.setAttribute("aria-pressed", "false");
       primaryAction.title = peekingShells.has(id)
-        ? "Unpack for room — spread this cluster into its sub-clusters and wired files"
-        : "Open this emergent cluster into its sub-clusters and wired files";
+        ? "Unpack for room — spread this group into its sub-groups and wired files"
+        : "Open this group into its sub-groups and wired files";
     } else if (action.kind === "shell") {
       const name = action.directory || rootName;
-      actionStrip.setAttribute("aria-label", `Actions for the shell of ${name}`);
-      primaryAction.setAttribute("aria-label", `Open the shell of ${name}`);
+      actionStrip.setAttribute("aria-label", `Actions for folder ${name}`);
+      primaryAction.setAttribute("aria-label", `Open folder ${name}`);
       primaryAction.setAttribute("aria-pressed", "false");
       primaryAction.title = peekingShells.has(id)
-        ? "Unpack for room — spread this shell's files and subdirectories out into the room"
-        : "Open this shell into its files and the shells of its subdirectories";
+        ? "Unpack for room — spread this folder's files and nested folders out into the room"
+        : "Open this folder into its files and nested folders";
     } else if (action.kind === "directory") {
       // Open and Close as the 2D label offers them, by the directory's state.
       const opened = state.openDirectories?.has(action.directory) ?? false;
@@ -3005,6 +3382,26 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     instance.cameraPosition(next.camera, next.target);
     void camera;
     pictureChanged();
+  }
+
+  /**
+   * Settled left CSS x (relative to `frame`) of the docked desktop Evidence Reader even while closed or sliding in.
+   * Returns `null` when absent, rendered as a centered modal dialog, or taking the full width on compact viewports.
+   */
+  function settledReaderLeftEdge(frame: DOMRect): number | null {
+    const reader = document.querySelector<HTMLElement>("#detail-panel:not(.reading-dialog)");
+    if (!reader) return null;
+    if (window.matchMedia("(max-width: 760px), (max-height: 480px)").matches) return null;
+    const width = Math.max(reader.offsetWidth, reader.getBoundingClientRect().width);
+    if (!(width > 0) || frame.width - width < 240) return null;
+    const parentRight = reader.offsetParent instanceof HTMLElement
+      ? reader.offsetParent.getBoundingClientRect().right
+      : frame.right;
+    let settled = Math.floor(parentRight - width - frame.left);
+    if (reader.classList.contains("visible")) {
+      settled = Math.min(settled, Math.floor(reader.getBoundingClientRect().left - frame.left));
+    }
+    return Math.max(0, Math.min(frame.width, settled));
   }
 
   /**
@@ -3171,6 +3568,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       : [];
     const data = spatialGraphOf(source, includeNode, shownDocLinks, state.spatialLayout, rootName);
     dataById = new Map(data.nodes.map(node => [node.id, node]));
+    fullGraphLinks = data.links;
+    activePeekWireKey = "";
     // What is shown (discovery, the owner's direction of 2026-10-31): what was asked about, directly (the pins, the
     // subject, the inspected file or hub, a path) or as a set (an open directory's files), and the tuning's hops of
     // connections around it, the last hop the frontier; nothing beyond. With nothing asked about, the layout's start.
@@ -4007,32 +4406,60 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     })) : [];
     labelNames = labelNamesOf(openBubbles.length ? [...graphNodes, ...openBubbles] : graphNodes, coreLandmarks);
     // Keep the distinguishing folder on a Flow shell when adding its count. Structure bubbles use the tree's compact chain.
-    // Ensure any unnamed or synthetic Flow community shell receives a real folder/hub landmark name (never "Cluster N").
+    // Prefer meaningful dominant folder/package landmark names across sibling Flow community shells (never opaque single-file
+    // hub names like `forceGraphView.ts · 94` or synthetic `"Cluster N"`), disambiguating collisions by hub stem.
+    const communityNameInputs: Array<{ id: string; files: string[]; hubPath?: string; fallback?: string }> = [];
+    const seenCommIds = new Set<string>();
+    for (const comm of communityShells.values()) {
+      seenCommIds.add(comm.id);
+      communityNameInputs.push({
+        id: comm.id,
+        files: comm.files.map(fid => dataById.get(fid)?.codeRelativePath ?? fid),
+        hubPath: dataById.get(comm.hub)?.codeRelativePath ?? comm.hub,
+        fallback: comm.name
+      });
+    }
+    for (const comm of macroCommunities) {
+      if (seenCommIds.has(comm.id)) continue;
+      seenCommIds.add(comm.id);
+      communityNameInputs.push({
+        id: comm.id,
+        files: comm.files.map(fid => dataById.get(fid)?.codeRelativePath ?? fid),
+        hubPath: dataById.get(comm.hub)?.codeRelativePath ?? comm.hub,
+        fallback: comm.name
+      });
+    }
+    communityLandmarkNames = communityNameInputs.length > 0 ? disambiguateFlowClusterNames(communityNameInputs) : new Map<string, string>();
     for (const node of graphNodes) if (node.shellFiles !== undefined) {
       const comm = communityShells.get(node.id);
-      let name = node.directoryPath === undefined ? labelNames.get(node.id) : node.name;
-      if (comm && isGenericClusterName(name)) {
-        const commPaths = comm.files.map(fid => dataById.get(fid)?.codeRelativePath ?? fid);
-        const hubPath = dataById.get(comm.hub)?.codeRelativePath ?? comm.hub;
-        name = flowClusterLandmarkName(commPaths, hubPath);
-      }
+      const name = comm
+        ? (communityLandmarkNames.get(comm.id) ?? node.name)
+        : (node.directoryPath === undefined ? labelNames.get(node.id) : node.name);
       labelNames.set(node.id, `${name} · ${node.shellFiles.toLocaleString("en-US")}`);
     }
     for (const [id, name] of loneNames) labelNames.set(id, name);
     // A group the picture's budget veils is named with the files its veil hides, as a shell is (2026-11-22): a veil is
-    // an honest sign only if it says how many. In Scan-root 3D Flow every wrapped multi-file island carries its count
-    // and derives a descriptive landmark name if its seed name is generic.
+    // an honest sign only if it says how many. Multi-file Flow islands derive meaningful folder/package landmark names
+    // disambiguated across siblings instead of opaque single-file seed names.
+    const wrappedIslandCandidates: Array<{ id: string; files: string[]; hubPath?: string; fallback?: string; count: number }> = [];
     for (const id of scanRootFlow ? wrapped.keys() : pictureVeiled) {
       const files = scopeGroups.get(id);
       if (files !== undefined && files >= 2 && !shells.has(id) && !communityShells.has(id) && !cells.has(id)) {
-        let baseName = labelNames.get(id) ?? id;
-        if (isGenericClusterName(baseName) || /^(?:index|mod|main|__init__)(?:\.[^.]+)?$/iu.test(baseName)) {
-          const groupPaths = (scope.groupFiles.get(id) ?? []).map(fid => dataById.get(fid)?.codeRelativePath ?? fid);
-          const seedPath = dataById.get(id)?.codeRelativePath ?? id;
-          baseName = flowClusterLandmarkName(groupPaths, seedPath, baseName);
-        }
-        labelNames.set(id, `${baseName} · ${files.toLocaleString("en-US")}`);
+        wrappedIslandCandidates.push({
+          id,
+          files: (scope.groupFiles.get(id) ?? []).map(fid => dataById.get(fid)?.codeRelativePath ?? fid),
+          hubPath: dataById.get(id)?.codeRelativePath ?? id,
+          fallback: labelNames.get(id) ?? id,
+          count: files
+        });
       }
+    }
+    const islandLandmarkNames = wrappedIslandCandidates.length > 0
+      ? disambiguateFlowClusterNames(wrappedIslandCandidates)
+      : new Map<string, string>();
+    for (const item of wrappedIslandCandidates) {
+      const baseName = islandLandmarkNames.get(item.id) ?? item.fallback ?? item.id;
+      labelNames.set(item.id, `${baseName} · ${item.count.toLocaleString("en-US")}`);
     }
     const changedNames = new Set(historyChanges?.changedFiles ?? []);
     const changedNodes = new Set(historyChanges?.changed ?? []);
@@ -4716,7 +5143,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           return forceGraphInstance.visualStudyState();
         },
         peekingShells: (): readonly string[] => [...peekingShells],
-        selectedUnitFile: (): string | null => selectedUnitFile?.id ?? null
+        selectedUnitFile: (): string | null => selectedUnitFile?.id ?? null,
+        peekWireCount: (): number => activePeekWireCount
       };
     }
     updateForces(true);
@@ -4794,6 +5222,56 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     actionStrip.addEventListener("focusin", focusActions);
     actionStrip.addEventListener("focusout", () => { requestAnimationFrame(refreshActionStrip); deferHoverExit(); });
     container.append(actionStrip);
+
+    peekPinButton = document.createElement("button");
+    peekPinButton.type = "button";
+    peekPinButton.className = "force-graph-label force-graph-peek-pin";
+    peekPinButton.dataset.kind = "peek-pin";
+    peekPinButton.hidden = true;
+    peekPinButton.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;pointer-events:none">${PIN_ICON}</svg>`;
+    peekPinButton.style.cssText = "align-items:center;justify-content:center;padding:4px;z-index:3;min-width:26px;min-height:26px;";
+    peekPinButton.addEventListener("pointerenter", () => {
+      if (!pointerMay().hover || draggingCamera || draggingNode) return;
+      pointerOverPeekPin = true;
+    });
+    peekPinButton.addEventListener("pointerleave", () => {
+      pointerOverPeekPin = false;
+    });
+    peekPinButton.addEventListener("pointerdown", event => {
+      event.stopPropagation();
+    });
+    peekPinButton.addEventListener("click", event => {
+      event.stopPropagation();
+      if (event.detail !== 0 && isBuilding()) return;
+      const fileId = peekPinButton?.dataset.peekPinFor;
+      if (!fileId || fileId.startsWith("related:")) return;
+      const todayId = moment ? moment.fileReference(fileId) : fileId;
+      if (!todayId || !nodesById.get(todayId)) return;
+      const wasRetained = isRetainedFile(todayId);
+      pointerOverPeekPin = false;
+      clearUnitFileHover();
+      setSelectedUnitFile(null);
+      activeHopId = wasRetained
+        ? (activeHopId === todayId ? null : activeHopId)
+        : todayId;
+      // Pinning a file out of a zoomed-in closed peeking folder expands its neighborhood in place; smoothly
+      // reframe the combined held scope against the uncovered viewport (including any open Evidence Reader inset).
+      if (!wasRetained) {
+        following = true;
+        fittingScope = true;
+        explicitNodeFocus = false;
+        focusMotion = null;
+        framedPicture = "";
+        subjectAnchor = null;
+        zoomMotion = null;
+        trackingLocked = true;
+        trackingAnchor = null;
+        wheelTracksFocus = false;
+      }
+      options.onTogglePin(todayId);
+      refreshActionStrip();
+    });
+    container.append(peekPinButton);
 
     doorTooltip = document.createElement("div");
     doorTooltip.className = "spatial-door-tooltip";
@@ -5073,19 +5551,101 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (!forceGraphInstance) return;
       cancelPress();
       event.preventDefault(); event.stopPropagation();
-      const camera = forceGraphInstance.camera();
-      const controls = forceGraphInstance.controls() as { target: Vector3 };
+      const wheelNow = performance.now();
+      lastWheelAt = wheelNow;
+      // Reset the 350 ms peek-wire hover dwell timer during active wheel zoom so stationary-cursor scrolling stays calm.
+      if (hoveredUnitFile && !hoveredUnitFile.immediate) {
+        hoveredUnitFile = { ...hoveredUnitFile, enteredAt: wheelNow };
+      }
+      syncPeekWires(wheelNow);
+      const instance = forceGraphInstance;
+      const camera = instance.camera();
+      const controls = instance.controls() as { target: Vector3 };
       const previous = zoomMotion;
       const delta = wheelPixels(event.deltaY, event.deltaMode, container.clientHeight);
-      // Keep a freshly framed focus anchored in place until the user manually orbits or pans away, after which
-      // wheel-zoom follows the camera-to-orbit-target ray so it never flings `controls.target` around an old subject.
-      const node = wheelTracksFocus && focusedId ? nodeCache.get(focusedId) : null;
+      const startCam = previous?.to ?? camera.position;
       const pivot = previous?.toTarget ?? controls.target;
-      const point = node && Number.isFinite(node.x) ? new Vector3(node.x, node.y, node.z) : pivot;
-      const next = wheelZoomCamera(previous?.to ?? camera.position, pivot, point, delta);
+      const rect = instance.renderer().domElement.getBoundingClientRect();
+      const insideCanvas = rect.width > 0 && rect.height > 0
+        && event.clientX >= rect.left && event.clientX <= rect.right
+        && event.clientY >= rect.top && event.clientY <= rect.bottom;
+      const focusedNode = wheelTracksFocus && focusedId ? nodeCache.get(focusedId) : null;
+      const hasFocused = Boolean(focusedNode && Number.isFinite(focusedNode.x));
+
+      let next: { camera: CameraPoint; target: CameraPoint };
+      let nextCursor: { x: number; y: number; anchor: CameraPoint } | undefined;
+
+      if (delta < 0 && insideCanvas && camera instanceof PerspectiveCamera) {
+        // Resolve what stands under the pointer so scrolling IN over an off-center shell or sphere glides both
+        // camera and orbit target smoothly toward that world point instead of pushing it off-screen.
+        const reused = previous?.cursor
+          && Math.hypot(event.clientX - previous.cursor.x, event.clientY - previous.cursor.y) <= 4
+          ? previous.cursor.anchor
+          : undefined;
+        let hoveredAnchor: CameraPoint | undefined;
+        let hoveredTargetId: string | null = null;
+        if (!reused) {
+          const peekHit = peekingShells.size > 0 ? instance.unitFileAt(event.clientX, event.clientY, peekingShells) : undefined;
+          if (peekHit) {
+            const unit = instance.peekingUnitFiles(peekingShells).find(u => u.id === peekHit.id);
+            if (unit && Number.isFinite(unit.x)) {
+              hoveredAnchor = { x: unit.x, y: unit.y, z: unit.z };
+              hoveredTargetId = unit.id;
+            }
+          }
+          if (!hoveredAnchor) {
+            const hitId = nodeAt(event.clientX, event.clientY) ?? null;
+            if (hitId) {
+              const hitNode = nodeCache.get(hitId);
+              if (hitNode && Number.isFinite(hitNode.x) && Number.isFinite(hitNode.y) && Number.isFinite(hitNode.z)) {
+                hoveredAnchor = { x: hitNode.x!, y: hitNode.y!, z: hitNode.z! };
+                hoveredTargetId = hitId;
+              }
+            }
+          }
+        }
+        const lockToFocused = hasFocused && !reused && (!hoveredTargetId || hoveredTargetId === focusedId);
+        if (lockToFocused && focusedNode) {
+          const point = { x: focusedNode.x!, y: focusedNode.y!, z: focusedNode.z! };
+          next = wheelZoomCamera(startCam, pivot, point, delta);
+        } else {
+          wheelTracksFocus = false;
+          if (reused) {
+            const minTargetDistance = Math.max(12, camera.near * 10);
+            next = wheelZoomCamera(startCam, pivot, reused, delta, { minDistance: 28, maxDistance: 20000, minTargetDistance });
+            nextCursor = { x: event.clientX, y: event.clientY, anchor: reused };
+          } else {
+            const ndc = {
+              x: ((event.clientX - rect.left) / rect.width) * 2 - 1,
+              y: -(((event.clientY - rect.top) / rect.height) * 2 - 1)
+            };
+            const virtualCam = camera.clone();
+            virtualCam.position.set(startCam.x, startCam.y, startCam.z);
+            virtualCam.lookAt(pivot.x, pivot.y, pivot.z);
+            virtualCam.updateMatrixWorld();
+            const anchor = cursorZoomPoint(virtualCam, pivot, ndc, hoveredAnchor);
+            const zoomed = cursorWheelZoomCamera(virtualCam, pivot, ndc, delta, { depthAnchor: anchor });
+            next = zoomed;
+            nextCursor = { x: event.clientX, y: event.clientY, anchor: zoomed.anchor };
+          }
+        }
+      } else {
+        // Zooming out recedes smoothly along the camera-to-focus (when locked) or camera-to-orbit-pivot axis
+        // so pulling back to the wider room never flings the orbit pivot sideways.
+        const point = hasFocused && focusedNode
+          ? { x: focusedNode.x!, y: focusedNode.y!, z: focusedNode.z! }
+          : pivot;
+        next = wheelZoomCamera(startCam, pivot, point, delta);
+      }
       interrupt();
-      zoomMotion = { started: performance.now(), from: camera.position.clone(), fromTarget: controls.target.clone(),
-        to: next.camera, toTarget: next.target };
+      zoomMotion = {
+        started: performance.now(),
+        from: camera.position.clone(),
+        fromTarget: controls.target.clone(),
+        to: next.camera,
+        toTarget: next.target,
+        ...(nextCursor ? { cursor: nextCursor } : null)
+      };
     }, { passive: false, capture: true });
     new ResizeObserver(() => {
       pointerPickNeeded = true;

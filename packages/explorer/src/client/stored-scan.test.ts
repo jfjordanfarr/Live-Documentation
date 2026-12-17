@@ -13,6 +13,7 @@ import type { StaticExplorerData } from "../shared/staticExplorerData";
 import { ExplorerRefusal } from "./errors";
 import {
   base64ToBytes,
+  BUNDLED_DOCS_ELEMENT_ID,
   bytesToBase64,
   DuplicateFolderScanError,
   fillCopyScans,
@@ -20,6 +21,7 @@ import {
   HISTORY_HEAD_ELEMENT_ID,
   hydrateEstate,
   READ_ONLY_SHARE_ATTR,
+  readEmbeddedBundledDocs,
   readEmbeddedScans,
   SCAN_META_ELEMENT_ID,
   serializeReadOnlyShareHtml,
@@ -27,6 +29,7 @@ import {
   STORED_SCAN_ELEMENT_ID,
   storedScanBlockId,
   synthesizeBoard,
+  usesPageAttachments,
   type EmbeddedScanMeta,
   type NamedStoredScan,
   type ScanForCopy
@@ -636,6 +639,88 @@ describe("readEmbeddedScans and serializeSelfContainedHtml", () => {
     extra.textContent = bytes;
     long.documentElement.querySelector("body")!.append(extra);
     expect(() => readEmbeddedScans(long as unknown as Document)).toThrow("holds more scans than it names folders");
+  });
+
+  it("reads embedded bundled Markdown docs safely, strips non-portable paths, and drops #live-docs-bundled-docs on scan replacement", async () => {
+    const first = await writeScan(makeSampleScan());
+    const second = await writeScan({ ...makeSampleScan(), files: [] });
+    if (!first.ok || !second.ok) throw new Error("Could not make scans");
+
+    const doc = createMiniDocument("run()", bytesToBase64(first.value), JSON.stringify({ folderName: "App", source: "saved" }));
+    expect(readEmbeddedBundledDocs(doc as unknown as Document)).toBeNull();
+
+    const bundledEl = doc.createElement("script");
+    bundledEl.id = BUNDLED_DOCS_ELEMENT_ID;
+    bundledEl.setAttribute("type", "application/json");
+    bundledEl.textContent = JSON.stringify({
+      bundledMarkdown: {
+        "docs/guide.md": "# Guide\n\nSafe text.",
+        "../outside.md": "traversal must drop",
+        "/abs/path.md": "absolute must drop",
+        "C:/win/secret.md": "drive letter must drop"
+      },
+      bundledMarkdownTree: {
+        name: "",
+        path: "",
+        type: "folder",
+        children: [{ name: "guide.md", path: "docs/guide.md", type: "file" }]
+      },
+      relatedDocLinks: [
+        { sourceId: "src/app.ts", targetPath: "docs/guide.md", direction: "cites" },
+        { sourceId: "src/app.ts", targetPath: "../outside.md", direction: "cites" },
+        { sourceId: "../escape.ts", targetPath: "docs/guide.md", direction: "cited-by" }
+      ]
+    });
+    doc.documentElement.querySelector("body")!.append(bundledEl);
+
+    const parsed = readEmbeddedBundledDocs(doc as unknown as Document);
+    expect(parsed).toEqual({
+      bundledMarkdown: { "docs/guide.md": "# Guide\n\nSafe text." },
+      bundledMarkdownTree: {
+        name: "",
+        path: "",
+        type: "folder",
+        children: [{ name: "guide.md", path: "docs/guide.md", type: "file" }]
+      },
+      relatedDocLinks: [{ sourceId: "src/app.ts", targetPath: "docs/guide.md", direction: "cites" }]
+    });
+
+    const malformedDoc = createMiniDocument("run()");
+    const badEl = malformedDoc.createElement("script");
+    badEl.id = BUNDLED_DOCS_ELEMENT_ID;
+    badEl.textContent = "{not-json";
+    malformedDoc.documentElement.querySelector("body")!.append(badEl);
+    expect(readEmbeddedBundledDocs(malformedDoc as unknown as Document)).toBeNull();
+
+    const pristine = doc.documentElement as unknown as HTMLElement;
+    const multiFromPage: ScanForCopy = {
+      scans: [
+        { folderName: "Portal", bytes: first.value },
+        { folderName: "Gateway", bytes: second.value }
+      ],
+      meta: { folderName: "Portal + Gateway", folders: ["Portal", "Gateway"], board: { path: "board.md", text: "# Estate" } },
+      fromPage: true
+    };
+    expect(usesPageAttachments(multiFromPage)).toBe(true);
+    expect(usesPageAttachments({ ...multiFromPage, fromPage: false })).toBe(false);
+
+    for (const save of [serializeSelfContainedHtml, serializeReadOnlyShareHtml]) {
+      const keptSingle = save(pristine, copyOf(first.value, { folderName: "App" }, true));
+      expect(keptSingle).toContain(`id="${BUNDLED_DOCS_ELEMENT_ID}"`);
+      expect(keptSingle).toContain("docs/guide.md");
+
+      const keptMulti = save(pristine, multiFromPage);
+      expect(keptMulti).toContain(`id="${BUNDLED_DOCS_ELEMENT_ID}"`);
+      expect(keptMulti).toContain("board.md");
+
+      const replaced = save(pristine, copyOf(second.value, { folderName: "Other" }, false));
+      expect(replaced).not.toContain(`id="${BUNDLED_DOCS_ELEMENT_ID}"`);
+      expect(replaced).not.toContain("docs/guide.md");
+    }
+
+    const blank = serializeSelfContainedHtml(pristine, null);
+    expect(blank).not.toContain(`id="${BUNDLED_DOCS_ELEMENT_ID}"`);
+    expect(blank).not.toContain("docs/guide.md");
   });
 });
 

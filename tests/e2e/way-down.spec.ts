@@ -118,7 +118,7 @@ test.describe("The way down from the World Map", () => {
     const road = await page.evaluate(() => window.__worldMap!.roads().find(id => id.startsWith("gateway>hub:")));
     await page.evaluate(id => window.__worldMap!.pin("road", id), road!);
     const link = evidence(page).locator("a[data-open-road]");
-    await expect(link).toHaveText("open gateway and hub");
+    await expect(link).toHaveText("Open gateway and hub");
     await link.click();
     await page.waitForSelector("#view-map.active .node-card");
     await localMapStill(page);

@@ -67,6 +67,7 @@ describe("summarizeLinkPayload", () => {
       includesLook: false,
       includesAuthors: false,
       authorsLabel: null,
+      sliceLabel: null,
       absentNames: [],
       absentCount: 0
     });
@@ -135,6 +136,7 @@ describe("summarizeLinkPayload", () => {
       includesLook: true,
       includesAuthors: true,
       authorsLabel: SHOW_AUTHORS_LABEL,
+      sliceLabel: null,
       absentNames: [],
       absentCount: 0
     });
@@ -155,6 +157,7 @@ describe("summarizeLinkPayload", () => {
       includesLook: false,
       includesAuthors: false,
       authorsLabel: null,
+      sliceLabel: null,
       absentNames: [],
       absentCount: 0
     });
@@ -223,6 +226,7 @@ describe("summarizeLinkPayload", () => {
       includesLook: false,
       includesAuthors: false,
       authorsLabel: null,
+      sliceLabel: null,
       absentNames: absentList,
       absentCount: absentList.length
     };
@@ -279,6 +283,7 @@ describe("summarizeLinkCode", () => {
       includesLook: false,
       includesAuthors: false,
       authorsLabel: null,
+      sliceLabel: null,
       absentNames: [],
       absentCount: 0
     });
@@ -295,7 +300,7 @@ describe("summarizeLinkCode", () => {
     }
   });
 
-  it("counts ask.slice seeds as board items and deduplicates them against ask.held", () => {
+  it("counts ask.slice seeds as board items, deduplicates against ask.held, and formats explicit filter summaries", () => {
     const packed = packLink({
       ask: {
         held: ["system:gateway"],
@@ -314,8 +319,33 @@ describe("summarizeLinkCode", () => {
       includesLook: false,
       includesAuthors: false,
       authorsLabel: null,
+      sliceLabel: "Filtered to gateway, ON-PREM (connected)",
       absentNames: [],
       absentCount: 0
     });
+    expect(formatLinkSummary(summary!)).toBe("Names 2 board items \u00b7 Filtered to gateway, ON-PREM (connected)");
+
+    const regionOnly = packLink({
+      ask: { slice: { of: ["region:CLOUD"], show: "only" } },
+      start: { picture: "world" }
+    });
+    const withCounts = summarizeLinkCode(regionOnly, { sliceCounts: { shown: 2, total: 7 } });
+    expect(withCounts?.sliceLabel).toBe("Filtered to CLOUD (2 of 7)");
+    expect(formatLinkSummary(withCounts!)).toBe("Names 1 board item \u00b7 Filtered to CLOUD (2 of 7)");
+
+    const directional = packLink({
+      ask: { slice: { of: ["system:gateway"], show: "uses" } },
+      start: { picture: "world" }
+    });
+    const dirWithCounts = summarizeLinkCode(directional, { sliceCounts: { shown: 5, total: 7 } });
+    expect(dirWithCounts?.sliceLabel).toBe("Filtered to gateway \u00b7 uses (5 of 7)");
+    expect(formatLinkSummary(dirWithCounts!)).toBe("Names 1 board item \u00b7 Filtered to gateway \u00b7 uses (5 of 7)");
+
+    const upstream = summarizeLinkPayload({
+      v: 4,
+      ask: { slice: { of: ["system:oracle"], show: "usedBy" } },
+      start: { picture: "world" }
+    });
+    expect(upstream.sliceLabel).toBe("Filtered to oracle (used by)");
   });
 });

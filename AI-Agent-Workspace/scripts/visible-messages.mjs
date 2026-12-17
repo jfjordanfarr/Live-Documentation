@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Lists the user-facing conversation of a Claude Code root session from its log: what the owner typed and what the
-// root's turn showed as a message. Made on 2026-11-16, after a root had noted eight replies as told to the owner that
-// the harness never showed (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md, the notes after Turn 12).
+// Lists the user-facing conversation of a Claude Code or Antigravity root session from its JSONL log: what the owner
+// typed and what the root's turn showed as a message. Made on 2026-11-16, after a root had noted eight replies as told
+// to the owner that the harness never showed (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/2026-11-15.1.record.md,
+// the notes after Turn 12); extended on 2026-12-16 for Antigravity `transcript_full.jsonl` after an audit showed 5 of 13
+// late-2026 agent-maintained Antigravity records had slipped into third-person root-reply summaries.
 //
 // Usage:
 //   node AI-Agent-Workspace/scripts/visible-messages.mjs <session-log.jsonl> [sinceISO] [untilISO] [index|full]
@@ -9,15 +11,16 @@
 //   index  one line a message: time, speaker, length, first words. Use it after a reply to see that it was shown.
 //   full   every message whole, for copying root's replies into the day's record.
 //
-// The session's log is the harness's own file, outside the repository, named for the session's id under the
-// harness's folder for this project (for Claude Code in this container, ~/.claude/projects/<project>/<session>.jsonl).
+// The session's log is the harness's own file, outside the repository:
+//   - Claude Code: ~/.claude/projects/<project>/<session>.jsonl
+//   - Antigravity: ~/.gemini/antigravity/brain/<conversation-id>/.system_generated/logs/transcript_full.jsonl
 //
 // What it admits, and nothing else (the archive's rule: AI-Agent-Workspace/AgentSessionHistory/README.md, Source captures):
-//   - from the root session only, never a delegated thread (entries marked as a side chain are skipped);
-//   - an assistant entry's text blocks: what the turn showed;
-//   - a user entry's typed text, and a message the owner sent while the root worked, which the harness keeps as a
-//     queued command; harness notices among them are named as notices and not printed.
-// It never reads or prints reasoning, a tool's input or a tool's result.
+//   - from the root session only, never a delegated thread (Claude side chains are skipped);
+//   - Claude Code: assistant `text` blocks, user typed text (non-meta/compact), queued human commands;
+//   - Antigravity: `USER_INPUT` text (unwrapping `<USER_REQUEST>...</USER_REQUEST>`) and visible `PLANNER_RESPONSE.content`
+//     (`response`/`text` fallback); skips `SYSTEM_MESSAGE`, `GENERIC`, `CHECKPOINT`, and `ERROR_MESSAGE`.
+// It never reads or prints reasoning (`thinking`), tool inputs, or tool results.
 import fs from 'node:fs';
 import readline from 'node:readline';
 
@@ -28,6 +31,7 @@ if (!file || !fs.existsSync(file) || !['index', 'full'].includes(mode)) {
 }
 
 const notice = /^\s*<(task-notification|system-reminder|local-command|command-name|command-message|command-args|local-command-stdout|user-prompt-submit-hook|bash-input|bash-stdout|ide_|fork)/;
+const userRequestTag = /<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/;
 const messages = [];
 const lines = readline.createInterface({ input: fs.createReadStream(file), crlfDelay: Infinity });
 for await (const line of lines) {
@@ -35,8 +39,21 @@ for await (const line of lines) {
   let entry;
   try { entry = JSON.parse(line); } catch { continue; }
   if (entry.isSidechain) continue;
-  const at = entry.timestamp || '';
+  const at = entry.timestamp || entry.created_at || '';
   if (at < since || at > until) continue;
+  if (entry.type === 'USER_INPUT' && typeof entry.content === 'string') {
+    const match = entry.content.match(userRequestTag);
+    const text = (match ? match[1] : entry.content).trim();
+    if (text) messages.push({ at, who: 'owner', text });
+    continue;
+  }
+  if (entry.type === 'PLANNER_RESPONSE') {
+    const text = typeof entry.content === 'string' ? entry.content
+      : typeof entry.response === 'string' ? entry.response
+      : typeof entry.text === 'string' ? entry.text : '';
+    if (text.trim()) messages.push({ at, who: 'root', text });
+    continue;
+  }
   const content = entry.message && entry.message.content;
   if (entry.type === 'assistant' && Array.isArray(content)) {
     for (const block of content) if (block && block.type === 'text' && typeof block.text === 'string' && block.text.trim()) messages.push({ at, who: 'root', text: block.text });

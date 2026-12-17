@@ -517,7 +517,9 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .pin-tray button:hover { background: var(--selected-subtle); }
 .pin-tray button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
 .pin-tray button:disabled { cursor: default; opacity: .45; }
-.pin-tray .pin-tray-toggle { display: flex; gap: 7px; align-items: center; padding: 10px; border-color: var(--line-border); background: var(--ground-deep); }
+.pin-tray .pin-tray-toggle { display: flex; gap: 7px; align-items: center; padding: 10px; border-color: var(--line-border); background: var(--ground-deep); color: var(--text-normal); }
+.pin-tray .pin-tray-toggle:hover,
+.pin-tray .pin-tray-toggle:focus-visible { background: var(--ground-raised); color: var(--text-strong); border-color: var(--role-offers); }
 .pin-tray-panel { width: min(340px, calc(100cqw - 36px)); max-height: min(60vh, 560px); overflow: auto; border: 1px solid var(--line-border); border-radius: 8px; background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.4); }
 .pin-tray-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; position: sticky; top: 0; z-index: 1; background: var(--ground-deep); border-bottom: 1px solid var(--line-border); }
 .pin-tray-header button { min-width: 28px; min-height: 28px; padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; }
@@ -1847,3 +1849,123 @@ html[data-ground="light"] .directory-conduit {
 #map-viewport[data-comparing] ~ #map-hud .local-pin-pill { visibility: hidden; }
 #map-viewport[data-comparing] #map-container .symbol-anchor[data-comparison-port] { visibility: visible; opacity: 1; }
 [data-comparison-active] .symbol-label-wrapper { outline: 2px solid var(--state-selected); outline-offset: -2px; }
+
+/* Continuous World Map <-> Local Map portal crossing (420 ms, reduced-motion-safe): keeps the leaving view drawn
+   underneath while the arriving view reveals through an expanding clip-path (never transforming `#view-map`), with
+   a pointer-transparent SVG overlay gliding the door port and wire cleanly onto the measured destination socket. */
+.view-container.portal-source {
+    opacity: 1;
+    content-visibility: visible;
+    transition: none;
+    z-index: 102;
+}
+.view-container.portal-source:not(.active) {
+    pointer-events: none;
+}
+.view-container.portal-dest {
+    opacity: 1;
+    content-visibility: visible;
+    transition: none;
+    z-index: 103;
+}
+#view-map.portal-dest,
+#view-graph.portal-dest {
+    background: var(--ground-surface);
+}
+.view-container.portal-settled {
+    transition: none !important;
+}
+.portal-crossing {
+    position: fixed;
+    inset: 0;
+    z-index: 105;
+    pointer-events: none;
+    overflow: hidden;
+}
+.portal-crossing svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .portal-crossing { display: none; }
+}
+
+/* Ground-level "+ Add another folder" lot in the standalone browser scanner's World Map, staying clear of both
+   the pinned evidence card on the bottom-left and the unified Pin Tray on the bottom-right. */
+.empty-board-add-lot {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    z-index: 24;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1.5px dashed var(--line-interactive);
+    border-radius: 8px;
+    background: var(--ground-deep);
+    color: var(--text-normal);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(var(--ground-shade-rgb), 0.16);
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.empty-board-add-lot:hover,
+.empty-board-add-lot:focus-visible {
+    border-color: var(--role-offers);
+    background: var(--ground-raised);
+    color: var(--text-strong);
+}
+.empty-board-add-lot:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 2px;
+}
+.empty-board-add-lot svg,
+.empty-board-add-lot-mark {
+    width: 24px;
+    height: 18px;
+    flex: none;
+    color: currentColor;
+}
+.empty-board-add-lot svg polygon {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 10;
+    stroke-linejoin: round;
+    stroke-dasharray: 18 12;
+}
+#view-world:has(.world-evidence.pinned) .empty-board-add-lot {
+    top: 58px;
+    bottom: auto;
+}
+@media (max-width: 550px) {
+    .empty-board-add-lot {
+        left: 8px;
+        bottom: 8px;
+        min-height: 44px;
+    }
+    #view-world:has(.world-evidence.pinned) .empty-board-add-lot {
+        top: 54px;
+        left: 8px;
+        bottom: auto;
+    }
+    #main:has(#view-world.active) .pin-tray {
+        right: 8px;
+        bottom: 8px;
+    }
+    #main:has(#view-world.active .world-evidence.pinned) .pin-tray {
+        right: 8px;
+        bottom: calc(33% + 16px);
+    }
+}
+@media print {
+    .empty-board-add-lot,
+    .portal-crossing { display: none !important; }
+}

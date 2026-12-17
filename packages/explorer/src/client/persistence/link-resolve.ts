@@ -126,7 +126,7 @@ const ARROW = " -> ";
 const SCAN_TAG = /^[0-9a-f]{8}$/u;
 const PATH_START_KINDS: ReadonlySet<Address["kind"]> = new Set(["file", "row", "folder"]);
 // Reported under `held` until `"slice"` is added to `LinkField` in `client/types.ts`.
-const SLICE_ISSUE_FIELD: LinkField = "slice";
+const SLICE_ISSUE_FIELD: LinkField = "held";
 
 function isPathStartAddress(address: Address): address is Address & { kind: "file" | "row" | "folder" } {
   return PATH_START_KINDS.has(address.kind);

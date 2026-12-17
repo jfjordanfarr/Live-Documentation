@@ -67,8 +67,8 @@ test.describe("The estate on the World Map", () => {
     await page.evaluate((id) => window.__worldMap!.pin("door", id), key);
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
-    await expect(evidence).toContainText("a ghost");
-    await expect(evidence).toContainText("nothing on the board serves");
+    await expect(evidence).toContainText("unmatched reference");
+    await expect(evidence).toContainText("nothing on this board provides it");
     await expect(evidence).toContainText("Hub/App.config");
     await page.evaluate(() => window.__worldMap!.pin("piece", "hub"));
     await expect(evidence).toContainText("unmatched");
@@ -152,7 +152,7 @@ test.describe("The estate on the World Map", () => {
     await page.evaluate((id) => window.__worldMap!.hover("road", id), roadId);
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toBeVisible();
-    await expect(evidence).toContainText("1 reference in the docs");
+    await expect(evidence).toContainText("1 reference in this scan");
     await expect(evidence).not.toContainText("edge in the docs");
     // The door heading names dbo.usp_PostPayment once; the matching .via line is not duplicated beneath it.
     await expect(evidence.locator(".via")).toHaveCount(0);
@@ -393,7 +393,7 @@ test.describe("The estate on the World Map", () => {
     await expect(evidence).toContainText("POST api/payments");
     await expect(evidence).toContainText("symbol Post in Gateway/Controllers/PaymentsController.cs");
     const openLink = evidence.locator(`a[data-open-door="${postKey}"]`);
-    await expect(openLink).toHaveText("open Post in Local Map");
+    await expect(openLink).toHaveText("Open Post in Local Map");
 
     await openLink.click();
     await expect(page.locator("#view-map.active")).toHaveCount(1);

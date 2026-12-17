@@ -34,6 +34,7 @@ import { isDocumentArchetype, type LiveDocumentationConfig } from "@live-documen
 import { matchesPathPattern } from "@live-documentation/engine/live-docs/archetype";
 import { parseBoard } from "@live-documentation/engine/live-docs/board";
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
+import type { EstateGraph } from "@live-documentation/engine/live-docs/estateGraph";
 import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 import { readBoardWithin, readEstateGraph, readLiveDocScan, realPathWithin } from "@live-documentation/engine/live-docs/graphFiles";
 import { HISTORY_DIRECTORY, HISTORY_FILE } from "@live-documentation/engine/live-docs/history/format";
@@ -148,7 +149,10 @@ export async function gatherPublishedCopy(request: PublishedCopyRequest): Promis
     if (request.graph) {
         graph = request.graph;
         scanHash = request.scanHash;
-        account.scans = [{ folder: "", files: Object.keys(graph.files).length }];
+        const estateScans = (request.graph as Partial<EstateGraph>).scans;
+        account.scans = estateScans && estateScans.length > 0
+            ? estateScans.map(({ folder, files }) => ({ folder, files }))
+            : [{ folder: "", files: Object.keys(graph.files).length }];
     } else if (workspaceRoot === undefined) {
         throw new Error("A published copy needs a workspace or a scan.");
     } else if (board) {

@@ -689,7 +689,7 @@ describe("scan tag independence, link-strictness, documents, history, commits, a
       show: "both"
     });
     expect(resolved.notFound).toEqual([
-      { field: "slice", text: "system:missing", why: "not in this scan" }
+      { field: "held", text: "system:missing", why: "not in this scan" }
     ]);
 
     // When every slice seed is absent, state.slice stays null rather than fabricating an empty slice.
@@ -700,7 +700,7 @@ describe("scan tag independence, link-strictness, documents, history, commits, a
     }, ground);
     expect(allMissing.state.slice).toBeNull();
     expect(allMissing.notFound).toEqual([
-      { field: "slice", text: "region:GONE", why: "not in this scan" }
+      { field: "held", text: "region:GONE", why: "not in this scan" }
     ]);
   });
 });

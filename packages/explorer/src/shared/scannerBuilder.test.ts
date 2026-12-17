@@ -229,4 +229,67 @@ describe("buildScannerHtml", () => {
     expect(parsedMeta.source).toBe("saved");
     expect(parsedMeta.folders).toEqual(["Portal", "PaymentService"]);
   }, 60_000);
+
+  it("embeds multiple scans via embedScans and escapes bundled Markdown docs in #live-docs-bundled-docs", async () => {
+    const secondWritten = await writeScan({
+      head: { root: ".live-documentation", scanner: "live-documentation 0.0.0", leftOut: [] },
+      files: []
+    });
+    if (!secondWritten.ok) throw new Error(secondWritten.reason);
+
+    const multiResult = await buildScannerHtml({
+      outputFile: path.join(tempDir, "multi-readonly.html"),
+      readOnly: true,
+      embedScans: {
+        scans: [
+          { folderName: "Portal", bytes: syntheticBytes },
+          { folderName: "Gateway", bytes: secondWritten.value }
+        ],
+        meta: {
+          folderName: "Portal + Gateway",
+          folders: ["Portal", "Gateway"],
+          source: "saved"
+        }
+      },
+      embedBundledDocs: {
+        bundledMarkdown: {
+          "Portal/docs/guide.md": "# Guide\n\nSafe body <!-- </script><script>alert(1)</script> -->."
+        },
+        bundledMarkdownTree: {
+          name: "",
+          path: "",
+          type: "folder",
+          children: [{ name: "guide.md", path: "Portal/docs/guide.md", type: "file" }]
+        },
+        relatedDocLinks: [{ sourceId: "Portal/src/index.ts", targetPath: "Portal/docs/guide.md", direction: "cites" }]
+      }
+    });
+    const html = await fs.readFile(multiResult.outputFile, "utf8");
+
+    expect(html).toContain("<title>Portal + Gateway \u2014 Live Documentation</title>");
+    const scan1 = /<script id="live-docs-stored-scan" type="application\/octet-stream">([\s\S]*?)<\/script>/u.exec(html);
+    const scan2 = /<script id="live-docs-stored-scan-2" type="application\/octet-stream">([\s\S]*?)<\/script>/u.exec(html);
+    expect(scan1?.[1]).toBe(Buffer.from(syntheticBytes).toString("base64"));
+    expect(scan2?.[1]).toBe(Buffer.from(secondWritten.value).toString("base64"));
+
+    const docsMatch = /<script id="live-docs-bundled-docs" type="application\/json">([\s\S]*?)<\/script>/u.exec(html);
+    expect(docsMatch).not.toBeNull();
+    expect(docsMatch![1]).not.toContain("<");
+    expect(JSON.parse(docsMatch![1])).toEqual({
+      bundledMarkdown: {
+        "Portal/docs/guide.md": "# Guide\n\nSafe body <!-- </script><script>alert(1)</script> -->."
+      },
+      bundledMarkdownTree: {
+        name: "",
+        path: "",
+        type: "folder",
+        children: [{ name: "guide.md", path: "Portal/docs/guide.md", type: "file" }]
+      },
+      relatedDocLinks: [{ sourceId: "Portal/src/index.ts", targetPath: "Portal/docs/guide.md", direction: "cites" }]
+    });
+
+    const executable = extractExecutableScript(html);
+    expect(hasHtmlScriptEscapeHazard(executable)).toBe(false);
+    expect(createHash("sha256").update(executable, "utf8").digest("base64")).toBe(multiResult.scriptHash);
+  }, 60_000);
 });

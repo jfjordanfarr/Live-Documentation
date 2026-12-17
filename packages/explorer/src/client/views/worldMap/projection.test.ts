@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, WORLD_LOD_PHONE_REF_WIDTH, WORLD_MIN_ZOOM, bezierAt, cameraUpdateNeedsSettle, cuboidFaces, depthOf, doorPortSvgTransform, facing, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, projectWallAperture, screenPointOf3D, shade, squaredAzimuth, toScreen, unproject, worldDoorPortRadiusPx, worldEffectivePiecePx, worldZoomLodBand, zoomAt, type WorldZoomLodBand } from "./projection";
+import { MIN_ELEVATION, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, WORLD_LOD_PHONE_REF_WIDTH, WORLD_MIN_ZOOM, bezierAt, cameraUpdateNeedsSettle, cuboidFaces, depthOf, doorPortSvgTransform, facing, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, projectWallAperture, screenPointOf3D, shade, squaredAzimuth, toScreen, turnScreenAroundPivot, unproject, unprojectAtHeight, worldDoorPortRadiusPx, worldEffectivePiecePx, worldZoomLodBand, zoomAt, type OrbitPivot3D, type WorldZoomLodBand } from "./projection";
 
 const pivot = { x: 700, y: 450 };
 
@@ -350,5 +350,39 @@ describe("continuous semantic zoom LOD and pan-frame settle gating", () => {
     expect(worldEffectivePiecePx(-5, 390)).toBe(0);
     expect(worldEffectivePiecePx(Number.NaN, 390)).toBe(0);
     expect(worldEffectivePiecePx(24, 0)).toBe(24);
+  });
+});
+
+describe("3D-point orbit pivot and height-plane unprojection", () => {
+  it("inverts project(x, y, z) accurately at any height z across azimuths and elevations", () => {
+    for (const theta of [0, 0.6, Math.PI / 2, -1.9]) {
+      for (const phi of [REST_ELEVATION, 0.85, TOP_DOWN]) {
+        const camera = { theta, phi };
+        for (const z of [0, 55, 88, 130]) {
+          const [px, py] = project(camera, pivot, 420, 610, z);
+          const [x, y, rz] = unprojectAtHeight(camera, pivot, px, py, z);
+          expect(x).toBeCloseTo(420, 6);
+          expect(y).toBeCloseTo(610, 6);
+          expect(rz).toBe(z);
+        }
+      }
+    }
+  });
+
+  it("keeps a 3D anchored building point dead-still (0 px drift) across elevation tilt and azimuth rotation", () => {
+    const startCamera = { theta: 0.25, phi: REST_ELEVATION };
+    const startScreen = { x: 480, y: 310, k: 0.92 };
+    const buildingCenter: [number, number, number] = [540, 380, 88];
+    const startScreenPoint = toScreen(startScreen, project(startCamera, pivot, ...buildingCenter));
+    const anchor: OrbitPivot3D = { s: startScreenPoint, w: buildingCenter };
+
+    for (const theta of [-1.8, -0.5, 0, 0.8, 2.4]) {
+      for (const phi of [MIN_ELEVATION, REST_ELEVATION, 0.9, 1.25, TOP_DOWN]) {
+        const nextCamera = { theta, phi };
+        const nextScreen = turnScreenAroundPivot(nextCamera, pivot, startScreen, anchor);
+        const after = toScreen(nextScreen, project(nextCamera, pivot, ...buildingCenter));
+        expect(Math.hypot(after[0] - startScreenPoint[0], after[1] - startScreenPoint[1])).toBeLessThan(1e-9);
+      }
+    }
   });
 });

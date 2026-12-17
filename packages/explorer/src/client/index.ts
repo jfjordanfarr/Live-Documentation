@@ -52,6 +52,7 @@ import { blobByteRangeSource, httpRangeByteRangeSource } from "./history/sources
 import { createGamepadController } from "./input/gamepad";
 import { applyLayoutSettings, layoutSettingsOf } from "./layout-presets";
 import { renderMarkdown } from "./markdown";
+import { activePalette, mix } from "./palette";
 import { createArrivalBar, type ArrivalNoticeState } from "./panels/arrival-bar";
 import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
 import type { CrumbSubject } from "./panels/frame-crumbs";
@@ -161,7 +162,8 @@ import { birthSteps } from "./views/scanGrowth";
 import { createScanGrowthPlay } from "./views/scanGrowthPlay";
 import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
 import { createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldMapUrlState, type WorldSlice } from "./views/worldMap";
-import { readStoredWorldTheme, syncWorldSky } from "./views/worldMap/controller";
+import { readStoredWorldTheme, syncWorldSky, type DoorPortalFrame } from "./views/worldMap/controller";
+import { mountAddFolderLot } from "./views/worldMap/empty-board";
 import { buildWorldModel, focusHeld, ghostDoorId, heldFocus, offersDoorId, onThisBoard, usesDoorId, type WorldFocus, type WorldModel } from "./views/worldMap/model";
 import { resolveWindowExit, type WindowExitSelection } from "./views/worldMap/way-down";
 
@@ -701,6 +703,12 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const scannedInPage = !hosted;
   const rootName = rootDisplayName(bundle, { folderName: mountOptions.folderName });
   document.documentElement.dataset.rootName = rootName;
+  const boardHeading = bundle.board?.text
+    ? /^#\s+(.+?)\s*$/mu.exec(bundle.board.text)?.[1]?.replace(/\s+/gu, " ").trim()
+    : undefined;
+  const worldBoardTitle = (boardHeading && boardHeading !== "World Map" ? boardHeading : undefined)
+    ?? (rootName && rootName !== "." ? rootName : undefined);
+  let pinTrayReady = false;
   const savedNav = hosted?.saved;
   const hasInitialUrlState = initialRead.kind === "ok";
   const initialFromPacked = initialRead.kind === "ok" && initialRead.fromPacked;
@@ -1010,6 +1018,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   };
 
   const openKnowledgeCenter = (stopReason?: StopReasonCode | null): void => {
+    cancelPortalCrossing?.();
     if (stopReason !== undefined) activeStopReason = stopReason;
     if (state.view !== "sources") viewBehindSources = state.view;
     knowledgeCenterOpen = true;
@@ -1403,6 +1412,34 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.held = { things: [...boardThings, ...nextLocal] };
   };
 
+  // Maps grouped unmatched wall capsules (`ghost-group:<piece>:<wall>`) cleanly into the unified Pin Tray
+  // while keeping shareable Format 4 links strictly canonical.
+  const ghostGroupFocusByHeldKey = new Map<string, WorldFocus>();
+  const isGhostGroupHeld = (thing: Held): boolean =>
+    !isReference(thing) && thing.kind === "door" && ghostGroupFocusByHeldKey.has(formatHeld(thing));
+  const boardFocusToHeld = (focus: WorldFocus): Held | undefined => {
+    const canonical = focusHeld(focus);
+    if (canonical) return canonical;
+    if (focus.kind !== "door" || !focus.id.startsWith("ghost-group:")) return undefined;
+    const rest = focus.id.slice("ghost-group:".length);
+    const colon = rest.indexOf(":");
+    const piece = colon > 0 ? rest.slice(0, colon) : rest;
+    const wall = colon > 0 ? rest.slice(colon + 1) : "";
+    if (!piece) return undefined;
+    const baseHeld: Held = { kind: "door", name: `${piece}?group.unmatched references` };
+    const baseKey = formatHeld(baseHeld);
+    const existing = ghostGroupFocusByHeldKey.get(baseKey);
+    if (!existing || existing.id === focus.id) {
+      ghostGroupFocusByHeldKey.set(baseKey, focus);
+      return baseHeld;
+    }
+    const wallHeld: Held = { kind: "door", name: `${piece}?group.unmatched references (${wall})` };
+    ghostGroupFocusByHeldKey.set(formatHeld(wallHeld), focus);
+    return wallHeld;
+  };
+  const boardHeldToFocus = (thing: Held): WorldFocus | undefined =>
+    heldFocus(thing) ?? ghostGroupFocusByHeldKey.get(formatHeld(thing));
+
   /** Projects the board entries of a held list plus Built on, Show Connections, and derived slice into WorldMapController's URL state. */
   const worldUrlStateOf = (
     heldList: HeldList,
@@ -1414,7 +1451,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const focuses: WorldFocus[] = [];
     for (const thing of heldList.things) {
       if (!isBoardHeld(thing)) continue;
-      const focus = heldFocus(thing);
+      const focus = boardHeldToFocus(thing);
       if (focus) focuses.push(focus);
     }
     const pinned = focuses.length > 0 ? focuses[focuses.length - 1] : null;
@@ -1498,8 +1535,435 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     return heldFiles(files.filter(file => nodesById.has(file)), file => [...wired.dependents(file), ...wired.dependencies(file)], least);
   };
 
+  // ---------------------------------------------------------------------------
+  // Continuous World Map <-> Local Map portal crossing (420 ms, reduced-motion-safe)
+  // ---------------------------------------------------------------------------
+  type PortalPoint = readonly [number, number];
+  type PortalQuad = readonly [PortalPoint, PortalPoint, PortalPoint, PortalPoint];
+  interface PortalContact {
+    x: number;
+    y: number;
+    radius: number;
+  }
+  interface LastPortalContext {
+    kind: "door" | "building";
+    doorKey?: string;
+    pieceName: string;
+    nodeId?: string;
+    symbol?: string;
+    role?: "offers" | "uses";
+  }
+
+  const PORTAL_SVG_NS = "http://www.w3.org/2000/svg";
+  const PORTAL_DOOR_DURATION_MS = 420;
+  const PORTAL_BUILDING_DURATION_MS = 380;
+  const PORTAL_HOLD_MS = 90;
+  const PORTAL_TRAVEL_END_MS = 300;
+  let cancelPortalCrossing: (() => void) | null = null;
+  let lastPortalContext: LastPortalContext | null = null;
+
+  const portalReducedMotion = (): boolean =>
+    typeof window === "undefined"
+    || typeof requestAnimationFrame !== "function"
+    || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+
+  const easeInOutCubic = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
+  const easeOutCubic = (t: number): number => 1 - ((1 - t) ** 3);
+  const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+  const orderQuadCorners = (pts: readonly PortalPoint[]): PortalQuad | null => {
+    if (pts.length < 4) return null;
+    const four = pts.slice(0, 4);
+    const cx = (four[0][0] + four[1][0] + four[2][0] + four[3][0]) / 4;
+    const cy = (four[0][1] + four[1][1] + four[2][1] + four[3][1]) / 4;
+    const sorted = [...four].sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+    let startIdx = 0;
+    let bestScore = Infinity;
+    for (let i = 0; i < sorted.length; i++) {
+      const score = sorted[i][0] + sorted[i][1];
+      if (score < bestScore) {
+        bestScore = score;
+        startIdx = i;
+      }
+    }
+    return [
+      sorted[startIdx],
+      sorted[(startIdx + 1) % 4],
+      sorted[(startIdx + 2) % 4],
+      sorted[(startIdx + 3) % 4]
+    ];
+  };
+
+  const quadClipPath = (quad: PortalQuad, rect: DOMRect): string =>
+    `polygon(${quad.map(([x, y]) => `${(x - rect.left).toFixed(1)}px ${(y - rect.top).toFixed(1)}px`).join(", ")})`;
+
+  const lerpQuad = (from: PortalQuad, to: PortalQuad, t: number): PortalQuad => [
+    [from[0][0] + (to[0][0] - from[0][0]) * t, from[0][1] + (to[0][1] - from[0][1]) * t],
+    [from[1][0] + (to[1][0] - from[1][0]) * t, from[1][1] + (to[1][1] - from[1][1]) * t],
+    [from[2][0] + (to[2][0] - from[2][0]) * t, from[2][1] + (to[2][1] - from[2][1]) * t],
+    [from[3][0] + (to[3][0] - from[3][0]) * t, from[3][1] + (to[3][1] - from[3][1]) * t]
+  ];
+
+  const rectQuad = (rect: DOMRect): PortalQuad => [
+    [rect.left, rect.top],
+    [rect.right, rect.top],
+    [rect.right, rect.bottom],
+    [rect.left, rect.bottom]
+  ];
+
+  const squareQuad = (cx: number, cy: number, r: number): PortalQuad => [
+    [cx - r, cy - r],
+    [cx + r, cy - r],
+    [cx + r, cy + r],
+    [cx - r, cy + r]
+  ];
+
+  const pointInsideQuad = (quad: PortalQuad, pt: PortalPoint): boolean => {
+    let inside = false;
+    for (let i = 0, j = quad.length - 1; i < quad.length; j = i++) {
+      const [xi, yi] = quad[i];
+      const [xj, yj] = quad[j];
+      const hit = ((yi > pt[1]) !== (yj > pt[1]))
+        && (pt[0] < ((xj - xi) * (pt[1] - yi)) / ((yj - yi) || 1e-6) + xi);
+      if (hit) inside = !inside;
+    }
+    return inside;
+  };
+
+  /** Measures the live 2D Local Map socket (or file hub for file-only evidence) in viewport CSS pixels. */
+  const measureLocalPortalContact = (
+    nodeId: string | undefined,
+    symbol: string | undefined,
+    role: "offers" | "uses",
+    surfaceEl: HTMLElement
+  ): PortalContact | null => {
+    const surfaceRect = surfaceEl.getBoundingClientRect();
+    if (surfaceRect.width <= 0 || surfaceRect.height <= 0) return null;
+    if (surfaceEl.id === "view-map" && nodeId) {
+      const card = surfaceEl.querySelector<HTMLElement>(`.node-card[data-id="${CSS.escape(nodeId)}"]`);
+      if (card) {
+        const side = role === "offers" ? "outbound" : "inbound";
+        const row = symbol ? card.querySelector<HTMLElement>(`.symbol-row[data-symbol="${CSS.escape(symbol)}"]`) : null;
+        const targetEl = row?.querySelector<HTMLElement>(`.symbol-anchor.dot.${side}`)
+          ?? row
+          ?? card.querySelector<HTMLElement>(`.symbol-anchor.hub.${side}`)
+          ?? card;
+        const r = targetEl.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          const isSocket = targetEl.classList.contains("symbol-anchor");
+          const radius = isSocket ? Math.max(4, Math.min(7, Math.min(r.width, r.height) / 2)) : 5;
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2, radius };
+        }
+      }
+    }
+    return {
+      x: surfaceRect.left + surfaceRect.width / 2,
+      y: surfaceRect.top + surfaceRect.height / 2,
+      radius: 5
+    };
+  };
+
+  /** Resolves whether a captured door portal has a single unambiguous or explicitly selected call road. */
+  const allowPortalFarAnchor = (portal: DoorPortalFrame, doorKey: string): boolean => {
+    if (!portal.farAnchor || !portal.roadId) return false;
+    const boardState = worldMapView.api?.state();
+    if (boardState?.pinned?.kind === "road" && boardState.pinned.id === portal.roadId) return true;
+    const allRoads = worldMapView.api?.roads() ?? [];
+    if (portal.role === "offers") {
+      const prefix = `offers:${portal.piece}:`;
+      const doorName = doorKey.startsWith(prefix) ? doorKey.slice(prefix.length) : "";
+      if (!doorName) return false;
+      const suffix = `>${portal.piece}:${doorName}`;
+      const marker = `${suffix}:`;
+      return allRoads.filter(id => id.includes(marker) || id.endsWith(suffix)).length === 1;
+    }
+    const usesPrefix = `uses:${portal.piece}:`;
+    const targetPiece = doorKey.startsWith(usesPrefix) ? doorKey.slice(usesPrefix.length) : "";
+    if (!targetPiece) return false;
+    return allRoads.filter(id => id.startsWith(`${portal.piece}>${targetPiece}:`)).length === 1;
+  };
+
+  /** Runs the reduced-motion-safe 420 ms door crossing or 380 ms building crossing between World Map and Local Map. */
+  const runPortalCrossing = (config: {
+    direction: "in" | "out";
+    mode: "door" | "building";
+    localEl: HTMLElement;
+    worldEl: HTMLElement;
+    portal?: DoorPortalFrame | null;
+    useFarAnchor?: boolean;
+    roofCorners?: readonly PortalPoint[] | null;
+    measureContact?: () => PortalContact | null;
+    capturedContact?: PortalContact | null;
+  }): void => {
+    cancelPortalCrossing?.();
+    if (portalReducedMotion()) return;
+
+    const { direction, mode, localEl, worldEl, portal, useFarAnchor = false, roofCorners, measureContact, capturedContact } = config;
+    const localRect = localEl.getBoundingClientRect();
+    const worldRect = worldEl.getBoundingClientRect();
+    if (localRect.width <= 0 || localRect.height <= 0 || worldRect.width <= 0 || worldRect.height <= 0) return;
+
+    const startQuad = mode === "door"
+      ? orderQuadCorners(portal?.corners ?? [])
+      : orderQuadCorners(roofCorners ?? []);
+    if (!startQuad) return;
+
+    const fullQuad = rectQuad(localRect);
+    const pal = activePalette();
+    const worldForm = readStoredWorldTheme() === "dark" ? pal.world.dark : pal.world.light;
+    const role: "offers" | "uses" = portal?.role ?? "offers";
+    const worldStroke = role === "offers" ? worldForm.offers : worldForm.uses;
+    const localStroke = role === "offers" ? pal.role.offers : pal.role.uses;
+    const worldFill = worldForm.board;
+    const localFill = pal.ground.card;
+    const duration = mode === "door" ? PORTAL_DOOR_DURATION_MS : PORTAL_BUILDING_DURATION_MS;
+
+    let contact: PortalContact | null = capturedContact ?? measureContact?.() ?? {
+      x: localRect.left + localRect.width / 2,
+      y: localRect.top + localRect.height / 2,
+      radius: portal?.portRadiusPx ?? 5
+    };
+    const glyphQuad = mode === "door"
+      ? (orderQuadCorners(portal?.glyphCorners ?? []) ?? squareQuad(portal!.center[0], portal!.center[1], portal!.portRadiusPx))
+      : null;
+
+    // Dim unrelated World Map roads to 25% during the 0-90 ms hold (and restore deterministically on cleanup).
+    const dimmedRoads: Array<{ el: SVGElement; prev: string }> = [];
+    if (mode === "door") {
+      const keepId = portal?.roadId;
+      for (const roadEl of worldEl.querySelectorAll<SVGElement>(".w-road-group")) {
+        if (keepId && roadEl.dataset.road === keepId) continue;
+        dimmedRoads.push({ el: roadEl, prev: roadEl.style.opacity });
+      }
+    }
+
+    // Build pointer-transparent SVG overlay above the clipped map and strictly below top chrome / pin tray.
+    const overlay = document.createElement("div");
+    overlay.id = "portal-crossing";
+    overlay.className = "portal-crossing";
+    overlay.setAttribute("aria-hidden", "true");
+    const svg = document.createElementNS(PORTAL_SVG_NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${window.innerWidth} ${window.innerHeight}`);
+    overlay.append(svg);
+
+    const farAnchor = mode === "door" && useFarAnchor && portal?.farAnchor ? portal.farAnchor : null;
+    let roadPath: SVGPathElement | null = null;
+    if (farAnchor && portal) {
+      roadPath = document.createElementNS(PORTAL_SVG_NS, "path");
+      roadPath.setAttribute("fill", "none");
+      roadPath.setAttribute("stroke", worldStroke);
+      roadPath.setAttribute("stroke-width", "2.6");
+      roadPath.setAttribute("stroke-linecap", "round");
+      svg.append(roadPath);
+    }
+
+    const framePoly = document.createElementNS(PORTAL_SVG_NS, "polygon");
+    framePoly.setAttribute("fill", "none");
+    framePoly.setAttribute("stroke", mode === "door" ? worldStroke : worldForm.line);
+    framePoly.setAttribute("stroke-width", mode === "door" ? "1.6" : "1.8");
+    framePoly.setAttribute("stroke-linejoin", "round");
+    svg.append(framePoly);
+
+    let portShapeEl: SVGPolygonElement | SVGCircleElement | null = null;
+    if (mode === "door" && portal) {
+      if (portal.shape === "square") {
+        portShapeEl = document.createElementNS(PORTAL_SVG_NS, "polygon");
+        portShapeEl.setAttribute("stroke-linejoin", "round");
+      } else {
+        portShapeEl = document.createElementNS(PORTAL_SVG_NS, "circle");
+      }
+      portShapeEl.setAttribute("fill", direction === "in" ? worldFill : localFill);
+      portShapeEl.setAttribute("stroke", direction === "in" ? worldStroke : localStroke);
+      portShapeEl.setAttribute("stroke-width", "2");
+      svg.append(portShapeEl);
+    }
+
+    document.body.append(overlay);
+    worldEl.classList.add("portal-source");
+    localEl.classList.add("portal-dest");
+    const prevLocalPointer = localEl.style.pointerEvents;
+    if (direction === "out") {
+      // Never let the contracting Local Map intercept clicks on the newly active World Map underneath.
+      localEl.style.pointerEvents = "none";
+    }
+
+    let rafId = 0;
+    let finished = false;
+    const cancelOnWorldInput = (): void => cleanup();
+    if (direction === "out") {
+      worldEl.addEventListener("pointerdown", cancelOnWorldInput, { capture: true, once: true });
+    }
+    const cleanup = (): void => {
+      if (finished) return;
+      finished = true;
+      cancelAnimationFrame(rafId);
+      if (direction === "out") {
+        worldEl.removeEventListener("pointerdown", cancelOnWorldInput, true);
+      }
+      // Suppress `.view-container`'s 400 ms opacity fade while retiring the leaving layer so Back/Entry never double-flash.
+      const leavingEl = direction === "in" ? worldEl : localEl;
+      leavingEl.classList.add("portal-settled");
+      overlay.remove();
+      worldEl.classList.remove("portal-source");
+      localEl.classList.remove("portal-dest");
+      localEl.style.clipPath = "";
+      localEl.style.pointerEvents = prevLocalPointer;
+      for (const entry of dimmedRoads) entry.el.style.opacity = entry.prev;
+      void leavingEl.offsetHeight;
+      settleViews();
+      requestAnimationFrame(() => leavingEl.classList.remove("portal-settled"));
+      if (cancelPortalCrossing === cleanup) cancelPortalCrossing = null;
+    };
+    cancelPortalCrossing = cleanup;
+
+    const sillDx = portal && farAnchor ? portal.center[0] - farAnchor[0] : 0;
+    const sillDy = portal && farAnchor ? portal.center[1] - farAnchor[1] : 0;
+    const sillLen = Math.hypot(sillDx, sillDy) || 1;
+    const tanX = (sillDx / sillLen) * Math.min(48, sillLen * 0.35);
+    const tanY = (sillDy / sillLen) * Math.min(48, sillLen * 0.35);
+
+    const renderFrame = (elapsed: number): void => {
+      if (finished) return;
+      const progress = clamp01(elapsed / duration);
+      // Track the live settling destination socket every frame during entry so the port glides smoothly onto
+      // the settled card row without ever overshooting or snapping mid-flight.
+      if (direction === "in" && mode === "door" && measureContact) {
+        contact = measureContact() ?? contact;
+      }
+
+      if (mode === "building") {
+        const travel = easeInOutCubic(direction === "in" ? progress : 1 - progress);
+        const quad = lerpQuad(startQuad, fullQuad, travel);
+        localEl.style.clipPath = progress >= 1 && direction === "in" ? "" : quadClipPath(quad, localRect);
+        framePoly.setAttribute("points", quad.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "));
+        framePoly.setAttribute("opacity", (1 - travel * 0.85).toFixed(3));
+        return;
+      }
+
+      const activePortal = portal!;
+      const activeContact = contact!;
+      if (direction === "in") {
+        // 0-90 ms hold: dim unrelated World Map roads to 25% while keeping port anchored on the wall.
+        const holdT = easeOutCubic(clamp01(elapsed / PORTAL_HOLD_MS));
+        const roadOpacity = (1 - 0.75 * holdT).toFixed(3);
+        for (const entry of dimmedRoads) entry.el.style.opacity = roadOpacity;
+
+        // 90-300 ms travel: expand clip-path from door aperture to viewport and glide port smoothly onto the live socket.
+        const travelT = elapsed <= PORTAL_HOLD_MS
+          ? 0
+          : easeInOutCubic(clamp01((elapsed - PORTAL_HOLD_MS) / (PORTAL_TRAVEL_END_MS - PORTAL_HOLD_MS)));
+        // 300-420 ms settle: interpolate role colour onto local role and exchange strokes cleanly over 350-420 ms.
+        const settleT = elapsed <= PORTAL_TRAVEL_END_MS
+          ? 0
+          : easeOutCubic(clamp01((elapsed - PORTAL_TRAVEL_END_MS) / (PORTAL_DOOR_DURATION_MS - PORTAL_TRAVEL_END_MS)));
+        const fadeOutT = elapsed <= 350
+          ? 0
+          : easeOutCubic(clamp01((elapsed - 350) / (PORTAL_DOOR_DURATION_MS - 350)));
+
+        const quad = lerpQuad(startQuad, fullQuad, travelT);
+        localEl.style.clipPath = travelT >= 0.999 ? "" : quadClipPath(quad, localRect);
+        framePoly.setAttribute("points", quad.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "));
+        framePoly.setAttribute("opacity", ((1 - travelT) * 0.75).toFixed(3));
+
+        const moveT = elapsed <= PORTAL_HOLD_MS
+          ? 0
+          : easeOutCubic(clamp01((elapsed - PORTAL_HOLD_MS) / (340 - PORTAL_HOLD_MS)));
+        const cx = activePortal.center[0] + (activeContact.x - activePortal.center[0]) * moveT;
+        const cy = activePortal.center[1] + (activeContact.y - activePortal.center[1]) * moveT;
+        const radius = activePortal.portRadiusPx + (activeContact.radius - activePortal.portRadiusPx) * moveT;
+        const strokeColor = mix(worldStroke, localStroke, settleT);
+        const fillColor = mix(worldFill, localFill, settleT);
+        const glyphOpacity = (1 - fadeOutT).toFixed(3);
+
+        if (portShapeEl) {
+          portShapeEl.setAttribute("stroke", strokeColor);
+          portShapeEl.setAttribute("fill", fillColor);
+          portShapeEl.setAttribute("opacity", glyphOpacity);
+          if (activePortal.shape === "square" && glyphQuad) {
+            const targetSq = squareQuad(activeContact.x, activeContact.y, radius);
+            const curSq = lerpQuad(glyphQuad, targetSq, moveT);
+            portShapeEl.setAttribute("points", curSq.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "));
+          } else {
+            portShapeEl.setAttribute("cx", cx.toFixed(1));
+            portShapeEl.setAttribute("cy", cy.toFixed(1));
+            portShapeEl.setAttribute("r", radius.toFixed(1));
+          }
+        }
+        if (roadPath && farAnchor) {
+          const clipped = travelT > 0.05 && pointInsideQuad(quad, farAnchor);
+          const roadAlpha = clipped ? 0 : Math.max(0, 1 - travelT * 1.15);
+          roadPath.setAttribute("opacity", roadAlpha.toFixed(3));
+          roadPath.setAttribute("stroke", strokeColor);
+          const c1x = farAnchor[0] + tanX;
+          const c1y = farAnchor[1] + tanY;
+          const c2x = cx - tanX;
+          const c2y = cy - tanY;
+          roadPath.setAttribute("d", `M ${farAnchor[0].toFixed(1)} ${farAnchor[1].toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)}`);
+        }
+      } else {
+        // Reverse exit contraction (Local -> World): contract Local Map cleanly back into the resolved wall door.
+        const travelT = easeInOutCubic(progress);
+        const quad = lerpQuad(fullQuad, startQuad, travelT);
+        localEl.style.clipPath = quadClipPath(quad, localRect);
+        framePoly.setAttribute("points", quad.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "));
+        framePoly.setAttribute("opacity", (travelT * 0.75 * (1 - clamp01((progress - 0.78) / 0.22))).toFixed(3));
+
+        const cx = activeContact.x + (activePortal.center[0] - activeContact.x) * travelT;
+        const cy = activeContact.y + (activePortal.center[1] - activeContact.y) * travelT;
+        const radius = activeContact.radius + (activePortal.portRadiusPx - activeContact.radius) * travelT;
+        const strokeColor = mix(localStroke, worldStroke, travelT);
+        const fillColor = mix(localFill, worldFill, travelT);
+        const glyphOpacity = (1 - clamp01((progress - 0.82) / 0.18)).toFixed(3);
+        if (portShapeEl) {
+          portShapeEl.setAttribute("stroke", strokeColor);
+          portShapeEl.setAttribute("fill", fillColor);
+          portShapeEl.setAttribute("opacity", glyphOpacity);
+          if (activePortal.shape === "square" && glyphQuad) {
+            const fromSq = squareQuad(activeContact.x, activeContact.y, activeContact.radius);
+            const curSq = lerpQuad(fromSq, glyphQuad, travelT);
+            portShapeEl.setAttribute("points", curSq.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "));
+          } else {
+            portShapeEl.setAttribute("cx", cx.toFixed(1));
+            portShapeEl.setAttribute("cy", cy.toFixed(1));
+            portShapeEl.setAttribute("r", radius.toFixed(1));
+          }
+        }
+        if (roadPath && farAnchor) {
+          const uncovered = !pointInsideQuad(quad, farAnchor);
+          const fadeOut = 1 - clamp01((progress - 0.84) / 0.16);
+          const roadAlpha = uncovered ? Math.min(1, travelT * 1.35) * fadeOut : 0;
+          roadPath.setAttribute("opacity", roadAlpha.toFixed(3));
+          roadPath.setAttribute("stroke", strokeColor);
+          const c1x = farAnchor[0] + tanX;
+          const c1y = farAnchor[1] + tanY;
+          const c2x = cx - tanX;
+          const c2y = cy - tanY;
+          roadPath.setAttribute("d", `M ${farAnchor[0].toFixed(1)} ${farAnchor[1].toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)}`);
+        }
+      }
+    };
+
+    const startTime = performance.now();
+    renderFrame(0);
+    const tick = (now: number): void => {
+      if (finished) return;
+      const elapsed = now - startTime;
+      if (elapsed >= duration) {
+        cleanup();
+        return;
+      }
+      renderFrame(elapsed);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  };
+  cleanups.push(() => cancelPortalCrossing?.());
+
   // Opening a thing is a new Local Map scope routed scale-consistently by World Map mode and Tuning's Way Down.
   const openThingInLocalMap = (thing: OpenedThing): void => {
+    const fromWorld = state.view === "world";
+    const roofCorners = fromWorld ? worldMapView.api?.lidCorners(thing.name) ?? null : null;
+    lastPortalContext = { kind: "building", pieceName: thing.name };
     const held = heldOf(thing.wireFiles ?? [], 0);
     // When WebGL is unavailable and a lone-folder building maps to the root (`""`), open the root directory in
     // 2D Structure so the reader arrives directly on the 2D folder grid with zero dead end.
@@ -1512,6 +1976,24 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       thing.wireFiles && thing.folder ? { directory: thing.folder } : null,
       leftWords(held.files.length, held.total, `${thing.name}'s wires`)
     );
+    if (fromWorld && roofCorners && roofCorners.length >= 4 && state.view === "map") {
+      runPortalCrossing({
+        direction: "in",
+        mode: "building",
+        localEl: requireElement(state.perspective === "3d" ? "view-graph" : "view-map"),
+        worldEl: requireElement("view-world"),
+        roofCorners
+      });
+    }
+  };
+
+  const resolveOpenedDoorKey = (door: OpenedDoor): string => {
+    if (door.role === "offers") return offersDoorId(door.piece, door.name);
+    const direct = usesDoorId(door.piece, door.name);
+    const known = worldMapView.api?.doors() ?? [];
+    if (known.includes(direct)) return direct;
+    const stripped = usesDoorId(door.piece, door.name.replace(/^to\s+/iu, ""));
+    return known.includes(stripped) ? stripped : direct;
   };
 
   /**
@@ -1521,6 +2003,18 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const openDoorInLocalMap = (door: OpenedDoor): void => {
     const node = nodesById.get(door.file);
     if (!node) return;
+    const fromWorld = state.view === "world";
+    const doorKey = resolveOpenedDoorKey(door);
+    const portal = fromWorld ? worldMapView.api?.getDoorPortalFrame({ kind: "door", id: doorKey }) ?? null : null;
+    const useFarAnchor = portal ? allowPortalFarAnchor(portal, doorKey) : false;
+    lastPortalContext = {
+      kind: "door",
+      doorKey,
+      pieceName: door.piece,
+      nodeId: node.id,
+      symbol: door.symbol,
+      role: portal?.role ?? door.role
+    };
     leavePath();
     state.discovery = null;
     state.openConnected = new Set();
@@ -1535,6 +2029,18 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     changePerspective("2d", node);
     localView.focusNode(node.id, door.symbol);
     persistExploration();
+    if (fromWorld && portal && state.view === "map") {
+      const localEl = requireElement("view-map");
+      runPortalCrossing({
+        direction: "in",
+        mode: "door",
+        localEl,
+        worldEl: requireElement("view-world"),
+        portal,
+        useFarAnchor,
+        measureContact: () => measureLocalPortalContact(node.id, door.symbol, portal.role, localEl)
+      });
+    }
   };
 
   /** A wire opens as the files at its two ends, both pinned: the file that calls and the file that serves. */
@@ -1595,7 +2101,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       const boardThings: Held[] = [];
       const seenBoard = new Set<string>();
       for (const focus of boardFocuses) {
-        const held = focusHeld(focus);
+        const held = boardFocusToHeld(focus);
         if (!held) continue;
         const key = formatHeld(held);
         if (seenBoard.has(key)) continue;
@@ -1605,6 +2111,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       state.held = { things: [...localThings, ...boardThings] };
       state.builtOn = boardState.under || undefined;
       state.showConnections = { ...(state.showConnections ?? {}), world: boardState.connections };
+      if (pinTrayReady) syncRetainedWords();
       if (state.view === "world") persistExploration();
     },
     onOpenFile: (file: string) => {
@@ -1620,9 +2127,18 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onOpenReference: openReference,
     onPinnedThing: thing => {
       boardThing = thing;
-      syncRetainedWords();
+      if (pinTrayReady) syncRetainedWords();
     }
   });
+  if (scannedInPage && bundle.board && document.body?.dataset.scannerPage === "true" && document.body?.dataset.readOnlyShare !== "true") {
+    const addFolderLot = mountAddFolderLot(requireElement("view-world"), {
+      onAddFolder: () => {
+        const trigger = document.getElementById("scanner-add-folder-btn");
+        if (trigger instanceof HTMLElement) trigger.click();
+      }
+    });
+    cleanups.push(() => addFolderLot.dispose());
+  }
   /** The thing a path asked in the bar starts from: the board's pinned thing, while the World Map is shown and the question is carried. */
   const boardQuestion = (): { name: string; folder: string } | null => state.view === "world" && carriesQuestion() ? boardThing : null;
   const thingOfFolder = (folder: string): string | undefined => worldMapView.things.find(thing => thing.folder === folder)?.name;
@@ -1744,12 +2260,45 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   };
   exitToWorldMapFn = (target: WorldDoorExitTarget): void => {
     if (!hasWorldMapBoard()) return;
+    const fromMap = state.view === "map";
+    const leavingEl = fromMap ? requireElement(state.perspective === "3d" ? "view-graph" : "view-map") : null;
+    const leavingContact = fromMap && leavingEl
+      ? measureLocalPortalContact(
+          lastPortalContext?.nodeId ?? state.selectedNode?.id,
+          lastPortalContext?.symbol,
+          lastPortalContext?.role ?? "offers",
+          leavingEl
+        )
+      : null;
     historyControl.leave();
     setActiveView("world", state.perspective);
     state.view = "world";
     renderCurrentView("show");
     persistExploration();
     worldMapView.focusExternal(target);
+    if (fromMap && leavingEl) {
+      const portal = target.doorKey ? worldMapView.api?.getDoorPortalFrame({ kind: "door", id: target.doorKey }) ?? null : null;
+      const roofCorners = !portal && target.pieceName ? worldMapView.api?.lidCorners(target.pieceName) ?? null : null;
+      if (portal) {
+        runPortalCrossing({
+          direction: "out",
+          mode: "door",
+          localEl: leavingEl,
+          worldEl: requireElement("view-world"),
+          portal,
+          useFarAnchor: target.doorKey ? allowPortalFarAnchor(portal, target.doorKey) : false,
+          capturedContact: leavingContact
+        });
+      } else if (roofCorners && roofCorners.length >= 4) {
+        runPortalCrossing({
+          direction: "out",
+          mode: "building",
+          localEl: leavingEl,
+          worldEl: requireElement("view-world"),
+          roofCorners
+        });
+      }
+    }
   };
   // Ctrl+C with nothing selected copies the thing attended to (2026-12-02, the owner: "The best softwares are the ones
   // which are just copypaste heaven"): a drawn id copies its file's path in the picture shown, a board thing its folder.
@@ -1987,11 +2536,18 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   frame = createFrame({
     hasBoard: !!bundle.board,
     rootName: () => rootName,
+    boardTitle: () => worldBoardTitle,
     view: () => state.view,
     crumbView: () => (state.view === "sources" ? viewBehindSources : state.view),
     subject: frameSubject,
     counts: () => fullStatsText,
     onWorld: () => {
+      const fromMap = state.view === "map";
+      const leavingEl = fromMap ? requireElement(state.perspective === "3d" ? "view-graph" : "view-map") : null;
+      const savedContext = lastPortalContext;
+      const leavingContact = fromMap && leavingEl && savedContext?.kind === "door"
+        ? measureLocalPortalContact(savedContext.nodeId, savedContext.symbol, savedContext.role ?? "offers", leavingEl)
+        : null;
       closeKnowledgeCenter(false, { navigate: false });
       historyControl.leave();
       viewBehindSources = "world";
@@ -1999,6 +2555,31 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       state.view = "world";
       renderCurrentView("show");
       persistExploration();
+      if (fromMap && leavingEl && savedContext && bundle.board) {
+        const portal = savedContext.kind === "door" && savedContext.doorKey
+          ? worldMapView.api?.getDoorPortalFrame({ kind: "door", id: savedContext.doorKey }) ?? null
+          : null;
+        const roofCorners = !portal ? worldMapView.api?.lidCorners(savedContext.pieceName) ?? null : null;
+        if (portal) {
+          runPortalCrossing({
+            direction: "out",
+            mode: "door",
+            localEl: leavingEl,
+            worldEl: requireElement("view-world"),
+            portal,
+            useFarAnchor: savedContext.doorKey ? allowPortalFarAnchor(portal, savedContext.doorKey) : false,
+            capturedContact: leavingContact
+          });
+        } else if (roofCorners && roofCorners.length >= 4) {
+          runPortalCrossing({
+            direction: "out",
+            mode: "building",
+            localEl: leavingEl,
+            worldEl: requireElement("view-world"),
+            roofCorners
+          });
+        }
+      }
     },
     onDirectory: directory => {
       closeKnowledgeCenter(false, { navigate: false });
@@ -2041,15 +2622,13 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       syncArrivalBar();
       state.compare = null;
       clearRowComparisonOverlay();
-      if (state.view === "world") {
-        const next: HeldList = { things: state.held.things.filter(thing => !isBoardHeld(thing)) };
-        state.held = next;
-        if (bundle.board) worldMapView.applyUrlState(worldUrlStateOf(next, state.builtOn, worldMapView.connections()));
-        syncRetainedWords();
-        persistExploration();
-        return;
+      boardThing = null;
+      ghostGroupFocusByHeldKey.clear();
+      if (bundle.board) {
+        worldMapView.api?.clearAllPins();
+        worldMapView.applyUrlState(worldUrlStateOf(NOTHING_HELD, state.builtOn, worldMapView.connections()));
       }
-      applyHeldChange({ things: state.held.things.filter(isBoardHeld) }, true);
+      applyHeldChange(NOTHING_HELD, true);
     },
     othersCommands: item => othersCommands(item),
     onShowOthers: (item, anchor, onClose) => itemMenu.show(anchor, othersCommands(item), onClose),
@@ -2058,8 +2637,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onShowCompareMenu: (commands, anchor, onClose) => itemMenu.show(anchor, commands, onClose, "Compare rows"),
     onFocus: focusHeldItem,
     onOpen: () => closeInspection(),
-    canClear: () => !!state.discovery || !!state.selectedNode
+    canClear: () => !!state.discovery || !!state.selectedNode || state.held.things.length > 0
   });
+  pinTrayReady = true;
   // Honest context-aware sharing across every view (2026-12-10): hosted HTTP(S) web origins offer both Share link
   // and portable `ld:` View code, while standalone read-only HTML exports, file:// opens, SharePoint viewers, and
   // in-page scans omit Share link so the UI never offers a broken link.
@@ -2124,7 +2704,30 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   } else {
     searchBarEl.append(shareButton);
   }
-  installMapPrinting(shareButton, lifecycle.signal);
+  installMapPrinting(shareButton, lifecycle.signal, {
+    getWorldPrintSource: () => {
+      if (state.view !== "world" || !bundle.board) return null;
+      const exported = worldMapView.api?.exportSvgForPrint();
+      if (exported) {
+        const filterLabel = (exported as { filterLabel?: string }).filterLabel;
+        return {
+          svg: exported.svg,
+          width: exported.width,
+          height: exported.height,
+          title: exported.title || worldBoardTitle || rootName,
+          subtitle: "WORLD MAP",
+          ...(filterLabel ? { filterLabel } : {})
+        };
+      }
+      const liveSvg = document.querySelector<SVGSVGElement>("#view-world.active .world svg");
+      if (!liveSvg) return null;
+      return {
+        svg: liveSvg,
+        title: worldBoardTitle || rootName,
+        subtitle: "WORLD MAP"
+      };
+    }
+  });
   const arrivalBar = createArrivalBar({
     after: searchBarEl,
     onChooseMatch: (id, candidateValue) => chooseArrivalMatch(id, candidateValue),
@@ -2938,7 +3541,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   function focusHeldItem(item: Held): void {
     if (isBoardHeld(item)) {
       if (!bundle.board) return;
-      const focus = heldFocus(item);
+      const focus = boardHeldToFocus(item);
       if (!focus) return;
       closeInspection(false);
       if (state.view !== "world") {
@@ -3434,6 +4037,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
 
   /** Change representation around the map subject; the independently inspected evidence stays open. */
   function changePerspective(requested: LocalMapPerspective, target = state.selectedNode): void {
+    cancelPortalCrossing?.();
     closeKnowledgeCenter(false, { navigate: false });
     viewBehindSources = "map";
     // Where the browser cannot draw 3D, the request shows its subject in 2D; the 3D control is offered nowhere there.
@@ -4164,6 +4768,15 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       return;
     }
 
+    const prevViewBeforeIncoming = state.view;
+    const prevPerspectiveBeforeIncoming = state.perspective;
+    const leavingElForBack = prevViewBeforeIncoming === "map" && nextView === "world"
+      ? requireElement(prevPerspectiveBeforeIncoming === "3d" ? "view-graph" : "view-map")
+      : null;
+    const leavingContactForBack = leavingElForBack && lastPortalContext?.kind === "door"
+      ? measureLocalPortalContact(lastPortalContext.nodeId, lastPortalContext.symbol, lastPortalContext.role ?? "offers", leavingElForBack)
+      : null;
+    cancelPortalCrossing?.();
     state.view = nextView;
     state.perspective = nextPerspective;
     state.spatialLayout = nextSpatialLayout;
@@ -4239,6 +4852,31 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     }
     if (nextView === "world" && bundle.board) {
       worldMapView.applyUrlState(nextWorldState);
+      if (leavingElForBack && lastPortalContext) {
+        const portal = lastPortalContext.kind === "door" && lastPortalContext.doorKey
+          ? worldMapView.api?.getDoorPortalFrame({ kind: "door", id: lastPortalContext.doorKey }) ?? null
+          : null;
+        const roofCorners = !portal ? worldMapView.api?.lidCorners(lastPortalContext.pieceName) ?? null : null;
+        if (portal) {
+          runPortalCrossing({
+            direction: "out",
+            mode: "door",
+            localEl: leavingElForBack,
+            worldEl: requireElement("view-world"),
+            portal,
+            useFarAnchor: lastPortalContext.doorKey ? allowPortalFarAnchor(portal, lastPortalContext.doorKey) : false,
+            capturedContact: leavingContactForBack
+          });
+        } else if (roofCorners && roofCorners.length >= 4) {
+          runPortalCrossing({
+            direction: "out",
+            mode: "building",
+            localEl: leavingElForBack,
+            worldEl: requireElement("view-world"),
+            roofCorners
+          });
+        }
+      }
     }
     syncUrlAfterApply();
     // The moment the address names, or today; the history turns the write this makes into a rewrite of the entry.
@@ -4717,6 +5355,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       heldTexts.push(raw);
     }
     for (const thing of source.held.things) {
+      if (isGhostGroupHeld(thing)) continue;
       const text = formatHeld(thing);
       if (seenHeld.has(text)) continue;
       seenHeld.add(text);
@@ -5071,6 +5710,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       leftOut: bundle.leftOut,
       // The scanning page filled this Explorer from a scan of its own: its sources panel names no command.
       scannedInPage,
+      readOnlyShare: document.body?.dataset.readOnlyShare === "true",
       blankScannerHref,
       // A file named on the panel goes to the detail panel, where its doc and its doors are; the panel itself stays as it is.
       onFocusNode: (nodeId: string) => {

@@ -54,7 +54,7 @@ test.describe("World Map", () => {
     const read = page.getByRole("button", { name: "Read Browser scanner" });
     await expect(read).toHaveAttribute("data-doc-path", "board.md");
     await read.focus();
-    await expect(page.locator("#view-world [role=tooltip]")).toContainText("7 things, 2 regions");
+    await expect(page.locator("#view-world [role=tooltip]")).toContainText("7 systems, 2 regions");
     await expect(page.locator("#view-world .world-crumbs")).not.toContainText("wanting");
   });
 
@@ -205,8 +205,8 @@ test.describe("World Map", () => {
     await page.evaluate((id) => window.__worldMap!.pin("door", id), key);
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
-    await expect(evidence).toContainText("a door declared");
-    await expect(evidence).toContainText("nothing on the board uses");
+    await expect(evidence).toContainText("unused endpoint");
+    await expect(evidence).toContainText("no callers on this board");
     await expect(evidence).toContainText("address, declared");
   });
 
@@ -217,6 +217,8 @@ test.describe("World Map", () => {
     const missing = await page.evaluate(() => {
       const board = window.__worldMap!;
       return board.doors().filter((key) => {
+        // Grouped unmatched-reference capsules render their counted pill directly rather than a duplicate `.w-doorlabel`.
+        if (key.startsWith("ghost-group:")) return false;
         board.pin("door", key);
         const shown = [...document.querySelectorAll<SVGElement>(".w-doorlabel")]
           .filter((label) => label.getBoundingClientRect().width && getComputedStyle(label).visibility === "visible");
@@ -244,7 +246,7 @@ test.describe("World Map", () => {
     });
     await openWorldMap(page);
     const crumbs = page.locator("#view-world .world-crumbs");
-    await expect(crumbs).toContainText("1 wanting");
+    await expect(crumbs).toContainText("1 board issue");
     await crumbs.locator(".w-wanting").click();
     const list = page.locator("#view-world .world-help .w-wanting-list");
     await expect(list).toBeVisible();
@@ -391,7 +393,7 @@ test.describe("World Map", () => {
     const evidence = page.locator("#view-world .world-evidence");
     await expect(evidence).toHaveClass(/pinned/);
     const text = (await evidence.innerText()).replace(/\s+/gu, " ");
-    const order = ["packages/explorer", "uses", "used by", "declared", "open explorer", "files ·"].map((words) => text.indexOf(words));
+    const order = ["packages/explorer", "uses", "used by", "declared", "Open explorer", "files ·"].map((words) => text.indexOf(words));
     expect(order.every((at) => at >= 0), `the panel reads: ${text.slice(0, 300)}`).toBe(true);
     expect(order, "what it is, who it talks to, the way inside, then the files").toEqual([...order].sort((a, b) => a - b));
     await expect(evidence.locator("details.files")).not.toHaveAttribute("open", "");
@@ -688,7 +690,7 @@ test.describe("World Map", () => {
     const status = page.locator("#view-world .world [role='status']");
     await expect(status).toHaveCount(1);
     await page.evaluate(() => window.__worldMap!.tour(0));
-    await expect(status).toHaveText(/^Step 1 of 5\. Each thing on the board/u);
+    await expect(status).toHaveText(/^Step 1 of 5\. Each piece on the board/u);
     await page.locator('#view-world .world-tour [data-tour="next"]').click();
     await expect(status).toHaveText(/^Step 2 of 5\. A wire shows a connection/u);
     await page.locator('#view-world .world-tour [data-tour="done"]').click();

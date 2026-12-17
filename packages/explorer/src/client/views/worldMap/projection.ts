@@ -40,6 +40,14 @@ export type Point2 = [number, number];
 /** Four screen-space corners in clockwise order: `[topLeft, topRight, bottomRight, bottomLeft]`. */
 export type ScreenQuad = [Point2, Point2, Point2, Point2];
 
+/** A 3D board point anchored to a fixed screen coordinate during camera orbit or tilt. */
+export interface OrbitPivot3D {
+  /** Screen CSS-pixel point that remains stationary while turning or tilting. */
+  s: Point2;
+  /** 3D board point `[x, y, z]` anchored at `s`. */
+  w: Point3;
+}
+
 /** Projected geometry of a vertical wall aperture in viewport/client CSS pixels and board coordinates. */
 export interface WallApertureProjection {
   /** Exact screen-space center of the aperture. */
@@ -96,6 +104,25 @@ export function unproject(camera: Camera, pivot: Pivot, px: number, py: number):
   const u = px / K;
   const v = py / (K * Math.max(0.12, Math.sin(camera.phi)));
   return unrotate(camera, pivot, (u + v) / 2, (v - u) / 2);
+}
+
+/** A picture-plane point back onto the horizontal board plane at height `z`. */
+export function unprojectAtHeight(camera: Camera, pivot: Pivot, px: number, py: number, z = 0): Point3 {
+  const [x, y] = unproject(camera, pivot, px, py + z * Math.cos(camera.phi));
+  return [x, y, z];
+}
+
+/**
+ * Adjusts `screen` pan after changing `camera` so the 3D board point `anchor.w` stays pinned at screen coordinate
+ * `anchor.s` with zero drift across azimuth (`theta`) and elevation (`phi`) changes.
+ */
+export function turnScreenAroundPivot(camera: Camera, pivot: Pivot, screen: Screen, anchor: OrbitPivot3D): Screen {
+  const projected = toScreen(screen, project(camera, pivot, anchor.w[0], anchor.w[1], anchor.w[2]));
+  return {
+    ...screen,
+    x: screen.x + anchor.s[0] - projected[0],
+    y: screen.y + anchor.s[1] - projected[1]
+  };
 }
 
 /** A picture-plane point on the screen. */

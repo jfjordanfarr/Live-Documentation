@@ -8,11 +8,11 @@ import { deriveBoardGraph, type WireLine } from "@live-documentation/engine/live
 import { LiveDocSyntaxError } from "@live-documentation/engine/live-docs/document";
 import type { LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
-import { WorldMapController, type WorldMapApi, type WorldMapOptions, type WorldMapUrlState } from "./controller";
+import { WorldMapController, type WorldMapApi, type WorldMapOptions, type WorldMapPrintExport, type WorldMapUrlState } from "./controller";
 import type { Shape } from "./layout";
 import { buildWorldModel, type WorldSlice } from "./model";
 
-export type { OpenedDoor, OpenedThing, WorldMapUrlState } from "./controller";
+export type { OpenedDoor, OpenedThing, WorldMapPrintExport, WorldMapUrlState } from "./controller";
 export type { WorldSlice } from "./model";
 export { heldFiles, resolveDoorSymbol, resolveDoorTarget, resolveWorldThingEntry } from "./way-down";
 
@@ -89,6 +89,10 @@ export interface WorldMapView {
   getSlice: () => WorldSlice | null;
   /** Apply or clear a derived World Map slice without touching held pins or localStorage. */
   setSlice: (slice: WorldSlice | null) => void;
+  /** Clears every held World Map pin in one call so unified Pin Tray `Clear all` stays synchronized. */
+  clearAllPins: () => void;
+  /** Returns a standalone print-ready SVG snapshot of the current World Map view and active legend. */
+  exportSvgForPrint: () => WorldMapPrintExport | null;
   /** Draws the pinned panel again, for a setting that changes what it offers. */
   refresh: () => void;
   /** The handle a test drives; absent when the bundle carries no board. */
@@ -190,6 +194,11 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
       pendingSlice = slice;
       if (controller && rendered) controller.setSlice(slice);
     },
+    clearAllPins: () => {
+      pendingState = pendingState ? { ...pendingState, pinned: null, pins: [] } : pendingState;
+      controller?.clearAllPins();
+    },
+    exportSvgForPrint: () => controller?.exportSvgForPrint() ?? null,
     refresh: () => controller?.redrawPanel(),
     get api() {
       return controller?.api;
@@ -199,7 +208,7 @@ export function createWorldMapView(options: WorldMapViewOptions): WorldMapView {
 
 function noBoard(root: HTMLElement, html: string): WorldMapView {
   root.innerHTML = `<div class="world"><div class="world-empty"><div>${html}</div></div></div>`;
-  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => true, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, refresh: () => undefined };
+  return { render: () => undefined, dispose: () => { root.innerHTML = ""; }, things: [], doors: [], markReference: () => undefined, focusExternal: () => undefined, connections: () => true, urlState: () => undefined, applyUrlState: () => undefined, getSlice: () => null, setSlice: () => undefined, clearAllPins: () => undefined, exportSvgForPrint: () => null, refresh: () => undefined };
 }
 
 function escape(text: string): string {

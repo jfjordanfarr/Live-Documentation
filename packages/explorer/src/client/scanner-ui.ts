@@ -49,6 +49,7 @@ import { evaluateLargeFolderWarning, readBrowserHeapLimit, type DuplicateCopyGro
 import { UNSUPPORTED_COUNT, UNSUPPORTED_SENTENCE, UNSUPPORTED } from "./panels/sources-facts";
 import { answerFrom, type ScanRequest, type WorkerNews } from "./scan-worker";
 import {
+  BUNDLED_DOCS_ELEMENT_ID,
   DuplicateFolderScanError,
   HISTORY_ELEMENT_ID,
   HISTORY_HEAD_ELEMENT_ID,
@@ -357,10 +358,15 @@ function svgIcon(name: IconName, large = false): SVGSVGElement {
 // Pure helpers
 // ============================================================================
 
+/** Visual World Map slice active when the user opens Save Copy (filters never redact the saved `.fpk`). */
+export type ActiveWorldSlice = { shown: number; total: number } | true;
+
 /** Context combined with decoded `.fpk` bytes to describe exactly what a saved copy discloses. */
 export interface CopyHonestyContext {
   /** Number of file cards currently visible on the active 2D Isolate sheet, when on the 2D Local Map. */
   visibleOnSheet?: number;
+  /** Active World Map visual slice, when systems are hidden from the current board view. */
+  worldSlice?: ActiveWorldSlice;
   /** Number of extra bundled Markdown documents attached outside `scan.fpk`, if any. */
   extraBundledDocs?: number;
   /** Path of a bundled board carried in HTML copies, or `true` when synthesized from multiple folders. */
@@ -373,6 +379,7 @@ export interface CopyHonestyContext {
 export interface CopyContentsSummary {
   totalFiles: number;
   visibleOnSheet?: number;
+  worldSlice?: ActiveWorldSlice;
   folders?: number;
   symbols: number;
   commentedFiles: number;
@@ -426,6 +433,7 @@ export async function summarizeCopyContents(
   return {
     totalFiles,
     ...(context.visibleOnSheet !== undefined ? { visibleOnSheet: context.visibleOnSheet } : {}),
+    ...(context.worldSlice ? { worldSlice: context.worldSlice } : {}),
     ...(scans.length > 1 ? { folders: scans.length } : {}),
     symbols,
     commentedFiles,
@@ -438,14 +446,22 @@ export async function summarizeCopyContents(
 
 /**
  * Format live decoded two-number Save Copy honesty:
- * - Headline leads with `"N files on this sheet · M files in the saved copy"` whenever a 2D sheet shows a subset.
- * - Detail line lists actual decoded counts of folders (when multi-folder), symbols, commented files, service addresses, docs, board, and history/authors.
+ * - Headline leads with `"N files on this sheet · M files in the saved copy"` whenever a 2D sheet shows a subset, or
+ *   with the active World Map slice count when visual filters hide systems from the board.
+ * - Detail line warns explicitly when a World Map visual slice is active (visual filters never redact the saved file),
+ *   and lists actual decoded counts of folders (when multi-folder), symbols, commented files, service addresses, docs,
+ *   board, and history/authors.
  */
 export function formatCopyHonestyLines(summary: CopyContentsSummary): { headline: string; details: string } {
   const savedLabel = `${countLabel(summary.totalFiles, "file")} in the saved copy`;
-  const headline = summary.visibleOnSheet !== undefined && summary.visibleOnSheet > 0 && summary.visibleOnSheet < summary.totalFiles
-    ? `${countLabel(summary.visibleOnSheet, "file")} on this sheet \u00b7 ${savedLabel}`
-    : savedLabel;
+  let headline = savedLabel;
+  if (summary.visibleOnSheet !== undefined && summary.visibleOnSheet > 0 && summary.visibleOnSheet < summary.totalFiles) {
+    headline = `${countLabel(summary.visibleOnSheet, "file")} on this sheet \u00b7 ${savedLabel}`;
+  } else if (summary.worldSlice) {
+    headline = summary.worldSlice === true
+      ? `Filtered World Map view \u00b7 ${savedLabel}`
+      : `Showing ${summary.worldSlice.shown} of ${summary.worldSlice.total} systems in this slice \u00b7 ${savedLabel}`;
+  }
 
   const parts: string[] = [];
   if (summary.folders && summary.folders > 1) parts.push(countLabel(summary.folders, "folder"));
@@ -465,7 +481,12 @@ export function formatCopyHonestyLines(summary: CopyContentsSummary): { headline
     parts.push(`${countLabel(summary.history.commits, "history commit")} (${authorWords})`);
   }
 
-  return { headline, details: `Includes ${parts.join(", ")}.` };
+  const includesLine = `Includes ${parts.join(", ")}.`;
+  const details = summary.worldSlice
+    ? `Visual filters do not remove hidden systems from the saved file \u2014 this copy carries the full scan (${countLabel(summary.totalFiles, "file")}). ${includesLine}`
+    : includesLine;
+
+  return { headline, details };
 }
 
 /** Read how many file cards are currently drawn on the active 2D Isolate sheet, or `undefined` outside 2D Local Map. */
@@ -476,6 +497,27 @@ function visibleSheetCardCount(doc: Document): number | undefined {
   if (!localContainer || localContainer.hidden) return undefined;
   const count = localContainer.querySelectorAll(".node-card").length;
   return count > 0 ? count : undefined;
+}
+
+/**
+ * Inspect whether a World Map visual slice is currently hiding systems, returning `{ shown, total }` when the slice
+ * chip reports exact counts, `true` when hidden systems are active without parsed counts, or `undefined` when unfiltered.
+ */
+export function activeWorldSlice(doc: Document): ActiveWorldSlice | undefined {
+  const worldView = doc.getElementById("view-world");
+  if (!worldView) return undefined;
+  const chip = worldView.querySelector<HTMLElement>(".world-slice-chip:not([hidden])");
+  if (!chip) return undefined;
+  const text = chip.querySelector<HTMLElement>(".world-slice-count")?.textContent ?? chip.textContent ?? "";
+  const match = /\bShowing\s+(\d+)\s+of\s+(\d+)\b/u.exec(text);
+  if (match) {
+    const shown = Number(match[1]);
+    const total = Number(match[2]);
+    if (Number.isFinite(shown) && Number.isFinite(total) && total > shown) {
+      return { shown, total };
+    }
+  }
+  return true;
 }
 
 /** Read embedded history summary retained by HTML copies of `payload`, when present. */
@@ -534,16 +576,36 @@ function safeFileSlug(name: string | undefined): string {
   return cleaned || "live-documentation";
 }
 
-function triggerDownload(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  link.style.display = "none";
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function triggerDownload(blob: Blob, fileName: string): boolean {
+  let url: string | null = null;
+  try {
+    url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.style.display = "none";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    const revokeUrl = url;
+    setTimeout(() => {
+      try {
+        URL.revokeObjectURL(revokeUrl);
+      } catch {
+        // Ignore cleanup failures in restricted preview iframes.
+      }
+    }, 1000);
+    return true;
+  } catch {
+    if (url) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // Ignore cleanup failures in restricted preview iframes.
+      }
+    }
+    return false;
+  }
 }
 
 function yieldFrame(): Promise<void> {
@@ -1371,6 +1433,7 @@ export function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy):
     const metaEl = pristineRoot.querySelector(`#${SCAN_META_ELEMENT_ID}`);
     const historyEl = pristineRoot.querySelector(`#${HISTORY_ELEMENT_ID}`);
     const historyHeadEl = pristineRoot.querySelector(`#${HISTORY_HEAD_ELEMENT_ID}`);
+    const bundledDocsEl = pristineRoot.querySelector(`#${BUNDLED_DOCS_ELEMENT_ID}`);
     const workerEl = pristineRoot.querySelector(`#${SCAN_WORKER_ELEMENT_ID}`);
     const titleEl = pristineRoot.querySelector("title");
     const bodyEl = pristineRoot.querySelector("body") ?? pristineRoot;
@@ -1384,7 +1447,10 @@ export function estimateCopySizes(pristineRoot: HTMLElement, scan: ScanForCopy):
       existingExtraScanBlocksBytes += utf8Bytes(numbered.outerHTML);
     }
     const missingBlocksBytes = (dataEl ? 0 : STORED_SCAN_EMPTY_TAG_BYTES) + (metaEl ? 0 : SCAN_META_EMPTY_TAG_BYTES);
-    const historyBlocksBytes = utf8Bytes(historyEl?.outerHTML ?? "") + utf8Bytes(historyHeadEl?.outerHTML ?? "");
+    const historyBlocksBytes =
+      utf8Bytes(historyEl?.outerHTML ?? "")
+      + utf8Bytes(historyHeadEl?.outerHTML ?? "")
+      + utf8Bytes(bundledDocsEl?.outerHTML ?? "");
     let stripForShareBytes = utf8Bytes(workerEl?.outerHTML ?? "");
     for (const node of pristineRoot.querySelectorAll("script[data-grammar]")) {
       stripForShareBytes += utf8Bytes(node.outerHTML);
@@ -1479,10 +1545,11 @@ export function awaitDropHandle(
 /** True when the user arrived at this hosted scanning page from another same-origin page (e.g. hosted Explorer). */
 function hasSameOriginReferrer(): boolean {
   if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return false;
+  if (window.origin === "null" || window.location.origin === "null") return false;
   if (!document.referrer) return false;
   try {
     const ref = new URL(document.referrer);
-    return ref.origin === window.location.origin && ref.pathname !== window.location.pathname;
+    return ref.origin !== "null" && ref.origin === window.location.origin && ref.pathname !== window.location.pathname;
   } catch {
     return false;
   }
@@ -3338,8 +3405,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     saveListBtn.addEventListener("click", () => {
       flushTyping();
       const text = session.getState().list;
-      triggerDownload(new Blob([text], { type: "text/plain;charset=utf-8" }), `${safeFileSlug(adapter.label)}-leave-out.gitignore`);
-      listStatus.textContent = "Saved";
+      const saved = triggerDownload(
+        new Blob([text], { type: "text/plain;charset=utf-8" }),
+        `${safeFileSlug(adapter.label)}-leave-out.gitignore`
+      );
+      listStatus.textContent = saved ? "Saved" : "Download was blocked by this preview environment.";
     });
 
     loadListBtn.addEventListener("click", () => loadListInput.click());
@@ -3797,6 +3867,11 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       return btn;
     };
 
+    const saveDownload = (blob: Blob, fileName: string): void => {
+      const saved = triggerDownload(blob, fileName);
+      statusEl.textContent = saved ? `Saved ${fileName}` : "Download was blocked by this preview environment.";
+    };
+
     const saveShareBtn = makeOption(
       "scanner-save-share-html",
       "share",
@@ -3804,9 +3879,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       `Read-only snapshot for SharePoint or Teams \u2014 no scanner or grammars (${formatApproxSize(sizes.shareBytes)} \u00b7 ${slug}-share.html)`,
       () => {
         const html = serializeReadOnlyShareHtml(pristineRoot, payload);
-        const fileName = `${slug}-share.html`;
-        triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), fileName);
-        statusEl.textContent = `Saved ${fileName}`;
+        saveDownload(new Blob([html], { type: "text/html;charset=utf-8" }), `${slug}-share.html`);
       },
       true
     );
@@ -3818,9 +3891,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       `Full self-contained copy with built-in scanner \u2014 can add folders or save blank copies (${formatApproxSize(sizes.workbenchBytes)} \u00b7 ${slug}-live-documentation.html)`,
       () => {
         const html = serializeSelfContainedHtml(pristineRoot, payload);
-        const fileName = `${slug}-live-documentation.html`;
-        triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), fileName);
-        statusEl.textContent = `Saved ${fileName}`;
+        saveDownload(new Blob([html], { type: "text/html;charset=utf-8" }), `${slug}-live-documentation.html`);
       }
     );
 
@@ -3831,9 +3902,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       "Empty scanning page with no scan data (live-documentation-scanner.html)",
       () => {
         const html = serializeSelfContainedHtml(pristineRoot, null);
-        const fileName = "live-documentation-scanner.html";
-        triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), fileName);
-        statusEl.textContent = `Saved ${fileName}`;
+        saveDownload(new Blob([html], { type: "text/html;charset=utf-8" }), "live-documentation-scanner.html");
       }
     );
 
@@ -3845,9 +3914,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             "Stored Scan (.fpk)",
             `Compact binary scan facts (${slug}.fpk)`,
             () => {
-              const fileName = `${slug}.fpk`;
-              triggerDownload(new Blob([new Uint8Array(payload.scans[0].bytes)], { type: "application/octet-stream" }), fileName);
-              statusEl.textContent = `Saved ${fileName}`;
+              saveDownload(
+                new Blob([new Uint8Array(payload.scans[0].bytes)], { type: "application/octet-stream" }),
+                `${slug}.fpk`
+              );
             }
           )
         ]
@@ -3860,8 +3930,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             `Stored Scan: ${entry.folderName} (.fpk)`,
             `That folder\u2019s own scan facts (${formatApproxSize(entry.bytes.byteLength)} \u00b7 ${fileName})`,
             () => {
-              triggerDownload(new Blob([new Uint8Array(entry.bytes)], { type: "application/octet-stream" }), fileName);
-              statusEl.textContent = `Saved ${fileName}`;
+              saveDownload(new Blob([new Uint8Array(entry.bytes)], { type: "application/octet-stream" }), fileName);
             }
           );
         });
@@ -3875,9 +3944,10 @@ export function createScannerController(options: ScannerControllerOptions): Scan
             "Leave-Out List (.gitignore)",
             `Pattern list used for this scan (${slug}-leave-out.gitignore)`,
             () => {
-              const fileName = `${slug}-leave-out.gitignore`;
-              triggerDownload(new Blob([payload.leaveOutList ?? ""], { type: "text/plain;charset=utf-8" }), fileName);
-              statusEl.textContent = `Saved ${fileName}`;
+              saveDownload(
+                new Blob([payload.leaveOutList ?? ""], { type: "text/plain;charset=utf-8" }),
+                `${slug}-leave-out.gitignore`
+              );
             }
           );
 
@@ -3889,18 +3959,30 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     );
 
     const visibleOnSheet = visibleSheetCardCount(document);
+    const worldSlice = activeWorldSlice(document);
     const totalFallback = Object.keys(payload.data.graph.files).length;
+    const savedFallbackLabel = `${countLabel(totalFallback, "file")} in the saved copy`;
+    const initialHeadline = visibleOnSheet !== undefined && visibleOnSheet < totalFallback
+      ? `${countLabel(visibleOnSheet, "file")} on this sheet \u00b7 ${savedFallbackLabel}`
+      : worldSlice
+        ? worldSlice === true
+          ? `Filtered World Map view \u00b7 ${savedFallbackLabel}`
+          : `Showing ${worldSlice.shown} of ${worldSlice.total} systems in this slice \u00b7 ${savedFallbackLabel}`
+        : savedFallbackLabel;
+    const sliceWarningFallback = worldSlice
+      ? `Visual filters do not remove hidden systems from the saved file \u2014 this copy carries the full scan (${countLabel(totalFallback, "file")}).`
+      : "";
     const honestyHeadline = el("p", {
       id: "scanner-save-honesty-headline",
       class: "scanner-trust-title",
-      text: visibleOnSheet !== undefined && visibleOnSheet < totalFallback
-        ? `${countLabel(visibleOnSheet, "file")} on this sheet \u00b7 ${countLabel(totalFallback, "file")} in the saved copy`
-        : `${countLabel(totalFallback, "file")} in the saved copy`
+      text: initialHeadline
     });
     const honestyDetails = el("p", {
       id: "scanner-save-honesty-details",
       class: "scanner-trust-detail",
-      text: "Checking saved scan bytes\u2026"
+      text: sliceWarningFallback
+        ? `${sliceWarningFallback} Checking saved scan bytes\u2026`
+        : "Checking saved scan bytes\u2026"
     });
     const honestyNotice = el(
       "div",
@@ -3911,13 +3993,14 @@ export function createScannerController(options: ScannerControllerOptions): Scan
     const boardAttachment: string | boolean = usesPageAttachments(payload) && payload.meta.board
       ? payload.meta.board.path
       : false;
-    const extraBundledDocs = payload.data.bundledMarkdown
+    const extraBundledDocs = usesPageAttachments(payload) && payload.data.bundledMarkdown
       ? Object.keys(payload.data.bundledMarkdown).filter(p => !(p in payload.data.graph.files)).length
       : 0;
     const historyAttachment = copyHistorySummary(payload, document);
 
     void summarizeCopyContents(payload.scans, {
       visibleOnSheet,
+      worldSlice,
       extraBundledDocs,
       board: boardAttachment,
       history: historyAttachment
@@ -3929,7 +4012,7 @@ export function createScannerController(options: ScannerControllerOptions): Scan
       positionPopover();
     }).catch(() => {
       if (closed) return;
-      honestyDetails.textContent = "";
+      honestyDetails.textContent = sliceWarningFallback;
     });
 
     const dialog = el(

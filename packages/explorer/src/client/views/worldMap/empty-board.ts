@@ -29,6 +29,56 @@ export function emptyBuildingFaces(): string[] {
   });
 }
 
+/** Options for the ground-level "+ Add another folder" lot mounted on a live scanned World Map. */
+export interface AddFolderLotOptions {
+  onAddFolder: () => void;
+  ariaLabel?: string;
+}
+
+/** Handle to remove the ground-level add-folder lot when the scanner view resets. */
+export interface AddFolderLotHandle {
+  dispose(): void;
+}
+
+/**
+ * Mount a compact dashed isometric lot on the World Map ground in `Scanner.html` so a viewer
+ * can add a second folder directly from the board without hunting inside `Scan → Add Folder`.
+ */
+export function mountAddFolderLot(container: HTMLElement, options: AddFolderLotOptions): AddFolderLotHandle {
+  container.querySelector("#world-add-folder-lot")?.remove();
+  const button = document.createElement("button");
+  button.id = "world-add-folder-lot";
+  button.className = "empty-board-add-lot";
+  button.type = "button";
+  button.setAttribute("aria-label", options.ariaLabel || "Add another folder to this World Map");
+  button.title = "Add another folder to this World Map";
+
+  const ns = "http://www.w3.org/2000/svg";
+  const glyph = document.createElementNS(ns, "svg");
+  glyph.setAttribute("viewBox", "0 0 208 152");
+  glyph.setAttribute("width", "30");
+  glyph.setAttribute("height", "22");
+  glyph.setAttribute("aria-hidden", "true");
+  for (const points of emptyBuildingFaces()) {
+    const face = document.createElementNS(ns, "polygon");
+    face.setAttribute("points", points);
+    glyph.append(face);
+  }
+  const text = document.createElement("span");
+  text.textContent = "+ Add another folder";
+  button.append(glyph, text);
+  container.append(button);
+
+  const events = new AbortController();
+  button.addEventListener("click", () => options.onAddFolder(), { signal: events.signal });
+  return {
+    dispose() {
+      events.abort();
+      button.remove();
+    }
+  };
+}
+
 /** Add one keyboard and drop target without replacing any neighbouring scanner controls. */
 export function mountEmptyBoard(container: HTMLElement, options: EmptyBoardOptions): EmptyBoardHandle {
   const ground = document.createElement("div");
