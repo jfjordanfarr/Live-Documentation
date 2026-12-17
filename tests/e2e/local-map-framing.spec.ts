@@ -123,7 +123,7 @@ test("independent root columns align and their directory names read as available
 });
 
 test("a picture wider than the frame by more than two paddings starts at the left, with the sign of more at the right", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 900, height: 800 });
   await page.goto("/?view=local");
   await settled(page);
   const frame = await frameOf(page), picture = await pictureOf(page);

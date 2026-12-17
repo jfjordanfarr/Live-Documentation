@@ -165,8 +165,9 @@ html[data-ground="light"] .force-graph-leaders line { stroke: var(--text-normal)
 
 .force-graph-actions button:hover { background: rgba(var(--ground-sheen-rgb), 0.101961); }
 .force-graph-actions button[aria-pressed="true"] { color: var(--state-selected); }
-.force-graph-actions button[data-kind="directory"] .force-graph-file-action,
-.force-graph-actions button[data-kind="file"] .force-graph-directory-action { display: none; }
+.force-graph-actions button:not([data-kind="file"]) .force-graph-file-action,
+.force-graph-actions button:not([data-kind="directory"]) .force-graph-directory-action,
+.force-graph-actions button:not([data-kind="document"]) .force-graph-document-action { display: none; }
 
 .force-graph-actions button:focus-visible {
     outline: 2px solid var(--state-selected);

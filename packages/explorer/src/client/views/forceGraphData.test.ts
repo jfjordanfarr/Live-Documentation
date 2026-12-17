@@ -243,7 +243,9 @@ it("preserves direction and kind for first-class document links without flipping
   const docsHub = data.nodes.find(n => n.id === directoryNodeId("docs"));
   const rootHub = data.nodes.find(n => n.id === directoryNodeId(""));
   expect(docsHub?.directoryFileCount).toBe(0);
+  expect(docsHub?.directoryDocCount).toBe(1);
   expect(rootHub?.directoryFileCount).toBe(1);
+  expect(rootHub?.directoryDocCount).toBe(2);
 });
 
 it("names the root without changing its directory address", () => {

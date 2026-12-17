@@ -2,9 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { PERSISTED_UI_KEY, PERSISTED_UI_VERSION } from "../../packages/explorer/src/client/persistence/local-storage";
 import { linkCode } from "./link-state";
+import { choose } from "./search-bar";
 import { AT_READING_SIZE, localMapStill } from "./still-picture";
 
 const stillPicture = "tests/e2e/still-picture.ts";
+const searchSymbol = "AT_READING_SIZE";
 const url = (subject: string): string => `/?s=${linkCode({ start: "cards", subject })}`;
 
 test.use({ viewport: { width: 1440, height: 960 } });
@@ -35,6 +37,10 @@ const pinBy = {
   rowMore: async (page: Page) => {
     await firstRow(page).locator(".local-symbol-more").click();
     await page.getByRole("menu").getByRole("menuitem", { name: "Pin symbol", exact: true }).click();
+  },
+  // At 6 presses out (1.2^-6 ≈ 0.335 < 0.38), card micro-controls intentionally hide in schematic mode; search stays reachable.
+  rowSearch: async (page: Page) => {
+    await choose(page, "subject", searchSymbol, { file: stillPicture, symbol: searchSymbol });
   }
 };
 
@@ -51,6 +57,7 @@ async function drawnAfter(page: Page, presses: number, pin: (page: Page) => Prom
     await zoomOut.click();
     await localMapStill(page);
   }
+  if (presses === 6) await expect(page.locator("#map-viewport")).toHaveAttribute("data-card-lod", "schematic");
   await pin(page);
   await localMapStill(page);
   return { layout: await laidOut(page) };
@@ -61,7 +68,7 @@ test("a picture drawn at any zoom scale lays out every card, row and pin identic
   const states = [
     { name: "two presses out", presses: 2, pin: pinBy.rowPin },
     { name: "three presses out", presses: 3, pin: pinBy.rowMore },
-    { name: "six presses out", presses: 6, pin: pinBy.rowMore }
+    { name: "six presses out", presses: 6, pin: pinBy.rowSearch }
   ];
   for (const state of states) {
     const reference = await drawnAfter(page, 0, state.pin);

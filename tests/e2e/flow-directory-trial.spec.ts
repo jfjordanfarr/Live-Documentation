@@ -36,7 +36,7 @@ async function seed2D(page: Page, overrides: Record<string, unknown>): Promise<v
   });
 }
 
-async function layoutItems(page: Page): Promise<Map<string, { col: number; left: number; top: number; file: boolean }>> {
+async function layoutItems(page: Page): Promise<Map<string, { col: number; left: number; top: number; width: number; height: number; file: boolean }>> {
   const entries = await page.evaluate(() => {
     const root = document.querySelector<HTMLElement>("#map-container .local-placed");
     if (!root) return [];
@@ -50,6 +50,8 @@ async function layoutItems(page: Page): Promise<Map<string, { col: number; left:
         col: Number(wrapper.dataset.column ?? -1),
         left: (rect.left - rootRect.left) / scale,
         top: (rect.top - rootRect.top) / scale,
+        width: rect.width / scale,
+        height: rect.height / scale,
         file: !!child?.classList.contains("node-card")
       }] as const;
     }).filter(([id]) => Boolean(id));
@@ -102,7 +104,8 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   await expect(flowBtn).toHaveAttribute("aria-pressed", "false");
   expect(linkOf(page).cards).toBe("structure");
 
-  // 2. Estate root in default 2D Structure: opening Portal stays calm (0 wires, 0 outside column shifts) and marks Flow with exact count (1).
+  // 2. Estate root in default 2D Structure: opening Portal stays calm (0 wires, non-overlapping hierarchical packing,
+  //    all surviving root boxes preserved) and marks Show connections with exact count (1) instead of pulling into Flow.
   await page.goto(`/samples/estate/?s=${linkCode({
     start: "cards",
     held: ["."]
@@ -118,18 +121,28 @@ test("2D Structure/Flow toolbar toggle syncs with Tuning, defaults calm in Struc
   const afterPortal = await layoutItems(page);
 
   await expect(page.locator("#map-connections .connection-path")).toHaveCount(0);
-  const looseRootFiles = new Set(["Estate.sln", "README.md", "board.md"]);
-  for (const [id, before] of beforePortal) {
-    if (id === "Portal" || looseRootFiles.has(id)) continue;
-    const after = afterPortal.get(id);
-    expect(after, `surviving root box ${id}`).toBeDefined();
-    expect(after!.col, `${id} keeps its column in calm Structure`).toBe(before.col);
+  expect(afterPortal.has("Portal"), "closed Portal box replaced by its contents").toBe(false);
+  expect([...afterPortal.keys()].some(id => id.startsWith("Portal/")), "Portal's opened children rendered").toBe(true);
+  for (const [id] of beforePortal) {
+    if (id === "Portal") continue;
+    expect(afterPortal.get(id), `surviving root item ${id}`).toBeDefined();
   }
-  // Portal vacated the last cell of row 1 (col 2), so loose root files slide one cell earlier without collapsing the 3-col grid.
-  expect(afterPortal.get("Estate.sln")?.col).toBe(2);
-  expect(afterPortal.get("README.md")?.col).toBe(0);
-  expect(afterPortal.get("board.md")?.col).toBe(1);
-  expect(Math.max(...[...afterPortal.values()].map(v => v.col)) + 1, "3-column grid stays 3 columns").toBe(3);
+  const afterEntries = [...afterPortal.entries()];
+  const cardOverlaps: string[] = [];
+  for (let i = 0; i < afterEntries.length; i += 1) {
+    const [idA, a] = afterEntries[i];
+    for (let j = i + 1; j < afterEntries.length; j += 1) {
+      const [idB, b] = afterEntries[j];
+      if (Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left) > 1
+        && Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > 1) {
+        cardOverlaps.push(`${idA} overlaps ${idB}`);
+      }
+    }
+  }
+  expect(cardOverlaps, "non-overlapping Structure packing after opening Portal").toEqual([]);
+  const columnCount = new Set(afterEntries.map(([, item]) => item.col)).size;
+  expect(columnCount, "multi-column Structure packing").toBeGreaterThanOrEqual(2);
+  expect(columnCount, "Structure packing does not flatten into one row").toBeLessThan(afterPortal.size);
   await expect(page.locator("#map-connections")).toHaveAttribute("data-unshown-connections", "1");
   await expect(showConnsBtn).toHaveClass(/has-unshown-connections/);
   await expect(showConnsBtn).toHaveAttribute("title", "1 connection hidden among shown files. Show connections to draw them.");

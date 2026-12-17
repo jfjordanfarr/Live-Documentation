@@ -38,6 +38,13 @@ async function blueSphereIsPainted(page: Page, id: string): Promise<void> {
 }
 
 async function readableNames(page: Page): Promise<void> {
+  // Wait past building and the 140 ms CSS fade-in on labels once `data-building="shown"` clears (opacity: 0 -> 1).
+  await expect(page.locator("#graph-svg")).not.toHaveAttribute("data-building", /./);
+  await expect.poll(
+    async () => page.locator(".force-graph-focus:visible, .force-graph-label:visible").evaluateAll(elements =>
+      elements.some(element => parseFloat(getComputedStyle(element).opacity) >= 0.2)),
+    { timeout: 2000 }
+  ).toBe(true);
   const boxes = await textBoxes(page, [...names, ".perspective-controls", ".force-graph-actions"]);
   // At rest only what was asked about is named (2026-11-02), so the boxes are the toolbar and a name or a few; the
   // rules below, no collision, no cut text, every name in the viewport at reading size, are what the check holds.

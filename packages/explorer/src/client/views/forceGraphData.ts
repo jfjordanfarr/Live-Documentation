@@ -20,6 +20,8 @@ export interface SpatialGraphNode extends ExplorerNodePayload {
   directoryPath?: string;
   /** Number of filtered source files below this directory, at every depth. */
   directoryFileCount?: number;
+  /** Number of filtered document files below this directory, at every depth (kept separate from `directoryFileCount`). */
+  directoryDocCount?: number;
   /** A directory shell's count of the hidden files it holds, in the 3D picture alone (2026-11-05). */
   shellFiles?: number;
   /** A directory shell's radius, its files' true size (2026-11-06). */
@@ -104,6 +106,7 @@ export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: Expl
         archetype: "directory",
         directoryPath: path,
         directoryFileCount: 0,
+        directoryDocCount: 0,
         publicSymbols: [],
         dependencies: [],
         dependents: [],
@@ -121,7 +124,8 @@ export function spatialGraphOf(graph: ExplorerGraphPayload, include: (node: Expl
       members.get(parent.directoryPath!)!.push(node.id);
       for (let path = parent.directoryPath!; ; path = parentDirectory(path)) {
         const hub = hubs.get(path)!;
-        if (!isDocumentArchetypeLike(node.archetype)) hub.directoryFileCount = (hub.directoryFileCount ?? 0) + 1;
+        if (isDocumentArchetypeLike(node.archetype)) hub.directoryDocCount = (hub.directoryDocCount ?? 0) + 1;
+        else hub.directoryFileCount = (hub.directoryFileCount ?? 0) + 1;
         if (path === "") break;
       }
     }

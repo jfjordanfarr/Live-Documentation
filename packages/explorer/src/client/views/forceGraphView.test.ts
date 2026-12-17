@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExplorerNodePayload } from "../../shared/types";
 import { executePeekedFilePress, isPeekInspectionKeptInPlace, placeSpatialLabels, updatePeekZoomGate, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
-import { chooseActionNotePlacement, fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isQuietPeripheralWrapper, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
+import { chooseActionNotePlacement, fanOverlappingSphereEndpoints, flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatDirectoryHubCount, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isQuietPeripheralWrapper, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, partitionPoppedEntries, projectedSphereHalfExtentPx, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -737,5 +737,19 @@ describe("In-Place Interior Peek click continuity", () => {
     expect(isQuietPeripheralWrapper({ ...base, scanRootFlow: false })).toBe(false);
     expect(isQuietPeripheralWrapper({ ...base, isSelectedOrPinned: true })).toBe(false);
     expect(isQuietPeripheralWrapper({ ...base, isHoveredOrPartner: true })).toBe(false);
+  });
+
+  it("partitions popped directory paths from emergent community and sub-community shell IDs", () => {
+    const result = partitionPoppedEntries(["src/client", "community:src/a.ts", "subcommunity:src/b.ts", "docs"]);
+    expect([...result.directories]).toEqual(["src/client", "docs"]);
+    expect([...result.communities]).toEqual(["community:src/a.ts", "subcommunity:src/b.ts"]);
+  });
+
+  it("formats directory-hub tooltip counts honestly for docs-only, mixed, and empty folders", () => {
+    expect(formatDirectoryHubCount(0, 1)).toBe("1 visible document");
+    expect(formatDirectoryHubCount(0, 3)).toBe("3 visible documents");
+    expect(formatDirectoryHubCount(1, 0)).toBe("1 visible file");
+    expect(formatDirectoryHubCount(2, 4)).toBe("2 visible files");
+    expect(formatDirectoryHubCount(0, 0)).toBe("0 visible files");
   });
 });

@@ -1664,7 +1664,12 @@ export class LocalViewController implements LocalViewApi {
         }
       }
     }
+    // Ignore touch coordinates and pointers resting directly on an active/focused portal pill so a refresh
+    // between pointerdown/touchstart and the synthetic click never drops the portal the user is activating.
     const pointer = this.pointerAt
+      && this.lastPointerType !== "touch"
+      && !this.exitPortals.element.matches(":hover")
+      && !this.exitPortals.element.contains(document.activeElement)
       ? { x: this.pointerAt.x - originX, y: this.pointerAt.y - originY }
       : null;
     const portals = computeExitPortals({

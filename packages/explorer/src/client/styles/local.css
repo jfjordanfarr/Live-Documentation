@@ -680,7 +680,8 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
    2026-12-03 the handle's and the controls' own boxes took this height, and with it the label's held scale). */
 .local-directory-label { position: absolute; box-sizing: border-box; font-size: 13px; color: var(--text-panel-muted); pointer-events: none; contain: layout style; --dir-scale: 1; --dir-hit-h: min(24px, calc(2 * min(var(--dir-inset, 12) + var(--dir-line, 15) * var(--dir-scale) / 2 - 1, var(--dir-strip, 60) - var(--dir-line, 15) * var(--dir-scale) / 2 - 1) * 1px / var(--dir-scale))); }
 .local-directory-label[data-handle-culled="true"] { opacity: 0; pointer-events: none; }
-.local-directory-label[data-handle-culled="true"]:not(:focus-within) { visibility: hidden; }
+/* Hide only focusable descendants so hidden-file `.local-cell` marks remain visible to the kind legend while culled controls leave tab order. */
+.local-directory-label[data-handle-culled="true"]:not(:focus-within) :is(button, a, [tabindex]) { visibility: hidden; }
 .local-directory-label[data-handle-culled="true"]:focus-within { opacity: 1; }
 .local-directory-row { position: relative; display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: calc(100% / var(--dir-scale)); height: calc(var(--dir-line, 15) * 1px); line-height: calc(var(--dir-line, 15) * 1px); white-space: nowrap; transform: scale(var(--dir-scale)); transform-origin: left top; }
 .local-directory-row > * { pointer-events: auto; }
@@ -743,10 +744,27 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
     left: 0;
     top: 20px;
     z-index: 2;
+    min-width: 0;
     max-width: 100%;
+}
+.local-directory-row > .local-directory-joined--handle > .local-disclosure {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: clip;
+    overflow-y: visible;
+}
+.local-directory-row > .local-directory-joined--handle .local-directory-joined__noun {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 .local-directory-label--has-joined > .local-directory-field {
     left: calc(var(--dir-joined-sub, 0px) + 8px);
+}
+.local-directory-label[data-joined-hidden="true"] .local-directory-joined--handle:not(:focus-within) {
+    visibility: hidden;
+    pointer-events: none;
 }
 .local-directory-label[data-far-handles="true"] .local-directory-row > .local-directory-joined--handle {
     position: static;
@@ -881,7 +899,7 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
 .local-directory-joined .local-disclosure::after { content: ""; position: absolute; top: calc(50% - 12px); left: min(0px, calc(50% - 12px)); right: min(0px, calc(50% - 12px)); height: 24px; }
 .local-directory-joined__icon { flex: none; opacity: 0.9; }
 .local-directory-joined__verb { flex: none; }
-.local-directory-joined__count { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.local-directory-joined__count { display: inline-flex; flex: none; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
 .local-directory-joined__dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex: none; }
 .local-directory-joined__users > .local-directory-joined__dot { background: var(--role-uses); }
 .local-directory-joined__used > .local-directory-joined__dot { background: var(--role-offers); }
@@ -1264,8 +1282,8 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 .local-directory-closed { box-sizing: border-box; width: 100%; min-width: 160px; position: relative; padding: 10px 12px; border: 1px solid var(--line-border); border-radius: 12px; background: rgba(var(--ground-sheen-rgb), 0.019608); color: var(--text-panel-muted); cursor: pointer; box-shadow: 4px 4px 0 -1px var(--ground-deep), 4px 4px 0 0 var(--line-border); }
 .local-directory-closed[data-nested-repo] { outline: 1px solid var(--line-border); outline-offset: -4px; }
 .local-directory-closed[data-nested-repo="empty"] { border-style: dashed; outline-style: dashed; }
-/* A counted closed box keeps clean air around its name and Show button across all zoom scales. */
-.local-directory-closed.local-directory-closed--counted { min-width: 224px; min-height: 76px; }
+/* A counted closed box reserves its bottom band for Show ● N so `.local-closed-cells` stay cleanly above it across all zoom scales. */
+.local-directory-closed.local-directory-closed--counted { min-width: 224px; min-height: 84px; padding-bottom: 36px; }
 .local-directory-closed:hover { border-color: var(--state-selected); color: var(--text-normal); }
 .local-directory-closed__name { display: flex; gap: 4px; align-items: flex-start; justify-content: flex-start; margin-right: 24px; font-size: 13px; font-weight: 600; text-align: left; color: var(--text-card-file-name); }
 .local-directory-closed__name > .local-directory-chevron { margin-top: 1.5px; color: var(--text-panel-muted); }
@@ -1410,17 +1428,16 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
    back. */
 .connection-path.back-route, .connection-path.doubling { stroke: var(--signal-cue); }
 /* Below reading scale, clamp returning-cycle and un-dimmed active/focused routes to a legible minimum projected
-   stroke and opacity via the existing --wire-band (12 / k) token, leaving resting bundles and hover dimming intact. */
+   stroke via the existing --wire-band (12 / k) token, keeping opacity at --wire-opacity (fade the irrelevant rather
+   than boosting the relevant) and leaving resting bundles and hover dimming intact. */
 .connections-layer .connection-path.back-route.connection-highlighted {
     stroke-width: max(var(--wire-width, 2.2px), calc(var(--wire-band, 12px) / 6));
-    opacity: max(var(--wire-opacity), 0.95);
 }
 [data-below-reading] .connections-layer:not(.symbol-hover-active):not(.flow-hover) :is(.connection-path[data-path-wire="true"], .connection-path.quiet-revealed, .connection-path.structure-hover-wire:not(.structure-resting-wire)):not(.bundle-run):not(.returning),
 [data-below-reading] .connections-layer:not(.symbol-hover-active):not(.flow-hover):not(.quiet-isolate) .connection-path.doubling:not(.bundle-run):not(.returning),
 [data-below-reading] .connections-layer.symbol-hover-active .connection-path.connection-highlighted:not(.bundle-run):not(.returning),
 [data-below-reading] .connections-layer.flow-hover:not(.symbol-hover-active) .connection-path.flow-lit:not(.bundle-run):not(.returning) {
     stroke-width: max(var(--wire-width, 2.2px), calc(var(--wire-band, 12px) / 7.5));
-    opacity: max(var(--wire-opacity), 0.9);
 }
 /* A returning connection's lace takes the pointer and the keyboard's focus, which keep its whole connection (its two
    laces, its route and both cards) and fade the rest, as a row's hover does. The lace is a few pixels across, so the
@@ -2005,12 +2022,16 @@ html[data-ground="light"] .local-dir-pill:hover {
     opacity: 1;
 }
 /* Suppress sub-pixel hidden-file cell smears on directory handles (keeping readable >= 8.4 px captions and Show/Fold
-   controls intact) and on the unscaled scan-root line, while removing unfocused triggers from tab order. */
+   controls intact) and on the unscaled scan-root line. Mirror `.local-closed-cells`: fade the cell container with
+   `opacity: 0` so the kind legend still sees present `.local-cell` marks, and set `visibility: hidden` only on
+   unfocused triggers so they leave tab order. */
 #map-viewport[data-card-lod="schematic"] .local-directory-label .local-directory-cells:not(:focus-within),
 #map-viewport[data-card-lod="schematic"] .local-unsupported-place .local-directory-cells:not(:focus-within) {
     opacity: 0;
-    visibility: hidden;
     pointer-events: none;
+}
+#map-viewport[data-card-lod="schematic"] :is(.local-directory-label, .local-unsupported-place) .local-directory-cells-trigger:not(:focus-visible) {
+    visibility: hidden;
 }
 #map-viewport[data-card-lod="schematic"] .local-unsupported-place :is(.local-unsupported-place__name, .local-unsupported-place__count),
 #map-viewport[data-card-lod="schematic"] .local-nested-empty {

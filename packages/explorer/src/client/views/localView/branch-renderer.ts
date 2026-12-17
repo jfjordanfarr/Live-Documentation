@@ -1668,10 +1668,6 @@ function parentFit(label: HTMLElement): { path: HTMLElement; text: string } | nu
     const cellsBasis = Math.min(parseFloat(label.style.getPropertyValue("--cells-words")) || 0, 56);
     room -= Math.min(cellsBasis, parseFloat(cellsStyle.maxWidth) || Infinity) + 4;
   }
-  if (label.classList.contains("local-directory-label--joined-inline")) {
-    const joined = label.querySelector<HTMLElement>(".local-directory-joined--handle");
-    if (joined?.offsetWidth && joined.offsetTop === leaf?.offsetTop) room -= joined.offsetWidth + 4;
-  }
   return { path, text: fitParentPath(full, room, textMeasure(getComputedStyle(path))) };
 }
 
@@ -1720,16 +1716,6 @@ function writeHandleNeeds(labels: readonly HTMLElement[]): void {
     if (count && count.offsetWidth) writes.push([label, "--dir-need", String(Math.ceil(nameWidth + count.offsetWidth + (parseFloat(getComputedStyle(count).marginLeft) || 0)))]);
   }
   for (const [label, prop, value] of writes) label.style.setProperty(prop, value);
-  for (const label of labels) {
-    const dirJoined = parseFloat(label.style.getPropertyValue("--dir-joined")) || 0;
-    if (!dirJoined) { label.classList.remove("local-directory-label--joined-inline"); continue; }
-    const room = parseFloat(label.style.getPropertyValue("--dir-room")) || 0;
-    const dirName = parseFloat(label.style.getPropertyValue("--dir-name")) || 0;
-    // Inline beside the folder name at far zoom when the membrane has comfortable room for the name,
-    // full-size 13 px Show/Fold pill, and More button without crowding or truncating the folder name.
-    const inlineFits = room / 2.2 >= dirName + dirJoined + 36;
-    label.classList.toggle("local-directory-label--joined-inline", inlineFits);
-  }
 }
 
 /** Where an anchor's centre stands below its card's wrapper's top, in the map's own units. */

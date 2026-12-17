@@ -66,7 +66,7 @@ import { composedRenames, hasRenames, NO_RENAMES, rekeyedCaches, renamedId, type
 import { layoutSettingsOf } from "../layout-presets";
 import { formatNestedRepoStatus, indexNestedReposByPath, nestedRepoGlyphMarkup, type NestedRepository } from "../nested-repos";
 import { activePalette, channels, groundKey, marblesDrawn, rgba, whenPaletteChanges, type Colour } from "../palette";
-import { CENTRE_ICON, DIRECTORY_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
+import { CENTRE_ICON, DIRECTORY_ICON, FILE_ICON, iconButton, MORE_ICON, PIN_ICON } from "../panels/icon-button";
 import { createItemMenu } from "../panels/item-menu";
 import { renderSpatialLegend } from "../panels/spatial-legend";
 import { CHAMBER_STYLE_CHOICES, fileAllowedByFilters, FLOW_POLARITIES, isShowConnectionsEnabled, type ChamberStyleChoice, type DocCoverageMap, type ExplorerState, type ForceGraphTuning, type TestCoverageMap } from "../types";
@@ -135,7 +135,7 @@ import { collectMembraneGroups, openMembranePads } from "./forceGraphMembranes";
 import { aggregateShellPolarities, computeFilePolarities, FLOW_POLARITY_PRESETS, type SpatialNodePolarity } from "./forceGraphPolarity";
 import { SPATIAL_DRAG_SLOP, SpatialRenderer, type SpatialVisualStudyState } from "./forceGraphRenderer";
 import { nextRevealCount, REVEAL, revealCorresponding, revealLayers } from "./forceGraphReveal";
-import { canExpandConnected, componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isConnectionsReferenceVisibleAtRest, mostConnectedFirst, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
+import { canExpandConnected, componentLandmarks, connectedNeighbours, defaultHops, directoryHubOf, discoveredDirectoryMembers, emergentCommunities, isCommunityShellId, isConnectionsReferenceVisibleAtRest, mostConnectedFirst, pinnedDirectories, spatialScope, startHops, startOf, structureSeeds, wiresFromAsked, withoutUnreachedSeeds, type EmergentCommunityShell } from "./forceGraphScope";
 import { allocatePictureUnits, bodySteps, communityBodySteps, communityPicture, innerChamberSdf, poppedAfter, releaseOf, shellId, shellPicture, structureCells, structureSpokes, type BodyBuilding, type BodyFlowEdge, type CommunityShell, type DirectoryShell, type PictureBodyAllocation, type Spoke,
   type StructureCell } from "./forceGraphShells";
 import { shownPlaces, visiblyMoved, type ShownPlaces } from "./forceGraphShown";
@@ -1363,6 +1363,25 @@ export function nextRememberedLabelSides(
   return next;
 }
 
+/** Partition mixed popped-group entries into directory paths and emergent community shell IDs. */
+export function partitionPoppedEntries(entries: Iterable<string>): { directories: Set<string>; communities: Set<string> } {
+  const directories = new Set<string>();
+  const communities = new Set<string>();
+  for (const entry of entries) {
+    if (isCommunityShellId(entry)) communities.add(entry);
+    else directories.add(entry);
+  }
+  return { directories, communities };
+}
+
+/** Format the visible-count part of a 3D Structure directory-hub tooltip without miscounting docs-only folders as zero. */
+export function formatDirectoryHubCount(files: number | undefined, docs: number | undefined): string {
+  const fileCount = files ?? 0;
+  const docCount = docs ?? 0;
+  if (fileCount === 0 && docCount > 0) return `${docCount} visible ${docCount === 1 ? "document" : "documents"}`;
+  return `${fileCount} visible ${fileCount === 1 ? "file" : "files"}`;
+}
+
 const tmpQuietPos = new Vector3();
 const tmpQuietProj = new Vector3();
 const tmpQuietRight = new Vector3();
@@ -1621,8 +1640,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   const bursts = new Map<string, { started: number | null; key: string; fit: number; place?: Placed }>();
   const bornAt = new Map<string, Placed>();
   let popped = new Set<string>();
-  /** Popped directories restored from the URL before `pinnedNow` has been computed by `render()` (2026-12-01). */
-  let pendingPopped: Set<string> | null = options.initialPopped?.size ? new Set(options.initialPopped) : null;
+  /** Popped directories and communities restored from URL/history state before the next render applies them. */
+  const initialPoppedPartitions = options.initialPopped?.size ? partitionPoppedEntries(options.initialPopped) : null;
+  let pendingPopped: Set<string> | null = initialPoppedPartitions?.directories.size ? initialPoppedPartitions.directories : null;
+  let pendingPoppedCommunities: Set<string> | null = initialPoppedPartitions?.communities.size ? initialPoppedPartitions.communities : null;
   /**
    * Zero hops, a trial (2026-11-27): the directories the picture draws as bubbles of their own, asked about whole at zero
    * hops in the connections layout, none otherwise; the shells that draw them, at hop 0; and the pops of those bubbles and
@@ -2085,6 +2106,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
 
   /** Whether the map is building now, as the container shows it. */
   const isBuilding = (): boolean => shownBuilding !== "idle";
+  /** Keep `aria-busy` scoped to simulation and body packing (`data-building` separately guards reveal/hold/flight). */
+  const syncBusy = (container = requireElement("graph-svg")): void => {
+    const value = String(simulationRunning || packing.size > 0);
+    if (container.getAttribute("aria-busy") !== value) container.setAttribute("aria-busy", value);
+  };
   /** What the pointer may begin on a node now (`forceGraphBuilding.ts`). */
   const pointerMay = (): { hover: boolean; press: boolean } => nodePointer({ building: isBuilding(), movedSinceBuilding });
 
@@ -2109,6 +2135,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const container = requireElement("graph-svg");
     if (phase === "idle") delete container.dataset.building;
     else container.dataset.building = phase;
+    syncBusy(container);
     if (!began) return;
     shellPicker?.close();
     movedSinceBuilding = false;
@@ -3105,7 +3132,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     // At rest, whatever stopped the motion, the places it held back are drawn once: the picture at rest is where it stands.
     if (motionHeld && !simulationRunning) { drawnPlaces = shownPlaces(instance.graphData().nodes); motionHeld = false; pictureChanged(); }
     ready = true;
-    requireElement("graph-svg").setAttribute("aria-busy", String(simulationRunning || packing.size > 0));
     instance.setMembraneDeferred(deferMembranes());
     frameDirectory();
     buildBodies();
@@ -3113,6 +3139,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     instance.updateControls();
     updateFocus(performance.now());
     updateBuilding();
+    syncBusy();
     syncPeekWires(performance.now());
     instance.draw(pictureRevision);
     const nextMemSig = instance.membraneMembershipSig();
@@ -3507,7 +3534,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         : (community
           ? `Emergent cluster around ${community.hub.replace(/^related:/, "")} · ${community.files.length.toLocaleString("en-US")} files · Open this cluster`
           : (node.shellFiles !== undefined ? `${node.codeRelativePath || rootName} · ${node.shellFiles.toLocaleString("en-US")} ${action ? "files" : "documents"}`
-          : node.directoryPath !== undefined ? `${node.directoryPath || rootName} · ${node.directoryFileCount} visible files`
+          : node.directoryPath !== undefined ? `${node.directoryPath || rootName} · ${formatDirectoryHubCount(node.directoryFileCount, node.directoryDocCount)}`
           : node.id.startsWith("related:") ? `${node.codeRelativePath}${hasBundledDoc(node.id.slice(8)) ? "" : " · not in this bundle"}`
           : `${node.codeRelativePath} · ${count} public ${count === 1 ? "symbol" : "symbols"}`)
           + (scopeGroups.has(node.id) && scopeGroups.get(node.id)! > 1 ? ` · ${scopeGroups.get(node.id)!.toLocaleString("en-US")} files in this group` : "")
@@ -3515,6 +3542,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           + (action?.kind === "file" ? ` · ${retained ? "Inspect this file" : discovered ? "Release this discovery" : isWrapped(node.id) ? "Open this group and pin this file" : "Pin this file"}`
             : action?.kind === "directory" ? ` · ${cells.has(node.id) ? "Open this directory" : discovered ? "Release this discovery" : "Explore this directory"}`
             : action?.kind === "shell" ? " · Open this shell"
+            : action?.kind === "document" ? " · Open this document"
             // A directory of documents alone holds no file to open: say so, as the arrow in place of the hand does.
             : node.directoryPath !== undefined ? " · Documents only, nothing to open" : ""));
       const finalTitle = nodeNestedRepo ? `${title} · ${formatNestedRepoStatus(nodeNestedRepo, rootName)}` : title;
@@ -4252,7 +4280,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   }
 
   /** Act on the file at the displayed moment, retaining its historical identity when it no longer exists today. */
-  function currentAction(id: string): { kind: "file"; node: ExplorerNodePayload } | { kind: "directory"; directory: string } | { kind: "shell"; directory: string } | { kind: "community"; id: string; name: string } | null {
+  function currentAction(id: string): { kind: "file"; node: ExplorerNodePayload } | { kind: "directory"; directory: string } | { kind: "shell"; directory: string } | { kind: "community"; id: string; name: string } | { kind: "document"; path: string } | null {
     const rendered = nodeCache.get(id);
     if (!rendered || !forceGraphInstance?.hasNode(id)) {
       if (selectedUnitFile?.id === id && peekingShells.has(selectedUnitFile.seed) && !id.startsWith("related:")) {
@@ -4270,7 +4298,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const today = moment ? moment.directoryToday(rendered.directoryPath) : rendered.directoryPath;
       return moment || currentDirectories.has(today) ? { kind: "directory", directory: today } : null;
     }
-    if (id.startsWith("related:")) return null;
+    if (id.startsWith("related:")) {
+      const path = id.slice(8);
+      return hasBundledDoc(path) ? { kind: "document", path } : null;
+    }
     const todayId = moment ? moment.fileReference(id) : id;
     const node = todayId ? nodesById.get(todayId) : undefined;
     return node ? { kind: "file", node } : null;
@@ -4601,7 +4632,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   function showActions(id: string, point: { x: number; y: number }): void {
     lastPinnedFile = null;
     const action = currentAction(id);
-    if (!action) return;
+    if (!action || action.kind === "community" || action.kind === "document") return;
     const epoch = ++menuEpoch;
     menuTargetId = id;
     refreshActionStrip();
@@ -4612,7 +4643,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       deferHoverExit();
     };
     if (action.kind === "file") options.onShowNodeActions(action.node, undefined, point, onClose);
-    else if (action.kind === "community") return;
     else options.onShowDirectoryActions(action.directory, point, onClose);
   }
 
@@ -4815,9 +4845,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     actionTargetId = id;
     actionStrip.hidden = false;
     primaryAction.dataset.kind = action.kind === "shell" || action.kind === "community" ? "directory" : action.kind;
-    // A closed folder or emergent group offers its Open button alone: it is no file to centre on, and a directory's actions stand on the directory.
-    centreAction.hidden = moreAction.hidden = action.kind === "shell" || action.kind === "community";
-    if (action.kind === "community") {
+    // A closed folder, emergent group, or bundled related document offers its primary button alone.
+    centreAction.hidden = moreAction.hidden = action.kind === "shell" || action.kind === "community" || action.kind === "document";
+    if (action.kind === "document") {
+      const name = action.path.split("/").pop() ?? action.path;
+      actionStrip.setAttribute("aria-label", `Actions for document ${name}`);
+      primaryAction.setAttribute("aria-label", `Read document ${name}`);
+      primaryAction.setAttribute("aria-pressed", "false");
+      primaryAction.title = "Open this document in the reader";
+    } else if (action.kind === "community") {
       const groupName = communityLandmarkNames.get(action.id) ?? action.name;
       actionStrip.setAttribute("aria-label", `Actions for group ${groupName}`);
       primaryAction.setAttribute("aria-label", `Open group ${groupName}`);
@@ -5361,7 +5397,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const scanRootFlow = !hasQuestion && !arriving && state.spatialLayout === "flow" && wrapping();
     if (scanRootFlow && !scanRootFlowActive) starOverview.baseDist = Infinity;
     scanRootFlowActive = scanRootFlow;
-    if (!scanRootFlow) { poppedCommunities = new Set(); macroCommunities = []; }
+    if (!scanRootFlow) {
+      poppedCommunities = new Set();
+      macroCommunities = [];
+      // Drop pending restored communities only when leaving Flow itself; a transient pre-restore render can still hold a prior subject.
+      if (state.spatialLayout !== "flow") pendingPoppedCommunities = null;
+    }
     const nextWrapped = new Map<string, string>();
     const shellNodes: SpatialGraphNode[] = [];
     let shellWires: SpatialGraphData["links"] = [];
@@ -5413,6 +5454,15 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         if (mainSeed && communities.length >= 2) {
           removedMainSeed = mainSeed;
           macroCommunities = communities;
+          if (pendingPoppedCommunities !== null) {
+            const valid = new Set<string>();
+            for (const comm of communities) {
+              valid.add(comm.id);
+              for (const sub of comm.subCommunities) valid.add(sub.id);
+            }
+            poppedCommunities = new Set([...pendingPoppedCommunities].filter(id => valid.has(id)));
+            pendingPoppedCommunities = null;
+          }
           for (const seed of seeds) {
             if (seed === mainSeed) continue;
             pushIsland(seed, scope.groupFiles.get(seed) ?? []);
@@ -5437,6 +5487,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           // Component refused to split (too small, flat, or modularity Q below floor): keep it intact as one wrapped body.
           macroCommunities = [];
           poppedCommunities = new Set();
+          pendingPoppedCommunities = null;
           if (mainSeed) flowRootMainIds.add(mainSeed);
           for (const seed of seeds) pushIsland(seed, scope.groupFiles.get(seed) ?? []);
           held = shellPicture({ rootName, nodes: byId, links: data.links, shown: new Set(scope.hops.keys()), hidden: scope.hidden,
@@ -7069,7 +7120,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     actionStrip.className = "force-graph-actions";
     actionStrip.setAttribute("role", "group");
     actionStrip.hidden = true;
-    primaryAction = iconButton("Pin", `<g class="force-graph-file-action">${PIN_ICON}</g><g class="force-graph-directory-action">${DIRECTORY_ICON}</g>`);
+    primaryAction = iconButton("Pin", `<g class="force-graph-file-action">${PIN_ICON}</g><g class="force-graph-directory-action">${DIRECTORY_ICON}</g><g class="force-graph-document-action">${FILE_ICON}</g>`);
     centreAction = iconButton("Centre", CENTRE_ICON);
     moreAction = iconButton("More actions for this file", MORE_ICON);
     moreAction.setAttribute("aria-haspopup", "menu");
@@ -7080,7 +7131,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (refused(event)) return;
       lastPinnedFile = null;
       const action = actionTargetId ? currentAction(actionTargetId) : null;
-      if (action?.kind === "community") popCommunity(action.id);
+      if (action?.kind === "document") onShowBundledDoc(action.path);
+      else if (action?.kind === "community") popCommunity(action.id);
       else if (action?.kind === "shell") popShell(action.directory);
       else if (action?.kind === "directory") {
         if (state.openDirectories?.has(action.directory)) options.onCloseDirectory(action.directory);
@@ -7902,6 +7954,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     poppedCommunities = new Set([...poppedCommunities, id]);
     render();
+    options.onPoppedChange?.(poppedGroups());
   }
 
   /** Wrap a popped emergent community (and any sub-communities opened inside it) back into one shell. */
@@ -7913,19 +7966,25 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (parent) for (const sub of parent.subCommunities) next.delete(sub.id);
     poppedCommunities = next;
     render();
+    options.onPoppedChange?.(poppedGroups());
   }
 
-  /** The directories popped open where the picture draws shells; none where it draws none. */
+  /** The directories and emergent communities popped open where the picture draws shells; none where it draws none. */
   function poppedGroups(): ReadonlySet<string> {
     if (!shelling()) return new Set();
-    return pendingPopped !== null ? new Set(pendingPopped) : poppedNow();
+    const dirs = pendingPopped !== null ? pendingPopped : poppedNow();
+    const comms = pendingPoppedCommunities !== null ? pendingPoppedCommunities : poppedCommunities;
+    return comms.size > 0 ? new Set([...dirs, ...comms]) : new Set(dirs);
   }
 
-  /** Restore popped 3D directory bubbles from a URL snapshot (2026-12-01); applied at the next render. */
+  /** Restore popped 3D directory bubbles and Flow communities from URL/history state; applied at the next render. */
   function setPoppedGroups(next: ReadonlySet<string>): void {
+    const { directories, communities } = partitionPoppedEntries(next);
     popped = new Set();
     pinnedPopped = new Set();
-    pendingPopped = next.size > 0 ? new Set(next) : null;
+    pendingPopped = directories.size > 0 ? directories : null;
+    poppedCommunities = new Set();
+    pendingPoppedCommunities = communities.size > 0 ? communities : null;
   }
 
   /** Keep only these pops, for Fold others away and Unpin others (2026-11-19); drawn at the next render. */
@@ -7940,7 +7999,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (showingConnected) return null;
     const path = nodeCache.get(fileAt(nodeId) ?? nodeId)?.codeRelativePath;
     if (path === undefined) return null;
-    const holding = [...poppedGroups()].filter(directory => under(path, directory));
+    const holding = [...poppedGroups()].filter(directory => !isCommunityShellId(directory) && under(path, directory));
     return holding.sort((a, b) => b.length - a.length)[0] ?? null;
   }
 
@@ -8068,7 +8127,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     simulation.nodes(shown.nodes);
     forceGraphInstance!.setData(shown);
     simulationRunning = strength > 0 && shown.nodes.length > 0;
-    requireElement("graph-svg").setAttribute("aria-busy", String(simulationRunning));
+    syncBusy();
   }
 
   /** Save the settled positions of the current `(scopeKey, filterKey)` so toggling a Display filter back restores them. */
@@ -8093,7 +8152,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     strength = at;
     if (!(at > 0) || !instance.graphData().nodes.length) {
       simulationRunning = false;
-      container.setAttribute("aria-busy", "false");
+      syncBusy(container);
       return;
     }
     poseSettled = false;
