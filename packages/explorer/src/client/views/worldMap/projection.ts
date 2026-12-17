@@ -469,10 +469,38 @@ export function projectWallAperture(
 }
 
 /**
+ * Clamps a door port half-size against its owning wall's projected vertical height (so ports on thin flat slabs such
+ * as `tile` never overhang top or bottom lips), against the per-port horizontal pitch on dense walls (`wallCount >= 5`)
+ * so adjacent ports keep a clear gap instead of shingling, and against the outer corner inset on walls with
+ * `wallCount >= 6` so the outermost port never straddles the vertical wall edge.
+ */
+export function clampDoorPortRadiusPx(
+  halfPx: number,
+  wallHeightPx: number,
+  wallSpanPx: number,
+  wallCount: number,
+  minHalfPx = 1.5
+): number {
+  let limit = halfPx;
+  if (Number.isFinite(wallHeightPx) && wallHeightPx > 0) {
+    limit = Math.min(limit, wallHeightPx * 0.36);
+  }
+  if (wallCount >= 5 && Number.isFinite(wallSpanPx) && wallSpanPx > 0) {
+    limit = Math.min(limit, wallSpanPx / (wallCount * 2.25));
+  }
+  if (wallCount >= 6 && Number.isFinite(wallSpanPx) && wallSpanPx > 0) {
+    const edge = Math.max(0.10, 0.18 - (wallCount - 5) * 0.015);
+    limit = Math.min(limit, wallSpanPx * edge * 0.85);
+  }
+  return Math.max(Math.min(minHalfPx, halfPx), limit);
+}
+
+/**
  * Computes the SVG `transform` attribute in camera-group coordinates for a building wall door port.
  * Across `L0`–`L2` this keeps a uniform screen-pixel port size; across `L3` (`piecePx >= 150`), it smoothly grows
  * and shears the port into the building wall plane using {@link projectWallAperture} screen geometry whenever the
  * wall is viewed front-on (falling back cleanly to uniform scaling when viewed edge-on or straight top-down).
+ * An optional `maxHalfPx` bounds the `L3` half-size for thin slabs and dense multi-door walls.
  */
 export function doorPortSvgTransform(
   camera: Camera,
@@ -481,10 +509,12 @@ export function doorPortSvgTransform(
   anchor: Point3,
   outwardNormal: Point2,
   band: WorldZoomLodBand,
-  baseRadius = 5
+  baseRadius = 5,
+  maxHalfPx?: number
 ): string {
   const piecePx = WORLD_LOD_BASE_PIECE_PX * screen.k;
-  const halfPx = worldDoorPortRadiusPx(piecePx, band, baseRadius);
+  const rawHalfPx = worldDoorPortRadiusPx(piecePx, band, baseRadius);
+  const halfPx = band === "L3" && maxHalfPx !== undefined ? Math.min(rawHalfPx, maxHalfPx) : rawHalfPx;
   const s = project(camera, pivot, anchor[0], anchor[1], anchor[2]);
   const denom = Math.max(1e-6, baseRadius * screen.k);
   if (band !== "L3") {

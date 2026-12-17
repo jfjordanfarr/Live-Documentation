@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ExplorerNodePayload } from "../../shared/types";
 import { executePeekedFilePress, isPeekInspectionKeptInPlace, placeSpatialLabels, updatePeekZoomGate, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
-import { flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, labelStem, LayoutPoseMemory, projectFocusedWireEndpoints, selectSecondaryFlowLandmarks, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
+import { flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, isQuietOverviewNode, isWithinSpatialHoverCorridor, labelStem, LayoutPoseMemory, nextRememberedLabelSides, projectFocusedWireEndpoints, QUIET_STAR_MIN_PX, selectSecondaryFlowLandmarks, shouldHoldRestedHover, shouldOverrideHoverPickInCorridor, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -552,5 +552,65 @@ describe("In-Place Interior Peek click continuity", () => {
     ];
     const picked = selectSecondaryFlowLandmarks(nodes, new Set(["main"]), n => n.size);
     expect(picked.map(n => n.id)).toEqual(["c50", "c44", "c31", "c30"]);
+  });
+
+  it("classifies quiet overview isolates solely when unselected, unhovered, and drawn below 8 CSS px", () => {
+    expect(QUIET_STAR_MIN_PX).toBe(8);
+    expect(isQuietOverviewNode({ hasOverview: true, isIsolate: true, isSelectedOrPinned: false, isHoveredOrPartner: false, drawnRadiusPx: 2.8 })).toBe(true);
+    expect(isQuietOverviewNode({ hasOverview: true, isIsolate: true, isSelectedOrPinned: false, isHoveredOrPartner: false, drawnRadiusPx: 8 })).toBe(false);
+    expect(isQuietOverviewNode({ hasOverview: true, isIsolate: true, isSelectedOrPinned: true, isHoveredOrPartner: false, drawnRadiusPx: 2.8 })).toBe(false);
+    expect(isQuietOverviewNode({ hasOverview: true, isIsolate: true, isSelectedOrPinned: false, isHoveredOrPartner: true, drawnRadiusPx: 2.8 })).toBe(false);
+    expect(isQuietOverviewNode({ hasOverview: false, isIsolate: false, isSelectedOrPinned: false, isHoveredOrPartner: false, drawnRadiusPx: 2.8 })).toBe(false);
+  });
+
+  it("holds a rested hover target inside the convex-hull corridor across pill, stem/rim, and action strip and releases immediately outside", () => {
+    const labelBox = { left: 200, top: 180, right: 300, bottom: 204 };
+    const actionBox = { left: 306, top: 178, right: 366, bottom: 206 };
+    const body = { x: 250, y: 274, radius: 50 }; // rim top is y = 224 (20 px stem below label bottom 204)
+
+    // Leaving label right edge toward action strip holds across the 6 px gap and releases away/above.
+    const fromLabelRight = { x: 300, y: 192 };
+    expect(isWithinSpatialHoverCorridor({ at: { x: 303, y: 192 }, from: fromLabelRight, surface: "label", actionBox, labelBox, body })).toBe(true);
+    expect(isWithinSpatialHoverCorridor({ at: { x: 303, y: 150 }, from: fromLabelRight, surface: "label", actionBox, labelBox, body })).toBe(false);
+
+    // Leaving label bottom toward shell rim holds across the 20 px stem and releases well off to the side.
+    const fromLabelBottom = { x: 250, y: 204 };
+    expect(isWithinSpatialHoverCorridor({ at: { x: 250, y: 214 }, from: fromLabelBottom, surface: "label", actionBox, labelBox, body })).toBe(true);
+    expect(isWithinSpatialHoverCorridor({ at: { x: 250, y: 180 }, from: fromLabelBottom, surface: "label", actionBox, labelBox, body })).toBe(false);
+    expect(isWithinSpatialHoverCorridor({ at: { x: 320, y: 230 }, from: fromLabelBottom, surface: "label", actionBox, labelBox, body })).toBe(false);
+
+    // Leaving shell rim upward toward its label pill holds across the gap and refuses overly distant (> 64 px) pills.
+    const fromBodyRim = { x: 250, y: 224 };
+    expect(isWithinSpatialHoverCorridor({ at: { x: 250, y: 214 }, from: fromBodyRim, surface: "body", actionBox, labelBox, body })).toBe(true);
+    const farLabel = { left: 200, top: 80, right: 300, bottom: 104 };
+    expect(isWithinSpatialHoverCorridor({ at: { x: 250, y: 180 }, from: fromBodyRim, surface: "body", labelBox: farLabel, body })).toBe(false);
+  });
+
+  it("preserves resting label sides for unrelated labels hidden during temporary hover isolation", () => {
+    const resting = new Map<string, number>([["packages", 1], ["tests", 1], ["scripts", 2]]);
+    const duringHover = new Map([["scripts", { side: 2 }], ["neighbor", { side: 0 }]]);
+    const kept = nextRememberedLabelSides(resting, duringHover, true);
+    expect([...kept.entries()]).toEqual([["packages", 1], ["tests", 1], ["scripts", 2], ["neighbor", 0]]);
+    // Outside hover isolation, stale keys are dropped cleanly.
+    const replaced = nextRememberedLabelSides(kept, new Map([["scripts", { side: 3 }]]), false);
+    expect([...replaced.entries()]).toEqual([["scripts", 3]]);
+  });
+
+  it("overrides corridor picks only over empty/quiet space and hands off cleanly when resting on a different real target", () => {
+    // Empty space or a quiet star inside the corridor stays on the active hovered node upstream of `restAt`.
+    expect(shouldOverrideHoverPickInCorridor({ activeHoverId: "a.cs", rawId: null, rawIsEmptyOrQuiet: true, onDifferentLabel: false, inCorridor: true })).toBe(true);
+    expect(shouldOverrideHoverPickInCorridor({ activeHoverId: "a.cs", rawId: "star.env", rawIsEmptyOrQuiet: true, onDifferentLabel: false, inCorridor: true })).toBe(true);
+    // A different real target (e.g. `shell:Hub`) passes through so `restAt` can start its dwell timer on it.
+    expect(shouldOverrideHoverPickInCorridor({ activeHoverId: "a.cs", rawId: "shell:Hub", rawIsEmptyOrQuiet: false, onDifferentLabel: false, inCorridor: true })).toBe(false);
+    // A direct hover on a different HTML label pill or outside the corridor never overrides.
+    expect(shouldOverrideHoverPickInCorridor({ activeHoverId: "a.cs", rawId: null, rawIsEmptyOrQuiet: true, onDifferentLabel: true, inCorridor: true })).toBe(false);
+    expect(shouldOverrideHoverPickInCorridor({ activeHoverId: "a.cs", rawId: null, rawIsEmptyOrQuiet: true, onDifferentLabel: false, inCorridor: false })).toBe(false);
+
+    // Downstream `settleRest`: hold during swift transit inside corridor (while `nextRested === null`), hold on direct
+    // re-entry onto `restedId`, release outside the corridor, and hand off once `nextRested` resolves to `shell:Hub`.
+    expect(shouldHoldRestedHover({ restedId: "a.cs", nextRested: null, currentRestTarget: "shell:Hub", nearActionStrip: false, inCorridor: true })).toBe(true);
+    expect(shouldHoldRestedHover({ restedId: "a.cs", nextRested: null, currentRestTarget: "a.cs", nearActionStrip: false, inCorridor: false })).toBe(true);
+    expect(shouldHoldRestedHover({ restedId: "a.cs", nextRested: null, currentRestTarget: "shell:Hub", nearActionStrip: false, inCorridor: false })).toBe(false);
+    expect(shouldHoldRestedHover({ restedId: "a.cs", nextRested: "shell:Hub", currentRestTarget: "shell:Hub", nearActionStrip: true, inCorridor: true })).toBe(false);
   });
 });

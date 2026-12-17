@@ -20,8 +20,18 @@ export const SPATIAL_LABEL_GAP = 10;
  */
 export const LARGE_BODY_INTERIOR_LABEL_RADIUS_PX = 88;
 
-/** Side index for interior-silhouette fallback placements, kept above ordinary perimeter sides (`0..9`). */
-const INTERIOR_LABEL_SIDE = 10;
+/** Side indices `10..25` hold the two outer tethered rings (`+22 px`, `+44 px`) for boxed-in shell/community labels. */
+const OUTER_RING_OFFSETS = [22, 44] as const;
+const OUTER_RING_START = 10;
+/** Side index for interior-silhouette fallback placements, kept above ordinary and outer-ring perimeter sides. */
+const INTERIOR_LABEL_SIDE = 30;
+
+function compassSideOf(side: number): number {
+  if (side < 8) return side;
+  if (side < OUTER_RING_START) return side - 8;
+  if (side < INTERIOR_LABEL_SIDE) return (side - OUTER_RING_START) % 8;
+  return INTERIOR_LABEL_SIDE;
+}
 
 /** Compact square action button (such as a peek-file Pin button) docked beside a placed 3D label. */
 export interface SpatialDockedAccessory {
@@ -45,7 +55,8 @@ export function dockSpatialAccessory(
   const leftX = box.x - accessory.size - accessory.gap;
   // Keep the button on the outer left edge on left-facing sides (`3`, `5`, `7`), or whenever placing
   // it on the right would cross `rightEdge` (such as the settled Evidence Reader boundary).
-  const preferLeft = side === 3 || side === 5 || side === 7 || rightX + accessory.size > accessory.rightEdge;
+  const compass = compassSideOf(side);
+  const preferLeft = compass === 3 || compass === 5 || compass === 7 || rightX + accessory.size > accessory.rightEdge;
   const x = preferLeft
     ? (leftX >= margin ? leftX : Math.max(margin, Math.min(accessory.rightEdge - accessory.size, rightX)))
     : rightX;
@@ -86,6 +97,8 @@ export interface SpatialLabel extends SpatialLabelBody {
    * so opening the panel does not push the label or its docked button across the sphere mid-slide.
    */
   reservedRightEdge?: number;
+  /** Allow 1–2 outer tethered rings (`+22 px`, `+44 px`) before falling back over lower-priority bodies or dropping. */
+  allowOuterRings?: boolean;
 }
 
 /** Inputs that decide whether a 3D node participates in label placement and at what priority. */
@@ -127,9 +140,9 @@ export function spatialLabelAttention(input: LabelAttentionInput): LabelAttentio
 }
 
 /** Candidate label positions around a projected body, in preference order (below, above, right, left, diagonals). */
-function labelCandidatesOf(label: SpatialLabel): Array<{ x: number; y: number }> {
+function labelCandidatesOf(label: SpatialLabel, extra = 0): Array<{ x: number; y: number }> {
   const { x, y, width, height } = label;
-  const gap = label.radius + 7;
+  const gap = label.radius + 7 + extra;
   return [
     { x: x - width / 2, y: y + gap },
     { x: x - width / 2, y: y - gap - height },
@@ -331,7 +344,7 @@ export function placeSpatialLabels(
   for (const label of [...labels].sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id))) {
     const { width, height } = label;
     const candidates = labelCandidatesOf(label);
-    const sides = candidates.map((_, i) => i);
+    const ring0Sides = candidates.map((_, i) => i);
     const ordinary = candidates.length;
     const remembered = previous.get(label.id);
     // When centring would clip an important name, slide it along the inset. After the usual
@@ -342,11 +355,11 @@ export function placeSpatialLabels(
       const clipped = x !== candidates[0].x;
       if (clipped) {
         candidates[0].x = candidates[1].x = x;
-        sides.push(...sides.splice(0, 2));
+        ring0Sides.push(...ring0Sides.splice(0, 2));
       }
-      if (clipped || remembered !== undefined && remembered >= ordinary) {
+      if (clipped || remembered !== undefined && remembered >= ordinary && remembered < OUTER_RING_START) {
         candidates.push({ x, y: candidates[0].y + gap / 2 }, { x, y: candidates[1].y - gap / 2 });
-        sides.push(ordinary, ordinary + 1);
+        ring0Sides.push(ordinary, ordinary + 1);
       }
     }
     // Try explicit side preferences ahead of default order, while still keeping a valid remembered side first
@@ -354,31 +367,35 @@ export function placeSpatialLabels(
     if (label.preferredSides && label.preferredSides.length > 0) {
       for (let i = label.preferredSides.length - 1; i >= 0; i--) {
         const preferred = label.preferredSides[i];
-        const idx = preferred >= 0 && preferred < ordinary ? sides.indexOf(preferred) : -1;
-        if (idx >= 0) sides.unshift(...sides.splice(idx, 1));
+        const idx = preferred >= 0 && preferred < ordinary ? ring0Sides.indexOf(preferred) : -1;
+        if (idx >= 0) ring0Sides.unshift(...ring0Sides.splice(idx, 1));
       }
     }
-    // If a farther position is blocked or no longer offered, try closer on the same side first.
+    // If a farther position is blocked or no longer offered, try closer on the same compass side first.
     // Ignore the interior-silhouette sentinel so zooming back out restores ordinary side preference.
+    const rememberedCompass = remembered !== undefined && remembered < INTERIOR_LABEL_SIDE ? compassSideOf(remembered) : undefined;
     if (remembered !== undefined && remembered < INTERIOR_LABEL_SIDE) {
-      const near = remembered >= ordinary ? remembered - ordinary : remembered;
-      const nearIdx = sides.indexOf(near);
-      if (nearIdx >= 0) sides.unshift(...sides.splice(nearIdx, 1));
-      if (near !== remembered && remembered < candidates.length) {
-        const rememberedIdx = sides.indexOf(remembered);
-        if (rememberedIdx >= 0) sides.unshift(...sides.splice(rememberedIdx, 1));
+      const near = rememberedCompass!;
+      const nearIdx = ring0Sides.indexOf(near);
+      if (nearIdx >= 0) ring0Sides.unshift(...ring0Sides.splice(nearIdx, 1));
+      if (remembered >= ordinary && remembered < OUTER_RING_START && remembered < candidates.length) {
+        const rememberedIdx = ring0Sides.indexOf(remembered);
+        if (rememberedIdx >= 0) ring0Sides.unshift(...ring0Sides.splice(rememberedIdx, 1));
       }
     }
     const fitsViewport = (box: LabelBox): boolean =>
       box.x >= 8 && box.y >= 8 && box.x + box.width <= viewport.width - 8 && box.y + box.height <= viewport.height - 8;
     const choosing = choices?.has(label.id);
-    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "priority" | "major", margin = 2): boolean => bodies.some(other => {
+    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "clusters" | "priority" | "major", margin = 2): boolean => bodies.some(other => {
       if (other.id === label.id) return false;
       if (pass !== "all" && choosing && choices?.has(other.id)
         && Math.hypot(other.x - label.x, other.y - label.y) + label.radius < other.radius) return false;
       if ((pass === "priority" || pass === "major") && other.priority > label.priority && !choices?.has(other.id)) return false;
       const radius = other.clear ?? other.radius;
       if (radius <= 0) return false;
+      // The `"clusters"` pass relaxes only tiny lower-priority spheres (`< 5 px`, since quiet overview stars are already
+      // excluded from `bodies`) so small wrapped clusters stay protected before falling back to `"priority"`.
+      if (pass === "clusters" && other.priority > label.priority && !choices?.has(other.id) && radius < 5) return false;
       if (pass === "major" && other.priority >= label.priority && !choices?.has(other.id) && radius < label.radius * 0.35) return false;
       const dx = Math.max(box.x, Math.min(other.x, box.x + width)) - other.x;
       const dy = Math.max(box.y, Math.min(other.y, box.y + height)) - other.y;
@@ -406,79 +423,101 @@ export function placeSpatialLabels(
       }
       return hits;
     };
+    const ringEntries: Array<{ sides: number[]; originOf: (side: number) => { x: number; y: number } }> = [
+      { sides: ring0Sides, originOf: side => candidates[side] }
+    ];
+    if (label.allowOuterRings && !choosing && !label.docked) {
+      for (let r = 0; r < OUTER_RING_OFFSETS.length; r++) {
+        const base = OUTER_RING_START + r * 8;
+        const ringCandidates = labelCandidatesOf(label, OUTER_RING_OFFSETS[r]);
+        const ringSides = ringCandidates.map((_, i) => base + i);
+        if (remembered !== undefined && remembered >= base && remembered < base + 8) {
+          const idx = ringSides.indexOf(remembered);
+          if (idx >= 0) ringSides.unshift(...ringSides.splice(idx, 1));
+        } else if (rememberedCompass !== undefined && rememberedCompass < 8) {
+          const idx = ringSides.indexOf(base + rememberedCompass);
+          if (idx >= 0) ringSides.unshift(...ringSides.splice(idx, 1));
+        }
+        ringEntries.push({ sides: ringSides, originOf: side => ringCandidates[side - base] });
+      }
+    }
     // Before covering a neighbour, let an enclosed name sit inside the other candidate's skin.
     // Two shells that merely overlap keep their ordinary clearance.
     let chosen: PlacedLabel | null = null;
     const rightPasses = label.reservedRightEdge !== undefined ? [true, false] as const : [false] as const;
-    const bodyPasses = choosing ? ["all", "inner", "priority"] as const : ["all", "priority"] as const;
+    const bodyPasses = choosing ? ["all", "inner", "clusters", "priority"] as const : ["all", "clusters", "priority"] as const;
     for (const enforceRight of rightPasses) {
       for (const pass of bodyPasses) {
-        let rememberedBox: PlacedLabel | null = null;
-        let rememberedHits = Infinity;
-        let wireFallback: PlacedLabel | null = null;
-        let bestWireHits = Infinity;
-        let stemFallback: PlacedLabel | null = null;
-        for (const side of sides) {
-          const box = { ...candidates[side], width, height, side };
-          const dock = label.docked ? dockSpatialAccessory(box, side, label.docked, viewport.height) : null;
-          const footprint = dock ? dock.combined : box;
-          if (!fitsViewport(box) || (dock && !fitsViewport(footprint))) continue;
-          if (enforceRight && label.reservedRightEdge !== undefined && footprint.x + footprint.width + gap > label.reservedRightEdge) continue;
-          if (occupied.some(other => overlaps(footprint, other))) continue;
-          // A sphere crossing the subject in motion must not flip its name to the opposite side for a frame.
-          // Background bodies may pass behind that one name. Resolve all clearances again when motion stops.
-          // For any settled remembered side, drop only the extra 2 px outer margin (never allowing overlap with the
-          // sphere's own radius) so sub-pixel settle drift at `radius + 2` does not kick a pill back and forth.
-          const isRemembered = side === remembered && remembered < INTERIOR_LABEL_SIDE;
-          const hold = focus?.hold === true && label.priority === 0 && isRemembered;
-          if (hitsBody(box, hold ? "priority" : pass, isRemembered ? 0 : 2)) continue;
-          // Prefer a side whose leader stem does not run behind an already-placed pill (e.g. img · 52 behind NTier).
-          if (!hold && stemCrossesPlacedPill(box)) {
-            if (!stemFallback) stemFallback = box;
-            continue;
+        const baseMargin = pass === "all" || pass === "clusters" ? 4 : 2;
+        for (const ring of ringEntries) {
+          let rememberedBox: PlacedLabel | null = null;
+          let rememberedHits = Infinity;
+          let wireFallback: PlacedLabel | null = null;
+          let bestWireHits = Infinity;
+          let stemFallback: PlacedLabel | null = null;
+          for (const side of ring.sides) {
+            const box = { ...ring.originOf(side), width, height, side };
+            const dock = label.docked ? dockSpatialAccessory(box, side, label.docked, viewport.height) : null;
+            const footprint = dock ? dock.combined : box;
+            if (!fitsViewport(box) || (dock && !fitsViewport(footprint))) continue;
+            if (enforceRight && label.reservedRightEdge !== undefined && footprint.x + footprint.width + gap > label.reservedRightEdge) continue;
+            if (occupied.some(other => overlaps(footprint, other))) continue;
+            // A sphere crossing the subject in motion must not flip its name to the opposite side for a frame.
+            // Background bodies may pass behind that one name. Resolve all clearances again when motion stops.
+            // For any settled remembered side, drop only the extra outer margin (never allowing overlap with the
+            // sphere's own radius) so sub-pixel settle drift at `radius + margin` does not kick a pill back and forth.
+            const isRemembered = side === remembered && remembered < INTERIOR_LABEL_SIDE;
+            const hold = focus?.hold === true && label.priority === 0 && isRemembered;
+            if (hitsBody(box, hold ? "priority" : pass, isRemembered ? 0 : baseMargin)) continue;
+            // Prefer a side whose leader stem does not run behind an already-placed pill (e.g. img · 52 behind NTier).
+            if (!hold && stemCrossesPlacedPill(box)) {
+              if (!stemFallback) stemFallback = box;
+              continue;
+            }
+            // Prefer a side whose pill and stem stay clear of projected solid dependency wires (soft penalty, never drops).
+            // Hysteresis on the previously chosen side keeps a single grazing wire (0 -> 1) from thrashing a settled pill
+            // back and forth: an alternative must be strictly cleaner by at least 2 crossings to displace `remembered`.
+            if (!hold) {
+              const hits = wireCrossingsOf(box);
+              if (side === remembered && remembered < INTERIOR_LABEL_SIDE) {
+                if (hits <= 1) {
+                  chosen = box;
+                  break;
+                }
+                rememberedBox = box;
+                rememberedHits = hits;
+                continue;
+              }
+              if (rememberedBox !== null) {
+                if (hits < bestWireHits) {
+                  bestWireHits = hits;
+                  wireFallback = box;
+                }
+                // Only stop early on a zero-crossing side; otherwise scan the remaining sides so a `4 -> 0` jump
+                // does not bounce through an intermediate `2`-crossing side across consecutive settle frames.
+                if (hits === 0) {
+                  chosen = box;
+                  break;
+                }
+                continue;
+              }
+              if (hits > 0) {
+                if (hits < bestWireHits) {
+                  bestWireHits = hits;
+                  wireFallback = box;
+                }
+                continue;
+              }
+            }
+            chosen = box;
+            break;
           }
-          // Prefer a side whose pill and stem stay clear of projected solid dependency wires (soft penalty, never drops).
-          // Hysteresis on the previously chosen side keeps a single grazing wire (0 -> 1) from thrashing a settled pill
-          // back and forth: an alternative must be strictly cleaner by at least 2 crossings to displace `remembered`.
-          if (!hold) {
-            const hits = wireCrossingsOf(box);
-            if (side === remembered && remembered < INTERIOR_LABEL_SIDE) {
-              if (hits <= 1) {
-                chosen = box;
-                break;
-              }
-              rememberedBox = box;
-              rememberedHits = hits;
-              continue;
-            }
-            if (rememberedBox !== null) {
-              if (hits < bestWireHits) {
-                bestWireHits = hits;
-                wireFallback = box;
-              }
-              // Only stop early on a zero-crossing side; otherwise scan the remaining sides so a `4 -> 0` jump
-              // does not bounce through an intermediate `2`-crossing side across consecutive settle frames.
-              if (hits === 0) {
-                chosen = box;
-                break;
-              }
-              continue;
-            }
-            if (hits > 0) {
-              if (hits < bestWireHits) {
-                bestWireHits = hits;
-                wireFallback = box;
-              }
-              continue;
-            }
+          if (!chosen) {
+            chosen = rememberedBox && !(bestWireHits <= rememberedHits - 2)
+              ? rememberedBox
+              : (wireFallback ?? stemFallback);
           }
-          chosen = box;
-          break;
-        }
-        if (!chosen) {
-          chosen = rememberedBox && !(bestWireHits <= rememberedHits - 2)
-            ? rememberedBox
-            : (wireFallback ?? stemFallback);
+          if (chosen) break;
         }
         if (chosen) break;
       }
@@ -552,6 +591,8 @@ export function fallbackSpatialLabelBox(
 
 /** Minimum CSS-pixel screen-space hit radius (28 px diameter) for tiny distant 3D spheres and shells (2026-12-01). */
 export const MIN_SPATIAL_HIT_RADIUS = 14;
+/** Tighter CSS-pixel hit radius for quiet unselected overview stars so they stay pickable in empty space without stealing nearby shells. */
+export const QUIET_SPATIAL_HIT_RADIUS = 6;
 
 /** A projected visible 3D node considered by the screen-space hit fallback. */
 export interface ProjectedHitCandidate {
@@ -562,13 +603,15 @@ export interface ProjectedHitCandidate {
   /** NDC depth in [-1, 1]; smaller is closer to the camera (frontmost). */
   depth: number;
   isShell?: boolean;
+  /** Unselected, unpinned quiet overview isolate below the interactive pixel threshold. */
+  quiet?: boolean;
 }
 
 /**
  * Screen-space hit fallback when direct 3D mesh/wrapper raycast misses a tiny distant sphere or shell edge (2026-12-01):
- * picks the nearest frontmost visible node within `Math.max(minRadius, node.radius)` CSS pixels of `(px, py)`.
- * Prefers non-shell spheres over translucent shells (matching `pickedAt`), then smallest distance past the visual
- * surface, then frontmost depth.
+ * ranks candidates by explicit containment tier before edge distance and frontmost depth:
+ * 0 = direct hit on normal sphere, 1 = direct hit on shell, 2 = padded hit on normal sphere,
+ * 3 = padded hit on shell, 4 = quiet overview star (within `QUIET_SPATIAL_HIT_RADIUS`).
  */
 export function pickNearestProjectedNode(
   candidates: readonly ProjectedHitCandidate[],
@@ -576,24 +619,26 @@ export function pickNearestProjectedNode(
   py: number,
   minRadius = MIN_SPATIAL_HIT_RADIUS
 ): string | undefined {
-  let best: { id: string; shell: number; edgeDist: number; centerDist: number; depth: number } | null = null;
+  let best: { id: string; tier: number; edgeDist: number; centerDist: number; depth: number } | null = null;
   for (const c of candidates) {
     if (c.depth < -1 || c.depth > 1) continue;
-    const hitRadius = Math.max(minRadius, c.radius);
+    const quiet = Boolean(c.quiet);
+    const hitRadius = quiet ? Math.max(QUIET_SPATIAL_HIT_RADIUS, c.radius) : Math.max(minRadius, c.radius);
     const centerDist = Math.hypot(px - c.x, py - c.y);
     if (centerDist > hitRadius) continue;
     const edgeDist = Math.max(0, centerDist - c.radius);
-    const shell = c.isShell ? 1 : 0;
+    const direct = edgeDist <= 1e-6;
+    const tier = quiet ? 4 : c.isShell ? (direct ? 1 : 3) : (direct ? 0 : 2);
     if (!best
-      || shell < best.shell
-      || (shell === best.shell && (
+      || tier < best.tier
+      || (tier === best.tier && (
         edgeDist < best.edgeDist - 1e-6
         || (Math.abs(edgeDist - best.edgeDist) <= 1e-6 && (
           c.depth < best.depth - 1e-6
           || (Math.abs(c.depth - best.depth) <= 1e-6 && centerDist < best.centerDist)
         ))
       ))) {
-      best = { id: c.id, shell, edgeDist, centerDist, depth: c.depth };
+      best = { id: c.id, tier, edgeDist, centerDist, depth: c.depth };
     }
   }
   return best?.id;

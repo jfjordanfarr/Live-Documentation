@@ -1028,6 +1028,8 @@ export interface MotionSource<N extends SpatialNode> {
   doorPull?(): number;
   /** The members of the structure layout's hands and plates held round their hubs (2026-12-02); none in a ball. */
   lifts?(): readonly MemberLift[];
+  /** Whether the arrived picture is currently below visible screen shift (sub-pixel settle tail) and may batch ticks inside `budget`. */
+  inSubpixelTail?(): boolean;
 }
 
 /** The fewest spheres one part of a tick evaluates, whatever the budget, so that a tick always goes forward. */
@@ -1041,6 +1043,13 @@ const PART_FLOOR = 256;
  * after the hand that many times slower than it settles. Eight is a starting value for the owner's hand to judge.
  */
 export const HAND_TICKS = 8;
+
+/**
+ * The most whole ticks one paced call takes while cruising through the visually stationary sub-pixel settle tail
+ * (after `ARRIVED_PACE` and while screen shift stays below a quarter pixel), within the call's frame budget.
+ * `STILL_FRACTION` and `QUIET_TICKS` remain unchanged; every completed tick is settled individually.
+ */
+export const TAIL_TICKS = 32;
 
 /**
  * D3's simulation drives the ticks, this force does all the moving (2026-10-21). Each tick it reads the spheres where they
@@ -1286,6 +1295,14 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
       return;
     }
     let tick: MotionTick | null;
+    let changed = false;
+    const syncNodes = (): void => {
+      nodes.forEach((node, i) => {
+        changed ||= node.x !== x[3 * i] || node.y !== x[3 * i + 1] || node.z !== x[3 * i + 2];
+        node.x = x[3 * i]; node.y = x[3 * i + 1]; node.z = x[3 * i + 2];
+        node.vx = 0; node.vy = 0; node.vz = 0;
+      });
+    };
     if (budget === undefined) {
       tick = motion.tick(stepStrength, fixed);
       evaluations += motion.evaluated / motion.field.count;
@@ -1323,14 +1340,26 @@ export function motionForce<N extends SpatialNode>(source: MotionSource<N>): Mot
           evaluations += motion.evaluated / count;
           if (next) { tick = next; whole++; }
         }
+      } else if (!fixed.size && !entering && tick && (source.inSubpixelTail?.() ?? false)) {
+        // After arrival, spend spare frame budget on extra whole ticks while the spheres stay below visible shift.
+        // Sync positions before settling each tick so `onStill` pose capture and `inSubpixelTail` see exact coordinates,
+        // and stop immediately if stillness is reached, pace rises back to `ARRIVED_PACE`, or visible shift occurs.
+        syncNodes();
+        settle(tick, fixed);
+        tick = null;
+        for (let whole = 1; !still && whole < TAIL_TICKS && performance.now() - started < budget;) {
+          if (pace >= ARRIVED_PACE || !(source.inSubpixelTail?.() ?? false)) break;
+          const next = motion.advance(stepStrength, fixed, reach);
+          evaluations += motion.evaluated / count;
+          if (next) {
+            syncNodes();
+            settle(next, fixed);
+            whole++;
+          }
+        }
       }
     }
-    let changed = false;
-    nodes.forEach((node, i) => {
-      changed ||= node.x !== x[3 * i] || node.y !== x[3 * i + 1] || node.z !== x[3 * i + 2];
-      node.x = x[3 * i]; node.y = x[3 * i + 1]; node.z = x[3 * i + 2];
-      node.vx = 0; node.vy = 0; node.vz = 0;
-    });
+    syncNodes();
     if (changed) revision++;
     if (!tick) return;
     settle(tick, fixed);

@@ -22,6 +22,7 @@ import {
   MIN_SPATIAL_HIT_RADIUS,
   PEEK_WIRE_HOVER_REST_MS,
   pickNearestProjectedNode,
+  QUIET_SPATIAL_HIT_RADIUS,
   placeSpatialLabels,
   resolveActivePeekTarget,
   resolvePeekWires,
@@ -389,11 +390,25 @@ describe("screen-space hit fallback for small 3D spheres and shells (2026-12-01)
     expect(pickNearestProjectedNode([smallShell, bigShell], 325, 100)).toBeUndefined();
   });
 
-  it("prefers non-shell spheres over translucent shells, then closest visual edge, then frontmost depth, ignoring behind-camera nodes", () => {
+  it("ranks direct hits ahead of padded halos, keeps direct normal spheres ahead of shells, and confines quiet overview stars to a tight 6 px hit radius", () => {
+    expect(QUIET_SPATIAL_HIT_RADIUS).toBe(6);
     const shell: ProjectedHitCandidate = { id: "shell:pkg", x: 100, y: 100, radius: 20, depth: 0.1, isShell: true };
     const fileBehind: ProjectedHitCandidate = { id: "pkg/a.ts", x: 108, y: 100, radius: 3, depth: 0.5 };
-    // Even though the shell is closer in depth and covers the cursor directly, the free sphere within 14 px wins.
-    expect(pickNearestProjectedNode([shell, fileBehind], 104, 100)).toBe("pkg/a.ts");
+    // Tier 0 beats Tier 1: pressing directly inside the visible normal sphere seen through a closer shell wins.
+    expect(pickNearestProjectedNode([shell, fileBehind], 106, 100)).toBe("pkg/a.ts");
+    // Tier 1 beats Tier 2: pressing inside the shell's disc but outside the sphere's padded halo stays on the shell.
+    expect(pickNearestProjectedNode([shell, fileBehind], 104, 100)).toBe("shell:pkg");
+    // Tier 2 beats Tier 3: in empty space outside both, a padded normal sphere beats a padded shell.
+    const smallShell: ProjectedHitCandidate = { id: "shell:s", x: 200, y: 100, radius: 8, depth: 0.1, isShell: true };
+    const nearbyFile: ProjectedHitCandidate = { id: "near.ts", x: 220, y: 100, radius: 3, depth: 0.4 };
+    expect(pickNearestProjectedNode([smallShell, nearbyFile], 211, 100)).toBe("near.ts");
+
+    // Quiet overview stars use the tight 6 px hit radius, yield to any shell (even padded), and stay pickable in empty space.
+    const star: ProjectedHitCandidate = { id: "upstream.env", x: 105, y: 100, radius: 2.8, depth: 0.05, quiet: true };
+    expect(pickNearestProjectedNode([shell, star], 105, 100)).toBe("shell:pkg");
+    const soloStar: ProjectedHitCandidate = { id: "solo.env", x: 400, y: 100, radius: 2.8, depth: 0.5, quiet: true };
+    expect(pickNearestProjectedNode([soloStar], 405, 100)).toBe("solo.env");
+    expect(pickNearestProjectedNode([soloStar], 407, 100)).toBeUndefined();
 
     // Two overlapping free spheres: the frontmost (smaller NDC depth) wins when the cursor is inside both or equidistant.
     const front: ProjectedHitCandidate = { id: "front.ts", x: 100, y: 100, radius: 5, depth: 0.2 };
@@ -404,6 +419,56 @@ describe("screen-space hit fallback for small 3D spheres and shells (2026-12-01)
     const behindCamera: ProjectedHitCandidate = { id: "behind.ts", x: 100, y: 100, radius: 10, depth: -1.2 };
     const pastFar: ProjectedHitCandidate = { id: "far.ts", x: 100, y: 100, radius: 10, depth: 1.05 };
     expect(pickNearestProjectedNode([behindCamera, pastFar], 100, 100)).toBeUndefined();
+  });
+
+  it("avoids cutting across a lower-priority cluster bubble when all sides touch only tiny (< 8 px) spheres", () => {
+    const viewport = { width: 800, height: 600 };
+    const pill: SpatialLabel = { id: "comm:big", x: 400, y: 300, radius: 20, width: 120, height: 24, priority: 2.3 };
+    const cands = Array.from({ length: 8 }, (_, side) =>
+      placeSpatialLabels([pill], viewport, [], new Map([["comm:big", side]])).get("comm:big")!
+    );
+    // Put a real 24 px lower-priority cluster on side 0 (default) and tiny 3 px specks on every other side.
+    const cluster: SpatialLabelBody = { id: "comm:other", x: cands[0].x + 60, y: cands[0].y + 12, radius: 24, priority: 3.6 };
+    const specks: SpatialLabelBody[] = cands.slice(1).map((c, i) => ({
+      id: `speck-${i}`, x: c.x + 60, y: c.y + 12, radius: 3, priority: 5
+    }));
+    const placed = placeSpatialLabels([pill], viewport, [], new Map(), [cluster, ...specks]);
+    expect(placed.get("comm:big")?.side).not.toBe(0);
+    expect(placed.get("comm:big")?.side).toBe(1);
+  });
+
+  it("uses outer tethered rings for boxed-in shell/community labels to clear neighboring clusters and survive crowding", () => {
+    const viewport = { width: 800, height: 600 };
+    const pill: SpatialLabel = { id: "comm:client", x: 400, y: 300, radius: 16, width: 110, height: 24, priority: 2.55, allowOuterRings: true };
+    const ring0 = Array.from({ length: 8 }, (_, side) =>
+      placeSpatialLabels([pill], viewport, [], new Map([["comm:client", side]])).get("comm:client")!
+    );
+    // Surround all 8 tight ring-0 positions with higher-priority neighbor clusters (blocking ring 0 even on `"priority"`).
+    const blockers: SpatialLabelBody[] = ring0.map((c, i) => ({
+      id: `comm:hi-${i}`, x: c.x + 55, y: c.y + 12, radius: 12, priority: 2.3
+    }));
+    // Without outer rings, the boxed-in pill is dropped.
+    expect(placeSpatialLabels([{ ...pill, allowOuterRings: false }], viewport, [], new Map(), blockers).has("comm:client")).toBe(false);
+    // With outer rings, the pill steps out onto a clear outer ring (side >= 10) without overlapping any blocker.
+    const rescued = placeSpatialLabels([pill], viewport, [], new Map(), blockers).get("comm:client")!;
+    expect(rescued).toBeDefined();
+    expect(rescued.side).toBeGreaterThanOrEqual(10);
+    for (const b of blockers) {
+      const dx = Math.max(rescued.x, Math.min(b.x, rescued.x + rescued.width)) - b.x;
+      const dy = Math.max(rescued.y, Math.min(b.y, rescued.y + rescued.height)) - b.y;
+      expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(b.radius + 4 - 1e-6);
+    }
+    // Lower-priority 2-sphere clusters (radius = 6 px) are also avoided by stepping out rather than dropping into `"priority"`.
+    const smallBlockers: SpatialLabelBody[] = ring0.map((c, i) => ({
+      id: `comm:lo-${i}`, x: c.x + 55, y: c.y + 12, radius: 6, priority: 5
+    }));
+    const cleared = placeSpatialLabels([pill], viewport, [], new Map(), smallBlockers).get("comm:client")!;
+    expect(cleared.side).toBeGreaterThanOrEqual(10);
+    // Non-remembered placement on `"all"`/`"clusters"` enforces a 4 px margin (rejecting a 3 px hairline kiss).
+    const kiss: SpatialLabelBody = { id: "docs", x: ring0[0].x + 55, y: ring0[0].y + ring0[0].height + 23, radius: 20, priority: 2.5 };
+    expect(placeSpatialLabels([pill], viewport, [], new Map(), [kiss]).get("comm:client")?.side).toBe(1);
+    // Once a side is already remembered, the 3 px clearance still holds (hysteresis without overlapping `radius`).
+    expect(placeSpatialLabels([pill], viewport, [], new Map([["comm:client", 0]]), [kiss]).get("comm:client")?.side).toBe(0);
   });
 });
 

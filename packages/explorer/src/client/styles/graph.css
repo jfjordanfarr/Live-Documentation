@@ -177,6 +177,16 @@ html[data-ground="light"] .force-graph-leaders line { stroke: var(--text-normal)
 .force-graph-label[data-context="true"] { opacity: 1; background: rgb(var(--scene-label-ground-rgb)); background-clip: border-box; color: color-mix(in srgb, var(--text-secondary) 55%, var(--text-muted)); border-color: color-mix(in srgb, var(--scene-label-line) 82%, rgb(var(--scene-label-ground-rgb))); }
 .force-graph-label[data-kind="directory"][data-context="true"] { color: color-mix(in srgb, var(--scene-directory-label) 74%, var(--scene-label-ground)); border-color: color-mix(in srgb, var(--scene-directory-label-line) 82%, rgb(var(--scene-label-ground-rgb))); }
 html[data-ground="light"] .force-graph-label[data-context="true"] { opacity: 1; background: rgb(var(--scene-label-ground-rgb)); color: var(--text-secondary); }
+/* Give open directory / root hub pills a crisp slate-ink border and subtle opaque tint on light grounds without shifting box metrics. */
+html[data-ground="light"] .force-graph-label[data-kind="directory"]:not([data-context="true"]):not([data-hovered="true"]):not([aria-pressed="true"]) {
+  color: var(--scene-directory-label);
+  border-color: var(--scene-directory-label);
+  box-shadow: inset 0 0 0 0.5px var(--scene-directory-label);
+  background: color-mix(in srgb, var(--kind-directory) 12%, rgb(var(--scene-label-ground-rgb)));
+}
+html[data-ground="light"] .force-graph-label[data-kind="directory"][data-context="true"] {
+  border-color: var(--kind-directory);
+}
 /* Keep mixed-community dashed borders clearly legible (>= 4.2:1 on dark and Paper) even on dimmed context labels. */
 .force-graph-label[data-community="mixed"],
 .force-graph-label[data-community="mixed"][data-context="true"],

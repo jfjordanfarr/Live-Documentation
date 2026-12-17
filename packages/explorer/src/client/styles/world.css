@@ -43,7 +43,7 @@
 
 .world[data-theme="dark"] {
   --w-bg: var(--world-dark-page);
-  --w-board: color-mix(in srgb, var(--world-dark-board) 72%, var(--world-dark-face-light));
+  --w-board: color-mix(in srgb, var(--world-dark-board) 80%, var(--world-dark-face-light));
   --w-text: var(--world-dark-text);
   --w-muted: var(--world-dark-muted);
   --w-faint: var(--world-dark-faint);
@@ -95,9 +95,16 @@
   stroke-width: 1.2;
 }
 
+.world[data-dense="true"] .w-piece.imagined .w-face {
+  stroke-opacity: 0.75;
+  stroke-dasharray: 4 4;
+}
+
 .world[data-theme="dark"] .w-piece.imagined .w-face {
-  stroke: var(--w-muted);
-  stroke-width: 1.5;
+  stroke: var(--w-faint);
+  stroke-opacity: 0.78;
+  stroke-width: 1.1;
+  stroke-dasharray: 4 4;
 }
 
 .world .w-bench {
@@ -117,9 +124,15 @@
   stroke: none;
 }
 
+.world[data-dense="true"] .w-region {
+  stroke: color-mix(in srgb, var(--w-line) 65%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
 .world[data-theme="dark"] .w-region {
   filter: brightness(1.38);
-  stroke: color-mix(in srgb, var(--world-dark-line) 65%, var(--world-dark-muted));
+  stroke: color-mix(in srgb, var(--world-dark-line) 78%, var(--world-dark-muted));
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
@@ -427,6 +440,10 @@
   font-weight: 400;
   font-size: 11px;
   fill: var(--w-muted);
+  stroke: var(--w-halo);
+  stroke-width: 2.5px;
+  paint-order: stroke;
+  stroke-linejoin: round;
 }
 
 .world text.w-zone {
@@ -496,10 +513,23 @@
   opacity: 0.25;
 }
 
+.world[data-dense="true"] .w-label.dim-soft {
+  opacity: 0.18;
+}
+
+.world[data-dense="true"] .w-label.dim-soft text.w-sub {
+  display: none;
+}
+
+.world text.w-zone.dim-soft {
+  opacity: 0.28;
+}
+
 .world [data-piece],
 .world .w-road-group,
 .world .w-token,
-.world text.w-tag {
+.world text.w-tag,
+.world text.w-zone {
   transition: opacity 0.25s;
 }
 
@@ -563,12 +593,43 @@
   animation: none;
 }
 
-.world[data-lod="L0"] text.w-zone {
+.world[data-lod="L0"] text.w-zone,
+.world[data-lod="L1"] text.w-zone {
   fill: var(--w-text);
+  font-weight: 700;
+  stroke: var(--w-halo);
+  stroke-width: 4.5px;
 }
 
-.world[data-lod="L1"] text.w-sub {
+.world[data-dense="true"][data-lod="L0"] text.w-zone {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  stroke-width: 5.5px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+.world[data-dense="true"][data-lod="L1"] text.w-zone,
+.world[data-dense="true"][data-lod="L2"] text.w-zone {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  stroke-width: 5px;
+  paint-order: stroke;
+  stroke-linejoin: round;
+}
+
+.world[data-dense="true"][data-lod="L1"] text.w-zone {
+  fill: var(--w-muted);
+}
+
+.world[data-lod="L1"] text.w-sub,
+.world[data-lod="L1"][data-dense="true"] .w-door-group:not(.is-focused),
+.world[data-lod="L2"][data-dense="true"] .w-door-group.dim-soft {
   display: none;
+}
+
+.world text.w-name[data-lod-culled="true"] {
+  visibility: hidden;
 }
 
 .world[data-lod="L1"] .w-door {
@@ -577,6 +638,44 @@
 
 .world[data-lod="L1"] .w-road {
   stroke-width: 2.2;
+}
+
+/* Calm dense resting roads (including declared dashed strokes) so solid pieces lead figure-ground while keeping focus bright. */
+.world[data-dense="true"][data-lod="L0"] .w-road-group:not(.is-focused) .w-road,
+.world[data-dense="true"][data-lod="L0"] .w-road-group:not(.is-focused) .w-road.declared {
+  stroke-width: 1.1;
+  stroke-opacity: 0.34;
+}
+
+.world[data-theme="dark"][data-dense="true"][data-lod="L0"] .w-road-group:not(.is-focused) .w-road,
+.world[data-theme="dark"][data-dense="true"][data-lod="L0"] .w-road-group:not(.is-focused) .w-road.declared {
+  stroke-opacity: 0.26;
+}
+
+.world[data-dense="true"][data-lod="L1"] .w-road-group:not(.is-focused) .w-road,
+.world[data-dense="true"][data-lod="L1"] .w-road-group:not(.is-focused) .w-road.declared {
+  stroke-width: 1.4;
+  stroke-opacity: 0.44;
+}
+
+.world[data-theme="dark"][data-dense="true"][data-lod="L1"] .w-road-group:not(.is-focused) .w-road,
+.world[data-theme="dark"][data-dense="true"][data-lod="L1"] .w-road-group:not(.is-focused) .w-road.declared {
+  stroke-opacity: 0.34;
+}
+
+.world[data-dense="true"][data-lod="L2"] .w-road-group:not(.is-focused) .w-road,
+.world[data-dense="true"][data-lod="L2"] .w-road-group:not(.is-focused) .w-road.declared {
+  stroke-opacity: 0.58;
+}
+
+.world[data-theme="dark"][data-dense="true"][data-lod="L2"] .w-road-group:not(.is-focused) .w-road,
+.world[data-theme="dark"][data-dense="true"][data-lod="L2"] .w-road-group:not(.is-focused) .w-road.declared {
+  stroke-opacity: 0.48;
+}
+
+.world[data-dense="true"] .w-road-group.is-focused .w-road,
+.world[data-dense="true"] .w-road-group.is-focused .w-road.declared {
+  stroke-opacity: 1;
 }
 
 /* At neighborhood zoom only actively hovered or pinned roads animate dashes, keeping idle compositor cost at zero. */

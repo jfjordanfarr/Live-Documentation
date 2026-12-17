@@ -22,20 +22,26 @@ import {
   FLOAT,
   GRID,
   autoPlace,
+  boxOverlapArea,
   clamp,
   clampOrbitGroundPoint,
   clampStubArmLength,
   corners,
+  countPointsInBox,
   coveredArea,
+  createSpatialBoxGrid,
+  createSpatialPointGrid,
   doorLabelGap,
   drawOrder,
   ensureTopLabelClearance,
+  forEachSpatialBox,
   framePinSubjects,
   shouldPanOnlyOnCanvasPin,
   groundCurve,
   hitPieceFootprint,
   hitPieceSurface3D,
   inRect,
+  insertSpatialBox,
   isCacheableLabelMove,
   labelAnchor,
   labelMoves,
@@ -43,6 +49,7 @@ import {
   panelDocked,
   pixelsToUnits,
   placePiece,
+  polygonBounds,
   rectAround,
   roadCurve,
   shouldResetLabelSlots,
@@ -58,11 +65,13 @@ import {
   wallSlotFraction,
   type Anchor,
   type Avoid,
+  type IndexedPoint,
   type LabelMove,
   type Placed,
   type Rect,
   type RoadCurve,
   type ScreenBox,
+  type SpatialBoxGrid,
   type Wall
 } from "./layout";
 import {
@@ -94,6 +103,7 @@ import {
   WORLD_LOD_BASE_PIECE_PX,
   bezierAt,
   cameraUpdateNeedsSettle,
+  clampDoorPortRadiusPx,
   cuboidFaces,
   depthOf,
   doorPortSvgTransform,
@@ -151,6 +161,42 @@ const LONGEST_STRAND = 26;
 export const MAX_VISIBLE_STRANDS = 8;
 /** Half-size in CSS pixels of every rendered World Map door port (`10×10 px` square for offers, `r = 5 px` circle for uses). */
 export const DOOR_PORT_RADIUS = 5;
+/** Minimum piece count before `L1`/`L2` piece names settle by priority and cull overlapping non-priority labels. */
+export const DENSE_LABEL_CULL_MIN = 16;
+/** Piece count above which `L1` hides unfocused `.w-door-group` markers so dense boards stay calm. */
+export const DENSE_DOOR_HIDE_MIN = 20;
+/** Piece count above which off-viewport labels and stub arms (beyond {@link LABEL_VIEWPORT_MARGIN}) defer settling until visible. */
+export const DENSE_VIEWPORT_CULL_MIN = 24;
+/** Screen-pixel padding around the viewport when skipping far off-screen labels and stub arms on large boards. */
+const LABEL_VIEWPORT_MARGIN = 200;
+
+/** Priority key for dense-board (`>= 16` pieces) label settling: focused/hovered, then neighbor, then hub degree, then depth. */
+export interface PieceLabelPriority {
+  /** `0` for actively focused, hovered, or pinned piece; `1` for direct neighbor or active focus member; `2` otherwise. */
+  tier: 0 | 1 | 2;
+  /** Total incident roads on the active board model (higher wins). */
+  degree: number;
+  /** Camera-space depth (larger is nearer the viewer). */
+  depth: number;
+}
+
+/** Orders piece labels on dense boards so focused pieces, their neighbors, and high-degree hubs claim slots first. */
+export function comparePieceLabelPriority(a: PieceLabelPriority, b: PieceLabelPriority): number {
+  return (a.tier - b.tier) || (b.degree - a.degree) || (b.depth - a.depth);
+}
+
+function parseCoordPair(value: string | undefined, fallbackX = 0, fallbackY = 0): [number, number] {
+  if (!value) {
+    return [fallbackX, fallbackY];
+  }
+  const comma = value.indexOf(",");
+  if (comma < 0) {
+    return [fallbackX, fallbackY];
+  }
+  const x = Number(value.slice(0, comma));
+  const y = Number(value.slice(comma + 1));
+  return [Number.isFinite(x) ? x : fallbackX, Number.isFinite(y) ? y : fallbackY];
+}
 
 /**
  * Escapes text for HTML and inserts `<wbr>` break opportunities after `://`, `/`, `.`, and `:` so long endpoint
@@ -574,12 +620,67 @@ interface Door {
   roads: string[];
   wall: Wall;
   anchor: Anchor;
+  /** Number of doors sharing this wall (or tank rim) after grouping unmatched stubs. */
+  wallCount?: number;
   /** A single unmatched reference that nothing on this board provides, with no road. */
   ghost?: Ghost;
   /** Four or more distinct unmatched references collapsed into one grouped stub on this wall. */
   ghosts?: readonly Ghost[];
   /** A door declared on the board that nothing on this board calls: drawn all the same, since a promise is never hidden. */
   declared?: ServedDoor;
+}
+
+type OtherLabelKind = "w-zone" | "w-tag" | "w-tokenlabel" | "w-doorlabel";
+const OTHER_LABEL_KINDS: readonly OtherLabelKind[] = ["w-zone", "w-tag", "w-tokenlabel", "w-doorlabel"];
+const NON_ZONE_LABEL_KINDS: readonly OtherLabelKind[] = ["w-tag", "w-tokenlabel", "w-doorlabel"];
+
+interface CachedFixedNode {
+  node: SVGElement;
+  x: number;
+  y: number;
+  kind: "port" | "hit" | "other";
+  doorKey?: string;
+  lastK: number;
+  lastLod: WorldZoomLodBand | "";
+}
+
+interface CachedGhostArm {
+  bx: number;
+  by: number;
+  ux: number;
+  uy: number;
+  owner: string;
+  lines: SVGLineElement[];
+  circles: SVGCircleElement[];
+}
+
+interface CachedDoorMeta {
+  door: Door;
+  wallCount: number;
+  /** Projected vertical wall height per unit `screen.k` (`Infinity` when viewed near straight top-down). */
+  wallHeightBoard: number;
+  /** Projected wall span per unit `screen.k`. */
+  wallSpanBoard: number;
+}
+
+interface CachedPieceLabel {
+  piece: string;
+  group: SVGGElement;
+  name: SVGElement | null;
+  sub: SVGElement | null;
+  anchorX: number;
+  anchorY: number;
+}
+
+interface CachedOtherLabel {
+  node: SVGElement;
+  anchorX: number;
+  anchorY: number;
+}
+
+interface CachedUnmatchedBadge {
+  node: SVGElement;
+  group: Element | null;
 }
 
 interface Token {
@@ -720,6 +821,29 @@ export class WorldMapController {
   private doors: Door[] = [];
   private tokens: Token[] = [];
   private roadCurves = new Map<string, RoadCurve>();
+  /** Per-draw caches avoiding repeated `querySelectorAll`, string splits, and `silhouette()` walks on wheel zoom and hover. */
+  private fixedNodes: CachedFixedNode[] = [];
+  private pinBadgeNodes: CachedFixedNode[] = [];
+  private fixedNodesSkippedOffscreen = false;
+  private ghostArms: CachedGhostArm[] = [];
+  private ghostArmsSkippedOffscreen = false;
+  private doorMetaByKey = new Map<string, CachedDoorMeta>();
+  private roadGroups: SVGElement[] = [];
+  private pieceNodes: SVGElement[] = [];
+  private tokenNodes: SVGElement[] = [];
+  private zoneNodes: SVGElement[] = [];
+  private tagNodes: SVGElement[] = [];
+  private doorLabelNodes: SVGElement[] = [];
+  private pieceLabels = new Map<string, CachedPieceLabel>();
+  private otherLabels: Record<OtherLabelKind, CachedOtherLabel[]> = { "w-zone": [], "w-tag": [], "w-tokenlabel": [], "w-doorlabel": [] };
+  private unmatchedBadges: CachedUnmatchedBadge[] = [];
+  private pieceSilhouettes = new Map<string, { poly: Point2[]; bounds: ScreenBox }>();
+  private pieceRegionNames = new Map<string, string[]>();
+  private pieceDepth = new Map<string, number>();
+  private pieceDegree = new Map<string, number>();
+  private roadSamples: Array<{ px: number; py: number; roadId: string }> = [];
+  private spokeSamples: Array<{ px: number; py: number }> = [];
+  private culledNames: SVGElement[] = [];
   /** The walkthrough, and the view it began on, to which it returns. */
   private tour: { on: boolean; at: number; start?: { camera: Camera; screen: Screen; under: boolean } } = { on: false, at: 0 };
   /** What the next frame must bring up to date for the pointer: the whole drawing, zoom+labels, or pure pan; and that frame. */
@@ -1014,6 +1138,12 @@ export class WorldMapController {
     for (const [name, target] of this.focusTargets) {
       target.querySelector("polygon")?.setAttribute("points", silhouette(this.camera, this.pivot, this.place(name)).map((p) => p.join(",")).join(" "));
     }
+    if (this.model.pieces.length > DENSE_DOOR_HIDE_MIN) {
+      this.world.dataset.dense = "true";
+    } else {
+      delete this.world.dataset.dense;
+    }
+    this.rebuildDrawCache();
     // Mark quiet roads before placeCamera reads viewport width so newly drawn hidden roads start hidden immediately
     // instead of flashing through their 250 ms CSS fade-out transition on redraw.
     this.quietRoads(this.pinned ?? this.hover);
@@ -1021,6 +1151,129 @@ export class WorldMapController {
     this.lastFixedK = Number.NaN;
     this.placeCamera(true);
     this.applyHover();
+  }
+
+  /** Captures DOM refs, parsed fixed-anchor coordinates, picture-plane silhouettes, and wire samples once per `draw()`. */
+  private rebuildDrawCache(): void {
+    this.culledNames = [];
+    this.fixedNodesSkippedOffscreen = false;
+    this.ghostArmsSkippedOffscreen = false;
+    const placedByPiece = new Map<string, Placed>();
+    this.pieceSilhouettes.clear();
+    this.pieceRegionNames.clear();
+    this.pieceDepth.clear();
+    this.pieceDegree.clear();
+    for (const piece of this.model.pieces) {
+      const placed = this.place(piece.name);
+      placedByPiece.set(piece.name, placed);
+      const poly = silhouette(this.camera, this.pivot, placed);
+      this.pieceSilhouettes.set(piece.name, { poly, bounds: polygonBounds(poly) });
+      this.pieceRegionNames.set(piece.name, regionsOf(this.model, piece.name).map((r) => r.name));
+      this.pieceDepth.set(piece.name, depthOf(this.camera, this.pivot, placed.cx, placed.cy));
+      this.pieceDegree.set(piece.name, 0);
+    }
+    for (const road of this.model.roads) {
+      this.pieceDegree.set(road.from, (this.pieceDegree.get(road.from) ?? 0) + 1);
+      this.pieceDegree.set(road.to, (this.pieceDegree.get(road.to) ?? 0) + 1);
+    }
+    const cosPhi = Math.cos(this.camera.phi);
+    this.doorMetaByKey.clear();
+    for (const door of this.doors) {
+      const placed = placedByPiece.get(door.piece);
+      if (!placed) {
+        continue;
+      }
+      const wallHeightBoard = cosPhi >= 0.15 ? placed.h * cosPhi : Number.POSITIVE_INFINITY;
+      let wallSpanBoard: number;
+      if (placed.form === "tank") {
+        wallSpanBoard = cosPhi < 0.08 ? 2 * Math.PI * placed.r : 2 * placed.r * Math.sin((Math.PI - 0.68) / 2);
+      } else {
+        const wallLength = door.wall === "E" || door.wall === "W" ? placed.d : placed.w;
+        const [tx, ty] = door.wall === "E" || door.wall === "W" ? [0, wallLength] : [wallLength, 0];
+        const p0 = project(this.camera, this.pivot, door.anchor.p[0], door.anchor.p[1], door.anchor.p[2]);
+        const p1 = project(this.camera, this.pivot, door.anchor.p[0] + tx, door.anchor.p[1] + ty, door.anchor.p[2]);
+        wallSpanBoard = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+      }
+      this.doorMetaByKey.set(door.key, {
+        door,
+        wallCount: door.wallCount ?? 1,
+        wallHeightBoard,
+        wallSpanBoard
+      });
+    }
+    this.roadSamples = [];
+    for (const [roadId, curve] of this.roadCurves) {
+      for (let i = 1; i <= 15; i += 1) {
+        const [px, py] = project(this.camera, this.pivot, ...bezierAt(curve, i / 16));
+        this.roadSamples.push({ px, py, roadId });
+      }
+    }
+    this.spokeSamples = [];
+    if (this.under) {
+      for (const token of this.tokens) {
+        for (const name of token.users) {
+          const user = placedByPiece.get(name) ?? this.place(name);
+          for (let i = 0; i <= 11; i += 1) {
+            const t = i / 12;
+            const [px, py] = project(this.camera, this.pivot, token.at[0] + (user.cx - token.at[0]) * t, token.at[1] + (user.cy - token.at[1]) * t, 0);
+            this.spokeSamples.push({ px, py });
+          }
+        }
+      }
+    }
+    this.fixedNodes = [];
+    for (const node of this.svg.querySelectorAll<SVGElement>("[data-fixed]")) {
+      if (node.classList.contains("w-pin-badge")) {
+        continue;
+      }
+      const [x, y] = parseCoordPair(node.dataset.fixed);
+      const kind: CachedFixedNode["kind"] = node.dataset.doorPort !== undefined
+        ? "port"
+        : node.dataset.doorHit !== undefined
+          ? "hit"
+          : "other";
+      this.fixedNodes.push({ node, x, y, kind, doorKey: node.dataset.doorKey, lastK: Number.NaN, lastLod: "" });
+    }
+    this.roadGroups = [...this.svg.querySelectorAll<SVGElement>(".w-road-group")];
+    this.pieceNodes = [...this.camGroup.querySelectorAll<SVGElement>("[data-piece]")].filter((node) => !node.classList.contains("w-pin-badge"));
+    this.tokenNodes = [...this.svg.querySelectorAll<SVGElement>(".w-token")];
+    this.ghostArms = [];
+    for (const arm of this.layers.doors.querySelectorAll<SVGGElement>(".w-ghost-arm[data-stub-dir]")) {
+      const [bx, by] = parseCoordPair(arm.dataset.fixed);
+      const [ux, uy] = parseCoordPair(arm.dataset.stubDir, 1, 0);
+      this.ghostArms.push({
+        bx,
+        by,
+        ux,
+        uy,
+        owner: arm.dataset.stubPiece ?? "",
+        lines: [...arm.querySelectorAll<SVGLineElement>("line")],
+        circles: [...arm.querySelectorAll<SVGCircleElement>("circle")]
+      });
+    }
+    this.unmatchedBadges = [...this.layers.doors.querySelectorAll<SVGElement>(".w-unmatched-badge-bg")]
+      .map((node) => ({ node, group: node.closest(".w-door-group") }));
+    this.pieceLabels.clear();
+    for (const group of this.layers.labels.querySelectorAll<SVGGElement>(".w-label")) {
+      const piece = group.dataset.piece;
+      if (!piece) {
+        continue;
+      }
+      const name = group.querySelector<SVGElement>("text.w-name");
+      const sub = group.querySelector<SVGElement>("text.w-sub");
+      const [anchorX, anchorY] = parseCoordPair((name ?? sub)?.dataset.fixed);
+      this.pieceLabels.set(piece, { piece, group, name, sub, anchorX, anchorY });
+    }
+    this.otherLabels = { "w-zone": [], "w-tag": [], "w-tokenlabel": [], "w-doorlabel": [] };
+    for (const kind of OTHER_LABEL_KINDS) {
+      this.otherLabels[kind] = [...this.layers.labels.querySelectorAll<SVGElement>(`text.${kind}`)].map((node) => {
+        const [anchorX, anchorY] = parseCoordPair(node.dataset.fixed);
+        return { node, anchorX, anchorY };
+      });
+    }
+    this.zoneNodes = this.otherLabels["w-zone"].map((item) => item.node);
+    this.tagNodes = this.otherLabels["w-tag"].map((item) => item.node);
+    this.doorLabelNodes = this.otherLabels["w-doorlabel"].map((item) => item.node);
   }
 
   /**
@@ -1053,6 +1306,7 @@ export class WorldMapController {
       return;
     }
     layer.innerHTML = "";
+    this.pinBadgeNodes = [];
     const k = Number.isFinite(this.screen.k) && this.screen.k > 0 ? this.screen.k : 1;
     for (const piece of this.model.pieces) {
       const target = this.focusTargets.get(piece.name);
@@ -1079,7 +1333,8 @@ export class WorldMapController {
           "aria-hidden": "true"
         },
         layer
-      );
+      ) as SVGGElement;
+      this.pinBadgeNodes.push({ node: badge, x: sx, y: sy, kind: "other", lastK: k, lastLod: this.lodBand });
       svgElement("rect", { class: "w-pin-badge-bg", x: -width / 2, y: -height / 2, width, height, rx: height / 2 }, badge);
       svgElement("path", {
         class: "w-pin-badge-icon",
@@ -1259,6 +1514,7 @@ export class WorldMapController {
         const anchors = tankRimAnchors(this.camera, placed, wallList.map((door) => door.toward));
         wallList.forEach((door, i) => {
           door.anchor = anchors[i];
+          door.wallCount = wallList.length;
           spacedDoors.push(door);
         });
         continue;
@@ -1266,6 +1522,7 @@ export class WorldMapController {
       const ordered = sortWallDoors(wallList, placed, wall);
       ordered.forEach((door, i) => {
         door.anchor = wallPoint(this.camera, placed, door.wall, door.toward, wallSlotFraction(i, ordered.length));
+        door.wallCount = ordered.length;
         spacedDoors.push(door);
       });
     }
@@ -1594,11 +1851,14 @@ export class WorldMapController {
   // ==========================================================================
 
   private lastViewportWidth = 0;
+  private lastViewportHeight = 0;
 
   private viewport(): { width: number; height: number } {
     const width = this.root.clientWidth || window.innerWidth;
+    const height = this.root.clientHeight || window.innerHeight;
     this.lastViewportWidth = width;
-    return { width, height: this.root.clientHeight || window.innerHeight };
+    this.lastViewportHeight = height;
+    return { width, height };
   }
 
   /** Rendered CSS-pixel half-size of a building wall door port for the active zoom LOD band. */
@@ -1623,7 +1883,10 @@ export class WorldMapController {
       this.pending = null;
     }
     const decision = cameraUpdateNeedsSettle(this.lastFixedK, this.screen.k, false);
-    this.placeCamera(decision.updateFixed);
+    const updatedFixed = this.placeCamera(decision.updateFixed, this.fixedNodesSkippedOffscreen);
+    if (!updatedFixed && this.ghostArmsSkippedOffscreen && this.lodBand !== "L0") {
+      this.updateGhostArms(this.lastViewportWidth || window.innerWidth, this.lastViewportHeight || window.innerHeight);
+    }
     if (decision.settleLabels) {
       this.settleLabels();
     }
@@ -1641,62 +1904,136 @@ export class WorldMapController {
     }
   }
 
-  private placeCamera(forceFixed = false): void {
+  private placeCamera(forceFixed = false, catchUpViewport = false): boolean {
     this.camGroup.setAttribute("transform", `translate(${this.screen.x} ${this.screen.y}) scale(${this.screen.k})`);
     const lodChanged = this.syncLodBand();
     const scaleChanged = !Number.isFinite(this.lastFixedK) || Math.abs(this.screen.k - this.lastFixedK) >= 1e-9;
-    if (!forceFixed && !scaleChanged && !lodChanged) {
-      return;
+    if (!forceFixed && !scaleChanged && !lodChanged && !(catchUpViewport && this.fixedNodesSkippedOffscreen)) {
+      return false;
     }
-    this.lastFixedK = this.screen.k;
-    const portScale = this.activeDoorPortRadius() / DOOR_PORT_RADIUS;
+    const k = this.screen.k;
+    const invK = 1 / k;
+    const sx = this.screen.x;
+    const sy = this.screen.y;
+    const vw = this.lastViewportWidth || window.innerWidth;
+    const vh = this.lastViewportHeight || window.innerHeight;
+    const viewportCull = !forceFixed && this.model.pieces.length > DENSE_VIEWPORT_CULL_MIN;
+    const pad = LABEL_VIEWPORT_MARGIN + 80;
+    this.lastFixedK = k;
+    const activePortRadius = this.activeDoorPortRadius();
+    const portScale = activePortRadius / DOOR_PORT_RADIUS;
     const hitScale = this.lodBand === "L1" ? 0.6 : this.lodBand === "L3" ? Math.max(1, portScale * 0.75) : 1;
-    const doorByKey = this.lodBand === "L3" ? new Map(this.doors.map((door) => [door.key, door])) : null;
-    for (const node of this.svg.querySelectorAll<SVGElement>("[data-fixed]")) {
-      if (node.dataset.doorPort !== undefined && doorByKey) {
-        const door = doorByKey.get(node.dataset.doorKey ?? "");
-        if (door) {
-          node.setAttribute(
-            "transform",
-            doorPortSvgTransform(this.camera, this.pivot, this.screen, door.anchor.p, door.anchor.out, this.lodBand, DOOR_PORT_RADIUS)
-          );
+    const isL3 = this.lodBand === "L3";
+    const clampDenseL12 = !isL3 && (this.lodBand === "L1" || this.lodBand === "L2") && this.model.pieces.length > DENSE_DOOR_HIDE_MIN;
+    const rawL3HalfPx = isL3 ? worldDoorPortRadiusPx(WORLD_LOD_BASE_PIECE_PX * k, this.lodBand, DOOR_PORT_RADIUS) : 0;
+    let skippedAny = false;
+    const updateFixedList = (list: readonly CachedFixedNode[]): void => {
+      for (const entry of list) {
+        if (viewportCull) {
+          const px = entry.x * k + sx;
+          const py = entry.y * k + sy;
+          if (px < -pad || px > vw + pad || py < -pad || py > vh + pad) {
+            skippedAny = true;
+            continue;
+          }
+        }
+        if (!forceFixed && entry.lastK === k && entry.lastLod === this.lodBand) {
           continue;
         }
+        if (entry.kind === "port" && entry.doorKey && (isL3 || clampDenseL12)) {
+          const meta = this.doorMetaByKey.get(entry.doorKey);
+          if (meta) {
+            if (isL3) {
+              const maxHalfPx = clampDoorPortRadiusPx(
+                rawL3HalfPx,
+                meta.wallHeightBoard * k,
+                meta.wallSpanBoard * k,
+                meta.wallCount
+              );
+              entry.node.setAttribute(
+                "transform",
+                doorPortSvgTransform(this.camera, this.pivot, this.screen, meta.door.anchor.p, meta.door.anchor.out, this.lodBand, DOOR_PORT_RADIUS, maxHalfPx)
+              );
+            } else {
+              const clamped = clampDoorPortRadiusPx(
+                activePortRadius,
+                meta.wallHeightBoard * k,
+                meta.wallSpanBoard * k,
+                meta.wallCount,
+                1.6
+              );
+              entry.node.setAttribute("transform", `translate(${entry.x} ${entry.y}) scale(${(clamped / DOOR_PORT_RADIUS) * invK})`);
+            }
+            entry.lastK = k;
+            entry.lastLod = this.lodBand;
+            continue;
+          }
+        }
+        const factor = entry.kind === "port" ? portScale : entry.kind === "hit" ? hitScale : 1;
+        entry.node.setAttribute("transform", `translate(${entry.x} ${entry.y}) scale(${factor * invK})`);
+        entry.lastK = k;
+        entry.lastLod = this.lodBand;
       }
-      const [x, y] = (node.dataset.fixed ?? "0,0").split(",").map(Number);
-      const factor = node.dataset.doorPort !== undefined
-        ? portScale
-        : node.dataset.doorHit !== undefined
-          ? hitScale
-          : 1;
-      node.setAttribute("transform", `translate(${x} ${y}) scale(${factor / this.screen.k})`);
+    };
+    updateFixedList(this.fixedNodes);
+    updateFixedList(this.pinBadgeNodes);
+    this.fixedNodesSkippedOffscreen = skippedAny;
+    if (this.ghostArms.length > 0 && this.lodBand !== "L0") {
+      this.updateGhostArms(vw, vh);
+    } else {
+      this.ghostArmsSkippedOffscreen = false;
     }
-    const ghostArms = [...this.layers.doors.querySelectorAll<SVGGElement>(".w-ghost-arm[data-stub-dir]")];
-    if (ghostArms.length > 0) {
-      const pieceSilhouettes = this.model.pieces.map((piece) => ({
-        name: piece.name,
-        poly: silhouette(this.camera, this.pivot, this.place(piece.name)).map((pt) => toScreen(this.screen, pt))
-      }));
-      const armStart = DOOR_PORT_RADIUS;
-      const minArm = armStart + 6;
-      const maxArm = armStart + 20;
-      for (const arm of ghostArms) {
-        const [bx, by] = (arm.dataset.fixed ?? "0,0").split(",").map(Number);
-        const [ux, uy] = (arm.dataset.stubDir ?? "1,0").split(",").map(Number);
-        const owner = arm.dataset.stubPiece ?? "";
-        const origin = toScreen(this.screen, [bx, by]);
-        const obstacles = pieceSilhouettes.filter((entry) => entry.name !== owner).map((entry) => entry.poly);
-        const armEnd = clampStubArmLength(origin, [ux, uy], obstacles, minArm, maxArm, 9);
-        const ex = String(ux * armEnd);
-        const ey = String(uy * armEnd);
-        for (const line of arm.querySelectorAll<SVGLineElement>("line")) {
-          line.setAttribute("x2", ex);
-          line.setAttribute("y2", ey);
+    return true;
+  }
+
+  /** Clamps visible ghost/declared stub arms away from neighboring silhouettes using cached picture-plane AABBs. */
+  private updateGhostArms(width: number, height: number): void {
+    this.ghostArmsSkippedOffscreen = false;
+    if (this.ghostArms.length === 0 || this.lodBand === "L0") {
+      return;
+    }
+    const armStart = DOOR_PORT_RADIUS;
+    const minArm = armStart + 6;
+    const maxArm = armStart + 20;
+    const clearance = 9;
+    const reachPx = maxArm + clearance;
+    const k = this.screen.k > 0 ? this.screen.k : 1;
+    const sx = this.screen.x;
+    const sy = this.screen.y;
+    const viewportCull = this.model.pieces.length > DENSE_VIEWPORT_CULL_MIN;
+    for (const arm of this.ghostArms) {
+      const origin: Point2 = [arm.bx * k + sx, arm.by * k + sy];
+      if (
+        viewportCull
+        && (origin[0] < -LABEL_VIEWPORT_MARGIN || origin[0] > width + LABEL_VIEWPORT_MARGIN || origin[1] < -LABEL_VIEWPORT_MARGIN || origin[1] > height + LABEL_VIEWPORT_MARGIN)
+      ) {
+        this.ghostArmsSkippedOffscreen = true;
+        continue;
+      }
+      const minPx = (origin[0] - reachPx - sx) / k;
+      const maxPx = (origin[0] + reachPx - sx) / k;
+      const minPy = (origin[1] - reachPx - sy) / k;
+      const maxPy = (origin[1] + reachPx - sy) / k;
+      const obstacles: Point2[][] = [];
+      for (const [pieceName, sil] of this.pieceSilhouettes) {
+        if (pieceName === arm.owner) {
+          continue;
         }
-        for (const circle of arm.querySelectorAll<SVGCircleElement>("circle")) {
-          circle.setAttribute("cx", ex);
-          circle.setAttribute("cy", ey);
+        if (sil.bounds.right < minPx || sil.bounds.left > maxPx || sil.bounds.bottom < minPy || sil.bounds.top > maxPy) {
+          continue;
         }
+        obstacles.push(sil.poly.map((pt): Point2 => [pt[0] * k + sx, pt[1] * k + sy]));
+      }
+      const armEnd = obstacles.length > 0 ? clampStubArmLength(origin, [arm.ux, arm.uy], obstacles, minArm, maxArm, clearance) : maxArm;
+      const ex = String(arm.ux * armEnd);
+      const ey = String(arm.uy * armEnd);
+      for (const line of arm.lines) {
+        line.setAttribute("x2", ex);
+        line.setAttribute("y2", ey);
+      }
+      for (const circle of arm.circles) {
+        circle.setAttribute("cx", ex);
+        circle.setAttribute("cy", ey);
       }
     }
   }
@@ -1747,34 +2084,125 @@ export class WorldMapController {
       this.lastSlotK = this.screen.k;
       this.lastSlotLod = this.lodBand;
     }
-    const labels = this.layers.labels;
-    const kinds = ["w-zone", "w-tag", "w-tokenlabel", "w-doorlabel"];
+    // Use cached viewport dimensions for the pre-reset off-screen cull so we do not force a layout before batching
+    // label `dy`/`dx` resets; the live `viewport()` read happens beside `svg.getBoundingClientRect()` below.
+    const cullWidth = this.lastViewportWidth || window.innerWidth;
+    const cullHeight = this.lastViewportHeight || window.innerHeight;
+    const isL0 = this.lodBand === "L0";
+    const isL1 = this.lodBand === "L1";
+    const denseCull = this.model.pieces.length >= DENSE_LABEL_CULL_MIN;
+    const shouldCullNames = denseCull && !isL0;
+    const denseDoors = this.model.pieces.length > DENSE_DOOR_HIDE_MIN;
+    const viewportCull = this.model.pieces.length > DENSE_VIEWPORT_CULL_MIN;
+    const zonesFirst = denseCull || isL0 || isL1;
+    const k = this.screen.k;
+    const sx = this.screen.x;
+    const sy = this.screen.y;
+    const inViewportMargin = (ax: number, ay: number): boolean => {
+      const x = ax * k + sx;
+      const y = ay * k + sy;
+      return x >= -LABEL_VIEWPORT_MARGIN && x <= cullWidth + LABEL_VIEWPORT_MARGIN && y >= -LABEL_VIEWPORT_MARGIN && y <= cullHeight + LABEL_VIEWPORT_MARGIN;
+    };
+    const focus = this.pinned ?? this.hover;
+    const primaryPieces = new Set<string>();
+    if (this.focused) {
+      primaryPieces.add(this.focused);
+    }
+    if (focus?.kind === "piece") {
+      primaryPieces.add(focus.id);
+    } else if (focus?.kind === "door") {
+      const owner = this.doorMetaByKey.get(focus.id)?.door.piece;
+      if (owner) primaryPieces.add(owner);
+    } else if (focus?.kind === "road") {
+      const road = this.model.roads.find((candidate) => candidate.id === focus.id);
+      if (road) {
+        primaryPieces.add(road.from);
+        primaryPieces.add(road.to);
+      }
+    }
+    // Restore any names culled on a prior frame so zoom-in, pan, hover, and focus recover immediately.
+    for (const culled of this.culledNames) {
+      culled.removeAttribute("data-lod-culled");
+      culled.style.visibility = "";
+    }
+    this.culledNames.length = 0;
+
     // A door's label rests on the side its door faces; when no step up or down clears it there, it may cross to the other side of the door.
     const sidesOf = (node: SVGElement): Array<{ anchor: string; dx: string } | undefined> => (node.dataset.anchor
       ? [{ anchor: node.dataset.anchor, dx: node.dataset.dx ?? "0" }, { anchor: node.dataset.anchor === "end" ? "start" : "end", dx: String(-Number(node.dataset.dx ?? "0")) }]
       : [undefined]);
-    const nearestFirst = this.model.pieces
-      .map((piece) => ({ name: piece.name, depth: depthOf(this.camera, this.pivot, this.place(piece.name).cx, this.place(piece.name).cy) }))
-      .sort((a, b) => b.depth - a.depth)
-      .map((entry) => labels.querySelector<SVGGElement>(`.w-label[data-piece="${CSS.escape(entry.name)}"]`))
-      .filter((group): group is SVGGElement => group !== null)
-      .map((group) => ({ group, name: group.querySelector<SVGElement>("text.w-name"), sub: group.querySelector<SVGElement>("text.w-sub") }));
-    const others = kinds.map((kind) => ({ kind, nodes: [...labels.querySelectorAll<SVGElement>(`text.${kind}`)].filter((node) => node.style.display !== "none") }));
-    // Every label goes back to where it rests, and then every resting box is read at once, so that the page is laid out
-    // once for all of them; until 2026-11-13 each label was put back and read in turn, the page laid out again for
-    // each, about forty-five times a turn's move on this repository's board. The boxes are the browser's own, so that
-    // ties between places break as they always did.
-    for (const { name, sub } of nearestFirst) {
-      for (const [node, dy] of [[name, NAME_DY], [sub, SUB_DY]] as Array<[SVGElement | null, number]>) {
-        node?.setAttribute("dy", String(dy));
-        node?.setAttribute("dx", "0");
+
+    interface ActivePieceLabel {
+      entry: CachedPieceLabel;
+      readName: boolean;
+      readSub: boolean;
+      tier: 0 | 1 | 2;
+      degree: number;
+      depth: number;
+    }
+    const activePieces: ActivePieceLabel[] = [];
+    for (const entry of this.pieceLabels.values()) {
+      const isFocused = entry.group.classList.contains("is-focused");
+      const readName = entry.name !== null && (!isL0 || isFocused);
+      const readSub = entry.sub !== null && !isL0 && !isL1;
+      if (!readName && !readSub) {
+        continue;
       }
-      if (sub) {
-        sub.style.display = "";
+      if (viewportCull && !isFocused && !primaryPieces.has(entry.piece) && !inViewportMargin(entry.anchorX, entry.anchorY)) {
+        continue;
+      }
+      const tier: 0 | 1 | 2 = primaryPieces.has(entry.piece) ? 0 : isFocused ? 1 : 2;
+      activePieces.push({
+        entry,
+        readName,
+        readSub,
+        tier,
+        degree: this.pieceDegree.get(entry.piece) ?? 0,
+        depth: this.pieceDepth.get(entry.piece) ?? 0
+      });
+    }
+    if (shouldCullNames) {
+      activePieces.sort(comparePieceLabelPriority);
+    } else {
+      activePieces.sort((a, b) => b.depth - a.depth);
+    }
+
+    const activeOthers: Record<OtherLabelKind, SVGElement[]> = { "w-zone": [], "w-tag": [], "w-tokenlabel": [], "w-doorlabel": [] };
+    for (const kind of OTHER_LABEL_KINDS) {
+      if (kind === "w-tokenlabel" && !this.under) {
+        continue;
+      }
+      const target = activeOthers[kind];
+      for (const item of this.otherLabels[kind]) {
+        const node = item.node;
+        if (node.style.display === "none") {
+          continue;
+        }
+        if (kind === "w-tag" && isL0 && !node.classList.contains("caption")) {
+          continue;
+        }
+        if ((kind === "w-tag" || kind === "w-tokenlabel") && viewportCull && !node.classList.contains("is-focused") && !inViewportMargin(item.anchorX, item.anchorY)) {
+          continue;
+        }
+        target.push(node);
       }
     }
-    for (const { nodes } of others) {
-      for (const node of nodes) {
+
+    // Every visible label goes back to where it rests, and then every resting box is read at once, so that the page is
+    // laid out once for all of them. Hidden LOD bands and far off-viewport labels on large boards are skipped outright.
+    for (const { entry, readName, readSub } of activePieces) {
+      if (readName && entry.name) {
+        entry.name.setAttribute("dy", String(NAME_DY));
+        entry.name.setAttribute("dx", "0");
+      }
+      if (readSub && entry.sub) {
+        entry.sub.setAttribute("dy", String(SUB_DY));
+        entry.sub.setAttribute("dx", "0");
+        entry.sub.style.display = "";
+      }
+    }
+    for (const kind of OTHER_LABEL_KINDS) {
+      for (const node of activeOthers[kind]) {
         node.style.visibility = "";
         const side = sidesOf(node)[0];
         if (side) {
@@ -1784,175 +2212,197 @@ export class WorldMapController {
         node.setAttribute("dy", String(Number(node.dataset.dy ?? node.getAttribute("dy") ?? "0")));
       }
     }
-    const left = this.svgLeft();
-    const top = this.svgTop();
+
+    const svgRect = this.svg.getBoundingClientRect();
     const { width, height } = this.viewport();
+    const left = svgRect.left;
+    const top = svgRect.top;
     const right = left + width;
+    const bottom = top + height;
     const dock = this.pinned ? this.evidence.getBoundingClientRect() : undefined;
     const rests = new Map<SVGElement, DOMRect>();
-    for (const { name, sub } of nearestFirst) {
-      for (const node of [name, sub]) {
-        if (node) {
-          rests.set(node, node.getBoundingClientRect());
-        }
+    for (const { entry, readName, readSub } of activePieces) {
+      if (readName && entry.name) {
+        rests.set(entry.name, entry.name.getBoundingClientRect());
+      }
+      if (readSub && entry.sub) {
+        rests.set(entry.sub, entry.sub.getBoundingClientRect());
       }
     }
-    for (const { nodes } of others) {
-      for (const node of nodes) {
+    for (const kind of OTHER_LABEL_KINDS) {
+      for (const node of activeOthers[kind]) {
         rests.set(node, node.getBoundingClientRect());
       }
     }
-    const outlineOf = new Map(this.model.pieces.map((piece) => [piece.name, silhouette(this.camera, this.pivot, this.place(piece.name)).map((p): Point2 => {
-      const s = toScreen(this.screen, p);
-      return [s[0] + left, s[1] + top];
-    })]));
-    const outlines = [...outlineOf.values()];
-    // Interior sample points of visible call wires and built-in stand lines in client coordinates: used as a soft
-    // tie-breaker so piece labels, region banners, crossing tags, and wire captions keep off passing sibling wires.
-    const wirePoints: Array<{ x: number; y: number; roadId: string }> = [];
-    for (const [id, curve] of this.roadCurves) {
-      if (this.quiet.has(id)) {
+
+    interface OutlineEntry {
+      name: string;
+      poly: Point2[];
+      box: ScreenBox;
+      stamp: number;
+    }
+    const outlineOf = new Map<string, OutlineEntry>();
+    const outlineGrid = createSpatialBoxGrid<OutlineEntry>(128);
+    const activePieceSet = viewportCull ? new Set(activePieces.map((item) => item.entry.piece)) : null;
+    const outlineCullPad = 400;
+    const offsetX = sx + left;
+    const offsetY = sy + top;
+    for (const [pieceName, sil] of this.pieceSilhouettes) {
+      const box: ScreenBox = {
+        left: sil.bounds.left * k + offsetX,
+        top: sil.bounds.top * k + offsetY,
+        right: sil.bounds.right * k + offsetX,
+        bottom: sil.bounds.bottom * k + offsetY
+      };
+      if (
+        viewportCull
+        && !activePieceSet?.has(pieceName)
+        && (box.right < left - outlineCullPad || box.left > right + outlineCullPad || box.bottom < top - outlineCullPad || box.top > bottom + outlineCullPad)
+      ) {
         continue;
       }
-      for (let i = 1; i <= 15; i += 1) {
-        const s = this.pointOnWire(curve, i / 16);
-        wirePoints.push({ x: s[0] + left, y: s[1] + top, roadId: id });
-      }
+      const poly = sil.poly.map((p): Point2 => [p[0] * k + offsetX, p[1] * k + offsetY]);
+      const entry: OutlineEntry = { name: pieceName, poly, box, stamp: 0 };
+      outlineOf.set(pieceName, entry);
+      insertSpatialBox(outlineGrid, entry);
     }
-    // Built on's spokes and tokens too, while it is pressed: with Structure's wires gone, a region's name settled on a
-    // token's square (2026-12-06).
+
+    // Interior sample points of visible call wires and built-in stand lines in client coordinates, transformed from
+    // cached picture-plane samples and indexed in a 64 px spatial-hash grid for O(1) candidate lookups.
+    const wirePoints: IndexedPoint[] = [];
+    const wireCullPad = LABEL_VIEWPORT_MARGIN + 40;
+    for (const sample of this.roadSamples) {
+      if (this.quiet.has(sample.roadId)) {
+        continue;
+      }
+      const x = sample.px * k + offsetX;
+      const y = sample.py * k + offsetY;
+      if (viewportCull && (x < left - wireCullPad || x > right + wireCullPad || y < top - wireCullPad || y > bottom + wireCullPad)) {
+        continue;
+      }
+      wirePoints.push({ x, y, key: sample.roadId });
+    }
     if (this.under) {
-      for (const token of this.tokens) {
-        for (const name of token.users) {
-          const user = this.place(name);
-          for (let i = 0; i <= 11; i += 1) {
-            const t = i / 12;
-            const s = toScreen(this.screen, project(this.camera, this.pivot, token.at[0] + (user.cx - token.at[0]) * t, token.at[1] + (user.cy - token.at[1]) * t, 0));
-            wirePoints.push({ x: s[0] + left, y: s[1] + top, roadId: "" });
-          }
-        }
-      }
-    }
-    const wireHits = (box: ScreenBox, ignoreRoadId?: string): number => {
-      let hits = 0;
-      for (const p of wirePoints) {
-        if (ignoreRoadId && p.roadId === ignoreRoadId) {
+      for (const sample of this.spokeSamples) {
+        const x = sample.px * k + offsetX;
+        const y = sample.py * k + offsetY;
+        if (viewportCull && (x < left - wireCullPad || x > right + wireCullPad || y < top - wireCullPad || y > bottom + wireCullPad)) {
           continue;
         }
-        if (p.x >= box.left - 3 && p.x <= box.right + 3 && p.y >= box.top - 3 && p.y <= box.bottom + 3) {
-          hits += 1;
-        }
+        wirePoints.push({ x, y, key: "" });
       }
-      return hits;
-    };
+    }
+    const wireGrid = createSpatialPointGrid(wirePoints, 64);
+    const wireHits = (box: ScreenBox, ignoreRoadId?: string): number =>
+      countPointsInBox(wireGrid, { left: box.left - 3, right: box.right + 3, top: box.top - 3, bottom: box.bottom + 3 }, ignoreRoadId);
+
     // How far below its outline a piece's strands hang on the screen, which a label below the piece keeps clear of.
-    const strands = LONGEST_STRAND * Math.cos(this.camera.phi) * this.screen.k;
+    const strands = LONGEST_STRAND * Math.cos(this.camera.phi) * k;
     // Visible HUD chrome (title crumbs, top toolbar, help button) and grouped unmatched count capsules are hard
     // obstacles with 6 px breathing room so no piece or region label ever overlaps toolbar controls or a "(18)" badge.
     const chromePad = 6;
-    const chromeBoxes: ScreenBox[] = [
-      this.crumbs,
-      this.tools,
-      this.helpButton,
-      ...this.layers.doors.querySelectorAll<SVGElement>(".w-unmatched-badge-bg")
-    ]
+    const doorsHiddenByLod = isL0 || (isL1 && denseDoors);
+    const chromeNodes: Element[] = [this.crumbs, this.tools, this.helpButton];
+    for (const badge of this.unmatchedBadges) {
+      if (!doorsHiddenByLod || badge.group?.classList.contains("is-focused")) {
+        chromeNodes.push(badge.node);
+      }
+    }
+    const chromeBoxes: ScreenBox[] = chromeNodes
       .map((node) => node.getBoundingClientRect())
       .filter((rect) => rect.width > 0 && rect.height > 0)
       .map((rect) => ({ left: rect.left - chromePad, top: rect.top - chromePad, right: rect.right + chromePad, bottom: rect.bottom + chromePad }));
-    let placed: ScreenBox[] = [];
-    const rectOverlap = (a: ScreenBox, b: ScreenBox): number =>
-      Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
-      * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-    const covered = (box: ScreenBox): number =>
-      placed.reduce((sum, other) => sum + rectOverlap(box, { left: other.left - 3, right: other.right + 3, top: other.top - 1, bottom: other.bottom + 1 }), 0)
-      + (Math.max(left + 3 - box.left, 0) + Math.max(box.right - right + 3, 0)) * (box.bottom - box.top)
-      + chromeBoxes.reduce((sum, chrome) => sum + rectOverlap(box, chrome) * 4, 0)
-      + outlines.reduce((sum, outline) => sum + coveredArea(box, outline), 0);
+
+    interface PlacedEntry {
+      box: ScreenBox;
+      isSub: boolean;
+      stamp: number;
+    }
+    const placedGrid = createSpatialBoxGrid<PlacedEntry>(128);
+    const placedNameZoneGrid: SpatialBoxGrid<PlacedEntry> = createSpatialBoxGrid<PlacedEntry>(128);
+    const placedForTokens: ScreenBox[] = [];
+    const placedSubBoxes = new Set<ScreenBox>();
+    let ignoreSubs = false;
+    let queryStamp = 0;
+
+    const recordPlaced = (box: ScreenBox, isSub: boolean, isNameOrZone: boolean): void => {
+      insertSpatialBox(placedGrid, { box, isSub, stamp: 0 });
+      if (isNameOrZone) {
+        insertSpatialBox(placedNameZoneGrid, { box, isSub: false, stamp: 0 });
+      }
+      if (this.under) {
+        placedForTokens.push(box);
+        if (isSub) {
+          placedSubBoxes.add(box);
+        }
+      }
+    };
+
+    const hasNameZoneOverlap = (box: ScreenBox): boolean => {
+      if (placedNameZoneGrid.cells.size === 0) {
+        return false;
+      }
+      let hit = false;
+      queryStamp += 1;
+      forEachSpatialBox(
+        placedNameZoneGrid,
+        { left: box.left - 8, right: box.right + 8, top: box.top - 4, bottom: box.bottom + 4 },
+        queryStamp,
+        () => { hit = true; }
+      );
+      return hit;
+    };
+
+    const covered = (box: ScreenBox): number => {
+      let total = (Math.max(left + 3 - box.left, 0) + Math.max(box.right - right + 3, 0)) * (box.bottom - box.top);
+      queryStamp += 1;
+      const paddedQuery: ScreenBox = { left: box.left - 3, right: box.right + 3, top: box.top - 1, bottom: box.bottom + 1 };
+      forEachSpatialBox(placedGrid, paddedQuery, queryStamp, (entry) => {
+        if (ignoreSubs && entry.isSub) {
+          return;
+        }
+        total += boxOverlapArea(box, { left: entry.box.left - 3, right: entry.box.right + 3, top: entry.box.top - 1, bottom: entry.box.bottom + 1 });
+      });
+      for (const chrome of chromeBoxes) {
+        total += boxOverlapArea(box, chrome) * 4;
+      }
+      queryStamp += 1;
+      forEachSpatialBox(outlineGrid, box, queryStamp, (entry) => {
+        total += coveredArea(box, entry.poly);
+      });
+      return total;
+    };
+
     const moved = (box: ScreenBox, dx: number, dy: number): ScreenBox => ({ left: box.left + dx, right: box.right + dx, top: box.top + dy, bottom: box.bottom + dy });
     // A region's name labels an area, not a point, so it may travel further along the region's side than the others.
     // Door labels include fine vertical steps so dense multi-door walls (e.g. live-docs) stack with 0 px² overlap.
     const steps: Record<string, number[]> = { "w-zone": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-tag": [0, -18, 18, -36, 36, -54, 54, -72, 72], "w-doorlabel": [0, -4, 4, -8, 8, -14, 14, -20, 20, -28, 28, -42, 42, -56, 56, -70, 70, -84, 84] };
     const doorBoxes: ScreenBox[] = [];
     const subsShown = new Map<SVGElement, ScreenBox>();
-    for (const { group, name, sub } of nearestFirst) {
-      const nameBox = name ? rests.get(name) : undefined;
-      if (!name || !nameBox) {
-        continue;
-      }
-      const subRect = sub ? rests.get(sub) : undefined;
-      const subBox = subRect && subRect.width > 0 ? subRect : undefined;
-      const span = Math.max(nameBox.width, subBox?.width ?? 0);
-      if (!span) continue;
-      // Below its piece, the name's top stands a few pixels under the lowest of the outline and its strands.
-      const own = outlineOf.get(group.dataset.piece ?? "") ?? [];
-      const below = own.length ? Math.max(...own.map((p) => p[1])) + strands + 4 - nameBox.top : 0;
-      const id = group.dataset.piece!;
-      const previous = this.lastSlots.get(id);
-      // In portrait, try beside the piece first. Labels often have more room there than above or below.
-      const cx = (nameBox.left + nameBox.right) / 2;
-      const offset = Math.max(...own.map(([x]) => Math.abs(x - cx))) + 6 + span / 2;
-      const centre = (Math.max(...own.map(p => p[1])) + Math.min(...own.map(p => p[1]))) / 2;
-      const inward = cx < (left + right) / 2 ? 1 : -1;
-      const rise = centre - (nameBox.top + (subBox?.bottom ?? nameBox.bottom)) / 2;
-      const sides = [inward, -inward].map(sign => ({ rise, shift: sign * offset / span }));
-      const moves: LabelMove[] = right - left < 550 ? [...sides, ...LABEL_MOVES] : [...LABEL_MOVES, ...sides];
-      if (previous) moves.unshift(previous);
-      const drop = (move: LabelMove): number => move.rise + (move.below ? below : 0);
-      const at = (box: ScreenBox, move: LabelMove): ScreenBox => moved(box, move.shift * span, drop(move));
-      const candidates = moves.map(move => {
-        const nameAt = at(nameBox, move);
-        const subAt = subBox ? at(subBox, move) : undefined;
-        const travel = previous ? Math.hypot((move.shift - previous.shift) * span, drop(move) - drop(previous)) : 0;
-        const wires = wireHits(nameAt) + (subAt ? wireHits(subAt) : 0);
-        const cost = travel + wires * 2 + Math.abs(move.shift) * 0.5 + Math.max(0, Math.abs(move.shift) - 0.75) * 2;
-        return { move, nameAt, subAt, cover: covered(nameAt), pair: !subAt || !covered(subAt), cost };
-      });
-      const clear = candidates.filter(c => !c.cover);
-      // Preserve a subtitle until doing so would pull the name more than two rows away.
-      const score = (entry: typeof candidates[number]): number => entry.cost + (entry.pair ? 0 : 40);
-      const best = clear.length
-        ? clear.reduce((a, b) => score(b) < score(a) ? b : a)
-        : candidates.reduce((a, b) => b.cover < a.cover ? b : a);
-      const { move, nameAt, subAt } = best;
-      if (isCacheableLabelMove(move)) {
-        this.lastSlots.set(id, move);
-      } else {
-        this.lastSlots.delete(id);
-      }
-      name.setAttribute("dx", String(move.shift * span));
-      name.setAttribute("dy", String(NAME_DY + drop(move)));
-      placed.push(nameAt);
-      if (sub) {
-        sub.style.display = best.pair && !best.cover ? "" : "none";
-        if (best.pair && !best.cover && subAt) {
-          sub.setAttribute("dx", String(move.shift * span));
-          sub.setAttribute("dy", String(SUB_DY + drop(move)));
-          placed.push(subAt);
-          subsShown.set(sub, subAt);
-        }
-      }
-    }
-    // A region's label, a crossing's tag, a token's label and a door's label then settle in that order: each takes the
-    // first step from where it rests that covers nothing, or else the one covering least. Region banners keep 6 px of
-    // breathing room from piece labels and outlines when a padded slot is clear so banners like GITHUB never kiss a
-    // neighbouring piece subtitle (2026-11-24).
-    const focus = this.pinned ?? this.hover;
     const direct = focus?.kind === "door" || focus?.kind === "road";
     // A single wire or port leaves the others faded. Only its own ends compete for their names in that view.
-    const ports = this.doors.filter(door => {
-      if (focus?.kind === "door") return door.key === focus.id;
-      if (focus?.kind === "road") return door.roads.includes(focus.id);
-      return focus?.kind === "piece";
-    }).map(({ key, piece, anchor }) => {
-      const [x, y] = toScreen(this.screen, project(this.camera, this.pivot, ...anchor.p));
-      return { key, piece, x: x + left, y: y + top };
-    });
-    for (const { kind, nodes } of others) {
+    const ports = activeOthers["w-doorlabel"].length > 0
+      ? this.doors.filter((door) => {
+        if (focus?.kind === "door") return door.key === focus.id;
+        if (focus?.kind === "road") return door.roads.includes(focus.id);
+        return focus?.kind === "piece";
+      }).map(({ key, piece, anchor }) => {
+        const [x, y] = toScreen(this.screen, project(this.camera, this.pivot, ...anchor.p));
+        return { key, piece, x: x + left, y: y + top };
+      })
+      : [];
+
+    const settleOtherKind = (kind: OtherLabelKind, nodes: readonly SVGElement[]): void => {
+      if (nodes.length === 0) {
+        return;
+      }
       // When someone asks about a ring or a wire, give its names priority over file counts and kinds.
       if (kind === "w-doorlabel" && direct) {
-        const secondary = new Set(subsShown.values());
-        placed = placed.filter((box) => !secondary.has(box));
+        ignoreSubs = true;
       }
+      const tokenObstacles = kind === "w-tokenlabel"
+        ? (ignoreSubs ? placedForTokens.filter((b) => !placedSubBoxes.has(b)) : placedForTokens)
+        : placedForTokens;
       for (const node of nodes) {
         const resting = rests.get(node);
         if (!resting || resting.width <= 0) {
@@ -1960,7 +2410,7 @@ export class WorldMapController {
         }
         const rest = Number(node.dataset.dy ?? node.getAttribute("dy") ?? "0");
         const sides = sidesOf(node);
-        const door = node.dataset.doorLabel ? ports.find(p => p.key === node.dataset.doorLabel) : undefined;
+        const door = node.dataset.doorLabel ? ports.find((p) => p.key === node.dataset.doorLabel) : undefined;
         // Regions and crossing tags can move further than the other names.
         const caption = node.classList.contains("caption");
         const shifts = caption ? [0, -0.12, 0.12] : kind === "w-zone"
@@ -1972,16 +2422,7 @@ export class WorldMapController {
         const reach = kind === "w-doorlabel" ? Math.min(resting.width, 4 * resting.height) : resting.width;
         const zonePad = kind === "w-zone" || kind === "w-tag" ? 6 : 0;
         const ownPiece = node.dataset.piece ?? "";
-        const foreignBoxes: ScreenBox[] = kind === "w-doorlabel"
-          ? [...outlineOf.entries()]
-            .filter(([pieceName]) => pieceName !== ownPiece)
-            .map(([, poly]) => ({
-              left: Math.min(...poly.map((pt) => pt[0])) - 4,
-              right: Math.max(...poly.map((pt) => pt[0])) + 4,
-              top: Math.min(...poly.map((pt) => pt[1])) - resting.height * 3,
-              bottom: Math.max(...poly.map((pt) => pt[1])) + resting.height * 3
-            }))
-          : [];
+        const foreignPadY = resting.height * 3;
         let best = { dy: rest, dx: Number(node.dataset.dx ?? "0"), cover: Number.POSITIVE_INFINITY, padded: Number.POSITIVE_INFINITY, wires: Number.POSITIVE_INFINITY, side: sides[0], box: resting as ScreenBox, sideDx: 0 };
         search: for (const [index, side] of sides.entries()) {
           const sideDx = Number(side?.dx ?? "0");
@@ -1994,8 +2435,8 @@ export class WorldMapController {
             box = node.getBoundingClientRect();
           }
           // A door sits on its piece's wall, so its label starts just beyond the piece's outline at the label's height.
-          const own = side ? outlineOf.get(node.dataset.piece ?? "") : undefined;
-          const rises = kind === "w-tokenlabel" ? tokenLabelSteps(resting, placed, top, top + height)
+          const own = side ? outlineOf.get(ownPiece)?.poly : undefined;
+          const rises = kind === "w-tokenlabel" ? tokenLabelSteps(resting, tokenObstacles, top, top + height)
             : caption ? [12, 0, 28, -14] : steps[kind];
           for (const step of rises) {
             for (const shift of shifts) {
@@ -2005,13 +2446,24 @@ export class WorldMapController {
               // Long doors can clear their own piece above or below it, and still keep both ends on screen.
               const beyond = side ? clamp(outside, left + 4 - candidate.left, right - 4 - candidate.right) : outside;
               const positioned = moved(candidate, beyond, 0);
-              if (side && dock && rectOverlap(positioned, dock)) continue;
+              if (side && dock && boxOverlapArea(positioned, dock)) continue;
               const cover = covered(positioned);
               const gap = door ? doorLabelGap(positioned, door, ports) : 0;
               if (!Number.isFinite(gap)) continue;
-              const foreignOverlap = foreignBoxes.length > 0
-                ? foreignBoxes.reduce((sum, other) => sum + rectOverlap(positioned, other), 0)
-                : 0;
+              let foreignOverlap = 0;
+              if (kind === "w-doorlabel") {
+                queryStamp += 1;
+                forEachSpatialBox(
+                  outlineGrid,
+                  { left: positioned.left - 4, right: positioned.right + 4, top: positioned.top - foreignPadY, bottom: positioned.bottom + foreignPadY },
+                  queryStamp,
+                  (entry) => {
+                    if (entry.name !== ownPiece) {
+                      foreignOverlap += boxOverlapArea(positioned, { left: entry.box.left - 4, right: entry.box.right + 4, top: entry.box.top - foreignPadY, bottom: entry.box.bottom + foreignPadY });
+                    }
+                  }
+                );
+              }
               const padded = zonePad > 0
                 ? covered({ left: positioned.left - zonePad, right: positioned.right + zonePad, top: positioned.top - zonePad, bottom: positioned.bottom + zonePad })
                 : cover + Math.max(0, gap - 10) + foreignOverlap * 2;
@@ -2026,13 +2478,13 @@ export class WorldMapController {
           }
         }
         const box = moved(best.box, best.dx - best.sideDx, best.dy - rest);
-        if (caption && (best.cover || box.left < left || box.right > right || (dock && rectOverlap(box, dock)))) {
+        if (caption && (best.cover || box.left < left || box.right > right || (dock && boxOverlapArea(box, dock)))) {
           node.style.visibility = "hidden";
           continue;
         }
         if (kind === "w-doorlabel") {
           // A secondary line can still give way. When nothing fits, leave the ring and its full name in the panel.
-          const subs = !direct && best.cover ? [...subsShown.values()].reduce((sum, sub) => sum + rectOverlap(box, sub), 0) : 0;
+          const subs = !direct && best.cover ? [...subsShown.values()].reduce((sum, sub) => sum + boxOverlapArea(box, sub), 0) : 0;
           if (best.cover > subs || resting.width > right - left - 8) {
             node.style.visibility = "hidden";
             continue;
@@ -2044,8 +2496,98 @@ export class WorldMapController {
         }
         node.setAttribute("dx", String(best.dx));
         node.setAttribute("dy", String(best.dy));
-        placed.push(box);
+        recordPlaced(box, false, kind === "w-zone");
       }
+    };
+
+    if (zonesFirst) {
+      settleOtherKind("w-zone", activeOthers["w-zone"]);
+    }
+
+    for (const { entry, readName, readSub, tier } of activePieces) {
+      const { group, name, sub } = entry;
+      const nameBox = readName && name ? rests.get(name) : undefined;
+      if (!name || !nameBox) {
+        continue;
+      }
+      const subRect = readSub && sub ? rests.get(sub) : undefined;
+      const subBox = subRect && subRect.width > 0 ? subRect : undefined;
+      const span = Math.max(nameBox.width, subBox?.width ?? 0);
+      if (!span) continue;
+      // Below its piece, the name's top stands a few pixels under the lowest of the outline and its strands.
+      const id = group.dataset.piece!;
+      const ownEntry = outlineOf.get(id);
+      const hasOwn = ownEntry !== undefined && ownEntry.poly.length > 0;
+      const below = hasOwn ? ownEntry.box.bottom + strands + 4 - nameBox.top : 0;
+      const previous = this.lastSlots.get(id);
+      // In portrait, try beside the piece first. Labels often have more room there than above or below.
+      const cx = (nameBox.left + nameBox.right) / 2;
+      const offset = (hasOwn ? Math.max(Math.abs(ownEntry.box.left - cx), Math.abs(ownEntry.box.right - cx)) : Number.NEGATIVE_INFINITY) + 6 + span / 2;
+      const centre = hasOwn ? (ownEntry.box.bottom + ownEntry.box.top) / 2 : Number.NaN;
+      const inward = cx < (left + right) / 2 ? 1 : -1;
+      const rise = centre - (nameBox.top + (subBox?.bottom ?? nameBox.bottom)) / 2;
+      const sides = hasOwn ? [inward, -inward].map((sign) => ({ rise, shift: sign * offset / span })) : [];
+      const moves: LabelMove[] = right - left < 550 ? [...sides, ...LABEL_MOVES] : [...LABEL_MOVES, ...sides];
+      if (previous) moves.unshift(previous);
+      const drop = (move: LabelMove): number => move.rise + (move.below ? below : 0);
+      const at = (box: ScreenBox, move: LabelMove): ScreenBox => moved(box, move.shift * span, drop(move));
+      const candidates = moves.map((move) => {
+        const nameAt = at(nameBox, move);
+        const subAt = subBox ? at(subBox, move) : undefined;
+        const travel = previous ? Math.hypot((move.shift - previous.shift) * span, drop(move) - drop(previous)) : 0;
+        const wires = wireHits(nameAt) + (subAt ? wireHits(subAt) : 0);
+        const cost = travel + wires * 2 + Math.abs(move.shift) * 0.5 + Math.max(0, Math.abs(move.shift) - 0.75) * 2;
+        const cover = covered(nameAt);
+        const overlapsNameOrZone = shouldCullNames && cover > 0 ? hasNameZoneOverlap(nameAt) : false;
+        return { move, nameAt, subAt, cover, overlapsNameOrZone, pair: !subAt || !covered(subAt), cost };
+      });
+      const clear = candidates.filter((c) => !c.cover);
+      // Preserve a subtitle until doing so would pull the name more than two rows away.
+      const score = (candidate: typeof candidates[number]): number => candidate.cost + (candidate.pair ? 0 : 40);
+      let best: typeof candidates[number];
+      if (clear.length) {
+        best = clear.reduce((a, b) => score(b) < score(a) ? b : a);
+      } else if (shouldCullNames) {
+        const nonColliding = candidates.filter((c) => !c.overlapsNameOrZone);
+        if (nonColliding.length) {
+          best = nonColliding.reduce((a, b) => b.cover < a.cover ? b : a);
+        } else if (tier >= 2) {
+          name.setAttribute("data-lod-culled", "true");
+          name.style.visibility = "hidden";
+          this.culledNames.push(name);
+          this.lastSlots.delete(id);
+          if (sub) {
+            sub.style.display = "none";
+          }
+          continue;
+        } else {
+          best = candidates.reduce((a, b) => b.cover < a.cover ? b : a);
+        }
+      } else {
+        best = candidates.reduce((a, b) => b.cover < a.cover ? b : a);
+      }
+      const { move, nameAt, subAt } = best;
+      if (isCacheableLabelMove(move)) {
+        this.lastSlots.set(id, move);
+      } else {
+        this.lastSlots.delete(id);
+      }
+      name.setAttribute("dx", String(move.shift * span));
+      name.setAttribute("dy", String(NAME_DY + drop(move)));
+      recordPlaced(nameAt, false, true);
+      if (readSub && sub) {
+        sub.style.display = best.pair && !best.cover ? "" : "none";
+        if (best.pair && !best.cover && subAt) {
+          sub.setAttribute("dx", String(move.shift * span));
+          sub.setAttribute("dy", String(SUB_DY + drop(move)));
+          recordPlaced(subAt, true, shouldCullNames);
+          subsShown.set(sub, subAt);
+        }
+      }
+    }
+
+    for (const kind of zonesFirst ? NON_ZONE_LABEL_KINDS : OTHER_LABEL_KINDS) {
+      settleOtherKind(kind, activeOthers[kind]);
     }
     // A sub-line that a door's label still covers goes, as it does under a name: the pinned panel says the same words.
     for (const [node, box] of subsShown) {
@@ -2261,13 +2803,25 @@ export class WorldMapController {
 
   private applyHover(): void {
     const h = this.pinned ?? this.hover;
-    const roads = [...this.svg.querySelectorAll<SVGElement>(".w-road-group")];
-    const pieces = [...this.camGroup.querySelectorAll<SVGElement>("[data-piece]")];
-    const tokens = [...this.svg.querySelectorAll<SVGElement>(".w-token")];
-    const tags = [...this.layers.labels.querySelectorAll<SVGElement>("text.w-tag")];
-    const doorLabels = [...this.svg.querySelectorAll<SVGElement>("text.w-doorlabel")];
-    for (const node of [...roads, ...pieces, ...tokens, ...tags]) {
-      node.classList.remove("dim", "dim-soft", "dim-trail", "dim-trail-piece", "is-focused");
+    const roads = this.roadGroups;
+    const pieces = this.pinBadgeNodes.length > 0
+      ? [...this.pieceNodes, ...this.pinBadgeNodes.map((entry) => entry.node)]
+      : this.pieceNodes;
+    const tokens = this.tokenNodes;
+    const tags = this.tagNodes;
+    const doorLabels = this.doorLabelNodes;
+    const zones = this.zoneNodes;
+    const clearClasses = (list: readonly SVGElement[]): void => {
+      for (const node of list) {
+        node.classList.remove("dim", "dim-soft", "dim-trail", "dim-trail-piece", "is-focused");
+      }
+    };
+    clearClasses(roads);
+    clearClasses(pieces);
+    clearClasses(tokens);
+    clearClasses(tags);
+    for (const node of zones) {
+      node.classList.remove("dim-soft", "is-focused");
     }
     for (const node of doorLabels) {
       node.style.display = "none";
@@ -2397,7 +2951,7 @@ export class WorldMapController {
       }
       for (const node of pieces) {
         if (crossing) {
-          const regs = regionsOf(this.model, node.dataset.piece ?? "").map((r) => r.name);
+          const regs = this.pieceRegionNames.get(node.dataset.piece ?? "") ?? [];
           if (!regs.includes(crossing.from) && !regs.includes(crossing.to)) {
             node.classList.add("dim-soft");
           }
@@ -2456,14 +3010,44 @@ export class WorldMapController {
 
     // Mark actively hovered or pinned pieces, labels, doors, and roads so macro/neighborhood LOD keeps them legible and lively.
     if (h) {
+      const activeRegions = new Set<string>();
+      if (h.kind === "region") {
+        activeRegions.add(h.id);
+      } else if (h.kind === "crossing") {
+        const crossing = this.model.crossings.find((candidate) => candidate.id === h.id);
+        if (crossing) {
+          activeRegions.add(crossing.from);
+          activeRegions.add(crossing.to);
+        }
+      }
+      if (this.pins.length > 1 && this.activePin) {
+        for (const prior of this.pins) {
+          if (prior.kind === "region") {
+            activeRegions.add(prior.id);
+          }
+        }
+      }
       for (const node of roads) {
         if (!node.classList.contains("dim") && !node.classList.contains("dim-trail")) {
           node.classList.add("is-focused");
         }
       }
       for (const node of pieces) {
-        if (!node.classList.contains("dim-soft") && !node.classList.contains("dim-trail-piece")) {
+        const isDimmed = node.classList.contains("dim-soft");
+        if (!isDimmed && !node.classList.contains("dim-trail-piece")) {
           node.classList.add("is-focused");
+        }
+        if (!isDimmed && node.classList.contains("w-piece")) {
+          for (const reg of this.pieceRegionNames.get(node.dataset.piece ?? "") ?? []) {
+            activeRegions.add(reg);
+          }
+        }
+      }
+      for (const zone of zones) {
+        if (activeRegions.has(zone.dataset.region ?? "")) {
+          zone.classList.add("is-focused");
+        } else {
+          zone.classList.add("dim-soft");
         }
       }
     }
@@ -2484,11 +3068,11 @@ export class WorldMapController {
     const doorRoads = new Map<string, readonly string[]>(this.doors.map((door) => [door.key, door.roads]));
     const focuses: readonly Hover[] = this.pins.length > 0 ? this.pins : (h ? [h] : []);
     this.quiet = quietConnections(this.model, this.showConnections, this.under, focuses, doorRoads);
-    for (const node of this.svg.querySelectorAll<SVGElement>(".w-road-group")) {
+    for (const node of this.roadGroups) {
       node.classList.toggle("quiet", this.quiet.has(node.dataset.road ?? node.dataset.crossing ?? ""));
     }
     // A crossing's tag goes with its sleeve, by its own style, so that settling passes it by unread.
-    for (const node of this.layers.labels.querySelectorAll<SVGElement>("text.w-tag")) {
+    for (const node of this.tagNodes) {
       const selected = (h?.kind === "piece" || h?.kind === "road" || h?.kind === "door")
         && !node.classList.contains("dim")
         && !node.classList.contains("dim-trail");
@@ -2675,23 +3259,81 @@ export class WorldMapController {
    * so the panel never slices through a visible name, endpoint, or control when open board space exists.
    */
   private panelAvoid(excludePiece: string | undefined, priorityPieces: ReadonlySet<string>, priorityWeight = 1): Avoid[] {
-    const avoid: Avoid[] = this.model.pieces
-      .filter((piece) => piece.name !== excludePiece)
-      .map((piece) => ({ box: this.pieceBox(piece.name), weight: priorityPieces.has(piece.name) ? priorityWeight : 0.25 }));
-    const left = this.svgLeft();
-    const top = this.svgTop();
-    for (const text of this.layers.labels.querySelectorAll<SVGElement>("text")) {
-      if (text.style.display === "none" || text.style.visibility === "hidden") {
+    const { width, height } = this.viewport();
+    const svgRect = this.svg.getBoundingClientRect();
+    const left = svgRect.left;
+    const top = svgRect.top;
+    const k = this.screen.k;
+    const sx = this.screen.x;
+    const sy = this.screen.y;
+    const viewportCull = this.model.pieces.length > DENSE_VIEWPORT_CULL_MIN;
+    const isL0 = this.lodBand === "L0";
+    const isL1 = this.lodBand === "L1";
+    const inMargin = (ax: number, ay: number): boolean => {
+      const px = ax * k + sx;
+      const py = ay * k + sy;
+      return px >= -LABEL_VIEWPORT_MARGIN && px <= width + LABEL_VIEWPORT_MARGIN && py >= -LABEL_VIEWPORT_MARGIN && py <= height + LABEL_VIEWPORT_MARGIN;
+    };
+    const isVisibleLabel = (node: SVGElement | null): node is SVGElement =>
+      node !== null
+      && node.style.display !== "none"
+      && node.style.visibility !== "hidden"
+      && node.dataset.lodCulled !== "true";
+
+    const avoid: Avoid[] = [];
+    for (const piece of this.model.pieces) {
+      if (piece.name === excludePiece) {
         continue;
       }
-      const owner = text.dataset.piece ?? text.closest<SVGElement>("[data-piece]")?.dataset.piece;
-      if (excludePiece && owner === excludePiece && !text.classList.contains("w-doorlabel")) {
+      const box = this.pieceFootprintBox(piece.name);
+      if (
+        viewportCull
+        && (box.right < -LABEL_VIEWPORT_MARGIN || box.left > width + LABEL_VIEWPORT_MARGIN || box.bottom < -LABEL_VIEWPORT_MARGIN || box.top > height + LABEL_VIEWPORT_MARGIN)
+      ) {
         continue;
       }
+      avoid.push({ box, weight: priorityPieces.has(piece.name) ? priorityWeight : 0.25 });
+    }
+    const pushText = (text: SVGElement, weight: number): void => {
       const r = text.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
-        const weight = text.classList.contains("w-doorlabel") || (owner !== undefined && priorityPieces.has(owner)) ? 2 : 1.5;
         avoid.push({ box: { left: r.left - left - 4, top: r.top - top - 3, right: r.right - left + 4, bottom: r.bottom - top + 3 }, weight });
+      }
+    };
+    for (const entry of this.pieceLabels.values()) {
+      if (excludePiece && entry.piece === excludePiece) {
+        continue;
+      }
+      const isFocused = entry.group.classList.contains("is-focused");
+      if (viewportCull && !isFocused && !inMargin(entry.anchorX, entry.anchorY)) {
+        continue;
+      }
+      const weight = priorityPieces.has(entry.piece) ? 2 : 1.5;
+      if ((!isL0 || isFocused) && isVisibleLabel(entry.name)) {
+        pushText(entry.name, weight);
+      }
+      if (!isL0 && !isL1 && isVisibleLabel(entry.sub)) {
+        pushText(entry.sub, weight);
+      }
+    }
+    for (const kind of OTHER_LABEL_KINDS) {
+      if (kind === "w-tokenlabel" && !this.under) {
+        continue;
+      }
+      for (const item of this.otherLabels[kind]) {
+        const text = item.node;
+        if (!isVisibleLabel(text)) {
+          continue;
+        }
+        if (kind === "w-tag" && isL0 && !text.classList.contains("caption")) {
+          continue;
+        }
+        if ((kind === "w-tag" || kind === "w-tokenlabel") && viewportCull && !text.classList.contains("is-focused") && !inMargin(item.anchorX, item.anchorY)) {
+          continue;
+        }
+        const owner = text.dataset.piece;
+        const weight = kind === "w-doorlabel" || (owner !== undefined && priorityPieces.has(owner)) ? 2 : 1.5;
+        pushText(text, weight);
       }
     }
     const addLot = this.addFolderLotElement();
@@ -2737,24 +3379,52 @@ export class WorldMapController {
     return { left: 16, top: Math.max(16, below + 8), right: width - 16, bottom: height - 16 };
   }
 
-  /** A piece on the screen, in the view's pixels: its outline and the label above it. */
-  private pieceBox(name: string): ScreenBox {
-    const outline = silhouette(this.camera, this.pivot, this.place(name)).map((p) => toScreen(this.screen, p));
-    const box = {
-      left: Math.min(...outline.map((p) => p[0])),
-      top: Math.min(...outline.map((p) => p[1])),
-      right: Math.max(...outline.map((p) => p[0])),
-      bottom: Math.max(...outline.map((p) => p[1]))
+  /** Projected silhouette bounding box of a piece in view pixels, using cached picture-plane bounds when available. */
+  private pieceFootprintBox(name: string): ScreenBox {
+    const sil = this.pieceSilhouettes.get(name);
+    const bounds = sil ? sil.bounds : polygonBounds(silhouette(this.camera, this.pivot, this.place(name)));
+    const k = this.screen.k;
+    return {
+      left: bounds.left * k + this.screen.x,
+      top: bounds.top * k + this.screen.y,
+      right: bounds.right * k + this.screen.x,
+      bottom: bounds.bottom * k + this.screen.y
     };
-    const left = this.svgLeft();
-    const top = this.svgTop();
-    for (const text of this.layers.labels.querySelectorAll<SVGElement>(`.w-label[data-piece="${CSS.escape(name)}"] text`)) {
+  }
+
+  /** A piece on the screen, in the view's pixels: its outline and its visible label above it. */
+  private pieceBox(name: string, svgOrigin?: { left: number; top: number }): ScreenBox {
+    const box = this.pieceFootprintBox(name);
+    const label = this.pieceLabels.get(name);
+    if (!label) {
+      return box;
+    }
+    const isFocused = label.group.classList.contains("is-focused");
+    const isL0 = this.lodBand === "L0";
+    const isL1 = this.lodBand === "L1";
+    const canRead = (node: SVGElement | null): node is SVGElement =>
+      node !== null
+      && node.style.display !== "none"
+      && node.style.visibility !== "hidden"
+      && node.dataset.lodCulled !== "true";
+    const nodes: SVGElement[] = [];
+    if ((!isL0 || isFocused) && canRead(label.name)) {
+      nodes.push(label.name);
+    }
+    if (!isL0 && !isL1 && canRead(label.sub)) {
+      nodes.push(label.sub);
+    }
+    if (nodes.length === 0) {
+      return box;
+    }
+    const origin = svgOrigin ?? this.svg.getBoundingClientRect();
+    for (const text of nodes) {
       const rect = text.getBoundingClientRect();
       if (rect.width > 0) {
-        box.left = Math.min(box.left, rect.left - left);
-        box.top = Math.min(box.top, rect.top - top);
-        box.right = Math.max(box.right, rect.right - left);
-        box.bottom = Math.max(box.bottom, rect.bottom - top);
+        box.left = Math.min(box.left, rect.left - origin.left);
+        box.top = Math.min(box.top, rect.top - origin.top);
+        box.right = Math.max(box.right, rect.right - origin.left);
+        box.bottom = Math.max(box.bottom, rect.bottom - origin.top);
       }
     }
     return box;
@@ -3138,12 +3808,13 @@ export class WorldMapController {
     const rect = this.evidence.getBoundingClientRect();
     if (!rect.width) return;
     const { width, height } = this.viewport();
-    const dock = { left: 0, top: rect.top - this.svgTop() - 8, right: rect.right - this.svgLeft() + 8, bottom: height };
+    const svgRect = this.svg.getBoundingClientRect();
+    const dock = { left: 0, top: rect.top - svgRect.top - 8, right: rect.right - svgRect.left + 8, bottom: height };
     const room = this.panelRoom();
-    const allPieces = this.model.pieces.map((piece) => this.pieceBox(piece.name));
+    const allPieces = this.model.pieces.map((piece) => this.pieceBox(piece.name, svgRect));
     let frame: ReturnType<typeof framePinSubjects> | undefined;
     if (fromCanvas && h.kind === "piece") {
-      const clickedBox = this.pieceBox(h.id);
+      const clickedBox = this.pieceBox(h.id, svgRect);
       if (shouldPanOnlyOnCanvasPin(this.screen.k, this.fitParams().k, this.lodBand, clickedBox, room)) {
         frame = framePinSubjects([clickedBox], allPieces, dock, room, { minScale: 1 });
       }
@@ -3164,7 +3835,7 @@ export class WorldMapController {
           subjects.push({ left: x - 3, right: x + 3, top: y - 3, bottom: y + 3 });
         }
       }
-      for (const name of pieces) subjects.push(this.pieceBox(name));
+      for (const name of pieces) subjects.push(this.pieceBox(name, svgRect));
       const minScale = width <= 760 ? 0.8 : 0.45;
       frame = framePinSubjects(subjects, allPieces, dock, room, { minScale });
     }
@@ -3387,6 +4058,9 @@ export class WorldMapController {
     if (width <= 0 || height <= 0) {
       return null;
     }
+    if (this.fixedNodesSkippedOffscreen) {
+      this.placeCamera(true);
+    }
     const clone = this.svg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", SVG);
     clone.setAttribute("width", String(width));
@@ -3602,16 +4276,20 @@ export class WorldMapController {
       .w-print-halo { fill: ${bg}; fill-opacity: 1; stroke: none; }
       .w-print-halo.board { fill: ${boardFill}; fill-opacity: 1; }
       text { font: 600 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: ${ink}; paint-order: normal; stroke: none; }
-      text.w-sub { font-weight: 400; font-size: 11px; fill: ${muted}; }
-      text.w-zone { font-weight: 600; font-size: 11px; letter-spacing: 0.14em; fill: ${muted}; }
+      text.w-sub { font-weight: 400; font-size: 11px; fill: ${muted}; paint-order: normal; stroke: none; }
+      text.w-zone { font-weight: 600; font-size: 11px; letter-spacing: 0.14em; fill: ${muted}; paint-order: normal; stroke: none; }
+      text.w-zone.dim-soft { opacity: 0.28; }
       text.w-tag { font-weight: 500; font-size: 11px; fill: ${warm}; }
       text.w-tag.caption { fill: ${ink}; }
       text.w-tag.dim-trail, .w-print-halo.dim-trail { opacity: 0.42; }
       .dim { opacity: 0.12; }
       .dim-soft { opacity: 0.35; }
       ${this.under ? "" : ".w-layer-under { display: none; }"}
-      ${this.lodBand === "L0" ? ".w-shadow { filter: none; opacity: 0.45; } .w-strands, .w-boundary-stub, .w-door-group:not(.is-focused), .w-label:not(.is-focused) text.w-name, text.w-sub { display: none; }" : ""}
-      ${this.lodBand === "L1" ? "text.w-sub { display: none; }" : ""}
+      ${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? ".w-label.dim-soft text.w-sub { display: none; }" : ""}
+      ${this.lodBand === "L0" ? `.w-shadow { filter: none; opacity: 0.45; } .w-strands, .w-boundary-stub, .w-door-group:not(.is-focused), .w-label:not(.is-focused) text.w-name, text.w-sub { display: none; } text.w-zone { fill: ${ink}; font-weight: 700;${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? " font-size: 13px; letter-spacing: 0.14em;" : ""} }` : ""}
+      ${this.lodBand === "L1" ? `text.w-sub { display: none; } text.w-zone { fill: ${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? muted : ink}; font-weight: 700;${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? " font-size: 12px; letter-spacing: 0.12em;" : ""} }${this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? " .w-door-group:not(.is-focused) { display: none; }" : ""}` : ""}
+      ${this.lodBand === "L2" && this.model.pieces.length > DENSE_DOOR_HIDE_MIN ? "text.w-zone { font-size: 12px; letter-spacing: 0.12em; } .w-door-group.dim-soft { display: none; }" : ""}
+      text.w-name[data-lod-culled="true"] { visibility: hidden; }
     `);
     defs.appendChild(styleNode);
 
@@ -3943,6 +4621,11 @@ export class WorldMapController {
         this.draw();
       } else if (drag?.moved) {
         if (!drag.orbit && !drag.piece) {
+          const updatedFixed = this.fixedNodesSkippedOffscreen ? this.placeCamera(false, true) : false;
+          if (!updatedFixed && this.ghostArmsSkippedOffscreen && this.lodBand !== "L0") {
+            const { width, height } = this.viewport();
+            this.updateGhostArms(width, height);
+          }
           this.settleLabels();
         }
         // The panel waited out the turn or the pan where it stood; it takes its place again now.
@@ -3981,8 +4664,12 @@ export class WorldMapController {
       }
       this.frameToken++;
       event.preventDefault();
-      const sx = event.clientX - this.svgLeft();
-      const sy = event.clientY - this.svgTop();
+      window.clearTimeout(this.restTimer);
+      this.rest = NO_REST;
+      this.touched = null;
+      const svgRect = this.svg.getBoundingClientRect();
+      const sx = event.clientX - svgRect.left;
+      const sy = event.clientY - svgRect.top;
       this.screen = zoomAt(this.screen, Math.exp(-event.deltaY * 0.0016), sx, sy);
       this.request("camera");
     }, { passive: false });
