@@ -10,8 +10,8 @@ Measured strictly from file stats and `obj.type === "CHECKPOINT"` counts (zero m
 | --- | --- | ---: | ---: | ---: | ---: | --- |
 | Root | `a6527e3f` | `9.73 MB` | `19.05 MB` | `4,751` | `13` | `20` `USER_INPUT`, `1,507` `PLANNER_RESPONSE`, `2,837` `GENERIC`, `374` `SYSTEM_MESSAGE` |
 | Project Historian | `59ea1fe5` | `2.40 MB` | `5.61 MB` | `915` | `4` | Mean `217` steps between compactions (`01:18Z–20:28Z`); stays text-only, no builds/tests |
-| Systems Builder | `96381f48` | *(pending next turn)* | *(pending)* | — | — | Isolated sandbox mounts only its own brain dir |
-| Explorer Builder | `a0f86b80` | *(pending next turn)* | *(pending)* | — | — | Isolated sandbox mounts only its own brain dir |
+| Systems Builder | `96381f48` | `7.10 MB` | `13.18 MB` | `3,010` | `9` | Mean `~334` steps between compactions; runs Vitest/ESLint/tsc, text-only |
+| Explorer Builder | `a0f86b80` | `7.26 MB` | `11.14 MB` | `2,956` | `8` | Mean `~370` steps between compactions; runs Vitest/ESLint/tsc, text-only |
 | Designer Astra (Codex) | `01a281de` | — | — | — | `0` *(thread resumed)* | `1,342,835` tokens at `20:30Z` (`~97%` cache hit) |
 
 ## Recorded trials & outcomes
