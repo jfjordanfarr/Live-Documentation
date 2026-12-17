@@ -152,7 +152,7 @@ export function createPinTray(options: PinTrayOptions): {
 } {
   const tray = document.createElement("section");
   tray.className = "pin-tray";
-  tray.setAttribute("aria-label", "Retained selections");
+  tray.setAttribute("aria-label", "Pinned items");
 
   const panel = document.createElement("div");
   panel.className = "pin-tray-panel";
@@ -202,7 +202,7 @@ export function createPinTray(options: PinTrayOptions): {
   clear.textContent = "Clear all";
   // The name begins with the words shown, so that a person using speech can say what they see (WCAG 2.2 SC 2.5.3).
   clear.setAttribute("aria-label", "Clear all pins");
-  clear.title = "Release all held selections";
+  clear.title = "Clear all pins";
   clear.addEventListener("click", () => options.onClear());
   header.append(heading, compareBtn, compareDesc, clear);
 
@@ -210,7 +210,7 @@ export function createPinTray(options: PinTrayOptions): {
   list.className = "pin-tray-list";
   const empty = document.createElement("p");
   empty.className = "pin-tray-empty";
-  empty.textContent = "No retained selections.";
+  empty.textContent = "No pins yet.";
   panel.append(header, list, empty);
 
   const toggle = iconButton("Show pins", '<path d="m9 3 6 0-1 6 4 4v2H6v-2l4-4ZM12 15v6"/>');

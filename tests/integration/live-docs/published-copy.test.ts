@@ -16,6 +16,7 @@ import * as path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { DEFAULT_LIVE_DOCUMENTATION_CONFIG, normalizeLiveDocumentationConfig, type LiveDocumentationConfigInput } from "@live-documentation/engine/config/liveDocumentationConfig";
+import { deriveEstateGraph } from "@live-documentation/engine/live-docs/estateGraph";
 import { readLiveDocGraph } from "@live-documentation/engine/live-docs/graphFiles";
 
 import { accountLines, gatherPublishedCopy } from "../../../packages/explorer/src/shared/publishedCopy";
@@ -254,6 +255,44 @@ describe("a published copy carries what its scans hold and today's rules keep", 
     expect(after.bytes).not.toContain("DRIFT-DOCUMENT-BODY-MARKER");
     expect(after.result.account.documents).toEqual({ carried: 1, outsideTheScan: 0, ignoredSinceTheScan: 1, outsideTheWorkspace: 0, unreadable: 0 });
     expect(after.said).toContain("Bundled 1 documents; 1 document of the scan is left out by an ignore rule today and was not read (scan again to take it off the map)");
+  });
+
+  it("preserves per-folder ignore boundaries when gathering documents for a supplied joined EstateGraph", async () => {
+    const workspace = path.join(folder(), "estate-direct");
+    write(workspace, {
+      "alpha/src/index.ts": "export const alpha = 1;\n",
+      "alpha/docs/kept.md": documentOf("Alpha Kept", "ALPHA-KEPT-DOC-BODY"),
+      "beta/src/index.ts": "export const beta = 2;\n",
+      "beta/docs/kept.md": documentOf("Beta Kept", "BETA-KEPT-DOC-BODY"),
+      "beta/docs/later.md": documentOf("Beta Later", "BETA-IGNORED-LATER-BODY")
+    });
+    await scan(path.join(workspace, "alpha"));
+    await scan(path.join(workspace, "beta"));
+    write(workspace, { "beta/.gitignore": "docs/later.md\n" });
+
+    const alphaGraph = await readLiveDocGraph({ workspaceRoot: path.join(workspace, "alpha"), config: configOf() });
+    const betaGraph = await readLiveDocGraph({ workspaceRoot: path.join(workspace, "beta"), config: configOf() });
+    const joined = deriveEstateGraph([
+      { folder: "alpha", graph: alphaGraph },
+      { folder: "beta", graph: betaGraph }
+    ], { root: ".live-documentation" });
+
+    const copy = await gatherPublishedCopy({
+      workspaceRoot: workspace,
+      config: configOf(),
+      graph: joined,
+      documents: true,
+      history: { rule: "none" }
+    });
+    expect(copy.account.scans).toEqual([
+      { folder: "alpha", files: 2 },
+      { folder: "beta", files: 3 }
+    ]);
+    expect(Object.keys(copy.bundledMarkdown).sort()).toEqual(["alpha/docs/kept.md", "beta/docs/kept.md"]);
+    expect(JSON.stringify(copy.bundledMarkdown)).toContain("ALPHA-KEPT-DOC-BODY");
+    expect(JSON.stringify(copy.bundledMarkdown)).toContain("BETA-KEPT-DOC-BODY");
+    expect(JSON.stringify(copy.bundledMarkdown)).not.toContain("BETA-IGNORED-LATER-BODY");
+    expect(copy.account.documents).toMatchObject({ carried: 2, ignoredSinceTheScan: 1 });
   });
 
   it("gives its account in lines: the scans with their files, the board, the documents and the history", async () => {

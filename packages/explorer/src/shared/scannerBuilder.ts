@@ -38,7 +38,12 @@ import type { HistoryPackHead } from "@live-documentation/stored-form/history";
 
 import { DEFAULT_PALETTE, PALETTES, paletteStylesheet } from "../client/palette";
 import { bundleLayoutWorkerScript } from "./buildAssets";
-import { escapeJsonForScript, type EmbeddedScanMeta } from "./staticExplorerData";
+import {
+  escapeJsonForScript,
+  type BundledMarkdownTreeNode,
+  type EmbeddedScanMeta,
+  type RelatedDocLink
+} from "./staticExplorerData";
 
 /** The id of the block carrying the scan's worker script, as the page's script reads it (`SCAN_WORKER_ELEMENT_ID`, `client/worker-block.ts`). */
 const SCAN_WORKER_ELEMENT_ID = "live-docs-scan-worker";
@@ -49,12 +54,23 @@ const WORKER_BLOCK = "worker";
 /** Namespace prefix for WebAssembly grammar blocks (`GRAMMAR_BLOCK_PREFIX`, `client/worker-block.ts`). */
 const GRAMMAR_BLOCK_PREFIX = "grammar:";
 
+/** Embedded Markdown documents payload carried inside `#live-docs-bundled-docs` for offline single-file copies. */
+export interface EmbeddedBundledDocsPayload {
+  bundledMarkdown: Record<string, string>;
+  bundledMarkdownTree?: BundledMarkdownTreeNode;
+  relatedDocLinks?: RelatedDocLink[];
+}
+
 /** Options controlling {@link buildScannerHtml}. */
 export interface BuildScannerHtmlOptions {
   /** Path of the output `.html` file to write. */
   outputFile: string;
-  /** Optional stored-form `.fpk` bytes and metadata to embed directly (pre-filled single-file HTML). */
+  /** Optional stored-form `.fpk` bytes and metadata to embed directly (single-scan pre-filled HTML). */
   embedScan?: { bytes: Uint8Array; meta: EmbeddedScanMeta };
+  /** Optional multi-folder stored-form `.fpk` scans and metadata to embed directly (one data block per scan). */
+  embedScans?: { scans: ReadonlyArray<{ folderName: string; bytes: Uint8Array }>; meta: EmbeddedScanMeta };
+  /** Optional carried workspace Markdown documents to embed inside `#live-docs-bundled-docs`. */
+  embedBundledDocs?: EmbeddedBundledDocsPayload;
   /** Optional binary `history.fpk` companion and head metadata to embed lazily inside `#live-docs-history`. */
   embedHistory?: { bytes: Uint8Array; head: HistoryPackHead };
   /**
@@ -298,18 +314,41 @@ async function buildGrammarBlocks(): Promise<{ html: string; count: number; hash
 
 /** The non-executable data blocks for a blank or filled scanner, independent of the application bundle. */
 export function scannerDataBlocks(
-  { embedScan, embedHistory, readOnly }: Pick<BuildScannerHtmlOptions, "embedScan" | "embedHistory" | "readOnly">
+  { embedScan, embedScans, embedBundledDocs, embedHistory, readOnly }: Pick<
+    BuildScannerHtmlOptions,
+    "embedScan" | "embedScans" | "embedBundledDocs" | "embedHistory" | "readOnly"
+  >
 ): string[] {
-  const embeddedScanBase64 = embedScan ? Buffer.from(embedScan.bytes).toString("base64") : "";
-  const embeddedMetaJson = embedScan
-    ? escapeJsonForScript({ source: "saved", ...embedScan.meta, ...(readOnly ? { readOnly: true } : {}) })
+  const scans = embedScans && embedScans.scans.length > 0
+    ? embedScans.scans
+    : embedScan
+      ? [{ folderName: embedScan.meta.folderName ?? "", bytes: embedScan.bytes }]
+      : [];
+  const metaInput = embedScans && embedScans.scans.length > 0 ? embedScans.meta : embedScan?.meta;
+
+  const embeddedScanBase64 = scans.length > 0 ? Buffer.from(scans[0].bytes).toString("base64") : "";
+  const extraScanBlocks = scans.slice(1).map((scan, index) =>
+    `  <script id="live-docs-stored-scan-${index + 2}" type="application/octet-stream">${Buffer.from(scan.bytes).toString("base64")}</script>`
+  );
+  const embeddedMetaJson = scans.length > 0 && metaInput
+    ? escapeJsonForScript({
+        source: "saved",
+        ...metaInput,
+        ...(scans.length >= 2 ? { folders: metaInput.folders ?? scans.map((scan) => scan.folderName) } : {}),
+        ...(readOnly ? { readOnly: true } : {})
+      })
     : "";
+  const hasBundledDocs = Boolean(embedBundledDocs && Object.keys(embedBundledDocs.bundledMarkdown).length > 0);
   const embeddedHistoryBase64 = embedHistory ? Buffer.from(embedHistory.bytes).toString("base64") : "";
   const embeddedHistoryHeadJson = embedHistory ? escapeJsonForScript(embedHistory.head) : "";
   const lines = [
     `  <script id="live-docs-stored-scan" type="application/octet-stream">${embeddedScanBase64}</script>`,
+    ...extraScanBlocks,
     `  <script id="live-docs-scan-meta" type="application/json">${embeddedMetaJson}</script>`
   ];
+  if (hasBundledDocs && embedBundledDocs) {
+    lines.push(`  <script id="live-docs-bundled-docs" type="application/json">${escapeJsonForScript(embedBundledDocs)}</script>`);
+  }
   if (embedHistory) {
     lines.push(
       `  <script id="live-docs-history" type="application/octet-stream">${embeddedHistoryBase64}</script>`,
@@ -324,8 +363,9 @@ export function scannerDataBlocks(
  * and writes it to `options.outputFile`.
  */
 export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promise<BuildScannerHtmlResult> {
-  const { outputFile, embedScan, readOnly = false, minify = true, logger } = options;
-  if (readOnly && !embedScan) {
+  const { outputFile, embedScan, embedScans, readOnly = false, minify = true, logger } = options;
+  const hasEmbeddedScan = Boolean(embedScan || (embedScans && embedScans.scans.length > 0));
+  if (readOnly && !hasEmbeddedScan) {
     throw new Error("buildScannerHtml: readOnly requires embedScan.");
   }
   const resolvedOutput = path.resolve(outputFile);
@@ -390,8 +430,9 @@ export async function buildScannerHtml(options: BuildScannerHtmlOptions): Promis
   const scriptHash = createHash("sha256").update(script, "utf8").digest("base64");
   const csp = scannerCspForHash(scriptHash, readOnly);
 
-  const title = embedScan?.meta.folderName
-    ? `${embedScan.meta.folderName} \u2014 Live Documentation`
+  const titleFolderName = embedScans?.meta.folderName ?? embedScan?.meta.folderName;
+  const title = titleFolderName
+    ? `${titleFolderName} \u2014 Live Documentation`
     : "Live Documentation";
 
   const bodyAttrs = readOnly

@@ -5,7 +5,7 @@
  * what they return.
  */
 
-import { bezierAt, depthOf, facing, pointInPolygon, project, ring, type Box, type Camera, type Pivot, type Point2, type Point3, type Screen } from "./projection";
+import { bezierAt, cuboidFaces, depthOf, facing, pointInPolygon, project, ring, rotate, unprojectAtHeight, unrotate, type Box, type Camera, type Pivot, type Point2, type Point3, type Screen } from "./projection";
 
 /** One board unit, the unit of a board's Layout lines, in board pixels. */
 export const UNIT = 60;
@@ -824,4 +824,124 @@ export function ensureTopLabelClearance(
   const centeredY = (safeTop + safeBottom) / 2 - nextK * (minPy + maxPy) / 2;
   const nextY = Math.max(centeredY, safeTop - minPy * nextK);
   return { k: nextK, x: nextX, y: nextY };
+}
+
+/** Clamps an unprojected orbit anchor onto the board's padded bounds so sky drags never orbit around infinity. */
+export function clampOrbitGroundPoint(point: Point2, bench: Rect, pad = 120): Point2 {
+  return [
+    clamp(point[0], bench.x - pad, bench.x + bench.w + pad),
+    clamp(point[1], bench.y - pad, bench.y + bench.d + pad)
+  ];
+}
+
+/**
+ * Intersects a picture-plane pointer position `(px, py)` against the nearest visible 3D roof or wall surface
+ * of `pieces`, returning the exact 3D board point `[x, y, z]` and owning piece name (or `null` when over empty ground).
+ */
+export function hitPieceSurface3D(
+  camera: Camera,
+  pivot: Pivot,
+  pieces: readonly Placed[],
+  px: number,
+  py: number
+): { piece: string; point: Point3 } | null {
+  const nearestFirst = drawOrder(camera, pivot, [...pieces]).reverse();
+  const c = Math.cos(camera.theta);
+  const s = Math.sin(camera.theta);
+  const cosPhi = Math.cos(camera.phi);
+  const k = Math.SQRT1_2;
+
+  for (const placed of nearestFirst) {
+    if (placed.form === "tank") {
+      const topZ = placed.z0 + placed.h;
+      const topPoly = ring(placed.cx, placed.cy, placed.r, topZ, 24).map((p) => project(camera, pivot, p[0], p[1], p[2]));
+      if (pointInPolygon(topPoly, [px, py])) {
+        return { piece: placed.name, point: unprojectAtHeight(camera, pivot, px, py, topZ) };
+      }
+      if (cosPhi > 1e-4 && pointInPolygon(silhouette(camera, pivot, placed), [px, py])) {
+        const [centerPx] = project(camera, pivot, placed.cx, placed.cy, 0);
+        const u = clamp(px - centerPx, -placed.r, placed.r);
+        const depthOut = Math.sqrt(Math.max(0, placed.r * placed.r - u * u));
+        const [cxr, cyr] = rotate(camera, pivot, placed.cx, placed.cy);
+        const dRight = u / k;
+        const dOut = depthOut / k;
+        const [x, y] = unrotate(camera, pivot, cxr + (dRight + dOut) / 2, cyr + (dOut - dRight) / 2);
+        const [, py0] = project(camera, pivot, x, y, 0);
+        const z = clamp((py0 - py) / cosPhi, placed.z0, topZ);
+        return { piece: placed.name, point: [x, y, z] };
+      }
+      continue;
+    }
+
+    const faces = cuboidFaces(camera, pivot, placed).reverse();
+    for (const face of faces) {
+      const [nx, ny, nz] = face.normal;
+      if (nz < 0) continue;
+      if (nz === 0 && (cosPhi <= 1e-4 || facing(camera, [nx, ny]) <= 1e-6)) continue;
+      const poly = face.points.map((p) => project(camera, pivot, p[0], p[1], p[2]));
+      if (!pointInPolygon(poly, [px, py])) continue;
+      if (nz > 0) {
+        return { piece: placed.name, point: unprojectAtHeight(camera, pivot, px, py, placed.z0 + placed.h) };
+      }
+      const delta = px / k - (pivot.x - pivot.y);
+      if (Math.abs(nx) > 0.5) {
+        const xConst = face.points[0][0];
+        const dx = xConst - pivot.x;
+        const denom = c + s;
+        if (Math.abs(denom) <= 1e-6) continue;
+        const y = clamp(pivot.y + (dx * (c - s) - delta) / denom, placed.y, placed.y + placed.d);
+        const [, py0] = project(camera, pivot, xConst, y, 0);
+        const z = clamp((py0 - py) / cosPhi, placed.z0, placed.z0 + placed.h);
+        return { piece: placed.name, point: [xConst, y, z] };
+      }
+      const yConst = face.points[0][1];
+      const dy = yConst - pivot.y;
+      const denom = c - s;
+      if (Math.abs(denom) <= 1e-6) continue;
+      const x = clamp(pivot.x + (delta + dy * (c + s)) / denom, placed.x, placed.x + placed.w);
+      const [, py0] = project(camera, pivot, x, yConst, 0);
+      const z = clamp((py0 - py) / cosPhi, placed.z0, placed.z0 + placed.h);
+      return { piece: placed.name, point: [x, yConst, z] };
+    }
+  }
+  return null;
+}
+
+/** Fraction of viewport width or height a piece's lid must reach before wheel-in overscroll begins counting. */
+export const ZOOM_ENTRY_VIEWPORT_RATIO = 0.85;
+/** Number of sustained wheel-in push ticks required once a piece fills the viewport before entering Local Map. */
+export const ZOOM_ENTRY_OVERSCROLL_TICKS = 3;
+
+/** Tracks sustained wheel-in overscroll against a single board piece before entering its Local Map. */
+export interface ZoomEntryState {
+  piece: string | null;
+  ticks: number;
+  lastAt: number;
+}
+
+/** Empty initial state for {@link advanceZoomEntry}. */
+export const IDLE_ZOOM_ENTRY: ZoomEntryState = { piece: null, ticks: 0, lastAt: 0 };
+
+/**
+ * Advances wheel-in overscroll friction so exploring close-up L3 doors never accidentally ejects the reader
+ * into Local Map. Requires the target piece's lid to fill the viewport (`fillsViewport`) across `requiredTicks`
+ * consecutive wheel-in ticks within `windowMs`.
+ */
+export function advanceZoomEntry(
+  state: ZoomEntryState,
+  piece: string | null,
+  fillsViewport: boolean,
+  nowMs: number,
+  requiredTicks = ZOOM_ENTRY_OVERSCROLL_TICKS,
+  windowMs = 900
+): { state: ZoomEntryState; enter: string | null } {
+  if (!piece || !fillsViewport) {
+    return { state: IDLE_ZOOM_ENTRY, enter: null };
+  }
+  const sameBurst = state.piece === piece && nowMs - state.lastAt <= windowMs;
+  const ticks = sameBurst ? state.ticks + 1 : 1;
+  if (ticks >= requiredTicks) {
+    return { state: IDLE_ZOOM_ENTRY, enter: piece };
+  }
+  return { state: { piece, ticks, lastAt: nowMs }, enter: null };
 }

@@ -66,6 +66,8 @@ export interface WorldRegion {
   pieces: string[];
   parent?: string;
   depth: number;
+  /** Authored external hyperlinks (`http:` / `https:`) attached to this region on the board. */
+  links?: readonly ExternalLink[];
 }
 
 /** A wire between two pieces. */
@@ -126,6 +128,7 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
   }
   const isRegion = new Set(board.things.filter((thing) => thing.holds.length > 0).map((thing) => thing.name));
 
+  const joinedByName = new Map(joined.things.map((entry) => [entry.thing.name, entry]));
   const regions: WorldRegion[] = board.things
     .filter((thing) => isRegion.has(thing.name))
     .map((thing) => {
@@ -135,7 +138,17 @@ export function buildWorldModel(board: Board, joined: BoardGraph, graph: LiveDoc
       for (let holder = holderOf.get(thing.name); holder !== undefined; holder = holderOf.get(holder)) {
         depth += 1;
       }
-      return { name: thing.name, kind: thing.kind, tint, holds: [...thing.holds], pieces: [], parent: holderOf.get(thing.name), depth };
+      const links = sanitizeExternalLinks(joinedByName.get(thing.name)?.links ?? thing.links);
+      return {
+        name: thing.name,
+        kind: thing.kind,
+        tint,
+        holds: [...thing.holds],
+        pieces: [],
+        parent: holderOf.get(thing.name),
+        depth,
+        ...(links.length > 0 ? { links } : {})
+      };
     });
   const regionByName = new Map(regions.map((region) => [region.name, region]));
   const leavesOf = (name: string, seen = new Set<string>()): string[] => {
@@ -375,6 +388,38 @@ export function sliceWorldModel(model: WorldModel, slice: WorldSlice): SlicedWor
   };
 }
 
+/**
+ * Picks the initial filter button for a system's pinned panel, hiding the button whenever no direction
+ * narrows the board cleanly (such as a root entry point whose downstream reaches every system and whose
+ * upstream holds only itself).
+ *
+ * Priority:
+ * 1. `both` omits at least one system → `"Only connected"` (`"both"`)
+ * 2. `uses` omits at least one system and keeps more than one → `"Filter connections"` (`"uses"`)
+ * 3. `usedBy` omits at least one system and keeps more than one → `"Filter connections"` (`"usedBy"`)
+ * 4. Otherwise `null` (hide the button).
+ */
+export function pieceFilterAction(
+  model: WorldModel,
+  pieceName: string
+): { label: string; show: WorldSliceShow } | null {
+  const total = model.pieces.length;
+  if (total <= 1) return null;
+  const both = sliceWorldModel(model, { of: [pieceName], show: "both" });
+  if (both.shownCount > 0 && both.shownCount < total) {
+    return { label: "Only connected", show: "both" };
+  }
+  const uses = sliceWorldModel(model, { of: [pieceName], show: "uses" });
+  if (uses.shownCount > 1 && uses.shownCount < total) {
+    return { label: "Filter connections", show: "uses" };
+  }
+  const usedBy = sliceWorldModel(model, { of: [pieceName], show: "usedBy" });
+  if (usedBy.shownCount > 1 && usedBy.shownCount < total) {
+    return { label: "Filter connections", show: "usedBy" };
+  }
+  return null;
+}
+
 /** What the pointer, keyboard or pin is on: enough for pure rules to tell which connections belong to it. */
 export interface WorldFocus {
   kind: "piece" | "road" | "token" | "door" | "region" | "crossing";
@@ -404,6 +449,11 @@ export function usesDoorId(from: string, to: string): string {
 /** The page's door id for an unmatched reference `label` under `basis` on `piece`. */
 export function ghostDoorId(piece: string, basis: string, label: string): string {
   return `ghost:${piece}:${basis}:${label}`;
+}
+
+/** The page's door id for a grouped unmatched-reference stub on one wall of `piece`. */
+export function ghostGroupDoorId(piece: string, wall: string): string {
+  return `ghost-group:${piece}:${wall}`;
 }
 
 const BOARD_NAME = /^[A-Za-z0-9_-]+$/u;
@@ -522,6 +572,8 @@ export function focusHeld(focus: WorldFocus): Held | undefined {
           ? { kind: "door", name: `${piece}?${basis}.${label}` }
           : undefined;
       }
+      // Grouped wall stubs (`ghost-group:<piece>:<wall>`) depend on layout-time wall assignment and are intentionally
+      // omitted from canonical Format 4 links; the Explorer shell projects them into the Pin Tray directly.
       return undefined;
     }
     case "road":

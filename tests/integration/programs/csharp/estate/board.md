@@ -17,10 +17,12 @@ Written by hand as the first board. The integration tests generate the docs over
 #### `CLOUD`
 - Kind: cloud
 - Holds: `portal`, `gateway`
+- Links: [Cloud operations](https://example.com/wiki/cloud-ops)
 
 #### `ON-PREM`
 - Kind: on-prem
 - Holds: `hub`, `payments`, `sqlserver`, `oracle`
+- Links: [On-prem operations](https://example.com/wiki/on-prem-ops)
 
 #### `portal`
 - Kind: web

@@ -550,8 +550,22 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     expect(state.footprintCount).toBe(3);
     expect(state.drawCalls).toBe(2);
     expect(shellMat.uniforms.uFootprintCount.value).toBe(3);
+    expect(shellMat.uniforms.uIsDay.value).toBe(1);
     expect(shellMat.fragmentShader).toContain("uFootprints");
     expect(shellMat.fragmentShader).toContain("vWorldPos.xz");
+    expect(shellMat.fragmentShader).toContain("uIsDay");
+    expect(shellMat.fragmentShader).toContain("densityScale");
+    // Palette/sky changes switch uIsDay and uGroundLight cleanly across Night, Day, and Paper while keeping 4 meshes.
+    chamber.setPalette(GRAPHITE_VIVID, "moon");
+    expect(shellMat.uniforms.uIsDay.value).toBe(0);
+    expect(shellMat.uniforms.uGroundLight.value).toBe(0);
+    chamber.setPalette(GRAPHITE_VIVID, "sun");
+    expect(shellMat.uniforms.uIsDay.value).toBe(1);
+    expect(shellMat.uniforms.uGroundLight.value).toBe(0);
+    chamber.setPalette(PAPER, "sun");
+    expect(shellMat.uniforms.uIsDay.value).toBe(1);
+    expect(shellMat.uniforms.uGroundLight.value).toBe(1);
+    expect(scene.children).toHaveLength(4);
     chamber.dispose();
   });
 });

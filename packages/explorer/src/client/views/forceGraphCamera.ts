@@ -124,21 +124,109 @@ export function focusedCameraPosition(
   };
 }
 
-/** Zoom around the inspected point, keeping its screen position and never reversing direction at a distance limit. */
-export function wheelZoomCamera(camera: CameraPoint, target: CameraPoint, point: CameraPoint, delta: number): { camera: CameraPoint; target: CameraPoint } {
+/** Optional bounds for {@link wheelZoomCamera}. */
+export interface WheelZoomOptions {
+  /** Minimum distance from camera to zoom anchor (default `65`). */
+  minDistance?: number;
+  /** Maximum distance from camera to zoom anchor (default `20000`). */
+  maxDistance?: number;
+  /** Minimum preserved distance between camera and orbit target to prevent near-plane inversion (default `1`). */
+  minTargetDistance?: number;
+}
+
+/** Zoom around the inspected or cursor-targeted world point, keeping its screen position and never inverting or reversing at limits. */
+export function wheelZoomCamera(
+  camera: CameraPoint,
+  target: CameraPoint,
+  point: CameraPoint,
+  delta: number,
+  options?: WheelZoomOptions
+): { camera: CameraPoint; target: CameraPoint } {
   const distance = Math.hypot(camera.x - point.x, camera.y - point.y, camera.z - point.z);
-  if (distance === 0) return { camera: { ...camera }, target: { ...target } };
+  if (!(distance > 0) || !Number.isFinite(distance)) return { camera: { ...camera }, target: { ...target } };
+  const minDist = options?.minDistance ?? 65;
+  const maxDist = options?.maxDistance ?? 20000;
   // A pan or another camera operation may already have crossed a wheel limit.
   // In that case an outward gesture may return toward the range, but an inward
   // gesture must not jump away from the point (and conversely at the far limit).
-  const next = Math.max(Math.min(65, distance), Math.min(Math.max(20000, distance), distance * Math.exp(delta * .0015)));
-  const ratio = next / distance;
+  const next = Math.max(Math.min(minDist, distance), Math.min(Math.max(maxDist, distance), distance * Math.exp(delta * .0015)));
+  let ratio = next / distance;
+  // Never collapse camera onto or past its orbit target (prevents near-plane clipping and camera inversion).
+  const targetDistance = Math.hypot(camera.x - target.x, camera.y - target.y, camera.z - target.z);
+  const minTargetDist = options?.minTargetDistance ?? 1;
+  if (targetDistance > 0 && ratio < 1) {
+    const safeTargetDist = Math.min(minTargetDist, targetDistance);
+    const minRatio = safeTargetDist / targetDistance;
+    if (ratio < minRatio) ratio = minRatio;
+  }
   const scaled = (position: CameraPoint): CameraPoint => ({
     x: point.x + (position.x - point.x) * ratio,
     y: point.y + (position.y - point.y) * ratio,
     z: point.z + (position.z - point.z) * ratio
   });
   return { camera: scaled(camera), target: scaled(target) };
+}
+
+/**
+ * Intersect the perspective camera ray through normalized device coordinates `(ndc.x, ndc.y)` with the
+ * camera-facing depth plane through `depthAnchor ?? target`, guaranteed strictly in front of `camera.near`.
+ */
+export function cursorZoomPoint(
+  camera: PerspectiveCamera,
+  target: CameraPoint,
+  ndc: { x: number; y: number },
+  depthAnchor?: CameraPoint
+): CameraPoint {
+  if (!Number.isFinite(ndc.x) || !Number.isFinite(ndc.y)) return { ...target };
+  const clampedX = Math.max(-1, Math.min(1, ndc.x));
+  const clampedY = Math.max(-1, Math.min(1, ndc.y));
+  const forward = camera.getWorldDirection(new Vector3());
+  const camPos = camera.position;
+  const minPlaneDepth = Math.max(camera.near * 4, 1);
+  const targetDepth = (target.x - camPos.x) * forward.x + (target.y - camPos.y) * forward.y + (target.z - camPos.z) * forward.z;
+  const ref = depthAnchor ?? target;
+  let planeDepth = (ref.x - camPos.x) * forward.x + (ref.y - camPos.y) * forward.y + (ref.z - camPos.z) * forward.z;
+  if (!(planeDepth > minPlaneDepth)) {
+    planeDepth = Math.max(minPlaneDepth, targetDepth);
+  }
+  if (!(planeDepth > minPlaneDepth)) return { ...target };
+
+  const rayTarget = new Vector3(clampedX, clampedY, 0.5).unproject(camera);
+  const rayDir = rayTarget.sub(camPos);
+  const rayLen = rayDir.length();
+  if (!(rayLen > 1e-8)) return { ...target };
+  rayDir.divideScalar(rayLen);
+  const denom = rayDir.dot(forward);
+  if (!(denom > 1e-4)) return { ...target };
+  const t = planeDepth / denom;
+  return {
+    x: camPos.x + rayDir.x * t,
+    y: camPos.y + rayDir.y * t,
+    z: camPos.z + rayDir.z * t
+  };
+}
+
+/**
+ * Cursor-directed 3D wheel zoom: casts the pointer ray onto the hovered object's depth plane (or the orbit
+ * target's depth plane over empty canvas) and glides both `camera` and `target` homothetically toward that
+ * world point so off-center clusters stay pinned under the pointer while zooming in, never inverting or
+ * crossing the camera's near plane.
+ */
+export function cursorWheelZoomCamera(
+  camera: PerspectiveCamera,
+  target: CameraPoint,
+  ndc: { x: number; y: number },
+  delta: number,
+  options?: { depthAnchor?: CameraPoint; minDistance?: number; maxDistance?: number }
+): { camera: CameraPoint; target: CameraPoint; anchor: CameraPoint } {
+  const anchor = cursorZoomPoint(camera, target, ndc, options?.depthAnchor);
+  const minTargetDistance = Math.max(12, camera.near * 10);
+  const next = wheelZoomCamera(camera.position, target, anchor, delta, {
+    minDistance: options?.minDistance ?? 28,
+    maxDistance: options?.maxDistance ?? 20000,
+    minTargetDistance
+  });
+  return { ...next, anchor };
 }
 
 /** Translate a camera and its target together to place a world point at a normalized screen anchor. */

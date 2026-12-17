@@ -13,7 +13,7 @@ import type { Ghost, ServedDoor, StandsOn, WireLine } from "@live-documentation/
 import { fileAt, type LiveDocGraph } from "@live-documentation/engine/live-docs/graph";
 
 import { escapeHtml } from "../../graph-helpers";
-import { activePalette, mix, whenPaletteChanges, type WorldForm } from "../../palette";
+import { activePalette, mix, rgba, whenPaletteChanges, type WorldForm } from "../../palette";
 import { CLOSE_ICON, CONNECTIONS_ICON, iconButton } from "../../panels/icon-button";
 import { localMapHref } from "../../persistence/plain-address";
 import { referenceKey, referenceRowName } from "../../reference";
@@ -21,8 +21,12 @@ import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointer
 import {
   FLOAT,
   GRID,
+  IDLE_ZOOM_ENTRY,
+  ZOOM_ENTRY_VIEWPORT_RATIO,
+  advanceZoomEntry,
   autoPlace,
   clamp,
+  clampOrbitGroundPoint,
   corners,
   coveredArea,
   doorLabelGap,
@@ -31,6 +35,7 @@ import {
   framePinSubjects,
   groundCurve,
   hitPieceFootprint,
+  hitPieceSurface3D,
   inRect,
   isCacheableLabelMove,
   labelAnchor,
@@ -56,14 +61,17 @@ import {
   type Rect,
   type RoadCurve,
   type ScreenBox,
-  type Wall
+  type Wall,
+  type ZoomEntryState
 } from "./layout";
 import {
   focusConnectionIds,
   focusEquals,
   ghostDoorId,
+  ghostGroupDoorId,
   isSafeExternalUrl,
   offersDoorId,
+  pieceFilterAction,
   quietConnections,
   regionsOf,
   roadCrosses,
@@ -75,7 +83,8 @@ import {
   type WorldFocus,
   type WorldModel,
   type WorldRoad,
-  type WorldSlice
+  type WorldSlice,
+  type WorldSliceShow
 } from "./model";
 import {
   MIN_ELEVATION,
@@ -101,12 +110,15 @@ import {
   shade,
   smooth,
   toScreen,
+  turnScreenAroundPivot,
   unproject,
+  unprojectAtHeight,
   worldDoorPortRadiusPx,
   worldEffectivePiecePx,
   worldZoomLodBand,
   zoomAt,
   type Camera,
+  type OrbitPivot3D,
   type Pivot,
   type Point2,
   type Point3,
@@ -276,6 +288,66 @@ export function computeDoorPortalFrame(
 const CONNECTION_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">${CONNECTIONS_ICON}</svg>`;
 /** Crisp external-tab icon distinguishing authored external links from in-map navigation pills. */
 const EXTERNAL_LINK_ICON = `<svg class="world-external-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>`;
+/** Compact clipboard icon for copying external link URLs in sandboxed environments where popups are blocked. */
+const COPY_URL_ICON = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+/** Confirmation checkmark shown briefly after copying an external URL. */
+const COPIED_URL_ICON = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>`;
+/** Minimum distinct unmatched references on a single building wall before collapsing into one grouped count stub. */
+export const GROUPED_UNMATCHED_MIN = 4;
+
+/** Deduplicates unmatched references on a wall by distinct `(basis, kind, name)` identity. */
+export function distinctUnmatchedReferences(ghosts: readonly Ghost[]): Ghost[] {
+  const seen = new Set<string>();
+  const out: Ghost[] = [];
+  for (const ghost of ghosts) {
+    const key = `${ghost.basis}\0${ghost.opening ?? ""}\0${ghost.label}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(ghost);
+  }
+  return out;
+}
+
+/** Standalone print-ready SVG snapshot of the current World Map view (legend stays in the print page header). */
+export interface WorldMapPrintExport {
+  svg: string;
+  title: string;
+  width: number;
+  height: number;
+  /** Optional active filter summary (e.g. `"Filtered to CLOUD (2 of 7)"`) for the print sheet header. */
+  filterLabel?: string;
+}
+
+/**
+ * Rewrites every `id="..."` attribute inside serialized SVG markup with `prefix` and updates all matching
+ * `url(#...)` and `href="#..."` references in a single pass so printed SVG `<defs>` never collide with
+ * hidden live DOM SVG IDs during `window.print()`.
+ */
+export function rewriteSvgIds(svg: string, prefix = "world-print-"): string {
+  const idMap = new Map<string, string>();
+  for (const match of svg.matchAll(/\bid="([^"]+)"/gu)) {
+    const id = match[1];
+    if (!id.startsWith(prefix)) {
+      idMap.set(id, `${prefix}${id}`);
+    }
+  }
+  if (idMap.size === 0) {
+    return svg;
+  }
+  return svg
+    .replace(/\bid="([^"]+)"/gu, (full, id: string) => {
+      const next = idMap.get(id);
+      return next ? `id="${next}"` : full;
+    })
+    .replace(/url\((['"]|&quot;|&apos;|)#([^)'"&]+)\1\)/gu, (full, quote: string, id: string) => {
+      const next = idMap.get(id);
+      return next ? `url(${quote}#${next}${quote})` : full;
+    })
+    .replace(/\b((?:xlink:)?href=")#([^"]+)"/gu, (full, attr: string, id: string) => {
+      const next = idMap.get(id);
+      return next ? `${attr}#${next}"` : full;
+    });
+}
 const CONNECTIONS_ON_WORDS = "Show connections: hide resting connections on this board";
 const CONNECTIONS_OFF_WORDS = "Show connections: draw resting connections on this board";
 
@@ -403,9 +475,11 @@ interface Door {
   roads: string[];
   wall: Wall;
   anchor: Anchor;
-  /** A ghost: a door that uses what nothing on the board serves, with no road. */
+  /** A single unmatched reference that nothing on this board provides, with no road. */
   ghost?: Ghost;
-  /** A door the board declares that nothing on the board uses, with no road: drawn all the same, since a promise is never hidden. */
+  /** Four or more distinct unmatched references collapsed into one grouped stub on this wall. */
+  ghosts?: readonly Ghost[];
+  /** A door declared on the board that nothing on this board calls: drawn all the same, since a promise is never hidden. */
   declared?: ServedDoor;
 }
 
@@ -427,7 +501,7 @@ interface Drag {
   orbit: boolean;
   theta0: number;
   phi0: number;
-  pivot?: { s: Point2; w: Point2 };
+  pivot?: OrbitPivot3D;
   piece?: string;
   screen0: Screen;
   world0: Point2;
@@ -444,9 +518,9 @@ const HOLLOW = 0.08;
 
 const BASIS_WORDS: Record<string, string> = {
   source: "from source",
-  contract: "from a contract",
+  contract: "from a service contract",
   configuration: "from configuration",
-  declared: "declared"
+  declared: "declared on this board"
 };
 
 /** Draws a board and answers the pointer. */
@@ -523,6 +597,8 @@ export class WorldMapController {
   private activePin: Hover | null = null;
   /** Most recent canvas click target so double-clicking an already-active piece still enters it even after click 1 unpinned it. */
   private lastClickTarget: { h: Hover; at: number } | null = null;
+  /** Tracks sustained wheel-in overscroll friction before opening a piece in Local Map. */
+  private zoomEntry: ZoomEntryState = IDLE_ZOOM_ENTRY;
   /** Incremented whenever manual camera input or a new pin cancels an active 1-hop framing tween. */
   private frameToken = 0;
   private under = false;
@@ -976,7 +1052,7 @@ export class WorldMapController {
       for (const ghost of piece.ghosts) {
         const key = ghostDoorId(piece.name, ghost.basis, ghost.label);
         if (!byKey.has(key)) {
-          const door: Door = { key, piece: piece.name, toward: away, role: "uses", label: ghost.label, sub: `${BASIS_WORDS[ghost.basis]} · nothing on the board serves it`, roads: [], wall: "E", anchor: { p: [0, 0, 0], out: [1, 0] }, ghost };
+          const door: Door = { key, piece: piece.name, toward: away, role: "uses", label: ghost.label, sub: `${BASIS_WORDS[ghost.basis]} · nothing on this board provides it`, roads: [], wall: "E", anchor: { p: [0, 0, 0], out: [1, 0] }, ghost };
           byKey.set(key, door);
           this.doors.push(door);
         }
@@ -985,7 +1061,7 @@ export class WorldMapController {
       for (const served of piece.doors) {
         const key = offersDoorId(piece.name, served.name);
         if (served.file === undefined && !byKey.has(key)) {
-          const door: Door = { key, piece: piece.name, toward: away, role: "offers", label: served.name, sub: `${served.kind} · declared, nothing on the board uses it`, roads: [], wall: "E", anchor: { p: [0, 0, 0], out: [1, 0] }, declared: served };
+          const door: Door = { key, piece: piece.name, toward: away, role: "offers", label: served.name, sub: `${served.kind} · declared · no callers on this board`, roads: [], wall: "E", anchor: { p: [0, 0, 0], out: [1, 0] }, declared: served };
           byKey.set(key, door);
           this.doors.push(door);
         }
@@ -998,14 +1074,37 @@ export class WorldMapController {
       const key = `${door.piece}:${door.wall}`;
       groups.set(key, [...(groups.get(key) ?? []), door]);
     }
+    const spacedDoors: Door[] = [];
     for (const list of groups.values()) {
       const placed = this.place(list[0].piece);
-      const along = list[0].wall === "E" || list[0].wall === "W" ? 1 : 0;
-      list.sort((a, b) => a.toward[along] - b.toward[along]);
-      list.forEach((door, i) => {
-        door.anchor = wallPoint(this.camera, placed, door.wall, door.toward, (i + 1) / (list.length + 1));
+      const wall = list[0].wall;
+      const unmatched = list.filter((door) => door.ghost !== undefined);
+      const distinct = distinctUnmatchedReferences(unmatched.map((door) => door.ghost!));
+      let wallList = list;
+      if (distinct.length >= GROUPED_UNMATCHED_MIN) {
+        // Reserve one slot BEFORE spacing doors on this wall so dense unmatched calls never turn a wall into a comb.
+        const grouped: Door = {
+          key: ghostGroupDoorId(placed.name, wall),
+          piece: placed.name,
+          toward: unmatched[0].toward,
+          role: "uses",
+          label: `${distinct.length} unmatched`,
+          sub: `${distinct.length} unmatched references · nothing on this board provides them`,
+          roads: [],
+          wall,
+          anchor: { p: [0, 0, 0], out: [1, 0] },
+          ghosts: distinct
+        };
+        wallList = [...list.filter((door) => door.ghost === undefined), grouped];
+      }
+      const along = wall === "E" || wall === "W" ? 1 : 0;
+      wallList.sort((a, b) => a.toward[along] - b.toward[along]);
+      wallList.forEach((door, i) => {
+        door.anchor = wallPoint(this.camera, placed, door.wall, door.toward, (i + 1) / (wallList.length + 1));
+        spacedDoors.push(door);
       });
     }
+    this.doors = spacedDoors;
   }
 
   private pathOf(curve: RoadCurve): string {
@@ -1102,10 +1201,44 @@ export class WorldMapController {
       tag.textContent = `${crossing.over ?? "crossing"} · declared`;
     }
     for (const door of this.doors) {
-      const group = svgElement("g", { class: "w-door-group", "data-piece": door.piece, "data-door": door.key }, this.layers.doors);
+      const isGroupedUnmatched = (door.ghosts?.length ?? 0) > 0;
+      const group = svgElement(
+        "g",
+        {
+          class: isGroupedUnmatched ? "w-door-group w-unmatched-group" : "w-door-group",
+          "data-piece": door.piece,
+          "data-door": door.key,
+          ...(isGroupedUnmatched
+            ? { tabindex: 0, role: "button", "aria-label": `${door.ghosts!.length} unmatched references on ${door.piece}` }
+            : {})
+        },
+        this.layers.doors
+      );
       const s = project(this.camera, this.pivot, door.anchor.p[0], door.anchor.p[1], door.anchor.p[2]);
-      if (door.ghost || door.declared) {
-        // The stub marks an unmatched reference or a declared door without a known user.
+      if (isGroupedUnmatched) {
+        // One grouped stub: 24 CSS px dashed arm along projected outward normal ending at a board-coloured count capsule.
+        const outProj = project(this.camera, this.pivot, door.anchor.p[0] + door.anchor.out[0] * 10, door.anchor.p[1] + door.anchor.out[1] * 10, door.anchor.p[2]);
+        const vx = outProj[0] - s[0];
+        const vy = outProj[1] - s[1];
+        const len = Math.hypot(vx, vy) || 1;
+        const ux = vx / len;
+        const uy = vy / len;
+        const countText = String(door.ghosts!.length);
+        const capW = Math.max(24, Math.ceil(countText.length * 7.2 + 12));
+        const capH = 20;
+        const armStart = DOOR_PORT_RADIUS;
+        const armEnd = armStart + 24;
+        const capsuleOffset = armEnd + capH / 2 + Math.abs(ux) * Math.max(0, capW / 2 - capH / 2);
+        const cx = ux * capsuleOffset;
+        const cy = uy * capsuleOffset;
+        const fixedArm = svgElement("g", { class: "w-unmatched-arm", "data-fixed": s.join(",") }, group);
+        svgElement("line", { class: "w-stub uses", x1: ux * armStart, y1: uy * armStart, x2: ux * armEnd, y2: uy * armEnd }, fixedArm);
+        svgElement("line", { class: "w-road-hit", x1: ux * armStart, y1: uy * armStart, x2: cx, y2: cy }, fixedArm);
+        svgElement("rect", { class: "w-unmatched-badge-bg", x: cx - capW / 2, y: cy - capH / 2, width: capW, height: capH, rx: capH / 2 }, fixedArm);
+        const badgeText = svgElement("text", { class: "w-unmatched-badge-text", x: cx, y: cy, dy: 4, "text-anchor": "middle" }, fixedArm);
+        badgeText.textContent = countText;
+      } else if (door.ghost || door.declared) {
+        // The stub marks a single unmatched reference or a declared door without a known caller.
         const far = project(this.camera, this.pivot, door.anchor.p[0] + door.anchor.out[0] * 34, door.anchor.p[1] + door.anchor.out[1] * 34, door.anchor.p[2]);
         svgElement("path", { class: `w-stub ${door.role}`, d: `M${s[0]},${s[1]} L${far[0]},${far[1]}` }, group);
         svgElement("path", { class: "w-road-hit", d: `M${s[0]},${s[1]} L${far[0]},${far[1]}` }, group);
@@ -1114,7 +1247,7 @@ export class WorldMapController {
       }
       // 24 px screen-space hit circle around every door port so small 10 px visual ports remain effortless to click/tap.
       svgElement("circle", { class: "w-door-hit", r: 12, "data-fixed": s.join(","), "data-door-hit": "1" }, group);
-      const port = { class: `w-door ${door.role}${door.ghost ? " ghost" : ""}${door.declared ? " declared" : ""}`, "data-fixed": s.join(","), "data-door-port": "1", "data-door-key": door.key };
+      const port = { class: `w-door ${door.role}${door.ghost || isGroupedUnmatched ? " ghost" : ""}${door.declared ? " declared" : ""}`, "data-fixed": s.join(","), "data-door-port": "1", "data-door-key": door.key };
       if (door.role === "offers") svgElement("rect", { ...port, x: -DOOR_PORT_RADIUS, y: -DOOR_PORT_RADIUS, width: DOOR_PORT_RADIUS * 2, height: DOOR_PORT_RADIUS * 2 }, group);
       else svgElement("circle", { ...port, r: DOOR_PORT_RADIUS }, group);
       const leftward = door.anchor.out[0] < 0 || (door.anchor.out[0] === 0 && door.anchor.out[1] < 0);
@@ -1128,8 +1261,9 @@ export class WorldMapController {
         group.dataset.copyName = address;
         text.dataset.copyName = address;
       }
-      // The board author may already have named this wire. Keep the address on the ring itself and in the panel.
-      if (roads.length && roads.every(road => road?.basis === "declared" && road.over)) text.classList.add("captioned");
+      // The board author may already have named this wire, or a grouped unmatched capsule already carries its count.
+      if (isGroupedUnmatched) text.classList.add("captioned", "grouped-unmatched");
+      else if (roads.length && roads.every(road => road?.basis === "declared" && road.over)) text.classList.add("captioned");
       // Hidden until the hover shows it, by its own style as well as the sheet's, so that settling passes it by unread.
       text.style.display = "none";
     }
@@ -1502,10 +1636,15 @@ export class WorldMapController {
     };
     // How far below its outline a piece's strands hang on the screen, which a label below the piece keeps clear of.
     const strands = LONGEST_STRAND * Math.cos(this.camera.phi) * this.screen.k;
-    // Visible HUD chrome (title crumbs, top toolbar, help button) is treated as hard obstacles with 6 px breathing room
-    // so no label ever sits on top of the toolbar or "?" control at default fit, rotated, tilted, or zoomed views.
+    // Visible HUD chrome (title crumbs, top toolbar, help button) and grouped unmatched count capsules are hard
+    // obstacles with 6 px breathing room so no piece or region label ever overlaps toolbar controls or a "(18)" badge.
     const chromePad = 6;
-    const chromeBoxes: ScreenBox[] = [this.crumbs, this.tools, this.helpButton]
+    const chromeBoxes: ScreenBox[] = [
+      this.crumbs,
+      this.tools,
+      this.helpButton,
+      ...this.layers.doors.querySelectorAll<SVGElement>(".w-unmatched-badge-bg")
+    ]
       .map((node) => node.getBoundingClientRect())
       .filter((rect) => rect.width > 0 && rect.height > 0)
       .map((rect) => ({ left: rect.left - chromePad, top: rect.top - chromePad, right: rect.right + chromePad, bottom: rect.bottom + chromePad }));
@@ -1733,23 +1872,68 @@ export class WorldMapController {
     this.applyCamera();
   }
 
-  private setCamera(theta: number, phi: number, pivot?: { s: Point2; w: Point2 }): void {
+  private setCamera(theta: number, phi: number, pivot?: OrbitPivot3D): void {
     this.turnTo(theta, phi, pivot);
     this.draw();
   }
 
-  /** Turns the camera, keeping a board point under the same screen point if one is given, and draws nothing. */
-  private turnTo(theta: number, phi: number, pivot?: { s: Point2; w: Point2 }): void {
+  /** Turns the camera, keeping a 3D board point under the same screen point if one is given, and draws nothing. */
+  private turnTo(theta: number, phi: number, pivot?: OrbitPivot3D): void {
     this.camera = { theta, phi: clamp(phi, MIN_ELEVATION, TOP_DOWN) };
     if (pivot) {
-      const s = toScreen(this.screen, project(this.camera, this.pivot, pivot.w[0], pivot.w[1], 0));
-      this.screen = { ...this.screen, x: this.screen.x + pivot.s[0] - s[0], y: this.screen.y + pivot.s[1] - s[1] };
+      this.screen = turnScreenAroundPivot(this.camera, this.pivot, this.screen, pivot);
     }
   }
 
-  private pivotAt(sx: number, sy: number): { s: Point2; w: Point2 } {
+  /**
+   * Locks a 3D orbit anchor at pointer `(sx, sy)`: intersects the nearest visible roof or wall under the pointer
+   * so that exact surface point stays nailed under the hand through release; on empty ground unprojects onto `z = 0`
+   * clamped inside the board's padded bounds.
+   */
+  private orbitPivotForPointer(sx: number, sy: number): OrbitPivot3D {
     const [px, py] = fromScreen(this.screen, sx, sy);
-    return { s: [sx, sy], w: unproject(this.camera, this.pivot, px, py) };
+    const placed = this.model.pieces.map((piece) => this.place(piece.name));
+    const surfaceHit = hitPieceSurface3D(this.camera, this.pivot, placed, px, py);
+    if (surfaceHit) {
+      const projected = toScreen(this.screen, project(this.camera, this.pivot, surfaceHit.point[0], surfaceHit.point[1], surfaceHit.point[2]));
+      return { s: projected, w: surfaceHit.point };
+    }
+    const ground = clampOrbitGroundPoint(unproject(this.camera, this.pivot, px, py), this.bench, 120);
+    const w: Point3 = [ground[0], ground[1], 0];
+    const projected = toScreen(this.screen, project(this.camera, this.pivot, w[0], w[1], 0));
+    return { s: projected, w };
+  }
+
+  /**
+   * Computes a 3D orbit anchor for toolbar/keyboard rotation: uses the active pinned piece's 3D center when pinned
+   * and visible in the viewport, otherwise the board point at the center of the unobstructed viewport at `z = 55`.
+   */
+  private orbitPivotForView(): OrbitPivot3D {
+    const { width, height } = this.viewport();
+    const top = this.panelRoom().top;
+    const panel = this.pinned ? this.evidence.getBoundingClientRect() : undefined;
+    const dock = panel?.height ? height - panel.top + this.svgTop() : 0;
+    const pinnedPieceName = this.pinned?.kind === "piece"
+      ? this.pinned.id
+      : this.pinned?.kind === "door"
+        ? this.doors.find((candidate) => candidate.key === this.pinned?.id)?.piece
+        : undefined;
+    if (pinnedPieceName && this.model.pieces.some((piece) => piece.name === pinnedPieceName)) {
+      const placed = this.place(pinnedPieceName);
+      const w: Point3 = [placed.cx, placed.cy, placed.z0 + placed.h / 2];
+      const s = toScreen(this.screen, project(this.camera, this.pivot, w[0], w[1], w[2]));
+      if (s[0] >= 0 && s[0] <= width && s[1] >= top && s[1] <= height - dock) {
+        return { s, w };
+      }
+    }
+    const cx = width / 2;
+    const cy = top + Math.max(80, height - top - dock) / 2;
+    const [px, py] = fromScreen(this.screen, cx, cy);
+    const [rawX, rawY, z] = unprojectAtHeight(this.camera, this.pivot, px, py, 55);
+    const [clampedX, clampedY] = clampOrbitGroundPoint([rawX, rawY], this.bench, 120);
+    const w: Point3 = [clampedX, clampedY, z];
+    const s = toScreen(this.screen, project(this.camera, this.pivot, w[0], w[1], w[2]));
+    return { s, w };
   }
 
   /**
@@ -1783,8 +1967,7 @@ export class WorldMapController {
   async orbitTo(theta: number, phi: number, ms = 520, finish?: "fit" | Screen): Promise<void> {
     const from = { ...this.camera };
     const to = { theta, phi: clamp(phi, MIN_ELEVATION, TOP_DOWN) };
-    const { width, height } = this.viewport();
-    const pivot = this.pivotAt(width / 2, height / 2);
+    const pivot = this.orbitPivotForView();
     let end: Screen | null = null;
     if (finish === "fit") {
       const kept = this.camera;
@@ -1921,7 +2104,8 @@ export class WorldMapController {
       const door = this.doors.find((candidate) => candidate.key === h.id);
       const near = new Set(door ? [door.piece, ...this.model.roads.filter((road) => door.roads.includes(road.id)).flatMap((road) => [road.from, road.to])] : []);
       for (const node of doorLabels) {
-        if (node.dataset.doorLabel === h.id) node.style.display = "inline";
+        // Grouped unmatched capsules already render their counted pill directly, so omit the redundant text label.
+        if (node.dataset.doorLabel === h.id && !node.classList.contains("grouped-unmatched")) node.style.display = "inline";
       }
       for (const node of roads) {
         if (door && node.dataset.road && !door.roads.includes(node.dataset.road)) {
@@ -2315,7 +2499,9 @@ export class WorldMapController {
    */
   private evidenceFor(h: Hover, full: boolean, lists: Array<() => string>): { head: string; body: string } {
     const nothing = { head: "", body: "" };
-    const title = (name: string, tier: string): string => `<div class="h" id="world-evidence-title">${name}<span class="tier">${tier}</span></div>`;
+    const title = (name: string, tier: string): string => tier
+      ? `<div class="h" id="world-evidence-title">${name}<span class="tier">${tier}</span></div>`
+      : `<div class="h" id="world-evidence-title">${name}</div>`;
     if (h.kind === "road") {
       const road = this.model.roads.find((candidate) => candidate.id === h.id);
       if (!road) {
@@ -2327,11 +2513,11 @@ export class WorldMapController {
       const crossingLine = road.kind === "call" ? this.crossingLinks(this.model.crossings.filter(c => this.crosses(road, c))) : "";
       const shown = full ? road.lines : road.lines.slice(0, 3);
       const lines = shown.map((line, index) => this.referenceRow(line, index, road, full)).join("");
-      const source = road.basis === "declared" ? "" : `<div class="k">${referenceCount(road)} in the docs</div>`;
+      const source = road.basis === "declared" ? "" : `<div class="k">${referenceCount(road)} in this scan</div>`;
       // The wire's own way down (Tuning's Way Down, a trial of 2026-11-22): the files at its two ends, both kept. A
       // declared wire has no file behind it and offers none.
       const open = full && road.lines.length && this.onOpenWire && this.carriesQuestion()
-        ? `<a href="#" class="open" data-open-road="${escapeHtml(road.id)}">open ${escapeHtml(road.from)} and ${escapeHtml(road.to)}</a>` : "";
+        ? `<a href="#" class="open" data-open-road="${escapeHtml(road.id)}">Open ${escapeHtml(road.from)} and ${escapeHtml(road.to)}</a>` : "";
       const tier = road.basis === "declared" ? "declared on the board" : BASIS_WORDS[road.basis];
       const scope = road.incidental ? "Tests or samples · " : "";
       return { head: title(`${scope}${this.pinLink("piece", road.from)} ${verb} ${this.pinLink("piece", road.to)}`, tier), body: `${door}${over}${crossingLine}${source}${lines}${open}` };
@@ -2399,25 +2585,33 @@ export class WorldMapController {
       // What the piece is, who it talks to, the way inside, and last its files, folded behind their count when pinned
       // (2026-11-12: a newcomer found 213 file names first and "called by" and "open" ten panel-heights down).
       const what = `<div class="k">${piece.folder === undefined ? "No folder in this scan" : escapeHtml(piece.folder || this.rootName)}</div>`;
+      const unmatchedBlock = ghosts.length === 0
+        ? ""
+        : full && ghosts.length >= GROUPED_UNMATCHED_MIN
+          ? list("unmatched", `${ghosts.length} unmatched references`, () => `<div class="list">${ghosts.join("")}</div>`)
+          : `<div class="via"><span class="k">unmatched</span> ${full ? `<div class="list">${ghosts.join("")}</div>` : ghosts.slice(0, 3).join(", ") + (ghosts.length > 3 ? ` +${ghosts.length - 3} more` : "")}</div>`;
       const talks = connections
-        + (served.length ? `<div class="via"><span class="k">offers</span> ${full ? `<div class="list">${served.join("")}</div>` : served.join(", ")}</div>` : "")
-        + (ghosts.length ? `<div class="via"><span class="k">unmatched</span> ${full ? `<div class="list">${ghosts.join("")}</div>` : ghosts.join(", ")}</div>` : "")
+        + (served.length ? `<div class="via"><span class="k">provides</span> ${full ? `<div class="list">${served.join("")}</div>` : served.join(", ")}</div>` : "")
+        + unmatchedBlock
         + (full ? standsList : stands ? `<div class="via">${stands}</div>${named}` : "");
-      const open = piece.folder !== undefined && full ? `<a href="#" class="open" data-open="${escapeHtml(piece.name)}">open ${escapeHtml(piece.name)}</a>` : "";
-      const isFocusedSlice = this.activeSlice?.show === "both"
+      const open = piece.folder !== undefined && full ? `<a href="#" class="open" data-open="${escapeHtml(piece.name)}">Open ${escapeHtml(piece.name)}</a>` : "";
+      const isFocusedSlice = this.activeSlice !== null
         && this.activeSlice.of.length === 1
         && (this.activeSlice.of[0] === piece.name || this.activeSlice.of[0] === `system:${piece.name}`);
+      const filterAction = full && !isFocusedSlice ? pieceFilterAction(this.fullModel, piece.name) : null;
       const sliceAction = full && this.fullModel.pieces.length > 1
         ? isFocusedSlice
           ? `<button type="button" class="world-slice-btn" data-slice-reset="1">Show all</button>`
-          : `<button type="button" class="world-slice-btn" data-slice-piece="${escapeHtml(piece.name)}">Focus slice</button>`
+          : filterAction
+            ? `<button type="button" class="world-slice-btn" data-slice-piece="${escapeHtml(piece.name)}" data-slice-show="${filterAction.show}">${filterAction.label}</button>`
+            : ""
         : "";
       const actions = open || sliceAction ? `<div class="world-panel-actions">${open}${sliceAction}</div>` : "";
       const boundaryCount = full && this.sliceResult
         ? this.sliceResult.boundaryRoads.filter((boundary) => boundary.inside === piece.name).length
         : 0;
       const boundaryNote = boundaryCount > 0
-        ? `<div class="world-slice-note">${boundaryCount} connection${boundaryCount === 1 ? "" : "s"} outside this slice · <button type="button" class="world-slice-inline" data-slice-reset="1">Show all</button></div>`
+        ? `<div class="world-slice-note">${boundaryCount} connection${boundaryCount === 1 ? "" : "s"} outside this filter · <button type="button" class="world-slice-inline" data-slice-reset="1">Show all</button></div>`
         : "";
       const externalLinks = full ? this.externalLinksMarkup(piece.links) : "";
       const count = `${piece.files.length} file${piece.files.length === 1 ? "" : "s"} · ${piece.symbols} symbol${piece.symbols === 1 ? "" : "s"}`;
@@ -2426,7 +2620,7 @@ export class WorldMapController {
         : full && piece.files.length
           ? list("files", count, () => `<div class="list">${piece.files.map((file) => `<span class="f">${this.fileLink(file, inside(file))}</span>`).join("")}</div>`)
           : `<div class="src">${count}</div>`;
-      const tier = `${escapeHtml(piece.kind ?? "thing")}${regions.length ? ` · ${regions.map((region) => this.pinLink("region", region.name)).join(" · ")}` : ""}`;
+      const tier = `${escapeHtml(piece.kind ?? "system")}${regions.length ? ` · ${regions.map((region) => this.pinLink("region", region.name)).join(" · ")}` : ""}`;
       return { head: title(escapeHtml(piece.name), tier), body: `${what}${talks}${boundaryNote}${externalLinks}${actions}${examples}${files}` };
     }
     if (h.kind === "token") {
@@ -2449,12 +2643,25 @@ export class WorldMapController {
       if (!door) {
         return nothing;
       }
+      if (door.ghosts?.length) {
+        const owner = this.model.pieces.find((candidate) => candidate.name === door.piece);
+        const folder = owner?.folder ?? "";
+        const inside = (file: string): string => (folder && file.startsWith(`${folder}/`) ? file.slice(folder.length + 1) : file);
+        const count = door.ghosts.length;
+        const rows = full
+          ? `<div class="list">${door.ghosts.map((ghost) => `<span class="f">${escapeHtml(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`).join("")}</div>`
+          : `<div class="via">${door.ghosts.slice(0, 4).map((ghost) => escapeHtml(ghost.label)).join(", ")}${count > 4 ? ` <span class="k">+${count - 4} more</span>` : ""}</div>`;
+        return {
+          head: title(`${count} unmatched references`, ""),
+          body: `<div class="k">${this.pinLink("piece", door.piece)} references these, but nothing on this board provides them</div>${rows}`
+        };
+      }
       if (door.ghost) {
         const from = door.ghost.files.map((file) => this.fileLink(file)).join(", ");
-        return { head: title(escapeHtml(door.label), "a ghost"), body: `<div class="k">${this.pinLink("piece", door.piece)} names this, but nothing on the board serves it</div><div><span class="k">from</span> ${from}</div><div class="src">${BASIS_WORDS[door.ghost.basis]}</div>` };
+        return { head: title(escapeHtml(door.label), "unmatched reference"), body: `<div class="k">${this.pinLink("piece", door.piece)} references this, but nothing on this board provides it</div><div><span class="k">from</span> ${from}</div><div class="src">${BASIS_WORDS[door.ghost.basis]}</div>` };
       }
       if (door.declared) {
-        return { head: title(escapeHtml(door.label), "a door declared"), body: `<div class="k">a door ${this.pinLink("piece", door.piece)} declares that nothing on the board uses</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
+        return { head: title(escapeHtml(door.label), "unused endpoint"), body: `<div class="k">declared by ${this.pinLink("piece", door.piece)} · no callers on this board</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
       }
       const target = this.doorTarget(door);
       const candidates = target ? [] : doorServingCandidates(this.model, this.graph, door);
@@ -2480,14 +2687,14 @@ export class WorldMapController {
             : `<div class="src">in ${candidates.map((candidate) => this.fileLink(candidate.file)).join(", ")}</div>`
           : "";
       const openLabel = target?.symbol && target.symbol !== door.label
-        ? `open ${target.symbol} in Local Map`
-        : "open in Local Map";
+        ? `Open ${target.symbol} in Local Map`
+        : "Open in Local Map";
       const open = full && target && this.onOpenDoor
         ? `<a href="#" class="open" data-open-door="${escapeHtml(door.key)}">${escapeHtml(openLabel)}</a>`
         : "";
       const connections = full ? this.connectionsOf(door.piece, true, this.model.roads.filter(road => door.roads.includes(road.id))) : "";
       const declared = door.roads.length && door.roads.every((id) => this.model.roads.find((road) => road.id === id)?.basis === "declared");
-      const tier = declared ? "declared on the board" : door.role === "offers" ? "a door that offers" : "a door that uses";
+      const tier = declared ? "declared on the board" : door.role === "offers" ? "provides" : "uses";
       const sub = door.sub || `${door.roads.length} connections`;
       return { head: title(escapeHtml(door.label), tier), body: `<div class="k">${escapeHtml(sub)}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}${connections}${open}` };
     }
@@ -2498,15 +2705,16 @@ export class WorldMapController {
       }
       const isRegion = (name: string): boolean => this.model.regions.some((candidate) => candidate.name === name);
       const crossings = this.crossingLinks(this.model.crossings.filter(c => c.from === h.id || c.to === h.id));
-      const isRegionSlice = this.activeSlice?.show === "only"
+      const isRegionSlice = this.activeSlice !== null
         && this.activeSlice.of.length === 1
         && (this.activeSlice.of[0] === region.name || this.activeSlice.of[0] === `region:${region.name}`);
       const regionSliceAction = full && this.fullModel.pieces.length > region.pieces.length
         ? `<div class="world-panel-actions">${isRegionSlice
           ? `<button type="button" class="world-slice-btn" data-slice-reset="1">Show all</button>`
-          : `<button type="button" class="world-slice-btn" data-slice-region="${escapeHtml(region.name)}">Focus slice</button>`}</div>`
+          : `<button type="button" class="world-slice-btn" data-slice-region="${escapeHtml(region.name)}">Only this region</button>`}</div>`
         : "";
-      return { head: title(escapeHtml(region.name), escapeHtml(region.kind ?? "region")), body: `<div><span class="k">holds</span> ${region.holds.map((name) => this.pinLink(isRegion(name) ? "region" : "piece", name)).join(", ")}</div>${crossings}${regionSliceAction}` };
+      const externalLinks = full ? this.externalLinksMarkup(region.links) : "";
+      return { head: title(escapeHtml(region.name), escapeHtml(region.kind ?? "region")), body: `<div><span class="k">holds</span> ${region.holds.map((name) => this.pinLink(isRegion(name) ? "region" : "piece", name)).join(", ")}</div>${crossings}${externalLinks}${regionSliceAction}` };
     }
     const crossing = this.model.crossings.find((candidate) => candidate.id === h.id);
     return crossing
@@ -2578,7 +2786,7 @@ export class WorldMapController {
     return `<a href="#" class="pin world-nav-pill" data-pin-kind="${escapeHtml(kind)}" data-pin-id="${escapeHtml(id)}">${escapeHtml(label)}</a>`;
   }
 
-  /** Authored external hyperlinks (`http:` / `https:` only), styled as standard underlined links opening a new tab. */
+  /** Authored external hyperlinks (`http:` / `https:` only), styled as standard underlined links opening a new tab, with a copy-URL button for sandboxed environments. */
   private externalLinksMarkup(links: readonly ExternalLink[] | undefined): string {
     if (!links || links.length === 0) {
       return "";
@@ -2588,7 +2796,11 @@ export class WorldMapController {
       return "";
     }
     const items = safe
-      .map((link) => `<a class="world-external-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(link.label)}</span>${EXTERNAL_LINK_ICON}</a>`)
+      .map((link) => {
+        const href = escapeHtml(link.url);
+        const label = escapeHtml(link.label);
+        return `<span class="world-external-item"><a class="world-external-link" href="${href}" target="_blank" rel="noopener noreferrer" title="${href}"><bdi>${label}</bdi>${EXTERNAL_LINK_ICON}</a><button type="button" class="world-copy-url" data-copy-url="${href}" title="Copy link URL" aria-label="Copy URL for ${label}">${COPY_URL_ICON}</button></span>`;
+      })
       .join("");
     return `<div class="world-external-links">${items}</div>`;
   }
@@ -2848,7 +3060,7 @@ export class WorldMapController {
     if (!this.sliceChip) {
       return;
     }
-    if (!this.sliceResult || this.sliceResult.hiddenCount === 0) {
+    if (!this.activeSlice || !this.sliceResult) {
       this.sliceChip.hidden = true;
       return;
     }
@@ -2856,7 +3068,134 @@ export class WorldMapController {
     if (count) {
       count.textContent = `Showing ${this.sliceResult.shownCount} of ${this.sliceResult.totalCount}`;
     }
+    const isRegionFilter = this.activeSlice.of.some((seed) =>
+      seed.startsWith("region:") || this.fullModel.regions.some((region) => region.name === seed)
+    );
+    for (const btn of this.sliceChip.querySelectorAll<HTMLButtonElement>("[data-slice-dir]")) {
+      const dir = btn.dataset.sliceDir as WorldSliceShow | undefined;
+      if (!dir) continue;
+      btn.hidden = dir === "only" && !isRegionFilter;
+      btn.setAttribute("aria-pressed", String(this.activeSlice.show === dir));
+    }
     this.sliceChip.hidden = false;
+  }
+
+  /** Clears every held World Map pin in one call, keeping the unified Pin Tray synchronized. */
+  clearAllPins(): void {
+    this.unpin(false);
+  }
+
+  /**
+   * Produces a clean self-contained print-ready SVG snapshot of the current World Map view with namespaced `<defs>`
+   * IDs and optional filter summary metadata for browser-native PDF export.
+   */
+  exportSvgForPrint(): WorldMapPrintExport | null {
+    this.flush();
+    const { width, height } = this.viewport();
+    if (width <= 0 || height <= 0) {
+      return null;
+    }
+    const clone = this.svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", SVG);
+    clone.setAttribute("width", String(width));
+    clone.setAttribute("height", String(height));
+    clone.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    clone.removeAttribute("class");
+
+    const styles = window.getComputedStyle(this.world);
+    const fallback = activePalette().world[this.theme];
+    const prop = (name: string, value: string): string => styles.getPropertyValue(name).trim() || value;
+    const bg = prop("--w-bg", fallback.page);
+    const boardFill = prop("--w-board", fallback.board);
+    const ink = prop("--w-text", fallback.text);
+    const muted = prop("--w-muted", fallback.muted);
+    const faint = prop("--w-faint", fallback.faint);
+    const offers = prop("--w-offers", fallback.offers);
+    const uses = prop("--w-uses", fallback.uses);
+    const wireOffers = prop("--w-wire-offers", offers);
+    const wireUses = prop("--w-wire-uses", uses);
+    const halo = prop("--w-halo", rgba(fallback.board, 0.9));
+    const warm = prop("--w-warm", fallback.warm);
+    const line = prop("--w-line", fallback.line);
+    const shadeCol = prop("--w-shade", fallback.shade);
+
+    const defs = clone.querySelector("defs") ?? svgElement("defs", {});
+    if (!defs.parentNode) {
+      clone.insertBefore(defs, clone.firstChild);
+    }
+    const styleNode = document.createElementNS(SVG, "style");
+    styleNode.textContent = `
+      svg { --w-bg: ${bg}; --w-board: ${boardFill}; --w-text: ${ink}; --w-muted: ${muted}; --w-faint: ${faint};
+        --w-offers: ${offers}; --w-uses: ${uses}; --w-wire-offers: ${wireOffers}; --w-wire-uses: ${wireUses};
+        --w-halo: ${halo}; --w-warm: ${warm}; --w-line: ${line}; --w-shade: ${shadeCol};
+        font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .w-bench { fill: ${boardFill}; stroke: ${line}; stroke-width: 1; vector-effect: non-scaling-stroke; }
+      .w-face { stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+      .w-shadow { fill: ${shadeCol}; }
+      .w-road { fill: none; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .w-road.declared, .w-stand.declared { stroke-dasharray: 6 6; stroke-width: 2; }
+      .w-stand { fill: none; stroke: ${muted}; stroke-opacity: 0.85; stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .w-stand.incidental { stroke-dasharray: 2 5 9 5; }
+      .w-flow { display: none; }
+      .w-road-hit, .w-door-hit, .w-spoke-hit, .w-focus { display: none; }
+      .w-road-group.quiet { display: none; }
+      .w-tunnel { fill: none; stroke: ${warm}; stroke-width: 10; stroke-opacity: 0.22; vector-effect: non-scaling-stroke; }
+      .w-tunnel-dashed { fill: none; stroke: ${warm}; stroke-width: 2; stroke-opacity: 0.6; stroke-dasharray: 6 6; vector-effect: non-scaling-stroke; }
+      .w-portal { fill: none; stroke: ${warm}; stroke-width: 1.5; }
+      .w-root { fill: none; stroke: ${muted}; stroke-opacity: 0.6; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+      .w-door { stroke-width: 2; fill: ${boardFill}; vector-effect: non-scaling-stroke; }
+      .w-door.offers { stroke: ${offers}; }
+      .w-door.uses { stroke: ${uses}; }
+      .w-door.ghost { stroke-dasharray: 3 2.5; }
+      .w-door.declared { stroke-dasharray: 6 4; stroke-dashoffset: 3; }
+      .w-stub { fill: none; stroke: ${uses}; stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+      .w-stub.offers { stroke: ${offers}; }
+      .w-ghost-end { fill: none; stroke: ${muted}; stroke-width: 1.5; }
+      .w-unmatched-badge-bg { fill: ${boardFill}; stroke: ${uses}; stroke-width: 1.5; }
+      .w-unmatched-badge-text { font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; fill: ${ink}; stroke: none; }
+      .w-spoke { fill: none; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .w-spoke.package { stroke: ${ink}; }
+      .w-spoke.reference { stroke: ${faint}; }
+      .w-station { fill: ${boardFill}; stroke: ${ink}; stroke-width: 1.5; }
+      circle.w-station { fill: ${muted}; stroke: ${boardFill}; stroke-width: 1; }
+      text { font: 600 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: ${ink}; paint-order: stroke; stroke: ${halo}; stroke-width: 3px; stroke-linejoin: round; }
+      text.w-sub { font-weight: 400; font-size: 11px; fill: ${muted}; }
+      text.w-zone { font-weight: 600; font-size: 11px; letter-spacing: 0.14em; fill: ${muted}; }
+      text.w-tag { font-weight: 500; font-size: 11px; fill: ${warm}; }
+      .dim { opacity: 0.12; }
+      .dim-soft { opacity: 0.35; }
+      ${this.under ? "" : ".w-layer-under { display: none; }"}
+      ${this.lodBand === "L0" ? ".w-shadow { filter: none; opacity: 0.45; } .w-strands, .w-boundary-stub, .w-door-group:not(.is-focused), .w-label:not(.is-focused) text.w-name, text.w-sub { display: none; }" : ""}
+      ${this.lodBand === "L1" ? "text.w-sub { display: none; }" : ""}
+    `;
+    defs.appendChild(styleNode);
+
+    const backdrop = document.createElementNS(SVG, "rect");
+    backdrop.setAttribute("width", String(width));
+    backdrop.setAttribute("height", String(height));
+    backdrop.setAttribute("fill", bg);
+    clone.insertBefore(backdrop, clone.firstChild);
+
+    let filterLabel: string | undefined;
+    if (this.activeSlice && this.sliceResult) {
+      const names = this.activeSlice.of.map((seed) => seed.replace(/^(?:system|region):/u, "")).join(", ");
+      const counts = `${this.sliceResult.shownCount} of ${this.sliceResult.totalCount}`;
+      if (this.activeSlice.show === "only") {
+        filterLabel = `Filtered to ${names} (${counts})`;
+      } else {
+        const dir = this.activeSlice.show === "uses" ? "uses" : this.activeSlice.show === "usedBy" ? "used by" : "connected";
+        filterLabel = `Filtered to ${names} · ${dir} (${counts})`;
+      }
+    }
+
+    const serialized = rewriteSvgIds(new XMLSerializer().serializeToString(clone), "world-print-");
+    return {
+      svg: serialized,
+      title: this.fullModel.title,
+      width,
+      height,
+      ...(filterLabel ? { filterLabel } : {})
+    };
   }
 
   private isValidFocus(h: Hover): boolean {
@@ -3054,9 +3393,15 @@ export class WorldMapController {
     }
   }
 
-  /** Opens the piece whose lid spans half the view under a screen point, if there is one. */
+  /**
+   * Opens the piece under `(sx, sy)` only after deliberate wheel-in overscroll friction (lid already fills `>= 85%`
+   * of viewport width or height across sustained push ticks) so casually inspecting close-up L3 doors never ejects
+   * the reader out of World Map.
+   */
   private maybeEnter(sx: number, sy: number): boolean {
     const { width, height } = this.viewport();
+    let hitPiece: string | null = null;
+    let fillsViewport = false;
     for (const piece of this.model.pieces) {
       if (piece.folder === undefined) {
         continue;
@@ -3065,12 +3410,18 @@ export class WorldMapController {
       if (!pointInPolygon(lid, [sx, sy])) {
         continue;
       }
+      hitPiece = piece.name;
       const xs = lid.map((p) => p[0]);
       const ys = lid.map((p) => p[1]);
-      if (Math.max(...xs) - Math.min(...xs) > 0.5 * width || Math.max(...ys) - Math.min(...ys) > 0.5 * height) {
-        this.enter(piece.name);
-        return true;
-      }
+      fillsViewport = Math.max(...xs) - Math.min(...xs) >= ZOOM_ENTRY_VIEWPORT_RATIO * width
+        || Math.max(...ys) - Math.min(...ys) >= ZOOM_ENTRY_VIEWPORT_RATIO * height;
+      break;
+    }
+    const next = advanceZoomEntry(this.zoomEntry, hitPiece, fillsViewport, performance.now());
+    this.zoomEntry = next.state;
+    if (next.enter) {
+      this.enter(next.enter);
+      return true;
     }
     return false;
   }
@@ -3101,7 +3452,7 @@ export class WorldMapController {
       svg.setPointerCapture(event.pointerId);
       window.clearTimeout(this.restTimer);
       const [px, py] = fromScreen(this.screen, sx, sy);
-      const { width, height } = this.viewport();
+      this.zoomEntry = IDLE_ZOOM_ENTRY;
       this.drag = {
         x0: event.clientX,
         y0: event.clientY,
@@ -3110,7 +3461,7 @@ export class WorldMapController {
         orbit,
         theta0: this.camera.theta,
         phi0: this.camera.phi,
-        pivot: orbit ? this.pivotAt(width / 2, height / 2) : undefined,
+        pivot: orbit ? this.orbitPivotForPointer(sx, sy) : undefined,
         piece,
         screen0: { ...this.screen },
         world0: unproject(this.camera, this.pivot, px, py),
@@ -3225,6 +3576,8 @@ export class WorldMapController {
       this.request("camera");
       if (event.deltaY < 0) {
         this.maybeEnter(sx, sy);
+      } else {
+        this.zoomEntry = IDLE_ZOOM_ENTRY;
       }
     }, { passive: false });
 
@@ -3388,13 +3741,17 @@ export class WorldMapController {
     on(this.evidence, "scroll", () => this.hideTooltip());
     on(this.evidence, "click", (event: MouseEvent) => {
       this.hideTooltip();
-      const anchor = (event.target as Element).closest<HTMLElement>("[data-open-reference], [data-pin-id], [data-file], a[data-open], a[data-open-road], a[data-open-door], a[data-open-door-symbol], a[data-open-served-file], [data-slice-piece], [data-slice-region], [data-slice-reset]");
+      const anchor = (event.target as Element).closest<HTMLElement>("[data-open-reference], [data-pin-id], [data-file], a[data-open], a[data-open-road], a[data-open-door], a[data-open-door-symbol], a[data-open-served-file], [data-slice-piece], [data-slice-region], [data-slice-reset], [data-copy-url]");
       if (!anchor) {
         return;
       }
       const rect = this.evidence.getBoundingClientRect();
       this.lastPointer = [rect.left - this.svgLeft() - 18, rect.top - this.svgTop() - 18];
-      if (anchor.dataset.openReference !== undefined && this.pinned?.kind === "road") {
+      if (anchor.dataset.copyUrl !== undefined) {
+        event.preventDefault();
+        const url = anchor.dataset.copyUrl;
+        void this.copyExternalUrl(url, anchor as HTMLButtonElement);
+      } else if (anchor.dataset.openReference !== undefined && this.pinned?.kind === "road") {
         const road = this.model.roads.find((candidate) => candidate.id === this.pinned?.id);
         const line = road?.lines[Number(anchor.dataset.openReference)];
         if (line && this.onOpenReference) {
@@ -3423,7 +3780,8 @@ export class WorldMapController {
         this.openWire(anchor.dataset.openRoad);
       } else if (anchor.dataset.slicePiece !== undefined) {
         event.preventDefault();
-        this.setSlice({ of: [anchor.dataset.slicePiece], show: "both" });
+        const show = (anchor.dataset.sliceShow as WorldSliceShow | undefined) ?? "both";
+        this.setSlice({ of: [anchor.dataset.slicePiece], show });
       } else if (anchor.dataset.sliceRegion !== undefined) {
         event.preventDefault();
         this.setSlice({ of: [`region:${anchor.dataset.sliceRegion}`], show: "only" });
@@ -3452,23 +3810,27 @@ export class WorldMapController {
     resized.observe(this.evidence);
     this.disposers.push(() => resized.disconnect());
 
-    // The keyboard on a piece peeks at it as the pointer does; Enter or Space pins it as a click does and takes the
-    // keyboard into its panel, where who it talks to, the way inside and its files are the next stops. The listeners
-    // stand on the view's HTML, since Chrome makes an SVG element with focus listeners a stop of its own.
+    // The keyboard on a piece or grouped unmatched stub peeks at it as the pointer does; Enter or Space pins it.
     const focusedPiece = (event: Event): string | undefined => (event.target as Element).closest<SVGElement>(".w-focus")?.dataset.focus;
+    const focusedDoor = (event: Event): string | undefined => (event.target as Element).closest<SVGElement>(".w-unmatched-group")?.dataset.door;
     on(this.world, "focusin", (event: FocusEvent) => {
       const name = focusedPiece(event);
-      if (!name) {
+      if (name) {
+        this.focused = name;
+        if (!this.pinned) {
+          this.hover = { kind: "piece", id: name };
+          this.applyHover();
+        }
         return;
       }
-      this.focused = name;
-      if (!this.pinned) {
-        this.hover = { kind: "piece", id: name };
+      const doorKey = focusedDoor(event);
+      if (doorKey && !this.pinned) {
+        this.hover = { kind: "door", id: doorKey };
         this.applyHover();
       }
     });
     on(this.world, "focusout", (event: FocusEvent) => {
-      if (!focusedPiece(event)) {
+      if (!focusedPiece(event) && !focusedDoor(event)) {
         return;
       }
       this.focused = null;
@@ -3478,13 +3840,22 @@ export class WorldMapController {
       }
     });
     on(this.world, "keydown", (event: KeyboardEvent) => {
-      const name = focusedPiece(event);
-      if (!name || (event.key !== "Enter" && event.key !== " ")) {
+      if (event.key !== "Enter" && event.key !== " ") {
         return;
       }
-      event.preventDefault();
-      this.pin({ kind: "piece", id: name });
-      this.evidence.focus();
+      const name = focusedPiece(event);
+      if (name) {
+        event.preventDefault();
+        this.pin({ kind: "piece", id: name });
+        this.evidence.focus();
+        return;
+      }
+      const doorKey = focusedDoor(event);
+      if (doorKey) {
+        event.preventDefault();
+        this.pin({ kind: "door", id: doorKey });
+        this.evidence.focus();
+      }
     });
 
     on(this.helpButton, "click", () => this.toggleHelp());
@@ -3820,17 +4191,53 @@ export class WorldMapController {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  private async copyExternalUrl(url: string, button: HTMLButtonElement): Promise<void> {
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const input = document.createElement("textarea");
+        input.value = url;
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.appendChild(input);
+        input.select();
+        copied = document.execCommand("copy");
+        input.remove();
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      button.classList.add("copied");
+      button.innerHTML = COPIED_URL_ICON;
+      this.status.textContent = "Copied link URL.";
+      window.setTimeout(() => {
+        if (button.isConnected) {
+          button.classList.remove("copied");
+          button.innerHTML = COPY_URL_ICON;
+        }
+      }, 1400);
+    }
+  }
+
   private writeCrumbs(onReadBoard?: () => void): void {
     const n = this.fullModel.pieces.length;
     const r = this.fullModel.regions.length;
-    const parts = [`${n} thing${n === 1 ? "" : "s"}`];
+    const parts = [`${n} system${n === 1 ? "" : "s"}`];
     if (r) {
       parts.push(`${r} region${r === 1 ? "" : "s"}`);
     }
     if (this.fullModel.crossings.length) {
       parts.push(`${this.fullModel.crossings.length} crossing${this.fullModel.crossings.length === 1 ? "" : "s"}`);
     }
-    // What the join found wanting is counted here and listed in the help, as the board command prints it: the viewer never knows less than the command.
     if (onReadBoard) {
       const book = iconButton(`Read ${this.fullModel.title}`, '<path d="M12 6C9 4 6 4 2 4v15q5 0 10 2q5-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/>');
       book.title = `Read ${this.fullModel.title} · ${parts.join(", ")}`;
@@ -3844,7 +4251,8 @@ export class WorldMapController {
       element("b", "", this.crumbs, this.fullModel.title);
     }
     if (this.fullModel.issues.length) {
-      const issues = element("a", "w-wanting", this.crumbs, `${this.fullModel.issues.length} wanting`);
+      const count = this.fullModel.issues.length;
+      const issues = element("a", "w-wanting", this.crumbs, `${count} board ${count === 1 ? "issue" : "issues"}`);
       issues.href = "#";
       issues.addEventListener("click", (event) => {
         event.preventDefault();
@@ -3854,9 +4262,28 @@ export class WorldMapController {
     this.sliceChip = element("span", "world-slice-chip", this.crumbs);
     this.sliceChip.hidden = true;
     element("span", "world-slice-count", this.sliceChip);
+    const dirs = element("span", "world-slice-dirs", this.sliceChip);
+    dirs.setAttribute("role", "group");
+    dirs.setAttribute("aria-label", "Filter direction");
+    for (const [dir, label] of [
+      ["only", "Only"],
+      ["both", "Both"],
+      ["uses", "Uses"],
+      ["usedBy", "Used by"]
+    ] as const) {
+      const btn = element("button", "world-slice-dir", dirs, label);
+      btn.type = "button";
+      btn.dataset.sliceDir = dir;
+      btn.setAttribute("aria-pressed", "false");
+      btn.addEventListener("click", () => {
+        if (!this.activeSlice) return;
+        this.hideTooltip();
+        this.setSlice({ of: [...this.activeSlice.of], show: dir });
+      });
+    }
     const resetSlice = element("button", "world-slice-reset", this.sliceChip, "Show all");
     resetSlice.type = "button";
-    resetSlice.title = "Show every piece on this board";
+    resetSlice.title = "Show every system on this board";
     resetSlice.addEventListener("click", () => {
       this.hideTooltip();
       this.setSlice(null);
@@ -3869,16 +4296,16 @@ export class WorldMapController {
   // ==========================================================================
 
   private writeHelp(): void {
-    const wanting = this.model.issues.length ? `<h4>Wanting</h4><p>What the join found wanting on this board, as <b>live-documentation:board</b> prints it.</p><ul class="w-wanting-list">${this.model.issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("")}</ul>` : "";
-    this.help.innerHTML = `<h3>World Map</h3><p>Each thing on the board can represent a system, a database or a site. A hollow piece has no folder in this scan. It may be outside the scan or still planned. Click one for its facts. A tinted region holds the things inside it.</p>${wanting}
-<h4>Doors and wires</h4><p><i class="offers" style="border-color:var(--w-offers)"></i><b>offers</b>, <i style="border-color:var(--w-uses)"></i><b>uses</b>, as inside a system. A dot marks the using end of a dependency on the ground. A still dashed wire is a connection the board author drew. A warm sleeve marks a crossing. A reference alone cannot tell us what ran. A dashed door with a short stub marks an unmatched reference or an unused declaration.</p>
-<h4>Show connections</h4><p><b>Show connections</b> toggles resting wires, stand lines and crossings without moving anything on the board. Off keeps the board quiet and marks the button with a dot while connections stay hidden; hovering, focusing, or pinning a thing reveals its own, and <b>built on</b> still lays out what things share.</p>
-<h4>What a thing stands on</h4><p>Dotted lines join things whose files refer to one another. Longer dashes on the ground mark dependencies drawn by the author. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. <b>built on</b> lays out what two or more things share.</p>
-<h4>Pinned trail</h4><p>Click a thing to pin it and hop across neighbours by clicking another thing or following names in its panel — earlier hops stay gently visible beneath the active hop. Click the active pinned thing again to unpin it, or press <kbd>Esc</kbd> / click Close to clear all pins.</p>
-<h4>Inside a thing</h4><p>Wheel into a thing, double-click it, or follow <b>open</b> in its pinned panel to enter the Local Map. Double-click a door, or follow <b>open</b> in its panel, to enter the 2D Local Map in <b>Flow</b> pinned straight to that doorway's symbol. Back or World Map in the sidebar leads back to the board.</p>
-<h4>Moving around</h4><p>Drag to pan. Right-drag or <kbd>Shift</kbd>-drag to orbit. Wheel to zoom. Drag a thing to move it; <b>save board</b> writes the positions into the board text.</p>
+    const issues = this.model.issues.length ? `<h4>Board issues</h4><p>Issues found while matching this board against the scan.</p><ul class="w-wanting-list">${this.model.issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("")}</ul>` : "";
+    this.help.innerHTML = `<h3>World Map</h3><p>Each system on the board can represent an application, service, database, or site. A hollow piece has no folder in this scan—it may be outside the scan or still planned. Click one for its facts. A tinted region groups the systems inside it.</p>${issues}
+<h4>Doors and wires</h4><p><i class="offers" style="border-color:var(--w-offers)"></i><b>provides</b>, <i style="border-color:var(--w-uses)"></i><b>uses</b>, as inside a system. A dot marks the using end of a code dependency on the ground. A still dashed wire is a connection declared on the board. A warm sleeve marks a crossing. A reference alone cannot tell us what ran. A dashed door with a short stub marks an unmatched reference or an unused endpoint.</p>
+<h4>Show connections</h4><p><b>Show connections</b> toggles resting wires, dependency lines, and crossings without moving anything on the board. Off keeps the board quiet and marks the button with a dot while connections stay hidden; hovering, focusing, or pinning a system reveals its own, and <b>Built on</b> still lays out shared packages and references.</p>
+<h4>Dependencies</h4><p>Dotted lines join systems whose files refer to one another. Longer dashes on the ground mark dependencies declared on the board. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. <b>Built on</b> lays out what two or more systems share.</p>
+<h4>Pinned trail</h4><p>Click a system to pin it and hop across neighbours by clicking another system or following pills in its panel—earlier hops stay gently visible beneath the active hop. Click the active pinned item again to unpin it, or press <kbd>Esc</kbd> / click Clear all to release every pin.</p>
+<h4>Inside a system</h4><p>Double-click a system, push past full-screen zoom, or click <b>Open</b> in its pinned panel to enter the Local Map. Double-click a door, or click <b>Open</b> in its panel, to enter the 2D Local Map in <b>Flow</b> pinned straight to that doorway's symbol. Back or the top bar returns to the World Map.</p>
+<h4>Moving around</h4><p>Drag to pan. Right-drag or <kbd>Shift</kbd>-drag to orbit around the point under your pointer. Wheel to zoom. Drag a system to move it; <b>Save board</b> writes the positions into the board file.</p>
 <p><kbd>Q</kbd> <kbd>E</kbd> turn · <kbd>T</kbd> top-down · <kbd>F</kbd> fit · <kbd>U</kbd> built on · <kbd>G</kbd> snap · <kbd>D</kbd> dark · <kbd>R</kbd> reset, and again to put back · <kbd>Esc</kbd> let go</p><p>The keys work while the board has the keyboard: click it, or <kbd>Tab</kbd> to it.</p>
-<button data-act="tour">walk me through it</button>`;
+<button data-act="tour">Walk me through it</button>`;
     this.help.querySelector("[data-act=tour]")?.addEventListener("click", () => {
       this.toggleHelp(false);
       void this.startTour();
@@ -3904,11 +4331,11 @@ export class WorldMapController {
     const point: Point2 = [width * 0.5, height * 0.42];
     const theta = this.tour.start?.camera.theta ?? this.camera.theta;
     return [
-      { text: "Each thing on the board is one system, database or person, drawn by its kind. Click one to see its connections. Choose a name to visit a neighbour or a wire to see the evidence.", go: () => { if (firstPiece) { this.hover = { kind: "piece", id: firstPiece }; this.lastPointer = point; this.applyHover(); } } },
-      { text: "A wire shows a connection. Hover it to see whether it comes from the files or was declared on the board.", go: () => { if (firstRoad) { this.hover = { kind: "road", id: firstRoad.id }; this.lastPointer = point; this.applyHover(); } } },
-      { text: "Dotted lines show code dependencies. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. Built on shows what things share.", shows: "under", go: () => { this.hover = null; this.applyHover(); this.setUnder(true); } },
-      { text: "Nothing inside a thing shows until you open it: wheel in, double-click, or follow open in its pinned panel. It opens in the Local Map, folder by folder.", go: () => { const first = this.model.pieces.find((piece) => piece.folder !== undefined); if (first) { this.lastPointer = point; this.pin({ kind: "piece", id: first.name }); } } },
-      { text: "Drag to pan, right-drag to orbit, wheel to zoom. Things stay where you put them, and save board writes them into the text.", shows: "orbit", go: async () => { this.unpin(); await this.orbitTo(theta - (35 * Math.PI) / 180, (42 * Math.PI) / 180); } }
+      { text: "Each piece on the board is a system, database, or site, drawn by its kind. Click one to see its connections. Choose a pill to visit a neighbour or a wire to inspect the evidence.", go: () => { if (firstPiece) { this.hover = { kind: "piece", id: firstPiece }; this.lastPointer = point; this.applyHover(); } } },
+      { text: "A wire shows a connection. Hover it to see whether it comes from the scanned code or was declared on the board.", go: () => { if (firstRoad) { this.hover = { kind: "road", id: firstRoad.id }; this.lastPointer = point; this.applyHover(); } } },
+      { text: "Dotted lines show code dependencies. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. Built on shows what systems share.", shows: "under", go: () => { this.hover = null; this.applyHover(); this.setUnder(true); } },
+      { text: "Nothing inside a system shows until you open it: double-click it, push past full-screen zoom, or click Open in its pinned panel. It opens in the Local Map, folder by folder.", go: () => { const first = this.model.pieces.find((piece) => piece.folder !== undefined); if (first) { this.lastPointer = point; this.pin({ kind: "piece", id: first.name }); } } },
+      { text: "Drag to pan, right-drag or Shift-drag to orbit around the point under your pointer, wheel to zoom. Systems stay where you put them, and Save board writes them back into the file.", shows: "orbit", go: async () => { this.unpin(); await this.orbitTo(theta - (35 * Math.PI) / 180, (42 * Math.PI) / 180); } }
     ];
   }
 
@@ -4003,6 +4430,8 @@ export class WorldMapController {
         this.pin({ kind, id });
       },
       unpin: () => this.unpin(),
+      clearAllPins: () => this.clearAllPins(),
+      exportSvgForPrint: () => this.exportSvgForPrint(),
       fit: () => this.fit(),
       zoom: (k) => { const { width, height } = this.viewport(); this.zoomBy(k / this.screen.k, width / 2, height / 2); return this.screen.k; },
       move: (name, x, y) => { if (this.positions.has(name)) { this.positions.set(name, unitsToPixels([x, y])); this.forgetReset(); this.savePositions(); this.draw(); } },
@@ -4062,6 +4491,10 @@ export interface WorldMapApi {
   hover: (kind: Hover["kind"] | null, id?: string) => void;
   pin: (kind: Hover["kind"], id: string) => void;
   unpin: () => void;
+  /** Clears every held World Map pin cleanly in one call. */
+  clearAllPins: () => void;
+  /** Returns a standalone print-ready SVG snapshot of the current World Map view and optional filter summary. */
+  exportSvgForPrint: () => WorldMapPrintExport | null;
   fit: () => void;
   zoom: (k: number) => number;
   move: (name: string, x: number, y: number) => void;

@@ -1032,6 +1032,7 @@ export function createSpatialChamber(
   const shellUniforms = {
     uIsDrum: { value: currentShape === "drum" ? 1 : 0 },
     uGroundLight: { value: 0 },
+    uIsDay: { value: 1 },
     uOpeningLight: { value: 0 },
     uFloorColor: { value: new Color() },
     uWallColor: { value: new Color() },
@@ -1065,6 +1066,7 @@ export function createSpatialChamber(
     fragmentShader: `
       uniform float uIsDrum;
       uniform float uGroundLight;
+      uniform float uIsDay;
       uniform float uOpeningLight;
       uniform vec3 uFloorColor;
       uniform vec3 uWallColor;
@@ -1111,7 +1113,9 @@ export function createSpatialChamber(
           vec3 floorCol = mix(uFloorColor, uWallLitColor, mix(0.16, 0.26, uGroundLight) * lightGrad);
           float floorOpenLift = uOpeningLight * mix(0.14 + 0.16 * lightGrad, 0.08 + 0.09 * lightGrad, uGroundLight);
           floorCol = mix(floorCol, skyAmbient, clamp(floorOpenLift, 0.0, 0.34));
-          // Subtle floor-projected cluster footprints (0 extra draw calls, 0 z-fighting, palette-tokenized).
+          // Legible floor-projected cluster footprints (0 extra draw calls, 0 z-fighting, palette-tokenized):
+          // calibrated per sky/ground (Night 0.27/0.34, Day 0.21/0.27, Paper 0.15/0.21) and gently softened
+          // when > 8 footprints pack dense overviews so rings orient without competing with spheres or shadows.
           if (uFootprintCount > 0) {
             float fpFill = 0.0;
             float fpRing = 0.0;
@@ -1121,15 +1125,31 @@ export function createSpatialChamber(
               float rad = max(fp.z, 1.0);
               float normD = length(vWorldPos.xz - fp.xy) / rad;
               if (normD > 1.08) continue;
-              float fw = max(fwidth(normD), 0.008);
-              float inside = 1.0 - smoothstep(1.0 - fw * 1.5, 1.0 + fw * 0.5, normD);
-              float ring = 1.0 - smoothstep(fw * 0.45, fw * 1.85, abs(normD - 1.0));
+              float fw = max(fwidth(normD), 0.010);
+              float inside = 1.0 - smoothstep(1.0 - fw * 1.4, 1.0 + fw * 0.5, normD);
+              float ring = 1.0 - smoothstep(fw * 0.55, fw * 2.1, abs(normD - 1.0));
               fpFill = max(fpFill, inside * fp.w);
               fpRing = max(fpRing, ring * fp.w);
             }
-            vec3 fpFillCol = mix(uWallLitColor, uSeamColor, mix(0.24, 0.20, uGroundLight));
-            floorCol = mix(floorCol, fpFillCol, clamp(fpFill * mix(0.24, 0.20, uGroundLight), 0.0, 0.28));
-            floorCol = mix(floorCol, uSeamColor, clamp(fpRing * mix(0.24, 0.30, uGroundLight), 0.0, 0.34));
+            float densityScale = uFootprintCount > 8
+              ? mix(1.0, 0.52, clamp((float(uFootprintCount) - 8.0) / 8.0, 0.0, 1.0))
+              : 1.0;
+            float darkFillWeight = mix(0.27, 0.21, uIsDay) * densityScale;
+            float darkRingWeight = mix(0.34, 0.27, uIsDay) * densityScale;
+            float fillWeight = mix(darkFillWeight, 0.15 * densityScale, uGroundLight);
+            float ringWeight = mix(darkRingWeight, 0.21 * densityScale, uGroundLight);
+            vec3 fpFillCol = mix(
+              mix(uWallLitColor, uSeamColor, mix(0.45, 0.36, uIsDay)),
+              mix(uWallLitColor, uSeamColor, 0.30),
+              uGroundLight
+            );
+            vec3 fpRingCol = mix(
+              mix(uSeamColor, uApertureWashColor, mix(0.22, 0.14, uIsDay)),
+              uSeamColor,
+              uGroundLight
+            );
+            floorCol = mix(floorCol, fpFillCol, clamp(fpFill * fillWeight, 0.0, mix(mix(0.30, 0.24, uIsDay), 0.18, uGroundLight) * densityScale));
+            floorCol = mix(floorCol, fpRingCol, clamp(fpRing * ringWeight, 0.0, mix(mix(0.38, 0.30, uIsDay), 0.24, uGroundLight) * densityScale));
           }
           float floorAlpha = mix(0.90, 0.92, uGroundLight);
           float borderAlpha = border * mix(0.15, 0.26, uGroundLight);
@@ -1443,6 +1463,7 @@ export function createSpatialChamber(
     const lightFlag = tokens.lightGround ? 1 : 0;
 
     shellUniforms.uGroundLight.value = lightFlag;
+    shellUniforms.uIsDay.value = currentSky === "sun" ? 1 : 0;
     shellUniforms.uFloorColor.value.set(tokens.floorColor);
     shellUniforms.uWallColor.value.set(tokens.wallColor);
     shellUniforms.uWallLitColor.value.set(tokens.wallLitColor);

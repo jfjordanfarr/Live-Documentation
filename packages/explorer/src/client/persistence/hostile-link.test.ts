@@ -693,7 +693,8 @@ describe("hostile links and format 4 security boundaries", () => {
       includesAuthors: true,
       authorsLabel: SHOW_AUTHORS_LABEL,
       absentNames: ["missing/Ghost.cs"],
-      absentCount: 1
+      absentCount: 1,
+      sliceLabel: null
     });
     expect(formatLinkSummary(withLookSummary!)).toContain("Show authors");
     expect(formatLinkSummary(withLookSummary!)).not.toContain("includes author names");
@@ -713,7 +714,8 @@ describe("hostile links and format 4 security boundaries", () => {
       includesAuthors: false,
       authorsLabel: null,
       absentNames: ["missing/Ghost.cs"],
-      absentCount: 1
+      absentCount: 1,
+      sliceLabel: null
     });
 
     // Invalid codes return null from summarizeLinkCode so the Share sheet refuses to offer a broken link.

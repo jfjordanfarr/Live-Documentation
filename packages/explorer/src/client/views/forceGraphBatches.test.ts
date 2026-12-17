@@ -79,9 +79,9 @@ describe("direct spatial buffers", () => {
     const { buffers, scene, draw } = setup(), a = node("a", 20, -8, 4, 7), b = node("b", -30, 17, 90, 13);
     a.color = "#12345633"; b.color = "#ff6600";
     buffers.setData({ nodes: [a, b], links: [] }); draw();
-    // The four instance batches and the backing rings' (2026-11-27), the one mesh of every wrapper (2026-11-05) and the
-    // two of what the shells' skins show within them (2026-11-06), whatever the picture holds.
-    expect(scene.children).toHaveLength(8);
+    // The four instance batches and the backing rings' (2026-11-27), the pooled live peek-wires batch, the one mesh
+    // of every wrapper (2026-11-05) and the two of what the shells' skins show within them (2026-11-06), whatever the picture holds.
+    expect(scene.children).toHaveLength(9);
     const { mesh, entries } = buffers.nodes;
     for (const entry of entries) {
       const matrix = new Matrix4(); mesh.getMatrixAt(entry.slot, matrix);
@@ -163,7 +163,7 @@ describe("direct spatial buffers", () => {
     buffers.setData({ nodes: nodes.slice(0, 2), links: links.slice(0, 1) }); draw();
     const first = buffers.nodes.entries[0], batch = buffers.nodes.mesh;
     buffers.setData({ nodes, links }); draw();
-    expect(scene.children).toHaveLength(8); expect(buffers.nodes.mesh).toBe(batch); expect(buffers.nodes.entries[0]).toBe(first);
+    expect(scene.children).toHaveLength(9); expect(buffers.nodes.mesh).toBe(batch); expect(buffers.nodes.entries[0]).toBe(first);
     expect(buffers.nodes.entries).toHaveLength(2000); expect(buffers.lines.entries).toHaveLength(1999);
     buffers.setData({ nodes: nodes.slice(0, 1), links: [] }); draw();
     expect(buffers.nodes.entries).toEqual([first]); expect(batch.count).toBe(1); expect(buffers.lines.mesh.count).toBe(0);
@@ -1090,6 +1090,49 @@ describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07
     expect(selectedFile.z).toBe(beforeSelect.z);
     expect(selectedFile.radius).toBe(beforeSelect.radius);
     expect(buffers.setSelectedUnit(null)).toBe(true);
+
+    // Pooled live peek wires render in 1 InstancedMesh draw call, clip cleanly to sphere surfaces, encode
+    // role endpoint colours (`spatialColorEnd`), and hide at zero cost when cleared.
+    const peekWiresMesh = buffers.wrappers.parent!.getObjectByName("Spatial peek wires") as InstancedMesh;
+    expect(peekWiresMesh).toBeDefined();
+    expect(peekWiresMesh.visible).toBe(false);
+    expect(peekWiresMesh.count).toBe(0);
+    expect(buffers.getAllDrawnUnitFiles().map(u => u.id).sort()).toEqual([
+      "api/BillingService.cs",
+      "api/OrdersController.cs"
+    ]);
+
+    buffers.setPeekWires([
+      {
+        ax: 108, ay: 0, az: 0, ar: 6,
+        bx: 132, by: 0, bz: 0, br: 6,
+        color: "#008dfe", colorEnd: "#00c896",
+        width: 2, opacity: 0.86, internal: true
+      },
+      // Overlapping spheres whose gap <= 0.1 are skipped cleanly.
+      {
+        ax: 108, ay: 0, az: 0, ar: 6,
+        bx: 112, by: 0, bz: 0, br: 6,
+        color: "#008dfe", width: 2, opacity: 0.86, internal: true
+      }
+    ]);
+    expect(peekWiresMesh.visible).toBe(true);
+    expect(peekWiresMesh.count).toBe(1);
+    expect(peekWiresMesh.userData.peekWireCount).toBe(1);
+    const mat = new Matrix4();
+    peekWiresMesh.getMatrixAt(0, mat);
+    // Start sits on sphere A's surface (108 + 6 = 114), span ends on sphere B's surface (132 - 6 = 126, span = 12).
+    expect(mat.elements[12]).toBeCloseTo(114, 5);
+    expect(mat.elements[8]).toBeCloseTo(12, 5);
+    const endColorAttr = peekWiresMesh.geometry.getAttribute("spatialColorEnd");
+    expect(endColorAttr).toBeDefined();
+    expect(endColorAttr.getX(0)).toBeCloseTo(new Color("#00c896").r, 4);
+    expect(endColorAttr.getY(0)).toBeCloseTo(new Color("#00c896").g, 4);
+    expect(endColorAttr.getZ(0)).toBeCloseTo(new Color("#00c896").b, 4);
+
+    buffers.setPeekWires([]);
+    expect(peekWiresMesh.visible).toBe(false);
+    expect(peekWiresMesh.count).toBe(0);
 
     buffers.dispose();
   });

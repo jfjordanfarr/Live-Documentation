@@ -73,10 +73,86 @@ const BEFORE_A_WIRE = ".node-card, .local-directory-closed, .local-directory-joi
 const REACH_PX = 12, REACH_OVER_WIRE = 6;
 
 /** Pure plain-English label for isolating one reference from a wire panel onto a focused path. */
-export function wireFollowLabel(targetName: string, description: string): { label: string; ariaLabel: string } {
+export function wireFollowLabel(targetName: string, description: string, cue?: string): { label: string; ariaLabel: string } {
   const cleanTarget = targetName.trim();
-  const label = cleanTarget ? `Go to ${cleanTarget}` : "Open connection";
+  const cleanCue = cue?.trim();
+  const base = cleanTarget ? `Go to ${cleanTarget}` : "Open connection";
+  const label = cleanTarget && cleanCue
+    ? (cleanCue.startsWith("· ") ? `${base} ${cleanCue}` : `${base} (${cleanCue})`)
+    : base;
   return { label, ariaLabel: `Go to ${description}` };
+}
+
+/**
+ * Compute visible button labels for every `Go to ...` action shown together in one wire panel so
+ * two buttons pointing at the same target file never show identical text (for example `parameter`
+ * vs. `import`, or distinct target symbol names).
+ */
+export function disambiguatedWireFollowLabels(
+  lines: readonly WireLine[],
+  names: ReadonlyMap<string, string>,
+  rowNameOf: (file: string, slug?: string) => string | undefined
+): string[] {
+  const targetNames = lines.map(line => (names.get(line.to) ?? line.to).trim());
+  const byTarget = new Map<string, number[]>();
+  targetNames.forEach((name, index) => {
+    const indices = byTarget.get(name) ?? [];
+    indices.push(index);
+    byTarget.set(name, indices);
+  });
+
+  const relationBase = (line: WireLine): string => {
+    if (line.basis) return line.basis;
+    return line.typeOnly ? "type import" : line.kind;
+  };
+  const relationDetailed = (line: WireLine): string => {
+    const base = relationBase(line);
+    if (line.parameter) return `${base}: ${line.parameter}`;
+    if (line.label) return `${base} · ${line.label}`;
+    return base;
+  };
+
+  const result = targetNames.map(name => (name ? `Go to ${name}` : "Open connection"));
+  for (const [targetName, indices] of byTarget) {
+    if (indices.length < 2 || !targetName) continue;
+    const toSymbols = indices.map(i => rowNameOf(lines[i].to, lines[i].toSymbol)?.trim() ?? "");
+    const relBases = indices.map(i => relationBase(lines[i]));
+    const relDetails = indices.map(i => relationDetailed(lines[i]));
+    const fromSymbols = indices.map(i => rowNameOf(lines[i].from, lines[i].fromSymbol)?.trim() ?? "");
+
+    const allDistinctNonEmpty = (values: readonly string[]): boolean =>
+      values.every(Boolean) && new Set(values).size === values.length;
+
+    let cues: string[];
+    if (allDistinctNonEmpty(toSymbols)) {
+      cues = toSymbols.map(sym => `· ${sym}`);
+    } else if (allDistinctNonEmpty(relBases)) {
+      cues = relBases;
+    } else if (allDistinctNonEmpty(relDetails)) {
+      cues = relDetails;
+    } else {
+      const combined = indices.map((_, pos) => {
+        const parts = [toSymbols[pos], relDetails[pos], fromSymbols[pos] ? `from ${fromSymbols[pos]}` : ""].filter(Boolean);
+        return parts.join(" · ");
+      });
+      if (allDistinctNonEmpty(combined)) {
+        cues = combined;
+      } else {
+        const seen = new Map<string, number>();
+        cues = combined.map(text => {
+          const base = text || "connection";
+          const n = (seen.get(base) ?? 0) + 1;
+          seen.set(base, n);
+          return `${base} #${n}`;
+        });
+      }
+    }
+
+    indices.forEach((lineIdx, pos) => {
+      result[lineIdx] = wireFollowLabel(targetName, targetName, cues[pos]).label;
+    });
+  }
+  return result;
 }
 
 /** Pure plain-English copy for stepping through a bundled wire without invented jargon. */
@@ -91,7 +167,6 @@ export function wireChoiceCopy(total: number, index: number): {
   status: string;
 } {
   const noun = total === 1 ? "reference" : "references";
-  const remaining = Math.max(0, total - 1);
   return {
     allOption: `All ${total} ${noun}`,
     isolateLabel: "One at a time",
@@ -100,7 +175,7 @@ export function wireChoiceCopy(total: number, index: number): {
     showAllAriaLabel: `Show all ${total} ${noun}`,
     prevAriaLabel: "Previous connection",
     nextAriaLabel: "Next connection",
-    status: index >= 0 ? `${index + 1} of ${total} · ${remaining} remaining` : ""
+    status: index >= 0 ? `${index + 1} of ${total}` : ""
   };
 }
 
@@ -343,22 +418,33 @@ export class WireAnswers {
   }
 
   /** One reference at reading size, keeping the map itself in place. */
-  private pair(lines: readonly WireLine[], names: ReadonlyMap<string, string>, graph: NonNullable<LocalViewOptions["readingLinks"]>, pinned: boolean): HTMLElement {
+  private pair(
+    lines: readonly WireLine[],
+    names: ReadonlyMap<string, string>,
+    graph: NonNullable<LocalViewOptions["readingLinks"]>,
+    pinned: boolean,
+    panelLabels?: ReadonlyMap<WireLine, string>
+  ): HTMLElement {
     const file = (path: string): HTMLElement => {
       const name = document.createElement("span");
       name.textContent = names.get(path) ?? path;
       name.title = path;
       return name;
     };
+    const localLabels = panelLabels
+      ? null
+      : disambiguatedWireFollowLabels(lines, names, (path, slug) => referenceRowName(graph, path, slug));
     const open = this.host.onOpenReference;
     const action = pinned && open && !this.host.following() ? (line: WireLine, description: string): HTMLElement => {
       const targetName = names.get(line.to) ?? line.to;
+      const lineIndex = lines.indexOf(line);
+      const visibleLabel = panelLabels?.get(line) ?? (lineIndex >= 0 ? localLabels?.[lineIndex] : undefined);
       const { label, ariaLabel } = wireFollowLabel(targetName, description);
       const button = iconButton(ariaLabel, FLOW_ICON);
       button.className = "follow";
       button.title = ariaLabel;
       const text = document.createElement("span");
-      text.textContent = label;
+      text.textContent = visibleLabel ?? label;
       button.append(text);
       button.addEventListener("click", () => {
         this.close();
@@ -492,6 +578,9 @@ export class WireAnswers {
       select(0);
       nextBtn.focus({ preventScroll: true });
     });
+    const allLabels = disambiguatedWireFollowLabels(lines, answer.names, (path, slug) => referenceRowName(graph, path, slug));
+    const labelMap = new Map<WireLine, string>();
+    lines.forEach((line, idx) => labelMap.set(line, allLabels[idx]));
     const select = (i: number) => {
       this.clearLane();
       list.selectedIndex = i + 1;
@@ -507,13 +596,13 @@ export class WireAnswers {
       if (!peeled) {
         status.textContent = "";
         if (lines.length <= 8) {
-          for (const pair of pairs) detail.append(this.pair(pair, answer.names, graph, true));
+          for (const pair of pairs) detail.append(this.pair(pair, answer.names, graph, true, labelMap));
         } else this.summary(detail, answer.words);
       } else {
         const edge = memberAt(answer.carries, i)!;
         this.separate(edge, i + 1);
         status.textContent = wireChoiceCopy(lines.length, i).status;
-        detail.append(this.pair([lines[i]], answer.names, graph, true));
+        detail.append(this.pair([lines[i]], answer.names, graph, true, labelMap));
       }
       if (this.panel.contains(body)) this.light(answer);
       if (this.panel.contains(body) && this.shown) this.place(this.shown.anchor);
@@ -541,7 +630,11 @@ export class WireAnswers {
       this.choices(body, answer, pairs, readingLinks);
     } else if (readingLinks && count && (pinned || count === 1)) {
       if (count > 1) body.append(referencesText(count));
-      for (const lines of pairs) body.append(this.pair(lines, answer.names, readingLinks, pinned));
+      const allLines = pairs.flat();
+      const allLabels = disambiguatedWireFollowLabels(allLines, answer.names, (path, slug) => referenceRowName(readingLinks, path, slug));
+      const labelMap = new Map<WireLine, string>();
+      allLines.forEach((line, idx) => labelMap.set(line, allLabels[idx]));
+      for (const lines of pairs) body.append(this.pair(lines, answer.names, readingLinks, pinned, labelMap));
     } else {
       this.summary(body, words);
     }

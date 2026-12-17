@@ -1,6 +1,11 @@
-/* A named page keeps landscape orientation and the ink treatment local to the 2D map. */
+/* A named page keeps landscape orientation and the ink treatment local to the printed map. */
 #map-print {
     display: none;
+}
+
+/* Show Export to PDF on boarded World Maps as well as 2D Local Maps. */
+#main:has(#view-world.active .world svg) #print-map-btn {
+    display: inline-flex;
 }
 
 @page local-map {
@@ -51,5 +56,9 @@
         display: block;
         width: 100%;
         height: 100%;
+    }
+
+    #map-print svg[data-world-ink="monochrome"] {
+        filter: grayscale(100%) contrast(1.15);
     }
 }

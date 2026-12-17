@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { entryFor, type HistoryWrite } from "./history";
 
@@ -41,5 +41,129 @@ describe("entryFor", () => {
     expect(entryFor({ ...within, armed: false })).toBe("replace");
     expect(entryFor({ ...within, restoring: true })).toBe("replace");
     expect(entryFor({ ...within, joining: true })).toBe("replace");
+  });
+});
+
+describe("opaque-origin and about:srcdoc iframe sandbox resilience", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  function stubSandboxedWindow(options: { origin: string; href: string; protocol: string; throwOnState?: boolean }) {
+    const listeners = new Map<string, Set<EventListener>>();
+    const historyCalls: Array<{ method: string; url: unknown }> = [];
+    const securityError = (): DOMException => new DOMException("Blocked in sandboxed iframe", "SecurityError");
+
+    const fakeHistory = {
+      get state(): unknown {
+        if (options.throwOnState) throw securityError();
+        return null;
+      },
+      replaceState(_state: unknown, _unused: string, url?: string | URL | null): void {
+        historyCalls.push({ method: "replaceState", url });
+        throw securityError();
+      },
+      pushState(_state: unknown, _unused: string, url?: string | URL | null): void {
+        historyCalls.push({ method: "pushState", url });
+        throw securityError();
+      }
+    };
+
+    const fakeWindow = {
+      origin: options.origin,
+      location: {
+        href: options.href,
+        protocol: options.protocol,
+        pathname: options.protocol === "about:" ? "srcdoc" : new URL(options.href).pathname,
+        search: options.protocol === "about:" ? "" : new URL(options.href).search
+      },
+      history: fakeHistory,
+      addEventListener(type: string, listener: EventListener): void {
+        const set = listeners.get(type) ?? new Set<EventListener>();
+        set.add(listener);
+        listeners.set(type, set);
+      },
+      removeEventListener(type: string, listener: EventListener): void {
+        listeners.get(type)?.delete(listener);
+      },
+      dispatch(type: string): void {
+        for (const listener of listeners.get(type) ?? []) {
+          listener({} as Event);
+        }
+      }
+    };
+
+    vi.stubGlobal("window", fakeWindow);
+    return { fakeWindow, historyCalls };
+  }
+
+  it("keeps navigation in memory without throwing SecurityError inside a sandboxed opaque-origin iframe", async () => {
+    const { fakeWindow, historyCalls } = stubSandboxedWindow({
+      origin: "null",
+      href: "https://preview.example/explorer/?view=world",
+      protocol: "https:",
+      throwOnState: true
+    });
+    vi.resetModules();
+    const history = await import("./history.js");
+
+    const stop = history.startHistory({
+      placeOf: (search) => search,
+      restore: () => {}
+    });
+    expect(history.usesLocalNavigation()).toBe(true);
+    expect(history.historyAddress().search).toBe("?view=world");
+
+    // Arm via user gesture, then commit a navigation change even though replaceState/pushState throw SecurityError.
+    fakeWindow.dispatch("pointerdown");
+    expect(() => history.commitUrl("?s=next-view")).not.toThrow();
+    expect(history.historyAddress().search).toBe("?s=next-view");
+    expect(history.canGoBack()).toBe(true);
+    // Opaque origins never pass a URL argument to pushState/replaceState.
+    expect(historyCalls.every((call) => call.url === undefined)).toBe(true);
+    stop();
+  });
+
+  it("handles about:srcdoc without TypeError in URL resolution or SecurityError on history writes", async () => {
+    const { fakeWindow } = stubSandboxedWindow({
+      origin: "null",
+      href: "about:srcdoc",
+      protocol: "about:"
+    });
+    vi.resetModules();
+    const history = await import("./history.js");
+
+    expect(() => history.beginLocalNavigation()).not.toThrow();
+    const stop = history.startHistory({
+      placeOf: (search) => search,
+      restore: () => {}
+    });
+    expect(history.usesLocalNavigation()).toBe(true);
+    expect(history.historyAddress().protocol).toBe("https:");
+
+    fakeWindow.dispatch("keydown");
+    expect(() => history.commitUrl("?s=from-srcdoc")).not.toThrow();
+    expect(history.historyAddress().search).toBe("?s=from-srcdoc");
+    stop();
+  });
+
+  it("keeps writing query URLs for top-level file:// documents whose origin string is 'null'", async () => {
+    const { historyCalls } = stubSandboxedWindow({
+      origin: "null",
+      href: "file:///tmp/copy.html?view=world",
+      protocol: "file:"
+    });
+    vi.resetModules();
+    const history = await import("./history.js");
+
+    const stop = history.startHistory({
+      placeOf: (search) => search,
+      restore: () => {}
+    });
+    expect(history.usesLocalNavigation()).toBe(false);
+    history.commitUrl("?s=updated");
+    expect(historyCalls.some((call) => call.url === "?s=updated")).toBe(true);
+    stop();
   });
 });

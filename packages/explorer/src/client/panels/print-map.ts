@@ -1,4 +1,4 @@
-/** Offer the same 2D map sheets through the Explorer button and the browser's Print menu. */
+/** Offer the same 2D Local Map and World Map sheets through Export to PDF and the browser's Print menu. */
 import {
   buildPrintPageCss,
   isPrintInkMode,
@@ -6,12 +6,30 @@ import {
   isPrintPaperId,
   paperPreset,
   PRINT_PAPER_PRESETS,
+  printSheetGeometry,
   type PrintInkMode,
   type PrintOrientation,
-  type PrintPaperId
+  type PrintPaperId,
+  type PrintSheetGeometry
 } from "../views/localView/print-layout";
-import { renderLocalPrintSheets } from "../views/localView/print-sheets";
+import { printInkTokens, renderLocalPrintSheets } from "../views/localView/print-sheets";
 import { iconButton } from "./icon-button";
+
+/** Live World Map SVG (or standalone serialized SVG snapshot) supplied when exporting the World Map to PDF. */
+export interface WorldPrintSource {
+  svg: SVGSVGElement | string;
+  width?: number;
+  height?: number;
+  title?: string;
+  subtitle?: string;
+  /** Optional active board filter/slice caption (for example `"Showing 2 of 7"`). */
+  filterLabel?: string;
+}
+
+/** Optional providers wired by the shell so Export to PDF works across both 2D Local Map and World Map. */
+export interface MapPrintingOptions {
+  getWorldPrintSource?: () => WorldPrintSource | null;
+}
 
 /** Print mode offered when a stationary two-row comparison is mounted on the 2D map. */
 export type PrintCompareMode = "facing" | "visible";
@@ -136,10 +154,10 @@ export function clampPrintNoticePosition(
   return { width, left: Math.round(left), top: Math.round(top) };
 }
 
-/** Decide whether clicking Print opens print preview directly, explains why nothing prints, or asks before many sheets. */
+/** Decide whether clicking Export opens print preview directly, explains why nothing exports, or asks before many sheets. */
 export function planPrintAction(sheets: { pages: readonly unknown[]; message?: string }): PrintPromptAction {
   if (sheets.pages.length === 0) {
-    return { kind: "notice", message: sheets.message?.trim() || "Nothing on the map to print." };
+    return { kind: "notice", message: sheets.message?.trim() || "Nothing on the map to export." };
   }
   if (sheets.pages.length === 1) {
     return { kind: "print" };
@@ -152,8 +170,148 @@ export function planPrintAction(sheets: { pages: readonly unknown[]; message?: s
   };
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+const WORLD_PRINT_PROPS = [
+  "fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray",
+  "stroke-linecap", "stroke-linejoin", "opacity", "font-family", "font-size", "font-weight",
+  "text-anchor", "dominant-baseline", "visibility", "display"
+] as const;
+
+/** Wrap a live World Map SVG inside a framed vector print sheet matching 2D sheet geometry and paper presets. */
+export function renderWorldPrintSheets(
+  source: WorldPrintSource | null,
+  options: { paper?: PrintPaperId; orientation?: PrintOrientation; ink?: PrintInkMode } = {}
+): { pages: SVGSVGElement[]; message?: string; geometry: PrintSheetGeometry } {
+  const geometry = printSheetGeometry(options.paper ?? "auto", options.orientation ?? "landscape");
+  if (!source?.svg) {
+    return { pages: [], message: "Open a World Map board to export it.", geometry };
+  }
+  const inkMode = options.ink ?? "monochrome";
+  const tokens = printInkTokens(inkMode);
+  const { pageW, pageH, drawing } = geometry;
+  const rightX = pageW - 18;
+  const footerRuleY = pageH - 34;
+  const footerTextY = pageH - 12;
+
+  const page = document.createElementNS(SVG_NS, "svg");
+  page.setAttribute("viewBox", `0 0 ${pageW} ${pageH}`);
+  page.setAttribute("font-family", "Arial, sans-serif");
+  page.setAttribute("fill", tokens.ink);
+
+  const draw = (tag: string, attrs: Record<string, string | number>, text?: string): SVGElement => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+    if (text !== undefined) node.textContent = text;
+    page.append(node);
+    return node;
+  };
+
+  // White paper background across the sheet frame.
+  draw("rect", { x: 0, y: 0, width: pageW, height: pageH, fill: tokens.paper });
+  const subtitleText = [source.subtitle || "WORLD MAP", source.filterLabel?.trim()].filter(Boolean).join(" · ");
+  draw("text", { x: 18, y: 22, "font-size": 12.6, "font-weight": 700, fill: tokens.secondary }, subtitleText);
+  draw("text", { x: 16, y: 56, "font-size": geometry.headingUnits, "font-weight": 700, fill: tokens.ink }, source.title || "World Map");
+
+  // Offers □ — ○ Uses role key matching 2D print sheets.
+  const leftLegendFill = inkMode === "color" ? tokens.offersMarkStroke : tokens.ink;
+  const rightLegendFill = inkMode === "color" ? tokens.usesMarkStroke : tokens.ink;
+  draw("text", { x: rightX - 150, y: 54, "font-size": 14, "font-weight": 700, fill: leftLegendFill, "text-anchor": "end" }, "Offers");
+  draw("line", { x1: rightX - 134, y1: 49, x2: rightX - 62, y2: 49, stroke: tokens.wire, "stroke-width": 1.6 });
+  draw("rect", { x: rightX - 139, y: 44, width: 10, height: 10, rx: 0.5, fill: tokens.offersMarkFill, stroke: tokens.offersMarkStroke, "stroke-width": 1.8 });
+  draw("circle", { cx: rightX - 62, cy: 49, r: 5, fill: tokens.usesMarkFill, stroke: tokens.usesMarkStroke, "stroke-width": 1.8 });
+  draw("text", { x: rightX - 46, y: 54, "font-size": 14, "font-weight": 700, fill: rightLegendFill }, "Uses");
+  draw("line", { x1: 18, y1: 72, x2: rightX, y2: 72, stroke: tokens.ink, "stroke-width": 1.6 });
+
+  // Build an embedded vector SVG copy from either a serialized export snapshot or the live World Map SVG element.
+  let clone: SVGSVGElement | null = null;
+  if (typeof source.svg === "string") {
+    if (typeof DOMParser === "function") {
+      const parsed = new DOMParser().parseFromString(source.svg, "image/svg+xml");
+      const root = parsed.documentElement;
+      if (root && root.localName === "svg") {
+        clone = (typeof document.importNode === "function" ? document.importNode(root, true) : root.cloneNode(true)) as SVGSVGElement;
+        for (const sky of clone.querySelectorAll(".world-sky, .w-moon, .w-star")) {
+          sky.setAttribute("display", "none");
+        }
+        if (!clone.getAttribute("viewBox") && source.width && source.height) {
+          clone.setAttribute("viewBox", `0 0 ${Math.round(source.width)} ${Math.round(source.height)}`);
+        }
+      }
+    }
+    if (!clone) {
+      return { pages: [], message: "Open a World Map board to export it.", geometry };
+    }
+  } else {
+    clone = source.svg.cloneNode(true) as SVGSVGElement;
+    const origEls = [source.svg, ...source.svg.querySelectorAll("*")];
+    const cloneEls = [clone, ...clone.querySelectorAll("*")];
+    const canCompute = typeof window !== "undefined" && typeof window.getComputedStyle === "function";
+    if (canCompute) {
+      for (let i = 0; i < origEls.length && i < cloneEls.length; i++) {
+        const origEl = origEls[i];
+        const cloneEl = cloneEls[i] as SVGElement;
+        if (origEl.classList.contains("world-sky") || origEl.classList.contains("w-moon") || origEl.classList.contains("w-star")) {
+          cloneEl.setAttribute("display", "none");
+          continue;
+        }
+        const computed = window.getComputedStyle(origEl);
+        for (const prop of WORLD_PRINT_PROPS) {
+          const value = computed.getPropertyValue(prop);
+          if (value) cloneEl.style.setProperty(prop, value);
+        }
+        cloneEl.style.setProperty("animation", "none");
+      }
+    }
+    const rect = source.svg.getBoundingClientRect?.();
+    if (!clone.getAttribute("viewBox") && rect && rect.width > 0 && rect.height > 0) {
+      clone.setAttribute("viewBox", `0 0 ${Math.round(rect.width)} ${Math.round(rect.height)}`);
+    }
+  }
+  // Namespace internal <defs> IDs (gradients, filters, clips, markers) so they never collide with the live World Map SVG during window.print().
+  const idMap = new Map<string, string>();
+  const prefix = "print-wm-";
+  for (const el of clone.querySelectorAll("[id]")) {
+    const oldId = el.getAttribute("id");
+    if (!oldId || oldId.startsWith(prefix)) continue;
+    const nextId = `${prefix}${oldId}`;
+    idMap.set(oldId, nextId);
+    el.setAttribute("id", nextId);
+  }
+  if (idMap.size > 0) {
+    const rewriteUrls = (value: string): string =>
+      value.replace(/url\((['"]?)#([^)'"]+)\1\)/gu, (match, quote: string, id: string) => {
+        const mapped = idMap.get(id);
+        return mapped ? `url(${quote}#${mapped}${quote})` : match;
+      });
+    for (const el of [clone, ...clone.querySelectorAll("*")]) {
+      for (const attr of Array.from(el.attributes)) {
+        if (attr.value.includes("url(#") || attr.value.includes("url('#") || attr.value.includes('url("#')) {
+          el.setAttribute(attr.name, rewriteUrls(attr.value));
+        } else if ((attr.name === "href" || attr.name === "xlink:href") && attr.value.startsWith("#")) {
+          const mapped = idMap.get(attr.value.slice(1));
+          if (mapped) el.setAttribute(attr.name, `#${mapped}`);
+        }
+      }
+    }
+  }
+  clone.setAttribute("x", String(drawing.x));
+  clone.setAttribute("y", String(drawing.y));
+  clone.setAttribute("width", String(drawing.w));
+  clone.setAttribute("height", String(drawing.h));
+  clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  clone.setAttribute("data-world-ink", inkMode);
+  clone.style.removeProperty("position");
+  clone.style.removeProperty("inset");
+  page.append(clone);
+
+  draw("line", { x1: 18, y1: footerRuleY, x2: rightX, y2: footerRuleY, stroke: tokens.rule, "stroke-width": 1 });
+  draw("text", { x: 18, y: footerTextY, "font-size": 12.5, "font-weight": 700, fill: tokens.secondary }, "Live Documentation");
+  draw("text", { x: rightX, y: footerTextY, "font-size": 12.5, "font-weight": 400, fill: tokens.secondary, "text-anchor": "end" }, `${geometry.preset.label} · ${inkMode === "color" ? "Color" : "Monochrome"}`);
+  return { pages: [page], geometry };
+}
+
 /** Capture the drawing while its screen geometry is intact, then leave the Explorer untouched behind the dialog. */
-export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal): void {
+export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal, options?: MapPrintingOptions): void {
   const button = iconButton(
     "Export to PDF",
     '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M12 12v6m-3-3 3 3 3-3"/>'
@@ -328,7 +486,7 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
 
     const hint = document.createElement("p");
     hint.className = "print-map-notice__hint";
-    hint.textContent = "Choose Save as PDF in the print dialog for posters or sharing.";
+    hint.textContent = "Choose Save as PDF in your browser\u2019s print dialog.";
     hint.style.margin = "0";
     hint.style.fontSize = "12px";
     hint.style.color = "var(--text-panel-subtle)";
@@ -349,12 +507,30 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
     confirmBtn.type = "button";
     confirmBtn.className = "action-btn primary";
 
-    const measureCurrent = (): ReturnType<typeof renderLocalPrintSheets> => renderLocalPrintSheets({
-      mode: comparing ? selectedCompareMode : "facing",
-      paper: preferences.paper,
-      orientation: preferences.orientation,
-      ink: preferences.ink
-    });
+    const readWorldSource = (): WorldPrintSource | null => {
+      if (!document.querySelector("#view-world.active")) return null;
+      const provided = options?.getWorldPrintSource?.();
+      if (provided) return provided;
+      const svg = document.querySelector<SVGSVGElement>("#view-world.active .world svg");
+      return svg ? { svg, title: "World Map" } : null;
+    };
+
+    const measureCurrent = (): ReturnType<typeof renderLocalPrintSheets> => {
+      const worldSource = readWorldSource();
+      if (worldSource) {
+        return renderWorldPrintSheets(worldSource, {
+          paper: preferences.paper,
+          orientation: preferences.orientation,
+          ink: preferences.ink
+        });
+      }
+      return renderLocalPrintSheets({
+        mode: comparing ? selectedCompareMode : "facing",
+        paper: preferences.paper,
+        orientation: preferences.orientation,
+        ink: preferences.ink
+      });
+    };
 
     let measured = measureCurrent();
     const updateMeasurement = (): void => {
@@ -542,17 +718,31 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
 
   window.addEventListener("beforeprint", () => {
     dismissNotice(false);
-    if (!document.querySelector("#view-map.active")) return;
-    const comparing = readActiveComparisonLabels();
+    const onLocal = !!document.querySelector("#view-map.active");
+    const onWorld = !!document.querySelector("#view-world.active");
+    if (!onLocal && !onWorld) return;
+    const comparing = onLocal ? readActiveComparisonLabels() : null;
     const mode = comparing ? syncComparePair(comparing) : "facing";
     const activePrefs = requestedPrefs ?? readPrintPreferences();
     applyPrintPageStyle(activePrefs);
-    const { pages, message } = requested ?? renderLocalPrintSheets({
-      mode,
-      paper: activePrefs.paper,
-      orientation: activePrefs.orientation,
-      ink: activePrefs.ink
-    });
+    const worldSource = onWorld
+      ? (options?.getWorldPrintSource?.() ?? (() => {
+        const svg = document.querySelector<SVGSVGElement>("#view-world.active .world svg");
+        return svg ? { svg, title: "World Map" } : null;
+      })())
+      : null;
+    const { pages, message } = requested ?? (onWorld
+      ? renderWorldPrintSheets(worldSource, {
+        paper: activePrefs.paper,
+        orientation: activePrefs.orientation,
+        ink: activePrefs.ink
+      })
+      : renderLocalPrintSheets({
+        mode,
+        paper: activePrefs.paper,
+        orientation: activePrefs.orientation,
+        ink: activePrefs.ink
+      }));
     host.replaceChildren();
     for (const page of pages) {
       const sheet = document.createElement("div");

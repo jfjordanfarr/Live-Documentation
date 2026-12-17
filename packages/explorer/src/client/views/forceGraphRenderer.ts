@@ -36,7 +36,7 @@ import { activePalette, PALETTES } from "../palette";
 import type { SpatialLayout } from "../types";
 import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
-import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type DrawnUnitFileInfo, type SpatialDrawLink, type SpatialDrawStyle, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
+import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type DrawnUnitFileInfo, type SpatialDrawLink, type SpatialDrawStyle, type SpatialPeekWire, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
 import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
@@ -559,7 +559,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
 
   /** Hidden views release captured nodes and suspend camera input until the view is shown again. */
   setActive(active: boolean): void {
-    if (!active) { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); this.setHoveredUnit(null); }
+    if (!active) { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); this.setHoveredUnit(null); this.setPeekWires([]); }
     this.orbit.enabled = active && !this.drag;
   }
 
@@ -999,7 +999,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.setRay(clientX, clientY);
     return pickedAt(this.buffers.pickNodeHit(this.raycaster), this.buffers.pickWrapper(this.raycaster), seed => this.byId.get(seed));
   }
-  /** Pick the nearest drawn interior file sphere inside a shell currently in In-Place Interior Peek, yielding to closer free spheres. */
+  /** Pick the nearest drawn interior file sphere inside a peeking shell, yielding to closer free spheres or occluding shells. */
   unitFileAt(clientX: number, clientY: number, peekingSeeds: ReadonlySet<string>): { seed: string; id: string; distance: number } | undefined {
     if (peekingSeeds.size === 0) return undefined;
     this.setRay(clientX, clientY);
@@ -1007,6 +1007,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     if (!unitHit) return undefined;
     const freeHit = this.buffers.pickNodeHit(this.raycaster);
     if (freeHit && freeHit.distance < unitHit.distance) return undefined;
+    const frontWrapper = this.buffers.pickWrapper(this.raycaster);
+    if (frontWrapper && frontWrapper.seed !== unitHit.seed && frontWrapper.distance < unitHit.distance) return undefined;
     return unitHit;
   }
   /** Highlight one interior file sphere inside a peeking shell on hover (`null` clears highlight). */
@@ -1024,6 +1026,15 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   /** Live world-space positions of drawn interior files belonging to shells currently in In-Place Interior Peek. */
   peekingUnitFiles(peekingSeeds: ReadonlySet<string>): DrawnUnitFileInfo[] {
     return this.buffers.getUnitFilePositions(peekingSeeds);
+  }
+  /** All currently drawn interior file spheres across unveiled closed shells (for cross-shell peek wires). */
+  allDrawnUnitFiles(): readonly DrawnUnitFileInfo[] {
+    return this.buffers.getAllDrawnUnitFiles();
+  }
+  /** Upload pooled 1-draw-call live wires for an active interior peek file (`[]` hides at 0 GPU cost). */
+  setPeekWires(wires: readonly SpatialPeekWire[]): void {
+    this.buffers.setPeekWires(wires);
+    this.appearance++;
   }
   /** Only a primary press on a directory skin asks for the folders behind it. */
   directoryShellsAt(clientX: number, clientY: number, accepts: (seed: string) => boolean): string[] {

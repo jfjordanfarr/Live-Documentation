@@ -384,7 +384,7 @@ export function createArrivalBar(options: ArrivalBarOptions): ArrivalBar {
           const note = document.createElement("p");
           note.className = "arrival-bar-note";
           note.dataset.arrivalIndistinguishable = "true";
-          note.textContent = `${countEn(matchCount)} indistinguishable matches in this scan.`;
+          note.textContent = `${countEn(matchCount)} identical matches in this scan.`;
           li.append(note);
         }
         list.append(li);

@@ -82,6 +82,7 @@ test("reloading the hosted scanner never sends the name of a pinned local file",
   await page.click("#history-back");
   await expect(pin).toHaveAttribute("aria-pressed", "true");
   await page.click("#history-forward");
+  await source.locator("summary", { hasText: "By directory" }).click();
   await source.getByRole("button", { name: "src", exact: true }).press("Enter");
   await expect(page.locator("#view-map.active")).toBeVisible();
   expect(readLink((await viewCode(page))).openFolders.includes("src/")).toBe(true);

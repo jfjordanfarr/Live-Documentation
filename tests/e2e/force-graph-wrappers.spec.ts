@@ -294,7 +294,8 @@ test("clicking an emergent Leiden community pops it into coarsened sub-communiti
     return !seeds.includes(largest.id) && expectedSubIds.every(id => seeds.includes(id));
   }, { timeout: 10_000, message: "popped community replaced by its sub-community shells" }).toBe(true);
   // Wrap-back chip restores the macro community cleanly.
-  const wrapChip = page.locator(`.force-graph-label[data-kind="popped"][aria-label="Wrap cluster ${largest.name} again"]`);
+  const wrapChip = page.locator('.force-graph-label[data-kind="popped"][aria-label^="Wrap group "]');
+  await expect(wrapChip).toHaveCount(1);
   await expect(wrapChip).toBeVisible({ timeout: 10_000 });
   await wrapChip.click();
   await expect.poll(async () => (await drawnWrappers(page)).seeds, { timeout: 10_000 }).toEqual(wrapped);

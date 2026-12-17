@@ -25,7 +25,15 @@ import { CHUNK, graphViewOf, readScan, type GraphFile, type LeftOut, type Scan }
 import { base64ByteRangeSource, type ByteRangeSource } from "@live-documentation/stored-form/history";
 
 import { explorerGraphInTurns, STEPS_A_FILE } from "../shared/graph";
-import { escapeJsonForScript, portablePath, type BundledBoard, type EmbeddedScanMeta, type StaticExplorerData } from "../shared/staticExplorerData";
+import {
+  escapeJsonForScript,
+  portablePath,
+  type BundledBoard,
+  type BundledMarkdownTreeNode,
+  type EmbeddedScanMeta,
+  type RelatedDocLink,
+  type StaticExplorerData
+} from "../shared/staticExplorerData";
 import { ExplorerRefusal } from "./errors";
 import { SCAN_WORKER_ELEMENT_ID } from "./worker-block";
 
@@ -67,6 +75,9 @@ export const HISTORY_ELEMENT_ID = "live-docs-history";
 
 /** DOM id of the non-executable JSON block holding the embedded history's compact {@link HistoryHead}. */
 export const HISTORY_HEAD_ELEMENT_ID = "live-docs-history-head";
+
+/** DOM id of the non-executable JSON block holding carried workspace Markdown documents for offline single-file HTML copies. */
+export const BUNDLED_DOCS_ELEMENT_ID = "live-docs-bundled-docs";
 
 /** Body attribute marking a lightweight read-only share snapshot (no scanner worker, grammars, or scan chrome). */
 export const READ_ONLY_SHARE_ATTR = "data-read-only-share";
@@ -436,6 +447,63 @@ function parseEmbeddedMeta(raw: string | null | undefined): EmbeddedScanMeta {
   }
 }
 
+/** Carried workspace Markdown documents embedded in a single-file HTML copy. */
+export interface EmbeddedBundledDocs {
+  bundledMarkdown: Record<string, string>;
+  bundledMarkdownTree?: BundledMarkdownTreeNode;
+  relatedDocLinks?: RelatedDocLink[];
+}
+
+/**
+ * Reads carried Markdown documents from `#live-docs-bundled-docs`, validating every path as workspace-portable,
+ * or returns `null` when the page carries none.
+ */
+export function readEmbeddedBundledDocs(doc: Document = document): EmbeddedBundledDocs | null {
+  const raw = doc.getElementById(BUNDLED_DOCS_ELEMENT_ID)?.textContent?.trim();
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const record = parsed as Record<string, unknown>;
+    if (!record.bundledMarkdown || typeof record.bundledMarkdown !== "object" || Array.isArray(record.bundledMarkdown)) {
+      return null;
+    }
+    const bundledMarkdown: Record<string, string> = Object.create(null) as Record<string, string>;
+    let count = 0;
+    for (const [docPath, content] of Object.entries(record.bundledMarkdown as Record<string, unknown>)) {
+      if (portablePath(docPath) && typeof content === "string") {
+        bundledMarkdown[docPath] = content;
+        count += 1;
+      }
+    }
+    if (count === 0) return null;
+
+    const bundledMarkdownTree = record.bundledMarkdownTree && typeof record.bundledMarkdownTree === "object" && !Array.isArray(record.bundledMarkdownTree)
+      ? record.bundledMarkdownTree as BundledMarkdownTreeNode
+      : undefined;
+
+    let relatedDocLinks: RelatedDocLink[] | undefined;
+    if (Array.isArray(record.relatedDocLinks)) {
+      const validLinks = record.relatedDocLinks.filter((entry): entry is RelatedDocLink => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+        const candidate = entry as Partial<RelatedDocLink>;
+        return portablePath(candidate.sourceId)
+          && portablePath(candidate.targetPath)
+          && (candidate.direction === "cites" || candidate.direction === "cited-by");
+      });
+      if (validLinks.length > 0) relatedDocLinks = validLinks;
+    }
+
+    return {
+      bundledMarkdown,
+      ...(bundledMarkdownTree ? { bundledMarkdownTree } : {}),
+      ...(relatedDocLinks ? { relatedDocLinks } : {})
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Reads an embedded `history.fpk` companion lazily from `#live-docs-history` (and its compact head from
  * `#live-docs-history-head`) without decoding the full base64 payload upfront, or returns `null` when absent.
@@ -548,9 +616,9 @@ export interface ScanForCopy {
   fromPage?: boolean;
 }
 
-/** A multi-folder copy rebuilds its own board. Only the page's single scan can reuse its board and history. */
+/** Only the scan set opened with the page can reuse that page's board, sample folders, bundled documents, and history. */
 export function usesPageAttachments(scan: Pick<ScanForCopy, "meta" | "fromPage">): boolean {
-  return scan.fromPage === true && (scan.meta.folders?.length ?? 0) < 2;
+  return scan.fromPage === true;
 }
 
 /**
@@ -589,6 +657,7 @@ function fillCopy(clone: HTMLElement, scan: ScanForCopy | null, readOnly: boolea
   if (!scan || !usesPageAttachments(scan)) {
     clone.querySelector(`#${HISTORY_ELEMENT_ID}`)?.remove();
     clone.querySelector(`#${HISTORY_HEAD_ELEMENT_ID}`)?.remove();
+    clone.querySelector(`#${BUNDLED_DOCS_ELEMENT_ID}`)?.remove();
     if (meta) {
       delete meta.board;
       delete meta.sampleRoots;

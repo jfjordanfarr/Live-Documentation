@@ -30,7 +30,7 @@ describe("planPrintAction", () => {
     });
     expect(planPrintAction({ pages: [] })).toEqual({
       kind: "notice",
-      message: "Nothing on the map to print."
+      message: "Nothing on the map to export."
     });
   });
 
@@ -110,11 +110,18 @@ describe("planPrintAction", () => {
     })).toBe('2 facing sheets \u00b7 Letter (11×8.5") \u00b7 ~10 pt \u00b7 Monochrome');
   });
 
-  it("preserves print.css zero-margin @page rule and light-only print color-scheme", () => {
+  it("preserves print.css zero-margin @page rule, light-only print color-scheme, and World Map export visibility", () => {
     const css = fs.readFileSync(path.join(__dirname, "../styles/print.css"), "utf8");
     expect(css).toMatch(/@page local-map\s*\{[\s\S]*size:\s*landscape;[\s\S]*margin:\s*0;[\s\S]*\}/u);
     expect(css).toContain("color-scheme: only light !important;");
     expect(css).toContain("padding: var(--print-sheet-pad, 9mm);");
+    expect(css).toContain("#main:has(#view-world.active .world svg) #print-map-btn");
+  });
+
+  it("namespaces cloned World Map SVG gradient IDs and appends optional filterLabel in the single header subtitle", () => {
+    const ts = fs.readFileSync(path.join(__dirname, "print-map.ts"), "utf8");
+    expect(ts).toContain('const prefix = "print-wm-";');
+    expect(ts).toContain("source.filterLabel?.trim()");
   });
 
   it("derives colour print ink strictly from active palette light-paper tokens while keeping monochrome equal-channel", () => {

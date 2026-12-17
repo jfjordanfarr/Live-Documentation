@@ -12,11 +12,11 @@
 
 import { attachGlobalErrorHandler } from "./errors";
 import { mountExplorerBundle } from "./index";
-import { beginLocalNavigation } from "./persistence/history";
+import { beginLocalNavigation, isOpaqueOrigin } from "./persistence/history";
 import { scannerStorageScope } from "./persistence/storage-scope";
 import { mergeExplorerSearchParams } from "./persistence/view-code";
 import { createScannerController, type LiveDocsScannerHandle, type OpenExplorerPayload } from "./scanner-ui";
-import { readEmbeddedHistory, readEmbeddedScans, usesPageAttachments, type EmbeddedScanMeta, type EmbeddedScanSet } from "./stored-scan";
+import { readEmbeddedBundledDocs, readEmbeddedHistory, readEmbeddedScans, usesPageAttachments, type EmbeddedScanMeta, type EmbeddedScanSet } from "./stored-scan";
 import { SCAN_WORKER_ELEMENT_ID, verifiedWorkerScript, vouchForBlocks } from "./worker-block";
 
 interface WindowWithScanner extends Window {
@@ -177,14 +177,20 @@ function createExplorerMounter(
 
     try {
       const { data, meta, fromPage } = payload;
-      if (!fromPage) beginLocalNavigation();
+      if (!fromPage || isOpaqueOrigin()) beginLocalNavigation();
       const keepAttachments = usesPageAttachments(payload);
       const history = keepAttachments ? readEmbeddedHistory(document) : null;
       if (history?.head) data.history = { file: "embedded:history.fpk", head: history.head, embedded: true };
       if (keepAttachments && meta.sampleRoots) data.sampleRoots = meta.sampleRoots;
+      const embeddedDocs = keepAttachments ? readEmbeddedBundledDocs(document) : null;
+      if (embeddedDocs) {
+        data.bundledMarkdown = { ...embeddedDocs.bundledMarkdown };
+        if (embeddedDocs.bundledMarkdownTree) data.bundledMarkdownTree = embeddedDocs.bundledMarkdownTree;
+        if (embeddedDocs.relatedDocLinks?.length) data.relatedDocLinks = embeddedDocs.relatedDocLinks;
+      }
       if (keepAttachments && meta.board) {
         data.board = meta.board;
-        data.bundledMarkdown = { [meta.board.path]: meta.board.text };
+        data.bundledMarkdown = { ...(data.bundledMarkdown ?? {}), [meta.board.path]: meta.board.text };
       }
       disposeMounted = mountExplorerBundle(data, {
         // A newly scanned or extended board lives only in this tab. A saved multi-folder board is
@@ -222,7 +228,13 @@ async function bootScannerPage(pristineRoot: HTMLElement, workerScript: () => Pr
     vouchForBlocks(SCAN_BLOCK_HASHES);
   }
 
-  const scope = await scannerStorageScope(new URL(window.location.href), embedded?.meta);
+  let pageUrl: URL | null;
+  try {
+    pageUrl = new URL(window.location.href);
+  } catch {
+    pageUrl = null;
+  }
+  const scope = pageUrl ? await scannerStorageScope(pageUrl, embedded?.meta) : null;
   const mountExplorer = createExplorerMounter(shell, pristineRoot, embedded ? scope : null);
   const controller = createScannerController({
     shell,

@@ -161,6 +161,13 @@ describe("renderHistoryRow", () => {
     expect(html).toContain('id="sources-open-history-btn"');
     expect(html).not.toContain("npm run");
     expect(html).not.toContain("sources-command");
+
+    const snapshotHtml = renderHistoryRow(undefined, true, true, true);
+    expect(snapshotHtml).toContain(">none (not included in this snapshot)<");
+    expect(snapshotHtml).not.toContain("scanned in browser");
+
+    const browserScanHtml = renderHistoryRow(undefined, true, true, false);
+    expect(browserScanHtml).toContain(">none (scanned in browser)<");
   });
 });
 

@@ -252,12 +252,39 @@ describe("single-frame shell controller", () => {
     dom.kcBtn.dispatch("click");
     expect(calls).toEqual(["world", "dir:", "kc"]);
 
-    // Switching off Local Map shows the top Appearance button and hides Show + Legend inside #frame-key.
+    // Switching off Local Map shows the top Appearance button, hides Show + Legend inside #frame-key,
+    // and displays the active board/workspace title beside the ◇ World Map icon.
     currentView = "world";
     frame.sync();
     expect(dom.appearanceBtn.hidden).toBe(false);
     expect(dom.keyDisplay.hidden).toBe(true);
     expect(dom.keyLegend.hidden).toBe(true);
+    const worldButtons = dom.crumbList.querySelectorAll(".frame-crumb");
+    expect(worldButtons).toHaveLength(1);
+    expect(worldButtons[0].getAttribute("aria-label")).toBe("World Map");
+    expect(worldButtons[0].querySelector(".frame-crumb-name")?.textContent).toBe("Live-Documentation");
+  });
+
+  it("displays an explicit World Map board title beside ◇ while keeping accessible name 'World Map'", () => {
+    const dom = installFakeDom();
+    createFrame({
+      hasBoard: true,
+      rootName: () => "estate",
+      boardTitle: () => "Payments estate",
+      view: () => "world",
+      subject: () => null,
+      counts: () => "24 files",
+      onWorld: () => undefined,
+      onDirectory: () => undefined,
+      onFile: () => undefined,
+      onKnowledgeCenter: () => undefined,
+      keyButton: dom.keyButton as unknown as HTMLButtonElement,
+      tuningButton: dom.tuningButton as unknown as HTMLButtonElement
+    });
+    const current = dom.crumbList.querySelector('[aria-current="location"]')!;
+    expect(current.getAttribute("aria-label")).toBe("World Map");
+    expect(current.querySelector(".frame-crumb-name")?.textContent).toBe("Payments estate");
+    expect(current.title).toBe("World Map — Payments estate");
   });
 
   it("opens #frame-key with Appearance only on World Map and all 3 sections on Local Map, closing cleanly on Escape", () => {

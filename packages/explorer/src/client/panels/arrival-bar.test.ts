@@ -371,7 +371,7 @@ describe("createArrivalBar", () => {
     expect(choiceBtns.map(b => b.textContent)).toEqual(["src/Api.cs#Get(int)", "src/Api.cs#Get(string)"]);
     const indistNotes = popover.querySelectorAll(n => n.dataset.arrivalIndistinguishable === "true");
     expect(indistNotes).toHaveLength(1);
-    expect(indistNotes[0].textContent).toBe("2 indistinguishable matches in this scan.");
+    expect(indistNotes[0].textContent).toBe("2 identical matches in this scan.");
 
     // Focus leaving the popover closes it cleanly without stealing focus back.
     dom.fakeDoc.dispatch("focusin", { target: dom.searchBar });

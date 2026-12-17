@@ -61,9 +61,70 @@ interface EntryState {
 let local: { id: string; addresses: URL[] } | undefined;
 let stepping = false;
 
+const OPAQUE_FALLBACK_BASE = "https://live-docs.invalid/";
+
+/**
+ * True inside a sandboxed iframe (`sandbox="allow-scripts"` without `allow-same-origin`) or `about:srcdoc`.
+ * Excludes top-level `file://` documents, which also report `window.origin === "null"` in Chromium yet still allow
+ * query-string `history.replaceState` / `pushState` updates (restricted `file://` frames still fall back on throw).
+ */
+export function isOpaqueOrigin(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.location.protocol === "about:") return true;
+  return window.origin === "null" && window.location.protocol !== "file:";
+}
+
+/** Parses `window.location.href` into a navigable base URL, falling back cleanly on `about:srcdoc` / `about:blank`. */
+function safeLocationUrl(): URL {
+  try {
+    const href = window.location.href;
+    const parsed = new URL(href);
+    return parsed.protocol === "about:" ? new URL(OPAQUE_FALLBACK_BASE) : parsed;
+  } catch {
+    return new URL(OPAQUE_FALLBACK_BASE);
+  }
+}
+
+function safeResolveUrl(url: string, base: Location | URL): URL {
+  try {
+    const baseHref = base.protocol === "about:" ? OPAQUE_FALLBACK_BASE : base.href;
+    return new URL(url, baseHref);
+  } catch {
+    return new URL(url, OPAQUE_FALLBACK_BASE);
+  }
+}
+
+function safeHistoryState(): unknown {
+  try {
+    return window.history.state;
+  } catch {
+    return null;
+  }
+}
+
+function safeHistoryWrite(method: "pushState" | "replaceState", state: EntryState, url?: string): boolean {
+  try {
+    window.history[method](state, "", url);
+    return true;
+  } catch {
+    if (url !== undefined) {
+      try { window.history[method](state, ""); } catch { /* Sandboxed iframes may forbid history writes altogether. */ }
+    }
+    return false;
+  }
+}
+
+function randomScanId(): string {
+  try {
+    return crypto.getRandomValues(new Uint32Array(2)).join("-");
+  } catch {
+    return `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
+  }
+}
+
 /** Begin again for each newly chosen scan, before even the first view records its position. */
 export function beginLocalNavigation(): void {
-  local = { id: crypto.getRandomValues(new Uint32Array(2)).join("-"), addresses: [new URL(window.location.href)] };
+  local = { id: randomScanId(), addresses: [safeLocationUrl()] };
   position = furthest = 0;
   armed = restoring = joining = stepping = false;
   notify();
@@ -124,9 +185,14 @@ function notify(): void {
  */
 export function startHistory(options: { placeOf: (search: string) => string; restore: () => void | Promise<void> }): () => void {
   placeOf = options.placeOf;
-  position = local ? 0 : positionOf(window.history.state);
+  if (!local && isOpaqueOrigin()) {
+    // Inside a sandboxed preview (opaque origin or about:srcdoc), keep addresses in memory so replaceState/pushState never throw SecurityError.
+    local = { id: randomScanId(), addresses: [safeLocationUrl()] };
+  }
+  const existingState = safeHistoryState();
+  position = local ? 0 : positionOf(existingState);
   furthest = position;
-  window.history.replaceState({ ...(window.history.state as object | null), ...entryState(position) }, "");
+  safeHistoryWrite("replaceState", { ...(existingState as object | null), ...entryState(position) });
   const arm = (): void => {
     armed = true;
   };
@@ -169,13 +235,13 @@ export function startHistory(options: { placeOf: (search: string) => string; res
 /** Writes an address: a new entry when it names another place, a rewrite of the current entry when it does not. */
 export function commitUrl(url: string): void {
   const current = historyAddress();
-  const next = new URL(url, current.href);
+  const next = safeResolveUrl(url, current);
   const entry = entryFor({
     fromPlace: placeOf(current.search),
     toPlace: placeOf(next.search),
     // Attaching a history pack can leave the view unchanged. Give that first entry its new scan ID too.
     sameUrl: next.pathname === current.pathname && next.search === current.search
-      && belongsToScan(window.history.state),
+      && belongsToScan(safeHistoryState()),
     armed,
     restoring,
     joining,
@@ -189,8 +255,13 @@ export function commitUrl(url: string): void {
   }
   const at = entry === "push" ? position + 1 : position;
   const method = entry === "push" ? "pushState" : "replaceState";
-  window.history[method](entryState(at), "", local ? undefined : url);
-  if (local) {
+  const wrote = safeHistoryWrite(method, entryState(at), local || isOpaqueOrigin() ? undefined : url);
+  if (!wrote && !local) {
+    const fallback = { id: randomScanId(), addresses: [safeLocationUrl()] };
+    fallback.addresses[at] = next;
+    local = fallback;
+    safeHistoryWrite("replaceState", entryState(at));
+  } else if (local) {
     local.addresses[at] = next;
     if (entry === "push") local.addresses.length = at + 1;
   }

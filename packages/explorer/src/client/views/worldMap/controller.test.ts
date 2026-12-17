@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   DOOR_PORT_RADIUS,
+  GROUPED_UNMATCHED_MIN,
   computeDoorPortalFrame,
+  distinctUnmatchedReferences,
   resolveBoardClick,
+  rewriteSvgIds,
   type DoorPortalSource
 } from "./controller";
 import { isCacheableLabelMove, placePiece, shouldResetLabelSlots, wallOf, wallPoint, type LabelMove } from "./layout";
@@ -183,5 +186,45 @@ describe("World Map door-portal screen frame projection", () => {
     expect(slots.has("payments")).toBe(false);
     // Wheel back out to 56.07 px: label settles straight back to resting home with 0 px detachment.
     expect(step(startK, { rise: 0, shift: 0 })).toEqual({ rise: 0, shift: 0 });
+  });
+
+  it("deduplicates unmatched references by distinct (basis, kind, name) and groups >= 4 on one wall", () => {
+    expect(GROUPED_UNMATCHED_MIN).toBe(4);
+    const list = distinctUnmatchedReferences([
+      { label: "sp_helptext", basis: "contract", opening: "procedure", files: ["a.cs"] },
+      { label: "sp_helptext", basis: "contract", opening: "procedure", files: ["b.cs"] },
+      { label: "sp_helptext", basis: "configuration", opening: "procedure", files: ["c.cs"] },
+      { label: "usp_Post", basis: "contract", opening: "procedure", files: ["a.cs"] },
+      { label: "usp_Audit", basis: "contract", opening: "procedure", files: ["a.cs"] },
+      { label: "usp_Refund", basis: "contract", opening: "procedure", files: ["a.cs"] }
+    ]);
+    expect(list).toHaveLength(5);
+    expect(list.length).toBeGreaterThanOrEqual(GROUPED_UNMATCHED_MIN);
+    expect(list.map((g) => `${g.basis}:${g.label}`)).toEqual([
+      "contract:sp_helptext",
+      "configuration:sp_helptext",
+      "contract:usp_Post",
+      "contract:usp_Audit",
+      "contract:usp_Refund"
+    ]);
+  });
+
+  it("namespaces every print SVG defs ID and url(#...) reference without prefix collisions", () => {
+    const input = `<svg><defs><linearGradient id="world-grad-1"/><linearGradient id="world-grad-10"/><filter id="world-blur"/></defs>`
+      + `<path stroke="url(#world-grad-1)"/><path style="stroke: url(#world-grad-10)"/><path style="stroke: url(&quot;#world-grad-10&quot;);"/>`
+      + `<polygon filter="url(#world-blur)"/><use href="#world-grad-1"/></svg>`;
+    const output = rewriteSvgIds(input, "world-print-");
+    expect(output).toContain('id="world-print-world-grad-1"');
+    expect(output).toContain('id="world-print-world-grad-10"');
+    expect(output).toContain('id="world-print-world-blur"');
+    expect(output).toContain('stroke="url(#world-print-world-grad-1)"');
+    expect(output).toContain('style="stroke: url(#world-print-world-grad-10)"');
+    expect(output).toContain('style="stroke: url(&quot;#world-print-world-grad-10&quot;);"');
+    expect(output).toContain('filter="url(#world-print-world-blur)"');
+    expect(output).toContain('href="#world-print-world-grad-1"');
+    expect(output).not.toContain('id="world-grad-');
+    expect(output).not.toContain("url(#world-grad-");
+    expect(output).not.toContain("url(&quot;#world-grad-");
+    expect(output).not.toContain("url(#world-blur)");
   });
 });

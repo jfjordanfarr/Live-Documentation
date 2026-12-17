@@ -16,7 +16,7 @@ import {
   type Address
 } from "@live-documentation/engine/live-docs/address";
 
-import { readLinkText, type Format4Payload } from "./link-format";
+import { readLinkText, type Format4Payload, type LinkSlice } from "./link-format";
 
 // ─── Types ─────────────────────────────────────────────────────────
 
@@ -31,6 +31,8 @@ export interface LinkSummaryOptions {
   notFound?: readonly (string | { readonly text: string })[];
   /** Explicit absent-name count when only a count is held by the caller. */
   absentCount?: number;
+  /** Live board counts for an active World Map filter (`shown` of `total` systems), when known by the caller. */
+  sliceCounts?: { shown: number; total: number };
 }
 
 /** Distinct name counts and flags carried by a format-4 link. */
@@ -45,6 +47,8 @@ export interface LinkSummary {
   includesAuthors: boolean;
   /** `"Show authors"` when `look.authors === true`, or `null` otherwise. */
   authorsLabel: typeof SHOW_AUTHORS_LABEL | null;
+  /** Human-readable World Map filter description (e.g. `"Filtered to CLOUD (2 of 7)"`), or `null` when unfiltered. */
+  sliceLabel: string | null;
   /** Distinct absent spellings that actually appear in this link, excluded from the resolved counts above. */
   absentNames: string[];
   /** Count of absent names carried separately (`absentNames.length`, or `options.absentCount` when higher). */
@@ -127,6 +131,23 @@ function extractAbsentOption(options: LinkSummaryOptions | readonly string[] | u
     ? Math.max(0, Math.floor(options.absentCount))
     : 0;
   return { keys, explicitCount };
+}
+
+function formatSliceLabel(
+  slice: LinkSlice | undefined,
+  counts?: { shown: number; total: number }
+): string | null {
+  if (!slice || slice.of.length === 0) return null;
+  const names = slice.of.map((seed) => seed.replace(/^(?:system|region):/u, "")).join(", ");
+  const hasCounts = counts !== undefined && Number.isFinite(counts.shown) && Number.isFinite(counts.total) && counts.total > 0;
+  const countText = hasCounts ? `${Math.max(0, Math.floor(counts.shown))} of ${Math.floor(counts.total)}` : null;
+  if (slice.show === "only") {
+    return countText ? `Filtered to ${names} (${countText})` : `Filtered to ${names}`;
+  }
+  const direction = slice.show === "uses" ? "uses" : slice.show === "usedBy" ? "used by" : "connected";
+  return countText
+    ? `Filtered to ${names} \u00b7 ${direction} (${countText})`
+    : `Filtered to ${names} (${direction})`;
 }
 
 /**
@@ -234,6 +255,8 @@ export function summarizeLinkPayload(
 
   const includesLook = look !== undefined;
   const includesAuthors = look?.authors === true;
+  const sliceCounts = options !== undefined && !isStringList(options) ? options.sliceCounts : undefined;
+  const sliceLabel = formatSliceLabel(ask.slice, sliceCounts);
   const absentNames = [...matchedAbsent];
 
   return {
@@ -246,6 +269,7 @@ export function summarizeLinkPayload(
     includesLook,
     includesAuthors,
     authorsLabel: includesAuthors ? SHOW_AUTHORS_LABEL : null,
+    sliceLabel,
     absentNames,
     absentCount: Math.max(absentNames.length, explicitCount)
   };
@@ -284,9 +308,13 @@ export function formatLinkSummary(summary: LinkSummary): string {
   if (summary.boardItems > 0) parts.push(`${summary.boardItems} ${summary.boardItems === 1 ? "board item" : "board items"}`);
   if (summary.commits > 0) parts.push(`${summary.commits} ${summary.commits === 1 ? "commit" : "commits"}`);
 
+  const extras: string[] = [];
+  if (summary.sliceLabel) extras.push(summary.sliceLabel);
+  if (summary.authorsLabel) extras.push(summary.authorsLabel);
+
   if (parts.length === 0) {
-    return summary.authorsLabel ?? "Names this map";
+    return extras.length > 0 ? extras.join(" \u00b7 ") : "Names this map";
   }
   const head = `Names ${parts.join(" \u00b7 ")}`;
-  return summary.authorsLabel ? `${head} \u00b7 ${summary.authorsLabel}` : head;
+  return extras.length > 0 ? `${head} \u00b7 ${extras.join(" \u00b7 ")}` : head;
 }

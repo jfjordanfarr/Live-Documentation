@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { expect, it } from "vitest";
 
 import { panelBeside } from "../worldMap/layout";
-import { wireChoiceCopy, wireFollowLabel, wirePanelRoom } from "./wire-answers";
+import { disambiguatedWireFollowLabels, wireChoiceCopy, wireFollowLabel, wirePanelRoom } from "./wire-answers";
 
 const phone = { left: 12, top: 12, right: 378, bottom: 547 };
 const size = { width: 366, height: 283.17 };
@@ -48,7 +48,9 @@ it("uses plain destination-named actions and self-evident stepping labels with z
   expect(JSON.stringify(bundled)).not.toMatch(/\bGather\b/u);
 
   const isolated = wireChoiceCopy(4, 1);
-  expect(isolated.status).toBe("2 of 4 · 3 remaining");
+  expect(isolated.status).toBe("2 of 4");
+  expect(wireChoiceCopy(2, 1).status).toBe("2 of 2");
+  expect(wireChoiceCopy(2, 1).status).not.toContain("remaining");
 });
 
 it("pins .wire-choices outside the scrollable .wire-detail container so phone controls never sit below the fold", () => {
@@ -61,4 +63,49 @@ it("pins .wire-choices outside the scrollable .wire-detail container so phone co
   expect(css).toMatch(/\.wire-answer-content\.wire-answers-body\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*overflow:\s*hidden;/u);
   expect(css).toMatch(/\.wire-detail\s*\{[^}]*flex:\s*0 1 auto;[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;/u);
   expect(css).toMatch(/\.wire-choices\s*\{[^}]*flex:\s*0 0 auto;/u);
+});
+
+it("disambiguates multiple wire-panel buttons targeting the same file by symbol or relation kind", () => {
+  const names = new Map([
+    ["Portal/Models/PaymentRequestModel.cs", "PaymentRequestModel.cs"],
+    ["Portal/App_Code/Globals.cs", "Globals.cs"]
+  ]);
+  const sameFileKinds = disambiguatedWireFollowLabels(
+    [
+      { from: "Portal/Controllers/PaymentsController.cs", to: "Portal/Models/PaymentRequestModel.cs", kind: "parameter", label: "PaymentRequestModel" },
+      { from: "Portal/Controllers/PaymentsController.cs", to: "Portal/Models/PaymentRequestModel.cs", kind: "import", label: "PaymentRequestModel" }
+    ],
+    names,
+    () => undefined
+  );
+  expect(sameFileKinds).toEqual([
+    "Go to PaymentRequestModel.cs (parameter)",
+    "Go to PaymentRequestModel.cs (import)"
+  ]);
+
+  const sameFileSymbols = disambiguatedWireFollowLabels(
+    [
+      { from: "a.cs", to: "Portal/App_Code/Globals.cs", toSymbol: "PaymentsEnabled", kind: "import", label: "PaymentsEnabled" },
+      { from: "a.cs", to: "Portal/App_Code/Globals.cs", toSymbol: "AuditMode", kind: "import", label: "AuditMode" }
+    ],
+    names,
+    (_file, slug) => slug
+  );
+  expect(sameFileSymbols).toEqual([
+    "Go to Globals.cs · PaymentsEnabled",
+    "Go to Globals.cs · AuditMode"
+  ]);
+
+  const distinctFiles = disambiguatedWireFollowLabels(
+    [
+      { from: "a.cs", to: "Portal/Models/PaymentRequestModel.cs", kind: "parameter", label: "PaymentRequestModel" },
+      { from: "a.cs", to: "Portal/App_Code/Globals.cs", kind: "import", label: "Globals" }
+    ],
+    names,
+    () => undefined
+  );
+  expect(distinctFiles).toEqual([
+    "Go to PaymentRequestModel.cs",
+    "Go to Globals.cs"
+  ]);
 });

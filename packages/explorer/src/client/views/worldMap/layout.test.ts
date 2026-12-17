@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlace, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, framePinSubjects, groundCurve, hitPieceFootprint, inRect, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, shouldResetLabelSlots, silhouette, solidFor, spanWithin, spreadTokens, tokenLabelSteps, unitsToPixels, wallOf, wallPoint } from "./layout";
-import { REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, bezierAt, fitScreen, pointInPolygon, project, ring, toScreen, worldZoomLodBand, type Point2, type WorldZoomLodBand } from "./projection";
+import { IDLE_ZOOM_ENTRY, advanceZoomEntry, autoPlace, clampOrbitGroundPoint, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, shouldResetLabelSlots, silhouette, solidFor, spanWithin, spreadTokens, tokenLabelSteps, unitsToPixels, wallOf, wallPoint } from "./layout";
+import { MIN_ELEVATION, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, bezierAt, fitScreen, pointInPolygon, project, ring, toScreen, turnScreenAroundPivot, worldZoomLodBand, type Point2, type WorldZoomLodBand } from "./projection";
 
 describe("solids and placement", () => {
   it("gives every shape word a solid, the tile flat and the drum round", () => {
@@ -551,5 +551,80 @@ describe("zoom round-trip label-slot reset and slice top clearance", () => {
     // A full board whose labels already clear minTop is left completely unchanged.
     const alreadyClear = { ...safe, k: safe.k * 0.5, y: safe.y + 80 };
     expect(ensureTopLabelClearance(camera, pivot, alreadyClear, pieces, minTop, maxBottom, width)).toBe(alreadyClear);
+  });
+});
+
+describe("3D surface orbit anchor, ground clamp, and zoom-in overscroll friction", () => {
+  it("intersects visible cube roofs, cube walls, and drum surfaces accurately with zero orbit drift", () => {
+    const camera = { theta: 0.15, phi: REST_ELEVATION };
+    const pivot = { x: 400, y: 300 };
+    const screen = { x: 360, y: 240, k: 1.05 };
+    const cube = placePiece("gateway", "cube", [320, 260]);
+    const drum = placePiece("sqlserver", "drum", [540, 260]);
+    const pieces = [cube, drum];
+
+    // Roof center, east wall center, south wall center, and drum side all invert cleanly onto their 3D surface.
+    const samplePoints: Array<{ expectedPiece: string; pt: [number, number, number] }> = [
+      { expectedPiece: "gateway", pt: [cube.cx, cube.cy, cube.z0 + cube.h] },
+      { expectedPiece: "gateway", pt: [cube.x + cube.w, cube.cy, cube.z0 + cube.h * 0.45] },
+      { expectedPiece: "gateway", pt: [cube.cx, cube.y + cube.d, cube.z0 + cube.h * 0.55] },
+      { expectedPiece: "sqlserver", pt: [drum.cx, drum.cy, drum.z0 + drum.h] }
+    ];
+
+    for (const sample of samplePoints) {
+      const [px, py] = project(camera, pivot, ...sample.pt);
+      const hit = hitPieceSurface3D(camera, pivot, pieces, px, py);
+      expect(hit?.piece).toBe(sample.expectedPiece);
+      expect(hit!.point[0]).toBeCloseTo(sample.pt[0], 5);
+      expect(hit!.point[1]).toBeCloseTo(sample.pt[1], 5);
+      expect(hit!.point[2]).toBeCloseTo(sample.pt[2], 5);
+
+      // Orbiting both theta and phi keeps the locked 3D surface point under the press coordinate (<= 1e-8 px drift).
+      const pressScreen = toScreen(screen, [px, py]);
+      const tiltedCam = { theta: camera.theta - 0.9, phi: 1.15 };
+      const nextScreen = turnScreenAroundPivot(tiltedCam, pivot, screen, { s: pressScreen, w: hit!.point });
+      const after = toScreen(nextScreen, project(tiltedCam, pivot, ...hit!.point));
+      expect(Math.hypot(after[0] - pressScreen[0], after[1] - pressScreen[1])).toBeLessThan(1e-8);
+    }
+
+    // Empty ground far from any piece returns null, and ground clamp bounds distant sky drags.
+    const [farPx, farPy] = project(camera, pivot, 1400, 1400, 0);
+    expect(hitPieceSurface3D(camera, pivot, pieces, farPx, farPy)).toBeNull();
+    expect(clampOrbitGroundPoint([5000, -3000], { x: 0, y: 0, w: 900, d: 600 }, 120)).toEqual([1020, -120]);
+    expect(clampOrbitGroundPoint([400, 300], { x: 0, y: 0, w: 900, d: 600 }, 120)).toEqual([400, 300]);
+
+    // Low elevation tilt stays bounded without drift.
+    const lowCam = { theta: 0.4, phi: MIN_ELEVATION };
+    const lowHit = hitPieceSurface3D(lowCam, pivot, pieces, ...project(lowCam, pivot, cube.cx, cube.cy, cube.z0 + cube.h));
+    expect(lowHit?.piece).toBe("gateway");
+  });
+
+  it("requires viewport-filling zoom plus deliberate overscroll ticks before opening Local Map", () => {
+    let state = IDLE_ZOOM_ENTRY;
+    // Exploring L3 doors while lid < 85% viewport never triggers entry, even after 20 wheel ticks.
+    for (let i = 0; i < 20; i += 1) {
+      const step = advanceZoomEntry(state, "gateway", false, i * 40);
+      expect(step.enter).toBeNull();
+      state = step.state;
+    }
+
+    // Once lid fills >= 85% of viewport, requires 3 consecutive push ticks within the burst window.
+    const t1 = advanceZoomEntry(state, "gateway", true, 1000);
+    expect(t1.enter).toBeNull();
+    expect(t1.state.ticks).toBe(1);
+    const t2 = advanceZoomEntry(t1.state, "gateway", true, 1120);
+    expect(t2.enter).toBeNull();
+    expect(t2.state.ticks).toBe(2);
+    // Moving off to another piece or pausing > 900 ms resets the burst.
+    const paused = advanceZoomEntry(t2.state, "gateway", true, 2500);
+    expect(paused.enter).toBeNull();
+    expect(paused.state.ticks).toBe(1);
+    const switched = advanceZoomEntry(t2.state, "portal", true, 1200);
+    expect(switched.enter).toBeNull();
+    expect(switched.state.ticks).toBe(1);
+    // Completing the 3rd sustained tick enters cleanly.
+    const t3 = advanceZoomEntry(t2.state, "gateway", true, 1240);
+    expect(t3.enter).toBe("gateway");
+    expect(t3.state).toEqual(IDLE_ZOOM_ENTRY);
   });
 });

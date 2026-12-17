@@ -7,6 +7,7 @@ import { writeScan } from "@live-documentation/stored-form";
 
 import explorerPackage from "../../package.json";
 import {
+  activeWorldSlice,
   awaitDropHandle,
   createDirectoryHandleAdapter,
   createFileListAdapter,
@@ -22,6 +23,7 @@ import {
   type WebkitFileEntryLike
 } from "./scanner-ui";
 import {
+  BUNDLED_DOCS_ELEMENT_ID,
   HISTORY_ELEMENT_ID,
   HISTORY_HEAD_ELEMENT_ID,
   READ_ONLY_SHARE_ATTR,
@@ -241,6 +243,45 @@ describe("estimateCopySizes", () => {
       `<script id="${SCAN_META_ELEMENT_ID}" type="application/json">${JSON.stringify({ folderName: "Portal + Gateway", folders: ["Portal", "Gateway"], source: "saved", readOnly: true })}</script></body></html>`;
     expect(multiFolder.shareBytes).toBe(enc.encode(expectedShareMulti).byteLength);
   });
+
+  it("retains #live-docs-bundled-docs bytes on fromPage copies and drops them on replacement scans", () => {
+    const bundledDocsOuter = `<script id="${BUNDLED_DOCS_ELEMENT_ID}" type="application/json">${JSON.stringify({ bundledMarkdown: { "docs/guide.md": "Guide body ".repeat(200) } })}</script>`;
+    const oldData = "AAAA";
+    const oldMeta = `{"folderName":"old"}`;
+    const fullOuter =
+      `<html><head><title>Live Documentation</title></head><body>${bundledDocsOuter}` +
+      `<script id="${STORED_SCAN_ELEMENT_ID}" type="application/octet-stream">${oldData}</script>` +
+      `<script id="${SCAN_META_ELEMENT_ID}" type="application/json">${oldMeta}</script></body></html>`;
+
+    const fakeRoot = {
+      outerHTML: fullOuter,
+      hasAttribute: () => false,
+      querySelector(selector: string) {
+        if (selector === `#${STORED_SCAN_ELEMENT_ID}`) return { textContent: oldData };
+        if (selector === `#${SCAN_META_ELEMENT_ID}`) return { textContent: oldMeta };
+        if (selector === `#${BUNDLED_DOCS_ELEMENT_ID}`) return { outerHTML: bundledDocsOuter };
+        if (selector === "title") return { textContent: "Live Documentation" };
+        if (selector === "body") return { hasAttribute: () => false };
+        return null;
+      },
+      querySelectorAll: () => []
+    } as unknown as HTMLElement;
+
+    const bytes = new Uint8Array(40);
+    const kept = estimateCopySizes(fakeRoot, {
+      scans: [{ folderName: "App", bytes }],
+      meta: { folderName: "App" },
+      fromPage: true
+    });
+    const replaced = estimateCopySizes(fakeRoot, {
+      scans: [{ folderName: "App", bytes }],
+      meta: { folderName: "App" },
+      fromPage: false
+    });
+    const bundledBytes = new TextEncoder().encode(bundledDocsOuter).byteLength;
+    expect(kept.shareBytes - replaced.shareBytes).toBe(bundledBytes);
+    expect(kept.workbenchBytes - replaced.workbenchBytes).toBe(bundledBytes);
+  });
 });
 
 describe("scanner-ui manifest identity and live decoded Save Copy honesty", () => {
@@ -337,6 +378,48 @@ describe("scanner-ui manifest identity and live decoded Save Copy honesty", () =
     const multiLines = formatCopyHonestyLines(multiSummary);
     expect(multiLines.headline).toBe("6 files in the saved copy");
     expect(multiLines.details).toContain("2 folders");
+
+    // Active World Map visual slice warns explicitly that visual filters do not redact hidden systems from the saved file.
+    const slicedSummary = await summarizeCopyContents(written.value, {
+      worldSlice: { shown: 2, total: 7 }
+    });
+    const slicedLines = formatCopyHonestyLines(slicedSummary);
+    expect(slicedLines.headline).toBe("Showing 2 of 7 systems in this slice \u00b7 3 files in the saved copy");
+    expect(slicedLines.details).toContain(
+      "Visual filters do not remove hidden systems from the saved file \u2014 this copy carries the full scan (3 files)."
+    );
+
+    const genericSlice = formatCopyHonestyLines({ ...slicedSummary, worldSlice: true });
+    expect(genericSlice.headline).toBe("Filtered World Map view \u00b7 3 files in the saved copy");
+    expect(genericSlice.details).toContain("Visual filters do not remove hidden systems from the saved file");
+
+    const sheetWithSlice = formatCopyHonestyLines({ ...slicedSummary, visibleOnSheet: 1 });
+    expect(sheetWithSlice.headline).toBe("1 file on this sheet \u00b7 3 files in the saved copy");
+    expect(sheetWithSlice.details).toContain("Visual filters do not remove hidden systems from the saved file");
+  });
+
+  it("detects an active World Map slice chip cleanly via activeWorldSlice", () => {
+    const docWithChip = (chip: { text?: string; countText?: string } | null): Document => ({
+      getElementById: (id: string) =>
+        id === "view-world"
+          ? {
+              querySelector: (selector: string) => {
+                if (selector !== ".world-slice-chip:not([hidden])" || !chip) return null;
+                return {
+                  textContent: chip.text ?? "",
+                  querySelector: (inner: string) =>
+                    inner === ".world-slice-count" && chip.countText !== undefined
+                      ? { textContent: chip.countText }
+                      : null
+                };
+              }
+            }
+          : null
+    }) as unknown as Document;
+
+    expect(activeWorldSlice(docWithChip(null))).toBeUndefined();
+    expect(activeWorldSlice(docWithChip({ countText: "Showing 2 of 7" }))).toEqual({ shown: 2, total: 7 });
+    expect(activeWorldSlice(docWithChip({ text: "Filtered slice" }))).toBe(true);
   });
 
   it("carries a plain multi-folder leave-out scope note for Add Folder scans", () => {

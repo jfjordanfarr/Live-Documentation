@@ -226,6 +226,24 @@ export interface DrawnUnitFileInfo {
   hollow: boolean;
 }
 
+/** One pooled live wire segment drawn from an active interior peek file to a sibling or external target. */
+export interface SpatialPeekWire {
+  ax: number;
+  ay: number;
+  az: number;
+  ar: number;
+  bx: number;
+  by: number;
+  bz: number;
+  br: number;
+  color: string;
+  /** Optional target-end colour for role-gradient segments (`offers` / `uses`); defaults to `color`. */
+  colorEnd?: string;
+  width: number;
+  opacity: number;
+  internal: boolean;
+}
+
 /** Pack documented nodes and wires straight into three instance buffers; camera changes never build scene proxies. */
 export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDrawLink<N>>(scene: Scene, style: SpatialDrawStyle<N, L>, renderer?: WebGLRenderer) {
   // The spheres' linear-light uniforms shared by every sphere material (marbles' two roles, the history change rim and
@@ -385,7 +403,30 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   const nodes = make<N>("nodes", new SphereGeometry(1, 12, 12), alphaMaterial(true, true, true), 8, true, true);
   const lineSource = new MeshLambertMaterial({ transparent: true, depthWrite: false, depthTest: true });
   const lines = make<L>("links", new BufferGeometry().copy(new LineSegmentsGeometry()), screenWireMaterial(lineSource, fogUniforms, lightingUniforms), 9, false, true);
+  // Pooled 1-draw-call live wires for In-Place Interior Peek (`count = 0` and hidden when not peeking).
+  const peekWireMaterial = screenWireMaterial(lineSource, fogUniforms, lightingUniforms, true);
   lineSource.dispose();
+  let peekWireCap = 1;
+  const initPeekWireGeometry = (cap: number): BufferGeometry => {
+    const geom = new BufferGeometry().copy(new LineSegmentsGeometry());
+    geom.setAttribute("spatialOpacity", new InstancedBufferAttribute(new Float32Array(cap), 1).setUsage(DynamicDrawUsage));
+    geom.setAttribute("spatialWidth", new InstancedBufferAttribute(new Float32Array(cap), 1).setUsage(DynamicDrawUsage));
+    geom.setAttribute("spatialFogExempt", new InstancedBufferAttribute(new Float32Array(cap), 1).setUsage(DynamicDrawUsage));
+    geom.setAttribute("spatialColorEnd", new InstancedBufferAttribute(new Float32Array(3 * cap), 3).setUsage(DynamicDrawUsage));
+    return geom;
+  };
+  const peekWiresMesh = new InstancedMesh(initPeekWireGeometry(peekWireCap), peekWireMaterial, peekWireCap);
+  peekWiresMesh.name = "Spatial peek wires";
+  peekWiresMesh.count = 0;
+  peekWiresMesh.visible = false;
+  peekWiresMesh.frustumCulled = false;
+  peekWiresMesh.renderOrder = 10;
+  peekWiresMesh.raycast = () => {};
+  peekWiresMesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  peekWiresMesh.instanceColor = new InstancedBufferAttribute(new Float32Array(3 * peekWireCap), 3).setUsage(DynamicDrawUsage);
+  peekWiresMesh.userData.spatialBatch = { kind: "peek-wires", entries: [] };
+  peekWiresMesh.userData.peekWireCount = 0;
+  scene.add(peekWiresMesh);
   const arrows = make<L>("arrows", new ConeGeometry(.25, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), alphaMaterial(), 8);
   // A ring around a sphere that has more behind it (the owner's choice of 2026-11-02): flat, turned to the camera, unlit
   // so that it reads the same from every side, drawn after the spheres and writing no depth, so that it cuts no wire.
@@ -888,6 +929,10 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     upload(arrows, (array, at, i) => { arrowMatrix(i).toArray(array, at); });
     const material = lines.mesh.material as LineMaterial;
     material.resolution.copy(viewport); material.uniforms.spatialWidthScale.value = wireScale;
+    if (peekWiresMesh.visible) {
+      peekWireMaterial.resolution.copy(viewport);
+      peekWireMaterial.uniforms.spatialWidthScale.value = wireScale;
+    }
     updateWrappers(camera);
     // Track whether the current visible scene actually splits into focused foreground and defocused context,
     // so optical treatments (and Dual-Kawase DoF's 0-pass-when-unscoped guarantee) stay automatic and exact.
@@ -1557,6 +1602,78 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     }
     return out;
   };
+  /** Read all currently drawn interior file spheres across every unveiled closed shell (for cross-shell peek wires). */
+  const getAllDrawnUnitFiles = (): readonly DrawnUnitFileInfo[] => (unitFiles.visible ? lastDrawnUnitFiles : []);
+  /** Upload pooled 1-draw-call live wires for an active interior peek file (`[]` hides at 0 GPU cost). */
+  const setPeekWires = (wires: readonly SpatialPeekWire[]): void => {
+    if (wires.length === 0) {
+      peekWiresMesh.count = 0;
+      peekWiresMesh.visible = false;
+      peekWiresMesh.userData.peekWireCount = 0;
+      return;
+    }
+    if (wires.length > peekWireCap) {
+      const nextCap = Math.max(wires.length, peekWireCap * 2, 16);
+      peekWireCap = nextCap;
+      peekWiresMesh.dispose();
+      peekWiresMesh.geometry.dispose();
+      peekWiresMesh.geometry = initPeekWireGeometry(nextCap);
+      const mats = new Float32Array(16 * nextCap);
+      for (let i = 0; i < mats.length; i += 16) mats[i] = mats[i + 5] = mats[i + 10] = mats[i + 15] = 1;
+      peekWiresMesh.instanceMatrix = new InstancedBufferAttribute(mats, 16).setUsage(DynamicDrawUsage);
+      peekWiresMesh.instanceColor = new InstancedBufferAttribute(new Float32Array(3 * nextCap), 3).setUsage(DynamicDrawUsage);
+    }
+    const mats = peekWiresMesh.instanceMatrix.array as Float32Array;
+    const cols = peekWiresMesh.instanceColor!.array as Float32Array;
+    const endColAttr = peekWiresMesh.geometry.getAttribute("spatialColorEnd") as InstancedBufferAttribute;
+    const endCols = endColAttr.array as Float32Array;
+    const opAttr = peekWiresMesh.geometry.getAttribute("spatialOpacity") as InstancedBufferAttribute;
+    const wAttr = peekWiresMesh.geometry.getAttribute("spatialWidth") as InstancedBufferAttribute;
+    const fogAttr = peekWiresMesh.geometry.getAttribute("spatialFogExempt") as InstancedBufferAttribute;
+    let slot = 0;
+    for (let i = 0; i < wires.length; i++) {
+      const w = wires[i];
+      const dx = w.bx - w.ax, dy = w.by - w.ay, dz = w.bz - w.az;
+      const len = Math.hypot(dx, dy, dz);
+      if (!(len > w.ar + w.br + 0.1)) continue;
+      const from = w.ar / len;
+      const span = 1 - (w.ar + w.br) / len;
+      const at = slot * 16;
+      mats.fill(0, at, at + 16);
+      mats[at] = mats[at + 5] = mats[at + 15] = 1;
+      mats[at + 8] = dx * span;
+      mats[at + 9] = dy * span;
+      mats[at + 10] = dz * span;
+      mats[at + 12] = w.ax + dx * from;
+      mats[at + 13] = w.ay + dy * from;
+      mats[at + 14] = w.az + dz * from;
+      const tint = colorOf(w.color);
+      const endTint = w.colorEnd ? colorOf(w.colorEnd) : tint;
+      cols[slot * 3] = tint.color.r;
+      cols[slot * 3 + 1] = tint.color.g;
+      cols[slot * 3 + 2] = tint.color.b;
+      endCols[slot * 3] = endTint.color.r;
+      endCols[slot * 3 + 1] = endTint.color.g;
+      endCols[slot * 3 + 2] = endTint.color.b;
+      opAttr.array[slot] = Math.max(0.15, Math.min(1, w.opacity * tint.alpha));
+      wAttr.array[slot] = w.width;
+      fogAttr.array[slot] = 1;
+      slot++;
+    }
+    peekWiresMesh.count = slot;
+    peekWiresMesh.visible = slot > 0;
+    peekWiresMesh.userData.peekWireCount = slot;
+    if (slot > 0) {
+      peekWiresMesh.instanceMatrix.needsUpdate = true;
+      peekWiresMesh.instanceColor!.needsUpdate = true;
+      endColAttr.needsUpdate = true;
+      opAttr.needsUpdate = true;
+      wAttr.needsUpdate = true;
+      fogAttr.needsUpdate = true;
+      peekWireMaterial.resolution.copy(viewport);
+      peekWireMaterial.uniforms.spatialWidthScale.value = wireScale;
+    }
+  };
   const pickNode = (raycaster: Raycaster): N | undefined => pickNodeHit(raycaster)?.node;
   const pickLink = (raycaster: Raycaster, camera: Camera): L | undefined => {
     let picked: L | undefined, nearest = Infinity;
@@ -1870,7 +1987,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   return {
     nodes, lines, arrows, rings, backing, wrappers, lightingUniforms,
     captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper,
-    pickUnitFile, setHoveredUnit, setSelectedUnit, getUnitFilePositions,
+    pickUnitFile, setHoveredUnit, setSelectedUnit, getUnitFilePositions, getAllDrawnUnitFiles, setPeekWires,
     setWrappers, styleWrappers, setVeilFrost, setWorldSky, setRoomShape,
     setWindowAnchors, setDefocusTreatment, defocusTreatment: () => defocusTreatment,
     setNeighborBounce, neighborBounce: () => neighborBounceEnabled,
@@ -1894,6 +2011,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     wrappers.removeFromParent(); wrappers.geometry.dispose(); wrapperMaterial.dispose(); wrapperDataTex.dispose();
     unitFiles.removeFromParent(); unitFiles.dispose(); unitFiles.geometry.dispose(); (unitFiles.material as Material).dispose();
     unitBalloons.removeFromParent(); unitBalloons.geometry.dispose(); balloonMaterial.dispose(); balloonDataTex.dispose();
+    peekWiresMesh.removeFromParent(); peekWiresMesh.dispose(); peekWiresMesh.geometry.dispose(); peekWireMaterial.dispose();
   } };
 }
 
@@ -2406,7 +2524,8 @@ function backingRingMaterial(colours: { uTests: { value: Vector3 }; uDocs: { val
 function screenWireMaterial(
   source: MeshLambertMaterial,
   fogUniforms: { uSceneGround: { value: Color }; uFogNear: { value: number }; uFogFar: { value: number }; uGroundLight: { value: number } },
-  lighting: SpatialLightingUniforms
+  lighting: SpatialLightingUniforms,
+  endpointGradient = false
 ): LineMaterial {
   const material = new LineMaterial();
   material.uniforms.spatialWidthScale = { value: 1 };
@@ -2417,9 +2536,13 @@ function screenWireMaterial(
   // Copy the base material's blending/depth/clipping rules without replacing the line shader or its uniforms.
   Material.prototype.copy.call(material, source);
   material.vertexColors = false; // RGB comes from the instance attribute, not the line addon's endpoint colours.
+  const endColorAttrDecl = endpointGradient ? "attribute vec3 spatialColorEnd;\n" : "";
+  const colorAssign = endpointGradient
+    ? "vSpatialColor = mix(instanceColor, spatialColorEnd, clamp(position.y, 0.0, 1.0));"
+    : "vSpatialColor = instanceColor;";
   material.vertexShader = material.vertexShader
-    .replace("uniform float linewidth;", "attribute float spatialWidth;\nattribute float spatialOpacity;\nattribute float spatialFogExempt;\nuniform float spatialWidthScale;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;\nvarying float vFogExempt;\nvarying float vViewDepth;\n#define linewidth spatialWidth")
-    .replace("void main() {", "void main() {\nvSpatialOpacity = spatialOpacity;\nvSpatialColor = instanceColor;\nvFogExempt = spatialFogExempt;")
+    .replace("uniform float linewidth;", `attribute float spatialWidth;\nattribute float spatialOpacity;\nattribute float spatialFogExempt;\n${endColorAttrDecl}uniform float spatialWidthScale;\nvarying float vSpatialOpacity;\nvarying vec3 vSpatialColor;\nvarying float vFogExempt;\nvarying float vViewDepth;\n#define linewidth spatialWidth`)
+    .replace("void main() {", `void main() {\nvSpatialOpacity = spatialOpacity;\n${colorAssign}\nvFogExempt = spatialFogExempt;`)
     .replace("modelViewMatrix * vec4( instanceStart, 1.0 )", "modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)")
     .replace("modelViewMatrix * vec4( instanceEnd, 1.0 )", "modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 1.0, 1.0)")
     // Match CPU clipping before calculating endpoint widths. Three's camera-plane trim alone leaves
