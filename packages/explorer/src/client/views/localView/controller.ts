@@ -43,7 +43,7 @@ import {
   type FocusedWireEndpoint,
   type PortalRect
 } from "./exit-portals";
-import { FarZoomOverlay, PIN_PILL_THRESHOLD } from "./far-zoom-overlay";
+import { FarZoomOverlay, nextSchematicLod, PIN_PILL_THRESHOLD } from "./far-zoom-overlay";
 import {
   computeLayoutExtents,
   computeFitTransform,
@@ -567,6 +567,8 @@ export class LocalViewController implements LocalViewApi {
   }
   /** The width of a wire's band last written, in the map's units: twelve of the screen's pixels at the camera's scale. */
   private wireBand = 0;
+  private viewportWireBand = 0;
+  private schematicLod = false;
   /** The band's width is owed but held back two frames after the camera stopped, clear of the frame a look changes in. */
   private bandWaits = false;
 
@@ -725,7 +727,8 @@ export class LocalViewController implements LocalViewApi {
       hud,
       viewport: this.viewport,
       container: this.container,
-      onActivatePin: nodeId => this.focusNode(nodeId)
+      onActivatePin: nodeId => this.focusNode(nodeId),
+      onActivateDirectory: directory => this.focusDirectory(directory)
     });
     onHighlightChange(this.overlay, () => this.scheduleExitPortalsRefresh(this.lastPointerType !== "touch"));
     this.wireAnswers = new WireAnswers({
@@ -3031,11 +3034,22 @@ export class LocalViewController implements LocalViewApi {
    * on a wire that is moving, so the band is brought to its width once the camera has stopped, two frames after
    * (watchCamera).
    */
+  private syncSchematicWireBand(viewport: HTMLElement | null, band: number): void {
+    if (!viewport || !this.schematicLod) return;
+    if (Math.abs(band - this.viewportWireBand) > band * 0.01) {
+      this.viewportWireBand = band;
+      viewport.style.setProperty("--wire-band", `${band.toFixed(2)}px`);
+    }
+  }
+
   private answerWires(): void {
     const band = 12 / (this.mapTransform.k || 1);
-    if (!this.cameraMoving && !this.bandWaits && Math.abs(band - this.wireBand) > band * 0.01) {
-      this.wireBand = band;
-      this.overlay.style.setProperty("--wire-band", `${band.toFixed(2)}px`);
+    if (!this.cameraMoving && !this.bandWaits) {
+      if (Math.abs(band - this.wireBand) > band * 0.01) {
+        this.wireBand = band;
+        this.overlay.style.setProperty("--wire-band", `${band.toFixed(2)}px`);
+      }
+      this.syncSchematicWireBand(this.runtime.container.parentElement, band);
     }
     this.wireAnswers.follow();
   }
@@ -3060,6 +3074,18 @@ export class LocalViewController implements LocalViewApi {
     const viewport = this.runtime.container.parentElement;
     if (viewport) {
       viewport.toggleAttribute("data-below-reading", this.mapTransform.k < 1);
+      const nextSchematic = nextSchematicLod(this.mapTransform.k, this.schematicLod);
+      if (nextSchematic !== this.schematicLod) {
+        this.schematicLod = nextSchematic;
+        if (nextSchematic) {
+          viewport.setAttribute("data-card-lod", "schematic");
+          this.syncSchematicWireBand(viewport, 12 / (this.mapTransform.k || 1));
+        } else {
+          viewport.removeAttribute("data-card-lod");
+          viewport.style.removeProperty("--wire-band");
+          this.viewportWireBand = 0;
+        }
+      }
       viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;
       if (this.revealKeyboardFocus()) {
         viewport.style.transform = `translate3d(${this.mapTransform.x}px, ${this.mapTransform.y}px, 0) scale(${this.mapTransform.k})`;

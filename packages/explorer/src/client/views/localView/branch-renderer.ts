@@ -18,7 +18,7 @@ import type { BoundaryAlignment } from "./branch-placement";
 import { candidateStarts, layoutStarts, pictureScore, scoreOf, signalsOf, startName, startOrder, type Start, type StartCosts, type StartSignals } from "./branch-restarts";
 import { BAND_BORDER, hostOf, layoutScene, planBranches, sceneDifferences, type Scene, type SceneBox, type SceneMeasurer, type ScenePlan, type SceneTuning } from "./branch-scene";
 import { beginSearch, endpointKey, judgeAlignment, judgeStart, nextTrialKind, pinFor, rowBounds, type CardRows, type ResolvedPin, type RowMeasure, type SearchState } from "./branch-search";
-import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration } from "./branches";
+import { arrangeExploration, edgeKey, exploreBranches, isClosedDirectory, isRootUnsupported, orderExploration, repackStructureExploration, STRUCTURE_COLUMN_GAP, type BranchGraph, type ClosedDirectory, type DirectoryDisclosure, type Exploration, type StructureItemSize } from "./branches";
 import { countsOf, createClosedDirectory, createHiddenCells, createHiddenField, createJoinedCounts, createNodeCard, createRootUnsupported, describeJoinedCounts, hasCloseAction, partitionRuntimeEntries, PIN_GLYPH } from "./card-factory";
 import { textMeasure } from "./card-reading";
 import { drawsReference } from "./connections";
@@ -450,9 +450,10 @@ function explorationOf(controller: LocalViewController): Exploration {
   return remembered.length ? exploreWith(controller, new Map(remembered)) : explored;
 }
 
-/** The scene's dials from the tuning; an opened directory in flow order stands its columns from the top (2026-11-12). */
-const sceneTuningOf = (tuning: LocalMapTuning, flow: boolean): SceneTuning => ({
-  columnGap: tuning.columnGap, itemGap: tuning.itemGap, bandGap: tuning.bandGap, neck: tuning.membraneNeck, bandPadding: tuning.membranePadding, cardMaxWidth: tuning.cardMaxWidth,
+/** The scene's dials from the tuning; an opened directory in flow order stands its columns from the top (2026-11-12), and zero-wire Structure trims the column gutter to `56 px` for clear membrane separation without unused wire lanes. */
+const sceneTuningOf = (tuning: LocalMapTuning, flow: boolean, structure = false): SceneTuning => ({
+  columnGap: structure ? Math.min(tuning.columnGap, STRUCTURE_COLUMN_GAP) : tuning.columnGap,
+  itemGap: tuning.itemGap, bandGap: tuning.bandGap, neck: tuning.membraneNeck, bandPadding: tuning.membranePadding, cardMaxWidth: tuning.cardMaxWidth,
   evenness: tuning.membraneEvenness, levelness: tuning.rowLevelness, ...(flow ? { fromTop: true } : null)
 });
 
@@ -696,7 +697,7 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   root.style.gridTemplateColumns = "";
   root.style.alignItems = "";
   const zeroWireStructure = isZeroWireStructure(explored);
-  const sceneTuning = sceneTuningOf(tuning, explored.flow || zeroWireStructure);
+  const sceneTuning = sceneTuningOf(tuning, explored.flow || zeroWireStructure, zeroWireStructure);
   const presentRow = rowPresentation(controller, explored);
   const filterKey = `${state.filters.showCode !== false ? 1 : 0}${state.filters.showTests ? 1 : 0}${state.filters.showAssets ? 1 : 0}${state.filters.showDocs !== false ? 1 : 0}${state.filters.showUnsupported !== false ? 1 : 0}`;
   const defaultReadingOpen = state.showDescriptions !== false ? "1" : "0";
@@ -848,6 +849,29 @@ export function renderBranches(controller: LocalViewController, stage: BranchSta
   const moveMs = reduced ? 0 : Math.max(0, tuning.moveMs);
 
   let exploration = explored;
+  if (zeroWireStructure && stage.wrappers.size > 0) {
+    // Repack 2D Structure columns against actual measured card and closed-box heights before layout starts so tall
+    // cards widen their folder spans instead of stacking beneath equal-count `ceil(sqrt(n))` estimates.
+    const maxWidth = tuning.cardMaxWidth === null ? "" : `${tuning.cardMaxWidth}px`;
+    for (const wrapper of stage.wrappers.values()) {
+      wrapper.style.width = "max-content";
+      wrapper.style.maxWidth = maxWidth;
+    }
+    const measuredSizes = new Map<string, StructureItemSize>();
+    for (const [id, wrapper] of stage.wrappers) {
+      const width = naturalWidthOf(wrapper, scale);
+      const height = wrapper.offsetHeight;
+      if (width > 0 && height > 0) measuredSizes.set(id, { width, height });
+    }
+    if (measuredSizes.size > 0) {
+      exploration = repackStructureExploration(explored, measuredSizes, {
+        columnGap: sceneTuning.columnGap,
+        itemGap: sceneTuning.itemGap,
+        bandGap: sceneTuning.bandGap,
+        bandInset: sceneTuning.bandPadding + BAND_BORDER
+      });
+    }
+  }
   let shape: FlowShape | null = null;
   let shapeKey: string | null = null;
   let cachedShape: ShapeSearch | undefined;

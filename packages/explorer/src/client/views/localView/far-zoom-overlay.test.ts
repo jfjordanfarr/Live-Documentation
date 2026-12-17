@@ -2,9 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import {
   computeDirectoryHandleLayout,
+  computeDirectoryPillPositions,
   computePinPillPositions,
   DIR_HANDLE_CULL_FONT_PX,
+  DIR_PILL_MAX_COUNT,
+  directoryPillLabels,
+  nextDirectoryHudMode,
+  nextSchematicLod,
   PIN_PILL_THRESHOLD,
+  SCHEMATIC_LOD_ENTER_SCALE,
+  SCHEMATIC_LOD_EXIT_SCALE,
   type DirectoryHandleMetric,
   type PinnedCardMetric
 } from "./far-zoom-overlay";
@@ -146,5 +153,158 @@ describe("computePinPillPositions", () => {
     const cardTop = camera.y + 400 * camera.k;
     const [placed] = computePinPillPositions(pins, camera, frame, safe);
     expect(placed.top + 24).toBeLessThan(cardTop);
+  });
+});
+
+describe("nextSchematicLod", () => {
+  it("applies hysteresis across 0.38..0.42 so schematic mode never flickers at the boundary", () => {
+    expect(SCHEMATIC_LOD_ENTER_SCALE).toBe(0.38);
+    expect(SCHEMATIC_LOD_EXIT_SCALE).toBe(0.42);
+    expect(nextSchematicLod(1.0, false)).toBe(false);
+    expect(nextSchematicLod(0.40, false)).toBe(false);
+    expect(nextSchematicLod(0.38, false)).toBe(false);
+    expect(nextSchematicLod(0.379, false)).toBe(true);
+    // Once schematic, stays schematic through the hysteresis band up to and including 0.42.
+    expect(nextSchematicLod(0.38, true)).toBe(true);
+    expect(nextSchematicLod(0.40, true)).toBe(true);
+    expect(nextSchematicLod(0.42, true)).toBe(true);
+    expect(nextSchematicLod(0.421, true)).toBe(false);
+  });
+});
+
+describe("nextDirectoryHudMode & computeDirectoryPillPositions", () => {
+  const frame = { width: 1440, height: 900 };
+  const safe = { left: 48, top: 96, right: 1420, bottom: 820 };
+
+  it("hands off to HUD directory pills below 8.4 px and returns to in-DOM handles at >= 9.2 px without flicker", () => {
+    // k = 0.18 -> 13 * 3.8 * 0.18 = 8.892 px (inside hysteresis band: holds previous state).
+    expect(nextDirectoryHudMode(0.25, false)).toBe(false);
+    expect(nextDirectoryHudMode(0.18, false)).toBe(false);
+    expect(nextDirectoryHudMode(0.17, false)).toBe(true); // 8.398 < 8.4
+    expect(nextDirectoryHudMode(0.15, false)).toBe(true);
+    expect(nextDirectoryHudMode(0.175, true)).toBe(true);
+    expect(nextDirectoryHudMode(0.18, true)).toBe(true);
+    // Above 9.2 / (13 * 3.8) ≈ 0.1862, returns cleanly and stays false across quantization steps.
+    for (const k of [0.19, 0.21, 0.25, 0.35, 0.5, 0.7, 1.0]) {
+      expect(nextDirectoryHudMode(k, true), `exit HUD at k=${k}`).toBe(false);
+    }
+  });
+
+  it("suppresses in-DOM handles inside the hysteresis band when HUD mode is active", () => {
+    const metrics = [handle({ directory: "packages/engine", width: 800 })];
+    expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 0.18 }, [], false)[0].visible).toBe(true);
+    expect(computeDirectoryHandleLayout(metrics, { x: 0, y: 0, k: 0.18 }, [], true)[0].visible).toBe(false);
+  });
+
+  it("caps directory pills at 8, prefers shallower and larger bands, yields to pin pills, and avoids collisions", () => {
+    expect(DIR_PILL_MAX_COUNT).toBe(8);
+    const camera = { x: 60, y: 120, k: 0.15 };
+    const metrics: DirectoryHandleMetric[] = Array.from({ length: 12 }, (_, i) =>
+      handle({
+        directory: i < 10 ? `top-${String(i).padStart(2, "0")}` : `top-00/deep-${i}`,
+        left: (i % 4) * 1800,
+        top: Math.floor(i / 4) * 1400,
+        width: 400,
+        bandWidth: i === 0 ? 1200 : 700 - i * 20,
+        bandHeight: i === 0 ? 900 : 500
+      })
+    );
+    // Add a tiny band completely covered by the pin pill obstacle, plus an off-viewport band and a sub-20 px band.
+    metrics.push(handle({ directory: "covered", left: 0, top: 0, width: 200, bandWidth: 200, bandHeight: 140 }));
+    metrics.push(handle({ directory: "offscreen", left: -50000, top: 0, bandWidth: 600, bandHeight: 400 }));
+    metrics.push(handle({ directory: "tiny", left: 4000, top: 2000, width: 60, bandWidth: 60, bandHeight: 60 }));
+    const pinObstacle = { left: 60, top: 120, right: 160, bottom: 144 };
+    const pills = computeDirectoryPillPositions(metrics, camera, frame, safe, [pinObstacle]);
+    expect(pills.length).toBeLessThanOrEqual(DIR_PILL_MAX_COUNT);
+    expect(pills.some(p => p.directory === "covered")).toBe(false); // no collision-free fallback fits inside band
+    expect(pills.some(p => p.directory === "offscreen")).toBe(false);
+    expect(pills.some(p => p.directory === "tiny")).toBe(false);
+    // `top-00` (180x135 screen px) falls back off its blocked top-left corner inside its own band without overlapping the pin pill.
+    const top00 = pills.find(p => p.directory === "top-00");
+    expect(top00).toBeDefined();
+    expect(top00!.left).toBeGreaterThanOrEqual(60);
+    expect(top00!.left + top00!.width).toBeLessThanOrEqual(60 + 180);
+    expect(top00!.top >= pinObstacle.bottom + 4 || top00!.left >= pinObstacle.right + 4).toBe(true);
+    for (const pill of pills) {
+      expect(pill.left).toBeGreaterThanOrEqual(safe.left);
+      expect(pill.top).toBeGreaterThanOrEqual(safe.top);
+      expect(pill.left + pill.width).toBeLessThanOrEqual(safe.right);
+      expect(pill.top + 20).toBeLessThanOrEqual(safe.bottom);
+    }
+    for (let i = 0; i < pills.length; i += 1) {
+      for (let j = i + 1; j < pills.length; j += 1) {
+        const a = pills[i], b = pills[j];
+        const overlaps = a.left < b.left + b.width + 4 && a.left + a.width + 4 > b.left && a.top < b.top + 24 && a.top + 24 > b.top;
+        expect(overlaps, `${a.directory} vs ${b.directory}`).toBe(false);
+      }
+    }
+  });
+
+  it("disambiguates duplicate leaf directory names only when collisions occur", () => {
+    const labels = directoryPillLabels([
+      "packages/stored-form/src",
+      "packages/generator/src",
+      "scripts/live-documentation"
+    ]);
+    expect(labels.get("packages/stored-form/src")).toBe("stored-form/src");
+    expect(labels.get("packages/generator/src")).toBe("generator/src");
+    expect(labels.get("scripts/live-documentation")).toBe("live-documentation");
+  });
+
+  it("suppresses redundant single-child ancestors, prioritizes deepest pin-enclosing dirs, fills substantial siblings, and clamps fallback anchors inside bands", () => {
+    const camera = { x: 100, y: 120, k: 0.2 };
+    const metrics: DirectoryHandleMetric[] = [
+      // Broad multi-child ancestor sharing the same top-left corner as `packages/engine/src/live-docs`.
+      handle({ directory: "packages", left: 0, top: 0, bandWidth: 2400, bandHeight: 1600, hasPinnedDescendant: true }),
+      // Single-child ancestor chains that must be suppressed in favor of their deepest child.
+      handle({ directory: "packages/engine", left: 10, top: 20, bandWidth: 1100, bandHeight: 700, hasPinnedDescendant: true }),
+      handle({ directory: "packages/engine/src", left: 20, top: 40, bandWidth: 1060, bandHeight: 640, hasPinnedDescendant: true }),
+      handle({ directory: "packages/engine/src/live-docs", left: 30, top: 60, bandWidth: 1020, bandHeight: 580, hasPinnedDescendant: true }),
+      handle({ directory: "packages/generator/src", left: 1200, top: 40, bandWidth: 900, bandHeight: 600, hasPinnedDescendant: true }),
+      handle({ directory: "packages/generator/src/history", left: 1210, top: 60, bandWidth: 860, bandHeight: 520, hasPinnedDescendant: true }),
+      // Deepest pin-enclosing directory whose leaf is `src` (must stay `stored-form/src`, not bare `src`).
+      handle({ directory: "packages/stored-form/src", left: 30, top: 820, bandWidth: 600, bandHeight: 500, hasPinnedDescendant: true }),
+      // Substantial sibling outside `packages` that fills ahead of broad ancestor `packages`.
+      handle({ directory: "scripts/tools", left: 2600, top: 0, bandWidth: 900, bandHeight: 600 }),
+      // Single-child ancestor that directly encloses a pin (`isDeepestPinned: true`) is NOT suppressed when explicitly flagged.
+      handle({ directory: "docs", left: 2600, top: 800, bandWidth: 1200, bandHeight: 500, hasPinnedDescendant: true }),
+      handle({ directory: "docs/guides", left: 2610, top: 840, bandWidth: 1160, bandHeight: 420 })
+    ];
+    // Block `history`'s top-left corner with a pin pill so it must shift right along its top edge, staying inside its band.
+    // Block `stored-form/src`'s entire top edge with a wide pin pill so it must drop to bottom-left inside its band.
+    const obstacles = [
+      { left: 100 + 1210 * 0.2, top: 120 + 60 * 0.2 - 10, right: 100 + 1210 * 0.2 + 80, bottom: 120 + 60 * 0.2 + 14 },
+      { left: 100 + 30 * 0.2 - 10, top: 120 + 820 * 0.2 - 10, right: 100 + 30 * 0.2 + 130, bottom: 120 + 820 * 0.2 + 14 }
+    ];
+    const pills = computeDirectoryPillPositions(metrics, camera, frame, safe, obstacles);
+    const byDir = new Map(pills.map(p => [p.directory, p]));
+
+    // Redundant single-child ancestors suppressed.
+    expect(byDir.has("packages/engine")).toBe(false);
+    expect(byDir.has("packages/engine/src")).toBe(false);
+    expect(byDir.has("packages/generator/src")).toBe(false);
+    // Deepest pin-enclosing directories placed first (ahead of broad `packages`).
+    expect(byDir.has("packages/engine/src/live-docs")).toBe(true);
+    expect(byDir.has("packages/generator/src/history")).toBe(true);
+    expect(byDir.get("packages/stored-form/src")?.label).toBe("stored-form/src");
+    expect(byDir.has("scripts/tools")).toBe(true);
+
+    // `history` shifted right along its top edge and stayed clamped inside `[342, 342 + 172]`.
+    const historyPill = byDir.get("packages/generator/src/history")!;
+    expect(historyPill.top).toBeCloseTo(120 + 60 * 0.2, 1);
+    expect(historyPill.left).toBeGreaterThanOrEqual(obstacles[0].right + 4 - 0.1);
+    expect(historyPill.left + historyPill.width).toBeLessThanOrEqual(100 + (1210 + 860) * 0.2 + 0.1);
+
+    // `stored-form/src` fell back to bottom-left inside its band (`y = 120 + (820 + 500) * 0.2 - 20 = 364`).
+    const sfPill = byDir.get("packages/stored-form/src")!;
+    expect(sfPill.top).toBeCloseTo(120 + (820 + 500) * 0.2 - 20, 1);
+
+    // `docs` (with `hasPinnedDescendant: true` while child `docs/guides` has none) stays kept as deepest pin-enclosing dir.
+    expect(byDir.has("docs")).toBe(true);
+
+    // When `maxCount` is 4, deepest pin-enclosing dirs (`live-docs`, `history`, `stored-form/src`, `docs`) beat `packages`.
+    const tight = computeDirectoryPillPositions(metrics, camera, frame, safe, obstacles, 4);
+    expect(tight.some(p => p.directory === "packages")).toBe(false);
+    expect(tight.some(p => p.directory === "packages/engine/src/live-docs")).toBe(true);
   });
 });

@@ -680,6 +680,8 @@ html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D
    2026-12-03 the handle's and the controls' own boxes took this height, and with it the label's held scale). */
 .local-directory-label { position: absolute; box-sizing: border-box; font-size: 13px; color: var(--text-panel-muted); pointer-events: none; contain: layout style; --dir-scale: 1; --dir-hit-h: min(24px, calc(2 * min(var(--dir-inset, 12) + var(--dir-line, 15) * var(--dir-scale) / 2 - 1, var(--dir-strip, 60) - var(--dir-line, 15) * var(--dir-scale) / 2 - 1) * 1px / var(--dir-scale))); }
 .local-directory-label[data-handle-culled="true"] { opacity: 0; pointer-events: none; }
+.local-directory-label[data-handle-culled="true"]:not(:focus-within) { visibility: hidden; }
+.local-directory-label[data-handle-culled="true"]:focus-within { opacity: 1; }
 .local-directory-row { position: relative; display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: calc(100% / var(--dir-scale)); height: calc(var(--dir-line, 15) * 1px); line-height: calc(var(--dir-line, 15) * 1px); white-space: nowrap; transform: scale(var(--dir-scale)); transform-origin: left top; }
 .local-directory-row > * { pointer-events: auto; }
 .local-directory-handle { display: inline-flex; flex: none; align-items: center; justify-content: center; margin: 0; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
@@ -1690,8 +1692,9 @@ html[data-ground="light"] .directory-conduit {
    during rapid wheel zooms, which forced compositor tile flushes and 250+ ms checkerboard gaps mid-sweep. */
 
 /* Screen-space far-zoom HUD layer (`#map-hud`, sibling of `#map-viewport`): holds crisp constant-size pin pills below
-   `k = 0.85` and unpinned hover filename pills below `k = 0.65`, updated purely via GPU `translate3d` with zero DOM
-   layout reads on wheel/pan/zoom frames. */
+   `k = 0.65`, quiet directory pills when in-DOM handles drop below the `8.4 px` / `9.2 px` hysteresis cliff, and
+   unpinned hover filename pills below `k = 0.65`, updated purely via GPU `translate3d` with zero DOM layout reads on
+   wheel/pan/zoom frames. */
 .local-hud {
     position: absolute;
     inset: 0;
@@ -1703,6 +1706,7 @@ html[data-ground="light"] .directory-conduit {
     position: absolute;
     top: 0;
     left: 0;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -1749,10 +1753,64 @@ html[data-ground="light"] .directory-conduit {
     outline: 2px solid var(--state-selected);
     outline-offset: 2px;
 }
+.local-dir-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    max-width: 180px;
+    box-sizing: border-box;
+    padding: 0 7px 0 5px;
+    border: 1px solid var(--scene-chip-line);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--ground-surface) 92%, transparent);
+    color: var(--text-panel-muted);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow: 0 1px 6px rgba(var(--ground-shade-rgb), 0.24);
+    cursor: pointer;
+    pointer-events: auto;
+    will-change: transform;
+}
+.local-dir-pill[hidden] { display: none; }
+.local-dir-pill svg { flex: none; opacity: 0.72; }
+.local-dir-pill__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.local-dir-pill:hover {
+    color: var(--text-normal);
+    border-color: var(--line-hover);
+    background: var(--ground-surface);
+}
+.local-dir-pill:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 2px;
+}
+html[data-ground="light"] .local-dir-pill {
+    background: var(--ground-card);
+    border-color: var(--line-hover);
+    color: var(--text-secondary);
+    box-shadow: 0 1px 4px rgba(var(--ground-shade-rgb), 0.18);
+}
+html[data-ground="light"] .local-dir-pill:hover {
+    color: var(--text-strong);
+    border-color: var(--state-selected);
+    background: var(--ground-card);
+}
 .local-hover-pill {
     position: absolute;
     top: 0;
     left: 0;
+    z-index: 3;
     display: inline-flex;
     align-items: center;
     height: 22px;
@@ -1774,6 +1832,193 @@ html[data-ground="light"] .directory-conduit {
     will-change: transform;
 }
 .local-hover-pill[hidden] { display: none; }
+
+/* Paint-only quiet schematic card mode (`k < 0.38` enter, `k > 0.42` exit, zero layout reflow): preserves exact card,
+   title, row, and wire-socket geometry while silencing unreadable micro-text (no per-symbol barcode stripes), holding
+   a minimum screen-space stroke via `--wire-band` (`12 / k`, updated at camera rest), keeping active/pinned rows and
+   connected sockets readable, and removing hidden micro-controls from tab order via `visibility: hidden`. */
+#map-viewport[data-card-lod="schematic"] .local-membrane-shape,
+#map-viewport[data-card-lod="schematic"] .local-membrane-inner {
+    stroke-width: clamp(1.5px, calc(var(--wire-band, 12px) / 10), 10px);
+}
+#map-viewport[data-card-lod="schematic"] .local-membrane-corner {
+    opacity: 0;
+}
+#map-viewport[data-card-lod="schematic"] .node-card:not(.local-step-mark) {
+    outline: clamp(1.5px, calc(var(--wire-band, 12px) / 10), 10px) solid var(--line-interactive);
+    outline-offset: 0;
+    box-shadow: none;
+}
+#map-viewport[data-card-lod="schematic"] .node-card.card-doorway:not(.file-pinned):not(.local-file-document):not(.local-step-mark) {
+    box-shadow: inset 0 clamp(3.5px, calc(var(--wire-band, 12px) / 4), 16px) 0 var(--doorway-beam);
+}
+#map-viewport[data-card-lod="schematic"] .node-card.local-file-document:not(.file-pinned):not(.local-focus):not(.local-step-mark) {
+    outline-color: color-mix(in srgb, var(--kind-document) 72%, var(--line-border));
+    box-shadow: inset clamp(3px, calc(var(--wire-band, 12px) / 4), 16px) 0 0 var(--kind-document);
+}
+#map-viewport[data-card-lod="schematic"] .node-card.local-file-document.card-doorway:not(.file-pinned):not(.local-focus):not(.local-step-mark) {
+    box-shadow: inset clamp(3px, calc(var(--wire-band, 12px) / 4), 16px) 0 0 var(--kind-document), inset 0 clamp(3.5px, calc(var(--wire-band, 12px) / 4), 16px) 0 var(--doorway-beam);
+}
+#map-viewport[data-card-lod="schematic"] .node-card.local-file-unsupported:not(.file-pinned):not(.local-focus):not(.local-step-mark) {
+    outline-color: color-mix(in srgb, var(--line-border) 58%, transparent);
+}
+#map-viewport[data-card-lod="schematic"] .node-card.local-focus:not(.file-pinned):not(.local-step-mark) {
+    outline: clamp(2px, calc(var(--wire-band, 12px) / 6.5), 12px) solid var(--state-selected);
+}
+#map-viewport[data-card-lod="schematic"] .node-card.file-pinned:not(.local-step-mark) {
+    outline: clamp(2px, calc(var(--wire-band, 12px) / 5.5), 14px) solid var(--state-selected);
+    box-shadow: 0 0 0 clamp(2px, calc(var(--wire-band, 12px) / 6), 12px) rgba(var(--state-selected-rgb), 0.28);
+}
+#map-viewport[data-card-lod="schematic"] .node-card.local-file-document.file-pinned:not(.local-step-mark) {
+    box-shadow: inset clamp(3px, calc(var(--wire-band, 12px) / 4), 16px) 0 0 var(--kind-document), 0 0 0 clamp(2px, calc(var(--wire-band, 12px) / 6), 12px) rgba(var(--state-selected-rgb), 0.28);
+}
+#map-viewport[data-card-lod="schematic"] #map-container.history-dims .node-card.is-history-changed:not(.local-step-mark) {
+    box-shadow: 0 0 0 clamp(2px, calc(var(--wire-band, 12px) / 6), 12px) var(--history-changed);
+}
+#map-viewport[data-card-lod="schematic"] #map-container.history-glows .node-card.is-history-changed:not(.local-step-mark) {
+    box-shadow: 0 0 0 clamp(2.5px, calc(var(--wire-band, 12px) / 5), 14px) var(--history-changed);
+}
+#map-viewport[data-card-lod="schematic"] .node-card:focus-within:not(.local-step-mark) {
+    outline: clamp(2px, calc(var(--wire-band, 12px) / 5), 14px) solid var(--state-selected);
+}
+#map-viewport[data-card-lod="schematic"] .node-title {
+    background: color-mix(in srgb, var(--text-panel-muted) 20%, var(--ground-card));
+    border-radius: 3px;
+}
+#map-viewport[data-card-lod="schematic"] .node-card.file-pinned > .node-title {
+    background: color-mix(in srgb, var(--state-selected) 34%, var(--ground-card));
+}
+#map-viewport[data-card-lod="schematic"] .node-title,
+#map-viewport[data-card-lod="schematic"] .node-title .local-file-name:not(:focus-visible),
+#map-viewport[data-card-lod="schematic"] .node-title .local-file-name:not(:focus-visible) .local-file-name-text,
+#map-viewport[data-card-lod="schematic"] .node-title .local-file-name-held {
+    color: transparent;
+    text-decoration: none;
+}
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card :is(.node-path, .node-meta, .node-directory, .node-tests, .node-tests__label, .node-tests__item, .node-tests__more, .local-file-kept, .local-file-unsupported-note, .local-symbol-disclosures, .local-refold-symbols, .local-reading-block, .local-reading-slot, .local-reading-purpose, .local-reading-prose, .local-reading-types, .local-reading-role, .local-back-references, .symbol-label-text),
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card :is(.local-reading-prose, .local-back-references) * {
+    color: transparent;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure:not(:focus-visible),
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure:not(:focus-visible) * {
+    color: transparent;
+    background: transparent;
+    border-color: transparent;
+}
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure:not(:focus-visible)::before {
+    background: transparent;
+    border-color: transparent;
+    transition: none;
+}
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .local-disclosure:not(:focus-visible) svg {
+    opacity: 0;
+}
+/* Remove suppressed micro-controls from keyboard tab order without shifting layout; preserve/reveal focused stops. */
+#map-viewport[data-card-lod="schematic"] .node-card .local-card-actions:not(:focus-within),
+#map-viewport[data-card-lod="schematic"] .node-card :is(.local-symbol-pin, .local-symbol-more, .type-badge, .local-reading-more, .symbol-doorway-badge, .card-doorway-badge, .local-back-references button, .local-reading-prose a, .symbol-label):not(:focus):not(:focus-visible) {
+    visibility: hidden;
+}
+#map-viewport[data-card-lod="schematic"] .node-card :is(.local-file-name, .local-disclosure, .symbol-label, .local-card-actions button, .local-symbol-pin, .local-symbol-more, .type-badge:is(button), .local-reading-more, .symbol-doorway-badge):focus-visible {
+    visibility: visible;
+    color: var(--text-strong);
+    background: var(--ground-surface);
+    outline: clamp(2px, calc(var(--wire-band, 12px) / 6), 12px) solid var(--state-selected);
+    outline-offset: clamp(2px, calc(var(--wire-band, 12px) / 8), 8px);
+}
+#map-viewport[data-card-lod="schematic"] .node-card .local-file-name:focus-visible .local-file-name-text {
+    color: var(--text-strong);
+}
+#map-viewport[data-card-lod="schematic"] .node-card .local-disclosure:focus-visible::before {
+    border-color: var(--state-selected);
+    background: var(--selected-subtle);
+}
+#map-viewport[data-card-lod="schematic"] .node-card .local-disclosure:focus-visible svg {
+    opacity: 1;
+}
+/* Quiet symbol rows (no per-symbol barcode stripes); mark directly pinned, hovered, and doorway rows cleanly. */
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row .symbol-label-wrapper {
+    background: transparent;
+    box-shadow: none;
+    border-color: transparent;
+    transition: none;
+}
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row .symbol-label-wrapper::before,
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row .symbol-label-wrapper::after,
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row.symbol-doorway::after {
+    background: none;
+    box-shadow: none;
+    opacity: 0;
+}
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row.symbol-pinned:not(.branch-symbol-unconnected):not(.branch-symbol-muted):not(.symbol-pinned-named):not(.symbol-highlighted) .symbol-label-wrapper {
+    background: color-mix(in srgb, var(--state-selected) 9%, var(--ground-card));
+}
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row.symbol-doorway:not(.symbol-pinned-named):not(.symbol-highlighted) .symbol-label-wrapper {
+    background: color-mix(in srgb, var(--doorway-beam) 32%, var(--ground-card));
+}
+#map-viewport[data-card-lod="schematic"] #map-container.local-map-host .node-card .symbol-row:is(.symbol-pinned-named, .symbol-highlighted) .symbol-label-wrapper {
+    background: color-mix(in srgb, var(--state-selected) 72%, var(--ground-card));
+    box-shadow: 0 0 0 clamp(1px, calc(var(--wire-band, 12px) / 9), 6px) color-mix(in srgb, var(--state-selected) 52%, transparent);
+}
+#map-viewport[data-card-lod="schematic"] .symbol-anchor.dot {
+    box-shadow: none;
+}
+#map-viewport[data-card-lod="schematic"] .symbol-row.branch-symbol-unconnected .symbol-anchor.dot {
+    opacity: 0.08;
+}
+#map-viewport[data-card-lod="schematic"] .local-directory-closed:not(.local-closed-shape--tab) {
+    outline: clamp(1.5px, calc(var(--wire-band, 12px) / 10), 10px) solid var(--line-interactive);
+    outline-offset: 0;
+}
+#map-viewport[data-card-lod="schematic"] .local-directory-closed:not(.local-closed-shape--tab):not(.is-history-changed) {
+    box-shadow: none;
+}
+#map-viewport[data-card-lod="schematic"] .local-directory-closed:not(.is-history-changed) .local-closed-outline__look {
+    stroke: var(--line-interactive);
+}
+#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-closed-outline__look {
+    stroke-width: clamp(1.5px, calc(var(--wire-band, 12px) / 10), 10px);
+}
+#map-viewport[data-card-lod="schematic"] .local-directory-closed :is(.local-directory-closed__name, .local-directory-closed__name *, .local-directory-closed__text, .local-directory-closed__count) {
+    color: transparent;
+}
+#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-directory-chevron,
+#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-closed-cells {
+    opacity: 0;
+    pointer-events: none;
+}
+#map-viewport[data-card-lod="schematic"] .local-directory-closed :is(.local-directory-actions, .local-directory-joined):not(:focus-within),
+#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-directory-cells-trigger:not(:focus-visible) {
+    visibility: hidden;
+}
+#map-viewport[data-card-lod="schematic"] .local-directory-closed:focus-within {
+    outline: clamp(2px, calc(var(--wire-band, 12px) / 5), 14px) solid var(--state-selected);
+    outline-offset: 2px;
+}
+#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-directory-closed__name:focus-visible,
+#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-directory-closed__name:focus-visible .local-directory-closed__text {
+    color: var(--text-strong);
+}
+#map-viewport[data-card-lod="schematic"] .local-directory-closed .local-directory-closed__name:focus-visible .local-directory-chevron {
+    opacity: 1;
+}
+/* Suppress sub-pixel hidden-file cell smears on directory handles (keeping readable >= 8.4 px captions and Show/Fold
+   controls intact) and on the unscaled scan-root line, while removing unfocused triggers from tab order. */
+#map-viewport[data-card-lod="schematic"] .local-directory-label .local-directory-cells:not(:focus-within),
+#map-viewport[data-card-lod="schematic"] .local-unsupported-place .local-directory-cells:not(:focus-within) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+#map-viewport[data-card-lod="schematic"] .local-unsupported-place :is(.local-unsupported-place__name, .local-unsupported-place__count),
+#map-viewport[data-card-lod="schematic"] .local-nested-empty {
+    color: transparent;
+}
+#map-viewport[data-card-lod="schematic"] .local-nested-empty svg {
+    opacity: 0;
+}
 
 /* The step of the history on the 2D map (2026-11-19; legible Dim & golden outer rim/glow 2026-11-24), by Tuning's
    Changed Files as in 3D: each card keeps its own border and backing marks inside an outer `box-shadow` in
