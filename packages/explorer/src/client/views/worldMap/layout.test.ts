@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlace, clampOrbitGroundPoint, clampStubArmLength, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, shouldPanOnlyOnCanvasPin, shouldResetLabelSlots, silhouette, solidFor, sortWallDoors, spanWithin, spreadTokens, tankRimAnchors, tokenLabelSteps, unitsToPixels, wallOf, wallPoint, wallSlotFraction } from "./layout";
+import { UNIT, autoPlace, boxOverlapArea, clampOrbitGroundPoint, clampStubArmLength, clearDock, corners, countPointsInBox, coveredArea, createSpatialBoxGrid, createSpatialPointGrid, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, forEachSpatialBox, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, insertSpatialBox, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, polygonBounds, rectAround, roadCurve, shouldPanOnlyOnCanvasPin, shouldResetLabelSlots, silhouette, solidFor, sortWallDoors, spanWithin, spreadTokens, tankRimAnchors, tokenLabelSteps, unitsToPixels, wallOf, wallPoint, wallSlotFraction, type IndexedPoint, type ScreenBox } from "./layout";
 import { MIN_ELEVATION, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, bezierAt, fitScreen, pointInPolygon, project, ring, toScreen, turnScreenAroundPivot, worldZoomLodBand, type Point2, type WorldZoomLodBand } from "./projection";
 
 describe("solids and placement", () => {
@@ -37,6 +37,64 @@ describe("solids and placement", () => {
     expect(positions.get("f")).toEqual([1, 12]);
     expect(autoPlace([{ names: ["x"] }], [])).toEqual(new Map([["x", [1, 1]]]));
   });
+
+  it("keeps 1–3 non-empty groups stacked vertically (ignoring empty groups) and wraps 4+ into a non-overlapping 2D grid", () => {
+    const three = autoPlace(
+      [{ names: ["a"] }, { names: [] }, { names: ["b"] }, { names: [] }, { names: ["c"] }],
+      [],
+      4,
+      3
+    );
+    expect(three.get("a")).toEqual([1, 1]);
+    expect(three.get("b")).toEqual([1, 5]);
+    expect(three.get("c")).toEqual([1, 9]);
+
+    const makeGroups = (count: number, perGroup: number) =>
+      Array.from({ length: count }, (_, g) => ({
+        names: Array.from({ length: perGroup }, (_, i) => `r${g}-p${i}`)
+      }));
+
+    for (const [regionCount, perGroup] of [[4, 12], [8, 25]] as const) {
+      const groups = makeGroups(regionCount, perGroup);
+      const placed = autoPlace(groups, [], 4, 3);
+      expect(placed.size).toBe(regionCount * perGroup);
+      const coords = [...placed.values()];
+      const distinctX = new Set(coords.map(([x]) => x));
+      const distinctY = new Set(coords.map(([, y]) => y));
+      const expectedCols = regionCount === 4 ? 2 : 4;
+      const expectedRows = 2;
+      expect(distinctX.size).toBe(expectedCols * 4);
+      expect(distinctY.size).toBe(expectedRows * Math.ceil(perGroup / 4));
+
+      const spanX = Math.max(...coords.map(([x]) => x)) - Math.min(...coords.map(([x]) => x));
+      const spanY = Math.max(...coords.map(([, y]) => y)) - Math.min(...coords.map(([, y]) => y));
+      expect(Math.max(spanX, spanY) / Math.min(spanX, spanY)).toBeLessThan(2.2);
+
+      // Padded region rectangles (cube half 42 + pad 48 + bottom 18) must not overlap across wrapped regions.
+      const regionBoxes: ScreenBox[] = groups.map((group) => {
+        const pts = group.names.map((name) => placed.get(name)!);
+        return {
+          left: Math.min(...pts.map(([x]) => x)) * UNIT - 90,
+          right: Math.max(...pts.map(([x]) => x)) * UNIT + 90,
+          top: Math.min(...pts.map(([, y]) => y)) * UNIT - 90,
+          bottom: Math.max(...pts.map(([, y]) => y)) * UNIT + 108
+        };
+      });
+      for (let i = 0; i < regionBoxes.length; i += 1) {
+        for (let j = i + 1; j < regionBoxes.length; j += 1) {
+          expect(boxOverlapArea(regionBoxes[i], regionBoxes[j]), `${regionCount} regions ${i}/${j}`).toBe(0);
+        }
+      }
+    }
+
+    // Best-fit multi-row grid minimizes empty slots, never collapses to 1 row on primes, and favors cols >= rows.
+    for (const [count, expectedCols, expectedRows] of [[4, 2, 2], [5, 3, 2], [6, 3, 2], [7, 4, 2], [8, 4, 2], [9, 3, 3], [12, 4, 3]] as const) {
+      const placed = autoPlace(makeGroups(count, 1), [], 4, 3);
+      const pts = [...placed.values()];
+      expect(new Set(pts.map(([x]) => x)).size, `${count} cols`).toBe(expectedCols);
+      expect(new Set(pts.map(([, y]) => y)).size, `${count} rows`).toBe(expectedRows);
+    }
+  });
 });
 
 describe("doors and wires", () => {
@@ -67,6 +125,23 @@ describe("doors and wires", () => {
     expect(wallSlotFraction(0, 3)).toBeCloseTo(0.18, 6);
     expect(wallSlotFraction(1, 3)).toBeCloseTo(0.5, 6);
     expect(wallSlotFraction(2, 3)).toBeCloseTo(0.82, 6);
+    expect(wallSlotFraction(0, 4)).toBeCloseTo(0.18, 6);
+    expect(wallSlotFraction(3, 4)).toBeCloseTo(0.82, 6);
+    expect(wallSlotFraction(0, 5)).toBeCloseTo(0.18, 6);
+    expect(wallSlotFraction(4, 5)).toBeCloseTo(0.82, 6);
+
+    // Dense walls (6+) smoothly widen usable wall span toward 0.10..0.90 symmetrically.
+    expect(wallSlotFraction(0, 6)).toBeCloseTo(0.165, 6);
+    expect(wallSlotFraction(5, 6)).toBeCloseTo(0.835, 6);
+    expect(wallSlotFraction(0, 9)).toBeCloseTo(0.12, 6);
+    expect(wallSlotFraction(8, 9)).toBeCloseTo(0.88, 6);
+    expect(wallSlotFraction(0, 11)).toBeCloseTo(0.10, 6);
+    expect(wallSlotFraction(10, 11)).toBeCloseTo(0.90, 6);
+    expect(wallSlotFraction(0, 13)).toBeCloseTo(0.10, 6);
+    expect(wallSlotFraction(12, 13)).toBeCloseTo(0.90, 6);
+    for (let i = 1; i < 13; i += 1) {
+      expect(wallSlotFraction(i, 13)).toBeGreaterThan(wallSlotFraction(i - 1, 13));
+    }
   });
 
   it("keeps adjacent round-tank rim doors separated across camera azimuths instead of stacking on a tangent", () => {
@@ -698,5 +773,63 @@ describe("3D surface orbit anchor, ground clamp, and zoom-in overscroll friction
     const lowCam = { theta: 0.4, phi: MIN_ELEVATION };
     const lowHit = hitPieceSurface3D(lowCam, pivot, pieces, ...project(lowCam, pivot, cube.cx, cube.cy, cube.z0 + cube.h));
     expect(lowHit?.piece).toBe("gateway");
+  });
+});
+
+describe("spatial-hash grids for label settling", () => {
+  it("matches naive inclusive box point counts across negative, boundary, and ignored-key entries", () => {
+    let seed = 0x12345678;
+    const rand = (): number => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 0x100000000;
+    };
+    const keys = ["r0", "r1", "r2", "r3", ""];
+    const points: IndexedPoint[] = [
+      { x: 0, y: 0, key: "r0" },
+      { x: 64, y: -64, key: "r1" },
+      { x: -128, y: 192, key: "r2" },
+      { x: 50_000_000, y: -50_000_000, key: "r3" }
+    ];
+    for (let i = 0; i < 500; i += 1) {
+      points.push({ x: (rand() - 0.5) * 4000, y: (rand() - 0.5) * 4000, key: keys[i % keys.length] });
+    }
+    const grid = createSpatialPointGrid(points, 64);
+    for (let q = 0; q < 60; q += 1) {
+      const left = q === 0 ? -128 : (rand() - 0.5) * 4000;
+      const top = q === 0 ? -64 : (rand() - 0.5) * 4000;
+      const box: ScreenBox = q === 1
+        ? { left: 49_000_000, right: 51_000_000, top: -51_000_000, bottom: -49_000_000 }
+        : { left, top, right: left + (q === 0 ? 192 : rand() * 500), bottom: top + (q === 0 ? 256 : rand() * 500) };
+      const ignoreKey = q % 3 === 0 ? "r1" : undefined;
+      const naive = points.filter((p) => (!ignoreKey || p.key !== ignoreKey) && p.x >= box.left && p.x <= box.right && p.y >= box.top && p.y <= box.bottom).length;
+      expect(countPointsInBox(grid, box, ignoreKey), `query ${q}`).toBe(naive);
+    }
+    expect(polygonBounds([[10, -5], [-2, 8], [4, 2]])).toEqual({ left: -2, top: -5, right: 10, bottom: 8 });
+  });
+
+  it("visits every strictly overlapping box exactly once without duplicates", () => {
+    let seed = 0x9e3779b9;
+    const rand = (): number => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 0x100000000;
+    };
+    const items = Array.from({ length: 60 }, (_, id) => {
+      const left = (rand() - 0.5) * 2000;
+      const top = (rand() - 0.5) * 2000;
+      return { id, box: { left, top, right: left + 40 + rand() * 320, bottom: top + 20 + rand() * 320 }, stamp: 0 };
+    });
+    const grid = createSpatialBoxGrid<typeof items[number]>(128);
+    for (const item of items) {
+      insertSpatialBox(grid, item);
+    }
+    for (let q = 1; q <= 30; q += 1) {
+      const left = (rand() - 0.5) * 2000;
+      const top = (rand() - 0.5) * 2000;
+      const query: ScreenBox = { left, top, right: left + rand() * 400, bottom: top + rand() * 400 };
+      const visited: number[] = [];
+      forEachSpatialBox(grid, query, q, (item) => visited.push(item.id));
+      const expected = items.filter((item) => boxOverlapArea(query, item.box) > 0).map((item) => item.id).sort((a, b) => a - b);
+      expect(visited.sort((a, b) => a - b), `box query ${q}`).toEqual(expected);
+    }
   });
 });

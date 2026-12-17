@@ -459,6 +459,9 @@ describe("what a press takes where a skin stands before a sphere (2026-11-23)", 
     expect(pickedAt(sphere(500), wrapper(300), nodeOf)?.id, "a skin nearer than the sphere seen through it").toBe("b.ts");
     expect(pickedAt(sphere(300), wrapper(500), nodeOf)?.id, "a sphere nearer than the skin").toBe("b.ts");
     expect(pickedAt(undefined, null, nodeOf), "neither").toBeUndefined();
+    const quiet = (each: Node): boolean => each.id === "b.ts";
+    expect(pickedAt(sphere(300), wrapper(500), nodeOf, quiet)?.id, "a quiet overview star yields to a directly hit wrapper").toBe("shell:a");
+    expect(pickedAt(sphere(300), null, nodeOf, quiet)?.id, "a quiet overview star stays pickable in empty space").toBe("b.ts");
   });
 
   it("answers so through the buffers' own hits: a free sphere behind a shell's skin is taken there, the shell beside it", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MIN_ELEVATION, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, WORLD_LOD_PHONE_REF_WIDTH, WORLD_MIN_ZOOM, bezierAt, cameraUpdateNeedsSettle, cuboidFaces, depthOf, doorPortSvgTransform, facing, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, projectWallAperture, screenPointOf3D, shade, squaredAzimuth, toScreen, turnScreenAroundPivot, unproject, unprojectAtHeight, worldDoorPortRadiusPx, worldEffectivePiecePx, worldZoomLodBand, zoomAt, type OrbitPivot3D, type WorldZoomLodBand } from "./projection";
+import { MIN_ELEVATION, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, WORLD_LOD_PHONE_REF_WIDTH, WORLD_MIN_ZOOM, bezierAt, cameraUpdateNeedsSettle, clampDoorPortRadiusPx, cuboidFaces, depthOf, doorPortSvgTransform, facing, fitScreen, fromScreen, isTopDown, lookDown, lookUp, looksDown, orbitFrame, pointInPolygon, project, projectWallAperture, screenPointOf3D, shade, squaredAzimuth, toScreen, turnScreenAroundPivot, unproject, unprojectAtHeight, worldDoorPortRadiusPx, worldEffectivePiecePx, worldZoomLodBand, zoomAt, type OrbitPivot3D, type WorldZoomLodBand } from "./projection";
 
 const pivot = { x: 700, y: 450 };
 
@@ -314,6 +314,56 @@ describe("continuous semantic zoom LOD and pan-frame settle gating", () => {
     expect(tdMatch).not.toBeNull();
     const [ta, tb, tc, td] = tdMatch!.slice(1).map(Number);
     expect(ta * td - tb * tc).toBeGreaterThan(0);
+  });
+
+  it("clamps L3 door port radius on thin slabs and 5+ door walls while leaving sparse cubes untouched", () => {
+    const camera = { theta: 0, phi: REST_ELEVATION };
+    const anchor: [number, number, number] = [640, 420, 50];
+    const normal: [number, number] = [1, 0];
+    const k = 300 / WORLD_LOD_BASE_PIECE_PX;
+    const screen = { x: 240, y: 150, k };
+    const rawHalfPx = worldDoorPortRadiusPx(300, "L3", 5);
+
+    // Sparse cube (h = 84, wallCount = 4): unclamped and transform identical to default.
+    const cubeHeightPx = 84 * Math.cos(camera.phi) * k;
+    const cubeSpanPx = 84 * Math.SQRT1_2 * k;
+    expect(clampDoorPortRadiusPx(rawHalfPx, cubeHeightPx, cubeSpanPx, 4)).toBe(rawHalfPx);
+    expect(doorPortSvgTransform(camera, pivot, screen, anchor, normal, "L3", 5, rawHalfPx))
+      .toBe(doorPortSvgTransform(camera, pivot, screen, anchor, normal, "L3", 5));
+
+    // Thin tile slab (h = 8): port half-size stays <= 0.36 * wallHeightPx so diameter never overhangs top/bottom lips.
+    const tileHeightPx = 8 * Math.cos(camera.phi) * k;
+    const tileHalf = clampDoorPortRadiusPx(rawHalfPx, tileHeightPx, cubeSpanPx, 2);
+    expect(tileHalf).toBeCloseTo(tileHeightPx * 0.36, 10);
+    expect(tileHalf * 2).toBeLessThan(tileHeightPx);
+    const clampedAperture = projectWallAperture(camera, pivot, screen, anchor, normal, tileHalf);
+    const clampedMatrix = doorPortSvgTransform(camera, pivot, screen, anchor, normal, "L3", 5, tileHalf);
+    const match = /^matrix\(([-0-9.e+]+) ([-0-9.e+]+) ([-0-9.e+]+) ([-0-9.e+]+) ([-0-9.e+]+) ([-0-9.e+]+)\)$/u.exec(clampedMatrix);
+    expect(match).not.toBeNull();
+    const [a, b, c, d, e, f] = match!.slice(1).map(Number);
+    const mappedTopLeft = toScreen(screen, [a * -5 + c * -5 + e, b * -5 + d * -5 + f]);
+    const mappedBottomLeft = toScreen(screen, [a * -5 + c * 5 + e, b * -5 + d * 5 + f]);
+    expect(mappedTopLeft[1]).toBeCloseTo(clampedAperture.corners[0][1], 8);
+    expect(Math.abs(mappedBottomLeft[1] - mappedTopLeft[1])).toBeLessThan(tileHeightPx);
+
+    // Dense 13-door cube wall: clamps to wallSpanPx / (13 * 2.25) so adjacent ports keep breathing room across 0.10..0.90
+    // and the outermost port stays strictly inside the vertical wall corner inset.
+    const denseHalf = clampDoorPortRadiusPx(rawHalfPx, cubeHeightPx, cubeSpanPx, 13);
+    expect(denseHalf).toBeCloseTo(cubeSpanPx / (13 * 2.25), 10);
+    const pitchPx = (cubeSpanPx * 0.80) / 12;
+    expect(denseHalf * 2 * Math.SQRT1_2).toBeLessThan(pitchPx);
+    expect(denseHalf).toBeLessThanOrEqual(cubeSpanPx * 0.10 * 0.85);
+    // Count 4 skips pitch clamping; count 5 enables it when wallSpanPx is tight.
+    expect(clampDoorPortRadiusPx(rawHalfPx, cubeHeightPx, 60, 4)).toBe(rawHalfPx);
+    expect(clampDoorPortRadiusPx(rawHalfPx, cubeHeightPx, 60, 5)).toBeCloseTo(60 / (5 * 2.25), 10);
+    // Dense L2 thin slab and 9-port wall clamp cleanly with minHalfPx = 1.6.
+    const l2TileHalf = clampDoorPortRadiusPx(5, 8 * Math.cos(camera.phi) * 0.7, 84 * Math.SQRT1_2 * 0.7, 1, 1.6);
+    expect(l2TileHalf).toBeCloseTo(8 * Math.cos(camera.phi) * 0.7 * 0.36, 10);
+    expect(clampDoorPortRadiusPx(5, 50, 84 * Math.SQRT1_2 * 0.6, 9, 1.6)).toBeLessThanOrEqual((84 * Math.SQRT1_2 * 0.6) / (9 * 2.25));
+
+    // Top-down guard (infinite wallHeightPx) avoids crushing ports, while minHalfPx prevents invisible zero-width ports.
+    expect(clampDoorPortRadiusPx(rawHalfPx, Number.POSITIVE_INFINITY, cubeSpanPx, 2)).toBe(rawHalfPx);
+    expect(clampDoorPortRadiusPx(rawHalfPx, 1, cubeSpanPx, 2)).toBe(1.5);
   });
 
   it("skips fixed-glyph rescaling and synchronous label settling on pure pan frames", () => {

@@ -335,7 +335,7 @@ export const TODAY: Palette = {
     dark: {
       page: "#0b0d11", board: "#14171d", panel: "#161b23", line: "#283040", text: "#e6ebf2", muted: "#94a1b3", faint: "#5f6d80",
       offers: "#5ad8ff", uses: "#4cf5a8", warm: "#f5a06f", flow: "#ffffff", shade: "#000000",
-      faceLight: "#4a5468", faceDark: "#1f2530", faceEdge: "#0b0d11", drumEdge: "#6b7a90",
+      faceLight: "#62708a", faceDark: "#323c4e", faceEdge: "#6e7c94", drumEdge: "#6b7a90",
       tints: { blue: "#17202c", orange: "#25211d", green: "#19241f", grey: "#212327", violet: "#221d2b", rose: "#2a1d20" }
     }
   },
@@ -532,7 +532,7 @@ export const AURORA_NIGHT: Palette = {
     dark: {
       ...TODAY.world.dark, page: "#0c0b14", board: "#16141f", panel: "#1a1826", line: "#302d40", text: "#e9e8f1",
       muted: "#a09db3", faint: "#6c687f", offers: "#a37ef9", uses: "#78f7ab", warm: "#fe966b",
-      faceLight: "#545166", faceDark: "#252231", faceEdge: "#0c0b14", drumEdge: "#79758e"
+      faceLight: "#6c6882", faceDark: "#383449", faceEdge: "#79758e", drumEdge: "#79758e"
     }
   },
   secondValues: {
@@ -593,7 +593,7 @@ export const ROSEWOOD_JADE: Palette = {
     dark: {
       ...TODAY.world.dark, page: "#100b09", board: "#1a1412", panel: "#1f1816", line: "#372e2a", text: "#ede8e6",
       muted: "#a99d99", faint: "#746965", offers: "#d364b9", uses: "#79e6f5", warm: "#fea385",
-      faceLight: "#5c514d", faceDark: "#2a2320", faceEdge: "#100b09", drumEdge: "#827671"
+      faceLight: "#746762", faceDark: "#3d3430", faceEdge: "#827671", drumEdge: "#827671"
     }
   },
   secondValues: {

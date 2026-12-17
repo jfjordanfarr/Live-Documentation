@@ -51,7 +51,7 @@
  */
 
 import { forceSimulation } from "d3-force-3d";
-import { Matrix4, PerspectiveCamera, Vector3 } from "three";
+import { Matrix4, PerspectiveCamera, Vector3, type Camera } from "three";
 
 import type { RelatedDocLink } from "../../shared/staticExplorerData";
 import type {
@@ -143,7 +143,7 @@ import { under } from "./localView/directory-state";
 import { capturedSphereScreenRadius } from "./perspectiveGeometry";
 import type { ForceScene, SceneFile } from "./perspectiveTransition";
 import { getVisibleConnections, EMPTY_PIN_SET, type PinSet } from "./pin-state";
-import { NO_REST, restAt, restedOn, type PointerRest } from "./pointerRest";
+import { NO_REST, onTheWay, restAt, restedOn, WAY_SLACK, type PointerRest, type RestBox, type RestPoint } from "./pointerRest";
 import { wheelPixels } from "./wheel";
 
 /**
@@ -1000,6 +1000,130 @@ export function isolateHoveredWireEndpoints(
   return out;
 }
 
+/** Minimum drawn CSS-pixel radius at which an unselected overview isolate behaves like a normal sphere for drag/pick priority. */
+export const QUIET_STAR_MIN_PX = 8;
+
+/** Whether a node is an unselected, unpinned quiet overview isolate drawn below `QUIET_STAR_MIN_PX`. */
+export function isQuietOverviewNode(input: {
+  readonly hasOverview: boolean;
+  readonly isIsolate: boolean;
+  readonly isSelectedOrPinned: boolean;
+  readonly isHoveredOrPartner: boolean;
+  readonly drawnRadiusPx: number;
+}): boolean {
+  if (!input.hasOverview && !input.isIsolate) return false;
+  if (input.isSelectedOrPinned || input.isHoveredOrPartner) return false;
+  return input.drawnRadiusPx < QUIET_STAR_MIN_PX;
+}
+
+const MAX_LABEL_BODY_CORRIDOR_GAP_PX = 64;
+const MAX_ACTION_CORRIDOR_GAP_PX = 80;
+
+/** Surface of a rested 3D target that the pointer most recently touched directly. */
+export type HoverCorridorSurface = "label" | "body" | "actions";
+
+function pointToBoxDistance(point: RestPoint, box: RestBox): number {
+  const dx = Math.max(box.left - point.x, 0, point.x - box.right);
+  const dy = Math.max(box.top - point.y, 0, point.y - box.bottom);
+  return Math.hypot(dx, dy);
+}
+
+/**
+ * Whether `at` lies inside the WCAG 1.4.13 safe hover corridor (`onTheWay` from `pointerRest.ts`) bridging the last
+ * direct point on a rested 3D target (`from`) to its contextual action strip or between its label pill and projected
+ * body rim. Releases immediately once the pointer leaves the convex corridor so nothing becomes sticky.
+ */
+export function isWithinSpatialHoverCorridor(input: {
+  readonly at: RestPoint;
+  readonly from: RestPoint;
+  readonly surface: HoverCorridorSurface;
+  readonly actionBox?: RestBox | null;
+  readonly labelBox?: RestBox | null;
+  readonly body?: { readonly x: number; readonly y: number; readonly radius: number } | null;
+  readonly slack?: number;
+}): boolean {
+  const { at, from, surface, actionBox, labelBox, body, slack = WAY_SLACK } = input;
+  if (actionBox && pointToBoxDistance(from, actionBox) <= MAX_ACTION_CORRIDOR_GAP_PX
+    && onTheWay(at, from, actionBox, slack)) {
+    return true;
+  }
+  if (surface !== "label" && labelBox && pointToBoxDistance(from, labelBox) <= MAX_LABEL_BODY_CORRIDOR_GAP_PX
+    && onTheWay(at, from, labelBox, slack)) {
+    return true;
+  }
+  if (surface !== "body" && body && body.radius > 0) {
+    const dx = body.x - from.x;
+    const dy = body.y - from.y;
+    const dist = Math.hypot(dx, dy);
+    const gap = Math.max(0, dist - body.radius);
+    if (gap <= MAX_LABEL_BODY_CORRIDOR_GAP_PX) {
+      const rx = dist > body.radius ? body.x - (dx / dist) * body.radius : body.x;
+      const ry = dist > body.radius ? body.y - (dy / dist) * body.radius : body.y;
+      const pad = dist > body.radius ? Math.min(20, Math.max(8, body.radius * 0.25)) : Math.min(24, Math.max(8, body.radius));
+      const rimBox: RestBox = { left: rx - pad, top: ry - pad, right: rx + pad, bottom: ry + pad };
+      if (onTheWay(at, from, rimBox, slack)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Decide whether the safe hover corridor should override a raw canvas pick upstream of `restAt`: only across empty
+ * space or quiet overview stars (so `hoveredNode` never flashes false), while letting a different real target reach
+ * `restAt` so dwelling on it hands off cleanly after `REST_DWELL`.
+ */
+export function shouldOverrideHoverPickInCorridor(input: {
+  readonly activeHoverId: string | null;
+  readonly rawId: string | null;
+  readonly rawIsEmptyOrQuiet: boolean;
+  readonly onDifferentLabel: boolean;
+  readonly inCorridor: boolean;
+}): boolean {
+  return Boolean(
+    input.activeHoverId
+    && input.rawId !== input.activeHoverId
+    && input.rawIsEmptyOrQuiet
+    && !input.onDifferentLabel
+    && input.inCorridor
+  );
+}
+
+/**
+ * Decide whether `settleRest` should keep the current `restedId` while `restedOn` is `null` (during the `REST_DWELL`
+ * window): hold when the pointer has already returned directly onto `restedId`, is near its action strip, or is in
+ * transit inside its safe hover corridor; hand off immediately once `restedOn` resolves to a different target (`node !== null`).
+ */
+export function shouldHoldRestedHover(input: {
+  readonly restedId: string | null;
+  readonly nextRested: string | null;
+  readonly currentRestTarget: string | null;
+  readonly nearActionStrip: boolean;
+  readonly inCorridor: boolean;
+}): boolean {
+  if (input.nextRested !== null || input.restedId === null) return false;
+  return input.currentRestTarget === input.restedId || input.nearActionStrip || input.inCorridor;
+}
+
+/**
+ * Merge newly placed label sides with the previous map, keeping resting sides of unrelated labels when temporary
+ * hover isolation hides them so exiting hover (e.g. opening Tuning or switching palettes) does not shuffle them.
+ */
+export function nextRememberedLabelSides(
+  previous: ReadonlyMap<string, number>,
+  placements: ReadonlyMap<string, { readonly side: number }>,
+  preserveHidden: boolean
+): Map<string, number> {
+  const next = preserveHidden ? new Map<string, number>(previous) : new Map<string, number>();
+  for (const [id, box] of placements) next.set(id, box.side);
+  return next;
+}
+
+const tmpQuietPos = new Vector3();
+const tmpQuietProj = new Vector3();
+const tmpQuietRight = new Vector3();
+const tmpQuietEdge = new Vector3();
+const tmpCorridorPos = new Vector3();
+
 /** Creates the Force Graph (3D) view for the Live Documentation Explorer. */
 export function createForceGraphView(options: ForceGraphViewOptions): ForceGraphViewApi {
   const rootName = options.rootName || ".";
@@ -1474,6 +1598,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
    */
   let rest: PointerRest = NO_REST;
   let restedId: string | null = null;
+  let lastDirectPointerSurface: HoverCorridorSurface = "body";
+  let lastDirectRested: { id: string; at: RestPoint; surface: HoverCorridorSurface } | null = null;
   /** A finger on the picture: a touch is deliberate, so what it touches is rested on at once. */
   let touching = false;
   /**
@@ -1552,21 +1678,62 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     pointerPickNeeded = true;
   }
 
+  /** Projected drawn CSS-pixel radius of `node`, matching wrapper and overview-star sizing. */
+  function drawnScreenRadiusOf(node: ForceGraphNode, camera: Camera, target: Vector3, viewportWidth: number, sphereScale: number): number | null {
+    if (node.x === undefined || node.y === undefined || node.z === undefined
+      || !Number.isFinite(node.x) || !Number.isFinite(node.y) || !Number.isFinite(node.z)) return null;
+    const worldR = visualWorldRadiusOf(node, sphereScale);
+    tmpQuietPos.set(node.x, node.y, node.z);
+    tmpQuietProj.copy(tmpQuietPos).project(camera);
+    if (tmpQuietProj.z < -1 || tmpQuietProj.z > 1) return null;
+    tmpQuietRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    tmpQuietEdge.copy(tmpQuietPos).addScaledVector(tmpQuietRight, worldR).project(camera);
+    const perspR = Math.abs(tmpQuietEdge.x - tmpQuietProj.x) * viewportWidth * 0.5;
+    return node.overview
+      ? overviewRadius(perspR, node.overview.maxPx, camera.position.distanceTo(target), node.overview.baseDist)
+      : perspR;
+  }
+
+  /** Shared predicate for unselected, unpinned quiet overview isolates below `QUIET_STAR_MIN_PX`. */
+  function isQuietNode(node: ForceGraphNode, knownRadiusPx?: number): boolean {
+    const hasOverview = node.overview !== undefined;
+    const isIsolate = flowRootIsolateIds.has(node.id);
+    if (!hasOverview && !isIsolate) return false;
+    const isSelectedOrPinned = node.id === focusedId || node.id === selectedId || isRetainedFile(fileAt(node.id) ?? node.id);
+    if (isSelectedOrPinned) return false;
+    const isHoveredOrPartner = node.id === hoveredId || node.id === restedId || Boolean(attentionNodes?.has(node.id));
+    if (isHoveredOrPartner) return false;
+    let drawnRadiusPx = knownRadiusPx;
+    if (drawnRadiusPx === undefined) {
+      const instance = forceGraphInstance;
+      if (!instance) return true;
+      const rect = instance.renderer().domElement.getBoundingClientRect();
+      if (!(rect.width > 0 && rect.height > 0)) return true;
+      const camera = instance.camera();
+      const target = (instance.controls() as { target: Vector3 }).target;
+      const sphereScale = spatialSizeScale(target, camera, rect.height, state.tuning.forceGraph.nodeZoomResistance);
+      const measured = drawnScreenRadiusOf(node, camera, target, rect.width, sphereScale);
+      if (measured === null) return true;
+      drawnRadiusPx = measured;
+    }
+    return isQuietOverviewNode({ hasOverview, isIsolate, isSelectedOrPinned, isHoveredOrPartner, drawnRadiusPx });
+  }
+
   /**
    * Pick the actual uploaded sphere or wrapper under the pointer, including a press with no preceding hover frame.
-   * When direct mesh/wrapper raycast misses (e.g. a 2-5 px distant lone sphere or the edge of a small shell), falls back
-   * to projected screen-space picking with a minimum 14 px hit radius (28 px diameter) so interactive targets are never
-   * too tiny to click or tap (2026-12-01).
+   * When direct mesh/wrapper raycast misses (or hits only a quiet overview star), falls back to tiered projected
+   * screen-space picking (direct sphere > direct shell > padded sphere > padded shell > quiet star) so interactive
+   * targets stay easy to hit while tiny background isolates never steal nearby shells.
    */
   function nodeAt(clientX: number, clientY: number): string | undefined {
     const instance = forceGraphInstance;
     if (!instance) return undefined;
-    const direct = instance.nodeAt(clientX, clientY)?.id;
-    if (direct) return direct;
+    const directNode = instance.nodeAt(clientX, clientY);
+    if (directNode && !isQuietNode(directNode)) return directNode.id;
     const rect = instance.renderer().domElement.getBoundingClientRect();
-    if (!(rect.width > 0 && rect.height > 0)) return undefined;
+    if (!(rect.width > 0 && rect.height > 0)) return directNode?.id;
     const px = clientX - rect.left, py = clientY - rect.top;
-    if (px < 0 || py < 0 || px > rect.width || py > rect.height) return undefined;
+    if (px < 0 || py < 0 || px > rect.width || py > rect.height) return directNode?.id;
     const camera = instance.camera();
     const target = (instance.controls() as { target: Vector3 }).target;
     camera.lookAt(target);
@@ -1584,19 +1751,16 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (projected.z < -1 || projected.z > 1) continue;
       const sx = (projected.x + 1) * rect.width / 2;
       const sy = (1 - projected.y) * rect.height / 2;
-      const base = spatialNodeRadius(node, state.tuning.forceGraph);
-      const isShell = node.shellFiles !== undefined;
-      const worldRadius = isShell
-        ? base
-        : Math.max(base * sphereScale, isWrapped(node.id) ? (hullOf(node.id)?.radius ?? shapeOf(node.id)?.radius ?? 0) * fitOf(node.id) : 0);
+      const isShell = node.shellFiles !== undefined || chamberedGroups.has(node.id);
+      const worldRadius = visualWorldRadiusOf(node, sphereScale);
       edge.copy(point).addScaledVector(right, worldRadius).applyMatrix4(projection);
       const perspRadius = Math.abs(edge.x - projected.x) * rect.width / 2;
       const radius = node.overview
         ? overviewRadius(perspRadius, node.overview.maxPx, camera.position.distanceTo(target), node.overview.baseDist)
         : perspRadius;
-      candidates.push({ id: node.id, x: sx, y: sy, radius, depth: projected.z, isShell });
+      candidates.push({ id: node.id, x: sx, y: sy, radius, depth: projected.z, isShell, quiet: isQuietNode(node, radius) });
     }
-    return pickNearestProjectedNode(candidates, px, py);
+    return pickNearestProjectedNode(candidates, px, py) ?? directNode?.id;
   }
 
   /** Whether the map is building now, as the container shows it. */
@@ -2051,9 +2215,32 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
     }
     clearUnitFileHover();
-    const id = onCanvas ? nodeAt(at.x, at.y) ?? null
+    const container = requireElement("graph-svg");
+    const rawId = onCanvas ? nodeAt(at.x, at.y) ?? null
       : pointed && actionStrip?.contains(pointed) ? actionTargetId
       : pointedLabel ? pointedLabel.dataset.nodeId ?? null : null;
+    const rawSurface: HoverCorridorSurface = onCanvas ? "body"
+      : pointed && actionStrip?.contains(pointed) ? "actions" : "label";
+    if (rawId !== null) lastDirectPointerSurface = rawSurface;
+    const activeHoverId = restedId ?? hoveredId;
+    const onDifferentLabel = Boolean(pointedLabel && pointedLabel.dataset.nodeId && pointedLabel.dataset.nodeId !== activeHoverId);
+    const rawNode = rawId ? nodeCache.get(rawId) : undefined;
+    const rawIsEmptyOrQuiet = rawId === null || (rawNode !== undefined && isQuietNode(rawNode));
+    let id = rawId;
+    if (activeHoverId && rawId === activeHoverId) {
+      lastDirectRested = { id: activeHoverId, at: { x: at.x, y: at.y }, surface: rawSurface };
+    } else if (activeHoverId && rawId !== activeHoverId && rawIsEmptyOrQuiet && !onDifferentLabel
+      && (onCanvas || !pointed || pointed === container)
+      && lastDirectRested?.id === activeHoverId
+      && shouldOverrideHoverPickInCorridor({
+        activeHoverId,
+        rawId,
+        rawIsEmptyOrQuiet,
+        onDifferentLabel,
+        inCorridor: inHoverCorridor(at, activeHoverId, lastDirectRested)
+      })) {
+      id = activeHoverId;
+    }
     const wire = onCanvas && !id ? instance.wireAt(at.x, at.y) : undefined;
     const nextTouchedWire = wire ? linkKey(wire) : null;
     if (nextTouchedWire !== touchedWire) {
@@ -2073,7 +2260,6 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     if (exitTarget) showDoorTooltip(exitTarget, at.x, at.y);
     else if (doorTooltip) doorTooltip.hidden = true;
-    const container = requireElement("graph-svg");
     const hovered = String(!!id);
     if (container.dataset.hoveredNode !== hovered) container.dataset.hoveredNode = hovered;
     // The hand is a press's promise (2026-12-02): it is shown only on what a press acts on. A bubble of documents alone
@@ -2108,12 +2294,50 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
   }
 
+  /** Projected circle of `targetId` in client coordinates for the label-to-body safe hover corridor. */
+  function projectedClientBody(targetId: string): { x: number; y: number; radius: number } | null {
+    const instance = forceGraphInstance;
+    const node = nodeCache.get(targetId);
+    if (!instance || !node || node.x === undefined || node.y === undefined || node.z === undefined || !Number.isFinite(node.x)) return null;
+    const rect = instance.renderer().domElement.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0)) return null;
+    const camera = instance.camera();
+    const target = (instance.controls() as { target: Vector3 }).target;
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    tmpCorridorPos.set(node.x, node.y, node.z).project(camera);
+    if (tmpCorridorPos.z < -1 || tmpCorridorPos.z > 1) return null;
+    const sphereScale = spatialSizeScale(target, camera, rect.height, state.tuning.forceGraph.nodeZoomResistance);
+    const radius = drawnScreenRadiusOf(node, camera, target, rect.width, sphereScale);
+    if (radius === null || !(radius > 0)) return null;
+    return {
+      x: rect.left + (tmpCorridorPos.x + 1) * rect.width * 0.5,
+      y: rect.top + (1 - tmpCorridorPos.y) * rect.height * 0.5,
+      radius
+    };
+  }
+
+  /** Whether `at` lies inside the safe hover corridor bridging `from` to `targetId`'s own actions, label, or body rim. */
+  function inHoverCorridor(at: RestPoint, targetId: string, from: { at: RestPoint; surface: HoverCorridorSurface }): boolean {
+    const pill = targetId === focusedId ? focusLabel : nameLabels.get(targetId);
+    const labelRect = pill && !pill.hidden ? pill.getBoundingClientRect() : null;
+    const labelBox = labelRect && labelRect.width > 0 && labelRect.height > 0 ? labelRect : null;
+    const actionRect = actionStrip && !actionStrip.hidden && actionTargetId === targetId ? actionStrip.getBoundingClientRect() : null;
+    const actionBox = actionRect && actionRect.width > 0 && actionRect.height > 0 ? actionRect : null;
+    const body = from.surface !== "body" ? projectedClientBody(targetId) : null;
+    return isWithinSpatialHoverCorridor({ at, from: from.at, surface: from.surface, actionBox, labelBox, body });
+  }
+
   /** Whether a point is on the way into the actions shown, or on them: the grace that lets a pointer reach them. */
   function nearActions(at: { x: number; y: number }): boolean {
     if (pointerOverActions) return true;
     if (!actionStrip || actionStrip.hidden) return false;
+    const activeHoverId = restedId ?? hoveredId;
+    if (activeHoverId && lastDirectRested?.id === activeHoverId && actionTargetId === activeHoverId) {
+      return isWithinSpatialHoverCorridor({ at, from: lastDirectRested.at, surface: lastDirectRested.surface, actionBox: actionStrip.getBoundingClientRect() });
+    }
     const box = actionStrip.getBoundingClientRect();
-    return at.x >= box.left - 24 && at.x <= box.right + 24 && at.y >= box.top - 32 && at.y <= box.bottom + 32;
+    return at.x >= box.left - WAY_SLACK && at.x <= box.right + WAY_SLACK && at.y >= box.top - WAY_SLACK && at.y <= box.bottom + WAY_SLACK;
   }
 
   /**
@@ -2127,8 +2351,19 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     else forceGraphInstance?.hideWire();
     const node = rested?.startsWith("wire:") ? null : rested;
     if (node === restedId) return;
-    if (node === null && pointerPosition && nearActions(pointerPosition)) return;
+    if (node === null && restedId !== null && shouldHoldRestedHover({
+      restedId,
+      nextRested: node,
+      currentRestTarget: rest.on,
+      nearActionStrip: Boolean(pointerPosition && nearActions(pointerPosition)),
+      inCorridor: Boolean(pointerPosition && lastDirectRested?.id === restedId && inHoverCorridor(pointerPosition, restedId, lastDirectRested))
+    })) return;
     restedId = node;
+    if (node === null) {
+      lastDirectRested = null;
+    } else if (pointerPosition && lastDirectRested?.id !== node) {
+      lastDirectRested = { id: node, at: { x: pointerPosition.x, y: pointerPosition.y }, surface: lastDirectPointerSurface };
+    }
     window.clearTimeout(hideActionsTimer);
     hoveredId = node ?? menuTargetId ?? keyboardActionTarget();
     updateAttention();
@@ -2147,6 +2382,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (touchedWire !== null) { touchedWire = null; hoveredWireLink = null; }
     rest = NO_REST;
     restedId = null;
+    lastDirectRested = null;
     if (rim) styleWrappers();
     pointerPickNeeded = false;
     pickedFrame = null;
@@ -2741,7 +2977,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const effectiveWorldRadius = Math.max(baseWorldRadius, wrappedWorldRadius);
       const isWrappedBody = node.shellFiles !== undefined || wrappedWorldRadius > baseWorldRadius;
       edge.copy(point).addScaledVector(right, effectiveWorldRadius).applyMatrix4(projection);
-      const perspectiveRadius = inDepth ? Math.abs(edge.x - projected.x) * frame.width / 2 : 0;
+      const rawPerspectiveRadius = inDepth ? Math.abs(edge.x - projected.x) * frame.width / 2 : 0;
+      const camDist = camera.position.distanceTo(point);
+      const perspFactor = camDist > effectiveWorldRadius * 1.01
+        ? camDist / Math.sqrt(camDist * camDist - effectiveWorldRadius * effectiveWorldRadius)
+        : 1;
+      const perspectiveRadius = rawPerspectiveRadius * perspFactor;
       const isClosedWrappedShell = isWrapped(node.id) && !bursts.has(node.id) && !poppingCells.has(node.id);
       if (isClosedWrappedShell) {
         const inView = inDepth && x + perspectiveRadius >= 0 && y + perspectiveRadius >= 0
@@ -2787,7 +3028,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         : node.shellFiles !== undefined && radius > 88
           ? radius * 0.72
           : undefined;
-      labelBodies.push({ id: node.id, x, y, radius, clear, priority: priority ?? 5 });
+      // Skip unselected quiet overview stars from label-body avoidance so hundreds of faint 2.8 px background specks
+      // cannot force community pills out of the strict pass and across real neighboring clusters.
+      if (!isQuietNode(node, radius)) {
+        labelBodies.push({ id: node.id, x, y, radius, clear, priority: priority ?? 5 });
+      }
       if (priority === null) continue;
       const centerOnScreen = x >= 0 && y >= 0 && x <= frame.width && y <= frame.height;
       const penetration = Math.min(x + radius, frame.width - (x - radius), y + radius, frame.height - (y - radius));
@@ -2874,7 +3119,9 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       }
       const size = labelSizes.get(label);
       if (!size || size.text !== displayName || size.availableWidth !== frame.width || size.role !== hoverRole) label.hidden = false;
-      measuring.push({ id: node.id, x, y, radius, priority, label, name: displayName });
+      const allowOuterRings = priority <= 4
+        && (node.shellFiles !== undefined || (isWrapped(node.id) && (scopeGroups.get(node.id) ?? 0) >= 2));
+      measuring.push({ id: node.id, x, y, radius, priority, label, name: displayName, ...(allowOuterRings ? { allowOuterRings: true } : null) });
       buttons.set(node.id, label);
     }
     // A popped directory keeps its name, dimmed, at the centroid of what it released, a click on which wraps it again
@@ -3295,7 +3542,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     }
     actionBody = labelBodies.find(body => body.id === actionTargetId);
     let lineCount = 0;
-    labelSides = new Map([...placements].map(([id, box]) => [id, box.side]));
+    labelSides = nextRememberedLabelSides(labelSides, placements, hoveredId !== null && attentionNodes !== null);
     for (const label of [focusLabel, ...nameLabels.values()]) {
       const id = label.dataset.nodeId ?? "";
       label.hidden = buttons.get(id) !== label || !placements.has(id);
@@ -5211,7 +5458,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           },
           onNodes: () => { pictureChanged(); },
           // A whole tick at a call until the first picture has warmed up hidden; a part within the frame's budget after.
-          budget: () => !ready ? undefined : motionFrameBudget(afterAct, draggingNode || draggingCamera, drawingMs, FRAME_BUDGET)
+          budget: () => !ready ? undefined : motionFrameBudget(afterAct, draggingNode || draggingCamera, drawingMs, FRAME_BUDGET),
+          inSubpixelTail: () => !afterAct && motionHeld && !draggingNode && !draggingCamera
+            && Boolean(forceGraphInstance)
+            && !visiblyMoved(drawnPlaces, forceGraphInstance!.graphData().nodes, (x, y, z) => forceGraphInstance!.graph2ScreenCoords(x, y, z))
         });
         simulation.force("motion", motion);
       } else motion.invalidate();
@@ -5268,7 +5518,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     if (hoveredId && !present.has(hoveredId)) hoveredId = null;
     if (touchedWire && !graphLinks.some(link => linkKey(link) === touchedWire)) { touchedWire = null; hoveredWireLink = null; }
     if (pointerHoverId && !present.has(pointerHoverId)) { pointerHoverId = null; markCanvas(null); }
-    if (restedId && !present.has(restedId)) restedId = null;
+    if (restedId && !present.has(restedId)) { restedId = null; lastDirectRested = null; }
     if (actionTargetId && !present.has(actionTargetId)) actionTargetId = null;
     if (menuTargetId && !present.has(menuTargetId)) menuTargetId = null;
     if (inspectedActionId && !present.has(inspectedActionId)) inspectedActionId = null;
@@ -6156,26 +6406,18 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       grabs: (node?: ForceGraphNode) => {
         if (isBuilding() || forwardingLabelOrbit || hoveredUnitFile !== null || !node) return false;
         if (node.id === focusedId || node.id === selectedId || isRetainedFile(fileAt(node.id) ?? node.id)) return true;
-        if (flowRootIsolateIds.has(node.id)) return false;
+        if (isQuietNode(node)) return false;
         const instance = forceGraphInstance;
-        if (!instance || node.x === undefined || node.y === undefined || node.z === undefined) return false;
+        if (!instance) return false;
         const rect = instance.renderer().domElement.getBoundingClientRect();
         if (!(rect.width > 0 && rect.height > 0)) return false;
         const camera = instance.camera();
         const target = (instance.controls() as { target: Vector3 }).target;
         const sphereScale = spatialSizeScale(target, camera, rect.height, state.tuning.forceGraph.nodeZoomResistance);
-        const worldR = visualWorldRadiusOf(node, sphereScale);
-        const pos = new Vector3(node.x, node.y, node.z);
-        const proj = pos.clone().project(camera);
-        if (proj.z < -1 || proj.z > 1) return false;
-        const right = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-        const edge = pos.clone().addScaledVector(right, worldR).project(camera);
-        const perspR = Math.abs(edge.x - proj.x) * rect.width * 0.5;
-        const drawnR = node.overview
-          ? overviewRadius(perspR, node.overview.maxPx, camera.position.distanceTo(target), node.overview.baseDist)
-          : perspR;
-        return drawnR >= 8;
+        const drawnR = drawnScreenRadiusOf(node, camera, target, rect.width, sphereScale);
+        return drawnR !== null && drawnR >= QUIET_STAR_MIN_PX;
       },
+      isQuietNode,
       // While Moving, a trial of 2026-12-04 (`forceGraphResolution.ts`): paced by the drawing's own time a frame.
       drawScale: () => ({ choice: state.tuning.appearance.whileMoving, drawingMs })
     });

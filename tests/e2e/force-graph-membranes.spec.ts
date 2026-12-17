@@ -53,8 +53,26 @@ async function waitSpatialSettled(page: Page): Promise<void> {
     const map = document.getElementById("graph-svg");
     return map?.getAttribute("aria-busy") === "false" && !map.dataset.building;
   }), { timeout: 60_000, intervals: [150] }).toBe(true);
-  // Allow the 120 ms membrane settle flush plus one paint frame to complete.
-  await page.waitForTimeout(350);
+  // Wait for the 120 ms membrane settle flush and post-settle chamber-bounds easing to finish (0 drawn frames for 250 ms).
+  let lastFrames = -1;
+  let quietSince = 0;
+  await expect.poll(async () => {
+    const { frames, busy } = await page.evaluate(() => {
+      const win = window as unknown as MembraneSceneWindow;
+      const map = document.getElementById("graph-svg");
+      return {
+        frames: win.renderedFrames ?? 0,
+        busy: map?.getAttribute("aria-busy") !== "false" || Boolean(map?.dataset.building)
+      };
+    });
+    const now = Date.now();
+    if (busy || frames !== lastFrames) {
+      lastFrames = frames;
+      quietSince = now;
+      return false;
+    }
+    return now - quietSince >= 250;
+  }, { timeout: 15_000, intervals: [80] }).toBe(true);
 }
 
 async function readStates(page: Page): Promise<{

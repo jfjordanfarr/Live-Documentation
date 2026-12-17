@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { applyLayoutPreset } from "../layout-presets";
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { ForceGraphTuning } from "../types";
-import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MAX_DIRECTED_CURVATURE, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MAX_DIRECTED_CURVATURE, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, TAIL_TICKS, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
 import { SPATIAL_FRAME_FORWARD } from "./forceGraphLayoutVariants";
 import { diagonalOf, SpatialMotion } from "./forceGraphPhysics";
 import { DEFAULT_DOOR_PULL, FLOW_POLARITY_PRESETS, MAX_DOOR_PULL, type SpatialNodePolarity } from "./forceGraphPolarity";
@@ -1811,6 +1811,49 @@ describe("Flow and Structure placement", () => {
       return at.get("c")!;
     };
     expect(distance(place(-1e-6),place(1e-6))).toBeLessThan(1e-4);
+  });
+
+  it("batches up to TAIL_TICKS whole ticks per frame in the sub-pixel settle tail without changing stillness or running when inactive", () => {
+    const makePair = (): SpatialNode[] => [
+      { ...node("a", 2), x: -55, y: 0, z: 0 },
+      { ...node("b", 2), x: 55, y: 0, z: 0 }
+    ];
+    const links: SpatialLink<SpatialNode>[] = [{ source: "a", target: "b", count: 1 }];
+    const run = (tailEnabled: boolean) => {
+      const pair = makePair();
+      const sim = forceSimulation(pair, 3).stop();
+      let tail = false;
+      let capturedOnStill: number[] | null = null;
+      const motion = motionForce<SpatialNode>({
+        tuning: () => tuning,
+        layout: () => "flow",
+        links: () => links,
+        strength: () => 1,
+        budget: () => 1e9,
+        inSubpixelTail: () => tailEnabled && tail,
+        onStill: () => { capturedOnStill = pair.map(n => n.x!); }
+      });
+      sim.force("motion", motion);
+      let frames = 0;
+      let tailFrames = 0;
+      while (!motion.still && frames < 2000) {
+        if (motion.pace < ARRIVED_PACE) { tail = true; tailFrames++; }
+        sim.tick();
+        frames++;
+      }
+      return { frames, tailFrames, evaluations: motion.evaluations, xs: pair.map(n => n.x!), capturedOnStill, still: motion.still };
+    };
+    const baseline = run(false);
+    const batched = run(true);
+    expect(baseline.still).toBe(true);
+    expect(batched.still).toBe(true);
+    expect(TAIL_TICKS).toBeGreaterThan(HAND_TICKS);
+    expect(baseline.tailFrames).toBeGreaterThan(QUIET_TICKS);
+    expect(batched.tailFrames).toBeLessThan(baseline.tailFrames);
+    // `STILL_FRACTION` and `QUIET_TICKS` remain identical: total field evaluations and final positions match.
+    expect(batched.evaluations).toBeCloseTo(baseline.evaluations, 6);
+    expect(batched.xs[0]).toBeCloseTo(baseline.xs[0], 9);
+    expect(batched.capturedOnStill).toEqual(batched.xs);
   });
 
   it("restrains containment depth independently of Flow polarity", () => {

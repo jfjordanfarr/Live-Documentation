@@ -4,9 +4,13 @@ import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  DENSE_DOOR_HIDE_MIN,
+  DENSE_LABEL_CULL_MIN,
+  DENSE_VIEWPORT_CULL_MIN,
   DOOR_PORT_RADIUS,
   GROUPED_UNMATCHED_MIN,
   MAX_VISIBLE_STRANDS,
+  comparePieceLabelPriority,
   computeDoorPortalFrame,
   countPinsByPiece,
   distinctUnmatchedReferences,
@@ -308,6 +312,68 @@ describe("World Map door-portal screen frame projection", () => {
     expect(source).toContain("data-overlaps-add-lot");
     expect(source).toContain('"Light board (D)"');
     expect(source).toContain("const benchTop = Math.min");
+    expect(source).toContain("this.rebuildDrawCache();");
+    expect(source).toContain("updateFixedList(this.fixedNodes);");
+    expect(source).toContain("createSpatialPointGrid(wirePoints, 64)");
+    expect(source).toContain("createSpatialBoxGrid<OutlineEntry>(128)");
+    expect(source).toContain('name.setAttribute("data-lod-culled", "true")');
+    expect(source).toContain('this.world.dataset.dense = "true"');
+    expect(source).toContain("clampDoorPortRadiusPx(");
+    expect(source).toContain("const shouldCullNames = denseCull && !isL0;");
+    expect(source).toContain("{ left: box.left - 8, right: box.right + 8, top: box.top - 4, bottom: box.bottom + 4 }");
+    expect(source).toContain("this.fixedNodesSkippedOffscreen = skippedAny;");
+    expect(source).toContain("text.w-sub { font-weight: 400; font-size: 11px; fill: ${muted}; paint-order: normal; stroke: none; }");
+    const methodBody = (startSig: string, nextSig: string): string =>
+      source.slice(source.indexOf(startSig), source.indexOf(nextSig));
+    expect(methodBody("private placeCamera(", "private updateGhostArms(")).not.toContain("querySelectorAll");
+    expect(methodBody("private applyHover(", "private quietRoads(")).not.toContain("querySelectorAll");
+    expect(methodBody("private quietRoads(", "private syncConnectionsCue(")).not.toContain("querySelectorAll");
+    expect(methodBody("private panelAvoid(", "private pointOnWire(")).not.toContain("querySelectorAll");
+    expect(methodBody("private pieceBox(", "private evidenceFor(")).not.toContain("querySelectorAll");
+    const wheelBody = methodBody('on(this.root, "wheel",', 'on(svg, "dblclick",');
+    expect(wheelBody).toContain("window.clearTimeout(this.restTimer);");
+    expect(wheelBody).toContain("this.rest = NO_REST;");
+
+    const worldCss = fs.readFileSync(path.resolve(__dirname, "../../styles/world.css"), "utf8");
+    expect(worldCss).toContain('.world[data-dense="true"][data-lod="L0"] text.w-zone');
+    expect(worldCss).toContain("font-size: 13px;");
+    expect(worldCss).toContain('.world[data-dense="true"][data-lod="L2"] text.w-zone');
+    expect(worldCss).toContain('.world[data-lod="L1"][data-dense="true"] .w-door-group:not(.is-focused)');
+    expect(worldCss).toContain('.world[data-lod="L2"][data-dense="true"] .w-door-group.dim-soft');
+    expect(worldCss).toContain('.world text.w-name[data-lod-culled="true"]');
+    expect(worldCss).toContain('.world[data-dense="true"] .w-label.dim-soft text.w-sub');
+    expect(worldCss).toContain('.world text.w-zone.dim-soft');
+    expect(worldCss).toContain('.world[data-dense="true"] .w-road-group.is-focused .w-road.declared');
+    expect(worldCss).toMatch(/\.world text\.w-sub\s*\{[^}]*stroke:\s*var\(--w-halo\);/u);
+
+    const shellCss = fs.readFileSync(path.resolve(__dirname, "../../styles/shell.css"), "utf8");
+    expect(shellCss).toContain("#view-sources.sources-overlay.is-overlay::after");
+    expect(shellCss).toContain("height: 32px;");
+
+    const scannerCss = fs.readFileSync(path.resolve(__dirname, "../../styles/scanner.css"), "utf8");
+    expect(scannerCss).toMatch(/\.scanner-trust-lead\s*\{[^}]*text-wrap:\s*balance;/u);
+    expect(scannerCss).toMatch(/\.scanner-welcome-stage \.scanner-secondary-actions\s*\{[^}]*max-width:\s*420px;/u);
+    expect(scannerCss).toMatch(/#scanner-choose-folder\s*\{[^}]*color:\s*var\(--text-secondary\);/u);
+  });
+
+  it("orders dense-board piece labels by focus tier, connection degree, then nearer depth", () => {
+    expect(DENSE_LABEL_CULL_MIN).toBe(16);
+    expect(DENSE_DOOR_HIDE_MIN).toBe(20);
+    expect(DENSE_VIEWPORT_CULL_MIN).toBe(24);
+    const entries = [
+      { id: "far-leaf", tier: 2 as const, degree: 1, depth: 10 },
+      { id: "near-leaf", tier: 2 as const, degree: 1, depth: 50 },
+      { id: "hub", tier: 2 as const, degree: 12, depth: -20 },
+      { id: "neighbor", tier: 1 as const, degree: 1, depth: -100 },
+      { id: "focused", tier: 0 as const, degree: 0, depth: -500 }
+    ];
+    expect(entries.sort(comparePieceLabelPriority).map((entry) => entry.id)).toEqual([
+      "focused",
+      "neighbor",
+      "hub",
+      "near-leaf",
+      "far-leaf"
+    ]);
   });
 
   it("inserts <wbr> break opportunities only after structural address separators while escaping HTML", () => {

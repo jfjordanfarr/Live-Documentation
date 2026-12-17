@@ -61,9 +61,11 @@ export const SPATIAL_DRAG_SLOP = 6;
 export function directoryShellsAt(
   raycaster: Raycaster,
   buffers: Pick<ReturnType<typeof createSpatialBuffers>, "pickNodeHit" | "pickWrapper">,
-  accepts: (seed: string) => boolean
+  accepts: (seed: string) => boolean,
+  isQuiet?: (node: unknown) => boolean
 ): string[] {
-  if (buffers.pickNodeHit(raycaster)) return [];
+  const freeHit = buffers.pickNodeHit(raycaster);
+  if (freeHit && !isQuiet?.(freeHit.node)) return [];
   let hit = buffers.pickWrapper(raycaster);
   if (!hit || !accepts(hit.seed)) return [];
   const shells = new Set<string>();
@@ -146,6 +148,8 @@ export interface SpatialRendererOptions<N, L> {
   onDragEnd(node: N): void;
   /** Whether a press may grab a sphere to drag it; while the 3D map builds it may not, and the press pans the camera. */
   grabs?(node?: N): boolean;
+  /** Whether a sphere is a quiet overview isolate that yields to directly hit visible wrappers and peeking interiors. */
+  isQuietNode?(node: N): boolean;
   /** The While Moving choice and the drawing's own milliseconds a frame (`forceGraphResolution.ts`); full size without it. */
   drawScale?(): { choice: WhileMoving; drawingMs: number };
 }
@@ -1027,16 +1031,21 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
    */
   nodeAt(clientX: number, clientY: number): N | undefined {
     this.setRay(clientX, clientY);
-    return pickedAt(this.buffers.pickNodeHit(this.raycaster), this.buffers.pickWrapper(this.raycaster), seed => this.byId.get(seed));
+    return pickedAt(
+      this.buffers.pickNodeHit(this.raycaster),
+      this.buffers.pickWrapper(this.raycaster),
+      seed => this.byId.get(seed),
+      this.options.isQuietNode ? node => this.options.isQuietNode!(node) : undefined
+    );
   }
-  /** Pick the nearest drawn interior file sphere inside a peeking shell, yielding to closer free spheres or occluding shells. */
+  /** Pick the nearest drawn interior file sphere inside a peeking shell, yielding to closer non-quiet free spheres or occluding shells. */
   unitFileAt(clientX: number, clientY: number, peekingSeeds: ReadonlySet<string>): { seed: string; id: string; distance: number } | undefined {
     if (peekingSeeds.size === 0) return undefined;
     this.setRay(clientX, clientY);
     const unitHit = this.buffers.pickUnitFile(this.raycaster, peekingSeeds);
     if (!unitHit) return undefined;
     const freeHit = this.buffers.pickNodeHit(this.raycaster);
-    if (freeHit && freeHit.distance < unitHit.distance) return undefined;
+    if (freeHit && freeHit.distance < unitHit.distance && !this.options.isQuietNode?.(freeHit.node)) return undefined;
     const frontWrapper = this.buffers.pickWrapper(this.raycaster);
     if (frontWrapper && frontWrapper.seed !== unitHit.seed && frontWrapper.distance < unitHit.distance) return undefined;
     return unitHit;
@@ -1073,7 +1082,12 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   /** Only a primary press on a directory skin asks for the folders behind it. */
   directoryShellsAt(clientX: number, clientY: number, accepts: (seed: string) => boolean): string[] {
     this.setRay(clientX, clientY);
-    return directoryShellsAt(this.raycaster, this.buffers, accepts);
+    return directoryShellsAt(
+      this.raycaster,
+      this.buffers,
+      accepts,
+      this.options.isQuietNode ? node => this.options.isQuietNode!(node as N) : undefined
+    );
   }
   /**
    * The visible wall doorway aperture under the pointer, or `null` when a sphere/wrapper stands in front of it,

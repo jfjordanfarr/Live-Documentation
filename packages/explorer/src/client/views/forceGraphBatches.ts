@@ -2214,17 +2214,21 @@ function screenWireEndpointsInFrustum(start: Vector4, end: Vector4, width: numbe
 
 /**
  * What a press or a hover at a point of the 3D map takes, given the nearest sphere and the nearest wrapper the ray meets
- * there: the sphere's node whenever the ray meets a sphere, nearer or farther than any skin, and the wrapper's seed only
- * where it meets no sphere (the root's ruling of 2026-11-23, "what is seen is what is pressed"). A sphere is drawn as
- * itself and seen through a translucent skin, so a sphere a person sees under the pointer can always be pressed; the
- * files a shell holds are drawn as its cells, never as spheres, so a shell keeps the rest of its face. Until 2026-11-23 a
- * skin met first took the point, and a file seen through a directory's shell could not be pressed there
- * (AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-23/Probes/picking/README.md).
+ * there: the sphere's node whenever the ray meets a normal (non-quiet) sphere, nearer or farther than any skin, and the
+ * wrapper's seed where it meets no normal sphere (the root's ruling of 2026-11-23, "what is seen is what is pressed").
+ * A quiet overview star (when `isQuiet` returns true) yields to a directly hit visible wrapper while remaining pickable
+ * in empty space.
  */
-export function pickedAt<N>(sphere: { node: N; distance: number } | undefined, wrapper: { seed: string; distance: number } | null,
-  nodeOf: (seed: string) => N | undefined): N | undefined {
-  if (sphere) return sphere.node;
-  return wrapper ? nodeOf(wrapper.seed) : undefined;
+export function pickedAt<N>(
+  sphere: { node: N; distance: number } | undefined,
+  wrapper: { seed: string; distance: number } | null,
+  nodeOf: (seed: string) => N | undefined,
+  isQuiet?: (node: N) => boolean
+): N | undefined {
+  if (sphere && !isQuiet?.(sphere.node)) return sphere.node;
+  const wrapped = wrapper ? nodeOf(wrapper.seed) : undefined;
+  if (wrapped) return wrapped;
+  return sphere?.node;
 }
 
 /**

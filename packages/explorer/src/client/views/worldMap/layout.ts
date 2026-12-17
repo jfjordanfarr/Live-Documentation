@@ -110,23 +110,88 @@ export interface PlacementGroup {
 }
 
 /**
- * Positions, in board units, for things nobody has placed: each group on its
- * own rows below whatever is placed already, three units apart, with a spare
- * row between groups, so that a region's members sit together.
+ * Chooses the most balanced multi-row column count for `count >= 4` region groups:
+ * minimizes empty grid slots first, then prefers aspect ratio `cols / rows` closest to `1.5` (favoring `cols >= rows`).
+ */
+function bestRegionGridColumns(count: number): number {
+  const maxCols = Math.min(count - 1, Math.ceil(Math.sqrt(count)) + 2);
+  let bestCols = Math.ceil(Math.sqrt(count));
+  let bestWaste = Number.POSITIVE_INFINITY;
+  let bestAspectDelta = Number.POSITIVE_INFINITY;
+  let bestWide = false;
+  for (let cols = 2; cols <= maxCols; cols += 1) {
+    const rows = Math.ceil(count / cols);
+    if (rows < 2) {
+      continue;
+    }
+    const waste = cols * rows - count;
+    const wide = cols >= rows;
+    const aspectDelta = Math.abs(cols / rows - 1.5);
+    if (
+      waste < bestWaste
+      || (waste === bestWaste && (
+        aspectDelta < bestAspectDelta - 1e-9
+        || (Math.abs(aspectDelta - bestAspectDelta) <= 1e-9 && wide && !bestWide)
+      ))
+    ) {
+      bestCols = cols;
+      bestWaste = waste;
+      bestAspectDelta = aspectDelta;
+      bestWide = wide;
+    }
+  }
+  return bestCols;
+}
+
+/**
+ * Positions, in board units, for things nobody has placed, keeping each region's
+ * members together. One to three non-empty groups stack vertically below what is
+ * already placed; four or more wrap into a compact multi-row grid chosen to
+ * minimize empty slots (e.g. `4 -> 2×2`, `6 -> 3×2`, `8 -> 4×2`, `9 -> 3×3`).
  */
 export function autoPlace(groups: PlacementGroup[], placed: Iterable<Point2>, columns = 4, step = 3): Map<string, Point2> {
   const taken = [...placed];
   const startX = taken.length ? Math.min(...taken.map((p) => p[0])) : 1;
   let row = taken.length ? Math.max(...taken.map((p) => p[1])) + step + 1 : 1;
   const positions = new Map<string, Point2>();
-  for (const group of groups) {
-    if (group.names.length === 0) {
-      continue;
+  const nonEmpty = groups.filter((group) => group.names.length > 0);
+  if (nonEmpty.length < 4) {
+    for (const group of nonEmpty) {
+      group.names.forEach((name, index) => {
+        positions.set(name, [startX + (index % columns) * step, row + Math.floor(index / columns) * step]);
+      });
+      row += Math.ceil(group.names.length / columns) * step + 1;
     }
-    group.names.forEach((name, index) => {
-      positions.set(name, [startX + (index % columns) * step, row + Math.floor(index / columns) * step]);
-    });
-    row += Math.ceil(group.names.length / columns) * step + 1;
+    return positions;
+  }
+  const gridCols = bestRegionGridColumns(nonEmpty.length);
+  const groupGap = 2;
+  const measures = nonEmpty.map((group) => ({
+    group,
+    width: Math.min(group.names.length, columns) * step,
+    height: Math.ceil(group.names.length / columns) * step
+  }));
+  const colWidths = new Array<number>(gridCols).fill(0);
+  for (let i = 0; i < measures.length; i += 1) {
+    const col = i % gridCols;
+    if (measures[i].width > colWidths[col]) {
+      colWidths[col] = measures[i].width;
+    }
+  }
+  for (let rowStart = 0; rowStart < measures.length; rowStart += gridCols) {
+    let cursorX = startX;
+    let rowMaxHeight = 0;
+    for (let col = 0; col < gridCols && rowStart + col < measures.length; col += 1) {
+      const { group, height } = measures[rowStart + col];
+      group.names.forEach((name, index) => {
+        positions.set(name, [cursorX + (index % columns) * step, row + Math.floor(index / columns) * step]);
+      });
+      cursorX += colWidths[col] + groupGap;
+      if (height > rowMaxHeight) {
+        rowMaxHeight = height;
+      }
+    }
+    row += rowMaxHeight + groupGap;
   }
   return positions;
 }
@@ -154,12 +219,19 @@ export interface Anchor {
   out: Point2;
 }
 
-/** Balanced fraction along a block wall for the `index`-th of `count` doors, keeping pairs clear of each other and of wall corners. */
+/**
+ * Balanced fraction along a block wall for the `index`-th of `count` doors, keeping pairs clear of each other and of
+ * wall corners. Dense walls (`count >= 6`) smoothly widen toward `0.10..0.90` while leaving `count <= 5` unchanged.
+ */
 export function wallSlotFraction(index: number, count: number): number {
   if (count <= 1) {
     return 0.5;
   }
-  const edge = count === 2 ? 0.24 : 0.18;
+  const edge = count <= 2
+    ? 0.24
+    : count <= 5
+      ? 0.18
+      : Math.max(0.10, 0.18 - (count - 5) * 0.015);
   return edge + ((1 - 2 * edge) * index) / (count - 1);
 }
 
@@ -904,9 +976,169 @@ export function panelDocked(subject: ScreenBox, size: { width: number; height: n
   return panelBeside(subject, size, room, avoid, gap);
 }
 
-/** The area two boxes share. */
+/** The area two boxes share (0 when disjoint or touching). */
+export function boxOverlapArea(a: ScreenBox, b: ScreenBox): number {
+  if (a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom) {
+    return 0;
+  }
+  return (Math.min(a.right, b.right) - Math.max(a.left, b.left)) * (Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+}
+
 function overlap(a: ScreenBox, b: ScreenBox): number {
-  return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  return boxOverlapArea(a, b);
+}
+
+/** Axis-aligned bounding box of a 2D polygon (inverted bounds when empty). */
+export function polygonBounds(polygon: readonly Point2[]): ScreenBox {
+  let left = Number.POSITIVE_INFINITY;
+  let top = Number.POSITIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const [x, y] of polygon) {
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
+  }
+  return { left, top, right, bottom };
+}
+
+/** A 2D point stored in a {@link SpatialPointGrid}, optionally tagged with a key to exclude on lookup. */
+export interface IndexedPoint {
+  x: number;
+  y: number;
+  key: string;
+}
+
+/** Uniform 2D spatial-hash grid for counting tagged points inside axis-aligned screen boxes. */
+export interface SpatialPointGrid {
+  readonly cellSize: number;
+  readonly cells: Map<number, IndexedPoint[]>;
+}
+
+/** Uniform 2D spatial-hash grid storing items with axis-aligned boxes for deduplicated overlap queries. */
+export interface SpatialBoxGrid<T extends { box: ScreenBox; stamp: number }> {
+  readonly cellSize: number;
+  readonly cells: Map<number, T[]>;
+}
+
+const SPATIAL_KEY_LIMIT = 500_000;
+const SPATIAL_KEY_BIAS = 524_288;
+const SPATIAL_KEY_STRIDE = 1_048_576;
+
+function spatialCellIndex(coord: number, cellSize: number): number {
+  return clamp(Math.floor(coord / cellSize), -SPATIAL_KEY_LIMIT, SPATIAL_KEY_LIMIT);
+}
+
+function spatialCellKey(cx: number, cy: number): number {
+  return (cx + SPATIAL_KEY_BIAS) * SPATIAL_KEY_STRIDE + (cy + SPATIAL_KEY_BIAS);
+}
+
+/** Indexes 2D points into uniform `cellSize × cellSize` buckets without string allocations. */
+export function createSpatialPointGrid(points: readonly IndexedPoint[], cellSize = 64): SpatialPointGrid {
+  const cells = new Map<number, IndexedPoint[]>();
+  for (const point of points) {
+    const key = spatialCellKey(spatialCellIndex(point.x, cellSize), spatialCellIndex(point.y, cellSize));
+    let bucket = cells.get(key);
+    if (!bucket) {
+      bucket = [];
+      cells.set(key, bucket);
+    }
+    bucket.push(point);
+  }
+  return { cellSize, cells };
+}
+
+/** Counts indexed points inside `box` (inclusive), optionally skipping entries whose `key` equals `ignoreKey`. */
+export function countPointsInBox(grid: SpatialPointGrid, box: ScreenBox, ignoreKey?: string): number {
+  if (grid.cells.size === 0 || box.right < box.left || box.bottom < box.top) {
+    return 0;
+  }
+  const minCx = spatialCellIndex(box.left, grid.cellSize);
+  const maxCx = spatialCellIndex(box.right, grid.cellSize);
+  const minCy = spatialCellIndex(box.top, grid.cellSize);
+  const maxCy = spatialCellIndex(box.bottom, grid.cellSize);
+  let hits = 0;
+  for (let cx = minCx; cx <= maxCx; cx += 1) {
+    for (let cy = minCy; cy <= maxCy; cy += 1) {
+      const bucket = grid.cells.get(spatialCellKey(cx, cy));
+      if (!bucket) {
+        continue;
+      }
+      for (const point of bucket) {
+        if (ignoreKey && point.key === ignoreKey) {
+          continue;
+        }
+        if (point.x >= box.left && point.x <= box.right && point.y >= box.top && point.y <= box.bottom) {
+          hits += 1;
+        }
+      }
+    }
+  }
+  return hits;
+}
+
+/** Creates an empty uniform 2D spatial-hash grid for axis-aligned boxes. */
+export function createSpatialBoxGrid<T extends { box: ScreenBox; stamp: number }>(cellSize = 128): SpatialBoxGrid<T> {
+  return { cellSize, cells: new Map() };
+}
+
+/** Inserts an item into every grid cell overlapped by its `box`. */
+export function insertSpatialBox<T extends { box: ScreenBox; stamp: number }>(grid: SpatialBoxGrid<T>, item: T): void {
+  if (item.box.right < item.box.left || item.box.bottom < item.box.top) {
+    return;
+  }
+  const minCx = spatialCellIndex(item.box.left, grid.cellSize);
+  const maxCx = spatialCellIndex(item.box.right, grid.cellSize);
+  const minCy = spatialCellIndex(item.box.top, grid.cellSize);
+  const maxCy = spatialCellIndex(item.box.bottom, grid.cellSize);
+  for (let cx = minCx; cx <= maxCx; cx += 1) {
+    for (let cy = minCy; cy <= maxCy; cy += 1) {
+      const key = spatialCellKey(cx, cy);
+      let bucket = grid.cells.get(key);
+      if (!bucket) {
+        bucket = [];
+        grid.cells.set(key, bucket);
+      }
+      bucket.push(item);
+    }
+  }
+}
+
+/**
+ * Visits each indexed item whose `box` strictly overlaps `query` once, using a caller-incremented `stamp`
+ * for deduplication without allocating a per-query `Set`.
+ */
+export function forEachSpatialBox<T extends { box: ScreenBox; stamp: number }>(
+  grid: SpatialBoxGrid<T>,
+  query: ScreenBox,
+  stamp: number,
+  visit: (item: T) => void
+): void {
+  if (grid.cells.size === 0 || query.right <= query.left || query.bottom <= query.top) {
+    return;
+  }
+  const minCx = spatialCellIndex(query.left, grid.cellSize);
+  const maxCx = spatialCellIndex(query.right, grid.cellSize);
+  const minCy = spatialCellIndex(query.top, grid.cellSize);
+  const maxCy = spatialCellIndex(query.bottom, grid.cellSize);
+  for (let cx = minCx; cx <= maxCx; cx += 1) {
+    for (let cy = minCy; cy <= maxCy; cy += 1) {
+      const bucket = grid.cells.get(spatialCellKey(cx, cy));
+      if (!bucket) {
+        continue;
+      }
+      for (const item of bucket) {
+        if (item.stamp === stamp) {
+          continue;
+        }
+        item.stamp = stamp;
+        if (query.right > item.box.left && query.left < item.box.right && query.bottom > item.box.top && query.top < item.box.bottom) {
+          visit(item);
+        }
+      }
+    }
+  }
 }
 
 /** The point a fraction of the way from one point to another. */

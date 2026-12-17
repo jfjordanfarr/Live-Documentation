@@ -2108,8 +2108,14 @@ body.knowledge-center-open #views::after {
     left: 0;
     right: 8px;
     bottom: 0;
-    height: 22px;
-    background: linear-gradient(to top, var(--ground-card) 0%, transparent);
+    height: 32px;
+    background: linear-gradient(
+        to top,
+        var(--ground-card) 0%,
+        var(--ground-card) 22%,
+        color-mix(in srgb, var(--ground-card) 60%, transparent) 55%,
+        transparent 100%
+    );
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.15s ease;
