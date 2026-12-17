@@ -3546,7 +3546,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (!size || size.text !== displayName || size.availableWidth !== frame.width || size.role !== hoverRole) label.hidden = false;
       const allowOuterRings = priority <= 4
         && (node.shellFiles !== undefined || (isWrapped(node.id) && (scopeGroups.get(node.id) ?? 0) >= 2));
-      const pinRemembered = !shellPicker && (isHovered || (restedId !== null && node.id === restedId));
+      const pinRemembered = !shellPicker && (hoveredId !== null || restedId !== null || actionTargetId !== null || isHovered);
       measuring.push({
         id: node.id, x, y, radius, priority, label, name: displayName,
         ...(allowOuterRings ? { allowOuterRings: true } : null),

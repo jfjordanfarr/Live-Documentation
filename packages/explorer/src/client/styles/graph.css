@@ -184,7 +184,7 @@ html[data-ground="light"] .force-graph-leaders line { stroke: var(--text-normal)
  */
 #graph-svg[data-building] :is(.force-graph-label, .force-graph-focus, .force-graph-actions) { pointer-events: none; }
 #graph-svg :is(.force-graph-label, .force-graph-focus, .force-graph-actions, .force-graph-leaders) { transition: opacity 140ms ease; }
-#graph-svg[data-building="shown"] :is(.force-graph-label, .force-graph-focus, .force-graph-actions, .force-graph-leaders) { opacity: 0.28; }
+#graph-svg[data-building="shown"] :is(.force-graph-label, .force-graph-focus, .force-graph-actions, .force-graph-leaders) { opacity: 0; }
 /*
  * While the browser holds the 3D map's WebGL context back (2026-12-04), nothing of the picture is shown and nothing of
  * it takes a press: names floating over a blank, and a press pinning a sphere no one could see, were what it did before.
