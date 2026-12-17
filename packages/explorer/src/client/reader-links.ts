@@ -154,14 +154,15 @@ export function resolveReaderTarget(
 }
 
 /** An escaped, inert-until-activated link to known evidence within the bundle. */
-export function readerLink(target: InspectionTarget, text: string): string {
+export function readerLink(target: InspectionTarget, text: string, ariaLabel?: string): string {
+  const aria = ariaLabel ? ` aria-label="${escapeHtml(ariaLabel)}"` : "";
   if (target.kind === "file") {
-    return `<a href="#" class="node-link" data-node-id="${escapeHtml(target.nodeId)}"${target.symbol ? ` data-symbol="${escapeHtml(target.symbol)}"` : ""}>${text}</a>`;
+    return `<a href="#" class="node-link" data-node-id="${escapeHtml(target.nodeId)}"${target.symbol ? ` data-symbol="${escapeHtml(target.symbol)}"` : ""}${aria}>${text}</a>`;
   }
   if (target.kind === "directory") {
-    return `<a href="#" class="directory-link" data-directory="${escapeHtml(target.directory)}">${text}</a>`;
+    return `<a href="#" class="directory-link" data-directory="${escapeHtml(target.directory)}"${aria}>${text}</a>`;
   }
-  return `<a href="#" class="bundled-doc-link" data-doc-path="${escapeHtml(target.path)}"${target.fragment ? ` data-fragment="${escapeHtml(target.fragment)}"` : ""}>${text}</a>`;
+  return `<a href="#" class="bundled-doc-link" data-doc-path="${escapeHtml(target.path)}"${target.fragment ? ` data-fragment="${escapeHtml(target.fragment)}"` : ""}${aria}>${text}</a>`;
 }
 
 /** Authored prose and bundled Markdown use exactly the same navigation rules. */

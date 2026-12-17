@@ -21,18 +21,17 @@ import { NO_REST, restAt, restedOn, restsAt, type PointerRest } from "../pointer
 import {
   FLOAT,
   GRID,
-  IDLE_ZOOM_ENTRY,
-  ZOOM_ENTRY_VIEWPORT_RATIO,
-  advanceZoomEntry,
   autoPlace,
   clamp,
   clampOrbitGroundPoint,
+  clampStubArmLength,
   corners,
   coveredArea,
   doorLabelGap,
   drawOrder,
   ensureTopLabelClearance,
   framePinSubjects,
+  shouldPanOnlyOnCanvasPin,
   groundCurve,
   hitPieceFootprint,
   hitPieceSurface3D,
@@ -48,12 +47,15 @@ import {
   roadCurve,
   shouldResetLabelSlots,
   silhouette,
+  sortWallDoors,
   spanWithin,
   spreadTokens,
+  tankRimAnchors,
   tokenLabelSteps,
   unitsToPixels,
   wallOf,
   wallPoint,
+  wallSlotFraction,
   type Anchor,
   type Avoid,
   type LabelMove,
@@ -61,8 +63,7 @@ import {
   type Rect,
   type RoadCurve,
   type ScreenBox,
-  type Wall,
-  type ZoomEntryState
+  type Wall
 } from "./layout";
 import {
   focusConnectionIds,
@@ -146,8 +147,18 @@ const SHIFTS = [0, -0.25, 0.25, -0.5, 0.5];
 const LABEL_MOVES = [...labelMoves([0, -14], SHIFTS), ...labelMoves([0, 14], SHIFTS).map((move) => ({ ...move, below: true }))];
 /** The longest strand a piece hangs, in board pixels: the longest `drawStrands` draws. */
 const LONGEST_STRAND = 26;
+/** Maximum underside dependency strands drawn per piece so heavy-dependency pieces stay crisp instead of forming a dense comb. */
+export const MAX_VISIBLE_STRANDS = 8;
 /** Half-size in CSS pixels of every rendered World Map door port (`10×10 px` square for offers, `r = 5 px` circle for uses). */
 export const DOOR_PORT_RADIUS = 5;
+
+/**
+ * Escapes text for HTML and inserts `<wbr>` break opportunities after `://`, `/`, `.`, and `:` so long endpoint
+ * addresses wrap cleanly at structural separators instead of splitting mid-word while keeping `textContent` identical.
+ */
+export function escapeBreakableText(text: string): string {
+  return escapeHtml(text).replace(/:\/\/|[/.:]/gu, (match) => `${match}<wbr>`);
+}
 
 /** What a left-click on the World Map canvas does: background clicks clear only transient hover and never wipe held pins. */
 export type BoardClickAction = "clear-hover" | "unpin-active" | "pin";
@@ -308,6 +319,37 @@ export function distinctUnmatchedReferences(ghosts: readonly Ghost[]): Ghost[] {
   return out;
 }
 
+/** Counts retained Local Map pin paths per World Map piece using longest-prefix folder ownership. */
+export function countPinsByPiece(
+  pieces: ReadonlyArray<{ name: string; folder: string }>,
+  heldPaths: readonly string[]
+): Map<string, number> {
+  const normalized = pieces.map((piece) => {
+    const clean = piece.folder.replace(/\\/gu, "/").replace(/^\.\//u, "").replace(/\/+$/u, "");
+    return { name: piece.name, folder: clean === "." ? "" : clean };
+  });
+  const counts = new Map<string, number>();
+  for (const rawPath of heldPaths) {
+    const clean = rawPath.replace(/\\/gu, "/").replace(/^\.\//u, "").replace(/\/+$/u, "");
+    if (!clean) continue;
+    let bestName: string | undefined;
+    let bestLength = -1;
+    for (const piece of normalized) {
+      const matches = piece.folder === ""
+        ? true
+        : clean === piece.folder || clean.startsWith(`${piece.folder}/`);
+      if (matches && piece.folder.length > bestLength) {
+        bestLength = piece.folder.length;
+        bestName = piece.name;
+      }
+    }
+    if (bestName !== undefined) {
+      counts.set(bestName, (counts.get(bestName) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
 /** Standalone print-ready SVG snapshot of the current World Map view (legend stays in the print page header). */
 export interface WorldMapPrintExport {
   svg: string;
@@ -348,6 +390,63 @@ export function rewriteSvgIds(svg: string, prefix = "world-print-"): string {
       return next ? `${attr}#${next}"` : full;
     });
 }
+/** Formats a file count with consistent English thousands separators. */
+const formatFileCount = (files: number): string => `${files.toLocaleString("en-US")} file${files === 1 ? "" : "s"}`;
+
+/** Formats a World Map piece's file and symbol counts with consistent English thousands separators. */
+export function formatPieceCounts(files: number, symbols: number): string {
+  return `${formatFileCount(files)} · ${symbols.toLocaleString("en-US")} symbol${symbols === 1 ? "" : "s"}`;
+}
+
+/** Axis-aligned rectangle in a shared SVG coordinate system. */
+export interface PrintHaloBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Returns the tight bounding box enclosing all non-empty rectangles in a shared coordinate space, or `null` when empty. */
+export function unionPrintBoxes(boxes: readonly PrintHaloBox[]): PrintHaloBox | null {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const box of boxes) {
+    if (box.width <= 0 || box.height <= 0) continue;
+    if (box.x < minX) minX = box.x;
+    if (box.y < minY) minY = box.y;
+    if (box.x + box.width > maxX) maxX = box.x + box.width;
+    if (box.y + box.height > maxY) maxY = box.y + box.height;
+  }
+  if (!Number.isFinite(minX)) return null;
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+/** Whether a World Map toolbar action should be rendered; read-only snapshots omit `Save board`. */
+export function shouldIncludeBoardTool(act: string, readOnlyShare: boolean): boolean {
+  return !(readOnlyShare && act === "save");
+}
+
+/** Prefixes every flat CSS selector in an exported World Map SVG stylesheet so rules never leak onto the host print sheet. */
+export function scopeWorldPrintCss(css: string, scope = ".world-print-svg"): string {
+  return css.replace(/([^{}]+)\{/gu, (full, rawSelectors: string) => {
+    const trimmed = rawSelectors.trim();
+    if (!trimmed || trimmed.startsWith("@")) return full;
+    const scoped = trimmed
+      .split(",")
+      .map((part) => {
+        const selector = part.trim();
+        if (!selector) return selector;
+        if (selector === "svg") return scope;
+        return selector.startsWith(scope) ? selector : `${scope} ${selector}`;
+      })
+      .join(", ");
+    const leading = /^\s*/u.exec(rawSelectors)?.[0] ?? "";
+    return `${leading}${scoped} {`;
+  });
+}
+
 const CONNECTIONS_ON_WORDS = "Show connections: hide resting connections on this board";
 const CONNECTIONS_OFF_WORDS = "Show connections: draw resting connections on this board";
 
@@ -422,8 +521,8 @@ export interface WorldMapOptions {
   /** Shows both ends of an individual scanned reference in the Local Map. */
   onOpenReference?: (line: WireLine) => void;
   /**
-   * Opens a thing's folder in the Local Map: the wheel past half the view, a double-click, or the link in its pinned
-   * panel. Where the way down carries the question, with the files that carry the thing's wires.
+   * Opens a thing's folder in the Local Map: a double-click, keyboard activation, or the link in its pinned
+   * panel (never on wheel zoom). Where the way down carries the question, includes the files carrying its wires.
    */
   onOpenThing?: (thing: OpenedThing) => void;
   /**
@@ -595,10 +694,10 @@ export class WorldMapController {
   /** Ordered multi-pin trail; the active hop drives the evidence panel and lights its direct connections brightly. */
   private pins: Hover[] = [];
   private activePin: Hover | null = null;
+  /** Retained Local Map pin counts grouped by owning World Map piece name, drawn as roof badges. */
+  private retainedPinCounts = new Map<string, number>();
   /** Most recent canvas click target so double-clicking an already-active piece still enters it even after click 1 unpinned it. */
   private lastClickTarget: { h: Hover; at: number } | null = null;
-  /** Tracks sustained wheel-in overscroll friction before opening a piece in Local Map. */
-  private zoomEntry: ZoomEntryState = IDLE_ZOOM_ENTRY;
   /** Incremented whenever manual camera input or a new pin cancels an active 1-hop framing tween. */
   private frameToken = 0;
   private under = false;
@@ -673,7 +772,7 @@ export class WorldMapController {
     const blur = svgElement("filter", { id: "world-blur", x: "-30%", y: "-30%", width: "160%", height: "160%" }, svgElement("defs", {}, this.svg));
     svgElement("feGaussianBlur", { stdDeviation: "7" }, blur);
     this.camGroup = svgElement("g", { class: "w-cam" }, this.svg) as SVGGElement;
-    for (const name of ["ground", "under", "shadows", "roads", "blocks", "roots", "doors", "labels", "focus"]) {
+    for (const name of ["ground", "under", "shadows", "roads", "blocks", "roots", "doors", "pins", "labels", "focus"]) {
       this.layers[name] = svgElement("g", { class: `w-layer-${name}` }, this.camGroup) as SVGGElement;
     }
     this.hud = element("div", "world-hud", this.world);
@@ -681,9 +780,12 @@ export class WorldMapController {
     this.tools = element("div", "world-tools", this.hud);
     this.tools.setAttribute("role", "toolbar");
     this.tools.setAttribute("aria-label", "Board");
+    const readOnlyShare = typeof document !== "undefined" && document.body?.dataset.readOnlyShare === "true";
     for (const group of TOOLS) {
+      const visibleTools = group.filter((tool) => shouldIncludeBoardTool(tool.act, readOnlyShare));
+      if (visibleTools.length === 0) continue;
       const span = element("span", "world-tool-group", this.tools);
-      for (const tool of group) {
+      for (const tool of visibleTools) {
         const button = iconButton(tool.label, tool.drawing);
         button.dataset.act = tool.act;
         if (tool.key) {
@@ -908,6 +1010,7 @@ export class WorldMapController {
       this.drawStrands(placed);
     }
     this.drawLabels();
+    this.drawRetainedPinBadges();
     for (const [name, target] of this.focusTargets) {
       target.querySelector("polygon")?.setAttribute("points", silhouette(this.camera, this.pivot, this.place(name)).map((p) => p.join(",")).join(" "));
     }
@@ -925,17 +1028,72 @@ export class WorldMapController {
    * named for what the piece is, with a ring on the piece's outline that shows while the keyboard is on it. They stand
    * over the drawing and take no pointer, so a click still lands on the piece beneath.
    */
+  private pieceAriaLabel(piece: WorldModel["pieces"][number]): string {
+    const files = `${piece.files.length} file${piece.files.length === 1 ? "" : "s"}`;
+    const pinCount = this.retainedPinCounts.get(piece.name) ?? 0;
+    const pinnedText = pinCount > 0 ? `${pinCount} pin${pinCount === 1 ? "" : "s"}` : "";
+    // The folder a piece opens is said with its name, in the scan's words: every blind tester met a box named
+    // "payments" that opened PaymentService/ and said so nowhere until it was opened (2026-11-19).
+    return [piece.name, piece.kind, piece.folder === undefined ? "no folder in this scan" : `opens ${piece.folder || this.rootName}`, piece.imagined ? "" : files, pinnedText].filter(Boolean).join(", ");
+  }
+
   private buildFocusTargets(): void {
     this.layers.focus.innerHTML = "";
     this.focusTargets.clear();
     for (const piece of this.model.pieces) {
-      const files = `${piece.files.length} file${piece.files.length === 1 ? "" : "s"}`;
-      // The folder a piece opens is said with its name, in the scan's words: every blind tester met a box named
-      // "payments" that opened PaymentService/ and said so nowhere until it was opened (2026-11-19).
-      const said = [piece.name, piece.kind, piece.folder === undefined ? "no folder in this scan" : `opens ${piece.folder || this.rootName}`, piece.imagined ? "" : files].filter(Boolean).join(", ");
-      const target = svgElement("g", { class: "w-focus", tabindex: 0, role: "button", "aria-label": said, "data-focus": piece.name }, this.layers.focus) as SVGGElement;
+      const target = svgElement("g", { class: "w-focus", tabindex: 0, role: "button", "aria-label": this.pieceAriaLabel(piece), "data-focus": piece.name }, this.layers.focus) as SVGGElement;
       svgElement("polygon", { class: "w-focus-ring" }, target);
       this.focusTargets.set(piece.name, target);
+    }
+  }
+
+  private drawRetainedPinBadges(): void {
+    const layer = this.layers.pins;
+    if (!layer) {
+      return;
+    }
+    layer.innerHTML = "";
+    const k = Number.isFinite(this.screen.k) && this.screen.k > 0 ? this.screen.k : 1;
+    for (const piece of this.model.pieces) {
+      const target = this.focusTargets.get(piece.name);
+      if (target) {
+        target.setAttribute("aria-label", this.pieceAriaLabel(piece));
+      }
+      const count = this.retainedPinCounts.get(piece.name) ?? 0;
+      if (count <= 0) {
+        continue;
+      }
+      const placed = this.place(piece.name);
+      const [sx, sy] = project(this.camera, this.pivot, placed.cx, placed.cy, placed.z0 + placed.h);
+      const countText = String(count);
+      const height = 18;
+      const width = Math.max(30, 18 + Math.ceil(countText.length * 6.8) + 6);
+      const badge = svgElement(
+        "g",
+        {
+          class: "w-pin-badge",
+          "data-piece": piece.name,
+          "data-pin-count": countText,
+          "data-fixed": `${sx},${sy}`,
+          transform: `translate(${sx} ${sy}) scale(${1 / k})`,
+          "aria-hidden": "true"
+        },
+        layer
+      );
+      svgElement("rect", { class: "w-pin-badge-bg", x: -width / 2, y: -height / 2, width, height, rx: height / 2 }, badge);
+      svgElement("path", {
+        class: "w-pin-badge-icon",
+        d: "M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6ZM12 14v7",
+        transform: `translate(${-width / 2 + 4} -5.5) scale(0.46)`
+      }, badge);
+      const text = svgElement("text", {
+        class: "w-pin-badge-text",
+        x: -width / 2 + 16 + (width - 21) / 2,
+        y: 0,
+        dy: "3.8",
+        "text-anchor": "middle"
+      }, badge);
+      text.textContent = countText;
     }
   }
 
@@ -1071,7 +1229,7 @@ export class WorldMapController {
     for (const door of this.doors) {
       const placed = this.place(door.piece);
       door.wall = wallOf(this.camera, placed, door.toward);
-      const key = `${door.piece}:${door.wall}`;
+      const key = placed.form === "tank" ? `${door.piece}:rim` : `${door.piece}:${door.wall}`;
       groups.set(key, [...(groups.get(key) ?? []), door]);
     }
     const spacedDoors: Door[] = [];
@@ -1097,10 +1255,17 @@ export class WorldMapController {
         };
         wallList = [...list.filter((door) => door.ghost === undefined), grouped];
       }
-      const along = wall === "E" || wall === "W" ? 1 : 0;
-      wallList.sort((a, b) => a.toward[along] - b.toward[along]);
-      wallList.forEach((door, i) => {
-        door.anchor = wallPoint(this.camera, placed, door.wall, door.toward, (i + 1) / (wallList.length + 1));
+      if (placed.form === "tank") {
+        const anchors = tankRimAnchors(this.camera, placed, wallList.map((door) => door.toward));
+        wallList.forEach((door, i) => {
+          door.anchor = anchors[i];
+          spacedDoors.push(door);
+        });
+        continue;
+      }
+      const ordered = sortWallDoors(wallList, placed, wall);
+      ordered.forEach((door, i) => {
+        door.anchor = wallPoint(this.camera, placed, door.wall, door.toward, wallSlotFraction(i, ordered.length));
         spacedDoors.push(door);
       });
     }
@@ -1215,14 +1380,16 @@ export class WorldMapController {
         this.layers.doors
       );
       const s = project(this.camera, this.pivot, door.anchor.p[0], door.anchor.p[1], door.anchor.p[2]);
-      if (isGroupedUnmatched) {
-        // One grouped stub: 24 CSS px dashed arm along projected outward normal ending at a board-coloured count capsule.
+      const projectedOutwardUnit = (): [number, number] => {
         const outProj = project(this.camera, this.pivot, door.anchor.p[0] + door.anchor.out[0] * 10, door.anchor.p[1] + door.anchor.out[1] * 10, door.anchor.p[2]);
         const vx = outProj[0] - s[0];
         const vy = outProj[1] - s[1];
         const len = Math.hypot(vx, vy) || 1;
-        const ux = vx / len;
-        const uy = vy / len;
+        return [vx / len, vy / len];
+      };
+      if (isGroupedUnmatched) {
+        // One grouped stub: 24 CSS px dashed arm along projected outward normal ending at a board-coloured count capsule.
+        const [ux, uy] = projectedOutwardUnit();
         const countText = String(door.ghosts!.length);
         const capW = Math.max(24, Math.ceil(countText.length * 7.2 + 12));
         const capH = 20;
@@ -1238,12 +1405,17 @@ export class WorldMapController {
         const badgeText = svgElement("text", { class: "w-unmatched-badge-text", x: cx, y: cy, dy: 4, "text-anchor": "middle" }, fixedArm);
         badgeText.textContent = countText;
       } else if (door.ghost || door.declared) {
-        // The stub marks a single unmatched reference or a declared door without a known caller.
-        const far = project(this.camera, this.pivot, door.anchor.p[0] + door.anchor.out[0] * 34, door.anchor.p[1] + door.anchor.out[1] * 34, door.anchor.p[2]);
-        svgElement("path", { class: `w-stub ${door.role}`, d: `M${s[0]},${s[1]} L${far[0]},${far[1]}` }, group);
-        svgElement("path", { class: "w-road-hit", d: `M${s[0]},${s[1]} L${far[0]},${far[1]}` }, group);
-        svgElement("circle", { class: "w-door-hit", r: 12, "data-fixed": far.join(",") }, group);
-        svgElement("circle", { class: "w-ghost-end", r: 3, "data-fixed": far.join(",") }, group);
+        // Fixed CSS-pixel stub so the ghost terminal dot keeps crisp clearance off solid ports and cube edges at every zoom.
+        const [ux, uy] = projectedOutwardUnit();
+        const armStart = DOOR_PORT_RADIUS;
+        const armEnd = armStart + 20;
+        const ex = ux * armEnd;
+        const ey = uy * armEnd;
+        const fixedArm = svgElement("g", { class: "w-ghost-arm", "data-fixed": s.join(","), "data-stub-dir": `${ux},${uy}`, "data-stub-piece": door.piece }, group);
+        svgElement("line", { class: `w-stub ${door.role}`, x1: ux * armStart, y1: uy * armStart, x2: ex, y2: ey }, fixedArm);
+        svgElement("line", { class: "w-road-hit", x1: ux * armStart, y1: uy * armStart, x2: ex, y2: ey }, fixedArm);
+        svgElement("circle", { class: "w-door-hit", r: 12, cx: ex, cy: ey }, fixedArm);
+        svgElement("circle", { class: "w-ghost-end", r: 3, cx: ex, cy: ey }, fixedArm);
       }
       // 24 px screen-space hit circle around every door port so small 10 px visual ports remain effortless to click/tap.
       svgElement("circle", { class: "w-door-hit", r: 12, "data-fixed": s.join(","), "data-door-hit": "1" }, group);
@@ -1341,27 +1513,38 @@ export class WorldMapController {
     tag.textContent = crossings.length > 1 ? `${crossings.length} declared crossings` : `${crossing.over ?? "crossing"} · declared`;
   }
 
-  /** Strands beneath a piece: one for each thing it stands on, another piece's code or what its manifests name outside. */
+  /** Strands beneath a piece: capped for legibility while encoding heavier dependency counts via density and length. */
   private drawStrands(placed: Placed): void {
     const piece = this.model.pieces.find((candidate) => candidate.name === placed.name);
     const n = piece ? piece.standsOn.length + this.model.roads.filter((road) => road.kind === "stands" && road.from === piece.name).length : 0;
     if (n === 0 || placed.form === "tank") {
       return;
     }
+    const visible = Math.min(n, MAX_VISIBLE_STRANDS);
+    const density = Math.min(1, n / 12);
+    const lengthScale = 0.65 + 0.35 * density;
     const box = corners({ x: placed.x, y: placed.y, w: placed.w, d: placed.d });
     const near = box.map((c, i) => [depthOf(this.camera, this.pivot, c[0], c[1]), i] as [number, number]).sort((p, q) => q[0] - p[0])[0][1];
     const edges: Array<[Point2, Point2]> = [[box[near], box[(near + 1) % 4]], [box[near], box[(near + 3) % 4]]];
-    const group = svgElement("g", { class: "w-strands", "data-piece": placed.name }, this.layers.roots);
-    for (let i = 0; i < n; i += 1) {
-      const [a, c] = edges[i % 2];
-      const per = Math.ceil(n / 2);
+    const group = svgElement("g", { class: "w-strands", "data-piece": placed.name, "data-strand-count": String(n) }, this.layers.roots);
+    const title = svgElement("title", {}, group);
+    title.textContent = `Stands on ${n} ${n === 1 ? "dependency" : "dependencies"}`;
+    const perEdge = [Math.ceil(visible / 2), Math.floor(visible / 2)];
+    for (let i = 0; i < visible; i += 1) {
+      const edgeIndex = i % 2;
+      const [a, c] = edges[edgeIndex];
+      const per = Math.max(1, perEdge[edgeIndex]);
       const t = 0.15 + 0.7 * (((i >> 1) + 0.5) / per);
       const p: Point2 = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
-      const length = LONGEST_STRAND - 7 * (2 - ((i * 7) % 3));
+      const offset = (i >> 1) - (per - 1) / 2;
+      const taper = 1 - Math.min(0.28, (Math.abs(offset) / Math.max(1, per / 2)) * 0.24);
+      const length = LONGEST_STRAND * 0.88 * lengthScale * taper;
       const [sx, sy] = project(this.camera, this.pivot, p[0], p[1], placed.z0);
       const [ex, ey] = project(this.camera, this.pivot, p[0], p[1], placed.z0 - length);
-      const wobble = (((i * 13) % 5) - 2) * 2.5;
-      svgElement("path", { class: "w-root", d: `M${sx},${sy} Q${sx + wobble},${(sy + ey) / 2} ${ex + wobble * 0.6},${ey}` }, group);
+      const wobble = (((i * 3) % 3) - 1) * 1.1;
+      const tipX = ex + wobble * 0.5;
+      svgElement("path", { class: "w-root", d: `M${sx},${sy} Q${sx + wobble},${(sy + ey) / 2} ${tipX},${ey}` }, group);
+      svgElement("circle", { class: "w-root-cap", cx: tipX, cy: ey, r: 1.6 }, group);
     }
   }
 
@@ -1402,7 +1585,7 @@ export class WorldMapController {
       const name = svgElement("text", { class: "w-name", "data-fixed": c.join(","), "text-anchor": "middle", dy: NAME_DY }, group);
       name.textContent = piece.name;
       const sub = svgElement("text", { class: "w-sub", "data-fixed": c.join(","), "text-anchor": "middle", dy: SUB_DY }, group);
-      sub.textContent = piece.imagined ? (piece.kind ?? "") : `${piece.kind ? `${piece.kind} · ` : ""}${piece.files.length} file${piece.files.length === 1 ? "" : "s"}`;
+      sub.textContent = piece.imagined ? (piece.kind ?? "") : `${piece.kind ? `${piece.kind} · ` : ""}${formatFileCount(piece.files.length)}`;
     }
   }
 
@@ -1487,6 +1670,34 @@ export class WorldMapController {
           ? hitScale
           : 1;
       node.setAttribute("transform", `translate(${x} ${y}) scale(${factor / this.screen.k})`);
+    }
+    const ghostArms = [...this.layers.doors.querySelectorAll<SVGGElement>(".w-ghost-arm[data-stub-dir]")];
+    if (ghostArms.length > 0) {
+      const pieceSilhouettes = this.model.pieces.map((piece) => ({
+        name: piece.name,
+        poly: silhouette(this.camera, this.pivot, this.place(piece.name)).map((pt) => toScreen(this.screen, pt))
+      }));
+      const armStart = DOOR_PORT_RADIUS;
+      const minArm = armStart + 6;
+      const maxArm = armStart + 20;
+      for (const arm of ghostArms) {
+        const [bx, by] = (arm.dataset.fixed ?? "0,0").split(",").map(Number);
+        const [ux, uy] = (arm.dataset.stubDir ?? "1,0").split(",").map(Number);
+        const owner = arm.dataset.stubPiece ?? "";
+        const origin = toScreen(this.screen, [bx, by]);
+        const obstacles = pieceSilhouettes.filter((entry) => entry.name !== owner).map((entry) => entry.poly);
+        const armEnd = clampStubArmLength(origin, [ux, uy], obstacles, minArm, maxArm, 9);
+        const ex = String(ux * armEnd);
+        const ey = String(uy * armEnd);
+        for (const line of arm.querySelectorAll<SVGLineElement>("line")) {
+          line.setAttribute("x2", ex);
+          line.setAttribute("y2", ey);
+        }
+        for (const circle of arm.querySelectorAll<SVGCircleElement>("circle")) {
+          circle.setAttribute("cx", ex);
+          circle.setAttribute("cy", ey);
+        }
+      }
     }
   }
 
@@ -1693,7 +1904,7 @@ export class WorldMapController {
         const subAt = subBox ? at(subBox, move) : undefined;
         const travel = previous ? Math.hypot((move.shift - previous.shift) * span, drop(move) - drop(previous)) : 0;
         const wires = wireHits(nameAt) + (subAt ? wireHits(subAt) : 0);
-        const cost = travel + wires * 2 + Math.max(0, Math.abs(move.shift) - 0.75) * 2;
+        const cost = travel + wires * 2 + Math.abs(move.shift) * 0.5 + Math.max(0, Math.abs(move.shift) - 0.75) * 2;
         return { move, nameAt, subAt, cover: covered(nameAt), pair: !subAt || !covered(subAt), cost };
       });
       const clear = candidates.filter(c => !c.cover);
@@ -1760,6 +1971,17 @@ export class WorldMapController {
         // At most two rows sideways from a door. Half a long address can leave it beside the wrong piece.
         const reach = kind === "w-doorlabel" ? Math.min(resting.width, 4 * resting.height) : resting.width;
         const zonePad = kind === "w-zone" || kind === "w-tag" ? 6 : 0;
+        const ownPiece = node.dataset.piece ?? "";
+        const foreignBoxes: ScreenBox[] = kind === "w-doorlabel"
+          ? [...outlineOf.entries()]
+            .filter(([pieceName]) => pieceName !== ownPiece)
+            .map(([, poly]) => ({
+              left: Math.min(...poly.map((pt) => pt[0])) - 4,
+              right: Math.max(...poly.map((pt) => pt[0])) + 4,
+              top: Math.min(...poly.map((pt) => pt[1])) - resting.height * 3,
+              bottom: Math.max(...poly.map((pt) => pt[1])) + resting.height * 3
+            }))
+          : [];
         let best = { dy: rest, dx: Number(node.dataset.dx ?? "0"), cover: Number.POSITIVE_INFINITY, padded: Number.POSITIVE_INFINITY, wires: Number.POSITIVE_INFINITY, side: sides[0], box: resting as ScreenBox, sideDx: 0 };
         search: for (const [index, side] of sides.entries()) {
           const sideDx = Number(side?.dx ?? "0");
@@ -1787,9 +2009,12 @@ export class WorldMapController {
               const cover = covered(positioned);
               const gap = door ? doorLabelGap(positioned, door, ports) : 0;
               if (!Number.isFinite(gap)) continue;
+              const foreignOverlap = foreignBoxes.length > 0
+                ? foreignBoxes.reduce((sum, other) => sum + rectOverlap(positioned, other), 0)
+                : 0;
               const padded = zonePad > 0
                 ? covered({ left: positioned.left - zonePad, right: positioned.right + zonePad, top: positioned.top - zonePad, bottom: positioned.bottom + zonePad })
-                : cover + Math.max(0, gap - 10);
+                : cover + Math.max(0, gap - 10) + foreignOverlap * 2;
               const wires = zonePad ? wireHits(positioned, caption ? node.dataset.tagRoad : undefined) : 0;
               if (cover < best.cover || (cover === best.cover && (padded < best.padded || (padded === best.padded && wires < best.wires)))) {
                 best = { dy: rest + step, dx: sideDx + shift * reach + beyond, cover, padded, wires, side, box, sideDx };
@@ -1853,8 +2078,24 @@ export class WorldMapController {
     const bounds = placed.flatMap((piece) => corners(piece));
     const screen = fitScreen(this.camera, this.pivot, bounds, { width, height: Math.max(130, available) }, phone ? 18 : 40);
     screen.y += top;
-    if (phone && !this.activeSlice) {
-      return screen;
+    if (phone) {
+      // Phone framing fits pieces rather than the outer bench slab, so keep the slab's top apex cleanly below the HUD strip.
+      const benchTop = Math.min(...corners(this.bench).map(([x, y]) => toScreen(screen, project(this.camera, this.pivot, x, y, 0))[1]));
+      const needed = top + 4 - benchTop;
+      if (needed > 0) {
+        const pieceBottom = Math.max(...bounds.map(([x, y]) => toScreen(screen, project(this.camera, this.pivot, x, y, 0))[1]));
+        const roomBelow = height - bottomReserve - pieceBottom;
+        if (needed <= roomBelow) {
+          screen.y += needed;
+        } else {
+          const benchScreen = fitScreen(this.camera, this.pivot, corners(this.bench), { width, height: Math.max(130, available) }, 12);
+          benchScreen.y += top;
+          return !this.activeSlice ? benchScreen : ensureTopLabelClearance(this.camera, this.pivot, benchScreen, placed, top + 8, height - bottomReserve - 8, width);
+        }
+      }
+      if (!this.activeSlice) {
+        return screen;
+      }
     }
     return ensureTopLabelClearance(this.camera, this.pivot, screen, placed, top + 8, height - bottomReserve - 8, width);
   }
@@ -2287,6 +2528,7 @@ export class WorldMapController {
     if (!h) {
       box.style.display = "none";
       box.classList.remove("pinned");
+      box.removeAttribute("data-overlaps-add-lot");
       return;
     }
     const pinned = this.pinned !== null && this.pinned.kind === h.kind && this.pinned.id === h.id;
@@ -2307,6 +2549,7 @@ export class WorldMapController {
     }
     box.style.display = "block";
     box.classList.toggle("pinned", pinned);
+    box.scrollTop = 0;
     box.dataset.pin = pinId;
     box.dataset.pinCount = pinCount;
     if (pinned) {
@@ -2346,11 +2589,14 @@ export class WorldMapController {
   private placeEvidence(h: Hover, pinned: boolean): void {
     const box = this.evidence;
     if (pinned) {
+      box.removeAttribute("data-overlaps-add-lot");
       box.style.left = "";
       box.style.top = "";
       box.style.bottom = "";
       return;
     }
+    // Clear prior relocation before measuring so `#world-add-folder-lot` is read at its resting bottom-left slot.
+    box.removeAttribute("data-overlaps-add-lot");
     // Measured at the left edge, where nothing narrows it, so that its size is its own wherever it then stands.
     box.style.bottom = "";
     box.style.left = "0px";
@@ -2396,6 +2642,26 @@ export class WorldMapController {
     const at = panelDocked(subject, { width: rect.width, height: rect.height }, this.panelRoom(), avoid);
     box.style.left = `${at.left}px`;
     box.style.top = `${at.top}px`;
+    const addLot = this.addFolderLotElement();
+    let overlapsAddLot = false;
+    if (addLot) {
+      const r = addLot.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        const left = this.svgLeft();
+        const top = this.svgTop();
+        overlapsAddLot = at.left < r.right - left + 4
+          && at.left + rect.width > r.left - left - 4
+          && at.top < r.bottom - top + 4
+          && at.top + rect.height > r.top - top - 4;
+      }
+    }
+    box.toggleAttribute("data-overlaps-add-lot", overlapsAddLot);
+  }
+
+  private addFolderLotElement(): HTMLElement | null {
+    return this.world.parentElement?.querySelector<HTMLElement>("#world-add-folder-lot")
+      ?? this.world.closest("#view-world")?.querySelector<HTMLElement>("#world-add-folder-lot")
+      ?? null;
   }
 
   private pointerBox(): ScreenBox {
@@ -2428,7 +2694,8 @@ export class WorldMapController {
         avoid.push({ box: { left: r.left - left - 4, top: r.top - top - 3, right: r.right - left + 4, bottom: r.bottom - top + 3 }, weight });
       }
     }
-    for (const chrome of [this.helpButton, this.tourBox]) {
+    const addLot = this.addFolderLotElement();
+    for (const chrome of [this.helpButton, this.tourBox, ...(addLot ? [addLot] : [])]) {
       const r = chrome.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
         avoid.push({ box: { left: r.left - left - 6, top: r.top - top - 6, right: r.right - left + 6, bottom: r.bottom - top + 6 }, weight: 4 });
@@ -2500,7 +2767,7 @@ export class WorldMapController {
   private evidenceFor(h: Hover, full: boolean, lists: Array<() => string>): { head: string; body: string } {
     const nothing = { head: "", body: "" };
     const title = (name: string, tier: string): string => tier
-      ? `<div class="h" id="world-evidence-title">${name}<span class="tier">${tier}</span></div>`
+      ? `<div class="h" id="world-evidence-title">${name} <span class="tier">${tier}</span></div>`
       : `<div class="h" id="world-evidence-title">${name}</div>`;
     if (h.kind === "road") {
       const road = this.model.roads.find((candidate) => candidate.id === h.id);
@@ -2508,7 +2775,7 @@ export class WorldMapController {
         return nothing;
       }
       const verb = road.incidental ? "→" : road.basis !== "declared" ? "uses" : road.kind === "stands" ? "depends on" : "→";
-      const door = road.door ? `<div>${escapeHtml(road.door.name)}${road.door.kind ? ` <span class="k">· ${escapeHtml(road.door.kind)}</span>` : ""}</div>` : "";
+      const door = road.door ? `<div>${escapeBreakableText(road.door.name)}${road.door.kind ? ` <span class="k">· ${escapeHtml(road.door.kind)}</span>` : ""}</div>` : "";
       const over = road.over ? `<div>over ${escapeHtml(road.over)}</div>` : "";
       const crossingLine = road.kind === "call" ? this.crossingLinks(this.model.crossings.filter(c => this.crosses(road, c))) : "";
       const shown = full ? road.lines : road.lines.slice(0, 3);
@@ -2534,8 +2801,8 @@ export class WorldMapController {
       const connections = this.connectionsOf(piece.name, full, roads.filter(road => !road.incidental));
       const incidental = roads.filter(road => road.incidental);
       const ghostRow = (ghost: Ghost): string => full
-        ? `<span class="f">${escapeHtml(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`
-        : escapeHtml(ghost.label);
+        ? `<span class="f">${escapeBreakableText(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`
+        : escapeBreakableText(ghost.label);
       const packages = piece.standsOn.filter((item) => item.label.includes("@"));
       const references = piece.standsOn.filter((item) => !item.label.includes("@"));
       const manifests = [...new Set(piece.standsOn.map((item) => item.manifest))];
@@ -2545,16 +2812,16 @@ export class WorldMapController {
       ].filter(Boolean).join(", ");
       const doorRow = (door: ServedDoor): string => {
         if (!full) {
-          return escapeHtml(door.name);
+          return escapeBreakableText(door.name);
         }
         if (!door.file) {
-          return `<span class="f">${escapeHtml(door.name)} <span class="k">· ${escapeHtml(door.kind)}, declared</span></span>`;
+          return `<span class="f">${escapeBreakableText(door.name)} <span class="k">· ${escapeHtml(door.kind)}, declared</span></span>`;
         }
         const symbol = resolveDoorSymbol(fileAt(this.graph.files, door.file), door.name, door.kind);
         const doorAttrs = `data-open-served-piece="${escapeHtml(piece.name)}" data-open-served-name="${escapeHtml(door.name)}" data-open-served-kind="${escapeHtml(door.kind)}" data-open-served-file="${escapeHtml(door.file)}"`;
         const doorLink = this.onOpenDoor
-          ? `<a href="#" class="door" ${doorAttrs}${symbol ? ` data-open-served-symbol="${escapeHtml(symbol)}"` : ""} data-copy-file="${escapeHtml(door.file)}"${symbol ? ` data-copy-symbol="${escapeHtml(symbol)}"` : ""}>${escapeHtml(door.name)}</a>`
-          : escapeHtml(door.name);
+          ? `<a href="#" class="door" ${doorAttrs}${symbol ? ` data-open-served-symbol="${escapeHtml(symbol)}"` : ""} data-copy-file="${escapeHtml(door.file)}"${symbol ? ` data-copy-symbol="${escapeHtml(symbol)}"` : ""}>${escapeBreakableText(door.name)}</a>`
+          : escapeBreakableText(door.name);
         const symbolPart = symbol && symbol !== door.name
           ? ` · ${this.onOpenDoor
             ? `<a href="#" class="door-symbol" ${doorAttrs} data-open-served-symbol-name="${escapeHtml(symbol)}" data-copy-file="${escapeHtml(door.file)}" data-copy-symbol="${escapeHtml(symbol)}">${escapeHtml(symbol)}</a>`
@@ -2591,7 +2858,7 @@ export class WorldMapController {
           ? list("unmatched", `${ghosts.length} unmatched references`, () => `<div class="list">${ghosts.join("")}</div>`)
           : `<div class="via"><span class="k">unmatched</span> ${full ? `<div class="list">${ghosts.join("")}</div>` : ghosts.slice(0, 3).join(", ") + (ghosts.length > 3 ? ` +${ghosts.length - 3} more` : "")}</div>`;
       const talks = connections
-        + (served.length ? `<div class="via"><span class="k">provides</span> ${full ? `<div class="list">${served.join("")}</div>` : served.join(", ")}</div>` : "")
+        + (served.length ? `<div class="via"><span class="k">offers</span> ${full ? `<div class="list">${served.join("")}</div>` : served.join(", ")}</div>` : "")
         + unmatchedBlock
         + (full ? standsList : stands ? `<div class="via">${stands}</div>${named}` : "");
       const open = piece.folder !== undefined && full ? `<a href="#" class="open" data-open="${escapeHtml(piece.name)}">Open ${escapeHtml(piece.name)}</a>` : "";
@@ -2606,15 +2873,15 @@ export class WorldMapController {
             ? `<button type="button" class="world-slice-btn" data-slice-piece="${escapeHtml(piece.name)}" data-slice-show="${filterAction.show}">${filterAction.label}</button>`
             : ""
         : "";
-      const actions = open || sliceAction ? `<div class="world-panel-actions">${open}${sliceAction}</div>` : "";
+      const actions = open || sliceAction ? `<div class="world-panel-actions">${[open, sliceAction].filter(Boolean).join(" ")}</div>` : "";
       const boundaryCount = full && this.sliceResult
         ? this.sliceResult.boundaryRoads.filter((boundary) => boundary.inside === piece.name).length
         : 0;
       const boundaryNote = boundaryCount > 0
-        ? `<div class="world-slice-note">${boundaryCount} connection${boundaryCount === 1 ? "" : "s"} outside this filter · <button type="button" class="world-slice-inline" data-slice-reset="1">Show all</button></div>`
+        ? `<div class="world-slice-note">${boundaryCount} connection${boundaryCount === 1 ? "" : "s"} outside this filter${isFocusedSlice ? "" : ' · <button type="button" class="world-slice-inline" data-slice-reset="1">Show all</button>'}</div>`
         : "";
       const externalLinks = full ? this.externalLinksMarkup(piece.links) : "";
-      const count = `${piece.files.length} file${piece.files.length === 1 ? "" : "s"} · ${piece.symbols} symbol${piece.symbols === 1 ? "" : "s"}`;
+      const count = formatPieceCounts(piece.files.length, piece.symbols);
       const files = piece.imagined
         ? ""
         : full && piece.files.length
@@ -2649,8 +2916,8 @@ export class WorldMapController {
         const inside = (file: string): string => (folder && file.startsWith(`${folder}/`) ? file.slice(folder.length + 1) : file);
         const count = door.ghosts.length;
         const rows = full
-          ? `<div class="list">${door.ghosts.map((ghost) => `<span class="f">${escapeHtml(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`).join("")}</div>`
-          : `<div class="via">${door.ghosts.slice(0, 4).map((ghost) => escapeHtml(ghost.label)).join(", ")}${count > 4 ? ` <span class="k">+${count - 4} more</span>` : ""}</div>`;
+          ? `<div class="list">${door.ghosts.map((ghost) => `<span class="f">${escapeBreakableText(ghost.label)} <span class="k">· ${BASIS_WORDS[ghost.basis]}, in ${ghost.files.map((file) => this.fileLink(file, inside(file))).join(", ")}</span></span>`).join("")}</div>`
+          : `<div class="via">${door.ghosts.slice(0, 4).map((ghost) => escapeBreakableText(ghost.label)).join(", ")}${count > 4 ? ` <span class="k">+${count - 4} more</span>` : ""}</div>`;
         return {
           head: title(`${count} unmatched references`, ""),
           body: `<div class="k">${this.pinLink("piece", door.piece)} references these, but nothing on this board provides them</div>${rows}`
@@ -2658,10 +2925,10 @@ export class WorldMapController {
       }
       if (door.ghost) {
         const from = door.ghost.files.map((file) => this.fileLink(file)).join(", ");
-        return { head: title(escapeHtml(door.label), "unmatched reference"), body: `<div class="k">${this.pinLink("piece", door.piece)} references this, but nothing on this board provides it</div><div><span class="k">from</span> ${from}</div><div class="src">${BASIS_WORDS[door.ghost.basis]}</div>` };
+        return { head: title(escapeBreakableText(door.label), "unmatched reference"), body: `<div class="k">${this.pinLink("piece", door.piece)} references this, but nothing on this board provides it</div><div><span class="k">from</span> ${from}</div><div class="src">${BASIS_WORDS[door.ghost.basis]}</div>` };
       }
       if (door.declared) {
-        return { head: title(escapeHtml(door.label), "unused endpoint"), body: `<div class="k">declared by ${this.pinLink("piece", door.piece)} · no callers on this board</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
+        return { head: title(escapeBreakableText(door.label), "unused endpoint"), body: `<div class="k">declared by ${this.pinLink("piece", door.piece)} · no callers on this board</div><div class="src">${escapeHtml(door.declared.kind)}, declared</div>` };
       }
       const target = this.doorTarget(door);
       const candidates = target ? [] : doorServingCandidates(this.model, this.graph, door);
@@ -2694,9 +2961,9 @@ export class WorldMapController {
         : "";
       const connections = full ? this.connectionsOf(door.piece, true, this.model.roads.filter(road => door.roads.includes(road.id))) : "";
       const declared = door.roads.length && door.roads.every((id) => this.model.roads.find((road) => road.id === id)?.basis === "declared");
-      const tier = declared ? "declared on the board" : door.role === "offers" ? "provides" : "uses";
+      const tier = declared ? "declared on the board" : door.role === "offers" ? "offers" : "uses";
       const sub = door.sub || `${door.roads.length} connections`;
-      return { head: title(escapeHtml(door.label), tier), body: `<div class="k">${escapeHtml(sub)}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}${connections}${open}` };
+      return { head: title(escapeBreakableText(door.label), tier), body: `<div class="k">${escapeHtml(sub)}</div><div><span class="k">on</span> ${this.pinLink("piece", door.piece)}</div>${where}${connections}${open}` };
     }
     if (h.kind === "region") {
       const region = this.model.regions.find((candidate) => candidate.name === h.id);
@@ -2725,7 +2992,7 @@ export class WorldMapController {
   /** A regional declaration supplies context. It cannot identify the transport of an individual call. */
   private crossingLinks(crossings: WorldCrossing[]): string {
     if (!crossings.length) return "";
-    return `<div class="via"><span class="k">Declared between regions</span>${crossings.map(c => `<div>${this.crossingLink(c)}</div>`).join("")}</div>`;
+    return `<div class="via"><span class="k">Declared between regions</span> ${crossings.map(c => `<div>${this.crossingLink(c)}</div>`).join("")}</div>`;
   }
 
   private crossingLink(crossing: WorldCrossing): string {
@@ -2745,7 +3012,7 @@ export class WorldMapController {
         const direction = road.basis !== "declared" ? "" : road.kind === "stands"
           ? (road.from === piece ? "depends on " : "dependency of ")
           : (road.from === piece ? "to " : "from ");
-        return `<div class="relation"><span class="k">${i ? "" : heading}</span><span>${direction}${this.pinLink("piece", names[i])}</span>${this.roadLink(road, rows)}</div>`;
+        return `<div class="relation">${i ? '<span class="k"></span>' : `<span class="k">${heading}</span> `}<span>${direction}${this.pinLink("piece", names[i])}</span> ${this.roadLink(road, rows)}</div>`;
       }).join("");
     }).join("");
     return full && grouped ? `<div class="relations">${grouped}</div>` : grouped;
@@ -2762,7 +3029,7 @@ export class WorldMapController {
     let text = detail;
     if (!neighbours) text = `${scope}${ends} · ${detail}`;
     else if (road.door?.kind === "address" && road.over && !neighbours.some(other => other !== road && other.from === road.from && other.to === road.to)) text = road.over;
-    return `<button type="button" class="wire-link" data-pin-kind="road" data-pin-id="${escapeHtml(road.id)}"${copy} title="${label}" aria-label="${label}">${CONNECTION_ICON}<span>${escapeHtml(text)}</span></button>`;
+    return `<button type="button" class="wire-link" data-pin-kind="road" data-pin-id="${escapeHtml(road.id)}"${copy} title="${label}" aria-label="${label}">${CONNECTION_ICON}<span>${escapeBreakableText(text)}</span></button>`;
   }
 
   /** A file-level import and a parameter on a named symbol can have the same two files and label. Keep the distinction. */
@@ -2773,7 +3040,7 @@ export class WorldMapController {
     const qualifier = [from, [kind, line.parameter].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
     const target = to && to !== road.door?.name && to !== line.label && !line.label.endsWith(`.${to}`) ? to : "";
     const detail = (file: string, row: string): string => `<div class="f">${this.fileLink(file)}${row ? ` · <strong>${escapeHtml(row)}</strong>` : ""}</div>`;
-    const via = road.door && (line.label === road.door.name || line.label.endsWith(`.${road.door.name}`)) ? "" : `<div class="via">${escapeHtml(line.label)}</div>`;
+    const via = road.door && (line.label === road.door.name || line.label.endsWith(`.${road.door.name}`)) ? "" : `<div class="via">${escapeBreakableText(line.label)}</div>`;
     const action = escapeHtml(`Show ${basename(line.from)}${qualifier ? ` · ${qualifier}` : ""} → ${basename(line.to)} · ${to || line.label} in Local Map`);
     const button = full && this.onOpenReference
       ? `<button type="button" class="follow" data-open-reference="${index}" title="${action}" aria-label="${action}">${CONNECTION_ICON}</button>`
@@ -2818,7 +3085,7 @@ export class WorldMapController {
    * Pins a target into the multi-pin hop trail and makes it the active hop (promoting it if already pinned). Earlier
    * pinned targets remain in the trail with dimmed connections so hopping A → B → C keeps peripheral context.
    */
-  pin(h: Hover, alternatives: string[] = []): void {
+  pin(h: Hover, alternatives: string[] = [], fromCanvas = false): void {
     this.pins = [...this.pins.filter((item) => !focusEquals(item, h)), h];
     this.activePin = h;
     this.evidence.dataset.pin = "";
@@ -2833,18 +3100,18 @@ export class WorldMapController {
       });
       this.evidence.querySelector(".head")?.insertAdjacentHTML("afterend", `<div class="also"><span class="k">Also here</span> ${links.join(" ")}</div>`);
     }
-    this.revealPin(h, true);
+    this.revealPin(h, true, fromCanvas);
     this.sayPinnedThing();
     this.emitStateChange();
   }
 
   /** Click semantics on the board: clicking the active pinned item unpins it; clicking anything else hops to it. */
-  private togglePin(h: Hover, alternatives: string[] = []): void {
+  private togglePin(h: Hover, alternatives: string[] = [], fromCanvas = false): void {
     if (focusEquals(this.activePin, h)) {
       this.removePin(h);
       return;
     }
-    this.pin(h, alternatives);
+    this.pin(h, alternatives, fromCanvas);
   }
 
   /** Removes one pin from the trail, promoting the previous pin (or clearing cleanly when none remain). */
@@ -2866,32 +3133,41 @@ export class WorldMapController {
    * Frames the pinned subject and its 1-hop neighbours at the current bearing clear of the bottom-left dock. Cancels
    * immediately on any manual pan, orbit, wheel, or camera key so deliberate camera moves always win.
    */
-  private revealPin(h: Hover, animate: boolean): void {
+  private revealPin(h: Hover, animate: boolean, fromCanvas = false): void {
     if (this.tour.on || (h.kind !== "piece" && h.kind !== "road" && h.kind !== "door")) return;
     const rect = this.evidence.getBoundingClientRect();
     if (!rect.width) return;
-    const door = h.kind === "door" ? this.doors.find((candidate) => candidate.key === h.id) : undefined;
-    const pieces = new Set(h.kind === "piece" ? [h.id] : door ? [door.piece] : []);
-    const subjects: ScreenBox[] = [];
-    for (const road of this.model.roads) {
-      const relevant = h.kind === "piece" ? road.from === h.id || road.to === h.id : door ? door.roads.includes(road.id) : road.id === h.id;
-      if (!relevant) continue;
-      pieces.add(road.from);
-      pieces.add(road.to);
-      const curve = this.roadCurves.get(road.id);
-      if (!curve) continue;
-      for (let i = 0; i <= 16; i++) {
-        const [x, y] = this.pointOnWire(curve, i / 16);
-        subjects.push({ left: x - 3, right: x + 3, top: y - 3, bottom: y + 3 });
-      }
-    }
-    for (const name of pieces) subjects.push(this.pieceBox(name));
     const { width, height } = this.viewport();
     const dock = { left: 0, top: rect.top - this.svgTop() - 8, right: rect.right - this.svgLeft() + 8, bottom: height };
     const room = this.panelRoom();
     const allPieces = this.model.pieces.map((piece) => this.pieceBox(piece.name));
-    const minScale = width <= 760 ? 0.8 : 0.45;
-    const frame = framePinSubjects(subjects, allPieces, dock, room, { minScale });
+    let frame: ReturnType<typeof framePinSubjects> | undefined;
+    if (fromCanvas && h.kind === "piece") {
+      const clickedBox = this.pieceBox(h.id);
+      if (shouldPanOnlyOnCanvasPin(this.screen.k, this.fitParams().k, this.lodBand, clickedBox, room)) {
+        frame = framePinSubjects([clickedBox], allPieces, dock, room, { minScale: 1 });
+      }
+    }
+    if (frame === undefined) {
+      const door = h.kind === "door" ? this.doors.find((candidate) => candidate.key === h.id) : undefined;
+      const pieces = new Set(h.kind === "piece" ? [h.id] : door ? [door.piece] : []);
+      const subjects: ScreenBox[] = [];
+      for (const road of this.model.roads) {
+        const relevant = h.kind === "piece" ? road.from === h.id || road.to === h.id : door ? door.roads.includes(road.id) : road.id === h.id;
+        if (!relevant) continue;
+        pieces.add(road.from);
+        pieces.add(road.to);
+        const curve = this.roadCurves.get(road.id);
+        if (!curve) continue;
+        for (let i = 0; i <= 16; i++) {
+          const [x, y] = this.pointOnWire(curve, i / 16);
+          subjects.push({ left: x - 3, right: x + 3, top: y - 3, bottom: y + 3 });
+        }
+      }
+      for (const name of pieces) subjects.push(this.pieceBox(name));
+      const minScale = width <= 760 ? 0.8 : 0.45;
+      frame = framePinSubjects(subjects, allPieces, dock, room, { minScale });
+    }
     if (!frame) return;
     const token = ++this.frameToken;
     const start = this.screen;
@@ -3030,6 +3306,7 @@ export class WorldMapController {
     this.evidence.dataset.pin = "";
     this.fit();
     this.applyHover();
+    this.evidence.scrollTop = 0;
     this.sayPinnedThing();
     if (!this.tour.on) {
       this.onSliceChange?.(this.getSlice());
@@ -3085,6 +3362,21 @@ export class WorldMapController {
     this.unpin(false);
   }
 
+  /** Updates the retained Local Map pin count badges drawn on the roofs of owning World Map pieces. */
+  setRetainedPinCounts(counts: ReadonlyMap<string, number>): void {
+    const next = new Map<string, number>();
+    for (const [name, count] of counts) {
+      if (count > 0) {
+        next.set(name, count);
+      }
+    }
+    if (next.size === this.retainedPinCounts.size && [...next.entries()].every(([name, count]) => this.retainedPinCounts.get(name) === count)) {
+      return;
+    }
+    this.retainedPinCounts = next;
+    this.drawRetainedPinBadges();
+  }
+
   /**
    * Produces a clean self-contained print-ready SVG snapshot of the current World Map view with namespaced `<defs>`
    * IDs and optional filter summary metadata for browser-native PDF export.
@@ -3100,7 +3392,7 @@ export class WorldMapController {
     clone.setAttribute("width", String(width));
     clone.setAttribute("height", String(height));
     clone.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    clone.removeAttribute("class");
+    clone.setAttribute("class", "world-print-svg");
 
     const styles = window.getComputedStyle(this.world);
     const fallback = activePalette().world[this.theme];
@@ -3123,8 +3415,153 @@ export class WorldMapController {
     if (!defs.parentNode) {
       clone.insertBefore(defs, clone.firstChild);
     }
+    const labelsLayer = clone.querySelector(".w-layer-labels");
+    const benchEl = clone.querySelector(".w-bench");
+    const benchParent = benchEl?.parentElement ?? null;
+    let halosBg: SVGGElement | null = null;
+    let halosBoard: SVGGElement | null = null;
+    if (labelsLayer) {
+      halosBg = document.createElementNS(SVG, "g");
+      halosBg.setAttribute("class", "w-print-halos-bg");
+      halosBg.setAttribute("aria-hidden", "true");
+      if (benchEl && benchParent) {
+        // Place halos right after .w-bench (before regions, shadows, wires, and blocks) so they
+        // cleanly break the diagonal board outline behind labels without ever clipping piece
+        // strokes, drop shadows, or region pads. Use an evenodd inverse clip on the outer layer
+        // and a matching board clip on the inner layer so neither pass paints an AA fringe onto
+        // the opposite surface.
+        const points = benchEl.getAttribute("points")?.trim() ?? "";
+        if (points) {
+          const polyPath = points.split(/\s+/u).map((pt, i) => `${i === 0 ? "M" : "L"}${pt}`).join(" ");
+          const outsideClip = document.createElementNS(SVG, "clipPath");
+          outsideClip.setAttribute("id", "w-print-outside-clip");
+          outsideClip.setAttribute("clipPathUnits", "userSpaceOnUse");
+          const invPath = document.createElementNS(SVG, "path");
+          invPath.setAttribute("clip-rule", "evenodd");
+          invPath.setAttribute("d", `M-100000,-100000 H100000 V100000 H-100000 Z ${polyPath} Z`);
+          outsideClip.appendChild(invPath);
+          defs.appendChild(outsideClip);
+          halosBg.setAttribute("clip-path", "url(#w-print-outside-clip)");
+        }
+        benchParent.insertBefore(halosBg, benchEl.nextSibling);
+        const benchClip = document.createElementNS(SVG, "clipPath");
+        benchClip.setAttribute("id", "w-print-bench-clip");
+        benchClip.setAttribute("clipPathUnits", "userSpaceOnUse");
+        const benchShape = benchEl.cloneNode(true) as Element;
+        benchShape.removeAttribute("class");
+        benchClip.appendChild(benchShape);
+        defs.appendChild(benchClip);
+        halosBoard = document.createElementNS(SVG, "g");
+        halosBoard.setAttribute("class", "w-print-halos-board");
+        halosBoard.setAttribute("aria-hidden", "true");
+        halosBoard.setAttribute("clip-path", "url(#w-print-bench-clip)");
+        benchParent.insertBefore(halosBoard, halosBg.nextSibling);
+      } else {
+        labelsLayer.insertBefore(halosBg, labelsLayer.firstChild);
+      }
+    }
+
+    // Replace paint-order: stroke with non-text <rect> halos behind visible labels so Skia/PDF never emits doubled
+    // Type 3 stroked glyphs in the selectable text layer while keeping labels readable over wires and borders.
+    // Piece labels (.w-label) share one unified rounded backing rect; splitting into bg (outside) and
+    // .w-bench-clipped board (inside) layers keeps the halo invisible on both the grey surround and white board.
+    const haloToneClasses = ["caption", "dim", "dim-soft", "dim-trail"] as const;
+    const appendHaloRect = (
+      parent: Element,
+      anchor: Element,
+      box: PrintHaloBox,
+      padX: number,
+      padY: number,
+      classes: readonly string[],
+      transform: string | null,
+      opacity: string
+    ): void => {
+      const parentDims = (["dim", "dim-soft", "dim-trail"] as const).filter((cls) => parent.classList.contains(cls) && !classes.includes(cls));
+      const allClasses = ["w-print-halo", ...classes, ...parentDims];
+      const backing = document.createElementNS(SVG, "rect");
+      backing.setAttribute("class", allClasses.join(" "));
+      backing.setAttribute("aria-hidden", "true");
+      backing.setAttribute("x", String(box.x - padX));
+      backing.setAttribute("y", String(box.y - padY));
+      backing.setAttribute("width", String(box.width + padX * 2));
+      backing.setAttribute("height", String(box.height + padY * 2));
+      backing.setAttribute("rx", "3.5");
+      if (transform) backing.setAttribute("transform", transform);
+      if (opacity) backing.style.opacity = opacity;
+      const inLabelsSpace = halosBg !== null && (parent === labelsLayer || (parent.parentElement === labelsLayer && !parent.getAttribute("transform")));
+      if (inLabelsSpace && halosBg) {
+        halosBg.appendChild(backing);
+        if (halosBoard) {
+          const boardBacking = backing.cloneNode(false) as SVGRectElement;
+          boardBacking.setAttribute("class", [...allClasses, "board"].join(" "));
+          halosBoard.appendChild(boardBacking);
+        }
+      } else {
+        parent.insertBefore(backing, anchor);
+      }
+    };
+    const groupedHalos = new Map<Element, {
+      boxes: PrintHaloBox[];
+      sharedClasses: Set<string>;
+      transform: string | null;
+      opacity: string;
+    }>();
+    const origLabels = this.svg.querySelectorAll<SVGGraphicsElement>(".w-layer-labels text");
+    const cloneLabels = clone.querySelectorAll<SVGTextElement>(".w-layer-labels text");
+    for (let i = 0; i < origLabels.length && i < cloneLabels.length; i++) {
+      const orig = origLabels[i];
+      const cloned = cloneLabels[i];
+      if (orig.classList.contains("w-zone") || !orig.textContent?.trim()) continue;
+      const computed = window.getComputedStyle(orig);
+      if (computed.display === "none" || computed.visibility === "hidden") continue;
+      let bbox: DOMRect | null;
+      try {
+        bbox = typeof orig.getBBox === "function" ? orig.getBBox() : null;
+      } catch {
+        bbox = null;
+      }
+      const parent = cloned.parentElement;
+      if (!bbox || bbox.width <= 0 || bbox.height <= 0 || !parent) continue;
+      const box: PrintHaloBox = { x: bbox.x, y: bbox.y, width: bbox.width, height: bbox.height };
+      const presentClasses = haloToneClasses.filter((cls) => orig.classList.contains(cls));
+      const transform = cloned.getAttribute("transform");
+      if (parent.classList.contains("w-label")) {
+        const existing = groupedHalos.get(parent);
+        if (!existing) {
+          groupedHalos.set(parent, {
+            boxes: [box],
+            sharedClasses: new Set(presentClasses),
+            transform,
+            opacity: cloned.style.opacity
+          });
+          continue;
+        }
+        if (existing.transform === transform) {
+          existing.boxes.push(box);
+          for (const cls of [...existing.sharedClasses]) {
+            if (!presentClasses.includes(cls as (typeof haloToneClasses)[number])) {
+              existing.sharedClasses.delete(cls);
+            }
+          }
+          if (!existing.opacity || !cloned.style.opacity || existing.opacity !== cloned.style.opacity) {
+            existing.opacity = "";
+          }
+          continue;
+        }
+      }
+      const isCaption = orig.classList.contains("caption");
+      const anchor = parent.classList.contains("w-label") ? (parent.querySelector("text") ?? cloned) : cloned;
+      appendHaloRect(parent, anchor, box, isCaption ? 4 : 3, 1.5, presentClasses, transform, cloned.style.opacity);
+    }
+    for (const [parent, entry] of groupedHalos) {
+      const united = unionPrintBoxes(entry.boxes);
+      const anchor = parent.querySelector("text");
+      if (!united || !anchor) continue;
+      appendHaloRect(parent, anchor, united, 4, 2, [...entry.sharedClasses], entry.transform, entry.opacity);
+    }
+
     const styleNode = document.createElementNS(SVG, "style");
-    styleNode.textContent = `
+    styleNode.textContent = scopeWorldPrintCss(`
       svg { --w-bg: ${bg}; --w-board: ${boardFill}; --w-text: ${ink}; --w-muted: ${muted}; --w-faint: ${faint};
         --w-offers: ${offers}; --w-uses: ${uses}; --w-wire-offers: ${wireOffers}; --w-wire-uses: ${wireUses};
         --w-halo: ${halo}; --w-warm: ${warm}; --w-line: ${line}; --w-shade: ${shadeCol};
@@ -3142,7 +3579,8 @@ export class WorldMapController {
       .w-tunnel { fill: none; stroke: ${warm}; stroke-width: 10; stroke-opacity: 0.22; vector-effect: non-scaling-stroke; }
       .w-tunnel-dashed { fill: none; stroke: ${warm}; stroke-width: 2; stroke-opacity: 0.6; stroke-dasharray: 6 6; vector-effect: non-scaling-stroke; }
       .w-portal { fill: none; stroke: ${warm}; stroke-width: 1.5; }
-      .w-root { fill: none; stroke: ${muted}; stroke-opacity: 0.6; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+      .w-root { fill: none; stroke: ${muted}; stroke-opacity: 0.5; stroke-width: 1.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      .w-root-cap { fill: ${muted}; fill-opacity: 0.55; }
       .w-door { stroke-width: 2; fill: ${boardFill}; vector-effect: non-scaling-stroke; }
       .w-door.offers { stroke: ${offers}; }
       .w-door.uses { stroke: ${uses}; }
@@ -3153,21 +3591,28 @@ export class WorldMapController {
       .w-ghost-end { fill: none; stroke: ${muted}; stroke-width: 1.5; }
       .w-unmatched-badge-bg { fill: ${boardFill}; stroke: ${uses}; stroke-width: 1.5; }
       .w-unmatched-badge-text { font: 600 12px/1 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; fill: ${ink}; stroke: none; }
+      .w-pin-badge-bg { fill: ${ink}; stroke: ${boardFill}; stroke-width: 1.5; }
+      .w-pin-badge-icon { fill: ${boardFill}; stroke: ${boardFill}; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .w-pin-badge-text { font: 700 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; fill: ${boardFill}; stroke: none; }
       .w-spoke { fill: none; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
       .w-spoke.package { stroke: ${ink}; }
       .w-spoke.reference { stroke: ${faint}; }
       .w-station { fill: ${boardFill}; stroke: ${ink}; stroke-width: 1.5; }
       circle.w-station { fill: ${muted}; stroke: ${boardFill}; stroke-width: 1; }
-      text { font: 600 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: ${ink}; paint-order: stroke; stroke: ${halo}; stroke-width: 3px; stroke-linejoin: round; }
+      .w-print-halo { fill: ${bg}; fill-opacity: 1; stroke: none; }
+      .w-print-halo.board { fill: ${boardFill}; fill-opacity: 1; }
+      text { font: 600 13px system-ui, -apple-system, "Segoe UI", sans-serif; fill: ${ink}; paint-order: normal; stroke: none; }
       text.w-sub { font-weight: 400; font-size: 11px; fill: ${muted}; }
       text.w-zone { font-weight: 600; font-size: 11px; letter-spacing: 0.14em; fill: ${muted}; }
       text.w-tag { font-weight: 500; font-size: 11px; fill: ${warm}; }
+      text.w-tag.caption { fill: ${ink}; }
+      text.w-tag.dim-trail, .w-print-halo.dim-trail { opacity: 0.42; }
       .dim { opacity: 0.12; }
       .dim-soft { opacity: 0.35; }
       ${this.under ? "" : ".w-layer-under { display: none; }"}
       ${this.lodBand === "L0" ? ".w-shadow { filter: none; opacity: 0.45; } .w-strands, .w-boundary-stub, .w-door-group:not(.is-focused), .w-label:not(.is-focused) text.w-name, text.w-sub { display: none; }" : ""}
       ${this.lodBand === "L1" ? "text.w-sub { display: none; }" : ""}
-    `;
+    `);
     defs.appendChild(styleNode);
 
     const backdrop = document.createElementNS(SVG, "rect");
@@ -3393,39 +3838,6 @@ export class WorldMapController {
     }
   }
 
-  /**
-   * Opens the piece under `(sx, sy)` only after deliberate wheel-in overscroll friction (lid already fills `>= 85%`
-   * of viewport width or height across sustained push ticks) so casually inspecting close-up L3 doors never ejects
-   * the reader out of World Map.
-   */
-  private maybeEnter(sx: number, sy: number): boolean {
-    const { width, height } = this.viewport();
-    let hitPiece: string | null = null;
-    let fillsViewport = false;
-    for (const piece of this.model.pieces) {
-      if (piece.folder === undefined) {
-        continue;
-      }
-      const lid = this.lidCorners(piece.name);
-      if (!pointInPolygon(lid, [sx, sy])) {
-        continue;
-      }
-      hitPiece = piece.name;
-      const xs = lid.map((p) => p[0]);
-      const ys = lid.map((p) => p[1]);
-      fillsViewport = Math.max(...xs) - Math.min(...xs) >= ZOOM_ENTRY_VIEWPORT_RATIO * width
-        || Math.max(...ys) - Math.min(...ys) >= ZOOM_ENTRY_VIEWPORT_RATIO * height;
-      break;
-    }
-    const next = advanceZoomEntry(this.zoomEntry, hitPiece, fillsViewport, performance.now());
-    this.zoomEntry = next.state;
-    if (next.enter) {
-      this.enter(next.enter);
-      return true;
-    }
-    return false;
-  }
-
   // ==========================================================================
   // Input
   // ==========================================================================
@@ -3452,7 +3864,6 @@ export class WorldMapController {
       svg.setPointerCapture(event.pointerId);
       window.clearTimeout(this.restTimer);
       const [px, py] = fromScreen(this.screen, sx, sy);
-      this.zoomEntry = IDLE_ZOOM_ENTRY;
       this.drag = {
         x0: event.clientX,
         y0: event.clientY,
@@ -3545,7 +3956,7 @@ export class WorldMapController {
           this.clearTransientHover();
         } else if (h) {
           this.lastClickTarget = { h, at: performance.now() };
-          this.togglePin(h, alternatives);
+          this.togglePin(h, alternatives, true);
         }
       }
     });
@@ -3574,11 +3985,6 @@ export class WorldMapController {
       const sy = event.clientY - this.svgTop();
       this.screen = zoomAt(this.screen, Math.exp(-event.deltaY * 0.0016), sx, sy);
       this.request("camera");
-      if (event.deltaY < 0) {
-        this.maybeEnter(sx, sy);
-      } else {
-        this.zoomEntry = IDLE_ZOOM_ENTRY;
-      }
     }, { passive: false });
 
     on(svg, "dblclick", (event: MouseEvent) => {
@@ -3594,8 +4000,22 @@ export class WorldMapController {
     const isMine = (event: KeyboardEvent): boolean => this.world.isConnected && !!this.world.closest(".view-container.active")
       && !isField(event.target) && !event.defaultPrevented && !(event.target instanceof Element && event.target.closest('[aria-modal="true"]'));
 
-    // Escape lets go from anywhere on the page while the map is the view: it types nothing, and it is the way out.
+    // Escape lets go from anywhere on the page while the map is the view; ? also opens help when focus rests on the
+    // page body itself (leaving top-bar breadcrumbs and modals unaffected).
     on(window, "keydown", (event: KeyboardEvent) => {
+      if (
+        event.key === "?"
+        && !event.ctrlKey
+        && !event.metaKey
+        && !event.altKey
+        && isMine(event)
+        && !document.querySelector('[aria-modal="true"]')
+        && (event.target === document.body || event.target === document.documentElement)
+      ) {
+        event.preventDefault();
+        this.toggleHelp();
+        return;
+      }
       if (event.key !== "Escape" || !isMine(event)) {
         return;
       }
@@ -4034,6 +4454,10 @@ export class WorldMapController {
     if (reset) {
       reset.title = resetStands ? "Put things back where you had them (R)" : "Reset layout (R)";
     }
+    const theme = this.button("theme");
+    if (theme) {
+      theme.title = this.theme === "dark" ? "Light board (D)" : "Dark board (D)";
+    }
     this.syncTooltip();
   }
 
@@ -4298,7 +4722,7 @@ export class WorldMapController {
   private writeHelp(): void {
     const issues = this.model.issues.length ? `<h4>Board issues</h4><p>Issues found while matching this board against the scan.</p><ul class="w-wanting-list">${this.model.issues.map((issue) => `<li>${escapeHtml(issue)}</li>`).join("")}</ul>` : "";
     this.help.innerHTML = `<h3>World Map</h3><p>Each system on the board can represent an application, service, database, or site. A hollow piece has no folder in this scan—it may be outside the scan or still planned. Click one for its facts. A tinted region groups the systems inside it.</p>${issues}
-<h4>Doors and wires</h4><p><i class="offers" style="border-color:var(--w-offers)"></i><b>provides</b>, <i style="border-color:var(--w-uses)"></i><b>uses</b>, as inside a system. A dot marks the using end of a code dependency on the ground. A still dashed wire is a connection declared on the board. A warm sleeve marks a crossing. A reference alone cannot tell us what ran. A dashed door with a short stub marks an unmatched reference or an unused endpoint.</p>
+<h4>Doors and wires</h4><p><i class="offers" style="border-color:var(--w-offers)"></i><b>offers</b>, <i style="border-color:var(--w-uses)"></i><b>uses</b>, as inside a system. A dot marks the using end of a code dependency on the ground. A still dashed wire is a connection declared on the board. A warm sleeve marks a crossing. A reference alone cannot tell us what ran. A dashed door with a short stub marks an unmatched reference or an unused endpoint.</p>
 <h4>Show connections</h4><p><b>Show connections</b> toggles resting wires, dependency lines, and crossings without moving anything on the board. Off keeps the board quiet and marks the button with a dot while connections stay hidden; hovering, focusing, or pinning a system reveals its own, and <b>Built on</b> still lays out shared packages and references.</p>
 <h4>Dependencies</h4><p>Dotted lines join systems whose files refer to one another. Longer dashes on the ground mark dependencies declared on the board. Dots alternating with dashes join files through tests or samples. The strands underneath include packages named in manifests. <b>Built on</b> lays out what two or more systems share.</p>
 <h4>Pinned trail</h4><p>Click a system to pin it and hop across neighbours by clicking another system or following pills in its panel—earlier hops stay gently visible beneath the active hop. Click the active pinned item again to unpin it, or press <kbd>Esc</kbd> / click Clear all to release every pin.</p>
@@ -4452,6 +4876,7 @@ export class WorldMapController {
       pieces: () => this.model.pieces.map((piece) => piece.name),
       roads: () => this.model.roads.map((road) => road.id),
       doors: () => this.doors.map((door) => door.key),
+      ghostGroupCount: (key) => this.doors.find((door) => door.key === key)?.ghosts?.length,
       tokens: () => this.model.tokens.map((token) => token.key),
       screenPointOf: (name) => {
         const placed = this.place(name);
@@ -4512,6 +4937,8 @@ export interface WorldMapApi {
   pieces: () => string[];
   roads: () => string[];
   doors: () => string[];
+  /** Distinct unmatched-reference count for a grouped wall door key, or `undefined` if not a grouped stub. */
+  ghostGroupCount: (key: string) => number | undefined;
   tokens: () => string[];
   screenPointOf: (name: string) => Point2;
   /** Screen coordinates of a drawn door port by its key, or `null` if absent. */

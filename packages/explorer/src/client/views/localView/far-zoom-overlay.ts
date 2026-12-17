@@ -5,7 +5,7 @@
  * cached unscaled map coordinates:
  * - Directory handles scale monotonically up to stay legible (`>= 9.2 px` on screen) without ever clipping parent
  *   prefixes mid-word or colliding with neighbouring handles.
- * - Pinned cards gain crisp screen-space pills (`[data-pin-pill]`) below `PIN_PILL_THRESHOLD` (`k < 0.85`), matching
+ * - Pinned cards gain crisp screen-space pills (`[data-pin-pill]`) below `PIN_PILL_THRESHOLD` (`k < 0.65`), matching
  *   3D's immediate pin salience across every zoom scale and palette.
  * - Hovered unpinned cards below `HOVER_PILL_THRESHOLD` (`k < 0.65`) show a quiet screen-space filename pill.
  *
@@ -19,8 +19,8 @@ import { HANDLE_BASE_FONT_PX, HANDLE_INDENT, HANDLE_LINE } from "./directory-han
 import { withTransformReset, type Bounds, type Frame } from "./layout-measure";
 import type { MapTransform } from "./types";
 
-/** Zoom scale below which pinned cards show screen-space pills (`11 px` font <= `13 * 0.85 = 11.05 px`, monotonic). */
-export const PIN_PILL_THRESHOLD = 0.85;
+/** Zoom scale below which pinned cards show screen-space pills (`13 * 0.65 ≈ 8.45 px` card text, so pills appear only once card titles get small). */
+export const PIN_PILL_THRESHOLD = 0.65;
 
 /** Zoom scale below which hovering an unpinned card shows a quiet screen-space filename pill. */
 export const HOVER_PILL_THRESHOLD = 0.65;
@@ -45,6 +45,9 @@ const PILL_SAFE_INSET = 8;
 
 /** Estimated height (px) of a screen-space pin pill for overlap avoidance and clamping. */
 const PIN_PILL_HEIGHT = 24;
+
+/** Vertical clearance (px) placing a pin pill cleanly above its card's top border instead of overlapping its header row. */
+const PIN_PILL_OFFSET = 4;
 
 /** Vertical gap (px) between nudged overlapping pin pills. */
 const PIN_PILL_GAP = 4;
@@ -264,8 +267,8 @@ export function computePinPillPositions(
     const centerX = (cardLeft + cardRight) / 2;
     const rawLeft = centerX - width / 2;
     const left = Math.max(minLeft, Math.min(rawLeft, maxRight - width));
-    // Anchor right on the card's top rim (slightly straddling it so the pill unmistakably belongs to that card).
-    const rawTop = cardTop - PIN_PILL_HEIGHT * 0.55;
+    // Sit cleanly above the card's top rim so the pill never overlaps its own card header row.
+    const rawTop = cardTop - PIN_PILL_HEIGHT - PIN_PILL_OFFSET;
     const top = Math.max(minTop, Math.min(rawTop, maxBottom - PIN_PILL_HEIGHT));
     candidates.push({ pin, width, left, top });
   }

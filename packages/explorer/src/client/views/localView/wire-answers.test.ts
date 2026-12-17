@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { expect, it } from "vitest";
 
 import { panelBeside } from "../worldMap/layout";
-import { disambiguatedWireFollowLabels, wireChoiceCopy, wireFollowLabel, wirePanelRoom } from "./wire-answers";
+import { disambiguatedWireFollowLabels, wireChoiceCopy, wireChoiceOptionLabel, wireFollowLabel, wirePanelRoom } from "./wire-answers";
 
 const phone = { left: 12, top: 12, right: 378, bottom: 547 };
 const size = { width: 366, height: 283.17 };
@@ -108,4 +108,72 @@ it("disambiguates multiple wire-panel buttons targeting the same file by symbol 
     "Go to PaymentRequestModel.cs",
     "Go to Globals.cs"
   ]);
+});
+
+it("aligns One at a time dropdown arrow direction with the header reading order and avoids dangling middle dots for Internals", () => {
+  const names = new Map([
+    ["Portal/Controllers/PaymentsController.cs", "PaymentsController.cs"],
+    ["Portal/Models/PaymentRequestModel.cs", "PaymentRequestModel.cs"]
+  ]);
+  const rows: Record<string, string | undefined> = {
+    "symbol-post": "Post",
+    "symbol-paymentrequestmodel": "PaymentRequestModel",
+    "symbol-internals": "Internals",
+    "symbol-blank": "   ",
+    "__internals__": "__internals__"
+  };
+  const rowNameOf = (_file: string, slug?: string): string | undefined => (slug ? rows[slug] : undefined);
+
+  const paramLine = {
+    from: "Portal/Controllers/PaymentsController.cs",
+    fromSymbol: "symbol-post",
+    to: "Portal/Models/PaymentRequestModel.cs",
+    toSymbol: "symbol-paymentrequestmodel",
+    kind: "parameter" as const,
+    parameter: "request",
+    label: "PaymentRequestModel"
+  };
+  const importLine = {
+    from: "Portal/Controllers/PaymentsController.cs",
+    to: "Portal/Models/PaymentRequestModel.cs",
+    toSymbol: "symbol-paymentrequestmodel",
+    kind: "import" as const,
+    label: "PaymentRequestModel"
+  };
+
+  // Default offersFirst reading order: offers on left, uses on right, arrow pointing from consumer to provider.
+  expect(wireChoiceOptionLabel(0, paramLine, names, rowNameOf, false)).toBe(
+    "1. PaymentRequestModel.cs · PaymentRequestModel ← PaymentsController.cs · Post · request"
+  );
+  expect(wireChoiceOptionLabel(1, importLine, names, rowNameOf, false)).toBe(
+    "2. PaymentRequestModel.cs · PaymentRequestModel ← PaymentsController.cs · import"
+  );
+
+  // Mirrored usesFirst reading order: uses on left, offers on right.
+  expect(wireChoiceOptionLabel(0, paramLine, names, rowNameOf, true)).toBe(
+    "1. PaymentsController.cs · Post → PaymentRequestModel.cs · PaymentRequestModel · request"
+  );
+  expect(wireChoiceOptionLabel(1, importLine, names, rowNameOf, true)).toBe(
+    "2. PaymentsController.cs → PaymentRequestModel.cs · PaymentRequestModel · import"
+  );
+
+  // Explicit Internals / __internals__ / whitespace / missing slugs never emit dangling separators.
+  for (const slug of [undefined, "symbol-internals", "__internals__", "symbol-blank"]) {
+    for (const usesFirst of [false, true]) {
+      const label = wireChoiceOptionLabel(1, { ...importLine, fromSymbol: slug }, names, rowNameOf, usesFirst);
+      expect(label).not.toMatch(/·\s*[→←]|[→←]\s*·|·\s*·|·\s*$/u);
+      expect(label).not.toContain("Internals");
+      expect(label).not.toContain("__internals__");
+    }
+  }
+
+  // Distinct line.label values (not duplicating toRow) remain visible for disambiguation.
+  const qualified = wireChoiceOptionLabel(
+    0,
+    { ...importLine, toSymbol: undefined, label: "Portal.Models.PaymentRequestModel" },
+    names,
+    rowNameOf,
+    false
+  );
+  expect(qualified).toBe("1. PaymentRequestModel.cs ← PaymentsController.cs · import · Portal.Models.PaymentRequestModel");
 });

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { PerspectiveCamera, Scene } from "three";
 
+import { APERTURE_GRAZE_MIN_DOT } from "../../packages/explorer/src/client/views/forceGraphChamber";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { boardAddress, linkCode, linkOf, rowAddress } from "./link-state";
 import { openTuning } from "./shell-nav";
@@ -34,6 +35,7 @@ type ChamberSceneWindow = Window & {
     scene: Scene & {
       userData: {
         spatialPick?: (x: number, y: number) => string | null;
+        spatialWirePick?: (x: number, y: number) => boolean;
         spatialChamber?: {
           getState: () => ChamberStateSnapshot;
           getApertures: () => readonly ChamberApertureSnapshot[];
@@ -99,11 +101,12 @@ async function horizontalSpan(page: Page): Promise<number> {
 }
 
 async function findClickableAperturePoint(page: Page, file?: string): Promise<{ x: number; y: number; index: number } | null> {
-  return page.evaluate(wanted => {
+  return page.evaluate(({ wanted, minDot }) => {
     const win = window as unknown as ChamberSceneWindow;
     const rg = win.renderedGraph;
     const chamber = rg?.scene.userData.spatialChamber;
     const pickNode = rg?.scene.userData.spatialPick;
+    const pickWire = rg?.scene.userData.spatialWirePick;
     const canvas = document.querySelector("#graph-svg canvas");
     if (!rg || !chamber || !pickNode || !canvas) return null;
     const rect = canvas.getBoundingClientRect();
@@ -132,8 +135,19 @@ async function findClickableAperturePoint(page: Page, file?: string): Promise<{ 
       };
     };
 
+    const nodeCenters: Array<{ x: number; y: number }> = [];
+    rg.scene.traverse(obj => {
+      const batch = (obj as { userData?: { spatialBatch?: { kind: string; entries: Array<{ enabled: boolean; data: { x?: number; y?: number; z?: number } }> } } }).userData?.spatialBatch;
+      if (batch?.kind !== "nodes") return;
+      for (const entry of batch.entries) {
+        if (!entry.enabled || typeof entry.data.x !== "number" || typeof entry.data.y !== "number") continue;
+        const p = project(entry.data.x, entry.data.y, entry.data.z ?? 0);
+        if (p.ndcZ >= -1 && p.ndcZ <= 1) nodeCenters.push({ x: p.x, y: p.y });
+      }
+    });
+
     const offsets: ReadonlyArray<readonly [number, number]> = [
-      [0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22], [0.25, 0.2], [-0.25, -0.2]
+      [0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22], [0.25, 0.2], [-0.25, -0.2], [-0.25, 0.2], [0.25, -0.2]
     ];
     for (let i = 0; i < apertures.length; i++) {
       const ap = apertures[i];
@@ -141,7 +155,10 @@ async function findClickableAperturePoint(page: Page, file?: string): Promise<{ 
       const dx = camPos.x - ap.anchor[0];
       const dy = camPos.y - ap.anchor[1];
       const dz = camPos.z - ap.anchor[2];
-      if (ap.normal[0] * dx + ap.normal[1] * dy + ap.normal[2] * dz <= 0) continue;
+      const camDist = Math.hypot(dx, dy, dz);
+      const camDot = ap.normal[0] * dx + ap.normal[1] * dy + ap.normal[2] * dz;
+      // Match `pickAperture`'s existing grazing-angle floor so edge-on wall slivers keep orbiting instead of stalling.
+      if (!(camDot > 0) || (camDist > 1e-4 && camDot / camDist < minDot)) continue;
       // Local tangent axes on the vertical wall plane: right = (+Y) x normal.
       const rx = ap.normal[2];
       const rz = -ap.normal[0];
@@ -157,11 +174,13 @@ async function findClickableAperturePoint(page: Page, file?: string): Promise<{ 
         if (screen.x <= rect.left + 12 || screen.x >= rect.right - 12 || screen.y <= rect.top + 12 || screen.y >= rect.bottom - 12) continue;
         if (document.elementFromPoint(screen.x, screen.y) !== canvas) continue;
         if (pickNode(screen.x, screen.y) !== null) continue;
+        if (pickWire?.(screen.x, screen.y)) continue;
+        if (nodeCenters.some(c => Math.hypot(screen.x - c.x, screen.y - c.y) < 16)) continue;
         return { x: screen.x, y: screen.y, index: i };
       }
     }
     return null;
-  }, file);
+  }, { wanted: file, minDot: APERTURE_GRAZE_MIN_DOT });
 }
 
 // Both routes share one file and one 3D window. A second PaymentsController.cs belongs to the portal.
@@ -190,10 +209,20 @@ for (const [symbol, route] of [["Post", "POST api/payments"], ["Get", "GET api/p
       await page.getByRole("button", { name: "3D", exact: true }).click();
       await waitSpatialAtRest(page);
       await expect(page.locator(".perspective-transition, .perspective-held")).toHaveCount(0);
-      // Turn until the opening on the other wall is in view. Hit the glass, clear of the sphere and its name.
+      // Let any post-transition `settleIntoFrame()` camera flight come to rest before projecting the wall opening.
+      await page.evaluate(async () => {
+        const { matrixWorld } = (window as unknown as ChamberSceneWindow).renderedGraph!.camera;
+        const previous = matrixWorld.clone();
+        for (let still = 0; still < 3;) {
+          await new Promise<number>(resolve => requestAnimationFrame(resolve));
+          still = previous.equals(matrixWorld) ? still + 1 : 0;
+          previous.copy(matrixWorld);
+        }
+      });
+      // Turn until the opening on the other wall is in view. Hit the glass, clear of the sphere, wire and its name.
       let point = await findClickableAperturePoint(page, file);
       if (!point) await page.locator("#graph-svg").focus();
-      for (let turn = 0; !point && turn < 6; turn++) {
+      for (let turn = 0; !point && turn < 12; turn++) {
         for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
         await page.keyboard.press("ArrowDown");
         point = await findClickableAperturePoint(page, file);
@@ -268,12 +297,12 @@ test("under-floor orbit lets the reader look upward past the horizon up to 125 d
   const canvasBox = (await page.locator("#graph-svg canvas").boundingBox())!;
   const startX = canvasBox.x + canvasBox.width * 0.5;
   const startY = canvasBox.y + canvasBox.height * 0.78;
-  // Drag upward repeatedly in empty canvas space to dip the camera beneath floorY looking up.
+  // Right-drag upward repeatedly in empty canvas space to dip the camera beneath floorY looking up (Option A: right-drag orbits).
   for (let pass = 0; pass < 3; pass++) {
     await page.mouse.move(startX, startY);
-    await page.mouse.down();
+    await page.mouse.down({ button: "right" });
     await page.mouse.move(startX, canvasBox.y + canvasBox.height * 0.14, { steps: 14 });
-    await page.mouse.up();
+    await page.mouse.up({ button: "right" });
     await page.waitForTimeout(250);
   }
   await page.waitForTimeout(400);
@@ -359,11 +388,11 @@ test("Terrarium wall doors hover with an Outside tooltip and click straight back
   await page.mouse.move(hit!.x - 24, hit!.y - 18);
   await hoverDoor(hit!);
 
-  // Dragging across a wall door orbits the camera without exiting to the World Map.
+  // Right-dragging across a wall door orbits the camera without exiting to the World Map (Option A: right-drag orbits).
   const beforeOrbit = await page.evaluate(() => (window as unknown as ChamberSceneWindow).renderedGraph!.camera.matrixWorld.elements);
-  await page.mouse.down();
+  await page.mouse.down({ button: "right" });
   await page.mouse.move(hit!.x + 48, hit!.y, { steps: 6 });
-  await page.mouse.up();
+  await page.mouse.up({ button: "right" });
   await expect(page.locator("#view-graph.active canvas")).toBeVisible();
 
   // The layout stays settled while the camera coasts. A side door can move past the pointer in that time.
@@ -399,7 +428,7 @@ test("Terrarium wall doors hover with an Outside tooltip and click straight back
   expect(errors).toEqual([]);
 });
 
-test("wheel zoom after right-drag panning away from a focused sphere stays strictly on the view ray without flinging the orbit pivot", async ({ page }) => {
+test("wheel zoom after left-drag panning away from a focused sphere stays strictly on the view ray without flinging the orbit pivot", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", err => errors.push(String(err)));
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
@@ -412,11 +441,11 @@ test("wheel zoom after right-drag panning away from a focused sphere stays stric
   const cx = canvasBox.x + canvasBox.width * 0.52;
   const cy = canvasBox.y + canvasBox.height * 0.5;
 
-  // Pan off-center with a real right-button drag so the orbit target moves well away from the focused sphere.
+  // Pan off-center with a real left-button drag so the orbit target moves well away from the focused sphere (Option A: left-drag pans).
   await page.mouse.move(cx, cy);
-  await page.mouse.down({ button: "right" });
+  await page.mouse.down();
   await page.mouse.move(cx + 180, cy - 90, { steps: 10 });
-  await page.mouse.up({ button: "right" });
+  await page.mouse.up();
   await page.waitForTimeout(450);
 
   const readCameraRay = () => page.evaluate(() => {

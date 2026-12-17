@@ -57,8 +57,8 @@ Ten rules that everything below applies. Each is the owner's, made precise.
 | **Open / Close** (directory) | Discloses or withdraws a directory's contents; an opened directory is a pin. | Structure opens a level of the folder. Flow can show its files in groups. | Open enters the piece’s folder in the Local Map. The panel says when a piece has no folder in this scan. | — |
 | **Centre** | Makes the item the map's subject. | The same. | — | — |
 | **Double activation** | Nothing (omitted on purpose). | Nothing. | Enters the thing (a second route; `open` is the first). | — |
-| **Drag** | From the ground, pans, and a press there ends a selection; with the mouse from a card, selects its text, within that card (2.2). | Turns the camera; moving right turns the view left, moving down raises it. | Pans; right-drag or Shift-drag orbits; dragging a piece moves it. | Scrolls. |
-| **Wheel** | Zooms about the pointer. | Zooms toward the sphere under the pointer. | Zooms; wheeling in past half the view enters the thing under the pointer. | Scrolls. |
+| **Drag** | From the ground, pans, and a press there ends a selection; with the mouse from a card, selects its text, within that card (2.2). | Pans the view; right-drag or Shift-drag orbits (moving right turns the view left, moving down raises it); dragging a selected/large sphere moves it. | Pans; right-drag or Shift-drag orbits; dragging a piece moves it. | Scrolls. |
+| **Wheel** | Zooms about the pointer. | Zooms toward the sphere under the pointer. | Zooms about the pointer (does not leave the board; double-click, keyboard, or panel link enters a piece). | Scrolls. |
 | **Escape** | Closes the surface on top (see 4.3). | Cancels a press; closes the surface on top. | Closes the top surface (4.3). | Closes the reader. |
 
 Where each is held: the 2D press, hold and menu in `views/localView/controller.ts:1630-1720`; the 3D press in `views/forceGraphView.ts:2062-2147`; the World Map in `views/worldMap/controller.ts`; the menu in `panels/item-menu.ts`. Checked by `tests/e2e/pin-clicks.spec.ts`, `force-graph-focus.spec.ts`, `inspection.spec.ts`, `local-map-pins.spec.ts`, `world-map.spec.ts`.

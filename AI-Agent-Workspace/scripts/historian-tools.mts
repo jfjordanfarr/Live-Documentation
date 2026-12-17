@@ -10,9 +10,10 @@
  * and zero automated judgment (adopted 2026-12-15, Turns 7–9).
  *
  * Usage (from repository root):
- *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts owner <record.md|dir> [--index | --turn N | --grep <regex> [--own-only]] [--next]
+ *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts owner <record.md|dir> [--index | --turn N | --grep <regex>] [--own-only] [--next]
  *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts backlinks <target-path[#anchor]> [--include-records]
  *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts budget
+ *   npx tsx --tsconfig ./tsconfig.base.json AI-Agent-Workspace/scripts/historian-tools.mts media-index [dir] [--view <tag>] [--json] [--out <path>]
  */
 
 import fs from "node:fs";
@@ -928,7 +929,7 @@ function parseOwnerArgs(args: string[]): {
       i += 1;
     } else if (arg.startsWith("--")) {
       console.error(`Unknown option for owner: ${arg}`);
-      console.error("Usage: historian-tools.mts owner <record.md|dir> [--index | --turn N | --grep <regex> [--own-only]] [--next]");
+      console.error("Usage: historian-tools.mts owner <record.md|dir> [--index | --turn N | --grep <regex>] [--own-only] [--next]");
       process.exit(2);
     } else if (!targetArg) {
       targetArg = arg;
@@ -939,11 +940,7 @@ function parseOwnerArgs(args: string[]): {
   }
 
   if (!targetArg) {
-    console.error("Usage: historian-tools.mts owner <record.md|dir> [--index | --turn N | --grep <regex> [--own-only]] [--next]");
-    process.exit(2);
-  }
-  if (ownOnly && !grepRegex) {
-    console.error("Usage: --own-only requires --grep <regex>.");
+    console.error("Usage: historian-tools.mts owner <record.md|dir> [--index | --turn N | --grep <regex>] [--own-only] [--next]");
     process.exit(2);
   }
   return { targetArg, indexOnly, ownOnly, showNext, wantTurn, grepRegex };
@@ -968,6 +965,7 @@ function runOwner(args: string[]): void {
   interface MatchItem {
     rel: string;
     turn: OwnerTurn;
+    displayText: string;
     nextTurn: OwnerTurn | null;
     classification: GrepClassification | null;
   }
@@ -994,6 +992,7 @@ function runOwner(args: string[]): void {
       if (wantTurn !== null && turn.turn !== wantTurn) continue;
 
       let classification: GrepClassification | null = null;
+      let displayText = turn.text;
       if (grepRegex) {
         classification = classifyGrepMatch(turn.text, grepRegex);
         if (!classification) continue;
@@ -1008,11 +1007,26 @@ function runOwner(args: string[]): void {
             continue;
           }
         }
+      } else if (ownOnly) {
+        const segments = splitQuotedSegments(turn.text);
+        const strippedOwn = segments.ownText.replace(/\n{3,}/gu, "\n\n").trim();
+        const quotedKinds = QUOTE_KINDS.filter((kind) => segments.quoted[kind].length > 0);
+        if (!strippedOwn) {
+          skippedQuotedOnly += 1;
+          continue;
+        }
+        displayText = strippedOwn;
+        classification = {
+          inOwn: true,
+          quotedKinds,
+          tag: quotedKinds.length === 0 ? "[OWN]" : `[OWN+QUOTED:${quotedKinds.join("+")}]`
+        };
       }
 
       matches.push({
         rel: fileRel,
         turn,
+        displayText,
         nextTurn: idx + 1 < fileTurns.length ? fileTurns[idx + 1] : null,
         classification
       });
@@ -1032,18 +1046,20 @@ function runOwner(args: string[]): void {
     grepSummary = ownOnly
       ? `; ${skippedQuotedOnly} [QUOTED]-only skipped by --own-only`
       : `; matches: ${ownHits} [OWN], ${bothHits} [OWN+QUOTED], ${quotedOnlyHits} [QUOTED]`;
+  } else if (ownOnly) {
+    grepSummary = `; --own-only (quoted segments stripped; ${skippedQuotedOnly} [QUOTED]-only skipped)`;
   }
   console.log(`# Owner turns in ${targetRel} (${matches.length} shown / ${totalTurns} total${scopeSuffix}${grepSummary})`);
   console.log(`# Deterministic slice only — inspect surrounding turns and replies before citing as current truth.\n`);
 
   for (const item of matches) {
-    const { rel, turn, nextTurn, classification } = item;
+    const { rel, turn, displayText, nextTurn, classification } = item;
     const loc = `${rel}#${turn.anchor} (L${turn.startLine}-L${turn.endLine})`;
     const tagPart = classification ? ` ${classification.tag}` : "";
 
     if (indexOnly) {
       const focusText =
-        grepRegex && classification?.inOwn ? splitQuotedSegments(turn.text).ownText || turn.text : turn.text;
+        grepRegex && classification?.inOwn ? splitQuotedSegments(turn.text).ownText || turn.text : displayText;
       const preview = oneLinePreview(focusText, 120, grepRegex);
       console.log(`- Turn ${turn.turn ?? "?"}${tagPart} | ${loc} | ${preview}`);
       if (showNext) {
@@ -1063,7 +1079,7 @@ function runOwner(args: string[]): void {
       }
     } else {
       console.log(`## ${turn.heading}${tagPart} — ${loc}`);
-      console.log(turn.text);
+      console.log(displayText);
       console.log("");
       if (showNext) {
         if (turn.reply) {
@@ -1270,6 +1286,406 @@ function runBudget(): void {
   formatSection("Project Docs (36,000 B / 750 L soft target — showing over-cap only)", docs, false);
 }
 
+const MEDIA_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".webm", ".mp4", ".pdf"]);
+type ViewTag = "3d" | "world" | "2d" | "shell" | "print" | "history" | "other";
+const VIEW_TAGS: readonly ViewTag[] = ["3d", "world", "2d", "shell", "print", "history", "other"];
+type WebmCodec = "V_VP8" | "V_VP9" | "V_AV1" | "unknown";
+
+interface MediaEntry {
+  path: string;
+  date: string | null;
+  ext: string;
+  bytes: number;
+  width: number | null;
+  height: number | null;
+  webmCodec: WebmCodec | null;
+  viewTag: ViewTag;
+  caption: string | null;
+}
+
+const SKIP_MEDIA_DIRS = new Set(["node_modules", ".git", "tmp"]);
+
+/** Read up to `maxBytes` from the start of a file without loading full media payloads. */
+function readFileHead(absPath: string, maxBytes: number): Buffer {
+  const fd = fs.openSync(absPath, "r");
+  try {
+    const buf = Buffer.allocUnsafe(maxBytes);
+    const bytesRead = fs.readSync(fd, buf, 0, maxBytes, 0);
+    return bytesRead === maxBytes ? buf : buf.subarray(0, bytesRead);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** Parse JPEG dimensions by walking SOF markers; returns null if unreadable inside `buf`. */
+function parseJpegDimensions(buf: Buffer): { width: number; height: number } | null {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i < buf.length) {
+    while (i < buf.length && buf[i] === 0xff) i += 1;
+    if (i >= buf.length) return null;
+    const marker = buf[i];
+    i += 1;
+    if (marker === 0xd9 || marker === 0xda) return null; // EOI / SOS
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) continue; // standalone
+    if (i + 2 > buf.length) return null;
+    const segLen = buf.readUInt16BE(i);
+    if (segLen < 2) return null;
+    const isSof =
+      marker >= 0xc0 &&
+      marker <= 0xcf &&
+      marker !== 0xc4 &&
+      marker !== 0xc8 &&
+      marker !== 0xcc;
+    if (isSof) {
+      if (i + 7 > buf.length) return null;
+      const height = buf.readUInt16BE(i + 3);
+      const width = buf.readUInt16BE(i + 5);
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    i += segLen;
+  }
+  return null;
+}
+
+/** Parse image width/height from PNG IHDR, JPEG SOF, WebP VP8X/VP8/VP8L, or GIF headers. */
+function readImageDimensions(
+  absPath: string,
+  ext: string,
+  fileBytes: number
+): { width: number | null; height: number | null } {
+  try {
+    if (ext === ".png") {
+      const buf = readFileHead(absPath, Math.min(fileBytes, 32));
+      if (
+        buf.length >= 24 &&
+        buf[0] === 0x89 &&
+        buf.subarray(1, 8).equals(Buffer.from([0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
+        buf.toString("ascii", 12, 16) === "IHDR"
+      ) {
+        return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+      }
+      return { width: null, height: null };
+    }
+    if (ext === ".gif") {
+      const buf = readFileHead(absPath, Math.min(fileBytes, 16));
+      const sig = buf.length >= 10 ? buf.toString("ascii", 0, 6) : "";
+      if (sig === "GIF87a" || sig === "GIF89a") {
+        return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+      }
+      return { width: null, height: null };
+    }
+    if (ext === ".webp") {
+      const buf = readFileHead(absPath, Math.min(fileBytes, 64));
+      if (buf.length < 25 || buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WEBP") {
+        return { width: null, height: null };
+      }
+      const chunk = buf.toString("ascii", 12, 16);
+      if (chunk === "VP8X" && buf.length >= 30) {
+        const width = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
+        const height = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+        return { width, height };
+      }
+      if (chunk === "VP8 " && buf.length >= 30 && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) {
+        return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+      }
+      if (chunk === "VP8L" && buf.length >= 25 && buf[20] === 0x2f) {
+        const bits = buf.readUInt32LE(21);
+        return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+      }
+      return { width: null, height: null };
+    }
+    if (ext === ".jpg" || ext === ".jpeg") {
+      const first = parseJpegDimensions(readFileHead(absPath, Math.min(fileBytes, 65_536)));
+      if (first) return first;
+      if (fileBytes > 65_536) {
+        const deeper = parseJpegDimensions(readFileHead(absPath, Math.min(fileBytes, 524_288)));
+        if (deeper) return deeper;
+      }
+      return { width: null, height: null };
+    }
+  } catch {
+    return { width: null, height: null };
+  }
+  return { width: null, height: null };
+}
+
+/** Detect Matroska/WebM video codec ID from the first 4 KB of a `.webm` file. */
+function readWebmCodec(absPath: string, fileBytes: number): WebmCodec {
+  try {
+    const head = readFileHead(absPath, Math.min(fileBytes, 4_096)).toString("latin1");
+    if (head.includes("V_VP8")) return "V_VP8";
+    if (head.includes("V_VP9")) return "V_VP9";
+    if (head.includes("V_AV1")) return "V_AV1";
+    return "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Classify a media artifact path heuristically into one of the seven canonical view tags. */
+function classifyMediaView(relPosix: string, ext: string): ViewTag {
+  if (ext === ".pdf") return "print";
+  const parts = relPosix.split("/");
+  const fileLower = (parts[parts.length - 1] ?? "").toLowerCase();
+  const afterDate = relPosix.replace(/^.*?\b\d{4}-\d{2}-\d{2}\//u, "").toLowerCase();
+  const dirLower = afterDate.includes("/") ? afterDate.slice(0, afterDate.lastIndexOf("/")) : "";
+
+  const explicitRules: Array<[ViewTag, RegExp]> = [
+    ["print", /(?:^|[^a-z0-9])(?:print|printed|pdf|poster|sheet-a4|sheet-letter)(?:[^a-z0-9]|$)/u],
+    ["history", /(?:^|[^a-z0-9])(?:history|scrubber|timeline|through-time)(?:[^a-z0-9]|$)/u],
+    ["world", /(?:^|[^a-z0-9])(?:world-?map|worldmap)(?:[^a-z0-9]|$)/u],
+    ["3d", /(?:^|[^a-z0-9])3d(?:[^a-z0-9]|$)/u],
+    ["2d", /(?:^|[^a-z0-9])2d(?:[^a-z0-9]|$)/u]
+  ];
+  const domainRules: Array<[ViewTag, RegExp]> = [
+    ["print", /(?:^|[^a-z0-9])(?:arch-?d|monochrome|print-?world|print-?2d|page-?break)(?:[^a-z0-9]|$)/u],
+    ["history", /(?:^|[^a-z0-9])(?:commit-?step|change-?over-?time|gource|playback)(?:[^a-z0-9]|$)/u],
+    [
+      "3d",
+      /(?:^|[^a-z0-9])(?:force-?graph|forcegraph|orbit|sphere|spheres|membrane|membranes|imposter|imposters|electron-?density|terrarium|chamber|bounce|dof|peek|embryo|veil|veiled|balloon|marble|marbles|sdf|leiden|webgl|god-?ray|salience|zero-?hop|seeing-?families|switch-?shake|flow-?tunnels|glass|frost|orbit-?pivot|nested-?cell-?bags|contained-?sphere)(?:[^a-z0-9]|$)/u
+    ],
+    [
+      "world",
+      /(?:^|[^a-z0-9])(?:world|board|estate|building|buildings|doorway|doorways|crossing|portal|road|roads|district|region|on-?prem|tunnel|exterior|sky|sunlit|moonlit|lod|wall-?capsule|thru|through)(?:[^a-z0-9]|$)/u
+    ],
+    [
+      "2d",
+      /(?:^|[^a-z0-9])(?:card|cards|circuit|isolate|wire|wires|pin|pins|hip-?pin|row|rows|mirror|zoom|branch|branches|column|columns|lace|laces|local-?map|fold|unfold|greeking|badge|compare|stepper|tilt|reverse|cells|hip|connections|overview|reading|peel|band|bands|unconnected)(?:[^a-z0-9]|$)/u
+    ],
+    [
+      "shell",
+      /(?:^|[^a-z0-9])(?:shell|scanner|knowledge-?center|sidebar|toolbar|header|footer|topbar|dock|key|legend|palette|palettes|theme|moonlit-?ink|graphite|aurora|paper|blank-?copy|empty-?launch|empty-?board|first-?visit|welcome|share|popover|toast|arrival|mobile|narrow|reader|detail-?panel|search|omnisearch|landing|start|chrome|icon|icons|cursor|panel|panels|tray|tuning|leave-?out|save-?copy|copy|unsupported|left-?unlinked|walkthrough|tone|contrast|colour|color|backing|handoff|dialog|modal|menu|banner|frame)(?:[^a-z0-9]|$)/u
+    ]
+  ];
+
+  for (const [tag, re] of explicitRules) if (re.test(fileLower)) return tag;
+  for (const [tag, re] of domainRules) if (re.test(fileLower)) return tag;
+  if (dirLower) {
+    for (const [tag, re] of explicitRules) if (re.test(dirLower)) return tag;
+    for (const [tag, re] of domainRules) if (re.test(dirLower)) return tag;
+  }
+  return "other";
+}
+
+/** Extract dev-day `YYYY-MM-DD` (or `YYYY-MM`) from a POSIX path. */
+function extractMediaDate(relPosix: string): string | null {
+  const day = /\b(\d{4}-\d{2}-\d{2})\b/u.exec(relPosix);
+  if (day) return day[1];
+  const ym = /\/(\d{4})\/(\d{2})\//u.exec(`/${relPosix}`);
+  if (ym) return `${ym[1]}-${ym[2]}`;
+  return null;
+}
+
+/** Find the first line referencing `absFile` in the nearest `README.md` (up to 2 parent levels inside `stopDir`). */
+function createReadmeCaptionFinder(stopDirAbs: string): (absFile: string) => string | null {
+  const readmeCache = new Map<string, string[] | null>();
+  const loadLines = (dir: string): string[] | null => {
+    if (readmeCache.has(dir)) return readmeCache.get(dir)!;
+    const candidate = path.join(dir, "README.md");
+    if (!fs.existsSync(candidate)) {
+      readmeCache.set(dir, null);
+      return null;
+    }
+    try {
+      const lines = fs.readFileSync(candidate, "utf8").split(/\r?\n/u);
+      readmeCache.set(dir, lines);
+      return lines;
+    } catch {
+      readmeCache.set(dir, null);
+      return null;
+    }
+  };
+
+  return (absFile: string): string | null => {
+    let dir = path.dirname(absFile);
+    for (let depth = 0; depth <= 2; depth += 1) {
+      const lines = loadLines(dir);
+      if (lines) {
+        const relFromReadme = path.relative(dir, absFile).replace(/\\/gu, "/");
+        const base = path.basename(absFile);
+        const needles = Array.from(
+          new Set([relFromReadme, encodeURI(relFromReadme), base, encodeURIComponent(base)])
+        );
+        for (const rawLine of lines) {
+          if (!needles.some((n) => rawLine.includes(n))) continue;
+          const cleaned = rawLine.replace(/\s+/gu, " ").trim();
+          return cleaned.length > 280 ? `${cleaned.slice(0, 277)}...` : cleaned;
+        }
+      }
+      if (path.resolve(dir) === stopDirAbs) break;
+      const parent = path.dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+    return null;
+  };
+}
+
+/** Recursively collect media file paths sorted lexicographically. */
+function walkMediaFiles(rootDir: string): string[] {
+  const results: string[] = [];
+  const stack = [rootDir];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
+      const full = path.join(cur, entry.name);
+      if (entry.isDirectory()) {
+        if (SKIP_MEDIA_DIRS.has(entry.name)) continue;
+        stack.push(full);
+      } else if (entry.isFile()) {
+        const ext = path.extname(entry.name).toLowerCase();
+        if (MEDIA_EXTENSIONS.has(ext)) results.push(full);
+      }
+    }
+  }
+  return results.sort();
+}
+
+function formatMiB(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`;
+}
+
+function runMediaIndex(args: string[]): void {
+  let targetArg = "";
+  let asJson = false;
+  let outPath = "";
+  let viewFilter: ViewTag | null = null;
+
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === "--json") {
+      asJson = true;
+    } else if (arg === "--out") {
+      const val = args[i + 1];
+      if (!val) {
+        console.error("Usage: --out requires a file path.");
+        process.exit(2);
+      }
+      outPath = val;
+      i += 1;
+    } else if (arg === "--view") {
+      const val = args[i + 1] as ViewTag | undefined;
+      if (!val || !VIEW_TAGS.includes(val)) {
+        console.error(`Usage: --view must be one of: ${VIEW_TAGS.join(", ")}.`);
+        process.exit(2);
+      }
+      viewFilter = val;
+      i += 1;
+    } else if (arg.startsWith("--")) {
+      console.error(`Unknown option for media-index: ${arg}`);
+      console.error("Usage: historian-tools.mts media-index [dir] [--view <tag>] [--json] [--out <path>]");
+      process.exit(2);
+    } else if (!targetArg) {
+      targetArg = arg;
+    } else {
+      console.error(`Unexpected extra positional argument: ${arg}`);
+      process.exit(2);
+    }
+  }
+
+  const resolvedRoot = path.resolve(REPO_ROOT, targetArg || "AI-Agent-Workspace/AgentSessionHistory");
+  if (!fs.existsSync(resolvedRoot) || !fs.statSync(resolvedRoot).isDirectory()) {
+    console.error(`Directory not found: ${targetArg || "AI-Agent-Workspace/AgentSessionHistory"}`);
+    process.exit(1);
+  }
+  const rootRel = path.relative(REPO_ROOT, resolvedRoot).replace(/\\/gu, "/") || ".";
+  const findCaption = createReadmeCaptionFinder(resolvedRoot);
+  const files = walkMediaFiles(resolvedRoot);
+
+  const allEntries: MediaEntry[] = [];
+  for (const abs of files) {
+    const rel = path.relative(REPO_ROOT, abs).replace(/\\/gu, "/");
+    const ext = path.extname(abs).toLowerCase();
+    const bytes = fs.statSync(abs).size;
+    const isImage = ext === ".png" || ext === ".jpg" || ext === ".jpeg" || ext === ".webp" || ext === ".gif";
+    const { width, height } = isImage ? readImageDimensions(abs, ext, bytes) : { width: null, height: null };
+    const webmCodec = ext === ".webm" ? readWebmCodec(abs, bytes) : null;
+    allEntries.push({
+      path: rel,
+      date: extractMediaDate(rel),
+      ext,
+      bytes,
+      width,
+      height,
+      webmCodec,
+      viewTag: classifyMediaView(rel, ext),
+      caption: findCaption(abs)
+    });
+  }
+
+  const entries = viewFilter ? allEntries.filter((e) => e.viewTag === viewFilter) : allEntries;
+  const totalBytes = entries.reduce((sum, e) => sum + e.bytes, 0);
+  const payload = {
+    root: rootRel,
+    viewFilter,
+    totalFiles: entries.length,
+    totalBytes,
+    entries
+  };
+
+  if (outPath) {
+    const absOut = path.resolve(REPO_ROOT, outPath);
+    fs.mkdirSync(path.dirname(absOut), { recursive: true });
+    fs.writeFileSync(absOut, JSON.stringify(payload, null, 2) + "\n", "utf8");
+  }
+
+  if (asJson) {
+    console.log(JSON.stringify(payload, null, 2));
+    return;
+  }
+
+  const byExt = new Map<string, { count: number; bytes: number }>();
+  const byView = new Map<string, { count: number; bytes: number }>();
+  const byMonth = new Map<string, { count: number; bytes: number }>();
+  const byCodec = new Map<string, { count: number; bytes: number }>();
+  const vp9Files: MediaEntry[] = [];
+  let unreadableImages = 0;
+
+  const bump = (map: Map<string, { count: number; bytes: number }>, key: string, bytes: number): void => {
+    const cur = map.get(key) ?? { count: 0, bytes: 0 };
+    cur.count += 1;
+    cur.bytes += bytes;
+    map.set(key, cur);
+  };
+
+  for (const e of entries) {
+    bump(byExt, e.ext, e.bytes);
+    bump(byView, e.viewTag, e.bytes);
+    bump(byMonth, e.date ? e.date.slice(0, 7) : "unknown", e.bytes);
+    if (e.webmCodec !== null) {
+      bump(byCodec, e.webmCodec, e.bytes);
+      if (e.webmCodec === "V_VP9") vp9Files.push(e);
+    }
+    const isImage = e.ext === ".png" || e.ext === ".jpg" || e.ext === ".jpeg" || e.ext === ".webp" || e.ext === ".gif";
+    if (isImage && (e.width === null || e.height === null)) unreadableImages += 1;
+  }
+
+  const filterNote = viewFilter ? ` (view=${viewFilter})` : "";
+  console.log(`# Media metadata index: ${rootRel}${filterNote}`);
+  console.log(`Total: ${entries.length} files · ${totalBytes.toLocaleString("en-US")} B (${formatMiB(totalBytes)}) · unreadable image dimensions: ${unreadableImages}`);
+  if (outPath) console.log(`Wrote JSON: ${outPath}`);
+
+  const printGroup = (title: string, map: Map<string, { count: number; bytes: number }>, keys?: string[]): void => {
+    console.log(`\n## ${title}`);
+    const ordered = keys ?? Array.from(map.keys()).sort();
+    for (const k of ordered) {
+      const v = map.get(k);
+      if (!v) continue;
+      console.log(`- ${k}: ${v.count} files (${formatMiB(v.bytes)})`);
+    }
+  };
+
+  printGroup("By extension", byExt, Array.from(byExt.keys()).sort((a, b) => (byExt.get(b)!.count - byExt.get(a)!.count) || a.localeCompare(b)));
+  printGroup("By view tag", byView, [...VIEW_TAGS]);
+  printGroup("By month", byMonth);
+  if (byCodec.size > 0) printGroup("WebM codecs (first 4 KB)", byCodec);
+  if (vp9Files.length > 0) {
+    console.log(`\n## Flagged V_VP9 WebM files (${vp9Files.length})`);
+    for (const e of vp9Files) console.log(`- ${e.path} (${formatMiB(e.bytes)})`);
+  }
+}
+
 const [command, ...rest] = process.argv.slice(2);
 if (command === "owner") {
   runOwner(rest);
@@ -1277,7 +1693,9 @@ if (command === "owner") {
   runBacklinks(rest);
 } else if (command === "budget") {
   runBudget();
+} else if (command === "media-index") {
+  runMediaIndex(rest);
 } else {
-  console.error("Usage: historian-tools.mts <owner|backlinks|budget> [options]");
+  console.error("Usage: historian-tools.mts <owner|backlinks|budget|media-index> [options]");
   process.exit(2);
 }

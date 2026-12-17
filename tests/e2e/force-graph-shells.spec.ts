@@ -6,7 +6,7 @@ import type { GroupWrappers } from "../../packages/explorer/src/client/types";
 import { spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls, spatialNodeRadius } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { connectedNeighbours, spatialScope, withoutUnreachedSeeds } from "../../packages/explorer/src/client/views/forceGraphScope";
-import { shellPicture, type ShellPicture } from "../../packages/explorer/src/client/views/forceGraphShells";
+import { MIN_NESTED_LEVEL_SCALE, shellPicture, type ShellPicture } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { folderAddress, linkCode } from "./link-state";
 import { choose as chooseSubject } from "./search-bar";
@@ -374,7 +374,11 @@ test("a frontier shell calms behind an asked pin while its skin shows within it 
   }
   const gap = getDefaultTuning().forceGraph.collisionGap;
   for (const [i, a] of bubbles.entries()) for (const b of bubbles.slice(i + 1)) {
-    if (a.parent === b.parent) expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), `${a.id} apart from ${b.id}`).toBeGreaterThanOrEqual(a.radius + b.radius + gap - gap / 100);
+    if (a.parent === b.parent) {
+      // Nested containers pack with a halved inner gap and at most `MIN_NESTED_LEVEL_SCALE` uniform shrink per level (2026-12-17).
+      const minGap = (gap * 0.5) * MIN_NESTED_LEVEL_SCALE ** ((a.depth ?? 0) + 1) * 0.99;
+      expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), `${a.id} apart from ${b.id}`).toBeGreaterThanOrEqual(a.radius + b.radius + minGap);
+    }
   }
 });
 
@@ -407,9 +411,13 @@ test("a pop leaves standing at its frame what the skin showed: every unit it rel
     const unit = shown.find(item => item.id === id || `shell:${item.id}` === id);
     expect(unit, `${id} was shown within the skin`).toBeDefined();
     expect(Math.hypot(body!.x - unit!.x, body!.y - unit!.y, body!.z - unit!.z), `${id} stands where it was shown`).toBeLessThan(tick);
-    if (unit!.kind === "directory") expect(body!.radius, `${id} is a shell as large as its bubble was`).toBeCloseTo(unit!.radius, 6);
-    const reach = Math.hypot(body!.x - skin.centre.x, body!.y - skin.centre.y, body!.z - skin.centre.z) + body!.radius;
-    expect(reach, `${id} stands inside the skin`).toBeLessThanOrEqual(skin.radius + tick);
+    if (unit!.kind === "directory") {
+      // Popped sub-shells expand from their scaled nested embryo back to their exact standalone size (<= 1 / MIN_NESTED_LEVEL_SCALE, 2026-12-17).
+      expect(body!.radius, `${id} is at least as large as its nested bubble`).toBeGreaterThanOrEqual(unit!.radius - 1e-6);
+      expect(body!.radius, `${id} pop expansion is bounded by MIN_NESTED_LEVEL_SCALE`).toBeLessThanOrEqual(unit!.radius / MIN_NESTED_LEVEL_SCALE + 1e-6);
+    }
+    const reach = Math.hypot(body!.x - skin.centre.x, body!.y - skin.centre.y, body!.z - skin.centre.z) + unit!.radius;
+    expect(reach, `${id} stands inside the skin where its nested unit was drawn`).toBeLessThanOrEqual(skin.radius + tick);
     return reach;
   });
   // The skin was drawn as large as what it held: what it releases reaches out to it.
@@ -446,7 +454,9 @@ test("a shell over a chain shows every file it holds, and its pop leaves more th
   await advanceOneFrame(page);
   const bodies = await drawnBodies(page);
   expect(bodies.has(`${java}/pom.xml`), "the pom stands").toBe(true);
-  expect(bodies.get(`shell:${chain.id}`)?.radius, "the chain's bubble stands as a shell of its size").toBeCloseTo(chain.radius, 6);
+  const chainBodyRadius = bodies.get(`shell:${chain.id}`)?.radius ?? 0;
+  expect(chainBodyRadius, "the chain's bubble stands at least as large as its nested embryo").toBeGreaterThanOrEqual(chain.radius - 1e-6);
+  expect(chainBodyRadius, "the chain's bubble pop expansion is bounded by MIN_NESTED_LEVEL_SCALE").toBeLessThanOrEqual(chain.radius / MIN_NESTED_LEVEL_SCALE + 1e-6);
   expect(bodies.has(`shell:${java}/src`), "no shell named src holds all").toBe(false);
   await page.clock.resume();
 });

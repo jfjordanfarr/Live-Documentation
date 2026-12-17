@@ -255,9 +255,15 @@ export function renderWorldPrintSheets(
           continue;
         }
         const computed = window.getComputedStyle(origEl);
+        const isText = cloneEl.localName === "text" || cloneEl.localName === "tspan";
         for (const prop of WORLD_PRINT_PROPS) {
+          if (isText && (prop === "stroke" || prop === "stroke-width" || prop === "stroke-opacity")) continue;
           const value = computed.getPropertyValue(prop);
           if (value) cloneEl.style.setProperty(prop, value);
+        }
+        if (isText) {
+          cloneEl.style.setProperty("stroke", "none");
+          cloneEl.style.setProperty("paint-order", "normal");
         }
         cloneEl.style.setProperty("animation", "none");
       }
@@ -272,7 +278,7 @@ export function renderWorldPrintSheets(
   const prefix = "print-wm-";
   for (const el of clone.querySelectorAll("[id]")) {
     const oldId = el.getAttribute("id");
-    if (!oldId || oldId.startsWith(prefix)) continue;
+    if (!oldId || oldId.startsWith(prefix) || oldId.startsWith("world-print-")) continue;
     const nextId = `${prefix}${oldId}`;
     idMap.set(oldId, nextId);
     el.setAttribute("id", nextId);
@@ -718,6 +724,11 @@ export function installMapPrinting(share: HTMLButtonElement, signal: AbortSignal
 
   window.addEventListener("beforeprint", () => {
     dismissNotice(false);
+    // Keep already-captured screen-geometry sheets when the browser fires a duplicate beforeprint
+    // without a fresh explicit request (e.g. after @media print hides/resizes #view-world, which
+    // would otherwise flush unsettled or collapsed label positions).
+    if (host.isConnected && !requested) return;
+    host.remove();
     const onLocal = !!document.querySelector("#view-map.active");
     const onWorld = !!document.querySelector("#view-world.active");
     if (!onLocal && !onWorld) return;

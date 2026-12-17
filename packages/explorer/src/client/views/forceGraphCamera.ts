@@ -9,6 +9,7 @@
 
 import { Vector3, type Camera, type PerspectiveCamera } from "three";
 
+import { SPATIAL_REST_AZIMUTH } from "./forceGraphLayoutVariants";
 import { REST_ELEVATION } from "./worldMap/projection";
 
 /** A position in the Force Graph's world coordinate system. */
@@ -21,7 +22,7 @@ export const SPATIAL_MAX_POLAR_ANGLE = (125 * Math.PI) / 180;
 /** Resting elevation above the floor: matches World Map's `REST_ELEVATION` (30° above floor, 60° polar from `+Y`). */
 export const SPATIAL_REST_ELEVATION = REST_ELEVATION;
 /** Resting azimuth (35° off `+Z`) so fresh 3D scenes open into a crisp World-Map-matched two-wall + floor architectural corner. */
-export const SPATIAL_REST_AZIMUTH = (35 * Math.PI) / 180;
+export { SPATIAL_REST_AZIMUTH };
 
 /** Initial upright camera position matching the World Map's resting elevation and corner-showing azimuth. */
 export function spatialRestCameraPosition(distance = 1000, target: CameraPoint = { x: 0, y: 0, z: 0 }): CameraPoint {

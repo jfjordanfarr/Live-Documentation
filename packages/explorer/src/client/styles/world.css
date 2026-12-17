@@ -43,7 +43,7 @@
 
 .world[data-theme="dark"] {
   --w-bg: var(--world-dark-page);
-  --w-board: var(--world-dark-board);
+  --w-board: color-mix(in srgb, var(--world-dark-board) 72%, var(--world-dark-face-light));
   --w-text: var(--world-dark-text);
   --w-muted: var(--world-dark-muted);
   --w-faint: var(--world-dark-faint);
@@ -95,6 +95,11 @@
   stroke-width: 1.2;
 }
 
+.world[data-theme="dark"] .w-piece.imagined .w-face {
+  stroke: var(--w-muted);
+  stroke-width: 1.5;
+}
+
 .world .w-bench {
   fill: var(--w-board);
   stroke: var(--w-line);
@@ -102,8 +107,21 @@
   vector-effect: non-scaling-stroke;
 }
 
+.world[data-theme="dark"] .w-bench {
+  stroke: color-mix(in srgb, var(--world-dark-line) 50%, var(--world-dark-muted));
+  stroke-width: 1.4;
+  filter: drop-shadow(0 18px 28px rgba(var(--world-dark-shade-rgb), 0.72));
+}
+
 .world .w-region {
   stroke: none;
+}
+
+.world[data-theme="dark"] .w-region {
+  filter: brightness(1.38);
+  stroke: color-mix(in srgb, var(--world-dark-line) 65%, var(--world-dark-muted));
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .world .w-grid {
@@ -207,10 +225,16 @@
 .world .w-root {
   fill: none;
   stroke: var(--w-muted);
-  stroke-opacity: 0.6;
+  stroke-opacity: 0.5;
   stroke-width: 1.4;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+}
+
+.world .w-root-cap {
+  fill: var(--w-muted);
+  fill-opacity: 0.55;
   pointer-events: none;
 }
 
@@ -297,6 +321,32 @@
   fill: var(--w-text);
   stroke: none;
   pointer-events: none;
+}
+
+/* Roof count badge showing how many retained Local Map pins live inside a World Map piece. */
+.world .w-pin-badge {
+  pointer-events: none;
+}
+
+.world .w-pin-badge-bg {
+  fill: var(--w-text);
+  stroke: var(--w-board);
+  stroke-width: 1.5;
+}
+
+.world .w-pin-badge-icon {
+  fill: var(--w-board);
+  stroke: var(--w-board);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.world .w-pin-badge-text {
+  font: 700 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  fill: var(--w-board);
+  stroke: none;
 }
 
 .world .w-spoke {
@@ -813,6 +863,10 @@
   color: var(--w-offers);
 }
 
+.world[data-theme="dark"] .world-help-btn:not(:hover):not(.on) {
+  border-color: color-mix(in srgb, var(--world-dark-line) 45%, var(--world-dark-muted));
+}
+
 .world-help {
   position: absolute;
   right: 18px;
@@ -967,10 +1021,32 @@
   overscroll-behavior: contain;
   /* The last line covers the bottom shadow as it scrolls into view. */
   background:
-    linear-gradient(transparent, var(--w-panel) 60%) bottom / 100% 28px no-repeat local,
-    linear-gradient(transparent, color-mix(in srgb, var(--w-text) 20%, transparent)) bottom / 100% 12px no-repeat scroll,
+    linear-gradient(transparent, var(--w-panel) 62%) bottom / 100% 30px no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--w-text) 18%, transparent)) bottom / 100% 16px no-repeat scroll,
     var(--w-panel);
   padding-top: 0;
+  padding-bottom: 10px;
+}
+
+.world-evidence.pinned::-webkit-scrollbar {
+  width: 7px;
+}
+
+.world-evidence.pinned::-webkit-scrollbar-track {
+  background: color-mix(in srgb, var(--w-line) 55%, var(--w-panel));
+}
+
+.world-evidence.pinned::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--w-text) 48%, var(--w-panel));
+  border-radius: 4px;
+  border: 1px solid var(--w-panel);
+}
+
+@supports (-moz-orient: inline) {
+  .world-evidence.pinned {
+    scrollbar-width: thin;
+    scrollbar-color: var(--w-muted) color-mix(in srgb, var(--w-line) 55%, var(--w-panel));
+  }
 }
 
 .world:has(.world-tour.on) .world-evidence.pinned {
@@ -1033,10 +1109,97 @@
   }
 }
 
+/* Mobile/tablet (<= 760px): keep canvas tools on one horizontally scrollable top-right strip with 44 px touch targets. */
+@media (max-width: 760px) {
+  .world-hud {
+    left: 8px;
+    right: 8px;
+    align-items: center;
+  }
+
+  .world-hud:has(.world-slice-chip:not([hidden])) {
+    align-items: flex-start;
+  }
+
+  .world-crumbs > button:not(.world-slice-dir):not(.world-slice-reset) {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .world-tools {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 18px 2px 2px;
+    max-width: calc(100vw - 68px);
+    margin-left: auto;
+    border: 1px solid var(--w-line);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--w-panel) 88%, transparent);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, rgba(var(--w-shade-rgb), 1) 0%, rgba(var(--w-shade-rgb), 1) calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(to right, rgba(var(--w-shade-rgb), 1) 0%, rgba(var(--w-shade-rgb), 1) calc(100% - 22px), transparent 100%);
+  }
+
+  .world-tools::-webkit-scrollbar {
+    display: none;
+  }
+
+  .world-tool-group {
+    flex: 0 0 auto;
+    align-items: center;
+  }
+
+  .world-tool-group + .world-tool-group {
+    margin-left: 2px;
+    padding-left: 4px;
+    border-left: 0;
+  }
+
+  .world-tool-group + .world-tool-group::before {
+    content: "";
+    flex: none;
+    width: 1px;
+    height: 20px;
+    align-self: center;
+    margin-right: 4px;
+    background: var(--w-line);
+  }
+
+  .world-tools button {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .world-help-btn {
+    right: 10px;
+    bottom: 66px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .world-help {
+    right: 10px;
+    bottom: 118px;
+    max-height: calc(100% - 190px);
+  }
+}
+
 @media (max-width: 550px) {
   .world-hud {
-    left: 6px;
-    right: 6px;
+    left: 8px;
+    right: 8px;
     top: 12px;
     flex-wrap: wrap;
     gap: 6px 4px;
@@ -1081,16 +1244,13 @@
     font-size: 12px;
   }
 
-  .world-tools {
-    display: grid;
-    grid-template-columns: auto auto;
-    margin-left: auto;
+  .world-help-btn {
+    right: 8px;
+    bottom: 60px;
   }
 
-  .world-tool-group:nth-child(3) {
-    border: 0;
-    padding-left: 0;
-    margin-left: 0;
+  .world:has(.world-evidence.pinned) .world-help-btn {
+    bottom: calc(33% + 68px);
   }
 
   .world .w-label text.w-name {
@@ -1165,6 +1325,14 @@
   border: 1px solid transparent;
   color: var(--w-muted);
   cursor: pointer;
+}
+
+.world-evidence .wire-link span,
+.world-evidence a.door,
+.world-evidence .f,
+.world-evidence .via {
+  overflow-wrap: break-word;
+  min-width: 0;
 }
 
 .world-evidence .wire-link span {
@@ -1503,7 +1671,7 @@
 .world-evidence .tier {
   color: var(--w-faint);
   font-weight: 400;
-  margin-left: 8px;
+  margin-left: 5px;
   font-size: 12px;
 }
 
@@ -1556,9 +1724,12 @@ body.world-active #controls {
   --empty-edge: var(--world-light-muted);
   display: grid;
   place-items: center;
-  padding: 16px 0;
+  padding: 12px 0;
   width: 100%;
-  background: radial-gradient(ellipse closest-side, var(--empty-ground), transparent);
+  background: radial-gradient(circle 116px at 50% 42%, color-mix(in srgb, var(--ground-sheen) 8%, transparent), transparent 72%);
+}
+html[data-ground="light"] .empty-board {
+  background: none;
 }
 html[data-world-sky="dark"] .empty-board {
   --empty-ground: var(--world-dark-board);
@@ -1568,18 +1739,24 @@ html[data-world-sky="dark"] .empty-board {
 }
 .empty-board .empty-building {
   position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
   width: min(208px, 100%);
-  height: 152px;
+  height: auto;
   padding: 0;
   border: none;
+  border-radius: 12px;
   background: transparent;
   color: var(--empty-ink);
   cursor: pointer;
   font: 600 14px/20px system-ui, sans-serif;
 }
 .empty-building svg:first-child {
-  width: 100%;
-  height: 100%;
+  width: min(208px, 100%);
+  height: 152px;
+  flex: none;
   display: block;
   fill: var(--empty-ground);
   stroke: var(--empty-edge);
@@ -1591,11 +1768,17 @@ html[data-world-sky="dark"] .empty-board {
 .empty-building polygon:last-child { fill: color-mix(in srgb, var(--empty-ink) 8%, var(--empty-ground)); }
 .empty-building svg + svg {
   position: absolute;
-  width: 40px;
-  height: 40px;
-  top: 36%;
+  box-sizing: border-box;
+  width: 52px;
+  height: 52px;
+  padding: 10px;
+  top: 56px;
   left: 50%;
   transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--empty-ground);
+  border: 1px solid var(--empty-edge);
+  box-shadow: 0 4px 12px rgba(var(--ground-shade-rgb), 0.24);
   fill: none;
   stroke: currentColor;
   stroke-width: 2.5;
@@ -1603,19 +1786,29 @@ html[data-world-sky="dark"] .empty-board {
   stroke-linecap: round;
 }
 .empty-building span {
-  position: absolute;
-  top: 68%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  position: static;
+  transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 40px;
   white-space: nowrap;
-  padding: 3px 10px;
-  border-radius: 5px;
+  padding: 0 20px;
+  border-radius: 8px;
   background: var(--empty-ground);
+  color: var(--empty-ink);
   border: 1px solid var(--empty-edge);
+  transition: border-color 0.15s ease;
 }
-.empty-building:is(:hover, :focus-visible) svg:first-child,
+.empty-building:focus { outline: none; }
+.empty-building:is(:hover, :focus-visible:not([data-focus-programmatic="true"])) svg:first-child,
 .empty-board.drag-over .empty-building svg:first-child { stroke: var(--state-selected); stroke-width: 3; }
-.empty-building:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; }
+.empty-building:is(:hover, :focus-visible:not([data-focus-programmatic="true"])) span,
+.empty-board.drag-over .empty-building span { border-color: var(--state-selected); }
+.empty-building:focus-visible:not([data-focus-programmatic="true"]) { outline: 2px solid var(--state-selected); outline-offset: 6px; border-radius: 12px; }
 @media (max-width: 600px) {
-  .empty-board .empty-building { width: min(168px, 100%); height: 124px; }
+  .empty-board .empty-building { width: min(184px, 100%); }
+  .empty-building svg:first-child { width: min(168px, 100%); height: 124px; }
+  .empty-building svg + svg { top: 45px; }
 }

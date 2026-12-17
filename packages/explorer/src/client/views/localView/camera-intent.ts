@@ -72,7 +72,8 @@ export const STEP_MARK_MS = 1000;
 
 /**
  * The farthest an arrival frames the neighbours, as a ratio of reading scale: six 20% steps out (`1.2 ** -6 ≈ 0.335`),
- * so cards and their neighbours remain recognizable without zooming out to an overview speck.
+ * matching the settled connections-look floor so medium nested-membrane pictures stay wholly in view after the reading-size
+ * rest while far-zoom pills keep pinned titles legible (Fit still frames arbitrarily large maps).
  */
 export const ARRIVAL_FLOOR_RATIO = STEP_RATIO ** -6;
 
@@ -139,7 +140,7 @@ export function expandedCardsFrame(content: Bounds, cards: Bounds, frame: Frame,
 /**
  * The arrival frame when the map opens with multiple distinct pinned files: fits the union bounding box of
  * all pinned cards cleanly inside the safe viewport padding (never magnifying above `ceiling`, typically reading
- * scale), centred on the pinned union so every pinned card lands visible instead of zooming onto a single pin.
+ * scale), centred on the pinned union so every explicitly pinned card lands visible (far-zoom pills keep titles readable).
  */
 export function multiPinArrivalFrame(pinned: Bounds, frame: Frame, ceiling: number): MapTransform {
   const { horizontal, vertical } = framePadding(frame);

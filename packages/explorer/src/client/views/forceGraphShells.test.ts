@@ -7,7 +7,7 @@ import { directoryNodeId, spatialGraphOf } from "./forceGraphData";
 import { bodyChanges } from "./forceGraphEmphasis";
 import { framedOffset, linkPulls, shellRadiusOf, spatialNodeRadius, type SpatialLink } from "./forceGraphLayout";
 import { connectedNeighbours, emergentCommunities, spatialScope, type StartableNode } from "./forceGraphScope";
-import { allocatePictureUnits, bodyGaps, bodyShape, bodySteps, communityBodyShape, communityBodySteps, communityPicture, directoryAt, DRAWN_FILES, HAND_OPENING, innerChamberSdf, innerShape, MAX_VEILED_DOT_SAMPLES, nextStepFiles, packBall, packHand, partitionHidden, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
+import { allocatePictureUnits, bodyGaps, bodyShape, bodySteps, communityBodyShape, communityBodySteps, communityPicture, directoryAt, DRAWN_FILES, HAND_OPENING, innerChamberSdf, innerShape, MAX_VEILED_DOT_SAMPLES, MIN_NESTED_LEVEL_SCALE, nextStepFiles, packBall, packHand, partitionHidden, poppedAfter, releaseOf, shellDirectory, shellId, shellPicture,
   structureCells, structureSpokes, VEILED_BAG_DEPTH, VEILED_MAX_BAGS, VEILED_MIN_COVERED_SHARE, VEILED_MIN_RADIUS_SHARE, veiledUnits, type ShellPartition } from "./forceGraphShells";
 import { wrapperHull, type WrapperHull } from "./forceGraphWrappers";
 
@@ -385,17 +385,22 @@ describe("a body built from the leaves (2026-11-06, second round)", () => {
     expect(at("p/nest")).toMatchObject({ files: 4, depth: 0 });
   });
 
-  it("stands every unit inside its bubble, the bubble's units apart by the gap, and the body as large as holds them", () => {
+  it("stands every unit inside its bubble with non-overlapping clearance, and the body as large as holds its top units", () => {
     const parentOf = (id: string) => at(id).parent;
+    // Depth-invariant closed-shell scaling (2026-12-17) keeps full `gaps.margin` at the outer shell skin (`depth === 0`)
+    // and uniformly scales nested levels by `s >= MIN_NESTED_LEVEL_SCALE` (with halved inner gap for nested containers).
     for (const unit of units.values()) {
       const parent = unit.parent === undefined ? { x: 0, y: 0, z: 0, radius: shape.radius! } : at(unit.parent);
-      expect(Math.hypot(unit.x - parent.x, unit.y - parent.y, unit.z - parent.z) + unit.radius + gaps.margin, unit.id).toBeLessThanOrEqual(parent.radius + 1e-6);
+      const minMargin = unit.parent === undefined ? gaps.margin : gaps.margin * MIN_NESTED_LEVEL_SCALE ** unit.depth;
+      const dist = Math.hypot(unit.x - parent.x, unit.y - parent.y, unit.z - parent.z);
+      expect(dist + unit.radius + minMargin, unit.id).toBeLessThanOrEqual(parent.radius + 1e-6);
     }
     const all = [...units.values()];
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j];
       if (parentOf(a.id) !== parentOf(b.id)) continue;
-      expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), `${a.id} ${b.id}`).toBeGreaterThanOrEqual(a.radius + b.radius + gaps.gap - gaps.gap / 100);
+      const minGap = (gaps.gap * 0.5) * MIN_NESTED_LEVEL_SCALE ** (a.depth + 1) * 0.99;
+      expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), `${a.id} ${b.id}`).toBeGreaterThanOrEqual(a.radius + b.radius + minGap - 1e-6);
     }
     // As large as holds them: some unit of the body's own reaches its skin less the margin.
     const reach = Math.max(...all.filter(unit => unit.parent === undefined).map(unit => Math.hypot(unit.x, unit.y, unit.z) + unit.radius + gaps.margin));
@@ -409,13 +414,19 @@ describe("a body built from the leaves (2026-11-06, second round)", () => {
     }
   });
 
-  it("makes each bubble the body its directory's shell has when a pop releases it: the same size and the same places within", () => {
+  it("scales each nested bubble uniformly within [MIN_NESTED_LEVEL_SCALE, 1] of its standalone shell, preserving exact relative places (2026-12-17)", () => {
     const nest = at("p/nest"), inner = files.filter(node => node.id.startsWith("p/nest/"));
     const shell = bodyShape("shell:p/nest", inner, tuning, undefined, "p/nest");
-    expect(shell.radius).toBeCloseTo(nest.radius, 9);
+    // Inside `p`, `p/nest` is shrunk by one bounded level factor so deep trees stay proportional to true file volume;
+    // `innerShape` still returns the exact unscaled standalone `shell` on pop (checked in the next test).
+    expect(nest.radius).toBeLessThanOrEqual(shell.radius! + 1e-6);
+    expect(nest.radius).toBeGreaterThanOrEqual(shell.radius! * MIN_NESTED_LEVEL_SCALE - 1e-6);
+    const scale = nest.radius / shell.radius!;
     for (const member of shell.members) {
       const placed = shape.members.find(other => other.id === member.id)!;
-      expect(placed.x - nest.x).toBeCloseTo(member.x, 6); expect(placed.y - nest.y).toBeCloseTo(member.y, 6); expect(placed.z - nest.z).toBeCloseTo(member.z, 6);
+      expect((placed.x - nest.x) / scale).toBeCloseTo(member.x, 6);
+      expect((placed.y - nest.y) / scale).toBeCloseTo(member.y, 6);
+      expect((placed.z - nest.z) / scale).toBeCloseTo(member.z, 6);
     }
   });
 
@@ -486,7 +497,8 @@ describe("nested directory cell bags inside veiled bodies (2026-12-05)", () => {
       expect(bag.veiled, `${bag.id} veiled=${bag.veiled} hasChild=${hasChild}`).toBe(!hasChild);
       expect(bag.radius).toBeGreaterThanOrEqual(shape.radius! * VEILED_MIN_RADIUS_SHARE);
       const parent = bag.parent === undefined ? { x: 0, y: 0, z: 0, radius: shape.radius! } : byId.get(bag.parent)!;
-      expect(Math.hypot(bag.x - parent.x, bag.y - parent.y, bag.z - parent.z) + bag.radius + gaps.margin, bag.id).toBeLessThanOrEqual(parent.radius + 1e-6);
+      const minMargin = bag.parent === undefined ? gaps.margin : gaps.margin * MIN_NESTED_LEVEL_SCALE ** bag.depth;
+      expect(Math.hypot(bag.x - parent.x, bag.y - parent.y, bag.z - parent.z) + bag.radius + minMargin, bag.id).toBeLessThanOrEqual(parent.radius + 1e-6);
     }
     expect(byId.get("app/core")?.veiled).toBe(false);
     expect(byId.get("app/core/engine")?.veiled).toBe(true);
@@ -504,14 +516,16 @@ describe("nested directory cell bags inside veiled bodies (2026-12-05)", () => {
   });
 
   it(`stops recursion at VEILED_BAG_DEPTH (${VEILED_BAG_DEPTH}) and skips subdirectories below VEILED_MIN_RADIUS_SHARE (${VEILED_MIN_RADIUS_SHARE})`, () => {
-    // Five nested levels with a sibling at every level so bubbleOf keeps every level distinct, plus a tiny 2-file sibling at root.
+    // Five nested levels where the deep spine holds heavy files so `l0..l4` stay above `VEILED_MIN_RADIUS_SHARE`
+    // under depth-invariant scaling (genuinely testing the `VEILED_BAG_DEPTH` cutoff) while the 2 tiny root files
+    // sit strictly below 10% of the outer radius.
     const deep = [
-      ...Array.from({ length: 40 }, (_, i) => file(`d/l0/l1/l2/l3/l4/a${i}.ts`)),
-      ...Array.from({ length: 30 }, (_, i) => file(`d/l0/l1/l2/l3/b/b${i}.ts`)),
-      ...Array.from({ length: 20 }, (_, i) => file(`d/l0/l1/l2/s2/s${i}.ts`)),
-      ...Array.from({ length: 20 }, (_, i) => file(`d/l0/l1/s1/s${i}.ts`)),
-      ...Array.from({ length: 20 }, (_, i) => file(`d/l0/s0/s${i}.ts`)),
-      ...Array.from({ length: 20 }, (_, i) => file(`d/peer/p${i}.ts`)),
+      ...Array.from({ length: 40 }, (_, i) => file(`d/l0/l1/l2/l3/l4/a${i}.ts`, 200)),
+      ...Array.from({ length: 40 }, (_, i) => file(`d/l0/l1/l2/l3/b/b${i}.ts`, 200)),
+      ...Array.from({ length: 4 }, (_, i) => file(`d/l0/l1/l2/s2/s${i}.ts`)),
+      ...Array.from({ length: 4 }, (_, i) => file(`d/l0/l1/s1/s${i}.ts`)),
+      ...Array.from({ length: 4 }, (_, i) => file(`d/l0/s0/s${i}.ts`)),
+      ...Array.from({ length: 4 }, (_, i) => file(`d/peer/p${i}.ts`)),
       file("d/tiny/t0.ts"), file("d/tiny/t1.ts")
     ];
     const shape = bodyShape("directory:d", deep, tuning, undefined, "d");
@@ -665,13 +679,15 @@ describe("outside-in fair budget allocation (2026-12-06)", () => {
     for (const unit of alloc.units) {
       const parent = unit.parent === undefined ? { x: 0, y: 0, z: 0, radius: shape.radius! } : byId.get(unit.parent)!;
       expect(parent, `missing parent ${unit.parent} for ${unit.id}`).toBeDefined();
-      expect(Math.hypot(unit.x - parent.x, unit.y - parent.y, unit.z - parent.z) + unit.radius + gaps.margin, unit.id).toBeLessThanOrEqual(parent.radius + 1e-6);
+      const minMargin = unit.parent === undefined ? gaps.margin : gaps.margin * MIN_NESTED_LEVEL_SCALE ** unit.depth;
+      expect(Math.hypot(unit.x - parent.x, unit.y - parent.y, unit.z - parent.z) + unit.radius + minMargin, unit.id).toBeLessThanOrEqual(parent.radius + 1e-6);
     }
     const dirs = alloc.units.filter(unit => unit.kind === "directory");
     for (let i = 0; i < dirs.length; i++) for (let j = i + 1; j < dirs.length; j++) {
       if (dirs[i].parent !== dirs[j].parent) continue;
       const dist = Math.hypot(dirs[i].x - dirs[j].x, dirs[i].y - dirs[j].y, dirs[i].z - dirs[j].z);
-      expect(dist, `${dirs[i].id} vs ${dirs[j].id}`).toBeGreaterThanOrEqual(dirs[i].radius + dirs[j].radius + gaps.gap - gaps.gap / 100);
+      const minGap = (gaps.gap * 0.5) * MIN_NESTED_LEVEL_SCALE ** (dirs[i].depth + 1) * 0.99;
+      expect(dist, `${dirs[i].id} vs ${dirs[j].id}`).toBeGreaterThanOrEqual(dirs[i].radius + dirs[j].radius + minGap - 1e-6);
     }
     const veiledLeaves = dirs.filter(unit => unit.veiled);
     expect(veiledLeaves.length).toBeGreaterThan(0);
@@ -821,15 +837,52 @@ describe("the structure layout's bubbles (2026-11-07, the bag of cells)", () => 
     expect([...releaseOf(packages, place).bodies.keys()].sort()).toEqual(["shell:packages/cli", "shell:packages/explorer"]);
   });
 
-  // The packing of a bubble of the structure layout to the last digit, as this round built it (2026-11-07, at
-  // collisionGap 5): what changes the packing algorithm changes every picture of the bag of cells.
-  it("packs the bubble of packages exactly as this round did", () => {
+  // The packing of a bubble of the structure layout at collisionGap 5 (updated 2026-12-17 for depth-invariant
+  // proportional closed-shell scaling, down from 47.975 when bounding-sphere void compounded across nesting levels).
+  it("packs the bubble of packages deterministically with depth-invariant closed-shell scaling", () => {
     const shape = bodyShape(directoryNodeId("packages"), filesOf("packages"), { ...tuning, collisionGap: 5 }, undefined, "packages");
-    expect(shape.radius).toBe(47.975410505491055);
+    expect(shape.radius).toBe(21.935823897288437);
     expect(shape.members.find(member => member.id === "packages/cli/e.ts"))
-      .toEqual({ id: "packages/cli/e.ts", x: 6.681185644246753, y: 37.34275147404498, z: 0.0006963861667658722, radius: 5.039684199579493 });
+      .toEqual({ id: "packages/cli/e.ts", x: 2.691356557797416, y: 15.050249900726897, z: -0.004170148103025019, radius: 2.7718263097687212 });
     expect(shape.members.find(member => member.id === "packages/explorer/views/c.ts"))
-      .toEqual({ id: "packages/explorer/views/c.ts", x: 0.009503998292009985, y: -0.0011222831954853518, z: 0.018237244513121025, radius: 6.349604207872798 });
+      .toEqual({ id: "packages/explorer/views/c.ts", x: -0.5263164259056086, y: -3.018643830452578, z: 0.009593001588875397, radius: 2.352758354362998 });
+  });
+
+  it("keeps deeply nested trees proportional to true file volume instead of compounding void, with bounded pop step (2026-12-17)", () => {
+    // 6-level full binary tree of 64 tiny symbol-less files vs a flat 128-file folder with 2x the true volume.
+    const deepFiles: StartableNode[] = [];
+    for (let i = 0; i < 64; i++) {
+      const segs = Array.from({ length: 5 }, (_, bit) => `b${(i >> (4 - bit)) & 1}`).join("/");
+      deepFiles.push(file(`deep/${segs}/f${i}.ts`, 0));
+    }
+    const shallowFiles = Array.from({ length: 256 }, (_, i) => file(`shallow/f${String(i).padStart(3, "0")}.ts`, 0));
+    const deepShape = bodyShape("directory:deep", deepFiles, tuning, undefined, "deep");
+    const shallowShape = bodyShape("directory:shallow", shallowFiles, tuning, undefined, "shallow");
+    const flatDeep = bodyShape("flat:deep", deepFiles, tuning, undefined, undefined);
+    // Worst-case 6-level binary tree stays tightly bounded near its flat-packed radius (since 2 * 0.55 = 1.10 < 2^(1/3),
+    // the factor converges toward 1.0 as depth grows rather than compounding exponentially) and strictly smaller than shallowFiles.
+    expect(deepShape.radius!).toBeLessThan(flatDeep.radius! * 1.35);
+    expect(deepShape.radius!).toBeLessThan(shallowShape.radius!);
+    // Every top-level child expands by at most `1 / MIN_NESTED_LEVEL_SCALE` on pop and `innerShape` matches standalone packing.
+    for (const part of deepShape.outline ?? []) {
+      const released = innerShape(deepShape, part.id)!;
+      expect(released).toBeDefined();
+      const childFiles = deepFiles.filter(f => f.id.startsWith(`${part.id}/`));
+      expect(released).toEqual(bodyShape(shellId(part.id), childFiles, tuning, undefined, part.id));
+      expect(released.radius! / part.radius).toBeLessThanOrEqual(1 / MIN_NESTED_LEVEL_SCALE + 1e-6);
+    }
+    // Every pair of sibling units at every depth remains strictly separated (zero overlap).
+    const byParent = new Map<string, NonNullable<typeof deepShape.units>>();
+    for (const unit of deepShape.units ?? []) {
+      const key = unit.parent ?? "";
+      (byParent.get(key) ?? byParent.set(key, []).get(key)!).push(unit);
+    }
+    for (const siblings of byParent.values()) {
+      for (let i = 0; i < siblings.length; i++) for (let j = i + 1; j < siblings.length; j++) {
+        const a = siblings[i], b = siblings[j];
+        expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)).toBeGreaterThan(a.radius + b.radius);
+      }
+    }
   });
 
   // The spokes (2026-11-08): each open hub packed with its children about it, the hub the fixed centre.
@@ -849,10 +902,14 @@ describe("the structure layout's bubbles (2026-11-07, the bag of cells)", () => 
     expect([...spokes.keys()].sort()).toEqual([...shown].filter(id => id !== directoryNodeId("")).sort());
     expect(spokes.get("packages/engine/src/core/g.ts")!.hub).toBe(directoryNodeId("packages"));
     expect(spokes.get(directoryNodeId("packages"))!.hub).toBe(directoryNodeId(""));
-    const siblings = new Map<string, string[]>();
+    const extent = (id: string): number => Math.max(radiusOf(id), ...[...spokes]
+      .filter(([, spoke]) => spoke.hub === id)
+      .map(([child, spoke]) => spoke.rest + extent(child)));
     for (const [id, spoke] of spokes) {
-      expect(spoke.rest).toBeCloseTo(Math.hypot(spoke.at.x, spoke.at.y, spoke.at.z), 12);
-      (siblings.get(spoke.hub) ?? siblings.set(spoke.hub, []).get(spoke.hub)!).push(id);
+      const seed = Math.hypot(spoke.at.x, spoke.at.y, spoke.at.z);
+      const expected = spoke.away === undefined ? radiusOf(spoke.hub) + gap + extent(id) : seed;
+      expect(spoke.rest).toBeCloseTo(expected, 12);
+      expect(spoke.rest).toBeLessThanOrEqual(seed + 1e-9);
     }
     // Where each stands in the picture, the root at the origin and every hub where its spoke holds it.
     const placed = (id: string): { x: number; y: number; z: number } => {
@@ -942,12 +999,20 @@ describe("a hand of a hub's members", () => {
     return { links, shown, radiusOf: (id: string): number => radii.get(id) ?? HUB };
   })();
 
+  it("lets a tiny sibling settle closer than its birth arc", () => {
+    const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP);
+    const file = spokes.get("r.ts")!;
+    expect(file.rest).toBe(HUB + GAP + 5);
+    expect(file.rest).toBeLessThan(distance(file.at));
+    expect(file.rest).toBeLessThan(spokes.get("a")!.rest);
+  });
+
   it("opens a hand no farther than 75 degrees from the axis, so that its rim stands in front of the hub", () => {
     const { places } = packHand(filesOfCount(128), HUB, GAP);
     for (const [id, at] of places) expect(at.z / distance(at), id).toBeGreaterThanOrEqual(Math.cos(HAND_OPENING) - 1e-9);
   });
 
-  it("faces each member of a hand away from its hub's parent, and leaves the root's own children in the ball", () => {
+  it("faces each member of a hand away from its hub's parent, and starts the root's children on the arc", () => {
     const spokes = structureSpokes(tree.links, tree.shown, tree.radiusOf, GAP);
     // The root has no parent shown: its children keep the ball, facing nothing.
     expect(spokes.get("a")!.away).toBeUndefined();
@@ -1074,7 +1139,8 @@ describe("Scan-root Flow emergent Leiden community chambers and frosted-marble v
     if (subBubble) {
       const released = innerShape(shape, subBubble.id);
       expect(released).toBeDefined();
-      expect(released!.radius).toBeCloseTo(subBubble.radius, 6);
+      expect(subBubble.radius).toBeLessThanOrEqual(released!.radius! + 1e-6);
+      expect(subBubble.radius).toBeGreaterThanOrEqual(released!.radius! * MIN_NESTED_LEVEL_SCALE - 1e-6);
     }
   });
 });
@@ -1134,7 +1200,7 @@ describe("door-bearing inner bag bubbling inside 3D shells (2026-12-08)", () => 
     for (let i = 0; i < topList.length; i++) {
       for (let j = i + 1; j < topList.length; j++) {
         const d = Math.hypot(topList[i].x - topList[j].x, topList[i].y - topList[j].y, topList[i].z - topList[j].z);
-        expect(d).toBeGreaterThanOrEqual(topList[i].radius + topList[j].radius + gap - 1e-2 * Math.max(gap, 1e-3) - 1e-6);
+        expect(d).toBeGreaterThanOrEqual(topList[i].radius + topList[j].radius + MIN_NESTED_LEVEL_SCALE * (gap * 0.5) * 0.99 - 1e-6);
       }
     }
   });

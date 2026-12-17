@@ -328,7 +328,7 @@ export const TODAY: Palette = {
   world: {
     light: {
       page: "#e3e6eb", board: "#ffffff", panel: "#ffffff", line: "#c3cad4", text: "#0f141b", muted: "#4b5563", faint: "#8b95a5",
-      offers: "#046aac", uses: "#008e60", warm: "#a86003", flow: "#ffffff", shade: "#000000",
+      offers: "#046aac", uses: "#008e60", warm: "#824200", flow: "#ffffff", shade: "#000000",
       faceLight: "#ffffff", faceDark: "#98a2b1", faceEdge: "#505c6b", drumEdge: "#505c6b",
       tints: { blue: "#ddeaf8", orange: "#f9e8d8", green: "#daf1e6", grey: "#e5e8eb", violet: "#ebe3f7", rose: "#f8e2e8" }
     },
@@ -654,7 +654,7 @@ export const PAPER: Palette = {
   world: {
     light: {
       page: "#ece8df", board: "#fbf9f4", panel: "#fffefb", line: "#cfc8ba", text: "#1d1b18", muted: "#4e4a43", faint: "#7d766a",
-      offers: "#0066af", uses: "#026325", warm: "#c26a00", flow: "#ffffff", shade: "#1d1b18",
+      offers: "#0066af", uses: "#026325", warm: "#5e2500", flow: "#ffffff", shade: "#1d1b18",
       faceLight: "#fffefb", faceDark: "#b8b0a1", faceEdge: "#5e584e", drumEdge: "#5e584e",
       tints: { blue: "#e1e8ef", orange: "#f3e6d6", green: "#e0ece2", grey: "#e8e5df", violet: "#ebe4ef", rose: "#f3e3e7" }
     },

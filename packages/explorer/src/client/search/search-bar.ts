@@ -10,13 +10,13 @@
  */
 
 import type { ExplorerNodePayload } from "../../shared/types";
-import { withdraw } from "../announce";
+import { announce, withdraw } from "../announce";
 import { requireElement } from "../dom";
 import type { PathHop, Reach } from "../pathfind";
 import { extractCompressedFromInput, isValidCompressedSnapshot } from "../persistence/view-code";
 import { destinationScope, type SearchHit, type SearchIndex, type SearchScope } from "./graph-search";
 import { disambiguateHopContexts } from "./path-hops";
-import { createSearchField, scrollFades } from "./search-field";
+import { createSearchField, isDroppedSearchFocus, restoreSearchFocus, scrollFades } from "./search-field";
 
 /** The words a field shows for a pinned thing or a destination: its name, and where it stands for the tooltip. */
 export interface SearchWords {
@@ -38,6 +38,8 @@ export interface SearchBarOptions {
   index: SearchIndex;
   /** A thing chosen in the first field: pinned, and the path's start. */
   onChooseSubject: (hit: SearchHit) => void;
+  /** Release the active subject shown in the first field. */
+  onClearSubject?: () => void;
   /** A thing chosen in the second field: the path's end, asked at once. */
   onChooseDestination: (hit: SearchHit) => void;
   onClearDestination: () => void;
@@ -137,6 +139,7 @@ export interface SearchBar {
  */
 export function createSearchBar(options: SearchBarOptions): SearchBar {
   const subjectInput = requireElement<HTMLInputElement>("search-subject");
+  const subjectClear = document.getElementById("search-subject-clear") as HTMLButtonElement | null;
   const subjectResults = requireElement("search-subject-results");
   const destinationGroup = requireElement("search-destination-field");
   const destinationInput = requireElement<HTMLInputElement>("search-destination");
@@ -221,12 +224,17 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   // Things the second field offers by a name of their own, above what it finds (a World Map thing by its board name).
   let namedShown: SearchScope["named"];
   let note: string | null = null;
+  let lastErrorAnnouncement: string | null = null;
 
   // Shared-view paste recognition runs ahead of normal graph search on `#search-subject` so a valid `ld:` code
   // or `?s=`/`#s=` URL surfaces one crisp "Open shared view" row instead of announcing "Nothing found".
   let pendingSharedCode: string | null = null;
   const validateSharedCode = options.validateSharedCode ?? isValidCompressedSnapshot;
   let settleSubject = (): void => {};
+  let dismissSubject = (): void => {
+    settleSubject();
+    subjectInput.blur();
+  };
 
   const renderSharedViewRow = (compressed: string): void => {
     pendingSharedCode = compressed;
@@ -262,6 +270,7 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
     settleSubject();
     subjectInput.blur();
     options.onOpenSharedView(code);
+    if (isDroppedSearchFocus(subjectInput)) restoreSearchFocus(subjectInput, null);
   };
 
   const syncSharedViewRecognition = (): boolean => {
@@ -291,8 +300,7 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
         event.preventDefault();
         event.stopImmediatePropagation();
         pendingSharedCode = null;
-        settleSubject();
-        subjectInput.blur();
+        dismissSubject();
       } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -318,6 +326,15 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
   settleSubject = (): void => {
     subject.settle();
   };
+  dismissSubject = (): void => {
+    subject.dismiss();
+  };
+  subjectClear?.addEventListener("click", event => {
+    pendingSharedCode = null;
+    subject.settle();
+    options.onClearSubject?.();
+    if (event.detail === 0) subject.focus();
+  });
   if (options.onOpenSharedView && document.activeElement === subjectInput && subjectInput.value) {
     syncSharedViewRecognition();
   }
@@ -375,6 +392,11 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
       subject.show(newest?.name ?? "");
       subjectInput.title = newest ? `${newest.context}: the newest pin, where a path starts` : "";
       subjectInput.classList.toggle("has-selection", !!newest);
+      if (subjectClear) {
+        subjectClear.hidden = !(newest && options.onClearSubject);
+        subjectClear.setAttribute("aria-label", newest ? `Clear ${newest.name}` : "Clear pinned subject");
+        subjectClear.title = newest ? `Clear ${newest.name}` : "Clear pinned subject";
+      }
       destinationGroup.hidden = !newest;
       if (reach !== reachShown) {
         reachShown = reach;
@@ -480,10 +502,26 @@ export function createSearchBar(options: SearchBarOptions): SearchBar {
       status.append(text);
       status.className = tone ? `pathfind-status ${tone}` : "pathfind-status";
       status.hidden = false;
+      // `#pathfind-status` starts `hidden`; mirror error outcomes (such as "No path found either way") into the
+      // always-mounted `#page-status` region so assistive tech announces them reliably on the same tick.
+      const errorMessage = tone === "error" ? (at ? `${at} ${text}` : text) : null;
+      if (errorMessage) {
+        if (errorMessage !== lastErrorAnnouncement) {
+          lastErrorAnnouncement = errorMessage;
+          announce(errorMessage);
+        }
+      } else if (lastErrorAnnouncement) {
+        withdraw(lastErrorAnnouncement);
+        lastErrorAnnouncement = null;
+      }
       return status;
     },
 
     clearPath(): void {
+      if (lastErrorAnnouncement) {
+        withdraw(lastErrorAnnouncement);
+        lastErrorAnnouncement = null;
+      }
       status.hidden = true;
       status.textContent = "";
       status.removeAttribute("title");

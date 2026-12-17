@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { HeldList } from "../views/held-list";
 import { INTERNAL_SYMBOL } from "../views/pin-state";
-import { describeCompareControl, pinTrayRows, shouldShowPinTray, type PinTrayCompareCandidate } from "./pin-tray";
+import { describeCompareControl, pinTrayRows, shouldShowPinTray, slashBreakSegments, type PinTrayCompareCandidate } from "./pin-tray";
 
 describe("pinTrayRows", () => {
   const mixedList: HeldList = {
@@ -124,5 +124,51 @@ describe("pinTrayRows", () => {
     expect(css).toMatch(/\.pin-tray \.pin-tray-toggle:hover[\s\S]*?background:\s*var\(--ground-raised\);[\s\S]*?color:\s*var\(--text-strong\);/u);
     expect(css).toMatch(/\.empty-board-add-lot:hover[\s\S]*?background:\s*var\(--ground-raised\);[\s\S]*?color:\s*var\(--text-strong\);/u);
     expect(css).toContain(".view-container.portal-settled");
+  });
+
+  it("applies dynamic boardLabelOf counts for grouped unmatched stubs and hides Clear all when empty", () => {
+    const heldList: HeldList = {
+      things: [
+        { kind: "door", name: "gateway?group.unmatched references" },
+        { kind: "door", name: "gateway?group.unmatched references (E)" }
+      ]
+    };
+    const rows = pinTrayRows(
+      heldList,
+      () => undefined,
+      "estate",
+      "world",
+      held => {
+        if ("name" in held && held.kind === "door") {
+          return held.name.endsWith("(E)") ? "6 unmatched references (E)" : "18 unmatched references";
+        }
+        return undefined;
+      }
+    );
+    expect(rows.map(r => r.name)).toEqual(["6 unmatched references (E)", "18 unmatched references"]);
+    expect(rows.map(r => r.description)).toEqual([
+      "6 unmatched references (E) on gateway",
+      "18 unmatched references on gateway"
+    ]);
+    expect(rows.map(r => r.context)).toEqual(["gateway", "gateway"]);
+
+    const source = fs.readFileSync(path.join(__dirname, "pin-tray.ts"), "utf8");
+    expect(source).toContain("clear.hidden = true;");
+    expect(source).toContain("clear.hidden = !hasClearable;");
+    expect(source).toContain("if (!hasClearable && clear === document.activeElement)");
+  });
+
+  it("splits pin tray paths strictly after folder slashes and widens the panel to 390px", () => {
+    expect(slashBreakSegments("")).toEqual([]);
+    expect(slashBreakSegments("Directory")).toEqual(["Directory"]);
+    expect(slashBreakSegments("Gateway/Controllers/PaymentsController.cs")).toEqual([
+      "Gateway/",
+      "Controllers/",
+      "PaymentsController.cs"
+    ]);
+    expect(slashBreakSegments("src/app/")).toEqual(["src/", "app/"]);
+
+    const css = fs.readFileSync(path.join(__dirname, "../styles/local.css"), "utf8");
+    expect(css).toContain("min(390px, calc(100cqw - 36px))");
   });
 });

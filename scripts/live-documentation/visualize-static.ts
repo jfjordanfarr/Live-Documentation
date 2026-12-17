@@ -172,6 +172,40 @@ function sanitizeFolderLabel(raw: string): string {
     return cleaned;
 }
 
+const GENERIC_SCAN_PARENTS = new Set([".live-documentation", "dist", "out", "tmp", "runs", ".", ""]);
+
+/**
+ * Resolves the display folder label embedded in a single-file snapshot.
+ * When packed without a workspace from a generic `scan.fpk`, derives the label from its enclosing directory
+ * (skipping generic container folders like `dist`/`out`/`tmp`/`runs`, and leaving `""` directly under `.live-documentation`).
+ */
+export function resolveSingleFileFolderName(storedFormPath: string, hasWorkspace: boolean, resolvedWorkspaceRoot: string): string {
+    if (hasWorkspace) {
+        return sanitizeFolderLabel(path.basename(path.resolve(resolvedWorkspaceRoot)));
+    }
+    const stem = sanitizeFolderLabel(path.basename(storedFormPath, path.extname(storedFormPath)));
+    if (stem.toLowerCase() !== "scan") {
+        return stem;
+    }
+    const parentDir = path.dirname(path.resolve(storedFormPath));
+    const parentLabel = sanitizeFolderLabel(path.basename(parentDir));
+    const parentLower = parentLabel.toLowerCase();
+    if (!GENERIC_SCAN_PARENTS.has(parentLower)) {
+        return parentLabel;
+    }
+    if (parentLower === ".live-documentation") {
+        return "";
+    }
+    const grandDir = path.dirname(parentDir);
+    if (grandDir !== parentDir) {
+        const grandLabel = sanitizeFolderLabel(path.basename(grandDir));
+        if (!GENERIC_SCAN_PARENTS.has(grandLabel.toLowerCase())) {
+            return grandLabel;
+        }
+    }
+    return "";
+}
+
 /** Deduplicates multi-scan folder labels case-insensitively (`app`, `app-2`). */
 function disambiguateFolderLabel(base: string, usedLower: Set<string>): string {
     const label = base || "folder";
@@ -293,13 +327,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         );
         if (options.singleFile !== undefined) {
             const outputFile = typedPath(options.singleFile);
-            const singleRawLabel = hasWorkspace
-                ? path.basename(path.resolve(resolvedWorkspaceRoot))
-                : path.basename(first.storedFormPath, path.extname(first.storedFormPath));
-            const singleSanitized = sanitizeFolderLabel(singleRawLabel);
-            const singleFolderName = hasWorkspace
-                ? singleSanitized
-                : (singleSanitized.toLowerCase() === "scan" ? "" : singleSanitized);
+            const singleFolderName = resolveSingleFileFolderName(first.storedFormPath, hasWorkspace, resolvedWorkspaceRoot);
             const namedScans = several
                 ? multiNamedScans!.map(({ folderName: name, bytes, scan }) => ({ folderName: name, bytes, scan }))
                 : [{ folderName: singleFolderName, bytes: first.rawBytes, scan: first.scan }];

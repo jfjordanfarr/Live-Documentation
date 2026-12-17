@@ -30,6 +30,23 @@ export function shouldShowPinTray(view: string): boolean {
   return view === "map" || view === "world";
 }
 
+/** Splits a path strictly after `/` separators so long paths wrap between folders instead of mid-filename. */
+export function slashBreakSegments(text: string): string[] {
+  if (!text) return [];
+  const parts = text.split("/");
+  return parts.map((part, index) => (index < parts.length - 1 ? `${part}/` : part)).filter(Boolean);
+}
+
+function setSlashBreakText(element: HTMLElement, text: string): void {
+  const segments = slashBreakSegments(text);
+  const nodes: Array<Text | HTMLElement> = [];
+  segments.forEach((segment, index) => {
+    nodes.push(document.createTextNode(segment));
+    if (index < segments.length - 1) nodes.push(document.createElement("wbr"));
+  });
+  element.replaceChildren(...nodes);
+}
+
 /** One projected row for the unified pin tray, derived from a held address or reference. */
 export interface PinTrayRowModel extends HeldWords {
   /** Canonical formatted held text placed in `data-held`. */
@@ -52,14 +69,25 @@ export function pinTrayRows(
   list: HeldList,
   nameOf: (path: string) => string | undefined,
   rootName = ".",
-  activeScale: PinTrayScale = "map"
+  activeScale: PinTrayScale = "map",
+  boardLabelOf?: (held: Held) => string | undefined
 ): PinTrayRowModel[] {
   const projected = [...list.things]
     .reverse()
     .map((held): PinTrayRowModel => {
       const key = formatHeld(held);
-      const words = describeHeld(held, nameOf, rootName);
+      const baseWords = describeHeld(held, nameOf, rootName);
       const isBoard = isBoardHeld(held);
+      const overrideLabel = isBoard ? boardLabelOf?.(held)?.trim() : undefined;
+      const words = overrideLabel
+        ? {
+          ...baseWords,
+          name: overrideLabel,
+          description: baseWords.description === `${baseWords.name} on ${baseWords.context}`
+            ? `${overrideLabel} on ${baseWords.context}`
+            : overrideLabel
+        }
+        : baseWords;
       const scale: PinTrayScale = isBoard ? "world" : "map";
       const isDirectory = !isBoard && !isReference(held) && held.kind === "folder";
       if (isDirectory) {
@@ -136,6 +164,8 @@ export interface PinTrayOptions {
   onOpen?: () => void;
   /** An unpinned subject or discovered neighborhood can also be cleared. */
   canClear?: () => boolean;
+  /** Optional dynamic label override for World Map board holds (e.g. `"18 unmatched references"`). */
+  boardLabelOf?: (held: Held) => string | undefined;
   /** Sanitized display basename for the scan root (defaults to active root basename or `"."`). */
   rootName?: string;
 }
@@ -203,6 +233,7 @@ export function createPinTray(options: PinTrayOptions): {
   // The name begins with the words shown, so that a person using speech can say what they see (WCAG 2.2 SC 2.5.3).
   clear.setAttribute("aria-label", "Clear all pins");
   clear.title = "Clear all pins";
+  clear.hidden = true;
   clear.addEventListener("click", () => options.onClear());
   header.append(heading, compareBtn, compareDesc, clear);
 
@@ -266,6 +297,7 @@ export function createPinTray(options: PinTrayOptions): {
     const row = document.createElement("li");
     row.className = "pin-tray-row";
     row.dataset.held = key;
+    row.dataset.label = name;
     row.dataset.scale = model.scale;
     // What Ctrl+C copies on the row (copy/keyboard.ts): the thing kept, as the map copies it.
     if (copyDirectory !== undefined) row.dataset.copyDirectory = copyDirectory;
@@ -281,10 +313,11 @@ export function createPinTray(options: PinTrayOptions): {
     words.className = "pin-tray-words";
     const title = document.createElement("span");
     title.className = "pin-tray-name";
-    setSeamedText(title, name);
+    if (name.includes("/")) setSlashBreakText(title, name);
+    else setSeamedText(title, name);
     const where = document.createElement("span");
     where.className = "pin-tray-context";
-    setSeamedText(where, context);
+    setSlashBreakText(where, context);
     const scaleBadge = document.createElement("span");
     scaleBadge.className = "pin-tray-scale";
     scaleBadge.hidden = true;
@@ -335,7 +368,7 @@ export function createPinTray(options: PinTrayOptions): {
     sync(heldList, visible, busy, absent, activeScale: PinTrayScale = "map") {
       tray.hidden = !visible;
       const rootName = options.rootName || activeRootName();
-      const items = pinTrayRows(heldList, id => options.nodes.get(id)?.name, rootName, activeScale);
+      const items = pinTrayRows(heldList, id => options.nodes.get(id)?.name, rootName, activeScale, options.boardLabelOf);
       const present = new Set(items.map(item => item.key));
       const rowElementsBefore = [...list.querySelectorAll<HTMLLIElement>(".pin-tray-row")];
       const focusedRow = document.activeElement?.closest<HTMLLIElement>(".pin-tray-row") ?? null;
@@ -376,9 +409,15 @@ export function createPinTray(options: PinTrayOptions): {
       });
 
       for (const model of items) {
-        const { key, held: item, scale } = model;
+        const { key, held: item, scale, name, description } = model;
         const row = rows.get(key)!;
         row.querySelectorAll<HTMLButtonElement>("button").forEach(button => { button.disabled = busy; });
+        const titleEl = row.querySelector<HTMLElement>(".pin-tray-name");
+        if (titleEl && row.dataset.label !== name) {
+          if (name.includes("/")) setSlashBreakText(titleEl, name);
+          else setSeamedText(titleEl, name);
+          row.dataset.label = name;
+        }
         const more = row.querySelector<HTMLButtonElement>(".pin-tray-more")!;
         const alone = options.othersCommands(item).length === 0;
         // A hidden control drops the keyboard's focus to the page; the row's own entry takes it instead.
@@ -394,7 +433,17 @@ export function createPinTray(options: PinTrayOptions): {
         absence.textContent = words ?? "";
         // The words are part of the row's name, so that a reader of the page hears what the eye sees (2026-11-19).
         const focus = row.querySelector<HTMLButtonElement>(".pin-tray-subject")!;
-        focus.dataset.name ??= focus.getAttribute("aria-label") ?? "";
+        const baseName = `Show ${description}`;
+        if (focus.dataset.name !== baseName) {
+          focus.dataset.name = baseName;
+          more.setAttribute("aria-label", `More actions for ${description}`);
+          more.title = `More actions for ${description}`;
+          const release = row.querySelector<HTMLButtonElement>(".pin-tray-release");
+          if (release) {
+            release.setAttribute("aria-label", `Release ${description}`);
+            release.title = `Release ${description}`;
+          }
+        }
         const qualifiers = [
           ...(otherScaleLabel ? [otherScaleLabel] : []),
           ...(words !== null ? [words.toLowerCase()] : [])
@@ -419,7 +468,12 @@ export function createPinTray(options: PinTrayOptions): {
       compareDesc.textContent = compareMeta.description;
       if (compareMeta.hasMenu) compareBtn.setAttribute("aria-haspopup", "menu");
       else compareBtn.removeAttribute("aria-haspopup");
-      clear.disabled = busy || items.length === 0 && !options.canClear?.();
+      const hasClearable = items.length > 0 || Boolean(options.canClear?.());
+      if (!hasClearable && clear === document.activeElement) {
+        toggle.focus({ preventScroll: true });
+      }
+      clear.hidden = !hasClearable;
+      clear.disabled = busy || !hasClearable;
       empty.hidden = items.length > 0;
     }
   };

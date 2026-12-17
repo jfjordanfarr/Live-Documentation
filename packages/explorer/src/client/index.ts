@@ -40,7 +40,7 @@ import { showCopied, writeClipboard } from "./copy/clipboard";
 import { installCopyByKeyboard } from "./copy/keyboard";
 import { copyCommands, type CopySubject } from "./copy/subject";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
-import { applyMarbles, applyPalette, giveFocus, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
+import { applyMarbles, applyPalette, focusQuietly, giveFocus, giveQuietFocus, perspectiveModeCenterPx, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, isDocumentArchetypeLike, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
@@ -58,6 +58,7 @@ import { createFrame, FRAME_KEY_ICON, type Frame } from "./panels/frame";
 import type { CrumbSubject } from "./panels/frame-crumbs";
 import { CONNECTIONS_ICON, FLOW_ICON, iconButton, SHARE_ICON, STRUCTURE_ICON } from "./panels/icon-button";
 import { createItemMenu, type ItemCommand } from "./panels/item-menu";
+import { isEditableKeyboardTarget, localMapHelpHtml } from "./panels/map-help";
 import { createPinTray, shouldShowPinTray, type PinTrayCompareCandidate } from "./panels/pin-tray";
 import { installMapPrinting } from "./panels/print-map";
 import { createSharePopover } from "./panels/share-popover";
@@ -161,7 +162,7 @@ import { addPin, EMPTY_PIN_SET, INTERNAL_SYMBOL, isSymbolPinned, type PinSet } f
 import { birthSteps } from "./views/scanGrowth";
 import { createScanGrowthPlay } from "./views/scanGrowthPlay";
 import { LOST_GRACE_MS, perspectiveRemembered, perspectiveShown, WEBGL_LOST, WEBGL_REFUSED, webglKnown, webglOffered, whenIdle } from "./views/webgl-support";
-import { createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldMapUrlState, type WorldSlice } from "./views/worldMap";
+import { countPinsByPiece, createWorldMapView, heldFiles, resolveWorldThingEntry, type OpenedDoor, type OpenedThing, type WorldMapUrlState, type WorldSlice } from "./views/worldMap";
 import { readStoredWorldTheme, syncWorldSky, type DoorPortalFrame } from "./views/worldMap/controller";
 import { mountAddFolderLot } from "./views/worldMap/empty-board";
 import { buildWorldModel, focusHeld, ghostDoorId, heldFocus, offersDoorId, onThisBoard, usesDoorId, type WorldFocus, type WorldModel } from "./views/worldMap/model";
@@ -395,6 +396,29 @@ const COMMIT_HEX_PATTERN = /^[0-9a-f]{7,64}$/u;
 
 function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mountOptions: MountExplorerOptions): () => void {
   const lifecycle = new AbortController();
+  const localHelpButton = document.getElementById("local-help-btn") as HTMLButtonElement | null;
+  const localHelp = document.getElementById("local-help");
+  let localHelpOpen = false;
+  let lastLocalHelpPerspective: LocalMapPerspective | null = null;
+  const syncLocalHelpContent = (): void => {
+    if (!localHelp || lastLocalHelpPerspective === state.perspective) return;
+    lastLocalHelpPerspective = state.perspective;
+    localHelp.innerHTML = localMapHelpHtml(state.perspective);
+  };
+  const setLocalHelpOpen = (open: boolean, restoreFocus = false): void => {
+    if (!localHelpButton || !localHelp) return;
+    const next = open && state.view === "map" && !knowledgeCenterOpen;
+    if (next) syncLocalHelpContent();
+    const wasInside = localHelp.contains(document.activeElement);
+    localHelpOpen = next;
+    localHelp.classList.toggle("on", next);
+    localHelpButton.classList.toggle("on", next);
+    localHelpButton.setAttribute("aria-expanded", String(next));
+    if (!next && restoreFocus && wasInside) giveFocus(localHelpButton);
+  };
+  localHelpButton?.addEventListener("click", () => {
+    setLocalHelpOpen(!localHelpOpen);
+  }, { signal: lifecycle.signal });
   const cleanups: Array<() => void> = [];
   const graphData = explorerGraphOf(bundle.graph);
   const files = bundle.graph.files;
@@ -1025,6 +1049,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.view = "sources";
     historyControl.pause();
     doRenderSourcesView();
+    setLocalHelpOpen(false);
     setKnowledgeCenterOverlay(true);
     positionSourcesOverlay();
     persistExploration();
@@ -1406,10 +1431,19 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let wayDownNote: { pins: string; text: string } | null = null;
   const pinsKey = (): string => JSON.stringify(state.held.things.filter(thing => !isBoardHeld(thing)).map(formatHeld));
 
-  /** Replaces all Local Map held items while keeping World Map board items intact. */
-  const replaceLocalHeld = (nextLocal: readonly Held[]): void => {
-    const boardThings = state.held.things.filter(isBoardHeld);
-    state.held = { things: [...boardThings, ...nextLocal] };
+  /** Appends or promotes Local Map held items without dropping existing Local Map or World Map board pins. */
+  const retainLocalHeld = (nextLocal: readonly Held[]): void => {
+    if (nextLocal.length === 0) return;
+    const dedupedNext: Held[] = [];
+    const nextKeys = new Set<string>();
+    for (const item of nextLocal) {
+      const key = formatHeld(item);
+      if (nextKeys.has(key)) continue;
+      nextKeys.add(key);
+      dedupedNext.push(item);
+    }
+    const kept = state.held.things.filter(thing => isBoardHeld(thing) || !nextKeys.has(formatHeld(thing)));
+    state.held = { things: [...kept, ...dedupedNext] };
   };
 
   // Maps grouped unmatched wall capsules (`ghost-group:<piece>:<wall>`) cleanly into the unified Pin Tray
@@ -1468,7 +1502,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   };
 
   /**
-   * Lands a way down on the Local Map: the files given pinned and nothing else, the directories given opened, framed with
+   * Lands a way down on the Local Map: the files given pinned (retaining any earlier Local Map pins), the directories given opened, framed with
    * the cards the lines of what was brought reach; where more files carry the question than one picture is asked to
    * hold, the report above the map says how many of them are pinned, and the page's status region says it once.
    *
@@ -1488,7 +1522,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   ): void => {
     leavePath();
     state.discovery = null;
-    replaceLocalHeld([
+    retainLocalHeld([
       ...files.map((path): Held => ({ kind: "file", path })),
       ...directories.map((path): Held => ({ kind: "folder", path }))
     ]);
@@ -2021,13 +2055,20 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const doorHeld: Held = door.symbol
       ? heldOfPress(scanAddressGround, node.id, door.symbol)
       : { kind: "file", path: node.id };
-    replaceLocalHeld([doorHeld]);
+    const doorHeldKey = formatHeld(doorHeld);
+    const hadPriorLocalPins = state.held.things.some(thing => !isBoardHeld(thing) && formatHeld(thing) !== doorHeldKey);
+    retainLocalHeld([doorHeld]);
     closeInspection(false);
     wayDownNote = null;
     state.selectedNode = null;
     localView.setEffectiveLayout("flow");
+    state.spatialLayout = "flow";
+    // Pre-mark the entered symbol when earlier pins stay retained so 2D arrivalFrame skips multi-pin zoom-out
+    // and keeps the newly entered door card + its direct neighbours at reading scale.
+    if (hadPriorLocalPins && door.symbol) localView.focusNode(node.id, door.symbol);
     changePerspective("2d", node);
     localView.focusNode(node.id, door.symbol);
+    if (hadPriorLocalPins && !door.symbol) localView.arriveWithLines({ card: node.id });
     persistExploration();
     if (fromWorld && portal && state.view === "map") {
       const localEl = requireElement("view-map");
@@ -2061,7 +2102,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.discovery = null;
     state.openConnected = new Set();
     const fromHeld: Held = from ? heldOfPress(scanAddressGround, line.from, from) : { kind: "file", path: line.from };
-    replaceLocalHeld([fromHeld]);
+    retainLocalHeld([fromHeld]);
     state.selectedNode = null;
     state.perspective = "2d";
     localView.setEffectiveLayout("flow");
@@ -2438,8 +2479,17 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   graphButton.addEventListener("click", () => {
     // The cue counts connections the 2D picture cannot draw in order, which only Flow draws in 3D; Structure draws none of
     // them (pictured 2026-12-04: 0 of 9 on this repository's branch-renderer.ts). So its press enters Flow, chosen and
-    // remembered as a press of Flow is; without the cue, or already in Flow, the press keeps the 3D choice as it stands.
-    if (state.perspective === "2d" && shownStrength !== "none" && state.spatialLayout === "structure" && !changingPerspective) state.spatialLayout = "flow";
+    // remembered as a press of Flow is; an active symbol-level pin held in 2D Flow also enters 3D Flow so its symbol
+    // neighborhood stays visible instead of collapsing to folder Structure. Without either, keep the 3D choice as it stands.
+    const hasSymbolPin = (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.symbol !== "*");
+    if (
+      state.perspective === "2d"
+      && state.spatialLayout === "structure"
+      && !changingPerspective
+      && (shownStrength !== "none" || (hasSymbolPin && localView.getEffectiveLayout() === "flow"))
+    ) {
+      state.spatialLayout = "flow";
+    }
     if (threeDNotRefused()) movedByLoss = false;
     changePerspective("3d");
   });
@@ -2596,21 +2646,22 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     keyButton,
     tuningButton
   });
+  const releaseHeldItem = (item: Held): void => {
+    const next = release(state.held, item);
+    if (isBoardHeld(item)) {
+      state.held = next;
+      if (bundle.board) worldMapView.applyUrlState(worldUrlStateOf(next, state.builtOn, worldMapView.connections()));
+      syncRetainedWords();
+      persistExploration();
+      return;
+    }
+    applyHeldChange(next);
+  };
   const pinTray = createPinTray({
     parent: requireElement("main"),
     nodes: nodesById,
     rootName,
-    onRelease: item => {
-      const next = release(state.held, item);
-      if (isBoardHeld(item)) {
-        state.held = next;
-        if (bundle.board) worldMapView.applyUrlState(worldUrlStateOf(next, state.builtOn, worldMapView.connections()));
-        syncRetainedWords();
-        persistExploration();
-        return;
-      }
-      applyHeldChange(next);
-    },
+    onRelease: releaseHeldItem,
     onClearDirectory: directory => applyHeldChange(
       releaseFolder(state.held, directory, heldDisplayPath),
       !!state.selectedNode && under(shownMoment?.fileAt(state.selectedNode.id) ?? state.selectedNode.codeRelativePath, shownMoment?.directoryAt(directory) ?? directory)
@@ -2636,8 +2687,18 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     onCompare: candidate => startRowComparison(candidate),
     onShowCompareMenu: (commands, anchor, onClose) => itemMenu.show(anchor, commands, onClose, "Compare rows"),
     onFocus: focusHeldItem,
-    onOpen: () => closeInspection(),
-    canClear: () => !!state.discovery || !!state.selectedNode || state.held.things.length > 0
+    onOpen: () => { setLocalHelpOpen(false); closeInspection(); },
+    canClear: () => !!state.discovery || !!state.selectedNode || state.held.things.length > 0,
+    boardLabelOf: item => {
+      if (isReference(item) || item.kind !== "door") return undefined;
+      const focus = ghostGroupFocusByHeldKey.get(formatHeld(item));
+      if (!focus) return undefined;
+      const count = worldMapView.api?.ghostGroupCount(focus.id);
+      if (count === undefined) return undefined;
+      const wallMatch = /\(([NSEW])\)$/u.exec(item.name);
+      const suffix = wallMatch ? ` (${wallMatch[1]})` : "";
+      return `${count.toLocaleString("en-US")} unmatched reference${count === 1 ? "" : "s"}${suffix}`;
+    }
   });
   pinTrayReady = true;
   // Honest context-aware sharing across every view (2026-12-10): hosted HTTP(S) web origins offer both Share link
@@ -3242,6 +3303,25 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   const searchBar = createSearchBar({
     index: searchIndex,
     onChooseSubject: pinHit,
+    onClearSubject: () => {
+      const from = boardQuestion();
+      if (from) {
+        const boardItem = [...state.held.things].reverse().find(isBoardHeld);
+        boardThing = null;
+        if (boardItem) {
+          releaseHeldItem(boardItem);
+        } else {
+          if (bundle.board) worldMapView.api?.clearAllPins();
+          syncRetainedWords();
+        }
+        return;
+      }
+      const origin = activePathOrigin();
+      if (!origin) return;
+      const next = release(state.held, origin);
+      if (state.destination && !newestOf(next, "map")) leavePath();
+      applyHeldChange(next);
+    },
     onChooseDestination: hit => {
       const from = boardQuestion();
       if (from) askChain(from, hit);
@@ -3324,6 +3404,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
    * Pin then Unpin leaves the map as it was. Releasing a file together with the subject is the close's and the tray's.
    */
   function unpinNode(nodeId: string): void {
+    if (state.discovery?.kind === "file" && state.discovery.nodeId === nodeId) state.discovery = null;
     const next = releaseFile(state.held, nodeId);
     if (next !== state.held) changeHeldPin(nodeId, "*", next, false, true);
   }
@@ -3389,7 +3470,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const discovered = state.discovery?.kind === "file" && state.discovery.nodeId === nodeId;
     if (retained) unpinNode(nodeId);
     else if (discovered) releaseSpatialDiscovery(nodeId);
-    else retainNode(nodeId);
+    else {
+      // Leaving the unscoped 3D overview by pinning the first file collapses the whole-repo picture to that file's
+      // neighbourhood; record a history step so Back returns to the current 3D arrangement (e.g. Flow) instead of
+      // skipping past it to the previous layout. Ordinary pin toggles on an already-scoped picture still replace in place.
+      const leavingOverview = state.view === "map" && state.perspective === "3d"
+        && !state.selectedNode && !(state.pins?.entries.length)
+        && !(state.openDirectories?.size) && !state.discovery;
+      if (leavingOverview) stepWithinPlace();
+      retainNode(nodeId);
+    }
   }
 
   /** The explicit Pin button retains an inspected file; Unpin takes back that pin alone, as the sphere's press does. */
@@ -3619,6 +3709,38 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     return hit.kind === "symbol" ? { kind: "file", nodeId, symbol: hit.symbol } : { kind: "file", nodeId };
   }
 
+  const focusSurfaceTemporarily = (target: HTMLElement | null): void => {
+    if (!target || !target.isConnected || target.closest('[inert], [aria-hidden="true"]')) return;
+    const hadTabIndex = target.hasAttribute("tabindex");
+    if (!hadTabIndex) target.tabIndex = -1;
+    focusQuietly(target);
+    if (!hadTabIndex) {
+      target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true, signal: lifecycle.signal });
+    }
+  };
+
+  /** Moves DOM focus off `<body>` after picking a search result without stalling 2D arrival pullback on `.local-file-name`. */
+  const handoffSearchFocus = (openedDoc: boolean): void => {
+    if (openedDoc) {
+      const panel = document.getElementById("detail-panel");
+      if (panel && !panel.contains(document.activeElement)) {
+        giveFocus(document.getElementById("detail-close"));
+      }
+      return;
+    }
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== document.documentElement && active.tagName !== "INPUT") return;
+    if (state.view === "map") {
+      focusSurfaceTemporarily(
+        state.perspective === "3d"
+          ? (document.getElementById("graph-svg") ?? document.getElementById("view-graph"))
+          : document.getElementById("view-map")
+      );
+    } else if (state.view === "world") {
+      focusSurfaceTemporarily(document.querySelector<HTMLElement>("#view-world .world") ?? document.getElementById("view-world"));
+    }
+  };
+
   /**
    * Pin what a search found and bring it into view: a file with all its symbols, one symbol, or a directory opened.
    * The chosen thing becomes the newest pin. A destination already asked is asked again from it.
@@ -3631,6 +3753,13 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     else {
       const node = nodesById.get(destination.nodeId);
       if (!node) return;
+      if (node.archetype === "related-doc") {
+        if (hasBundledDoc(node.codePath)) {
+          showBundledDocInDetailPanel(node.codePath);
+          handoffSearchFocus(true);
+        }
+        return;
+      }
       hit = destination.symbol ? { kind: "symbol", node, symbol: destination.symbol } : { kind: "file", node };
     }
     pathReference = undefined;
@@ -3664,8 +3793,16 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       else forceGraphView.render();
     }
     state.destination = asked;
+    let openedDoc = false;
     if (asked) runPath();
-    else persistExploration();
+    else {
+      persistExploration();
+      if (hit.kind !== "directory" && hit.node.archetype === "document" && hasBundledDoc(hit.node.codePath)) {
+        focusSidebar(hit.node, hit.kind === "symbol" ? hit.symbol : undefined);
+        openedDoc = true;
+      }
+    }
+    handoffSearchFocus(openedDoc);
   }
 
   /** Ask for the path from the newest pin to what was chosen; asking is a step in the history. */
@@ -3675,12 +3812,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     pathReferenceMissing = false;
     state.destination = destinationOfHit(hit);
     runPath();
+    handoffSearchFocus(false);
   }
 
   /**
    * A path asked on the World Map from the thing pinned there (Tuning's Way Down, a trial of 2026-11-22): between that
    * thing's folder and what was chosen, another thing by its board name or anything the bar finds. The landing is the
-   * Local Map's own path, the thing's folder its one retained thing and the end its destination, answered whichever
+   * Local Map's own path, the thing's folder promoted as the newest retained item (so `runPath()` starts from it while
+   * keeping earlier Local Map pins intact) and the end its destination, answered whichever
    * way it runs and told from the thing asked from, as every path is.
    */
   function askChain(from: { name: string; folder: string }, hit: SearchHit): void {
@@ -3691,10 +3830,11 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.discovery = null;
     state.selectedNode = null;
     closeInspection(false);
-    replaceLocalHeld([{ kind: "folder", path: from.folder }]);
+    retainLocalHeld([{ kind: "folder", path: from.folder }]);
     state.destination = destinationOfHit(hit);
     wayDownNote = null;
     runPath();
+    handoffSearchFocus(false);
   }
 
   /** Leave the path: the destination forgotten, the exploration shown again. */
@@ -3801,8 +3941,40 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     return null;
   }
 
+  let lastPerspectiveAnchorKey = "";
+  const alignPerspectiveMode = (force = false): void => {
+    if (perspectiveControls.hidden) {
+      lastPerspectiveAnchorKey = "";
+      return;
+    }
+    const key = [
+      fitButton.hidden,
+      mirrorButton.hidden,
+      descriptionsButton.hidden,
+      connectedButton.hidden,
+      wholeButton.hidden,
+      keyButton.hidden,
+      tuningButton.hidden,
+      mapButton.hidden,
+      graphButton.hidden,
+      historyButton.hidden
+    ].map(flag => (flag ? "0" : "1")).join("");
+    if (!force && key === lastPerspectiveAnchorKey) return;
+    const bar = perspectiveControls.getBoundingClientRect();
+    const left = mapButton.getBoundingClientRect();
+    const right = graphButton.getBoundingClientRect();
+    if (bar.width <= 0 || left.width <= 0 || right.width <= 0) {
+      lastPerspectiveAnchorKey = "";
+      return;
+    }
+    perspectiveControls.style.setProperty("--perspective-mode-center", `${perspectiveModeCenterPx(bar.left, left.left, right.right).toFixed(2)}px`);
+    lastPerspectiveAnchorKey = key;
+  };
+
   function syncPerspectiveControls(): void {
     perspectiveControls.hidden = state.view !== "map";
+    if (state.view !== "map" || knowledgeCenterOpen) setLocalHelpOpen(false);
+    else if (localHelpOpen) syncLocalHelpContent();
     frame?.sync();
     for (const button of [fitButton, connectedButton, wholeButton, keyButton, tuningButton, mapButton, graphButton, directoryStructureButton, directoryFlowButton, spatialStructureButton, spatialFlowButton, showConnectionsButton, historyButton]) button.disabled = changingPerspective;
     const mirrored = isMirrored(effectiveReads(state));
@@ -3947,6 +4119,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     });
     syncRetainedWords();
     syncStatsLine();
+    alignPerspectiveMode();
   }
 
   /**
@@ -3969,6 +4142,14 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     pinTray.sync(state.held, shouldShowPinTray(state.view), changingPerspective,
       item => historyControl.absence(item) ?? (outside.has(outsideKey(item)) ? "Outside the frame" : null),
       state.view === "world" ? "world" : "map");
+    const localHeldPaths: string[] = [];
+    for (const item of state.held.things) {
+      if (isBoardHeld(item) || isReference(item)) continue;
+      if (item.kind === "file" || item.kind === "row" || item.kind === "internals" || item.kind === "folder") {
+        localHeldPaths.push(item.path);
+      }
+    }
+    worldMapView.setRetainedPinCounts(countPinsByPiece(worldMapView.things, localHeldPaths));
     const newest = activePathOrigin();
     const key = newest ? JSON.stringify([formatHeld(newest), shownMoment?.step ?? null]) : null;
     if (key !== reachKey) {
@@ -4018,12 +4199,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (state.spatialLayout === layout || changingPerspective) return;
     state.spatialLayout = layout;
     renderCurrentView();
-    const subject = state.selectedNode;
-    const singleFile = subject && !state.openDirectories?.size && !localView.getActivePath()
-      && (state.pins?.entries ?? []).every(pin => pin.nodeId === subject.id)
-      && (!state.discovery || state.discovery.kind === "file" && state.discovery.nodeId === subject.id);
-    if (singleFile) forceGraphView.focusNode(subject.id);
-    else forceGraphView.fit();
+    forceGraphView.arriveForLayout();
     persistExploration();
   }
 
@@ -4080,10 +4256,10 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     // page), so the focus is lent to the current place crumb or Knowledge Center trigger; the control takes it back
     // when the change is done, unless the reader has moved it meanwhile.
     if (began && document.activeElement === document.body) {
-      giveFocus(began, document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn'));
+      giveQuietFocus(began, document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn'));
     }
     const lent = document.activeElement;
-    const returnFocus = (): void => { if (began && began !== lent && document.activeElement === lent) giveFocus(began); };
+    const returnFocus = (): void => { if (began && began !== lent && document.activeElement === lent) giveQuietFocus(began); };
     if (perspective === "3d" && sourceCapture) forceGraphView.revealForTransition(sourceCapture.scene.cards.map(card => card.file.id));
     performance.measure("live-docs:switch-render", { start: rendering });
     persistExploration();
@@ -4165,6 +4341,30 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     performance.measure("live-docs:switch-press", { start: pressed });
   }
 
+  // Local Map ? help shortcut (outside editable fields and modals) and Escape dismissal ahead of the reader/overlay handlers.
+  document.addEventListener("keydown", event => {
+    if (event.defaultPrevented) return;
+    if (event.key === "Escape" && localHelpOpen) {
+      if (document.querySelector(":popover-open, .item-menu:not([hidden]), .share-popover:not([hidden]), .frame-popover:not([hidden]), #print-map-notice:not([hidden])")) return;
+      event.preventDefault();
+      setLocalHelpOpen(false, true);
+      return;
+    }
+    if (
+      event.key === "?"
+      && !event.ctrlKey
+      && !event.metaKey
+      && !event.altKey
+      && state.view === "map"
+      && !knowledgeCenterOpen
+      && !isEditableKeyboardTarget(event.target)
+      && !document.querySelector('[aria-modal="true"]')
+    ) {
+      event.preventDefault();
+      setLocalHelpOpen(!localHelpOpen);
+    }
+  }, { signal: lifecycle.signal });
+
   // Escape dismisses the Knowledge Center overlay only after any surface above it (Share, Key, Tuning, menus, reader) has closed.
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented || !knowledgeCenterOpen) return;
@@ -4218,6 +4418,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (printMedia.matches) return;
     syncReaderPresentation();
     positionSourcesOverlay();
+    alignPerspectiveMode(true);
     if (state.view === "map" && state.perspective === "2d") {
       localView.drawConnections();
     }
@@ -5104,7 +5305,9 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (!validated) return;
     historyControl.pause();
     state.inspection = validated;
-    if (state.view === "map" && state.perspective === "3d" && validated.kind !== "bundled-doc" && !readingDialog()) {
+    const alreadyPinnedFile = validated.kind === "file"
+      && (state.pins ?? EMPTY_PIN_SET).entries.some(pin => pin.nodeId === validated.nodeId);
+    if (state.view === "map" && state.perspective === "3d" && validated.kind !== "bundled-doc" && !readingDialog() && !alreadyPinnedFile) {
       state.discovery = validated.kind === "file" ? { kind: "file", nodeId: validated.nodeId } : validated;
     }
     itemMenu.close();
@@ -5161,7 +5364,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       element.tabIndex = -1;
       element.addEventListener("blur", () => element.removeAttribute("tabindex"), { once: true });
     }
-    element.focus({ preventScroll: true });
+    focusQuietly(element);
   }
 
   function closeInspection(persist = true): void {

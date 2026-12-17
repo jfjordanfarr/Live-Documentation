@@ -8,7 +8,7 @@
  * raycast picking and frozen perspective-transition capture.
  */
 
-import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, ConeGeometry, DataTexture, DoubleSide, DynamicDrawUsage, FloatType, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, PlaneGeometry, Quaternion, RGBAFormat, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, Color, ConeGeometry, DataTexture, DoubleSide, DynamicDrawUsage, FloatType, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Material, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, NearestFilter, PlaneGeometry, Points, Quaternion, RGBAFormat, RingGeometry, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4, type Camera, type Intersection, type Raycaster, type Scene, type WebGLRenderer } from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 
@@ -48,7 +48,7 @@ import {
   type WindowAnchorPoint,
   type WorldSky
 } from "./forceGraphLighting";
-import { collectMembraneGroups, membranePaletteTokens, type MembraneCollectLink, type MembraneCollectNode, type MembraneSceneInput } from "./forceGraphMembranes";
+import { collectMembraneGroups, membranePaletteTokens, OUTER_SKIN_AREA_END, OUTER_SKIN_AREA_START, OUTER_SKIN_MAX_ATTENUATION, type MembraneCollectLink, type MembraneCollectNode, type MembraneSceneInput } from "./forceGraphMembranes";
 import { clipSpatialWireDepth, pickSpatialWire, spatialSizeScale } from "./forceGraphSizing";
 import { computeKindWeights, hullExit, mergeWrappers, unitChamberSdf, wrapperAt, type ChamberSdfMesh, type GroupWrappers, type VeiledBagContents, type WrapperGeometry, type WrapperHull } from "./forceGraphWrappers";
 import type { FrozenBodyMesh, FrozenBodyUnit, FrozenSpatialBody } from "./perspectiveBodies";
@@ -244,8 +244,119 @@ export interface SpatialPeekWire {
   internal: boolean;
 }
 
+/** A visible wire end on a sphere rim, in world coordinates. */
+export interface FocusedWireEndpoint extends Placed {
+  role: "offers" | "uses";
+  /** Optional visual emphasis in `[0, 1]` (defaults to `1`); competing glyphs fade while hovering one focused wire. */
+  opacity?: number;
+}
+
+/** One depth-tested point per port. The role stroke has a page-coloured keyline on both edges. */
+function focusedPorts(scene: Scene, onChange?: () => void) {
+  const offers = new Color(), uses = new Color(), page = new Color();
+  const recolour = (): void => {
+    const palette = activePalette();
+    offers.set(palette.role.offers);
+    uses.set(palette.role.uses);
+    page.set(palette.ground.page);
+  };
+  recolour();
+  const ratio = { value: 1 };
+  const material = new ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: true, toneMapped: false,
+    uniforms: { uOffers: { value: offers }, uUses: { value: uses }, uPage: { value: page }, uRatio: ratio },
+    vertexShader: `
+      attribute float offer;
+      attribute float emphasis;
+      varying float vOffer;
+      varying float vEmphasis;
+      uniform float uRatio;
+      void main() {
+        vOffer = offer;
+        vEmphasis = emphasis;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = 10.0 * uRatio;
+      }`,
+    fragmentShader: `
+      varying float vOffer;
+      varying float vEmphasis;
+      uniform vec3 uOffers, uUses, uPage;
+      void main() {
+        vec2 p = abs(gl_PointCoord - 0.5) * 10.0;
+        float d = mix(length(p), max(p.x, p.y), vOffer);
+        float edge = abs(d - 3.2);
+        float aa = max(0.01, 0.5 * fwidth(d));
+        float alpha = (1.0 - smoothstep(1.65 - aa, 1.65 + aa, edge)) * clamp(vEmphasis, 0.0, 1.0);
+        if (alpha <= 0.0) discard;
+        float stroke = 1.0 - smoothstep(1.05 - aa, 1.05 + aa, edge);
+        gl_FragColor = vec4(mix(uPage, mix(uUses, uOffers, vOffer), stroke), alpha);
+        #include <colorspace_fragment>
+      }`
+  });
+  const points = new Points(new BufferGeometry(), material);
+  points.name = "Spatial focused ports";
+  points.geometry.setDrawRange(0, 0);
+  points.visible = points.frustumCulled = false;
+  points.renderOrder = 13;
+  points.raycast = () => {};
+  points.onBeforeRender = renderer => { ratio.value = renderer.getPixelRatio(); };
+
+  // Compare at buffer precision so repeated projections of a stationary selection leave the renderer idle.
+  function setFocusedEndpoints(ends: readonly FocusedWireEndpoint[]): void {
+    const count = ends.length;
+    let changed = count !== points.geometry.drawRange.count;
+    if (!count) {
+      points.visible = false;
+      points.geometry.setDrawRange(0, 0);
+      if (changed) onChange?.();
+      return;
+    }
+    if (count > (points.geometry.attributes.position?.count ?? 0)) {
+      const capacity = 2 ** Math.ceil(Math.log2(count));
+      points.geometry.dispose();
+      points.geometry = new BufferGeometry()
+        .setAttribute("position", new BufferAttribute(new Float32Array(3 * capacity), 3).setUsage(DynamicDrawUsage))
+        .setAttribute("offer", new BufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage))
+        .setAttribute("emphasis", new BufferAttribute(new Float32Array(capacity), 1).setUsage(DynamicDrawUsage));
+    }
+    const { position, offer, emphasis } = points.geometry.attributes;
+    for (let i = 0; i < count; i++) {
+      const { x, y, z, role, opacity } = ends[i];
+      const square = role === "offers" ? 1 : 0;
+      const op = opacity === undefined ? 1 : Math.max(0, Math.min(1, opacity));
+      if (position.getX(i) === Math.fround(x) && position.getY(i) === Math.fround(y) &&
+          position.getZ(i) === Math.fround(z) && offer.getX(i) === square &&
+          emphasis.getX(i) === Math.fround(op)) continue;
+      changed = true;
+      position.setXYZ(i, x, y, z);
+      offer.setX(i, square);
+      emphasis.setX(i, op);
+    }
+    if (changed) {
+      position.needsUpdate = offer.needsUpdate = emphasis.needsUpdate = true;
+      points.geometry.setDrawRange(0, count);
+      if (!points.parent) scene.add(points);
+      points.visible = true;
+      onChange?.();
+    }
+  }
+  return { points, recolour, setFocusedEndpoints, dispose(): void {
+    points.removeFromParent();
+    points.geometry.dispose();
+    material.dispose();
+  } };
+}
+
+/** Return from the overview to a file's own radius without zoom resistance. */
+export function overviewRadius(base: number, cap: number, distance: number, arrival: number): number {
+  if (!Number.isFinite(arrival)) return Math.min(base, cap);
+  const t = Math.min(1, Math.max(0, (distance / Math.max(1, arrival) - .25) / .45));
+  return base + (Math.min(base, cap) - base) * t*t*(3 - 2*t);
+}
+
 /** Pack documented nodes and wires straight into three instance buffers; camera changes never build scene proxies. */
-export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDrawLink<N>>(scene: Scene, style: SpatialDrawStyle<N, L>, renderer?: WebGLRenderer) {
+export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDrawLink<N>>(scene: Scene, style: SpatialDrawStyle<N, L>, renderer?: WebGLRenderer, onPortsChanged?: () => void) {
+  const ports = focusedPorts(scene, onPortsChanged);
   // The spheres' linear-light uniforms shared by every sphere material (marbles' two roles, the history change rim and
   // the documentation's rim), converted from sRGB by Three's `Color.set` and updated from the palette in force (`recolour`).
   const sphereColours = { uMarbleOffers: { value: new Color() }, uMarbleUses: { value: new Color() }, uChanged: { value: new Color() }, uDocumented: { value: new Color() } };
@@ -770,7 +881,17 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const node = nodes.entries[i].data, p = i * 3, c = i * 4;
       const x = positions[p] = node.x ?? 0, y = positions[p + 1] = node.y ?? 0, z = positions[p + 2] = node.z ?? 0;
       const baseRadius = nodes.appearance[i * 5 + 4];
-      const r = drawnRadii[i] = baseRadius * (nodes.enabled[i] ? nodeScale : 1);
+      clipStart.set(x, y, z, 1).applyMatrix4(projection).toArray(clips, c);
+      let r = baseRadius * (nodes.enabled[i] ? nodeScale : 1);
+      const star = node.overview;
+      if (star && nodes.enabled[i] && clipStart.w > 0 && pixelScale > 0) {
+        // Invert the grazing cone used below, so a foreground star obeys the same pixel limit.
+        const distance = Math.hypot(x-eye.x, y-eye.y, z-eye.z);
+        const cap = star.maxPx * clipStart.w / pixelScale;
+        const small = Math.min(baseRadius, cap * distance / Math.hypot(distance, cap));
+        r = overviewRadius(baseRadius, small, camDist, star.baseDist);
+      }
+      drawnRadii[i] = r;
       const posTerm = Math.fround(x) * 1.13 + Math.fround(y) * 2.37 + Math.fround(z) * 3.71;
       nodePosHash += posTerm;
       if (nodes.enabled[i]) {
@@ -779,7 +900,6 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
         membraneRadHash += Math.fround(baseRadius) * (i + 1);
       }
       endHulls[i] = wrapperLook === "off" ? undefined : wrapperHullOf(node.id);
-      clipStart.set(x, y, z, 1).applyMatrix4(projection).toArray(clips, c);
       nodes.depths[i] = clipStart.z / clipStart.w;
       // The silhouette's radius in the plane through the centre facing the camera, from the cone that grazes the sphere,
       // and on screen: what the backing marks are held against (2026-11-27).
@@ -1505,7 +1625,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const alpha = wrapperStyle.alpha(r.seed) * skinOf(r.seed).alpha;
       const radius = r.radius * wrapperStyle.scale(r.seed);
       uHash += Math.fround(r.centre.x) * 1.13 + Math.fround(r.centre.y) * 2.37 + Math.fround(r.centre.z) * 3.71;
-      wrapperBodies.push({ seed: r.seed, x: r.centre.x, y: r.centre.y, z: r.centre.z, radius, opacity: alpha, isCluster: true });
+      wrapperBodies.push({ seed: r.seed, x: r.centre.x, y: r.centre.y, z: r.centre.z, radius, opacity: alpha });
     }
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
@@ -1527,7 +1647,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       const b = balloons[i];
       if (b.kind === "body" && b.alpha > 0.05) {
         uHash += Math.fround(b.x) * 1.13 + Math.fround(b.y) * 2.37 + Math.fround(b.z) * 3.71;
-        wrapperBodies.push({ seed: b.seed, x: b.x, y: b.y, z: b.z, radius: b.radius, opacity: b.alpha, isCluster: true });
+        wrapperBodies.push({ seed: b.seed, x: b.x, y: b.y, z: b.z, radius: b.radius, opacity: b.alpha });
       }
       if (!b.veil || b.alpha <= 0.01) continue;
       uHash += Math.fround(b.x) * 1.13 + Math.fround(b.y) * 2.37 + Math.fround(b.z) * 3.71;
@@ -1986,6 +2106,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
   };
   return {
     nodes, lines, arrows, rings, backing, wrappers, lightingUniforms,
+    focusedEndpoints: ports.points, setFocusedEndpoints: ports.setFocusedEndpoints,
     captureBodies, setData, update, pickNode, pickNodeHit, pickLink, pickWrapper,
     pickUnitFile, setHoveredUnit, setSelectedUnit, getUnitFilePositions, getAllDrawnUnitFiles, setPeekWires,
     setWrappers, styleWrappers, setVeilFrost, setWorldSky, setRoomShape,
@@ -1998,6 +2119,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
     invalidateAppearance: (): void => { appearanceDirty = true; lightRevision++; lastLightComputeAt = -Infinity; lastDoorLightComputeAt = -Infinity; },
     /** The skins' colours again from the palette in force, and every accessor read again. */
     recolour: (): void => {
+      ports.recolour();
       paintSpheres(); compileMarbles();
       applyWrapperPalette();
       applyBalloonPalette();
@@ -2007,6 +2129,7 @@ export function createSpatialBuffers<N extends SpatialNode, L extends SpatialDra
       lastDoorLightComputeAt = -Infinity;
     },
     dispose(): void {
+    ports.dispose();
     for (const batch of [nodes, lines, arrows, rings, backing]) { batch.mesh.removeFromParent(); batch.mesh.dispose(); batch.mesh.geometry.dispose(); batch.mesh.material.dispose(); }
     wrappers.removeFromParent(); wrappers.geometry.dispose(); wrapperMaterial.dispose(); wrapperDataTex.dispose();
     unitFiles.removeFromParent(); unitFiles.dispose(); unitFiles.geometry.dispose(); (unitFiles.material as Material).dispose();
@@ -2156,7 +2279,14 @@ function wrapperSkinShader(dataTex: DataTexture, capacity: number, lighting: Spa
         vView = normalize(-view.xyz);
         vAlpha = style.x;
         vLit = style.y;
-        vDissolve = style.z;
+        // Combine camera-proximity dissolve (style.z, preserved verbatim in uWrapperData) with projected-area fill
+        // attenuation matching outerSkinFillScale, keeping Fresnel silhouette rims intact with zero extra passes.
+        vec4 centerView = modelViewMatrix * vec4(xform.xyz, 1.0);
+        float centerDepth = max(1e-3, -centerView.z);
+        float localRad = length(position) * xform.w;
+        float areaFrac = 0.78539816 * (localRad * abs(projectionMatrix[0][0]) / centerDepth) * (localRad * abs(projectionMatrix[1][1]) / centerDepth);
+        float areaDissolve = ${OUTER_SKIN_MAX_ATTENUATION.toFixed(2)} * smoothstep(${OUTER_SKIN_AREA_START.toFixed(2)}, ${OUTER_SKIN_AREA_END.toFixed(2)}, areaFrac);
+        vDissolve = max(style.z, areaDissolve);
         vHover = style.w;
         gl_Position = projectionMatrix * view;
       }`,

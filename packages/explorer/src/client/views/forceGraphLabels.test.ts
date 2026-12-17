@@ -8,20 +8,24 @@ import {
   executePeekedFilePress,
   fallbackSpatialLabelBox,
   flowClusterLandmarkName,
+  flowClusterLandmarkTooltip,
   INTERIOR_PEEK_ENTER_PX,
   INTERIOR_PEEK_EXIT_PX,
   INTERIOR_PEEK_ZOOM_ENTER_RATIO,
   INTERIOR_PEEK_ZOOM_EXIT_RATIO,
   isGenericClusterName,
+  isMixedFlowCluster,
   isPeekHoverDwellReady,
   isPeekInspectionKeptInPlace,
   isSpatialLabelOrbitButton,
+  LARGE_BODY_INTERIOR_LABEL_RADIUS_PX,
   MIN_SPATIAL_HIT_RADIUS,
   PEEK_WIRE_HOVER_REST_MS,
   pickNearestProjectedNode,
   placeSpatialLabels,
   resolveActivePeekTarget,
   resolvePeekWires,
+  segmentIntersectsBox,
   resolveSpatialLabelClick,
   resolveSpatialLabelRightUp,
   SPATIAL_LABEL_DRAG_THRESHOLD,
@@ -492,6 +496,95 @@ it("crosses only a competing enclosing shell before covering a neighbouring core
   expect(place(new Set(["history", "explorer"]))).toMatchObject({ x: 201, y: 227, side: 0 });
 });
 
+describe("interior-silhouette fallback for giant and edge-clipped shells", () => {
+  const viewport = { width: 1280, height: 800 };
+  const topBar: { x: number; y: number; width: number; height: number } = { x: 0, y: 0, width: 1280, height: 64 };
+
+  const overlapsWithGap = (
+    a: { x: number; y: number; width: number; height: number },
+    b: { x: number; y: number; width: number; height: number }
+  ): boolean => a.x < b.x + b.width + SPATIAL_LABEL_GAP && a.x + a.width + SPATIAL_LABEL_GAP > b.x
+    && a.y < b.y + b.height + SPATIAL_LABEL_GAP && a.y + a.height + SPATIAL_LABEL_GAP > b.y;
+
+  it("anchors a top-clipped giant shell with an off-screen centre inside its visible dome, clear of header and sibling shells", () => {
+    // Centre is off-screen above the top edge and radius spans past both sides: diagonals fall outside `[8, 1272]`
+    // while ordinary `below` (`y = 557`) is blocked by `packages`, so every ordinary perimeter candidate fails.
+    const tests: SpatialLabel = { id: "directory:tests", x: 640, y: -300, radius: 850, priority: 5, width: 112, height: 26 };
+    const packages: SpatialLabelBody = { id: "directory:packages", x: 640, y: 610, radius: 220, priority: 5 };
+    const placed = placeSpatialLabels([tests], viewport, [topBar], new Map(), [tests, packages]);
+    const box = placed.get("directory:tests");
+    expect(box).toBeDefined();
+    expect(box!.side).toBeGreaterThanOrEqual(8);
+    expect(box!.x).toBeGreaterThanOrEqual(8);
+    expect(box!.y).toBeGreaterThanOrEqual(8);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width - 8);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height - 8);
+    expect(overlapsWithGap(box!, topBar)).toBe(false);
+    // Label centre stays strictly inside `tests`'s projected disc.
+    const cx = box!.x + box!.width / 2;
+    const cy = box!.y + box!.height / 2;
+    expect(Math.hypot(cx - tests.x, cy - tests.y)).toBeLessThanOrEqual(tests.radius - 4);
+    // Still avoids the equal-priority sibling giant shell `packages`.
+    const dx = Math.max(box!.x, Math.min(packages.x, box!.x + box!.width)) - packages.x;
+    const dy = Math.max(box!.y, Math.min(packages.y, box!.y + box!.height)) - packages.y;
+    expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(packages.radius + 2);
+  });
+
+  it("places a viewport-spanning shell inside its silhouette without crossing a higher-priority body or existing label, and ignores tiny slivers", () => {
+    const huge: SpatialLabel = { id: "directory:tests", x: 640, y: 400, radius: 700, priority: 5, width: 110, height: 26 };
+    const focused: SpatialLabel = { id: "directory:", x: 640, y: 400, radius: 12, priority: 0, width: 80, height: 24 };
+    const bottomBar = { x: 0, y: 740, width: 1280, height: 60 };
+    const placed = placeSpatialLabels([huge, focused], viewport, [topBar, bottomBar], new Map());
+    const hugeBox = placed.get("directory:tests");
+    const focusedBox = placed.get("directory:");
+    expect(focusedBox).toBeDefined();
+    expect(hugeBox).toBeDefined();
+    expect(overlapsWithGap(hugeBox!, topBar)).toBe(false);
+    expect(overlapsWithGap(hugeBox!, bottomBar)).toBe(false);
+    expect(overlapsWithGap(hugeBox!, focusedBox!)).toBe(false);
+    // Must not land on the higher-priority focused body.
+    const dx = Math.max(hugeBox!.x, Math.min(focused.x, hugeBox!.x + hugeBox!.width)) - focused.x;
+    const dy = Math.max(hugeBox!.y, Math.min(focused.y, hugeBox!.y + hugeBox!.height)) - focused.y;
+    expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(focused.radius + 2);
+
+    // Thin edge-grazing sliver (only 12 px inside inset viewport) must not receive an interior fallback label
+    // when its ordinary below candidate (`y = 27`) is blocked by the top header.
+    const sliver: SpatialLabel = { id: "directory:sliver", x: 640, y: -380, radius: 400, priority: 5, width: 110, height: 26 };
+    expect(placeSpatialLabels([sliver], viewport, [topBar], new Map()).has("directory:sliver")).toBe(false);
+  });
+
+  it("keeps crowded sub-threshold bodies hidden and restores ordinary side preference when zooming back out", () => {
+    const tightViewport = { width: 220, height: 220 };
+    const belowThreshold: SpatialLabel = {
+      id: "small-shell",
+      x: 110,
+      y: 110,
+      radius: LARGE_BODY_INTERIOR_LABEL_RADIUS_PX - 1,
+      priority: 5,
+      width: 90,
+      height: 24
+    };
+    expect(placeSpatialLabels([belowThreshold], tightViewport, [], new Map()).has("small-shell")).toBe(false);
+
+    // Giant focused shell gets an interior placement that `focus` perimeter travel does not kick off-screen,
+    // and once zoomed out it returns to ordinary side 0 (not biased by the interior sentinel).
+    const giantFocused: SpatialLabel = { id: "shell:tests", x: 640, y: 400, radius: 700, priority: 0, width: 110, height: 26 };
+    const zoomedIn = placeSpatialLabels([giantFocused], viewport, [topBar], new Map(), [giantFocused], { hold: false, pixels: 12 }).get("shell:tests")!;
+    expect(zoomedIn.side).toBeGreaterThanOrEqual(8);
+    expect(zoomedIn.x).toBeGreaterThanOrEqual(8);
+    expect(zoomedIn.y).toBeGreaterThanOrEqual(8);
+    const zoomedOut = placeSpatialLabels(
+      [{ ...giantFocused, radius: 40 }],
+      viewport,
+      [topBar],
+      new Map([["shell:tests", zoomedIn.side]]),
+      [{ ...giantFocused, radius: 40 }],
+      { hold: false, pixels: 12 }
+    ).get("shell:tests")!;
+    expect(zoomedOut.side).toBe(0);
+  });
+});
+
 describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow cluster landmarks", () => {
   it("enters In-Place Interior Peek at >= 95 px and collapses only below 75 px without flicker", () => {
     expect(INTERIOR_PEEK_ENTER_PX).toBe(95);
@@ -576,19 +669,37 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
       "packages/explorer/src/shared/types.ts"
     ])).toBe("explorer/shared");
 
-    // Cross-cutting Flow cluster spanning unrelated folders falls back to hub file stem.
+    // Partial majority (>= 55% with no 100% shared descriptive folder) is explicitly qualified with `matched/total`.
+    expect(flowClusterLandmarkName([
+      "packages/explorer/src/client/a.ts",
+      "packages/explorer/src/client/b.ts",
+      "packages/explorer/src/client/c.ts",
+      "scripts/helper.ts"
+    ])).toBe("client (3/4)");
+
+    // Cross-cutting Flow cluster spanning unrelated folders (< 55%) lists top disjoint buckets instead of a hub filename.
     expect(flowClusterLandmarkName([
       "api/PaymentsController.cs",
       "domain/Ledger.cs",
       "infra/SqlStore.cs",
       "tests/PaymentsTest.cs"
-    ], "api/PaymentsController.cs", "Cluster 4")).toBe("PaymentsController");
+    ], "api/PaymentsController.cs", "Cluster 4")).toBe("api + domain + …");
 
-    // Cross-cutting cluster with generic hub stem (`index.ts`) promotes its descriptive parent folder.
+    // Cross-cutting cluster across two packages (no generic `packages` label, no pretending it is only `billing`).
     expect(flowClusterLandmarkName([
       "packages/billing/src/index.ts",
       "packages/shipping/src/carrier.ts"
-    ], "packages/billing/src/index.ts")).toBe("billing");
+    ], "packages/billing/src/index.ts")).toBe("billing + shipping");
+
+    // One folder plus root-level file qualifies the share rather than claiming the root file sits inside the folder.
+    expect(flowClusterLandmarkName([
+      "packages/billing/src/a.ts",
+      "root.ts"
+    ])).toBe("billing (1/2)");
+
+    // Single-file or root-only cluster still falls back to a non-generic hub stem and never emits bare `index`/`types`.
+    expect(flowClusterLandmarkName(["PaymentsController.cs", "Ledger.cs"], "PaymentsController.cs")).toBe("PaymentsController");
+    expect(flowClusterLandmarkName(["index.ts", "types.ts"], "index.ts", "Cluster 2")).toBe("workspace");
 
     // Even with a synthetic fallback and empty file list, never outputs "Cluster N".
     const fallbackName = flowClusterLandmarkName([], undefined, "Cluster 7");
@@ -774,11 +885,14 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
       }
     ]);
 
-    expect(names.get("comm:1")).toBe("views");
+    // `comm:3` holds 2 files in `localView` plus `forceGraphCamera.ts` directly in `views`, so its exact 100%
+    // containing folder is `views` — disambiguated honestly beside `comm:1` instead of claiming pure `localView`.
+    expect(names.get("comm:1")).toBe("views / forceGraphView");
     expect(names.get("comm:2")).toBe("worldMap");
-    expect(names.get("comm:3")).toBe("localView");
+    expect(names.get("comm:3")).toBe("views / render");
 
-    // Two sibling clusters sharing the same dominant folder disambiguate cleanly via their distinct hub stems.
+    // Two sibling clusters sharing the same dominant folder disambiguate cleanly via their distinct hub stems,
+    // inserting ` / stem` before any `(matched/total)` share suffix so callers can suppress duplicate `· total`.
     const collided = disambiguateFlowClusterNames([
       {
         id: "a",
@@ -789,10 +903,144 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
         id: "b",
         files: ["packages/engine/src/live-docs/c.ts", "packages/engine/src/live-docs/d.ts"],
         hubPath: "packages/engine/src/live-docs/scanner.ts"
+      },
+      {
+        id: "m1",
+        files: ["packages/engine/src/live-docs/a.ts", "packages/engine/src/live-docs/b.ts", "scripts/x.ts"],
+        hubPath: "packages/engine/src/live-docs/address.ts"
+      },
+      {
+        id: "m2",
+        files: ["packages/engine/src/live-docs/c.ts", "packages/engine/src/live-docs/d.ts", "scripts/y.ts"],
+        hubPath: "packages/engine/src/live-docs/scanner.ts"
       }
     ]);
     expect(collided.get("a")).toBe("live-docs / address");
     expect(collided.get("b")).toBe("live-docs / scanner");
+    expect(collided.get("m1")).toBe("live-docs / address (2/3)");
+    expect(collided.get("m2")).toBe("live-docs / scanner (2/3)");
+
+    // When two distinct clusters still collide after leaf folder + hub stem (e.g. legacy vs modernized sibling projects),
+    // walk up descriptive ancestors (skipping generic `src` and shared intermediate/root segments) and keep `(matched/total)` last.
+    const ancestorCollided = disambiguateFlowClusterNames([
+      {
+        id: "legacy",
+        files: [
+          "repo/eShopLegacyNTier/src/Services/eShopWCFService/ICatalogService.cs",
+          "repo/eShopLegacyNTier/src/Services/eShopWCFService/CatalogService.cs"
+        ],
+        hubPath: "repo/eShopLegacyNTier/src/Services/eShopWCFService/ICatalogService.cs"
+      },
+      {
+        id: "modern",
+        files: [
+          "repo/eShopModernizedNTier/src/Services/eShopWCFService/ICatalogService.cs",
+          "repo/eShopModernizedNTier/src/Services/eShopWCFService/CatalogService.cs"
+        ],
+        hubPath: "repo/eShopModernizedNTier/src/Services/eShopWCFService/ICatalogService.cs"
+      },
+      {
+        id: "mix-a",
+        files: [
+          "appA/src/Catalog/Item.cs",
+          "appA/src/Catalog/Store.cs",
+          "shared/Util.cs"
+        ],
+        hubPath: "appA/src/Catalog/Item.cs"
+      },
+      {
+        id: "mix-b",
+        files: [
+          "appB/src/Catalog/Item.cs",
+          "appB/src/Catalog/Store.cs",
+          "shared/Util.cs"
+        ],
+        hubPath: "appB/src/Catalog/Item.cs"
+      },
+      {
+        id: "tri-1",
+        files: ["alpha/src/Api/Index.ts", "alpha/src/Api/Orders.ts"],
+        hubPath: "alpha/src/Api/Orders.ts"
+      },
+      {
+        id: "tri-2",
+        files: ["beta/src/Api/Index.ts", "beta/src/Api/Orders.ts"],
+        hubPath: "beta/src/Api/Orders.ts"
+      },
+      {
+        id: "tri-3",
+        files: ["alpha/src/Api/Index.ts", "alpha/src/Api/Billing.ts"],
+        hubPath: "alpha/src/Api/Billing.ts"
+      }
+    ]);
+    expect(ancestorCollided.get("legacy")).toBe("eShopLegacyNTier / eShopWCFService");
+    expect(ancestorCollided.get("modern")).toBe("eShopModernizedNTier / eShopWCFService");
+    expect(ancestorCollided.get("mix-a")).toBe("appA / Catalog (2/3)");
+    expect(ancestorCollided.get("mix-b")).toBe("appB / Catalog (2/3)");
+    // When a third sibling shares `Api` with a distinct hub stem (`Billing`), keep `Orders` so `tri-1` stays distinct from `tri-3`.
+    expect(ancestorCollided.get("tri-1")).toBe("alpha / Api / Orders");
+    expect(ancestorCollided.get("tri-2")).toBe("beta / Api / Orders");
+    expect(ancestorCollided.get("tri-3")).toBe("Api / Billing");
+
+    // Plain-English tooltips explain majority shares and cross-cutting mixes while pure 100% folders stay null.
+    expect(flowClusterLandmarkTooltip(["packages/explorer/src/client/a.ts", "packages/explorer/src/client/b.ts"])).toBeNull();
+    const majorityFiles = [
+      ...Array.from({ length: 81 }, (_, i) => `packages/explorer/src/client/f${i}.ts`),
+      ...Array.from({ length: 18 }, (_, i) => `packages/engine/src/e${i}.ts`)
+    ];
+    expect(flowClusterLandmarkTooltip(majorityFiles)).toBe("81 of 99 files inside packages/explorer/src/client (18 from other folders)");
+    const mixedFiles = [
+      ...Array.from({ length: 140 }, (_, i) => `tests/t${i}.ts`),
+      ...Array.from({ length: 95 }, (_, i) => `scripts/s${i}.ts`),
+      ...Array.from({ length: 90 }, (_, i) => `packages/explorer/src/p${i}.ts`)
+    ];
+    expect(flowClusterLandmarkTooltip(mixedFiles)).toBe("Mixed community (325 files): tests (140), scripts (95), explorer (90)");
+    expect(isMixedFlowCluster(["packages/explorer/src/client/a.ts", "packages/explorer/src/client/b.ts"])).toBe(false);
+    expect(isMixedFlowCluster(["packages/explorer/src/client/a.ts"])).toBe(false);
+    expect(isMixedFlowCluster(majorityFiles)).toBe(true);
+    expect(isMixedFlowCluster(mixedFiles)).toBe(true);
+  });
+
+  it("detects segment-vs-box stem occlusion and prefers a side whose leader stem avoids already-placed pills", () => {
+    const pill = { x: 400, y: 350, width: 120, height: 24 };
+    expect(segmentIntersectsBox(460, 320, 460, 390, pill)).toBe(true);
+    expect(segmentIntersectsBox(460, 320, 460, 300, pill)).toBe(false);
+    expect(segmentIntersectsBox(380, 362, 540, 362, pill)).toBe(true);
+    expect(segmentIntersectsBox(380, 340, 540, 340, pill)).toBe(false);
+
+    // High-priority `ntier` occupies y=342..366 directly below `img`'s center (460, 320) and above `img`'s
+    // default below-side slot (y=383..407), so `img` moves to its above side instead of running its stem behind `ntier`.
+    const viewport = { width: 1280, height: 800 };
+    const ntier: SpatialLabel = { id: "ntier", priority: 1, x: 460, y: 315, radius: 20, width: 160, height: 24 };
+    const img: SpatialLabel = { id: "img", priority: 2, x: 460, y: 320, radius: 56, width: 70, height: 24 };
+    const placed = placeSpatialLabels([ntier, img], viewport, [], new Map(), []);
+    const ntierBox = placed.get("ntier")!;
+    const imgBox = placed.get("img")!;
+    expect(ntierBox.side).toBe(0);
+    expect(imgBox.side).not.toBe(0);
+    const ix = Math.max(imgBox.x, Math.min(img.x, imgBox.x + imgBox.width));
+    const iy = Math.max(imgBox.y, Math.min(img.y, imgBox.y + imgBox.height));
+    expect(segmentIntersectsBox(img.x, img.y, ix, iy, ntierBox)).toBe(false);
+  });
+
+  it("avoids placing a 3D label or its leader stem across a projected solid dependency wire when a clean side exists", () => {
+    const viewport = { width: 1280, height: 800 };
+    const e2e: SpatialLabel = { id: "e2e", priority: 2, x: 500, y: 400, radius: 22, width: 110, height: 24 };
+    // Vertical solid dependency wire passes straight through side 0 (below, y=429..453), leaving side 1 (above) clear.
+    const wires = [{ x1: 500, y1: 420, x2: 500, y2: 640 }];
+    const placed = placeSpatialLabels([e2e], viewport, [], new Map(), [], undefined, undefined, wires);
+    const box = placed.get("e2e")!;
+    expect(box.side).toBe(1);
+    expect(segmentIntersectsBox(wires[0].x1, wires[0].y1, wires[0].x2, wires[0].y2, box)).toBe(false);
+
+    // Even when wires cross every side, the label is still placed (soft penalty, never dropped).
+    const crossWires = [
+      { x1: 500, y1: 200, x2: 500, y2: 650 },
+      { x1: 300, y1: 400, x2: 700, y2: 400 },
+      { x1: 320, y1: 220, x2: 680, y2: 580 },
+      { x1: 680, y1: 220, x2: 320, y2: 580 }
+    ];
+    expect(placeSpatialLabels([e2e], viewport, [], new Map(), [], undefined, undefined, crossWires).has("e2e")).toBe(true);
   });
 
   it("resets the 350 ms peek-wire hover dwell timer on wheel zoom and honors preferred left side for right-half peek labels", () => {
@@ -925,5 +1173,103 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
       .toBe("client/index.ts");
     expect(resolveActivePeekTarget({ hovered: neighbour, selected, now: 1550, lastWheelAt: 1200 })?.id)
       .toBe("client/scanner-ui.ts");
+  });
+
+  it("keeps a settled label side through a single grazing wire and switches only when an alternative is cleaner by at least two crossings", () => {
+    const viewport = { width: 800, height: 600 };
+    const label: SpatialLabel = { id: "scripts", x: 400, y: 300, radius: 14, width: 90, height: 22, priority: 2 };
+    const side0Wire1 = { x1: 350, y1: 325, x2: 450, y2: 325 };
+    const side0Wire2 = { x1: 350, y1: 332, x2: 450, y2: 332 };
+    const side0Wire3 = { x1: 350, y1: 336, x2: 450, y2: 336 };
+    const side1Wire1 = { x1: 350, y1: 270, x2: 450, y2: 270 };
+
+    // Without a remembered side, a single wire on side 0 avoids side 0 and picks side 1.
+    const fresh = placeSpatialLabels([label], viewport, [], new Map(), [], undefined, undefined, [side0Wire1]);
+    expect(fresh.get("scripts")?.side).toBe(1);
+
+    // With remembered side 0, a single grazing wire (hits = 1 vs 0) stays put (hysteresis).
+    const stayOne = placeSpatialLabels([label], viewport, [], new Map([["scripts", 0]]), [], undefined, undefined, [side0Wire1]);
+    expect(stayOne.get("scripts")?.side).toBe(0);
+
+    // With remembered side 0, 2 wires on side 0 vs 1 wire on side 1 stays on side 0 (delta = 1 < 2).
+    // Side 0/1 span x in [355, 445]; vertical wires at x = 446 and x = 354 miss side 0/1 while crossing sides 2..7.
+    const blockOtherSides = [
+      side1Wire1,
+      { x1: 446, y1: 200, x2: 446, y2: 400 },
+      { x1: 354, y1: 200, x2: 354, y2: 400 }
+    ];
+    const stayTwoVsOne = placeSpatialLabels(
+      [label],
+      viewport,
+      [],
+      new Map([["scripts", 0]]),
+      [],
+      undefined,
+      undefined,
+      [side0Wire1, side0Wire2, ...blockOtherSides]
+    );
+    expect(stayTwoVsOne.get("scripts")?.side).toBe(0);
+
+    // With remembered side 0, 2 wires on side 0 vs 0 wires on side 1 switches cleanly to side 1 (delta = 2).
+    const switchTwoVsZero = placeSpatialLabels(
+      [label],
+      viewport,
+      [],
+      new Map([["scripts", 0]]),
+      [],
+      undefined,
+      undefined,
+      [side0Wire1, side0Wire2]
+    );
+    expect(switchTwoVsZero.get("scripts")?.side).toBe(1);
+
+    // With remembered side 0, 3 wires on side 0 vs 1 wire on side 1 switches cleanly to side 1 (delta = 2).
+    const switchThreeVsOne = placeSpatialLabels(
+      [label],
+      viewport,
+      [],
+      new Map([["scripts", 0]]),
+      [],
+      undefined,
+      undefined,
+      [side0Wire1, side0Wire2, side0Wire3, ...blockOtherSides]
+    );
+    expect(switchThreeVsOne.get("scripts")?.side).toBe(1);
+
+    // With remembered side 0 crossed by 4 wires and side 1 crossed by 2 wires, keep scanning to a 0-crossing side
+    // instead of stopping at side 1 and double-hopping on the next settle frame.
+    const side0Wire4 = { x1: 350, y1: 340, x2: 450, y2: 340 };
+    const side1Wire2 = { x1: 350, y1: 266, x2: 450, y2: 266 };
+    const jumpStraightToZero = placeSpatialLabels(
+      [label],
+      viewport,
+      [],
+      new Map([["scripts", 0]]),
+      [],
+      undefined,
+      undefined,
+      [side0Wire1, side0Wire2, side0Wire3, side0Wire4, side1Wire1, side1Wire2]
+    );
+    expect(jumpStraightToZero.get("scripts")?.side).toBe(2);
+  });
+
+  it("holds a remembered label side across the 2 px body-margin band while still ejecting on actual body overlap", () => {
+    const viewport = { width: 800, height: 600 };
+    const label: SpatialLabel = { id: "live-docs", x: 400, y: 300, radius: 14, width: 90, height: 22, priority: 2 };
+    const base = placeSpatialLabels([label], viewport, [], new Map()).get("live-docs")!;
+    expect(base.side).toBe(0);
+    const boxBottom = base.y + base.height;
+    const neighbourRadius = 20;
+
+    // Fresh placement (no remembered side) avoids a neighbour 1 px outside its radius (inside `radius + 2`).
+    const grazing: SpatialLabelBody = { id: "peer", x: 400, y: boxBottom + neighbourRadius + 1, radius: neighbourRadius, priority: 2 };
+    expect(placeSpatialLabels([label], viewport, [], new Map(), [grazing]).get("live-docs")?.side).toBe(1);
+
+    // A remembered side stays put across the 1 px graze (still strictly outside the neighbour's radius).
+    expect(placeSpatialLabels([label], viewport, [], new Map([["live-docs", 0]]), [grazing]).get("live-docs")?.side).toBe(0);
+
+    // Once the neighbour actually enters the pill (`radius - 1`), the remembered side still ejects cleanly.
+    const overlapping: SpatialLabelBody = { id: "peer", x: 400, y: boxBottom + neighbourRadius - 1, radius: neighbourRadius, priority: 2 };
+    expect(placeSpatialLabels([label], viewport, [], new Map([["live-docs", 0]]), [overlapping]).get("live-docs")?.side).toBe(1);
   });
 });

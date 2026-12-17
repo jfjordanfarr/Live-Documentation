@@ -7,6 +7,8 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { writeScan } from "@live-documentation/stored-form";
 
+import { resolveSingleFileFolderName } from "../../../scripts/live-documentation/visualize-static";
+
 const repo = path.resolve(__dirname, "../../..");
 const script = path.join(repo, "scripts/live-documentation/visualize-static.ts");
 const board = [
@@ -222,3 +224,13 @@ it("refuses a missing scan, an unreadable board or a board outside the workspace
     await expect(fs.stat(path.join(root, "out.html"))).rejects.toMatchObject({ code: "ENOENT" });
   }
 }, 45_000);
+
+it("derives a meaningful folderName when packing a standalone scan.fpk without --workspace", () => {
+  expect(resolveSingleFileFolderName("/archive/eshop-modernizing/scan.fpk", false, "/archive")).toBe("eshop-modernizing");
+  expect(resolveSingleFileFolderName("/archive/BugNET/dist/scan.fpk", false, "/archive")).toBe("BugNET");
+  expect(resolveSingleFileFolderName("/archive/BugNET/runs/scan.fpk", false, "/archive")).toBe("BugNET");
+  expect(resolveSingleFileFolderName("/archive/eshop-modernizing/.live-documentation/scan.fpk", false, "/archive")).toBe("");
+  expect(resolveSingleFileFolderName("/tmp/scan.fpk", false, "/tmp")).toBe("");
+  expect(resolveSingleFileFolderName("/archive/custom-name.fpk", false, "/archive")).toBe("custom-name");
+  expect(resolveSingleFileFolderName("/archive/custom-name.fpk", true, "/work/my-repo")).toBe("my-repo");
+});

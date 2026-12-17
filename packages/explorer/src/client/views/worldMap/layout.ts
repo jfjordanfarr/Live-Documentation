@@ -5,7 +5,7 @@
  * what they return.
  */
 
-import { bezierAt, cuboidFaces, depthOf, facing, pointInPolygon, project, ring, rotate, unprojectAtHeight, unrotate, type Box, type Camera, type Pivot, type Point2, type Point3, type Screen } from "./projection";
+import { bezierAt, cuboidFaces, depthOf, facing, pointInPolygon, project, ring, rotate, unprojectAtHeight, unrotate, type Box, type Camera, type Pivot, type Point2, type Point3, type Screen, type WorldZoomLodBand } from "./projection";
 
 /** One board unit, the unit of a board's Layout lines, in board pixels. */
 export const UNIT = 60;
@@ -154,18 +154,185 @@ export interface Anchor {
   out: Point2;
 }
 
+/** Balanced fraction along a block wall for the `index`-th of `count` doors, keeping pairs clear of each other and of wall corners. */
+export function wallSlotFraction(index: number, count: number): number {
+  if (count <= 1) {
+    return 0.5;
+  }
+  const edge = count === 2 ? 0.24 : 0.18;
+  return edge + ((1 - 2 * edge) * index) / (count - 1);
+}
+
+/**
+ * Orders doors sharing a block wall by the signed angle of each target relative to the wall's outward normal
+ * (around the wall's midpoint), preventing tie-induced wire crossings when targets share a board coordinate.
+ */
+export function sortWallDoors<T extends { key: string; toward: Point2 }>(doors: readonly T[], placed: Placed, wall: Wall): T[] {
+  const [ox, oy] = NORMALS[wall];
+  const [tx, ty]: Point2 = wall === "E" || wall === "W" ? [0, 1] : [1, 0];
+  const midX = wall === "E" ? placed.x + placed.w : wall === "W" ? placed.x : placed.x + placed.w / 2;
+  const midY = wall === "S" ? placed.y + placed.d : wall === "N" ? placed.y : placed.y + placed.d / 2;
+  const angleOf = (door: T): number => {
+    const vx = door.toward[0] - midX;
+    const vy = door.toward[1] - midY;
+    return Math.atan2(vx * tx + vy * ty, vx * ox + vy * oy);
+  };
+  return [...doors].sort((a, b) => angleOf(a) - angleOf(b) || a.key.localeCompare(b.key));
+}
+
+function pointToPolygonDistance(point: Point2, polygon: readonly Point2[]): number {
+  let best = Number.POSITIVE_INFINITY;
+  const n = polygon.length;
+  for (let i = 0; i < n; i += 1) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % n];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const t = clamp(((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    const d = Math.hypot(point[0] - a[0] - t * dx, point[1] - a[1] - t * dy);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/**
+ * Shortens a fixed CSS-pixel ghost/declared stub arm when its terminal tip would intrude within `clearance`
+ * pixels of another piece's projected silhouette, keeping a visible stub of at least `minArm` pixels.
+ */
+export function clampStubArmLength(
+  origin: Point2,
+  dir: Point2,
+  obstacles: ReadonlyArray<Point2[]>,
+  minArm: number,
+  maxArm: number,
+  clearance: number
+): number {
+  if (obstacles.length === 0 || maxArm <= minArm) {
+    return maxArm;
+  }
+  for (let arm = maxArm; arm >= minArm; arm -= 1) {
+    const tip: Point2 = [origin[0] + dir[0] * arm, origin[1] + dir[1] * arm];
+    const blocked = obstacles.some((poly) => poly.length >= 3 && (pointInPolygon(poly, tip) || pointToPolygonDistance(tip, poly) < clearance));
+    if (!blocked) {
+      return arm;
+    }
+  }
+  return minArm;
+}
+
+/**
+ * Places every door of a round tank across its single visible front rim (or full circumference when viewed straight
+ * down), preserving target order, separating adjacent doors along the rim, and staggering height slightly when a
+ * cluster sits near a silhouette tangent so parallel ports do not stack collinearly along an incoming wire.
+ */
+export function tankRimAnchors(camera: Camera, placed: Placed, targets: readonly Point2[]): Anchor[] {
+  const count = targets.length;
+  if (count === 0) {
+    return [];
+  }
+  const midZ = placed.z0 + placed.h / 2;
+  const seenFromAbove = Math.cos(camera.phi) < 0.08;
+  const anchorAt = (cameraAngle: number, z = midZ): Anchor => {
+    const a = cameraAngle - camera.theta;
+    return { p: [placed.cx + placed.r * Math.cos(a), placed.cy + placed.r * Math.sin(a), z], out: [Math.cos(a), Math.sin(a)] };
+  };
+  const result = new Array<Anchor>(count);
+  if (seenFromAbove) {
+    const entries = targets
+      .map((toward, index) => {
+        const raw = Math.atan2(toward[1] - placed.cy, toward[0] - placed.cx) + camera.theta;
+        return { index, angle: Math.atan2(Math.sin(raw), Math.cos(raw)) };
+      })
+      .sort((a, b) => a.angle - b.angle || a.index - b.index);
+    const minGap = Math.min(0.78, (Math.PI * 2) / count);
+    const pos = entries.map((entry) => entry.angle);
+    for (let i = 1; i < count; i++) {
+      pos[i] = Math.max(pos[i], pos[i - 1] + minGap);
+    }
+    const overflow = pos[count - 1] + minGap - (pos[0] + Math.PI * 2);
+    if (overflow > 0) {
+      pos[count - 1] = pos[0] + Math.PI * 2 - minGap;
+      for (let i = count - 2; i >= 0; i--) {
+        pos[i] = Math.min(pos[i], pos[i + 1] - minGap);
+      }
+    }
+    entries.forEach((entry, i) => {
+      result[entry.index] = anchorAt(pos[i]);
+    });
+    return result;
+  }
+  const frontCenter = Math.PI / 4;
+  const margin = 0.25;
+  const low = -Math.PI / 4 + margin;
+  const high = (3 * Math.PI) / 4 - margin;
+  const entries = targets
+    .map((toward, index) => {
+      const raw = Math.atan2(toward[1] - placed.cy, toward[0] - placed.cx) + camera.theta;
+      const unwrapped = frontCenter + Math.atan2(Math.sin(raw - frontCenter), Math.cos(raw - frontCenter));
+      return { index, unwrapped, clamped: clamp(unwrapped, low, high) };
+    })
+    .sort((a, b) => a.clamped - b.clamped || a.unwrapped - b.unwrapped || a.index - b.index);
+  const pos = entries.map((entry) => entry.clamped);
+  const minGap = count > 1 ? Math.min(0.56, (high - low) / (count - 1)) : 0;
+  if (count > 1) {
+    for (let i = 1; i < count; i++) {
+      pos[i] = Math.max(pos[i], pos[i - 1] + minGap);
+    }
+    if (pos[count - 1] > high) {
+      pos[count - 1] = high;
+      for (let i = count - 2; i >= 0; i--) {
+        pos[i] = Math.min(pos[i], pos[i + 1] - minGap);
+      }
+    }
+    if (pos[0] < low) {
+      pos[0] = low;
+      for (let i = 1; i < count; i++) {
+        pos[i] = Math.max(pos[i], pos[i - 1] + minGap);
+      }
+    }
+  }
+  const zs = entries.map(() => midZ);
+  if (placed.h >= 32 && count > 1) {
+    const maxSpan = Math.min(20, placed.h - 16);
+    let start = 0;
+    while (start < count) {
+      let end = start;
+      while (end + 1 < count && pos[end + 1] - pos[end] <= minGap + 0.15) {
+        end += 1;
+      }
+      const len = end - start + 1;
+      const nearHigh = high - pos[end] <= 0.35;
+      const nearLow = pos[start] - low <= 0.35;
+      if (len >= 2 && (nearHigh || nearLow)) {
+        const sign = nearHigh && !nearLow ? 1 : -1;
+        const step = Math.min(14, maxSpan / (len - 1));
+        for (let i = 0; i < len; i += 1) {
+          zs[start + i] = midZ + sign * (i - (len - 1) / 2) * step;
+        }
+      }
+      start = end + 1;
+    }
+  }
+  entries.forEach((entry, i) => {
+    result[entry.index] = anchorAt(pos[i], zs[i]);
+  });
+  return result;
+}
+
 /** The point on a wall, at a fraction along it, where a door sits; on a drum, a point on the visible half of the rim facing the counterpart. */
 export function wallPoint(camera: Camera, placed: Placed, wall: Wall, toward: Point2, t: number): Anchor {
   const z = placed.z0 + placed.h / 2;
   if (placed.form === "tank") {
-    let angle = Math.atan2(toward[1] - placed.cy, toward[0] - placed.cx) + camera.theta;
-    const low = -Math.PI / 4 + 0.15;
-    const high = (3 * Math.PI) / 4 - 0.15;
-    angle = Math.atan2(Math.sin(angle), Math.cos(angle));
-    if (Math.cos(camera.phi) >= 0.08 && (angle < low || angle > high)) {
-      angle = Math.abs(angle - low) < Math.abs(angle - high) || angle < -Math.PI / 2 ? low : high;
+    const raw = Math.atan2(toward[1] - placed.cy, toward[0] - placed.cx) + camera.theta;
+    let cameraAngle = Math.atan2(Math.sin(raw), Math.cos(raw)) + (t - 0.5) * 0.7;
+    if (Math.cos(camera.phi) >= 0.08) {
+      const frontCenter = Math.PI / 4;
+      const low = -Math.PI / 4 + 0.34;
+      const high = (3 * Math.PI) / 4 - 0.34;
+      const unwrapped = frontCenter + Math.atan2(Math.sin(raw - frontCenter), Math.cos(raw - frontCenter));
+      cameraAngle = clamp(clamp(unwrapped, low, high) + (t - 0.5) * 0.7, low, high);
     }
-    const a = angle - camera.theta + (t - 0.5) * 0.7;
+    const a = cameraAngle - camera.theta;
     return { p: [placed.cx + placed.r * Math.cos(a), placed.cy + placed.r * Math.sin(a), z], out: [Math.cos(a), Math.sin(a)] };
   }
   switch (wall) {
@@ -482,6 +649,28 @@ export interface PinFrameAdjustment {
   dx: number;
   dy: number;
   anchor: Point2;
+}
+
+/**
+ * True when clicking a piece directly on the World Map canvas while already zoomed in close enough that
+ * auto-framing 1-hop neighbours would jar the reader by shrinking their building back out. Panel-pill
+ * and overview clicks keep full 1-hop framing.
+ */
+export function shouldPanOnlyOnCanvasPin(
+  currentK: number,
+  fitK: number,
+  lodBand: WorldZoomLodBand,
+  subjectBox: ScreenBox,
+  room: ScreenBox
+): boolean {
+  const zoomedIn = (Number.isFinite(fitK) && fitK > 0 && currentK > fitK * 1.6) || lodBand === "L3";
+  if (!zoomedIn) return false;
+  if (lodBand === "L3") return true;
+  const roomW = Math.max(1, room.right - room.left);
+  const roomH = Math.max(1, room.bottom - room.top);
+  const subW = Math.max(0, subjectBox.right - subjectBox.left);
+  const subH = Math.max(0, subjectBox.bottom - subjectBox.top);
+  return subW >= roomW * 0.18 || subH >= roomH * 0.18;
 }
 
 /**
@@ -905,43 +1094,4 @@ export function hitPieceSurface3D(
     }
   }
   return null;
-}
-
-/** Fraction of viewport width or height a piece's lid must reach before wheel-in overscroll begins counting. */
-export const ZOOM_ENTRY_VIEWPORT_RATIO = 0.85;
-/** Number of sustained wheel-in push ticks required once a piece fills the viewport before entering Local Map. */
-export const ZOOM_ENTRY_OVERSCROLL_TICKS = 3;
-
-/** Tracks sustained wheel-in overscroll against a single board piece before entering its Local Map. */
-export interface ZoomEntryState {
-  piece: string | null;
-  ticks: number;
-  lastAt: number;
-}
-
-/** Empty initial state for {@link advanceZoomEntry}. */
-export const IDLE_ZOOM_ENTRY: ZoomEntryState = { piece: null, ticks: 0, lastAt: 0 };
-
-/**
- * Advances wheel-in overscroll friction so exploring close-up L3 doors never accidentally ejects the reader
- * into Local Map. Requires the target piece's lid to fill the viewport (`fillsViewport`) across `requiredTicks`
- * consecutive wheel-in ticks within `windowMs`.
- */
-export function advanceZoomEntry(
-  state: ZoomEntryState,
-  piece: string | null,
-  fillsViewport: boolean,
-  nowMs: number,
-  requiredTicks = ZOOM_ENTRY_OVERSCROLL_TICKS,
-  windowMs = 900
-): { state: ZoomEntryState; enter: string | null } {
-  if (!piece || !fillsViewport) {
-    return { state: IDLE_ZOOM_ENTRY, enter: null };
-  }
-  const sameBurst = state.piece === piece && nowMs - state.lastAt <= windowMs;
-  const ticks = sameBurst ? state.ticks + 1 : 1;
-  if (ticks >= requiredTicks) {
-    return { state: IDLE_ZOOM_ENTRY, enter: piece };
-  }
-  return { state: { piece, ticks, lastAt: nowMs }, enter: null };
 }

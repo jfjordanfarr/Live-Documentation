@@ -136,9 +136,9 @@ async function uncover(page: Page, id: string): Promise<{ x: number; y: number }
     const { x, y } = await backgroundPoint(page);
     const before = await bearing(page);
     await page.mouse.move(x, y);
-    await page.mouse.down();
+    await page.mouse.down({ button: "right" });
     await page.mouse.move(x + TURN.x, y + TURN.y, { steps: 12 });
-    await page.mouse.up();
+    await page.mouse.up({ button: "right" });
     await page.waitForTimeout(600);
     const after = await bearing(page);
     const turned = Math.acos(Math.min(1, before[0] * after[0] + before[1] * after[1] + before[2] * after[2])) * 180 / Math.PI;
@@ -464,7 +464,12 @@ test("direct labels release independent pins, preserve required neighbors, and s
   await expect(page.locator("#graph-svg")).toHaveAttribute("aria-busy", "false", { timeout: 25_000 });
   const label = (id: string) => page.locator(`.force-graph-label[data-node-id="${id}"], .force-graph-focus[data-node-id="${id}"]`);
   await expect(label(solution)).toHaveAttribute("aria-pressed", "true");
+  const reader = page.locator("#detail-panel");
   await label(solution).click();
+  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
+  expect(linkOf(page).pins).toEqual([file, solution]);
+  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
+  await reader.getByRole("button", { name: "Close details", exact: true }).click();
   expect(linkOf(page).pins).toEqual([file]);
   // The pointer's preview still owns the released label until it leaves; then the released seed is dimmed as the frontier.
   const away = await emptyPoint(page);
@@ -477,8 +482,8 @@ test("direct labels release independent pins, preserve required neighbors, and s
     await expect(shared.locator(`.node-card[data-id="${file}"] .local-file-pin`)).toHaveAttribute("aria-pressed", "true");
     expect(linkOf(shared).pins).toEqual(linkOf(page).pins);
   } finally { await shared.close(); }
-  // A needed neighbor stays visible after withdrawing its own pin, and keyboard activation is the same toggle. A
-  // neighbour is named at rest only when its sphere draws large enough (2026-11-02), so it is hovered to be named.
+  // A needed neighbor stays visible after withdrawing its own pin; Enter on the active pinned label opens the reader, and explicit Unpin releases it.
+  // A neighbour is named at rest only when its sphere draws large enough (2026-11-02), so it is hovered to be named.
   const neighbor = "Portal/Models/PaymentResultModel.cs";
   const neighbourSphere = (await renderedNodes(page)).find(node => node.id === neighbor)!;
   await page.mouse.move(neighbourSphere.x, neighbourSphere.y);
@@ -488,6 +493,9 @@ test("direct labels release independent pins, preserve required neighbors, and s
   await page.keyboard.press("Enter");
   await expect(label(neighbor)).toHaveAttribute("aria-pressed", "true");
   await label(neighbor).press("Enter");
+  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
+  await expect(label(neighbor)).toHaveAttribute("aria-pressed", "true");
+  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
   await expect(label(neighbor)).toHaveAttribute("aria-pressed", "false");
   expect(linkOf(page).pins).toEqual([file]);
   expect((await renderedNodes(page)).some(node => node.id === neighbor)).toBe(true);
@@ -508,9 +516,9 @@ test("a second directory click withdraws discovery without retaining its subtree
     const canvas = (await page.locator("#graph-svg canvas").boundingBox())!;
     const cx = canvas.x + canvas.width * 0.25, cy = canvas.y + canvas.height * 0.5;
     await page.mouse.move(cx, cy);
-    await page.mouse.down();
+    await page.mouse.down({ button: "right" });
     await page.mouse.move(cx + 160, cy - 50, { steps: 12 });
-    await page.mouse.up();
+    await page.mouse.up({ button: "right" });
     await page.waitForTimeout(300);
     hub = (await renderedNodes(page)).find(node => node.id === "directory:Contracts")!;
     await page.mouse.move(hub.x, hub.y);
@@ -546,14 +554,13 @@ test("manual pan survives a 2D and 3D round trip without restarting the settled 
     if (await page.locator("#graph-svg").getAttribute("data-hovered-node") === "false") { background = true; break; }
   }
   expect(background, "the gesture begins on background, not a draggable sphere").toBe(true);
-  await page.mouse.down({ button: "right" });
-  // Deliver a real drag over several rendered frames. A burst of synthetic
-  // moves can be coalesced before TrackballControls observes the gesture.
+  await page.mouse.down();
+  // Deliver a real left-drag pan over several rendered frames (Option A: left-drag pans).
   for (let step = 1; step <= 10; step++) {
     await page.mouse.move(x + step * 6, y - step * 2);
     await page.waitForTimeout(25);
   }
-  await page.mouse.up({ button: "right" });
+  await page.mouse.up();
   await expect(page.getByRole("menu", { name: "Item actions" }), "a camera pan is not a context request").toBeHidden();
   let previous = await position();
   let stillFrames = 0;

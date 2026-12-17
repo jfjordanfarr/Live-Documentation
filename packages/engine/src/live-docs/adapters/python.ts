@@ -188,10 +188,14 @@ function normalizeDocstring(raw: string): string {
   return body.join("\n").trim();
 }
 
-/** The names a type annotation mentions, minus builtins; names inside `[...]` are type arguments. */
+/** A plain or dotted Python identifier (e.g. `Money` or `pkg.mod.Money`), used to read string-quoted forward references. */
+const DOTTED_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/u;
+
+/** The names a type annotation mentions, minus builtins; names inside `[...]` are type arguments, and qualified names keep only their final type name. */
 function typeNames(node: SyntaxNode, role: TypeReference["role"], parameterName?: string, into: TypeReference[] = []): TypeReference[] {
-  const add = (name: string, nameRole: TypeReference["role"]) => {
-    if (pythonSyntax.isFrameworkType(name) || name === "None") return;
+  const add = (raw: string, nameRole: TypeReference["role"]) => {
+    const name = raw.slice(raw.lastIndexOf(".") + 1);
+    if (!name || pythonSyntax.isFrameworkType(name) || name === "None") return;
     if (into.some((reference) => reference.name === name && reference.role === nameRole && reference.parameterName === parameterName)) return;
     into.push(parameterName ? { name, role: nameRole, parameterName } : { name, role: nameRole });
   };
@@ -200,18 +204,30 @@ function typeNames(node: SyntaxNode, role: TypeReference["role"], parameterName?
       case "identifier":
         add(current.text, currentRole);
         return;
-      case "attribute":
-        add(current.text, currentRole);
+      case "attribute": {
+        const attribute = current.childForFieldName("attribute")?.text;
+        if (attribute) add(attribute, currentRole);
         return;
-      case "string":
-        add(stringContent(current), currentRole);
+      }
+      case "string": {
+        const text = stringContent(current).trim();
+        if (DOTTED_IDENTIFIER.test(text)) add(text, currentRole);
         return;
+      }
       case "type_parameter":
         for (const child of current.namedChildren) visit(child, "type-argument");
         return;
+      case "generic_type": {
+        const [head, ...rest] = current.namedChildren;
+        if (head) visit(head, currentRole);
+        if (head?.text.replace(/\s+/gu, "").split(".").pop() === "Literal") return;
+        for (const child of rest) visit(child, currentRole);
+        return;
+      }
       case "subscript": {
         const value = current.childForFieldName("value");
         if (value) visit(value, currentRole);
+        if (value?.text.replace(/\s+/gu, "").split(".").pop() === "Literal") return;
         for (const child of current.namedChildren) {
           if (child !== value) visit(child, "type-argument");
         }
@@ -567,30 +583,17 @@ interface ModuleBinding {
   alias:  boolean;
 }
 
-/** A type written through a module binding (`money.Money`, `a.b.c.X`) is the symbol behind it. */
-function unqualified(name: string, bindings: Map<string, ModuleBinding>): string {
-  const chain   = name.split(".");
-  const binding = bindings.get(chain[0]);
-  if (!binding || chain.length < 2) return name;
-  if (binding.alias) return chain.slice(1).join(".");
-  if (chain.length > binding.module.length && binding.module.every((part, index) => chain[index] === part)) {
-    return chain.slice(binding.module.length).join(".");
-  }
-  return name;
-}
-
-function toSymbols(facts: ModuleFacts, bindings: Map<string, ModuleBinding>): PublicSymbolEntry[] {
+function toSymbols(facts: ModuleFacts): PublicSymbolEntry[] {
   const entries: PublicSymbolEntry[] = [];
   const add = (declared: Declared): void => {
     if (!published(declared)) return;
-    const typeReferences = declared.typeReferences.map((reference) => ({ ...reference, name: unqualified(reference.name, bindings) }));
     entries.push({
       name:           declared.name,
       kind:           declared.kind,
       qualifiedName:  declared.qualifiedName !== declared.name ? declared.qualifiedName : undefined,
       location:       { line: declared.line, character: declared.character },
       documentation:  declared.documentation,
-      typeReferences: typeReferences.length > 0 ? typeReferences : undefined
+      typeReferences: declared.typeReferences.length > 0 ? declared.typeReferences : undefined
     });
     for (const member of declared.members) add(member);
   };
@@ -611,7 +614,7 @@ async function toDependencies(
   absolutePath: string,
   workspaceRoot: string,
   reads: PythonReads | undefined
-): Promise<{ dependencies: DependencyEntry[]; bindings: Map<string, ModuleBinding> }> {
+): Promise<DependencyEntry[]> {
   const byFile   = new Map<string, { specifier?: string; symbols: Set<string> }>();
   const external = new Map<string, Set<string>>();
   const bindings = new Map<string, ModuleBinding>();
@@ -681,7 +684,7 @@ async function toDependencies(
   for (const [specifier, symbols] of Array.from(external.entries()).sort(([left], [right]) => compareText(left, right))) {
     dependencies.push({ specifier, symbols: Array.from(symbols).sort(), kind: "import" });
   }
-  return { dependencies, bindings };
+  return dependencies;
 }
 
 /** Language adapter for Python (`.py`): tree-sitter symbols, import resolution that follows re-exports to where a name is defined, and the `__main__` guard that marks a program's entry. */
@@ -691,8 +694,8 @@ export const pythonAdapter: LanguageAdapter = {
   async analyze({ absolutePath, workspaceRoot, fileIndex }): Promise<SourceAnalysisResult | null> {
     beginRun(fileIndex);
     const facts = await moduleFacts(absolutePath, workspaceRoot, fileIndex);
-    const { dependencies, bindings } = await toDependencies(facts, absolutePath, workspaceRoot, fileIndex);
-    const symbols = toSymbols(facts, bindings);
+    const dependencies = await toDependencies(facts, absolutePath, workspaceRoot, fileIndex);
+    const symbols = toSymbols(facts);
     const result: SourceAnalysisResult = facts.mainGuard ? { symbols, dependencies, program: {} } : { symbols, dependencies };
     if (facts.unreadLines.length > 0) result.unreadLines = facts.unreadLines;
     return result;

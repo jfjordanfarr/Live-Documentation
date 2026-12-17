@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import type { BufferGeometry, Camera, InstancedMesh, Mesh, Scene, Vector3, WebGLRenderer } from "three";
+import type { BufferGeometry, Camera, InstancedMesh, Line, Mesh, Object3D, Points, Scene, Vector3, WebGLRenderer } from "three";
 
 import type { SpatialDrawEntry } from "../../packages/explorer/src/client/views/forceGraphBatches";
 
@@ -35,12 +35,14 @@ export async function observeGraph(page: Page): Promise<void> {
         point: z => mesh.position.clone().set(0, 0, z).applyMatrix4(matrix) };
     };
     inspected.isolateGraphWire = () => {
-      const objects: Array<{ mesh: DrawMesh; visible: boolean }> = [];
+      const objects: Array<{ mesh: Object3D; visible: boolean }> = [];
       inspected.renderedGraph!.scene.traverse(object => {
         const mesh = object as DrawMesh;
-        if (mesh.userData.spatialBatch) objects.push({ mesh, visible: mesh.visible });
+        if (mesh.userData.spatialBatch || (object as Points).isPoints || (object as Line).isLine) {
+          objects.push({ mesh: object, visible: object.visible });
+        }
       });
-      const wire = objects.find(({ mesh }) => mesh.userData.spatialBatch!.kind === "links")!.mesh;
+      const wire = objects.find(({ mesh }) => (mesh as DrawMesh).userData.spatialBatch?.kind === "links")!.mesh as DrawMesh;
       const entry = wire.userData.spatialBatch!.entries.find(item => item.data.count === 1)!;
       const matrix = wire.matrixWorld.clone(), originalMatrix = matrix.clone(); wire.getMatrixAt(0, originalMatrix);
       const color = wire.instanceColor!, oldColor = Array.from(color.array.slice(0, 3));

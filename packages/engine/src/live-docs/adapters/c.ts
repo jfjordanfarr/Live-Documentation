@@ -59,6 +59,8 @@ interface Declared {
   name: string;
   /** `ns.Name` inside a namespace, `Class.member` for a member; absent at file scope. */
   qualifiedName?: string;
+  /** Enclosing type chain without namespace qualifiers (empty string at file or namespace scope). */
+  owner: string;
   kind: string;
   /** A class's member, which another file reaches through the class rather than by name. */
   member: boolean;
@@ -89,6 +91,8 @@ interface FileFacts {
 /** The enclosing namespaces and classes of a declaration, outermost first. */
 interface Scope {
   path: string[];
+  /** Enclosing classes/structs only (never namespaces), outermost first. */
+  types: string[];
   inClass: boolean;
 }
 
@@ -104,7 +108,7 @@ interface DeclaredName {
   qualifier: string[];
 }
 
-const FILE_SCOPE: Scope = { path: [], inClass: false };
+const FILE_SCOPE: Scope = { path: [], types: [], inClass: false };
 
 const PROGRAM_ENTRY_NAMES = new Set(["main", "wmain", "WinMain", "wWinMain"]);
 
@@ -414,8 +418,12 @@ class FileExtractor {
   private readTypeSpecifier(node: SyntaxNode, scope: Scope, documented: SyntaxNode): void {
     const nameNode = node.childForFieldName("name");
     if (!nameNode || !node.childForFieldName("body")) return;
-    this.declare(nameNode, TYPE_SPECIFIER_KINDS.get(node.type) ?? "type", scope, documented);
-    this.readMembers(node, nameNode.text, scope);
+    const declared = declaredName(nameNode);
+    const typeNode = declared?.node ?? nameNode;
+    const typeName = declared?.name ?? nameNode.text;
+    const qualifier = declared?.qualifier ?? [];
+    this.declare(typeNode, TYPE_SPECIFIER_KINDS.get(node.type) ?? "type", scope, documented, qualifier, typeName, undefined, scope.types.join("."));
+    this.readMembers(node, typeName, scope);
   }
 
   /**
@@ -430,7 +438,7 @@ class FileExtractor {
       ? "private"
       : this.cpp && (specifier.type === "struct_specifier" || specifier.type === "union_specifier") ? "public" : undefined;
     if (!body || !access) return;
-    this.readScope(body.namedChildren, { path: [...scope.path, typeName], inClass: true }, { current: access });
+    this.readScope(body.namedChildren, { path: [...scope.path, typeName], types: [...scope.types, typeName], inClass: true }, { current: access });
   }
 
   /**
@@ -442,7 +450,8 @@ class FileExtractor {
     const type = node.childForFieldName("type");
     const typeKind = type ? TYPE_SPECIFIER_KINDS.get(type.type) : undefined;
     const definesBody = typeKind !== undefined && type?.childForFieldName("body") !== null;
-    const tag = definesBody ? type?.childForFieldName("name")?.text : undefined;
+    const tagNode = definesBody ? type?.childForFieldName("name") ?? null : null;
+    const tag = tagNode ? (declaredName(tagNode)?.name ?? tagNode.text) : undefined;
     if (type && typeKind) this.readTypeSpecifier(type, scope, documented);
     for (const declarator of node.childrenForFieldName("declarator")) {
       const declared = declaredName(declarator);
@@ -459,17 +468,20 @@ class FileExtractor {
     const body = node.childForFieldName("body");
     if (!nameNode || !body) return;
     const names = nameNode.text.split("::").map((part) => part.trim());
-    this.readScope(body.namedChildren, { path: [...scope.path, ...names], inClass: false });
+    this.readScope(body.namedChildren, { path: [...scope.path, ...names], types: scope.types, inClass: false });
   }
 
-  private declare(nameNode: SyntaxNode | null, kind: string, scope: Scope, documented: SyntaxNode, qualifier: string[] = [], name = nameNode?.text, reduced?: string): void {
+  private declare(nameNode: SyntaxNode | null, kind: string, scope: Scope, documented: SyntaxNode, qualifier: string[] = [], name = nameNode?.text, reduced?: string, ownerOverride?: string): void {
     if (!nameNode || !name) return;
     const scopes = [...scope.path, ...qualifier];
+    // For an out-of-line member (`ns::Class::run`), keep only the innermost qualifier segment so namespace names never become part of the row's holder.
+    const owner = ownerOverride ?? (qualifier.length > 0 ? [...scope.types, qualifier[qualifier.length - 1]] : scope.types).join(".");
     this.facts.declarations.push({
       name,
       qualifiedName: scopes.length > 0 ? [...scopes, name].join(".") : undefined,
+      owner,
       kind,
-      member: scope.inClass || qualifier.length > 0,
+      member: ownerOverride !== undefined ? scope.inClass : scope.inClass || qualifier.length > 0,
       ...position(nameNode),
       documentation: docCommentOf(documented),
       ...(reduced !== undefined ? { reducedParameters: reduced } : {})
@@ -866,6 +878,7 @@ function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
     name: declared.name,
     kind: declared.kind,
     qualifiedName: declared.qualifiedName,
+    owner: declared.owner,
     location: { line: declared.line, character: declared.character },
     documentation: declared.documentation,
     reducedParameters: declared.reducedParameters

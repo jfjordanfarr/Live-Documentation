@@ -582,7 +582,11 @@ test.describe("Local Map path mode", () => {
       ["Portal/Controllers/PaymentsController.cs", "2 files"]
     ]);
     expect(controllers.fold).toBeNull();
-    expect((await offered("IPaymentHub")).rows).toEqual([[DEPENDENCY, "4 files"]]);
+    // Contract search indexes both the interface file and the service implementing it, ranked nearest/exact first (2026-12-17).
+    expect((await offered("IPaymentHub")).rows).toEqual([
+      [DEPENDENCY, "4 files"],
+      ["Hub/PaymentHub.cs", "6 files"]
+    ]);
 
     // A directory offered by name says what its nearest file says: Contracts answers in three files
     await page.keyboard.press("Escape");

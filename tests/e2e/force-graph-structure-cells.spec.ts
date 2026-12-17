@@ -6,7 +6,7 @@ import type { GroupWrappers } from "../../packages/explorer/src/client/types";
 import { directoryNodeId, spatialGraphOf } from "../../packages/explorer/src/client/views/forceGraphData";
 import { linkPulls } from "../../packages/explorer/src/client/views/forceGraphLayout";
 import { spatialScope } from "../../packages/explorer/src/client/views/forceGraphScope";
-import { allocatePictureUnits, bodyShape, DRAWN_FILES, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
+import { allocatePictureUnits, bodyShape, DRAWN_FILES, MIN_NESTED_LEVEL_SCALE, structureCells } from "../../packages/explorer/src/client/views/forceGraphShells";
 import { observeGraph, renderedNodes } from "./force-graph-observation";
 import { linkCode, linkOf } from "./link-state";
 import { openTuning } from "./shell-nav";
@@ -151,10 +151,19 @@ test("a click on a bubble opens its directory: its hub stands with its files and
   const skin = (await drawn(page)).nodes.get(id)!, shown = await shownUnits(page, id);
   expect(shown.filter(unit => unit.kind === "directory").length, "the portal's bubble shows its subdirectories' bubbles").toBeGreaterThan(1);
   expect(shown.filter(unit => unit.kind === "file").length, "and its own files").toBeGreaterThan(0);
-  // The page's clock stops at the click and goes one frame on: the frame of the pop is the page's own first after it.
+  // The page's clock stops at the click and goes strictly one animation frame on: the frame of the pop is the page's
+  // own first after it (advancing 20 ms spans two 16 ms fake-clock rAF boundaries whenever pause lands near a boundary).
   await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
   await page.locator(`.force-graph-label[data-node-id="${id}"]`).evaluate(element => (element as HTMLElement).click());
-  await page.clock.runFor(20);
+  await page.evaluate(() => {
+    const w = window as unknown as { __popFrameFired?: boolean };
+    w.__popFrameFired = false;
+    requestAnimationFrame(() => { w.__popFrameFired = true; });
+  });
+  for (let ms = 0; ms < 32; ms += 4) {
+    await page.clock.runFor(4);
+    if (await page.evaluate(() => (window as unknown as { __popFrameFired?: boolean }).__popFrameFired === true)) break;
+  }
   // The opened set is the shared one, the address's, and nothing was pinned.
   expect([...linkOf(page).openFolders]).toEqual(["Portal/"]);
   await expect(page.locator(".pin-tray-toggle")).toHaveText("1 pin");
@@ -169,7 +178,10 @@ test("a click on a bubble opens its directory: its hub stands with its files and
     const born = popped.nodes.get(unit.kind === "file" ? unit.id : directoryNodeId(unit.id)) ?? popped.nodes.get(unit.id);
     expect(born, `${unit.id} stands at the frame of the pop`).toBeDefined();
     expect(Math.hypot(born!.x - unit.x, born!.y - unit.y, born!.z - unit.z), `${unit.id} stands where it was shown`).toBeLessThan(tick);
-    if (unit.kind === "directory" && born!.shellBody !== undefined) expect(born!.shellBody, `${unit.id} keeps its bubble's size`).toBeCloseTo(unit.radius, 6);
+    if (unit.kind === "directory" && born!.shellBody !== undefined) {
+      expect(born!.shellBody, `${unit.id} is at least as large as its nested bubble`).toBeGreaterThanOrEqual(unit.radius - 1e-6);
+      expect(born!.shellBody, `${unit.id} pop expansion is bounded by MIN_NESTED_LEVEL_SCALE`).toBeLessThanOrEqual(unit.radius / MIN_NESTED_LEVEL_SCALE + 1e-6);
+    }
     expect(Math.hypot(born!.x - skin.x, born!.y - skin.y, born!.z - skin.z) + unit.radius, `${unit.id} stands inside the skin`).toBeLessThanOrEqual(skin.shellBody! + tick);
   }
   await page.clock.resume();

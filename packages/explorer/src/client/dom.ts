@@ -12,6 +12,11 @@ import { chooseMarbles, choosePalette, customProperties, groundKey, paletteNamed
 import type { LocalMapPerspective, MarbleChoice, ViewName } from "./types";
 import { seamsOf } from "./views/localView/word-seams";
 
+/** Horizontal center of the `2D | 3D` toggle pair relative to `.perspective-controls`'s left edge. */
+export function perspectiveModeCenterPx(barLeft: number, firstLeft: number, lastRight: number): number {
+  return (firstLeft + lastRight) / 2 - barLeft;
+}
+
 /** Looks up an element by `id` and throws if not found. */
 export function requireElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -100,12 +105,64 @@ export function settleViews(modal = behindModal): void {
   });
 }
 
+const PROGRAMMATIC_FOCUS_ATTR = "data-focus-programmatic";
+const KEYBOARD_NAV_KEYS = new Set(["Tab", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+const watchedQuietFocusDocs = new WeakSet<Document>();
+
+function clearProgrammaticFocus(element: Element | null | undefined): void {
+  element?.removeAttribute(PROGRAMMATIC_FOCUS_ATTR);
+}
+
+function watchQuietFocusKeyboard(): void {
+  const doc = globalThis.document;
+  if (!doc || watchedQuietFocusDocs.has(doc) || typeof doc.addEventListener !== "function") return;
+  watchedQuietFocusDocs.add(doc);
+  doc.addEventListener("keydown", event => {
+    if (!KEYBOARD_NAV_KEYS.has(event.key)) return;
+    clearProgrammaticFocus(doc.activeElement);
+  }, true);
+}
+
+/** True when `element` currently carries the programmatic-focus marker set by {@link focusQuietly} or {@link giveQuietFocus}. */
+export function hasProgrammaticFocus(element: Element | null | undefined): boolean {
+  return typeof element?.getAttribute === "function" && element.getAttribute(PROGRAMMATIC_FOCUS_ATTR) === "true";
+}
+
+/**
+ * Moves DOM focus to `element` without scrolling while tagging it `data-focus-programmatic="true"` so CSS can suppress
+ * a spurious `:focus-visible` outline when Chromium inherits keyboard modality (for example moving focus off a text
+ * input or departing view). The marker clears automatically on `blur` or the next `Tab` / `Arrow*` keydown.
+ */
+export function focusQuietly(element: HTMLElement): boolean {
+  watchQuietFocusKeyboard();
+  const alreadyMarked = hasProgrammaticFocus(element);
+  element.setAttribute(PROGRAMMATIC_FOCUS_ATTR, "true");
+  element.focus({ preventScroll: true });
+  if (document.activeElement === element) {
+    if (!alreadyMarked) {
+      element.addEventListener("blur", () => clearProgrammaticFocus(element), { once: true });
+    }
+    return true;
+  }
+  if (!alreadyMarked) clearProgrammaticFocus(element);
+  return false;
+}
+
 /** Give focus to the first of these that takes it; a disabled control does not, nor one in a view not shown. */
 export function giveFocus(...candidates: Array<Element | null | undefined>): void {
   for (const candidate of candidates) {
     if (!(candidate instanceof HTMLElement) || !candidate.isConnected || candidate.closest(NOT_SHOWN)) continue;
+    clearProgrammaticFocus(candidate);
     candidate.focus({ preventScroll: true });
     if (document.activeElement === candidate) return;
+  }
+}
+
+/** Like {@link giveFocus}, but marks the receiving element via {@link focusQuietly} until `blur` or keyboard navigation. */
+export function giveQuietFocus(...candidates: Array<Element | null | undefined>): void {
+  for (const candidate of candidates) {
+    if (!(candidate instanceof HTMLElement) || !candidate.isConnected || candidate.closest(NOT_SHOWN)) continue;
+    if (focusQuietly(candidate)) return;
   }
 }
 
@@ -119,7 +176,10 @@ function keepFocusInTheViewShown(): void {
   focusKept = true;
   document.addEventListener("focusin", event => {
     if (!(event.target instanceof Element) || !event.target.closest(NOT_SHOWN)) return;
-    if (event.relatedTarget instanceof Element) giveFocus(event.relatedTarget);
+    if (event.relatedTarget instanceof Element) {
+      if (hasProgrammaticFocus(event.relatedTarget)) giveQuietFocus(event.relatedTarget);
+      else giveFocus(event.relatedTarget);
+    }
   });
 }
 
@@ -147,7 +207,7 @@ export function setActiveView(view: ViewName, perspective: LocalMapPerspective):
   const toolbar = document.getElementById("pathfind-toolbar");
   if (localSurface && toolbar && toolbar.parentElement !== localSurface) localSurface.prepend(toolbar);
   if (document.activeElement?.closest(NOT_SHOWN)) {
-    giveFocus(document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn'));
+    giveQuietFocus(document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn'));
   }
 
   // Toggle force-graph-active class on body for Force Graph-only UI elements

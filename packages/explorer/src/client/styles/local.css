@@ -252,8 +252,51 @@
 .local-column .symbol-label:focus-visible { color: var(--link-file); }
 .local-column .symbol-label:hover .symbol-label-text,
 .local-column .symbol-label:focus-visible .symbol-label-text { text-decoration: underline; text-underline-offset: 2px; }
-.local-column .type-badge:is(button) { border: 0; cursor: pointer; }
-.local-symbol-pin, .local-symbol-more { display: inline-flex; flex: 0 0 17px; align-items: center; justify-content: center; width: 17px; height: 17px; padding: 1px; line-height: 0; color: var(--text-panel-subtle); border: 1px solid transparent; border-radius: 3px; background: transparent; cursor: pointer; }
+/* Opaque mixed badge fills with full-strength token borders keep WCAG contrast (>= 4.9:1 text, >= 4.0:1 border) even on subpixel-AA pinned rows.
+   Reset appearance/box-sizing/padding explicitly so resolved `<button>` and unresolved `<span>` badges share identical height and crisp 1 px borders. */
+.local-column .type-badge {
+    appearance: none;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    min-height: 14px;
+    height: 14px;
+    padding: 0 3px;
+    margin: 0;
+    line-height: 1;
+    vertical-align: middle;
+    border: 1px solid var(--type-ref-plain-text);
+    background: color-mix(in srgb, var(--ground-card) 86%, var(--type-ref-plain));
+    color: var(--type-ref-plain-text);
+    font-size: 10px;
+    font-weight: 600;
+}
+.local-column .type-badge-return {
+    border-color: var(--type-ref-returns-text);
+    background: color-mix(in srgb, var(--ground-card) 86%, var(--second-values-offers-pin));
+    color: var(--type-ref-returns-text);
+}
+.local-column .type-badge-param {
+    border-color: var(--type-ref-takes-text);
+    background: color-mix(in srgb, var(--ground-card) 86%, var(--second-values-uses-pin));
+    color: var(--type-ref-takes-text);
+}
+.local-column .type-badge-extends {
+    border-color: var(--type-ref-extends-text);
+    background: color-mix(in srgb, var(--ground-card) 86%, var(--type-ref-extends));
+    color: var(--type-ref-extends-text);
+}
+.local-column .type-badge-implements {
+    border-color: var(--type-ref-implements-text);
+    background: color-mix(in srgb, var(--ground-card) 86%, var(--type-ref-implements));
+    color: var(--type-ref-implements-text);
+}
+.local-column .type-badge:is(button) { cursor: pointer; }
+.local-column .node-path,
+.local-column .node-directory { color: color-mix(in srgb, var(--text-normal) 78%, var(--text-muted)); }
+.local-symbol-pin, .local-symbol-more { display: inline-flex; flex: 0 0 17px; align-items: center; justify-content: center; width: 17px; height: 17px; padding: 1px; line-height: 0; color: var(--text-panel-muted); border: 1px solid transparent; border-radius: 3px; background: transparent; cursor: pointer; }
 .local-symbol-pin:hover, .local-symbol-more:hover { color: var(--state-selected); border-color: var(--state-selected); }
 /* A small control's press area is 24 px tall without its box growing (the owner, 2026-12-01: "Anything which can be
    interacted with should not be so small or thin that it cannot be reasonably clicked or tapped"; WCAG 2.2's 24 px): an
@@ -267,13 +310,13 @@
 :is(.local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button)) { position: relative; }
 :is(.local-symbol-pin, .local-symbol-more, .local-card-actions button, .type-badge:is(button))::after { content: ""; position: absolute; top: calc(50% - 12px); right: 0; left: 0; height: 24px; }
 .local-symbol-pin[aria-pressed="true"], .local-file-pin[aria-pressed="true"] {
-    color: var(--text-on-selected);
-    background: var(--state-selected);
+    color: var(--state-selected);
+    background: var(--selected-subtle);
     border-color: var(--state-selected);
 }
 .local-symbol-pin[aria-pressed="true"]:hover, .local-file-pin[aria-pressed="true"]:hover {
-    color: var(--text-on-selected);
-    background: var(--state-selected-hover);
+    color: var(--state-selected-hover);
+    background: var(--selected-subtle);
     border-color: var(--state-selected-hover);
 }
 /* Pinned file card presence across all zoom scales and themes: high-contrast selection ring distinct from outer green
@@ -315,7 +358,7 @@
     justify-content: center;
     padding: 2px;
     line-height: 0;
-    color: var(--text-panel-subtle);
+    color: var(--text-panel-muted);
     background: var(--ground-surface);
     border: 1px solid transparent;
     border-radius: 4px;
@@ -431,7 +474,10 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 
 /* The open history scrubber takes the bottom of the map; the controls and the tray stand above it by the room it asks for. */
 #main { --history-room: 0px; }
-.perspective-controls { position: absolute; bottom: calc(18px + var(--history-room)); left: 50%; transform: translateX(-50%); z-index: 105; display: flex; gap: 4px; padding: 5px; box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); border: 1px solid var(--line-border); border-radius: 6px; background: var(--ground-deep); }
+.perspective-controls { position: absolute; bottom: calc(18px + var(--history-room)); left: 50%; transform: translateX(calc(-1 * var(--perspective-mode-center, 50%))); z-index: 105; display: flex; gap: 4px; padding: 5px; box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); border: 1px solid var(--line-border); border-radius: 6px; background: var(--ground-deep); }
+@supports (transform: translateX(round(nearest, 50%, 1px))) {
+    .perspective-controls { left: round(nearest, 50%, 1px); transform: translateX(calc(-1 * round(nearest, var(--perspective-mode-center, 50%), 1px))); }
+}
 .perspective-controls[hidden], .perspective-controls :is(button, select)[hidden] { display: none; }
 .perspective-controls select { font: inherit; font-size: 13px; color: var(--text-normal); background: var(--ground-deep); border: 1px solid var(--line-border); border-radius: 4px; padding: 5px; }
 .perspective-controls button { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 7px 8px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-normal); cursor: pointer; font: inherit; font-size: 13px; }
@@ -441,7 +487,18 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 /* A rule before a group only when a shown group stands before it: a group with nothing shown goes, and no rule stands alone. */
 .perspective-group:has(button:not([hidden])) ~ .perspective-group { margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--line-border); }
 .perspective-group:not(:has(button:not([hidden]))) { display: none; }
-.perspective-controls :is(button, select):focus-visible { outline: 2px solid var(--state-selected); }
+.perspective-controls :is(button, select):focus-visible:not([data-focus-programmatic="true"]) { outline: 2px solid var(--state-selected); }
+.perspective-controls :is(button, select)[data-focus-programmatic="true"]:focus-visible { outline: none; }
+html[data-ground="light"] .perspective-controls,
+html[data-ground="light"] .pin-tray .pin-tray-toggle,
+html[data-ground="light"] .pin-tray-panel,
+html[data-ground="light"] .local-help-btn {
+    border-color: var(--text-secondary);
+}
+html[data-ground="light"] .perspective-group:has(> button[title="Local Map in 2D"]) {
+    background: color-mix(in srgb, var(--ground-surface) 75%, var(--line-border));
+    border-radius: 6px;
+}
 /* The 3D button's cue, while the 2D picture draws connections against its left-to-right order (2026-11-15): amber,
    never the selection's colour or the focus ring; the label takes the amber, a soft glow stands around it, and many such
    connections deepen the glow and tint the face. One slow pulse as it lights or rises a strength, none under reduced motion. */
@@ -520,7 +577,7 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .pin-tray .pin-tray-toggle { display: flex; gap: 7px; align-items: center; padding: 10px; border-color: var(--line-border); background: var(--ground-deep); color: var(--text-normal); }
 .pin-tray .pin-tray-toggle:hover,
 .pin-tray .pin-tray-toggle:focus-visible { background: var(--ground-raised); color: var(--text-strong); border-color: var(--role-offers); }
-.pin-tray-panel { width: min(340px, calc(100cqw - 36px)); max-height: min(60vh, 560px); overflow: auto; border: 1px solid var(--line-border); border-radius: 8px; background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.4); }
+.pin-tray-panel { width: min(390px, calc(100cqw - 36px)); max-height: min(60vh, 560px); overflow: auto; border: 1px solid var(--line-border); border-radius: 8px; background: var(--ground-deep); box-shadow: 0 8px 24px rgba(var(--ground-shade-rgb), 0.4); }
 .pin-tray-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; position: sticky; top: 0; z-index: 1; background: var(--ground-deep); border-bottom: 1px solid var(--line-border); }
 .pin-tray-header button { min-width: 28px; min-height: 28px; padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; }
 .pin-tray-list { margin: 0; padding: 4px; list-style: none; }
@@ -544,16 +601,14 @@ html[data-ground="light"] .node-meta.local-unsupported.local-parse-error {
 .directory-ancestor:hover, .directory-ancestor:focus-visible { border-color: var(--state-selected); outline: none; background: var(--selected-subtle); }
 .directory-ancestor-preview { position: absolute; pointer-events: none; z-index: 100; border: 1px solid var(--state-selected); border-radius: 12px; opacity: .5; }
 .directory-ancestor-preview[hidden] { display: none; }
-/* A narrow map raises the strip above the pin tray and zoom controls; it stands above the open history scrubber by the
-   room the scrubber asks for, as the tray does (until 2026-11-19 it did not, and covered the scrubber's buttons at a
-   phone's width). Querying #main's width (760 px, or 850 px in the Bare frame which adds Key and Tuning) keeps the
-   centred strip clear of #controls after the Flow/Directory toggle widened it, while leaving the drawer-open lift to
-   shell.css (2026-11-24). */
-@container main (max-width: 810px) {
+/* With the 2D | 3D switcher anchored at 50%, lift the toolbar above zoom controls and the pin tray once the wider
+   left flank would meet #controls (~169 px + margin), and fall back to symmetric centering below 680 px so narrow
+   viewports never clip the left edge. */
+@container main (max-width: 980px) {
   #main:not([data-detail-drawer="open"]) .perspective-controls { bottom: calc(72px + var(--history-room)); }
 }
-@container main (max-width: 900px) {
-  :root[data-frame="bare"] #main:not([data-detail-drawer="open"]) .perspective-controls { bottom: calc(72px + var(--history-room)); }
+@container main (max-width: 680px) {
+  .perspective-controls { transform: translateX(-50%); }
 }
 /* At phone widths (#main <= 480 px, e.g. 342 px beside the collapsed 48 px rail on a 390 px screen), tighten the toolbar
    padding and inter-group gaps so all buttons stay on one row inside the frame without clipping or wrapping into
@@ -997,7 +1052,7 @@ html[data-ground="light"] .symbol-doorway-badge__icon {
 }
 .symbol-doorway-badge__label {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     white-space: normal;
     text-align: start;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -1430,8 +1485,8 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 /* The map ends above its persistent controls, so tall cards can be panned clear of the toolbar. */
 body.zoom-controls-active #view-map { height: calc(100% - 70px - var(--history-room)); border-bottom: 1px solid var(--line-border); }
 #view-map:focus { outline: none; }
-#view-map:focus-visible { outline: 2px solid var(--state-selected); outline-offset: -2px; }
-@media (max-width: 600px) {
+#view-map:focus-visible:not([data-focus-programmatic="true"]) { outline: 2px solid var(--state-selected); outline-offset: -2px; }
+@media (max-width: 760px) {
   body.zoom-controls-active #view-map { height: calc(100% - 128px - var(--history-room)); }
 }
 .map-edge { position: absolute; opacity: 0; transition: opacity .25s ease; }
@@ -1649,13 +1704,13 @@ html[data-ground="light"] .directory-conduit {
     border-color: var(--state-selected-hover);
 }
 .local-pin-pill--primary {
-    background: var(--state-selected);
-    color: var(--text-on-selected);
+    background: var(--ground-raised);
+    color: var(--text-strong);
     border-color: var(--state-selected);
 }
-.local-pin-pill--primary svg { color: var(--text-on-selected); }
+.local-pin-pill--primary svg { color: var(--state-selected); }
 .local-pin-pill--primary:hover {
-    background: var(--state-selected-hover);
+    background: var(--selected-subtle);
     border-color: var(--state-selected-hover);
 }
 .local-pin-pill:focus-visible {
@@ -1941,7 +1996,7 @@ html[data-ground="light"] .directory-conduit {
     stroke-linejoin: round;
     stroke-dasharray: 18 12;
 }
-#view-world:has(.world-evidence.pinned) .empty-board-add-lot {
+#view-world:has(.world-evidence.pinned, .world-evidence[data-overlaps-add-lot]) .empty-board-add-lot {
     top: 58px;
     bottom: auto;
 }
@@ -1951,7 +2006,7 @@ html[data-ground="light"] .directory-conduit {
         bottom: 8px;
         min-height: 44px;
     }
-    #view-world:has(.world-evidence.pinned) .empty-board-add-lot {
+    #view-world:has(.world-evidence.pinned, .world-evidence[data-overlaps-add-lot]) .empty-board-add-lot {
         top: 54px;
         left: 8px;
         bottom: auto;
@@ -1965,7 +2020,189 @@ html[data-ground="light"] .directory-conduit {
         bottom: calc(33% + 16px);
     }
 }
+.local-help-btn {
+    position: absolute;
+    right: 18px;
+    bottom: calc(68px + var(--history-room));
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--line-border);
+    background: var(--ground-deep);
+    color: var(--text-normal);
+    font: 600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+    cursor: pointer;
+    z-index: 105;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(var(--ground-shade-rgb), 0.28);
+}
+body.local-map-active .local-help-btn {
+    display: inline-flex;
+}
+body.knowledge-center-open .local-help-btn,
+body.knowledge-center-open .local-help {
+    display: none;
+}
+.local-help-btn:hover,
+.local-help-btn.on {
+    border-color: var(--role-offers);
+    background: var(--ground-raised);
+    color: var(--text-strong);
+}
+.local-help-btn:focus-visible {
+    outline: 2px solid var(--state-selected);
+    outline-offset: 2px;
+}
+.local-help {
+    position: absolute;
+    right: 18px;
+    bottom: calc(108px + var(--history-room));
+    box-sizing: border-box;
+    width: 340px;
+    max-width: calc(100cqw - 36px);
+    max-height: calc(100% - 172px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    display: none;
+    padding: 14px 16px;
+    background: var(--ground-deep);
+    border: 1px solid var(--line-border);
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(var(--ground-shade-rgb), 0.42);
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    z-index: 107;
+}
+body.local-map-active .local-help.on {
+    display: block;
+}
+.local-help h3 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: var(--text-strong);
+}
+.local-help h4 {
+    margin: 10px 0 3px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-panel-subtle);
+}
+.local-help p {
+    margin: 0 0 4px;
+}
+.local-help b {
+    color: var(--text-strong);
+    font-weight: 600;
+}
+.local-help kbd {
+    font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--ground-raised);
+    border: 1px solid var(--line-border);
+    border-radius: 3px;
+    padding: 0 4px;
+    color: var(--text-strong);
+}
+@container main (max-width: 980px) {
+    #main:not([data-detail-drawer="open"]) .local-help-btn { bottom: calc(122px + var(--history-room)); }
+    #main:not([data-detail-drawer="open"]) .local-help { bottom: calc(162px + var(--history-room)); }
+}
+/* Mobile/tablet (<= 760px): 44 px touch targets on zoom, pin tray, help, and horizontally scrollable single-row toolbar
+   (44 px buttons + 2 px border = 46 px exact height) with the 2D/3D pair distinguished by a subtle inner capsule fill
+   and the help button seated cleanly above the 2D map's 128 px bottom divider line. */
+@media (max-width: 760px) {
+    #main #controls {
+        left: 10px;
+        bottom: calc(14px + var(--history-room));
+        gap: 6px;
+    }
+    #main .control-btn {
+        width: 44px;
+        height: 44px;
+    }
+    #main .pin-tray {
+        right: 10px;
+        bottom: calc(14px + var(--history-room));
+    }
+    #main .pin-tray .pin-tray-toggle {
+        min-height: 44px;
+        padding: 8px 12px;
+        box-sizing: border-box;
+    }
+    #main:not([data-detail-drawer="open"]) .perspective-controls {
+        bottom: calc(68px + var(--history-room));
+    }
+    #main .perspective-controls {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 2px;
+        padding: 0 22px 0 2px;
+        height: 46px;
+        max-width: calc(100vw - 16px);
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        -webkit-mask-image: linear-gradient(to right, rgba(var(--ground-shade-rgb), 1) 0%, rgba(var(--ground-shade-rgb), 1) calc(100% - 22px), transparent 100%);
+        mask-image: linear-gradient(to right, rgba(var(--ground-shade-rgb), 1) 0%, rgba(var(--ground-shade-rgb), 1) calc(100% - 22px), transparent 100%);
+        transform: translateX(-50%);
+    }
+    #main .perspective-controls::-webkit-scrollbar {
+        display: none;
+    }
+    #main .perspective-controls .perspective-group {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 0;
+        background: transparent;
+    }
+    #main .perspective-controls .perspective-group:has(button:not([hidden])) ~ .perspective-group {
+        margin-left: 2px;
+        padding-left: 4px;
+        border-left: 1px solid var(--line-border);
+    }
+    #main .perspective-controls .perspective-group:has(> button[title="Local Map in 2D"]) {
+        padding: 0 2px;
+        border-radius: 6px;
+        background: var(--ground-surface);
+    }
+    #main .perspective-controls .perspective-group:has(> button[title="Local Map in 2D"]) button[aria-pressed="true"] {
+        background: var(--state-selected);
+        color: var(--text-on-selected);
+        border-color: var(--state-selected);
+    }
+    #main .perspective-controls button {
+        flex: 0 0 auto;
+        min-width: 44px;
+        min-height: 44px;
+        height: 44px;
+        padding: 0 6px;
+        font-size: 13px;
+        box-sizing: border-box;
+    }
+    #main:not([data-detail-drawer="open"]) .local-help-btn {
+        right: 10px;
+        bottom: calc(138px + var(--history-room));
+        width: 44px;
+        height: 44px;
+    }
+    #main:not([data-detail-drawer="open"]) .local-help {
+        right: 10px;
+        bottom: calc(190px + var(--history-room));
+        max-width: calc(100vw - 20px);
+        max-height: calc(100% - 210px);
+    }
+}
 @media print {
     .empty-board-add-lot,
-    .portal-crossing { display: none !important; }
+    .portal-crossing,
+    .local-help-btn,
+    .local-help { display: none !important; }
 }

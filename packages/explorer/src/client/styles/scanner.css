@@ -86,7 +86,7 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 }
 
 .scanner-btn:focus-visible,
-.scanner-drop-zone:focus-visible,
+.scanner-drop-zone:focus-visible:not([data-focus-programmatic="true"]),
 .scanner-textarea:focus-visible,
 .scanner-checkbox input:focus-visible,
 .scanner-icon-btn:focus-visible {
@@ -1025,7 +1025,21 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
+    gap: 16px;
+}
+
+.scanner-welcome-stage .scanner-brand-top {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+}
+
+.scanner-welcome-stage .scanner-title {
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-align: center;
 }
 
 .scanner-empty-board-host {
@@ -1033,7 +1047,7 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 210px;
+    min-height: 224px;
 }
 
 @media (max-height: 460px) {
@@ -1055,7 +1069,48 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 }
 
 .scanner-trust-box--welcome {
-    padding: 12px 14px;
+    align-self: center;
+    width: 100%;
+    max-width: 420px;
+    padding: 14px 18px;
+}
+
+.scanner-welcome-stage .scanner-trust-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+}
+
+.scanner-welcome-stage .scanner-trust-lead {
+    text-wrap: balance;
+    margin-bottom: 2px;
+}
+
+.scanner-welcome-stage .scanner-upload-note {
+    margin-top: 0;
+    max-width: none;
+    text-wrap: pretty;
+}
+
+.scanner-welcome-stage .scanner-secondary-actions .scanner-btn {
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 13px;
+    background: var(--ground-surface);
+    border-color: var(--line-hover);
+    color: var(--text-normal);
+}
+
+.scanner-welcome-stage .scanner-secondary-actions #scanner-choose-folder {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--line-hover) 86%, var(--ground-page));
+    color: var(--text-muted);
+}
+
+.scanner-welcome-stage .scanner-secondary-actions #scanner-choose-folder:hover {
+    background: var(--ground-card-hover);
+    border-color: var(--line-hover);
+    color: var(--text-strong);
 }
 
 .scanner-secondary-actions {
@@ -1069,23 +1124,35 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 .scanner-explorer-bar--topbar {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     padding: 0;
     border: 0;
     background: transparent;
 }
 
+html[data-ground="light"] .scanner-explorer-bar--topbar .scanner-btn--accent,
+html[data-ground="light"] #scanner-save-copy-btn {
+    color: color-mix(in srgb, var(--role-offers) 58%, var(--text-strong));
+    border-color: color-mix(in srgb, var(--role-offers) 70%, var(--text-strong));
+    background: color-mix(in srgb, var(--ground-surface) 90%, var(--role-offers));
+}
+
 .scanner-explorer-bar--topbar .scanner-btn {
-    min-width: 36px;
-    min-height: 36px;
-    padding: 4px 10px;
+    box-sizing: border-box;
+    min-width: 32px;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 10px;
     font-size: 13px;
     white-space: nowrap;
 }
 
 .scanner-bar-provenance--compact {
+    box-sizing: border-box;
+    height: 32px;
     min-height: 32px;
-    padding: 4px 8px;
+    padding: 0 10px;
+    line-height: 1;
     white-space: nowrap;
 }
 
@@ -1145,6 +1212,7 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 }
 
 .scanner-bar-provenance {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1157,9 +1225,33 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     border: 1px solid var(--line-border);
 }
 
+.scanner-explorer-bar--topbar .scanner-bar-provenance--compact {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
 .scanner-bar-provenance .scanner-icon {
     width: 14px;
     height: 14px;
+}
+
+@media (max-width: 760px) {
+    .scanner-explorer-bar--topbar .scanner-btn {
+        min-width: 44px;
+        min-height: 44px;
+        height: auto;
+        padding: 6px 10px;
+    }
+    .scanner-explorer-bar--topbar .scanner-bar-provenance--compact {
+        height: 44px;
+        min-height: 44px;
+        padding: 0 8px;
+        font-size: 11px;
+    }
 }
 
 @media (max-width: 520px) {

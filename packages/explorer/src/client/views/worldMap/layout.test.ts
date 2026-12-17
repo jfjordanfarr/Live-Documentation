@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { IDLE_ZOOM_ENTRY, advanceZoomEntry, autoPlace, clampOrbitGroundPoint, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, shouldResetLabelSlots, silhouette, solidFor, spanWithin, spreadTokens, tokenLabelSteps, unitsToPixels, wallOf, wallPoint } from "./layout";
+import { autoPlace, clampOrbitGroundPoint, clampStubArmLength, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, shouldPanOnlyOnCanvasPin, shouldResetLabelSlots, silhouette, solidFor, sortWallDoors, spanWithin, spreadTokens, tankRimAnchors, tokenLabelSteps, unitsToPixels, wallOf, wallPoint, wallSlotFraction } from "./layout";
 import { MIN_ELEVATION, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, bezierAt, fitScreen, pointInPolygon, project, ring, toScreen, turnScreenAroundPivot, worldZoomLodBand, type Point2, type WorldZoomLodBand } from "./projection";
 
 describe("solids and placement", () => {
@@ -57,6 +57,79 @@ describe("doors and wires", () => {
     const drum = placePiece("db", "drum", [0, 0]);
     const rim = wallPoint(camera, drum, "E", [500, 0], 0.5);
     expect(Math.hypot(rim.p[0], rim.p[1])).toBeCloseTo(40, 6);
+  });
+
+  it("spreads block wall pairs symmetrically while keeping single doors centered and clear of corners", () => {
+    expect(wallSlotFraction(0, 1)).toBe(0.5);
+    expect(wallSlotFraction(0, 2)).toBeCloseTo(0.24, 6);
+    expect(wallSlotFraction(1, 2)).toBeCloseTo(0.76, 6);
+    expect(wallSlotFraction(1, 2) - wallSlotFraction(0, 2)).toBeGreaterThan(0.5);
+    expect(wallSlotFraction(0, 3)).toBeCloseTo(0.18, 6);
+    expect(wallSlotFraction(1, 3)).toBeCloseTo(0.5, 6);
+    expect(wallSlotFraction(2, 3)).toBeCloseTo(0.82, 6);
+  });
+
+  it("keeps adjacent round-tank rim doors separated across camera azimuths instead of stacking on a tangent", () => {
+    const drum = placePiece("sqlserver", "drum", [960, 420]);
+    const pivot = { x: 600, y: 360 };
+    const k = 0.74;
+    // Two doors toward the same western caller plus one toward an eastern peer (Estate sqlserver shape).
+    const targets: Point2[] = [[660, 420], [660, 420], [1260, 420]];
+    for (const theta of [0, -0.5, -0.35, 0.35, Math.PI / 4, Math.PI / 2, Math.PI]) {
+      const view = { theta, phi: REST_ELEVATION };
+      const anchors = tankRimAnchors(view, drum, targets);
+      expect(anchors).toHaveLength(3);
+      const pts = anchors.map((anchor) => project(view, pivot, anchor.p[0], anchor.p[1], anchor.p[2]));
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const distPx = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) * k;
+          expect(distPx, `theta=${theta} pair ${i}-${j}`).toBeGreaterThanOrEqual(14);
+        }
+      }
+    }
+    const topDown = tankRimAnchors({ theta: 0, phi: TOP_DOWN }, drum, targets);
+    expect(topDown).toHaveLength(3);
+    const angles = topDown.map((a) => Math.atan2(a.out[1], a.out[0])).sort((a, b) => a - b);
+    expect(angles[1] - angles[0]).toBeGreaterThanOrEqual(0.77);
+
+    // Estate payments -> sqlserver: staggered tangent ports keep wires clear of the neighbor's 12 px hit circle
+    // while staying within the 3 px pick tie at arc-length 0.4 for alternative-wire selection.
+    const pay = placePiece("payments", "cube", unitsToPixels([13, 1]));
+    const sql = placePiece("sqlserver", "drum", unitsToPixels([16, 1]));
+    const payAnc = wallPoint(camera, pay, "E", [sql.cx, sql.cy], 0.5);
+    const [sqlA, sqlB] = tankRimAnchors(camera, sql, [[pay.cx, pay.cy], [pay.cx, pay.cy]]);
+    const sA = project(camera, pivot, ...sqlA.p);
+    const sB = project(camera, pivot, ...sqlB.p);
+    expect(Math.hypot(sA[0] - sB[0], sA[1] - sB[1]) * 0.664).toBeGreaterThanOrEqual(14);
+    const curveA = roadCurve(sqlA, payAnc);
+    const curveB = roadCurve(sqlB, payAnc);
+    const samples = Array.from({ length: 101 }, (_, i) => project(camera, pivot, ...bezierAt(curveA, i / 100)));
+    const minToB = Math.min(...samples.map((pt) => Math.hypot(pt[0] - sB[0], pt[1] - sB[1]) * 0.664));
+    expect(minToB).toBeGreaterThan(12);
+    const cum = [0];
+    for (let i = 1; i < samples.length; i += 1) cum.push(cum[i - 1] + Math.hypot(samples[i][0] - samples[i - 1][0], samples[i][1] - samples[i - 1][1]));
+    const at40 = samples[cum.findIndex((v) => v >= 0.4 * cum[cum.length - 1])];
+    expect(nearestRoads(at40, [{ id: "a", curve: curveA, dim: false }, { id: "b", curve: curveB, dim: false }], camera, pivot, 0.664).sort()).toEqual(["a", "b"]);
+  });
+
+  it("orders tied block-wall targets by outward signed angle to avoid wire crossings and clamps stub arms off neighbors", () => {
+    const ga = placePiece("github-actions", "cube", unitsToPixels([8, 9]));
+    const ld = placePiece("live-documentation", "cube", unitsToPixels([3, 4]));
+    const gp = placePiece("github-pages", "cube", unitsToPixels([13, 4]));
+    const ordered = sortWallDoors(
+      [
+        { key: "uses:ga:gp", toward: [gp.cx, gp.cy] },
+        { key: "uses:ga:ld", toward: [ld.cx, ld.cy] }
+      ],
+      ga,
+      "E"
+    );
+    expect(ordered.map((d) => d.key)).toEqual(["uses:ga:ld", "uses:ga:gp"]);
+
+    const blocker: Point2[] = [[116, 95], [140, 95], [140, 120], [116, 120]];
+    expect(clampStubArmLength([100, 100], [1, 0], [blocker], 11, 25, 9)).toBe(11);
+    expect(clampStubArmLength([100, 100], [1, 0], [], 11, 25, 9)).toBe(25);
+    expect(clampStubArmLength([100, 100], [-1, 0], [blocker], 11, 25, 9)).toBe(25);
   });
 
   it("hangs a wire between two doors, leaving each along its outward direction", () => {
@@ -435,6 +508,25 @@ describe("a pinned inspector", () => {
     expect(phone!.scale).toBeGreaterThanOrEqual(0.8);
     expect(phone!.scale).toBeLessThanOrEqual(1);
   });
+
+  it("keeps zoom scale fixed (pan-only) when clicking a zoomed-in building directly on the canvas, while overview keeps 1-hop zoom-out", () => {
+    const bigBuilding = { left: 100, right: 360, top: 500, bottom: 720 };
+    const smallBuilding = { left: 500, right: 580, top: 200, bottom: 260 };
+    // At overview (k = fitK) or modest zoom, allow full 1-hop framing even when clicking on the canvas.
+    expect(shouldPanOnlyOnCanvasPin(1.0, 1.0, "L2", bigBuilding, room)).toBe(false);
+    expect(shouldPanOnlyOnCanvasPin(1.5, 1.0, "L2", bigBuilding, room)).toBe(false);
+    // Zoomed past 1.6x fitK on a tiny piece still allows framing; on a prominent piece or L3, lock scale (pan-only).
+    expect(shouldPanOnlyOnCanvasPin(1.8, 1.0, "L2", smallBuilding, room)).toBe(false);
+    expect(shouldPanOnlyOnCanvasPin(1.8, 1.0, "L2", bigBuilding, room)).toBe(true);
+    expect(shouldPanOnlyOnCanvasPin(1.2, 1.0, "L3", smallBuilding, room)).toBe(true);
+
+    // Passing only the clicked building with minScale = 1 clears the dock without shrinking (scale === 1).
+    const farNeighbour = { left: 1900, right: 2100, top: 100, bottom: 260 };
+    const panOnly = framePinSubjects([bigBuilding], [bigBuilding, farNeighbour], dock, room, { minScale: 1 });
+    expect(panOnly).not.toBeNull();
+    expect(panOnly!.scale).toBe(1);
+    expect(panOnly!.dx !== 0 || panOnly!.dy !== 0).toBe(true);
+  });
 });
 
 describe("a docked hover peek panel", () => {
@@ -459,6 +551,15 @@ describe("a docked hover peek panel", () => {
     expect(at).toEqual({ left: room.left, top: room.top });
     expect(covers(at, subject)).toBe(false);
     expect(covers(at, blocker)).toBe(false);
+  });
+
+  it("skips the bottom-left dock when the persistent Add another folder lot sits there", () => {
+    const subject = { left: 450, top: 300, right: 530, bottom: 380 };
+    const addLot = { left: 10, top: 736, right: 204, bottom: 784 };
+    const at = panelDocked(subject, size, room, [{ box: addLot, weight: 4 }]);
+    expect(at).toEqual({ left: room.left, top: room.top });
+    expect(covers(at, addLot)).toBe(false);
+    expect(covers(at, subject)).toBe(false);
   });
 
   it("falls back to panelBeside when every corner is occupied", () => {
@@ -597,34 +698,5 @@ describe("3D surface orbit anchor, ground clamp, and zoom-in overscroll friction
     const lowCam = { theta: 0.4, phi: MIN_ELEVATION };
     const lowHit = hitPieceSurface3D(lowCam, pivot, pieces, ...project(lowCam, pivot, cube.cx, cube.cy, cube.z0 + cube.h));
     expect(lowHit?.piece).toBe("gateway");
-  });
-
-  it("requires viewport-filling zoom plus deliberate overscroll ticks before opening Local Map", () => {
-    let state = IDLE_ZOOM_ENTRY;
-    // Exploring L3 doors while lid < 85% viewport never triggers entry, even after 20 wheel ticks.
-    for (let i = 0; i < 20; i += 1) {
-      const step = advanceZoomEntry(state, "gateway", false, i * 40);
-      expect(step.enter).toBeNull();
-      state = step.state;
-    }
-
-    // Once lid fills >= 85% of viewport, requires 3 consecutive push ticks within the burst window.
-    const t1 = advanceZoomEntry(state, "gateway", true, 1000);
-    expect(t1.enter).toBeNull();
-    expect(t1.state.ticks).toBe(1);
-    const t2 = advanceZoomEntry(t1.state, "gateway", true, 1120);
-    expect(t2.enter).toBeNull();
-    expect(t2.state.ticks).toBe(2);
-    // Moving off to another piece or pausing > 900 ms resets the burst.
-    const paused = advanceZoomEntry(t2.state, "gateway", true, 2500);
-    expect(paused.enter).toBeNull();
-    expect(paused.state.ticks).toBe(1);
-    const switched = advanceZoomEntry(t2.state, "portal", true, 1200);
-    expect(switched.enter).toBeNull();
-    expect(switched.state.ticks).toBe(1);
-    // Completing the 3rd sustained tick enters cleanly.
-    const t3 = advanceZoomEntry(t2.state, "gateway", true, 1240);
-    expect(t3.enter).toBe("gateway");
-    expect(t3.state).toEqual(IDLE_ZOOM_ENTRY);
   });
 });

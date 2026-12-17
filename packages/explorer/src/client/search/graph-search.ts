@@ -3,7 +3,7 @@
  * declared structure reads, directory, then file, then symbol. Pure: the bar renders what this returns.
  */
 
-import type { ExplorerNodePayload } from "../../shared/types";
+import type { ExplorerNodePayload, ExplorerSymbolBinding } from "../../shared/types";
 import type { Reach } from "../pathfind";
 
 /** The three kinds of thing a search can find, each of which a pin can hold. */
@@ -20,6 +20,8 @@ export interface SearchFile {
   /** Whether the file's own name or path matched, rather than only a symbol in it. */
   matched: boolean;
   symbols: string[];
+  /** Best-matched external opening or contract label for listed symbols whose binding matched the query. */
+  symbolContexts?: Readonly<Record<string, string>>;
   /** Matched symbols beyond the cap, not listed; zero when the file is expanded or has few. */
   moreSymbols: number;
 }
@@ -189,20 +191,136 @@ export function directoryScore(directory: string, terms: readonly string[]): num
   return score;
 }
 
-/** What a path typed whole adds: exactly the path, or its last whole segments; above any sum of words. */
+/** What a path or external binding typed whole adds: above any sum of individual word hits. */
 const WHOLE_PATH = 10_000;
+const WHOLE_PATH_STEM = 9_500;
+const WHOLE_BINDING = 8_000;
 const WHOLE_TAIL = 5_000;
+const WHOLE_TAIL_STEM = 4_500;
+const BINDING_ROUTE = 4_000;
+const BINDING_ROUTE_PREFIX = 2_000;
+
+interface IndexedBinding {
+  raw: string;
+  lower: string;
+  parts: readonly string[];
+  isOpening: boolean;
+}
+
+const bindingCache = new WeakMap<ExplorerNodePayload, ReadonlyMap<string, readonly IndexedBinding[]>>();
+
+const stripLeadingSlashes = (value: string): string => value.replace(/^\/+/u, "");
+
+/** Lazily indexes each symbol's served openings and declared contracts for route/binding search. */
+function indexedBindingsOf(node: ExplorerNodePayload): ReadonlyMap<string, readonly IndexedBinding[]> {
+  const cached = bindingCache.get(node);
+  if (cached) return cached;
+  const map = new Map<string, IndexedBinding[]>();
+  for (const extended of node.publicSymbolsExtended ?? []) {
+    const add = (entries: readonly ExplorerSymbolBinding[] | undefined, isOpening: boolean): void => {
+      if (!entries?.length) return;
+      let list = map.get(extended.name);
+      if (!list) {
+        list = [];
+        map.set(extended.name, list);
+      }
+      for (const entry of entries) {
+        const raw = entry.name.trim();
+        if (!raw || list.some(existing => existing.raw === raw && existing.isOpening === isOpening)) continue;
+        const lower = raw.toLowerCase().replace(/\s+/gu, " ");
+        list.push({ raw, lower, parts: lower.split(" "), isOpening });
+      }
+    };
+    add(extended.openings, true);
+    add(extended.contracts, false);
+  }
+  bindingCache.set(node, map);
+  return map;
+}
+
+function bindingMatchesTerm(binding: IndexedBinding, term: string): boolean {
+  if (binding.lower.includes(term)) return true;
+  if (!term.includes("/")) return false;
+  const trimmed = stripLeadingSlashes(term);
+  return trimmed !== "" && binding.parts.some(part => stripLeadingSlashes(part).includes(trimmed));
+}
+
+function scoreBinding(binding: IndexedBinding, whole: string, terms: readonly string[]): number {
+  let matchedTerms = 0;
+  for (const term of terms) {
+    if (bindingMatchesTerm(binding, term)) matchedTerms++;
+  }
+  if (matchedTerms === 0) return 0;
+
+  // Match the same per-term weight as a symbol name (15) so an exact filename still beats a substring route hit;
+  // served openings edge out declared contracts on ties, and whole/route-token matches rank far above bare words.
+  let score = matchedTerms * 15 + (binding.isOpening ? 5 : 0);
+  if (terms.length > 1 && matchedTerms === terms.length) score += 50;
+
+  const wholeParts = whole.split(" ");
+  const exactParts = wholeParts.length === binding.parts.length
+    && wholeParts.every((part, at) => {
+      if (part === binding.parts[at]) return true;
+      const a = stripLeadingSlashes(part);
+      return a !== "" && a === stripLeadingSlashes(binding.parts[at]);
+    });
+  if (binding.lower === whole || exactParts) {
+    score += WHOLE_BINDING;
+  } else if (whole.includes("/")) {
+    const trimmedWhole = stripLeadingSlashes(whole);
+    const sameLeadingParts = wholeParts.length === binding.parts.length
+      && wholeParts.slice(0, -1).every((part, at) => part === binding.parts[at]);
+    const lastPart = stripLeadingSlashes(wholeParts.at(-1) ?? "");
+    if (trimmedWhole !== "" && binding.parts.some(part => stripLeadingSlashes(part) === trimmedWhole)) {
+      score += BINDING_ROUTE;
+    } else if (
+      binding.lower.startsWith(whole)
+      || (trimmedWhole !== "" && binding.parts.some(part => stripLeadingSlashes(part).startsWith(trimmedWhole)))
+      || (sameLeadingParts && lastPart !== "" && stripLeadingSlashes(binding.parts.at(-1) ?? "").startsWith(lastPart))
+    ) {
+      score += BINDING_ROUTE_PREFIX;
+    }
+  } else if (terms.length === 1 && binding.parts.includes(whole)) {
+    score += 20;
+  }
+  return score;
+}
+
+/** A file path without the final segment's extension (`a/b/File.cs` -> `a/b/File`); preserves dotfiles. */
+function pathStemOf(filePath: string): string {
+  const slash = filePath.lastIndexOf("/");
+  const dir = slash < 0 ? "" : filePath.slice(0, slash + 1);
+  const base = slash < 0 ? filePath : filePath.slice(slash + 1);
+  return `${dir}${stemOf(base)}`;
+}
+
+/** Scores one term against a file path, rewarding segment-aligned slash prefixes above incidental symbol mentions. */
+function pathTermScore(filePath: string, term: string): number {
+  if (!filePath.includes(term)) return 0;
+  if (term.includes("/") && (filePath.startsWith(term) || filePath.includes(`/${term}`))) return 40;
+  return 10;
+}
 
 /**
  * How well the query, read whole rather than word by word, names a path (lowercased): exactly, or as its last whole
- * segments. Only a query that holds a slash or a space is read so, since a single word is already read whole. Found
+ * segments (and, when `allowStem` is true for file paths, without the file's extension unless a trailing slash was
+ * typed). Only a query that holds a slash or a space is read so, since a single word is already read whole. Found
  * 2026-12-03 on DNN Platform, whose top folder's name holds a space: "DNN Platform/Library/Common/Globals.cs" typed and
  * Enter pressed chose a file named Dnn… over Globals.cs, because the words were "dnn" and "platform/library/common/globals.cs".
  */
-export function wholePathScore(path: string, query: string): number {
-  const whole = query.trim().toLowerCase().replace(/\/+$/u, "");
+export function wholePathScore(path: string, query: string, allowStem = false): number {
+  const trimmed = query.trim().toLowerCase();
+  const ended = trimmed.endsWith("/");
+  const whole = trimmed.replace(/\/+$/u, "");
   if (path === "" || whole === "" || !/[\s/]/u.test(whole)) return 0;
+  if (allowStem && ended) return 0;
   if (path === whole) return WHOLE_PATH;
+  if (allowStem) {
+    const stem = pathStemOf(path);
+    if (stem === whole) return WHOLE_PATH_STEM;
+    if (path.endsWith(`/${whole}`)) return WHOLE_TAIL;
+    return stem.endsWith(`/${whole}`) ? WHOLE_TAIL_STEM : 0;
+  }
   return path.endsWith(`/${whole}`) ? WHOLE_TAIL : 0;
 }
 
@@ -239,35 +357,102 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
   const symbolCap = options.symbolCap ?? SYMBOL_CAP;
   const expanded = options.expanded ?? new Set<string>();
   const expandedDirectories = options.expandedDirectories ?? new Set<string>();
+  const wholeQuery = terms.join(" ");
+
+  interface MatchedSymbol {
+    symbol: string;
+    order: number;
+    nameHits: boolean[];
+    bindingHits: boolean[];
+    bestBinding?: string;
+    bindingScore: number;
+    coversMissing: boolean;
+  }
 
   const matchedFiles = index.nodes
     .map(node => {
       const name = (node.name || "").toLowerCase();
       const path = (node.codeRelativePath || node.id || "").toLowerCase();
-      let score = fileNameScore(name, terms);
-      const whole = wholePathScore(path, query);
-      const matched = score > 0 || whole > 0 || terms.some(term => path.includes(term));
+      const nameScore = fileNameScore(name, terms);
+      const whole = wholePathScore(path, query, true);
+      const pathScores = terms.map(term => pathTermScore(path, term));
+      const fileTermHit = terms.map((term, at) => fileNameScore(name, [term]) > 0 || pathScores[at] > 0);
+      const matched = whole > 0 || fileTermHit.some(Boolean);
+      const fileCoversAll = whole > 0 || fileTermHit.every(Boolean);
       const returning = index.returning?.nodeId === node.id ? index.returning.symbols : undefined;
-      const symbols = (node.publicSymbols ?? []).filter(symbol => {
-        if (returning) {
-          if (!returning.has(symbol)) return false;
-          if (matched) return true;
-        }
+      const bindingsBySymbol = indexedBindingsOf(node);
+      const publicSymbols = node.publicSymbols ?? [];
+      const candidates: MatchedSymbol[] = [];
+
+      for (let order = 0; order < publicSymbols.length; order++) {
+        const symbol = publicSymbols[order];
+        if (returning && !returning.has(symbol)) continue;
         const lower = symbol.toLowerCase();
-        return terms.some(term => lower.includes(term));
-      });
-      for (const term of terms) {
-        if (path.includes(term)) score += 10;
-        if (symbols.some(symbol => symbol.toLowerCase().includes(term))) score += 15;
+        const nameHits = terms.map(term => lower.includes(term));
+        const symbolBindings = bindingsBySymbol.get(symbol) ?? [];
+        const bindingHits = terms.map(term => symbolBindings.some(binding => bindingMatchesTerm(binding, term)));
+        if (!nameHits.some(Boolean) && !bindingHits.some(Boolean) && !(returning && fileCoversAll)) continue;
+
+        let bestBinding: string | undefined;
+        let bestBindingScore = 0;
+        for (const binding of symbolBindings) {
+          const current = scoreBinding(binding, wholeQuery, terms);
+          if (current > bestBindingScore) {
+            bestBindingScore = current;
+            bestBinding = binding.raw;
+          }
+        }
+        const coversMissing = terms.every((_, at) => fileTermHit[at] || nameHits[at] || bindingHits[at]);
+        candidates.push({ symbol, order, nameHits, bindingHits, bestBinding, bindingScore: bestBindingScore, coversMissing });
       }
-      score += whole;
-      return { node, score, matched, symbols };
+
+      if (terms.length > 1 && !fileCoversAll) {
+        const covered = terms.every((_, at) => fileTermHit[at] || candidates.some(item => item.nameHits[at] || item.bindingHits[at]));
+        if (!covered) return { node, score: 0, matched: false, symbols: [] as string[], symbolContexts: undefined as Record<string, string> | undefined };
+      }
+
+      const narrowed = terms.length > 1 && !returning
+        ? (() => {
+            const strict = candidates.filter(item => item.coversMissing);
+            return strict.length > 0 ? strict : candidates;
+          })()
+        : candidates;
+
+      if (narrowed.some(item => item.bindingScore > 0)) {
+        narrowed.sort((a, b) => b.bindingScore - a.bindingScore || a.order - b.order);
+      }
+
+      let score = nameScore + whole;
+      let bestFileBindingScore = 0;
+      for (let at = 0; at < terms.length; at++) {
+        score += pathScores[at];
+        if (narrowed.some(item => item.nameHits[at])) score += 15;
+      }
+      for (const item of narrowed) {
+        if (item.bindingScore > bestFileBindingScore) bestFileBindingScore = item.bindingScore;
+      }
+      score += bestFileBindingScore;
+
+      let symbolContexts: Record<string, string> | undefined;
+      for (const item of narrowed) {
+        if (!item.bestBinding) continue;
+        symbolContexts ??= {};
+        if (!(item.symbol in symbolContexts)) symbolContexts[item.symbol] = item.bestBinding;
+      }
+      return { node, score, matched, symbols: narrowed.map(item => item.symbol), symbolContexts };
     })
     .filter(entry => entry.score > 0)
     .sort((a, b) => b.score - a.score || a.node.id.localeCompare(b.node.id));
 
   const named = index.directories
-    .map(directory => ({ directory, score: directoryScore(directory, terms) + wholePathScore(directory.toLowerCase(), query) }))
+    .map(directory => {
+      const lower = directory.toLowerCase();
+      const whole = wholePathScore(lower, query);
+      if (terms.length > 1 && whole === 0 && !terms.every(term => directoryScore(directory, [term]) > 0)) {
+        return { directory, score: 0 };
+      }
+      return { directory, score: directoryScore(directory, terms) + whole };
+    })
     .filter(entry => entry.score > 0)
     .sort((a, b) => b.score - a.score || a.directory.localeCompare(b.directory));
   const directories = named.slice(0, directoryLimit);
@@ -303,11 +488,21 @@ export function searchGraph(query: string, index: SearchIndex, options: SearchOp
   for (const entry of byName) {
     const open = expanded.has(entry.node.id);
     const listed = open ? entry.symbols : entry.symbols.slice(0, symbolCap);
+    let symbolContexts: Record<string, string> | undefined;
+    if (entry.symbolContexts) {
+      for (const symbol of listed) {
+        const context = entry.symbolContexts[symbol];
+        if (!context) continue;
+        symbolContexts ??= {};
+        symbolContexts[symbol] = context;
+      }
+    }
     groupOf(directoryOf(entry.node.id), entry.score).files.push({
       node: entry.node,
       rowsOnly: entry.node.id === index.returning?.nodeId,
       matched: entry.matched,
       symbols: listed,
+      ...(symbolContexts ? { symbolContexts } : {}),
       moreSymbols: entry.symbols.length - listed.length
     });
   }

@@ -270,6 +270,10 @@ test("hovering a peripheral wrapper names its group; a click pops it open into i
   await expect(name).toBeVisible();
   await name.focus();
   await page.keyboard.press("Enter");
+  const reader = page.locator("#detail-panel");
+  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
+  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
+  await reader.getByRole("button", { name: "Close details", exact: true }).click();
   await expect(page.locator(".pin-tray-toggle")).toHaveText("0 pins");
   await expect.poll(async () => (await drawnWrappers(page)).seeds, { timeout: 10_000 }).toEqual(wrapped);
 });
@@ -285,7 +289,7 @@ test("clicking an emergent Leiden community pops it into coarsened sub-communiti
   }
   const label = page.locator(`.force-graph-label[data-node-id="${largest.id.replace(/["\\]/g, "\\$&")}"]`);
   await expect(label).toBeVisible();
-  await expect(label).toHaveAttribute("title", /^Emergent cluster around /);
+  await expect(label).toHaveAttribute("title", /^(?:Emergent cluster around |\d[\d,]* of \d[\d,]* files inside |Mixed community \().+ · Open this cluster$/u);
   // Click the macro community label to pop it into its coarsened sub-communities.
   await label.click();
   const expectedSubIds = largest.subCommunities.map(sub => sub.id);

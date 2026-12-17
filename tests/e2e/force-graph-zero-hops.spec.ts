@@ -141,9 +141,9 @@ for (const { name, subject, snapshot } of subjects) {
       // so the placer still proves the lone file's name is placed on screen.
       for (let step = 0; step < 4 && await shownLone() === 0; step++) {
         await page.mouse.move(340, 560);
-        await page.mouse.down();
+        await page.mouse.down({ button: "right" });
         await page.mouse.move(540, 510, { steps: 12 });
-        await page.mouse.up();
+        await page.mouse.up({ button: "right" });
         await page.mouse.move(10, 10);
         await page.waitForTimeout(250);
       }

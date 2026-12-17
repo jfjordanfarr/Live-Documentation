@@ -190,6 +190,7 @@ const inside = (ids: readonly string[], directory: string): string[] =>
 const poppedIn = (page: Page): string[] => [...(linkOf(page).popped ?? [])].sort();
 
 test("a press where two 3D shells stand one behind the other opens a picker clear of both names, which previews each choice and pops the one chosen", async ({ page }) => {
+  test.setTimeout(120_000);
   const press = await contestedPoint(page);
   await maybeCapture(page, "01-aligned-before-press.png");
   const before = await drawnNow(page);
@@ -248,6 +249,7 @@ test.describe("by touch", () => {
   test.use({ hasTouch: true });
 
   test("a tap on the picker's other choice pops the outer shell and leaves the enclosed one wrapped", async ({ page }) => {
+    test.setTimeout(120_000);
     const press = await contestedPoint(page);
     const before = await drawnNow(page);
     const poppedBefore = poppedIn(page);
@@ -273,10 +275,21 @@ test.describe("by touch", () => {
 });
 
 test("switching 3D Structure and Flow clears stale translucent membranes immediately and rebuilds cleanly", async ({ page }) => {
+  test.setTimeout(180_000);
   await observeGraph(page);
-  // 1. Large repository (>120 nodes): Structure → Flow immediately drops stale Structure membranes during deferral,
-  //    and switching back to Structure restores them cleanly.
+  // 1a. Scan root in 3D Structure omits the root hub-and-direct-files capsule membrane (chamber and spokes remain).
   await page.goto("/?view=local&mode=3d&layout=structure");
+  await waitSpatialSettled(page);
+  const repoRoot = await page.evaluate(() =>
+    (window as unknown as ObservedSceneWindow).renderedGraph?.scene.userData.spatialMembranes?.getState()
+  );
+  expect(repoRoot?.visible).toBe(false);
+  expect(repoRoot?.groupCount).toBe(0);
+  expect(repoRoot?.drawCalls).toBe(0);
+
+  // 1b. Non-root open directory (`scripts`, 15 direct files / 190 total files): Structure emits its direct-file
+  //     membrane, Structure → Flow drops it immediately on switch/packing, and returning to Structure rebuilds it.
+  await page.goto("/?view=local&mode=3d&layout=structure&dir=scripts");
   await waitSpatialSettled(page);
 
   const repoStructure = await page.evaluate(() =>

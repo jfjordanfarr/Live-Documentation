@@ -379,7 +379,7 @@ export function createNodeCard(
   const filePin = document.createElement("button");
   filePin.type = "button";
   filePin.className = "local-file-pin";
-  filePin.setAttribute("aria-label", `${presentation.filePinned ? "Unpin" : "Pin"} ${node.name}`);
+  filePin.setAttribute("aria-label", `Pin ${node.name}`);
   filePin.setAttribute("aria-pressed", String(presentation.filePinned));
   filePin.title = presentation.filePinned ? "Unpin this file" : "Pin this file and its connections";
   filePin.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PIN_GLYPH}"/></svg>`;
@@ -441,7 +441,7 @@ export function createNodeCard(
     badge.innerHTML = `<svg class="card-doorway-badge__icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DOORWAY_GLYPH}"/></svg>`;
     const primaryText = document.createElement("span");
     primaryText.className = "card-doorway-badge__label";
-    primaryText.textContent = cardDoorwayInfo.primary;
+    setSeamedText(primaryText, cardDoorwayInfo.primary);
     badge.append(primaryText);
     if (cardDoorwayInfo.extraLabel) {
       const extra = document.createElement("span");
@@ -1680,7 +1680,7 @@ function createSymbolSection(
       badge.innerHTML = `<svg class="symbol-doorway-badge__icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DOORWAY_GLYPH}"/></svg>`;
       const primaryText = document.createElement("span");
       primaryText.className = "symbol-doorway-badge__label";
-      primaryText.textContent = doorwayInfo.primary;
+      setSeamedText(primaryText, doorwayInfo.primary);
       badge.append(primaryText);
       if (doorwayInfo.extraLabel) {
         const extra = document.createElement("span");
@@ -1813,7 +1813,7 @@ function appendSymbolActions(context: CardContext, presentation: CardPresentatio
   pin.type = "button";
   pin.className = "local-symbol-pin";
   pin.setAttribute("aria-pressed", String(pinned));
-  const action = pinned ? "Unpin" : presentation.filePinned ? "Pin only" : "Pin";
+  const action = !pinned && presentation.filePinned ? "Pin only" : "Pin";
   pin.setAttribute("aria-label", `${action} ${symbol === "__internals__" ? "Internals" : symbol} in ${node.name}`);
   pin.title = pinned ? "Release this symbol pin" : presentation.filePinned ? "Narrow the whole-file pin to this symbol" : "Pin this symbol's connections";
   pin.innerHTML = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PIN_GLYPH}"/></svg>`;

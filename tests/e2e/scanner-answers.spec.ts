@@ -43,7 +43,8 @@ async function watchTasks(page: Page): Promise<void> {
     window.__tasks = [];
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        const heading = document.querySelector("#scanner-progress-heading")?.textContent ?? "";
+        const heading = document.querySelector("#scanner-progress-heading")?.textContent
+          || (document.body.dataset.scannerMode === "explorer" ? "Opening Map..." : "");
         window.__tasks.push({ at: entry.startTime, ms: entry.duration, heading });
       }
     }).observe({ type: "longtask", buffered: true });

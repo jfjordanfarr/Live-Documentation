@@ -8,6 +8,7 @@
  * @module frame
  */
 
+import { focusQuietly, hasProgrammaticFocus } from "../dom";
 import { displayDirectoryName } from "../root-name";
 import type { ViewName } from "../types";
 import { crumbsOf, outwardCrumb, type Crumb, type CrumbSubject } from "./frame-crumbs";
@@ -273,6 +274,7 @@ export function createFrame(config: FrameConfig): Frame {
     if (signature !== shownSignature) {
       const hadCrumbFocus = list.contains(document.activeElement);
       const hadOutFocus = document.activeElement === outButton;
+      const hadProgrammaticFocus = (hadCrumbFocus || hadOutFocus) && hasProgrammaticFocus(document.activeElement);
       shownSignature = signature;
       list.replaceChildren(...crumbs.map(crumb => {
         const item = document.createElement("li");
@@ -288,7 +290,11 @@ export function createFrame(config: FrameConfig): Frame {
         outButton.setAttribute("aria-label", label);
       }
       if (hadCrumbFocus || (hadOutFocus && outButton.hidden)) {
-        list.querySelector<HTMLElement>('[aria-current="location"]')?.focus({ preventScroll: true });
+        const nextCurrent = list.querySelector<HTMLElement>('[aria-current="location"]');
+        if (nextCurrent) {
+          if (hadProgrammaticFocus) focusQuietly(nextCurrent);
+          else nextCurrent.focus({ preventScroll: true });
+        }
       }
     }
     if (knowledgeBtn) {

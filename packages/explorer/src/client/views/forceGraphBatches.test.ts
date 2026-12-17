@@ -10,17 +10,64 @@ interface Node { id: string; publicSymbols: string[]; x: number; y: number; z: n
 interface Link { source: Node; target: Node; width: number; color: string; visible: boolean; arrow: number }
 const node = (id: string, x: number, y: number, z: number, radius = 4): Node => ({ id, x, y, z, radius, color: "#0091ff", publicSymbols: [] });
 const link = (source: Node, target: Node, width = 1): Link => ({ source, target, width, color: "rgba(255, 255, 255, 0.16)", visible: true, arrow: 0 });
-const setup = (sphere?: (node: Node) => boolean, renderer?: WebGLRenderer) => {
+const setup = (sphere?: (node: Node) => boolean, renderer?: WebGLRenderer, onPortsChanged?: () => void) => {
   const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 20000);
   camera.position.z = 1000; camera.updateMatrixWorld();
   const buffers = createSpatialBuffers<Node, Link>(scene, {
     radius: node => node.radius, nodeColor: node => node.color, linkColor: link => link.color,
     linkWidth: link => link.width, linkVisible: link => link.visible, arrowLength: link => link.arrow, ring: node => node.ring ?? null, sphere
-  }, renderer);
+  }, renderer, onPortsChanged);
   return { scene, camera, buffers, draw: (nodes = 0, wires = 1) => buffers.update(camera, 1000, 1000, nodes, wires, new Vector3()) };
 };
 
 describe("direct spatial buffers", () => {
+  it("reuses directional ports, updates their roles and draws nothing after focus clears", () => {
+    let changes = 0;
+    const { buffers } = setup(undefined, undefined, () => { changes++; });
+    const points = buffers.focusedEndpoints;
+    expect(points.visible).toBe(false);
+    const end = { x: 1.2, y: 2, z: 3, role: "offers" } as const;
+    buffers.setFocusedEndpoints([end, { ...end, x: 9, role: "uses" }]);
+    const geometry = points.geometry;
+    expect(points.visible).toBe(true);
+    expect(geometry.drawRange.count).toBe(2);
+    expect([...geometry.attributes.offer.array]).toEqual([1, 0]);
+    expect([...geometry.attributes.emphasis.array]).toEqual([1, 1]);
+    expect(geometry.attributes.position.getX(1)).toBe(9);
+    buffers.setFocusedEndpoints([{ ...end, role: "uses", opacity: 0.22 }]);
+    expect(points.geometry).toBe(geometry);
+    expect(geometry.attributes.offer.getX(0)).toBe(0);
+    expect(geometry.attributes.emphasis.getX(0)).toBeCloseTo(0.22, 4);
+    expect(geometry.drawRange.count).toBe(1);
+    buffers.setFocusedEndpoints([{ ...end, role: "uses", opacity: 0.22 }]);
+    expect(changes).toBe(2);
+    buffers.setFocusedEndpoints([{ ...end, role: "uses", opacity: 1 }]);
+    expect(changes).toBe(3);
+    expect(geometry.attributes.emphasis.getX(0)).toBe(1);
+    buffers.setFocusedEndpoints([]);
+    buffers.setFocusedEndpoints([]);
+    expect(changes).toBe(4);
+    expect(points.visible).toBe(false);
+    expect(geometry.drawRange.count).toBe(0);
+    buffers.dispose();
+    expect(points.parent).toBeNull();
+  });
+
+  it("caps distant stars in CSS pixels and recovers the physical radius up close", () => {
+    const { camera, buffers, draw } = setup();
+    const star = { ...node("star", 0, 0, 0, 44), overview: { maxPx: 2.8, baseDist: 1000 } };
+    buffers.setData({ nodes: [star], links: [] });
+    const radius = (distance: number): number => {
+      camera.position.z = distance;
+      camera.updateMatrixWorld();
+      draw(1);
+      return buffers.nodes.mesh.instanceMatrix.array[0];
+    };
+    const far = radius(1000);
+    expect(far * 500 * Math.sqrt(3) / Math.sqrt(1e6 - far*far)).toBeCloseTo(2.8, 5);
+    expect(radius(475)).toBeCloseTo(22.77, 1);
+    expect(radius(250)).toBe(44);
+  });
   it("draws a sphere's backing marks only where it is large enough on screen: its rim in the spheres' buffer, its rings in a batch of their own that takes no pointer", () => {
     const scene = new Scene(), camera = new PerspectiveCamera(60, 1, .1, 20000);
     camera.position.z = 1000; camera.updateMatrixWorld();
@@ -1037,7 +1084,6 @@ describe("3D doorway illumination and settled cluster bounce buffers (2026-12-07
     expect(buffers.doorLightCount()).toBeGreaterThan(0);
     expect((buffers.wrappers.material as ShaderMaterial).fragmentShader).toContain("bool isDofPure = uDefocusMode > 3.5;");
     expect((buffers.lines.mesh.material as unknown as { fragmentShader: string }).fragmentShader).toContain("uDefocusMode > 3.5");
-    expect(buffers.collectChamberScene().bodies.some(b => b.isCluster === true)).toBe(true);
 
     // In-Place Interior Peek picking: disabled at overview (empty peekingSeeds), hits interior file sphere when peeking,
     // and setHoveredUnit highlights the hovered interior file while calming siblings cleanly.

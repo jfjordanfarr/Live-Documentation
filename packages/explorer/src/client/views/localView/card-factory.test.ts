@@ -616,4 +616,45 @@ describe("a type badge that leads to more than one row", () => {
     expect(none.badges[0].presses).toEqual([]);
     expect(none.badges[0].classList.contains("clickable")).toBe(false);
   });
+
+  it("inserts word-seam break points into doorway labels and keeps stable Pin aria-labels when pressed", () => {
+    const prev = globalThis.document;
+    (globalThis as unknown as { document: unknown }).document = {
+      createElement: (tag: string) => new PressableElement(tag),
+      createTextNode: (text: string) => text
+    };
+    const context: CardContext = {
+      presentation: () => ({
+        subject: true, retained: true, filePinned: true, expanded: true, showTests: false, symbolOrder: "appearance",
+        testBacking: [], docBacking: [], isPinned: () => true, isDirectlyPinned: () => true
+      }),
+      registerAnchor: () => {}, closeNode: () => {}, unpinNode: () => {}, openDirectory: () => {}, recenterNode: () => {},
+      togglePinnedSymbol: () => {}, inspectNode: () => {}, readNode: () => {}, showNodeActions: () => {},
+      showDirectoryActions: () => {}, highlightSymbolConnections: () => {}, clearSymbolHighlight: () => {},
+      focusTypeTarget: () => {}
+    };
+    try {
+      const card = createNodeCard(context, {
+        id: "Gateway/Controllers/PaymentsController.cs", name: "PaymentsController.cs",
+        codePath: "Gateway/Controllers/PaymentsController.cs", codeRelativePath: "Gateway/Controllers/PaymentsController.cs",
+        archetype: "implementation", dependencies: [], dependents: [], missingDependencies: [],
+        publicSymbols: ["Get"],
+        publicSymbolsExtended: [{
+          name: "Get", kind: "method",
+          openings: [{ name: "GET api/payments/{paymentId}", kind: "route" }]
+        }]
+      }, "center") as unknown as PressableElement;
+      const [filePin] = card.findAll(el => el.classList.contains("local-file-pin"));
+      expect(filePin.getAttribute("aria-label")).toBe("Pin PaymentsController.cs");
+      expect(filePin.getAttribute("aria-pressed")).toBe("true");
+      const [symbolPin] = card.findAll(el => el.classList.contains("local-symbol-pin"));
+      expect(symbolPin.getAttribute("aria-label")).toBe("Pin Get in PaymentsController.cs");
+      expect(symbolPin.getAttribute("aria-pressed")).toBe("true");
+      const [label] = card.findAll(el => el.classList.contains("symbol-doorway-badge__label"));
+      expect(label.textContent).toBe("GET api/payments/{paymentId}");
+      expect(label.findAll(el => el.tagName === "wbr").length).toBeGreaterThan(0);
+    } finally {
+      (globalThis as unknown as { document: Document }).document = prev;
+    }
+  });
 });

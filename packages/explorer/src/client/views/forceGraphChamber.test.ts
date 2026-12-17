@@ -3,22 +3,27 @@ import { describe, expect, it } from "vitest";
 
 import { GRAPHITE_VIVID, groundKey, PALETTES, PAPER } from "../palette";
 import {
+  CHAMBER_EXPAND_DURATION_MS,
   CHAMBER_SHAPES,
+  CHAMBER_SHRINK_TAU_MS,
   CHAMBER_STYLES,
   chamberOpeningLight,
   chamberPaletteTokens,
   clusterDoorwayLoci,
   computeChamberApertures,
   computeChamberBounds,
-  computeClusterFootprints,
   computeContactShadows,
+  contactShadowKernel,
   countDistinctDoorways,
+  createChamberBoundsMotion,
   createSpatialChamber,
   MAX_CHAMBER_APERTURES,
-  MAX_CHAMBER_FOOTPRINTS,
   MAX_CHAMBER_SHADOWS,
+  MAX_SHADOW_STACK_DEPTH,
   normalizeChamberStyle,
+  stepChamberBounds,
   type ChamberBody,
+  type ChamberBounds,
   type ChamberDoorwayPoint
 } from "./forceGraphChamber";
 
@@ -519,27 +524,13 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     chamber.dispose();
   });
 
-  it("projects cluster footprints onto the chamber floor shader with zero extra draw calls and caps at 16", () => {
+  it("keeps the chamber floor free of projected cluster footprint discs while preserving contact shadows across palettes (2026-12-17)", () => {
     const clustered: ChamberBody[] = [
-      { x: -120, y: 30, z: -60, radius: 34, opacity: 0.94, isCluster: true },
-      { x: 110, y: 20, z: 80, radius: 26, opacity: 0.38, isCluster: true },
+      { x: -120, y: 30, z: -60, radius: 34, opacity: 0.94 },
+      { x: 110, y: 20, z: 80, radius: 26, opacity: 0.38 },
       { x: 0, y: 12, z: 0, radius: 7, opacity: 0.94 },
       { x: 18, y: 14, z: 12, radius: 7, opacity: 0.94 }
     ];
-    const bounds = computeChamberBounds(clustered, "cube")!;
-    const footprints = computeClusterFootprints(clustered, bounds);
-    // 2 explicit cluster shells + 1 grouped XZ pair of loose spheres = 3 footprints.
-    expect(footprints).toHaveLength(3);
-    expect(footprints[0].radius).toBeGreaterThanOrEqual(footprints[1].radius);
-
-    // Cap never exceeds MAX_CHAMBER_FOOTPRINTS even with 24 top-level clusters.
-    const manyClusters: ChamberBody[] = Array.from({ length: 24 }, (_, i) => ({
-      x: (i % 6) * 80, y: 20, z: Math.floor(i / 6) * 80, radius: 20 + (i % 5), opacity: 0.9, isCluster: true
-    }));
-    const manyBounds = computeChamberBounds(manyClusters, "cube")!;
-    expect(computeClusterFootprints(manyClusters, manyBounds).length).toBeLessThanOrEqual(MAX_CHAMBER_FOOTPRINTS);
-
-    // Rendered directly in shellMaterial floor shader -> strictly 4 chamber meshes and <= 4 draw calls.
     const scene = new Scene();
     const chamber = createSpatialChamber(scene, "terrarium", "cube");
     chamber.sync({ bodies: clustered, doorways: [], dimmingActive: false });
@@ -547,25 +538,288 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
     const shell = scene.getObjectByName("Spatial chamber shell") as Mesh;
     const shellMat = shell.material as ShaderMaterial;
     expect(scene.children).toHaveLength(4);
-    expect(state.footprintCount).toBe(3);
     expect(state.drawCalls).toBe(2);
-    expect(shellMat.uniforms.uFootprintCount.value).toBe(3);
-    expect(shellMat.uniforms.uIsDay.value).toBe(1);
-    expect(shellMat.fragmentShader).toContain("uFootprints");
-    expect(shellMat.fragmentShader).toContain("vWorldPos.xz");
-    expect(shellMat.fragmentShader).toContain("uIsDay");
-    expect(shellMat.fragmentShader).toContain("densityScale");
-    // Palette/sky changes switch uIsDay and uGroundLight cleanly across Night, Day, and Paper while keeping 4 meshes.
+    expect(state.shadowCount).toBe(4);
+    expect(shellMat.uniforms).not.toHaveProperty("uFootprintCount");
+    expect(shellMat.uniforms).not.toHaveProperty("uFootprints");
+    expect(shellMat.fragmentShader).not.toContain("uFootprints");
     chamber.setPalette(GRAPHITE_VIVID, "moon");
-    expect(shellMat.uniforms.uIsDay.value).toBe(0);
     expect(shellMat.uniforms.uGroundLight.value).toBe(0);
     chamber.setPalette(GRAPHITE_VIVID, "sun");
-    expect(shellMat.uniforms.uIsDay.value).toBe(1);
     expect(shellMat.uniforms.uGroundLight.value).toBe(0);
     chamber.setPalette(PAPER, "sun");
-    expect(shellMat.uniforms.uIsDay.value).toBe(1);
     expect(shellMat.uniforms.uGroundLight.value).toBe(1);
     expect(scene.children).toHaveLength(4);
+    chamber.dispose();
+  });
+
+  it("eases displayed chamber bounds smoothly without clipping bodies, holds last good bounds on empty rebuilds, and resets cleanly (2026-12-17)", () => {
+    const box = (minX: number, maxX: number, floorY: number, ceilingY: number, minZ: number, maxZ: number): ChamberBounds => ({
+      shape: "cube",
+      cx: (minX + maxX) * 0.5,
+      cz: (minZ + maxZ) * 0.5,
+      halfW: (maxX - minX) * 0.5,
+      halfD: (maxZ - minZ) * 0.5,
+      radius: Math.max((maxX - minX) * 0.5, (maxZ - minZ) * 0.5),
+      floorY,
+      ceilingY,
+      height: ceilingY - floorY
+    });
+    const small = box(-100, 100, -80, 120, -100, 100);
+    const large = box(-260, 300, -320, 200, -240, 240);
+
+    // 1. First non-null bounds snap immediately and start settled.
+    let m = stepChamberBounds(createChamberBoundsMotion(), small, { dtMs: 16 });
+    expect(m.settled).toBe(true);
+    expect(m.displayed).toEqual(small);
+
+    // 2. Expansion follows smoothstep s = t^2(3 - 2t) over CHAMBER_EXPAND_DURATION_MS.
+    const halfDt = CHAMBER_EXPAND_DURATION_MS * 0.5;
+    m = stepChamberBounds(m, large, { dtMs: halfDt });
+    expect(m.settled).toBe(false);
+    expect(m.displayed!.floorY).toBeCloseTo(small.floorY + (large.floorY - small.floorY) * 0.5, 5);
+    const quarterAfter = CHAMBER_EXPAND_DURATION_MS * 0.25;
+    const t34 = 0.75;
+    const s34 = t34 * t34 * (3 - 2 * t34);
+    m = stepChamberBounds(m, large, { dtMs: quarterAfter });
+    expect(m.displayed!.floorY).toBeCloseTo(small.floorY + (large.floorY - small.floorY) * s34, 5);
+    const settled = stepChamberBounds(m, large, { dtMs: quarterAfter });
+    expect(settled.settled).toBe(true);
+    expect(settled.displayed!.floorY).toBeCloseTo(large.floorY, 5);
+
+    // 3. Mid-flight reversal starts from the last painted bounds (no snap back to original `from`) and decays via 1 - exp(-dt / 140 ms).
+    const paintedFloor = m.displayed!.floorY;
+    const rev = stepChamberBounds(m, small, { dtMs: CHAMBER_SHRINK_TAU_MS });
+    expect(rev.settled).toBe(false);
+    const expectedAlpha = 1 - Math.exp(-1);
+    expect(rev.displayed!.floorY).toBeCloseTo(paintedFloor + (small.floorY - paintedFloor) * expectedAlpha, 5);
+    // Repeated post-settle steps converge cleanly to `small`.
+    let tail = rev;
+    for (let i = 0; i < 120 && !tail.settled; i++) tail = stepChamberBounds(tail, small, { dtMs: 32 });
+    expect(tail.settled).toBe(true);
+    expect(tail.displayed!.floorY).toBeCloseTo(small.floorY, 4);
+
+    // 4. Mixed expand + shrink reserves the union first (never collapses the receding face while expanding the opposite face).
+    const shifted = box(-40, 260, -80, 120, -100, 100);
+    const mixStart = stepChamberBounds(createChamberBoundsMotion(), small, { dtMs: 0 });
+    const mixMid = stepChamberBounds(mixStart, shifted, { dtMs: halfDt });
+    expect(mixMid.displayed!.cx - mixMid.displayed!.halfW).toBeCloseTo(-100, 5);
+    expect(mixMid.displayed!.cx + mixMid.displayed!.halfW).toBeCloseTo(180, 5);
+    const mixDone = stepChamberBounds(mixMid, shifted, { dtMs: halfDt });
+    expect(mixDone.displayed!.cx - mixDone.displayed!.halfW).toBeCloseTo(-100, 5);
+    expect(mixDone.displayed!.cx + mixDone.displayed!.halfW).toBeCloseTo(260, 5);
+    const mixShrink = stepChamberBounds(mixDone, shifted, { dtMs: CHAMBER_SHRINK_TAU_MS });
+    expect(mixShrink.displayed!.cx - mixShrink.displayed!.halfW).toBeGreaterThan(-100);
+
+    // 5. Never interpolates through an active body sphere (cube and drum), and settles cleanly even if requested is tighter.
+    const deepBody: ChamberBody = { x: 240, y: -260, z: -180, radius: 18, opacity: 0.94 };
+    const guarded = stepChamberBounds(mixStart, large, { dtMs: 16, bodies: [deepBody] });
+    expect(guarded.displayed!.floorY).toBeLessThanOrEqual(deepBody.y - deepBody.radius);
+    expect(guarded.displayed!.cx + guarded.displayed!.halfW).toBeGreaterThanOrEqual(deepBody.x + deepBody.radius);
+    // Floor padding beyond the body still eases smoothly instead of teleporting straight to `large.floorY`.
+    expect(guarded.displayed!.floorY).toBeGreaterThan(large.floorY);
+
+    const drumSmall = { ...small, shape: "drum" as const, radius: 100 };
+    const drumLarge = { ...large, shape: "drum" as const, cx: 0, cz: 0, halfW: 320, halfD: 320, radius: 320 };
+    const drumState = stepChamberBounds(createChamberBoundsMotion(), drumSmall, { dtMs: 0 });
+    const drumBody: ChamberBody = { x: 200, y: 0, z: 120, radius: 16, opacity: 0.94 };
+    const drumGuarded = stepChamberBounds(drumState, drumLarge, { dtMs: 16, bodies: [drumBody] });
+    const dist = Math.hypot(drumBody.x - drumGuarded.displayed!.cx, drumBody.z - drumGuarded.displayed!.cz);
+    expect(drumGuarded.displayed!.radius).toBeGreaterThanOrEqual(dist + drumBody.radius - 1e-6);
+
+    const tightSettled = stepChamberBounds(createChamberBoundsMotion(), small, { dtMs: 16, bodies: [deepBody] });
+    expect(tightSettled.settled).toBe(true);
+    const tightAgain = stepChamberBounds(tightSettled, small, { dtMs: 16, bodies: [deepBody] });
+    expect(tightAgain.settled).toBe(true);
+
+    // 6. Empty rebuild keeps last good bounds and stays settled; reducedMotion and shape switches snap immediately.
+    const held = stepChamberBounds(rev, null, { dtMs: 16 });
+    expect(held.settled).toBe(true);
+    expect(held.displayed).toEqual(rev.displayed);
+
+    const snapped = stepChamberBounds(rev, large, { dtMs: 16, reducedMotion: true });
+    expect(snapped.settled).toBe(true);
+    expect(snapped.displayed).toEqual(large);
+
+    const shapeSwitched = stepChamberBounds(rev, drumLarge, { dtMs: 16 });
+    expect(shapeSwitched.settled).toBe(true);
+    expect(shapeSwitched.displayed).toEqual(drumLarge);
+
+    // 7. Live SpatialChamber tracks easing via stepBounds/isBoundsSettled, preserves bounds on empty sync, and resets on scan change.
+    const scene = new Scene();
+    const chamber = createSpatialChamber(scene, "terrarium", "cube");
+    expect(chamber.isBoundsSettled()).toBe(true);
+    chamber.sync({ bodies: [{ x: 0, y: 0, z: 0, radius: 10, opacity: 0.94 }], doorways: [], dimmingActive: false }, { nowMs: 100 });
+    expect(chamber.isBoundsSettled()).toBe(true);
+    const initialFloor = chamber.getState().bounds!.floorY;
+
+    chamber.sync({
+      bodies: [
+        { x: 0, y: 0, z: 0, radius: 10, opacity: 0.94 },
+        { x: 0, y: -300, z: 0, radius: 12, opacity: 0.94 }
+      ],
+      doorways: [],
+      dimmingActive: false
+    }, { nowMs: 200 });
+    expect(chamber.isBoundsSettled()).toBe(false);
+    const firstFloor = chamber.getState().bounds!.floorY;
+    expect(firstFloor).toBeLessThanOrEqual(-312);
+    expect(firstFloor).toBeLessThan(initialFloor);
+    expect(chamber.stepBounds(280)).toBe(true);
+    expect(chamber.getState().bounds!.floorY).toBeLessThan(firstFloor);
+    // 240 ms smoothstep floor expansion + ~860 ms exponential ceiling shrink tail (tau = 140 ms, eps = 0.05).
+    for (let t = 340; t <= 1800 && !chamber.isBoundsSettled(); t += 40) chamber.stepBounds(t);
+    expect(chamber.isBoundsSettled()).toBe(true);
+
+    // Empty sync holds the last good room bounds (zero flicker) while clearing contact shadows; reset clears completely.
+    const beforeEmpty = chamber.getState().bounds!;
+    chamber.sync({ bodies: [], doorways: [], dimmingActive: false }, { nowMs: 2000 });
+    expect(chamber.getState().visible).toBe(true);
+    expect(chamber.getState().bounds).toEqual(beforeEmpty);
+    expect(chamber.getState().shadowCount).toBe(0);
+    chamber.reset();
+    expect(chamber.getState().visible).toBe(false);
+    expect(chamber.getState().bounds).toBeNull();
+    expect(chamber.isBoundsSettled()).toBe(true);
+    chamber.dispose();
+  });
+
+  it("bounds stacked contact-shadow darkening on dark and light grounds while leaving isolated shadows unchanged (2026-12-17)", () => {
+    const compositeAt = (
+      shadows: ReturnType<typeof computeContactShadows>,
+      x: number,
+      z: number,
+      strength: number
+    ): number => {
+      let transmit = 1;
+      for (const s of shadows) {
+        const dx = x - s.x;
+        const dz = z - s.z;
+        const r2 = (dx * dx + dz * dz) / (s.radius * s.radius);
+        if (r2 >= 1) continue;
+        const a = Math.min(0.72, contactShadowKernel(r2, s.softness) * s.opacity * strength);
+        if (a < 0.004) continue;
+        transmit *= 1 - a;
+      }
+      return 1 - transmit;
+    };
+
+    // 1. An isolated shadow placed far from a companion is bit-for-bit unchanged vs a 1-body call.
+    const lone: ChamberBody = { x: -400, y: 10, z: -400, radius: 12, opacity: 0.94 };
+    const far: ChamberBody = { x: 400, y: 10, z: 400, radius: 12, opacity: 0.94 };
+    const wideBounds = computeChamberBounds([lone, far], "cube")!;
+    const solo = computeContactShadows([lone], wideBounds, "terrarium", SKY_DIR);
+    const pair = computeContactShadows([lone, far], wideBounds, "terrarium", SKY_DIR);
+    expect(pair).toHaveLength(2);
+    expect(pair[0]).toEqual(solo[0]);
+
+    // 2. 50 coincident bodies stack smoothly below pitch-black on both dark (0.66) and Paper (0.31) grounds.
+    const stack: ChamberBody[] = Array.from({ length: 50 }, () => ({ x: 0, y: 6, z: 0, radius: 12, opacity: 0.94 }));
+    const stackBounds = computeChamberBounds(stack, "cube")!;
+    const stackShadows = computeContactShadows(stack, stackBounds, "terrarium", SKY_DIR);
+    expect(stackShadows.length).toBeGreaterThan(0);
+    expect(stackShadows.length).toBeLessThan(stack.length);
+    for (const s of stackShadows) expect(s.opacity).toBeGreaterThanOrEqual(0.03);
+    const center = stackShadows[0];
+    const darkAlpha = compositeAt(stackShadows, center.x, center.z, 0.66);
+    const paperAlpha = compositeAt(stackShadows, center.x, center.z, 0.31);
+    expect(MAX_SHADOW_STACK_DEPTH).toBe(0.95);
+    expect(darkAlpha).toBeGreaterThan(0.35);
+    expect(darkAlpha).toBeLessThanOrEqual(0.55);
+    expect(paperAlpha).toBeGreaterThan(0.16);
+    expect(paperAlpha).toBeLessThanOrEqual(0.34);
+
+    // 3. Dense offset ring (50 discs clustered around the center) also plateaus instead of clipping to solid black,
+    // and tightened diffuse penumbra (exp(-2.05 * r2)) leaves clearer tonal separation away from each core.
+    const ring: ChamberBody[] = Array.from({ length: 50 }, (_, i) => {
+      const ang = (i / 50) * Math.PI * 2;
+      return { x: Math.cos(ang) * 14, y: 8 + (i % 4) * 6, z: Math.sin(ang) * 14, radius: 10, opacity: 0.94 };
+    });
+    const ringBounds = computeChamberBounds(ring, "cube")!;
+    const ringShadows = computeContactShadows(ring, ringBounds, "terrarium", SKY_DIR);
+    let maxRingDark = 0;
+    for (const s of ringShadows) {
+      expect(s.opacity).toBeGreaterThanOrEqual(0.03);
+      maxRingDark = Math.max(maxRingDark, compositeAt(ringShadows, s.x, s.z, 0.66));
+    }
+    expect(maxRingDark).toBeLessThanOrEqual(0.62);
+    // Exact analytic value for exp(-2.05 * 0.5) at softness 0.8 (tightened from ~0.2736 under exp(-1.35 * 0.5)).
+    expect(contactShadowKernel(0.5, 0.8)).toBeCloseTo(0.19728, 4);
+  });
+
+  it("hides resting shafts until hover/attention, fades edge/grazing apertures, and skips picking grazing slivers (2026-12-17)", () => {
+    const scene = new Scene();
+    const chamber = createSpatialChamber(scene, "terrarium", "cube");
+    const apertureMesh = scene.getObjectByName("Spatial chamber apertures") as InstancedMesh;
+    const apertureMat = apertureMesh.material as ShaderMaterial;
+    const shaftMesh = scene.getObjectByName("Spatial chamber shafts") as InstancedMesh;
+    const shaftMat = shaftMesh.material as ShaderMaterial;
+
+    chamber.sync({ bodies: sampleBodies, doorways: [], dimmingActive: false });
+    const bounds = chamber.getState().bounds!;
+    const doorways: ChamberDoorwayPoint[] = [
+      { x: bounds.cx - bounds.halfW + 14, y: bounds.floorY + 30, z: bounds.cz, radius: 10, opacity: 0.94, fileId: "svc/BackWall.ts" },
+      { x: bounds.cx + bounds.halfW - 14, y: bounds.ceilingY - 25, z: bounds.cz, radius: 10, opacity: 0.94, fileId: "svc/FrontWall.ts" }
+    ];
+    chamber.sync({ bodies: sampleBodies, doorways, dimmingActive: false });
+
+    const apertures = chamber.getApertures();
+    const normalAttr = shaftMesh.geometry.getAttribute("aShaftWallNormal");
+    expect(normalAttr).toBeDefined();
+    for (let i = 0; i < apertures.length; i++) {
+      expect(normalAttr.getX(i)).toBeCloseTo(apertures[i].normal[0], 6);
+      expect(normalAttr.getY(i)).toBeCloseTo(apertures[i].normal[1], 6);
+      expect(normalAttr.getZ(i)).toBeCloseTo(apertures[i].normal[2], 6);
+    }
+
+    expect(shaftMat.uniforms.uIsDrum.value).toBe(0);
+    expect(shaftMat.uniforms.uAttentionIsolated.value).toBe(0);
+    expect(apertureMat.uniforms.uAttentionIsolated.value).toBe(0);
+    expect((shaftMat.uniforms.uCenter.value as Vector3).toArray()).toEqual([bounds.cx, bounds.floorY, bounds.cz]);
+    expect((shaftMat.uniforms.uHalf.value as Vector3).toArray()).toEqual([bounds.halfW, bounds.height, bounds.halfD]);
+    chamber.sync({ bodies: sampleBodies, doorways, dimmingActive: true, attentionIsolated: true });
+    expect(shaftMat.uniforms.uAttentionIsolated.value).toBe(1);
+    expect(apertureMat.uniforms.uAttentionIsolated.value).toBe(1);
+    chamber.sync({ bodies: sampleBodies, doorways, dimmingActive: false });
+    expect(shaftMat.uniforms.uAttentionIsolated.value).toBe(0);
+    expect(apertureMat.uniforms.uAttentionIsolated.value).toBe(0);
+
+    // Grazing camera (dot / dist ~ 0.04 < 0.08) must NOT pick an edge-on aperture sliver.
+    const backAp = chamber.getApertures().find(a => a.fileIds.includes("svc/BackWall.ts"))!;
+    chamber.setInteractive(true);
+    const grazeCam = new PerspectiveCamera(50, 1, 0.1, 10000);
+    grazeCam.position.set(backAp.anchor[0] + backAp.normal[0] * 8, backAp.anchor[1], backAp.anchor[2] + 200);
+    grazeCam.lookAt(backAp.anchor[0], backAp.anchor[1], backAp.anchor[2]);
+    grazeCam.updateMatrixWorld();
+    const grazeRay = new Raycaster(
+      grazeCam.position.clone(),
+      new Vector3(backAp.anchor[0], backAp.anchor[1], backAp.anchor[2]).sub(grazeCam.position).normalize()
+    );
+    expect(chamber.pickAperture(grazeRay, grazeCam)).toBeNull();
+
+    chamber.setShape("drum");
+    expect(shaftMat.uniforms.uIsDrum.value).toBe(1);
+
+    expect(shaftMat.vertexShader).toContain("aShaftWallNormal");
+    expect(shaftMat.fragmentShader).toContain("cameraPosition - vAnchorWorld");
+    expect(shaftMat.fragmentShader).toContain("if (camDot <= 0.0) discard;");
+    expect(shaftMat.fragmentShader).toContain("if (roomEdge <= 0.0) discard;");
+    expect(shaftMat.fragmentShader).toContain("roomFeather");
+    expect(shaftMat.fragmentShader).toContain("hovered * mix(0.24, 0.28, uGroundLight)");
+    expect(shaftMat.fragmentShader).not.toContain("max(hovered, uAttentionIsolated * vFocus)");
+    expect(shaftMat.fragmentShader).toContain("mix(0.115, 0.165, uGroundLight)");
+
+    expect(apertureMat.vertexShader).toContain("vClipPos");
+    expect(apertureMat.vertexShader).toContain("vWallNormal");
+    expect(apertureMat.fragmentShader).toContain("float engaged = max(hovered, uAttentionIsolated * vFocus * 0.32);");
+    expect(apertureMat.fragmentShader).toContain("float restFill =");
+    expect(apertureMat.fragmentShader).toContain("float restFrame =");
+    expect(apertureMat.fragmentShader).toContain("float restCap = mix(0.22, 0.30, uGroundLight);");
+    expect(apertureMat.fragmentShader).toContain("smoothstep(0.96, 0.84, ndc.y)");
+    expect(apertureMat.fragmentShader).toContain("smoothstep(-0.96, -0.76, ndc.y)");
+    expect(apertureMat.fragmentShader).toContain("smoothstep(0.97, 0.90, abs(ndc.x))");
+    expect(apertureMat.fragmentShader).toContain("hardClipEdge");
+    expect(apertureMat.fragmentShader).toContain("smoothstep(0.08, 0.34, facing)");
     chamber.dispose();
   });
 });

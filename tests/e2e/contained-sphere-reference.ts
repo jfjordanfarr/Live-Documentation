@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { Frustum, Matrix4, Vector3 } from "three";
-import type { BufferGeometry, InstancedMesh, Material, Mesh, PerspectiveCamera, Scene, SphereGeometry, WebGLRenderer } from "three";
+import type { BufferGeometry, InstancedMesh, Line, Material, Mesh, Object3D, PerspectiveCamera, Points, Scene, SphereGeometry, WebGLRenderer } from "three";
 
 type Observed = Window & { renderedGraph: { scene: Scene; camera: PerspectiveCamera; renderer: WebGLRenderer } };
 interface Pose { name: string; center: number[]; near: number; far: number; visible: boolean; shift?: number; overlap?: boolean; radius?: number }
@@ -49,8 +49,12 @@ export async function compareContainedRendering(page: Page, native: boolean) {
       doorway: files.geometry.getAttribute("spatialDoorway")?.array.slice(),
       hollow: files.geometry.getAttribute("spatialHollow")?.array.slice(),
       changed: files.geometry.getAttribute("spatialChanged")?.array.slice() };
-    const meshes: Array<{ object: Mesh; visible: boolean; position: Vector3 }> = [];
-    scene.traverse(object => { if ((object as Mesh).isMesh) meshes.push({ object: object as Mesh, visible: object.visible, position: object.position.clone() }); });
+    const meshes: Array<{ object: Object3D; visible: boolean; position: Vector3 }> = [];
+    scene.traverse(object => {
+      if ((object as Mesh).isMesh || (object as Points).isPoints || (object as Line).isLine) {
+        meshes.push({ object, visible: object.visible, position: object.position.clone() });
+      }
+    });
     const matrix = camera.matrixWorld.clone(); files.getMatrixAt(slot, matrix);
     const world = matrix.clone().premultiply(files.matrixWorld), radius = Math.hypot(world.elements[0], world.elements[1], world.elements[2]);
     const read = () => {
@@ -152,11 +156,18 @@ export async function clippedContainedMark(page: Page, setNear = true) {
     const record = records[slot], matrix = camera.matrixWorld.clone(); files.getMatrixAt(slot, matrix);
     const world = matrix.clone().premultiply(files.matrixWorld), center = camera.position.clone().setFromMatrixPosition(world), view = center.clone().applyMatrix4(camera.matrixWorldInverse);
     const radius = Math.hypot(world.elements[0], world.elements[1], world.elements[2]);
-    if (setNear) { camera.near = -view.z - .9 * radius; camera.updateProjectionMatrix(); }
+    // Native 12x12 SphereGeometry's inscribed face distance is cos(15 deg)^2 (~0.933), so 0.9 * r leaves a sub-3x3 hole
+    // once Portal sits on the wider upper-arc Structure layout, while 0.8 * r thins the rim below 3 enclosed samples;
+    // 0.86 * r keeps the exact near-clipped annulus invariant on both native and per-sample backends.
+    if (setNear) { camera.near = -view.z - .86 * radius; camera.updateProjectionMatrix(); }
     const width = renderer.domElement.width, height = renderer.domElement.height, frame = renderer.domElement.getBoundingClientRect();
     const read = () => { renderer.render(scene, camera); const gl = renderer.getContext(), data = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data); return data; };
-    const meshes: Array<{ object: Mesh; visible: boolean }> = [];
-    scene.traverse(object => { if ((object as Mesh).isMesh) meshes.push({ object: object as Mesh, visible: object.visible }); });
+    const meshes: Array<{ object: Object3D; visible: boolean }> = [];
+    scene.traverse(object => {
+      if ((object as Mesh).isMesh || (object as Points).isPoints || (object as Line).isLine) {
+        meshes.push({ object, visible: object.visible });
+      }
+    });
     const original = { count: files.count, matrices: files.instanceMatrix.array.slice(), colors: files.instanceColor!.array.slice(),
       opacity: files.geometry.getAttribute("spatialOpacity").array.slice(),
       doorway: files.geometry.getAttribute("spatialDoorway")?.array.slice(),

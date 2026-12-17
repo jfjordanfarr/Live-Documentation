@@ -42,13 +42,16 @@ interface JavaImport {
   isStatic: boolean;
 }
 
+/** A type reference captured before resolution, carrying the written identifier chain when qualified so {@link toSymbols} can bind it accurately without keeping package names in the emitted row. */
+type JavaTypeRef = TypeReference & { chain?: string[] };
+
 interface DeclaredMember {
   name:           string;
   kind:           string;
   line:           number;
   character:      number;
   documentation?: SymbolDocumentation;
-  typeReferences: TypeReference[];
+  typeReferences: JavaTypeRef[];
   published:      boolean;
   /** A method's or constructor's parameter list reduced to type names and their shape ({@link reducedType}), which tells one overload's row from another's. */
   reducedParameters?: string;
@@ -64,7 +67,7 @@ interface DeclaredType {
   line:           number;
   character:      number;
   documentation?: SymbolDocumentation;
-  typeReferences: TypeReference[];
+  typeReferences: JavaTypeRef[];
   members:        DeclaredMember[];
   nested:         DeclaredType[];
 }
@@ -261,7 +264,7 @@ class FileExtractor {
     const scope         = [qualifiedName, ...enclosing];
     const { line, character } = position(nameNode);
 
-    const typeReferences: TypeReference[] = [];
+    const typeReferences: JavaTypeRef[] = [];
     const superclass = node.childForFieldName("superclass");
     if (superclass) this.collectTypeNames(superclass, "extends", typeReferences, typeParameters, scope);
     const interfaces = node.childForFieldName("interfaces");
@@ -327,7 +330,7 @@ class FileExtractor {
       case "annotation_type_element_declaration": {
         const nameNode       = node.childForFieldName("name")!;
         const ownTypeParameters = [...typeParameters, ...this.typeParameterNames(node)];
-        const typeReferences: TypeReference[] = [];
+        const typeReferences: JavaTypeRef[] = [];
         const returnType = node.childForFieldName("type");
         if (returnType) this.collectTypeNames(returnType, "return", typeReferences, ownTypeParameters, scope);
         if (node.type === "method_declaration") this.considerMain(node, modifiers, container);
@@ -355,7 +358,7 @@ class FileExtractor {
       case "field_declaration":
       case "constant_declaration": {
         const type = node.childForFieldName("type");
-        const typeReferences: TypeReference[] = [];
+        const typeReferences: JavaTypeRef[] = [];
         if (type) this.collectTypeNames(type, "property", typeReferences, typeParameters, scope);
         for (const declarator of node.namedChildren.filter((child) => child.type === "variable_declarator")) {
           const nameNode = declarator.childForFieldName("name")!;
@@ -374,7 +377,7 @@ class FileExtractor {
     const nameNode = parameter.childForFieldName("name");
     const type     = parameter.childForFieldName("type");
     if (!nameNode) return undefined;
-    const typeReferences: TypeReference[] = [];
+    const typeReferences: JavaTypeRef[] = [];
     if (type) this.collectTypeNames(type, "property", typeReferences, typeParameters, scope);
     return { name: nameNode.text, kind: "field", ...position(nameNode), typeReferences, published: true };
   }
@@ -385,8 +388,8 @@ class FileExtractor {
       .filter(Boolean);
   }
 
-  /** Records the type names a type expression mentions as references, and as uses. */
-  private collectTypeNames(node: SyntaxNode, role: TypeReference["role"], into: TypeReference[], typeParameters: string[], scope: string[], parameterName?: string): void {
+  /** Records the type names a type expression mentions as references, and as uses. Qualified names store only their simple name plus the written chain for binding. */
+  private collectTypeNames(node: SyntaxNode, role: TypeReference["role"], into: JavaTypeRef[], typeParameters: string[], scope: string[], parameterName?: string): void {
     const visit = (current: SyntaxNode, currentRole: TypeReference["role"]): void => {
       switch (current.type) {
         case "type_identifier":
@@ -394,10 +397,16 @@ class FileExtractor {
           const chain = nameChain(current);
           if (!chain) return;
           this.useType(chain, scope, typeParameters);
-          const name = chain.join(".");
-          if (chain.length === 1 && (javaSyntax.isFrameworkType(name) || typeParameters.includes(name))) return;
-          if (!into.some((reference) => reference.name === name && reference.role === currentRole && reference.parameterName === parameterName)) {
-            into.push(parameterName ? { name, role: currentRole, parameterName } : { name, role: currentRole });
+          const name = chain[chain.length - 1];
+          if (javaSyntax.isFrameworkType(name) || (chain.length === 1 && typeParameters.includes(name))) return;
+          const written = chain.join(".");
+          if (!into.some((reference) => (reference.chain?.join(".") ?? reference.name) === written && reference.role === currentRole && reference.parameterName === parameterName)) {
+            into.push({
+              name,
+              role: currentRole,
+              ...(parameterName ? { parameterName } : {}),
+              ...(chain.length > 1 ? { chain } : {})
+            });
           }
           if (current.type === "scoped_type_identifier") {
             for (const child of current.namedChildren) {
@@ -667,9 +676,37 @@ function reducedParameter(parameter: SyntaxNode): string {
 // Adapter output
 // ---------------------------------------------------------------------------
 
-function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
+/** Resolves a qualified type name strictly to the type named by its full chain (never truncating to an enclosing type when a nested member is missing). */
+function resolveTypeChain(chain: string[], enclosing: string[], facts: FileFacts, table: TypeTable): TypeRecord[] {
+  const exact = table.byQualifiedName.get(chain.join("."));
+  if (exact) return exact;
+  let records = resolveSimple(chain[0], enclosing, facts, table);
+  for (const part of chain.slice(1)) {
+    records = records.flatMap((record) => table.byQualifiedName.get(`${record.type.qualifiedName}.${part}`) ?? []);
+    if (records.length === 0) break;
+  }
+  return records;
+}
+
+/** Binds qualified Java type references using their full written chain before dropping the chain so emitted rows carry only the simple type name without false-linking namesakes. */
+function bindTypeReferences(references: readonly JavaTypeRef[], scope: string[], facts: FileFacts, thisFile: string, table: TypeTable): TypeReference[] | undefined {
+  if (references.length === 0) return undefined;
+  return references.map((reference) => {
+    if (!reference.chain) return reference;
+    const { chain, ...rest } = reference;
+    const records = resolveTypeChain(chain, scope, facts, table);
+    const types = new Set(records.map((record) => record.type.qualifiedName));
+    if (records.length === 0 || types.size !== 1) return { ...rest, binding: { kind: "bound" as const } };
+    if (records.some((record) => record.file === thisFile)) return rest;
+    const file = records.map((record) => record.file).sort(compareText)[0];
+    return { ...rest, binding: { kind: "import" as const, specifier: file, exportedName: records[0].type.name } };
+  });
+}
+
+function toSymbols(facts: FileFacts, thisFile: string, table: TypeTable): PublicSymbolEntry[] {
   const entries: PublicSymbolEntry[] = [];
-  const add = (type: DeclaredType): void => {
+  const add = (type: DeclaredType, enclosing: string[]): void => {
+    const scope = [type.qualifiedName, ...enclosing];
     // What holds a row is types only: the type with the types it is nested in, its package left off.
     const chain = facts.package && type.qualifiedName.startsWith(`${facts.package}.`) ? type.qualifiedName.slice(facts.package.length + 1) : type.qualifiedName;
     entries.push({
@@ -678,7 +715,7 @@ function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
       qualifiedName:  type.qualifiedName !== type.name ? type.qualifiedName : undefined,
       location:       { line: type.line, character: type.character },
       documentation:  type.documentation,
-      typeReferences: type.typeReferences.length > 0 ? type.typeReferences : undefined,
+      typeReferences: bindTypeReferences(type.typeReferences, scope, facts, thisFile, table),
       owner:          chain.includes(".") ? chain.slice(0, chain.lastIndexOf(".")) : "",
       reducedParameters: reducedParameterList(undefined, type.typeParameters)
     });
@@ -689,14 +726,14 @@ function toSymbols(facts: FileFacts): PublicSymbolEntry[] {
         kind:           member.kind,
         location:       { line: member.line, character: member.character },
         documentation:  member.documentation,
-        typeReferences: member.typeReferences.length > 0 ? member.typeReferences : undefined,
+        typeReferences: bindTypeReferences(member.typeReferences, scope, facts, thisFile, table),
         owner:          chain,
         reducedParameters: member.reducedParameters
       });
     }
-    for (const nested of type.nested) add(nested);
+    for (const nested of type.nested) add(nested, scope);
   };
-  for (const type of facts.types) add(type);
+  for (const type of facts.types) add(type, []);
   return entries.sort((left, right) =>
     (left.location!.line - right.location!.line) ||
     (left.location!.character - right.location!.character) ||
@@ -754,7 +791,7 @@ export const javaAdapter: LanguageAdapter = {
     const table    = await typeTable(workspaceRoot, fileIndex);
     const thisFile = normalizeWorkspacePath(path.relative(workspaceRoot, absolutePath));
     const result: SourceAnalysisResult = {
-      symbols:      toSymbols(facts),
+      symbols:      toSymbols(facts, thisFile, table),
       dependencies: toDependencies(facts, thisFile, table)
     };
     if (facts.program) result.program = facts.program;

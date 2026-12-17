@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { ExplorerNodePayload } from "../../shared/types";
-import { destinationScope, directoriesOf, directoryOf, fileNameScore, namedMatches, searchGraph, searchIndexOf, searchRows, stemOf, termsOf, type SearchIndex } from "./graph-search";
+import type { ExplorerNodePayload, ExplorerPublicSymbol } from "../../shared/types";
+import { destinationScope, directoriesOf, directoryOf, fileNameScore, namedMatches, searchGraph, searchIndexOf, searchRows, stemOf, termsOf, wholePathScore, type SearchIndex } from "./graph-search";
 
 const file = (id: string, symbols: string[] = []): ExplorerNodePayload =>
   ({ id, name: id.split("/").pop()!, codeRelativePath: id, archetype: "code", publicSymbols: symbols }) as ExplorerNodePayload;
@@ -350,5 +350,104 @@ describe("a file's whole path typed", () => {
     // groups in their directories' order.
     expect(searchGraph("Globals.cs", dnn).groups.flatMap(group => group.files.map(entry => entry.node.id)))
       .toEqual(["DNN Platform/Library/Common/Globals.cs", "Dnn.AdminExperience/Globals.cs"]);
+  });
+
+  it("ranks exact and trailing file paths without extensions ahead of fixture symbols naming that path", () => {
+    const withFixtures = searchIndexOf([
+      file("expected/compiler-edges.json", ["declared:Gateway/Controllers/PaymentsController.cs"]),
+      file("expected/csharp-compiler.json", ["declared:Gateway/Controllers/PaymentsController.cs", "sources:Gateway/Controllers/PaymentsController.cs"]),
+      file("Gateway/Controllers/PaymentsController.cs", ["PaymentsController", "Post", "Get"]),
+      file("Portal/Controllers/PaymentsController.cs", ["PaymentsController", "Post", "Get"]),
+      file("packages/v1.0/index.ts")
+    ]);
+    const fileIds = (query: string) => searchRows(searchGraph(query, withFixtures))
+      .filter(row => row.kind === "file")
+      .map(row => row.node.id);
+
+    expect(fileIds("Gateway/Controllers/PaymentsController")[0]).toBe("Gateway/Controllers/PaymentsController.cs");
+    expect(fileIds("Gateway/Controllers/PaymentsController.cs")[0]).toBe("Gateway/Controllers/PaymentsController.cs");
+    expect(fileIds("Gateway/Controllers/Payments")[0]).toBe("Gateway/Controllers/PaymentsController.cs");
+    expect(fileIds("Controllers/PaymentsController").slice(0, 2)).toEqual([
+      "Gateway/Controllers/PaymentsController.cs",
+      "Portal/Controllers/PaymentsController.cs"
+    ]);
+    // Directory paths do not strip extensions, and a trailing slash never matches a file by stem.
+    expect(wholePathScore("packages/v1.0", "packages/v1")).toBe(0);
+    expect(wholePathScore("gateway/controllers/paymentscontroller.cs", "Gateway/Controllers/PaymentsController/", true)).toBe(0);
+    expect(wholePathScore("gateway/controllers/paymentscontroller.cs", "Gateway/Controllers/PaymentsController.cs", true))
+      .toBeGreaterThan(wholePathScore("gateway/controllers/paymentscontroller.cs", "Gateway/Controllers/PaymentsController", true));
+  });
+});
+
+describe("external openings, contracts, and multi-term queries", () => {
+  const withSymbols = (id: string, extended: ExplorerPublicSymbol[]): ExplorerNodePayload => ({
+    ...file(id, extended.map(entry => entry.name)),
+    publicSymbolsExtended: extended
+  });
+
+  const estate = searchIndexOf([
+    withSymbols("Gateway/Controllers/PaymentsController.cs", [
+      { name: "PaymentsController", kind: "class" },
+      { name: "Post", kind: "method", openings: [{ name: "POST api/payments", kind: "route" }] },
+      { name: "Get", kind: "method", openings: [{ name: "GET api/payments/{paymentId}", kind: "route" }] }
+    ]),
+    withSymbols("Portal/Controllers/PaymentsController.cs", [
+      { name: "PaymentsController", kind: "class" },
+      { name: "Post", kind: "method", openings: [{ name: "POST api/payments", kind: "route" }] },
+      { name: "Get", kind: "method", openings: [{ name: "GET api/payments/{paymentId}", kind: "route" }] }
+    ]),
+    withSymbols("Hub/PaymentHub.cs", [
+      { name: "PaymentHub", kind: "class", openings: [{ name: "{http://estate.example/payments/hub}IPaymentHub", kind: "service-contract" }] }
+    ]),
+    withSymbols("Contracts/IPaymentHub.cs", [
+      { name: "IPaymentHub", kind: "interface", contracts: [{ name: "{http://estate.example/payments/hub}IPaymentHub", kind: "service-contract" }] }
+    ]),
+    file("PaymentService/Data/PostPaymentRow.cs", ["PostPaymentRow"]),
+    file("PaymentService/Data/Payment.cs", ["Payment", "PostedAt"])
+  ]);
+
+  it("finds routes by path with or without a leading slash and ranks exact route matches ahead of prefix matches", () => {
+    for (const query of ["api/payments", "/api/payments"]) {
+      const result = searchGraph(query, estate);
+      expect(result.files, query).toBe(2);
+      const files = result.groups.flatMap(group => group.files);
+      expect(files.map(entry => entry.node.id)).toEqual([
+        "Gateway/Controllers/PaymentsController.cs",
+        "Portal/Controllers/PaymentsController.cs"
+      ]);
+      expect(files[0].symbols).toEqual(["Post", "Get"]);
+      expect(files[0].symbolContexts).toEqual({ Post: "POST api/payments", Get: "GET api/payments/{paymentId}" });
+    }
+  });
+
+  it("narrows multi-word route queries to the declaring symbols serving that route instead of dumping unrelated verb matches", () => {
+    for (const query of ["POST api/payments", "POST /api/payments", "POST api/pay"]) {
+      const result = searchGraph(query, estate);
+      expect(result.files, query).toBe(2);
+      const files = result.groups.flatMap(group => group.files);
+      expect(files.map(entry => [entry.node.id, entry.symbols])).toEqual([
+        ["Gateway/Controllers/PaymentsController.cs", ["Post"]],
+        ["Portal/Controllers/PaymentsController.cs", ["Post"]]
+      ]);
+      expect(files[0].symbolContexts).toEqual({ Post: "POST api/payments" });
+    }
+    const getResult = searchGraph("GET api/payments/{paymentId}", estate);
+    expect(getResult.groups.flatMap(group => group.files.map(entry => [entry.node.id, entry.symbols]))).toEqual([
+      ["Gateway/Controllers/PaymentsController.cs", ["Get"]],
+      ["Portal/Controllers/PaymentsController.cs", ["Get"]]
+    ]);
+    expect(searchGraph("POST nonexistent", estate).files).toBe(0);
+  });
+
+  it("ranks served openings ahead of declared contracts and keeps exact filenames ahead of substring route matches", () => {
+    const hubFiles = searchGraph("payments/hub", estate).groups.flatMap(group => group.files.map(entry => entry.node.id));
+    expect(hubFiles).toEqual(["Hub/PaymentHub.cs", "Contracts/IPaymentHub.cs"]);
+
+    const [firstPayment] = searchRows(searchGraph("Payment", estate)).filter(row => row.kind === "file");
+    expect(firstPayment.kind === "file" && firstPayment.node.id).toBe("PaymentService/Data/Payment.cs");
+
+    // Multi-term query pairing a directory and a symbol requires both terms without dumping the other controller.
+    const gatewayPost = searchGraph("Gateway Post", estate).groups.flatMap(group => group.files.map(entry => [entry.node.id, entry.symbols]));
+    expect(gatewayPost).toEqual([["Gateway/Controllers/PaymentsController.cs", ["Post"]]]);
   });
 });

@@ -7,6 +7,7 @@ import {
   parseErrorCardLabel,
   parseErrorDetailText,
   PARTLY_READ,
+  scanLeftOutRows,
   scanLeftOutWords,
   sourcesFacts as factsWithTotal,
   symbolCount,
@@ -323,5 +324,17 @@ describe("whether a file was read", () => {
       label: "Left out by configuration exclude",
       value: "3 folders left out whole, not looked inside"
     });
+  });
+
+  it("disambiguates paired file and folder left-out labels in scanLeftOutRows while keeping single rows un-suffixed", () => {
+    expect(scanLeftOutRows([
+      { reason: "git ignore", count: 14 },
+      { reason: "git ignore, folders not looked inside", count: 2 },
+      { reason: "version control, folders not looked inside", count: 1 }
+    ])).toEqual([
+      { row: "left-out-git-ignore", label: "Left out by Git ignore rules (files)", value: "14 files left out" },
+      { row: "left-out-git-ignore-folders", label: "Left out by Git ignore rules (folders)", value: "2 folders left out whole, not looked inside" },
+      { row: "left-out-version-control-folders", label: "Left out: version control's own folder", value: "1 folder left out whole, not looked inside" }
+    ]);
   });
 });

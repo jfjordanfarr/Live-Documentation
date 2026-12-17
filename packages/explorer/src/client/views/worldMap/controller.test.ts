@@ -1,13 +1,22 @@
 /** Pure unit tests for World Map click safety and exact door-portal frame projection. */
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
   DOOR_PORT_RADIUS,
   GROUPED_UNMATCHED_MIN,
+  MAX_VISIBLE_STRANDS,
   computeDoorPortalFrame,
+  countPinsByPiece,
   distinctUnmatchedReferences,
+  escapeBreakableText,
+  formatPieceCounts,
   resolveBoardClick,
   rewriteSvgIds,
+  scopeWorldPrintCss,
+  shouldIncludeBoardTool,
+  unionPrintBoxes,
   type DoorPortalSource
 } from "./controller";
 import { isCacheableLabelMove, placePiece, shouldResetLabelSlots, wallOf, wallPoint, type LabelMove } from "./layout";
@@ -226,5 +235,118 @@ describe("World Map door-portal screen frame projection", () => {
     expect(output).not.toContain("url(#world-grad-");
     expect(output).not.toContain("url(&quot;#world-grad-");
     expect(output).not.toContain("url(#world-blur)");
+  });
+
+  it("formats World Map piece file and symbol counts with en-US thousands commas and singular/plural nouns", () => {
+    expect(formatPieceCounts(2089, 9108)).toBe("2,089 files · 9,108 symbols");
+    expect(formatPieceCounts(1, 1)).toBe("1 file · 1 symbol");
+    expect(formatPieceCounts(0, 12)).toBe("0 files · 12 symbols");
+    expect(formatPieceCounts(1234567, 0)).toBe("1,234,567 files · 0 symbols");
+  });
+
+  it("omits Save board on read-only snapshots while preserving all other World Map toolbar actions", () => {
+    expect(shouldIncludeBoardTool("save", true)).toBe(false);
+    expect(shouldIncludeBoardTool("save", false)).toBe(true);
+    for (const act of ["rotl", "rotr", "tilt", "connections", "under", "snap", "theme", "fit", "reset"]) {
+      expect(shouldIncludeBoardTool(act, true), act).toBe(true);
+      expect(shouldIncludeBoardTool(act, false), act).toBe(true);
+    }
+  });
+
+  it("scopes exported World Map print CSS under .world-print-svg so rules cannot leak onto the host sheet", () => {
+    const raw = `
+      svg { font-size: 13px; }
+      .w-road.declared, .w-stand.declared { stroke-dasharray: 6 6; }
+      text { paint-order: normal; stroke: none; }
+      .w-shadow { opacity: 0.45; } .w-strands, text.w-sub { display: none; }
+    `;
+    const scoped = scopeWorldPrintCss(raw);
+    expect(scoped).toContain(".world-print-svg { font-size: 13px; }");
+    expect(scoped).toContain(".world-print-svg .w-road.declared, .world-print-svg .w-stand.declared { stroke-dasharray: 6 6; }");
+    expect(scoped).toContain(".world-print-svg text { paint-order: normal; stroke: none; }");
+    expect(scoped).toContain(".world-print-svg .w-shadow { opacity: 0.45; } .world-print-svg .w-strands, .world-print-svg text.w-sub { display: none; }");
+    expect(scoped).not.toMatch(/(?:^|\n)\s*text\s*\{/u);
+    // Idempotent when applied twice.
+    expect(scopeWorldPrintCss(scoped)).toBe(scoped);
+  });
+
+  it("resets pinned evidence scrollTop on slice changes and avoids paint-order: stroke in printed World Map SVG", () => {
+    const source = fs.readFileSync(path.join(__dirname, "controller.ts"), "utf8");
+    expect(source).toContain("this.evidence.scrollTop = 0;");
+    expect(source).toContain("box.scrollTop = 0;");
+    expect(source).toContain('clone.setAttribute("class", "world-print-svg");');
+    expect(source).toContain("styleNode.textContent = scopeWorldPrintCss(`");
+    expect(source).toContain("w-print-halo");
+    expect(source).toContain("paint-order: normal; stroke: none;");
+    expect(source).not.toMatch(/paint-order:\s*stroke\s*;/u);
+    expect(source).toContain("nothing on this board provides it");
+    expect(source).toContain('<span class="k">offers</span>');
+    expect(source).not.toContain('<span class="k">provides</span>');
+    expect(source).toContain('isFocusedSlice ? "" : \' · <button type="button" class="world-slice-inline" data-slice-reset="1">Show all</button>\'');
+    expect(source).toContain("formatFileCount(piece.files.length)");
+    expect(source).toContain('<div class="h" id="world-evidence-title">${name} <span class="tier">${tier}</span></div>');
+    expect(source).toContain('<span class="k">Declared between regions</span> ${');
+    expect(source).toContain(".w-print-halo { fill: ${bg}; fill-opacity: 1; stroke: none; }");
+    expect(source).toContain(".w-print-halo.board { fill: ${boardFill}; fill-opacity: 1; }");
+    expect(source).toContain('clip-path", "url(#w-print-bench-clip)');
+    expect(source).toContain('clip-path", "url(#w-print-outside-clip)');
+    expect(source).toContain('backing.setAttribute("rx", "3.5");');
+    expect(source).toContain(".w-pin-badge-bg { fill: ${ink}; stroke: ${boardFill}; stroke-width: 1.5; }");
+    expect(source).toContain('class: "w-ghost-arm", "data-fixed"');
+    expect(source).toContain("Math.abs(move.shift) * 0.5");
+    expect(source).toContain("event.target === document.body || event.target === document.documentElement");
+    expect(source).not.toContain("maybeEnter");
+    expect(source).not.toContain("advanceZoomEntry");
+    expect(MAX_VISIBLE_STRANDS).toBe(8);
+    expect(source).toContain("const visible = Math.min(n, MAX_VISIBLE_STRANDS);");
+    expect(source).toContain("Stands on ${n} ${n === 1 ? \"dependency\" : \"dependencies\"}");
+    expect(source).toContain("sortWallDoors(wallList, placed, wall)");
+    expect(source).toContain("clampStubArmLength(");
+    expect(source).toContain('class: "w-root-cap"');
+    expect(source).toContain("foreignOverlap * 2");
+    expect(source).toContain("#world-add-folder-lot");
+    expect(source).toContain("data-overlaps-add-lot");
+    expect(source).toContain('"Light board (D)"');
+    expect(source).toContain("const benchTop = Math.min");
+  });
+
+  it("inserts <wbr> break opportunities only after structural address separators while escaping HTML", () => {
+    expect(escapeBreakableText("net.tcp://hub.onprem.example:8731/PaymentHub")).toBe(
+      "net.<wbr>tcp://<wbr>hub.<wbr>onprem.<wbr>example:<wbr>8731/<wbr>PaymentHub"
+    );
+    expect(escapeBreakableText("<a&b>")).toBe("&lt;a&amp;b&gt;");
+  });
+
+  it("counts retained Local Map pins per World Map piece using longest-prefix folder ownership", () => {
+    const pieces = [
+      { name: "repo", folder: "." },
+      { name: "gateway", folder: "Gateway" },
+      { name: "gateway-wcf", folder: "Gateway/Wcf" },
+      { name: "portal", folder: "Portal/" }
+    ];
+    const counts = countPinsByPiece(pieces, [
+      "Gateway/Controllers/PaymentsController.cs",
+      "Gateway/Controllers/PaymentsController.cs",
+      "Gateway/Wcf/HubClient.cs",
+      "Portal\\Program.cs",
+      "README.md",
+      "GatewayExtra/Other.cs",
+      ""
+    ]);
+    expect(Object.fromEntries(counts)).toEqual({
+      gateway: 2,
+      "gateway-wcf": 1,
+      portal: 1,
+      repo: 2
+    });
+  });
+
+  it("unions visible label line boxes into one tight backing rectangle while ignoring empty boxes", () => {
+    expect(unionPrintBoxes([])).toBeNull();
+    expect(unionPrintBoxes([{ x: 0, y: 0, width: 0, height: 12 }, { x: 1, y: 1, width: 10, height: 0 }])).toBeNull();
+    expect(unionPrintBoxes([
+      { x: -24, y: -32, width: 48, height: 14 },
+      { x: -42, y: -16, width: 84, height: 11 }
+    ])).toEqual({ x: -42, y: -32, width: 84, height: 27 });
   });
 });

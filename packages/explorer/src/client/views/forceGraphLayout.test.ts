@@ -6,6 +6,7 @@ import { applyLayoutPreset } from "../layout-presets";
 import { getDefaultTuning } from "../persistence/local-storage";
 import type { ForceGraphTuning } from "../types";
 import { ARRIVED_PACE, ARRIVING_CEILING, ARRIVING_FRAMES, arrivingBudget, motionFrameBudget, COLLISION_STIFFNESS, dampingDrag, easeSpatialLayout, FILTER_AHEAD_MS, FILTER_RETURN_STEPS, FILTER_STAYING_DAMPING, FILTER_STAYING_TETHER, FilterPoseCache, HAND_TICKS, linkPulls, MAX_DIRECTED_CURVATURE, MOTION, motionForce, placeNewSpheres, QUIET_TICKS, seededDirection, shellMass, SHELL_SOFTNESS, spatialFieldOf, spatialLinkDistance, spatialNodeRadius, spatialNodeValue, springStrength, symbolCountOf, type PlaceableNode, type SpatialLink, type SpatialNode } from "./forceGraphLayout";
+import { SPATIAL_FRAME_FORWARD } from "./forceGraphLayoutVariants";
 import { diagonalOf, SpatialMotion } from "./forceGraphPhysics";
 import { DEFAULT_DOOR_PULL, FLOW_POLARITY_PRESETS, MAX_DOOR_PULL, type SpatialNodePolarity } from "./forceGraphPolarity";
 
@@ -1757,5 +1758,65 @@ describe("3D Flow polarity integration in spatialFieldOf and easeSpatialLayout (
     expect(leafYs.filter(y => y > hubY).length).toBeGreaterThan(leafCount / 2);
     expect(byId.get(chainTop.id)!.y!).toBeGreaterThan(byId.get(chainMid.id)!.y!);
     expect(byId.get(chainMid.id)!.y!).toBeGreaterThan(hubY);
+  });
+});
+
+describe("Flow and Structure placement", () => {
+  const tuning = getDefaultTuning().forceGraph;
+  const nodes = [..."abc"].map(id => node(id,0));
+  const chain = [{ source: "a", target: "b", count: 1 }, { source: "b", target: "c", count: 2 }];
+
+  it("forms a broad belt around a connected mass without collapsing into a plane", () => {
+    const stars = Array.from({length: 100}, (_,i) => node(String(i),0));
+    const bodies = [node("main", 0), ...stars];
+    const field = spatialFieldOf(bodies, [], { ...tuning, gravity: .01, charge: 60, approximation: 0, componentSeparation: 0 }, "flow",
+      undefined, [], n => n.id === "main" ? { charge: 3, gravity: 8 } : { charge: .05, gravity: .03, isolate: true });
+    const positions = new Float64Array(3*bodies.length);
+    stars.forEach((_,i) => {
+      const y = (2*i+1)/100 - 1, r = Math.sqrt(1-y*y), angle = i*2.4;
+      positions.set([240*r*Math.cos(angle),240*y,240*r*Math.sin(angle)],3*i+3);
+    });
+    const motion = new SpatialMotion(field, positions, MOTION);
+    motion.release();
+    for (let i=0;i<6000;i++) motion.tick(1);
+    const latitude = stars.map((_,i) => Math.abs(positions[3*i+4])/Math.hypot(...positions.subarray(3*i+3,3*i+6))).sort((a,b)=>a-b);
+    expect(latitude[50]).toBeGreaterThan(.20);
+    expect(latitude[50]).toBeLessThan(.28);
+  });
+
+  it("preserves Flow seed positions and forces exactly", () => {
+    const starts = placeNewSpheres(nodes,chain,tuning,"flow");
+    expect([...starts]).toEqual([
+      ["b", { x: 30.091626130840112, y: 63.19960303808835, z: 94.996337890625 }],
+      ["a", { x: 69.20672678066134, y: 125.54945869823766, z: 187.22705078125 }],
+      ["c", { x: 44.19637465863672, y: 90.09419736755402, z: 135.10370342548077 }]
+    ]);
+    const field = spatialFieldOf(nodes,chain,tuning,"flow");
+    const out = new Float64Array(9);
+    expect(field.forces(Float64Array.from([1,2,3,30,10,6,-5,4,1]),out)).toEqual({
+      energy: -675.7149615812164, stiffness: 14.076560865262266, overlaps: 1, worstOverlap: 9.3667504192892
+    });
+    expect([...out]).toEqual([29.541774063627837,-20.643421156943223,13.878715808278692,
+      25.442643405386967,6.149281121335013,2.9174991515576676,-55.296417469014806,14.302140035608208,-16.916214959836356]);
+  });
+
+  it("carries a transverse bearing through the coordinate-axis tie without flipping a hand", () => {
+    const place = (offset: number) => {
+      const spokes = new Map([
+        ["b", { hub: "a", at: { x: 1 + offset, y: 1, z: 2 } }],
+        ["c", { hub: "b", away: "a", at: { x: 10, y: 0, z: 1 } }]
+      ]);
+      const at = placeNewSpheres([...nodes].reverse(),chain.map(l => ({ ...l, kind: "containment" })),
+        tuning,"structure",id => spokes.get(id));
+      return at.get("c")!;
+    };
+    expect(distance(place(-1e-6),place(1e-6))).toBeLessThan(1e-4);
+  });
+
+  it("restrains containment depth independently of Flow polarity", () => {
+    const field = spatialFieldOf(nodes, chain.map(l => ({ ...l, kind: "containment" })), tuning,"structure");
+    expect(field.settings.depthAxis).toEqual(SPATIAL_FRAME_FORWARD);
+    expect(field.settings.depthStiffness).toBe(2*tuning.gravity);
+    expect(field.polarity).toBeUndefined();
   });
 });

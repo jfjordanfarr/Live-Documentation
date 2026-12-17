@@ -17,6 +17,7 @@ import {
   LinearFilter,
   LinearSRGBColorSpace,
   Mesh,
+  MOUSE,
   OrthographicCamera,
   PerspectiveCamera,
   Plane,
@@ -36,13 +37,14 @@ import { activePalette, PALETTES } from "../palette";
 import type { SpatialLayout } from "../types";
 import type { Marble } from "./forceGraphAppearance";
 import type { SphereBacking } from "./forceGraphBackingMarks";
-import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type DrawnUnitFileInfo, type SpatialDrawLink, type SpatialDrawStyle, type SpatialPeekWire, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
+import { createSpatialBuffers, drawSpatialGraphOnChange, pickedAt, type FocusedWireEndpoint, type DrawnUnitFileInfo, type SpatialDrawLink, type SpatialDrawStyle, type SpatialPeekWire, type SpatialWrapperStyle, type SpatialWrapperUnit } from "./forceGraphBatches";
 import { OrbitStepper, SPATIAL_MAX_POLAR_ANGLE, SPATIAL_MIN_POLAR_ANGLE, spatialRestCameraPosition, type CameraPoint } from "./forceGraphCamera";
 import { CHAMBER_WALLS_LAYER, createSpatialChamber, type ChamberAperture, type ChamberPickedAperture, type ChamberShape, type ChamberStyle, type SpatialChamber, type SpatialChamberState } from "./forceGraphChamber";
 import type { Placed, SpatialNode } from "./forceGraphLayout";
 import { OPTICAL_DEFOCUS_TREATMENTS, spatialLightRig, worldSkyFromDataset, type ClusterBounceLight, type OpticalDefocusTreatment, type WorldSky } from "./forceGraphLighting";
 import { createSpatialMembranes, type MembraneGroup, type MembraneSceneInput, type SpatialMembranes, type SpatialMembranesState } from "./forceGraphMembranes";
 import { drawScale, FULL_SIZE, nextDrawScale, type WhileMoving } from "./forceGraphResolution";
+export type { FocusedWireEndpoint } from "./forceGraphBatches";
 import type { GroupWrappers, WrapperHull } from "./forceGraphWrappers";
 import { projectSpatialBodies, type SceneBody } from "./perspectiveBodies";
 import { LOCAL_FIELD_OF_VIEW } from "./perspectiveGeometry";
@@ -142,8 +144,8 @@ export interface SpatialRendererOptions<N, L> {
   linkLabel(link: L): string;
   onDrag(node: N): void;
   onDragEnd(node: N): void;
-  /** Whether a press may grab a sphere to drag it; while the 3D map builds it may not, and the press turns the camera. */
-  grabs?(): boolean;
+  /** Whether a press may grab a sphere to drag it; while the 3D map builds it may not, and the press pans the camera. */
+  grabs?(node?: N): boolean;
   /** The While Moving choice and the drawing's own milliseconds a frame (`forceGraphResolution.ts`); full size without it. */
   drawScale?(): { choice: WhileMoving; drawingMs: number };
 }
@@ -166,7 +168,6 @@ export interface SpatialVisualStudyState {
   windowCount: number;
   openingCount: number;
   openingLight: number;
-  footprintCount: number;
   chamberDrawCalls: number;
   sky: WorldSky;
   palette: string;
@@ -343,6 +344,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   private lastChamberSig = "";
   private lastChamberSyncAt = -Infinity;
   private chamberSyncPending = false;
+  private chamberEaseTick = 0;
   private membraneMode: SpatialLayout = "structure";
   private membraneEnabled = true;
   private membraneGeomContextKey = "";
@@ -387,7 +389,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.eye.position.set(rest.x, rest.y, rest.z);
     this.eye.lookAt(0, 0, 0);
     this.world.add(this.ambient, this.hemisphere, this.directional);
-    this.buffers = createSpatialBuffers(this.world, options.style, this.gpu);
+    this.buffers = createSpatialBuffers(this.world, options.style, this.gpu, () => { this.appearance++; });
     this.chamber = createSpatialChamber(this.world);
     this.membranes = createSpatialMembranes(this.world, this.buffers.lightingUniforms);
     this.membraneDraw = new MembraneDraw(this.membranes, () => this.invalidateAppearance());
@@ -402,6 +404,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     // What a press at a point of the page would take, by the picker a press uses, for whoever observes the scene as the
     // browser cases do; it changes nothing (2026-11-20, so that a case need not compute the pick a second time).
     this.world.userData.spatialPick = (clientX: number, clientY: number): string | null => this.nodeAt(clientX, clientY)?.id ?? null;
+    this.world.userData.spatialWirePick = (clientX: number, clientY: number): boolean => Boolean(this.wireAt(clientX, clientY));
     this.world.userData.spatialChamber = {
       setStyle: (style: string): void => { this.setChamberStyle(style); },
       setShape: (shape: ChamberShape): void => { this.setChamberShape(shape); },
@@ -457,8 +460,9 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       const resistance = this.options.resistance();
       const now = typeof performance === "undefined" ? Infinity : performance.now();
       const pendingChamber = this.chamberSyncPending && now - this.lastChamberSyncAt >= 90 ? 1 : 0;
+      if (!this.chamber.isBoundsSettled()) this.chamberEaseTick++;
       const pendingMembrane = this.membraneDraw.due(now) ? 1 : 0;
-      return [this.revision, this.appearance, pendingChamber, pendingMembrane, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
+      return [this.revision, this.appearance, pendingChamber, this.chamberEaseTick, pendingMembrane, resistance.nodes, resistance.wires, ...this.orbit.target.toArray().map(Math.fround)];
     }, undefined, beforeDraw);
     this.orbit = new OrbitControls(this.eye, this.gpu.domElement);
     // OrbitControls.connect() writes inline `cursor: auto`, which would override CSS `cursor: pointer` on pressable
@@ -467,11 +471,13 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.orbit.minPolarAngle = SPATIAL_MIN_POLAR_ANGLE;
     this.orbit.maxPolarAngle = SPATIAL_MAX_POLAR_ANGLE;
     this.orbit.screenSpacePanning = true;
+    this.orbit.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
     // Wheel zoom is intercepted in capture phase by `forceGraphView.ts` (`wheelZoomCamera`), so keeping
     // `enableZoom = true` preserves middle-button mouse dolly and two-finger touch pinch without double-zooming wheel.
     this.orbit.enableZoom = true;
     this.orbit.enableDamping = true;
     this.orbit.dampingFactor = 0.12;
+    this.orbit.rotateSpeed = 0.6;
     this.orbit.minDistance = .1;
     this.orbit.maxDistance = 50000;
     this.orbit.update();
@@ -490,8 +496,10 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
         this.orbit.zoomSpeed = 14;
         return;
       }
+      // Secondary button or modifier drags always belong to the camera, never node grabbing.
+      if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey) return;
       const node = this.nodeAt(event.clientX, event.clientY);
-      if (!node || this.options.grabs?.() === false) return;
+      if (!node || this.options.grabs?.(node) === false) return;
       const plane = new Plane().setFromNormalAndCoplanarPoint(this.eye.getWorldDirection(new Vector3()), new Vector3(node.x, node.y, node.z));
       this.setRay(event.clientX, event.clientY);
       if (!this.raycaster.ray.intersectPlane(plane, this.point)) return;
@@ -559,7 +567,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
 
   /** Hidden views release captured nodes and suspend camera input until the view is shown again. */
   setActive(active: boolean): void {
-    if (!active) { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); this.setHoveredUnit(null); this.setPeekWires([]); }
+    if (!active) { this.orbitStepper.cancelDrag(); this.endMiddleDolly(); this.endDrag(); this.hideWire(); this.setHoveredAperture(-1); this.setHoveredUnit(null); this.setPeekWires([]); this.setFocusedEndpoints([]); }
     this.orbit.enabled = active && !this.drag;
   }
 
@@ -630,6 +638,14 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.appearance++;
     return this;
   }
+  /** Reset displayed chamber bounds and cached doorways cleanly across a full scan change. */
+  resetChamber(): void {
+    this.chamber.reset();
+    this.lastChamberSig = "";
+    this.lastChamberSyncAt = -Infinity;
+    this.chamberSyncPending = false;
+    this.appearance++;
+  }
   /** Update mode-symmetric electron-density membrane context without forcing geometry rebuilds on pure hover/History changes. */
   setMembraneContext(context: {
     layout: SpatialLayout;
@@ -674,27 +690,42 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       () => this.buffers.collectMembraneScene(this.membraneMode, true, this.membraneLoneNames));
     this.membranes.syncAlphas(
       id => this.buffers.nodeAlphaOf(id),
-      (hubId, dir) => this.membraneAskedHubs.has(hubId) || this.membraneDirectDeletedDirs.has(dir)
+      (hubId, dir) => this.membraneAskedHubs.has(hubId) || this.membraneDirectDeletedDirs.has(dir),
+      this.eye
     );
   }
-  /** Sync chamber bounds, shadows, and doorway shafts ONLY when graph positions, appearance, or shape change (zero orbit cost). */
+  private prefersReducedMotion(): boolean {
+    return typeof window !== "undefined"
+      && typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  /** Sync chamber bounds, shadows, and doorway shafts: full clustering on the 90 ms cadence, cheap per-frame bounds easing while unsettled (zero idle orbit cost). */
   private syncChamber(): void {
     const sig = this.buffers.chamberSignature();
     const now = typeof performance !== "undefined" ? performance.now() : 0;
-    if (sig === this.lastChamberSig) {
-      if (!this.chamberSyncPending) return;
-    } else {
+    const reducedMotion = this.prefersReducedMotion();
+    const updateWindowAnchors = (): void => {
+      const apertures = this.chamber.getApertures();
+      this.buffers.setWindowAnchors(apertures.map(a => ({ x: a.anchor[0], y: a.anchor[1], z: a.anchor[2] })));
+    };
+    if (sig === this.lastChamberSig && !this.chamberSyncPending) {
+      if (this.chamber.isBoundsSettled()) return;
+      if (this.chamber.stepBounds(now, undefined, reducedMotion)) updateWindowAnchors();
+      return;
+    }
+    if (sig !== this.lastChamberSig) {
       this.lastChamberSig = sig;
       if (now - this.lastChamberSyncAt < 90) {
         this.chamberSyncPending = true;
+        const scene = this.buffers.collectChamberScene();
+        if (this.chamber.stepBounds(now, scene.bodies, reducedMotion)) updateWindowAnchors();
         return;
       }
     }
     this.chamberSyncPending = false;
     this.lastChamberSyncAt = now;
-    this.chamber.sync(this.buffers.collectChamberScene());
-    const apertures = this.chamber.getApertures();
-    this.buffers.setWindowAnchors(apertures.map(a => ({ x: a.anchor[0], y: a.anchor[1], z: a.anchor[2] })));
+    this.chamber.sync(this.buffers.collectChamberScene(), { nowMs: now, reducedMotion });
+    updateWindowAnchors();
   }
 
   /** Lazy half-res Dual-Kawase Focus/Context Split (`0.5× → 0.25× → 0.5×`), keeping focused foreground native MSAA. */
@@ -821,7 +852,6 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
       windowCount: this.buffers.windowCount(),
       openingCount: chamberState.openingCount,
       openingLight: chamberState.openingLight,
-      footprintCount: chamberState.footprintCount,
       chamberDrawCalls: chamberState.drawCalls,
       sky: this.sky,
       palette: Object.entries(PALETTES).find(([, p]) => p === activePalette())?.[0] ?? "custom"
@@ -1031,7 +1061,11 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
   allDrawnUnitFiles(): readonly DrawnUnitFileInfo[] {
     return this.buffers.getAllDrawnUnitFiles();
   }
-  /** Upload pooled 1-draw-call live wires for an active interior peek file (`[]` hides at 0 GPU cost). */
+  /** Show directional ports for the focused wires only. */
+  setFocusedEndpoints(endpoints: readonly FocusedWireEndpoint[]): void {
+    this.buffers.setFocusedEndpoints(endpoints);
+  }
+  /** Upload pooled live wires for an active interior peek file. */
   setPeekWires(wires: readonly SpatialPeekWire[]): void {
     this.buffers.setPeekWires(wires);
     this.appearance++;

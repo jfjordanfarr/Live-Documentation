@@ -313,6 +313,10 @@ The same build captured twice shows what each clock's noise is:
 
 The pictures go to a work folder (`--work`, by default a fresh temporary folder) and are removed at the end. `--keep-pictures` leaves them there for a maintainer looking into a capture. Run it through the browser lane, a few scenarios a hold: each real capture of this repository's map takes about 15 s, and more under `--cpu-throttle`.
 
+### Reusable VP8 & fixed-pixel capture helper
+
+`scripts/motion-sheet/studio-helper.ts` (with unit tests in `studio-helper.test.ts`) collects shared boilerplate for ad-hoc VP8 walkthroughs and mouse-only studies: `serveStatic`, CSP-safe CSSOM pointer cue injection (`installPointerCue` / `buildPointerCueScript`), EBML `V_VP8` inspection (`inspectWebmCodec` / `assertVp8AndDecodable`), `createFixedPixelMouse` + `classifyDragMode` (pan/orbit drag counters per view), `verifyHtmlLinks`, and re-exports of `tests/e2e/browser-launch.ts`.
+
 ---
 
 ## Related

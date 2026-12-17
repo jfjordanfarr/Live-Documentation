@@ -13,6 +13,16 @@ export interface LabelBox { x: number; y: number; width: number; height: number 
 /** Minimum CSS-pixel gap kept between placed 3D labels and surrounding UI obstacles. */
 export const SPATIAL_LABEL_GAP = 10;
 
+/**
+ * Minimum projected radius (CSS px) at which a giant or edge-clipped body may anchor its label inside the visible
+ * portion of its own silhouette when every perimeter candidate is off-screen or blocked (matches the giant-shell
+ * clearance threshold in `forceGraphView.ts`).
+ */
+export const LARGE_BODY_INTERIOR_LABEL_RADIUS_PX = 88;
+
+/** Side index for interior-silhouette fallback placements, kept above ordinary perimeter sides (`0..9`). */
+const INTERIOR_LABEL_SIDE = 10;
+
 /** Compact square action button (such as a peek-file Pin button) docked beside a placed 3D label. */
 export interface SpatialDockedAccessory {
   /** Square button size in CSS pixels (`26` desktop, `44` coarse touch). */
@@ -132,6 +142,96 @@ function labelCandidatesOf(label: SpatialLabel): Array<{ x: number; y: number }>
   ];
 }
 
+/**
+ * Deterministic candidate label origins lying inside the visible portion of a giant or edge-clipped body's own
+ * projected disc, used only when every ordinary perimeter candidate fails. Every returned candidate keeps its
+ * box center strictly inside the disc so the label stays visually attached to its own silhouette.
+ */
+function interiorSilhouetteCandidates(
+  label: SpatialLabel,
+  viewport: { width: number; height: number },
+  obstacles: readonly LabelBox[]
+): Array<{ x: number; y: number }> {
+  const { x, y, radius, width, height } = label;
+  const margin = 8;
+  const inset = 12;
+  if (radius < LARGE_BODY_INTERIOR_LABEL_RADIUS_PX || !(width > 0 && height > 0)) return [];
+  const maxX = viewport.width - width - margin;
+  const maxY = viewport.height - height - margin;
+  if (maxX < margin || maxY < margin) return [];
+  const nearestX = Math.max(margin, Math.min(viewport.width - margin, x));
+  const nearestY = Math.max(margin, Math.min(viewport.height - margin, y));
+  // Ignore thin edge-grazing slivers that cannot clearly display an attached silhouette label.
+  if (radius - Math.hypot(nearestX - x, nearestY - y) < Math.min(radius * 0.25, 48)) return [];
+  const vxMin = Math.max(margin, x - radius);
+  const vxMax = Math.min(viewport.width - margin, x + radius);
+  const vyMin = Math.max(margin, y - radius);
+  const vyMax = Math.min(viewport.height - margin, y + radius);
+  if (vxMax - vxMin < width || vyMax - vyMin < height) return [];
+
+  const innerR2 = Math.max(0, radius - 4) ** 2;
+  const seen = new Set<string>();
+  const out: Array<{ x: number; y: number }> = [];
+  const add = (rawX: number, rawY: number): void => {
+    const bx = Math.max(margin, Math.min(maxX, rawX));
+    const by = Math.max(margin, Math.min(maxY, rawY));
+    const dx = bx + width / 2 - x;
+    const dy = by + height / 2 - y;
+    if (dx * dx + dy * dy > innerR2) return;
+    const key = `${Math.round(bx)},${Math.round(by)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ x: bx, y: by });
+  };
+
+  const vcx = (vxMin + vxMax) / 2;
+  const vcy = (vyMin + vyMax) / 2;
+  const clippedTop = y - radius < margin;
+  const clippedBottom = y + radius > viewport.height - margin;
+  const clippedLeft = x - radius < margin;
+  const clippedRight = x + radius > viewport.width - margin;
+
+  // Prefer the visible leading rim facing into the viewport when clipped on one side (e.g. a top-clipped dome).
+  if (clippedTop && !clippedBottom) {
+    add(x - width / 2, vyMax - height - inset);
+    add(vcx - width / 2, vyMax - height - inset);
+  } else if (clippedBottom && !clippedTop) {
+    add(x - width / 2, vyMin + inset);
+    add(vcx - width / 2, vyMin + inset);
+  }
+  if (clippedLeft && !clippedRight) {
+    add(vxMax - width - inset, y - height / 2);
+    add(vxMax - width - inset, vcy - height / 2);
+  } else if (clippedRight && !clippedLeft) {
+    add(vxMin + inset, y - height / 2);
+    add(vxMin + inset, vcy - height / 2);
+  }
+
+  // Try rows tucked just outside horizontal obstacles overlapping the visible silhouette (such as top/bottom bars).
+  for (const obs of obstacles) {
+    if (obs.x < vxMax && obs.x + obs.width > vxMin) {
+      add(vcx - width / 2, obs.y + obs.height + SPATIAL_LABEL_GAP);
+      add(vcx - width / 2, obs.y - height - SPATIAL_LABEL_GAP);
+    }
+  }
+
+  add(vcx - width / 2, vyMin + inset);
+  add(vcx - width / 2, vyMax - height - inset);
+  add(vcx - width / 2, vcy - height / 2);
+  add(x - width / 2, y - height / 2);
+
+  const loX = Math.max(margin, vxMin + inset);
+  const hiX = Math.max(loX, Math.min(maxX, vxMax - width - inset));
+  const loY = Math.max(margin, vyMin + inset);
+  const hiY = Math.max(loY, Math.min(maxY, vyMax - height - inset));
+  for (const fy of [0.75, 0.25, 0.5, 0, 1]) {
+    for (const fx of [0.5, 0.25, 0.75, 0, 1]) {
+      add(loX + (hiX - loX) * fx, loY + (hiY - loY) * fy);
+    }
+  }
+  return out;
+}
+
 /** The chosen side stays the destination while the subject's name travels round its sphere. */
 type PlacedLabel = LabelBox & { side: number; travel?: number };
 
@@ -158,6 +258,59 @@ function moveName(label: SpatialLabel, destination: PlacedLabel, from: number, t
     y: label.y - h + y - Math.sign(y) * dy * excess };
 }
 
+/** True when the closed 2D line segment `(x1, y1) -> (x2, y2)` intersects axis-aligned rectangle `box` (Liang-Barsky). */
+export function segmentIntersectsBox(x1: number, y1: number, x2: number, y2: number, box: LabelBox): boolean {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let t0 = 0;
+  let t1 = 1;
+  const clip = (p: number, q: number): boolean => {
+    if (p === 0) return q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) return false;
+      if (r > t0) t0 = r;
+    } else {
+      if (r < t0) return false;
+      if (r < t1) t1 = r;
+    }
+    return true;
+  };
+  return clip(-dx, x1 - box.x)
+    && clip(dx, box.x + box.width - x1)
+    && clip(-dy, y1 - box.y)
+    && clip(dy, box.y + box.height - y1);
+}
+
+/** Projected 2D screen-space segment for a visible solid dependency wire avoided during 3D label placement. */
+export interface ProjectedWireSegment {
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
+}
+
+/** True when closed 2D segments `a->b` and `c->d` intersect or touch. */
+function segmentsIntersect(
+  ax: number, ay: number, bx: number, by: number,
+  cx: number, cy: number, dx: number, dy: number
+): boolean {
+  const cross = (px: number, py: number, qx: number, qy: number, rx: number, ry: number): number =>
+    (qx - px) * (ry - py) - (qy - py) * (rx - px);
+  const onSeg = (px: number, py: number, qx: number, qy: number, rx: number, ry: number): boolean =>
+    qx <= Math.max(px, rx) + 1e-6 && qx >= Math.min(px, rx) - 1e-6
+    && qy <= Math.max(py, ry) + 1e-6 && qy >= Math.min(py, ry) - 1e-6;
+  const o1 = cross(ax, ay, bx, by, cx, cy);
+  const o2 = cross(ax, ay, bx, by, dx, dy);
+  const o3 = cross(cx, cy, dx, dy, ax, ay);
+  const o4 = cross(cx, cy, dx, dy, bx, by);
+  if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) return true;
+  if (Math.abs(o1) <= 1e-6 && onSeg(ax, ay, cx, cy, bx, by)) return true;
+  if (Math.abs(o2) <= 1e-6 && onSeg(ax, ay, dx, dy, bx, by)) return true;
+  if (Math.abs(o3) <= 1e-6 && onSeg(cx, cy, ax, ay, dx, dy)) return true;
+  return Math.abs(o4) <= 1e-6 && onSeg(cx, cy, bx, by, dx, dy);
+}
+
 /** Place names near their spheres, keeping text readable and leaving crowded names for a closer view. */
 export function placeSpatialLabels(
   labels: readonly SpatialLabel[],
@@ -166,10 +319,12 @@ export function placeSpatialLabels(
   previous: ReadonlyMap<string, number>,
   bodies: readonly SpatialLabelBody[] = labels,
   focus?: { hold: boolean; travel?: number; pixels: number },
-  choices?: ReadonlySet<string>
+  choices?: ReadonlySet<string>,
+  wires?: readonly ProjectedWireSegment[]
 ): Map<string, PlacedLabel> {
   const placed = new Map<string, PlacedLabel>();
   const occupied = [...obstacles];
+  const placedBoxes: LabelBox[] = [];
   const gap = SPATIAL_LABEL_GAP;
   const overlaps = (a: LabelBox, b: LabelBox): boolean => a.x < b.x + b.width + gap && a.x + a.width + gap > b.x
     && a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
@@ -204,7 +359,8 @@ export function placeSpatialLabels(
       }
     }
     // If a farther position is blocked or no longer offered, try closer on the same side first.
-    if (remembered !== undefined) {
+    // Ignore the interior-silhouette sentinel so zooming back out restores ordinary side preference.
+    if (remembered !== undefined && remembered < INTERIOR_LABEL_SIDE) {
       const near = remembered >= ordinary ? remembered - ordinary : remembered;
       const nearIdx = sides.indexOf(near);
       if (nearIdx >= 0) sides.unshift(...sides.splice(nearIdx, 1));
@@ -216,17 +372,40 @@ export function placeSpatialLabels(
     const fitsViewport = (box: LabelBox): boolean =>
       box.x >= 8 && box.y >= 8 && box.x + box.width <= viewport.width - 8 && box.y + box.height <= viewport.height - 8;
     const choosing = choices?.has(label.id);
-    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "priority"): boolean => bodies.some(other => {
+    const hitsBody = (box: LabelBox, pass: "all" | "inner" | "priority" | "major", margin = 2): boolean => bodies.some(other => {
       if (other.id === label.id) return false;
       if (pass !== "all" && choosing && choices?.has(other.id)
         && Math.hypot(other.x - label.x, other.y - label.y) + label.radius < other.radius) return false;
-      if (pass === "priority" && other.priority > label.priority && !choices?.has(other.id)) return false;
+      if ((pass === "priority" || pass === "major") && other.priority > label.priority && !choices?.has(other.id)) return false;
       const radius = other.clear ?? other.radius;
       if (radius <= 0) return false;
+      if (pass === "major" && other.priority >= label.priority && !choices?.has(other.id) && radius < label.radius * 0.35) return false;
       const dx = Math.max(box.x, Math.min(other.x, box.x + width)) - other.x;
       const dy = Math.max(box.y, Math.min(other.y, box.y + height)) - other.y;
-      return dx * dx + dy * dy < (radius + 2) ** 2;
+      return dx * dx + dy * dy < (radius + margin) ** 2;
     });
+    const stemCrossesPlacedPill = (box: LabelBox): boolean => {
+      if (placedBoxes.length === 0) return false;
+      const x2 = Math.max(box.x, Math.min(label.x, box.x + box.width));
+      const y2 = Math.max(box.y, Math.min(label.y, box.y + box.height));
+      if (x2 === label.x && y2 === label.y) return false;
+      return placedBoxes.some(other => segmentIntersectsBox(label.x, label.y, x2, y2, other));
+    };
+    const wireCrossingsOf = (box: LabelBox): number => {
+      if (!wires || wires.length === 0) return 0;
+      const x2 = Math.max(box.x, Math.min(label.x, box.x + box.width));
+      const y2 = Math.max(box.y, Math.min(label.y, box.y + box.height));
+      const hasStem = x2 !== label.x || y2 !== label.y;
+      let hits = 0;
+      for (let i = 0; i < wires.length; i++) {
+        const w = wires[i];
+        if (segmentIntersectsBox(w.x1, w.y1, w.x2, w.y2, box)
+          || (hasStem && segmentsIntersect(label.x, label.y, x2, y2, w.x1, w.y1, w.x2, w.y2))) {
+          hits++;
+        }
+      }
+      return hits;
+    };
     // Before covering a neighbour, let an enclosed name sit inside the other candidate's skin.
     // Two shells that merely overlap keep their ordinary clearance.
     let chosen: PlacedLabel | null = null;
@@ -234,6 +413,11 @@ export function placeSpatialLabels(
     const bodyPasses = choosing ? ["all", "inner", "priority"] as const : ["all", "priority"] as const;
     for (const enforceRight of rightPasses) {
       for (const pass of bodyPasses) {
+        let rememberedBox: PlacedLabel | null = null;
+        let rememberedHits = Infinity;
+        let wireFallback: PlacedLabel | null = null;
+        let bestWireHits = Infinity;
+        let stemFallback: PlacedLabel | null = null;
         for (const side of sides) {
           const box = { ...candidates[side], width, height, side };
           const dock = label.docked ? dockSpatialAccessory(box, side, label.docked, viewport.height) : null;
@@ -243,14 +427,82 @@ export function placeSpatialLabels(
           if (occupied.some(other => overlaps(footprint, other))) continue;
           // A sphere crossing the subject in motion must not flip its name to the opposite side for a frame.
           // Background bodies may pass behind that one name. Resolve all clearances again when motion stops.
-          const hold = focus?.hold === true && label.priority === 0 && side === remembered;
-          if (hitsBody(box, hold ? "priority" : pass)) continue;
+          // For any settled remembered side, drop only the extra 2 px outer margin (never allowing overlap with the
+          // sphere's own radius) so sub-pixel settle drift at `radius + 2` does not kick a pill back and forth.
+          const isRemembered = side === remembered && remembered < INTERIOR_LABEL_SIDE;
+          const hold = focus?.hold === true && label.priority === 0 && isRemembered;
+          if (hitsBody(box, hold ? "priority" : pass, isRemembered ? 0 : 2)) continue;
+          // Prefer a side whose leader stem does not run behind an already-placed pill (e.g. img · 52 behind NTier).
+          if (!hold && stemCrossesPlacedPill(box)) {
+            if (!stemFallback) stemFallback = box;
+            continue;
+          }
+          // Prefer a side whose pill and stem stay clear of projected solid dependency wires (soft penalty, never drops).
+          // Hysteresis on the previously chosen side keeps a single grazing wire (0 -> 1) from thrashing a settled pill
+          // back and forth: an alternative must be strictly cleaner by at least 2 crossings to displace `remembered`.
+          if (!hold) {
+            const hits = wireCrossingsOf(box);
+            if (side === remembered && remembered < INTERIOR_LABEL_SIDE) {
+              if (hits <= 1) {
+                chosen = box;
+                break;
+              }
+              rememberedBox = box;
+              rememberedHits = hits;
+              continue;
+            }
+            if (rememberedBox !== null) {
+              if (hits < bestWireHits) {
+                bestWireHits = hits;
+                wireFallback = box;
+              }
+              // Only stop early on a zero-crossing side; otherwise scan the remaining sides so a `4 -> 0` jump
+              // does not bounce through an intermediate `2`-crossing side across consecutive settle frames.
+              if (hits === 0) {
+                chosen = box;
+                break;
+              }
+              continue;
+            }
+            if (hits > 0) {
+              if (hits < bestWireHits) {
+                bestWireHits = hits;
+                wireFallback = box;
+              }
+              continue;
+            }
+          }
           chosen = box;
           break;
+        }
+        if (!chosen) {
+          chosen = rememberedBox && !(bestWireHits <= rememberedHits - 2)
+            ? rememberedBox
+            : (wireFallback ?? stemFallback);
         }
         if (chosen) break;
       }
       if (chosen) break;
+    }
+    if (!chosen && label.radius >= LARGE_BODY_INTERIOR_LABEL_RADIUS_PX) {
+      const interior = interiorSilhouetteCandidates(label, viewport, obstacles);
+      for (const enforceRight of rightPasses) {
+        for (const pass of ["all", "priority", "major"] as const) {
+          for (const spot of interior) {
+            const box = { ...spot, width, height, side: INTERIOR_LABEL_SIDE };
+            const dock = label.docked ? dockSpatialAccessory(box, INTERIOR_LABEL_SIDE, label.docked, viewport.height) : null;
+            const footprint = dock ? dock.combined : box;
+            if (!fitsViewport(box) || (dock && !fitsViewport(footprint))) continue;
+            if (enforceRight && label.reservedRightEdge !== undefined && footprint.x + footprint.width + gap > label.reservedRightEdge) continue;
+            if (occupied.some(other => overlaps(footprint, other))) continue;
+            if (hitsBody(box, pass)) continue;
+            chosen = box;
+            break;
+          }
+          if (chosen) break;
+        }
+        if (chosen) break;
+      }
     }
     if (chosen) {
       if (focus && label.priority === 0 && remembered !== undefined && remembered < ordinary && chosen.side < ordinary
@@ -259,7 +511,9 @@ export function placeSpatialLabels(
         if (fitsViewport(next) && !occupied.some(other => overlaps(next, other))) chosen = next;
       }
       placed.set(label.id, chosen);
-      occupied.push(label.docked ? dockSpatialAccessory(chosen, chosen.side, label.docked, viewport.height).combined : chosen);
+      const footprint = label.docked ? dockSpatialAccessory(chosen, chosen.side, label.docked, viewport.height).combined : chosen;
+      occupied.push(footprint);
+      placedBoxes.push(footprint);
     }
   }
   return placed;
@@ -860,50 +1114,142 @@ function folderLabelFromSegments(segments: readonly string[]): string | null {
   return null;
 }
 
+/** Pick the first non-generic top-level folder bucket for a file's directory segments (disjoint across siblings). */
+function topBucketFromSegments(segments: readonly string[]): string | null {
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    if (seg && !GENERIC_DIR_SEGMENTS.has(seg.toLowerCase())) return seg;
+  }
+  return folderLabelFromSegments(segments);
+}
+
+const SHARE_SUFFIX_PATTERN = /^(.*?)(\s+\([\d,]+\/[\d,]+\))$/u;
+
+interface FlowClusterFolderSummary {
+  total: number;
+  normalized: string[];
+  exact: { label: string; prefix: string; count: number } | null;
+  majority: { label: string; prefix: string; count: number } | null;
+  buckets: Array<[string, number]>;
+}
+
+function analyzeFlowClusterFolders(files: readonly string[]): FlowClusterFolderSummary {
+  const normalized = files
+    .map(normalizeLandmarkPath)
+    .filter(p => p.length > 0)
+    .sort();
+  const total = normalized.length;
+  if (total < 2) {
+    return { total, normalized, exact: null, majority: null, buckets: [] };
+  }
+  const prefixCounts = new Map<string, { prefix: string; depth: number; count: number; segments: string[] }>();
+  const bucketCounts = new Map<string, number>();
+  for (let i = 0; i < total; i++) {
+    const dirs = normalized[i].split("/").filter(Boolean).slice(0, -1);
+    let acc = "";
+    for (let d = 0; d < dirs.length; d++) {
+      acc = d === 0 ? dirs[0] : `${acc}/${dirs[d]}`;
+      const existing = prefixCounts.get(acc);
+      if (existing) existing.count++;
+      else prefixCounts.set(acc, { prefix: acc, depth: d + 1, count: 1, segments: dirs.slice(0, d + 1) });
+    }
+    const bucket = topBucketFromSegments(dirs);
+    if (bucket) bucketCounts.set(bucket, (bucketCounts.get(bucket) ?? 0) + 1);
+  }
+  const pickDeepestAt = (minCount: number): { label: string; prefix: string; count: number } | null => {
+    let best: { label: string; prefix: string; depth: number; count: number } | null = null;
+    for (const entry of prefixCounts.values()) {
+      if (entry.count < minCount) continue;
+      const label = folderLabelFromSegments(entry.segments);
+      if (!label) continue;
+      if (!best
+        || entry.depth > best.depth
+        || (entry.depth === best.depth && (entry.count > best.count || (entry.count === best.count && label < best.label)))) {
+        best = { label, prefix: entry.prefix, depth: entry.depth, count: entry.count };
+      }
+    }
+    return best ? { label: best.label, prefix: best.prefix, count: best.count } : null;
+  };
+  const exact = pickDeepestAt(total);
+  const majority = exact ? null : pickDeepestAt(Math.ceil(total * 0.55));
+  const buckets = [...bucketCounts.entries()]
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return { total, normalized, exact, majority, buckets };
+}
+
+/** True when a Flow community spans 2+ files that do not all live inside one descriptive folder. */
+export function isMixedFlowCluster(files: readonly string[]): boolean {
+  const { total, exact, buckets } = analyzeFlowClusterFolders(files);
+  if (total < 2 || exact) return false;
+  return !(buckets.length === 1 && buckets[0][1] === total);
+}
+
 /**
- * Derive a readable Flow cluster landmark name from its member files' dominant folder prefix or hub file.
- * Never returns a synthetic placeholder like `"Cluster 1"`.
+ * Derive a plain-English hover/accessible tooltip explaining a mixed Flow community label (`null` when a single
+ * descriptive folder holds 100% of members or the cluster has fewer than 2 files).
+ */
+export function flowClusterLandmarkTooltip(files: readonly string[]): string | null {
+  const { total, exact, majority, buckets } = analyzeFlowClusterFolders(files);
+  if (total < 2 || exact) return null;
+  const fmt = (count: number): string => count.toLocaleString("en-US");
+  if (majority) {
+    const other = total - majority.count;
+    return `${fmt(majority.count)} of ${fmt(total)} files inside ${majority.prefix} (${fmt(other)} from other ${other === 1 ? "folder" : "folders"})`;
+  }
+  if (buckets.length === 1) {
+    const [folder, count] = buckets[0];
+    if (count === total) return null;
+    const other = total - count;
+    return `${fmt(count)} of ${fmt(total)} files inside ${folder} (${fmt(other)} from other ${other === 1 ? "folder" : "folders"})`;
+  }
+  if (buckets.length === 0) return null;
+  const top = buckets.slice(0, 6);
+  const listed = top.map(([name, count]) => `${name} (${fmt(count)})`);
+  const tailCount = buckets.slice(6).reduce((sum, [, count]) => sum + count, 0);
+  const bucketSum = buckets.reduce((sum, [, count]) => sum + count, 0);
+  const rootCount = total - bucketSum;
+  if (rootCount > 0) listed.push(`root (${fmt(rootCount)})`);
+  if (tailCount > 0) listed.push(`other (${fmt(tailCount)})`);
+  return `Mixed community (${fmt(total)} files): ${listed.join(", ")}`;
+}
+
+/**
+ * Derive an honest, readable Flow cluster landmark name from its member files without presenting a partial majority
+ * or single hub filename as a pure directory (2026-12-17):
+ * - 100% shared descriptive folder prefix -> plain folder name (caller appends `· count`).
+ * - `>= 55%` shared descriptive folder prefix -> qualified share `folder (matched/total)` (callers should omit a
+ *   duplicate trailing `· total` when `name.endsWith(`/${total.toLocaleString("en-US")})`)`).
+ * - `< 55%` cross-cutting set spanning multiple folders -> top two disjoint folder buckets (`a + b` or `a + b + …`).
+ * - Never returns bare generic stems (`index`, `types`) or synthetic placeholders (`"Cluster 1"`).
  */
 export function flowClusterLandmarkName(
   files: readonly string[],
   hubPath?: string,
   fallback?: string
 ): string {
-  const normalized = files
-    .map(normalizeLandmarkPath)
-    .filter(p => p.length > 0)
-    .sort();
+  const { total, normalized, exact, majority, buckets } = analyzeFlowClusterFolders(files);
 
-  // 1. Prefer the deepest folder/package prefix shared by >= 55% of cluster files when the cluster has >= 2 files.
-  if (normalized.length >= 2) {
-    const threshold = Math.ceil(normalized.length * 0.55);
-    const prefixCounts = new Map<string, { depth: number; count: number; segments: string[] }>();
-    for (let i = 0; i < normalized.length; i++) {
-      const parts = normalized[i].split("/").filter(Boolean);
-      const dirs = parts.slice(0, -1);
-      let acc = "";
-      for (let d = 0; d < dirs.length; d++) {
-        acc = d === 0 ? dirs[0] : `${acc}/${dirs[d]}`;
-        const existing = prefixCounts.get(acc);
-        if (existing) existing.count++;
-        else prefixCounts.set(acc, { depth: d + 1, count: 1, segments: dirs.slice(0, d + 1) });
-      }
+  if (total >= 2) {
+    // 1. Exact 100% containment: deepest descriptive folder holding every member file.
+    if (exact) return exact.label;
+
+    // 2. Partial majority (>= 55%): qualify explicitly with `matched/total` so a majority never reads as a pure folder.
+    const totalText = total.toLocaleString("en-US");
+    if (majority) return `${majority.label} (${majority.count.toLocaleString("en-US")}/${totalText})`;
+
+    // 3. Cross-cutting (< 55%): surface the top disjoint top-level folder buckets instead of a single folder or hub file.
+    if (buckets.length >= 2) {
+      const covered = buckets[0][1] + buckets[1][1];
+      return covered === total ? `${buckets[0][0]} + ${buckets[1][0]}` : `${buckets[0][0]} + ${buckets[1][0]} + …`;
     }
-    let best: { label: string; depth: number; count: number } | null = null;
-    for (const entry of prefixCounts.values()) {
-      if (entry.count < threshold) continue;
-      const label = folderLabelFromSegments(entry.segments);
-      if (!label) continue;
-      if (!best
-        || entry.depth > best.depth
-        || (entry.depth === best.depth && (entry.count > best.count || (entry.count === best.count && label < best.label)))) {
-        best = { label, depth: entry.depth, count: entry.count };
-      }
+    if (buckets.length === 1) {
+      return buckets[0][1] === total
+        ? buckets[0][0]
+        : `${buckets[0][0]} (${buckets[0][1].toLocaleString("en-US")}/${totalText})`;
     }
-    if (best) return best.label;
   }
 
-  // 2. Otherwise name the cluster from its hub file (qualifying generic stems like `index` with their folder).
+  // 4. Single-file, root-only, or empty fallback: hub file stem (qualifying generic stems like `index` with their folder).
   const sourcePath = hubPath ? normalizeLandmarkPath(hubPath) : (normalized[0] ?? "");
   if (sourcePath) {
     const parts = sourcePath.split("/").filter(Boolean);
@@ -919,18 +1265,61 @@ export function flowClusterLandmarkName(
         ? `${dirLabel}/${stem}`
         : dirLabel;
     }
-    if (stem) return stem;
   }
 
   if (fallback && !isGenericClusterName(fallback)) return fallback.trim();
   return "workspace";
 }
 
+/** Extract descriptive ancestor folder segments above `baseHead`, ordered bottom-up (nearest ancestor first). */
+function ancestorChainAbove(
+  baseHead: string,
+  files: readonly string[],
+  hubPath?: string
+): string[] {
+  const lead = baseHead.split("/")[0]?.trim().toLowerCase() ?? "";
+  const candidates: string[] = [];
+  if (hubPath) {
+    const n = normalizeLandmarkPath(hubPath);
+    if (n) candidates.push(n);
+  }
+  for (let i = 0; i < files.length; i++) {
+    const n = normalizeLandmarkPath(files[i]);
+    if (n && n !== candidates[0]) candidates.push(n);
+  }
+  let chosenDirs: string[] | null = null;
+  let anchorIdx = -1;
+  for (let i = 0; i < candidates.length; i++) {
+    const dirs = candidates[i].split("/").filter(Boolean).slice(0, -1);
+    if (lead) {
+      const idx = dirs.map(d => d.toLowerCase()).lastIndexOf(lead);
+      if (idx >= 0) {
+        chosenDirs = dirs;
+        anchorIdx = idx;
+        break;
+      }
+    }
+  }
+  if (!chosenDirs) {
+    if (candidates.length === 0) return [];
+    chosenDirs = candidates[0].split("/").filter(Boolean).slice(0, -1);
+    anchorIdx = chosenDirs.length;
+  }
+  const chain: string[] = [];
+  for (let i = anchorIdx - 1; i >= 0; i--) {
+    const seg = chosenDirs[i];
+    if (seg && !GENERIC_DIR_SEGMENTS.has(seg.toLowerCase())) chain.push(seg);
+  }
+  return chain;
+}
+
 /**
  * Derive distinct, readable Flow cluster landmark names across a set of sibling clusters:
- * prefers each cluster's dominant folder/package name (`flowClusterLandmarkName`), and disambiguates
- * any colliding folder names with each cluster's hub file stem (e.g. `client · forceGraphView`) so
- * sibling clusters never collapse into identical labels or opaque single-file names.
+ * prefers each cluster's honest folder/share name (`flowClusterLandmarkName`), disambiguates
+ * colliding names with each cluster's hub file stem inserted before any `(matched/total)` share suffix
+ * (e.g. `live-docs / address (4/6)`), and walks descriptive ancestor folders (skipping generic segments
+ * such as `src` and segments shared across the colliding group) whenever a collision remains
+ * (e.g. `eShopLegacyNTier / eShopWCFService` vs `eShopModernizedNTier / eShopWCFService`).
  */
 export function disambiguateFlowClusterNames(
   clusters: readonly { readonly id: string; readonly files: readonly string[]; readonly hubPath?: string; readonly fallback?: string }[]
@@ -951,13 +1340,100 @@ export function disambiguateFlowClusterNames(
       result.set(c.id, base);
       continue;
     }
+    const match = SHARE_SUFFIX_PATTERN.exec(base);
+    const head = match ? match[1] : base;
+    const shareSuffix = match ? match[2] : "";
     const hub = c.hubPath ? normalizeLandmarkPath(c.hubPath) : "";
     const filename = hub.split("/").filter(Boolean).pop() ?? "";
     const stem = fileStemOf(filename);
-    if (stem && !GENERIC_FILE_STEMS.has(stem.toLowerCase()) && stem.toLowerCase() !== base.toLowerCase()) {
-      result.set(c.id, `${base} / ${stem}`);
+    if (stem && !GENERIC_FILE_STEMS.has(stem.toLowerCase()) && stem.toLowerCase() !== head.toLowerCase()) {
+      result.set(c.id, `${head} / ${stem}${shareSuffix}`);
     } else {
       result.set(c.id, base);
+    }
+  }
+
+  // Pass 2: if distinct clusters still collide after hub-stem disambiguation (e.g. identical leaf folder & hub stem
+  // across sibling projects), prepend only the nearest differentiating descriptive ancestor segment(s).
+  const byLabel = new Map<string, number[]>();
+  for (let i = 0; i < clusters.length; i++) {
+    const label = result.get(clusters[i].id)!;
+    const bucket = byLabel.get(label);
+    if (bucket) bucket.push(i);
+    else byLabel.set(label, [i]);
+  }
+  const allOccupied = new Set(result.values());
+  for (const [label, group] of byLabel) {
+    if (group.length <= 1) continue;
+    const chains = group.map(idx => {
+      const c = clusters[idx];
+      const base = baseNames.get(c.id)!;
+      const baseMatch = SHARE_SUFFIX_PATTERN.exec(base);
+      const baseHead = baseMatch ? baseMatch[1] : base;
+      return ancestorChainAbove(baseHead, c.files, c.hubPath);
+    });
+    const maxLen = chains.reduce((m, ch) => Math.max(m, ch.length), 0);
+    if (maxLen === 0) continue;
+
+    // Pick only ancestor depths that actually distinguish remaining colliding members inside this group.
+    const picked: string[][] = group.map(() => []);
+    for (let depth = 0; depth < maxLen; depth++) {
+      const subCounts = new Map<string, number[]>();
+      for (let g = 0; g < group.length; g++) {
+        const key = `${baseNames.get(clusters[group[g]].id)!}\0${picked[g].join("/").toLowerCase()}`;
+        const list = subCounts.get(key);
+        if (list) list.push(g);
+        else subCounts.set(key, [g]);
+      }
+      let anyCollision = false;
+      for (const sub of subCounts.values()) {
+        if (sub.length <= 1) continue;
+        anyCollision = true;
+        const distinct = new Set(sub.map(g => (chains[g][depth] ?? "").toLowerCase()));
+        if (distinct.size <= 1) continue;
+        for (const g of sub) {
+          const seg = chains[g][depth];
+          if (seg) picked[g].unshift(seg);
+        }
+      }
+      if (!anyCollision) break;
+    }
+
+    const labelMatch = SHARE_SUFFIX_PATTERN.exec(label);
+    const curHead = labelMatch ? labelMatch[1] : label;
+    const shareSuffix = labelMatch ? labelMatch[2] : "";
+    const firstBase = baseNames.get(clusters[group[0]].id)!;
+    const allSameBase = group.every(idx => baseNames.get(clusters[idx].id) === firstBase);
+    const stemWasUninformative = allSameBase && group.length === (counts.get(firstBase) ?? 0);
+    const baseMatch = SHARE_SUFFIX_PATTERN.exec(firstBase);
+    const baseHead = baseMatch ? baseMatch[1] : firstBase;
+
+    const buildCandidates = (displayHead: string): string[] => group.map((idx, g) => {
+      const prefix = picked[g].join("/");
+      return prefix ? `${prefix} / ${displayHead}${shareSuffix}` : result.get(clusters[idx].id)!;
+    });
+    const isCollisionFree = (candidates: readonly string[]): boolean => {
+      const seen = new Set<string>();
+      for (const cand of candidates) {
+        if (seen.has(cand)) return false;
+        if (cand !== label && allOccupied.has(cand)) return false;
+        seen.add(cand);
+      }
+      return true;
+    };
+
+    const compact = stemWasUninformative && baseHead !== curHead ? buildCandidates(baseHead) : null;
+    const chosen = compact && isCollisionFree(compact) ? compact : buildCandidates(curHead);
+    if (chosen.every(cand => cand === label)) continue;
+    allOccupied.delete(label);
+    for (let g = 0; g < group.length; g++) {
+      const next = chosen[g];
+      if (next !== label && allOccupied.has(next)) {
+        allOccupied.add(label);
+        continue;
+      }
+      result.set(clusters[group[g]].id, next);
+      allOccupied.add(next);
     }
   }
   return result;

@@ -444,5 +444,25 @@ export function scanLeftOutWords(entry: { reason: string; count: number }): { ro
     : { row: by.row, label: by.label, value: entry.count === 1 ? "1 file left out" : `${n} files left out` };
 }
 
+/**
+ * Formats a list of `ScanHead.leftOut` entries for Knowledge Center display, appending `(files)` or `(folders)`
+ * whenever multiple entries share the same base label (such as paired Git ignore file and folder rows).
+ */
+export function scanLeftOutRows(entries: ReadonlyArray<{ reason: string; count: number }>): Array<{ row: string; label: string; value: string }> {
+  const formatted = entries.map((entry) => ({
+    unlisted: entry.reason.endsWith(", folders not looked inside"),
+    ...scanLeftOutWords(entry)
+  }));
+  const counts = new Map<string, number>();
+  for (const item of formatted) {
+    counts.set(item.label, (counts.get(item.label) ?? 0) + 1);
+  }
+  return formatted.map(({ unlisted, row, label, value }) => ({
+    row,
+    label: (counts.get(label) ?? 0) > 1 ? `${label} (${unlisted ? "folders" : "files"})` : label,
+    value
+  }));
+}
+
 /** How many symbols a list of files' classes holds in all. */
 export const symbolCount = (classes: readonly SymbolsOfFile[]): number => classes.reduce((sum, entry) => sum + entry.symbols.length, 0);

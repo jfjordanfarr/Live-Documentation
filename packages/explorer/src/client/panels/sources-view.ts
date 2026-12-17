@@ -20,7 +20,7 @@ import { activeRootName, displayDirectoryName } from "../root-name";
 import type { SearchHit, SearchIndex } from "../search/graph-search";
 import { createSearchField } from "../search/search-field";
 import type { LocalMapPerspective, PathDestination } from "../types";
-import { leftOutWords, scanLeftOutWords, symbolCount, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
+import { leftOutWords, scanLeftOutRows, symbolCount, type FileByArchetype, type SourcesFacts, type StartFile, type SymbolsOfFile } from "./sources-facts";
 import { plural } from "./stats-line";
 
 /** Which documents the export takes: the Live Docs, the related markdown, or both. */
@@ -439,7 +439,7 @@ export function renderReadingStops(
 
   const activeGroup = activeReason ? stops.groups.find(group => group.reason === activeReason) ?? null : null;
   const copyControl = stops.total > 0
-    ? `<div class="sources-declare"><button type="button" class="action-btn" id="copy-stops-agent-btn">Copy for agent</button><span id="copy-stops-agent-status" class="sources-copy-status" aria-live="polite"></span></div>`
+    ? `<div class="sources-declare"><button type="button" class="action-btn ghost" id="copy-stops-agent-btn">Copy for agent</button><span id="copy-stops-agent-status" class="sources-copy-status" aria-live="polite"></span></div>`
     : "";
 
   return `
@@ -456,7 +456,7 @@ export function renderReadingStops(
 function renderShape(config: SourcesViewConfig, rootName: string): string {
   const { facts, perspective, history, scannedInPage, leftOut } = config;
   const { shape } = facts;
-  const archetypes = shape.byArchetype.map(entry => `${entry.name} ${entry.count.toLocaleString()}`).join(", ");
+  const archetypes = shape.byArchetype.map(entry => `${entry.name}\u00A0${entry.count.toLocaleString()}`).join(", ");
   const generated = shape.generatedFrom && shape.generatedTo
     ? (dateOf(shape.generatedFrom) === dateOf(shape.generatedTo) ? dateOf(shape.generatedTo) : `${dateOf(shape.generatedFrom)} to ${dateOf(shape.generatedTo)}`)
     : undefined;
@@ -477,10 +477,9 @@ function renderShape(config: SourcesViewConfig, rootName: string): string {
       <div class="sources-row" data-row="scope"><span class="sources-row-label">Scope</span><span class="sources-row-value">Today · unfiltered</span></div>
       <div class="sources-row" data-row="files"><span class="sources-row-label">Files</span><span class="sources-row-value">${shape.files.toLocaleString()}: ${escapeHtml(archetypes)}</span></div>
       <div class="sources-row" data-row="references"><span class="sources-row-label">References</span><span class="sources-row-value">${shape.references.toLocaleString()}</span></div>
-      ${(leftOut ?? []).map((entry) => {
-    const { row, label, value } = scanLeftOutWords(entry);
-    return `<div class="sources-row" data-row="${escapeHtml(row)}"><span class="sources-row-label">${escapeHtml(label)}</span><span class="sources-row-value">${escapeHtml(value)}</span></div>`;
-  }).join("")}
+      ${scanLeftOutRows(leftOut ?? []).map(({ row, label, value }) =>
+    `<div class="sources-row" data-row="${escapeHtml(row)}"><span class="sources-row-label">${escapeHtml(label)}</span><span class="sources-row-value">${escapeHtml(value)}</span></div>`
+  ).join("")}
       ${shape.leftOut.connections === 0 ? "" : `<div class="sources-row" data-row="left-out"><span class="sources-row-label">Left out</span><span class="sources-row-value">${escapeHtml(`${leftOutWords(shape.leftOut.connections)}, from ${plural(shape.leftOut.files, "file")}`)}</span></div>`}
       ${generated === undefined ? "" : `<div class="sources-row" data-row="generated"><span class="sources-row-label">Generated</span><span class="sources-row-value">${escapeHtml(generated)}</span></div>`}
       ${renderHistoryRow(history, scannedInPage, Boolean(config.onAttachHistory), Boolean(config.readOnlyShare))}
@@ -754,7 +753,7 @@ function renderExport(facts: SourcesFacts, bundledDocs: SourcesViewConfig["bundl
         <div class="export-actions">
           <button id="download-btn" type="button" class="action-btn primary">Download</button>
           <button id="download-facts-btn" type="button" class="action-btn">This panel as JSON</button>
-          <button id="copy-facts-agent-btn" type="button" class="action-btn">Copy for agent</button>
+          <button id="copy-facts-agent-btn" type="button" class="action-btn ghost">Copy for agent</button>
           <span id="copy-facts-agent-status" class="sources-copy-status" aria-live="polite"></span>
         </div>
       </div>
@@ -764,6 +763,44 @@ function renderExport(facts: SourcesFacts, bundledDocs: SourcesViewConfig["bundl
 /** The start a search hit names: a file, a symbol's file, or a directory. */
 function startOfHit(hit: SearchHit): PathDestination {
   return hit.kind === "directory" ? { kind: "directory", directory: hit.directory } : { kind: "file", nodeId: hit.node.id };
+}
+
+/** Tracks the single bottom-fade scroll observer per Knowledge Center container, bound to its scrolling `.sources-body`. */
+const overlayScrollFades = new WeakMap<HTMLElement, { scroller: HTMLElement | null; sync: () => void; observer: ResizeObserver | null }>();
+
+function wireOverlayScrollFade(container: HTMLElement): void {
+  const body = container.querySelector<HTMLElement>(".sources-body") ?? container;
+  let state = overlayScrollFades.get(container);
+  if (!state) {
+    const entry: { scroller: HTMLElement | null; sync: () => void; observer: ResizeObserver | null } = {
+      scroller: null,
+      sync: () => {
+        const host = container.parentElement;
+        const scroller = entry.scroller;
+        if (!host || !scroller) return;
+        host.toggleAttribute("data-can-scroll-down", scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > 2);
+      },
+      observer: null
+    };
+    entry.observer = typeof ResizeObserver === "function" ? new ResizeObserver(entry.sync) : null;
+    state = entry;
+    overlayScrollFades.set(container, state);
+    container.addEventListener("toggle", state.sync, { capture: true });
+  }
+  if (state.scroller !== body) {
+    state.scroller?.removeEventListener("scroll", state.sync);
+    state.scroller = body;
+    body.addEventListener("scroll", state.sync, { passive: true });
+  }
+  if (state.observer) {
+    state.observer.disconnect();
+    state.observer.observe(container);
+    state.observer.observe(body);
+    // Because `.sources-body` is the scrollport, its own box height stops at the drawer cap while panels grow/shrink inside it.
+    for (const child of body.children) state.observer.observe(child);
+  }
+  state.sync();
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(state.sync);
 }
 
 /** Render the Knowledge Center overlay panel into its container and wire its press-only doors and stop filters. */
@@ -800,6 +837,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
     if (!fresh) return;
     existing.replaceWith(fresh);
     wireStopsSection(fresh);
+    wireOverlayScrollFade(container);
   };
 
   const wireStopsSection = (section: HTMLElement): void => {
@@ -873,6 +911,7 @@ export function renderSourcesView(config: SourcesViewConfig): void {
   container.querySelector<HTMLButtonElement>("#sources-close-btn")?.addEventListener("click", () => {
     config.onClose?.();
   });
+  wireOverlayScrollFade(container);
 
   const stopsSection = container.querySelector<HTMLElement>('[data-section="stops"]');
   if (stopsSection) wireStopsSection(stopsSection);

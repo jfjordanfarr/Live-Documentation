@@ -113,12 +113,12 @@ test("3D Flow renders one-draw-call electron-density membranes with zero rebuild
   const afterRest = await readStates(page);
   expect(afterRest.frames - framesAtRestStart).toBe(0);
 
-  // Orbit camera smoothly and verify geometry is NOT rebuilt (buildMs, vertexCount, triangleCount unchanged).
+  // Orbit camera smoothly (Option A: right-drag orbits) and verify geometry is NOT rebuilt (buildMs, vertexCount, triangleCount unchanged).
   const box = (await page.locator("#graph-svg canvas").boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
-  await page.mouse.down();
+  await page.mouse.down({ button: "right" });
   await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.45, { steps: 8 });
-  await page.mouse.up();
+  await page.mouse.up({ button: "right" });
   // The pointer leaves the picture: left where the drag ended, it may stand on a sphere, whose hover shows its wires.
   await parkPointer(page);
   await page.waitForTimeout(400);
@@ -188,7 +188,8 @@ test("3D Structure wraps direct open directories, Flow wraps independent compone
   const structureState = await readStates(page);
   expect(structureState.membranes.visible).toBe(true);
   expect(structureState.membranes.mode).toBe("structure");
-  expect(structureState.membranes.groupCount).toBe(2);
+  // Root (`structure:`) omits its hub-and-direct-files capsule skin, leaving only `structure:Gateway`.
+  expect(structureState.membranes.groupCount).toBe(1);
   expect(structureState.membranes.drawCalls).toBe(1);
 
   // Turning Group Wrappers Off hides `"Spatial membranes"` cleanly; turning Skin back on restores it.
@@ -288,8 +289,12 @@ test("3D multi-pin hopping promotes an already-pinned non-active sphere to activ
     expect(nonDirectB.every(l => l.opacity > 0.1 && l.opacity <= 0.2), "earlier hop B non-direct wires dim to trail alpha").toBe(true);
   }
 
-  // Clicking the already-active pinned sphere `fileA` a second time unpins it and falls back cleanly to `fileB`.
+  // Clicking the already-active pinned sphere `fileA` a second time keeps all 3 pins and opens the reader; explicit Unpin drops it and falls back cleanly to `fileB`.
   await labelA.click();
+  await expect(page.locator(".pin-tray-toggle")).toHaveText("3 pins");
+  const reader = page.locator("#detail-panel");
+  await expect(reader).toHaveClass(/\bvisible\b/, { timeout: 10_000 });
+  await reader.getByRole("button", { name: "Unpin file", exact: true }).click();
   await expect(page.locator(".pin-tray-toggle")).toHaveText("2 pins");
   await expect(graphSvg).toHaveAttribute("data-active-hop", fileB);
   expect(errors).toEqual([]);

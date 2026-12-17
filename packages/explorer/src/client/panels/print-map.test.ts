@@ -116,12 +116,19 @@ describe("planPrintAction", () => {
     expect(css).toContain("color-scheme: only light !important;");
     expect(css).toContain("padding: var(--print-sheet-pad, 9mm);");
     expect(css).toContain("#main:has(#view-world.active .world svg) #print-map-btn");
+    expect(css).toMatch(/#map-print text\s*\{[^}]*paint-order:\s*normal;[^}]*stroke:\s*none;/u);
   });
 
-  it("namespaces cloned World Map SVG gradient IDs and appends optional filterLabel in the single header subtitle", () => {
+  it("namespaces cloned World Map SVG gradient IDs without double-prefixing world-print- and disables text stroke halos", () => {
     const ts = fs.readFileSync(path.join(__dirname, "print-map.ts"), "utf8");
     expect(ts).toContain('const prefix = "print-wm-";');
+    expect(ts).toContain('oldId.startsWith("world-print-")');
+    expect(ts).toContain('cloneEl.style.setProperty("paint-order", "normal");');
+    expect(ts).toContain('cloneEl.style.setProperty("stroke", "none");');
     expect(ts).toContain("source.filterLabel?.trim()");
+    // Preserve already-captured screen-geometry sheets on a duplicate beforeprint without a fresh request,
+    // and otherwise detach any prior print host before reading live SVG bboxes.
+    expect(ts).toMatch(/window\.addEventListener\("beforeprint",\s*\(\)\s*=>\s*\{\s*dismissNotice\(false\);[\s\S]*?if \(host\.isConnected && !requested\) return;[\s\S]*?host\.remove\(\);[\s\S]*?getWorldPrintSource/u);
   });
 
   it("derives colour print ink strictly from active palette light-paper tokens while keeping monochrome equal-channel", () => {

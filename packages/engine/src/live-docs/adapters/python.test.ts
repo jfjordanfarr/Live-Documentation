@@ -236,4 +236,27 @@ describe("pythonAdapter", () => {
       expect(await analyze(file), file).not.toHaveProperty("program");
     }
   });
+
+  it("strips module prefixes from attribute and string-quoted type annotations and ignores Literal arguments and non-identifier strings", async () => {
+    await write({
+      "ann.py": [
+        "import typing",
+        "from typing import Literal",
+        "",
+        "def make(a: pkg.sub.Widget, b: 'pkg.sub.Gadget', c: Literal['pkg.Secret'], d: typing.Literal['pkg.Other'], e: 'not a type') -> '  pkg.sub.Result  ':",
+        "    pass",
+        ""
+      ].join("\n")
+    });
+
+    const result = await analyze("ann.py");
+    const make = result.symbols.find((symbol) => symbol.name === "make");
+    expect(make?.typeReferences).toEqual([
+      { name: "Widget", role: "parameter", parameterName: "a" },
+      { name: "Gadget", role: "parameter", parameterName: "b" },
+      { name: "Literal", role: "parameter", parameterName: "c" },
+      { name: "Literal", role: "parameter", parameterName: "d" },
+      { name: "Result", role: "return" }
+    ]);
+  });
 });

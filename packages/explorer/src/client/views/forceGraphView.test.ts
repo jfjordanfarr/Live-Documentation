@@ -1,12 +1,13 @@
 /**
  * Pure unit tests for 3D Terrarium wall-door tooltip formatting (`formatDoorTooltipParts`) and room opening parity (`computeRoomDoorwayOpenings`).
  */
+import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ExplorerNodePayload } from "../../shared/types";
-import { executePeekedFilePress, isPeekInspectionKeptInPlace, type PeekedFileSelection } from "./forceGraphLabels";
+import { executePeekedFilePress, isPeekInspectionKeptInPlace, placeSpatialLabels, updatePeekZoomGate, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
-import { computeRoomDoorwayOpenings, formatDoorTooltipParts } from "./forceGraphView";
+import { flowIsolates, FOCUSED_WIRE_HOVER_ACTIVE_FLOOR, FOCUSED_WIRE_HOVER_DIM_CAP, FOCUSED_WIRE_HOVER_DIM_FACTOR, focusedWireHoverAlpha, formatPinnedSymbolSuffix, hullLabelStem, isolateHoveredWireEndpoints, labelStem, LayoutPoseMemory, projectFocusedWireEndpoints, selectSecondaryFlowLandmarks, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -180,5 +181,376 @@ describe("In-Place Interior Peek click continuity", () => {
     });
     expect(pictureAfter.shells).toHaveLength(1);
     expect(pictureAfter.shells[0].files).toEqual(pictureBefore.shells[0].files);
+  });
+
+  it("promotes earlier pinned spheres and inspects the active pinned sphere without dropping its symbol pin", () => {
+    const entries = [
+      { nodeId: "Portal/Program.cs", symbol: "*" },
+      { nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Get" },
+      { nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Post" }
+    ];
+    expect(planRetainedFileActivation(entries, "Portal/Program.cs", "Gateway/Controllers/PaymentsController.cs"))
+      .toEqual({ kind: "promote", nodeId: "Portal/Program.cs" });
+    expect(planRetainedFileActivation(entries, "Gateway/Controllers/PaymentsController.cs", "Gateway/Controllers/PaymentsController.cs"))
+      .toEqual({ kind: "inspect", nodeId: "Gateway/Controllers/PaymentsController.cs", symbol: "Post" });
+    expect(planRetainedFileActivation(entries, "Portal/Program.cs", "Portal/Program.cs"))
+      .toEqual({ kind: "inspect", nodeId: "Portal/Program.cs" });
+  });
+
+  it("caps peripheral speck gravity so massive isolate belts never invert buoyancy over main communities", () => {
+    const weights = computeFlowRootWeights({
+      qMain: 8.18,
+      maxMainCharge: 1.67,
+      outerCount: 1036,
+      mainExtent: 120,
+      forceRatio: 3000,
+      maxMainG: 8.5
+    });
+    const mainG = weights.mainGravityOf(1.67, 1.4);
+    const mainBuoyancy = 1.67 / mainG;
+    expect(mainG).toBeLessThanOrEqual(8.5);
+    expect(weights.qSpeck).toBe(0.05);
+    expect(weights.gSpeck).toBeGreaterThanOrEqual(1e-4);
+    expect(mainBuoyancy).toBeLessThan(weights.speckBuoyancy);
+    expect(weights.speckBuoyancy / mainBuoyancy).toBeGreaterThanOrEqual(2.3 - 1e-9);
+
+    // Even with a tiny maxMainG that forces gSpeck below the old 0.03 floor, buoyancy stays strictly ordered.
+    const extreme = computeFlowRootWeights({
+      qMain: 2,
+      maxMainCharge: 5,
+      outerCount: 5000,
+      mainExtent: 100,
+      forceRatio: 5000,
+      maxMainG: 1
+    });
+    expect(extreme.gSpeck).toBeLessThan(0.03);
+    expect(5 / extreme.mainGravityOf(5, 0.5)).toBeLessThan(extreme.speckBuoyancy);
+  });
+
+  it("splits trailing count suffixes cleanly without altering textContent and ignores plain names", () => {
+    expect(splitLabelCount("packages/explorer · 44")).toEqual(["", "packages/explorer · 44"]);
+    expect(splitLabelCount("tests · 1,147")).toEqual(["", "tests · 1,147"]);
+    expect(splitLabelCount("packages/explorer · 44")?.join("")).toBe("packages/explorer · 44");
+    expect(splitLabelCount("forceGraphView.ts")).toBeNull();
+    expect(splitLabelCount("a · b")).toBeNull();
+    expect(splitLabelCount("eShopModernizedWebForms / CatalogItem · 44")).toEqual(["eShopModernizedWebForms / ", "CatalogItem · 44"]);
+  });
+
+  it("keeps grouped, wired and main files out of the isolate belt", () => {
+    const nodes = ["a","b","c","main","group"].map(id => ({ id }));
+    expect(flowIsolates([...nodes, { id: "shell", shellFiles: 1 }], new Set(["main"]), new Map([["group", 3]]),
+      [{ source: "a", target: "b", forward: 1, backward: 0, count: 1, kind: "cited-by" }])).toEqual(new Set(["c"]));
+  });
+
+  it("stops at the nearest edge, omits snug stems below 4 px, and spans concave wrapped-hull gaps", () => {
+    const body = { x: 0, y: 0, radius: 10 };
+    expect(labelStem(body, { x: 13, y: -5, width: 90, height: 10 })).toBeNull();
+    expect(labelStem(body, { x: 15, y: -5, width: 90, height: 10 })).toEqual({ x1: 10, y1: 0, x2: 15, y2: 0 });
+    expect(labelStem(body, { x: 18, y: -5, width: 90, height: 10 })).toEqual({ x1: 10, y1: 0, x2: 18, y2: 0 });
+    expect(labelStem(body, { x: 58, y: -5, width: 90, height: 10 })).toEqual({ x1: 10, y1: 0, x2: 58, y2: 0 });
+    expect(labelStem(body, { x: 12, y: 16, width: 90, height: 10 })).toEqual({ x1: 6, y1: 8, x2: 12, y2: 16 });
+    // Concave wrapped hull whose visible left lobe sits at x=366 while the detached pill ends at x=318 (48 px gap).
+    const concavePoints = [{ x: 366, y: 420 }, { x: 410, y: 310 }, { x: 410, y: 530 }, { x: 460, y: 420 }];
+    expect(hullLabelStem(concavePoints, { x: 218, y: 408, width: 100, height: 24 })).toEqual({ x1: 366, y1: 420, x2: 318, y2: 420 });
+    expect(hullLabelStem(concavePoints, { x: 263, y: 408, width: 100, height: 24 })).toBeNull();
+    expect(hullLabelStem([], { x: 218, y: 408, width: 100, height: 24 })).toBeNull();
+  });
+
+  it("computes minimal shift inside the unobstructed inspection room and falls back to fit only when the union overflows", () => {
+    const room = { left: 0, right: 920, top: 0, bottom: 720 };
+    expect(computeInspectionShiftPx([{ left: 200, right: 400, top: 200, bottom: 300 }], room, 24)).toEqual({ kind: "none" });
+    // Right edge of label at 940 intrudes into 920 - 24 = 896 by 44 px -> shift left by -44 px.
+    expect(computeInspectionShiftPx([
+      { left: 600, right: 640, top: 250, bottom: 290 },
+      { left: 780, right: 940, top: 295, bottom: 320 }
+    ], room, 24)).toEqual({ kind: "shift", dx: -44, dy: 0 });
+    // Union wider than 920 - 48 = 872 falls back to fit.
+    expect(computeInspectionShiftPx([{ left: 0, right: 1000, top: 200, bottom: 300 }], room, 24)).toEqual({ kind: "fit" });
+  });
+
+  it("formats pinned symbol suffixes with non-breaking spaces and ignores file-level wildcard pins", () => {
+    expect(formatPinnedSymbolSuffix([])).toBe("");
+    expect(formatPinnedSymbolSuffix(["*"])).toBe("");
+    expect(formatPinnedSymbolSuffix(["Post"])).toBe("\u00A0·\u00A0Post");
+    expect(formatPinnedSymbolSuffix(["Post", "Post", "*"])).toBe("\u00A0·\u00A0Post");
+    expect(formatPinnedSymbolSuffix(["Post", "Get"])).toBe("\u00A0·\u00A0Post,\u00A0+1");
+    expect(formatPinnedSymbolSuffix(["Post", "Get", "Delete"])).toBe("\u00A0·\u00A0Post,\u00A0+2");
+  });
+
+  it("preserves camera and settled node poses across Structure <-> Flow round-trips even during async packing, and clears on scope or force-tuning change", () => {
+    const memory = new LayoutPoseMemory();
+    const structCam = { position: { x: 180, y: 240, z: 320 }, target: { x: 10, y: 20, z: 0 } };
+    const flowCam = { position: { x: -400, y: 120, z: 500 }, target: { x: 0, y: 0, z: 0 } };
+    let liveCam = structCam;
+    let captures = 0;
+
+    memory.updateTuning("forces-v1");
+    memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "structure",
+      nextLayout: "structure",
+      readCamera: () => liveCam,
+      captureNodes: () => { captures++; }
+    });
+    memory.nodes.set("scope:structure", "filter:default", [{ id: "packages", x: -120, y: 80, z: 0 }]);
+
+    // Depart Structure -> Flow while Flow bodies are still packing: capture once and defer arrival.
+    const dep = memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "structure",
+      nextLayout: "flow",
+      readCamera: () => liveCam,
+      captureNodes: () => { captures++; }
+    });
+    expect(dep).toBe("departed");
+    expect(captures).toBe(1);
+    expect(memory.requestArrival(true)).toBe(false);
+
+    // Even if the camera drifts mid-pack before the second render completes, Structure's saved pose is NOT overwritten.
+    liveCam = { position: { x: 99, y: 99, z: 99 }, target: { x: 0, y: 0, z: 0 } };
+    expect(memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "structure",
+      nextLayout: "flow",
+      readCamera: () => liveCam,
+      captureNodes: () => { captures++; }
+    })).toBe("steady");
+    expect(captures).toBe(1);
+    expect(memory.cameraFor("structure")?.position).toEqual(structCam.position);
+
+    // Once Flow finishes packing and mounts, deferred arrival fires; force tuning didn't change so Structure nodes stay cached.
+    memory.completeLayout("flow");
+    expect(memory.consumeArrival(false)).toBe(true);
+    expect(memory.consumeArrival(false)).toBe(false);
+    expect(memory.cameraFor("flow")).toBeUndefined();
+    expect(memory.nodes.get("scope:structure", "filter:default")?.get("packages")).toEqual({ x: -120, y: 80, z: 0 });
+
+    // Settle Flow, then return Flow -> Structure: both poses are preserved.
+    liveCam = flowCam;
+    memory.nodes.set("scope:flow", "filter:default", [{ id: "comm:0", x: 50, y: -30, z: 12 }]);
+    expect(memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "flow",
+      nextLayout: "structure",
+      readCamera: () => liveCam,
+      captureNodes: () => { captures++; }
+    })).toBe("departed");
+    memory.completeLayout("structure");
+    expect(memory.requestArrival(false)).toBe(true);
+    expect(memory.cameraFor("structure")?.position).toEqual(structCam.position);
+    expect(memory.cameraFor("flow")?.position).toEqual(flowCam.position);
+    expect(memory.nodes.get("scope:structure", "filter:default")?.get("packages")).toEqual({ x: -120, y: 80, z: 0 });
+
+    // Force-tuning change clears cached node poses while scope-change clears both cameras and node poses.
+    memory.updateTuning("forces-v2");
+    expect(memory.nodes.get("scope:structure", "filter:default")).toBeUndefined();
+    expect(memory.cameraFor("structure")?.position).toEqual(structCam.position);
+    memory.nodes.set("scope:structure", "filter:default", [{ id: "packages", x: 1, y: 2, z: 3 }]);
+    expect(memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "pin:a.ts",
+      shownLayout: "structure",
+      nextLayout: "structure",
+      readCamera: () => liveCam,
+      captureNodes: () => {}
+    })).toBe("scope-changed");
+    expect(memory.cameraFor("structure")).toBeUndefined();
+    expect(memory.cameraFor("flow")).toBeUndefined();
+    expect(memory.nodes.size).toBe(0);
+  });
+
+  it("preserves per-layout peek gate state and valid label sides across repeated toggles, rejects overlapping restored sides, and clears on scope change", () => {
+    const memory = new LayoutPoseMemory();
+    const structCam = { position: { x: 0, y: 0, z: 600 }, target: { x: 0, y: 0, z: 0 } };
+    const flowCam = { position: { x: 0, y: 0, z: 1400 }, target: { x: 0, y: 0, z: 0 } };
+    let liveCam = structCam;
+    let livePeek = { arrivalDistance: 600, zoomEngaged: false, shells: [] as string[] };
+    let liveSides = new Map<string, number>([["directory:packages", 1], ["directory:scripts", 2]]);
+
+    memory.updateTuning("forces-v1");
+    memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "structure",
+      nextLayout: "structure",
+      readCamera: () => liveCam,
+      readPeek: () => livePeek,
+      readLabelSides: () => liveSides,
+      captureNodes: () => {}
+    });
+
+    // Structure -> Flow: saves Structure's arrival distance (600, un-peeked) and label sides.
+    expect(memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "structure",
+      nextLayout: "flow",
+      readCamera: () => liveCam,
+      readPeek: () => livePeek,
+      readLabelSides: () => liveSides,
+      captureNodes: () => {}
+    })).toBe("departed");
+    memory.completeLayout("flow");
+
+    // Mutate live state to Flow's much farther arrival distance (1400) and different sides.
+    liveCam = flowCam;
+    livePeek = { arrivalDistance: 1400, zoomEngaged: false, shells: [] };
+    liveSides = new Map([["comm:0", 0]]);
+
+    // Without restoring peek state, 600 / 1400 = 0.43 would falsely engage peek on Structure return.
+    expect(updatePeekZoomGate(false, 600, 1400)).toBe(true);
+
+    // Flow -> Structure: restores Structure's 600 arrival distance (peek stays disengaged) and valid label sides.
+    expect(memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "flow",
+      nextLayout: "structure",
+      readCamera: () => liveCam,
+      readPeek: () => livePeek,
+      readLabelSides: () => liveSides,
+      captureNodes: () => {}
+    })).toBe("departed");
+    memory.completeLayout("structure");
+
+    const restoredPeek = memory.peekFor("structure")!;
+    expect(restoredPeek).toEqual({ arrivalDistance: 600, zoomEngaged: false, shells: [] });
+    expect(updatePeekZoomGate(restoredPeek.zoomEngaged, 600, restoredPeek.arrivalDistance)).toBe(false);
+    const restoredSides = memory.labelSidesFor("structure")!;
+    expect([...restoredSides.entries()]).toEqual([["directory:packages", 1], ["directory:scripts", 2]]);
+    // Returning a copy prevents external mutation from corrupting cached memory.
+    restoredSides.set("directory:packages", 7);
+    expect(memory.labelSidesFor("structure")?.get("directory:packages")).toBe(1);
+
+    // Restored side is kept when open, and strictly rejected by fresh collision checks when blocked by a body/obstacle.
+    const pkgLabel = { id: "directory:packages", x: 400, y: 300, radius: 14, width: 90, height: 22, priority: 2 };
+    const open = placeSpatialLabels([pkgLabel], { width: 800, height: 600 }, [], memory.labelSidesFor("structure")!);
+    expect(open.get("directory:packages")?.side).toBe(1);
+    const blocker = { x: open.get("directory:packages")!.x, y: open.get("directory:packages")!.y, width: 90, height: 22 };
+    const blocked = placeSpatialLabels([pkgLabel], { width: 800, height: 600 }, [blocker], memory.labelSidesFor("structure")!);
+    expect(blocked.get("directory:packages")?.side).not.toBe(1);
+
+    // Repeat Structure (now zoomed-in peeking) -> Flow -> Structure: preserves engaged peek state & Flow's state.
+    liveCam = { position: { x: 0, y: 0, z: 420 }, target: { x: 0, y: 0, z: 0 } };
+    livePeek = { arrivalDistance: 600, zoomEngaged: true, shells: ["directory:packages"] };
+    liveSides = new Map([["directory:packages", 3]]);
+    memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "root",
+      shownLayout: "structure",
+      nextLayout: "flow",
+      readCamera: () => liveCam,
+      readPeek: () => livePeek,
+      readLabelSides: () => liveSides,
+      captureNodes: () => {}
+    });
+    memory.completeLayout("flow");
+    expect(memory.peekFor("flow")).toEqual({ arrivalDistance: 1400, zoomEngaged: false, shells: [] });
+    expect(memory.peekFor("structure")).toEqual({ arrivalDistance: 600, zoomEngaged: true, shells: ["directory:packages"] });
+    expect(memory.labelSidesFor("structure")?.get("directory:packages")).toBe(3);
+
+    // Tuning change clears cached label sides (nodes will re-settle) while keeping peek/camera.
+    memory.updateTuning("forces-v2");
+    expect(memory.labelSidesFor("structure")).toBeUndefined();
+    expect(memory.peekFor("structure")?.zoomEngaged).toBe(true);
+
+    // Scope change clears camera, peek state, label sides, and nodes.
+    expect(memory.beginRender({
+      hasInstance: true,
+      nextScopeKey: "dir:packages",
+      shownLayout: "flow",
+      nextLayout: "flow",
+      readCamera: () => liveCam,
+      readPeek: () => livePeek,
+      readLabelSides: () => liveSides,
+      captureNodes: () => {}
+    })).toBe("scope-changed");
+    expect(memory.peekFor("structure")).toBeUndefined();
+    expect(memory.peekFor("flow")).toBeUndefined();
+    expect(memory.labelSidesFor("flow")).toBeUndefined();
+  });
+
+  it("isolates a hovered focused wire and its endpoint glyphs while keeping unhovered and hidden wires unchanged", () => {
+    // Inactive (rest / unhovered focused) leaves opacity untouched; hidden wires stay hidden.
+    expect(focusedWireHoverAlpha(0.5, "ref|a|b", null)).toBe(0.5);
+    expect(focusedWireHoverAlpha(0, "ref|a|b", "ref|a|b")).toBe(0);
+    // Hovered wire stays at full emphasis while staying strictly below the 0.85 path-wire threshold.
+    const active = focusedWireHoverAlpha(0.5, "ref|a|b", "ref|a|b");
+    expect(active).toBe(FOCUSED_WIRE_HOVER_ACTIVE_FLOOR);
+    expect(active).toBeLessThan(0.85);
+    // Competing focused wires fade cleanly and stay capped.
+    expect(focusedWireHoverAlpha(0.5, "ref|a|c", "ref|a|b")).toBeCloseTo(0.5 * FOCUSED_WIRE_HOVER_DIM_FACTOR, 5);
+    expect(focusedWireHoverAlpha(0.9, "ref|a|c", "ref|a|b")).toBe(FOCUSED_WIRE_HOVER_DIM_CAP);
+
+    // Endpoint isolation dims competing glyphs, drops a same-role duplicate coincident with a hovered shared endpoint,
+    // and emits both hovered endpoints last at full emphasis.
+    const hovered = [
+      { x: 1, y: 0, z: 0, role: "uses" as const, px: 100, py: 200 },
+      { x: 10, y: 0, z: 0, role: "offers" as const, px: 200, py: 200 }
+    ];
+    const competing = [
+      { x: 1, y: 0, z: 0, role: "uses" as const, px: 101, py: 201 }, // coincident shared endpoint -> omitted
+      { x: 0, y: 5, z: 0, role: "uses" as const, px: 100, py: 160 }, // distinct angle -> dimmed
+      { x: 0, y: 12, z: 0, role: "offers" as const, px: 100, py: 110 } // partner -> dimmed
+    ];
+    const result = isolateHoveredWireEndpoints(competing, hovered);
+    expect(result).toHaveLength(4);
+    expect(result[0].opacity).toBe(FOCUSED_WIRE_HOVER_DIM_FACTOR);
+    expect(result[1].opacity).toBe(FOCUSED_WIRE_HOVER_DIM_FACTOR);
+    expect(result[2]).toEqual({ x: 1, y: 0, z: 0, role: "uses", opacity: 1 });
+    expect(result[3]).toEqual({ x: 10, y: 0, z: 0, role: "offers", opacity: 1 });
+  });
+
+  it("places focused directional wire endpoints outside each projected sphere silhouette and skips crushed pairs", () => {
+    const cam = new PerspectiveCamera(50, 1280 / 800, 1, 5000);
+    cam.position.set(0, 0, 300);
+    cam.lookAt(0, 0, 0);
+    cam.updateMatrixWorld();
+
+    const width = 1280, height = 800;
+    const projectPx = (p: { x: number; y: number; z: number }) => {
+      const v = new Vector3(p.x, p.y, p.z).project(cam);
+      return { x: (v.x + 1) * width * 0.5, y: (1 - v.y) * height * 0.5 };
+    };
+    const src = { x: -60, y: 0, z: -20, worldRadius: 10, radiusPx: 26 };
+    const dst = { x: 60, y: 20, z: 20, worldRadius: 12, radiusPx: 34 };
+    const ends = projectFocusedWireEndpoints(src, dst, cam, width, height, true, 5.5);
+    expect(ends).toHaveLength(2);
+    expect(ends[0].role).toBe("uses");
+    expect(ends[1].role).toBe("offers");
+
+    const srcPx = projectPx(src), dstPx = projectPx(dst);
+    const e0Px = projectPx(ends[0]), e1Px = projectPx(ends[1]);
+    expect(Math.hypot(e0Px.x - srcPx.x, e0Px.y - srcPx.y)).toBeCloseTo(src.radiusPx + 5.5, 1);
+    expect(Math.hypot(e1Px.x - dstPx.x, e1Px.y - dstPx.y)).toBeCloseTo(dst.radiusPx + 5.5, 1);
+    // Depth remains near the sphere center (only 0.02 * worldRadius forward), so intervening occluders still hide it.
+    expect(ends[0].z).toBeLessThan(dst.z);
+
+    // Overlapping/touching projected silhouettes return no buried glyphs.
+    const buried = projectFocusedWireEndpoints(
+      { x: 0, y: 0, z: 0, worldRadius: 10, radiusPx: 30 },
+      { x: 2, y: 0, z: 0, worldRadius: 10, radiusPx: 30 },
+      cam, width, height, false
+    );
+    expect(buried).toEqual([]);
+  });
+
+  it("selects the top 4 detached Flow communities with >= 25 files consistently", () => {
+    const nodes = [
+      { id: "main", size: 200 },
+      { id: "iso", size: 1 },
+      { id: "small", size: 24 },
+      { id: "c30", size: 30 },
+      { id: "c44", size: 44 },
+      { id: "c31", size: 31 },
+      { id: "c25", size: 25 },
+      { id: "c50", size: 50 }
+    ];
+    const picked = selectSecondaryFlowLandmarks(nodes, new Set(["main"]), n => n.size);
+    expect(picked.map(n => n.id)).toEqual(["c50", "c44", "c31", "c30"]);
   });
 });

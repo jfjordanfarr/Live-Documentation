@@ -38,16 +38,20 @@
     outline-offset: 1px;
 }
 
-/* Back and Forward between places; enabled buttons carry normal contrast, and a button with nowhere to go dims quietly without vanishing on the dark header. */
+/* Back and Forward between places; enabled buttons carry strong contrast, and a disabled button stays clearly legible without vanishing on the dark header. */
 .history-btn {
-    font-size: 16px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    min-width: 32px;
     padding: 4px;
-    color: var(--text-normal);
+    color: var(--text-strong);
 }
 
 .history-btn:disabled {
     color: var(--text-panel-muted);
-    opacity: 0.55;
+    font-weight: 400;
+    opacity: 0.92;
     cursor: default;
 }
 
@@ -338,10 +342,12 @@
 }
 
 .detail-scroll {
+    --detail-pad-y: 16px;
+    --detail-pad-x: 16px;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 16px;
+    padding: var(--detail-pad-y) var(--detail-pad-x);
     overflow-wrap: anywhere;
 }
 /* While the 3D picture shows a past commit, the reader says that its evidence is today's version. */
@@ -370,32 +376,44 @@
 #main[data-detail-drawer="open"] .pin-tray {
     right: calc(var(--detail-panel-width) + 12px);
 }
+#main[data-detail-drawer="open"] .local-help-btn,
+#main[data-detail-drawer="open"] .local-help {
+    right: calc(var(--detail-panel-width) + 18px);
+}
 #main[data-detail-drawer="open"] .perspective-controls {
-    /* True midpoint between left zoom controls (~149 px) and right pin tray (~87 px) beside the open reader drawer. */
-    left: calc((100% - var(--detail-panel-width) + 56px) / 2);
+    /* Keep the 2D | 3D switcher anchored at 50% while #main has room between center and the 360 px drawer so opening the reader never shifts it under the pointer. */
     max-width: calc(100% - var(--detail-panel-width) - 24px);
-    flex-wrap: wrap;
-    justify-content: center;
 }
 /* The history's scrubber ends at the reader's edge, its ticks and readout in the visible room (2026-10-20). */
 #main[data-detail-drawer="open"] .history-scrubber { right: calc(var(--detail-panel-width) + 12px); }
-/* When #main is too narrow for zoom controls, the bottom toolbar, and the pin tray to share one row beside the 360 px
-   drawer (1280×800 leaves #main = 1020 px, uncovered = 660 px), lift the zoom controls and pin tray cleanly above the
-   single-row toolbar (2026-11-24). */
-/* The single-frame bottom dock includes Key and Tuning, so lift controls cleanly when the reader drawer shares narrow width. */
-@container main (max-width: 1200px) {
-    #main[data-detail-drawer="open"] .perspective-controls {
-        left: calc((100% - var(--detail-panel-width)) / 2);
-    }
+/* When #main is too narrow for the pin tray to share the bottom row beside the anchored toolbar and the 360 px drawer
+   (e.g. 1280×800), lift zoom controls and the pin tray cleanly above the single-row toolbar while keeping 1440×900
+   aligned on one bottom row. */
+@container main (max-width: 1420px) {
     #main[data-detail-drawer="open"] .pin-tray,
     #main[data-detail-drawer="open"] #controls {
         bottom: calc(74px + var(--history-room));
+    }
+    #main[data-detail-drawer="open"] .local-help-btn {
+        bottom: calc(124px + var(--history-room));
+    }
+    #main[data-detail-drawer="open"] .local-help {
+        bottom: calc(164px + var(--history-room));
+    }
+}
+/* Below 1240 px the right flank cannot clear the 360 px drawer from 50%; center the strip inside the uncovered space instead. */
+@container main (max-width: 1240px) {
+    #main[data-detail-drawer="open"] .perspective-controls {
+        left: calc((100% - var(--detail-panel-width)) / 2);
+        transform: translateX(-50%);
     }
 }
 /* Where the uncovered strip beside the drawer is narrower than the single-row toolbar,
    wrap the groups cleanly without orphaned left-edge divider pipes and lift zoom/pins above the two-row height. */
 @container main (max-width: 1080px) {
     #main[data-detail-drawer="open"] .perspective-controls {
+        flex-wrap: wrap;
+        justify-content: center;
         padding: 4px;
         gap: 4px;
     }
@@ -418,6 +436,12 @@
     #main[data-detail-drawer="open"] .pin-tray,
     #main[data-detail-drawer="open"] #controls {
         bottom: calc(114px + var(--history-room));
+    }
+    #main[data-detail-drawer="open"] .local-help-btn {
+        bottom: calc(164px + var(--history-room));
+    }
+    #main[data-detail-drawer="open"] .local-help {
+        bottom: calc(204px + var(--history-room));
     }
 }
 
@@ -504,7 +528,7 @@
     .detail-header { gap: 8px; padding: 10px 12px; }
     .detail-header h2 { flex: 1; }
     .detail-footer { padding: 10px 12px; }
-    .detail-scroll { padding: 12px; }
+    .detail-scroll { --detail-pad-y: 12px; --detail-pad-x: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -770,11 +794,23 @@
     color: inherit;
 }
 
+/* Horizontal scroll-shadow affordance matches .world-evidence.pinned: opaque local masks hide edge fades when lines fit. */
 .reader-prose pre {
-    background: rgba(var(--ground-shade-rgb), 0.3);
+    --reader-pre-bg: color-mix(in srgb, var(--ground-shade) 30%, var(--ground-card));
+    background:
+        linear-gradient(to right, var(--reader-pre-bg), var(--reader-pre-bg) 40%, transparent) left / 28px 100% no-repeat local,
+        linear-gradient(to left, var(--reader-pre-bg), var(--reader-pre-bg) 40%, transparent) right / 28px 100% no-repeat local,
+        linear-gradient(to right, rgba(var(--ground-shade-rgb), 0.55), transparent) left / 14px 100% no-repeat scroll,
+        linear-gradient(to left, rgba(var(--ground-shade-rgb), 0.55), transparent) right / 14px 100% no-repeat scroll,
+        var(--reader-pre-bg);
+    border: 1px solid var(--line-border);
     padding: 12px;
     border-radius: 6px;
+    max-width: 100%;
+    box-sizing: border-box;
     overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-interactive) transparent;
     margin: 0 0 10px 0;
 }
 
@@ -801,13 +837,18 @@
     margin-top: 16px;
 }
 
-/* The jump list at the top of a file's evidence: one link per section, in the order shown, by the section's own name */
+/* The jump list at the top of a file's evidence: one link per section, in the order shown, by the section's own name.
+   Stays pinned beneath the fixed .detail-header while scrolling long symbol and dependency lists. */
 .reader-jumps {
+    position: sticky;
+    top: calc(-1 * var(--detail-pad-y, 16px));
+    z-index: 4;
     display: flex;
     flex-wrap: wrap;
     gap: 4px 14px;
-    margin-bottom: 14px;
-    padding-bottom: 10px;
+    margin: calc(-1 * var(--detail-pad-y, 16px)) calc(-1 * var(--detail-pad-x, 16px)) 14px;
+    padding: 10px var(--detail-pad-x, 16px);
+    background: var(--ground-deep);
     border-bottom: 1px solid var(--line-border);
     font-size: 13px;
 }
@@ -1787,7 +1828,14 @@ body.force-graph-active #spatial-legend { display: block; }
     box-sizing: border-box;
 }
 .frame-crumbs button:hover:not(:disabled) { background: var(--selected-subtle); color: var(--text-strong); }
-.frame-crumbs button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
+.frame-crumbs button:focus:not(:focus-visible) { outline: none; }
+.frame-crumbs button:focus-visible { outline: 2px solid var(--state-selected); outline-offset: -2px; }
+/* Suppress Chromium's inherited `:focus-visible` ring when focus was moved programmatically off a text input or
+   departing view; `dom.ts` strips the attribute on `blur` or the next `Tab` / `Arrow*` keydown. */
+.frame-crumbs button[data-focus-programmatic="true"]:focus-visible { outline: none; }
+/* Match `.frame-crumbs button` specificity so history arrows keep high contrast over the breadcrumb bar's muted default. */
+.frame-crumbs .history-btn { color: var(--text-strong); }
+.frame-crumbs .history-btn:disabled { color: var(--text-panel-muted); opacity: 0.92; }
 .frame-crumbs .frame-out { flex: none; min-width: 32px; padding: 4px 4px; }
 .frame-crumb-list { display: flex; align-items: center; min-width: 0; margin: 0; padding: 0; list-style: none; }
 /* Each crumb keeps its name whole while there is room; outer directories give way first to an ellipsis. */
@@ -1800,6 +1848,28 @@ body.force-graph-active #spatial-legend { display: block; }
 .frame-crumb[aria-current="location"] { color: var(--text-strong); font-weight: 500; }
 /* On narrow screens, Out replaces intermediate crumbs; at wide room every crumb is its own way out. */
 .frame-crumbs .frame-out { display: none; }
+/* Collapse deep middle ancestor crumbs (preserving board icon, root, parent, and leaf) into one ellipsis until hovered
+   or a middle crumb receives keyboard focus, keeping every .frame-crumb intact in the DOM for assistive tech and tests. */
+@media (min-width: 761px) {
+    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(n+4):nth-last-child(n+3) {
+        display: none;
+    }
+    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) {
+        flex: none;
+    }
+    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) > .frame-crumb {
+        padding-inline: 6px;
+        color: var(--text-muted);
+    }
+    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) > .frame-crumb > .frame-crumb-name {
+        display: none;
+    }
+    .frame-crumb-list:not(:hover):not(:has(> .frame-crumb-item:nth-child(n+3):nth-last-child(n+3) :focus-visible)):has(> .frame-crumb-item:nth-child(6)) > .frame-crumb-item:nth-child(3):nth-last-child(n+3) > .frame-crumb::after {
+        content: "\2026";
+        font-size: 13px;
+        line-height: 1;
+    }
+}
 
 /* Knowledge Center trigger carrying #stats-line visibly right inside the header */
 .knowledge-center-btn {
@@ -1813,18 +1883,93 @@ body.force-graph-active #spatial-legend { display: block; }
     color: var(--text-normal);
     gap: 6px;
 }
+@media (min-width: 1024px) {
+    /* On desktop widths, let full 3D summary lines read untruncated while still shrinking when breadcrumbs are long. */
+    .knowledge-center-btn {
+        max-width: min(860px, 100%);
+    }
+}
 .knowledge-center-btn[aria-expanded="true"] {
     border-color: var(--state-selected);
     background: var(--selected-subtle);
     color: var(--text-strong);
 }
 
+/* Match shell chrome and floating pills to the bright daytime World Map using palette world.light tokens (zero hex literals),
+   including while Knowledge Center is open so the header and bottom pills never flash dark over the light board. */
+html[data-world-sky="light"] body.world-active .frame-crumbs,
+html[data-world-sky="light"] body.world-active .search-bar,
+html[data-world-sky="light"] body.world-active .pin-tray,
+html[data-world-sky="light"] body.world-active .empty-board-add-lot,
+html[data-world-sky="light"] body.world-active .frame-popover,
+html[data-world-sky="light"] body.world-active .share-popover,
+html[data-world-sky="light"] body.world-active #view-sources.sources-overlay {
+    --ground-page: var(--world-light-page);
+    --ground-deep: color-mix(in srgb, var(--world-light-panel) 94%, var(--world-light-page));
+    --ground-surface: var(--world-light-panel);
+    --ground-raised: var(--world-light-page);
+    --ground-card: var(--world-light-panel);
+    --ground-card-hover: var(--world-light-page);
+    --ground-control: var(--world-light-page);
+    --ground-glass: var(--world-light-panel);
+    --glass: var(--world-light-panel);
+    --ground-shade: var(--world-light-shade);
+    --ground-shade-rgb: var(--world-light-shade-rgb);
+    --ground-sheen-rgb: var(--world-light-text-rgb);
+    --line-border: var(--world-light-line);
+    --line-subtle: rgba(var(--world-light-text-rgb), 0.12);
+    --line-interactive: var(--world-light-line);
+    --line-hover: var(--world-light-muted);
+    --text-strong: var(--world-light-text);
+    --text-normal: var(--world-light-text);
+    --text-secondary: var(--world-light-text);
+    --text-muted: var(--world-light-muted);
+    --text-subtle: var(--world-light-muted);
+    --text-panel-muted: var(--world-light-muted);
+    --text-panel-subtle: var(--world-light-muted);
+    --text-on-selected: var(--world-light-panel);
+    --state-selected: var(--world-light-offers);
+    --state-selected-rgb: var(--world-light-offers-rgb);
+    --state-selected-hover: var(--world-light-offers);
+    --selected-subtle: var(--second-values-world-light-pressed);
+    --role-offers: var(--world-light-offers);
+    --role-uses: var(--world-light-uses);
+    color-scheme: light;
+}
+/* Dark-ground palettes supply bright pastel signals for dark cards; anchor them toward `world.light.text` and
+   `world.light.warm` on light World Map chrome so alerts, copy-success borders, and cues clear WCAG AA without
+   creating a custom-property cycle or touching light palettes like Paper. */
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active .frame-crumbs,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active .search-bar,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active .pin-tray,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active .empty-board-add-lot,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active .frame-popover,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active .share-popover,
+html:not([data-ground="light"])[data-world-sky="light"] body.world-active #view-sources.sources-overlay {
+    --signal-error: color-mix(in srgb, rgb(var(--signal-error-rgb)) 50%, var(--world-light-text));
+    --signal-path-found: color-mix(in srgb, rgb(var(--signal-path-found-rgb)) 45%, var(--world-light-text));
+    --signal-cue: var(--world-light-warm);
+    --signal-cue-rgb: var(--world-light-warm-rgb);
+    --signal-cue-text: var(--world-light-warm);
+}
+/* Lift the floating Pin Tray border against the light World Map ground to clear WCAG 3:1 across every palette. */
+html[data-world-sky="light"] body.world-active .pin-tray {
+    --line-border: color-mix(in srgb, var(--world-light-muted) 75%, var(--world-light-page));
+}
+/* Downward-only shadow on the light Knowledge Center drawer so zero blur bleeds upward onto the light header. */
+html[data-world-sky="light"] body.world-active #view-sources.sources-overlay.is-overlay {
+    border-color: color-mix(in srgb, var(--world-light-muted) 45%, var(--world-light-line));
+    box-shadow: 0 24px 30px -18px rgba(var(--world-light-shade-rgb), 0.34), 0 6px 12px -6px rgba(var(--world-light-shade-rgb), 0.16);
+}
+
 /* Off-Local-Map Appearance trigger sitting beside Share (free Print track on World Map) */
 .frame-appearance-btn {
     flex: none;
-    min-width: 36px;
-    min-height: 36px;
-    padding: 6px;
+    min-width: 32px;
+    min-height: 32px;
+    width: 32px;
+    height: 32px;
+    padding: 4px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1892,6 +2037,16 @@ body.force-graph-active #spatial-legend { display: block; }
 .frame-sheet .tuning-changed { margin-left: 0; }
 .frame-sheet .tuning-changed[hidden] { display: none; }
 
+/* Subtle dimmed scrim behind the open Knowledge Center overlay on desktop so it separates cleanly from bright boards. */
+body.knowledge-center-open #views::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 410;
+    background: rgba(var(--ground-shade-rgb), 0.34);
+    pointer-events: none;
+}
+
 /* Knowledge Center floating overlay (#view-sources) keeping the map mounted underneath */
 #view-sources.sources-overlay:not(.is-overlay),
 #view-sources.sources-overlay[hidden] {
@@ -1923,18 +2078,57 @@ body.force-graph-active #spatial-legend { display: block; }
     height: auto;
     margin: 0;
     padding: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     box-sizing: border-box;
 }
+#view-sources.sources-overlay.is-overlay .sources-body::-webkit-scrollbar {
+    width: 7px;
+}
+#view-sources.sources-overlay.is-overlay .sources-body::-webkit-scrollbar-track {
+    background: color-mix(in srgb, var(--line-border) 60%, var(--ground-deep));
+}
+#view-sources.sources-overlay.is-overlay .sources-body::-webkit-scrollbar-thumb {
+    background: var(--line-hover);
+    border-radius: 4px;
+    border: 1px solid var(--ground-card);
+}
+/* Firefox-only fallback: Chromium rejects legacy `::-webkit-scrollbar` inside `@supports selector(...)` and disables
+   `::-webkit-scrollbar` whenever `scrollbar-width: thin` is applied, hiding scrollbars in headless Linux. */
+@supports (-moz-orient: inline) {
+    #view-sources.sources-overlay.is-overlay .sources-body {
+        scrollbar-width: thin;
+        scrollbar-color: var(--line-hover) color-mix(in srgb, var(--line-border) 60%, var(--ground-deep));
+    }
+}
+#view-sources.sources-overlay.is-overlay::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 8px;
+    bottom: 0;
+    height: 22px;
+    background: linear-gradient(to top, var(--ground-card) 0%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    z-index: 4;
+}
+#view-sources.sources-overlay.is-overlay[data-can-scroll-down]::after {
+    opacity: 1;
+}
 #view-sources.sources-overlay .sources-header {
+    flex: none;
+    position: relative;
+    z-index: 5;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     margin: 0;
     padding: 12px 14px;
-    border-bottom: 1px solid var(--line-border);
+    border-bottom: 1px solid var(--line-interactive);
     background: var(--ground-deep);
 }
 .sources-header-title {
@@ -1985,13 +2179,18 @@ body.force-graph-active #spatial-legend { display: block; }
 .sources-close-btn:hover { background: var(--selected-subtle); color: var(--text-strong); }
 .sources-close-btn:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 1px; }
 #view-sources.sources-overlay .sources-body {
+    flex: 1 1 auto;
+    min-height: 0;
     padding: 12px 14px 20px;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-sizing: border-box;
 }
 #view-sources.sources-overlay .sources-panel {
+    flex: none;
     padding: 14px;
     margin-bottom: 0;
     backdrop-filter: none;
@@ -2076,6 +2275,21 @@ body.force-graph-active #spatial-legend { display: block; }
     min-width: 160px;
     max-width: none;
 }
+#view-sources.sources-overlay .sources-declare {
+    margin-top: 12px;
+}
+#view-sources.sources-overlay button.action-btn.ghost {
+    background: var(--ground-raised);
+    border: 1px solid var(--line-interactive);
+    color: var(--text-normal);
+    font-weight: 500;
+}
+#view-sources.sources-overlay button.action-btn.ghost:hover {
+    background: var(--ground-card-hover);
+    border-color: var(--state-selected);
+    color: var(--text-strong);
+}
+
 #view-sources.sources-overlay .sources-reach-status,
 #view-sources.sources-overlay .sources-status,
 #view-sources.sources-overlay .sources-declare-line,
@@ -2232,11 +2446,18 @@ body.force-graph-active #spatial-legend { display: block; }
 @media (max-width: 760px), (max-height: 480px) {
     #view-sources.sources-overlay.is-overlay {
         position: fixed;
-        inset: 8px;
-        left: 8px !important;
-        top: 8px !important;
-        width: auto !important;
-        max-height: calc(100dvh - 16px) !important;
+        inset: 0 !important;
+        left: 0 !important;
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        margin: 0 !important;
+        border: 0;
+        border-radius: 0;
+        background: var(--ground-card);
         z-index: 950;
     }
 }
@@ -2246,6 +2467,12 @@ body.force-graph-active #spatial-legend { display: block; }
     .frame-crumb-item:not(:last-child) { display: none; }
     .frame-crumb-item:last-child::before { content: none; }
     .frame-crumbs .frame-out:not([hidden]) { display: inline-flex; }
+    .frame-appearance-btn {
+        min-width: 44px;
+        min-height: 44px;
+        width: 44px;
+        height: 44px;
+    }
     .knowledge-center-btn {
         flex-direction: column;
         align-items: flex-end;
@@ -2255,6 +2482,49 @@ body.force-graph-active #spatial-legend { display: block; }
     .knowledge-center-btn .nav-icon { display: none; }
     #stats-line .stats-detail { display: none; }
     .stats-narrow-shown:not([hidden]) { display: block; }
+    #main > .search-bar .search-input {
+        font-size: 16px;
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+    #main > .search-bar:has(#scanner-provenance-chip) #search-subject-field {
+        flex: 1 0 100%;
+        max-width: none;
+    }
+    #search-subject-clear:not([hidden]),
+    #search-destination-clear:not([hidden]) {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        right: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #search-subject-field .search-input.has-selection,
+    .search-field--destination .search-input {
+        padding-right: 44px;
+    }
+    #view-sources.sources-overlay .sources-group summary {
+        min-height: 44px;
+        align-items: center;
+        box-sizing: border-box;
+    }
+    #view-sources.sources-overlay .sources-group summary > .sources-count {
+        margin-left: auto;
+    }
+    #view-sources.sources-overlay .sources-row--history {
+        row-gap: 12px;
+    }
+    #view-sources .sources-declare .action-btn,
+    #sources-open-history-btn {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+    }
 }
 
 /* Phone 390px and narrow touch targets (44px targets, 16px input text, zero clipping) */
@@ -2273,6 +2543,10 @@ body.force-graph-active #spatial-legend { display: block; }
     #main:has(#view-map.active, #view-graph.active) #search-subject-field {
         flex: 1 1 110px;
         min-width: 0;
+    }
+    #main:has(#view-map.active, #view-graph.active) .search-bar:has(#scanner-provenance-chip) #search-subject-field {
+        flex: 1 0 100%;
+        max-width: none;
     }
     #main .share-trigger-btn,
     #main #print-map-btn {

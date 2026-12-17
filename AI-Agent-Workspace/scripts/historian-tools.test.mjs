@@ -307,14 +307,64 @@ test('grep classification separates [OWN] from all four [QUOTED] kinds, honors -
     assert.match(bq.stdout, /Turn 50 \[QUOTED:blockquote\]/);
   });
 
-  await t.test('CLI flag validation refuses mistyped options, missing --grep with --own-only, and invalid regex', () => {
+  await t.test('--own-only works without --grep, strips quoted segments, tags turns, and skips quote-only turns', () => {
+    writeText(cwd, '2026-12-17.1.record.md', [
+      '# December 17',
+      '',
+      '## Turn 1',
+      '**Owner**',
+      '`````text',
+      'Pure own words here.',
+      '`````',
+      '',
+      '## Turn 2',
+      '**Owner**',
+      '`````text',
+      '@[Quote: Assistant suggestion to strip]',
+      '',
+      '> Blockquoted line to strip.',
+      '',
+      '````markdown',
+      'Pasted reply body to strip.',
+      '````',
+      '',
+      'Only my reaction survives.',
+      '`````',
+      '',
+      '## Turn 3',
+      '**Owner**',
+      '`````text',
+      '> Strictly quoted paste with zero owner comment.',
+      '`````'
+    ]);
+
+    const res = runTool(cwd, ['owner', '2026-12-17.1.record.md', '--own-only']);
+    assert.equal(res.stderr, '');
+    assert.equal(res.status, 0);
+    assert.match(res.stdout, /\(2 shown \/ 3 total; --own-only \(quoted segments stripped; 1 \[QUOTED\]-only skipped\)\)/);
+    assert.match(res.stdout, /## Turn 1 \[OWN\]/);
+    assert.match(res.stdout, /Pure own words here\./);
+    assert.match(res.stdout, /## Turn 2 \[OWN\+QUOTED:antigravity-quote\+blockquote\+fenced-paste\]/);
+    assert.match(res.stdout, /Only my reaction survives\./);
+    assert.doesNotMatch(res.stdout, /Assistant suggestion to strip/);
+    assert.doesNotMatch(res.stdout, /Blockquoted line to strip/);
+    assert.doesNotMatch(res.stdout, /Pasted reply body to strip/);
+    assert.doesNotMatch(res.stdout, /Strictly quoted paste/);
+    assert.doesNotMatch(res.stdout, /## Turn 3/);
+
+    // Also works with --index and preserves Codex annotation comments while stripping quoted text
+    const dec15 = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--own-only', '--index']);
+    assert.equal(dec15.status, 0);
+    assert.match(dec15.stdout, /\(3 shown \/ 3 total; --own-only/);
+    assert.match(dec15.stdout, /Turn 48 \[OWN\+QUOTED:codex-annotation\]/);
+    assert.match(dec15.stdout, /check boundary comment/);
+    assert.doesNotMatch(dec15.stdout, /every interface can be opened/);
+  });
+
+  await t.test('CLI flag validation refuses mistyped options and invalid regex', () => {
     const badFlag = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--ownonly']);
     assert.equal(badFlag.status, 2);
     assert.match(badFlag.stderr, /Unknown option/);
-
-    const ownNoGrep = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--own-only']);
-    assert.equal(ownNoGrep.status, 2);
-    assert.match(ownNoGrep.stderr, /--own-only requires --grep/);
 
     const badRegex = runTool(cwd, ['owner', '2026-12-15.1.record.md', '--grep', '[unclosed']);
     assert.equal(badRegex.status, 2);
@@ -420,6 +470,151 @@ test('backlinks and budget subcommands work cleanly on a minimal workspace', () 
     assert.equal(bud.status, 0);
     assert.match(bud.stdout, /\[OK {2}\].*AGENTS\.md/);
     assert.match(bud.stdout, /\[OVER\].*755\/750 L.*AI-Agent-Workspace\/Memory\/oversized\.md/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+function writeBin(root, relPath, buf) {
+  const full = join(root, relPath);
+  mkdirSync(dirname(full), { recursive: true });
+  writeFileSync(full, buf);
+}
+
+function makePng(w, h) {
+  const buf = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buf, 0);
+  buf.writeUInt32BE(13, 8);
+  buf.write('IHDR', 12, 'ascii');
+  buf.writeUInt32BE(w, 16);
+  buf.writeUInt32BE(h, 20);
+  return buf;
+}
+
+function makeJpeg(w, h, marker = 0xc0) {
+  // SOI + dummy APP1 (len 6) + SOFn (len 11) + EOI
+  const buf = Buffer.alloc(2 + 2 + 6 + 2 + 11 + 2);
+  let o = 0;
+  buf[o++] = 0xff; buf[o++] = 0xd8;
+  buf[o++] = 0xff; buf[o++] = 0xe1; buf.writeUInt16BE(6, o); o += 6;
+  buf[o++] = 0xff; buf[o++] = marker; buf.writeUInt16BE(11, o);
+  buf[o + 2] = 8;
+  buf.writeUInt16BE(h, o + 3);
+  buf.writeUInt16BE(w, o + 5);
+  o += 11;
+  buf[o++] = 0xff; buf[o++] = 0xd9;
+  return buf;
+}
+
+function makeGif(w, h) {
+  const buf = Buffer.alloc(13);
+  buf.write('GIF89a', 0, 'ascii');
+  buf.writeUInt16LE(w, 6);
+  buf.writeUInt16LE(h, 8);
+  return buf;
+}
+
+function makeWebpVp8x(w, h) {
+  const buf = Buffer.alloc(30);
+  buf.write('RIFF', 0, 'ascii');
+  buf.writeUInt32LE(22, 4);
+  buf.write('WEBP', 8, 'ascii');
+  buf.write('VP8X', 12, 'ascii');
+  buf.writeUInt32LE(10, 16);
+  const wm = w - 1;
+  const hm = h - 1;
+  buf[24] = wm & 0xff; buf[25] = (wm >> 8) & 0xff; buf[26] = (wm >> 16) & 0xff;
+  buf[27] = hm & 0xff; buf[28] = (hm >> 8) & 0xff; buf[29] = (hm >> 16) & 0xff;
+  return buf;
+}
+
+function makeWebpVp8(w, h) {
+  const buf = Buffer.alloc(30);
+  buf.write('RIFF', 0, 'ascii');
+  buf.writeUInt32LE(22, 4);
+  buf.write('WEBP', 8, 'ascii');
+  buf.write('VP8 ', 12, 'ascii');
+  buf[23] = 0x9d; buf[24] = 0x01; buf[25] = 0x2a;
+  buf.writeUInt16LE(w, 26);
+  buf.writeUInt16LE(h, 28);
+  return buf;
+}
+
+function makeWebpVp8l(w, h) {
+  const buf = Buffer.alloc(25);
+  buf.write('RIFF', 0, 'ascii');
+  buf.writeUInt32LE(17, 4);
+  buf.write('WEBP', 8, 'ascii');
+  buf.write('VP8L', 12, 'ascii');
+  buf[20] = 0x2f;
+  buf.writeUInt32LE(((h - 1) << 14) | (w - 1), 21);
+  return buf;
+}
+
+test('media-index parses PNG/JPEG/GIF/WebP headers, WebM codecs, captions, view tags, --view, --json, and --out', async () => {
+  const { readFileSync } = await import('node:fs');
+  const cwd = mkdtempSync(join(tmpdir(), 'historian-media-'));
+  try {
+    const base = 'AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-16/Probes/sample';
+    writeText(cwd, `${base}/README.md`, [
+      '# Sample',
+      '- `01-3d-chamber.png`: Clear glass terrarium view.',
+      '- ![World estate](sub/02-world-map.jpg) — estate board overview.'
+    ]);
+    writeBin(cwd, `${base}/01-3d-chamber.png`, makePng(1280, 720));
+    writeBin(cwd, `${base}/sub/02-world-map.jpg`, makeJpeg(1600, 900, 0xc2));
+    writeBin(cwd, `${base}/03-2d-cards.webp`, makeWebpVp8x(1440, 1080));
+    writeBin(cwd, `${base}/04-scanner-welcome.webp`, makeWebpVp8(800, 600));
+    writeBin(cwd, `${base}/05-history-scrubber.webp`, makeWebpVp8l(1024, 512));
+    writeBin(cwd, `${base}/06-pulse.gif`, makeGif(320, 240));
+    writeBin(cwd, `${base}/07-corrupt.png`, Buffer.from('not-a-png'));
+    writeBin(cwd, `${base}/08-sheet.pdf`, Buffer.from('%PDF-1.4\n'));
+    writeBin(cwd, `${base}/09-walkthrough-3d.webm`, Buffer.from('\x1a\x45\xdf\xa3...V_VP8...'));
+    writeBin(cwd, `${base}/10-legacy.webm`, Buffer.from('\x1a\x45\xdf\xa3...V_VP9...'));
+    writeBin(cwd, `${base}/11-mystery.webm`, Buffer.from('\x1a\x45\xdf\xa3...nothing'));
+
+    const summary = runTool(cwd, ['media-index', '--out', 'dist/out.json']);
+    assert.equal(summary.stderr, '');
+    assert.equal(summary.status, 0);
+    assert.match(summary.stdout, /Total: 11 files/);
+    assert.match(summary.stdout, /unreadable image dimensions: 1/);
+    assert.match(summary.stdout, /V_VP8: 1 files/);
+    assert.match(summary.stdout, /V_VP9: 1 files/);
+    assert.match(summary.stdout, /Flagged V_VP9 WebM files \(1\)/);
+    assert.match(summary.stdout, /10-legacy\.webm/);
+
+    const written = JSON.parse(readFileSync(join(cwd, 'dist/out.json'), 'utf8'));
+    assert.equal(written.totalFiles, 11);
+    const byName = new Map(written.entries.map(e => [e.path.split('/').pop(), e]));
+
+    assert.deepEqual(
+      { w: byName.get('01-3d-chamber.png').width, h: byName.get('01-3d-chamber.png').height, v: byName.get('01-3d-chamber.png').viewTag, d: byName.get('01-3d-chamber.png').date },
+      { w: 1280, h: 720, v: '3d', d: '2026-12-16' }
+    );
+    assert.match(byName.get('01-3d-chamber.png').caption, /Clear glass terrarium view/);
+    assert.equal(byName.get('02-world-map.jpg').width, 1600);
+    assert.equal(byName.get('02-world-map.jpg').height, 900);
+    assert.equal(byName.get('02-world-map.jpg').viewTag, 'world');
+    assert.match(byName.get('02-world-map.jpg').caption, /estate board overview/);
+    assert.deepEqual([byName.get('03-2d-cards.webp').width, byName.get('03-2d-cards.webp').height, byName.get('03-2d-cards.webp').viewTag], [1440, 1080, '2d']);
+    assert.deepEqual([byName.get('04-scanner-welcome.webp').width, byName.get('04-scanner-welcome.webp').height, byName.get('04-scanner-welcome.webp').viewTag], [800, 600, 'shell']);
+    assert.deepEqual([byName.get('05-history-scrubber.webp').width, byName.get('05-history-scrubber.webp').height, byName.get('05-history-scrubber.webp').viewTag], [1024, 512, 'history']);
+    assert.deepEqual([byName.get('06-pulse.gif').width, byName.get('06-pulse.gif').height], [320, 240]);
+    assert.deepEqual([byName.get('07-corrupt.png').width, byName.get('07-corrupt.png').height], [null, null]);
+    assert.equal(byName.get('08-sheet.pdf').viewTag, 'print');
+    assert.equal(byName.get('09-walkthrough-3d.webm').webmCodec, 'V_VP8');
+    assert.equal(byName.get('10-legacy.webm').webmCodec, 'V_VP9');
+    assert.equal(byName.get('11-mystery.webm').webmCodec, 'unknown');
+
+    const filtered = runTool(cwd, ['media-index', base, '--view', '3d', '--json']);
+    assert.equal(filtered.status, 0);
+    const parsed = JSON.parse(filtered.stdout);
+    assert.equal(parsed.totalFiles, 2);
+    assert.deepEqual(parsed.entries.map(e => e.path.split('/').pop()), ['01-3d-chamber.png', '09-walkthrough-3d.webm']);
+
+    const badView = runTool(cwd, ['media-index', '--view', 'bogus']);
+    assert.equal(badView.status, 2);
+    assert.match(badView.stderr, /--view must be one of/);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

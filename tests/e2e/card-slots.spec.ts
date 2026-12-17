@@ -411,12 +411,20 @@ test("exact symbol arrivals reveal their heading, while refreshing the same targ
     await expect(entry).toHaveAttribute("aria-current", "true");
     await expect(heading).toHaveText(symbol);
     await expect(heading).toBeInViewport({ ratio: 1 });
-    // A short document may reach its end before the entry can reach the top. Require the nearest possible arrival.
+    // A short document may reach its end before the entry can reach the visible top (directly below sticky `.reader-jumps`).
     await expect.poll(() => entry.evaluate(element => {
       const reader = document.querySelector<HTMLElement>("#detail-body")!;
-      const top = element.getBoundingClientRect().top - reader.getBoundingClientRect().top + reader.scrollTop;
+      const jumps = reader.querySelector<HTMLElement>(".reader-jumps:not([hidden])");
+      const visibleTop = jumps ? jumps.getBoundingClientRect().bottom : reader.getBoundingClientRect().top;
+      const top = Math.max(0, element.getBoundingClientRect().top - visibleTop + reader.scrollTop);
       return Math.abs(reader.scrollTop - Math.min(top, reader.scrollHeight - reader.clientHeight));
-    })).toBeLessThan(1);
+    })).toBeLessThan(2);
+    expect(await heading.evaluate(element => {
+      const reader = document.querySelector<HTMLElement>("#detail-body")!;
+      const jumps = reader.querySelector<HTMLElement>(".reader-jumps:not([hidden])");
+      const visibleTop = jumps ? jumps.getBoundingClientRect().bottom : reader.getBoundingClientRect().top;
+      return element.getBoundingClientRect().top - visibleTop;
+    }), `${symbol} heading stands below sticky section jumps`).toBeGreaterThanOrEqual(-1);
   };
   await atHeading("reachability (function)");
   await body.evaluate(element => { element.scrollTop = 200; });

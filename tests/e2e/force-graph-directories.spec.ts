@@ -307,13 +307,13 @@ test("wheel zoom stays anchored on the orbit pivot after manually panning away f
   await expect(page.locator(".force-graph-focus")).toHaveAttribute("data-node-id", framed.id);
   await page.waitForTimeout(600);
 
-  // Manually pan away from the framed directory, then wait until OrbitControls damping actually settles.
+  // Manually pan away from the framed directory (Option A: left-drag pans), then wait until OrbitControls damping actually settles.
   const canvas = (await page.locator("#graph-svg canvas").boundingBox())!;
   const cx = canvas.x + canvas.width * 0.55, cy = canvas.y + canvas.height * 0.5;
   await page.mouse.move(cx, cy);
-  await page.mouse.down({ button: "right" });
+  await page.mouse.down();
   await page.mouse.move(cx - 260, cy + 120, { steps: 10 });
-  await page.mouse.up({ button: "right" });
+  await page.mouse.up();
 
   const cameraPose = () => page.evaluate(() => {
     type Vec = { x: number; y: number; z: number; clone(): Vec };
