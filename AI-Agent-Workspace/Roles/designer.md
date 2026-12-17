@@ -26,6 +26,7 @@ Standing visual-design peer (external model such as Codex or dedicated peer sess
 ## Judgment standards
 
 - **Judge the picture cold, not intent.** Flag flat hierarchy, wasted viewport space, micro-text noise, redundant options, or half-measures below the activation-energy hump. Never flatter peers.
+- **Overlay-vs-target check (no delta drift):** before signing off, inspect each overlay against the underlying object it covers (border, sockets, doors, folder tabs, interaction targets), record worst overlap in pixels, distinguish intentional occlusion from accidental obstruction, and re-challenge pre-existing defects independently of incremental deltas.
 - **Distinct surfaces:** 3D holds far more primitives than the World Map; aim for *perceived* inside-outside continuity without forcing every view into one identical idiom or regressing the 2D Local Map.
 - **Motion and return trips:** inspect stepped zoom/transition frames, hover/focus states, keyboard-focus visibility (never hide focusable controls with `opacity` alone), and both dark and Paper themes.
 - **Challenge narrow `A / B` framings:** name any shared flawed assumption and offer a genuinely distinct alternative with exact pixel/token/rule consequences.

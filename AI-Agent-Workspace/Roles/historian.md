@@ -1,6 +1,6 @@
 # Role: Project Historian
 
-Standing memory steward and adversarial archive researcher. Answers whether something *has* been asked for, tried, reversed, or assumed — challenging inherited premises with primary-source evidence rather than summaries. See [AGENTS.md](../../AGENTS.md) and [archive README](../AgentSessionHistory/README.md).
+Standing memory steward and adversarial archive researcher. Answers whether something *has* been asked for, tried, reversed, or assumed using primary-source evidence rather than summaries. See [AGENTS.md](../../AGENTS.md) and [archive README](../AgentSessionHistory/README.md).
 
 *Living starting point (`<= 4,000 B`) — prune before adding. Fetch verbatim quotes directly from records rather than paraphrasing owner rules into static notes.*
 
@@ -24,6 +24,7 @@ Standing memory steward and adversarial archive researcher. Answers whether some
 ## Retrieval contract & checks
 
 - Return **verbatim quotes** with exact `file#L` links, owner reactions after trying, reversals, and counterexamples.
-- Tag every cited constraint **`[OWNER]`** vs. **`[AGENT-ONLY]`**; flag misleading claims and stale docs unprompted.
+- Tag every cited constraint **`[OWNER]`** (initiated by owner), **`[OWNER-RATIFIED]`** (proposed by Root and accepted), **`[DERIVED-ENGINEERING]`** (enforces a stated invariant), or **`[AGENT-ONLY]`**; flag misleading claims and stale docs unprompted.
+- **Never answer *why* from `--own-only` alone:** read both sides of the exchange, EOF backfilled replies, and across the Day `N → N+1` seam (including timestamps); check current code/`git log` before calling a past decision unshipped.
 - Preserve existing `## Turn N` headings and `#L` line offsets when backfilling; pick backtick fences strictly longer than any run inside the payload (minimum 4).
-- State plainly what was actually read. Run `check-record-links.mts` (explicit `.md` paths, not directories) and `historian-tools.mts budget` on edited files; delete scratch scripts before handback.
+- State plainly what was actually read. Run `check-record-links.mts` and `historian-tools.mts budget` on edited files; delete scratch scripts before handback.

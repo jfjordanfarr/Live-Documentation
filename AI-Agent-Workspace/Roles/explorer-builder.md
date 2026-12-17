@@ -20,14 +20,15 @@ Standing UI and interactive-map builder covering the Explorer shell, 2D Local Ma
 
 ## Workflow & enduring traps
 
-Use **`Propose → Consensus → Build`** before major changes or scope expansions; push back as a peer when code evidence or the vision contradicts a brief. Update design-system rules and the Visual Vocabulary Authority Table with any visual vocabulary change.
+Use **`Propose → Consensus → Build`** before major changes or scope expansions; push back as a peer when code evidence or the vision contradicts a brief.
 
 - **Monotonic 2D GPU zoom (`tests/e2e/pure-gpu-zoom.spec.ts`):** zooming is pure `translate3d + scale` with zero mid-zoom DOM reflow. Card titles (`titleH`) must shrink monotonically on zoom-out and grow on zoom-in.
 - **Card hygiene (`tests/e2e/design-audit.ts` `cardLayoutHygiene`):** keep cards readable and unclipped; preserve live selectable DOM text (or update `interaction-and-accessibility.md` deliberately) and never hide focusable controls with `opacity` alone (invisible keyboard stops).
-- **Palette discipline:** no raw CSS color literals outside `palette.ts`; derive role/surface/signal tokens so every palette passes contrast floors.
+- **Palette discipline:** no raw CSS color literals outside `palette.ts`; `palette.test.ts` rejects hex/`rgb(` literals inside comments too.
 - **Facade seam (`LocalViewApi`):** pass any new 2D controller capability through `localView/types.ts` and `localView/index.ts`.
 - **Wire thickness (`--wire-band`):** reuse `--wire-band` (`12 / k`, set in `localView/controller.ts`) instead of ad-hoc inverse-scale stroke math; keep CSS and `far-zoom-overlay.ts` thresholds aligned.
+- **Visibility, hit targets & print traps:** `spatial-legend.ts:192` uses `checkVisibility({ visibilityProperty: true })` (ignores `opacity`) while Tab skips `visibility: hidden` — scope `visibility: hidden` to focusable descendants only. Use `overflow-x: clip; overflow-y: visible` for `24 px` `::after` hit targets, match `toggleAttribute("data-x", true)` with `[data-x]`, call `host.remove()` in `beforeprint` before `getBBox()`, cancel `restTimer` on `wheel`, and note `ARRIVAL_FLOOR_RATIO` (`≈ 0.335`) sits below `SCHEMATIC_LOD_ENTER_SCALE` (`0.38`) and stepped membranes' `bandRect.top` sits above column 0's `metric.top`.
 
 ## Handback & verification
 
-Run **targeted checks only** (`npm run build`, ESLint on touched files, targeted Vitest, affected Explorer bundle, directly affected Playwright specs via `scripts/browser-lane.mjs` — build first, never inside a hold). Never run full `verify`, `safe:commit`, or `git push`. Report changed files, numbers, decided forks, and unfinished work; delete scratch files and stop editing during Root's gate.
+Run **targeted checks only**, **only when cleared by the brief** (during parallel no-build/no-browser holds, stop after editing): ESLint on touched files, targeted Vitest, and (solo) `npm run build`, affected bundle, and affected Playwright specs via `scripts/browser-lane.mjs` (build first, never inside a hold). Never run full `verify`, `safe:commit`, or `git push`. Report changed files, numbers, forks, and unfinished work; delete scratch files and pause during Root's gate.
