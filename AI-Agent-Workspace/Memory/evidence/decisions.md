@@ -36,7 +36,7 @@ Canonical specs: [explorer-2d-local-map.md](../../../docs/architecture/explorer-
   - First-valid-state stop for 200+ card hubs (0.8/4.7 s freeze; DOM creation dominates → `HUB_LIMIT`).
   - Hover inline expansion (walked cards down, 2026-11-05), compacting sibling descriptions (shrank names), floating description popovers (occlude wires, fail touch).
   - Per-frame font scaling, 11-band zoom ladder, 3-look CSS breakpoints, mid-zoom `Files only` height collapse (stutter, inversion, `784 ms` freezes; retired 2026-12-11 for GPU zoom); overview scale `4.5`; shared font across sibling closed folders.
-  - In-flow 24 px negative-margin controls (broke 36 E2E tests); overview greeking (2026-11-15); Compact/Relaxed presets (2026-11-02); hover-only edges/arcs (Mar/Apr 2026).
+  - In-flow 24 px negative-margin controls (broke 36 E2E tests); overview greeking (2026-11-15, [AGENT-ONLY]: dropped vs. `Files only`, never owner-rejected); Compact/Relaxed presets (2026-11-02); hover-only edges/arcs (Mar/Apr 2026).
   - Glass/blur over misplaced foreign-dir wires (fix lane hosting, 2026-10-05; residual glass in `ideas.md`); amber 3D cue from pin count (backward links only, 2026-10-03).
   - Global `user-select: none` on pointer-down (84–245 ms restyle, 2026-11-30); `content-visibility` culling (no software win); fake "Not Read" folder boxes (*"nothing that is not a directory may look like one"*, 2026-12-03).
 

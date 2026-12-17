@@ -1,0 +1,971 @@
+{
+  "generatedAt": "2026-12-17",
+  "secondsPerFrame": 2,
+  "transition": "hard-cut",
+  "codec": "V_VP8",
+  "resolution": "1280x800",
+  "headerBarPx": 44,
+  "notes": "Visually curated single-viewport historical milestones (2026-09-28 to 2026-12-17). Crisp 2.0 s hard cuts with keyframes at every cut for exact frame scrubbing and >= 2 samples under ~1 fps video sampling. Multi-panel strips excluded.",
+  "reels": [
+    {
+      "view": "3d",
+      "label": "3D Local Map",
+      "output": "History-3D-Local-Map.webm",
+      "frames": [
+        {
+          "date": "2026-09-28",
+          "tag": "SHIPPED",
+          "caption": "Early Force Graph: tiny dots and faint web",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-28/Screenshots/07-force-graph.png"
+        },
+        {
+          "date": "2026-10-13",
+          "tag": "SHIPPED",
+          "caption": "First 3D Local Map, 3-view sidebar, 2D/3D pill",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-13/Screenshots/presets/3d-after.png"
+        },
+        {
+          "date": "2026-10-19",
+          "tag": "SHIPPED",
+          "caption": "Shaded blue spheres, new centered bottom dock",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-19/Screenshots/inspection-3d-after-footer.png"
+        },
+        {
+          "date": "2026-10-22",
+          "tag": "SHIPPED",
+          "caption": "Full-repo constellation: 860 files & web edges",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-22/Probes/3d-tuning/defaults-first-picture.png"
+        },
+        {
+          "date": "2026-10-24",
+          "tag": "SHIPPED",
+          "caption": "Estate focus: sized spheres, faded file labels",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-24/Screenshots/connections-estate-orbit-motion.png"
+        },
+        {
+          "date": "2026-11-02",
+          "tag": "SHIPPED",
+          "caption": "Estate overview, sidebar icons and TUNING",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-02/Screenshots/baseline-estate-orbit-0.png"
+        },
+        {
+          "date": "2026-11-04",
+          "tag": "PROBE",
+          "caption": "Wrapped island probe: first soft cloud shell",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-04/Probes/cluster-wrap/cloud.png"
+        },
+        {
+          "date": "2026-11-06",
+          "tag": "SHIPPED",
+          "caption": "First translucent faceted repo directory skins",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-06/Screenshots/shell-mesh/repo-skin.png"
+        },
+        {
+          "date": "2026-11-07",
+          "tag": "SHIPPED",
+          "caption": "Structure view: glossy teal bubble skins",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-07/Screenshots/structure-cells/repo-start-skin.png"
+        },
+        {
+          "date": "2026-11-12",
+          "tag": "SHIPPED",
+          "caption": "Packed blue marble clusters, no floating names",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/first-visit/19-fresh-3d-scan-root-no-names.png"
+        },
+        {
+          "date": "2026-11-13",
+          "tag": "SHIPPED",
+          "caption": "Structure bag-of-cells: marbles inside bubbles",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/closed-directory-looks/scripts-3d-bag-of-cells-fallback.png"
+        },
+        {
+          "date": "2026-11-16",
+          "tag": "SHIPPED",
+          "caption": "Pinned focus, purple palette, giant shells",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/Probes/colour-pass/marbles-off-3d-archetype-pinned.png"
+        },
+        {
+          "date": "2026-11-18",
+          "tag": "SHIPPED",
+          "caption": "Collapsed sidebar with floating key popover",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/bare-frame/repo-1440x900-bare-3d-key.png"
+        },
+        {
+          "date": "2026-11-24",
+          "tag": "SHIPPED",
+          "caption": "Structure hover: smoky shells & 0/+/- stepper",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-24/Screenshots/flow-directory-trial/3d-structure-hover-none-repo.png"
+        },
+        {
+          "date": "2026-11-25",
+          "tag": "SHIPPED",
+          "caption": "Popped hub on charcoal with radial pill labels",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-25/Screenshots/wave4-3d-salience-and-dual-halos/02-3d-popped-hub-liveDocumentationConfig.png"
+        },
+        {
+          "date": "2026-11-27",
+          "tag": "SHIPPED",
+          "caption": "Contoured glass capsule wrapping client cluster",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-27/Screenshots/zero-hops-trial/client-directory-0-hops.png"
+        },
+        {
+          "date": "2026-11-30",
+          "tag": "SHIPPED",
+          "caption": "Estate in tight faceted shells on charcoal",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/moonlit-ink-default/estate/graphite-vivid/3d-start.png"
+        },
+        {
+          "date": "2026-12-06",
+          "tag": "SHIPPED",
+          "caption": "Full-repo Structure: 6-kind colored marbles",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-06/Screenshots/3d-veiled-membranes/repo-all6-recommended-4096-graphite.png"
+        },
+        {
+          "date": "2026-12-07",
+          "tag": "SHIPPED",
+          "caption": "Full-repo Flow: dense cyan marble archipelago",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/3d-lighting/after-04-repo-flow-graphite.jpg"
+        },
+        {
+          "date": "2026-12-10",
+          "tag": "SHIPPED",
+          "caption": "2-pin orbit: cyan cluster, amber & purple arcs",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-10/Screenshots/fix-wave-1/06-3d-label-orbit-after.jpg"
+        },
+        {
+          "date": "2026-12-12",
+          "tag": "PROBE",
+          "caption": "Cells probe: luminous frosted-blue glass sphere",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-12/Probes/cells/sphere.jpg"
+        },
+        {
+          "date": "2026-12-14",
+          "tag": "SHIPPED",
+          "caption": "Repo Flow: softer bubble shells, rebranded UI",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-14/Screenshots/slice2b-all-in-imposters/slice2b2-scanroot-flow-dark.png"
+        },
+        {
+          "date": "2026-12-15",
+          "tag": "SHIPPED",
+          "caption": "3-pin multi-hop trail with sweeping ribbons",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-15/Screenshots/track2-cross-scale-connections/04-3d-flow-history-multihop-dark.jpg"
+        },
+        {
+          "date": "2026-12-16",
+          "tag": "SHIPPED",
+          "caption": "Fresnel glass shell & stacked hover picker",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-16/Probes/wave1b-visuals/stills/picker-press-list.png"
+        },
+        {
+          "date": "2026-12-16",
+          "tag": "SHIPPED",
+          "caption": "Bare viewport: Fresnel multi-shell pods at rest",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-16/Screenshots/turn16-shell-rest.jpg"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Hybrid 3D Structure: full-repo starburst shells",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/10-repo-3d-root-struct.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "3D Flow: emergent communities & dashed pills",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/11-repo-3d-root-flow.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "eShop-modernizing corpus in 3D Flow",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/14-eshop-3d-flow.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Mixed-community hover pill & obstacle-aware note",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/01-repo-flow-client-hover.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Read-only snapshot: double Fresnel nested rim",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/submodules-and-homology/screenshots/05b-3d-shared-auth.png"
+        }
+      ]
+    },
+    {
+      "view": "world",
+      "label": "World Map",
+      "output": "History-World-Map.webm",
+      "frames": [
+        {
+          "date": "2026-09-28",
+          "tag": "PROBE",
+          "caption": "Standalone isometric estate board on white",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-28/Probes/shots/board-01-at-rest.png"
+        },
+        {
+          "date": "2026-09-29",
+          "tag": "SHIPPED",
+          "caption": "Estate board inside Explorer, text toolbar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-29/Screenshots/world-map-estate-01-at-rest.png"
+        },
+        {
+          "date": "2026-09-30",
+          "tag": "PROBE",
+          "caption": "Flat view estate prototype with inspector",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-30/Probes/interfaces/01-estate.png"
+        },
+        {
+          "date": "2026-10-01",
+          "tag": "PROBE",
+          "caption": "Early Board/Analyze top bar, no sidebar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-01/Probes/analysis-surface/10-estate-board.png"
+        },
+        {
+          "date": "2026-10-09",
+          "tag": "SHIPPED",
+          "caption": "7-scan estate, 6-view sidebar & wire legend",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-09/Screenshots/estate-seven-scans-world-map.png"
+        },
+        {
+          "date": "2026-10-10",
+          "tag": "SHIPPED",
+          "caption": "15-thing repo board, light isometric theme",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-10/Screenshots/repository-board-at-rest.png"
+        },
+        {
+          "date": "2026-10-10",
+          "tag": "SHIPPED",
+          "caption": "First dark repo board, 6-view sidebar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-10/Screenshots/repository-board-dark.png"
+        },
+        {
+          "date": "2026-10-23",
+          "tag": "SHIPPED",
+          "caption": "Repo board with slim 3-view sidebar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-23/Screenshots/01-world-first.png"
+        },
+        {
+          "date": "2026-10-26",
+          "tag": "SHIPPED",
+          "caption": "Estate board with slim 3-view sidebar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-26/Screenshots/17-estate-world.png"
+        },
+        {
+          "date": "2026-11-01",
+          "tag": "SHIPPED",
+          "caption": "Light repo board, top search & text toolbar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-01/Screenshots/05-fresh-world-map.png"
+        },
+        {
+          "date": "2026-11-12",
+          "tag": "SHIPPED",
+          "caption": "Global search bar & compact icon toolbar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/world-map-repairs/04-estate-first-load.png"
+        },
+        {
+          "date": "2026-11-13",
+          "tag": "SHIPPED",
+          "caption": "Free-turn camera: estate lined horizontally",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/world-map-camera/estate-1-after-a-free-turn.png"
+        },
+        {
+          "date": "2026-11-16",
+          "tag": "PROBE",
+          "caption": "Light repo board, icon toolbar & TUNING",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/Probes/colour-pass/today-world-map.png"
+        },
+        {
+          "date": "2026-11-18",
+          "tag": "SHIPPED",
+          "caption": "Bare-frame full-width repo board, no sidebar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/bare-frame/repo-1440x900-bare-world.png"
+        },
+        {
+          "date": "2026-11-19",
+          "tag": "PROBE",
+          "caption": "Unauthored 7-scan probe: uniform grey cubes",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-19/Probes/many-scans/pictures/a-1-whole-board.png"
+        },
+        {
+          "date": "2026-11-24",
+          "tag": "SHIPPED",
+          "caption": "Zoomed estate, pinned hub & endpoint labels",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-24/Screenshots/polish-pass-3/after-world-map-estate-pinned-hub.png"
+        },
+        {
+          "date": "2026-11-30",
+          "tag": "SHIPPED",
+          "caption": "Dark-theme isometric estate board",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/moonlit-ink-default/estate/graphite-vivid/world-dark.png"
+        },
+        {
+          "date": "2026-11-30",
+          "tag": "SHIPPED",
+          "caption": "Graphite dark repo board, compact icon bar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/moonlit-ink-default/repository/graphite-vivid/world-dark.png"
+        },
+        {
+          "date": "2026-12-06",
+          "tag": "SHIPPED",
+          "caption": "Dark repo board with flow arcs & Blank Copy",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-06/Screenshots/world-map-modes/07-repo-dark-flow.png"
+        },
+        {
+          "date": "2026-12-06",
+          "tag": "SHIPPED",
+          "caption": "Dark Flow estate, arched wires & 4 filters",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-06/Screenshots/world-map-modes/01-estate-dark-flow.png"
+        },
+        {
+          "date": "2026-12-10",
+          "tag": "SHIPPED",
+          "caption": "Light estate with payments card & tooltip",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-10/Screenshots/fix-wave-1/01-estate-world-payments-tooltip.jpg"
+        },
+        {
+          "date": "2026-12-12",
+          "tag": "SHIPPED",
+          "caption": "Collapsed sidebar & walkthrough popover",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-12/Probes/journeys/1280-start.jpg"
+        },
+        {
+          "date": "2026-12-13",
+          "tag": "PROBE",
+          "caption": "Frosted-glass close-up & bottom switcher pill",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/Probes/frost/frost.jpg"
+        },
+        {
+          "date": "2026-12-13",
+          "tag": "PROBE",
+          "caption": "Full-estate frosted-glass redesign study",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/Probes/frost/world.jpg"
+        },
+        {
+          "date": "2026-12-15",
+          "tag": "SHIPPED",
+          "caption": "Multi-hop 3-pin trail & IPsec tunnel label",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-15/Screenshots/track2-cross-scale-connections/02-world-map-multihop-trail.jpg"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Payments estate, light board & clean roads",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/01-estate-world.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Repository board, 15 authored pieces at rest",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/06-repo-world.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Dark-mode estate board with arched flows",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/d03b-estate-world-dark.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "PROBE",
+          "caption": "200-piece board: L0 bundles & zone mats",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/200-rest.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "PROBE",
+          "caption": "200-piece board zoomed to L3 hub & doors",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/200-L3-hub.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Snapshot workspace, pinned App & nested repos",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/submodules-and-homology/screenshots/02-world-pinned.png"
+        }
+      ]
+    },
+    {
+      "view": "2d",
+      "label": "2D Local Map",
+      "output": "History-2D-Local-Map.webm",
+      "frames": [
+        {
+          "date": "2026-09-28",
+          "tag": "SHIPPED",
+          "caption": "Early 3-column map, 5-item sidebar, FROM/TO",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-28/Screenshots/04-local-map-connection-geometry.png"
+        },
+        {
+          "date": "2026-10-01",
+          "tag": "SHIPPED",
+          "caption": "Estate C# 3-column map, updated wire legend",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-01/Screenshots/local-map-path-after-clear.png"
+        },
+        {
+          "date": "2026-10-02",
+          "tag": "SHIPPED",
+          "caption": "Native branching layout, 2D/3D bottom-right pill",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-02/Screenshots/local-native-branches.png"
+        },
+        {
+          "date": "2026-10-06",
+          "tag": "SHIPPED",
+          "caption": "Project membrane boxes, bundled cyan-green trunk",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-06/Screenshots/estate-five-local-map-membranes-rounded.png"
+        },
+        {
+          "date": "2026-10-12",
+          "tag": "SHIPPED",
+          "caption": "3-view sidebar, active graph.ts->index.ts path",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-12/Screenshots/three-view-navigation-2d.png"
+        },
+        {
+          "date": "2026-10-19",
+          "tag": "SHIPPED",
+          "caption": "Pinned branch flow, Path to... bar, bottom dock",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-19/Screenshots/ownership-repository-after-pin.png"
+        },
+        {
+          "date": "2026-10-26",
+          "tag": "SHIPPED",
+          "caption": "Multi-column scan-root grid, single search bar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-26/Screenshots/03-local-root-2d.png"
+        },
+        {
+          "date": "2026-11-04",
+          "tag": "DEFECT",
+          "caption": "First native prose card; wires cut across text",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-04/Screenshots/reading/first-native-payment.png"
+        },
+        {
+          "date": "2026-11-05",
+          "tag": "SHIPPED",
+          "caption": "Crisp reading-scale card with symbol docstrings",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-05/Screenshots/card-composition/pathfind-slot-1-reading-scale.png"
+        },
+        {
+          "date": "2026-11-12",
+          "tag": "SHIPPED",
+          "caption": "Refined 4-column root grid with card summaries",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/first-visit/05-local-map-scan-root-fourth-column-clipped.png"
+        },
+        {
+          "date": "2026-11-15",
+          "tag": "SHIPPED",
+          "caption": "Reading-scale cards linked by bright lace ribbon",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-15/Screenshots/fewest-returns/after-arrival-branch-renderer.png"
+        },
+        {
+          "date": "2026-11-17",
+          "tag": "SHIPPED",
+          "caption": "Overview cells beside names, amber/blue legend",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-17/Probes/cells-trial/overview-cells-beside-name.png"
+        },
+        {
+          "date": "2026-11-18",
+          "tag": "PROBE",
+          "caption": "Sidebar-less bare floating 2D key probe",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/bare-frame/repo-1440x900-bare-2d-key.png"
+        },
+        {
+          "date": "2026-11-23",
+          "tag": "SHIPPED",
+          "caption": "Wide 4-column dimmed map, glowing ribbon wires",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-23/Screenshots/unconnected-symbols/graph-ts-dimmed.png"
+        },
+        {
+          "date": "2026-11-24",
+          "tag": "SHIPPED",
+          "caption": "PowerShell polyglot expanded columns and card",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-24/Screenshots/polish-pass-2/after-card-expand-powershell-ast.png"
+        },
+        {
+          "date": "2026-11-30",
+          "tag": "SHIPPED",
+          "caption": "Dense nested 2D pinned grid, cool slate palette",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/moonlit-ink-default/repository/graphite-vivid/2d-pinned.png"
+        },
+        {
+          "date": "2026-12-04",
+          "tag": "SHIPPED",
+          "caption": "DNN map with collapsed +N folder count pills",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Screenshots/pin-that-many-use/dnn-after-fit-counts-inside.jpg"
+        },
+        {
+          "date": "2026-12-06",
+          "tag": "PROBE",
+          "caption": "Horizontal estate-root project row in Graphite",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-06/Screenshots/2d-folder-hip-pins/estate-root-option1-graphite.png"
+        },
+        {
+          "date": "2026-12-10",
+          "tag": "SHIPPED",
+          "caption": "Estate door-to-2D flow, amber and teal wires",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-10/Screenshots/fix-wave-1/03-estate-door-to-2d-flow.jpg"
+        },
+        {
+          "date": "2026-12-11",
+          "tag": "SHIPPED",
+          "caption": "Reading-scale export.ts, Blank Copy in sidebar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-11/Probes/wave2a-pure-gpu-zoom-after/static-audit/static-audit/04-reading-descriptions.png"
+        },
+        {
+          "date": "2026-12-13",
+          "tag": "SHIPPED",
+          "caption": "Live Documentation sidebar, badge & open drawer",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-13/Probes/approach/after/badge-open.jpg"
+        },
+        {
+          "date": "2026-12-15",
+          "tag": "SHIPPED",
+          "caption": "Quiet-isolate hop, neighbors faded to charcoal",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-15/Screenshots/track2-cross-scale-connections/05-2d-quiet-isolate-card-hop.jpg"
+        },
+        {
+          "date": "2026-12-16",
+          "tag": "PROBE",
+          "caption": "Paper-light single-branch wire & badge harness",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-16/Probes/wave1b-visuals/stills/single-branch-badge.png"
+        },
+        {
+          "date": "2026-12-16",
+          "tag": "SHIPPED",
+          "caption": "Reading-scale card with inline type-badge menu",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-16/Screenshots/type-badge-menu.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Dark 2D closing-link reset, crisp routed wires",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/03-reset.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Reading scale, outward param/return type badges",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/04-reading-descriptions.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Sidebar-free 2D, double-rule nested repo wire",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/submodules-and-homology/screenshots/06-2d-login.png"
+        }
+      ]
+    },
+    {
+      "view": "shell",
+      "label": "Shell & Scanner",
+      "output": "History-Shell-and-Scanner.webm",
+      "frames": [
+        {
+          "date": "2026-09-29",
+          "tag": "SHIPPED",
+          "caption": "Early Knowledge Sources, stats & health warnings",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/09/2026-09-29/Screenshots/explorer-no-emoji-01-knowledge-sources.png"
+        },
+        {
+          "date": "2026-10-01",
+          "tag": "PROBE",
+          "caption": "Early Board/Analyze top bar & minimap shell",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-01/Probes/handoff/01-interfaces.png"
+        },
+        {
+          "date": "2026-10-08",
+          "tag": "SHIPPED",
+          "caption": "Knowledge Sources symbol lists & export buttons",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-08/Screenshots/knowledge-sources-symbols.png"
+        },
+        {
+          "date": "2026-10-14",
+          "tag": "SHIPPED",
+          "caption": "Destination search dropdown, 3-view sidebar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-14/Screenshots/search-bar/2d-estate-destination-results.png"
+        },
+        {
+          "date": "2026-10-20",
+          "tag": "SHIPPED",
+          "caption": "Compact viewport, hidden sidebar & reader drawer",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-20/Screenshots/inspect-reader-900x700.png"
+        },
+        {
+          "date": "2026-10-21",
+          "tag": "SHIPPED",
+          "caption": "Redesigned Knowledge Sources + docked reader",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-21/Screenshots/reader-authored-unchanged.png"
+        },
+        {
+          "date": "2026-10-22",
+          "tag": "SHIPPED",
+          "caption": "Knowledge Sources unreachable/not-read + reader",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-22/Screenshots/repo-reader-ci-workflow.png"
+        },
+        {
+          "date": "2026-10-29",
+          "tag": "SHIPPED",
+          "caption": "Narrow reader drawer & 'Nothing connects' bar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-29/Screenshots/t3-direct-terminal-reader.png"
+        },
+        {
+          "date": "2026-10-30",
+          "tag": "SHIPPED",
+          "caption": "Bottom history timeline scrubber over 3D",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-30/Screenshots/history-panel/after-panel-hidden.png"
+        },
+        {
+          "date": "2026-11-04",
+          "tag": "SHIPPED",
+          "caption": "Floating modal reader with inspected symbol",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-04/Screenshots/reading/final-structured-reader.png"
+        },
+        {
+          "date": "2026-11-05",
+          "tag": "SHIPPED",
+          "caption": "Inline symbol context menu over dimmed 2D card",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-05/Screenshots/reading-access/preview-symbol-menu.png"
+        },
+        {
+          "date": "2026-11-13",
+          "tag": "SHIPPED",
+          "caption": "Expanded TUNING slider drawer beside sidebar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-13/Screenshots/directory-flow-price/client-flow-arrival-after.png"
+        },
+        {
+          "date": "2026-11-16",
+          "tag": "PROBE",
+          "caption": "Unified 4-swatch theme & palette sketch",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-16/Probes/colour-pass/theme-sketch/after-an-edit.png"
+        },
+        {
+          "date": "2026-11-21",
+          "tag": "PROBE",
+          "caption": "'What a scan reads' preview & exclusion lists",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/leave-out/choice/screenshots/made-7-1-first.png"
+        },
+        {
+          "date": "2026-11-24",
+          "tag": "SHIPPED",
+          "caption": "Docked Graphite reader drawer, amber/teal key",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-24/Screenshots/polish-pass-1/after-reader-drawer-1280.png"
+        },
+        {
+          "date": "2026-11-30",
+          "tag": "SHIPPED",
+          "caption": "Scanner Home screen: Drop Folder & open .fpk",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/moonlit-ink-default/scanning-page/graphite-vivid.png"
+        },
+        {
+          "date": "2026-12-02",
+          "tag": "SHIPPED",
+          "caption": "Paper-theme grouped search results dropdown",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Screenshots/paper-trial/shell/search-paper.jpg"
+        },
+        {
+          "date": "2026-12-05",
+          "tag": "SHIPPED",
+          "caption": "Knowledge Sources with Blank Copy card & buttons",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-05/Screenshots/blank-copy-download/01-sources-graphite-vivid.jpg"
+        },
+        {
+          "date": "2026-12-10",
+          "tag": "SHIPPED",
+          "caption": "Share view popover, Knowledge Center sidebar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-10/Screenshots/wave-2/03-share-hosted-graphite.jpg"
+        },
+        {
+          "date": "2026-12-12",
+          "tag": "PROBE",
+          "caption": "Top-bar filter strip & modal reader, no sidebar",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-12/Probes/panels/1280-5-reader.jpg"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Standalone Scanner home, drop folder or .fpk",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/d01-scanner-home.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Light Knowledge Center, sticky header & counts",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/d04-repo-kc.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Phone viewport (390x844) world board & chrome",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/m01-world.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Light-sky top chrome & Knowledge Center drawer",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/submodules-and-homology/screenshots/03-kc.png"
+        }
+      ]
+    },
+    {
+      "view": "history",
+      "label": "History Timeline",
+      "output": "History-Timeline.webm",
+      "frames": [
+        {
+          "date": "2026-10-16",
+          "tag": "SHIPPED",
+          "caption": "Standalone 3D viewer, step 1 of 121, side list",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-16/Probes/change-over-time/01-first-code.png"
+        },
+        {
+          "date": "2026-10-18",
+          "tag": "SHIPPED",
+          "caption": "Explorer 3D graph, tall diff card, pinned ticks",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-18/Screenshots/history/04-pinned-ticks-forceGraphView.png"
+        },
+        {
+          "date": "2026-10-20",
+          "tag": "SHIPPED",
+          "caption": "3D sample step 3 with doc-links diff summary",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-20/Screenshots/history-doc-links-step-3.png"
+        },
+        {
+          "date": "2026-10-26",
+          "tag": "SHIPPED",
+          "caption": "3D neighborhood of generate.ts at tick scrubber",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-26/Screenshots/08-history-latest.png"
+        },
+        {
+          "date": "2026-10-30",
+          "tag": "SHIPPED",
+          "caption": "Not-yet-created banner, colored folder spheres",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-30/Screenshots/history-panel/after-not-yet-created.png"
+        },
+        {
+          "date": "2026-10-31",
+          "tag": "SHIPPED",
+          "caption": "Playing sample step 4, pause active, dim nodes",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/10/2026-10-31/Screenshots/discovery/history-playing-both-fading.png"
+        },
+        {
+          "date": "2026-11-01",
+          "tag": "SHIPPED",
+          "caption": "Full-repo 3D web fitted at end of scrubber",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-01/Screenshots/10-history-end-after-fit.png"
+        },
+        {
+          "date": "2026-11-02",
+          "tag": "SHIPPED",
+          "caption": "3D sample hierarchy with open Pins popover",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-02/Screenshots/history-and-open-pins.png"
+        },
+        {
+          "date": "2026-11-07",
+          "tag": "SHIPPED",
+          "caption": "Whole-repo 3D bubble clusters, long diff card",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-07/Screenshots/structure-cells/history-end.png"
+        },
+        {
+          "date": "2026-11-10",
+          "tag": "SHIPPED",
+          "caption": "Sample step 3 with 3D shells and glowing node",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-10/Screenshots/history-bubbles/after-sample-step3-glow.png"
+        },
+        {
+          "date": "2026-11-12",
+          "tag": "SHIPPED",
+          "caption": "Whole-repo playback, compact 30-file diff card",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-12/Screenshots/first-visit/23-history-playing-whole-picture.png"
+        },
+        {
+          "date": "2026-11-18",
+          "tag": "SHIPPED",
+          "caption": "First 2D history cards, curved cyan/green wires",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/history-2d/2nd-01-repo-step700-pathfind-1400.png"
+        },
+        {
+          "date": "2026-11-18",
+          "tag": "SHIPPED",
+          "caption": "3D marbled spheres, edge tooltip, compact view",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-18/Screenshots/history-pinned/02-after-step-762-pathfind-undimmed.png"
+        },
+        {
+          "date": "2026-11-21",
+          "tag": "SHIPPED",
+          "caption": "Full-repo 3D blue galaxy cloud at step 1402",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-21/Probes/blind-playtests/scan-root/2-after-history.png"
+        },
+        {
+          "date": "2026-11-24",
+          "tag": "SHIPPED",
+          "caption": "2D nested boxes, bundled orthogonal glow wires",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-24/Screenshots/holistic-palette-trial/hero-2d-history-both-graphiteVivid.png"
+        },
+        {
+          "date": "2026-11-30",
+          "tag": "SHIPPED",
+          "caption": "3D sample inside frosted wrapped-group shell",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/11/2026-11-30/Screenshots/moonlit-ink-default/history-sample/graphite-vivid/history-dim.png"
+        },
+        {
+          "date": "2026-12-02",
+          "tag": "SHIPPED",
+          "caption": "First paper-theme 2D history, bold main.ts",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Screenshots/paper-trial/shell/history-paper.jpg"
+        },
+        {
+          "date": "2026-12-11",
+          "tag": "SHIPPED",
+          "caption": "High-res 3D cluster shells, compact step card",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-11/Screenshots/owner-turn12-history-step30-after.jpg"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Dark 2D snapshot, login.ts, nested-repo note",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/submodules-and-homology/screenshots/07-history.png"
+        }
+      ]
+    },
+    {
+      "view": "print-paper",
+      "label": "Paper & Print",
+      "output": "History-Paper-and-Print.webm",
+      "frames": [
+        {
+          "date": "2026-12-02",
+          "tag": "SHIPPED",
+          "caption": "Paper-theme 2D history, bold main.ts, scrubber",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Screenshots/paper-trial/shell/history-paper.jpg"
+        },
+        {
+          "date": "2026-12-02",
+          "tag": "SHIPPED",
+          "caption": "Crisp 2D paper map, blue and red routed wires",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-02/Screenshots/paper-trial/tidepool/paper/2d-pinned.jpg"
+        },
+        {
+          "date": "2026-12-04",
+          "tag": "SHIPPED",
+          "caption": "2D paper map, dense SQL wires, detail drawer",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-04/Screenshots/project-lists/lines-paper-page.jpg"
+        },
+        {
+          "date": "2026-12-05",
+          "tag": "SHIPPED",
+          "caption": "Paper Knowledge Sources page, blank-copy card",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-05/Screenshots/blank-copy-download/02-sources-paper.jpg"
+        },
+        {
+          "date": "2026-12-05",
+          "tag": "SHIPPED",
+          "caption": "3D paper map, translucent DNN folder bubbles",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-05/Screenshots/nested-cell-bags/dnn-platform-after-paper.png"
+        },
+        {
+          "date": "2026-12-06",
+          "tag": "PROBE",
+          "caption": "Minimal paper 2D probe, magenta wires, badges",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-06/Screenshots/2d-folder-hip-pins/repo-types-option1-paper.png"
+        },
+        {
+          "date": "2026-12-06",
+          "tag": "PROBE",
+          "caption": "3D paper radial clusters, indigo/purple dots",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-06/Screenshots/3d-integrated/repo-flow-leiden-paper.png"
+        },
+        {
+          "date": "2026-12-07",
+          "tag": "SHIPPED",
+          "caption": "3D paper cluster web, rose-pink/indigo wires",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-07/Probes/3d-lighting/after-01-repo-flow-paper.jpg"
+        },
+        {
+          "date": "2026-12-10",
+          "tag": "SHIPPED",
+          "caption": "2D paper card, amber tint, Share view popover",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-10/Screenshots/wave-2/04-share-hosted-paper.jpg"
+        },
+        {
+          "date": "2026-12-11",
+          "tag": "SHIPPED",
+          "caption": "Narrow vertical 2D paper fit, wide margins",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-11/Probes/wave2a-pure-gpu-zoom-after/static-audit/static-audit/05-paper-fit.png"
+        },
+        {
+          "date": "2026-12-12",
+          "tag": "SHIPPED",
+          "caption": "Wide 2D paper flow, gold header, crisp wires",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-12/Probes/colour-roles/done-paper-wide.png"
+        },
+        {
+          "date": "2026-12-14",
+          "tag": "SHIPPED",
+          "caption": "3D paper Gateway chamber, soft ground shadow",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-14/Screenshots/slice1-membranes/gateway-flow-paper.png"
+        },
+        {
+          "date": "2026-12-14",
+          "tag": "PROBE",
+          "caption": "3D paper hub, glass shells, color-coded dots",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-14/Screenshots/slice2b-all-in-imposters/slice2b2-repo-hub-paper.png"
+        },
+        {
+          "date": "2026-12-15",
+          "tag": "SHIPPED",
+          "caption": "Browser Print dialog, white 1-page preview",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-15/Screenshots/print/Dialog.jpg"
+        },
+        {
+          "date": "2026-12-15",
+          "tag": "SHIPPED",
+          "caption": "Printed A4 sheet, 5 cards, wires, NOTES area",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-15/Screenshots/print/Isolate-A4.png"
+        },
+        {
+          "date": "2026-12-15",
+          "tag": "SHIPPED",
+          "caption": "Printed Letter sheet, connections hidden mode",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-15/Screenshots/print/Quiet-Letter.png"
+        },
+        {
+          "date": "2026-12-16",
+          "tag": "PROBE",
+          "caption": "Printed cover sheet, diagram, prose, R137 ref",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-16/Probes/wave1b-visuals/stills/pair-Letter-1.png"
+        },
+        {
+          "date": "2026-12-16",
+          "tag": "SHIPPED",
+          "caption": "Tiled print sheet 1 of 2, R5/R137 callouts",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-16/Probes/wave2b2-visuals/print-crossing-199-letter-1.png"
+        },
+        {
+          "date": "2026-12-16",
+          "tag": "SHIPPED",
+          "caption": "Facing print sheet, 2 cards, single wire",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-16/Probes/wave2b2-visuals/print-facing-letter-1-post.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Paper 3D repository chamber, daylight bounce",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/d05-repo-3d-paper.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "Paper 2D fit, refined search & help controls",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/05-paper-fit.png"
+        },
+        {
+          "date": "2026-12-17",
+          "tag": "SHIPPED",
+          "caption": "World Map Letter color print sheet, unified halos",
+          "path": "AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/Research/visual-trajectory/dec17/print-world-estate.png"
+        }
+      ]
+    }
+  ]
+}

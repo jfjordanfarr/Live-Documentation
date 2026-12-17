@@ -2,7 +2,7 @@
 // quoted-objection classification, --own-only, --next, recursive directory walking, backlinks, and budget.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -615,6 +615,281 @@ test('media-index parses PNG/JPEG/GIF/WebP headers, WebM codecs, captions, view 
     const badView = runTool(cwd, ['media-index', '--view', 'bogus']);
     assert.equal(badView.status, 2);
     assert.match(badView.stderr, /--view must be one of/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('resume prints verbatim owner turns, final non-interim closing replies, and trailing Resumption', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'hist-resume-'));
+  try {
+    const rec = 'AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/sample.1.record.md';
+    writeText(cwd, rec, [
+      '# Session record',
+      '',
+      '## Coverage',
+      'Metadata line omitted from resume slice.',
+      '',
+      '## Turn 1 (2026-12-17T01:00:00Z)',
+      '',
+      '**Owner** *(inline `@[Quote]` expanded)*',
+      '',
+      '`````text',
+      '@[Quote: Prior context]',
+      'First owner message.',
+      '## Not a real heading inside fence',
+      '**Root (Antigravity), interim update (2026-12-17T01:00:01Z)**',
+      '`````',
+      '',
+      '**Root (Antigravity), reply to Turn 1 (2026-12-17T01:01:00Z)**',
+      '',
+      '````markdown',
+      'Earlier non-interim reply superseded by closing reply.',
+      '````',
+      '',
+      '**Root (Antigravity), interim update (2026-12-17T01:02:00Z)**',
+      '',
+      '````markdown',
+      'Waiting on task-123...',
+      '````',
+      '',
+      '**Root (Antigravity), reply (final) (2026-12-17T01:05:00Z)**',
+      '',
+      '````markdown',
+      'Final Turn 1 closing reply.',
+      '````',
+      '',
+      '### Work notes, Turn 1',
+      'Internal note omitted.',
+      '',
+      '## Turn 2 (2026-12-17T02:00:00Z)',
+      '',
+      '**Owner**',
+      '',
+      '`````text',
+      'Second owner message.',
+      '`````',
+      '',
+      '**Root (Antigravity), interim update (2026-12-17T02:01:00Z)**',
+      '',
+      '````markdown',
+      'Only an interim ping on Turn 2.',
+      '````',
+      '',
+      '## Turn 3 (2026-12-17T03:00:00Z)',
+      '',
+      '**Owner**',
+      '',
+      '`````text',
+      'Third owner message.',
+      '`````',
+      '',
+      '**Root reply to Turn 3 (and interim updates)**',
+      '',
+      'Dec 16 style reply kept.',
+      '',
+      '## Resumption',
+      'Stale earlier resumption block.',
+      '',
+      '## Backfilled verbatim root replies (2026-12-17)',
+      'Appendix omitted.',
+      '',
+      '## Resumption',
+      '- Active branch: `day/2026-12-17`',
+      '- Trailing resumption block kept.'
+    ]);
+
+    const res = runTool(cwd, ['resume', rec]);
+    assert.equal(res.stderr, '');
+    assert.equal(res.status, 0);
+
+    const out = res.stdout;
+    const actualBytes = Buffer.byteLength(out, 'utf8');
+    const m = /^# Resume slice: .*?\(([\d,]+) B \/ ([\d,]+) B, .*? · (\d+) turns, (\d+) closing replies, (\d+) interim skipped, resumption: (yes|no)\)/u.exec(out);
+    assert.ok(m, `unexpected header: ${out.split('\n')[0]}`);
+    assert.equal(Number(m[1].replace(/,/gu, '')), actualBytes);
+    assert.equal(Number(m[3]), 3);
+    assert.equal(Number(m[4]), 2);
+    assert.equal(Number(m[5]), 2);
+    assert.equal(m[6], 'yes');
+
+    assert.match(out, /First owner message\./);
+    assert.match(out, /## Not a real heading inside fence/);
+    assert.match(out, /Final Turn 1 closing reply\./);
+    assert.doesNotMatch(out, /Earlier non-interim reply superseded/);
+    assert.doesNotMatch(out, /Waiting on task-123/);
+    assert.doesNotMatch(out, /Internal note omitted/);
+    assert.match(out, /Second owner message\./);
+    assert.doesNotMatch(out, /Only an interim ping on Turn 2/);
+    assert.match(out, /Dec 16 style reply kept\./);
+    assert.doesNotMatch(out, /Metadata line omitted/);
+    assert.doesNotMatch(out, /Appendix omitted/);
+    assert.doesNotMatch(out, /Stale earlier resumption block/);
+    assert.match(out, /Trailing resumption block kept\./);
+
+    const missing = runTool(cwd, ['resume', 'no-such-file.md']);
+    assert.equal(missing.status, 2);
+    assert.match(missing.stderr, /file not found/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('sync expands @[Quote] blocks, stays idempotent, ignores inline Resumption, scales fences, and guards leaks', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'hist-sync-'));
+  try {
+    const recRel = 'AI-Agent-Workspace/AgentSessionHistory/2026/12/2026-12-17/2026-12-17.1.record.md';
+    const recAbs = join(cwd, recRel);
+    const logRel = 'transcript_full.jsonl';
+    writeText(cwd, recRel, [
+      '# Session record',
+      '',
+      '## Turn 1 (2026-12-17T01:00:00Z)',
+      '',
+      '**Owner**',
+      '',
+      '`````text',
+      'First turn already recorded; mentions `## Resumption` inline.',
+      'Also mentions `## Resumption` with a newline below inside fence:',
+      '## Resumption',
+      '`````',
+      '',
+      '**Root (Antigravity), reply to Turn 1 (2026-12-17T01:01:00Z)**',
+      '',
+      '<!-- 2026-12-17T01:01:00Z -->',
+      '````markdown',
+      'Reply 1 already recorded.',
+      '````',
+      '',
+      '## Resumption',
+      '',
+      '- Keep synced (all visible root replies through `2026-12-17T01:01:00Z` synced).',
+      '- Branch: `day/2026-12-17`'
+    ]);
+
+    const entries = [
+      { type: 'SYSTEM_MESSAGE', timestamp: '2026-12-17T00:59:00Z', content: 'Ignored system notice' },
+      { type: 'USER_INPUT', timestamp: '2026-12-17T01:00:00Z', content: '<USER_REQUEST>\nFirst turn already recorded\n</USER_REQUEST>' },
+      { type: 'PLANNER_RESPONSE', timestamp: '2026-12-17T01:01:00Z', thinking: '<thought>secret</thought>', tool_calls: [{ name: 'secret' }], content: 'Reply 1 already recorded.' },
+      { type: 'PLANNER_RESPONSE', timestamp: '2026-12-17T01:01:30Z', thinking: 'private reasoning only' },
+      { type: 'CHECKPOINT', timestamp: '2026-12-17T01:02:00Z', content: 'Ignored checkpoint' },
+      {
+        type: 'USER_INPUT',
+        timestamp: '2026-12-17T02:00:00Z',
+        content: [
+          '<USER_REQUEST>',
+          '@[Quote]',
+          'Yes — and keep $1 literal!',
+          '',
+          '@[Quote]',
+          'Contains five backticks: `````end',
+          '</USER_REQUEST>',
+          '<ADDITIONAL_METADATA>',
+          'The user has mentioned some items in the form @[ITEM]...',
+          '',
+          '@[Quote] is a [Text Block]:',
+          'First quoted block with $1 & $$',
+          '@[Quote] is a [Text Block]:',
+          'Line A of second quote',
+          'Line B of second quote',
+          '@[foo.ts] is a [File]:',
+          'Should NOT be swallowed into quote 2.',
+          '</ADDITIONAL_METADATA>'
+        ].join('\n')
+      },
+      {
+        type: 'PLANNER_RESPONSE',
+        timestamp: '2026-12-17T02:01:00Z',
+        thinking: 'hidden secret',
+        content: 'First reply to Turn 2 with six backticks: ``````code``````'
+      },
+      {
+        type: 'PLANNER_RESPONSE',
+        timestamp: '2026-12-17T02:02:00Z',
+        content: 'Second root message becomes interim update.'
+      },
+      {
+        type: 'USER_INPUT',
+        timestamp: '2026-12-17T02:03:00Z',
+        content: '<USER_REQUEST>\n<task-notification>should be skipped</task-notification>\n</USER_REQUEST>'
+      }
+    ];
+    writeText(cwd, logRel, entries.map(e => JSON.stringify(e)));
+
+    const beforeBytes = readFileSync(recAbs).byteLength;
+
+    // 1. Dry-run does not modify the record.
+    const dry = runTool(cwd, ['sync', logRel, recRel, '--dry-run']);
+    assert.equal(dry.stderr, '');
+    assert.equal(dry.status, 0);
+    assert.match(dry.stdout, /Sync \(dry-run\): .*\(\+1 owner, \+2 root,/);
+    assert.equal(readFileSync(recAbs).byteLength, beforeBytes);
+
+    // 2. Real sync writes Turn 2 + reply to Turn 2 + interim update right before trailing ## Resumption.
+    const run1 = runTool(cwd, ['sync', logRel, recRel]);
+    assert.equal(run1.stderr, '');
+    assert.equal(run1.status, 0);
+    assert.match(run1.stdout, /Sync: .*\(\+1 owner, \+2 root, \+[1-9]\d* B, skipped 3, through 2026-12-17T02:02:00Z\)/);
+
+    const after1 = readFileSync(recAbs, 'utf8');
+    assert.match(after1, /## Turn 2 \(2026-12-17T02:00:00Z\)/);
+    assert.match(after1, /\*\*Owner\*\* \*\(inline `@\[Quote\]` expanded verbatim from attached text blocks\)\*/);
+    assert.match(after1, /@\[Quote: First quoted block with \$1 & \$\$\]/);
+    assert.match(after1, /@\[Quote: Line A of second quote\nLine B of second quote\]/);
+    assert.doesNotMatch(after1, /Should NOT be swallowed/);
+    assert.match(after1, /``````text\n@\[Quote:/); // 6 backticks for 5-backtick owner body
+    assert.match(after1, /\*\*Root \(Antigravity\), reply to Turn 2 \(2026-12-17T02:01:00Z\)\*\*/);
+    assert.match(after1, /```````markdown\nFirst reply to Turn 2/); // 7 backticks for 6-backtick root body
+    assert.match(after1, /\*\*Root \(Antigravity\), interim update \(2026-12-17T02:02:00Z\)\*\*/);
+    assert.doesNotMatch(after1, /private reasoning only|hidden secret|Ignored system notice|should be skipped/);
+    assert.match(after1, /all visible root replies through `2026-12-17T02:02:00Z` synced/);
+
+    // Verify Turn 2 landed AFTER inline `## Resumption` / fenced `## Resumption` and BEFORE trailing `## Resumption`.
+    const turn2Idx = after1.indexOf('## Turn 2 (2026-12-17T02:00:00Z)');
+    const lastResIdx = after1.lastIndexOf('\n## Resumption\n');
+    const firstResIdx = after1.indexOf('\n## Resumption\n');
+    assert.ok(firstResIdx < turn2Idx && turn2Idx < lastResIdx);
+
+    // 3. Re-run is 100% idempotent (0 new bytes, byte-identical file).
+    const run2 = runTool(cwd, ['sync', logRel, recRel]);
+    assert.equal(run2.stderr, '');
+    assert.equal(run2.status, 0);
+    assert.match(run2.stdout, /\+0 owner, \+0 root, \+0 B/);
+    assert.equal(readFileSync(recAbs, 'utf8'), after1);
+
+    // 4. --as-reply + --label customize subsequent root header cleanly.
+    const log2Rel = 'transcript_2.jsonl';
+    writeText(cwd, log2Rel, [
+      JSON.stringify({ type: 'PLANNER_RESPONSE', timestamp: '2026-12-17T02:05:00Z', content: 'Explicit follow-up reply.' })
+    ]);
+    const run3 = runTool(cwd, ['sync', log2Rel, recRel, '--as-reply', '--label', 'Root (Codex)']);
+    assert.equal(run3.status, 0);
+    assert.match(readFileSync(recAbs, 'utf8'), /\*\*Root \(Codex\), reply to Turn 2 \(2026-12-17T02:05:00Z\)\*\*/);
+
+    // 5. Refuses when `## Resumption` is missing.
+    const noResRel = 'no-res.md';
+    writeText(cwd, noResRel, ['# No resumption', '', '## Turn 1 (2026-12-17T01:00:00Z)']);
+    const noRes = runTool(cwd, ['sync', logRel, noResRel]);
+    assert.equal(noRes.status, 2);
+    assert.match(noRes.stderr, /missing trailing '## Resumption'/);
+
+    // 6. Refuses when newly synced content contains forbidden marker `<thought>` or `"thinking"`.
+    const leakLogRel = 'leak.jsonl';
+    writeText(cwd, leakLogRel, [
+      JSON.stringify({ type: 'PLANNER_RESPONSE', timestamp: '2026-12-17T02:06:00Z', content: 'Oops <thought>leaked</thought>' })
+    ]);
+    const leakBefore = readFileSync(recAbs, 'utf8');
+    const leak = runTool(cwd, ['sync', leakLogRel, recRel]);
+    assert.equal(leak.status, 1);
+    assert.match(leak.stderr, /forbidden marker "<thought>"/);
+    assert.equal(readFileSync(recAbs, 'utf8'), leakBefore);
+
+    // 7. visible-messages.mjs CLI still works standalone unchanged.
+    const vmTool = fileURLToPath(new URL('./visible-messages.mjs', import.meta.url));
+    const vmRes = spawnSync(process.execPath, [vmTool, join(cwd, logRel), '', '9999', 'index'], { encoding: 'utf8' });
+    assert.equal(vmRes.status, 0);
+    assert.match(vmRes.stdout, /2026-12-17T02:01:00Z\troot\t/);
+    assert.doesNotMatch(vmRes.stdout, /hidden secret|private reasoning/);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

@@ -2,7 +2,7 @@
 
 **The strongest improvement is being able to point to both ends of one claim.** On the printed sheet I can put a finger on Post, run it to PaymentsEnabled and tell which end offers it without colour. In the [mouse-only strip](../../Probes/exp-a-dual-lane/astra-mouse-only-strip.jpg) I can lose that ability by pressing 3D, even while the pin counter reassures me that nothing changed.
 
-Read across each row. [P1 · 3D](3d-trajectory.jpg) · [P2 · World](world-trajectory.jpg) · [P3 · 2D](2d-trajectory.jpg) · [P4 · Shell, scanner, Paper and print](shell-trajectory.jpg). [Tile sources, owner reactions and companion captures](draft-ledger.md) · [archive inventory](index-summary.md) · [Rejection Ledger](../../../2026-12-16/Research/rejection-ledger/README.md).
+Read across each row. [P1 · 3D](3d-trajectory.jpg) · [P2 · World](world-trajectory.jpg) · [P3 · 2D](2d-trajectory.jpg) · [P4 · Shell, scanner, Paper and print](shell-trajectory.jpg). [Historical timelapse reels (6 × `V_VP8`, Sept 28 – Dec 17)](reels.md) · [Tile sources, owner reactions and companion captures](draft-ledger.md) · [archive inventory](index-summary.md) · [Rejection Ledger](../../../2026-12-16/Research/rejection-ledger/README.md).
 
 These are judgments of the four refreshed plates and the strip. The two Neon reviews saw earlier plates. Dates mix trials, shipped views and defect reports. A still can establish a collision. It cannot establish a frame rate, a cause, or what happens on the way back.
 
