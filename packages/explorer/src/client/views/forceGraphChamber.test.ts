@@ -808,9 +808,10 @@ describe("3D Terrarium architectural chamber (2026-12-07)", () => {
 
     expect(apertureMat.vertexShader).toContain("vClipPos");
     expect(apertureMat.vertexShader).toContain("vWallNormal");
-    expect(apertureMat.fragmentShader).toContain("smoothstep(0.99, 0.88, ndc.y)");
-    expect(apertureMat.fragmentShader).toContain("smoothstep(-0.98, -0.78, ndc.y)");
-    expect(apertureMat.fragmentShader).toContain("smoothstep(0.995, 0.94, abs(ndc.x))");
+    expect(apertureMat.fragmentShader).toContain("smoothstep(0.96, 0.84, ndc.y)");
+    expect(apertureMat.fragmentShader).toContain("smoothstep(-0.96, -0.76, ndc.y)");
+    expect(apertureMat.fragmentShader).toContain("smoothstep(0.97, 0.90, abs(ndc.x))");
+    expect(apertureMat.fragmentShader).toContain("hardClipEdge");
     expect(apertureMat.fragmentShader).toContain("smoothstep(0.08, 0.34, facing)");
     chamber.dispose();
   });

@@ -160,15 +160,31 @@ export type LabelledNode = Pick<SpatialGraphNode, "id" | "name" | "codeRelativeP
  * files costs a tenth of a second where asking every file about every other cost seventeen (measured 2026-10-27).
  * For a directory landmark, shorten a long path to its distinguishing folder and filename when still unambiguous.
  */
-export function labelNamesOf(nodes: readonly LabelledNode[], landmarks?: ReadonlySet<string>): Map<string, string> {
+export function labelNamesOf(
+  nodes: readonly LabelledNode[],
+  landmarks?: ReadonlySet<string>,
+  universe?: readonly LabelledNode[]
+): Map<string, string> {
   const names = new Map<string, number>(), endings = new Map<string, number>();
   const short = landmarks?.size ? new Map<string, number>() : null;
   const count = (map: Map<string, number>, key: string): void => { map.set(key, (map.get(key) ?? 0) + 1); };
-  for (const node of nodes) {
+  const counted = universe ? new Set<string>() : null;
+  const record = (node: LabelledNode): void => {
     count(names, node.name);
     const parts = node.codeRelativePath.split("/");
     for (let length = 1; length <= parts.length; length++) count(endings, parts.slice(-length).join("/"));
     if (short) for (const folder of parts.slice(0, -2)) count(short, `${folder}/…/${parts.at(-1)}`);
+  };
+  for (const node of nodes) {
+    counted?.add(node.id);
+    record(node);
+  }
+  if (universe && counted) {
+    for (const node of universe) {
+      if (node.directoryPath !== undefined || counted.has(node.id)) continue;
+      counted.add(node.id);
+      record(node);
+    }
   }
   return new Map(nodes.map(node => {
     if (node.directoryPath !== undefined) return [node.id, node.directoryPath || node.name || "."];

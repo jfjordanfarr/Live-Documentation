@@ -284,8 +284,24 @@ describe("resolveStaticWalkthroughs and renderWalkthroughsSection", () => {
   it("keeps the Knowledge Center header sticky while scrolling and gives reader <pre> blocks a horizontal scroll affordance", () => {
     const css = fs.readFileSync(path.join(__dirname, "../styles/shell.css"), "utf8");
     expect(css).toMatch(/#view-sources\.sources-overlay\s+\.sources-header\s*\{[^}]*position:\s*sticky;[^}]*top:\s*0;[^}]*z-index:/u);
-    expect(css).toMatch(/#view-sources\.sources-overlay\.is-overlay\s+\.sources-view\s*\{[^}]*scroll-padding-top:/u);
+    expect(css).toMatch(/#view-sources\.sources-overlay\.is-overlay\s+\.sources-view\s*\{[^}]*scroll-padding-top:[^}]*scrollbar-width:\s*thin;/u);
+    expect(css).toMatch(/body\.knowledge-center-open #views::after\s*\{[^}]*z-index:\s*410;[^}]*pointer-events:\s*none;/u);
+    expect(css).not.toContain('html[data-world-sky="light"] body.world-active:not(.knowledge-center-open) .frame-crumbs');
+    expect(css).toMatch(/html\[data-world-sky="light"\] body\.world-active \.pin-tray\s*\{[^}]*--line-border:\s*color-mix\(in srgb, var\(--world-light-muted\) 75%, var\(--world-light-page\)\);/u);
+    expect(css).toMatch(/#view-sources\.sources-overlay\.is-overlay\[data-can-scroll-down="true"\]::after\s*\{[^}]*opacity:\s*1;/u);
     expect(css).toMatch(/\.reader-prose pre\s*\{[^}]*overflow-x:\s*auto;[^}]*scrollbar-width:\s*thin;/u);
     expect(css).toMatch(/\.reader-prose pre\s*\{[^}]*no-repeat local[^}]*no-repeat scroll/u);
+
+    const viewSrc = fs.readFileSync(path.join(__dirname, "sources-view.ts"), "utf8");
+    expect(viewSrc).toContain('class="action-btn ghost" id="copy-stops-agent-btn"');
+    expect(viewSrc).toContain('id="copy-facts-agent-btn" type="button" class="action-btn ghost"');
+    expect(viewSrc).toContain("`${entry.name}\\u00A0${entry.count.toLocaleString()}`");
+
+    const stopsHtml = renderReadingStops({
+      examined: 1,
+      total: 1,
+      groups: [{ reason: "unsupported", label: "Unsupported", detail: "No reader", count: 1, items: [{ file: "a.bin" }] }]
+    });
+    expect(stopsHtml).toContain('class="action-btn ghost" id="copy-stops-agent-btn"');
   });
 });

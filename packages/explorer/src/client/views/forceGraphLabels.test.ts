@@ -8,6 +8,7 @@ import {
   executePeekedFilePress,
   fallbackSpatialLabelBox,
   flowClusterLandmarkName,
+  flowClusterLandmarkTooltip,
   INTERIOR_PEEK_ENTER_PX,
   INTERIOR_PEEK_EXIT_PX,
   INTERIOR_PEEK_ZOOM_ENTER_RATIO,
@@ -23,6 +24,7 @@ import {
   placeSpatialLabels,
   resolveActivePeekTarget,
   resolvePeekWires,
+  segmentIntersectsBox,
   resolveSpatialLabelClick,
   resolveSpatialLabelRightUp,
   SPATIAL_LABEL_DRAG_THRESHOLD,
@@ -978,6 +980,42 @@ describe("3D continuous distance LOD: In-Place Interior Peek hysteresis and Flow
     expect(ancestorCollided.get("tri-1")).toBe("alpha / Api / Orders");
     expect(ancestorCollided.get("tri-2")).toBe("beta / Api / Orders");
     expect(ancestorCollided.get("tri-3")).toBe("Api / Billing");
+
+    // Plain-English tooltips explain majority shares and cross-cutting mixes while pure 100% folders stay null.
+    expect(flowClusterLandmarkTooltip(["packages/explorer/src/client/a.ts", "packages/explorer/src/client/b.ts"])).toBeNull();
+    const majorityFiles = [
+      ...Array.from({ length: 81 }, (_, i) => `packages/explorer/src/client/f${i}.ts`),
+      ...Array.from({ length: 18 }, (_, i) => `packages/engine/src/e${i}.ts`)
+    ];
+    expect(flowClusterLandmarkTooltip(majorityFiles)).toBe("81 of 99 files inside packages/explorer/src/client (18 from other folders)");
+    const mixedFiles = [
+      ...Array.from({ length: 140 }, (_, i) => `tests/t${i}.ts`),
+      ...Array.from({ length: 95 }, (_, i) => `scripts/s${i}.ts`),
+      ...Array.from({ length: 90 }, (_, i) => `packages/explorer/src/p${i}.ts`)
+    ];
+    expect(flowClusterLandmarkTooltip(mixedFiles)).toBe("Mixed community (325 files): tests (140), scripts (95), explorer (90)");
+  });
+
+  it("detects segment-vs-box stem occlusion and prefers a side whose leader stem avoids already-placed pills", () => {
+    const pill = { x: 400, y: 350, width: 120, height: 24 };
+    expect(segmentIntersectsBox(460, 320, 460, 390, pill)).toBe(true);
+    expect(segmentIntersectsBox(460, 320, 460, 300, pill)).toBe(false);
+    expect(segmentIntersectsBox(380, 362, 540, 362, pill)).toBe(true);
+    expect(segmentIntersectsBox(380, 340, 540, 340, pill)).toBe(false);
+
+    // High-priority `ntier` occupies y=342..366 directly below `img`'s center (460, 320) and above `img`'s
+    // default below-side slot (y=383..407), so `img` moves to its above side instead of running its stem behind `ntier`.
+    const viewport = { width: 1280, height: 800 };
+    const ntier: SpatialLabel = { id: "ntier", priority: 1, x: 460, y: 315, radius: 20, width: 160, height: 24 };
+    const img: SpatialLabel = { id: "img", priority: 2, x: 460, y: 320, radius: 56, width: 70, height: 24 };
+    const placed = placeSpatialLabels([ntier, img], viewport, [], new Map(), []);
+    const ntierBox = placed.get("ntier")!;
+    const imgBox = placed.get("img")!;
+    expect(ntierBox.side).toBe(0);
+    expect(imgBox.side).not.toBe(0);
+    const ix = Math.max(imgBox.x, Math.min(img.x, imgBox.x + imgBox.width));
+    const iy = Math.max(imgBox.y, Math.min(img.y, imgBox.y + imgBox.height));
+    expect(segmentIntersectsBox(img.x, img.y, ix, iy, ntierBox)).toBe(false);
   });
 
   it("resets the 350 ms peek-wire hover dwell timer on wheel zoom and honors preferred left side for right-half peek labels", () => {

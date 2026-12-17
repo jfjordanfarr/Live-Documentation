@@ -5,7 +5,7 @@
  * what they return.
  */
 
-import { bezierAt, cuboidFaces, depthOf, facing, pointInPolygon, project, ring, rotate, unprojectAtHeight, unrotate, type Box, type Camera, type Pivot, type Point2, type Point3, type Screen } from "./projection";
+import { bezierAt, cuboidFaces, depthOf, facing, pointInPolygon, project, ring, rotate, unprojectAtHeight, unrotate, type Box, type Camera, type Pivot, type Point2, type Point3, type Screen, type WorldZoomLodBand } from "./projection";
 
 /** One board unit, the unit of a board's Layout lines, in board pixels. */
 export const UNIT = 60;
@@ -649,6 +649,28 @@ export interface PinFrameAdjustment {
   dx: number;
   dy: number;
   anchor: Point2;
+}
+
+/**
+ * True when clicking a piece directly on the World Map canvas while already zoomed in close enough that
+ * auto-framing 1-hop neighbours would jar the reader by shrinking their building back out. Panel-pill
+ * and overview clicks keep full 1-hop framing.
+ */
+export function shouldPanOnlyOnCanvasPin(
+  currentK: number,
+  fitK: number,
+  lodBand: WorldZoomLodBand,
+  subjectBox: ScreenBox,
+  room: ScreenBox
+): boolean {
+  const zoomedIn = (Number.isFinite(fitK) && fitK > 0 && currentK > fitK * 1.6) || lodBand === "L3";
+  if (!zoomedIn) return false;
+  if (lodBand === "L3") return true;
+  const roomW = Math.max(1, room.right - room.left);
+  const roomH = Math.max(1, room.bottom - room.top);
+  const subW = Math.max(0, subjectBox.right - subjectBox.left);
+  const subH = Math.max(0, subjectBox.bottom - subjectBox.top);
+  return subW >= roomW * 0.18 || subH >= roomH * 0.18;
 }
 
 /**

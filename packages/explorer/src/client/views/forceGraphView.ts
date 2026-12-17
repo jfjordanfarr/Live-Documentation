@@ -103,6 +103,7 @@ import {
   executePeekedFilePress,
   fallbackSpatialLabelBox,
   flowClusterLandmarkName,
+  flowClusterLandmarkTooltip,
   INTERIOR_PEEK_ENTER_PX,
   INTERIOR_PEEK_EXIT_PX,
   isPeekHoverDwellReady,
@@ -628,6 +629,21 @@ export function hullLabelStem(
 
 const TRAILING_LABEL_COUNT = /^(.*?\s)?(\S+ · [\d,]+)$/u;
 
+/** Formats explicitly pinned symbol names for a 3D file label using non-breaking spaces (` · Post` or ` · Post, +1`). */
+export function formatPinnedSymbolSuffix(symbols: readonly string[]): string {
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < symbols.length; i++) {
+    const sym = symbols[i]?.trim();
+    if (!sym || sym === "*" || seen.has(sym)) continue;
+    seen.add(sym);
+    unique.push(sym);
+  }
+  if (unique.length === 0) return "";
+  if (unique.length === 1) return `\u00A0·\u00A0${unique[0]}`;
+  return `\u00A0·\u00A0${unique[0]},\u00A0+${unique.length - 1}`;
+}
+
 /** Splits a trailing `" · <count>"` suffix so the middot and digits stay glued on one line without altering `textContent`. */
 export function splitLabelCount(name: string): [string, string] | null {
   const match = TRAILING_LABEL_COUNT.exec(name);
@@ -899,6 +915,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
   let peekPinButton: HTMLButtonElement | null = null;
   let pointerOverPeekPin = false;
   let communityLandmarkNames = new Map<string, string>();
+  let communityTooltips = new Map<string, string>();
   const peekLabels = new Map<string, HTMLButtonElement>();
   const flowLandmarkChips = new Map<string, HTMLButtonElement>();
   let allocatedShown = new WeakMap<readonly BodyUnit[], SpatialWrapperUnit[]>();
@@ -2340,25 +2357,36 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const more = scopeBeyond.get(node.id);
       const action = currentAction(node.id);
       const retained = action?.kind === "file" && isRetainedFile(action.node.id);
-      writeName(label, name, retained);
+      const pinnedSymbols = retained && node.shellFiles === undefined && node.directoryPath === undefined
+        ? (state.pins ?? EMPTY_PIN_SET).entries
+          .filter(pin => pin.nodeId === action.node.id && pin.symbol && pin.symbol !== "*")
+          .map(pin => pin.symbol)
+        : [];
+      const displayName = pinnedSymbols.length > 0 ? name + formatPinnedSymbolSuffix(pinnedSymbols) : name;
+      writeName(label, displayName, retained);
       const discovered = action?.kind === "file" ? state.discovery?.kind === "file" && state.discovery.nodeId === action.node.id
         : action?.kind === "directory" && state.discovery?.kind === "directory" && state.discovery.directory === action.directory;
       // A bubble a press can do nothing to holds documents alone, and is counted in them.
       const community = communityShells.get(node.id);
-      const title = community
-        ? `Emergent cluster around ${community.hub.replace(/^related:/, "")} · ${community.files.length.toLocaleString("en-US")} files · Open this cluster`
-        : (node.shellFiles !== undefined ? `${node.codeRelativePath || rootName} · ${node.shellFiles.toLocaleString("en-US")} ${action ? "files" : "documents"}`
-        : node.directoryPath !== undefined ? `${node.directoryPath || rootName} · ${node.directoryFileCount} visible files`
-        : node.id.startsWith("related:") ? `${node.codeRelativePath}${hasBundledDoc(node.id.slice(8)) ? "" : " · not in this bundle"}`
-        : `${node.codeRelativePath} · ${count} public ${count === 1 ? "symbol" : "symbols"}`)
-        + (scopeGroups.has(node.id) && scopeGroups.get(node.id)! > 1 ? ` · ${scopeGroups.get(node.id)!.toLocaleString("en-US")} files in this group` : "")
-        + (more ? ` · ${more} more connected, not shown` : "")
-        + (action?.kind === "file" ? ` · ${retained ? "Unpin this file" : discovered ? "Release this discovery" : isWrapped(node.id) ? "Open this group and pin this file" : "Pin this file"}`
-          : action?.kind === "directory" ? ` · ${cells.has(node.id) ? "Open this directory" : discovered ? "Release this discovery" : "Explore this directory"}`
-          : action?.kind === "shell" ? " · Open this shell"
-          // A directory of documents alone holds no file to open: say so, as the arrow in place of the hand does.
-          : node.directoryPath !== undefined ? " · Documents only, nothing to open" : "");
+      const mixedTooltip = community ? communityTooltips.get(community.id) : communityTooltips.get(node.id);
+      const title = mixedTooltip
+        ? `${mixedTooltip}${community ? " · Open this cluster" : ""}`
+        : (community
+          ? `Emergent cluster around ${community.hub.replace(/^related:/, "")} · ${community.files.length.toLocaleString("en-US")} files · Open this cluster`
+          : (node.shellFiles !== undefined ? `${node.codeRelativePath || rootName} · ${node.shellFiles.toLocaleString("en-US")} ${action ? "files" : "documents"}`
+          : node.directoryPath !== undefined ? `${node.directoryPath || rootName} · ${node.directoryFileCount} visible files`
+          : node.id.startsWith("related:") ? `${node.codeRelativePath}${hasBundledDoc(node.id.slice(8)) ? "" : " · not in this bundle"}`
+          : `${node.codeRelativePath} · ${count} public ${count === 1 ? "symbol" : "symbols"}`)
+          + (scopeGroups.has(node.id) && scopeGroups.get(node.id)! > 1 ? ` · ${scopeGroups.get(node.id)!.toLocaleString("en-US")} files in this group` : "")
+          + (more ? ` · ${more} more connected, not shown` : "")
+          + (action?.kind === "file" ? ` · ${retained ? "Unpin this file" : discovered ? "Release this discovery" : isWrapped(node.id) ? "Open this group and pin this file" : "Pin this file"}`
+            : action?.kind === "directory" ? ` · ${cells.has(node.id) ? "Open this directory" : discovered ? "Release this discovery" : "Explore this directory"}`
+            : action?.kind === "shell" ? " · Open this shell"
+            // A directory of documents alone holds no file to open: say so, as the arrow in place of the hand does.
+            : node.directoryPath !== undefined ? " · Documents only, nothing to open" : ""));
       if (label.title !== title) label.title = title;
+      if (mixedTooltip) label.setAttribute("aria-label", `${displayName} — ${mixedTooltip}`);
+      else if (label.hasAttribute("aria-label")) label.removeAttribute("aria-label");
       label.dataset.nodeId = node.id;
       label.dataset.kind = node.shellFiles !== undefined ? "shell" : node.directoryPath !== undefined ? "directory" : "file";
       if (action) label.setAttribute("aria-pressed", String(retained || discovered));
@@ -2381,8 +2409,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         labelSizes.delete(label);
       }
       const size = labelSizes.get(label);
-      if (!size || size.text !== name || size.availableWidth !== frame.width || size.role !== hoverRole) label.hidden = false;
-      measuring.push({ id: node.id, x, y, radius, priority, label, name });
+      if (!size || size.text !== displayName || size.availableWidth !== frame.width || size.role !== hoverRole) label.hidden = false;
+      measuring.push({ id: node.id, x, y, radius, priority, label, name: displayName });
       buttons.set(node.id, label);
     }
     // A popped directory keeps its name, dimmed, at the centroid of what it released, a click on which wraps it again
@@ -2705,7 +2733,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           flowLandmarkChips.set(key, chip);
         }
         chip.dataset.hubId = hubNode.id;
-        chip.title = `${landmarkName} · ${grp.nodes.length.toLocaleString("en-US")} connected files`;
+        const landmarkTooltip = flowClusterLandmarkTooltip(memberPaths);
+        chip.title = landmarkTooltip ?? `${landmarkName} · ${grp.nodes.length.toLocaleString("en-US")} connected files`;
+        if (landmarkTooltip) chip.setAttribute("aria-label", `${landmarkName} — ${landmarkTooltip}`);
+        else if (chip.hasAttribute("aria-label")) chip.removeAttribute("aria-label");
         if (chip.textContent !== landmarkName) { chip.textContent = landmarkName; labelSizes.delete(chip); }
         const size = labelSizes.get(chip);
         if (!size || size.text !== landmarkName || size.availableWidth !== frame.width) chip.hidden = false;
@@ -2783,8 +2814,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         const bx0 = Math.max(box.x, Math.min(item.x, box.x + box.width));
         const by0 = Math.max(box.y, Math.min(item.y, box.y + box.height));
         const dCenter = Math.hypot(bx0 - item.x, by0 - item.y);
-        // Leave pills clamped strictly inside a giant clipped shell stemless; anchor exterior pills to the true hull skin.
-        const node = dCenter >= item.radius * 0.65 ? nodeCache.get(item.id) : undefined;
+        // Leave pills clamped strictly inside a giant clipped shell stemless; anchor waist-tucked & exterior pills to the true hull skin.
+        const node = dCenter >= item.radius * 0.45 ? nodeCache.get(item.id) : undefined;
         if (node && Number.isFinite(node.x)) {
           const fit = fitOf(item.id);
           const hull = hullOf(item.id);
@@ -2825,6 +2856,10 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       if (stem) {
         const line = leaders.children[lineCount++] ?? leaders.appendChild(document.createElementNS(leaders.namespaceURI, "line"));
         for (const [key, value] of Object.entries(stem)) line.setAttribute(key, String(value));
+        const len = Math.hypot(stem.x2 - stem.x1, stem.y2 - stem.y1);
+        // Center a full 2 px dash inside short 4–11 px stems so at least one dot always clears both pill border and hull rim.
+        if (len < 12) line.setAttribute("stroke-dashoffset", String(-(len * 0.5 - 1)));
+        else line.removeAttribute("stroke-dashoffset");
       }
       const label = buttons.get(item.id)!;
       label.hidden = false;
@@ -4770,7 +4805,7 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
     const openBubbles = shelling() && !connected ? [...poppedNow()].map(directory => ({
       id: `popped:${directory}`, codeRelativePath: directory, name: directory.split("/").pop() || rootName
     })) : [];
-    labelNames = labelNamesOf(openBubbles.length ? [...graphNodes, ...openBubbles] : graphNodes, coreLandmarks);
+    labelNames = labelNamesOf(openBubbles.length ? [...graphNodes, ...openBubbles] : graphNodes, coreLandmarks, data.nodes);
     // Keep the distinguishing folder on a Flow shell when adding its count. Structure bubbles use the tree's compact chain.
     // Prefer meaningful dominant folder/package landmark names across sibling Flow community shells (never opaque single-file
     // hub names like `forceGraphView.ts · 94` or synthetic `"Cluster N"`), disambiguating collisions by hub stem.
@@ -4796,6 +4831,11 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       });
     }
     communityLandmarkNames = communityNameInputs.length > 0 ? disambiguateFlowClusterNames(communityNameInputs) : new Map<string, string>();
+    communityTooltips = new Map<string, string>();
+    for (const input of communityNameInputs) {
+      const tip = flowClusterLandmarkTooltip(input.files);
+      if (tip) communityTooltips.set(input.id, tip);
+    }
     for (const node of graphNodes) if (node.shellFiles !== undefined) {
       const comm = communityShells.get(node.id);
       const name = comm
@@ -4829,6 +4869,8 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
       const baseName = islandLandmarkNames.get(item.id) ?? item.fallback ?? item.id;
       const countText = item.count.toLocaleString("en-US");
       labelNames.set(item.id, baseName.endsWith(`/${countText})`) ? baseName : `${baseName} · ${countText}`);
+      const tip = flowClusterLandmarkTooltip(item.files);
+      if (tip) communityTooltips.set(item.id, tip);
     }
     const changedNames = new Set(historyChanges?.changedFiles ?? []);
     const changedNodes = new Set(historyChanges?.changed ?? []);
@@ -5312,12 +5354,12 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
           if (engaged.ids.size > 1 && engaged.primary !== null) {
             if (a === engaged.primary || b === engaged.primary) return rgba(scene.wire, 0.5);
             if (engaged.ids.has(a) || engaged.ids.has(b)) return rgba(scene.wire, 0.18);
-            return rgba(scene.wire, showConns ? 0.12 : 0);
+            return rgba(scene.wire, showConns ? 0.20 : 0);
           }
           if (engaged.ids.size > 0 && !(engaged.ids.has(a) || engaged.ids.has(b))) {
-            return rgba(scene.wire, showConns ? 0.16 : 0);
+            return rgba(scene.wire, showConns ? 0.24 : 0);
           }
-          return rgba(scene.wire, showConns && engaged.ids.size === 0 ? 0.24 : 0.5);
+          return rgba(scene.wire, showConns && engaged.ids.size === 0 ? 0.34 : 0.5);
         }
         const wirePolicy = intraMembraneWirePolicy(link, onPath);
         if (wirePolicy === "hide" && !(changed && glows(emphasis))) return rgba(scene.wire, 0);
@@ -5334,17 +5376,17 @@ export function createForceGraphView(options: ForceGraphViewOptions): ForceGraph
         } else if (hovered) {
           alpha = 0.5;
         } else if (showConns && !isConnectionsReferenceVisibleAtRest(a, b, { askedAbout, scopeHops, shells, lone: loneFiles, hovered, hasPath: Boolean(path?.length) })) {
-          alpha = 0.105;
+          alpha = 0.18;
         } else if (askedAbout.size === 0) {
           alpha = scanRootFlowActive && communityShells.size > 0
             ? Math.min(0.58, 0.20 + 0.065 * Math.log2(Math.max(1, link.count)))
-            : 0.14;
+            : 0.22;
         } else {
           const touchesAsked = askedAbout.has(a) || askedAbout.has(b) || scopeHops.get(a) === 0 || scopeHops.get(b) === 0;
           if (shells.has(a) || shells.has(b)) {
-            alpha = touchesAsked ? 0.18 : 0.08;
+            alpha = touchesAsked ? 0.22 : 0.10;
           } else if (touchesAsked) {
-            alpha = Math.min(0.46, 0.13 + 0.10 * Math.log2(Math.max(1, link.count)));
+            alpha = Math.min(0.54, 0.24 + 0.09 * Math.log2(Math.max(1, link.count)));
           } else {
             alpha = dimmed ? 0.08 : 0.12;
           }

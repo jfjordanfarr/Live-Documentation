@@ -997,10 +997,12 @@
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--w-muted) transparent;
   /* The last line covers the bottom shadow as it scrolls into view. */
   background:
-    linear-gradient(transparent, var(--w-panel) 60%) bottom / 100% 28px no-repeat local,
-    linear-gradient(transparent, color-mix(in srgb, var(--w-text) 20%, transparent)) bottom / 100% 12px no-repeat scroll,
+    linear-gradient(transparent, var(--w-panel) 60%) bottom / 100% 34px no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--w-text) 26%, transparent)) bottom / 100% 18px no-repeat scroll,
     var(--w-panel);
   padding-top: 0;
 }
@@ -1065,6 +1067,52 @@
   }
 }
 
+/* Mobile/tablet (<= 760px): keep canvas tools on one horizontally scrollable top-right strip with 44 px touch targets. */
+@media (max-width: 760px) {
+  .world-tools {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 4px;
+    max-width: calc(100vw - 64px);
+    margin-left: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .world-tools::-webkit-scrollbar {
+    display: none;
+  }
+
+  .world-tool-group {
+    flex: 0 0 auto;
+  }
+
+  .world-tools button {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .world-help-btn {
+    right: 10px;
+    bottom: 66px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .world-help {
+    right: 10px;
+    bottom: 118px;
+    max-height: calc(100% - 190px);
+  }
+}
+
 @media (max-width: 550px) {
   .world-hud {
     left: 6px;
@@ -1113,16 +1161,13 @@
     font-size: 12px;
   }
 
-  .world-tools {
-    display: grid;
-    grid-template-columns: auto auto;
-    margin-left: auto;
+  .world-help-btn {
+    right: 8px;
+    bottom: 60px;
   }
 
-  .world-tool-group:nth-child(3) {
-    border: 0;
-    padding-left: 0;
-    margin-left: 0;
+  .world:has(.world-evidence.pinned) .world-help-btn {
+    bottom: calc(33% + 68px);
   }
 
   .world .w-label text.w-name {
@@ -1588,9 +1633,12 @@ body.world-active #controls {
   --empty-edge: var(--world-light-muted);
   display: grid;
   place-items: center;
-  padding: 16px 0;
+  padding: 12px 0;
   width: 100%;
-  background: radial-gradient(ellipse closest-side, var(--empty-ground), transparent);
+  background: radial-gradient(circle 116px at 50% 42%, color-mix(in srgb, var(--ground-sheen) 8%, transparent), transparent 72%);
+}
+html[data-ground="light"] .empty-board {
+  background: none;
 }
 html[data-world-sky="dark"] .empty-board {
   --empty-ground: var(--world-dark-board);
@@ -1600,18 +1648,24 @@ html[data-world-sky="dark"] .empty-board {
 }
 .empty-board .empty-building {
   position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
   width: min(208px, 100%);
-  height: 152px;
+  height: auto;
   padding: 0;
   border: none;
+  border-radius: 12px;
   background: transparent;
   color: var(--empty-ink);
   cursor: pointer;
   font: 600 14px/20px system-ui, sans-serif;
 }
 .empty-building svg:first-child {
-  width: 100%;
-  height: 100%;
+  width: min(208px, 100%);
+  height: 152px;
+  flex: none;
   display: block;
   fill: var(--empty-ground);
   stroke: var(--empty-edge);
@@ -1625,7 +1679,7 @@ html[data-world-sky="dark"] .empty-board {
   position: absolute;
   width: 40px;
   height: 40px;
-  top: 36%;
+  top: 56px;
   left: 50%;
   transform: translate(-50%, -50%);
   fill: none;
@@ -1635,19 +1689,29 @@ html[data-world-sky="dark"] .empty-board {
   stroke-linecap: round;
 }
 .empty-building span {
-  position: absolute;
-  top: 68%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  position: static;
+  transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 40px;
   white-space: nowrap;
-  padding: 3px 10px;
-  border-radius: 5px;
+  padding: 0 20px;
+  border-radius: 8px;
   background: var(--empty-ground);
+  color: var(--empty-ink);
   border: 1px solid var(--empty-edge);
+  transition: border-color 0.15s ease;
 }
-.empty-building:is(:hover, :focus-visible) svg:first-child,
+.empty-building:focus { outline: none; }
+.empty-building:is(:hover, :focus-visible:not([data-focus-programmatic="true"])) svg:first-child,
 .empty-board.drag-over .empty-building svg:first-child { stroke: var(--state-selected); stroke-width: 3; }
-.empty-building:focus-visible { outline: 2px solid var(--state-selected); outline-offset: 3px; }
+.empty-building:is(:hover, :focus-visible:not([data-focus-programmatic="true"])) span,
+.empty-board.drag-over .empty-building span { border-color: var(--state-selected); }
+.empty-building:focus-visible:not([data-focus-programmatic="true"]) { outline: 2px solid var(--state-selected); outline-offset: 6px; border-radius: 12px; }
 @media (max-width: 600px) {
-  .empty-board .empty-building { width: min(168px, 100%); height: 124px; }
+  .empty-board .empty-building { width: min(184px, 100%); }
+  .empty-building svg:first-child { width: min(168px, 100%); height: 124px; }
+  .empty-building svg + svg { top: 45px; }
 }

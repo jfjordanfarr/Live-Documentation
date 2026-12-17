@@ -86,7 +86,7 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 }
 
 .scanner-btn:focus-visible,
-.scanner-drop-zone:focus-visible,
+.scanner-drop-zone:focus-visible:not([data-focus-programmatic="true"]),
 .scanner-textarea:focus-visible,
 .scanner-checkbox input:focus-visible,
 .scanner-icon-btn:focus-visible {
@@ -1025,7 +1025,21 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 14px;
+    gap: 16px;
+}
+
+.scanner-welcome-stage .scanner-brand-top {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+}
+
+.scanner-welcome-stage .scanner-title {
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-align: center;
 }
 
 .scanner-empty-board-host {
@@ -1033,7 +1047,7 @@ body[data-scanner-mode="explorer"] #scanner-shell {
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 210px;
+    min-height: 224px;
 }
 
 @media (max-height: 460px) {
@@ -1055,7 +1069,26 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 }
 
 .scanner-trust-box--welcome {
-    padding: 12px 14px;
+    padding: 14px 16px;
+}
+
+.scanner-welcome-stage .scanner-trust-copy {
+    gap: 6px;
+}
+
+.scanner-welcome-stage .scanner-trust-lead {
+    text-wrap: balance;
+    margin-bottom: 2px;
+}
+
+.scanner-welcome-stage .scanner-upload-note {
+    margin-top: 0;
+}
+
+.scanner-welcome-stage .scanner-secondary-actions .scanner-btn {
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 13px;
 }
 
 .scanner-secondary-actions {
@@ -1076,9 +1109,11 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 }
 
 .scanner-explorer-bar--topbar .scanner-btn {
-    min-width: 36px;
-    min-height: 36px;
-    padding: 4px 10px;
+    box-sizing: border-box;
+    min-width: 32px;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 10px;
     font-size: 13px;
     white-space: nowrap;
 }
@@ -1173,6 +1208,21 @@ body[data-scanner-mode="explorer"] #scanner-shell {
 .scanner-bar-provenance .scanner-icon {
     width: 14px;
     height: 14px;
+}
+
+@media (max-width: 760px) {
+    .scanner-explorer-bar--topbar .scanner-btn {
+        min-width: 44px;
+        min-height: 44px;
+        height: auto;
+        padding: 6px 10px;
+    }
+    .scanner-explorer-bar--topbar .scanner-bar-provenance--compact {
+        height: 44px;
+        min-height: 44px;
+        padding: 0 8px;
+        font-size: 11px;
+    }
 }
 
 @media (max-width: 520px) {

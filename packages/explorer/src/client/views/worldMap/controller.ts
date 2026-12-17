@@ -31,6 +31,7 @@ import {
   drawOrder,
   ensureTopLabelClearance,
   framePinSubjects,
+  shouldPanOnlyOnCanvasPin,
   groundCurve,
   hitPieceFootprint,
   hitPieceSurface3D,
@@ -3035,7 +3036,7 @@ export class WorldMapController {
    * Pins a target into the multi-pin hop trail and makes it the active hop (promoting it if already pinned). Earlier
    * pinned targets remain in the trail with dimmed connections so hopping A → B → C keeps peripheral context.
    */
-  pin(h: Hover, alternatives: string[] = []): void {
+  pin(h: Hover, alternatives: string[] = [], fromCanvas = false): void {
     this.pins = [...this.pins.filter((item) => !focusEquals(item, h)), h];
     this.activePin = h;
     this.evidence.dataset.pin = "";
@@ -3050,18 +3051,18 @@ export class WorldMapController {
       });
       this.evidence.querySelector(".head")?.insertAdjacentHTML("afterend", `<div class="also"><span class="k">Also here</span> ${links.join(" ")}</div>`);
     }
-    this.revealPin(h, true);
+    this.revealPin(h, true, fromCanvas);
     this.sayPinnedThing();
     this.emitStateChange();
   }
 
   /** Click semantics on the board: clicking the active pinned item unpins it; clicking anything else hops to it. */
-  private togglePin(h: Hover, alternatives: string[] = []): void {
+  private togglePin(h: Hover, alternatives: string[] = [], fromCanvas = false): void {
     if (focusEquals(this.activePin, h)) {
       this.removePin(h);
       return;
     }
-    this.pin(h, alternatives);
+    this.pin(h, alternatives, fromCanvas);
   }
 
   /** Removes one pin from the trail, promoting the previous pin (or clearing cleanly when none remain). */
@@ -3083,32 +3084,41 @@ export class WorldMapController {
    * Frames the pinned subject and its 1-hop neighbours at the current bearing clear of the bottom-left dock. Cancels
    * immediately on any manual pan, orbit, wheel, or camera key so deliberate camera moves always win.
    */
-  private revealPin(h: Hover, animate: boolean): void {
+  private revealPin(h: Hover, animate: boolean, fromCanvas = false): void {
     if (this.tour.on || (h.kind !== "piece" && h.kind !== "road" && h.kind !== "door")) return;
     const rect = this.evidence.getBoundingClientRect();
     if (!rect.width) return;
-    const door = h.kind === "door" ? this.doors.find((candidate) => candidate.key === h.id) : undefined;
-    const pieces = new Set(h.kind === "piece" ? [h.id] : door ? [door.piece] : []);
-    const subjects: ScreenBox[] = [];
-    for (const road of this.model.roads) {
-      const relevant = h.kind === "piece" ? road.from === h.id || road.to === h.id : door ? door.roads.includes(road.id) : road.id === h.id;
-      if (!relevant) continue;
-      pieces.add(road.from);
-      pieces.add(road.to);
-      const curve = this.roadCurves.get(road.id);
-      if (!curve) continue;
-      for (let i = 0; i <= 16; i++) {
-        const [x, y] = this.pointOnWire(curve, i / 16);
-        subjects.push({ left: x - 3, right: x + 3, top: y - 3, bottom: y + 3 });
-      }
-    }
-    for (const name of pieces) subjects.push(this.pieceBox(name));
     const { width, height } = this.viewport();
     const dock = { left: 0, top: rect.top - this.svgTop() - 8, right: rect.right - this.svgLeft() + 8, bottom: height };
     const room = this.panelRoom();
     const allPieces = this.model.pieces.map((piece) => this.pieceBox(piece.name));
-    const minScale = width <= 760 ? 0.8 : 0.45;
-    const frame = framePinSubjects(subjects, allPieces, dock, room, { minScale });
+    let frame: ReturnType<typeof framePinSubjects> | undefined;
+    if (fromCanvas && h.kind === "piece") {
+      const clickedBox = this.pieceBox(h.id);
+      if (shouldPanOnlyOnCanvasPin(this.screen.k, this.fitParams().k, this.lodBand, clickedBox, room)) {
+        frame = framePinSubjects([clickedBox], allPieces, dock, room, { minScale: 1 });
+      }
+    }
+    if (frame === undefined) {
+      const door = h.kind === "door" ? this.doors.find((candidate) => candidate.key === h.id) : undefined;
+      const pieces = new Set(h.kind === "piece" ? [h.id] : door ? [door.piece] : []);
+      const subjects: ScreenBox[] = [];
+      for (const road of this.model.roads) {
+        const relevant = h.kind === "piece" ? road.from === h.id || road.to === h.id : door ? door.roads.includes(road.id) : road.id === h.id;
+        if (!relevant) continue;
+        pieces.add(road.from);
+        pieces.add(road.to);
+        const curve = this.roadCurves.get(road.id);
+        if (!curve) continue;
+        for (let i = 0; i <= 16; i++) {
+          const [x, y] = this.pointOnWire(curve, i / 16);
+          subjects.push({ left: x - 3, right: x + 3, top: y - 3, bottom: y + 3 });
+        }
+      }
+      for (const name of pieces) subjects.push(this.pieceBox(name));
+      const minScale = width <= 760 ? 0.8 : 0.45;
+      frame = framePinSubjects(subjects, allPieces, dock, room, { minScale });
+    }
     if (!frame) return;
     const token = ++this.frameToken;
     const start = this.screen;
@@ -3897,7 +3907,7 @@ export class WorldMapController {
           this.clearTransientHover();
         } else if (h) {
           this.lastClickTarget = { h, at: performance.now() };
-          this.togglePin(h, alternatives);
+          this.togglePin(h, alternatives, true);
         }
       }
     });

@@ -480,6 +480,7 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
     this.orbit.enableZoom = true;
     this.orbit.enableDamping = true;
     this.orbit.dampingFactor = 0.12;
+    this.orbit.rotateSpeed = 0.6;
     this.orbit.minDistance = .1;
     this.orbit.maxDistance = 50000;
     this.orbit.update();
@@ -498,6 +499,8 @@ export class SpatialRenderer<N extends SpatialNode, L extends SpatialDrawLink<N>
         this.orbit.zoomSpeed = 14;
         return;
       }
+      // Secondary button or modifier drags always belong to the camera, never node grabbing.
+      if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey) return;
       const node = this.nodeAt(event.clientX, event.clientY);
       if (!node || this.options.grabs?.() === false) return;
       const plane = new Plane().setFromNormalAndCoplanarPoint(this.eye.getWorldDirection(new Vector3()), new Vector3(node.x, node.y, node.z));

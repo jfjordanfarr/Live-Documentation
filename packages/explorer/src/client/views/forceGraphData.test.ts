@@ -108,6 +108,19 @@ it("names files that share a name by the shortest ending of their paths that tel
   expect(labels(file("a/x/index.ts"), file("b/x/index.ts"), file("c/index.ts"), file("a/x/other.ts")))
     .toEqual(["a/x/index.ts", "b/x/index.ts", "c/index.ts", "other.ts"]);
   expect(labels(file("index.ts"), file("lib/index.ts"), file("lib/deep/index.ts"))).toEqual(["index.ts", "lib/index.ts", "deep/index.ts"]);
+
+  // Disambiguates visible files against a wider full-scan universe even when the colliding copy is hidden,
+  // while leaving unique basenames untouched and ignoring hidden directory hubs.
+  const universe = [
+    file("Gateway/Controllers/PaymentsController.cs"),
+    file("Portal/Controllers/PaymentsController.cs"),
+    file("Gateway/Program.cs"),
+    hub("Program.cs")
+  ];
+  const visible = [file("Gateway/Controllers/PaymentsController.cs"), file("Gateway/Program.cs")];
+  const named = labelNamesOf(visible, undefined, universe);
+  expect(named.get("Gateway/Controllers/PaymentsController.cs")).toBe("Gateway/Controllers/PaymentsController.cs");
+  expect(named.get("Gateway/Program.cs")).toBe("Program.cs");
 });
 
 it("shortens a folder landmark only when the two ends still identify the file in the whole picture", () => {

@@ -128,17 +128,17 @@ test("a pinned sphere's name carries the pin's glyph after its words, a second p
   // palette.ts the subject and not pinned; types.ts pinned beside it: the subject's name and a pin's name side by side.
   await arrive(page, { subject: PALETTE, held: [TYPES] }, "palette.ts selected, types.ts pinned");
   const subject = await nameOf(page, PALETTE), pin = await nameOf(page, TYPES);
-  expect(subject, "the subject is named at rest").toMatchObject({ text: "palette.ts", subject: true, glyph: false, pressed: "false" });
-  expect(pin, "a pinned file is named at rest, with the pin's glyph after its words").toMatchObject({ text: "types.ts", subject: false, glyph: true, after: true, pressed: "true" });
+  expect(subject, "the subject is named at rest").toMatchObject({ text: "client/palette.ts", subject: true, glyph: false, pressed: "false" });
+  expect(pin, "a pinned file is named at rest, with the pin's glyph after its words").toMatchObject({ text: "client/types.ts", subject: false, glyph: true, after: true, pressed: "true" });
   // The glyph wears the colour a pressed Pin wears, the selection's, and no colour of its own.
   const probe = await page.evaluate(colour => { const swatch = document.createElement("span"); swatch.style.color = colour; document.body.append(swatch); const drawn = getComputedStyle(swatch).color; swatch.remove(); return drawn; }, pin!.selected);
   expect(pin!.colour).toBe(probe);
   await press(page, PALETTE, "the subject pressed");
-  expect(await nameOf(page, PALETTE), "pinned, the subject's name carries the glyph too").toMatchObject({ text: "palette.ts", subject: true, glyph: true, after: true, pressed: "true" });
+  expect(await nameOf(page, PALETTE), "pinned, the subject's name carries the glyph too").toMatchObject({ text: "client/palette.ts", subject: true, glyph: true, after: true, pressed: "true" });
   await press(page, PALETTE, "the subject pressed again");
-  expect(await nameOf(page, PALETTE), "a second press keeps the glyph and pin while opening the reader").toMatchObject({ text: "palette.ts", subject: true, glyph: true, pressed: "true" });
+  expect(await nameOf(page, PALETTE), "a second press keeps the glyph and pin while opening the reader").toMatchObject({ text: "client/palette.ts", subject: true, glyph: true, pressed: "true" });
   await unpinViaReader(page, "the subject unpinned via reader");
-  expect(await nameOf(page, PALETTE), "explicit Unpin takes the glyph away with the pin").toMatchObject({ text: "palette.ts", subject: true, glyph: false, pressed: "false" });
+  expect(await nameOf(page, PALETTE), "explicit Unpin takes the glyph away with the pin").toMatchObject({ text: "client/palette.ts", subject: true, glyph: false, pressed: "false" });
   expect(await nameOf(page, TYPES), "and leaves the other pin's").toMatchObject({ glyph: true });
 });
 

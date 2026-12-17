@@ -1587,16 +1587,17 @@ export function createSpatialChamber(
         vec3 col = mix(uWashColor, openCol, inside);
         col = mix(col, frameCol, frame * mix(mix(0.65, 0.86, uGroundLight), 0.94, hovered));
         float dim = mix(uBeamDim, 1.0, hovered);
-        // Fade smoothly near viewport edges (no header/toolbar slicing) and at grazing wall angles (no bright slivers).
+        // Fade smoothly near viewport edges (no header/toolbar slicing, including compact mobile viewports) and at grazing wall angles.
         vec2 ndc = vClipPos.xy / max(abs(vClipPos.w), 1e-4);
-        float edgeY = smoothstep(0.99, 0.88, ndc.y) * smoothstep(-0.98, -0.78, ndc.y);
-        float edgeX = smoothstep(0.995, 0.94, abs(ndc.x));
+        float edgeY = smoothstep(0.96, 0.84, ndc.y) * smoothstep(-0.96, -0.76, ndc.y);
+        float edgeX = smoothstep(0.97, 0.90, abs(ndc.x));
+        float hardClipEdge = smoothstep(0.995, 0.965, abs(ndc.y)) * smoothstep(0.995, 0.97, abs(ndc.x));
         vec3 toCam = cameraPosition - vWorldPos;
         float camDist = length(toCam);
         float facing = camDist > 1e-4 ? abs(dot(toCam / camDist, normalize(vWallNormal))) : 1.0;
         float graze = smoothstep(0.08, 0.34, facing);
         float edgeVis = edgeY * edgeX * graze;
-        float visibility = mix(edgeVis, max(edgeVis, 0.6), hovered);
+        float visibility = mix(edgeVis, max(edgeVis, 0.6) * hardClipEdge, hovered);
         float a = (inside * fillStrength * (0.65 + 0.35 * verticalGrad) + glow * mix(0.42, 0.30, uGroundLight) + frame * frameStrength) * vAlpha * dim * visibility;
         if (a < 0.004) discard;
         gl_FragColor = vec4(col, clamp(a, 0.0, mix(mix(0.58, 0.72, uGroundLight), 0.88, hovered)));

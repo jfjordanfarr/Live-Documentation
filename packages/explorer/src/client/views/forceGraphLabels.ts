@@ -258,6 +258,30 @@ function moveName(label: SpatialLabel, destination: PlacedLabel, from: number, t
     y: label.y - h + y - Math.sign(y) * dy * excess };
 }
 
+/** True when the closed 2D line segment `(x1, y1) -> (x2, y2)` intersects axis-aligned rectangle `box` (Liang-Barsky). */
+export function segmentIntersectsBox(x1: number, y1: number, x2: number, y2: number, box: LabelBox): boolean {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let t0 = 0;
+  let t1 = 1;
+  const clip = (p: number, q: number): boolean => {
+    if (p === 0) return q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > t1) return false;
+      if (r > t0) t0 = r;
+    } else {
+      if (r < t0) return false;
+      if (r < t1) t1 = r;
+    }
+    return true;
+  };
+  return clip(-dx, x1 - box.x)
+    && clip(dx, box.x + box.width - x1)
+    && clip(-dy, y1 - box.y)
+    && clip(dy, box.y + box.height - y1);
+}
+
 /** Place names near their spheres, keeping text readable and leaving crowded names for a closer view. */
 export function placeSpatialLabels(
   labels: readonly SpatialLabel[],
@@ -270,6 +294,7 @@ export function placeSpatialLabels(
 ): Map<string, PlacedLabel> {
   const placed = new Map<string, PlacedLabel>();
   const occupied = [...obstacles];
+  const placedBoxes: LabelBox[] = [];
   const gap = SPATIAL_LABEL_GAP;
   const overlaps = (a: LabelBox, b: LabelBox): boolean => a.x < b.x + b.width + gap && a.x + a.width + gap > b.x
     && a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
@@ -329,6 +354,13 @@ export function placeSpatialLabels(
       const dy = Math.max(box.y, Math.min(other.y, box.y + height)) - other.y;
       return dx * dx + dy * dy < (radius + 2) ** 2;
     });
+    const stemCrossesPlacedPill = (box: LabelBox): boolean => {
+      if (placedBoxes.length === 0) return false;
+      const x2 = Math.max(box.x, Math.min(label.x, box.x + box.width));
+      const y2 = Math.max(box.y, Math.min(label.y, box.y + box.height));
+      if (x2 === label.x && y2 === label.y) return false;
+      return placedBoxes.some(other => segmentIntersectsBox(label.x, label.y, x2, y2, other));
+    };
     // Before covering a neighbour, let an enclosed name sit inside the other candidate's skin.
     // Two shells that merely overlap keep their ordinary clearance.
     let chosen: PlacedLabel | null = null;
@@ -336,6 +368,7 @@ export function placeSpatialLabels(
     const bodyPasses = choosing ? ["all", "inner", "priority"] as const : ["all", "priority"] as const;
     for (const enforceRight of rightPasses) {
       for (const pass of bodyPasses) {
+        let stemFallback: PlacedLabel | null = null;
         for (const side of sides) {
           const box = { ...candidates[side], width, height, side };
           const dock = label.docked ? dockSpatialAccessory(box, side, label.docked, viewport.height) : null;
@@ -347,9 +380,15 @@ export function placeSpatialLabels(
           // Background bodies may pass behind that one name. Resolve all clearances again when motion stops.
           const hold = focus?.hold === true && label.priority === 0 && side === remembered;
           if (hitsBody(box, hold ? "priority" : pass)) continue;
+          // Prefer a side whose leader stem does not run behind an already-placed pill (e.g. img · 52 behind NTier).
+          if (!hold && stemCrossesPlacedPill(box)) {
+            if (!stemFallback) stemFallback = box;
+            continue;
+          }
           chosen = box;
           break;
         }
+        if (!chosen && stemFallback) chosen = stemFallback;
         if (chosen) break;
       }
       if (chosen) break;
@@ -381,7 +420,9 @@ export function placeSpatialLabels(
         if (fitsViewport(next) && !occupied.some(other => overlaps(next, other))) chosen = next;
       }
       placed.set(label.id, chosen);
-      occupied.push(label.docked ? dockSpatialAccessory(chosen, chosen.side, label.docked, viewport.height).combined : chosen);
+      const footprint = label.docked ? dockSpatialAccessory(chosen, chosen.side, label.docked, viewport.height).combined : chosen;
+      occupied.push(footprint);
+      placedBoxes.push(footprint);
     }
   }
   return placed;
@@ -993,6 +1034,87 @@ function topBucketFromSegments(segments: readonly string[]): string | null {
 
 const SHARE_SUFFIX_PATTERN = /^(.*?)(\s+\([\d,]+\/[\d,]+\))$/u;
 
+interface FlowClusterFolderSummary {
+  total: number;
+  normalized: string[];
+  exact: { label: string; prefix: string; count: number } | null;
+  majority: { label: string; prefix: string; count: number } | null;
+  buckets: Array<[string, number]>;
+}
+
+function analyzeFlowClusterFolders(files: readonly string[]): FlowClusterFolderSummary {
+  const normalized = files
+    .map(normalizeLandmarkPath)
+    .filter(p => p.length > 0)
+    .sort();
+  const total = normalized.length;
+  if (total < 2) {
+    return { total, normalized, exact: null, majority: null, buckets: [] };
+  }
+  const prefixCounts = new Map<string, { prefix: string; depth: number; count: number; segments: string[] }>();
+  const bucketCounts = new Map<string, number>();
+  for (let i = 0; i < total; i++) {
+    const dirs = normalized[i].split("/").filter(Boolean).slice(0, -1);
+    let acc = "";
+    for (let d = 0; d < dirs.length; d++) {
+      acc = d === 0 ? dirs[0] : `${acc}/${dirs[d]}`;
+      const existing = prefixCounts.get(acc);
+      if (existing) existing.count++;
+      else prefixCounts.set(acc, { prefix: acc, depth: d + 1, count: 1, segments: dirs.slice(0, d + 1) });
+    }
+    const bucket = topBucketFromSegments(dirs);
+    if (bucket) bucketCounts.set(bucket, (bucketCounts.get(bucket) ?? 0) + 1);
+  }
+  const pickDeepestAt = (minCount: number): { label: string; prefix: string; count: number } | null => {
+    let best: { label: string; prefix: string; depth: number; count: number } | null = null;
+    for (const entry of prefixCounts.values()) {
+      if (entry.count < minCount) continue;
+      const label = folderLabelFromSegments(entry.segments);
+      if (!label) continue;
+      if (!best
+        || entry.depth > best.depth
+        || (entry.depth === best.depth && (entry.count > best.count || (entry.count === best.count && label < best.label)))) {
+        best = { label, prefix: entry.prefix, depth: entry.depth, count: entry.count };
+      }
+    }
+    return best ? { label: best.label, prefix: best.prefix, count: best.count } : null;
+  };
+  const exact = pickDeepestAt(total);
+  const majority = exact ? null : pickDeepestAt(Math.ceil(total * 0.55));
+  const buckets = [...bucketCounts.entries()]
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return { total, normalized, exact, majority, buckets };
+}
+
+/**
+ * Derive a plain-English hover/accessible tooltip explaining a mixed Flow community label (`null` when a single
+ * descriptive folder holds 100% of members or the cluster has fewer than 2 files).
+ */
+export function flowClusterLandmarkTooltip(files: readonly string[]): string | null {
+  const { total, exact, majority, buckets } = analyzeFlowClusterFolders(files);
+  if (total < 2 || exact) return null;
+  const fmt = (count: number): string => count.toLocaleString("en-US");
+  if (majority) {
+    const other = total - majority.count;
+    return `${fmt(majority.count)} of ${fmt(total)} files inside ${majority.prefix} (${fmt(other)} from other ${other === 1 ? "folder" : "folders"})`;
+  }
+  if (buckets.length === 1) {
+    const [folder, count] = buckets[0];
+    if (count === total) return null;
+    const other = total - count;
+    return `${fmt(count)} of ${fmt(total)} files inside ${folder} (${fmt(other)} from other ${other === 1 ? "folder" : "folders"})`;
+  }
+  if (buckets.length === 0) return null;
+  const top = buckets.slice(0, 6);
+  const listed = top.map(([name, count]) => `${name} (${fmt(count)})`);
+  const tailCount = buckets.slice(6).reduce((sum, [, count]) => sum + count, 0);
+  const bucketSum = buckets.reduce((sum, [, count]) => sum + count, 0);
+  const rootCount = total - bucketSum;
+  if (rootCount > 0) listed.push(`root (${fmt(rootCount)})`);
+  if (tailCount > 0) listed.push(`other (${fmt(tailCount)})`);
+  return `Mixed community (${fmt(total)} files): ${listed.join(", ")}`;
+}
+
 /**
  * Derive an honest, readable Flow cluster landmark name from its member files without presenting a partial majority
  * or single hub filename as a pure directory (2026-12-17):
@@ -1007,55 +1129,17 @@ export function flowClusterLandmarkName(
   hubPath?: string,
   fallback?: string
 ): string {
-  const normalized = files
-    .map(normalizeLandmarkPath)
-    .filter(p => p.length > 0)
-    .sort();
-  const total = normalized.length;
+  const { total, normalized, exact, majority, buckets } = analyzeFlowClusterFolders(files);
 
   if (total >= 2) {
-    const prefixCounts = new Map<string, { depth: number; count: number; segments: string[] }>();
-    const bucketCounts = new Map<string, number>();
-    for (let i = 0; i < total; i++) {
-      const dirs = normalized[i].split("/").filter(Boolean).slice(0, -1);
-      let acc = "";
-      for (let d = 0; d < dirs.length; d++) {
-        acc = d === 0 ? dirs[0] : `${acc}/${dirs[d]}`;
-        const existing = prefixCounts.get(acc);
-        if (existing) existing.count++;
-        else prefixCounts.set(acc, { depth: d + 1, count: 1, segments: dirs.slice(0, d + 1) });
-      }
-      const bucket = topBucketFromSegments(dirs);
-      if (bucket) bucketCounts.set(bucket, (bucketCounts.get(bucket) ?? 0) + 1);
-    }
-
-    const pickDeepestAt = (minCount: number): { label: string; count: number } | null => {
-      let best: { label: string; depth: number; count: number } | null = null;
-      for (const entry of prefixCounts.values()) {
-        if (entry.count < minCount) continue;
-        const label = folderLabelFromSegments(entry.segments);
-        if (!label) continue;
-        if (!best
-          || entry.depth > best.depth
-          || (entry.depth === best.depth && (entry.count > best.count || (entry.count === best.count && label < best.label)))) {
-          best = { label, depth: entry.depth, count: entry.count };
-        }
-      }
-      return best ? { label: best.label, count: best.count } : null;
-    };
-
     // 1. Exact 100% containment: deepest descriptive folder holding every member file.
-    const exact = pickDeepestAt(total);
     if (exact) return exact.label;
 
     // 2. Partial majority (>= 55%): qualify explicitly with `matched/total` so a majority never reads as a pure folder.
     const totalText = total.toLocaleString("en-US");
-    const majority = pickDeepestAt(Math.ceil(total * 0.55));
     if (majority) return `${majority.label} (${majority.count.toLocaleString("en-US")}/${totalText})`;
 
     // 3. Cross-cutting (< 55%): surface the top disjoint top-level folder buckets instead of a single folder or hub file.
-    const buckets = [...bucketCounts.entries()]
-      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
     if (buckets.length >= 2) {
       const covered = buckets[0][1] + buckets[1][1];
       return covered === total ? `${buckets[0][0]} + ${buckets[1][0]}` : `${buckets[0][0]} + ${buckets[1][0]} + …`;

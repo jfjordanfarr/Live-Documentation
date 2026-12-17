@@ -252,36 +252,37 @@
 .local-column .symbol-label:focus-visible { color: var(--link-file); }
 .local-column .symbol-label:hover .symbol-label-text,
 .local-column .symbol-label:focus-visible .symbol-label-text { text-decoration: underline; text-underline-offset: 2px; }
-/* Opaque mixed badge fills keep WCAG AA contrast (>= 4.9:1 across every palette) even over tinted pinned/selected rows. */
+/* Opaque mixed badge fills and borders keep WCAG contrast (>= 4.9:1 text, >= 3.1:1 border) even over tinted pinned rows. */
 .local-column .type-badge {
-    border: 1px solid color-mix(in srgb, var(--ground-card) 28%, var(--type-ref-plain));
+    border: 1px solid color-mix(in srgb, var(--ground-card) 15%, var(--type-ref-plain-text));
     background: color-mix(in srgb, var(--ground-card) 86%, var(--type-ref-plain));
     color: var(--type-ref-plain-text);
     font-size: 10px;
     font-weight: 600;
 }
 .local-column .type-badge-return {
-    border-color: color-mix(in srgb, var(--ground-card) 35%, var(--second-values-offers-pin));
+    border-color: color-mix(in srgb, var(--ground-card) 15%, var(--type-ref-returns-text));
     background: color-mix(in srgb, var(--ground-card) 86%, var(--second-values-offers-pin));
     color: var(--type-ref-returns-text);
 }
 .local-column .type-badge-param {
-    border-color: color-mix(in srgb, var(--ground-card) 35%, var(--second-values-uses-pin));
+    border-color: color-mix(in srgb, var(--ground-card) 15%, var(--type-ref-takes-text));
     background: color-mix(in srgb, var(--ground-card) 86%, var(--second-values-uses-pin));
     color: var(--type-ref-takes-text);
 }
 .local-column .type-badge-extends {
-    border-color: color-mix(in srgb, var(--ground-card) 28%, var(--type-ref-extends));
+    border-color: color-mix(in srgb, var(--ground-card) 15%, var(--type-ref-extends-text));
     background: color-mix(in srgb, var(--ground-card) 86%, var(--type-ref-extends));
     color: var(--type-ref-extends-text);
 }
 .local-column .type-badge-implements {
-    border-color: color-mix(in srgb, var(--ground-card) 28%, var(--type-ref-implements));
+    border-color: color-mix(in srgb, var(--ground-card) 15%, var(--type-ref-implements-text));
     background: color-mix(in srgb, var(--ground-card) 86%, var(--type-ref-implements));
     color: var(--type-ref-implements-text);
 }
 .local-column .type-badge:is(button) { cursor: pointer; }
-.local-symbol-pin, .local-symbol-more { display: inline-flex; flex: 0 0 17px; align-items: center; justify-content: center; width: 17px; height: 17px; padding: 1px; line-height: 0; color: var(--text-panel-subtle); border: 1px solid transparent; border-radius: 3px; background: transparent; cursor: pointer; }
+.local-column .node-directory { color: var(--text-panel-muted); }
+.local-symbol-pin, .local-symbol-more { display: inline-flex; flex: 0 0 17px; align-items: center; justify-content: center; width: 17px; height: 17px; padding: 1px; line-height: 0; color: var(--text-panel-muted); border: 1px solid transparent; border-radius: 3px; background: transparent; cursor: pointer; }
 .local-symbol-pin:hover, .local-symbol-more:hover { color: var(--state-selected); border-color: var(--state-selected); }
 /* A small control's press area is 24 px tall without its box growing (the owner, 2026-12-01: "Anything which can be
    interacted with should not be so small or thin that it cannot be reasonably clicked or tapped"; WCAG 2.2's 24 px): an
@@ -343,7 +344,7 @@
     justify-content: center;
     padding: 2px;
     line-height: 0;
-    color: var(--text-panel-subtle);
+    color: var(--text-panel-muted);
     background: var(--ground-surface);
     border: 1px solid transparent;
     border-radius: 4px;
@@ -1456,8 +1457,8 @@ html[data-ground="light"] .local-directory-closed > .symbol-anchor.hub.folder-hi
 /* The map ends above its persistent controls, so tall cards can be panned clear of the toolbar. */
 body.zoom-controls-active #view-map { height: calc(100% - 70px - var(--history-room)); border-bottom: 1px solid var(--line-border); }
 #view-map:focus { outline: none; }
-#view-map:focus-visible { outline: 2px solid var(--state-selected); outline-offset: -2px; }
-@media (max-width: 600px) {
+#view-map:focus-visible:not([data-focus-programmatic="true"]) { outline: 2px solid var(--state-selected); outline-offset: -2px; }
+@media (max-width: 760px) {
   body.zoom-controls-active #view-map { height: calc(100% - 128px - var(--history-room)); }
 }
 .map-edge { position: absolute; opacity: 0; transition: opacity .25s ease; }
@@ -2081,6 +2082,88 @@ body.local-map-active .local-help.on {
 @container main (max-width: 980px) {
     #main:not([data-detail-drawer="open"]) .local-help-btn { bottom: calc(122px + var(--history-room)); }
     #main:not([data-detail-drawer="open"]) .local-help { bottom: calc(162px + var(--history-room)); }
+}
+/* Mobile/tablet (<= 760px): 44 px touch targets on zoom, pin tray, help, and horizontally scrollable single-row toolbar
+   (44 px buttons + 2 px border = 46 px exact height) with the 2D/3D pair distinguished by a subtle inner capsule fill
+   and the help button seated cleanly above the 2D map's 128 px bottom divider line. */
+@media (max-width: 760px) {
+    #main #controls {
+        left: 10px;
+        bottom: calc(14px + var(--history-room));
+        gap: 6px;
+    }
+    #main .control-btn {
+        width: 44px;
+        height: 44px;
+    }
+    #main .pin-tray {
+        right: 10px;
+        bottom: calc(14px + var(--history-room));
+    }
+    #main .pin-tray .pin-tray-toggle {
+        min-height: 44px;
+        padding: 8px 12px;
+        box-sizing: border-box;
+    }
+    #main:not([data-detail-drawer="open"]) .perspective-controls {
+        bottom: calc(68px + var(--history-room));
+    }
+    #main .perspective-controls {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 2px;
+        padding: 0 2px;
+        height: 46px;
+        max-width: calc(100vw - 16px);
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        transform: translateX(-50%);
+    }
+    #main .perspective-controls::-webkit-scrollbar {
+        display: none;
+    }
+    #main .perspective-controls .perspective-group {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 0;
+        background: transparent;
+    }
+    #main .perspective-controls .perspective-group:has(button:not([hidden])) ~ .perspective-group {
+        margin-left: 2px;
+        padding-left: 4px;
+        border-left: 1px solid var(--line-border);
+    }
+    #main .perspective-controls .perspective-group:has(> button[title="Local Map in 2D"]) {
+        padding: 0 2px;
+        border-radius: 6px;
+        background: var(--ground-surface);
+    }
+    #main .perspective-controls button {
+        flex: 0 0 auto;
+        min-width: 44px;
+        min-height: 44px;
+        height: 44px;
+        padding: 0 6px;
+        font-size: 13px;
+        box-sizing: border-box;
+    }
+    #main:not([data-detail-drawer="open"]) .local-help-btn {
+        right: 10px;
+        bottom: calc(138px + var(--history-room));
+        width: 44px;
+        height: 44px;
+    }
+    #main:not([data-detail-drawer="open"]) .local-help {
+        right: 10px;
+        bottom: calc(190px + var(--history-room));
+        max-width: calc(100vw - 20px);
+        max-height: calc(100% - 210px);
+    }
 }
 @media print {
     .empty-board-add-lot,

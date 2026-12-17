@@ -7,7 +7,7 @@ import type { ExplorerNodePayload } from "../../shared/types";
 import { executePeekedFilePress, isPeekInspectionKeptInPlace, type PeekedFileSelection } from "./forceGraphLabels";
 import { shellPicture } from "./forceGraphShells";
 import { activeSpatialDragMode, activeSpatialLayoutVariant } from "./forceGraphVariant";
-import { flowIsolates, hullLabelStem, labelStem, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
+import { flowIsolates, formatPinnedSymbolSuffix, hullLabelStem, labelStem, computeFlowRootWeights, computeInspectionShiftPx, computeRoomDoorwayOpenings, formatDoorTooltipParts, planRetainedFileActivation, splitLabelCount } from "./forceGraphView";
 
 function makeNode(id: string, patch: Partial<ExplorerNodePayload> = {}): ExplorerNodePayload {
   return {
@@ -266,6 +266,15 @@ describe("In-Place Interior Peek click continuity", () => {
     ], room, 24)).toEqual({ kind: "shift", dx: -44, dy: 0 });
     // Union wider than 920 - 48 = 872 falls back to fit.
     expect(computeInspectionShiftPx([{ left: 0, right: 1000, top: 200, bottom: 300 }], room, 24)).toEqual({ kind: "fit" });
+  });
+
+  it("formats pinned symbol suffixes with non-breaking spaces and ignores file-level wildcard pins", () => {
+    expect(formatPinnedSymbolSuffix([])).toBe("");
+    expect(formatPinnedSymbolSuffix(["*"])).toBe("");
+    expect(formatPinnedSymbolSuffix(["Post"])).toBe("\u00A0·\u00A0Post");
+    expect(formatPinnedSymbolSuffix(["Post", "Post", "*"])).toBe("\u00A0·\u00A0Post");
+    expect(formatPinnedSymbolSuffix(["Post", "Get"])).toBe("\u00A0·\u00A0Post,\u00A0+1");
+    expect(formatPinnedSymbolSuffix(["Post", "Get", "Delete"])).toBe("\u00A0·\u00A0Post,\u00A0+2");
   });
 
   it("defaults the build-time 3D variant switch to control and orbit when esbuild globals are absent", () => {

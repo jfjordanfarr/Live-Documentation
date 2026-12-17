@@ -40,7 +40,7 @@ import { showCopied, writeClipboard } from "./copy/clipboard";
 import { installCopyByKeyboard } from "./copy/keyboard";
 import { copyCommands, type CopySubject } from "./copy/subject";
 import { createDetailPanel, type DetailPanelAction } from "./detailPanel";
-import { applyMarbles, applyPalette, giveFocus, giveQuietFocus, perspectiveModeCenterPx, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
+import { applyMarbles, applyPalette, focusQuietly, giveFocus, giveQuietFocus, perspectiveModeCenterPx, requireElement, setActiveView, setKnowledgeCenterOverlay, settleViews, syncDetailDrawerState } from "./dom";
 import { downloadDocs, downloadFactsJson, type DownloadBundleType, type DownloadFormat } from "./download";
 import { attachGlobalErrorHandler, ExplorerRefusal, OPENED_AS_FILE, reportFatalExplorerError } from "./errors";
 import { buildDocCoverageMap, buildTestCoverageMap, isDocumentArchetypeLike, projectRelatedDocuments, relatedDocNodeId, resolveLinkEndpoint, getInputById, withRelatedDocuments } from "./graph-helpers";
@@ -1431,10 +1431,19 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   let wayDownNote: { pins: string; text: string } | null = null;
   const pinsKey = (): string => JSON.stringify(state.held.things.filter(thing => !isBoardHeld(thing)).map(formatHeld));
 
-  /** Replaces all Local Map held items while keeping World Map board items intact. */
-  const replaceLocalHeld = (nextLocal: readonly Held[]): void => {
-    const boardThings = state.held.things.filter(isBoardHeld);
-    state.held = { things: [...boardThings, ...nextLocal] };
+  /** Appends or promotes Local Map held items without dropping existing Local Map or World Map board pins. */
+  const retainLocalHeld = (nextLocal: readonly Held[]): void => {
+    if (nextLocal.length === 0) return;
+    const dedupedNext: Held[] = [];
+    const nextKeys = new Set<string>();
+    for (const item of nextLocal) {
+      const key = formatHeld(item);
+      if (nextKeys.has(key)) continue;
+      nextKeys.add(key);
+      dedupedNext.push(item);
+    }
+    const kept = state.held.things.filter(thing => isBoardHeld(thing) || !nextKeys.has(formatHeld(thing)));
+    state.held = { things: [...kept, ...dedupedNext] };
   };
 
   // Maps grouped unmatched wall capsules (`ghost-group:<piece>:<wall>`) cleanly into the unified Pin Tray
@@ -1493,7 +1502,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   };
 
   /**
-   * Lands a way down on the Local Map: the files given pinned and nothing else, the directories given opened, framed with
+   * Lands a way down on the Local Map: the files given pinned (retaining any earlier Local Map pins), the directories given opened, framed with
    * the cards the lines of what was brought reach; where more files carry the question than one picture is asked to
    * hold, the report above the map says how many of them are pinned, and the page's status region says it once.
    *
@@ -1513,7 +1522,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   ): void => {
     leavePath();
     state.discovery = null;
-    replaceLocalHeld([
+    retainLocalHeld([
       ...files.map((path): Held => ({ kind: "file", path })),
       ...directories.map((path): Held => ({ kind: "folder", path }))
     ]);
@@ -2046,14 +2055,20 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     const doorHeld: Held = door.symbol
       ? heldOfPress(scanAddressGround, node.id, door.symbol)
       : { kind: "file", path: node.id };
-    replaceLocalHeld([doorHeld]);
+    const doorHeldKey = formatHeld(doorHeld);
+    const hadPriorLocalPins = state.held.things.some(thing => !isBoardHeld(thing) && formatHeld(thing) !== doorHeldKey);
+    retainLocalHeld([doorHeld]);
     closeInspection(false);
     wayDownNote = null;
     state.selectedNode = null;
     localView.setEffectiveLayout("flow");
     state.spatialLayout = "flow";
+    // Pre-mark the entered symbol when earlier pins stay retained so 2D arrivalFrame skips multi-pin zoom-out
+    // and keeps the newly entered door card + its direct neighbours at reading scale.
+    if (hadPriorLocalPins && door.symbol) localView.focusNode(node.id, door.symbol);
     changePerspective("2d", node);
     localView.focusNode(node.id, door.symbol);
+    if (hadPriorLocalPins && !door.symbol) localView.arriveWithLines({ card: node.id });
     persistExploration();
     if (fromWorld && portal && state.view === "map") {
       const localEl = requireElement("view-map");
@@ -2087,7 +2102,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.discovery = null;
     state.openConnected = new Set();
     const fromHeld: Held = from ? heldOfPress(scanAddressGround, line.from, from) : { kind: "file", path: line.from };
-    replaceLocalHeld([fromHeld]);
+    retainLocalHeld([fromHeld]);
     state.selectedNode = null;
     state.perspective = "2d";
     localView.setEffectiveLayout("flow");
@@ -3689,7 +3704,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     if (!target || !target.isConnected || target.closest('[inert], [aria-hidden="true"]')) return;
     const hadTabIndex = target.hasAttribute("tabindex");
     if (!hadTabIndex) target.tabIndex = -1;
-    target.focus({ preventScroll: true });
+    focusQuietly(target);
     if (!hadTabIndex) {
       target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true, signal: lifecycle.signal });
     }
@@ -3794,7 +3809,8 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
   /**
    * A path asked on the World Map from the thing pinned there (Tuning's Way Down, a trial of 2026-11-22): between that
    * thing's folder and what was chosen, another thing by its board name or anything the bar finds. The landing is the
-   * Local Map's own path, the thing's folder its one retained thing and the end its destination, answered whichever
+   * Local Map's own path, the thing's folder promoted as the newest retained item (so `runPath()` starts from it while
+   * keeping earlier Local Map pins intact) and the end its destination, answered whichever
    * way it runs and told from the thing asked from, as every path is.
    */
   function askChain(from: { name: string; folder: string }, hit: SearchHit): void {
@@ -3805,7 +3821,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
     state.discovery = null;
     state.selectedNode = null;
     closeInspection(false);
-    replaceLocalHeld([{ kind: "folder", path: from.folder }]);
+    retainLocalHeld([{ kind: "folder", path: from.folder }]);
     state.destination = destinationOfHit(hit);
     wayDownNote = null;
     runPath();
@@ -4239,7 +4255,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       giveQuietFocus(began, document.querySelector<HTMLElement>('#frame-crumbs [aria-current="location"], #knowledge-center-btn'));
     }
     const lent = document.activeElement;
-    const returnFocus = (): void => { if (began && began !== lent && document.activeElement === lent) giveFocus(began); };
+    const returnFocus = (): void => { if (began && began !== lent && document.activeElement === lent) giveQuietFocus(began); };
     if (perspective === "3d" && sourceCapture) forceGraphView.revealForTransition(sourceCapture.scene.cards.map(card => card.file.id));
     performance.measure("live-docs:switch-render", { start: rendering });
     persistExploration();
@@ -5344,7 +5360,7 @@ function startExplorer(bundle: StaticExplorerData, initialRead: PageLinkRead, mo
       element.tabIndex = -1;
       element.addEventListener("blur", () => element.removeAttribute("tabindex"), { once: true });
     }
-    element.focus({ preventScroll: true });
+    focusQuietly(element);
   }
 
   function closeInspection(persist = true): void {

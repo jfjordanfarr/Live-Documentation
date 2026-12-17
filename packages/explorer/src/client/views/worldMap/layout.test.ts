@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { autoPlace, clampOrbitGroundPoint, clampStubArmLength, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, shouldResetLabelSlots, silhouette, solidFor, sortWallDoors, spanWithin, spreadTokens, tankRimAnchors, tokenLabelSteps, unitsToPixels, wallOf, wallPoint, wallSlotFraction } from "./layout";
+import { autoPlace, clampOrbitGroundPoint, clampStubArmLength, clearDock, corners, coveredArea, dockScale, doorLabelGap, drawOrder, ensureTopLabelClearance, framePinSubjects, groundCurve, hitPieceFootprint, hitPieceSurface3D, inRect, isCacheableLabelMove, labelAnchor, labelMoves, nearestRoads, panelBeside, panelDocked, pieceFootprintSilhouette, pixelsToUnits, placePiece, rectAround, roadCurve, shouldPanOnlyOnCanvasPin, shouldResetLabelSlots, silhouette, solidFor, sortWallDoors, spanWithin, spreadTokens, tankRimAnchors, tokenLabelSteps, unitsToPixels, wallOf, wallPoint, wallSlotFraction } from "./layout";
 import { MIN_ELEVATION, REST_ELEVATION, TOP_DOWN, WORLD_LOD_BASE_PIECE_PX, bezierAt, fitScreen, pointInPolygon, project, ring, toScreen, turnScreenAroundPivot, worldZoomLodBand, type Point2, type WorldZoomLodBand } from "./projection";
 
 describe("solids and placement", () => {
@@ -507,6 +507,25 @@ describe("a pinned inspector", () => {
     expect(phone).not.toBeNull();
     expect(phone!.scale).toBeGreaterThanOrEqual(0.8);
     expect(phone!.scale).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps zoom scale fixed (pan-only) when clicking a zoomed-in building directly on the canvas, while overview keeps 1-hop zoom-out", () => {
+    const bigBuilding = { left: 100, right: 360, top: 500, bottom: 720 };
+    const smallBuilding = { left: 500, right: 580, top: 200, bottom: 260 };
+    // At overview (k = fitK) or modest zoom, allow full 1-hop framing even when clicking on the canvas.
+    expect(shouldPanOnlyOnCanvasPin(1.0, 1.0, "L2", bigBuilding, room)).toBe(false);
+    expect(shouldPanOnlyOnCanvasPin(1.5, 1.0, "L2", bigBuilding, room)).toBe(false);
+    // Zoomed past 1.6x fitK on a tiny piece still allows framing; on a prominent piece or L3, lock scale (pan-only).
+    expect(shouldPanOnlyOnCanvasPin(1.8, 1.0, "L2", smallBuilding, room)).toBe(false);
+    expect(shouldPanOnlyOnCanvasPin(1.8, 1.0, "L2", bigBuilding, room)).toBe(true);
+    expect(shouldPanOnlyOnCanvasPin(1.2, 1.0, "L3", smallBuilding, room)).toBe(true);
+
+    // Passing only the clicked building with minScale = 1 clears the dock without shrinking (scale === 1).
+    const farNeighbour = { left: 1900, right: 2100, top: 100, bottom: 260 };
+    const panOnly = framePinSubjects([bigBuilding], [bigBuilding, farNeighbour], dock, room, { minScale: 1 });
+    expect(panOnly).not.toBeNull();
+    expect(panOnly!.scale).toBe(1);
+    expect(panOnly!.dx !== 0 || panOnly!.dy !== 0).toBe(true);
   });
 });
 
